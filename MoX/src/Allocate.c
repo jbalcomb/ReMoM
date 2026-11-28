@@ -156,7 +156,8 @@ int16_t near_buffer_mark;
 // ¿ ? char LBX_Near_Buffer[4144];
 // WZD dseg:D49A
 char near_buffer[4400];
-#define NEAR_BUFFER_SIZE 4400
+// #define NEAR_BUFFER_SIZE 4400
+/* CLAUDE */  /* NEAR_BUFFER_SIZE moved to Allocate.h, with NEAR_BUFFER_DSEG_OFFSET */
 #define NEAR_BUFFER_RESERVED 256
 #define NEAR_BUFFER_UNRESERVED 4144
 

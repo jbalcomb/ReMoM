@@ -50,6 +50,7 @@
 #include "../MoX/src/Fields.h"
 #include "../MoX/src/LBX_Load.h"
 #include "../MoX/src/Allocate_Pool.h"  /* CLAUDE: Pool_Bytes_Peak() - static-pool high-water mark logged at shutdown */
+#include "../MoX/src/Allocate.h"  /* near_buffer, NEAR_BUFFER_SIZE -- --near-buffer-fill */
 #include "../MoX/src/LOADSAVE.h"
 #include "../MoX/src/random.h"
 #include "../MoX/src/MOX2.h"  /* CLAUDE: Check_Command_Line_Parameters_() */
@@ -1566,6 +1567,7 @@ static void Print_Usage(const char *program_name)
     LOG_INFO(LOG_CAT_DEMOM, "  --menu             Start at the Main Menu with no game loaded (requires --scenario)");
     LOG_INFO(LOG_CAT_DEMOM, "  --scenario FILE    Run Automation Driver from scenario script (.hms)");
     LOG_INFO(LOG_CAT_DEMOM, "  --alias-points F   Named-action points table for `click Screen.Alias` (alias_points.fwv)");
+    LOG_INFO(LOG_CAT_DEMOM, "  --near-buffer-fill N  Fill the near buffer with byte N at startup (stands in for a long session's leftover bytes)");
     LOG_INFO(LOG_CAT_DEMOM, "  --replay FILE      Replay recorded input from .RMR file");
     LOG_INFO(LOG_CAT_DEMOM, "  --record FILE      Record input to .RMR file");
     LOG_INFO(LOG_CAT_DEMOM, "  --dump-save FILE   After Screen_Control returns, dump FILE.GAM to FILE.txt");
@@ -1715,6 +1717,15 @@ int main(int argc, char *argv[])
             argi++;
             Automation_Driver_Set_Alias_Points_Path(argv[argi]);
             LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] CLI: --alias-points \"%s\"", argv[argi]);
+        }
+        else if(stu_strcmp(argv[argi], "--near-buffer-fill") == 0 && (argi + 1) < argc)
+        {
+            /* Test glue: the OG reads stale near-buffer bytes in places (e.g. Auto_Move_Unit()'s retried attack step), which hold whatever an
+               earlier screen or AI turn left there.  A fresh DeMoM run has zeros there; this fills the whole buffer with one byte value, so a
+               test can stand in for a long session's leftovers. */
+            argi++;
+            memset(near_buffer, (int)(stu_atoi(argv[argi]) & 0xFF), NEAR_BUFFER_SIZE);
+            LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] CLI: --near-buffer-fill %d", (stu_atoi(argv[argi]) & 0xFF));
         }
         else if(strcmp(argv[argi], "--dump-save") == 0 && (argi + 1) < argc)
         {

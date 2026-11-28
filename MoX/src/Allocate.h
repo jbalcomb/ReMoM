@@ -175,6 +175,11 @@ extern int16_t near_buffer_mark;
 // ¿ ? extern char LBX_Near_Buffer[];
 // WZD dseg:D49A
 extern char near_buffer[];
+/* BEGIN:   CLAUDE */
+#define NEAR_BUFFER_SIZE 4400
+/* the near buffer's offset in the OG's data segment (dseg:D49A; Near_Allocate_First: mov ax, 0D49Ah), for emulating an OG near read that lands past a near-buffer block */
+#define NEAR_BUFFER_DSEG_OFFSET 54426
+/* END:     CLAUDE */
 
 
 

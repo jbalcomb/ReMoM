@@ -1805,6 +1805,28 @@ void Do_Auto_Unit_Turn(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
 }
 
 
+/* BEGIN:   CLAUDE */
+/* HACK  no asm counterpart: Auto_Move_Unit()'s loop-test read _cmbt_mvpth_c[(_cmbt_mvpth_y[path_idx] * COMBAT_GRID_WIDTH) + _cmbt_mvpth_x[path_idx]], done the OG's way -
+         16-bit index math (imul dx / add ax) and a near address that wraps inside the data segment.  The near buffer has the OG's layout, so where the wrapped address
+         falls in the near buffer the byte read is the OG's; anywhere else in the OG's data segment ReMoM has no copy, and a stand-in byte is used.  For an in-path
+         path_idx the index is 0..461 and this is the plain read.  See the OGBUG note in Auto_Move_Unit(). */
+static uint8_t Auto_Move_Unit_Step_Cost(int16_t path_idx)
+{
+    uint16_t cost_map_index = 0;
+    uint16_t og_address = 0;
+    uint16_t near_buffer_index = 0;
+    cost_map_index = (uint16_t)(((uint16_t)_cmbt_mvpth_y[path_idx] * (uint16_t)COMBAT_GRID_WIDTH) + (uint16_t)_cmbt_mvpth_x[path_idx]);
+    og_address = (uint16_t)(NEAR_BUFFER_DSEG_OFFSET + (uint16_t)(_cmbt_mvpth_c - (uint8_t *)near_buffer) + cost_map_index);
+    near_buffer_index = (uint16_t)(og_address - NEAR_BUFFER_DSEG_OFFSET);
+    if(near_buffer_index < NEAR_BUFFER_SIZE)
+    {
+        return (uint8_t)near_buffer[near_buffer_index];
+    }
+    return (uint8_t)Stack_Garbage_Range(0, 255);
+}
+/* END:     CLAUDE */
+
+
 // WZD o114p09
 int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy, int16_t target_battle_unit_idx, int16_t rally_cgx, int16_t rally_cgy)
 {
@@ -2047,7 +2069,13 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
             first_step_index = (movement_path_grid_cell_count - 1);
         }
     }
-    for(itr_grid = first_step_index; ((itr_grid < movement_path_grid_cell_count) && ((first_step == ST_TRUE) || ((battle_units[battle_unit_idx].movement_points - _cmbt_mvpth_c[((_cmbt_mvpth_y[(itr_grid - 1)] * COMBAT_GRID_WIDTH) + _cmbt_mvpth_x[(itr_grid - 1)])]) > 0))); itr_grid++)
+    // for(itr_grid = first_step_index; ((itr_grid < movement_path_grid_cell_count) && ((first_step == ST_TRUE) || ((battle_units[battle_unit_idx].movement_points - _cmbt_mvpth_c[((_cmbt_mvpth_y[(itr_grid - 1)] * COMBAT_GRID_WIDTH) + _cmbt_mvpth_x[(itr_grid - 1)])]) > 0))); itr_grid++)
+    /* OGBUG  after an attack on the first path square the retry (itr_grid-- below) has itr_grid back at 0, so this test reads _cmbt_mvpth_x[-1] / _cmbt_mvpth_y[-1] - the last word of _cmbt_path_data[] (cell 503, */
+    /* OGBUG  never written: the search covers 462 cells) and _cmbt_mvpth_x[29] (written only by a 30-step path) - stale near-buffer words left by an earlier screen or AI turn, used as a cost-map */
+    /* OGBUG  index.  The OG's read is near (asm: add ax, [_cmbt_mvpth_c]; mov bx, ax; mov al, [bx]), so it wraps inside its data segment and cannot fault; ReMoM's 64-bit pointer read faults */
+    /* OGBUG  when the stale words are large (issue #29: SIGSEGV here, AI turn of a lair battle, after the player had ended turns).  Auto_Move_Unit_Step_Cost() reads what the OG reads: */
+    /* OGBUG  the same byte when its wrapped address is in the near buffer, a stand-in byte when it is elsewhere in the OG's data segment.  Test: DeMoM_Lair_Retry_Attack_Stale_Near. */
+    /* CLAUDE */ /* HACK */ for(itr_grid = first_step_index; ((itr_grid < movement_path_grid_cell_count) && ((first_step == ST_TRUE) || ((battle_units[battle_unit_idx].movement_points - Auto_Move_Unit_Step_Cost(itr_grid - 1)) > 0))); itr_grid++)
     {
         if(
             (

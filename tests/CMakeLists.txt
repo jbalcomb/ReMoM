@@ -67,6 +67,7 @@ demom_stage_workdir(Combat_Strategic FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${D
 demom_stage_workdir(Cast_Summon      FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${DEMOM_TEST_ASSETS}/SAVECMBT.GAM")
 demom_stage_workdir(AI_Dead_Units    FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${DEMOM_TEST_ASSETS}/SAVECMBT.GAM")
 demom_stage_workdir(ProdScr_After_Hero FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${DEMOM_TEST_ASSETS}/SAVECMBT.GAM")
+demom_stage_workdir(Lair_Retry_Attack_Stale_Near FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${DEMOM_TEST_ASSETS}/SAVE_LAIR_ISSUE29.GAM")
 demom_stage_workdir(L61              FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET")
 
 # --- Smoke Test: World Generation ---
@@ -461,6 +462,48 @@ add_test(
 set_tests_properties(DeMoM_ProdScr_After_Hero_Check PROPERTIES
     FIXTURES_REQUIRED DeMoM_ProdScr_After_Hero
     LABELS "demom;integration;ui"
+)
+
+# =========================================================================
+#  Lair battle: the AI's retried attack step reads stale near-buffer words
+#  (GitHub issue #29)
+#
+#  Auto_Move_Unit()'s loop test, after an attack on the first path square,
+#  reads _cmbt_mvpth_x[-1] / _cmbt_mvpth_y[-1] as a cost-map index (OGBUG).
+#  --near-buffer-fill 127 stands in for a long session's leftovers there;
+#  without the guard the defenders' AI turn crashed in Auto_Move_Unit.
+#  The check step proves the battle ran to its end (INFO lines, so it holds in
+#  Release too): the lair square's terrain seed (34 * 18 * 6 + 10039 = 13711)
+#  and an RNG call from End_Of_Combat.
+# =========================================================================
+add_test(
+    NAME DeMoM_Lair_Retry_Attack_Stale_Near_Run
+    COMMAND $<TARGET_FILE:DeMoM>
+        --load SAVE_LAIR_ISSUE29.GAM
+        --scenario "${DEMOM_TEST_ASSETS}/test_lair_retry_attack_stale_near.hms"
+        --seed1 1
+        --near-buffer-fill 127
+    WORKING_DIRECTORY "${DEMOM_WORK_ROOT}/Lair_Retry_Attack_Stale_Near"
+)
+set_tests_properties(DeMoM_Lair_Retry_Attack_Stale_Near_Run PROPERTIES
+    ENVIRONMENT "REMOM_DATA_DIR=${DEMOM_TEST_DATA_DIR}"
+    FIXTURES_REQUIRED DeMoM_Lair_Retry_Attack_Stale_Near_Workdir
+    TIMEOUT 180
+    FIXTURES_SETUP DeMoM_Lair_Retry_Attack_Stale_Near
+    LABELS "demom;integration;combat"
+)
+
+add_test(
+    NAME DeMoM_Lair_Retry_Attack_Stale_Near_Check
+    COMMAND ${CMAKE_COMMAND}
+        -DLOG=${DEMOM_WORK_ROOT}/Lair_Retry_Attack_Stale_Near/remom_log_new.txt
+        "-DREQUIRE=CLI: --near-buffer-fill 127|Set_Random_Seed(0x0000358F = 13711)|caller=End_Of_Combat|Scenario complete"
+        "-DFORBID=TIMEOUT on state-aware wait|[stu-brak]"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/check_log_lines.cmake"
+)
+set_tests_properties(DeMoM_Lair_Retry_Attack_Stale_Near_Check PROPERTIES
+    FIXTURES_REQUIRED DeMoM_Lair_Retry_Attack_Stale_Near
+    LABELS "demom;integration;combat"
 )
 
 
