@@ -2073,7 +2073,7 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
     /* OGBUG  after an attack on the first path square the retry (itr_grid-- below) has itr_grid back at 0, so this test reads _cmbt_mvpth_x[-1] / _cmbt_mvpth_y[-1] - the last word of _cmbt_path_data[] (cell 503, */
     /* OGBUG  never written: the search covers 462 cells) and _cmbt_mvpth_x[29] (written only by a 30-step path) - stale near-buffer words left by an earlier screen or AI turn, used as a cost-map */
     /* OGBUG  index.  The OG's read is near (asm: add ax, [_cmbt_mvpth_c]; mov bx, ax; mov al, [bx]), so it wraps inside its data segment and cannot fault; ReMoM's 64-bit pointer read faults */
-    /* OGBUG  when the stale words are large (issue #29: SIGSEGV here, AI turn of a lair battle, after the player had ended turns).  Auto_Move_Unit_Step_Cost() reads what the OG reads: */
+    /* OGBUG  when the stale words are large (issue #29: SIGSEGV here, on the defenders' AI turn of a lair battle).  Auto_Move_Unit_Step_Cost() reads what the OG reads: */
     /* OGBUG  the same byte when its wrapped address is in the near buffer, a stand-in byte when it is elsewhere in the OG's data segment.  Test: DeMoM_Lair_Retry_Attack_Stale_Near. */
     /* CLAUDE */ /* HACK */ for(itr_grid = first_step_index; ((itr_grid < movement_path_grid_cell_count) && ((first_step == ST_TRUE) || ((battle_units[battle_unit_idx].movement_points - Auto_Move_Unit_Step_Cost(itr_grid - 1)) > 0))); itr_grid++)
     {
