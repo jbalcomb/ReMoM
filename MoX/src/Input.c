@@ -1850,6 +1850,8 @@ int16_t Check_Help_List(void)
                 )
                 {
 
+                    /* CLAUDE */ LOG_INFO(LOG_CAT_INPUT, "[HELP] right-click (%d,%d) -> help list entry %d rect=(%d,%d)-(%d,%d) help_idx=%d", mouse_x, mouse_y, i, help_struct_pointer[j + 1], help_struct_pointer[j + 2], help_struct_pointer[j + 3], help_struct_pointer[j + 4], help_struct_pointer[j + 0]);
+
                     Draw_Help_Entry(help_struct_pointer[j + 0]);
 
                     i = help_list_count;  // BUGBUG  useless

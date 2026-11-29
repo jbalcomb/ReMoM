@@ -527,6 +527,7 @@ void Production_Screen_Add_Fields(void)
             x1 = bldg_list_x1;
             y1 = (bldg_list_y1 + (bldg_item_cnt * list_item_height));
             // _help_entries[bldg_item_cnt].help_idx = HLP_BUILDING_OPTIONS
+            /* CLAUDE */ /* REBUG */ _help_entries[bldg_item_cnt].help_idx = HLP_BUILDING_OPTIONS;  /* asm: mov ax, _DI_bldg_item_cnt / mov dx, 10 / imul dx / mov bx, ax / mov [word ptr _help_entries.help_00.help_idx+bx], HLP_BUILDING_OPTIONS */
             bldg_item_cnt++;
         }
         else
@@ -534,6 +535,7 @@ void Production_Screen_Add_Fields(void)
             x1 = unit_list_x1;
             y1 = (unit_list_y1 + (unit_item_cnt * list_item_height));
             // _help_entries[(13 + unit_item_cnt)].help_idx = HLP_UNIT_OPTIONS
+            /* CLAUDE */ /* REBUG */ _help_entries[(13 + unit_item_cnt)].help_idx = HLP_UNIT_OPTIONS;  /* asm: mov ax, [bp+unit_item_cnt] / mov dx, 10 / imul dx / mov bx, ax / mov [_help_entries.help_13.help_idx+bx], HLP_UNIT_OPTIONS */
             unit_item_cnt++;
         }
         x2 = x1 + list_field_width - 1;
@@ -552,9 +554,19 @@ void Production_Screen_Add_Fields(void)
         // TODO  _help_entries[39].help_idx = -1;
         // TODO  _help_entries[40].help_idx = -1;
         // TODO  _help_entries[41].help_idx = -1;
+        /* BEGIN:   REBUG */
+        /* BEGIN:   CLAUDE */
+        /* asm: mov [_help_entries.help_38.help_idx], -1 ... mov [_help_entries.help_41.help_idx], -1 */
+        _help_entries[38].help_idx = ST_UNDEFINED;
+        _help_entries[39].help_idx = ST_UNDEFINED;
+        _help_entries[40].help_idx = ST_UNDEFINED;
+        _help_entries[41].help_idx = ST_UNDEFINED;
+        /* END:     CLAUDE */
+        /* END:     REBUG */
         for(itr = 0; itr < uv_specials_list_count; itr++)
         {
             // TODO  _help_entries[(38 + itr)].help_idx = [word ptr (_unit_type_table[prod_specials_list[itr]].Transport+3F0h)]
+            /* CLAUDE */ /* REBUG */ _help_entries[(38 + itr)].help_idx = prod_specials_list->helps[itr];  /* asm: mov bx, [prod_specials_list] / add bx, itr*2 / mov ax, [bx+5A0h] (1.31 WIZARDS.lst 0004EC17; IDA's "_unit_type_table.Transport+3F0h" label is s_UV_List.helps) / mov [_help_entries.help_38.help_idx+bx], ax */
         }
     }
 
@@ -625,6 +637,25 @@ void Production_Screen_Draw_(void)
         // TODO  [_help_entries.help_idx+190h], -1
         // TODO  [_help_entries.help_idx+19Ah], -1
         // TODO  [_help_entries.help_idx+1A4h], -1
+        /* BEGIN:   REBUG */
+        /* BEGIN:   CLAUDE */
+        /* asm loc_4EDB4: mov [_help_entries.help_28.help_idx], HLP_BUILDING_DESCRIPTION ... mov [_help_entries.help_42.help_idx], -1  (no store to help_32) */
+        _help_entries[28].help_idx = HLP_BUILDING_DESCRIPTION;
+        _help_entries[29].help_idx = HLP_ALLOWS;
+        _help_entries[30].help_idx = HLP_MAINTENANCE;
+        _help_entries[31].help_idx = ST_UNDEFINED;
+        _help_entries[33].help_idx = ST_UNDEFINED;
+        _help_entries[34].help_idx = ST_UNDEFINED;
+        _help_entries[35].help_idx = ST_UNDEFINED;
+        _help_entries[36].help_idx = ST_UNDEFINED;
+        _help_entries[37].help_idx = ST_UNDEFINED;
+        _help_entries[38].help_idx = ST_UNDEFINED;
+        _help_entries[39].help_idx = ST_UNDEFINED;
+        _help_entries[40].help_idx = ST_UNDEFINED;
+        _help_entries[41].help_idx = ST_UNDEFINED;
+        _help_entries[42].help_idx = ST_UNDEFINED;
+        /* END:     CLAUDE */
+        /* END:     REBUG */
         UV_Setup_ProdScr(0);
     }
     else
@@ -643,6 +674,25 @@ void Production_Screen_Draw_(void)
         // TODO  [_help_entries.help_idx+190h], -1
         // TODO  [_help_entries.help_idx+19Ah], -1
         // TODO  [_help_entries.help_idx+1A4h], HLP_UPKEEP
+        /* BEGIN:   REBUG */
+        /* BEGIN:   CLAUDE */
+        /* asm loc_4ED2B: mov [_help_entries.help_28.help_idx], -1 ... mov [_help_entries.help_42.help_idx], HLP_UPKEEP  (no store to help_32) */
+        _help_entries[28].help_idx = ST_UNDEFINED;
+        _help_entries[29].help_idx = ST_UNDEFINED;
+        _help_entries[30].help_idx = ST_UNDEFINED;
+        _help_entries[31].help_idx = HLP_UNIT_MOVES;
+        _help_entries[33].help_idx = HLP_MELEE;
+        _help_entries[34].help_idx = HLP_RANGE;
+        _help_entries[35].help_idx = HLP_ARMOR;
+        _help_entries[36].help_idx = HLP_RESISTANCE;
+        _help_entries[37].help_idx = HLP_HITS;
+        _help_entries[38].help_idx = ST_UNDEFINED;
+        _help_entries[39].help_idx = ST_UNDEFINED;
+        _help_entries[40].help_idx = ST_UNDEFINED;
+        _help_entries[41].help_idx = ST_UNDEFINED;
+        _help_entries[42].help_idx = HLP_UPKEEP;
+        /* END:     CLAUDE */
+        /* END:     REBUG */
 
         unit_type = (product_idx - 100);
         Prod_Load_Battle_Unit(unit_type, global_battle_unit);

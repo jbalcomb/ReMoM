@@ -68,6 +68,7 @@ demom_stage_workdir(Cast_Summon      FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${D
 demom_stage_workdir(AI_Dead_Units    FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${DEMOM_TEST_ASSETS}/SAVECMBT.GAM")
 demom_stage_workdir(ProdScr_After_Hero FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${DEMOM_TEST_ASSETS}/SAVECMBT.GAM")
 demom_stage_workdir(Lair_Retry_Attack_Stale_Near FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${DEMOM_TEST_ASSETS}/SAVE_LAIR_ISSUE29.GAM")
+demom_stage_workdir(ProdScr_Specials_Help FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${DEMOM_TEST_ASSETS}/SAVECMBT.GAM")
 demom_stage_workdir(L61              FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET")
 
 # --- Smoke Test: World Generation ---
@@ -504,6 +505,48 @@ add_test(
 set_tests_properties(DeMoM_Lair_Retry_Attack_Stale_Near_Check PROPERTIES
     FIXTURES_REQUIRED DeMoM_Lair_Retry_Attack_Stale_Near
     LABELS "demom;integration;combat"
+)
+
+
+
+# =========================================================================
+#  Production Screen: right-click help for a unit's special  (GitHub issue #35)
+#
+#  Loads SAVECMBT.GAM and, through the real input path, opens New Haven's
+#  Production Screen (High Men Pikemen, 2 specials) and right-clicks the first
+#  special (Negate First Strike, 410), then the Melee line (383).  Production_Screen_Draw_ and
+#  Production_Screen_Add_Fields did not set the help list's help_idx values (the
+#  asm's stores were TODO comments), so help entry 28 (HLP_BUILDING_DESCRIPTION,
+#  378) covered the specials and their help showed the building description.
+#  The check step reads the [HELP] lines Check_Help_List logs.
+# =========================================================================
+
+add_test(
+    NAME DeMoM_ProdScr_Specials_Help_Run
+    COMMAND $<TARGET_FILE:DeMoM>
+        --load SAVECMBT.GAM
+        --scenario "${DEMOM_TEST_ASSETS}/test_prod_specials_help.hms"
+    WORKING_DIRECTORY "${DEMOM_WORK_ROOT}/ProdScr_Specials_Help"
+)
+set_tests_properties(DeMoM_ProdScr_Specials_Help_Run PROPERTIES
+    ENVIRONMENT "REMOM_DATA_DIR=${DEMOM_TEST_DATA_DIR}"
+    FIXTURES_REQUIRED DeMoM_ProdScr_Specials_Help_Workdir
+    TIMEOUT 90
+    FIXTURES_SETUP DeMoM_ProdScr_Specials_Help
+    LABELS "demom;integration;ui"
+)
+
+add_test(
+    NAME DeMoM_ProdScr_Specials_Help_Check
+    COMMAND ${CMAKE_COMMAND}
+        -DLOG=${DEMOM_WORK_ROOT}/ProdScr_Specials_Help/remom_log_new.txt
+        "-DREQUIRE=wait satisfied (type=9 target=102/0)|[HELP] right-click (120,115) -> help list entry 38 rect=(86,108)-(170,123) help_idx=410|[HELP] right-click (150,50) -> help list entry 33 rect=(85,46)-(237,56) help_idx=383|Scenario complete"
+        "-DFORBID=TIMEOUT on state-aware wait|[stu-brak]|help_idx=378"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/check_log_lines.cmake"
+)
+set_tests_properties(DeMoM_ProdScr_Specials_Help_Check PROPERTIES
+    FIXTURES_REQUIRED DeMoM_ProdScr_Specials_Help
+    LABELS "demom;integration;ui"
 )
 
 
