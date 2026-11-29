@@ -142,6 +142,7 @@ void sdl2_Mouse_Keep_On_Image(int window_x, int window_y);  /* captured: warp an
 int sdl2_Mouse_Is_Relative(void);  /* CLAUDE: captured in relative mode: the game cursor is tracked from relative motion */
 void sdl2_Mouse_Relative_Set(int16_t game_x, int16_t game_y);  /* CLAUDE: move the captured game cursor (a warp, or the capture starting) */
 int sdl2_Cursor_Overlay_Active(void);  /* CLAUDE: Linux default -- while captured, ReMoM draws the cursor over the picture (sdl2_MD.c) */
+int sdl2_Mouse_Speed_Captures_Window(void);  /* CLAUDE: [Mouse] mouse_speed other than 100 -- a click captures the mouse in a window too (sdl2_MD.c) */
 void sdl2_Cursor_Overlay_Draw(void);  /* CLAUDE: draw it over the frame just rendered, if captured */
 
 

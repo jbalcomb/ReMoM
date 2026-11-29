@@ -183,6 +183,9 @@ static void sdl3_Mouse_Relative_Move(float xrel, float yrel)
     {
         return;
     }
+    /* CLAUDE: [Mouse] mouse_speed (issue #30); the float remainders below carry what is not moved yet. */
+    xrel = (xrel * (float)Platform_Mouse_Speed()) / (float)VIEWPORT_MOUSE_SPEED_DEFAULT;
+    yrel = (yrel * (float)Platform_Mouse_Speed()) / (float)VIEWPORT_MOUSE_SPEED_DEFAULT;
     pfl_captured_remainder_x += xrel * (float)PLATFORM_SCREEN_WIDTH;
     step = (int)(pfl_captured_remainder_x / (float)image_width);
     pfl_captured_remainder_x -= (float)(step * image_width);
@@ -400,6 +403,17 @@ static void pfl_video_input_grab(bool grabbed)
         }
         SDL_SetWindowRelativeMouseMode(sdl3_window, grabbed);
 
+        /* CLAUDE: [Mouse] mouse_speed other than 100 (issue #30): the game cursor has gone its own way from the OS pointer, so on
+           release the OS pointer comes back where the game cursor is, not where SDL last had it. */
+        if((grabbed == false) && (Platform_Mouse_Speed() != VIEWPORT_MOUSE_SPEED_DEFAULT))
+        {
+            int window_x = 0;
+            int window_y = 0;
+            sdl3_Mouse_Relative_Window_Point(&window_x, &window_y);
+            Platform_Set_Warp_Guard();
+            SDL_WarpMouseInWindow(sdl3_window, (float)window_x, (float)window_y);
+        }
+
     }
 
     sdl3_Mouse_Confine_Update();  /* CLAUDE: captured -> confined to the image, released -> free (PLAN-Fullscreen.md phase 7) */
@@ -464,8 +478,9 @@ static void pfl_mouse_grab(void)
 {
     /* CLAUDE: the hardware cursor (the default) keeps the OS cursor visible and never uses relative mode -- both would break
        native cursor tracking. Windowed it is never captured (click-to-capture is the software cursor's behaviour); fullscreen
-       captures it with a window grab and the image-rect confinement only (PLAN-Fullscreen.md phases 2 and 7). */
-    if(Platform_HW_Cursor_Active() && (sdl3_Is_Fullscreen() == 0)) { return; }
+       captures it with a window grab and the image-rect confinement only (PLAN-Fullscreen.md phases 2 and 7). [Mouse] mouse_speed
+       other than 100 (issue #30) captures a window on a click too, so the speed applies there (sdl3_Mouse_Speed_Captures_Window). */
+    if(Platform_HW_Cursor_Active() && (sdl3_Is_Fullscreen() == 0) && (sdl3_Mouse_Speed_Captures_Window() == 0)) { return; }
     if(!pfl_mouse_grabbed)
     {
         pfl_mouse_grabbed = true;

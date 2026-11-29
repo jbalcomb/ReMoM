@@ -438,6 +438,16 @@ void Platform_Set_Video_Monitor(int monitor);
 int Platform_Video_Monitor(void);
 
 /**
+ * The [Mouse] mouse_speed setting from ReMoM.ini, in percent (VIEWPORT_MOUSE_SPEED_* in Platform_Viewport.h; a value out of
+ * range is taken as the default, 100). Set by the application before Startup_Platform(). At 100 nothing changes. At any other
+ * speed the backend moves the captured cursor itself, from the mouse's raw movement: SDL2 and SDL3 from relative mouse mode,
+ * drawing the cursor over the picture; Win32 from WM_INPUT, holding the OS pointer with a 1x1 ClipCursor. All of them capture the
+ * mouse in a window too, on a click (a middle-click releases it), so the speed applies there as well.
+ */
+void Platform_Set_Mouse_Speed(int speed_percent);
+int Platform_Mouse_Speed(void);
+
+/**
  * Query the current mouse position from the platform.
  * @param mx  Output: mouse X coordinate (0..319 in game space).
  * @param my  Output: mouse Y coordinate (0..199 in game space).

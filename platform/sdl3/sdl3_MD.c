@@ -158,6 +158,20 @@ int Platform_HW_Cursor_Active(void)
            REMOM_HW_CURSOR=1 forces the plain OS cursor, =0 the game's software cursor. */
         hwcur_overlay_gate = ((hwcur_gate == 1) && ((env == NULL) || (strcmp(env, "1") != 0))) ? 1 : 0;
 #endif
+        /* CLAUDE: [Mouse] mouse_speed other than 100 (issue #30), on every OS, as in sdl2_MD.c: the OS cursor moves at the desktop's
+           speed, so while captured ReMoM moves the cursor itself at that speed and draws it over the picture. REMOM_HW_CURSOR=1
+           (the plain OS cursor) keeps the desktop speed. */
+        if(Platform_Mouse_Speed() != VIEWPORT_MOUSE_SPEED_DEFAULT)
+        {
+            if((env != NULL) && (strcmp(env, "1") == 0))
+            {
+                LOG_WARN(LOG_CAT_PFL, "mouse: [Mouse] mouse_speed = %d is not used with REMOM_HW_CURSOR=1 (the plain OS cursor moves at the desktop's speed)", Platform_Mouse_Speed());
+            }
+            else if(hwcur_gate == 1)
+            {
+                hwcur_overlay_gate = 1;
+            }
+        }
     }
     return hwcur_gate;
 }
@@ -166,6 +180,13 @@ int sdl3_Cursor_Overlay_Active(void)
 {
     (void)Platform_HW_Cursor_Active();  /* resolves the gates */
     return hwcur_overlay_gate;
+}
+
+/* CLAUDE: [Mouse] mouse_speed (issue #30): with a speed other than 100, a click captures the mouse in a window too, as the
+   software cursor does, so the speed applies there as well -- uncaptured, the cursor is the OS's. A middle-click releases it. */
+int sdl3_Mouse_Speed_Captures_Window(void)
+{
+    return ((Platform_Mouse_Speed() != VIEWPORT_MOUSE_SPEED_DEFAULT) && (sdl3_Cursor_Overlay_Active() != 0)) ? 1 : 0;
 }
 
 /* CLAUDE: the cursor, drawn over the frame already rendered, at the game pointer position -- only while captured (relative mode),

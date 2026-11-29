@@ -149,11 +149,12 @@ void Platform_Set_Warp_Guard(void)
    tracked here from the relative motion alone. SDL's absolute position is not used: on Linux it is replaced by wherever the real
    pointer is (seen on GNOME/XWayland: the first small move jumped the cursor to the picture's left edge, the real pointer being on
    the monitor to the left), while the relative motion stays right. Moves are scaled from window pixels to game pixels by the
-   picture's size, with the remainders carried so slow movement isn't lost. */
+   picture's size and by [Mouse] mouse_speed (Platform_Mouse_Speed(), issue #30), with the remainders carried so slow movement and
+   low speeds aren't lost. */
 static int16_t pfl_captured_x = 158;
 static int16_t pfl_captured_y = 100;
-static int pfl_captured_remainder_x = 0;
-static int pfl_captured_remainder_y = 0;
+static int64_t pfl_captured_remainder_x = 0;
+static int64_t pfl_captured_remainder_y = 0;
 
 int sdl2_Mouse_Is_Relative(void)
 {
@@ -183,16 +184,12 @@ static void sdl2_Mouse_Relative_Move(int xrel, int yrel)
     {
         return;
     }
-    pfl_captured_remainder_x += xrel * PLATFORM_SCREEN_WIDTH;
-    step = pfl_captured_remainder_x / image_width;
-    pfl_captured_remainder_x -= step * image_width;
+    step = Viewport_Relative_Mouse_Step(xrel, Platform_Mouse_Speed(), PLATFORM_SCREEN_WIDTH, image_width, &pfl_captured_remainder_x);
     position = pfl_captured_x + step;
     SETRANGE(position, 0, PLATFORM_SCREEN_WIDTH - 1);
     pfl_captured_x = (int16_t)position;
 
-    pfl_captured_remainder_y += yrel * PLATFORM_SCREEN_HEIGHT;
-    step = pfl_captured_remainder_y / image_height;
-    pfl_captured_remainder_y -= step * image_height;
+    step = Viewport_Relative_Mouse_Step(yrel, Platform_Mouse_Speed(), PLATFORM_SCREEN_HEIGHT, image_height, &pfl_captured_remainder_y);
     position = pfl_captured_y + step;
     SETRANGE(position, 0, PLATFORM_SCREEN_HEIGHT - 1);
     pfl_captured_y = (int16_t)position;
@@ -403,6 +400,17 @@ static void pfl_video_input_grab(bool grabbed)
         }
         SDL_SetRelativeMouseMode(grabbed ? SDL_TRUE : SDL_FALSE);
 
+        /* CLAUDE: [Mouse] mouse_speed other than 100 (issue #30): the game cursor has gone its own way from the OS pointer, so on
+           release the OS pointer comes back where the game cursor is, not where SDL last had it. */
+        if((grabbed == false) && (Platform_Mouse_Speed() != VIEWPORT_MOUSE_SPEED_DEFAULT))
+        {
+            int window_x = 0;
+            int window_y = 0;
+            sdl2_Mouse_Relative_Window_Point(&window_x, &window_y);
+            Platform_Set_Warp_Guard();
+            SDL_WarpMouseInWindow(sdl2_window, window_x, window_y);
+        }
+
     }
 
     sdl2_Mouse_Confine_Update();  /* PLAN-Fullscreen.md phase 2: captured -> confined to the image, released -> free */
@@ -442,8 +450,9 @@ static void pfl_mouse_grab(void)
 {
     /* CLAUDE: the hardware cursor (the default) keeps the OS cursor visible and never uses relative mode -- both would break
        native cursor tracking. Windowed it is never captured (click-to-capture is the software cursor's behaviour); fullscreen
-       captures it with a window grab and the image-rect confinement only (PLAN-Fullscreen.md phase 2). */
-    if(Platform_HW_Cursor_Active() && (sdl2_Is_Fullscreen() == 0)) { return; }
+       captures it with a window grab and the image-rect confinement only (PLAN-Fullscreen.md phase 2). [Mouse] mouse_speed other
+       than 100 (issue #30) captures a window on a click too, so the speed applies there (sdl2_Mouse_Speed_Captures_Window). */
+    if(Platform_HW_Cursor_Active() && (sdl2_Is_Fullscreen() == 0) && (sdl2_Mouse_Speed_Captures_Window() == 0)) { return; }
     if(!pfl_mouse_grabbed)
     {
         pfl_mouse_grabbed = true;

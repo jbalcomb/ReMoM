@@ -515,6 +515,29 @@ int main(int argc, char * argv[])
         LOG_INFO(LOG_CAT_REMOM, "[Video] startup_window = %s (%s), scale_mode = %s (%s), aspect_ratio = %s (%s), monitor = %s (%s)", Viewport_Window_State_Name(startup_window), (video_key_sources[0] != NULL) ? video_key_sources[0] : "default", Viewport_Scale_Mode_Name(scale_mode), (video_key_sources[1] != NULL) ? video_key_sources[1] : "default", Viewport_Aspect_Ratio_Name(pixel_aspect), (video_key_sources[2] != NULL) ? video_key_sources[2] : "default", (monitor == PLATFORM_VIDEO_MONITOR_AUTO) ? "auto" : video_key_values[3], (video_key_sources[3] != NULL) ? video_key_sources[3] : "default");
     }
 
+    /* CLAUDE: ReMoM.ini [Mouse] mouse_speed (GitHub issue #30), in percent; 100 (the default) changes nothing. Read before
+       Startup_Platform(), like [Video]: the backend decides at its first cursor update how the cursor is drawn. A value that is not
+       understood is logged and the default is used. The default must match the one src/Settings_Ini.c writes. */
+    {
+        char ini_value[64];
+        int mouse_speed = VIEWPORT_MOUSE_SPEED_DEFAULT;
+        const char * mouse_speed_source = NULL;
+
+        if((settings_ini_path != NULL) && STU_GRAF_Read_Ini_Value(settings_ini_path, "Mouse", "mouse_speed", ini_value, sizeof(ini_value)) && (ini_value[0] != '\0'))
+        {
+            if(Viewport_Mouse_Speed_From_Text(ini_value, &mouse_speed) != 0)
+            {
+                mouse_speed_source = settings_ini_path;
+            }
+            else
+            {
+                LOG_WARN(LOG_CAT_REMOM, "%s [Mouse] mouse_speed = \"%s\" is not a whole number from %d to %d -- using %d", settings_ini_path, ini_value, VIEWPORT_MOUSE_SPEED_MIN, VIEWPORT_MOUSE_SPEED_MAX, VIEWPORT_MOUSE_SPEED_DEFAULT);
+            }
+        }
+        Platform_Set_Mouse_Speed(mouse_speed);
+        LOG_INFO(LOG_CAT_REMOM, "[Mouse] mouse_speed = %d (%s)", mouse_speed, (mouse_speed_source != NULL) ? mouse_speed_source : "default");
+    }
+
     LOG_INFO(LOG_CAT_REMOM, "DEBUG: [%s, %d]: BEFORE: Startup_Platform()", __FILE__, __LINE__);
     LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEFORE: Startup_Platform()", __FILE__, __LINE__);
 

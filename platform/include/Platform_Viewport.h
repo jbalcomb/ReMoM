@@ -16,6 +16,8 @@
 #ifndef PLATFORM_VIEWPORT_H
 #define PLATFORM_VIEWPORT_H
 
+#include <stdint.h>  /* int64_t */
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -126,6 +128,23 @@ int Viewport_Window_State_From_Name(const char * name, int * window_state);
 
 /** The ReMoM.ini name of a window state, for logging. */
 const char * Viewport_Window_State_Name(int window_state);
+
+/* Mouse speed ([Mouse] mouse_speed in ReMoM.ini), in percent of the speed the pointer has on the desktop: 100 moves the game
+   cursor as far as the OS pointer would go over the picture (the default, and the only speed the OS cursor can have); 200 twice
+   as far. Applied to the captured mouse only (relative mouse mode), where ReMoM moves the cursor itself. */
+#define VIEWPORT_MOUSE_SPEED_DEFAULT  100
+#define VIEWPORT_MOUSE_SPEED_MIN       10
+#define VIEWPORT_MOUSE_SPEED_MAX     1000
+
+/** ReMoM.ini mouse_speed text: a whole number of percent, VIEWPORT_MOUSE_SPEED_MIN..MAX, optionally followed by '%', with
+    spaces around it allowed. Returns 1 and sets *speed_percent if valid, else 0 (unchanged). */
+int Viewport_Mouse_Speed_From_Text(const char * text, int * speed_percent);
+
+/** One axis of captured (relative) mouse motion, in game pixels: motion window pixels at speed_percent, over an image
+    image_size window pixels wide showing game_size game pixels. *remainder carries the part of a game pixel not moved yet, so
+    slow movement and low speeds aren't lost; start it at 0. At VIEWPORT_MOUSE_SPEED_DEFAULT the step is motion * game_size /
+    image_size, the distance the OS pointer would cover. Returns 0, leaving *remainder alone, if image_size <= 0. */
+int Viewport_Relative_Mouse_Step(int motion, int speed_percent, int game_size, int image_size, int64_t * remainder);
 
 #ifdef __cplusplus
 }

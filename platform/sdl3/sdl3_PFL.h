@@ -139,6 +139,7 @@ void sdl3_Set_Window_State(int window_state);  /* VIEWPORT_WINDOW_STATE_* */
 int sdl3_Mouse_Is_Relative(void);  /* CLAUDE: captured in relative mode: the game cursor is tracked from relative motion */
 void sdl3_Mouse_Relative_Set(int16_t game_x, int16_t game_y);  /* CLAUDE: move the captured game cursor (a warp, or the capture starting) */
 int sdl3_Cursor_Overlay_Active(void);  /* CLAUDE: Linux default -- while captured, ReMoM draws the cursor over the picture (sdl3_MD.c) */
+int sdl3_Mouse_Speed_Captures_Window(void);  /* CLAUDE: [Mouse] mouse_speed other than 100 -- a click captures the mouse in a window too (sdl3_MD.c) */
 void sdl3_Cursor_Overlay_Draw(void);  /* CLAUDE: draw it over the frame just rendered, if captured */
 void sdl3_Toggle_Fullscreen(void);  /* Alt+Enter: fullscreen <-> the window */
 int sdl3_Is_Fullscreen(void);

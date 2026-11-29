@@ -894,3 +894,114 @@ TEST(Viewport, AspectRatio4_3CursorIsTallerThanWideByTheImageRatio)
         EXPECT_EQ(height, c[4]) << c[0] << "x" << c[1] << " mode " << c[2];
     }
 }
+
+/* [Mouse] mouse_speed (GitHub issue #30): the captured cursor's step per axis. */
+
+TEST(Viewport, RelativeMouseStepAtSpeed100IsTheOldScalingExactly)
+{
+    /* Before mouse_speed, sdl2_PFL.c moved the captured cursor by remainder += motion * game_size; step = remainder / image_size;
+       remainder -= step * image_size. At 100 the steps must be the same, move for move. */
+    const int motions[] = { 1, 1, 1, 3, -2, 7, 40, -1, -1, -55, 2, 0, 5, -9, 300, -300, 1, 1, 1, 1 };
+    const int image_sizes[] = { 1280, 1000, 1366, 640, 320, 2560 };
+    for(int image_size : image_sizes)
+    {
+        int old_remainder = 0;
+        int64_t remainder = 0;
+        for(int motion : motions)
+        {
+            old_remainder += motion * GAME_WIDTH;
+            int old_step = old_remainder / image_size;
+            old_remainder -= old_step * image_size;
+            EXPECT_EQ(Viewport_Relative_Mouse_Step(motion, VIEWPORT_MOUSE_SPEED_DEFAULT, GAME_WIDTH, image_size, &remainder), old_step) << "image " << image_size << " motion " << motion;
+        }
+    }
+}
+
+TEST(Viewport, RelativeMouseStepScalesWithSpeed)
+{
+    /* 1280 window pixels show 320 game pixels: 4 window pixels per game pixel at 100. */
+    int64_t remainder = 0;
+    EXPECT_EQ(Viewport_Relative_Mouse_Step(40, 100, GAME_WIDTH, 1280, &remainder), 10);
+    remainder = 0;
+    EXPECT_EQ(Viewport_Relative_Mouse_Step(40, 200, GAME_WIDTH, 1280, &remainder), 20);
+    remainder = 0;
+    EXPECT_EQ(Viewport_Relative_Mouse_Step(40, 50, GAME_WIDTH, 1280, &remainder), 5);
+    remainder = 0;
+    EXPECT_EQ(Viewport_Relative_Mouse_Step(-40, 250, GAME_WIDTH, 1280, &remainder), -25);
+    EXPECT_EQ(remainder, 0);
+}
+
+TEST(Viewport, RelativeMouseStepKeepsSlowMotion)
+{
+    /* One window pixel at a time, at 10%: 0.025 game pixels a move. 400 moves are 10 game pixels, none lost. */
+    int64_t remainder = 0;
+    int total = 0;
+    for(int move = 0; move < 400; move++)
+    {
+        total += Viewport_Relative_Mouse_Step(1, VIEWPORT_MOUSE_SPEED_MIN, GAME_WIDTH, 1280, &remainder);
+    }
+    EXPECT_EQ(total, 10);
+    EXPECT_EQ(remainder, 0);
+
+    /* 150% over a 1000-pixel picture: 0.48 a move; after 25 moves exactly 12. */
+    remainder = 0;
+    total = 0;
+    for(int move = 0; move < 25; move++)
+    {
+        total += Viewport_Relative_Mouse_Step(1, 150, GAME_WIDTH, 1000, &remainder);
+    }
+    EXPECT_EQ(total, 12);
+    EXPECT_EQ(remainder, 0);
+}
+
+TEST(Viewport, RelativeMouseStepMovingBackUndoesIt)
+{
+    const int speeds[] = { 10, 33, 100, 175, 1000 };
+    for(int speed : speeds)
+    {
+        int64_t remainder = 0;
+        int total = 0;
+        for(int move = 0; move < 37; move++)
+        {
+            total += Viewport_Relative_Mouse_Step(3, speed, GAME_HEIGHT, 1337, &remainder);
+        }
+        for(int move = 0; move < 37; move++)
+        {
+            total += Viewport_Relative_Mouse_Step(-3, speed, GAME_HEIGHT, 1337, &remainder);
+        }
+        EXPECT_EQ(total, 0) << "speed " << speed;
+        EXPECT_EQ(remainder, 0) << "speed " << speed;
+    }
+}
+
+TEST(Viewport, RelativeMouseStepWithNoImageDoesNothing)
+{
+    int64_t remainder = 7;
+    EXPECT_EQ(Viewport_Relative_Mouse_Step(100, 200, GAME_WIDTH, 0, &remainder), 0);
+    EXPECT_EQ(Viewport_Relative_Mouse_Step(100, 200, GAME_WIDTH, -5, &remainder), 0);
+    EXPECT_EQ(remainder, 7);
+}
+
+TEST(Viewport, MouseSpeedTextIsAWholeNumberOfPercentInRange)
+{
+    const struct { const char * text; int speed; } valid[] = {
+        { "100", 100 }, { "10", 10 }, { "1000", 1000 }, { " 250 ", 250 }, { "150%", 150 }, { "75 %", 75 }, { "\t200\t", 200 }, { "0150", 150 },
+    };
+    for(const auto & v : valid)
+    {
+        int speed = -1;
+        EXPECT_EQ(Viewport_Mouse_Speed_From_Text(v.text, &speed), 1) << "\"" << v.text << "\"";
+        EXPECT_EQ(speed, v.speed) << "\"" << v.text << "\"";
+    }
+
+    const char * invalid[] = { "", " ", "%", "9", "0", "1001", "99999999999999999999", "-50", "+50", "1.5", "100x", "fast", "100 200", "%100" };
+    for(const char * text : invalid)
+    {
+        int speed = -1;
+        EXPECT_EQ(Viewport_Mouse_Speed_From_Text(text, &speed), 0) << "\"" << text << "\"";
+        EXPECT_EQ(speed, -1) << "\"" << text << "\"";
+    }
+    int speed = -1;
+    EXPECT_EQ(Viewport_Mouse_Speed_From_Text(nullptr, &speed), 0);
+    EXPECT_EQ(speed, -1);
+}

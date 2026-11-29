@@ -121,6 +121,29 @@ aspect_ratio = 4:3
 
 A value ReMoM doesn't understand is ignored, and the default is used, so a typo never stops the game from starting.
 
+## Mouse speed
+
+By default the game's mouse pointer moves exactly as fast as your desktop's pointer: ReMoM shows the normal system pointer.
+On a big screen that can feel slow, since the picture is so much bigger than the game's 320x200. To speed it up (or slow
+it down), set `mouse_speed` in the `[Mouse]` section of your `ReMoM.ini`, in percent:
+
+```ini
+[Mouse]
+mouse_speed = 200
+```
+
+| Setting | Choices | Default |
+|---------|---------|---------|
+| `mouse_speed` | A whole number from `10` to `1000`. `100` is your desktop's speed, `200` twice as fast, `50` half as fast. | `100` |
+
+With any speed but `100`, ReMoM moves and draws the pointer itself while the mouse is captured, the way DOSBox does:
+
+- **Fullscreen** captures the mouse as always.
+- **In a window**, click in the game to capture the mouse. **Middle-click** lets it go again, and the desktop pointer comes
+  back where the game's pointer was.
+
+Your desktop's pointer acceleration (Windows' *Enhance pointer precision*) doesn't apply while the mouse is captured.
+
 ## Your settings file
 
 ReMoM makes `ReMoM.ini` the first time you start it, with every setting in it switched off (a `;` at the start of the line)

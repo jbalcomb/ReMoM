@@ -73,6 +73,35 @@ static int win_windowed_placement_saved = 0;
 static int win_mouse_captured = 0;  /* fullscreen: the cursor is clipped to the image (ClipCursor) */
 static void Win_Mouse_Confine_Update(void);
 
+/* CLAUDE: [Mouse] mouse_speed other than 100 (GitHub issue #30). The OS pointer moves at the desktop's speed and a program can't
+   change that for itself alone, so while the mouse is captured the pointer is held by a 1x1 ClipCursor rectangle and moved by
+   ReMoM: raw mouse movement (WM_INPUT, unaccelerated, as SDL uses on Windows) is scaled by Viewport_Relative_Mouse_Step -- the
+   SDL backends' step -- and the rectangle is put where it says. Windows still draws the cursor, and everything that reads
+   GetCursorPos or a mouse message's position sees the game cursor's position. Releasing the clip (middle-click, Alt+Tab, leaving
+   fullscreen) leaves the pointer where the game cursor is. A window captures the mouse on a click, as on SDL. */
+static int win_mouse_speed_registered = 0;  /* raw input registered at window creation: the speed is in use */
+static int16_t win_mouse_speed_game_x = 158;  /* the captured game cursor, in game pixels */
+static int16_t win_mouse_speed_game_y = 100;
+static int64_t win_mouse_speed_remainder_x = 0;  /* the part of a game pixel not moved yet (Viewport_Relative_Mouse_Step) */
+static int64_t win_mouse_speed_remainder_y = 0;
+
+static int Win_Mouse_Speed_Active(void)
+{
+    return ((win_mouse_speed_registered != 0) && (Platform_Mouse_Speed() != VIEWPORT_MOUSE_SPEED_DEFAULT)) ? 1 : 0;
+}
+
+/* The capture is starting: the game cursor starts where the pointer is. */
+static void Win_Mouse_Speed_Start(void)
+{
+    int game_x = 0;
+    int game_y = 0;
+    Platform_Get_Mouse_Position_XY(&game_x, &game_y);
+    win_mouse_speed_game_x = (int16_t)game_x;
+    win_mouse_speed_game_y = (int16_t)game_y;
+    win_mouse_speed_remainder_x = 0;
+    win_mouse_speed_remainder_y = 0;
+}
+
 /* Optional per-frame callback for synthetic input injection (DeMoM). */
 static void (*platform_frame_callback)(void) = NULL;
 
@@ -276,6 +305,25 @@ static void Win_Mouse_Confine_Update(void)
         ClipCursor(NULL);
         return;
     }
+    /* CLAUDE: [Mouse] mouse_speed (issue #30): the pointer is held where the game cursor is, one pixel, so only ReMoM moves it. */
+    if(Win_Mouse_Speed_Active() != 0)
+    {
+        int window_x = 0;
+        int window_y = 0;
+        Viewport_Game_To_Window(&win_viewport, win_mouse_speed_game_x, win_mouse_speed_game_y, &window_x, &window_y);
+        top_left.x = window_x;
+        top_left.y = window_y;
+        ClientToScreen(win_window, &top_left);
+        clip_rect.left = top_left.x;
+        clip_rect.top = top_left.y;
+        clip_rect.right = top_left.x + 1;
+        clip_rect.bottom = top_left.y + 1;
+        if(ClipCursor(&clip_rect) == FALSE)
+        {
+            LOG_WARN(LOG_CAT_WIN_PFL, "mouse: could not hold the pointer at %d,%d for [Mouse] mouse_speed (error %lu)", (int)top_left.x, (int)top_left.y, (unsigned long)GetLastError());
+        }
+        return;
+    }
     Viewport_Image_Rect_In_Window(&win_viewport, &image_x, &image_y, &image_width, &image_height);
     top_left.x = image_x;
     top_left.y = image_y;
@@ -292,7 +340,52 @@ static void Win_Mouse_Confine_Update(void)
 
 static void Win_Mouse_Capture(int captured)
 {
+    // win_mouse_captured = ((captured != 0) && (win_window_state == VIEWPORT_WINDOW_STATE_FULLSCREEN)) ? 1 : 0;
+    /* CLAUDE: [Mouse] mouse_speed (issue #30): a window is captured only by a click (Win_Mouse_Capture_On_Click); a capture
+       starting while the speed is in use starts the game cursor where the pointer is. */
+    int was_captured = win_mouse_captured;
     win_mouse_captured = ((captured != 0) && (win_window_state == VIEWPORT_WINDOW_STATE_FULLSCREEN)) ? 1 : 0;
+    if((was_captured == 0) && (win_mouse_captured != 0) && (Win_Mouse_Speed_Active() != 0))
+    {
+        Win_Mouse_Speed_Start();
+    }
+    Win_Mouse_Confine_Update();
+}
+
+/* CLAUDE: a left or right click on the game: captures in fullscreen (after a middle-click release), and in a window too while
+   [Mouse] mouse_speed is in use (issue #30), so the speed applies there as well. */
+static void Win_Mouse_Capture_On_Click(void)
+{
+    if(win_mouse_captured != 0)
+    {
+        return;
+    }
+    if((win_window_state != VIEWPORT_WINDOW_STATE_FULLSCREEN) && (Win_Mouse_Speed_Active() != 0))
+    {
+        Win_Mouse_Speed_Start();
+        win_mouse_captured = 1;
+        Win_Mouse_Confine_Update();
+        return;
+    }
+    Win_Mouse_Capture(1);
+}
+
+/* CLAUDE: [Mouse] mouse_speed (issue #30): one WM_INPUT's raw movement moves the captured game cursor, and the pointer with it. */
+static void Win_Mouse_Speed_Move(LONG motion_x, LONG motion_y)
+{
+    int image_x = 0;
+    int image_y = 0;
+    int image_width = 0;
+    int image_height = 0;
+    int position = 0;
+
+    Viewport_Image_Rect_In_Window(&win_viewport, &image_x, &image_y, &image_width, &image_height);
+    position = win_mouse_speed_game_x + Viewport_Relative_Mouse_Step((int)motion_x, Platform_Mouse_Speed(), PLATFORM_SCREEN_WIDTH, image_width, &win_mouse_speed_remainder_x);
+    SETRANGE(position, 0, (PLATFORM_SCREEN_WIDTH - 1));
+    win_mouse_speed_game_x = (int16_t)position;
+    position = win_mouse_speed_game_y + Viewport_Relative_Mouse_Step((int)motion_y, Platform_Mouse_Speed(), PLATFORM_SCREEN_HEIGHT, image_height, &win_mouse_speed_remainder_y);
+    SETRANGE(position, 0, (PLATFORM_SCREEN_HEIGHT - 1));
+    win_mouse_speed_game_y = (int16_t)position;
     Win_Mouse_Confine_Update();
 }
 
@@ -812,6 +905,19 @@ int16_t Platform_Get_Mouse_Button_State(void)
 
 void Platform_Warp_Mouse(int16_t game_x, int16_t game_y)
 {
+    /* CLAUDE: [Mouse] mouse_speed (issue #30): while captured the pointer is held by the 1x1 clip, which SetCursorPos can't move
+       it out of -- move the game cursor and the clip instead. */
+    if((win_mouse_captured != 0) && (Win_Mouse_Speed_Active() != 0))
+    {
+        win_mouse_speed_game_x = game_x;
+        win_mouse_speed_game_y = game_y;
+        SETRANGE(win_mouse_speed_game_x, 0, (PLATFORM_SCREEN_WIDTH - 1));
+        SETRANGE(win_mouse_speed_game_y, 0, (PLATFORM_SCREEN_HEIGHT - 1));
+        win_mouse_speed_remainder_x = 0;
+        win_mouse_speed_remainder_y = 0;
+        Win_Mouse_Confine_Update();
+        return;
+    }
     // int scale = Platform_Get_Scale();
     int window_x = 0;  /* CLAUDE */
     int window_y = 0;  /* CLAUDE */
@@ -1190,7 +1296,8 @@ static LRESULT CALLBACK Win_Window_Proc(HWND hWnd, UINT message, WPARAM wParam, 
                 LOG_TRACE(LOG_CAT_PFL, "WIN_BTN t=%llu WM_LBUTTONDOWN wx=%d wy=%d prev_edge=0x%X", (unsigned long long)Platform_Get_Millies(), (int)win_x, (int)win_y, (unsigned)platform_frame_mouse_buttons);
 #endif
                 platform_frame_mouse_buttons |= 1;
-                if(win_mouse_captured == 0) { Win_Mouse_Capture(1); }  /* CLAUDE: fullscreen re-captures on a click after a middle-click release */
+                // if(win_mouse_captured == 0) { Win_Mouse_Capture(1); }  /* CLAUDE: fullscreen re-captures on a click after a middle-click release */
+                Win_Mouse_Capture_On_Click();  /* CLAUDE: fullscreen re-captures on a click after a middle-click release; a window too with [Mouse] mouse_speed (issue #30) */
                 User_Mouse_Handler(ST_LEFT_BUTTON, win_x, win_y);
             }
         } break;
@@ -1211,7 +1318,8 @@ static LRESULT CALLBACK Win_Window_Proc(HWND hWnd, UINT message, WPARAM wParam, 
                 LOG_TRACE(LOG_CAT_PFL, "WIN_BTN t=%llu WM_RBUTTONDOWN wx=%d wy=%d prev_edge=0x%X", (unsigned long long)Platform_Get_Millies(), (int)win_x, (int)win_y, (unsigned)platform_frame_mouse_buttons);
 #endif
                 platform_frame_mouse_buttons |= 2;
-                if(win_mouse_captured == 0) { Win_Mouse_Capture(1); }  /* CLAUDE: as WM_LBUTTONDOWN */
+                // if(win_mouse_captured == 0) { Win_Mouse_Capture(1); }  /* CLAUDE: as WM_LBUTTONDOWN */
+                Win_Mouse_Capture_On_Click();  /* CLAUDE: as WM_LBUTTONDOWN */
                 User_Mouse_Handler(ST_RIGHT_BUTTON, win_x, win_y);
             }
         } break;
@@ -1294,7 +1402,52 @@ static LRESULT CALLBACK Win_Window_Proc(HWND hWnd, UINT message, WPARAM wParam, 
             {
                 ShowCursor(FALSE);
             }
+            /* CLAUDE: [Mouse] mouse_speed other than 100 (issue #30): raw mouse movement, delivered to this window as WM_INPUT
+               while it has the focus. Mouse messages keep coming as well (no RIDEV_NOLEGACY). */
+            if(Platform_Mouse_Speed() != VIEWPORT_MOUSE_SPEED_DEFAULT)
+            {
+                RAWINPUTDEVICE raw_mouse;
+                raw_mouse.usUsagePage = 0x01;  /* generic desktop */
+                raw_mouse.usUsage = 0x02;      /* mouse */
+                raw_mouse.dwFlags = 0;
+                raw_mouse.hwndTarget = hWnd;
+                if(RegisterRawInputDevices(&raw_mouse, 1, sizeof(raw_mouse)) != FALSE)
+                {
+                    win_mouse_speed_registered = 1;
+                    LOG_INFO(LOG_CAT_WIN_PFL, "mouse: [Mouse] mouse_speed = %d: the captured pointer is moved by ReMoM from raw mouse input", Platform_Mouse_Speed());
+                }
+                else
+                {
+                    LOG_WARN(LOG_CAT_WIN_PFL, "mouse: [Mouse] mouse_speed = %d not used: raw mouse input could not be registered (error %lu) -- the desktop's speed", Platform_Mouse_Speed(), (unsigned long)GetLastError());
+                }
+            }
         } break;
+
+        /* CLAUDE: [Mouse] mouse_speed (issue #30): raw mouse movement moves the captured game cursor. A device that reports
+           absolute positions (a tablet, a remote desktop, some virtual machines) has no movement to scale: the speed is dropped
+           for the session, and the capture goes back to what it is at 100. */
+        case WM_INPUT:
+        {
+            if((win_mouse_captured != 0) && (Win_Mouse_Speed_Active() != 0))
+            {
+                RAWINPUT raw_input;
+                UINT raw_size = sizeof(raw_input);
+                if((GetRawInputData((HRAWINPUT)lParam, RID_INPUT, &raw_input, &raw_size, sizeof(RAWINPUTHEADER)) != (UINT)-1) && (raw_input.header.dwType == RIM_TYPEMOUSE))
+                {
+                    if((raw_input.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE) != 0)
+                    {
+                        LOG_WARN(LOG_CAT_WIN_PFL, "mouse: [Mouse] mouse_speed = %d dropped: the mouse reports absolute positions (a tablet, remote desktop or virtual machine) -- the desktop's speed from now on", Platform_Mouse_Speed());
+                        win_mouse_speed_registered = 0;
+                        Win_Mouse_Capture((win_window_state == VIEWPORT_WINDOW_STATE_FULLSCREEN) ? 1 : 0);
+                    }
+                    else if((raw_input.data.mouse.lLastX != 0) || (raw_input.data.mouse.lLastY != 0))
+                    {
+                        Win_Mouse_Speed_Move(raw_input.data.mouse.lLastX, raw_input.data.mouse.lLastY);
+                    }
+                }
+            }
+            return DefWindowProc(hWnd, message, wParam, lParam);
+        }
 
         case WM_CLOSE:
         {

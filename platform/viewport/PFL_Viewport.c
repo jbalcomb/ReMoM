@@ -366,3 +366,65 @@ const char * Viewport_Window_State_Name(int window_state)
             return "windowed";
     }
 }
+
+
+int Viewport_Mouse_Speed_From_Text(const char * text, int * speed_percent)
+{
+    int value = 0;
+    int digits = 0;
+
+    if(text == NULL)
+    {
+        return 0;
+    }
+    while((*text == ' ') || (*text == '\t'))
+    {
+        text++;
+    }
+    while((*text >= '0') && (*text <= '9'))
+    {
+        if(value <= VIEWPORT_MOUSE_SPEED_MAX)  /* stop growing once out of range, so a long number cannot overflow */
+        {
+            value = (value * 10) + (*text - '0');
+        }
+        digits++;
+        text++;
+    }
+    while((*text == ' ') || (*text == '\t'))
+    {
+        text++;
+    }
+    if(*text == '%')
+    {
+        text++;
+    }
+    while((*text == ' ') || (*text == '\t'))
+    {
+        text++;
+    }
+    if((digits == 0) || (*text != '\0') || (value < VIEWPORT_MOUSE_SPEED_MIN) || (value > VIEWPORT_MOUSE_SPEED_MAX))
+    {
+        return 0;
+    }
+    *speed_percent = value;
+    return 1;
+}
+
+int Viewport_Relative_Mouse_Step(int motion, int speed_percent, int game_size, int image_size, int64_t * remainder)
+{
+    int64_t divisor = 0;
+    int64_t step = 0;
+
+    if(image_size <= 0)
+    {
+        return 0;
+    }
+    /* In hundredths of a percent-scaled window pixel: at speed 100 this is the old motion * game_size / image_size exactly, with
+       the same remainder carried (times 100). C division rounds toward zero, so the remainder keeps the motion's sign and
+       moving back undoes it. */
+    divisor = (int64_t)image_size * VIEWPORT_MOUSE_SPEED_DEFAULT;
+    *remainder += (int64_t)motion * game_size * speed_percent;
+    step = *remainder / divisor;
+    *remainder -= step * divisor;
+    return (int)step;
+}

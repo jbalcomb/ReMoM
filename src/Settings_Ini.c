@@ -26,7 +26,7 @@
 
 /* The player settings: what a new ReMoM.ini holds, what is added to an older one, and what ReMoM_example.ini shows. Only the
    settings documented for players (README.md, PLAYING.md); the developer keys in assets/ReMoM.ini are never added to a player's
-   file. The defaults here must match the code's: [Video] in src/ReMoM.c. A setting added here reaches every player's file on
+   file. The defaults here must match the code's: [Video] and [Mouse] in src/ReMoM.c. A setting added here reaches every player's file on
    their next start. */
 static const STU_INI_Setting settings_ini_settings[] =
 {
@@ -65,6 +65,14 @@ static const STU_INI_Setting settings_ini_settings[] =
         "  auto  the one your desktop chooses, as for any other program.\n"
         "  0     the first monitor, 1 the second, and so on.\n"
         "On a Linux Wayland desktop only a fullscreen start follows it: the desktop places windows itself.",
+        0
+    },
+    {
+        "Mouse", "mouse_speed", "100",
+        "mouse_speed: how fast the mouse pointer moves, in percent.  10 to 1000  (default: 100)\n"
+        "  100  the speed your desktop's pointer has.  200 is twice as fast, 50 half as fast.\n"
+        "Any speed but 100 also captures the mouse in a window: click in the game to capture it,\n"
+        "middle-click to let it go.",
         0
     },
 };
