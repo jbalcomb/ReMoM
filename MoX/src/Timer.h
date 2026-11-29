@@ -44,6 +44,8 @@ void Release_Time(int ticks);
 void Mark_Time(void);
 uint32_t Time_Passed(void);
 uint32_t Timer_Value(void);
+void Mark_Retrace_Time(void);  /* CLAUDE */  /* HACK  issue #33 */
+void Release_Retrace_Time(int retraces);  /* CLAUDE */  /* HACK  issue #33 */
 
 
 #ifdef __cplusplus

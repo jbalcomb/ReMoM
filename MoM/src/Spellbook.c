@@ -1938,6 +1938,7 @@ void BigBook_PageTurn(int16_t direction)
     _spellbook_big_right_corner_seg = LBX_Reload_Next(scroll_lbx_file__ovr118__1, 8, _screen_seg);
     for(page_turn_stage = 0; page_turn_stage < 4; ++page_turn_stage)
     {
+        /* HACK */ Mark_Retrace_Time();  /* issue #33: the OG frame lasted two VGA retraces (Apply_Palette + Page_Flip waits), which ReMoM does not have; MoX/src/Timer.c */
         Set_Page_Off();
         Copy_Back_To_Off();
         /* Determine background page index (left side) */
@@ -2084,6 +2085,7 @@ void BigBook_PageTurn(int16_t direction)
             Draw_Picture_Windowed(39, -22, pict_seg);
         }
         PageFlip_FX();
+        /* HACK */ Release_Retrace_Time(2);  /* issue #33 */
     }
     /* Reset drawing function and cleanup */
     Assign_Auto_Function(BigBook_Draw, 2);
@@ -2385,6 +2387,7 @@ void Learn_Spell_Animation(int16_t spell_idx, int16_t research_flag)
         Assign_Auto_Function(Learn_Spell_Animation_Decode_Draw, 2);
         for(g_spellbook_anim_stage = 0; ((g_spellbook_anim_stage < 45) && (input_field_idx == ST_FALSE)); g_spellbook_anim_stage++)
         {
+            /* HACK */ Mark_Retrace_Time();  /* issue #33: the OG frame lasted two VGA retraces (Apply_Palette + Page_Flip waits), which ReMoM does not have; MoX/src/Timer.c */
             input_field_idx = Get_Input();
             if(g_spellbook_anim_stage < 15)
             {
@@ -2393,6 +2396,7 @@ void Learn_Spell_Animation(int16_t spell_idx, int16_t research_flag)
             Set_Page_Off();
             Learn_Spell_Animation_Decode_Draw();
             PageFlip_FX();
+            /* HACK */ Release_Retrace_Time(2);  /* issue #33 */
             if(g_spellbook_anim_stage == 0)
             {
                 _page_flip_effect = pfe_Default;

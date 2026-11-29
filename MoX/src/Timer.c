@@ -207,3 +207,58 @@ void Release_Time_Seconds(uint32_t delay)
     }
 
 }
+
+
+/*
+    CLAUDE  HACK  GitHub issue #33.  Not in the asm.
+
+    Learn_Spell_Animation()'s 45-stage new-spell decode (WZD o118p06) and BigBook_PageTurn()'s 4 stages (WZD o118p11) have no Mark_Time() /
+    Release_Time() pair.  On the original each of their frames was paced by the VGA retrace waits in the display path: PageFlip_FX() (pfe_Default) calls
+    Apply_Palette() (WZD s21p01), which waits for a retrace before it looks at any color (cx starts at 0), then Toggle_Pages() |-> Page_Flip() (WZD
+    s28p04), which calls Wait_For_Vsync_ (WZD s02p05).  At least two 70.086 Hz retraces per frame.  ReMoM has neither wait, so these loops ran at the
+    host's present rate (none at all on Win32 GDI and windowless).
+
+    Putting the waits back in Page_Flip() and Apply_Palette() paces every screen, not just these two, so for now only these two loops are paced, here:
+    Mark_Retrace_Time() at the top of the frame, Release_Retrace_Time(2) after its PageFlip_FX().  The frame then lasts at least 2 retraces from the
+    mark, whatever the host's present took.  The global change is kept as an experiment: doc/@AI_Plans/EXPERIMENT-Wait-For-Vsync.md.
+*/
+/* VGA 320x200 (Mode Y) refreshes at 25.175 MHz / (800 * 449) = 70.086 Hz, one vertical retrace every 14268 microseconds */
+#define VGA_RETRACE_PERIOD_MICROS   14268
+
+static uint64_t retrace_time_mark_micros;
+
+void Mark_Retrace_Time(void)
+{
+    retrace_time_mark_micros = Platform_Get_Micros();
+}
+
+void Release_Retrace_Time(int retraces)
+{
+    static uint64_t longest_sleep_micros = 1000;  /* the longest a 1 ms sleep has taken; ~15600 where the OS timer runs at its 64 Hz default */
+    uint64_t deadline = 0;
+    uint64_t now = 0;
+    uint64_t sleep_start = 0;
+
+    deadline = (retrace_time_mark_micros + ((uint64_t)retraces * VGA_RETRACE_PERIOD_MICROS));
+    now = Platform_Get_Micros();
+
+    while(now < deadline)
+    {
+        /* sleep only while the sleep cannot overshoot the deadline, and spin the rest */
+        if((deadline - now) > (longest_sleep_micros + 1000))
+        {
+            Platform_Pump_Events();  /* as Release_Time(): events and the cursor keep up during the wait */
+            sleep_start = Platform_Get_Micros();
+            Platform_Sleep_Millies(1);
+            now = Platform_Get_Micros();
+            if((now - sleep_start) > longest_sleep_micros)
+            {
+                longest_sleep_micros = (now - sleep_start);
+            }
+        }
+        else
+        {
+            now = Platform_Get_Micros();
+        }
+    }
+}
