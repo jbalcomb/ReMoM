@@ -1542,7 +1542,8 @@ void Get_Event_Message(void)
         m_event_message[IDK] = m_event_message_record[itr];
 
         // ¿ no 4, 5, 6, 7, 8, 13, 14, or 18 ?
-        switch((m_event_message[IDK] - 128))
+        // switch((m_event_message[IDK] - 128))
+        /* CLAUDE */ /* REBUG */ switch(((uint8_t)m_event_message[IDK] - 128))  /* asm: mov al, [bx] / mov ah, 0 / sub ax, 128 -- unsigned; a signed char made every data byte negative, so none was replaced (GitHub #34) */
         {
             case 0:
             {
@@ -1616,7 +1617,8 @@ void Get_Event_Message(void)
                     m_event_message[IDK] = 0;
                     stu_itoa(EVNT_LostPopulation, temp_string, 10);
                     stu_strcat(&m_event_message[0], temp_string);
-                    stu_strcpy(&m_event_message[0], cnst_EventMsg_2);  // " thousand"
+                    // stu_strcpy(&m_event_message[0], cnst_EventMsg_2);  // " thousand"
+                    /* CLAUDE */ /* REBUG */ stu_strcat(&m_event_message[0], cnst_EventMsg_2);  // " thousand"  /* asm: mov ax, offset cnst_EventMsg_2 / push ax / push [m_event_message] / call strcat */
                 }
                 else
                 {
