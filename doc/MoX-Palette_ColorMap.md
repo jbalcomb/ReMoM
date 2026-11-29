@@ -196,7 +196,7 @@ Why is it checking the Palette Changed Flags?
 
 
 Draw_Unit_Picture()
-    FLIC_Draw(x, y, _unit_colored_backgrounds_seg[unit_colored_backgrounds_idx]);
+    Draw(x, y, _unit_colored_backgrounds_seg[unit_colored_backgrounds_idx]);
     Draw_Unit_StatFig(x, y, unit_idx, flag);
         FLIC_Set_CurrentFrame(_unit_type_table[unit_type_idx].pict_seg, 0);
         FLIC_Set_CurrentFrame(_unit_type_table[unit_type_idx].pict_seg, 1);

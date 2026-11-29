@@ -185,11 +185,11 @@ Thing_View_Draw__WIP()
     if(USW_TransparentBase == ST_TRUE)
         Fill(UV_x_start, UV_y_start, (UV_x_start + 281), (UV_y_start + 183), ST_TRANSPARENT);
     if(CalledFromFlag == 0)
-        FLIC_Draw(UV_x_start, UV_y_start, unitview_small_background_seg);
+        Draw(UV_x_start, UV_y_start, unitview_small_background_seg);
     else
-        FLIC_Draw(UV_x_start, UV_y_start, unitview_large_background_seg);
+        Draw(UV_x_start, UV_y_start, unitview_large_background_seg);
         if(CalledFromFlag != 2)
-            FLIC_Draw((UV_x_start + 213), (UV_y_start + 133), unitview_button_background_seg);
+            Draw((UV_x_start + 213), (UV_y_start + 133), unitview_button_background_seg);
     ...
     UV_x_start_offset = 0;
     if(CalledFromFlag == 0)

@@ -30,7 +30,7 @@
 #include "../MoX/src/MOM_DAT.h"    /* World_Data */
 #include "../MoX/src/Video.h"      /* Set_Page_Off */
 #include "../MoX/src/Graphics.h"   /* Fill, Set_Window, Reset_Window, UU_VGA_DrawRect */
-#include "../MoX/src/FLIC_Draw.h"  /* FLIC_Draw, Clipped_Draw, Load_Palette_From_Animation */
+#include "../MoX/src/FLIC_Draw.h"  /* Draw, Clipped_Draw, Load_Palette_From_Animation */
 #include "../MoX/src/Fonts.h"      /* Load_Palette, Calculate_Remap_Colors, Set_Font_Style_Shadow_Down, Print, Print_Centered */
 #include "../MoX/src/Input.h"      /* Toggle_Pages */
 #include "../MoX/src/Keyboard.h"   /* Keyboard_Status, Read_Key */
@@ -101,7 +101,7 @@ static void Expand_Draw_Background(int16_t origin_x1, int16_t origin_y1, int16_t
     Fill(0, 0, 319, 199, 0);
     if(expand_main_background_seg != ST_NULL)
     {
-        FLIC_Draw(0, 0, expand_main_background_seg);
+        Draw(0, 0, expand_main_background_seg);
     }
     if(origin_x2 >= origin_x1)
     {
@@ -155,14 +155,14 @@ static void Expand_Scene_Mirror(void)
 
     Expand_Main_Palette();
     Expand_Show_Background(origin_x1, origin_y1, origin_x2, origin_y2, "mirror: Draw_Expanding_Box", "lines ON, origin above-right");
-    FLIC_Draw(mirror_start_x, mirror_start_y, expand_mirror_background_seg);
+    Draw(mirror_start_x, mirror_start_y, expand_mirror_background_seg);
 
     Draw_Expanding_Box(mirror_start_x, mirror_start_y, (mirror_start_x + 179), (mirror_start_y + 195), origin_x1, origin_y1, origin_x2, origin_y2, ST_TRUE);
 
     /* the screen's own draw: background, Redraw_Expanding_Box_Lines(), then the popup */
     Expand_Draw_Background(origin_x1, origin_y1, origin_x2, origin_y2, "mirror: + Redraw_Expanding_Box_Lines", NULL);
     Redraw_Expanding_Box_Lines();
-    FLIC_Draw(mirror_start_x, mirror_start_y, expand_mirror_background_seg);
+    Draw(mirror_start_x, mirror_start_y, expand_mirror_background_seg);
     Toggle_Pages();
     Expand_Hold(EXPAND_HOLD_MILLIES);
 }
@@ -191,7 +191,7 @@ static void Expand_Scene_Unit_List(int16_t troop_count, int16_t x, int16_t y, co
     Set_Window(0, 0, 319, m_ulw_height);
     Clipped_Draw(m_ulw_start_x, m_ulw_start_y, expand_unitlist_background_seg);
     Reset_Window();
-    FLIC_Draw(m_ulw_start_x, m_ulw_height, expand_unitlist_bottom_seg);
+    Draw(m_ulw_start_x, m_ulw_height, expand_unitlist_bottom_seg);
 
     Draw_Expanding_Box(m_ulw_start_x, m_ulw_start_y, (m_ulw_start_x + 238), (m_ulw_height + 5), x, y, (x + 19), (y + 16), ST_TRUE);
 
@@ -200,7 +200,7 @@ static void Expand_Scene_Unit_List(int16_t troop_count, int16_t x, int16_t y, co
     Set_Window(0, 0, 319, m_ulw_height);
     Clipped_Draw(m_ulw_start_x, m_ulw_start_y, expand_unitlist_background_seg);
     Reset_Window();
-    FLIC_Draw(m_ulw_start_x, m_ulw_height, expand_unitlist_bottom_seg);
+    Draw(m_ulw_start_x, m_ulw_height, expand_unitlist_bottom_seg);
     Toggle_Pages();
     Expand_Hold(EXPAND_HOLD_MILLIES);
 }
@@ -224,13 +224,13 @@ static void Expand_Scene_Unit_Statistics(void)
     Load_Palette_From_Animation(expand_unitview_background_seg);
     Calculate_Remap_Colors();
     Expand_Show_Background(x1, y1, x2, y2, "unitstat: Draw_Expanding_Box_Picture", "picture 282w, box 217w");
-    FLIC_Draw(UV_x_start, UV_y_start, expand_unitview_background_seg);
+    Draw(UV_x_start, UV_y_start, expand_unitview_background_seg);
 
     Draw_Expanding_Box_Picture(UV_x_start, UV_y_start, (UV_x_start + 217), (UV_y_start + 184), UV_x_start, UV_y_start, (UV_x_start + 282), (UV_y_start + 184), x1, y1, x2, y2, ST_TRUE);
 
     Expand_Draw_Background(x1, y1, x2, y2, "unitstat: + Redraw_Expanding_Box_Lines", NULL);
     Redraw_Expanding_Box_Lines();
-    FLIC_Draw(UV_x_start, UV_y_start, expand_unitview_background_seg);
+    Draw(UV_x_start, UV_y_start, expand_unitview_background_seg);
     Toggle_Pages();
     Expand_Hold(EXPAND_HOLD_MILLIES);
 }
@@ -276,14 +276,14 @@ static void Expand_Scene_Help_Off(void)
 
     Expand_Main_Palette();
     Expand_Show_Background(origin_x1, origin_y1, origin_x2, origin_y2, "helpoff: expanding_help = ST_FALSE", "no grow, no lines");
-    FLIC_Draw(mirror_start_x, mirror_start_y, expand_mirror_background_seg);
+    Draw(mirror_start_x, mirror_start_y, expand_mirror_background_seg);
 
     result = Draw_Expanding_Box_Picture(mirror_start_x, mirror_start_y, (mirror_start_x + 179), (mirror_start_y + 195), mirror_start_x, mirror_start_y, (mirror_start_x + 179), (mirror_start_y + 195), origin_x1, origin_y1, origin_x2, origin_y2, ST_TRUE);
 
     /* the box was never animated; the caller's normal flip shows the popup - the lines flag was still recorded */
     snprintf(caption, sizeof(caption), "returned %d", result);
     Expand_Draw_Background(origin_x1, origin_y1, origin_x2, origin_y2, "helpoff: popup just appears", caption);
-    FLIC_Draw(mirror_start_x, mirror_start_y, expand_mirror_background_seg);
+    Draw(mirror_start_x, mirror_start_y, expand_mirror_background_seg);
     Toggle_Pages();
     Expand_Hold(EXPAND_HOLD_MILLIES);
 

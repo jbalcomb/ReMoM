@@ -224,7 +224,7 @@ in Draw_Map_Unexplored_Area()
                 if( (square_explored_flag != 0) && (square_explored_flag != 15) )
                 {
                     unexplored_mask_pict_seg = unexplored_mask_seg[square_explored_flag - 1];
-                    FLIC_Draw(itr_screen_x, itr_screen_y, unexplored_mask_pict_seg);
+                    Draw(itr_screen_x, itr_screen_y, unexplored_mask_pict_seg);
                 }
 
 

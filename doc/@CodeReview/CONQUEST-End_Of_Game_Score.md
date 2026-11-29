@@ -32,7 +32,7 @@ The end-of-game Hall-of-Fame flow: `Resolve_Wizard_Conquest` (win or lose) calls
 ## Verified faithful (phase notes)
 
 ### `End_Of_Game_Score`
-- **Setup** ([468-486](../../MoM/src/SCORE.c#L468-L486)) — `m_new_score = 0` (asm `GAME_Total_Score = 0`); stop sounds / mouse none / deactivate auto-fn / clear fields / fade / `Fill(0,0,319,199,0)` / toggle / page-off; `LBX_Reload(HALOFAM,0)` + `FLIC_Draw(0,0)`; apply/clear/set palette, `Calculate_Remap_Colors`, `Copy_Off_To_Back`, `Copy_Off_To_Page4`, mouse default.
+- **Setup** ([468-486](../../MoM/src/SCORE.c#L468-L486)) — `m_new_score = 0` (asm `GAME_Total_Score = 0`); stop sounds / mouse none / deactivate auto-fn / clear fields / fade / `Fill(0,0,319,199,0)` / toggle / page-off; `LBX_Reload(HALOFAM,0)` + `Draw(0,0)`; apply/clear/set palette, `Calculate_Remap_Colors`, `Copy_Off_To_Back`, `Copy_Off_To_Page4`, mouse default.
 - **String buffers** ([487-488](../../MoM/src/SCORE.c#L487-L488)) — `GUI_String_1 = Near_Allocate_First(100)`; `GUI_String_2 = Near_Allocate_Next(100)` (First then Next — correct, unlike the `Conquest_Animation` R1 bug).
 - **HoF images** ([489-493](../../MoM/src/SCORE.c#L489-L493)) — `LBX_Reload(HALOFAM,29)` Time, `_Next(30)` Book, `_Next(31)` Fame, `_Next(32)` SoM, `_Next(capital_race+15)` Pop.
 - **Auto-fn** ([494](../../MoM/src/SCORE.c#L494)) — `Assign_Auto_Function(End_Of_Game_Score_Draw, 2)`.
@@ -47,9 +47,9 @@ The end-of-game Hall-of-Fame flow: `Resolve_Wizard_Conquest` (win or lose) calls
 - **Spells (+1 each)** ([608-643](../../MoM/src/SCORE.c#L608-L643)) — count `spells_list[realm*40 + i] == sls_Known` over `6 × 40`; `score += count`; text row (`Print(xstart,15)`); Book icons `for i < count && i < 50`, `+8`/col, wrap at `i==24` to `xstart+4`, `Draw_Top += 3`.
 - **Population (+pop/2)** ([644-681](../../MoM/src/SCORE.c#L644-L681)) — sum `_CITIES[].population` for human-owned; print full pop then halved bonus; `score += pop/2`; Pop icons `for i < pop/2 && i < 100`, `+9`/col, every 25th wrap to `xstart+4` (quotient 1 or 3) else `xstart`, `Draw_Top += 5`.
 - **Conquests (+50 each)** ([682-716](../../MoM/src/SCORE.c#L682-L716)) — `Conquest_Count` = set bits in `Defeated_Wizards`; text (`0 → cnst_HoF_String_4`, else count); `score += count*50`; `Print(xstart,78)`; OppWiz portraits `+35`/col.
-- **Fame (×2)** ([718-729](../../MoM/src/SCORE.c#L718-L729)) — `Player_Fame(human)`; `score += fame*2`; `FLIC_Draw(xstart,123,Fame)`; `Print(xstart+18,128)`.
-- **Time bonus** ([730-758](../../MoM/src/SCORE.c#L730-L758)) — "Reign `turn/12+1400` to " prefix; bonus `= 2000 - turn*2` only if `_FORTRESSES[human].active && (GAME_SoM_Cast_By == -1 || == human)`; if `>= 0` prepend `cnst_HoF_String_1`; `FLIC_Draw(xstart,0x8E,Time)`; `Print(xstart+0x12,0x93)`; `score += bonus`.
-- **Spell of Mastery (+250)** ([759-774](../../MoM/src/SCORE.c#L759-L774)) — `250` iff `GAME_SoM_Cast_By == human`; `FLIC_Draw(xstart,0xA1,SoM)`; `Print(xstart+0x12,0xA6)`; `score += bonus`.
+- **Fame (×2)** ([718-729](../../MoM/src/SCORE.c#L718-L729)) — `Player_Fame(human)`; `score += fame*2`; `Draw(xstart,123,Fame)`; `Print(xstart+18,128)`.
+- **Time bonus** ([730-758](../../MoM/src/SCORE.c#L730-L758)) — "Reign `turn/12+1400` to " prefix; bonus `= 2000 - turn*2` only if `_FORTRESSES[human].active && (GAME_SoM_Cast_By == -1 || == human)`; if `>= 0` prepend `cnst_HoF_String_1`; `Draw(xstart,0x8E,Time)`; `Print(xstart+0x12,0x93)`; `score += bonus`.
+- **Spell of Mastery (+250)** ([759-774](../../MoM/src/SCORE.c#L759-L774)) — `250` iff `GAME_SoM_Cast_By == human`; `Draw(xstart,0xA1,SoM)`; `Print(xstart+0x12,0xA6)`; `score += bonus`.
 - **Difficulty multiplier** ([775-793](../../MoM/src/SCORE.c#L775-L793)) — see **U1**.
 - **Total + bar** ([794-810](../../MoM/src/SCORE.c#L794-L810)) — `Print(xstart,0xB4)` the total; `bar = min(score/40, 200)`; four `Gradient_Fill` border segments (see **S2**) + `Fill(48,190,250,196,0)` track + `Fill(49,191,bar+49,195,77)` fill; `m_new_score = score` (asm `GAME_Total_Score = di`).
 

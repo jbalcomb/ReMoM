@@ -157,7 +157,7 @@ then, ...
     mov     _SI_xadd, ax                    ; ¿ text x2 ? box x + x offset to text + text width
     this is used as x2 for the subsequent call to Fill()
         after the Clipped_Draw() of the notify_seg[]
-        after the FLIC_Draw() of the notify_magic_picts_seg[]
+        after the Draw() of the notify_magic_picts_seg[]
 
 
 notify2_text_x1[5] = { 70,  73,  62,  68, 70};  

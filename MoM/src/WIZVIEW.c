@@ -296,9 +296,9 @@ void Mirror_Screen_Draw(void)
 
     Set_Page_Off();
 
-    FLIC_Draw(mirror_start_x, mirror_start_y, mirror_screen_background_seg);
+    Draw(mirror_start_x, mirror_start_y, mirror_screen_background_seg);
 
-    FLIC_Draw((mirror_start_x + 11), (mirror_start_y + 11), lilwiz_gem_segs[0]);
+    Draw((mirror_start_x + 11), (mirror_start_y + 11), lilwiz_gem_segs[0]);
 
 
     Set_Outline_Color(234);
@@ -414,7 +414,7 @@ void Mirror_Screen_Draw(void)
     bookshelf_x = (mirror_start_x + (90 - itr));
     for(itr = 0; itr < mirror_screen_bookshelf_icon_count; itr++)
     {
-        FLIC_Draw((bookshelf_x + (itr * 8)), (mirror_start_y + 66), mirror_screen_bookshelf_icon_segs[itr]);
+        Draw((bookshelf_x + (itr * 8)), (mirror_start_y + 66), mirror_screen_bookshelf_icon_segs[itr]);
     }
 
     _help_entries[7].help_idx = ST_UNDEFINED;

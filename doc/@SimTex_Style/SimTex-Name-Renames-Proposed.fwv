@@ -103,9 +103,7 @@ EMS_FreeHandle                                     rename  EMS_Free_Handle      
 EMS_AllocHandle                                    rename  EMS_Allocate_Handle              EMS_ prefix + Proper_Snake
 EMS_GetTotalPages                                  rename  EMS_Get_Total_Pages              EMS_ prefix + Proper_Snake
 EMS_StrICmp                                        rename  EMS_Compare_No_Case              case-insensitive compare of handle names; no CamelCase
-FLIC_Draw                                          rename  Draw_Animation                   FLIC_ = MoO2 'animate' module (FLIC_Draw.c header); Draw_Picture is already a different function
 FLIC_Draw_Frame                                    rename  Draw_Animation_Frame             Animation vocabulary (MoO2 Set_Animation_Frame)
-FLIC_Remap_Draw_Frame                              rename  Draw_Animation_Frame_Remap       variant as a suffix (MoO2 Draw_File_Animation_Palette / _Stencil)
 FLIC_Load_Palette                                  rename  Load_Animation_Palette           the name its own header comment already proposes (FLIC_Draw.c)
 FLIC_Get_Width                                     rename  Get_Animation_Width              Animation vocabulary
 FLIC_Get_Height                                    family  Get_Animation_Height             family member outside the bottom group
@@ -236,7 +234,6 @@ VGA_GetDACBlock                                    rename  Get_Palette_Block    
 VGA_ReadScreenLine                                 rename  Read_Screen_Line                 verb-first
 F11_Key__WIP                                       rename  Screen_Capture_Key__WIP          MoO2 Screen_Flic_Capture
 ST_PSTR                                            rename  PSTR                             MoO2 WLIBS name verbatim (ReMoM already has PSTRL / PSTRS / PSTRU)
-ST_PSTRM                                           rename  PSTRM                            MoO2 WLIBS name verbatim
 lbx_read_sgmt                                      rename  Read_LBX_Segment                 MoO2 Read_LBX_File_Type / Read_LBX_File_Entry_Count
 lbx_seek                                           rename  Seek_LBX_File                    verb-first
 gfopen                                             rename  FILE_open                        MoO2 WLIBS _FILE_read / _FILE_write / _FILE_append

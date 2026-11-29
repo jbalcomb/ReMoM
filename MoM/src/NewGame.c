@@ -1890,19 +1890,19 @@ void Newgame_Screen_0_Draw(void)
     struct s_LAND_SIZE_NAMES land_size_names[3] = { { "Small" }, { "Medium" }, { "Large" } };
     struct s_MAGIC_STRENGTH_NAMES magic_strength_names[3] = { { "Weak" }, { "Normal" }, { "Powerful" } };
     struct s_OPPONENT_COUNT_NAMES opponent_count_names[4] = { { "One" }, { "Two" }, { "Three" }, { "Four" } };
-    FLIC_Draw(0, 0, newgame_background_seg);
+    Draw(0, 0, newgame_background_seg);
     Fill(250, 38, 315, 54, ST_TRANSPARENT);
     Fill(250, 65, 315, 82, ST_TRANSPARENT);
     Fill(250, 92, 315, 107, ST_TRANSPARENT);
     Fill(250, 119, 315, 134, ST_TRANSPARENT);
     Fill(251, 178, 315, 193, ST_TRANSPARENT);
     Fill(170, 178, 234, 193, ST_TRANSPARENT);
-    FLIC_Draw(165, 0, IMG_NewG_RgtOverlay);
+    Draw(165, 0, IMG_NewG_RgtOverlay);
     auto_input_field_idx = Auto_Input();
     Set_Font_Style(3, 15, ST_NULL, ST_NULL);
     if(auto_input_field_idx != newgame_difficulty_button_field)
     {
-        FLIC_Draw(251, 39, m_shared_pict_segs[0]);
+        Draw(251, 39, m_shared_pict_segs[0]);
         Set_Font_Colors_15(3, shadow_colors);
         Print_Centered(283, 43, difficulty_names[magic_set.Difficulty].name);
         Set_Font_Colors_15(3, text_colors);
@@ -1910,7 +1910,7 @@ void Newgame_Screen_0_Draw(void)
     }
     else
     {
-        FLIC_Draw(252, 40, m_shared_pict_segs[0]);
+        Draw(252, 40, m_shared_pict_segs[0]);
         Set_Font_Colors_15(3, shadow_colors);
         Print_Centered(284, 44, difficulty_names[magic_set.Difficulty].name);
         Set_Font_Colors_15(3, text_colors);
@@ -1918,7 +1918,7 @@ void Newgame_Screen_0_Draw(void)
     }
     if(auto_input_field_idx != newgame_opponents_button_field)
     {
-        FLIC_Draw(251, 66, m_shared_pict_segs[1]);
+        Draw(251, 66, m_shared_pict_segs[1]);
         Set_Font_Colors_15(3, shadow_colors);
         Print_Centered(283, 71, opponent_count_names[(magic_set.Opponents - 1)].name);
         Set_Font_Colors_15(3, text_colors);
@@ -1926,7 +1926,7 @@ void Newgame_Screen_0_Draw(void)
     }
     else
     {
-        FLIC_Draw(252, 67, m_shared_pict_segs[1]);
+        Draw(252, 67, m_shared_pict_segs[1]);
         Set_Font_Colors_15(3, shadow_colors);
         Print_Centered(284, 72, opponent_count_names[(magic_set.Opponents - 1)].name);
         Set_Font_Colors_15(3, text_colors);
@@ -1934,7 +1934,7 @@ void Newgame_Screen_0_Draw(void)
     }
     if(auto_input_field_idx != newgame_landsize_button_field)
     {
-        FLIC_Draw(251, 93, m_shared_pict_segs[2]);
+        Draw(251, 93, m_shared_pict_segs[2]);
         Set_Font_Colors_15(3, shadow_colors);
         Print_Centered(283, 97, land_size_names[magic_set.LandSize].name);
         Set_Font_Colors_15(3, text_colors);
@@ -1942,7 +1942,7 @@ void Newgame_Screen_0_Draw(void)
     }
     else
     {
-        FLIC_Draw(252, 94, m_shared_pict_segs[2]);
+        Draw(252, 94, m_shared_pict_segs[2]);
         Set_Font_Colors_15(3, shadow_colors);
         Print_Centered(284, 98, land_size_names[magic_set.LandSize].name);
         Set_Font_Colors_15(3, text_colors);
@@ -1950,7 +1950,7 @@ void Newgame_Screen_0_Draw(void)
     }
     if(auto_input_field_idx != newgame_magic_button_field)
     {
-        FLIC_Draw(251, 120, m_shared_pict_segs[3]);
+        Draw(251, 120, m_shared_pict_segs[3]);
         Set_Font_Colors_15(3, shadow_colors);
         Print_Centered(283, 124, magic_strength_names[magic_set.MagicPower].name);
         Set_Font_Colors_15(3, text_colors);
@@ -1958,7 +1958,7 @@ void Newgame_Screen_0_Draw(void)
     }
     else
     {
-        FLIC_Draw(252, 121, m_shared_pict_segs[3]);
+        Draw(252, 121, m_shared_pict_segs[3]);
         Set_Font_Colors_15(3, shadow_colors);
         Print_Centered(284, 125, magic_strength_names[magic_set.MagicPower].name);
         Set_Font_Colors_15(3, text_colors);
@@ -2290,9 +2290,9 @@ void Newgame_Screen_1_2_Draw(void)
         m_displayed_wizard = (Scan_Input() - 1);
     }
 
-    FLIC_Draw(0, 0, newgame_background_seg);
+    Draw(0, 0, newgame_background_seg);
 
-    FLIC_Draw(165, 17, IMG_NewG_RgtOverlay);
+    Draw(165, 17, IMG_NewG_RgtOverlay);
 
     Set_Font_Style_Shadow_Down(5, 5, ST_NULL, ST_NULL);
 
@@ -2331,7 +2331,7 @@ void Newgame_Screen_1_2_Draw(void)
 
     if(m_displayed_wizard < 14)  // "Custom"
     {
-        FLIC_Draw(24, 10, wizard_portrait_segs[m_displayed_wizard]);
+        Draw(24, 10, wizard_portrait_segs[m_displayed_wizard]);
     }
 
     Set_Font_Style(3, 15, ST_NULL, ST_NULL);
@@ -2341,7 +2341,7 @@ void Newgame_Screen_1_2_Draw(void)
 
         if(m_newgame_fields[itr] != l_auto_input_field_idx)
         {
-            FLIC_Draw(169, (27 + (22 * itr)), m_shared_pict_segs[itr]);
+            Draw(169, (27 + (22 * itr)), m_shared_pict_segs[itr]);
             Set_Font_Colors_15(3, shadow_colors);
             Print_Centered(203, (31 + (22 * itr)), _wizard_presets_table[itr].name);
             Set_Font_Colors_15(3, font_colors);
@@ -2349,7 +2349,7 @@ void Newgame_Screen_1_2_Draw(void)
         }
         else
         {
-            FLIC_Draw(170, (28 + (22 * itr)), m_shared_pict_segs[itr]);
+            Draw(170, (28 + (22 * itr)), m_shared_pict_segs[itr]);
             Set_Font_Colors_15(3, shadow_colors);
             Print_Centered(204, (32 + (22 * itr)), _wizard_presets_table[itr].name);
             Set_Font_Colors_15(3, font_colors);
@@ -2370,7 +2370,7 @@ void Newgame_Screen_1_2_Draw(void)
 
         if(m_newgame_fields[(7+itr)] == l_auto_input_field_idx)
         {
-            FLIC_Draw(246, (28 + (22 * itr)), m_shared_pict_segs[(7 + itr)]);
+            Draw(246, (28 + (22 * itr)), m_shared_pict_segs[(7 + itr)]);
             Set_Font_Colors_15(3, shadow_colors);
             Print_Centered(280, (32 + (22 * itr)), _wizard_presets_table[(7 + itr)].name);
             Set_Font_Colors_15(3, font_colors);
@@ -2378,7 +2378,7 @@ void Newgame_Screen_1_2_Draw(void)
         }
         else
         {
-            FLIC_Draw(245, (27 + (22 * itr)), m_shared_pict_segs[(7 + itr)]);
+            Draw(245, (27 + (22 * itr)), m_shared_pict_segs[(7 + itr)]);
             Set_Font_Colors_15(3, shadow_colors);
             Print_Centered(279, (31 + (22 * itr)), _wizard_presets_table[(7 + itr)].name);
             Set_Font_Colors_15(3, font_colors);
@@ -2689,11 +2689,11 @@ void Newgame_Screen_3_Draw(void)
 {
     uint8_t shadow_colors[COLOR_SET_COUNT] = { 31, 31, 31, 31, 31, 31, 31 };
     uint8_t text_colors[COLOR_SET_COUNT] = { 187, 187, 187, 187, 187, 187, 187, 187 };
-    FLIC_Draw(0, 0, newgame_background_seg);
-    FLIC_Draw(181, 17, IMG_NewG_RgtOverlay);
+    Draw(0, 0, newgame_background_seg);
+    Draw(181, 17, IMG_NewG_RgtOverlay);
     Set_Font_Style_Shadow_Down(5, 5, ST_NULL, ST_NULL);
     Print_Centered(242, 1, cnst_Name_Select);
-    FLIC_Draw(24, 10, wizard_portrait_segs[_players[HUMAN_PLAYER_IDX].wizard_id]);
+    Draw(24, 10, wizard_portrait_segs[_players[HUMAN_PLAYER_IDX].wizard_id]);
     Set_Font_Style(4, 15, ST_NULL, ST_NULL);
     Set_Font_Colors_15(4, shadow_colors);
     Print_Centered(78, 120, _players[HUMAN_PLAYER_IDX].name);
@@ -2935,15 +2935,15 @@ void Newgame_Screen_7_Draw(void)
     int16_t itr = 0;  // _SI_
     int16_t bookshelf_x = 0;  // _DI_
 
-    FLIC_Draw(0, 0, newgame_background_seg);
+    Draw(0, 0, newgame_background_seg);
 
-    FLIC_Draw(158, 0, IMG_NewG_RgtOverlay);
+    Draw(158, 0, IMG_NewG_RgtOverlay);
 
     Set_Font_Style_Shadow_Down(5, 5, ST_NULL, ST_NULL);
 
     Print_Centered(242, 1, cnst_Banner_Select);  // "Select Banner"
 
-    FLIC_Draw(24, 10, wizard_portrait_segs[_players[HUMAN_PLAYER_IDX].wizard_id]);
+    Draw(24, 10, wizard_portrait_segs[_players[HUMAN_PLAYER_IDX].wizard_id]);
 
     Set_Font_Style(4, 15, ST_NULL, ST_NULL);
 
@@ -2962,31 +2962,31 @@ void Newgame_Screen_7_Draw(void)
 
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Life]; itr++)
     {
-        FLIC_Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(LIFE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(LIFE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += BOOKSHELF_BOOK_WIDTH;
     }
 
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Sorcery]; itr++)
     {
-        FLIC_Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(SORCERY_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(SORCERY_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += BOOKSHELF_BOOK_WIDTH;
     }
 
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Nature]; itr++)
     {
-        FLIC_Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(NATURE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(NATURE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += BOOKSHELF_BOOK_WIDTH;
     }
 
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Death]; itr++)
     {
-        FLIC_Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(DEATH_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(DEATH_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += BOOKSHELF_BOOK_WIDTH;
     }
 
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Chaos]; itr++)
     {
-        FLIC_Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(CHAOS_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(CHAOS_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += BOOKSHELF_BOOK_WIDTH;
     }
 
@@ -3291,13 +3291,13 @@ void Newgame_Screen_6_Draw(void)
     int8_t * retorts_ptr = 0;
     int16_t itr = 0;
     int16_t itr_races = 0;
-    FLIC_Draw(0, 0, newgame_background_seg);
-    FLIC_Draw(164, 18, IMG_NewG_RgtOverlay);
+    Draw(0, 0, newgame_background_seg);
+    Draw(164, 18, IMG_NewG_RgtOverlay);
     /* NEWGAME.LBX 055 RACES "Races dark region", loaded into m_shared_pict_segs[0] by Newgame_Screen_6(): the dark panel behind the race lists */
-    FLIC_Draw(208, 34, m_shared_pict_segs[0]);
+    Draw(208, 34, m_shared_pict_segs[0]);
     Set_Font_Style_Shadow_Down(5, 5, ST_NULL, ST_NULL);
     Print_Centered(242, 1, cnst_Race_Select);  // "Select Race"
-    FLIC_Draw(24, 10, wizard_portrait_segs[_players[HUMAN_PLAYER_IDX].wizard_id]);
+    Draw(24, 10, wizard_portrait_segs[_players[HUMAN_PLAYER_IDX].wizard_id]);
     Set_Font_Style(4, 15, ST_NULL, ST_NULL);
     Set_Font_Colors_15(4, name_shadow_colors);
     Print_Centered(78, 120, _players[HUMAN_PLAYER_IDX].name);
@@ -3312,27 +3312,27 @@ void Newgame_Screen_6_Draw(void)
     bookshelf_x = BOOKSHELF_X;
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Life]; itr++)
     {
-        FLIC_Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(LIFE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(LIFE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += BOOKSHELF_BOOK_WIDTH;
     }
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Sorcery]; itr++)
     {
-        FLIC_Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(SORCERY_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(SORCERY_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += BOOKSHELF_BOOK_WIDTH;
     }
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Nature]; itr++)
     {
-        FLIC_Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(NATURE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(NATURE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += BOOKSHELF_BOOK_WIDTH;
     }
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Death]; itr++)
     {
-        FLIC_Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(DEATH_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(DEATH_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += BOOKSHELF_BOOK_WIDTH;
     }
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Chaos]; itr++)
     {
-        FLIC_Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(CHAOS_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, BOOKSHELF_Y, m_spellbook_pict_segs[(CHAOS_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += BOOKSHELF_BOOK_WIDTH;
     }
     Draw_Special_Abilities_String();
@@ -3553,7 +3553,7 @@ void Draw_Default_Bookshelf(int16_t wizard_id)
     {
         for(itr = 0; itr < first_book_count; itr++)
         {
-            FLIC_Draw(book_x, BOOKSHELF_Y, m_spellbook_pict_segs[(first_book_picts + TBL_Bookshelf_Books[itr])]);
+            Draw(book_x, BOOKSHELF_Y, m_spellbook_pict_segs[(first_book_picts + TBL_Bookshelf_Books[itr])]);
             book_x += BOOKSHELF_BOOK_WIDTH;
         }
     }
@@ -3562,7 +3562,7 @@ void Draw_Default_Bookshelf(int16_t wizard_id)
     {
         for(itr = 0; itr < second_book_count; itr++)
         {
-            FLIC_Draw(book_x, BOOKSHELF_Y, m_spellbook_pict_segs[(second_book_picts + TBL_Bookshelf_Books[itr])]);
+            Draw(book_x, BOOKSHELF_Y, m_spellbook_pict_segs[(second_book_picts + TBL_Bookshelf_Books[itr])]);
             book_x += BOOKSHELF_BOOK_WIDTH;
         }
     }
@@ -4015,9 +4015,9 @@ void Newgame_Screen_4_Draw(void)
 
     bookshelf_start_x = BOOKSHELF_X;
 
-    FLIC_Draw(0, 0, newgame_background_seg);
+    Draw(0, 0, newgame_background_seg);
 
-    FLIC_Draw(24, 10, wizard_portrait_segs[_players[HUMAN_PLAYER_IDX].wizard_id]);
+    Draw(24, 10, wizard_portrait_segs[_players[HUMAN_PLAYER_IDX].wizard_id]);
 
     Fill(251, 181, 282, 196, 0);
 
@@ -4202,32 +4202,32 @@ void Newgame_Screen_4_Draw(void)
 
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Life]; itr++)
     {
-        FLIC_Draw((197 + (8 * itr)), (49 + (0 * 26)), m_spellbook_pict_segs[(LIFE_BOOK_PICTS + TBL_Realm1_Books[itr])]);
-        FLIC_Draw(bookshelf_start_x, BOOKSHELF_Y, m_spellbook_pict_segs[(LIFE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw((197 + (8 * itr)), (49 + (0 * 26)), m_spellbook_pict_segs[(LIFE_BOOK_PICTS + TBL_Realm1_Books[itr])]);
+        Draw(bookshelf_start_x, BOOKSHELF_Y, m_spellbook_pict_segs[(LIFE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_start_x += BOOKSHELF_BOOK_WIDTH;
     }
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Death]; itr++)
     {
-        FLIC_Draw((197 + (8 * itr)), (49 + (1 * 26)), m_spellbook_pict_segs[(DEATH_BOOK_PICTS + TBL_Realm0_Books[itr])]);
-        FLIC_Draw(bookshelf_start_x, BOOKSHELF_Y, m_spellbook_pict_segs[(DEATH_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw((197 + (8 * itr)), (49 + (1 * 26)), m_spellbook_pict_segs[(DEATH_BOOK_PICTS + TBL_Realm0_Books[itr])]);
+        Draw(bookshelf_start_x, BOOKSHELF_Y, m_spellbook_pict_segs[(DEATH_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_start_x += BOOKSHELF_BOOK_WIDTH;
     }
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Chaos]; itr++)
     {
-        FLIC_Draw((197 + (8 * itr)), (49 + (2 * 26)), m_spellbook_pict_segs[(CHAOS_BOOK_PICTS + TBL_Realm4_Books[itr])]);
-        FLIC_Draw(bookshelf_start_x, BOOKSHELF_Y, m_spellbook_pict_segs[(CHAOS_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw((197 + (8 * itr)), (49 + (2 * 26)), m_spellbook_pict_segs[(CHAOS_BOOK_PICTS + TBL_Realm4_Books[itr])]);
+        Draw(bookshelf_start_x, BOOKSHELF_Y, m_spellbook_pict_segs[(CHAOS_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_start_x += BOOKSHELF_BOOK_WIDTH;
     }
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Nature]; itr++)
     {
-        FLIC_Draw((197 + (8 * itr)), (49 + (3 * 26)), m_spellbook_pict_segs[(NATURE_BOOK_PICTS + TBL_Realm2_Books[itr])]);
-        FLIC_Draw(bookshelf_start_x, BOOKSHELF_Y, m_spellbook_pict_segs[(NATURE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw((197 + (8 * itr)), (49 + (3 * 26)), m_spellbook_pict_segs[(NATURE_BOOK_PICTS + TBL_Realm2_Books[itr])]);
+        Draw(bookshelf_start_x, BOOKSHELF_Y, m_spellbook_pict_segs[(NATURE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_start_x += BOOKSHELF_BOOK_WIDTH;
     }
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Sorcery]; itr++)
     {
-        FLIC_Draw((197 + (8 * itr)), (49 + (4 * 26)), m_spellbook_pict_segs[(SORCERY_BOOK_PICTS + TBL_Realm3_Books[itr])]);
-        FLIC_Draw(bookshelf_start_x, BOOKSHELF_Y, m_spellbook_pict_segs[(SORCERY_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw((197 + (8 * itr)), (49 + (4 * 26)), m_spellbook_pict_segs[(SORCERY_BOOK_PICTS + TBL_Realm3_Books[itr])]);
+        Draw(bookshelf_start_x, BOOKSHELF_Y, m_spellbook_pict_segs[(SORCERY_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_start_x += BOOKSHELF_BOOK_WIDTH;
     }
 
@@ -4235,16 +4235,16 @@ void Newgame_Screen_4_Draw(void)
     {
         if(mouse_focus_control == _ok_button)
         {
-            FLIC_Draw(253, 183, newgame_ok_button_seg);
+            Draw(253, 183, newgame_ok_button_seg);
         }
         else
         {
-            FLIC_Draw(252, 182, newgame_ok_button_seg);
+            Draw(252, 182, newgame_ok_button_seg);
         }
     }
     else
     {
-        FLIC_Draw(252, 182, _ok_inactive_seg);
+        Draw(252, 182, _ok_inactive_seg);
         if(mouse_focus_control == _ok_button)
         {
             NEWG_PickError = PICK_ERROR_PICKS_LEFT;
@@ -4353,7 +4353,7 @@ void Newgame_Screen_4_Draw(void)
                 Print((172 + (itr2 * 39)), (6 + (itr * 7)), wsa_names[wsa_picklist_order[(itr + (itr2 * 6))]]);
                 Set_Font_Colors_15(0, known_retort_colors);
                 Print((171 + (itr2 * 39)), (5 + (itr * 7)), wsa_names[wsa_picklist_order[(itr + (itr2 * 6))]]);
-                FLIC_Draw((165 + (itr2 * 39)), (6 + (itr * 7)), _selection_marker_seg);  // check mark
+                Draw((165 + (itr2 * 39)), (6 + (itr * 7)), _selection_marker_seg);  // check mark
             }
             else
             {
@@ -4407,7 +4407,7 @@ void Newgame_Screen_4_Draw(void)
             Print(261, (6 + (itr * 7)), wsa_names[wsa_picklist_order[(12 + itr)]]);
             Set_Font_Colors_15(0, known_retort_colors);
             Print(260, (5 + (itr * 7)), wsa_names[wsa_picklist_order[(12 + itr)]]);
-            FLIC_Draw(254, (6 + (itr * 7)), _selection_marker_seg);  // check mark
+            Draw(254, (6 + (itr * 7)), _selection_marker_seg);  // check mark
         }
         else
         {
@@ -5106,9 +5106,9 @@ void Newgame_Screen_5_Draw(void)
     int16_t bookshelf_x = 0;  // _DI_
     int16_t itr = 0;  // _SI_
     auto_input_field_idx = Auto_Input();
-    FLIC_Draw(0, 0, newgame_background_seg);
-    FLIC_Draw(181, 18, IMG_NewG_RgtOverlay);  /* ((360 / 2) + 1); 18 is the start of the rope */
-    FLIC_Draw(196, 180, m_shared_pict_segs[3]);  /* "n picks" box */
+    Draw(0, 0, newgame_background_seg);
+    Draw(181, 18, IMG_NewG_RgtOverlay);  /* ((360 / 2) + 1); 18 is the start of the rope */
+    Draw(196, 180, m_shared_pict_segs[3]);  /* "n picks" box */
     Fill(251, 181, 282, 196, ST_TRANSPARENT);  /* OK button box */
     /*
         BEGIN:  Player Name
@@ -5128,27 +5128,27 @@ void Newgame_Screen_5_Draw(void)
     bookshelf_x = 36;
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Life]; itr++)
     {
-        FLIC_Draw(bookshelf_x, 135, m_spellbook_pict_segs[(LIFE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, 135, m_spellbook_pict_segs[(LIFE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += 8;
     }
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Death]; itr++)
     {
-        FLIC_Draw(bookshelf_x, 135, m_spellbook_pict_segs[(DEATH_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, 135, m_spellbook_pict_segs[(DEATH_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += 8;
     }
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Chaos]; itr++)
     {
-        FLIC_Draw(bookshelf_x, 135, m_spellbook_pict_segs[(CHAOS_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, 135, m_spellbook_pict_segs[(CHAOS_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += 8;
     }
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Nature]; itr++)
     {
-        FLIC_Draw(bookshelf_x, 135, m_spellbook_pict_segs[(NATURE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, 135, m_spellbook_pict_segs[(NATURE_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += 8;
     }
     for(itr = 0; itr < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Sorcery]; itr++)
     {
-        FLIC_Draw(bookshelf_x, 135, m_spellbook_pict_segs[(SORCERY_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
+        Draw(bookshelf_x, 135, m_spellbook_pict_segs[(SORCERY_BOOK_PICTS + TBL_Bookshelf_Books[itr])]);
         bookshelf_x += 8;
     }
     /*
@@ -5158,16 +5158,16 @@ void Newgame_Screen_5_Draw(void)
     {
         if(auto_input_field_idx == _ok_button)
         {
-            FLIC_Draw(253, 183, newgame_ok_button_seg);
+            Draw(253, 183, newgame_ok_button_seg);
         }
         else
         {
-            FLIC_Draw(252, 182, newgame_ok_button_seg);
+            Draw(252, 182, newgame_ok_button_seg);
         }
     }
     else
     {
-        FLIC_Draw(252, 182, _ok_inactive_seg);
+        Draw(252, 182, _ok_inactive_seg);
         if(auto_input_field_idx == _ok_button)
         {
             NEWG_PickError = SPELL_PICK_ERROR_PICKS_LEFT;
@@ -5273,7 +5273,7 @@ void Newgame_Screen_5_Draw_Spells(void)
     Set_Font_Style_Shadow_Down(4, 15, ST_NULL, ST_NULL);
     Print_Centered(241, 6, section_title_string);  /* "Select " [] " Spells" */
 
-    FLIC_Draw(24, 10, wizard_portrait_segs[_players[HUMAN_PLAYER_IDX].wizard_id]);
+    Draw(24, 10, wizard_portrait_segs[_players[HUMAN_PLAYER_IDX].wizard_id]);
 
     spellrank_cnt = (_players[HUMAN_PLAYER_IDX].spellranks[m_select_spells_realm] - 1);
 
@@ -5318,7 +5318,7 @@ void Newgame_Screen_5_Draw_Spells(void)
             Set_Font_Colors_15(3, &realm_colors[0]);
             Set_Font_Style_Shadow_Down(3, 15, ST_NULL, ST_NULL);
             Print(167, section_title_start_y[section_idx], section_title_string);
-            FLIC_Draw(167, section_box_start_y[section_idx], m_shared_pict_segs[section_idx]);
+            Draw(167, section_box_start_y[section_idx], m_shared_pict_segs[section_idx]);
             niu_selection_count = 0;
             for(itr = 0; itr < SPELL_LIST_COLUMNS; itr++)
             {
@@ -5342,7 +5342,7 @@ void Newgame_Screen_5_Draw_Spells(void)
                     if(display_type != ST_UNDEFINED)
                     {
                         Set_Font_Colors_15(0, selected_colors);
-                        FLIC_Draw((169 + (74 * itr)), (label_box_y + (itr_rows * 7) + 1), _selection_marker_seg);
+                        Draw((169 + (74 * itr)), (label_box_y + (itr_rows * 7) + 1), _selection_marker_seg);
                         spellpicks_count--;
                     }
                     else
@@ -5385,7 +5385,7 @@ void Newgame_Screen_5_Draw_Spells(void)
             Set_Font_Colors_15(3, &realm_colors[0]);
             Set_Font_Style_Shadow_Down(3, 15, ST_NULL, ST_NULL);
             Print(167, section_title_start_y[section_idx], section_title_string);
-            FLIC_Draw(167, section_box_start_y[section_idx], m_shared_pict_segs[section_idx]);
+            Draw(167, section_box_start_y[section_idx], m_shared_pict_segs[section_idx]);
             niu_selection_count = 0;
             for(itr = 0; itr < SPELL_LIST_COLUMNS; itr++)
             {
@@ -5409,7 +5409,7 @@ void Newgame_Screen_5_Draw_Spells(void)
                     if(display_type != ST_UNDEFINED)
                     {
                         Set_Font_Colors_15(0, selected_colors);
-                        FLIC_Draw((169 + (74 * itr)), (label_box_y + (itr_rows * 7) + 1), _selection_marker_seg);
+                        Draw((169 + (74 * itr)), (label_box_y + (itr_rows * 7) + 1), _selection_marker_seg);
                         spellpicks_count--;
                     }
                     else
@@ -5452,7 +5452,7 @@ void Newgame_Screen_5_Draw_Spells(void)
             Set_Font_Colors_15(3, &realm_colors[0]);
             Set_Font_Style_Shadow_Down(3, 15, ST_NULL, ST_NULL);
             Print(167, section_title_start_y[section_idx], section_title_string);
-            FLIC_Draw(167, section_box_start_y[section_idx], m_shared_pict_segs[section_idx]);
+            Draw(167, section_box_start_y[section_idx], m_shared_pict_segs[section_idx]);
             niu_selection_count = 0;
             for(itr = 0; itr < SPELL_LIST_COLUMNS; itr++)
             {
@@ -5476,7 +5476,7 @@ void Newgame_Screen_5_Draw_Spells(void)
                     if(display_type != ST_UNDEFINED)
                     {
                         Set_Font_Colors_15(0, selected_colors);
-                        FLIC_Draw((169 + (74 * itr)), (label_box_y + (itr_rows * 7) + 1), _selection_marker_seg);
+                        Draw((169 + (74 * itr)), (label_box_y + (itr_rows * 7) + 1), _selection_marker_seg);
                         spellpicks_count--;
                     }
                     else

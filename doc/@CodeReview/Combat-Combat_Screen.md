@@ -353,7 +353,7 @@ Faithful.
 
 **Frame.** Five slotted locals and two register locals, and [Combat.c:5209-5215](../../MoM/src/Combat.c#L5209-L5215) declares them in frame order — `enchantment_help_entry_base` at `bp-0Eh`, `Opponent_Type` at `-0Ch`, `Can_Split_Name` at `-0Ah`, `enchantment_strip_left_x` at `-8`, `colors[6]` at `-6`, with `itr` in SI and `string_index` in DI.
 
-**Both enchantment strips.** The compound condition is carried intact: `((first_shown + itr) < count) && (itr < 4)`, emitted as `jge` to the exit then `cmp si, 4` / `jl` back to the body (asm:87-93 and asm:138-144). `FLIC_Draw(left + itr*17, 179, icon_seg)` matches the push order, and the help-entry write scales by `size s_HELP_ENTRY` off `_help_entries.help_00`. The 247/9 and 8/13 pairs, and the eight `ST_UNDEFINED` help resets, all match.
+**Both enchantment strips.** The compound condition is carried intact: `((first_shown + itr) < count) && (itr < 4)`, emitted as `jge` to the exit then `cmp si, 4` / `jl` back to the body (asm:87-93 and asm:138-144). `Draw(left + itr*17, 179, icon_seg)` matches the push order, and the help-entry write scales by `size s_HELP_ENTRY` off `_help_entries.help_00`. The 247/9 and 8/13 pairs, and the eight `ST_UNDEFINED` help resets, all match.
 
 **The environment chain.** `_combat_environ == 0`, `== 1`, `== 5` as a compare chain, with `jz` / `jmp` long-branch fixups carrying the source conditions un-inverted. The city-siege neutral test — `(Opponent_Type == 0) || (_combat_attacker_player != NEUTRAL_PLAYER_IDX)` to the city name, else Monsters/Raiders — matches asm:337-356 clause for clause.
 
@@ -1044,7 +1044,7 @@ far, and it never does. **`icon_idx = 8` (thrown) and `icon_idx = 7` (breath/gaz
 the original.** SimTex wrote the cases, filled both tables, wired the jump — and then gated them out.
 
 The consequence is not the default icon: a thrown- or breath-attack unit never enters the switch, so
-`icon_idx` stays at the `ST_UNDEFINED` set at asm:12 and both callers skip the `FLIC_Draw` entirely.
+`icon_idx` stays at the `ST_UNDEFINED` set at asm:12 and both callers skip the `Draw` entirely.
 Those units get **no ranged icon at all**.
 
 Production records it in two lines above the guard — the mechanism at
@@ -1082,7 +1082,7 @@ No frame at all — no `sub sp`, no locals, no saved registers beyond `bp`.
 
 **Every coordinate checks out.** The listing pushes literal 144/168/170/178/188 and production writes
 them against `SCREEN_YBOT_CMBT`, which is 168 ([MOX_DEF.h:766](../../MoX/src/MOX_DEF.h#L766)): 168
-itself, `+ 10` for 178 and `+ 20` for 188. All six `FLIC_Draw` calls and their `Set_Animation_Frame`
+itself, `+ 10` for 178 and `+ 20` for 188. All six `Draw` calls and their `Set_Animation_Frame`
 partners are present in listing order.
 
 **The auto-combat arm is a clean early branch** — asm:5-49 draws the auto button live and the other

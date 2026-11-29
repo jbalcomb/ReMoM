@@ -349,7 +349,7 @@ void Unit_List_Window_Draw(void)
 
     Reset_Window();
 
-    FLIC_Draw(m_ulw_start_x, m_ulw_height, _unitlist_bottom_seg);
+    Draw(m_ulw_start_x, m_ulw_height, _unitlist_bottom_seg);
 
     if(m_ulw_unit_owner_idx == NEUTRAL_PLAYER_IDX)
     {
@@ -548,7 +548,7 @@ void Unit_List_Window_Draw(void)
                     break;
                 }
 
-                FLIC_Draw((stat_x + 1), (stat_y - 2), stat_icon_pict);
+                Draw((stat_x + 1), (stat_y - 2), stat_icon_pict);
 
                 Line((stat_x + 1), (stat_y - 1), (stat_x + 1), (stat_y + 5), 197);
 

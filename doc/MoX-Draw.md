@@ -11,16 +11,16 @@ Draw_Bitmap_Sprite_()
 
 
 
-FLIC_Draw()
+Draw()
     |-> FLIC_Draw_Frame()
-    |-> FLIC_Remap_Draw_Frame()
+    |-> Remap_Draw()
 
 Draw_Picture()
     |-> Draw_Picture_ASM()
     |-> Remap_Draw_Picture_ASM()
 
 Clipped_Draw()
-    |-> Clipped_Draw_Frame()
+    |-> Clipped_Draw_Animated_Sprite()
     |-> Clipped_Remap_Draw_Frame()
 
 
@@ -31,7 +31,7 @@ AKA FLIC_Draw_Windowed()
     |-> VGA_DrawPartEmsImg()
 
 // WZD s31p01
-void Clipped_Draw_Frame(int16_t x1, int16_t y1, int16_t width, SAMB_ptr frame_data);
+void Clipped_Draw_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, SAMB_ptr frame_data);
 // WZD s31p02
 void Clipped_Remap_Draw_Frame(int16_t x2, int16_t y2, int16_t width, SAMB_ptr frame_data);
 
@@ -90,7 +90,7 @@ Module: remap
 
 
 
-Starting from `cmp  al, 232`, the code is the exact same in FLIC_Remap_Draw_Frame() and Remap_Draw_Picture_ASM()
+Starting from `cmp  al, 232`, the code is the exact same in Remap_Draw() and Remap_Draw_Picture_ASM()
 
 Remap_Draw_Picture_ASM()
 
@@ -124,7 +124,7 @@ stosb
 add     _DI_screen_pos, 79
 loop    @@Loop_Height
 
-FLIC_Remap_Draw_Frame()
+Remap_Draw()
 
 @@ULC_Copy_Loop:
 lodsb

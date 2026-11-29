@@ -674,7 +674,7 @@ void Spell_Casting_Screen_Draw(void)
     Set_Page_Off();
     Reset_Map_Draw();
     Draw_Maps(MAP_SCREEN_X, MAP_SCREEN_Y, MAP_WIDTH, MAP_HEIGHT, &_map_x, &_map_y, _map_plane, _prev_world_x, _prev_world_y, _current_player_idx);
-    FLIC_Draw(0, 0, main_background_seg);
+    Draw(0, 0, main_background_seg);
     Draw_World_Window(REDUCED_MAP_SCREEN_X, REDUCED_MAP_SCREEN_Y, REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
     Main_Screen_Draw_Unit_Action_Locked_Buttons();  // OGBUG  this is completly hidden by the deselect bk and cancel butt
     Main_Screen_Draw_Game_Buttons();
@@ -682,7 +682,7 @@ void Spell_Casting_Screen_Draw(void)
     Spell_Casting_Screen_Draw_Panel();
     Spell_Casting_Screen_Assign_Mouse_Images();
     Set_Animation_Frame(cast_cancel_button, 0);
-    FLIC_Draw(263, 181, cast_cancel_button);
+    Draw(263, 181, cast_cancel_button);
 }
 
 // WZD o70p04
@@ -1192,7 +1192,7 @@ void Spell_Casting_Screen_Draw_Panel(void)
     uint8_t cycle_colors[4] = { 0, 0, 0, 0 };
     int16_t cycle_color_count = 0;  // _SI_
 
-    FLIC_Draw(242, 173, deselect_button_blockout);
+    Draw(242, 173, deselect_button_blockout);
 
     cycle_first_color = 124;
 
@@ -1204,9 +1204,9 @@ void Spell_Casting_Screen_Draw_Panel(void)
         cycle_colors[itr] = (uint8_t)(cycle_first_color + itr);
     }
 
-    FLIC_Draw(240, 76, cast_background);
+    Draw(240, 76, cast_background);
 
-    FLIC_Draw(240, 173, cast_button_border);
+    Draw(240, 173, cast_button_border);
 
     colors[0] = 8;
     colors[1] = 161;

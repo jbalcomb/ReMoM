@@ -440,7 +440,7 @@ void Confirmation_Box_Draw(void)
     Set_Window(0, 0, SCREEN_XMAX, (message_box_y + paragraph_height + 12));
     Clipped_Draw(message_box_x, message_box_y, confirmation_background_top_seg);
     Reset_Window();
-    FLIC_Draw(message_box_x, (message_box_y + paragraph_height + 10), confirmation_background_bottom_seg);
+    Draw(message_box_x, (message_box_y + paragraph_height + 10), confirmation_background_bottom_seg);
     Set_Font_Colors_15(4, &COL_ConfirmShadows[0]);
     Set_Font_Style(4, 15, 15, ST_NULL);
     Print_Paragraph((message_box_x + 10), (message_box_y + 10), 166, message_box_text, 0);  // print_type 0: Print Left Aligned
@@ -543,11 +543,11 @@ void Warn_Draw(void)
     Print_Paragraph((message_box_x + 10), (message_box_y + 10), 166, message_box_text, 2);
     if(m_warning_type == 0)
     {
-        FLIC_Draw(message_box_x, (message_box_y + max_para_height + 10), m_warning_box_bottom_seg);
+        Draw(message_box_x, (message_box_y + max_para_height + 10), m_warning_box_bottom_seg);
     }
     else
     {
-        FLIC_Draw(message_box_x, (message_box_y + max_para_height + 10), m_warning2_box_bottom_seg);
+        Draw(message_box_x, (message_box_y + max_para_height + 10), m_warning2_box_bottom_seg);
     }
 }
 
@@ -1360,7 +1360,7 @@ void Notify1_Draw(void)
 
     if(notify_type == 2)
     {
-        FLIC_Draw((message_box_x - 23), (message_box_y - 19), notify_magic_picts_seg[notify_magic_idx]);
+        Draw((message_box_x - 23), (message_box_y - 19), notify_magic_picts_seg[notify_magic_idx]);
     }
 
     Reset_Window();
@@ -1369,11 +1369,11 @@ void Notify1_Draw(void)
 
     if(notify_box_border != 0)
     {
-        FLIC_Draw((message_box_x + max_para_width + xadd + 12), message_box_y, notify_gem_box_seg[notify_type]);
+        Draw((message_box_x + max_para_width + xadd + 12), message_box_y, notify_gem_box_seg[notify_type]);
     }
     else
     {
-        FLIC_Draw((message_box_x + max_para_width + xadd + 12), message_box_y, notify_pict_box_seg[notify_type]);
+        Draw((message_box_x + max_para_width + xadd + 12), message_box_y, notify_pict_box_seg[notify_type]);
     }
 
     if(notify_pict1 != ST_NULL)
@@ -1617,7 +1617,7 @@ void Notify2_Draw(void)
 
     Clipped_Draw(message_box_x, message_box_y, notify_seg[notify_type]);
 
-    FLIC_Draw((message_box_x + notify2_mascot_x1[notify_magic_idx] - 1), (message_box_y + notify2_mascot_y1[notify_magic_idx]), notify_magic_picts_seg[notify_magic_idx]);
+    Draw((message_box_x + notify2_mascot_x1[notify_magic_idx] - 1), (message_box_y + notify2_mascot_y1[notify_magic_idx]), notify_magic_picts_seg[notify_magic_idx]);
 
     Reset_Window();
 
@@ -1629,11 +1629,11 @@ void Notify2_Draw(void)
     // pict border - {pict box, gem box}  F/T ~== 'type'
     if(notify_box_border != ST_FALSE)
     {
-        FLIC_Draw((text_x2 + 1), message_box_y, notify_gem_box_seg[notify_type]);
+        Draw((text_x2 + 1), message_box_y, notify_gem_box_seg[notify_type]);
     }
     else
     {
-        FLIC_Draw((text_x2 + 1), message_box_y, notify_pict_box_seg[notify_type]);
+        Draw((text_x2 + 1), message_box_y, notify_pict_box_seg[notify_type]);
     }
 
     if(notify_pict1 != ST_NULL)

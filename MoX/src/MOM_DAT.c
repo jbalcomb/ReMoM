@@ -2149,7 +2149,7 @@ SAMB_ptr unitview_stat_icons_seg[15];
 /*
 
 OVL_DrawGlobalAnim()
-    FLIC_Draw(start_x, start_y, special_seg[288]);
+    Draw(start_x, start_y, special_seg[288]);
 
 */
 /* CLAUDE 2026-06-24: was [144], but the loader at LOADER.c:1360 writes
@@ -2278,7 +2278,7 @@ used for ..., in Draw_Item_Icon_With_Enchantment_Outline()
 used for notify_pict1, in Notify1_Draw()
 used for notify_pict1, in Notify2_Draw()
 is destination bitmap in calls to Draw_Picture_To_Bitmap()
-drawn by Draw_Picture()  (meaningfully, not by FLIC_Draw())
+drawn by Draw_Picture()  (meaningfully, not by Draw())
     ¿ meaning it is assumed to be non-/post-RLE decoding ?
 */
 /*
@@ -3613,7 +3613,7 @@ int16_t RAM_MinKbytes;
     NAY  Open_File_Animation(spellscr_lbx_file__ovr138, 67);
     YAY  vortex_3_seg = LBX_Load(spellscr_lbx_file__ovr138, 67);
     NAY  Draw_File_Animation();
-    YAY  FLIC_Draw(0, 0, vortex_3_seg);
+    YAY  Draw(0, 0, vortex_3_seg);
 */
 // WZD dseg:E5F4 00 00                                           g_EmmHndl_VGAFILEH dw 0                 ; DATA XREF: EMM_Startup+174^w ...
 // AKA  EmmHndlNbr_VGAFILEH

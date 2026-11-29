@@ -1917,8 +1917,8 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
     Set_Page_Off();
     Reset_Map_Draw();
     Main_Screen_Draw();
-    FLIC_Draw(58, 33, diplomacy_mirror_seg);
-    FLIC_Draw(68, 41, spell_animation_seg);
+    Draw(58, 33, diplomacy_mirror_seg);
+    Draw(68, 41, spell_animation_seg);
     
     Set_Outline_Color(0);
     Set_Font_Style_Outline(5, 0, 0, 0);
@@ -1951,8 +1951,8 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
             Set_Page_Off();
             Reset_Map_Draw();
             Main_Screen_Draw();
-            FLIC_Draw(58, 33, diplomacy_mirror_seg);
-            FLIC_Draw(68, 41, spell_animation_seg);
+            Draw(58, 33, diplomacy_mirror_seg);
+            Draw(68, 41, spell_animation_seg);
             Set_Outline_Color(0);
             Set_Font_Style_Outline(5, 0, 0, 0);
             Print_Paragraph(45, 166, 152, GUI_NearMsgString, 2);

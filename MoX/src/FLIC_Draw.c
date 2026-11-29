@@ -38,7 +38,7 @@ MoO2 Module: shear
 
 
 /* Forward Declare Static Functions, because out-of-order */
-static void Clipped_Draw_Frame(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr frame_data);
+static void Clipped_Draw_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr frame_data);
 
 
 
@@ -289,7 +289,7 @@ void FLIC_Draw_Frame(int16_t x_start, int16_t y_start, int16_t width, byte_ptr f
 /*
     draw a FLIC frame, using the remap colors
 */
-void FLIC_Remap_Draw_Frame(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data, int16_t DBG_height)
+void Remap_Draw(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data, int16_t DBG_height)
 {
     unsigned char * bbuff_pos;  // TODO rename all these to screen_start
     unsigned char * bbuff;  // TODO rename all these to screen_pos
@@ -966,7 +966,7 @@ picture
     pointer to buffer of FLIC animation file
 
 */
-void FLIC_Draw(int16_t x_start, int16_t y_start, SAMB_ptr picture)
+void Draw(int16_t x_start, int16_t y_start, SAMB_ptr picture)
 {
     struct s_FLIC_HDR animation_header = { 0 };
     int16_t current_frame = 0;
@@ -1031,7 +1031,7 @@ void FLIC_Draw(int16_t x_start, int16_t y_start, SAMB_ptr picture)
     else
     {
         // MoO2  Module: animate  Remap_Draw_Animated_Sprite(x_start, y_start, frame_data)
-        FLIC_Remap_Draw_Frame(x_start, y_start, animation_header.width, source_start, DBG_height);
+        Remap_Draw(x_start, y_start, animation_header.width, source_start, DBG_height);
     }
 
 }
@@ -1170,21 +1170,21 @@ void Clipped_Draw(int16_t x, int16_t y, SAMB_ptr picture)
 
     if(remap_flag == ST_FALSE)
     {
-        Clipped_Draw_Frame(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
+        Clipped_Draw_Animated_Sprite(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
     }
     else
     {
         // MoO2  Module: animate  Remap_Draw_Animated_Sprite(x_start, y_start, frame_data)
         // TODO  VGA_DrawPartImage_R(start_x, start_y, FLIC_GET_WIDTH(picture), p_FLIC_Frame);
         // TODO  Clipped_Remap_Draw_Frame__NOP(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
-        Clipped_Draw_Frame(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
+        Clipped_Draw_Animated_Sprite(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
     }
 
 }
 
 
 // WZD s30p13
-// NOTE: Draw_Picture_To_Bitmap(SAMB_ptr src_pict_seg) ~== FLIC_Draw(SAMB_ptr p_FLIC_File)
+// NOTE: Draw_Picture_To_Bitmap(SAMB_ptr src_pict_seg) ~== Draw(SAMB_ptr p_FLIC_File)
 void Draw_Picture_To_Bitmap(SAMB_ptr source_picture, SAMB_ptr destination_bitmap)
 {
     struct s_FLIC_HDR animation_header = { 0 };
@@ -1199,7 +1199,7 @@ void Draw_Picture_To_Bitmap(SAMB_ptr source_picture, SAMB_ptr destination_bitmap
     int16_t frame_count = 0;  // DNE in Dasm
 
     /*
-        BEGIN: same as FLIC_Draw()
+        BEGIN: same as Draw()
     */
     memcpy(&animation_header, source_picture, sizeof(struct s_FLIC_HDR));
 
@@ -1219,7 +1219,7 @@ void Draw_Picture_To_Bitmap(SAMB_ptr source_picture, SAMB_ptr destination_bitmap
         FLIC_Load_Palette(source_picture, current_frame);
     }
     /*
-        END: same as FLIC_Draw()
+        END: same as Draw()
     */
 
    Create_Multi_Frame_Blank_Bitmap(source_picture, destination_bitmap, current_frame);
@@ -1245,12 +1245,12 @@ void Draw_Picture_To_Bitmap(SAMB_ptr source_picture, SAMB_ptr destination_bitmap
     for(itr_frames = frame_start; itr_frames <= frame_idx; itr_frames++)
     {
         /*
-            BEGIN: same as FLIC_Draw()
+            BEGIN: same as Draw()
         */
         frame_offset = FLIC_GET_FRAME_OFFSET(source_picture, itr_frames);
         source_start = (source_picture + (frame_offset + 1));
         /*
-            END: same as FLIC_Draw()
+            END: same as Draw()
         */
 
         Add_Picture_To_Bitmap(source_start, destination_bitmap);
@@ -3297,7 +3297,7 @@ int16_t CS031_width;
 // WZD s31p01
 // MoO2  Module: animate  Clipped_Draw_Animated_Sprite()
 // 1oom  lbxgfx.c  lbxgfx_draw_pixels_offs_fmt0()
-static void Clipped_Draw_Frame(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr frame_data)
+static void Clipped_Draw_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr frame_data)
 {
     unsigned char * bbuff_pos = 0;
     unsigned char * bbuff = 0;
@@ -3977,7 +3977,7 @@ int16_t CS_skip_add;
 // WZD s33p05
 // MoO2 Draw_Bitmap_Sprite_
 /*
-    ¿ vs. Draw() ?  AKA FLIC_Draw() ...just assumes animation frames?
+    ¿ vs. Draw() ?  AKA Draw() ...just assumes animation frames?
 */
 void Draw_Picture_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte_ptr pict_seg, int16_t width, int16_t height, int16_t skip_x)
 {

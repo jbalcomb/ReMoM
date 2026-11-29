@@ -797,7 +797,7 @@ void Diplomacy_Screen_Draw__WIP(void)
 
     }
 
-    FLIC_Draw(95, 1, diplomacy_mirror_seg);
+    Draw(95, 1, diplomacy_mirror_seg);
 
     Diplomacy_Screen_Draw_Gargoyle_Eyes();
 
@@ -884,7 +884,7 @@ static void _sub_6ED5D_Draw(void)
 
     Diplomacy_Screen_Draw_Gargoyle_Eyes();
 
-    FLIC_Draw(95, 1, diplomacy_mirror_seg);
+    Draw(95, 1, diplomacy_mirror_seg);
 
     Set_Font_Style_Shadow_Down(4, 4, ST_NULL, ST_NULL);
 
@@ -1946,7 +1946,7 @@ static void Diplomacy_Display_Response_Draw(void)
 
     Diplomacy_Screen_Draw_Gargoyle_Eyes();
 
-    FLIC_Draw(95, 1, diplomacy_mirror_seg);
+    Draw(95, 1, diplomacy_mirror_seg);
 
     Set_Font_Style_Shadow_Down(4, 4, ST_NULL, ST_NULL);
 
@@ -2360,7 +2360,7 @@ static void Diplomacy_Screen_Draw_Portrait_Mouth_Animation(void)
                 for(var_4 = 0; var_4 <= current_frame_num; var_4++)
                 {
 
-                    FLIC_Draw(draw_x, draw_y, m_diplomac_talk_portrait_seg);
+                    Draw(draw_x, draw_y, m_diplomac_talk_portrait_seg);
 
                 }
 
@@ -2370,7 +2370,7 @@ static void Diplomacy_Screen_Draw_Portrait_Mouth_Animation(void)
 
                 Set_Animation_Frame(m_diplomac_mood_portrait_seg, 0);
 
-                FLIC_Draw(draw_x, draw_y, m_diplomac_mood_portrait_seg);
+                Draw(draw_x, draw_y, m_diplomac_mood_portrait_seg);
 
                 m_diplomacy_message_IDK_group = 3;
 
@@ -2389,7 +2389,7 @@ static void Diplomacy_Screen_Draw_Portrait_Mouth_Animation(void)
                 for(var_4 = 0; var_4 <= current_frame_num; var_4++)
                 {
 
-                    FLIC_Draw(draw_x, draw_y, m_diplomac_talk_portrait_seg);
+                    Draw(draw_x, draw_y, m_diplomac_talk_portrait_seg);
 
                 }
 
@@ -2401,9 +2401,9 @@ static void Diplomacy_Screen_Draw_Portrait_Mouth_Animation(void)
 
                 Set_Animation_Frame(m_diplomac_mood_portrait_seg, 0);
 
-                FLIC_Draw(draw_x, draw_y, m_diplomac_mood_portrait_seg);
+                Draw(draw_x, draw_y, m_diplomac_mood_portrait_seg);
 
-                FLIC_Draw(draw_x, draw_y, m_diplomac_mood_portrait_seg);
+                Draw(draw_x, draw_y, m_diplomac_mood_portrait_seg);
 
             }
 
@@ -2414,7 +2414,7 @@ static void Diplomacy_Screen_Draw_Portrait_Mouth_Animation(void)
 
             Set_Animation_Frame(m_diplomac_mood_portrait_seg, 0);
 
-            FLIC_Draw(draw_x, draw_y, m_diplomac_mood_portrait_seg);
+            Draw(draw_x, draw_y, m_diplomac_mood_portrait_seg);
 
         } break;
 
@@ -2423,9 +2423,9 @@ static void Diplomacy_Screen_Draw_Portrait_Mouth_Animation(void)
 
             Set_Animation_Frame(m_diplomac_mood_portrait_seg, 0);
 
-            FLIC_Draw(draw_x, draw_y, m_diplomac_mood_portrait_seg);
+            Draw(draw_x, draw_y, m_diplomac_mood_portrait_seg);
 
-            FLIC_Draw(draw_x, draw_y, m_diplomac_mood_portrait_seg);
+            Draw(draw_x, draw_y, m_diplomac_mood_portrait_seg);
 
         } break;
 
@@ -2450,7 +2450,7 @@ static void Diplomacy_Screen_Draw_Portrait_Mouth_Animation(void)
 
             Set_Animation_Frame(m_diplomac_mood_portrait_seg, 0);
 
-            FLIC_Draw(draw_x, draw_y, m_diplomac_mood_portrait_seg);
+            Draw(draw_x, draw_y, m_diplomac_mood_portrait_seg);
 
         } break;
 
@@ -2537,7 +2537,7 @@ static void Diplomacy_Screen_Load__WIP(void)
 
     CLROFF();
 
-    FLIC_Draw(0, 0, diplomacy_background_seg);
+    Draw(0, 0, diplomacy_background_seg);
 
     Diplomacy_Screen_Draw_Gargoyle_Eyes();
 
@@ -2549,7 +2549,7 @@ static void Diplomacy_Screen_Load__WIP(void)
 
     CLROFF();
 
-    FLIC_Draw(0, 0, diplomacy_background_seg);
+    Draw(0, 0, diplomacy_background_seg);
 
     Diplomacy_Screen_Draw_Gargoyle_Eyes();
 
@@ -2707,9 +2707,9 @@ static void Diplomacy_Screen_Draw_Gargoyle_Eyes(void)
 
     relationship_level = ((100 + _players[HUMAN_PLAYER_IDX].Dipl.Visible_Rel[m_diplomac_player_idx]) / 20);
 
-    FLIC_Draw(64, 58, m_diplomac_left_eyes_segs[relationship_level]);
+    Draw(64, 58, m_diplomac_left_eyes_segs[relationship_level]);
 
-    FLIC_Draw(233, 58, m_diplomac_right_eyes_segs[relationship_level]);
+    Draw(233, 58, m_diplomac_right_eyes_segs[relationship_level]);
 
 }
 
@@ -2756,9 +2756,9 @@ static void Diplomacy_Screen_Fade_In(void)
 
         Set_Page_Off();
 
-        FLIC_Draw(107, 13, picture);
+        Draw(107, 13, picture);
 
-        FLIC_Draw(95, 1, diplomacy_mirror_seg);
+        Draw(95, 1, diplomacy_mirror_seg);
 
         PageFlip_FX();
 

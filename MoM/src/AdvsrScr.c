@@ -787,7 +787,7 @@ void Powergraph_Screen_Draw(void)
     banner_colors[3] = BANNER_COLOR_RED;
     banner_colors[4] = BANNER_COLOR_YELLOW;
     Set_Page_Off();
-    FLIC_Draw(0, 0, powergraph_screen_seg);
+    Draw(0, 0, powergraph_screen_seg);
     for(itr_players = 1; itr_players < NUM_PLAYERS; itr_players++)
     {
         colors[itr_players] = (177 + itr_players);
@@ -1032,7 +1032,7 @@ void Status_Screen_Draw(void)
     banner_colors[3] = 201;
     banner_colors[4] = 211;
     Set_Page_Off();
-    FLIC_Draw(status_screen_x, status_screen_y, status_screen_seg);
+    Draw(status_screen_x, status_screen_y, status_screen_seg);
     for(itr_players = 1; itr_players < NUM_PLAYERS; itr_players++)
     {
         colors[itr_players] = (177 + itr_players);
@@ -1322,7 +1322,7 @@ void Cartograph_Screen_Draw_Map(int16_t flag)
     // RELOAD.LBX, 002  WORLDMAP
     worldmap_seg = LBX_Reload(reload_lbx_file__ovr076, 2, _screen_seg);
 
-    FLIC_Draw(0, 0, worldmap_seg);
+    Draw(0, 0, worldmap_seg);
 
     cartograph_seg = Allocate_First_Block(_screen_seg, 2500);  // 2500 PR, 40000 B  (256 + 16 + 38400 = 38672)
 
@@ -1355,13 +1355,13 @@ void Cartograph_Screen_Draw_Map(int16_t flag)
     {
         if(_players[_current_player_idx].Dipl.Contacted[itr_players] == ST_TRUE)
         {
-            FLIC_Draw(260, (80 + (legend_row * 9)), mapflags_segs[_players[itr_players].banner_id]);
+            Draw(260, (80 + (legend_row * 9)), mapflags_segs[_players[itr_players].banner_id]);
             Print(269, (82 + (legend_row * 9)), _players[itr_players].name);
             legend_row++;
         }
     }
 
-    FLIC_Draw(260, (80 + (legend_row * 9)), mapflags_segs[5]);
+    Draw(260, (80 + (legend_row * 9)), mapflags_segs[5]);
 
     Print(269, (82 + (legend_row * 9)), str_Neutral__ovr076);  // "Neutral"
 

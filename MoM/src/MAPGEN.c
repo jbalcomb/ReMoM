@@ -296,7 +296,7 @@ void Init_New_Game(void)
     
     Set_Page_Off();
     
-    FLIC_Draw(75, 67, newgame_BUILDWOR_map_build_bar_seg);
+    Draw(75, 67, newgame_BUILDWOR_map_build_bar_seg);
 
     Set_Font_Style(3, 3, ST_NULL, ST_NULL);
 

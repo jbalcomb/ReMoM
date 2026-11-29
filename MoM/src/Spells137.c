@@ -288,7 +288,7 @@ void Summon_Animation_Load(int16_t type_or_other, int16_t player_idx)
     Load_Palette_From_Animation(summon_palette_seg);
     Set_Page_Off();
     Main_Screen_Draw();
-    FLIC_Draw(30, 42, summon_flame_frame_seg);
+    Draw(30, 42, summon_flame_frame_seg);
     Copy_Off_To_Back();
     Release_Block(_screen_seg);
     Mark_Block(_screen_seg);
@@ -385,7 +385,7 @@ void Summon_Animation_Draw(void)
     Copy_Back_To_Off();
     Set_Window((start_x + 7), (start_y + 8), SCREEN_XMAX, SCREEN_YMAX);
     Clipped_Draw((start_x + 8), (start_y + 3), spell_caster_figure_seg);
-    FLIC_Draw((start_x + 55), (start_y + 54), summon_fx_back_seg);
+    Draw((start_x + 55), (start_y + 54), summon_fx_back_seg);
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, (start_y + 105));
     if(
         (_osc_anim_ctr < 30)
@@ -401,7 +401,7 @@ void Summon_Animation_Draw(void)
     {
         Clipped_Draw((start_x + 76), (start_y + 18), spell_subject_figure_seg);
     }
-    FLIC_Draw((start_x + 64), (start_y + 80), summon_fx_front_seg);
+    Draw((start_x + 64), (start_y + 80), summon_fx_front_seg);
     Set_Outline_Color(16);
     Set_Font_Style_Shadow_Down(4, 4, 0, 0);
     Set_Alias_Color(190);
@@ -514,7 +514,7 @@ void Load_City_Enchantment_Anim(int16_t spell_idx,int16_t  player_idx)
 
     Set_Page_Off();
 
-    FLIC_Draw(53, 38, cityspel_seg);
+    Draw(53, 38, cityspel_seg);
 
     Set_Outline_Color(17);
 
@@ -963,9 +963,9 @@ void OVL_DrawGlobalAnim(void)
 
         Print_Centered((start_x + 62), (start_y + 133), GUI_NearMsgString);
 
-        FLIC_Draw(start_x, start_y, diplomacy_mirror_seg);
+        Draw(start_x, start_y, diplomacy_mirror_seg);
 
-        FLIC_Draw((start_x + 10), (start_y + 8), spell_animation_seg);
+        Draw((start_x + 10), (start_y + 8), spell_animation_seg);
 
         Print_Centered_Far((start_x + 62), (start_y + 153), spell_data_table[g_active_spell_idx].name);
 
@@ -1000,7 +1000,7 @@ void OVL_DrawGlobalAnim(void)
 
             Reset_Animation_Frame(ge_anim_moodwiz_seg);
 
-            FLIC_Draw((start_x + 12), (start_y + 12), ge_anim_moodwiz_seg);
+            Draw((start_x + 12), (start_y + 12), ge_anim_moodwiz_seg);
 
             Draw_Picture_To_Bitmap(GAME_MP_SpellVar_2, spl_anim_compose_seg);
 
@@ -1010,25 +1010,25 @@ void OVL_DrawGlobalAnim(void)
 
             Draw_Picture((start_x + 12), (start_y + 12), g_gui_scratch_bitmap);
 
-            FLIC_Draw(start_x, start_y, diplomacy_mirror_seg);
+            Draw(start_x, start_y, diplomacy_mirror_seg);
 
         }
         else if(g_spell_scratch_int < 20)
         {
 
-            FLIC_Draw((start_x + 12), (start_y + 12), m_global_anim_mirror_pane_seg);
+            Draw((start_x + 12), (start_y + 12), m_global_anim_mirror_pane_seg);
 
             Reset_Animation_Frame(ge_anim_moodwiz_seg);
 
-            FLIC_Draw((start_x + 12), (start_y + 12), ge_anim_moodwiz_seg);
+            Draw((start_x + 12), (start_y + 12), ge_anim_moodwiz_seg);
 
-            FLIC_Draw(start_x, start_y, diplomacy_mirror_seg);
+            Draw(start_x, start_y, diplomacy_mirror_seg);
 
         }
         else if(g_spell_scratch_int < 34)
         {
 
-            FLIC_Draw((start_x + 10), (start_y + 8), spell_animation_seg);
+            Draw((start_x + 10), (start_y + 8), spell_animation_seg);
 
             Draw_Picture_To_Bitmap(GAME_MP_SpellVar_2, spl_anim_compose_seg);
 
@@ -1040,15 +1040,15 @@ void OVL_DrawGlobalAnim(void)
 
             Draw_Picture((start_x + 12), (start_y + 12), g_gui_scratch_bitmap);
 
-            FLIC_Draw(start_x, start_y, diplomacy_mirror_seg);
+            Draw(start_x, start_y, diplomacy_mirror_seg);
 
         }
         else
         {
 
-            FLIC_Draw(start_x, start_y, diplomacy_mirror_seg);
+            Draw(start_x, start_y, diplomacy_mirror_seg);
 
-            FLIC_Draw((start_x + 10), (start_y + 8), spell_animation_seg);
+            Draw((start_x + 10), (start_y + 8), spell_animation_seg);
 
             Print_Centered_Far((start_x + 62), (start_y + 133), spell_data_table[g_active_spell_idx].name);
 
@@ -1279,7 +1279,7 @@ static void Target_Wizard_Screen_Load(int16_t spell_idx)
 
     Main_Screen_Draw();
 
-    FLIC_Draw((x_start - 5), (y_start - 10), IMG_OVL_TargetWizBG);
+    Draw((x_start - 5), (y_start - 10), IMG_OVL_TargetWizBG);
 
     Set_Font_Style(0, 3, 0, 0);
 
@@ -1295,18 +1295,18 @@ static void Target_Wizard_Screen_Load(int16_t spell_idx)
             (_FORTRESSES[(1 + itr2)].active == ST_TRUE)
         )
         {
-            FLIC_Draw(x, y, lilwiz_gem_segs[(1 + itr2)]);
+            Draw(x, y, lilwiz_gem_segs[(1 + itr2)]);
         }
         else
         {
 
             if(_FORTRESSES[(1 + itr2)].active == ST_TRUE)
             {
-                FLIC_Draw(x, y, grey_gem_seg);
+                Draw(x, y, grey_gem_seg);
             }
             else
             {
-                FLIC_Draw(x, y, broken_grey_gem_seg);
+                Draw(x, y, broken_grey_gem_seg);
             }
         }
     }
@@ -1657,7 +1657,7 @@ int16_t Target_Wizard_Screen(int16_t spell_idx)
                 {
                     Reset_Animation_Frame(spell_animation_seg);
                 }
-                FLIC_Draw(x, y, spell_animation_seg);
+                Draw(x, y, spell_animation_seg);
             }
             PageFlip_FX();
             Release_Time(2);

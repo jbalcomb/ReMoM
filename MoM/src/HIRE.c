@@ -205,7 +205,7 @@ void Merchant_Popup_Draw(void)
 
     Copy_Back_To_Off();
 
-    FLIC_Draw(screen_x, screen_y, hire_banner_seg);
+    Draw(screen_x, screen_y, hire_banner_seg);
 
     stu_strcpy(GUI_NearMsgString, cnst_Merchant_Msg_1);
 
@@ -380,7 +380,7 @@ void Hire_Hero_Popup_Draw(void)
 
     Thing_View_Draw__WIP(window_x, window_y, 1, (_units - 1), uv_specials_list_array, uv_specials_list_count, m_itemmake_item_icon_bitmap_seg);
 
-    FLIC_Draw((window_x - 25), 0, hire_banner_seg);
+    Draw((window_x - 25), 0, hire_banner_seg);
 
     Set_Alias_Color(163);
 
@@ -414,12 +414,12 @@ void Hire_Hero_Popup_Draw(void)
         Set_Font_Style(4, 4, 4, 4);
         // BACKGRND.LBX, 33  OUTNAME  outpost name backg
         outpost_name_background_seg = LBX_Reload_Next("BACKGRND", 33, g_graphics_cache_seg);
-        FLIC_Draw((window_x + 29), (window_y + 55), outpost_name_background_seg);
+        Draw((window_x + 29), (window_y + 55), outpost_name_background_seg);
         Print_Centered((window_x + 104), (window_y + 61), cnst_Hire_Msg_6);
         Reset_Animation_Frame(red_button_seg);
-        FLIC_Draw((window_x + 221), (window_y + 143), red_button_seg);
+        Draw((window_x + 221), (window_y + 143), red_button_seg);
         Reset_Animation_Frame(red_button_seg);
-        FLIC_Draw((window_x + 221), (window_y + 162), red_button_seg);
+        Draw((window_x + 221), (window_y + 162), red_button_seg);
         if(GAME_HeroHireType == 0)  // ; 0: random, 1: summon, 2: prisoner, 3: champion
         {
             Print_Centered((window_x + 246), (window_y + 144), cnst_Hire_Msg_7);  // "Hire"
@@ -755,7 +755,7 @@ void Hire_Merc_Popup_Draw(void)
 
     Thing_View_Draw__WIP(window_x, window_y, 1, (_units - 1), uv_specials_list_array, uv_specials_list_count, m_itemmake_item_icon_bitmap_seg);
 
-    FLIC_Draw((window_x - 25), 0, hire_banner_seg);
+    Draw((window_x - 25), 0, hire_banner_seg);
 
     Set_Alias_Color(163);
 

@@ -40,10 +40,10 @@ The second goal is the one that will shape every decision, exactly as timbre fid
 | 103 `.LBX` archives ship in `assets/` | `ls assets/*.LBX` |
 | Graphics live in archives like `FIGURES1..16`, `UNITS1..2`, `MONSTER`, `TERRAIN`, `PORTRAIT`, `WIZARDS`, `CITYSCAP`, `CMB*` combat tilesets, `SPECFX`, `ITEMS`, `BOOK`, `MAIN`/`MAINSCRN` UI | `assets/` listing |
 | A graphic entry is a FLIC animation: a 16-byte header (`int16 width @0; int16 height @2;` frame count, loop frame, palette-header offset), a frame-type byte and remap flag at `0x10`/`0x11`, a table of 4-byte frame offsets, an optional palette, then column-major RLE frames (per column: `0xFF` skip, `0x80` decode with bytes ≥ 224 as repeat ops, `0x00` copy); pixels the RLE never writes are transparent | `s_FLIC_HDR` and the `FLIC_HDR_POS_*` offsets in `MoX/src/FLIC_Draw.h`; the RLE in `FLIC_Draw_Frame()` |
-| The engine **already decodes** these to draw them | `FLIC_Draw()` loads the entry's palette (`FLIC_Load_Palette()`), then decodes the current frame with `FLIC_Draw_Frame()`, or `FLIC_Remap_Draw_Frame()` when the remap flag is set (`MoX/src/FLIC_Draw.c`). `Draw_Picture()` / `Draw_Picture_ASM()` are a different path: they draw an already-decoded in-memory *bitmap* (raw column-major indices, `ST_TRANSPARENT` = 0 skipped), not an LBX entry |
+| The engine **already decodes** these to draw them | `Draw()` loads the entry's palette (`FLIC_Load_Palette()`), then decodes the current frame with `FLIC_Draw_Frame()`, or `Remap_Draw()` when the remap flag is set (`MoX/src/FLIC_Draw.c`). `Draw_Picture()` / `Draw_Picture_ASM()` are a different path: they draw an already-decoded in-memory *bitmap* (raw column-major indices, `ST_TRANSPARENT` = 0 skipped), not an LBX entry |
 | There is **no offline image exporter** | `tools/lbx_extract.c` handles only the 0xDEAF sound wrapper (XMI/VOC); every graphic entry is dumped as opaque `.BIN` (`lbx_extract.c:426` default `extension = "BIN"`) |
 
-**Consequence:** we are about to choose an upscaling strategy for art nobody on this project can currently look at as images. That is backwards, and it is why Phase 1 is "build the library," not "pick a tool." The in-engine decoder (`FLIC_Draw()` → `FLIC_Draw_Frame()`) is the authority for the format; the offline exporter should **reuse that decode, not re-derive it** from scratch.
+**Consequence:** we are about to choose an upscaling strategy for art nobody on this project can currently look at as images. That is backwards, and it is why Phase 1 is "build the library," not "pick a tool." The in-engine decoder (`Draw()` → `FLIC_Draw_Frame()`) is the authority for the format; the offline exporter should **reuse that decode, not re-derive it** from scratch.
 
 ### 2.3 Sprites are recoloured at runtime — flattening to RGB throws that away
 
@@ -131,7 +131,7 @@ The audio BRA's recurring lesson (`BRA-Native-Win32-Audio.md §9`, `BRA-Combat-T
 
 So Phase 1 produces the concrete thing to look at:
 
-1. A **graphic-LBX decoder/exporter** (calling the engine's own `FLIC_Draw()`) that turns every graphic entry into viewable PNGs — per-frame images, animation sprite sheets, and index-preserving exports (see §2.3) — plus the palette(s) used.
+1. A **graphic-LBX decoder/exporter** (calling the engine's own `Draw()`) that turns every graphic entry into viewable PNGs — per-frame images, animation sprite sheets, and index-preserving exports (see §2.3) — plus the palette(s) used.
 2. A **catalogue/manifest**: every archive, every entry, dimensions, frame count, whether it is recoloured at runtime, whether it tessellates, and a class tag (unit / terrain-tile / portrait / UI / fullscreen / effect / font).
 
 With that in hand, the questions in §9 become answerable from evidence — how many *distinct* sprites there really are, how much is recoloured, how much tessellates — and the Family (§4) and tool (§5) choices can be made by A/B-ing candidates on the actual worst-case content (dithered gradients, tiny UI text, seamed terrain), not on a cherry-picked hero sprite.
@@ -173,7 +173,7 @@ Provisionally does **not** fit:
 3. **How many *distinct* sprites are there really?** Frame counts and cross-archive reuse are unknown until the catalogue exists. This sizes the entire effort and decides whether hand-review of generative output is even tractable.
 4. **What is the target internal resolution / scale factor(s)?** 2×, 3×, 4×, or a free hi-res? Integer scales keep pixel-art scalers and coordinate math clean; arbitrary scales do not.
 5. **Terrain tessellation and animation registration** — how much of the set has these constraints, and can a seam-aware / frame-coherent process handle them? (§5)
-6. **Where does the offline exporter live and what is authoritative?** `FLIC_Draw()` (`MoX/src/FLIC_Draw.c`) is the format authority. The Phase 1a tracer bullet settled the mechanism: `tools/lbx_image_export.c` links the engine (`STU MOX momlib Platform_Windowless`, as `Extract_FONTS_LBX` already does) and calls `FLIC_Draw()` into its own 320×200 page, so there is no second format reader.
+6. **Where does the offline exporter live and what is authoritative?** `Draw()` (`MoX/src/FLIC_Draw.c`) is the format authority. The Phase 1a tracer bullet settled the mechanism: `tools/lbx_image_export.c` links the engine (`STU MOX momlib Platform_Windowless`, as `Extract_FONTS_LBX` already does) and calls `Draw()` into its own 320×200 page, so there is no second format reader.
 7. **Fonts.** Excluded here (§3), but the eventual approach (raster upscale vs. vector replacement) should not be foreclosed by choices made for sprites.
 
 ---
@@ -197,7 +197,7 @@ Recolouring is the one property that a naïve "export to RGB and upscale" pipeli
 | Mechanism | What it does | Evidence |
 |---|---|---|
 | **Reserved-index replacement — banner / team colour** | A unit's banner is **5 reserved palette indices (214–218)**, overwritten with the owning player's 5-colour ramp in a work area before the sprite is drawn | `MoM/src/UnitView.c:2683` — `Replace_Color(UnitDraw_WorkArea, 214 + i, COL_Banners[banner_id*5 + i])`, loop `i = 0..4` |
-| **256-entry remap LUT — general tint** | Every source index is mapped through a 256-entry lookup at blit time; the path for spell tints, fog/night dimming, and shading | `picture_remap_color_list[256]` (`MoX/src/FLIC_Draw.c:261`) via `Remap_Draw_Picture_ASM` (`:3521`) / `FLIC_Remap_Draw_Frame` (`:295`) |
+| **256-entry remap LUT — general tint** | Every source index is mapped through a 256-entry lookup at blit time; the path for spell tints, fog/night dimming, and shading | `picture_remap_color_list[256]` (`MoX/src/FLIC_Draw.c:261`) via `Remap_Draw_Picture_ASM` (`:3521`) / `Remap_Draw` (`:295`) |
 
 The two are different problems and want different solutions:
 
@@ -226,7 +226,7 @@ The mask approach needs data that only the exporter can produce, so it is folded
 
 1. **Reserved-index roles per sprite** — which pixels use indices 214–218 (banner), emitted as a mask alongside the base image.
 2. **The palette(s)** an entry is drawn under (already in scope), plus the banner ramp table `COL_Banners` for reference.
-3. **Which entries actually go through the remap LUT path at runtime** — best captured by an optional hook on both draw paths — `FLIC_Draw()` (LBX entries; `FLIC_Remap_Draw_Frame()` when remapped) and `Draw_Picture()` (decoded bitmaps; `Remap_Draw_Picture_ASM()` when remapped) — that logs the entry and the LUT in use. This answers the catalogue's `recoloured_runtime` column authoritatively instead of by heuristic, and tells us which sprites are tinted globally vs. recoloured by banner.
+3. **Which entries actually go through the remap LUT path at runtime** — best captured by an optional hook on both draw paths — `Draw()` (LBX entries; `Remap_Draw()` when remapped) and `Draw_Picture()` (decoded bitmaps; `Remap_Draw_Picture_ASM()` when remapped) — that logs the entry and the LUT in use. This answers the catalogue's `recoloured_runtime` column authoritatively instead of by heuristic, and tells us which sprites are tinted globally vs. recoloured by banner.
 
 ### 11.5 Open sub-questions
 

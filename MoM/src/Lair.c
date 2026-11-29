@@ -1193,15 +1193,15 @@ void Lair_Confirm_Draw(void)
 
     Reset_Window();
 
-    FLIC_Draw((message_box_x + 7), (message_box_y + 7), notify_pict1);
+    Draw((message_box_x + 7), (message_box_y + 7), notify_pict1);
 
     if(lair_confirm_buttons_flag != ST_FALSE)
     {
-        FLIC_Draw(message_box_x, tmp_text_y2, lair_bottom_with_button_seg);
+        Draw(message_box_x, tmp_text_y2, lair_bottom_with_button_seg);
     }
     else
     {
-        FLIC_Draw(message_box_x, tmp_text_y2, lair_bottom_without_button_seg);
+        Draw(message_box_x, tmp_text_y2, lair_bottom_without_button_seg);
     }
 
     Set_Font_Colors_15(4, COL_ConfirmShadows);

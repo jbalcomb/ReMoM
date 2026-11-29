@@ -25,7 +25,7 @@
 
 #include "../MoX/src/Video.h"      /* video_page_buffer, draw_page_num, current_video_page, Set_Page_Off, Page_Flip, Copy_Off_To_Back */
 #include "../MoX/src/Video2.h"     /* screen_pixel_size */
-#include "../MoX/src/FLIC_Draw.h"  /* FLIC_Draw, Load_Palette_From_Animation */
+#include "../MoX/src/FLIC_Draw.h"  /* Draw, Load_Palette_From_Animation */
 #include "../MoX/src/Fonts.h"      /* Load_Palette, Apply_Palette, Calculate_Remap_Colors */
 #include "../MoX/src/MOX_TYPE.h"   /* SAMB_ptr */
 #include "../MoX/src/MOX_SET.h"    /* magic_set */
@@ -126,7 +126,7 @@ static void Effect_Summon_Run(void)
     memset(current_video_page, 0, (size_t)screen_pixel_size);
     Load_Palette(0, -1, 0);                        /* base palette + remap tables for overlay remap pixels */
     Calculate_Remap_Colors();
-    FLIC_Draw(30, 42, summon_flame_frame_seg);
+    Draw(30, 42, summon_flame_frame_seg);
     Load_Palette_From_Animation(palette_flic);     /* switch to the summon palette */
     Apply_Palette();
     Copy_Off_To_Back();                            /* off page -> frame F3 (back buffer) */

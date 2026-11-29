@@ -663,9 +663,9 @@ void Main_Menu_Screen_Draw(void)
     Set_Animation_Frame(mainmenu_top, 0);
     for(itr_logo = 0; itr_logo <= logo_frame_idx; itr_logo++)
     {
-        FLIC_Draw(0, 0, mainmenu_top);
+        Draw(0, 0, mainmenu_top);
     }
-    FLIC_Draw(0, 41, mainmenu_bot);
+    Draw(0, 41, mainmenu_bot);
 
 
     if(screen_change == ST_FALSE)
@@ -688,7 +688,7 @@ void Main_Menu_Screen_Draw(void)
             Reset_Animation_Frame(mainmenu_l);
         else
             Set_Animation_Frame(mainmenu_l, 1);
-        FLIC_Draw(menu_x_start, (menu_y_start + 12), mainmenu_l);
+        Draw(menu_x_start, (menu_y_start + 12), mainmenu_l);
     }
     else
     {
@@ -701,26 +701,26 @@ void Main_Menu_Screen_Draw(void)
             Reset_Animation_Frame(mainmenu_c);
         else
             Set_Animation_Frame(mainmenu_c, 1);
-        FLIC_Draw(menu_x_start, (menu_y_start + (12 * menu_shift)), mainmenu_c);
+        Draw(menu_x_start, (menu_y_start + (12 * menu_shift)), mainmenu_c);
     }
 
     if(scanned_field == _new_button)
         Reset_Animation_Frame(mainmenu_n);
     else
         Set_Animation_Frame(mainmenu_n, 1);
-    FLIC_Draw(menu_x_start, (menu_y_start + 24), mainmenu_n);
+    Draw(menu_x_start, (menu_y_start + 24), mainmenu_n);
 
     if(scanned_field == _hof_button)
         Reset_Animation_Frame(mainmenu_h);
     else
         Set_Animation_Frame(mainmenu_h, 1);
-    FLIC_Draw(menu_x_start, (menu_y_start + 36), mainmenu_h);
+    Draw(menu_x_start, (menu_y_start + 36), mainmenu_h);
 
     if(scanned_field == _quit_button)
         Reset_Animation_Frame(mainmenu_q);
     else
         Set_Animation_Frame(mainmenu_q, 1);
-    FLIC_Draw(menu_x_start, (menu_y_start + 48), mainmenu_q);
+    Draw(menu_x_start, (menu_y_start + 48), mainmenu_q);
 
     // TODO  IDK_frame_count = ((IDK_frame_count + 1) % 20);
 
@@ -755,9 +755,9 @@ void Main_Menu_Screen_Draw_Debug()
     Set_Animation_Frame(mainmenu_top, 0);
     for(itr_logo = 0; itr_logo <= logo_frame_idx; itr_logo++)
     {
-        FLIC_Draw(0, 0, mainmenu_top);
+        Draw(0, 0, mainmenu_top);
     }
-    FLIC_Draw(0, 41, mainmenu_bot);
+    Draw(0, 41, mainmenu_bot);
 
     if(screen_change == ST_FALSE) { /* Draw_Credits() */ }
 
@@ -775,7 +775,7 @@ void Main_Menu_Screen_Draw_Debug()
 //             Reset_Animation_Frame(mainmenu_l);
 //         else
 //             FLIC_Set_CurrentFrame(mainmenu_l, 1);
-//         FLIC_Draw(menu_x_start, (menu_y_start + 12), mainmenu_l);
+//         Draw(menu_x_start, (menu_y_start + 12), mainmenu_l);
 //     }
 //     else
 //     {
@@ -788,26 +788,26 @@ void Main_Menu_Screen_Draw_Debug()
 //             Reset_Animation_Frame(mainmenu_c);
 //         else
 //             FLIC_Set_CurrentFrame(mainmenu_c, 1);
-//         FLIC_Draw(menu_x_start, (menu_y_start + (12 * menu_shift)), mainmenu_c);
+//         Draw(menu_x_start, (menu_y_start + (12 * menu_shift)), mainmenu_c);
 //     }
 // 
 //     if(scanned_field == _new_button)
 //         Reset_Animation_Frame(mainmenu_n);
 //     else
 //         FLIC_Set_CurrentFrame(mainmenu_n, 1);
-//     FLIC_Draw(menu_x_start, (menu_y_start + 24), mainmenu_n);
+//     Draw(menu_x_start, (menu_y_start + 24), mainmenu_n);
 // 
 //     if(scanned_field == _hof_button)
 //         Reset_Animation_Frame(mainmenu_h);
 //     else
 //         FLIC_Set_CurrentFrame(mainmenu_h, 1);
-//     FLIC_Draw(menu_x_start, (menu_y_start + 36), mainmenu_h);
+//     Draw(menu_x_start, (menu_y_start + 36), mainmenu_h);
 // 
 //     if(scanned_field == _quit_button)
 //         Reset_Animation_Frame(mainmenu_q);
 //     else
 //         FLIC_Set_CurrentFrame(mainmenu_q, 1);
-//     FLIC_Draw(menu_x_start, (menu_y_start + 48), mainmenu_q);
+//     Draw(menu_x_start, (menu_y_start + 48), mainmenu_q);
 // 
 //     // TODO  IDK_frame_count = ((IDK_frame_count + 1) % 20);
 // 

@@ -405,7 +405,7 @@ void Surveyor_Screen_Draw(void)
 
     Draw_Maps(MAP_SCREEN_X, MAP_SCREEN_Y, MAP_WIDTH, MAP_HEIGHT, &_map_x, &_map_y, _map_plane, _prev_world_x, _prev_world_y, _current_player_idx);
 
-    FLIC_Draw(0, 0, main_background_seg);
+    Draw(0, 0, main_background_seg);
 
     Draw_World_Window(REDUCED_MAP_SCREEN_X, REDUCED_MAP_SCREEN_Y, REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
 
@@ -413,11 +413,11 @@ void Surveyor_Screen_Draw(void)
 
     Main_Screen_Draw_Status_Window();
 
-    FLIC_Draw(242, 173, deselect_button_blockout);
+    Draw(242, 173, deselect_button_blockout);
 
-    FLIC_Draw(240, 76, survey_background);
+    Draw(240, 76, survey_background);
 
-    FLIC_Draw(240, 173, cast_button_border);
+    Draw(240, 173, cast_button_border);
 
     Surveyor_Window_Display();
 

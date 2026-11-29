@@ -1378,7 +1378,7 @@ void Cityscape_Draw_Buildings(int16_t city_idx, int16_t x_start, int16_t y_start
             {
                 if((x_start + 195) > col_sx)
                 {
-                    FLIC_Draw(col_sx, (row_sy - 19), cityscape_houses_seg[((city_race_house_type * 5) + (Random(5) - 1))]);
+                    Draw(col_sx, (row_sy - 19), cityscape_houses_seg[((city_race_house_type * 5) + (Random(5) - 1))]);
                 }
             }
 
@@ -1388,7 +1388,7 @@ void Cityscape_Draw_Buildings(int16_t city_idx, int16_t x_start, int16_t y_start
                 random_shift_1 = (Random(3) - 1);
                 if((x_start + 195) > (col_sx + random_shift_1))
                 {
-                    FLIC_Draw((col_sx + random_shift_1), (row_sy - 6 - random_shift_1), cityscape_trees_seg[(Random(3) - 1)]);
+                    Draw((col_sx + random_shift_1), (row_sy - 6 - random_shift_1), cityscape_trees_seg[(Random(3) - 1)]);
                 }
             }
 
@@ -1398,7 +1398,7 @@ void Cityscape_Draw_Buildings(int16_t city_idx, int16_t x_start, int16_t y_start
                 random_shift_1 = (Random(3) - 1);
                 if((x_start + 195) > (col_sx + random_shift_1))
                 {
-                    FLIC_Draw((col_sx + random_shift_1), (row_sy - 6), cityscape_rocks_seg[(Random(3) - 1)]);
+                    Draw((col_sx + random_shift_1), (row_sy - 6), cityscape_rocks_seg[(Random(3) - 1)]);
                 }
             }
 
@@ -2664,48 +2664,48 @@ void Cityscape_Draw_Foreground(int16_t city_idx, int16_t xstart, int16_t ystart)
 
     if(_CITIES[city_idx].enchantments[DEATH_WARD] != ST_FALSE)
     {
-        FLIC_Draw((xstart + 8), (ystart + 83), cityscape_black_ward_seg);
+        Draw((xstart + 8), (ystart + 83), cityscape_black_ward_seg);
     }
 
     if(_CITIES[city_idx].enchantments[CHAOS_WARD] != ST_FALSE)
     {
-        FLIC_Draw((xstart + 29), (ystart + 83), cityscape_red_ward_seg);
+        Draw((xstart + 29), (ystart + 83), cityscape_red_ward_seg);
     }
 
     if(_CITIES[city_idx].enchantments[NATURE_WARD] != ST_FALSE)
     {
-        FLIC_Draw((xstart + 50), (ystart + 83), cityscape_green_ward_seg);
+        Draw((xstart + 50), (ystart + 83), cityscape_green_ward_seg);
     }
 
     if(_CITIES[city_idx].enchantments[LIFE_WARD] != ST_FALSE)
     {
-        FLIC_Draw((xstart + 71), (ystart + 83), cityscape_white_ward_seg);
+        Draw((xstart + 71), (ystart + 83), cityscape_white_ward_seg);
     }
 
     if(_CITIES[city_idx].enchantments[SORCERY_WARD] != ST_FALSE)
     {
-        FLIC_Draw((xstart + 92), (ystart + 83), cityscape_blue_ward_seg);
+        Draw((xstart + 92), (ystart + 83), cityscape_blue_ward_seg);
     }
 
 
     if(_CITIES[city_idx].enchantments[NATURES_EYE] != ST_FALSE)
     {
-        FLIC_Draw((xstart + 113), (ystart + 83), cityscape_natureseye_seg);
+        Draw((xstart + 113), (ystart + 83), cityscape_natureseye_seg);
     }
 
     if(_CITIES[city_idx].enchantments[INSPIRATIONS] != ST_FALSE)
     {
-        FLIC_Draw((xstart + 134), (ystart + 83), cityscape_inspirations_seg);
+        Draw((xstart + 134), (ystart + 83), cityscape_inspirations_seg);
     }
 
     if(_CITIES[city_idx].enchantments[PROSPERITY] != ST_FALSE)
     {
-        FLIC_Draw((xstart + 155), (ystart + 83), cityscape_prosperity_seg);
+        Draw((xstart + 155), (ystart + 83), cityscape_prosperity_seg);
     }
 
     if(_CITIES[city_idx].enchantments[CONSECRATION] != ST_FALSE)
     {
-        FLIC_Draw((xstart + 176), (ystart + 83), cityscape_consecration_seg);
+        Draw((xstart + 176), (ystart + 83), cityscape_consecration_seg);
     }
 
     if(_CITIES[city_idx].enchantments[WALL_OF_DARKNESS] != ST_FALSE)
@@ -2742,12 +2742,12 @@ void Cityscape_Draw_Background(int16_t city_idx, int16_t xstart, int16_t ystart,
     if(_CITIES[city_idx].wp == ARCANUS_PLANE)
     {
         Set_Animation_Frame(cityscape_background_arcanus_ground_seg, cityscape_background_frame);
-        FLIC_Draw(xstart, ystart, cityscape_background_arcanus_ground_seg);
+        Draw(xstart, ystart, cityscape_background_arcanus_ground_seg);
     }
     else  /* (_CITIES[city_idx].wp == MYRROR_PLANE)*/
     {
         Set_Animation_Frame(cityscape_background_myrror_ground_seg, cityscape_background_frame);
-        FLIC_Draw(xstart, ystart, cityscape_background_myrror_ground_seg);
+        Draw(xstart, ystart, cityscape_background_myrror_ground_seg);
     }
 
     /*
@@ -2778,7 +2778,7 @@ void Cityscape_Draw_Background(int16_t city_idx, int16_t xstart, int16_t ystart,
             Set_Animation_Frame(cityscape_background_arcanus_river_seg, 0);
             for(itr = 0; (cityscape_water_anim_ctr / 2) >= itr; itr++)
             {
-                FLIC_Draw(xstart, ystart, cityscape_background_arcanus_river_seg);
+                Draw(xstart, ystart, cityscape_background_arcanus_river_seg);
             }
         }
         else
@@ -2786,7 +2786,7 @@ void Cityscape_Draw_Background(int16_t city_idx, int16_t xstart, int16_t ystart,
             Set_Animation_Frame(cityscape_background_myrror_river_seg, 0);
             for(itr = 0; (cityscape_water_anim_ctr / 2) >= itr; itr++)
             {
-                FLIC_Draw(xstart, ystart, cityscape_background_myrror_river_seg);
+                Draw(xstart, ystart, cityscape_background_myrror_river_seg);
             }
         }
     }
@@ -2807,7 +2807,7 @@ void Cityscape_Draw_Background(int16_t city_idx, int16_t xstart, int16_t ystart,
             Set_Animation_Frame(cityscape_background_arcanus_ocean_seg, 0);
             for(itr = 0; (cityscape_water_anim_ctr / 2) >= itr; itr++)
             {
-                FLIC_Draw(xstart, ystart, cityscape_background_arcanus_ocean_seg);
+                Draw(xstart, ystart, cityscape_background_arcanus_ocean_seg);
             }
         }
         else
@@ -2815,7 +2815,7 @@ void Cityscape_Draw_Background(int16_t city_idx, int16_t xstart, int16_t ystart,
             Set_Animation_Frame(cityscape_background_myrror_ocean_seg, 0);
             for(itr = 0; (cityscape_water_anim_ctr / 2) >= itr; itr++)
             {
-                FLIC_Draw(xstart, ystart, cityscape_background_myrror_ocean_seg);
+                Draw(xstart, ystart, cityscape_background_myrror_ocean_seg);
             }
         }
     }
@@ -2832,33 +2832,33 @@ void Cityscape_Draw_Background(int16_t city_idx, int16_t xstart, int16_t ystart,
         {
             if(city_wp == ARCANUS_PLANE)
             {
-                FLIC_Draw(xstart, ystart, cityscape_background_arcanus_darkcloud_seg);
+                Draw(xstart, ystart, cityscape_background_arcanus_darkcloud_seg);
             }
             else
             {
-                FLIC_Draw(xstart, ystart, cityscape_background_myrror_darkcloud_seg);
+                Draw(xstart, ystart, cityscape_background_myrror_darkcloud_seg);
             }
         }
         else if(_CITIES[city_idx].enchantments[HEAVENLY_LIGHT] == ST_TRUE)
         {
             if(city_wp == ARCANUS_PLANE)
             {
-                FLIC_Draw(xstart, ystart, cityscape_background_arcanus_alkar_seg);
+                Draw(xstart, ystart, cityscape_background_arcanus_alkar_seg);
             }
             else
             {
-                FLIC_Draw(xstart, ystart, cityscape_background_myrror_alkar_seg);
+                Draw(xstart, ystart, cityscape_background_myrror_alkar_seg);
             }
         }
         else if(_CITIES[city_idx].enchantments[CHAOS_RIFT] == ST_TRUE)
         {
             if(city_wp == ARCANUS_PLANE)
             {
-                FLIC_Draw(xstart, ystart, cityscape_background_arcanus_chaosrift_seg);
+                Draw(xstart, ystart, cityscape_background_arcanus_chaosrift_seg);
             }
             else
             {
-                FLIC_Draw(xstart, ystart, cityscape_background_myrror_chaosrift_seg);
+                Draw(xstart, ystart, cityscape_background_myrror_chaosrift_seg);
             }
         }
         else
@@ -2880,12 +2880,12 @@ void Cityscape_Draw_Background(int16_t city_idx, int16_t xstart, int16_t ystart,
                 if(city_wp == ARCANUS_PLANE)
                 {
                     Reset_Animation_Frame(cityscape_background_arcanus_mountain_seg);
-                    FLIC_Draw(xstart, ystart, cityscape_background_arcanus_mountain_seg);
+                    Draw(xstart, ystart, cityscape_background_arcanus_mountain_seg);
                 }
                 else
                 {
                     Reset_Animation_Frame(cityscape_background_myrror_mountain_seg);
-                    FLIC_Draw(xstart, ystart, cityscape_background_myrror_mountain_seg);
+                    Draw(xstart, ystart, cityscape_background_myrror_mountain_seg);
                 }
             }
             else if(
@@ -2898,12 +2898,12 @@ void Cityscape_Draw_Background(int16_t city_idx, int16_t xstart, int16_t ystart,
                 if(city_wp == ARCANUS_PLANE)
                 {
                     Reset_Animation_Frame(cityscape_background_arcanus_hills_seg);
-                    FLIC_Draw(xstart, ystart, cityscape_background_arcanus_hills_seg);
+                    Draw(xstart, ystart, cityscape_background_arcanus_hills_seg);
                 }
                 else
                 {
                     Reset_Animation_Frame(cityscape_background_myrror_hills_seg);
-                    FLIC_Draw(xstart, ystart, cityscape_background_myrror_hills_seg);
+                    Draw(xstart, ystart, cityscape_background_myrror_hills_seg);
                 }
             }
         }

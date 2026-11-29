@@ -257,7 +257,7 @@
 ## Fields
 - [x] GUI_MoveDlgHighlight__STUB  (now Move_Dialog_Highlight, Fields.c)
 
-## FLIC_Draw
+## Draw
 - [x] Shear_Bitmap_Y            // WZD s30p03
 - [x] Shear_Array_Bitmap_Y      // WZD s30p04; was LBX_IMG_VertWarp; done-done 2026-07-23 (FLIC_Draw.c:696; faithful 1:1, builds clean)
 - [x] Shear_Array_Bitmap_X      // WZD s30p05; was LBX_IMG_HorzWarp; done-done 2026-07-23 (FLIC_Draw.c:813; faithful 1:1, builds clean; B1-B3 OG bugs preserved)

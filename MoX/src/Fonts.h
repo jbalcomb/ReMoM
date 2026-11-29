@@ -351,7 +351,7 @@ void Set_Special_Colors_On(void);
 void Set_Color_Set(int16_t color_set_idx);
 
 // WZD s17p43
-void ST_PSTRM(int16_t x, int16_t y, int16_t val, char * string);
+void PSTRM(int16_t x, int16_t y, int16_t val, char * string);
 
 // WZD s17p44
 void DBG_Disp_PSTR(int16_t x, int16_t y, char * buffer);

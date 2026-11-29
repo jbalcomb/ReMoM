@@ -482,7 +482,7 @@ void Outpost_Screen_Draw(void)
 
     Set_Page_Off();
 
-    FLIC_Draw(window_start_x, window_start_y, outpost_background_seg);
+    Draw(window_start_x, window_start_y, outpost_background_seg);
 
     Outpost_Cityscape(_city_idx, (window_start_x + 185), (window_start_y + 30));
 
@@ -515,11 +515,11 @@ void Outpost_Screen_Draw(void)
 
         if(itr < house_count)
         {
-            FLIC_Draw(figure_x1, figure_y1, outpost_bright_icon_seg[race_house_type]);
+            Draw(figure_x1, figure_y1, outpost_bright_icon_seg[race_house_type]);
         }
         else
         {
-            FLIC_Draw(figure_x1, figure_y1, outpost_dark_icon_seg[race_house_type]);
+            Draw(figure_x1, figure_y1, outpost_dark_icon_seg[race_house_type]);
         }
 
     }
@@ -683,7 +683,7 @@ void Change_City_Name_Popup_Draw(void)
     start_x = 85;
     start_y = 100;
 
-    FLIC_Draw(start_x, start_y, outpost_name_background_seg);
+    Draw(start_x, start_y, outpost_name_background_seg);
 
     Set_Font_Style(4, 4, 0, 0);
 

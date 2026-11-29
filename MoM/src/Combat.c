@@ -5336,7 +5336,7 @@ void Combat_Screen_Draw(void)
     _help_entries[16].help_idx = ST_UNDEFINED;
     for(itr = 0; (((attacker_enchantment_first_shown + itr) < attacker_enchantment_count) && (itr < 4)); itr++)
     {
-        FLIC_Draw((enchantment_strip_left_x + (itr * 17)), 179, _combat_enchantments_attacker[(attacker_enchantment_first_shown + itr)].icon_seg);
+        Draw((enchantment_strip_left_x + (itr * 17)), 179, _combat_enchantments_attacker[(attacker_enchantment_first_shown + itr)].icon_seg);
         _help_entries[(enchantment_help_entry_base + itr)].help_idx = _combat_enchantments_attacker[(attacker_enchantment_first_shown + itr)].help_idx;
     }
     if(_combat_defender_player == _current_player_idx)
@@ -5351,7 +5351,7 @@ void Combat_Screen_Draw(void)
     }
     for(itr = 0; (((defender_enchantment_first_shown + itr) < defender_enchantment_count) && (itr < 4)); itr++)
     {
-        FLIC_Draw((enchantment_strip_left_x + (itr * 17)), 179, _combat_enchantments_defender[(defender_enchantment_first_shown + itr)].icon_seg);
+        Draw((enchantment_strip_left_x + (itr * 17)), 179, _combat_enchantments_defender[(defender_enchantment_first_shown + itr)].icon_seg);
         _help_entries[(enchantment_help_entry_base + itr)].help_idx = _combat_enchantments_defender[(defender_enchantment_first_shown + itr)].help_idx;
     }
     colors[0] = 241;
@@ -5620,7 +5620,7 @@ void Draw_Active_Unit_Window(void)
             stu_strcpy(GUI_String_1, *_unit_type_table[unit_type].name);
         }
         Print_Centered(112, 167, GUI_String_1);
-        FLIC_Draw(117, 194, unit_hit_bar_seg);
+        Draw(117, 194, unit_hit_bar_seg);
         Draw_Active_Unit_Damage_Bar(_active_battle_unit, 118, 195);
     }
 }
@@ -5636,12 +5636,12 @@ void Tactical_Combat_Draw_Buttons(void)
     if(_auto_combat_flag == ST_TRUE)
     {
         Set_Animation_Frame(_cmbt_auto_button_seg, 0);
-        FLIC_Draw(170, (SCREEN_YBOT_CMBT + 10), _cmbt_auto_button_seg);
-        FLIC_Draw(144, SCREEN_YBOT_CMBT, _cmbt_lock_spell_button_seg);
-        FLIC_Draw(170, SCREEN_YBOT_CMBT, _cmbt_lock_wait_button_seg);
-        FLIC_Draw(170, (SCREEN_YBOT_CMBT + 20), _cmbt_lock_done_button_seg);
-        FLIC_Draw(144, (SCREEN_YBOT_CMBT + 10), _cmbt_lock_info_button_seg);
-        FLIC_Draw(144, (SCREEN_YBOT_CMBT + 20), _cmbt_lock_flee_button_seg);
+        Draw(170, (SCREEN_YBOT_CMBT + 10), _cmbt_auto_button_seg);
+        Draw(144, SCREEN_YBOT_CMBT, _cmbt_lock_spell_button_seg);
+        Draw(170, SCREEN_YBOT_CMBT, _cmbt_lock_wait_button_seg);
+        Draw(170, (SCREEN_YBOT_CMBT + 20), _cmbt_lock_done_button_seg);
+        Draw(144, (SCREEN_YBOT_CMBT + 10), _cmbt_lock_info_button_seg);
+        Draw(144, (SCREEN_YBOT_CMBT + 20), _cmbt_lock_flee_button_seg);
     }
     else
     {
@@ -5663,29 +5663,29 @@ void Tactical_Combat_Draw_Buttons(void)
         )
         {
             Set_Animation_Frame(_cmbt_spell_button_seg, 0);
-            FLIC_Draw(144, SCREEN_YBOT_CMBT, _cmbt_spell_button_seg);
+            Draw(144, SCREEN_YBOT_CMBT, _cmbt_spell_button_seg);
         }
         else
         {
-            FLIC_Draw(144, SCREEN_YBOT_CMBT, _cmbt_lock_spell_button_seg);
+            Draw(144, SCREEN_YBOT_CMBT, _cmbt_lock_spell_button_seg);
         }
         Set_Animation_Frame(_cmbt_wait_button_seg, 0);
-        FLIC_Draw(170, SCREEN_YBOT_CMBT, _cmbt_wait_button_seg);
+        Draw(170, SCREEN_YBOT_CMBT, _cmbt_wait_button_seg);
         Set_Animation_Frame(_cmbt_done_button_seg, 0);
-        FLIC_Draw(170, (SCREEN_YBOT_CMBT + 20), _cmbt_done_button_seg);
+        Draw(170, (SCREEN_YBOT_CMBT + 20), _cmbt_done_button_seg);
         if(_combat_total_battle_effect_count > 0)
         {
             Set_Animation_Frame(_cmbt_info_button_seg, 0);
-            FLIC_Draw(144, (SCREEN_YBOT_CMBT + 10), _cmbt_info_button_seg);
+            Draw(144, (SCREEN_YBOT_CMBT + 10), _cmbt_info_button_seg);
         }
         else
         {
-            FLIC_Draw(144, (SCREEN_YBOT_CMBT + 10), _cmbt_lock_info_button_seg);
+            Draw(144, (SCREEN_YBOT_CMBT + 10), _cmbt_lock_info_button_seg);
         }
         Set_Animation_Frame(_cmbt_auto_button_seg, 0);
-        FLIC_Draw(170, (SCREEN_YBOT_CMBT + 10), _cmbt_auto_button_seg);
+        Draw(170, (SCREEN_YBOT_CMBT + 10), _cmbt_auto_button_seg);
         Set_Animation_Frame(_cmbt_flee_button_seg, 0);
-        FLIC_Draw(144, (SCREEN_YBOT_CMBT + 20), _cmbt_flee_button_seg);
+        Draw(144, (SCREEN_YBOT_CMBT + 20), _cmbt_flee_button_seg);
     }
 }
 
@@ -5754,14 +5754,14 @@ void Draw_Active_Unit_Stats_And_Icons(void)
     {
         attack_strength = battle_units[_active_battle_unit].melee;
         Print_Integer_Right(126, 174, attack_strength);
-        FLIC_Draw(128, 172, combat_weapon_icon_segs[icon_idx]);
+        Draw(128, 172, combat_weapon_icon_segs[icon_idx]);
     }
     icon_idx = Battle_Unit_Ranged_Attack_Icon(_active_battle_unit);
     if(icon_idx != ST_UNDEFINED)
     {
         attack_strength = battle_units[_active_battle_unit].ranged;
         Print_Integer_Right(126, 181, attack_strength);
-        FLIC_Draw(128, 179, combat_weapon_icon_segs[icon_idx]);
+        Draw(128, 179, combat_weapon_icon_segs[icon_idx]);
     }
     if(battle_units[_active_battle_unit].movement_points != 0)
     {
@@ -5785,7 +5785,7 @@ void Draw_Active_Unit_Stats_And_Icons(void)
     {
         icon_idx = 2;
     }
-    FLIC_Draw(128, 186, combat_movemode_icon_segs[icon_idx]);
+    Draw(128, 186, combat_movemode_icon_segs[icon_idx]);
 }
 
 
@@ -6114,10 +6114,10 @@ void Combat_Information_Window_Draw(void)
         }
         cell_x = (_combat_info_wnd_start_x + ((cell_idx % 2) * 112) + 11);
         cell_y = _combat_info_wnd_start_y + section_top_offset + ((cell_idx / 2) * 19);
-        FLIC_Draw((cell_x - 1), (cell_y - 1), _combat_info_wnd_box_seg);
+        Draw((cell_x - 1), (cell_y - 1), _combat_info_wnd_box_seg);
         if(_combat_info_effects[cell_idx]->icon_seg != (SAMB_ptr)ST_UNDEFINED)
         {
-            FLIC_Draw(cell_x, cell_y, _combat_info_effects[cell_idx]->icon_seg);
+            Draw(cell_x, cell_y, _combat_info_effects[cell_idx]->icon_seg);
             Print((cell_x + 20), (cell_y + 5), _combat_info_effects[cell_idx]->Name);
             _help_entries[cell_idx].help_idx = _combat_info_effects[cell_idx]->help_idx;
             _help_entries[cell_idx].x1 = cell_x;
@@ -7728,14 +7728,14 @@ void Draw_Combat_Unit_Display(void)
         {
             attack_strength = battle_units[_scanned_battle_unit].melee;
             Print_Integer_Right((x1 + 9), (y1 + 10), attack_strength);
-            FLIC_Draw((x1 + 11), (y1 + 8), combat_scan_icon_segs[scan_icon_idx]);
+            Draw((x1 + 11), (y1 + 8), combat_scan_icon_segs[scan_icon_idx]);
         }
         scan_icon_idx = Battle_Unit_Ranged_Attack_Icon(_scanned_battle_unit);
         if(scan_icon_idx != ST_UNDEFINED)
         {
             attack_strength = battle_units[_scanned_battle_unit].ranged;
             Print_Integer_Right((x1 + 9), (y1 + 17), attack_strength);
-            FLIC_Draw((x1 + 11), (y1 + 15), combat_scan_icon_segs[scan_icon_idx]);
+            Draw((x1 + 11), (y1 + 15), combat_scan_icon_segs[scan_icon_idx]);
         }
         if(battle_units[_scanned_battle_unit].movement_points != 0)
         {
@@ -7759,17 +7759,17 @@ void Draw_Combat_Unit_Display(void)
         {
             scan_icon_idx = 13;
         }
-        FLIC_Draw((x1 + 11), (y1 + 22), combat_scan_icon_segs[scan_icon_idx]);
+        Draw((x1 + 11), (y1 + 22), combat_scan_icon_segs[scan_icon_idx]);
         Print((x1 + 3), (y1 + 32), cnst_Hits_2);
         Gradient_Fill((x1 + 19), (y1 + 34), (x1 + 38), (y1 + 34), 3, ST_NULL, ST_NULL, ST_NULL, ST_NULL);
         Line((x1 + 19), (y1 + 35), (x1 + 38), (y1 + 35), 1);
         Draw_Active_Unit_Damage_Bar(_scanned_battle_unit, (x1 + 19), (y1 + 34));
         defense_value = battle_units[_scanned_battle_unit].defense;
         Print_Integer_Right((x1 + 48), (y1 + 10), defense_value);
-        FLIC_Draw((x1 + 50), (y1 + 8), combat_scan_icon_segs[9]);
+        Draw((x1 + 50), (y1 + 8), combat_scan_icon_segs[9]);
         resist_value = battle_units[_scanned_battle_unit].resist;
         Print_Integer_Right((x1 + 48), (y1 + 17), resist_value);
-        FLIC_Draw((x1 + 50), (y1 + 15), combat_scan_icon_segs[14]);
+        Draw((x1 + 50), (y1 + 15), combat_scan_icon_segs[14]);
         if(battle_units[_scanned_battle_unit].mana > 0)
         {
             Print_Integer_Right((x1 + 48), (y1 + 24), battle_units[_scanned_battle_unit].mana);
@@ -7804,7 +7804,7 @@ void Draw_Combat_Unit_Display(void)
             level_cursor = level_tier_base;
             while(_UNITS[unit_idx].Level > level_cursor)
             {
-                FLIC_Draw((x1 + 48 + (level_icon_count * 5)), (y1 + 33), level_icon_seg);
+                Draw((x1 + 48 + (level_icon_count * 5)), (y1 + 33), level_icon_seg);
                 level_icon_count++;
                 level_cursor++;
             }
@@ -11291,7 +11291,7 @@ void Combat_Spell_Target_Screen_Draw(void)
     // COMBTFX.LBX, 028  "MSGPANEL"
     msg_panel_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr113, 28, _screen_seg);
     Release_Block(_screen_seg);
-    FLIC_Draw(238, 164, msg_panel_seg);
+    Draw(238, 164, msg_panel_seg);
     Set_Outline_Color(240);
     Set_Alias_Color(227);
     Set_Font_Style_Shadow_Down(0, 0, 0, 0);
@@ -16830,7 +16830,7 @@ void Combat_Results_Scroll_Draw(void)
     Set_Window(0, 0, SCREEN_XMAX, (_scroll_text_top + _scroll_text_height));
     Clipped_Draw(54, _scroll_text_top, _scroll_paper_seg);
     Reset_Window();
-    FLIC_Draw(54, (_scroll_text_top + _scroll_text_height), _combat_results_scroll_bottom_seg);
+    Draw(54, (_scroll_text_top + _scroll_text_height), _combat_results_scroll_bottom_seg);
     Combat_Results_Scroll_Text();
 }
 
@@ -18716,7 +18716,7 @@ void Raze_City_Prompt_Draw(void)
     Set_Window(0, 0, SCREEN_XMAX, (message_box_y + paragraph_height + 12));
     Clipped_Draw(message_box_x, message_box_y, confirmation_background_top_seg);
     Reset_Window();
-    FLIC_Draw(message_box_x, (message_box_y + paragraph_height + 10), confirmation_background_bottom_seg);
+    Draw(message_box_x, (message_box_y + paragraph_height + 10), confirmation_background_bottom_seg);
     Set_Font_Colors_15(4, &COL_ConfirmShadows[0]);
     Set_Font_Style(4, 15, 15, ST_NULL);
     Print_Paragraph((message_box_x + 10), (message_box_y + 10), 166, message_box_text, 0);  // print_type 0: Print Left Aligned
@@ -20562,7 +20562,7 @@ void Combat_Screen_Map_Draw(void)
                     Combat_Grid_Screen_Coordinates(6, 11, 0, 0, &screen_x, &screen_y);
                     screen_x -= 10;
                     screen_y -= 2;
-                    FLIC_Draw(screen_x, screen_y, chriver_volca_segs[(_combat_chaos_node_anim_frame % 8)]);
+                    Draw(screen_x, screen_y, chriver_volca_segs[(_combat_chaos_node_anim_frame % 8)]);
                     screen_x += 10;
                     screen_y += 2;
                 }
@@ -24658,7 +24658,7 @@ void Combat_Compose_Background(void)
         Combat_Grid_Screen_Coordinates(6, 11, 0, 0, &screen_x, &screen_y);
         screen_x -= 46;
         screen_y -= 13;
-        FLIC_Draw(screen_x, screen_y, chriver_volca_segs[8]);
+        Draw(screen_x, screen_y, chriver_volca_segs[8]);
     }
     if(combat_walk_anim_dir == 0)
     {
@@ -24695,7 +24695,7 @@ void Combat_Compose_Background(void)
     {
         _combat_unit_defend_anim_frame = 1;
     }
-    FLIC_Draw(0, 164, combat_background_bottom);
+    Draw(0, 164, combat_background_bottom);
     Copy_Off_To_Back();
 }
 

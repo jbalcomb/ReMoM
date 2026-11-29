@@ -106,7 +106,7 @@ target_link_libraries(Extract_FONTS_LBX PRIVATE
 set_target_properties(Extract_FONTS_LBX PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 
-# --- lbx_image_export: export LBX picture (FLIC) entries to PNG via the engine's own FLIC_Draw() ---
+# --- lbx_image_export: export LBX picture (FLIC) entries to PNG via the engine's own Draw() ---
 # Links the engine on purpose: the export is the game's decode by construction, so there is one
 # authoritative FLIC reader.  Phase 1a of doc/@AI_Plans/PLAN-Graphics-Upscale.md.
 #   lbx_image_export -d assets -o out LOAD 0   -> out/LOAD_000_indexed.png, out/LOAD_000_rgba.png

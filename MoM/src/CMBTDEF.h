@@ -68,7 +68,7 @@ enum e_CALL_CHAOS_EFFECTS
 // 1,  /* entity_type: battle unit figure */
 
 // Combat_Compose_Background()
-//     FLIC_Draw(0, 164, combat_background_bottom);
+//     Draw(0, 164, combat_background_bottom);
 
 
 

@@ -41,7 +41,7 @@ Faithful points:
 
 Faithful points (asm `si=0x33`/`di=0x1C` → production `x=51`/`y=28`):
 - `Set_Page_Off` / `Copy_Back_To_Off` ([968-969](../../MoM/src/CONQUEST.c#L968-L969)).
-- `FLIC_Draw(x, y, conquest_conehead_seg)` then `FLIC_Draw(x+8, y+8, conquest_effect_seg)` ([970-971](../../MoM/src/CONQUEST.c#L970-L971)) — asm `FLIC_Draw(si, di, ConeHead)` / `FLIC_Draw(si+8, di+8, ZappedWiz)`.
+- `Draw(x, y, conquest_conehead_seg)` then `Draw(x+8, y+8, conquest_effect_seg)` ([970-971](../../MoM/src/CONQUEST.c#L970-L971)) — asm `Draw(si, di, ConeHead)` / `Draw(si+8, di+8, ZappedWiz)`.
 - `Set_Outline_Color(16)` / `Set_Font_Style_Shadow_Down(4,4,0,0)` / `Set_Alias_Color(190)` ([972-974](../../MoM/src/CONQUEST.c#L972-L974)) — asm `10h` / `(4,4,0,0)` / `0BEh`.
 - `Print_Paragraph(x+7, y+114, 165, GUI_String_1, 2)` ([975](../../MoM/src/CONQUEST.c#L975)) — asm `Print_Paragraph(si+7, di+72h, 0A5h, GUI_String_1, 2)` (`72h`=114, `0A5h`=165).
 - `m_conquest_anim_stage++` ([976](../../MoM/src/CONQUEST.c#L976)).

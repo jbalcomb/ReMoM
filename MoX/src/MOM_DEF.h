@@ -1426,7 +1426,7 @@ Status Window
     Print(306, 68, cstr_MP);
 
 Summary Window
-    FLIC_Draw(240, 76, deselect_background);
+    Draw(240, 76, deselect_background);
     Print_Integer_Right(273, 101, gold);
     Print(278, 101, cstr_Gold);
     Print_Integer_Right(273, 133, food);
@@ -1441,8 +1441,8 @@ Summary Window
     Print_Centered(280, 158, cstr_Mana_Short);
 
 Next Turn Button
-    FLIC_Draw(240, 173, next_turn_background_seg);
-    FLIC_Draw(246, 178, next_turn_button_seg);  // ? offset by 6,5 to support the 3-D illusion of being depressed
+    Draw(240, 173, next_turn_background_seg);
+    Draw(246, 178, next_turn_button_seg);  // ? offset by 6,5 to support the 3-D illusion of being depressed
 
 Main_Screen_Draw_Unit_Action_Buttons()
     push    [main_done_button]      

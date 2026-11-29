@@ -166,7 +166,7 @@ Where is the draw of the `marker_picture`?
             case ft_ContinuousStringInput:  /* 11  0x0B */  // drake178: EditSelect
                 if(p_fields[itr_fields_count].marker_picture != ST_NULL)
                 {
-                    FLIC_Draw(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].marker_picture);
+                    Draw(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].marker_picture);
                 }
 
 The underscore for the cursor position is in Draw_Fields().

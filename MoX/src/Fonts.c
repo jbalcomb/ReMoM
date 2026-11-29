@@ -1203,7 +1203,7 @@ MoO2 does not have the function that wraps Disp_PSTR() in Check_Release_Version(
 // ¿  ?
 /*
 */
-void ST_PSTRM(int16_t x, int16_t y, int16_t val, char * string)
+void PSTRM(int16_t x, int16_t y, int16_t val, char * string)
 {
     char buffer[15] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t old_style = 0;

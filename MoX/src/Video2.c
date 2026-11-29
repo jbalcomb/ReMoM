@@ -53,7 +53,7 @@ int window_pixel_size = 256000;
                     Clipped_Draw_Stenciled_Animated_Sprite()
 */
 
-// // ~== WZD s30p11  FLIC_Draw()
+// // ~== WZD s30p11  Draw()
 // void (*Draw)(int16_t x_start, int16_t y_start, SAMB_ptr p_FLIC_File);
 // void (*Draw_Frame)(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data);
 // 

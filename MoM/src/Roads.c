@@ -317,7 +317,7 @@ void Road_Build_Screen_Draw(void)
 
     Draw_Maps(MAP_SCREEN_X, MAP_SCREEN_Y, MAP_WIDTH, MAP_HEIGHT, &_map_x, &_map_y, _map_plane, _prev_world_x, _prev_world_y, _current_player_idx);
 
-    FLIC_Draw(0, 0, main_background_seg);
+    Draw(0, 0, main_background_seg);
 
     Draw_World_Window(REDUCED_MAP_SCREEN_X, REDUCED_MAP_SCREEN_Y, REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
 
@@ -338,11 +338,11 @@ void Draw_Road_Building_Window(void)
 {
     uint8_t colors[4] = { 0, 0, 0, 0 };
 
-    FLIC_Draw(242, 173, deselect_button_blockout);
+    Draw(242, 173, deselect_button_blockout);
 
-    FLIC_Draw(240, 76, road_background);
+    Draw(240, 76, road_background);
 
-    FLIC_Draw(240, 173, road_button_border);
+    Draw(240, 173, road_button_border);
 
     Set_Font_Style_Shadow_Down(1, 0, 0, 0);
 

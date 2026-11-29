@@ -81,7 +81,7 @@ Ground truth = IDA Pro 5.5 disassembly (ovr118 `.asm`). Gemini `.c` files are se
 
 ## Learn_Spell_Animation_Draw (Spellbook.c:2034)
 
-Faithful. Copy_Back_To_Off -> FLIC_Draw(149,133,wizlab_podium_seg) -> Reset_Animation_Frame(wizlab_wizard_seg) -> FLIC_Draw(69,75,wizlab_wizard_seg) -> FLIC_Draw(190,160,wizlab_familiar_seg) -> Clipped_Draw(132,-3,wizlab_blue_column_seg), all arg-for-arg.
+Faithful. Copy_Back_To_Off -> Draw(149,133,wizlab_podium_seg) -> Reset_Animation_Frame(wizlab_wizard_seg) -> Draw(69,75,wizlab_wizard_seg) -> Draw(190,160,wizlab_familiar_seg) -> Clipped_Draw(132,-3,wizlab_blue_column_seg), all arg-for-arg.
 
 ## Fill_Black_Draw (Spellbook.c:2047)
 
@@ -101,7 +101,7 @@ Faithful across the notify path (spell_animations != TRUE -> Reset_First_Block/A
 
 ## SBK_DrawSpellDecode__STUB (Spellbook.c:2325)
 
-Reviewed on request (called from Learn_Spell_Animation's decode loop as the auto-draw fn). Control flow faithful: F_SCOPY of TBL_SpellDecode_Rs/Ls into var_C/var_18; Copy_Back_To_Off; two BigBook_Compose blocks (mode==1 -> left/ST_TRUE + Draw(25); else left+1/ST_FALSE + Draw(173); then mode==0 -> left/ST_TRUE else left+1/ST_FALSE); the SBK_NewSpellAnim_Stg clear-region logic (<22, 22-28); and both mode-0/else draw blocks (Draw_Picture_Windowed -> stg<27 Draw_Picture -> stg 16-28 Set_Animation_Frame/FLIC_Draw at 20/GUI*37+21 vs 168/GUI*37+24) — all arg-for-arg.
+Reviewed on request (called from Learn_Spell_Animation's decode loop as the auto-draw fn). Control flow faithful: F_SCOPY of TBL_SpellDecode_Rs/Ls into var_C/var_18; Copy_Back_To_Off; two BigBook_Compose blocks (mode==1 -> left/ST_TRUE + Draw(25); else left+1/ST_FALSE + Draw(173); then mode==0 -> left/ST_TRUE else left+1/ST_FALSE); the SBK_NewSpellAnim_Stg clear-region logic (<22, 22-28); and both mode-0/else draw blocks (Draw_Picture_Windowed -> stg<27 Draw_Picture -> stg 16-28 Set_Animation_Frame/Draw at 20/GUI*37+21 vs 168/GUI*37+24) — all arg-for-arg.
 
 **R3 — duplicate `Clear_Bitmap_Region` in the stg 22-28 branch (Spellbook.c:2360).** ASM loc_9DA3C has three Clear_Bitmap_Region calls (call1 IMG_SBK_PageText 0..var_38[stg]; call2 var_44[stg]..129; call3 var_38[stg]..var_44[stg] on spl_anim_compose_seg). Production has four — 2359 and 2360 are byte-identical (both = call1). Remove line 2360.
 

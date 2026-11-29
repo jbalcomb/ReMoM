@@ -569,16 +569,16 @@ void ArmyList_Screen_Draw(void)
     if(list_first_item == 0 && m_army_list_count > 6)
     {
         Set_Animation_Frame(armylist_up_button_seg, 1);
-        FLIC_Draw(250, 26, armylist_up_button_seg);
+        Draw(250, 26, armylist_up_button_seg);
         Set_Animation_Frame(armylist_up_button_seg, 1);
-        FLIC_Draw(60, 26, armylist_up_button_seg);
+        Draw(60, 26, armylist_up_button_seg);
     }
     else
     {
         Set_Animation_Frame(armylist_up_button_seg, 0);
-        FLIC_Draw(250, 26, armylist_up_button_seg);
+        Draw(250, 26, armylist_up_button_seg);
         Set_Animation_Frame(armylist_up_button_seg, 0);
-        FLIC_Draw(60, 26, armylist_up_button_seg);
+        Draw(60, 26, armylist_up_button_seg);
     }
 
     /*
@@ -587,21 +587,21 @@ void ArmyList_Screen_Draw(void)
     if(m_army_list_count > NUM_ARMY_LIST && ( (((NUM_ARMY_LIST + list_first_item) - m_army_list_count) == 0)  || ((list_item_count - m_army_list_count) == 0)))
     {
         Set_Animation_Frame(armylist_down_button_seg, 1);
-        FLIC_Draw(250, 139, armylist_down_button_seg);
+        Draw(250, 139, armylist_down_button_seg);
         Set_Animation_Frame(armylist_down_button_seg, 1);
-        FLIC_Draw(60, 139, armylist_down_button_seg);
+        Draw(60, 139, armylist_down_button_seg);
     }
     else
     {
         Set_Animation_Frame(armylist_down_button_seg, 0);
-        FLIC_Draw(250, 139, armylist_down_button_seg);
+        Draw(250, 139, armylist_down_button_seg);
         Set_Animation_Frame(armylist_down_button_seg, 0);
-        FLIC_Draw(60, 139, armylist_down_button_seg);
+        Draw(60, 139, armylist_down_button_seg);
     }
 
-    FLIC_Draw(273, 163, armylist_items_button_seg);
+    Draw(273, 163, armylist_items_button_seg);
 
-    FLIC_Draw(273, 182, armylist_ok_button_seg);
+    Draw(273, 182, armylist_ok_button_seg);
 
     if(m_army_list_count <= NUM_ARMY_LIST)
     {
@@ -630,7 +630,7 @@ void ArmyList_Screen_Draw(void)
         {
             ArmyList_Hero_Portrait_Coords(itr_hero_portraits, &x1, &y1, &x2, &y2);
 
-            FLIC_Draw(x1, y1, hero_portraits_seg[itr_hero_portraits]);
+            Draw(x1, y1, hero_portraits_seg[itr_hero_portraits]);
 
             colors2[0] = 236;
             colors2[1] = 129;
@@ -1121,7 +1121,7 @@ void ArmyList_Screen_Load(void)
 
     armylist_background_seg = LBX_Reload("ARMYLIST", 0, _screen_seg);
 
-    FLIC_Draw(0, 0, armylist_background_seg);
+    Draw(0, 0, armylist_background_seg);
 
     Copy_Off_To_Back();
 

@@ -539,7 +539,7 @@ main() |-> Screen_Control() |-> Main_Screen() |-> Main_Screen_Draw()
 #### Main_Screen_Draw_Do_Draw(_curr_world_x, _curr_world_y, _world_plane, _prev_world_x, _prev_world_y, _current_player_idx);
 
 BackGround:
-    FLIC_Draw(0, 0, main_background);
+    Draw(0, 0, main_background);
 
 ##### Movement Map Window #####
 main() |-> Screen_Control() |-> Main_Screen() |-> Main_Screen_Draw() |-> Main_Screen_Draw_Do_Draw() |-> Draw_Maps() |-> Draw_Map_Window()

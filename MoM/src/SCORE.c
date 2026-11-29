@@ -275,7 +275,7 @@ void Hall_Of_Fame_Screen(void)
     Set_Page_Off();
     // HALOFAM.LBX, 000  HALOFAM     hof background
     hof_background_seg = LBX_Reload(halofam_lbx_file__ovr106, 0, _screen_seg);
-    FLIC_Draw(0, 0, hof_background_seg);
+    Draw(0, 0, hof_background_seg);
     Apply_Palette();
     Copy_Off_To_Back();
     Copy_Off_To_Page4();
@@ -431,7 +431,7 @@ void End_Of_Game_Score(void)
     Set_Page_Off();
     // HALOFAM, 000  "HALOFAM"  "hof background"
     hof_flic = LBX_Reload(halofam_lbx_file__ovr107, 0, _screen_seg);
-    FLIC_Draw(0, 0, hof_flic);
+    Draw(0, 0, hof_flic);
     Apply_Palette();
     Clear_Palette_Changes(0, 255);
     Set_Palette_Changes(0, 255);
@@ -622,7 +622,7 @@ void End_Of_Game_Score_Draw(void)
     draw_y = 25;
     for(itr = 0; itr < temp_val && itr < 50; itr++)
     {
-        FLIC_Draw(draw_x, draw_y, IMG_GAME_HoF_Book);
+        Draw(draw_x, draw_y, IMG_GAME_HoF_Book);
         draw_x += 8;
         if(itr == 24)
         {
@@ -654,7 +654,7 @@ void End_Of_Game_Score_Draw(void)
     draw_y = 46;
     for(itr = 0; itr < temp_val && itr < 100; itr++)
     {
-        FLIC_Draw(draw_x, draw_y, IMG_GAME_HoF_Pop);
+        Draw(draw_x, draw_y, IMG_GAME_HoF_Pop);
         draw_x += 9;
         if(itr > 0 && (itr + 1) % 25 == 0)
         {
@@ -707,7 +707,7 @@ void End_Of_Game_Score_Draw(void)
     draw_y = 87;
     for(itr = 0; itr < conquests_count; itr++)
     {
-        FLIC_Draw(draw_x, draw_y, hof_banished_seg[itr]);
+        Draw(draw_x, draw_y, hof_banished_seg[itr]);
         draw_x += 35;
     }
     temp_val = Player_Fame(_current_player_idx);
@@ -719,7 +719,7 @@ void End_Of_Game_Score_Draw(void)
     temp_val = temp_val * 2;
     stu_itoa(temp_val, GUI_String_2, 10);
     stu_strcat(GUI_String_1, GUI_String_2);
-    FLIC_Draw(xstart, 123, IMG_GAME_HoF_Fame);
+    Draw(xstart, 123, IMG_GAME_HoF_Fame);
     Print(xstart + 18, 128, GUI_String_1);
     score += temp_val;
     temp_val = _turn / 12 + 1400;
@@ -753,7 +753,7 @@ void End_Of_Game_Score_Draw(void)
     }
     stu_itoa(temp_val, GUI_String_2, 10);
     stu_strcat(GUI_String_1, GUI_String_2);
-    FLIC_Draw(xstart, 142, IMG_GAME_HoF_Time);
+    Draw(xstart, 142, IMG_GAME_HoF_Time);
     Print(xstart + 18, 147, GUI_String_1);
     // score += temp_val;
     /* CLAUDE */  /* REBUG */  /* asm: mov ax, total_score / add ax, si / mov total_score, ax */
@@ -771,7 +771,7 @@ void End_Of_Game_Score_Draw(void)
     }
     stu_itoa(temp_val, GUI_String_2, 10);
     stu_strcat(GUI_String_1, GUI_String_2);
-    FLIC_Draw(xstart, 161, IMG_GAME_HoF_SoM);
+    Draw(xstart, 161, IMG_GAME_HoF_SoM);
     Print(xstart + 18, 166, GUI_String_1);
     score += temp_val;
     switch(_difficulty)

@@ -144,8 +144,8 @@ Draw Calls:
     ...each preceded by a call to Set_Window()
     ...top y2, mid start_y
     ...mid y2, bot y1, bot start_y
-    FLIC_Draw((Draw_Left - 1), (Draw_Top - 1), _combat_info_wnd_box_seg);
-    FLIC_Draw(Draw_Left, Draw_Top, _combat_info_effects[IDK_itr]->Icon_IMG_Seg);
+    Draw((Draw_Left - 1), (Draw_Top - 1), _combat_info_wnd_box_seg);
+    Draw(Draw_Left, Draw_Top, _combat_info_effects[IDK_itr]->Icon_IMG_Seg);
     Print((Draw_Left + 20), (Draw_Top + 5), _combat_info_effects[IDK_itr]->Name);
 
 if(CMB_PerSideInfo > 0)

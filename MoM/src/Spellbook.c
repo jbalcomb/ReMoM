@@ -1381,12 +1381,12 @@ void SmlBook_Draw(int16_t x, int16_t y)
         Draw_Picture_To_Bitmap(_spellbook_small_symbols[itr], spellbook_symbols_bitm[itr]);
     }
     Cycle_Palette_Color(198, 41, 33, 29, 48, 43, 43, 3);
-    FLIC_Draw(x, y, _spellbook_small_seg);
+    Draw(x, y, _spellbook_small_seg);
     if(g_spellbook_mode == 1)
     {
         if(g_spellbook_left_page != 0)
         {
-            FLIC_Draw((x + 13), (y + 4), _spellbook_small_left_corner_seg);
+            Draw((x + 13), (y + 4), _spellbook_small_left_corner_seg);
         }
         if(
             (g_spellbook_left_page != m_spellbook_page_count)
@@ -1394,7 +1394,7 @@ void SmlBook_Draw(int16_t x, int16_t y)
             ((m_spellbook_page_count - 2) > g_spellbook_left_page)
         )
         {
-            FLIC_Draw((x + 258), (y + 4), _spellbook_small_right_corner_seg);
+            Draw((x + 258), (y + 4), _spellbook_small_right_corner_seg);
         }
     }
     SmlBook_Compose(m_spellbook_pages[g_spellbook_left_page], spellbook_bitmap);
@@ -1427,12 +1427,12 @@ void Combat_Spellbook_Draw(int16_t x, int16_t y, int16_t caster_idx)
     int16_t itr = 0;
     // DNE  Mark_Block(_screen_seg);
     // DNE  spellbook_bitmap = Allocate_Next_Block(_screen_seg, 1050);  // 1050 PR  16800 B
-    FLIC_Draw(x, y, _spellbook_small_seg);
+    Draw(x, y, _spellbook_small_seg);
     if(g_spellbook_mode == 1)
     {
         if(g_spellbook_left_page != 0)
         {
-            FLIC_Draw((x + 13), (y + 4), _spellbook_small_left_corner_seg);
+            Draw((x + 13), (y + 4), _spellbook_small_left_corner_seg);
         }
         if(
             (g_spellbook_left_page != m_spellbook_page_count)
@@ -1440,7 +1440,7 @@ void Combat_Spellbook_Draw(int16_t x, int16_t y, int16_t caster_idx)
             ((m_spellbook_page_count - 2) > g_spellbook_left_page)
         )
         {
-            FLIC_Draw((x + 258), (y + 4), _spellbook_small_right_corner_seg);
+            Draw((x + 258), (y + 4), _spellbook_small_right_corner_seg);
         }
     }
     // SmlBook_Compose(m_spellbook_pages[g_spellbook_left_page], spellbook_bitmap);
@@ -1518,7 +1518,7 @@ void SmlBook_PageTurn(int16_t turn_type, int16_t combat_flag, int16_t player_idx
         }
         if(page_num != 0 && g_spellbook_mode == ST_TRUE)
         {
-            FLIC_Draw(xstart + 13, ystart + 4, _spellbook_small_left_corner_seg);
+            Draw(xstart + 13, ystart + 4, _spellbook_small_left_corner_seg);
         }
         if(combat_flag == ST_FALSE)
         {
@@ -1546,7 +1546,7 @@ void SmlBook_PageTurn(int16_t turn_type, int16_t combat_flag, int16_t player_idx
         }
         if(page_num < m_spellbook_page_count && g_spellbook_mode == ST_TRUE)
         {
-            FLIC_Draw(xstart + 258, ystart + 4, _spellbook_small_right_corner_seg);
+            Draw(xstart + 258, ystart + 4, _spellbook_small_right_corner_seg);
         }
         if(combat_flag == ST_FALSE)
         {
@@ -1955,7 +1955,7 @@ void BigBook_PageTurn(int16_t direction)
         Draw_Picture_Windowed(25, -20, pict_seg);
         if(page_index != 0 && g_spellbook_mode > 1)
         {
-            FLIC_Draw(15, 9, (void *)_spellbook_big_left_corner_seg);
+            Draw(15, 9, (void *)_spellbook_big_left_corner_seg);
         }
         /* Determine background page index (Right Side) */
         if(direction == 1)
@@ -1979,7 +1979,7 @@ void BigBook_PageTurn(int16_t direction)
         Draw_Picture_Windowed(173, -20, pict_seg);
         if(m_spellbook_page_count - 2 > page_index && g_spellbook_mode > 1)
         {
-            FLIC_Draw(289, 9, (void *)_spellbook_big_right_corner_seg);
+            Draw(289, 9, (void *)_spellbook_big_right_corner_seg);
         }
         /* Determine which page is "on top" (turning) */
         if(direction != 0)
@@ -2115,12 +2115,12 @@ void BigBook_Draw(void)
         /* Left dog-ear (previous page) */
         if(g_spellbook_left_page != 0)
         {
-            FLIC_Draw(15, 9, _spellbook_big_left_corner_seg);
+            Draw(15, 9, _spellbook_big_left_corner_seg);
         }
         /* Right dog-ear (next page) */
         if(g_spellbook_left_page != m_spellbook_page_count && g_spellbook_left_page < (m_spellbook_page_count - 2))
         {
-            FLIC_Draw(289, 9, _spellbook_big_right_corner_seg);
+            Draw(289, 9, _spellbook_big_right_corner_seg);
         }
     }
     /* Compose and draw the left page content */
@@ -2145,10 +2145,10 @@ void BigBook_Draw(void)
 void Learn_Spell_Animation_Draw(void)
 {
     Copy_Back_To_Off();
-    FLIC_Draw(149, 133, wizlab_podium_seg);
+    Draw(149, 133, wizlab_podium_seg);
     Reset_Animation_Frame(wizlab_wizard_seg);
-    FLIC_Draw(69, 75, wizlab_wizard_seg);
-    FLIC_Draw(190, 160, wizlab_familiar_seg);
+    Draw(69, 75, wizlab_wizard_seg);
+    Draw(190, 160, wizlab_familiar_seg);
     Clipped_Draw(132, -3, wizlab_blue_column_seg);
 }
 
@@ -2185,7 +2185,7 @@ void Learn_Spell_Animation_Load(void)
     // WIZLAB.LBX, 019    "WIZLAB"      ""
     wizlab_background_seg = LBX_Reload(wizlab_lbx_file__ovr118, 19, _screen_seg);
     Set_Page_Off();
-    FLIC_Draw(0, 0, wizlab_background_seg);
+    Draw(0, 0, wizlab_background_seg);
     Copy_Off_To_Back();
     Set_Page_On();
     // WIZLAB.LBX, 020    "PODIUM"      ""
@@ -2294,7 +2294,7 @@ void Learn_Spell_Animation(int16_t spell_idx, int16_t research_flag)
         // SCROLL.LBX, 006  "BIGBOOK"   ""
         _spellbook_big_seg = LBX_Reload(scroll_lbx_file__ovr118__2, 6, _screen_seg);
         Set_Page_Off();
-        FLIC_Draw(0, 0, _spellbook_big_seg);
+        Draw(0, 0, _spellbook_big_seg);
         Copy_Off_To_Back();
         Set_Page_On();
         spell_found = ST_FALSE;
@@ -2532,7 +2532,7 @@ void Learn_Spell_Animation_Decode_Draw(void)
         )
         {
             Set_Animation_Frame(spell_animation_seg, (g_spellbook_anim_stage - 16));
-            FLIC_Draw(20, (21 + (GUI_Multipurpose_Int * 37)), spell_animation_seg);
+            Draw(20, (21 + (GUI_Multipurpose_Int * 37)), spell_animation_seg);
         }
     }
     else
@@ -2549,7 +2549,7 @@ void Learn_Spell_Animation_Decode_Draw(void)
         )
         {
             Set_Animation_Frame(spell_animation_seg, (g_spellbook_anim_stage - 16));
-            FLIC_Draw(168, (24 + (GUI_Multipurpose_Int * 37)), spell_animation_seg);
+            Draw(168, (24 + (GUI_Multipurpose_Int * 37)), spell_animation_seg);
         }
     }
 }
@@ -2642,7 +2642,7 @@ void Apprentice_Screen(void)
     // SCROLL.LBX, 006  "BIGBOOK"   ""
     _spellbook_big_seg = LBX_Reload(scroll_lbx_file__ovr118__2, 6, _screen_seg);
     Set_Page_Off();
-    FLIC_Draw(0, 0, _spellbook_big_seg);
+    Draw(0, 0, _spellbook_big_seg);
     Copy_Off_To_Back();
     Set_Page_On();
     // "big book Help"
@@ -2984,7 +2984,7 @@ void Spell_Research_Select(void)
     // SCROLL.LBX, 006  "BIGBOOK"   ""
     _spellbook_big_seg = LBX_Reload(scroll_lbx_file__ovr118__2, 6, _screen_seg);
     Set_Page_Off();
-    FLIC_Draw(0, 0, _spellbook_big_seg);
+    Draw(0, 0, _spellbook_big_seg);
     Copy_Off_To_Back();
     Build_Spellbook(slt_Library, 4);
     Set_Mouse_List(1, mouse_list_default);

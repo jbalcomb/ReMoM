@@ -402,7 +402,7 @@ void Conquest_Animation(int16_t loser_Idx, int16_t winner_idx)
     Set_Page_Off();
     // WIZLAB.LBX, 019    "WIZLAB"      ""
     wizlab_seg = LBX_Reload(wizlab_lbx_file__ovr093, 19, _screen_seg);
-    FLIC_Draw(0, 0, wizlab_seg);
+    Draw(0, 0, wizlab_seg);
     Copy_Off_To_Back();
     Copy_Off_To_Page4();
     GUI_String_1 = (char *)Near_Allocate_First(100);
@@ -550,7 +550,7 @@ void Conquest_Animation_Draw(void)
     Copy_Back_To_Off();
     if(m_conquest_anim_stage == 0)
     {
-        FLIC_Draw(69, 75, wizlab_wizard_seg__ovr093);
+        Draw(69, 75, wizlab_wizard_seg__ovr093);
     }
     if(m_conquest_anim_stage > 0)
     {
@@ -596,7 +596,7 @@ void Conquest_Animation_Draw(void)
         (GAME_Conquering_Wiz == NEUTRAL_PLAYER_IDX)
     )
     {
-        FLIC_Draw(69, 75, wizlab_wizard_seg__ovr093);
+        Draw(69, 75, wizlab_wizard_seg__ovr093);
         Conquest_Animation_Draw_End_Pose();
     }
     Set_Font_Style_Outline_Heavy(5, 5, 0, 0);
@@ -611,7 +611,7 @@ void Conquest_Animation_Draw_Conquerors_Approach(void)
 {
     int si;
     int di;
-    FLIC_Draw(0x45, 0x4B, wizlab_wizard_seg__ovr093);
+    Draw(0x45, 0x4B, wizlab_wizard_seg__ovr093);
     Set_Window(0, 0, 0x13F, 0xC7);
     si = 0x42 - ((m_conquest_anim_stage - 1) * 0x0B);
     di = -(m_conquest_anim_stage + 5);
@@ -703,12 +703,12 @@ void Conquest_Animation_Draw_Zapped_Wizard(int16_t flag)
     frame = FLIC_Get_CurrentFrame(IMG_GAME_GrowZap);
     if(flag == ST_TRUE)
     {
-        FLIC_Draw(69, 75, wizlab_wizard_seg__ovr093);
-        FLIC_Draw(177, 62, IMG_GAME_GrowZap);
+        Draw(69, 75, wizlab_wizard_seg__ovr093);
+        Draw(177, 62, IMG_GAME_GrowZap);
     }
     else
     {
-        FLIC_Draw(177, 62, IMG_GAME_GrowZap);
+        Draw(177, 62, IMG_GAME_GrowZap);
         Set_Animation_Frame(IMG_GAME_GrowZap, frame - 1);
         frame = FLIC_Get_CurrentFrame(conquest_effect_seg);
         if(frame <= 3)
@@ -717,24 +717,24 @@ void Conquest_Animation_Draw_Zapped_Wizard(int16_t flag)
             {
                 case 3:
                     Set_Animation_Frame(conquest_effect_seg, 0);
-                    FLIC_Draw(66, 16, conquest_effect_seg);
-                    FLIC_Draw(66, 16, conquest_effect_seg);
-                    FLIC_Draw(66, 16, conquest_effect_seg);
-                    FLIC_Draw(66, 16, conquest_effect_seg);
+                    Draw(66, 16, conquest_effect_seg);
+                    Draw(66, 16, conquest_effect_seg);
+                    Draw(66, 16, conquest_effect_seg);
+                    Draw(66, 16, conquest_effect_seg);
                     break;
                 case 2:
                     Set_Animation_Frame(conquest_effect_seg, 0);
-                    FLIC_Draw(66, 16, conquest_effect_seg);
-                    FLIC_Draw(66, 16, conquest_effect_seg);
-                    FLIC_Draw(66, 16, conquest_effect_seg);
+                    Draw(66, 16, conquest_effect_seg);
+                    Draw(66, 16, conquest_effect_seg);
+                    Draw(66, 16, conquest_effect_seg);
                     break;
                 case 1:
                     Set_Animation_Frame(conquest_effect_seg, 0);
-                    FLIC_Draw(66, 16, conquest_effect_seg);
-                    FLIC_Draw(66, 16, conquest_effect_seg);
+                    Draw(66, 16, conquest_effect_seg);
+                    Draw(66, 16, conquest_effect_seg);
                     break;
                 case 0:
-                    FLIC_Draw(66, 16, conquest_effect_seg);
+                    Draw(66, 16, conquest_effect_seg);
                     break;
             }
         }
@@ -751,7 +751,7 @@ void Conquest_Animation_Draw_Zap_Strike(void)
     {
         return;
     }
-    FLIC_Draw(69, 75, wizlab_wizard_seg__ovr093);
+    Draw(69, 75, wizlab_wizard_seg__ovr093);
     Draw_File_Animation();
     Clipped_Draw(208, 60, conquest_wizard_seg);
     Clipped_Draw(100, 120, conquest_conehead_seg);
@@ -846,7 +846,7 @@ void Win_Animation(int16_t player_idx)
     Set_Page_Off();
     // WIN.LBX, 000  "BACKGRND" "'
     temp_seg = LBX_Reload(win_lbx_file__ovr093, 0, _screen_seg);
-    FLIC_Draw(0, 0, temp_seg);
+    Draw(0, 0, temp_seg);
     switch(_players[player_idx].wizard_id)
     {
         case 1:  { hands_type = 20; } break;
@@ -863,7 +863,7 @@ void Win_Animation(int16_t player_idx)
     // WIN.LBX, 021  "OHANDS"   "oberic hands"
     // WIN.LBX, 022  "DHANDS"   "draconian hands"
     temp_seg = LBX_Reload(win_lbx_file__ovr093, hands_type, _screen_seg);
-    FLIC_Draw(22, 143, temp_seg);
+    Draw(22, 143, temp_seg);
     Copy_Off_To_Back();
     Copy_Off_To_Page4();  /* OGBUG: ; this image is never loaded back from here */
     // WIN.LBX, 003  "MERLBLUE" ""
@@ -953,9 +953,9 @@ void Win_Animation_Draw(void)
     Set_Animation_Frame(IMG_GAME_WizHandsUp, 0);
     for(itr = 0; itr <= frame; itr++)
     {
-        FLIC_Draw(93, 2, IMG_GAME_WizHandsUp);
+        Draw(93, 2, IMG_GAME_WizHandsUp);
     }
-    FLIC_Draw(0, 0, IMG_GAME_RedSparkle);
+    Draw(0, 0, IMG_GAME_RedSparkle);
     Draw_File_Animation();
     Set_Font_Style_Outline_Heavy(5, 5, 0, 0);
     Set_Outline_Color(0);
@@ -1221,8 +1221,8 @@ void Return_Animation_Draw(void)
     y = 28;
     Set_Page_Off();
     Copy_Back_To_Off();
-    FLIC_Draw(x, y, conquest_conehead_seg);
-    FLIC_Draw(x + 8, y + 8, conquest_effect_seg);
+    Draw(x, y, conquest_conehead_seg);
+    Draw(x + 8, y + 8, conquest_effect_seg);
     Set_Outline_Color(16);
     Set_Font_Style_Shadow_Down(4, 4, 0, 0);
     Set_Alias_Color(190);

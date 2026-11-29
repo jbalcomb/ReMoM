@@ -4,7 +4,7 @@
 
 
 /*
-    FLIC_Draw / animate
+    Draw / animate
 */
 #define FLIC_HDR_POS_WIDTH                      0x00
 #define FLIC_HDR_POS_HEIGHT                     0x02

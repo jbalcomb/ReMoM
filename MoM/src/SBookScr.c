@@ -122,7 +122,7 @@ static void Spell_Screen_Load(void)
     Reset_Map_Draw();
     Main_Screen_Draw();
     Gradient_Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, 3, ST_NULL, ST_NULL, ST_NULL, ST_NULL);  // ..., remap_block, Slope, Scale, Seed
-    FLIC_Draw(16, 10, _spellbook_small_seg);
+    Draw(16, 10, _spellbook_small_seg);
     Copy_Off_To_Back();
     Set_Page_On();
     LBX_Load_Data_Static(hlpentry_lbx_file__ovr134, 0, (SAMB_ptr)_help_entries, 0, 15, 10);  // "Spell Book Help"

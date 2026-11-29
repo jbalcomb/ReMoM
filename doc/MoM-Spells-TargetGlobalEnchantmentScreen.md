@@ -14,7 +14,7 @@ Global_Enchantment_Disjunct__WIP()
 
 
 What's the formula for this 'y'?
-    FLIC_Draw((x_start + 73), (y_start + 16 + ((_osc_scanned_field - 1) * 13) + (((_osc_scanned_field - 1) / 3) * 7)), spellscr_oversbut_seg);
+    Draw((x_start + 73), (y_start + 16 + ((_osc_scanned_field - 1) * 13) + (((_osc_scanned_field - 1) / 3) * 7)), spellscr_oversbut_seg);
 
 ...'ystart + 16' is moving from the top of the popup window to the top of the spell list boxes area
 ...the '- 1' is because field indices start at 1

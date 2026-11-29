@@ -77,8 +77,8 @@ Risk resolved favorably. The trimmed asset-boot is just two calls:
 is a plain `malloc` wrapper (no heap init needed).
 
 Two gotchas found and fixed:
-- Full-screen backgrounds must be drawn with **`FLIC_Draw(0,0,seg)`** (the decompressing blitter
-  the game uses, e.g. MagicScr.c `FLIC_Draw(0,0,magic_background_seg)`), NOT `Draw_Picture`
+- Full-screen backgrounds must be drawn with **`Draw(0,0,seg)`** (the decompressing blitter
+  the game uses, e.g. MagicScr.c `Draw(0,0,magic_background_seg)`), NOT `Draw_Picture`
   (raw-sprite copy) — `Draw_Picture` mis-decodes/overruns a compressed background and segfaults.
 - Effects that never page-flip (earthquake) never triggered `Platform_Palette_Update`, so their
   palette was never pushed.  `Demo_Present()` now applies the palette every frame.
@@ -94,7 +94,7 @@ Two gotchas found and fixed:
     in-game context.
   - Both fall back to synthetic patterns when assets are absent.
   - Builds under /WX; all three effects windowless-smoke clean.  Windowed visual not yet eyeballed.
-- Verified along the way: full-screen backgrounds are drawn with FLIC_Draw(0,0,seg) (decompressing
+- Verified along the way: full-screen backgrounds are drawn with Draw(0,0,seg) (decompressing
   blitter) -- e.g. main_background_seg = LBX_Load("MAIN",0) (LOADER.c), magic_background_seg =
   LBX_Reload("MAGIC",0) (MagicScr.c).
 - Next: Phase 3 — per-screen palette authenticity + CLI source-screen override.
@@ -228,7 +228,7 @@ fires at 6, 66, 126, ... -- exactly the wizard-cycle boundary `Spell_Of_Mastery_
 `_osc_anim_ctr <= 6` / `(_osc_anim_ctr - 6) % 60`.  Promoted to 32-bit int, 65536 % 60 == 16, so the
 gate never fires at 6; it first fires at 50.  Since `Draw_File_Animation__HACK()` is reached from
 ctr == 7 onward, the 32-bit form drew before `Open_File_Animation__HACK()` had ever run ->
-`FLIC_Draw` asserted on a NULL `file_animation_header` (FLIC_Draw.c:788).
+`Draw` asserted on a NULL `file_animation_header` (FLIC_Draw.c:788).
 Fixed by casting the sum to `uint16_t` to restore the original wrap (marked `/* CLAUDE */`, original
 line commented out above it).  Worth sweeping for other `+ 65NNN` / large-unsigned-literal
 arithmetic in the reconstruction -- same class of bug.

@@ -47,7 +47,7 @@ Plays the "banishes / defeats" conquest cut-scene: loads the WIZLAB/CONQUEST art
 These two dispatches read from IDA jump tables whose data (`off_79749`, `off_798AE`) is **not** present in the extracted `.asm`, so they cannot be cross-checked at the byte level. The production mappings below are consistent with the surrounding fall-through code and stand as-is — nothing further to do unless the table bytes surface.
 
 - **U1 — `Conquest_Animation_Draw_Setup_Zap_Scene` scream selection ([666-677](../../MoM/src/CONQUEST.c#L666-L677)).** `bx = wizard_id - 2`; `if(bx > 11)` → male ([660](../../MoM/src/CONQUEST.c#L660)), else `jmp [off_79749+bx*2]`. Production maps cases `0/6/9/10` → `SFX_FemaleScream`, all others → male. The `>11` unsigned guard matches the asm `ja`; the specific female cases depend on `off_79749`.
-- **U2 — `Conquest_Animation_Draw_Zapped_Wizard` zapped-frame draw count ([708-731](../../MoM/src/CONQUEST.c#L708-L731)).** `if(frame <= 3) jmp [off_798AE+frame*2]` ([706](../../MoM/src/CONQUEST.c#L706)). Production maps frame `0→1` draw (no `Set_Animation_Frame`), `1→2`, `2→3`, `3→4` draws. The asm labels form a fall-through cascade (each case does one more `FLIC_Draw(0x42,0x10,ZappedWiz)`) consistent with this, but the index→label order lives in `off_798AE`.
+- **U2 — `Conquest_Animation_Draw_Zapped_Wizard` zapped-frame draw count ([708-731](../../MoM/src/CONQUEST.c#L708-L731)).** `if(frame <= 3) jmp [off_798AE+frame*2]` ([706](../../MoM/src/CONQUEST.c#L706)). Production maps frame `0→1` draw (no `Set_Animation_Frame`), `1→2`, `2→3`, `3→4` draws. The asm labels form a fall-through cascade (each case does one more `Draw(0x42,0x10,ZappedWiz)`) consistent with this, but the index→label order lives in `off_798AE`.
 
 ## Faithful-by-intent — documented platform HACK
 
@@ -60,7 +60,7 @@ These two dispatches read from IDA jump tables whose data (`off_79749`, `off_798
 - **`Conquest_Animation_Draw_Conquerors_Approach`** — all three sprite slides match: axeboy `si=0x42-(stage-1)*0x0B, di=-(stage+5)`; wizard (non-neutral) `si=0x5A-(stage-1)*0x0F, di=0x4E-(stage-1)*0x0D`; conehead `si=0x1E-(stage-1)*5, di=0x3C-(stage-1)*0x0A`, with the same `+0xFC/+0x58`, `+0xD0/+0x3C`, `+0x64/+0x78` offsets.
 - **`Conquest_Animation_Draw_Setup_Zap_Scene`** — same three slides, then `Copy_Off_To_Back` and the art reloads (`wizard_id+33` wizard, `+18` zapped-wiz, `16` growzap, `32` conehead) all match; only the scream jump table (U1) is unverified.
 - **`Conquest_Animation_Draw_Zapped_Wizard`** — the `flag`/no-deform split, `FLIC_Get_FrameCount`/`CurrentFrame`, both draw paths, and the trailing `Clipped_Draw(0xD0,0x3C)` / `Clipped_Draw(0x64,0x78)` match; only the frame jump table (U2) is unverified.
-- **`Conquest_Animation_Draw_Zap_Strike`** and **`Conquest_Animation_Draw_End_Pose`** — 1:1 (neutral guard, `FLIC_Draw(0x45,0x4B)`, `Draw_File_Animation`, and the `0xD0/0x3C` + `0x64/0x78` / `0xFC/0x58` Clipped_Draws).
+- **`Conquest_Animation_Draw_Zap_Strike`** and **`Conquest_Animation_Draw_End_Pose`** — 1:1 (neutral guard, `Draw(0x45,0x4B)`, `Draw_File_Animation`, and the `0xD0/0x3C` + `0x64/0x78` / `0xFC/0x58` Clipped_Draws).
 
 ## Related references
 

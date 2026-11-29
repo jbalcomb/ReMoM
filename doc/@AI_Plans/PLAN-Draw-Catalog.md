@@ -42,7 +42,7 @@ Resolve identity **up front** (chosen): maintain a debug-only map `pointer -> (l
   `map[returned_ptr] = (basename(lbx_name), entry_num)`; latest load wins (buffers are reused).
 - **Skip the data loaders** — `LBX_Load_Data_Static` (160), `LBX_Load_Data` (8),
   `LBX_Load_Library_Data` (7) load game tables/records, **not** FLIC sprites; they never feed
-  `FLIC_Draw`.
+  `Draw`.
 - `LBX_Reload_Next` is dominant because the SAMB allocator grows a contiguous region: `LBX_Load`/
   `LBX_Reload` reset/allocate a block (First-Block style), then `_Next` **appends** each following
   entry (Next-Block style), returning a distinct pointer per entry. So each `_Next` call has a
@@ -53,9 +53,9 @@ Resolve identity **up front** (chosen): maintain a debug-only map `pointer -> (l
 - This ties every drawn sprite straight back to DB A (`assets.fwv`), so the trace is self-describing
   (`ARMYLIST.LBX:1` → name `ARMYLBUT`, 9×10).
 
-### 2. The per-frame draw list — instrument `FLIC_Draw` (and `Draw_Picture`)
+### 2. The per-frame draw list — instrument `Draw` (and `Draw_Picture`)
 
-- `FLIC_Draw(x, y, p_FLIC_File)` ([FLIC_Draw.h:236](../../MoX/src/FLIC_Draw.h#L236)): append
+- `Draw(x, y, p_FLIC_File)` ([FLIC_Draw.h:236](../../MoX/src/FLIC_Draw.h#L236)): append
   `{ x1=x, y1=y, x2=x+FLIC_Get_Width(p)-1, y2=y+FLIC_Get_Height(p)-1, asset=map[p] }` to a debug-only
   `g_draw_list[]`. Width/height via `FLIC_Get_Width/Height`
   ([:257-260](../../MoX/src/FLIC_Draw.h#L257-L260)).
@@ -68,7 +68,7 @@ Resolve identity **up front** (chosen): maintain a debug-only map `pointer -> (l
 ### 3. Draw-list lifecycle
 
 **As built:** no per-frame clear. MoM screens often draw once and then copy pages, so a sprite can stay on screen for many frames without another
-`FLIC_Draw`; a list cleared each frame would lose it. STU_CLOG keeps a ring of the last 4096 draws ([STU_CLOG.c](../../STU/src/STU_CLOG.c)), and a
+`Draw`; a list cleared each frame would lose it. STU_CLOG keeps a ring of the last 4096 draws ([STU_CLOG.c](../../STU/src/STU_CLOG.c)), and a
 hit test scans it newest-first, so the most recently drawn sprite under the point wins. This settles open item 1. The original design follows.
 
 - Cleared at the start of each screen render pass; repopulated as the screen draws.
@@ -102,7 +102,7 @@ hit test scans it newest-first, so the most recently drawn sprite under the poin
 
 1. **Render clear seam** — settled by the ring in §3 (no clear).
 2. **`Draw_Picture` dims** — confirm the picture header's width/height offset or accessor; until then,
-   trace `FLIC_Draw` only.
+   trace `Draw` only.
 3. **Draw-list capacity** — measure sprites-per-frame (could be hundreds on the main map); size the
    array and `log()` if it saturates (no silent truncation).
 4. **Sprite naming/alias scheme** — a curated alias table keyed on `LBX:entry` (mirrors the field alias
@@ -133,7 +133,7 @@ as **events with a generation number**, and each draw record carries the generat
 | | | `Cycle_Palette(percent)` — the MoO2 `Darken_Palette_` equivalent ([Fonts.c:3567](../../MoX/src/Fonts.c#L3567)) | `darken` |
 | | | `Tint_Palette` ([Fonts.c:3664](../../MoX/src/Fonts.c#L3664)) | `tint` |
 | | | `Fade_Out` / `Fade_In` ([MOX_T4.c:271](../../MoX/src/MOX_T4.c#L271)) | `fade` |
-| Picture effects | one picture's pixels, before or while it is drawn | `FLIC_Remap_Draw_Frame` ([FLIC_Draw.c:280](../../MoX/src/FLIC_Draw.c#L280)), `Remap_Draw_Picture_ASM` ([:4014](../../MoX/src/FLIC_Draw.c#L4014)), the `Create_Remap_Palette*` blocks they use ([Fonts.c:4125](../../MoX/src/Fonts.c#L4125)) | `remap` |
+| Picture effects | one picture's pixels, before or while it is drawn | `Remap_Draw` ([FLIC_Draw.c:280](../../MoX/src/FLIC_Draw.c#L280)), `Remap_Draw_Picture_ASM` ([:4014](../../MoX/src/FLIC_Draw.c#L4014)), the `Create_Remap_Palette*` blocks they use ([Fonts.c:4125](../../MoX/src/Fonts.c#L4125)) | `remap` |
 | | | `Gray_Scale_Bitmap` / `Inverse_Gray_Scale_Bitmap` ([FLIC_Draw.c:4415](../../MoX/src/FLIC_Draw.c#L4415)) | `gray` |
 | | | `Vanish_Bitmap` ([FLIC_Draw.c:4389](../../MoX/src/FLIC_Draw.c#L4389)) | `vanish` |
 | | | `Shear_Array_Bitmap_X` / `_Y` ([FLIC_Draw.c:766](../../MoX/src/FLIC_Draw.c#L766)) | `shear` |
@@ -169,7 +169,7 @@ each tool reads only its own data and a catalog run doesn't have to dig through 
 
 ## Phasing
 
-- **B1 — built.** `LBX_Load_Entry` names each loaded buffer (`STU_CLOG_Asset_Loaded`), `FLIC_Draw` adds to the draw ring (`STU_CLOG_Draw`), and the
+- **B1 — built.** `LBX_Load_Entry` names each loaded buffer (`STU_CLOG_Asset_Loaded`), `Draw` adds to the draw ring (`STU_CLOG_Draw`), and the
   record-log field-hit callbacks in [ReMoM.c](../../src/ReMoM.c) / [DeMoM.c](../../src/DeMoM.c) stamp `draw=NAME.LBX:entry@(x1,y1)-(x2,y2)`. With
   `REMOM_CLOG_DRAW=1`, every draw is a row in `remom_clog_draw.tsv`.
   Verify live: a recorded click on a known sprite stamps the right `LBX:entry` and bbox.

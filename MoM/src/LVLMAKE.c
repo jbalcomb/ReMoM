@@ -364,9 +364,9 @@ void Hero_LevelUp_Popup_Draw(void)
 
     Clipped_Draw(lvlmake_base_x, lvlmake_base_y, LVLMAKE_pc_level_screen);
 
-    FLIC_Draw(lvlmake_base_x, y, LVLMAKE_pc_level_bottom);
+    Draw(lvlmake_base_x, y, LVLMAKE_pc_level_bottom);
 
-    FLIC_Draw((lvlmake_base_x + 10), (lvlmake_base_y + 10), m_hero_portrait_seg);
+    Draw((lvlmake_base_x + 10), (lvlmake_base_y + 10), m_hero_portrait_seg);
 
     colors[0] = 240;
     colors[1] = 178;
@@ -398,15 +398,15 @@ void Hero_LevelUp_Popup_Draw(void)
 
     Set_Outline_Color(240);
 
-    FLIC_Draw((lvlmake_base_x + 47), (lvlmake_base_y + 25), item_view_bullet_seg);
+    Draw((lvlmake_base_x + 47), (lvlmake_base_y + 25), item_view_bullet_seg);
 
     Print((lvlmake_base_x + 55), (lvlmake_base_y + 24), str_Plus1HitPoints__ovr102);  // "+1 Hit Points"
 
-    FLIC_Draw((lvlmake_base_x + 47), (lvlmake_base_y + 35), item_view_bullet_seg);
+    Draw((lvlmake_base_x + 47), (lvlmake_base_y + 35), item_view_bullet_seg);
 
     Print((lvlmake_base_x + 55), (lvlmake_base_y + 34), str_Plus1Resistance__ovr102);  // "+1 Resistance"
 
-    FLIC_Draw((lvlmake_base_x + 139), (lvlmake_base_y + 25), item_view_bullet_seg);
+    Draw((lvlmake_base_x + 139), (lvlmake_base_y + 25), item_view_bullet_seg);
 
     Print((lvlmake_base_x + 147), (lvlmake_base_y + 24), str_Plus1Attack__ovr102);  // "+1 Attack"
 
@@ -425,7 +425,7 @@ void Hero_LevelUp_Popup_Draw(void)
 
     if(value != ST_UNDEFINED)
     {
-        FLIC_Draw((lvlmake_base_x + 139), (lvlmake_base_y + 35), item_view_bullet_seg);
+        Draw((lvlmake_base_x + 139), (lvlmake_base_y + 35), item_view_bullet_seg);
         stu_itoa(value, temp_string, 10);
         stu_strcpy(GUI_String_1, str_Plus__ovr102);  // "+"
         stu_strcat(GUI_String_1, temp_string);
@@ -439,7 +439,7 @@ void Hero_LevelUp_Popup_Draw(void)
 
     for(itr_effects = 0; itr_effects < uv_specials_list_count; itr_effects++)
     {
-        FLIC_Draw(lvlmake_icon_x, lvlmake_icon_y, (SAMB_ptr)uv_specials_list_array->picts[itr_effects]);
+        Draw(lvlmake_icon_x, lvlmake_icon_y, (SAMB_ptr)uv_specials_list_array->picts[itr_effects]);
         Print((lvlmake_icon_x + 19), (lvlmake_icon_y + 5), uv_specials_list_array->names[itr_effects]);
         lvlmake_icon_x = (lvlmake_base_x + 13);
         if(itr_effects == 0)

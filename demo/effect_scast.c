@@ -40,7 +40,7 @@
 #include "../MoX/src/Video.h"      /* Set_Page_Off, video_page_buffer, draw_page_num, current_video_page */
 #include "../MoX/src/Video2.h"     /* screen_pixel_width, screen_pixel_height */
 #include "../MoX/src/Graphics.h"   /* Reset_Window */
-#include "../MoX/src/FLIC_Draw.h"  /* FLIC_Draw, Set_Animation_Frame */
+#include "../MoX/src/FLIC_Draw.h"  /* Draw, Set_Animation_Frame */
 #include "../MoX/src/Fonts.h"      /* Load_Palette, Calculate_Remap_Colors, Set_Outline_Color, current_palette */
 #include "../MoX/src/Input.h"      /* Toggle_Pages */
 
@@ -136,7 +136,7 @@ static void Scast_Draw_Without_Locked_Buttons(void)
     Set_Page_Off();
     Reset_Map_Draw();
     Draw_Maps(MAP_SCREEN_X, MAP_SCREEN_Y, MAP_WIDTH, MAP_HEIGHT, &_map_x, &_map_y, _map_plane, _prev_world_x, _prev_world_y, _current_player_idx);
-    FLIC_Draw(0, 0, main_background_seg);
+    Draw(0, 0, main_background_seg);
     Draw_World_Window(REDUCED_MAP_SCREEN_X, REDUCED_MAP_SCREEN_Y, REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
     /* Main_Screen_Draw_Unit_Action_Locked_Buttons();  -- left out */
     Main_Screen_Draw_Game_Buttons();
@@ -144,7 +144,7 @@ static void Scast_Draw_Without_Locked_Buttons(void)
     Spell_Casting_Screen_Draw_Panel();
     Spell_Casting_Screen_Assign_Mouse_Images();
     Set_Animation_Frame(cast_cancel_button, 0);
-    FLIC_Draw(263, 181, cast_cancel_button);
+    Draw(263, 181, cast_cancel_button);
 }
 
 

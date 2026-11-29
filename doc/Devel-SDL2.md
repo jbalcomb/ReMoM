@@ -112,7 +112,7 @@ MoM draws to video_page_buffer[4], which emulates the 256K of IBM-PC VRAM
 FLIC_Load_Palette()
     sets values in p_Palette from flic_palette_data
 
-FLIC_Draw() |-> FLIC_Draw_Frame() *draws* to `current_video_page + ((y_start * SCREEN_WIDTH) + x_start)`
+Draw() |-> FLIC_Draw_Frame() *draws* to `current_video_page + ((y_start * SCREEN_WIDTH) + x_start)`
 
 draw_page_num as in the page that is *drawn* to the *screen*
 

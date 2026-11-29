@@ -1,5 +1,5 @@
 /**
- * lbx_image_export.c — Export Master of Magic LBX picture entries (FLIC animations) to PNG, decoded by the engine's own FLIC_Draw().
+ * lbx_image_export.c — Export Master of Magic LBX picture entries (FLIC animations) to PNG, decoded by the engine's own Draw().
  *
  * Phase 1a tracer bullet of doc/@AI_Plans/PLAN-Graphics-Upscale.md.
  *
@@ -10,7 +10,7 @@
  *   lbx_image_export -d assets -o out LOAD 0     -> out/LOAD_000_indexed.png, out/LOAD_000_rgba.png
  *
  * Why this links the engine instead of parsing FLIC itself:
- *   The game puts these entries on screen with FLIC_Draw() (MoX/src/FLIC_Draw.c) -- e.g. MoM/src/LoadScr.c draws LOAD.LBX entry 0 with FLIC_Draw(0, 0, loadsave_background).  Calling that
+ *   The game puts these entries on screen with Draw() (MoX/src/FLIC_Draw.c) -- e.g. MoM/src/LoadScr.c draws LOAD.LBX entry 0 with Draw(0, 0, loadsave_background).  Calling that
  *   same function makes the export the game's decode by construction, so the project carries one authoritative FLIC reader, not two that can drift apart.  The LBX container is read by the
  *   engine's LBX_Load() for the same reason (tools/lbx_extract.c is a standalone container reader for sound entries and is deliberately left engine-free).
  *
@@ -19,7 +19,7 @@
  *   reads the same both times was written (opaque); one that differs was skipped (transparent).  Any difference outside the declared width x height box is a decode/data error and is reported.
  *
  * Palette:
- *   The base palette is FONTS.LBX entry (PALETTE + 2), first 768 bytes -- the same entry and bytes Load_Palette() (MoX/src/Fonts.c) copies into current_palette.  FLIC_Draw() then overlays the
+ *   The base palette is FONTS.LBX entry (PALETTE + 2), first 768 bytes -- the same entry and bytes Load_Palette() (MoX/src/Fonts.c) copies into current_palette.  Draw() then overlays the
  *   entry's own palette range, when it has one, through FLIC_Load_Palette().  6-bit VGA components expand to 8-bit with << 2, exactly as Platform_Palette_Update() does
  *   (platform/sdl2/sdl2_Video.c, platform/win32/win_PFL.cpp), so the RGBA output is byte-for-byte what the game presents.
  *
@@ -28,8 +28,8 @@
  *                              marked transparent with a tRNS chunk, unless index 0 is also drawn opaque somewhere in the entry; that conflict is reported and the indexed file then has no tRNS.
  *   <STEM>_<NNN>_rgba.png      32-bit RGBA PNG under that palette; transparent pixels have alpha 0.
  *
- * Tracer-bullet limits (deliberate; see PLAN Phase 1b): frame 0 only; remap-flagged entries are refused (FLIC_Remap_Draw_Frame() reads the background, so they are not plain sprites); entries larger
- * than 320x200 are refused (FLIC_Draw() asserts on them).  A missing archive or entry exits through the engine's LBX error handler.
+ * Tracer-bullet limits (deliberate; see PLAN Phase 1b): frame 0 only; remap-flagged entries are refused (Remap_Draw() reads the background, so they are not plain sprites); entries larger
+ * than 320x200 are refused (Draw() asserts on them).  A missing archive or entry exits through the engine's LBX error handler.
  *
  * PNG encoding is dependency-free: a zlib stream of "stored" (uncompressed) deflate blocks.  Files are larger than they need to be; compression is a Phase 1e concern.
  */
@@ -342,14 +342,14 @@ static void Join_Output_Path(char * out, size_t out_size, const char * out_dir, 
     }
 }
 
-/* Draws frame 0 of the picture onto a page pre-filled with fill_value, using the engine's own FLIC_Draw(). */
+/* Draws frame 0 of the picture onto a page pre-filled with fill_value, using the engine's own Draw(). */
 static void Draw_Frame_Zero_Onto(uint8_t * page, uint8_t fill_value, SAMB_ptr picture, const uint8_t * base_palette)
 {
     memset(page, fill_value, PAGE_PIXEL_COUNT);
     memcpy(current_palette, base_palette, PALETTE_BYTES);
     current_video_page = page;
     FLIC_SET_CURRENT_FRAME(picture, 0);
-    FLIC_Draw(0, 0, picture);
+    Draw(0, 0, picture);
     FLIC_SET_CURRENT_FRAME(picture, 0);
 }
 
@@ -399,7 +399,7 @@ static int Export_Entry(const char * stem, int entry_num, const uint8_t * base_p
 
     if((width < 1) || (width > SCREEN_WIDTH) || (height < 1) || (height > SCREEN_HEIGHT))
     {
-        fprintf(stderr, "lbx_image_export: %s entry %d is %dx%d; only 1x1..%dx%d is supported (FLIC_Draw() asserts outside the screen)\n", stem, entry_num, width, height, SCREEN_WIDTH, SCREEN_HEIGHT);
+        fprintf(stderr, "lbx_image_export: %s entry %d is %dx%d; only 1x1..%dx%d is supported (Draw() asserts outside the screen)\n", stem, entry_num, width, height, SCREEN_WIDTH, SCREEN_HEIGHT);
         return 0;
     }
     if(frame_count < 1)
@@ -409,7 +409,7 @@ static int Export_Entry(const char * stem, int entry_num, const uint8_t * base_p
     }
     if(remap_flag != 0)
     {
-        fprintf(stderr, "lbx_image_export: %s entry %d has the remap flag set (0x%02X); remap entries draw through FLIC_Remap_Draw_Frame() and are deferred to Phase 1b\n", stem, entry_num, remap_flag);
+        fprintf(stderr, "lbx_image_export: %s entry %d has the remap flag set (0x%02X); remap entries draw through Remap_Draw() and are deferred to Phase 1b\n", stem, entry_num, remap_flag);
         return 0;
     }
     if((frame_zero_offset + 1) >= entry_length)
@@ -528,7 +528,7 @@ static int Export_Entry(const char * stem, int entry_num, const uint8_t * base_p
 
     if(out_of_box_count > 0)
     {
-        fprintf(stderr, "lbx_image_export: %s entry %d: FLIC_Draw() wrote %ld pixel(s) outside the declared %dx%d box -- decode/data error\n", stem, entry_num, out_of_box_count, width, height);
+        fprintf(stderr, "lbx_image_export: %s entry %d: Draw() wrote %ld pixel(s) outside the declared %dx%d box -- decode/data error\n", stem, entry_num, out_of_box_count, width, height);
         ok = 0;
     }
 
@@ -554,7 +554,7 @@ static void Print_Usage(const char * argv0)
     fprintf(stderr, "  -d, --data-dir  directory holding the .LBX files (default: current directory)\n");
     fprintf(stderr, "  -o, --outdir    write PNGs here (default: current directory; must already exist)\n");
     fprintf(stderr, "  -p, --palette   base palette N = FONTS.LBX entry N+2, as Load_Palette() reads it (default 0, the main game palette);\n");
-    fprintf(stderr, "                  an entry's own palette range is overlaid on top, as FLIC_Draw() does\n");
+    fprintf(stderr, "                  an entry's own palette range is overlaid on top, as Draw() does\n");
     fprintf(stderr, "  -P, --palette-from ARCHIVE:ENTRY\n");
     fprintf(stderr, "                  also overlay another entry's own palette onto the base first, for entries the game only draws\n");
     fprintf(stderr, "                  after a palette-carrying sibling (e.g. MAINSCRN 5 after MAINSCRN 0: -P MAINSCRN:0)\n");
@@ -646,7 +646,7 @@ int main(int argc, char ** argv)
     }
     memcpy(base_palette, palette_entry, PALETTE_BYTES);
 
-    /* Some entries carry no palette and are only ever drawn after a sibling that does (MAINSCRN 5 follows MAINSCRN 0 on the main menu); overlay that sibling's palette the way FLIC_Draw() would. */
+    /* Some entries carry no palette and are only ever drawn after a sibling that does (MAINSCRN 5 follows MAINSCRN 0 on the main menu); overlay that sibling's palette the way Draw() would. */
     if(palette_from_arg != NULL)
     {
         char palette_from_archive[MAX_PATH_LEN];

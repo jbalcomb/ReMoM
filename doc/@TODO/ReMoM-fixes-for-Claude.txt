@@ -51,7 +51,7 @@ Platform-only issues (big-endian byte order, Amiga toolchain, memory layout, mus
 - History (AdvsrScr.c): header always months[8] ("September"); menu label "history" lowercase. [ReMoM]
 - New game race/banner screen (NewGame.c): wizard name printed again at y+1, covering its shadow. [ReMoM]
 - Surveyor (Surveyor.c): string literal "Nightshade',0 ; should use dseg:2" includes a disassembly comment. [ReMoM]
-- Notify2 (GENDRAW.c): with the Chaos mascot (x1 = -22) and a full-width text the box ran past x = 319 and wrapped to the left edge (FLIC_Draw does not clip). Box now shifted left to fit. [unclear, may be OG]
+- Notify2 (GENDRAW.c): with the Chaos mascot (x1 = -22) and a full-width text the box ran past x = 319 and wrapped to the left edge (Draw does not clip). Box now shifted left to fit. [unclear, may be OG]
 
 === Memory leaks (pool never freed) ===
 - MOM_SCR.c Load/Save screen calls Load_WZD_Resources() (marked HACK) on every visit; Terrain_Init, Main_Screen_Load_Pictures, Load_Combat_Background_Bottom, Load_Button_Sounds reload ~830 KB into the pool each time -> "Insufficient memory" after a few visits. Now loaded once. [ReMoM]

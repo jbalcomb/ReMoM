@@ -890,13 +890,13 @@ void Magic_Screen_Draw(void)
 
     Set_Page_Off();
 
-    FLIC_Draw(0, 0, magic_background_seg);
+    Draw(0, 0, magic_background_seg);
 
     Set_Animation_Frame(magic_ok_button_seg, 0);
-    FLIC_Draw(291, 181, magic_ok_button_seg);
+    Draw(291, 181, magic_ok_button_seg);
 
     Set_Animation_Frame(magic_alchemy_button_seg, 0);
-    FLIC_Draw(232, 181, magic_alchemy_button_seg);
+    Draw(232, 181, magic_alchemy_button_seg);
 
 
     /*
@@ -1111,7 +1111,7 @@ void Magic_Screen_Draw(void)
     Set_Window(0, (152 - mana_stave_pct_pos), SCREEN_XMAX, 166);
     if(mana_staff_locked != ST_FALSE)
     {
-        FLIC_Draw(27, 81, mana_staff_locked_seg);
+        Draw(27, 81, mana_staff_locked_seg);
     }
     Clipped_Draw(32, 102, mana_staff_full_seg);
 
@@ -1120,7 +1120,7 @@ void Magic_Screen_Draw(void)
     Set_Window(0, (152 - research_stave_pct_pos), SCREEN_XMAX, 166);
     if(research_staff_locked != ST_FALSE)
     {
-        FLIC_Draw(74, 81, research_staff_locked_seg);
+        Draw(74, 81, research_staff_locked_seg);
     }
     Clipped_Draw(79, 102, research_staff_full_seg);
     
@@ -1129,7 +1129,7 @@ void Magic_Screen_Draw(void)
     Set_Window(0, (152 - skill_stave_pct_pos), SCREEN_XMAX, 166);
     if(skill_staff_locked != ST_FALSE)
     {
-        FLIC_Draw(121, 81, skill_staff_locked_seg);
+        Draw(121, 81, skill_staff_locked_seg);
     }
     Clipped_Draw(126, 102, skill_staff_full_seg);
 
@@ -1251,7 +1251,7 @@ void Magic_Screen_Draw(void)
     Set_Outline_Color(0);
     for(itr_gems = 0; itr_gems < 4; itr_gems++)
     {
-        FLIC_Draw((24 + (77 * itr_gems)), 4, grey_gem_seg);
+        Draw((24 + (77 * itr_gems)), 4, grey_gem_seg);
     }
     x_start = 68;  // DEDU  ¿ only used for treaty icons ?
     for(itr_gems = 0; itr_gems < gem_count; itr_gems++)
@@ -1263,15 +1263,15 @@ void Magic_Screen_Draw(void)
 
         if(gem_player_nums[itr_gems] == -2)
         {
-            FLIC_Draw((23 + (77 * itr_gems)), 3, broken_grey_gem_seg);
+            Draw((23 + (77 * itr_gems)), 3, broken_grey_gem_seg);
         }
         else if(gem_player_nums[itr_gems] == -1)
         {
-            FLIC_Draw((24 + (77 * itr_gems)), 4, grey_gem_seg);
+            Draw((24 + (77 * itr_gems)), 4, grey_gem_seg);
         }
         else
         {
-            FLIC_Draw((24 + (77 * itr_gems)), 4, lilwiz_gem_segs[itr_gems]);
+            Draw((24 + (77 * itr_gems)), 4, lilwiz_gem_segs[itr_gems]);
 
             // BUGBUG  C6385  Reading invalid data from '_players':  the readable size is '7344' bytes, but 'gem_player_nums[itr_gems]' bytes may be read.
             diplomatic_relations_idx = ((_players[gem_player_nums[itr_gems]].Dipl.Visible_Rel[_current_player_idx] + 100) / 20);
@@ -1283,7 +1283,7 @@ void Magic_Screen_Draw(void)
             {
                 if(diplomatic_treaties > 2) { diplomatic_treaties = 3; }
                 diplomatic_treaties--;
-                FLIC_Draw(x_start, y_start, magic_dipl_icon_segs[diplomatic_treaties + (_players[_current_player_idx].banner_id * 3)]);  // status + color to index icons
+                Draw(x_start, y_start, magic_dipl_icon_segs[diplomatic_treaties + (_players[_current_player_idx].banner_id * 3)]);  // status + color to index icons
                 _help_entries[(43 + itr_gems)].help_idx = HLP_TREATIES;
                 y_start += 12;
             }
@@ -1297,7 +1297,7 @@ void Magic_Screen_Draw(void)
                     {
                         if(diplomatic_treaties > 2) { diplomatic_treaties = 3; }
                         diplomatic_treaties--;
-                        FLIC_Draw(x_start, y_start, magic_dipl_icon_segs[diplomatic_treaties + (_players[gem_player_nums[itr_treaties]].banner_id * 3)]);  // status + color to index icons
+                        Draw(x_start, y_start, magic_dipl_icon_segs[diplomatic_treaties + (_players[gem_player_nums[itr_treaties]].banner_id * 3)]);  // status + color to index icons
                         _help_entries[(43 + itr_gems)].help_idx = HLP_TREATIES;
                         y_start += 12;
                     }
@@ -1756,7 +1756,7 @@ void Alchemy_Popup_Draw(void)
         m_alchemy_arrowbar_cycle = ((m_alchemy_arrowbar_cycle + 7) % 8);
     }
 
-    FLIC_Draw((m_alchemy_popup_start_x - 5), m_alchemy_popup_start_y, m_alchemy_background_seg);
+    Draw((m_alchemy_popup_start_x - 5), m_alchemy_popup_start_y, m_alchemy_background_seg);
 
     Set_Font_Colors_15(1, &colors[0]);
 
@@ -1774,7 +1774,7 @@ void Alchemy_Popup_Draw(void)
     }
     else
     {
-        FLIC_Draw((m_alchemy_popup_start_x + 7), (m_alchemy_popup_start_y + 10), m_alchemy_pow2gold_seg);
+        Draw((m_alchemy_popup_start_x + 7), (m_alchemy_popup_start_y + 10), m_alchemy_pow2gold_seg);
 
         if(_players[HUMAN_PLAYER_IDX].mana_reserve <= 1)
         {
@@ -1830,7 +1830,7 @@ void Alchemy_Popup_Draw(void)
 
     Reset_Window();
 
-    FLIC_Draw((m_alchemy_popup_start_x + 47 + m_alchemy_arrowbar_pos), (m_alchemy_popup_start_y + 25), m_alchemy_star_seg);
+    Draw((m_alchemy_popup_start_x + 47 + m_alchemy_arrowbar_pos), (m_alchemy_popup_start_y + 25), m_alchemy_star_seg);
 
 }
 

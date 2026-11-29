@@ -72,7 +72,7 @@ Three reconstruction errors — production diverged from the disassembly — sur
 |---|---|---|---|
 | `Allocate_Reduced_Map`, `Set_Page_Off`, `Reset_Map_Draw`, `Main_Screen_Draw` | 6-12 | [119-122](../../MoM/src/SBookScr.c#L119-L122) | faithful |
 | `Gradient_Fill(0,0,319,199,3)` | 14-31 | [123](../../MoM/src/SBookScr.c#L123) | faithful (+4 ST_NULL platform args — see notes) |
-| `FLIC_Draw(16,10,_spellbook_small_seg)`, `Copy_Off_To_Back`, `Set_Page_On` | 32-45 | [124-126](../../MoM/src/SBookScr.c#L124-L126) | faithful |
+| `Draw(16,10,_spellbook_small_seg)`, `Copy_Off_To_Back`, `Set_Page_On` | 32-45 | [124-126](../../MoM/src/SBookScr.c#L124-L126) | faithful |
 | `LBX_Load_Data_Static(hlpentry,0,_help_entries,0,15,10)` | 46-59 | [127](../../MoM/src/SBookScr.c#L127) | faithful ("Spell Book Help") |
 
 ### `Spellbook_Screen_Draw` — faithful

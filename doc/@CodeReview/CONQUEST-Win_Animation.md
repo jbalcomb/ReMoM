@@ -34,15 +34,15 @@ The victory cut-scene: when `Resolve_Wizard_Conquest` finds the last computer pl
 ### `Win_Animation`
 - **Combat cache + `_CITIES` reuse** ([874-876](../../MoM/src/CONQUEST.c#L874-L876)) — `Combat_Cache_Write()`; `_CITIES = Allocate_First_Block(714, World_Data)` (asm `2CAh` + `SA_MK_FP0`). See **B1**.
 - **Setup** ([877-886](../../MoM/src/CONQUEST.c#L877-L886)) — sounds/mouse/fields/fade, `Fill(0,0,319,199,0)`, `Load_Palette(5,-1)`, `Apply_Palette`.
-- **Art** ([888-927](../../MoM/src/CONQUEST.c#L888-L927)) — WIN 0 background + `FLIC_Draw(0,0)`; hands at `FLIC_Draw(22,143)` (asm `16h,8Fh`); `IMG_GAME_WizHandsUp = LBX_Reload(win, wizard_id + 3)`; `IMG_GAME_RedSparkle = LBX_Reload(win, 1, World_Data)`; `Open_File_Animation(win, 2)`.
+- **Art** ([888-927](../../MoM/src/CONQUEST.c#L888-L927)) — WIN 0 background + `Draw(0,0)`; hands at `Draw(22,143)` (asm `16h,8Fh`); `IMG_GAME_WizHandsUp = LBX_Reload(win, wizard_id + 3)`; `IMG_GAME_RedSparkle = LBX_Reload(win, 1, World_Data)`; `Open_File_Animation(win, 2)`.
 - **Music** ([928-934](../../MoM/src/CONQUEST.c#L928-L934)) — `MUSIC_WIN_Military` + `Play_Sound` (size = HACK).
 - **Loop** ([936-960](../../MoM/src/CONQUEST.c#L936-L960)) — `Assign_Auto_Function(Win_Animation_Draw, 4)`; leave on Esc **or** `stage > 90` (asm `cmp …,90 / jle`); draw when not leaving — `Win_Animation_Draw()` ([956](../../MoM/src/CONQUEST.c#L956)).
 - **Teardown** ([961-977](../../MoM/src/CONQUEST.c#L961-L977)) — `…Load_Palette(0,-1) / Clear_Palette_Changes(0,0xFF) / Set_Palette_Changes(0,0xDF) / … / Play_Background_Music`; then **`Combat_Cache_Read()`** ([977](../../MoM/src/CONQUEST.c#L977), asm `j_Combat_Cache_Read`).
 
 ### `Win_Animation_Draw`
 - Dead `strcpy(niu_space, " ")` ([987](../../MoM/src/CONQUEST.c#L987)); `Set_Page_Off / Reset_Window / Copy_Back_To_Off`.
-- **Speech frames** ([991-996](../../MoM/src/CONQUEST.c#L991-L996)) — `Speech_Anim_Frame = FLIC_Get_CurrentFrame(WizHandsUp)`; `Set_Animation_Frame(WizHandsUp, 0)`; `for(itr=0; itr <= Speech_Anim_Frame; itr++) FLIC_Draw(93, 2, WizHandsUp)` (asm `si <= Speech_Anim_Frame`).
-- `FLIC_Draw(0,0, IMG_GAME_RedSparkle)` ([997](../../MoM/src/CONQUEST.c#L997)); `Draw_File_Animation` ([998](../../MoM/src/CONQUEST.c#L998)); `Set_Font_Style_Outline_Heavy(5,5,0,0)` / `Set_Outline_Color(0)`.
+- **Speech frames** ([991-996](../../MoM/src/CONQUEST.c#L991-L996)) — `Speech_Anim_Frame = FLIC_Get_CurrentFrame(WizHandsUp)`; `Set_Animation_Frame(WizHandsUp, 0)`; `for(itr=0; itr <= Speech_Anim_Frame; itr++) Draw(93, 2, WizHandsUp)` (asm `si <= Speech_Anim_Frame`).
+- `Draw(0,0, IMG_GAME_RedSparkle)` ([997](../../MoM/src/CONQUEST.c#L997)); `Draw_File_Animation` ([998](../../MoM/src/CONQUEST.c#L998)); `Set_Font_Style_Outline_Heavy(5,5,0,0)` / `Set_Outline_Color(0)`.
 - **Staged text** ([1001-1016](../../MoM/src/CONQUEST.c#L1001-L1016)) — `stage < 15 → WIN_Msg_1`, `< 30 → _2`, `< 45 → _3`, `< 60 → _4`; no final `else` (≥ 60 keeps the last message), matching the asm's `cmp 15/30/45/60 / jge` ladder.
 - `Print_Centered(160, 180, GUI_String_1)` ([1017](../../MoM/src/CONQUEST.c#L1017), asm `0A0h,0B4h`); `m_conquest_anim_stage++`.
 

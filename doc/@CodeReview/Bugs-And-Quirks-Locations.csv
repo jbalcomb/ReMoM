@@ -645,7 +645,7 @@ item,status,done,addr,db,ida_segment,ida_ordinal,ida_function,remom_definition,m
 338,READ+asm,,2666:15e3,WZD,seg036,21,RP_GUI_KeyInputOnly,,
 338,READ+asm,,2666:16db,WZD,seg036,21,RP_GUI_KeyInputOnly,,
 338,READ+asm,,2579:0120,WZD,seg035,5,Mouse_Button,MoX/src/Mouse.c:232,name
-339,LATENT,,23a4:0087,WZD,seg031,1,Clipped_Draw_Frame,MoX/src/FLIC_Draw.c:2783,name
+339,LATENT,,23a4:0087,WZD,seg031,1,Clipped_Draw_Animated_Sprite,MoX/src/FLIC_Draw.c:2783,name
 339,LATENT,,23a4:02e0,WZD,seg031,2,Clipped_Remap_Draw_Frame__NOP,MoX/src/FLIC_Draw.c:3255,name
 339,LATENT,,23f7:03da,WZD,seg032,3,EMS_Clipped_Remap_Draw,MoX/src/FLIC_Draw.c:3292,header-VERIFY
 340,READ+asm,x,19b4:135a,WZD,seg017,59,Trim,MoX/src/Fonts.c:1782;src/Automation_Driver.c:180,name

@@ -22,7 +22,7 @@ Make ReMoM present sharper than 320×200 without ceasing to look like Master of 
 ### The sprite format and its decoder
 
 - A graphic entry begins `int16 width @0; int16 height @2;` then encoded palette-indexed pixel data with transparency and, for some entries, multiple animation frames.
-- LBX graphic entries are FLIC animations. The authoritative decoder is **`FLIC_Draw(x, y, picture)`**: it loads the entry's palette when it has one (`FLIC_Load_Palette()`), then decodes the current frame with **`FLIC_Draw_Frame()`** — column-major RLE, skipped pixels stay transparent — or `FLIC_Remap_Draw_Frame()` when the remap flag is set (`MoX/src/FLIC_Draw.c`). `Draw_Picture()` / `Draw_Picture_ASM()` are a separate path that draws already-decoded bitmaps. `Cache_Graphics_*` (`MoM/src/LOADER.c`) are the callers that load archives into memory for drawing.
+- LBX graphic entries are FLIC animations. The authoritative decoder is **`Draw(x, y, picture)`**: it loads the entry's palette when it has one (`FLIC_Load_Palette()`), then decodes the current frame with **`FLIC_Draw_Frame()`** — column-major RLE, skipped pixels stay transparent — or `Remap_Draw()` when the remap flag is set (`MoX/src/FLIC_Draw.c`). `Draw_Picture()` / `Draw_Picture_ASM()` are a separate path that draws already-decoded bitmaps. `Cache_Graphics_*` (`MoM/src/LOADER.c`) are the callers that load archives into memory for drawing.
 - Runtime recolouring is applied at draw time via palette remap primitives (`Gradient_Fill`, `Tint_Fill`, `remap_block` in `MoX/src/Graphics.h:95,130`) and `colortbl`/`remap` code across ~20 `MoM/src/` files — the sprite bytes are indices, not colours.
 
 ### The container reader and extraction tooling
@@ -38,11 +38,11 @@ Make ReMoM present sharper than 320×200 without ceasing to look like Master of 
 ## Decisions
 
 1. **Library before tool.** The architecture (BRA §4) and upscaler (BRA §5) choices are deferred until the library exists. Phase 1 builds no upscaler and makes no change to *how* the game renders; its only engine touch is an optional read-only capture hook (decision 6).
-2. **One format reader.** The exporter calls the engine's `FLIC_Draw()` rather than re-deriving the format, so the project does not carry two divergent sprite readers (the failure `lbx_extract` half-fell into for images).
+2. **One format reader.** The exporter calls the engine's `Draw()` rather than re-deriving the format, so the project does not carry two divergent sprite readers (the failure `lbx_extract` half-fell into for images).
 3. **Index-preserving export is mandatory; RGB-under-palette is additive.** Protects runtime recolouring (BRA §2.3).
 4. **The catalogue is a first-class deliverable**, structured to answer BRA §9 quantitatively.
 5. **Family A (output-frame) is the first upscaling option to evaluate** once the decision phase opens — smallest risk surface, reversible, ships independently. Family B is not committed without evidence from the library that Family A is insufficient.
-6. **Recolouring is preserved by mask/region separation (BRA §11, chosen direction).** Banner/team colour is a fixed reserved-index range (214–218, `MoM/src/UnitView.c:2683`) exported as a base+ramp-position mask; general tints (256-entry LUT, `MoX/src/FLIC_Draw.c:261`) become an output-stage shader pass, not a per-sprite bake. Phase 1 captures the data this needs (the mask, and the recolour classification), including an optional runtime hook on `FLIC_Draw()` and `Draw_Picture()` (and their remap variants). The mask approach composes with any Family, so it does not pre-empt decision 5.
+6. **Recolouring is preserved by mask/region separation (BRA §11, chosen direction).** Banner/team colour is a fixed reserved-index range (214–218, `MoM/src/UnitView.c:2683`) exported as a base+ramp-position mask; general tints (256-entry LUT, `MoX/src/FLIC_Draw.c:261`) become an output-stage shader pass, not a per-sprite bake. Phase 1 captures the data this needs (the mask, and the recolour classification), including an optional runtime hook on `Draw()` and `Draw_Picture()` (and their remap variants). The mask approach composes with any Family, so it does not pre-empt decision 5.
 
 ## Phase 1 — the asset library
 
@@ -55,7 +55,7 @@ Prove the whole pipeline on the least-ambiguous content before scaling out.
 - Output: an index-map PNG (or index array + palette) **and** an RGB PNG under the entry's palette.
 - **Validation:** compare the RGB PNG against a screenshot of the same asset in-game; assert exported dimensions equal the `w@0 / h@2` header. This is the go/no-go for the approach.
 
-**1a outcome (2026-10-29).** `tools/lbx_image_export.c` (CMake-only, like every other tool) links `STU MOX momlib Platform_Windowless` and calls the engine's `FLIC_Draw()` into its own 320×200 page — the reuse mechanism is "link the engine", and there is one FLIC reader. Built and run in WSL (`clang-nosound-debug`, no warnings); the MSVC presets are blocked while the Windows SDK is missing.
+**1a outcome (2026-10-29).** `tools/lbx_image_export.c` (CMake-only, like every other tool) links `STU MOX momlib Platform_Windowless` and calls the engine's `Draw()` into its own 320×200 page — the reuse mechanism is "link the engine", and there is one FLIC reader. Built and run in WSL (`clang-nosound-debug`, no warnings); the MSVC presets are blocked while the Windows SDK is missing.
 
 - **Entry:** LOAD.LBX entry 0 — 320×200, one frame, its own full 0..255 palette, no remap flag. Exported image is the Load/Save screen with correct colours.
 - **Transparency** is recovered by drawing twice onto pages pre-filled `0x00` and `0xFF`: pixels that differ were never written. A write outside the declared box is counted as a decode error (none seen).
@@ -65,7 +65,7 @@ Prove the whole pipeline on the least-ambiguous content before scaling out.
 
 Findings that feed 1b/1c:
 
-- **Some entries take their palette from a sibling entry, not from FONTS.LBX.** MAINSCRN 5 has no palette and is drawn after MAINSCRN 0 (full 0..255 palette); under the main game palette it is garbage, under `-P MAINSCRN:0` it is the main-menu castle. The catalogue needs a "palette source" column, and the right source is a property of the *screen that draws the entry*, discoverable from the `FLIC_Draw` / `Load_Palette` call order in `MoM/src/`.
+- **Some entries take their palette from a sibling entry, not from FONTS.LBX.** MAINSCRN 5 has no palette and is drawn after MAINSCRN 0 (full 0..255 palette); under the main game palette it is garbage, under `-P MAINSCRN:0` it is the main-menu castle. The catalogue needs a "palette source" column, and the right source is a property of the *screen that draws the entry*, discoverable from the `Draw` / `Load_Palette` call order in `MoM/src/`.
 - **Partial palettes are common.** WIZARDS portraits carry only 224..255 and BACKGRND 3 only 224..243; they are correct over base palette 0.
 - **Full-screen backgrounds have deliberate holes.** LOAD 0 has 2,259 never-written pixels inside (24,43)–(291,185), where the Load screen draws slot fills and buttons; MAINSCRN 5 has 83. These are cut-outs for overlays, so "transparent" in a background is meaningful, not a decode artefact.
 - **Index 0 was never drawn opaque** in the sampled entries, so `ST_TRANSPARENT` (0) + tRNS represents transparency losslessly in the indexed export so far. The tool reports the conflict if an entry ever breaks that.
@@ -79,7 +79,7 @@ Findings that feed 1b/1c:
 
 ### 1b-hook. Optional runtime remap-capture
 
-An optional, read-only, `/* CLAUDE */`-marked, env/debug-gated hook on `FLIC_Draw()` / `FLIC_Remap_Draw_Frame()` (LBX entries) and `Draw_Picture()` / `Remap_Draw_Picture_ASM()` (decoded bitmaps) that logs, per draw, the archive+entry and the active 256-entry `picture_remap_color_list` LUT. This turns the catalogue's recolour columns from heuristic to authoritative and separates banner-recoloured entries from globally-tinted ones. It changes nothing about what is drawn; it is the single permitted engine touch in Phase 1 (Decisions 1, 6).
+An optional, read-only, `/* CLAUDE */`-marked, env/debug-gated hook on `Draw()` / `Remap_Draw()` (LBX entries) and `Draw_Picture()` / `Remap_Draw_Picture_ASM()` (decoded bitmaps) that logs, per draw, the archive+entry and the active 256-entry `picture_remap_color_list` LUT. This turns the catalogue's recolour columns from heuristic to authoritative and separates banner-recoloured entries from globally-tinted ones. It changes nothing about what is drawn; it is the single permitted engine touch in Phase 1 (Decisions 1, 6).
 
 ### 1c. The catalogue
 

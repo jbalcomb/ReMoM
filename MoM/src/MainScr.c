@@ -199,7 +199,7 @@ char _msg_not_enough_food_units_will_die[] = "Some units do not have enough food
 char cstrWarnNoPlaneMove[] = "The selected units cannot move on this plane.";
 // WZD dseg:2F70
 // aTurn_1 db 'turn',0
-/* CLAUDE */  /* WIZARDS.lst: cstr_Turn_DBG db 'turn',0 - the label for Main_Screen()'s Alt-A ST_PSTRM() turn readout */
+/* CLAUDE */  /* WIZARDS.lst: cstr_Turn_DBG db 'turn',0 - the label for Main_Screen()'s Alt-A PSTRM() turn readout */
 char cstr_Turn_DBG[] = "turn";
 
 /* CLAUDE */  /* WZD dseg:9920 (MOM_DAT range) - drake178: CRP_DBG_Alt_T_State; toggled by Main_Screen()'s Alt-T debug hot-key; nothing in WIZARDS reads it */
@@ -2126,7 +2126,7 @@ g_clog_fields_trace = 1;
             {
                 dbg_alt_a_idle_loop_count++;
             }
-            ST_PSTRM(25, 0, _turn, cstr_Turn_DBG);
+            PSTRM(25, 0, _turn, cstr_Turn_DBG);
         }
 
 
@@ -2334,21 +2334,21 @@ void Main_Screen_Draw_Unit_Action_Buttons(void)
     if(_unit_stack_count > 0)
     {
         Set_Animation_Frame(main_done_button, 0);
-        FLIC_Draw(246, 176, main_done_button);
+        Draw(246, 176, main_done_button);
         // TODO  _help_entries.Entry_Index+46h = HLP_DONE;
 
         Set_Animation_Frame(main_patrol_button, 0);
-        FLIC_Draw(280, 176, main_patrol_button);
+        Draw(280, 176, main_patrol_button);
         // TODO  _help_entries.Entry_Index+50h = HLP_PATROL;
 
         Set_Animation_Frame(main_wait_button, 0);
-        FLIC_Draw(246, 186, main_wait_button);
+        Draw(246, 186, main_wait_button);
         // TODO  _help_entries.Entry_Index+5Ah = ST_UNDEFINED;
 
         if(special_action_flag == ST_UNDEFINED)
         {
             Set_Animation_Frame(main_lock_build_button, 0);
-            FLIC_Draw(280, 186, main_lock_build_button);
+            Draw(280, 186, main_lock_build_button);
             // TODO  _help_entries.Entry_Index+64h = ST_UNDEFINED;
         }
         else
@@ -2356,19 +2356,19 @@ void Main_Screen_Draw_Unit_Action_Buttons(void)
             if(special_action_flag == 2)
             {
                 Set_Animation_Frame(main_purify_button, 0);
-                FLIC_Draw(280, 186, main_purify_button);
+                Draw(280, 186, main_purify_button);
                 // TODO  _help_entries.Entry_Index+64h = HLP_PURIFY;
             }
             else if(special_action_flag == 9)
             {
                 Set_Animation_Frame(main_meld_button, 0);
-                FLIC_Draw(280, 186, main_meld_button);
+                Draw(280, 186, main_meld_button);
                 // TODO  _help_entries.Entry_Index+64h = HLP_MELD;
             }
             else
             {
                 Set_Animation_Frame(main_build_button, 0);
-                FLIC_Draw(280, 186, main_build_button);
+                Draw(280, 186, main_build_button);
                 // TODO  _help_entries.Entry_Index+64h = HLP_BUILD;
             }
         }
@@ -2376,19 +2376,19 @@ void Main_Screen_Draw_Unit_Action_Buttons(void)
     else
     {
         Set_Animation_Frame(main_lock_done_button, 0);
-        FLIC_Draw(246, 176, main_lock_done_button);
+        Draw(246, 176, main_lock_done_button);
         // TODO  _help_entries.Entry_Index+46h = ST_UNDEFINED;
 
         Set_Animation_Frame(main_lock_patrol_button, 0);
-        FLIC_Draw(280, 176, main_lock_patrol_button);
+        Draw(280, 176, main_lock_patrol_button);
         // TODO  _help_entries.Entry_Index+50h = ST_UNDEFINED;
 
         Set_Animation_Frame(main_lock_build_button, 0);
-        FLIC_Draw(280, 186, main_lock_build_button);
+        Draw(280, 186, main_lock_build_button);
         // TODO  _help_entries.Entry_Index+64h = ST_UNDEFINED;
 
         Set_Animation_Frame(main_wait_button, 0);  // BUGBUG  should be main_lock_wait_button
-        FLIC_Draw(246, 186, main_wait_button);
+        Draw(246, 186, main_wait_button);
         // TODO  _help_entries.Entry_Index+5Ah = ST_UNDEFINED;
     }
 
@@ -2418,25 +2418,25 @@ void Add_Game_Button_Fields(void)
 void Main_Screen_Draw_Game_Buttons(void)
 {
     Set_Animation_Frame(main_game_button, 0);
-    FLIC_Draw((7 + (40 * 0)), 4, main_game_button);
+    Draw((7 + (40 * 0)), 4, main_game_button);
 
     Set_Animation_Frame(main_spells_button, 0);
-    FLIC_Draw(47, 4, main_spells_button);
+    Draw(47, 4, main_spells_button);
 
     Set_Animation_Frame(main_armies_button, 0);
-    FLIC_Draw(89, 4, main_armies_button);
+    Draw(89, 4, main_armies_button);
 
     Set_Animation_Frame(main_cities_button, 0);
-    FLIC_Draw(140, 4, main_cities_button);
+    Draw(140, 4, main_cities_button);
 
     Set_Animation_Frame(main_magic_button, 0);
-    FLIC_Draw(184, 4, main_magic_button);
+    Draw(184, 4, main_magic_button);
 
     Set_Animation_Frame(main_info_button, 0);
-    FLIC_Draw(226, 4, main_info_button);
+    Draw(226, 4, main_info_button);
 
     Set_Animation_Frame(main_plane_button, 0);
-    FLIC_Draw(270, 4, main_plane_button);
+    Draw(270, 4, main_plane_button);
 }
 
 
@@ -2667,7 +2667,7 @@ void Main_Screen_Draw_Unit_Window(int16_t start_x, int16_t start_y)
         unit_idx = _unit_stack[itr_stack].unit_idx;
 
         Unit_Window_Picture_Coords(itr_stack, &x1, &y1, &x2, &y2);
-        FLIC_Draw(x1-1, y1-1, unit_backgrounds[itr_stack]);
+        Draw(x1-1, y1-1, unit_backgrounds[itr_stack]);
         Draw_Unit_Picture(x1, y1, unit_idx, _unit_stack[itr_stack].active);
         Unit_Window_Draw_Unit_Attributes(x1, y1, unit_idx);
     }
@@ -3894,7 +3894,7 @@ void Main_Screen_Draw_Do_Draw(int16_t * map_x, int16_t * map_y, int16_t map_plan
 
     Draw_Maps(MAP_SCREEN_X, MAP_SCREEN_Y, MAP_WIDTH, MAP_HEIGHT, map_x, map_y, map_plane, x_pos, y_pos, player_idx);
 
-    FLIC_Draw(0, 0, main_background_seg);
+    Draw(0, 0, main_background_seg);
 
     Draw_World_Window(REDUCED_MAP_X, REDUCED_MAP_Y, REDUCED_MAP_W, REDUCED_MAP_H);
 
@@ -4158,7 +4158,7 @@ void Draw_Unit_Picture(int16_t x, int16_t y, int16_t unit_idx, int16_t flag)
             }
         }
 
-        FLIC_Draw(x, y, _unit_colored_backgrounds_seg[unit_colored_backgrounds_idx]);
+        Draw(x, y, _unit_colored_backgrounds_seg[unit_colored_backgrounds_idx]);
 
     }
 
@@ -4388,7 +4388,7 @@ void Unit_Window_Draw_Unit_Attributes(int16_t x, int16_t y, int16_t unit_idx)
         {
             ep_x_start = 2 + x + (icon_ctr * 4);
             ep_y_start = y + 21;
-            FLIC_Draw(ep_x_start, ep_y_start, experience_level_icon_seg);
+            Draw(ep_x_start, ep_y_start, experience_level_icon_seg);
             icon_ctr++;
             level_ctr++;
         }
@@ -4425,7 +4425,7 @@ void Unit_Window_Draw_Unit_Attributes(int16_t x, int16_t y, int16_t unit_idx)
                 } break;
             }
             Set_Animation_Frame(weapon_type_icon_seg, unit_weapon_type_animation_count);
-            FLIC_Draw(wpn_x_start, wpn_y_start, weapon_type_icon_seg);
+            Draw(wpn_x_start, wpn_y_start, weapon_type_icon_seg);
         }
     /*
         END: Weapon - "Circle"/"Ring"/"Medal"/"Icon"
@@ -4592,7 +4592,7 @@ void Draw_Movement_Mode_Icons(int16_t x, int16_t y, int16_t unit_idx)
     for(itr = 0; itr < movement_mode_icon_count; itr++)
     {
         x_start = x + (itr * 10);
-        FLIC_Draw(x_start, y, movement_mode_icons[movement_icons[itr]]);
+        Draw(x_start, y, movement_mode_icons[movement_icons[itr]]);
     }
 
 }
@@ -4993,7 +4993,7 @@ void Main_Screen_Draw_Summary_Window(void)
     _help_entries[16].help_idx = HLP_FOOD_RESERVE;
     _help_entries[24].help_idx = HLP_MANA_INCOME;
     
-    FLIC_Draw(240, 76, deselect_background);
+    Draw(240, 76, deselect_background);
 
     Player_Resource_Income_Total(_current_player_idx, &gold, &food, &mana);
 
@@ -5184,13 +5184,13 @@ void Main_Screen_Draw_Next_Turn_Button(void)
     {
         // _help_entries.Entry_Index+6Eh = HLP_NEXT_TURN
 
-        FLIC_Draw(240, 173, next_turn_background_seg);
+        Draw(240, 173, next_turn_background_seg);
 
         Set_Draw_Active_Stack_Never();
 
         if(current_screen == ST_UNDEFINED)
         {
-            FLIC_Draw(246, 178, next_turn_button_seg);
+            Draw(246, 178, next_turn_button_seg);
         }
         else
         {
@@ -5220,23 +5220,23 @@ void Main_Screen_Draw_Unit_Action_Locked_Buttons(void)
 {
 
     Set_Animation_Frame(main_lock_done_button, 0);
-    FLIC_Draw(246, 176, main_lock_done_button);
+    Draw(246, 176, main_lock_done_button);
 
     Set_Animation_Frame(main_lock_patrol_button, 0);
-    FLIC_Draw(280, 176, main_lock_patrol_button);
+    Draw(280, 176, main_lock_patrol_button);
 
     Set_Animation_Frame(main_lock_wait_button, 0);
-    FLIC_Draw(246, 186, main_lock_wait_button);
+    Draw(246, 186, main_lock_wait_button);
 
     if(special_action_flag == ST_UNDEFINED)
     {
         Set_Animation_Frame(main_lock_build_button, 0);
-        FLIC_Draw(280, 186, main_lock_build_button);
+        Draw(280, 186, main_lock_build_button);
     }
     else
     {
         Set_Animation_Frame(main_lock_purify_button, 0);
-        FLIC_Draw(280, 186, main_lock_purify_button);
+        Draw(280, 186, main_lock_purify_button);
     }
 
 }
@@ -5389,7 +5389,7 @@ void Draw_Active_Stack_Movement_Path(int16_t path_length, int8_t movepath_x_arra
 
         if(World_To_Screen(_map_x, _map_y, &movepath_x, &movepath_y) == ST_TRUE)
         {
-            FLIC_Draw((8 + movepath_x), (6 + movepath_y), goto_booty_icon);
+            Draw((8 + movepath_x), (6 + movepath_y), goto_booty_icon);
         }
     }
 }

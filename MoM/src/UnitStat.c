@@ -746,17 +746,17 @@ void Unit_Statistics_Popup_Do_Draw(void)
     if(uv_view_type != uvt_Cmbt)
     {
         Set_Animation_Frame(red_button_seg, 0);
-        FLIC_Draw((UV_x_start + 222), (UV_y_start + 162), red_button_seg);  // Ok
+        Draw((UV_x_start + 222), (UV_y_start + 162), red_button_seg);  // Ok
         Set_Animation_Frame(red_button_seg, 0);
-        FLIC_Draw((UV_x_start + 222), (UV_y_start + 143), red_button_seg);  // Dismiss
+        Draw((UV_x_start + 222), (UV_y_start + 143), red_button_seg);  // Dismiss
     }
 
     if(uv_multipage == ST_TRUE)
     {
         Set_Animation_Frame(unitview_up_arrow_seg, 0);
-        FLIC_Draw((UV_x_start + 204), (UV_y_start + 105), unitview_up_arrow_seg);
+        Draw((UV_x_start + 204), (UV_y_start + 105), unitview_up_arrow_seg);
         Set_Animation_Frame(unitview_down_arrow_seg, 0);
-        FLIC_Draw((UV_x_start + 204), (UV_y_start + 168), unitview_down_arrow_seg);
+        Draw((UV_x_start + 204), (UV_y_start + 168), unitview_down_arrow_seg);
     }
 
 }
@@ -833,14 +833,14 @@ void Thing_View_Draw__WIP(int16_t x_start, int16_t y_start, int16_t CalledFromFl
     */
     if(CalledFromFlag == uvt_Prod)
     {
-        FLIC_Draw(UV_x_start, UV_y_start, unitview_small_background_seg);
+        Draw(UV_x_start, UV_y_start, unitview_small_background_seg);
     }
     else
     {
-        FLIC_Draw(UV_x_start, UV_y_start, unitview_large_background_seg);
+        Draw(UV_x_start, UV_y_start, unitview_large_background_seg);
         if(CalledFromFlag != uvt_Cmbt)
         {
-            FLIC_Draw((UV_x_start + 213), (UV_y_start + 133), unitview_button_background_seg);
+            Draw((UV_x_start + 213), (UV_y_start + 133), unitview_button_background_seg);
         }
     }
 
@@ -1010,7 +1010,7 @@ if(_CITIES[_city_idx].construction > 298)
 
             for(itr = 0; itr < Gold_Icons; itr++)
             {
-                FLIC_Draw((UV_x_start_offset + UV_x_start + (itr * 9) + 89), (UV_y_start + 49), gold1_icon_seg);
+                Draw((UV_x_start_offset + UV_x_start + (itr * 9) + 89), (UV_y_start + 49), gold1_icon_seg);
             }
         }
 
@@ -1099,8 +1099,8 @@ if(_CITIES[_city_idx].construction > 298)
         if((CalledFromFlag != uvt_Prod) && (_UNITS[unit_idx].Hero_Slot != -1))
         {
             hero_owner_idx = _UNITS[unit_idx].owner_idx;
-            FLIC_Draw((UV_x_start + 9), (UV_y_start + 7), m_hero_portrait_seg);
-            FLIC_Draw((UV_x_start + 8), (UV_y_start + 6), IMG_USW_Portrt_Brdr);
+            Draw((UV_x_start + 9), (UV_y_start + 7), m_hero_portrait_seg);
+            Draw((UV_x_start + 8), (UV_y_start + 6), IMG_USW_Portrt_Brdr);
             Print((UV_x_start + 51), (UV_y_start + 6), _players[hero_owner_idx].Heroes[_UNITS[unit_idx].Hero_Slot].name);
             Print((UV_x_start + 51), (UV_y_start + 17), "The");
             Print((UV_x_start + 51 + 24), (UV_y_start + 17), *_unit_type_table[unit_type_idx].name);
@@ -1113,13 +1113,13 @@ if(_CITIES[_city_idx].construction > 298)
                 ((CalledFromFlag == uvt_Stat) && (Square_Is_Sailable(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp) == ST_TRUE))
             )
             {
-                FLIC_Draw((UV_x_start_offset + UV_x_start + 6), (UV_y_start + 18), unit_water_diamond_seg);
+                Draw((UV_x_start_offset + UV_x_start + 6), (UV_y_start + 18), unit_water_diamond_seg);
                 Draw_Unit_Figure((UV_x_start_offset + UV_x_start + 11), (UV_y_start - 3), unit_idx, CalledFromFlag);
             }
             else
             {
                 Set_Animation_Frame(unit_grass_diamond_seg, 0);
-                FLIC_Draw(( UV_x_start_offset + (UV_x_start + 5)), (UV_y_start + 5), unit_grass_diamond_seg);
+                Draw(( UV_x_start_offset + (UV_x_start + 5)), (UV_y_start + 5), unit_grass_diamond_seg);
                 Draw_Unit_Figure((UV_x_start_offset + UV_x_start + 11), (UV_y_start - 3), unit_idx, CalledFromFlag);  // HERE: unit_idx = (thing_idx - 100)
             }
             
@@ -1178,7 +1178,7 @@ if(_CITIES[_city_idx].construction > 298)
         /* OGBUG  movement_points is in half moves and the icon count is movement_points / 2 (sar ax, 1), so an odd half move is not drawn */
         for(itr = 0; (global_battle_unit->movement_points / 2) > itr; itr++)
         {
-            FLIC_Draw((UV_x_start_offset + UV_x_start + bldg_pict_x1 + 84), (UV_y_start + bldg_pict_y1 + 25), unitview_stat_icons_seg[moves_icon_idx]);
+            Draw((UV_x_start_offset + UV_x_start + bldg_pict_x1 + 84), (UV_y_start + bldg_pict_y1 + 25), unitview_stat_icons_seg[moves_icon_idx]);
             bldg_pict_x1 += 8;
         }
 
@@ -1383,11 +1383,11 @@ void UV_Draw_Stat_Icons(int16_t xstart, int16_t ystart, int16_t icon_idx, int16_
             {
                 if(itr < Gold)
                 {
-                    FLIC_Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
+                    Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
                 }
                 else
                 {
-                    FLIC_Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
+                    Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
                 }
 
                 if(itr >= Grey)
@@ -1411,11 +1411,11 @@ void UV_Draw_Stat_Icons(int16_t xstart, int16_t ystart, int16_t icon_idx, int16_
             {
                 if(itr < Gold)
                 {
-                    FLIC_Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
+                    Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
                 }
                 else
                 {
-                    FLIC_Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
+                    Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
                 }
 
                 if(itr >= Grey)
@@ -1438,11 +1438,11 @@ void UV_Draw_Stat_Icons(int16_t xstart, int16_t ystart, int16_t icon_idx, int16_
             {
                 if((itr + row_length) < Gold)
                 {
-                    FLIC_Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
+                    Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
                 }
                 else
                 {
-                    FLIC_Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
+                    Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
                 }
 
                 if((itr + row_length) >= Grey)
@@ -1517,11 +1517,11 @@ void UV_Draw_Hits_Icons(int16_t xstart, int16_t ystart, int16_t icon_idx, int16_
             {
                 if(itr >= hits_base)
                 {
-                    FLIC_Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
+                    Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
                 }
                 else
                 {
-                    FLIC_Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
+                    Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
                 }
 
                 if(itr >= hits_undamaged)
@@ -1548,11 +1548,11 @@ void UV_Draw_Hits_Icons(int16_t xstart, int16_t ystart, int16_t icon_idx, int16_
                 {
                     if(itr >= hits_base)
                     {
-                        FLIC_Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
+                        Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
                     }
                     else
                     {
-                        FLIC_Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
+                        Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
                     }
 
                     icon_x += 10;
@@ -1572,11 +1572,11 @@ void UV_Draw_Hits_Icons(int16_t xstart, int16_t ystart, int16_t icon_idx, int16_
                 {
                     if(itr >= (hits_base - row_length))
                     {
-                        FLIC_Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
+                        Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
                     }
                     else
                     {
-                        FLIC_Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
+                        Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
                     }
 
                     if(itr >= hits_undamaged)
@@ -1598,11 +1598,11 @@ void UV_Draw_Hits_Icons(int16_t xstart, int16_t ystart, int16_t icon_idx, int16_
                 {
                     if(itr >= (hits_base - row_length))
                     {
-                        FLIC_Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
+                        Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
                     }
                     else
                     {
-                        FLIC_Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
+                        Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
                     }
 
                     Gradient_Fill(icon_x, icon_y, (icon_x + 8), (icon_y + 7), 3, ST_NULL, ST_NULL, ST_NULL, ST_NULL);  // ...remap_block, Slope, Scale, Seed
@@ -1624,11 +1624,11 @@ void UV_Draw_Hits_Icons(int16_t xstart, int16_t ystart, int16_t icon_idx, int16_
                 {
                     if(itr >= hits_base)
                     {
-                        FLIC_Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
+                        Draw(icon_x, icon_y, unitview_stat_gold_icons_seg[icon_idx]);
                     }
                     else
                     {
-                        FLIC_Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
+                        Draw(icon_x, icon_y, unitview_stat_icons_seg[icon_idx]);
                     }
 
                     if(itr >= hits_undamaged)
@@ -1765,14 +1765,14 @@ void USW_DrawListPage(int16_t xstart, int16_t ystart, struct s_UV_List * special
 
         if(specials_list->picts[(specials_item + itr)] != -1)
         {
-            FLIC_Draw((item_icon_x_start - 1), (item_icon_y_start - 1), unitview_specials_borders_seg[itr]);
+            Draw((item_icon_x_start - 1), (item_icon_y_start - 1), unitview_specials_borders_seg[itr]);
 
             if(specials_list->flags[(specials_item + itr)] == -99)
             {
                 // SPECIAL.LBX, 003  UNICON1   item
-                FLIC_Draw(item_icon_x_start, item_icon_y_start, special_seg[3]);
+                Draw(item_icon_x_start, item_icon_y_start, special_seg[3]);
                 // helps was set to the negative if the hero item slot was -1/invalid/empty so do 'slot' instead of 'item'
-                /* OGBUG  'helps > 0' (cmp [bx+s_UV_List.helps], 0; jle) also rejects item index 0, so _ITEMS[0] is drawn with the plain FLIC_Draw() of picts below instead of Draw_Item_Icon_With_Enchantment_Outline() */
+                /* OGBUG  'helps > 0' (cmp [bx+s_UV_List.helps], 0; jle) also rejects item index 0, so _ITEMS[0] is drawn with the plain Draw() of picts below instead of Draw_Item_Icon_With_Enchantment_Outline() */
                 if(specials_list->helps[(specials_item + itr)] > 0)
                 {
                     Draw_Item_Icon_With_Enchantment_Outline(specials_list->helps[(specials_item + itr)], item_icon_pict_seg);
@@ -1780,12 +1780,12 @@ void USW_DrawListPage(int16_t xstart, int16_t ystart, struct s_UV_List * special
                 }
                 else
                 {
-                    FLIC_Draw(item_icon_x_start, item_icon_y_start, (SAMB_ptr)specials_list->picts[(specials_item + itr)]);
+                    Draw(item_icon_x_start, item_icon_y_start, (SAMB_ptr)specials_list->picts[(specials_item + itr)]);
                 }
             }
             else
             {
-                FLIC_Draw(item_icon_x_start, item_icon_y_start, (SAMB_ptr)specials_list->picts[(specials_item + itr)]);
+                Draw(item_icon_x_start, item_icon_y_start, (SAMB_ptr)specials_list->picts[(specials_item + itr)]);
             }
         }
 

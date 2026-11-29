@@ -581,7 +581,7 @@ void Restore_Auto_Function(void);
 // WZD s36p79
 void Deactivate_Auto_Function(void);
 // WZD s36p80
-void UU_Activate_Auto_Function(void);
+void Activate_Auto_Function(void);
 // WZD s36p81
 void Invoke_Auto_Function(void);
 // WZD s36p82
@@ -3324,7 +3324,7 @@ void Draw_Fields()
 
                         if(p_fields[itr_fields_count].marker_picture != ST_NULL)
                         {
-                            FLIC_Draw(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].marker_picture);
+                            Draw(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].marker_picture);
                         }
 
                         Print((p_fields[itr_fields_count].x1 + 10), p_fields[itr_fields_count].y1, continuous_string);
@@ -3458,7 +3458,7 @@ void Draw_Field(int16_t field_num, int16_t up_down_flag)
             if(up_down_flag == 0)  /* up */
             {
                 Reset_Animation_Frame((SAMB_ptr)p_fields[field_num].pict_seg);
-                FLIC_Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);
+                Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);
                 Set_Font_Style(p_fields[field_num].font_style_num, p_fields[field_num].font_normal_color, ST_NULL, ST_NULL);
                 Half_Font_Height = ((Get_Font_Height() - 1) / 2);
                 Print_Centered(
@@ -3472,13 +3472,13 @@ void Draw_Field(int16_t field_num, int16_t up_down_flag)
                 if(p_fields[field_num].Param3 == 0)  /* FullFrames */
                 {
                     Reset_Animation_Frame((SAMB_ptr)p_fields[field_num].pict_seg);
-                    FLIC_Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);
+                    Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);
                 }
                 else
                 {
                     Set_Animation_Frame((SAMB_ptr)p_fields[field_num].pict_seg, 1);
                 }
-                FLIC_Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);
+                Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);
                 Set_Font_Style(p_fields[field_num].font_style_num, p_fields[field_num].font_normal_color, ST_NULL, ST_NULL);
                 Half_Font_Height = ((Get_Font_Height() - 1) / 2);
                 Print_Centered(
@@ -3789,7 +3789,7 @@ void Deactivate_Auto_Function(void)
 // WZD s36p80
 // drake178: UU_GUI_EnableRedraw(void)
 // MoO2  Module: fields  Activate_Auto_Function()
-void UU_Activate_Auto_Function(void)
+void Activate_Auto_Function(void)
 {
     auto_active_flag = ST_TRUE;
 }

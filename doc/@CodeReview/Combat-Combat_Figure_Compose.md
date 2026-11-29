@@ -307,7 +307,7 @@ locals and carry no ordering constraint.
 
 **Both attack blocks are the same shape**, and production reproduces both: call the icon picker,
 `!= ST_UNDEFINED`, read the strength, `Print_Integer_Right(126, y, strength)`, then
-`FLIC_Draw(128, y-2, combat_weapon_icon_segs[icon_idx])` — y is 174/172 for melee (asm:50-63) and
+`Draw(128, y-2, combat_weapon_icon_segs[icon_idx])` — y is 174/172 for melee (asm:50-63) and
 181/179 for ranged (asm:81-94). The `shl bx, 1` before each segment fetch is the word-index scaling.
 
 **The movement-point split** is `cmp movement_points, 0 / jz` (asm:102-103): non-zero takes

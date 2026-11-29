@@ -344,7 +344,7 @@ static void Item_Make_Screen_Load(void)
 
     Set_Page_Off();
 
-    FLIC_Draw(0, 0, Item_Crafting_BG);
+    Draw(0, 0, Item_Crafting_BG);
 
     Copy_Off_To_Back();
 
@@ -1965,9 +1965,9 @@ static void Draw_Item_Make_Spellbook_Popup(void)
 
     Reset_Animation_Frame(m_itemmake_cost_window_ok_seg);
 
-    FLIC_Draw(281, 180, m_itemmake_cost_window_ok_seg);
+    Draw(281, 180, m_itemmake_cost_window_ok_seg);
 
-    FLIC_Draw(x_start, y_start, _spellbook_small_seg);
+    Draw(x_start, y_start, _spellbook_small_seg);
 
     colors1[0] =  19;
     colors1[1] = 177;
@@ -2004,14 +2004,14 @@ static void Draw_Item_Make_Spellbook_Popup(void)
     if(word_4336C > 0)
     {
 
-        FLIC_Draw((x_start + 13), (y_start + 4), _spellbook_small_left_corner_seg);
+        Draw((x_start + 13), (y_start + 4), _spellbook_small_left_corner_seg);
 
     }
 
     if((word_4336C + 28) < m_spell_list_count)
     {
 
-        FLIC_Draw((x_start + 258), (y_start + 4), _spellbook_small_right_corner_seg);
+        Draw((x_start + 258), (y_start + 4), _spellbook_small_right_corner_seg);
 
     }
 
@@ -2070,7 +2070,7 @@ static void Draw_Item_Make_Spellbook_Popup(void)
 
         }
 
-        FLIC_Draw((x_start + 155) - (var_4 * 140), (y_start + (var_6 * 10) - 4), IMG_IC_SpellCharges);
+        Draw((x_start + 155) - (var_4 * 140), (y_start + (var_6 * 10) - 4), IMG_IC_SpellCharges);
 
         Set_Outline_Color(192);
 

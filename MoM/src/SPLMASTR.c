@@ -505,7 +505,7 @@ void Spellbook_Mana_Adder_Draw(void)
 
     SmlBook_Draw(16, 10);
 
-    FLIC_Draw((x_start - 4), (y_start + 1), m_extra_mana_background_seg);
+    Draw((x_start - 4), (y_start + 1), m_extra_mana_background_seg);
 
     g_spell_scratch_int = (int16_t)(((int32_t)(_xtra_mana_pos - 3) * spell_data_table[g_active_spell_idx].casting_cost) / 100);  // extra mana amount
 
@@ -539,7 +539,7 @@ void Spellbook_Mana_Adder_Draw(void)
 
     Draw_Picture_Windowed((x_start + _osc_anim_ctr - 40), (y_start + 23), g_gui_scratch_bitmap);
 
-    FLIC_Draw((x_start + _xtra_mana_pos + 5),(y_start + 22), mana_slider_thumb_seg);
+    Draw((x_start + _xtra_mana_pos + 5),(y_start + 22), mana_slider_thumb_seg);
 
     Reset_Window();
 
@@ -696,7 +696,7 @@ void Combat_Spellbook_Mana_Adder_Draw(void)
     _osc_anim_ctr = ((_osc_anim_ctr + 1) % 8);
     Copy_Back_To_Off();
     Combat_Spellbook_Draw(16, 10, _mana_adder_caster_idx);
-    FLIC_Draw((x_start - 4), (y_start + 1), m_extra_mana_background_seg);
+    Draw((x_start - 4), (y_start + 1), m_extra_mana_background_seg);
     g_total_casting_cost = (int16_t)(((int32_t)(_xtra_mana_pos - 3) * combat_max_extra_casting_cost) / 100);  // extra mana amount
     stu_strcpy(string, str_PLUS_SIGN__ovr136);
     stu_itoa(g_total_casting_cost, buffer, 10);  // extra mana amount
@@ -724,7 +724,7 @@ void Combat_Spellbook_Mana_Adder_Draw(void)
     Set_Window((x_start + 8), 0, (x_start + _xtra_mana_pos + 8), 199);
     Draw_Picture_Windowed((x_start + _osc_anim_ctr + 8), (y_start + 23), g_gui_scratch_bitmap);
     Draw_Picture_Windowed((x_start + _osc_anim_ctr - 40), (y_start + 23), g_gui_scratch_bitmap);
-    FLIC_Draw((x_start + _xtra_mana_pos + 5),(y_start + 22), mana_slider_thumb_seg);
+    Draw((x_start + _xtra_mana_pos + 5),(y_start + 22), mana_slider_thumb_seg);
     Reset_Window();
 }
 
@@ -968,7 +968,7 @@ void Draw_Global_Enchantment_Screen(void)
         if(((_num_players - 1) * 3) >= _osc_scanned_field)
         {
 
-            FLIC_Draw((x_start + 73), (y_start + 16 + ((_osc_scanned_field - 1) * 13) + (((_osc_scanned_field - 1) / 3) * 7)), spellscr_oversbut_seg);
+            Draw((x_start + 73), (y_start + 16 + ((_osc_scanned_field - 1) * 13) + (((_osc_scanned_field - 1) / 3) * 7)), spellscr_oversbut_seg);
             
         }
 
@@ -992,7 +992,7 @@ void Draw_Global_Enchantment_Screen(void)
         )
         {
 
-            FLIC_Draw(x, y, lilwiz_gem_segs[itr2]);
+            Draw(x, y, lilwiz_gem_segs[itr2]);
 
         }
         else
@@ -1001,13 +1001,13 @@ void Draw_Global_Enchantment_Screen(void)
             if(_FORTRESSES[itr2].active == ST_TRUE)
             {
 
-                FLIC_Draw(x, y, grey_gem_seg);
+                Draw(x, y, grey_gem_seg);
 
             }
             else
             {
 
-                FLIC_Draw(x, y, broken_grey_gem_seg);
+                Draw(x, y, broken_grey_gem_seg);
 
             }
 
@@ -1086,7 +1086,7 @@ void Draw_Global_Enchantment_Screen(void)
             if(_ce_bldg_idx == ST_TRUE)
             {
 
-                FLIC_Draw((x_start + 73), (y_start + 16 + ((_osc_scanned_field - 1) * 13) + (((_osc_scanned_field - 1) % 3) * 7)), spellscr_oversbut_seg);
+                Draw((x_start + 73), (y_start + 16 + ((_osc_scanned_field - 1) * 13) + (((_osc_scanned_field - 1) % 3) * 7)), spellscr_oversbut_seg);
 
             }
 
@@ -1407,7 +1407,7 @@ void Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player_idx, int16_t
     x = (x_start + 73);
 
     y = (y_start + 16 + (field_idx * 13) + ((field_idx / 3) * 7));
-// FLIC_Draw((x_start + 73), (y_start + 16 + ((_osc_scanned_field - 1) * 13) + (((_osc_scanned_field - 1) / 3) * 7)), spellscr_oversbut_seg);
+// Draw((x_start + 73), (y_start + 16 + ((_osc_scanned_field - 1) * 13) + (((_osc_scanned_field - 1) / 3) * 7)), spellscr_oversbut_seg);
 
     String_Copy_Far(string, spell_data_table[spell_idx].name);
 
@@ -1468,7 +1468,7 @@ void Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player_idx, int16_t
         if(itr < 36)
         {
 
-            FLIC_Draw(IDK_x, (y - 1), spell_animation_seg);
+            Draw(IDK_x, (y - 1), spell_animation_seg);
 
         }
         else
@@ -1598,7 +1598,7 @@ void Global_Enchantment_Disjunct__WIP(int16_t field_idx, int16_t player_idx, int
 
         }
 
-        FLIC_Draw((x - 4), (y - 12), spell_animation_seg);
+        Draw((x - 4), (y - 12), spell_animation_seg);
 
         PageFlip_FX();
 
@@ -1632,7 +1632,7 @@ static void Spell_Of_Mastery_Lose_Load(int16_t wizard_id)
     Load_Palette_From_Animation(m_wizard_lab_backdrop_seg);
     Apply_Palette();
     Set_Page_Off();
-    FLIC_Draw(0, 0, m_wizard_lab_backdrop_seg);
+    Draw(0, 0, m_wizard_lab_backdrop_seg);
     Copy_Off_To_Back();
     stu_strcpy(GUI_NearMsgString, _players[m_magic_winner_idx].name);
     stu_strcat(GUI_NearMsgString, strHasCastThe);  // " has cast the"
@@ -1701,16 +1701,16 @@ static void Spell_Of_Mastery_Lose_Draw(void)
     Print_Centered(160, 25, strSpellOfMastery);  // "Spell of Mastery"
     if(_osc_anim_ctr < 12)
     {
-        FLIC_Draw(61, 68, wizlab_wizard_seg);
+        Draw(61, 68, wizlab_wizard_seg);
         Set_Animation_Frame(spellose_sphere_seg, (_osc_anim_ctr / 2));
-        FLIC_Draw(start_x, 34, spellose_sphere_seg);
+        Draw(start_x, 34, spellose_sphere_seg);
     }
     else
     {
         if(_osc_anim_ctr < 24)
         {
             Set_Animation_Frame(spellose_sphere_seg, 5);
-            FLIC_Draw(start_x, 34, spellose_sphere_seg);
+            Draw(start_x, 34, spellose_sphere_seg);
             x = 61;  /* OGBUG: gets overwritten before used */
             max_shear = -y1;
             if(((_osc_anim_ctr - 12) / 2) < 2)
@@ -1750,11 +1750,11 @@ static void Spell_Of_Mastery_Lose_Draw(void)
             if(_osc_anim_ctr < 36)
             {
                 Set_Animation_Frame(spellose_wizard_sphere_seg, ((_osc_anim_ctr - 24) / 2));
-                FLIC_Draw(start_x, 34, spellose_wizard_sphere_seg);
+                Draw(start_x, 34, spellose_wizard_sphere_seg);
             }
         }
     }
-    FLIC_Draw(190, 160, wizlab_familiar_seg);
+    Draw(190, 160, wizlab_familiar_seg);
 }
 
 
@@ -1897,7 +1897,7 @@ static void Spell_Of_Mastery_Load(void)
     Set_Page_Off();
     // WIZLAB.LBX, 019    "WIZLAB"      ""
     som_wizlab_seg = LBX_Reload(wizlab_lbx_file__ovr138, 19, _screen_seg);
-    FLIC_Draw(0, 0, som_wizlab_seg);
+    Draw(0, 0, som_wizlab_seg);
     Copy_Off_To_Back();
     Set_Page_On();
     // SPLMASTR.LBX, 029    "VORTEXS"   "Vortex start"
@@ -1913,11 +1913,11 @@ static void Spell_Of_Mastery_Load(void)
 static void Spell_Of_Mastery_Draw(void)
 {
     Copy_Back_To_Off();
-    FLIC_Draw(90, 0, wizlab_blue_column_seg);
+    Draw(90, 0, wizlab_blue_column_seg);
     if(_osc_anim_ctr <= 6)
     {
         Reset_Animation_Frame(spell_caster_figure_seg);
-        FLIC_Draw(69, 75, spell_caster_figure_seg);
+        Draw(69, 75, spell_caster_figure_seg);
     }
     else
     {
@@ -1936,13 +1936,13 @@ static void Spell_Of_Mastery_Draw(void)
                 Set_Animation_Frame(spell_caster_figure_seg, 4);
             }
         }
-        FLIC_Draw(69, 75, spell_caster_figure_seg);
+        Draw(69, 75, spell_caster_figure_seg);
         if((6 + ((_num_players - 1) * 60)) > _osc_anim_ctr)
         {
             Draw_File_Animation();
             if(((_osc_anim_ctr - 6) % 60) < 9)
             {
-                FLIC_Draw(95, 55, som_twinkle_seg);
+                Draw(95, 55, som_twinkle_seg);
             }
         }
     }
@@ -2076,20 +2076,20 @@ void Undead_Animation_Draw(void)
     y_start = 14;
     last_rising_frame = 40;
     Copy_Back_To_Off();
-    FLIC_Draw(start_x, y_start, undead_bk_seg);
+    Draw(start_x, y_start, undead_bk_seg);
     Set_Window(0, 0, 319, y_start + 109);
     if(_osc_anim_ctr < last_rising_frame)
     {
         Clipped_Draw(start_x, y_start + 17 - (_osc_anim_ctr * 17) / last_rising_frame, undead_rm_seg);
         Clipped_Draw(start_x, y_start + 40 - (_osc_anim_ctr * 40) / last_rising_frame, undead_fm_seg);
-        FLIC_Draw(start_x, y_start, undead_ms_seg);
+        Draw(start_x, y_start, undead_ms_seg);
         Clipped_Draw(start_x + 78, y_start + 110 - (_osc_anim_ctr * 80) / last_rising_frame, undead_figure_seg);
     }
     else
     {
-        FLIC_Draw(start_x, y_start, undead_rm_seg);
-        FLIC_Draw(start_x, y_start, undead_fm_seg);
-        FLIC_Draw(start_x + 78, y_start + 30, undead_figure_seg);
+        Draw(start_x, y_start, undead_rm_seg);
+        Draw(start_x, y_start, undead_fm_seg);
+        Draw(start_x + 78, y_start + 30, undead_figure_seg);
     }
     Reset_Window();
     Set_Outline_Color(16);

@@ -165,12 +165,12 @@ void Chancellor_Screen_Draw(void)
 
     if(_scroll_text_top < 0)
     {
-        FLIC_Draw(156, 13, _scroll_up_arrow_seg);
+        Draw(156, 13, _scroll_up_arrow_seg);
     }
 
     if((-(m_report_scroll_text_height) + 127) < _scroll_text_top)
     {
-        FLIC_Draw(156, 172, _scroll_dn_arrow_seg);
+        Draw(156, 172, _scroll_dn_arrow_seg);
     }
 
 }

@@ -58,7 +58,7 @@ int16_t Combat_Screen_TST_001(int16_t combat_attacker_player_idx, int16_t combat
     Set_Page_Off();
     Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_TRANSPARENT);
     Reset_Window();
-    FLIC_Draw(0, 164, combat_background_bottom);
+    Draw(0, 164, combat_background_bottom);
     Copy_Off_To_Back();
     /*
         END: Combat Screen Compose Background
@@ -145,7 +145,7 @@ int16_t Combat_Screen_TST_002(int16_t combat_attacker_player_idx, int16_t combat
     Set_Page_Off();
     Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_TRANSPARENT);
     Reset_Window();
-    FLIC_Draw(0, 164, combat_background_bottom);
+    Draw(0, 164, combat_background_bottom);
     Copy_Off_To_Back();
     /*
         END: Combat Screen Compose Background
@@ -237,7 +237,7 @@ int16_t Combat_Screen_TST_003(int16_t combat_attacker_player_idx, int16_t combat
     Set_Page_Off();
     Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_TRANSPARENT);
     Reset_Window();
-    FLIC_Draw(0, 164, combat_background_bottom);
+    Draw(0, 164, combat_background_bottom);
     Copy_Off_To_Back();
     /*
         END: Combat Screen Compose Background
@@ -368,7 +368,7 @@ int16_t Combat_Screen_TST_004(int16_t combat_attacker_player_idx, int16_t combat
     Set_Page_Off();
     Reset_Window();
     /* ~== draw terrain picts */ Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, COMBAT_MAP_YMAX, ST_GRAY);
-    FLIC_Draw(0, 164, combat_background_bottom);
+    Draw(0, 164, combat_background_bottom);
     Copy_Off_To_Back();
     /*
         END:  Combat Screen Compose Background

@@ -125,7 +125,7 @@ cmake --build --preset MSVC-release
 - **Part A — every sprite and its size: done, static.** [tools/asset_catalog](../../tools/asset_catalog/README.md) parses `assets/*.LBX` (no game
   run) into `tools/fields/assets.fwv`.
 - **Part B — where each sprite is drawn: built (B1), palettes partly (B4).** [PLAN-Draw-Catalog.md](../@AI_Plans/PLAN-Draw-Catalog.md).
-  `LBX_Load_Entry` names each loaded buffer, `FLIC_Draw` adds each draw to a ring of recent draws, and the record log stamps each click with
+  `LBX_Load_Entry` names each loaded buffer, `Draw` adds each draw to a ring of recent draws, and the record log stamps each click with
   `draw=NAME.LBX:entry@(x1,y1)-(x2,y2)` for the most recently drawn sprite under it. With the `REMOM_CLOG_DRAW` environment variable set, every draw
   is a row in `remom_clog_draw.tsv` and every palette load a row in `remom_clog_palette.tsv`, joined on the palette generation. The color-effect
   flags are not built yet.

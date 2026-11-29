@@ -109,7 +109,7 @@ Faithful, nothing to change. Five calls, same order, same arguments:
 | `call j_CMB_ComposeBackgrnd__WIP` (6) | `Combat_Compose_Background();` |
 | `call Set_Page_Off` (8) | `Set_Page_Off();` |
 | `call j_Combat_Screen_Draw` (10) | `Combat_Screen_Draw();` |
-| `push [_spellbook_small_seg]` / `push 10` / `push 16` / `call FLIC_Draw` / `add sp, 6` (11-19) | `FLIC_Draw(16, 10, _spellbook_small_seg);` |
+| `push [_spellbook_small_seg]` / `push 10` / `push 16` / `call Draw` / `add sp, 6` (11-19) | `Draw(16, 10, _spellbook_small_seg);` |
 | `call Copy_Off_To_Back` (21) | `Copy_Off_To_Back();` |
 
 - **Argument order.** The three pushes are right-to-left, so `16` is x, `10` is y and the segment is third; `add sp, 6` confirms three words. `_spellbook_small_seg` is a `SAMB_ptr` ([Spellbook.h:324](../../MoM/src/Spellbook.h#L324)), a single word, which is why the push is a bare memory operand with no widening.
@@ -136,11 +136,11 @@ Faithful, nothing to change. Ten statements in the asm's order: `Mark_Block`, tw
 
 ## Verified faithful
 
-`x_start` is 5 when `_temp_sint_1 > 5` and 165 otherwise (asm:12-17, the `> 5` case in the fall-through). `y_start = 21 + ((_temp_sint_1 % 6) * 22)` uses a signed `idiv` with the remainder in DX. `_osc_anim_ctr = (_osc_anim_ctr + 1) % 8` likewise. `Combat_Spellbook_Draw(16, 10, ...)` and `FLIC_Draw((x_start - 4), (y_start + 1), IMG_SBK_SliderBG)` match their push orders.
+`x_start` is 5 when `_temp_sint_1 > 5` and 165 otherwise (asm:12-17, the `> 5` case in the fall-through). `y_start = 21 + ((_temp_sint_1 % 6) * 22)` uses a signed `idiv` with the remainder in DX. `_osc_anim_ctr = (_osc_anim_ctr + 1) % 8` likewise. `Combat_Spellbook_Draw(16, 10, ...)` and `Draw((x_start - 4), (y_start + 1), IMG_SBK_SliderBG)` match their push orders.
 
 The two text passes are byte-identical to each other apart from the outline colour and shadow direction — 246 with `Set_Font_Style_Shadow_Up(4, 4, 4, 4)`, then 251 with `Set_Font_Style_Shadow_Down(4, 4, 4, 4)`, each followed by `Set_Alias_Color(6)`, `Print((x_start + 4), (y_start + 8), ...)` and `Print_Right((x_start + 144), (y_start + 8), string)`. The original really does draw the same two strings twice.
 
-`Casting_Cost_Reduction(HUMAN_PLAYER_IDX, g_active_spell_idx)` matches the push order at asm:184-187, and `_players.casting_cost_remaining` with no index is `_players[0]`. The tail — `Draw_Picture_To_Bitmap`, `Set_Window`, two `Draw_Picture_Windowed` calls at `+8` and `-40`, `FLIC_Draw` of the slider dot, `Reset_Window` — matches offset for offset.
+`Casting_Cost_Reduction(HUMAN_PLAYER_IDX, g_active_spell_idx)` matches the push order at asm:184-187, and `_players.casting_cost_remaining` with no index is `_players[0]`. The tail — `Draw_Picture_To_Bitmap`, `Set_Window`, two `Draw_Picture_Windowed` calls at `+8` and `-40`, `Draw` of the slider dot, `Reset_Window` — matches offset for offset.
 
 ### `Combat_Spellbook_Mana_Adder_Screen` ([SPLMASTR.c:732](../../MoM/src/SPLMASTR.c#L732), asm 341)
 
@@ -183,8 +183,8 @@ ASM loc_9AD4E: after the dedup scan, store `Charged_Spell_Index` and `inc` the c
 **R7 — Combat_Spellbook_Add_Spells_From_Magic_Realm missing `m_spell_list_count++`.**
 ASM loc_9A622: `inc [GUI_Multipurpose_Int]` on the eligible fall-through (Eligibility != 1). Production stored but never incremented → at most one entry. Fix: `m_spell_list_count++;` inside the `if(Eligibility != 1)` block.
 
-**R8 — CMB_ComposeBackgrnd ChaosNode volcano FLIC_Draw commented out.**
-ASM loc_F924C has a live `FLIC_Draw(screen_x, screen_y, IMG_CMB_Volcano[8])` (`push [IMG_CMB_Volcano@+10h]` = word index 8). Production had it commented. Fix: uncomment. Constants/macros verified faithful: COMBAT_GRID_WIDTH=21 (asm `imul 42` is the byte stride = 21 words x 2), MAX_SINT=30000, CTILE_LeftRightRiver1=56, CS_ChaosNode=10, all six CALC_* macros.
+**R8 — CMB_ComposeBackgrnd ChaosNode volcano Draw commented out.**
+ASM loc_F924C has a live `Draw(screen_x, screen_y, IMG_CMB_Volcano[8])` (`push [IMG_CMB_Volcano@+10h]` = word index 8). Production had it commented. Fix: uncomment. Constants/macros verified faithful: COMBAT_GRID_WIDTH=21 (asm `imul 42` is the byte stride = 21 words x 2), MAX_SINT=30000, CTILE_LeftRightRiver1=56, CS_ChaosNode=10, all six CALC_* macros.
 
 **R9 — s_HERO.Spells reconstructed as `uint8_t`, defeating the ">127 ignored" OG bug.**
 ASM Combat_Spellbook_Build reads Spells with `cmp [..], 0 / jg` and `mov al, [..]; cbw` — signed byte. Under the original `uint8_t Spells[4]`, indices 128-255 stayed positive, so production silently *fixed* the OG bug (never dropped high-index hero spells). Fix: field changed to `int8_t Spells[4]` (MOX/src/MOM_DAT.h:1099), restoring signed reads. Blast radius small: only Spellbook.c (the reads) and INITGAME.c (byte-preserving premade-hero writes) touch it; confirm `(uint8_t)->int8_t` writes are clean under /WX.

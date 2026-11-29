@@ -158,7 +158,7 @@ void Combat_Compose_Spellbook_Background(void)
     Combat_Compose_Background();  // ... |-> Copy_Off_To_Back();
     Set_Page_Off();
     Combat_Screen_Draw();
-    FLIC_Draw(16, 10, _spellbook_small_seg);
+    Draw(16, 10, _spellbook_small_seg);
     Copy_Off_To_Back();
 }
 

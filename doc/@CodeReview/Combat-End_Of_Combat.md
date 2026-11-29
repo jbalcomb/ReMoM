@@ -218,7 +218,7 @@ That substitution is not free: `color3` is read at [Fonts.c:2141](../../MoX/src/
 
 ## `Combat_Results_Scroll_Draw` — full body walk, no defects
 
-Six statements, all matching. `Set_Window(0, 0, SCREEN_XMAX, _scroll_text_top + _scroll_text_height)`, `Clipped_Draw(54, _scroll_text_top, _scroll_paper_seg)`, `Reset_Window()`, `FLIC_Draw(54, _scroll_text_top + _scroll_text_height, _combat_results_scroll_bottom_seg)`, then the tail call to `Combat_Results_Scroll_Text`. The only note is D4's operand order on the first sum.
+Six statements, all matching. `Set_Window(0, 0, SCREEN_XMAX, _scroll_text_top + _scroll_text_height)`, `Clipped_Draw(54, _scroll_text_top, _scroll_paper_seg)`, `Reset_Window()`, `Draw(54, _scroll_text_top + _scroll_text_height, _combat_results_scroll_bottom_seg)`, then the tail call to `Combat_Results_Scroll_Text`. The only note is D4's operand order on the first sum.
 
 ## `End_Of_Combat` — the frame
 
@@ -381,7 +381,7 @@ The dialog's redraw callback, installed by the prompt and also called directly a
 
 **No stack locals** — `push bp / mov bp, sp / push si` with no `sub sp`. `paragraph_height` is SI, and unlike its neighbours production leaves it uninitialised, matching the listing exactly.
 
-Straight-line, no branches. Set the font, measure the paragraph, size the window to `message_box_y + paragraph_height + 12`, `Clipped_Draw` the top art, reset the window, `FLIC_Draw` the bottom art at `+ 10`, then three `Print_Paragraph` passes: two shadow passes in `COL_ConfirmShadows` at `(x+10, y+10)` and `(x+9, y+10)`, then `Set_Alias_Color(18)` and the real text in `COL_Dialog_Text` at `(x+9, y+9)`. Every literal, every global, and all five `Print_Paragraph` arguments (`add sp, 0Ah`) match.
+Straight-line, no branches. Set the font, measure the paragraph, size the window to `message_box_y + paragraph_height + 12`, `Clipped_Draw` the top art, reset the window, `Draw` the bottom art at `+ 10`, then three `Print_Paragraph` passes: two shadow passes in `COL_ConfirmShadows` at `(x+10, y+10)` and `(x+9, y+10)`, then `Set_Alias_Color(18)` and the real text in `COL_Dialog_Text` at `(x+9, y+9)`. Every literal, every global, and all five `Print_Paragraph` arguments (`add sp, 0Ah`) match.
 
 The header comment credits drake178's observation that this is byte-identical to `Confirmation_Box_Draw` in `GENDRAW.C`, copied into the overlay to avoid a swap. Nothing in the listing contradicts that.
 

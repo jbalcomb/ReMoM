@@ -10,7 +10,7 @@ MoM/src/ArmyList.c,11,0,0,,,,,,,,,,,,,,
 MoM/src/CITYCALC.c,58,5,9,colcalc.c:2 officer.c:1 ericnet.c:1 bill.c:1,D:\MOX\OTHERS:3 L:\MOX:1 D:\MOX:1,0.00,0.00,0.20,0.20,0.40,0.20,0.00,0.00,0.25,0.25,0.25,0.25
 MoM/src/CITYSCAP.c,14,1,7,coldraw.c:1,D:\MOX\OTHERS:1,0.00,0.00,0.00,1.00,0.00,0.00,0.00,0.00,0.25,0.25,0.25,0.25
 MoM/src/CMBMAGIC.c,12,0,0,,,,,,,,,,,,,,
-MoM/src/CMBTAI.c,9,0,0,,,,,,,,,,,,,,
+MoM/src/CMBTAI.c,10,0,0,,,,,,,,,,,,,,
 MoM/src/CMBTMVPT.c,2,0,0,,,,,,,,,,,,,,
 MoM/src/CMBTTST.c,8,0,0,,,,,,,,,,,,,,
 MoM/src/CMBTTSTU.c,6,0,0,,,,,,,,,,,,,,
@@ -83,8 +83,8 @@ MoX/src/Allocate_Pool.c,16,0,0,,,,,,,,,,,,,,
 MoX/src/CFG.c,3,0,0,,,,,,,,,,,,,,
 MoX/src/DOS.c,2,2,100,dos.c:2,WLIBS:2,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
 MoX/src/EMS/EMS.c,27,0,0,,,,,,,,,,,,,,
-MoX/src/EXIT.c,7,4,57,exit.c:2 init.c:1 video.c:1,WLIBS:4,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
-MoX/src/FLIC_Draw.c,62,38,61,bitmap.c:17 animate.c:7 shear.asm:7 file_ani.c:4,WLIBS:38,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
+MoX/src/EXIT.c,8,5,62,exit.c:3 init.c:1 video.c:1,WLIBS:5,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
+MoX/src/FLIC_Draw.c,62,39,63,bitmap.c:17 animate.c:7 shear.asm:7 file_ani.c:4,WLIBS:39,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
 MoX/src/Fields.c,50,34,68,fields.c:34,WLIBS:34,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
 MoX/src/Fonts.c,95,63,66,fonts.c:52 palette.c:5 fontdraw.asm:2 palstore.asm:2,WLIBS:63,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
 MoX/src/GENDRAW.c,22,1,5,gendraw.c:1,D:\MOX\OTHERS:1,0.01,0.01,0.78,0.01,0.01,0.01,0.01,0.15,0.25,0.25,0.25,0.25
@@ -101,13 +101,13 @@ MoX/src/MOX2.c,1,0,0,,,,,,,,,,,,,,
 MoX/src/MOX_T4.c,13,0,0,,,,,,,,,,,,,,
 MoX/src/Mouse.c,39,29,74,mouse.c:27 mouse2.asm:2,WLIBS:29,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
 MoX/src/SOUND.c,11,5,45,sound.c:5,WLIBS:5,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
-MoX/src/TEXTBOX.c,3,0,0,,,,,,,,,,,,,,
-MoX/src/Timer.c,3,2,67,timer.asm:2,WLIBS:2,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
+MoX/src/TEXTBOX.c,3,1,33,textbox.c:1,D:\MOX\OTHERS:1,0.01,0.01,0.78,0.01,0.01,0.01,0.01,0.15,0.25,0.25,0.25,0.25
+MoX/src/Timer.c,5,2,40,timer.asm:2,WLIBS:2,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
 MoX/src/Util.c,22,11,50,strings.c:6 struct.asm:5,WLIBS:11,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
 MoX/src/Video.c,17,4,24,video.c:4,WLIBS:4,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
 MoX/src/Video2.c,16,15,94,video.c:9 setvesa.asm:3 mouse2.asm:2 mouse.c:1,WLIBS:15,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
 MoX/src/angle.c,6,4,67,angle.c:3 bitmap.c:1,WLIBS:4,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
-MoX/src/capture.c,8,5,62,capture.c:4 shear.asm:1,WLIBS:5,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
+MoX/src/capture.c,8,6,75,capture.c:4 fields.c:1 shear.asm:1,WLIBS:6,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21
 MoX/src/compat.c,1,0,0,,,,,,,,,,,,,,
 MoX/src/file_ani.c,3,0,0,,,,,,,,,,,,,,
 MoX/src/paragrph.c,10,8,80,paragrph.c:8,WLIBS:8,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.15,0.29,0.29,0.21,0.21

@@ -79,7 +79,7 @@ It has 164 open entries. Checked against the code:
 
   - AI_MoveBattleUnits__WIP, RdBd_UNIT_MoveStack and TILE_NextFreeLand. The candidates from their commits are, in order, Auto_Do_Combat_Turn, AI_MoveUnits and Adjacent_Free_Square; none is confirmed.
   - CTY_CheckSpellWard__STUB, RP_CTY_CheckSpellWard__STUB, IDK_Npc_Counteroffer__STUB, IDK_Npc_Target_Player__STUB, STK_CaptureCity__WIP and AI_Research_Picker__STUB. Each is referenced only in comments: the stub was never written.
-  - 16 FLIC_Draw entries (`UU_LBX_IMG_*`, `VGA_WndDraw*`, `VGA_*EmsImg*`, `EMM_MapNextIMGPages*`, `Add_Picture_To_Bitmap_EMM`). These are unused or EMS-only drawing routines that exist only as comment headers.
+  - 16 Draw entries (`UU_LBX_IMG_*`, `VGA_WndDraw*`, `VGA_*EmsImg*`, `EMM_MapNextIMGPages*`, `Add_Picture_To_Bitmap_EMM`). These are unused or EMS-only drawing routines that exist only as comment headers.
 
 ## Plan
 
@@ -141,7 +141,7 @@ Each is a run of asm `mov [_help_entries+N], X` lines. Port them screen by scree
   - STK_CaptureCity__WIP → Combat_City_Capture;
   - AI_Research_Picker__STUB → AI_Spell_Research_Select (`Player_Research_Spells.asm` calls `j_AI_Spell_Research_Select`).
 
-  Three of the FLIC_Draw entries were written too: Draw_Bitmap_Rotated, Draw_Bitmap_Animation_Block and Get_Rotated_Pixels. Only 12 FLIC_Draw routines are truly unwritten, and they
+  Three of the Draw entries were written too: Draw_Bitmap_Rotated, Draw_Bitmap_Animation_Block and Get_Rotated_Pixels. Only 12 Draw routines are truly unwritten, and they
   were never part of D3: seven `UU_` routines the original doesn't use, and five EMS draw/map paths.
 
 ## Decisions (2026-11-26)

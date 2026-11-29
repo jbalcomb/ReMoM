@@ -168,8 +168,8 @@ int Demo_Load_Screen(const char * lbx, int entry, int palette_entry, int page)
 
     current_video_page = video_page_buffer[page];
 
-    /* FLIC_Draw is the decompressing full-picture blitter the game uses for full-screen
-       backgrounds (e.g. FLIC_Draw(0,0,magic_background_seg) in MagicScr.c).  Draw_Picture is only
+    /* Draw is the decompressing full-picture blitter the game uses for full-screen
+       backgrounds (e.g. Draw(0,0,magic_background_seg) in MagicScr.c).  Draw_Picture is only
        for raw sprites and would mis-decode / overrun on a compressed background. */
     if(palette_entry >= 0)
     {
@@ -179,7 +179,7 @@ int Demo_Load_Screen(const char * lbx, int entry, int palette_entry, int page)
            Load_Palette during screen setup, e.g. Combat.c / LoadScr.c). */
         Calculate_Remap_Colors();
     }
-    FLIC_Draw(0, 0, picture);
+    Draw(0, 0, picture);
 
     return 1;
 }

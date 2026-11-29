@@ -713,14 +713,14 @@ void Production_Screen_Draw_(void)
         {
             xstart = bldg_list_x1;
             ystart = (bldg_list_y1 + (build_table_bldg_item_cnt * list_item_height));
-            FLIC_Draw(xstart, ystart, IMG_CTY_LeftBldTab);
+            Draw(xstart, ystart, IMG_CTY_LeftBldTab);
             build_table_bldg_item_cnt++;
         }
         else
         {
             xstart = unit_list_x1;
             ystart = (unit_list_y1 + (build_table_unit_item_cnt * list_item_height));
-            FLIC_Draw(xstart, ystart, IMG_CTY_RightBldTab);
+            Draw(xstart, ystart, IMG_CTY_RightBldTab);
             build_table_unit_item_cnt++;
         }
 

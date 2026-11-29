@@ -442,7 +442,7 @@ void CityList_Screen_Draw(void)
 
     Set_Page_Off();
     
-    FLIC_Draw(0, 0, citylist_background_seg);
+    Draw(0, 0, citylist_background_seg);
 
     
     /*
@@ -454,16 +454,16 @@ void CityList_Screen_Draw(void)
     if(list_first_item == 0 && m_city_list_count > NUM_CITY_LIST)
     {
         Set_Animation_Frame(citylist_up_button_seg, 1);
-        FLIC_Draw(11, 26, citylist_up_button_seg);
+        Draw(11, 26, citylist_up_button_seg);
         Set_Animation_Frame(citylist_up_button_seg, 1);
-        FLIC_Draw(299, 26, citylist_up_button_seg);
+        Draw(299, 26, citylist_up_button_seg);
     }
     else if(m_city_list_count > NUM_CITY_LIST)
     {
         Set_Animation_Frame(citylist_up_button_seg, 0);
-        FLIC_Draw(11, 26, citylist_up_button_seg);
+        Draw(11, 26, citylist_up_button_seg);
         Set_Animation_Frame(citylist_up_button_seg, 0);
-        FLIC_Draw(299, 26, citylist_up_button_seg);
+        Draw(299, 26, citylist_up_button_seg);
     }
 
     /*
@@ -480,16 +480,16 @@ void CityList_Screen_Draw(void)
     )
     {
         Set_Animation_Frame(citylist_down_button_seg, 1);
-        FLIC_Draw(11, 139, citylist_down_button_seg);
+        Draw(11, 139, citylist_down_button_seg);
         Set_Animation_Frame(citylist_down_button_seg, 1);
-        FLIC_Draw(299, 139, citylist_down_button_seg);
+        Draw(299, 139, citylist_down_button_seg);
     }
     else if(m_city_list_count > NUM_CITY_LIST)
     {
         Set_Animation_Frame(citylist_down_button_seg, 0);
-        FLIC_Draw(11, 139, citylist_down_button_seg);
+        Draw(11, 139, citylist_down_button_seg);
         Set_Animation_Frame(citylist_down_button_seg, 0);
-        FLIC_Draw(299, 139, citylist_down_button_seg);
+        Draw(299, 139, citylist_down_button_seg);
     }
 
 

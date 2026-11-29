@@ -607,7 +607,7 @@ void Deactivate_Auto_Function(void);
 // WZD s36p80
 // drake178: UU_GUI_EnableRedraw(void)
 // MoO2  Module: fields  Activate_Auto_Function()
-void UU_Activate_Auto_Function(void);
+void Activate_Auto_Function(void);
 
 // WZD s36p81
 // drake178: GUI_CallRedrawFn

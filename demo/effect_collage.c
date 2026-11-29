@@ -66,7 +66,7 @@ struct Collage_Elem
 /* The summon animation's drawable elements, with their Summon_Animation_Draw layout offsets. */
 static const struct Collage_Elem g_collage[] =
 {
-    { "FLAME",   "SPELLSCR",  9,  0,  0 },   /* FLIC_Draw(30,42) -> rel (0,0)   */
+    { "FLAME",   "SPELLSCR",  9,  0,  0 },   /* Draw(30,42) -> rel (0,0)   */
     { "CIRCLE",  "SPELLSCR", 10, 55, 54 },   /* GLOBALMK, rel (55,54)           */
     { "ENCHANT", "SPELLSCR", 11, 64, 80 },   /* rel (64,80)                     */
     { "WIZARD",  "SPELLSCR", 46,  8,  3 },   /* rel (8,3), Clipped_Draw         */

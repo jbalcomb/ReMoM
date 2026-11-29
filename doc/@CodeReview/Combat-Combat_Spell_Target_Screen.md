@@ -91,7 +91,7 @@ One further claim inherited from drake178 — that Torin The Chosen fails the `r
 
 Faithful, all 68 lines. One local, `msg_panel_seg` at `bp-2`, `sub sp, 2` — [Combat.c:10807](../../MoM/src/Combat.c#L10807). It holds the `CMBTFX.LBX` entry 28 `"MSGPANEL"` sprite, the backdrop the targeting prompt is printed into.
 
-**Call for call, in order:** `Combat_Screen_Draw`, `Mark_Block(_screen_seg)`, `LBX_Reload_Next(cmbtfx_lbx_file__ovr113, 28, _screen_seg)` at [Combat.c:10811](../../MoM/src/Combat.c#L10811), `Release_Block(_screen_seg)`, `FLIC_Draw(238, 164, msg_panel_seg)`, `Set_Outline_Color(240)`, `Set_Alias_Color(227)`, `Set_Font_Style_Shadow_Down(0, 0, 0, 0)`, `Set_Font_Spacing_Width(1)`, `Print_Paragraph(241, 168, 75, GUI_NearMsgString, 0)` at [Combat.c:10818](../../MoM/src/Combat.c#L10818), then `Combat_Screen_Assign_Mouse_Images`.
+**Call for call, in order:** `Combat_Screen_Draw`, `Mark_Block(_screen_seg)`, `LBX_Reload_Next(cmbtfx_lbx_file__ovr113, 28, _screen_seg)` at [Combat.c:10811](../../MoM/src/Combat.c#L10811), `Release_Block(_screen_seg)`, `Draw(238, 164, msg_panel_seg)`, `Set_Outline_Color(240)`, `Set_Alias_Color(227)`, `Set_Font_Style_Shadow_Down(0, 0, 0, 0)`, `Set_Font_Spacing_Width(1)`, `Print_Paragraph(241, 168, 75, GUI_NearMsgString, 0)` at [Combat.c:10818](../../MoM/src/Combat.c#L10818), then `Combat_Screen_Assign_Mouse_Images`.
 
 **The block is marked and released around the load only.** `msg_panel_seg` is used *after* `Release_Block`, at asm:19-27 — the pointer outlives the mark. That is the listing's own order and production reproduces it.
 

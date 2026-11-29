@@ -415,11 +415,11 @@ void City_Screen(void)
 
             debug_print_row ++;
 
-            ST_PSTRM(0, debug_print_row, _CITIES[_city_idx].population, aPopulation);  // "population"
+            PSTRM(0, debug_print_row, _CITIES[_city_idx].population, aPopulation);  // "population"
 
             debug_print_row++;
 
-            ST_PSTRM(0, debug_print_row, _CITIES[_city_idx].production_units, aProduction);  // "production"
+            PSTRM(0, debug_print_row, _CITIES[_city_idx].production_units, aProduction);  // "production"
 
             debug_print_row++;
 
@@ -449,11 +449,11 @@ void City_Screen(void)
 
             debug_print_row++;
 
-            ST_PSTRM(0, debug_print_row, _city_idx, aCity_0);  // "city"
+            PSTRM(0, debug_print_row, _city_idx, aCity_0);  // "city"
 
             debug_print_row++;
 
-            ST_PSTRM(0, debug_print_row, _CITIES[_city_idx].bldg_status[bt_CityWalls], aWalls);  // "walls"
+            PSTRM(0, debug_print_row, _CITIES[_city_idx].bldg_status[bt_CityWalls], aWalls);  // "walls"
 
             for(itr_entity_row = 0; itr_entity_row < 5; itr_entity_row++)
             {
@@ -1150,7 +1150,7 @@ void City_Screen_Draw(void)
     City_Screen_Draw_Map();
     Reset_Window();
 
-    FLIC_Draw(0, 0, city_background_seg);
+    Draw(0, 0, city_background_seg);
 
     City_Screen_Draw2__WIP();
 
@@ -1173,7 +1173,7 @@ void City_Screen_Draw(void)
         (_CITIES[_city_idx].construction == bt_Housing)
     )
     {
-        FLIC_Draw(260, 149, city_block_out_seg);
+        Draw(260, 149, city_block_out_seg);
         Set_Font_Style_Shadow_Up(0, 0, 0, 0);
         Set_Outline_Color(4);
         Set_Alias_Color(26);
@@ -1350,12 +1350,12 @@ void City_Screen_Draw2__WIP(void)
 
         if(_unit_type_table[unit_type].Transport > 0)
         {
-            FLIC_Draw(219, 157, unit_water_diamond_seg);
+            Draw(219, 157, unit_water_diamond_seg);
         }
         else
         {
             Set_Animation_Frame(unit_grass_diamond_seg, 0);
-            FLIC_Draw(218, 144, unit_grass_diamond_seg);
+            Draw(218, 144, unit_grass_diamond_seg);
         }
 
         Draw_Unit_Figure(224, 136, unit_type, 0);
@@ -1544,29 +1544,29 @@ void City_Screen_Draw_Buttons(void)
 
     if(m_city_no_buy != ST_FALSE)
     {
-        FLIC_Draw(214, 188, city_lock_buy_button_seg);
+        Draw(214, 188, city_lock_buy_button_seg);
     }
     else
     {
         Set_Animation_Frame(city_buy_button_seg, 0);
-        FLIC_Draw(214, 188, city_buy_button_seg);
+        Draw(214, 188, city_buy_button_seg);
     }
 
     Set_Animation_Frame(city_change_button_seg, 0);
-    FLIC_Draw(247, 188, city_change_button_seg);
+    Draw(247, 188, city_change_button_seg);
 
 
     Set_Animation_Frame(city_ok_button_seg, 0);
-    FLIC_Draw(286, 188, city_ok_button_seg);
+    Draw(286, 188, city_ok_button_seg);
 
     if(city_enchantment_display_scroll_flag == ST_TRUE)
     {
 
         Set_Animation_Frame(city_spell_up_arrow_button_seg, 0);
-        FLIC_Draw(201, 50, city_spell_up_arrow_button_seg);
+        Draw(201, 50, city_spell_up_arrow_button_seg);
 
         Set_Animation_Frame(city_spell_dn_arrow_button_seg, 0);
-        FLIC_Draw(201, 85, city_spell_dn_arrow_button_seg);
+        Draw(201, 85, city_spell_dn_arrow_button_seg);
     }
 
 }
@@ -1764,7 +1764,7 @@ void Draw_NameStartingCity_Background(void)
 
     Copy_Back_To_Off();
 
-    FLIC_Draw(start_x, start_y, outpost_name_background_seg);
+    Draw(start_x, start_y, outpost_name_background_seg);
 
     Set_Font_Style(4, 4, 0, 0);
 
@@ -2161,7 +2161,7 @@ void City_Screen_Draw_Map(void)
 
                 if(City_Area_Square_Is_Shared(mx, my, mp) == ST_TRUE)
                 {
-                    FLIC_Draw((xstart + 7), (ystart + 4), city_half_background_seg);
+                    Draw((xstart + 7), (ystart + 4), city_half_background_seg);
                 }
             }
 

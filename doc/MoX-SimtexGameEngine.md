@@ -55,7 +55,7 @@ MOX_BASE.H?
 
 Allocate
 Fields
-Draw  (FLIC_Draw)
+Draw  (Draw)
 Fonts
 Farload  (LBX_Load)
 Mouse

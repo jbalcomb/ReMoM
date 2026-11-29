@@ -431,7 +431,7 @@ void Settings_Screen_Draw(void)
 
     Focused_Control = Auto_Input();
 
-    FLIC_Draw(0, 0, loadsave_background);
+    Draw(0, 0, loadsave_background);
 
     Fill(265, 175, 306, 189, 0);
 
@@ -444,11 +444,11 @@ void Settings_Screen_Draw(void)
     {
         if(magic_set_ptr[itr] == 0)
         {
-            FLIC_Draw(31, (52 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]);
+            Draw(31, (52 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]);
         }
         else
         {
-            FLIC_Draw(31, (52 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]);
+            Draw(31, (52 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]);
         }
         IDK++;
     }
@@ -458,11 +458,11 @@ void Settings_Screen_Draw(void)
     {
         if(magic_set_ptr[(3 + itr)] == 0)
         {
-            FLIC_Draw(31, (101 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]);
+            Draw(31, (101 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]);
         }
         else
         {
-            FLIC_Draw(31, (101 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]);
+            Draw(31, (101 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]);
         }
         IDK++;
     }
@@ -470,22 +470,22 @@ void Settings_Screen_Draw(void)
 
     if(magic_set_ptr[8] == 0)
     {
-        FLIC_Draw(31, 163, IMG_GUI_ChkBoxNo[(IDK % 3)]);
+        Draw(31, 163, IMG_GUI_ChkBoxNo[(IDK % 3)]);
     }
     else
     {
-        FLIC_Draw(31, 163, IMG_GUI_ChkBoxYes[(IDK % 3)]);
+        Draw(31, 163, IMG_GUI_ChkBoxYes[(IDK % 3)]);
     }
 
     IDK++;
 
     if(magic_set_ptr[9] == 0)
     {
-        FLIC_Draw(31, 174, IMG_GUI_ChkBoxNo[(IDK % 3)]);
+        Draw(31, 174, IMG_GUI_ChkBoxNo[(IDK % 3)]);
     }
     else
     {
-        FLIC_Draw(31, 174, IMG_GUI_ChkBoxYes[(IDK % 3)]);
+        Draw(31, 174, IMG_GUI_ChkBoxYes[(IDK % 3)]);
     }
 
     IDK++;
@@ -496,11 +496,11 @@ void Settings_Screen_Draw(void)
     {
         if(magic_set_ptr[(10 + itr)] == 0)
         {
-            FLIC_Draw(192, (52 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]);
+            Draw(192, (52 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]);
         }
         else
         {
-            FLIC_Draw(192, (52 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]);
+            Draw(192, (52 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]);
         }
         IDK++;
     }
@@ -510,11 +510,11 @@ void Settings_Screen_Draw(void)
     {
         if(magic_set_ptr[(12 + itr)] == 0)
         {
-            FLIC_Draw(192, (101 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]);
+            Draw(192, (101 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]);
         }
         else
         {
-            FLIC_Draw(192, (101 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]);
+            Draw(192, (101 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]);
         }
         IDK++;
     }
@@ -522,21 +522,21 @@ void Settings_Screen_Draw(void)
     // Movement Animations
     if(magic_set.movement_animations == ST_FALSE)
     {
-        FLIC_Draw(192, 74, IMG_GUI_ChkBoxNo[0]);
+        Draw(192, 74, IMG_GUI_ChkBoxNo[0]);
     }
     else
     {
-        FLIC_Draw(192, 74, IMG_GUI_ChkBoxYes[0]);
+        Draw(192, 74, IMG_GUI_ChkBoxYes[0]);
     }
 
 
     if(Focused_Control == loadsave_ok_button)
     {
-        FLIC_Draw(267, 177, ok_active);
+        Draw(267, 177, ok_active);
     }
     else
     {
-        FLIC_Draw(266, 176, ok_active);
+        Draw(266, 176, ok_active);
     }
 
 

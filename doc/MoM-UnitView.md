@@ -524,11 +524,11 @@ Unit View Background
 
 Unit_Statistics_Popup_Draw__WIP()
     if(UV_view_type == 0)
-        FLIC_Draw(UV_x_start, UV_y_start, unitview_small_background_seg);
+        Draw(UV_x_start, UV_y_start, unitview_small_background_seg);
     else
-        FLIC_Draw(UV_x_start, UV_y_start, unitview_large_background_seg);
+        Draw(UV_x_start, UV_y_start, unitview_large_background_seg);
             if(UV_view_type != 2)
-                FLIC_Draw((UV_x_start + 213), (UV_y_start + 133), unitview_button_background_seg);
+                Draw((UV_x_start + 213), (UV_y_start + 133), unitview_button_background_seg);
 
 
 

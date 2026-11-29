@@ -523,7 +523,7 @@ void Item_Screen_Draw(void)
 
     Copy_Back_To_Off();
 
-    FLIC_Draw(_item_window_start_x, _item_window_start_y, hero_background_seg);
+    Draw(_item_window_start_x, _item_window_start_y, hero_background_seg);
 
     for(itr_heroes = 0; itr_heroes < NUM_HEROES; itr_heroes++)
     {
@@ -536,9 +536,9 @@ void Item_Screen_Draw(void)
 
             Item_Window_Picture_Coords(itr_heroes, &portrait_x1, &portrait_y1, &portrait_x2, &portrait_y2);
 
-            FLIC_Draw(portrait_x1, portrait_y1, hero_outline_seg);
+            Draw(portrait_x1, portrait_y1, hero_outline_seg);
 
-            FLIC_Draw((portrait_x1 + 1), (portrait_y1 + 1), hero_portraits_seg[itr_heroes]);
+            Draw((portrait_x1 + 1), (portrait_y1 + 1), hero_portraits_seg[itr_heroes]);
 
             colors[0] = 225;
             colors[1] = 179;
@@ -562,7 +562,7 @@ void Item_Screen_Draw(void)
                 else
                 {
                     // `push item_slot_icons_seg[bx-2]` with bx = (Item_Slots[] * 2) is item_slot_icons_seg[(Item_Slots[] - 1)]
-                    FLIC_Draw(
+                    Draw(
                         (portrait_x1 + 41 + (itr_hero_items * 29)), 
                         (portrait_y1 + 17), 
                         item_slot_icons_seg[(hero_ptr->Item_Slots[itr_hero_items] - 1)]
@@ -631,10 +631,10 @@ void Item_Screen_Draw(void)
     Print((_item_window_start_x + 203), (_item_window_start_y + 164), cnst_MP_4);
 
     Set_Animation_Frame(hero_alchemy_button_seg, 0);
-    FLIC_Draw((_item_window_start_x + 219), (_item_window_start_y + 155), hero_alchemy_button_seg);
+    Draw((_item_window_start_x + 219), (_item_window_start_y + 155), hero_alchemy_button_seg);
     
     Set_Animation_Frame(hero_ok_button_seg, 0);
-    FLIC_Draw((_item_window_start_x + 219), (_item_window_start_y + 175), hero_ok_button_seg);
+    Draw((_item_window_start_x + 219), (_item_window_start_y + 175), hero_ok_button_seg);
 
     if(m_cursor_item_idx > -1)
     {

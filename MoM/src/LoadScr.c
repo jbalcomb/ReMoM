@@ -670,8 +670,8 @@ void Load_Screen_Draw(void)
 
     Fill(0, 0, SCREEN_XMAX, SCREEN_YMAX, 0);
 
-    /* MGC  FLIC_Draw(0, 0, _background_seg); */
-    FLIC_Draw(0, 0, loadsave_background);
+    /* MGC  Draw(0, 0, _background_seg); */
+    Draw(0, 0, loadsave_background);
 
     /* MGC  Fill( 42, 170, 123, 184, 0); */
     Fill( 42, 170, 160, 184, 0);
@@ -681,29 +681,29 @@ void Load_Screen_Draw(void)
 
     for(itr_save_gam = 0; itr_save_gam < save_game_count__ovr160; itr_save_gam++)
     {
-        FLIC_Draw(x_start, (47 + (save_game_slots__ovr160[itr_save_gam] * 15)), loadsave_text_fill_seg);
+        Draw(x_start, (47 + (save_game_slots__ovr160[itr_save_gam] * 15)), loadsave_text_fill_seg);
     }
 
 
     if(moused_field == loadsave_quit_button)
     {
         // manually, draw in the down-state
-        FLIC_Draw(44, 172, quit_active);
+        Draw(44, 172, quit_active);
     }
     else
     {
-        FLIC_Draw(43, 171, quit_active);
+        Draw(43, 171, quit_active);
     }
 
 
     if(moused_field == loadsave_settings_button)
     {
         // manually, draw in the down-state
-        FLIC_Draw(173, 172, settings_button);
+        Draw(173, 172, settings_button);
     }
     else
     {
-        FLIC_Draw(172, 171, settings_button);
+        Draw(172, 171, settings_button);
     }
 
 
@@ -712,16 +712,16 @@ void Load_Screen_Draw(void)
         if(moused_field == loadsave_load_button)
         {
             // manually, draw in the down-state
-            FLIC_Draw(84, 172, load_active);
+            Draw(84, 172, load_active);
         }
         else
         {
-            FLIC_Draw(83, 171, load_active);
+            Draw(83, 171, load_active);
         }
     }
     else
     {
-        FLIC_Draw(83, 171, load_inactive);
+        Draw(83, 171, load_inactive);
     }
 
 
@@ -730,27 +730,27 @@ void Load_Screen_Draw(void)
         if(moused_field == loadsave_save_button)
         {
             // manually, draw in the down-state
-            FLIC_Draw(123, 172, save_active);
+            Draw(123, 172, save_active);
         }
         else
         {
-            FLIC_Draw(122, 171, save_active);
+            Draw(122, 171, save_active);
         }
     }
     else
     {
-        FLIC_Draw(122, 171, save_inactive);
+        Draw(122, 171, save_inactive);
     }
 
 
     if(moused_field == loadsave_ok_button)
     {
         // manually, draw in the down-state
-        FLIC_Draw(232, 172, ok_active);
+        Draw(232, 172, ok_active);
     }
     else
     {
-        FLIC_Draw(231, 171, ok_active);
+        Draw(231, 171, ok_active);
     }
 
     Set_Font_Colors_15(0, &color_array[0]);

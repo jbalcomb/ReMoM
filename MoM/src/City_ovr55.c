@@ -276,13 +276,13 @@ void Enemy_City_Screen(void)
         if(input_field_idx == hotkey_X)
         {
 
-            ST_PSTRM(0, 0, _city_idx, str_City);  // "city"
+            PSTRM(0, 0, _city_idx, str_City);  // "city"
 
-            ST_PSTRM(0, 1, _CITIES[_city_idx].wx, str_hotkey_X__ovr055);  // "X"
+            PSTRM(0, 1, _CITIES[_city_idx].wx, str_hotkey_X__ovr055);  // "X"
 
-            ST_PSTRM(0, 2, _CITIES[_city_idx].wy, str_hotkey_Y__ovr055);  // "Y"
+            PSTRM(0, 2, _CITIES[_city_idx].wy, str_hotkey_Y__ovr055);  // "Y"
 
-            ST_PSTRM(0, 2, _CITIES[_city_idx].wp, str_Plane);  // "plane"
+            PSTRM(0, 2, _CITIES[_city_idx].wp, str_Plane);  // "plane"
 
             for(itr = 0; itr < 20; itr++)
             {
@@ -467,7 +467,7 @@ void Enemy_City_Screen_Draw(void)
     Set_Page_Off();
 
 
-    FLIC_Draw((x_start - 1), y_start, _enemy_city_seg);
+    Draw((x_start - 1), y_start, _enemy_city_seg);
 
     Set_Font_Style_Shadow_Down(5, 5, 0, 0);
     Set_Font_Spacing_Width(1);
@@ -1768,7 +1768,7 @@ void City_Screen_Draw_Resource_Icons(int16_t city_idx, int16_t xstart, int16_t y
     City_Screen_Add_Fields_Resource_Window()      |-> Draw_Resource_Icons()
     City_Screen_Draw_Resource_Icons()             |-> Draw_Resource_Icons()
 
-does a FLIC_Draw() of the big and lil resource icons, of the 1of5 resources
+does a Draw() of the big and lil resource icons, of the 1of5 resources
 resource count/points/units
 logic for draw position to accomodate left and right groups, (only) for food and gold
 logic for overlapping the icons
@@ -1841,7 +1841,7 @@ void Draw_Resource_Icons(int16_t * xstart, int16_t ystart, int16_t total_amount,
 
         for(itr_icon_count = 0; itr_icon_count < (group_amount / 10); itr_icon_count++)
         {
-            FLIC_Draw((curr_xstart + (itr_icon_count * icon_space)), ystart, big_icon_pict);
+            Draw((curr_xstart + (itr_icon_count * icon_space)), ystart, big_icon_pict);
         }
 
         if((group_amount / 10) > 0)
@@ -1881,7 +1881,7 @@ void Draw_Resource_Icons(int16_t * xstart, int16_t ystart, int16_t total_amount,
         
         for(itr_icon_count = 0; itr_icon_count < group_amount; itr_icon_count++)
         {
-            FLIC_Draw((curr_xstart + (itr_icon_count * icon_space)), ystart, lil_icon_pict);
+            Draw((curr_xstart + (itr_icon_count * icon_space)), ystart, lil_icon_pict);
         }
 
         if(group_amount > 0)
@@ -1944,11 +1944,11 @@ void City_Screen_Draw_Production_Coins(int16_t city_idx)
 
         if(itr < accumulated_whole_coins)
         {
-            FLIC_Draw(xpos, ypos, city_full_resource_seg);
+            Draw(xpos, ypos, city_full_resource_seg);
         }
         else
         {
-            FLIC_Draw(xpos, ypos, city_reqd_resource_seg);
+            Draw(xpos, ypos, city_reqd_resource_seg);
 
             if((itr == accumulated_whole_coins) && (accumulated_partial_coin > 0))
             {
@@ -2196,7 +2196,7 @@ void City_Screen_Draw_Population_Row(int16_t city_idx, int16_t xstart, int16_t y
             xadd += 4;
             did_min_farmers = ST_TRUE;
         }
-        FLIC_Draw((xstart + xadd), ystart, city_farmer_icon_seg[_CITIES[city_idx].race]);
+        Draw((xstart + xadd), ystart, city_farmer_icon_seg[_CITIES[city_idx].race]);
         xadd += icon_space;
     }
 
@@ -2207,7 +2207,7 @@ void City_Screen_Draw_Population_Row(int16_t city_idx, int16_t xstart, int16_t y
 
     for(itr_townsfolk = 0; itr_townsfolk < (_CITIES[city_idx].population - farmer_count - rebel_count); itr_townsfolk++)
     {
-        FLIC_Draw((xstart + xadd), ystart, city_worker_icon_seg[_CITIES[city_idx].race]);
+        Draw((xstart + xadd), ystart, city_worker_icon_seg[_CITIES[city_idx].race]);
         xadd += icon_space;
     }
 
@@ -2215,7 +2215,7 @@ void City_Screen_Draw_Population_Row(int16_t city_idx, int16_t xstart, int16_t y
 
     for(itr_townsfolk = 0; itr_townsfolk < rebel_count; itr_townsfolk++)
     {
-        FLIC_Draw((xstart + xadd), (ystart - 2), city_rebel_icon_seg[_CITIES[city_idx].race]);
+        Draw((xstart + xadd), (ystart - 2), city_rebel_icon_seg[_CITIES[city_idx].race]);
         xadd += icon_space;
     }
 
@@ -3584,7 +3584,7 @@ int16_t Draw_Stat_Icons_10_And_1(int16_t x, int16_t y, int16_t value, SAMB_ptr o
         for(itr = 0; itr < tens_count; itr++)
         {
 
-            FLIC_Draw((icon_x + (itr * icon_spacing)), y, tens_icon_seg);
+            Draw((icon_x + (itr * icon_spacing)), y, tens_icon_seg);
 
         }
 
@@ -3613,7 +3613,7 @@ int16_t Draw_Stat_Icons_10_And_1(int16_t x, int16_t y, int16_t value, SAMB_ptr o
         for(itr = 0; itr < value; itr++)
         {
 
-            FLIC_Draw((icon_x + (itr * icon_spacing)), y, ones_icon_seg);
+            Draw((icon_x + (itr * icon_spacing)), y, ones_icon_seg);
 
         }
 

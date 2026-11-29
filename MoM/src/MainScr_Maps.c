@@ -1295,7 +1295,7 @@ void Redraw_Map_Unexplored_Area(int16_t screen_x, int16_t screen_y, int16_t map_
     int16_t refused_first_wx = 0;  /* CLAUDE */
     int16_t refused_first_wy = 0;  /* CLAUDE */
 
-    /* CLAUDE: integrity guard (GitHub #21) -- with a bad plane every per-square read below lands outside _world_maps and _square_explored and draws a garbage mask picture (segfault in FLIC_Draw); refuse the whole pass and report it once */
+    /* CLAUDE: integrity guard (GitHub #21) -- with a bad plane every per-square read below lands outside _world_maps and _square_explored and draws a garbage mask picture (segfault in Draw); refuse the whole pass and report it once */
     if((wp < 0) || (wp >= NUM_PLANES))
     {
         Integrity_Report_Refused_Squares("Redraw_Map_Unexplored_Area", &refusing_squares, (int16_t)(map_grid_width * map_grid_height), world_grid_x, world_grid_y, wp);  /* CLAUDE */
@@ -1320,7 +1320,7 @@ void Redraw_Map_Unexplored_Area(int16_t screen_x, int16_t screen_y, int16_t map_
             }
 
             // terrain_001_index = GET_2B_OFS(_world_maps, ((wp * WORLD_SIZE * 2) + (itr_world_y * WORLD_WIDTH * 2) + (curr_world_x * 2)));
-            /* CLAUDE: integrity guard (GitHub #21) -- a bad plane/square/terrain index read outside _world_maps, m_terrain_lbx_001, and _square_explored, then drew a garbage mask picture (segfault in FLIC_Draw); draw such a square black (the Clipped_Fill below) and report it once */
+            /* CLAUDE: integrity guard (GitHub #21) -- a bad plane/square/terrain index read outside _world_maps, m_terrain_lbx_001, and _square_explored, then drew a garbage mask picture (segfault in Draw); draw such a square black (the Clipped_Fill below) and report it once */
             square_is_valid = Integrity_Terrain_Square_Is_Valid(curr_world_x, itr_world_y, wp);  /* CLAUDE */
             if(square_is_valid != ST_TRUE)
             {
@@ -1347,7 +1347,7 @@ void Redraw_Map_Unexplored_Area(int16_t screen_x, int16_t screen_y, int16_t map_
                 )
                 {
                     unexplored_mask_pict_seg = unexplored_mask_seg[square_explored_flag - 1];
-                    FLIC_Draw(itr_screen_x, itr_screen_y, unexplored_mask_pict_seg);
+                    Draw(itr_screen_x, itr_screen_y, unexplored_mask_pict_seg);
                 }
             // }
             // NOTE: not in Draw_Map_Unexplored_Area(), but in Draw_Map_Terrain(), which uses Fill()
@@ -2459,7 +2459,7 @@ void Draw_Map_Unexplored_Area(int16_t screen_x, int16_t screen_y, int16_t map_gr
                 {
                     unexplored_mask_pict_seg = unexplored_mask_seg[square_explored_flag - 1];
                     assert(unexplored_mask_pict_seg != NULL);
-                    FLIC_Draw(itr_screen_x, itr_screen_y, unexplored_mask_pict_seg);
+                    Draw(itr_screen_x, itr_screen_y, unexplored_mask_pict_seg);
                 }
             }
 
@@ -2797,18 +2797,18 @@ void Draw_Map_Lairs(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
                                         */
                                         // TODO(JimBalcomb,20230701): figure out what is going on with this approach to the pict seg
                                         // FWIW, they are in the same order in the Data Segment, Terrain_Init(), and enum (though I assume the enum is derived)
-                                        // No-Workie  FLIC_Draw(start_x, start_y, (SAMB_ptr)(IMG_OVL_EZ_Cave + ((_LAIRS[itr_lairs].Type - lt_Cave) * sizeof(SAMB_ptr))));
-                                        // No-Workie  FLIC_Draw(start_x, start_y, IMG_OVL_EZ_Cave + 1);
-                                        // Workie  FLIC_Draw(start_x, start_y, IMG_OVL_EZ_Cave);
+                                        // No-Workie  Draw(start_x, start_y, (SAMB_ptr)(IMG_OVL_EZ_Cave + ((_LAIRS[itr_lairs].Type - lt_Cave) * sizeof(SAMB_ptr))));
+                                        // No-Workie  Draw(start_x, start_y, IMG_OVL_EZ_Cave + 1);
+                                        // Workie  Draw(start_x, start_y, IMG_OVL_EZ_Cave);
                                         switch(_LAIRS[itr_lairs].type)
                                         {
-                                            case lt_Cave: {           FLIC_Draw(start_x, start_y, IMG_OVL_EZ_Cave);  } break;
-                                            case lt_Dungeon: {        FLIC_Draw(start_x, start_y, IMG_OVL_EZ_Dung);  } break;
-                                            case lt_Ancient_Temple: { FLIC_Draw(start_x, start_y, IMG_OVL_EZ_ATmpl); } break;
-                                            case lt_Keep: {           FLIC_Draw(start_x, start_y, IMG_OVL_EZ_AKeep); } break;
-                                            case lt_Monster_Lair: {   FLIC_Draw(start_x, start_y, IMG_OVL_EZ_MLair); } break;
-                                            case lt_Ruins: {          FLIC_Draw(start_x, start_y, IMG_OVL_EZ_Ruins); } break;
-                                            case lt_Fallen_Temple: {  FLIC_Draw(start_x, start_y, IMG_OVL_EZ_FTmpl); } break;
+                                            case lt_Cave: {           Draw(start_x, start_y, IMG_OVL_EZ_Cave);  } break;
+                                            case lt_Dungeon: {        Draw(start_x, start_y, IMG_OVL_EZ_Dung);  } break;
+                                            case lt_Ancient_Temple: { Draw(start_x, start_y, IMG_OVL_EZ_ATmpl); } break;
+                                            case lt_Keep: {           Draw(start_x, start_y, IMG_OVL_EZ_AKeep); } break;
+                                            case lt_Monster_Lair: {   Draw(start_x, start_y, IMG_OVL_EZ_MLair); } break;
+                                            case lt_Ruins: {          Draw(start_x, start_y, IMG_OVL_EZ_Ruins); } break;
+                                            case lt_Fallen_Temple: {  Draw(start_x, start_y, IMG_OVL_EZ_FTmpl); } break;
                                         }
 
                                     }
@@ -2885,7 +2885,7 @@ void Draw_Map_Nodes(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
             start_y = (screen_y + (node_aura_map_y * SQUARE_HEIGHT));
             node_anim_frame_idx = ((node_anim_ctr + itr) % 6);
             Set_Animation_Frame(node_anim_seg, node_anim_frame_idx);
-            FLIC_Draw(start_x, start_y, node_anim_seg);
+            Draw(start_x, start_y, node_anim_seg);
         }
         if(!(_NODES[itr_nodes].flags & NF_WARPED))
         {
@@ -2985,7 +2985,7 @@ void Draw_Map_Biota(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
                 if((terrain_flag & MSF_CORRUPTION) != 0)
                 {
                     site_pict_seg = IMG_OVL_Corruption;
-                    FLIC_Draw(itr_screen_x, itr_screen_y, site_pict_seg);
+                    Draw(itr_screen_x, itr_screen_y, site_pict_seg);
                 }
 
                 if((terrain_special & TS_WILDGAME) != 0)
@@ -3002,12 +3002,12 @@ void Draw_Map_Biota(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
                     if(has_city == ST_FALSE)
                     {
                         site_pict_seg = IMG_OVL_WildGame;
-                        FLIC_Draw(itr_screen_x, itr_screen_y, site_pict_seg);
+                        Draw(itr_screen_x, itr_screen_y, site_pict_seg);
 
                         if((terrain_special & TS_HUNTERSLODGE) != 0)
                         {
                             site_pict_seg = UU_hunters_lodge_seg;
-                            FLIC_Draw(itr_screen_x, itr_screen_y, site_pict_seg);
+                            Draw(itr_screen_x, itr_screen_y, site_pict_seg);
                         }
                     }
                 }
@@ -3015,7 +3015,7 @@ void Draw_Map_Biota(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
                 if((terrain_special & TS_NIGHTSHADE) != 0)
                 {
                     site_pict_seg = IMG_OVL_Nightshade;
-                    FLIC_Draw(itr_screen_x, itr_screen_y, site_pict_seg);
+                    Draw(itr_screen_x, itr_screen_y, site_pict_seg);
                 }
 
             }
@@ -3113,7 +3113,7 @@ void Draw_Map_Minerals(int16_t screen_x, int16_t screen_y, int16_t map_grid_widt
 
                         site_pict_seg = mineral_site_segs[terrain_special];
 
-                        FLIC_Draw(itr_screen_x, itr_screen_y, site_pict_seg);
+                        Draw(itr_screen_x, itr_screen_y, site_pict_seg);
 
                     }
 
@@ -3191,35 +3191,35 @@ void Draw_Map_Roads(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
                     {
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +   1) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[0]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[0]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +   2) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[1]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[1]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +  62) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[2]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[2]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst + 122) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[3]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[3]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst + 121) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[4]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[4]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst + 120) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[5]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[5]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +  60) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[6]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[6]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +   0) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[7]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[7]);
                         }                        
                     }
                     else
@@ -3227,42 +3227,42 @@ void Draw_Map_Roads(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +   1) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[0], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[0]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[0]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +   2) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[1], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[1]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[1]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +  62) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[2], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[2]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[2]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst + 122) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[3], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[3]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[3]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst + 121) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[4], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[4]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[4]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst + 120) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[5], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[5]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[5]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +  60) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[6], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[6]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[6]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +   0) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[7], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[7]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[7]);
                         }                        
                     }
 
