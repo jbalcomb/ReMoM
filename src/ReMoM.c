@@ -443,16 +443,17 @@ int main(int argc, char * argv[])
     {
         char ini_value[64];
         const char * video_ini_paths[1] = { settings_ini_path };
-        const char * video_key_names[3] = { "startup_window", "scale_mode", "aspect_ratio" };
-        const char * video_key_sources[3] = { NULL, NULL, NULL };
-        char video_key_values[3][64];
+        const char * video_key_names[4] = { "startup_window", "scale_mode", "aspect_ratio", "monitor" };
+        const char * video_key_sources[4] = { NULL, NULL, NULL, NULL };
+        char video_key_values[4][64];
         int video_ini_index;
         int video_key_index;
         int startup_window = VIEWPORT_WINDOW_STATE_FULLSCREEN;
         int scale_mode = VIEWPORT_SCALE_MODE_INTEGER;
         int pixel_aspect = VIEWPORT_PIXEL_ASPECT_SQUARE;
+        int monitor = PLATFORM_VIDEO_MONITOR_AUTO;
 
-        for(video_key_index = 0; video_key_index < 3; video_key_index++)
+        for(video_key_index = 0; video_key_index < 4; video_key_index++)
         {
             video_key_values[video_key_index][0] = '\0';
             for(video_ini_index = 0; video_ini_index < 1; video_ini_index++)
@@ -491,8 +492,27 @@ int main(int argc, char * argv[])
                 LOG_WARN(LOG_CAT_REMOM, "%s [Video] aspect_ratio = \"%s\" is not 16:10 or 4:3 -- using 16:10", video_key_sources[2], video_key_values[2]);
             }
         }
+        /* [Video] monitor = auto | N (issue #31): the display to start on, numbered as the log's "display [N]" lines (0 = the first). */
+        if(video_key_sources[3] != NULL)
+        {
+            char * monitor_end = NULL;
+            long monitor_value = strtol(video_key_values[3], &monitor_end, 10);
+            if(stu_stricmp(video_key_values[3], "auto") == 0)
+            {
+                monitor = PLATFORM_VIDEO_MONITOR_AUTO;
+            }
+            else if((monitor_end != video_key_values[3]) && (*monitor_end == '\0') && (monitor_value >= 0) && (monitor_value <= 63))
+            {
+                monitor = (int)monitor_value;
+            }
+            else
+            {
+                LOG_WARN(LOG_CAT_REMOM, "%s [Video] monitor = \"%s\" is not auto or a display number (0, 1, ...) -- using auto", video_key_sources[3], video_key_values[3]);
+            }
+        }
         Platform_Set_Video_Settings(startup_window, scale_mode, pixel_aspect);
-        LOG_INFO(LOG_CAT_REMOM, "[Video] startup_window = %s (%s), scale_mode = %s (%s), aspect_ratio = %s (%s)", Viewport_Window_State_Name(startup_window), (video_key_sources[0] != NULL) ? video_key_sources[0] : "default", Viewport_Scale_Mode_Name(scale_mode), (video_key_sources[1] != NULL) ? video_key_sources[1] : "default", Viewport_Aspect_Ratio_Name(pixel_aspect), (video_key_sources[2] != NULL) ? video_key_sources[2] : "default");
+        Platform_Set_Video_Monitor(monitor);
+        LOG_INFO(LOG_CAT_REMOM, "[Video] startup_window = %s (%s), scale_mode = %s (%s), aspect_ratio = %s (%s), monitor = %s (%s)", Viewport_Window_State_Name(startup_window), (video_key_sources[0] != NULL) ? video_key_sources[0] : "default", Viewport_Scale_Mode_Name(scale_mode), (video_key_sources[1] != NULL) ? video_key_sources[1] : "default", Viewport_Aspect_Ratio_Name(pixel_aspect), (video_key_sources[2] != NULL) ? video_key_sources[2] : "default", (monitor == PLATFORM_VIDEO_MONITOR_AUTO) ? "auto" : video_key_values[3], (video_key_sources[3] != NULL) ? video_key_sources[3] : "default");
     }
 
     LOG_INFO(LOG_CAT_REMOM, "DEBUG: [%s, %d]: BEFORE: Startup_Platform()", __FILE__, __LINE__);

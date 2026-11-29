@@ -13,6 +13,7 @@
 static int platform_video_startup_window = VIEWPORT_WINDOW_STATE_FULLSCREEN;  /* [Video] startup_window = fullscreen */
 static int platform_video_scale_mode = VIEWPORT_SCALE_MODE_INTEGER;  /* [Video] scale_mode = integer */
 static int platform_video_pixel_aspect = VIEWPORT_PIXEL_ASPECT_SQUARE;  /* [Video] aspect_ratio = 16:10 (PLAN-Aspect-Ratio.md) */
+static int platform_video_monitor = PLATFORM_VIDEO_MONITOR_AUTO;  /* [Video] monitor = auto (GitHub issue #31) */
 
 void Platform_Set_Video_Settings(int startup_window, int scale_mode, int pixel_aspect)
 {
@@ -34,4 +35,14 @@ int Platform_Video_Scale_Mode(void)
 int Platform_Video_Pixel_Aspect(void)
 {
     return platform_video_pixel_aspect;
+}
+
+void Platform_Set_Video_Monitor(int monitor)
+{
+    platform_video_monitor = (monitor < 0) ? PLATFORM_VIDEO_MONITOR_AUTO : monitor;
+}
+
+int Platform_Video_Monitor(void)
+{
+    return platform_video_monitor;
 }

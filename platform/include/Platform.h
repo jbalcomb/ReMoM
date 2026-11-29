@@ -431,6 +431,11 @@ void Platform_Set_Video_Settings(int startup_window, int scale_mode, int pixel_a
 int Platform_Video_Startup_Window(void);
 int Platform_Video_Scale_Mode(void);
 int Platform_Video_Pixel_Aspect(void);
+/* [Video] monitor in ReMoM.ini (GitHub issue #31): the display to start on, numbered as SDL numbers them (0 = the first; the log's
+   "display [N]" lines), or PLATFORM_VIDEO_MONITOR_AUTO (the default) to let the desktop choose. Set before Startup_Platform(). */
+#define PLATFORM_VIDEO_MONITOR_AUTO  -1
+void Platform_Set_Video_Monitor(int monitor);
+int Platform_Video_Monitor(void);
 
 /**
  * Query the current mouse position from the platform.

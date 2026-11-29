@@ -48,7 +48,7 @@ accumulates there.
 local file and override every player's config-folder settings.
 
 **The player settings** (the schema the upsert and the example are built from) are the documented ones only:
-`[Paths] game_data`, `[Video] startup_window`, `scale_mode`, `aspect_ratio`. The dev keys (`log_dir`, `save_dir`, `[Logging]`, the
+`[Paths] game_data`, `[Video] startup_window`, `scale_mode`, `aspect_ratio`, `monitor`. The dev keys (`log_dir`, `save_dir`, `[Logging]`, the
 `--newgame` sections) are read as before but never added to a player's file.
 
 ## Phases

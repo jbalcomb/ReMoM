@@ -205,6 +205,80 @@ static SDL_Renderer * sdl2_Create_Renderer_With_Fallback(SDL_Window * window)
     return renderer;
 }
 
+/* GitHub issue #31: on Wayland, a fullscreen start went to the wrong monitor, while a windowed start came up on the right one.
+   SDL_WINDOWPOS_CENTERED is SDL_WINDOWPOS_CENTERED_DISPLAY(0): SDL_CreateWindow turns it into coordinates centred on display 0.
+   A Wayland client cannot place its window, so the compositor puts it where it likes (the monitor with the pointer or the focus),
+   but SDL still holds display 0's coordinates until the compositor says which output the surface is on (wl_surface.enter, which
+   SDL2's Wayland_move_window turns into SDL_WINDOWEVENT_MOVED with that display's origin). SDL_SetWindowFullscreen picks the
+   output from those coordinates (SDL_GetDisplayForWindow), so going fullscreen straight after SDL_CreateWindow asked for display 0.
+   Here, before the startup fullscreen: show one black frame, so the surface is mapped and the compositor places it, and pump
+   events until SDL reports the move, for at most SDL2_PLACEMENT_WAIT_MS. Fullscreen then lands on the monitor a windowed start uses.
+   X11 and Windows honour the position SDL asks for, so the window is already where it will be, and there is nothing to wait for. */
+#define SDL2_PLACEMENT_WAIT_MS 500
+
+/* The display [Video] monitor put the window on, or PLATFORM_VIDEO_MONITOR_AUTO: then the desktop chooses, and a Wayland
+   fullscreen start waits for it. Set in Startup_Platform(). */
+static int sdl2_startup_monitor = PLATFORM_VIDEO_MONITOR_AUTO;
+
+static void sdl2_Wait_For_Window_Placement(void)
+{
+    const char * video_driver = SDL_GetCurrentVideoDriver();
+    Uint32 window_id = 0;
+    Uint32 wait_start = 0;
+    Uint32 waited_ms = 0;
+    int display_before = -1;
+    int moved = 0;
+    SDL_Event peeked_events[64];
+    int peeked_count = 0;
+    int peeked_index = 0;
+
+    if((video_driver == NULL) || (strcmp(video_driver, "wayland") != 0))
+    {
+        return;
+    }
+
+    window_id = SDL_GetWindowID(sdl2_window);
+    display_before = SDL_GetWindowDisplayIndex(sdl2_window);
+
+    SDL_SetRenderDrawColor(sdl2_renderer, 0, 0, 0, 255);
+    SDL_RenderClear(sdl2_renderer);
+    SDL_RenderPresent(sdl2_renderer);
+
+    wait_start = SDL_GetTicks();
+    while((moved == 0) && (waited_ms < SDL2_PLACEMENT_WAIT_MS))
+    {
+        SDL_PumpEvents();
+        /* Peek, don't take: the events stay queued for the game's own event loop. */
+        peeked_count = SDL_PeepEvents(peeked_events, 64, SDL_PEEKEVENT, SDL_WINDOWEVENT, SDL_WINDOWEVENT);
+        if(peeked_count < 0)
+        {
+            LOG_ERROR(LOG_CAT_SDL2_INIT, "graphics: SDL_PeepEvents failed while waiting for the compositor to place the window: %s", SDL_GetError());
+            break;
+        }
+        for(peeked_index = 0; peeked_index < peeked_count; peeked_index++)
+        {
+            if((peeked_events[peeked_index].window.windowID == window_id) && (peeked_events[peeked_index].window.event == SDL_WINDOWEVENT_MOVED))
+            {
+                moved = 1;
+            }
+        }
+        if(moved == 0)
+        {
+            SDL_Delay(5);
+        }
+        waited_ms = SDL_GetTicks() - wait_start;
+    }
+
+    if(moved != 0)
+    {
+        LOG_INFO(LOG_CAT_SDL2_INIT, "graphics: wayland: the compositor placed the window on display %d after %u ms (SDL had display %d before)", SDL_GetWindowDisplayIndex(sdl2_window), (unsigned int)waited_ms, display_before);
+    }
+    else
+    {
+        LOG_WARN(LOG_CAT_SDL2_INIT, "graphics: wayland: no word from the compositor on the window's display after %u ms -- fullscreen goes to display %d", (unsigned int)waited_ms, SDL_GetWindowDisplayIndex(sdl2_window));
+    }
+}
+
 void Startup_Platform(void)
 {
     int w = 0;
@@ -268,9 +342,33 @@ void Startup_Platform(void)
 
     sdl2_window_flags = SDL_WINDOW_RESIZABLE;
 
-    sdl2_window = SDL_CreateWindow(
-        sdl2_window_title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, sdl2_window_flags
-    );
+    /* [Video] monitor = N (ReMoM.ini, issue #31): create the window centred on display N, so fullscreen goes there too (SDL picks the
+       fullscreen display from the window's position, on Wayland as well). auto, or a display that isn't there: centred on display 0,
+       and on Wayland the startup fullscreen waits for the compositor to place the window (sdl2_Wait_For_Window_Placement). */
+    {
+        int monitor = Platform_Video_Monitor();
+        int display_count = SDL_GetNumVideoDisplays();
+        int window_position = SDL_WINDOWPOS_CENTERED;
+
+        sdl2_startup_monitor = PLATFORM_VIDEO_MONITOR_AUTO;
+        if(monitor != PLATFORM_VIDEO_MONITOR_AUTO)
+        {
+            if(monitor < display_count)
+            {
+                sdl2_startup_monitor = monitor;
+                window_position = (int)SDL_WINDOWPOS_CENTERED_DISPLAY(monitor);
+                LOG_INFO(LOG_CAT_SDL2_INIT, "graphics: [Video] monitor = %d: starting on display %d (of %d)", monitor, monitor, display_count);
+            }
+            else
+            {
+                LOG_WARN(LOG_CAT_SDL2_INIT, "graphics: [Video] monitor = %d, but there are only %d displays (0 to %d) -- using auto", monitor, display_count, (display_count - 1));
+            }
+        }
+
+        sdl2_window = SDL_CreateWindow(
+            sdl2_window_title, window_position, window_position, w, h, sdl2_window_flags
+        );
+    }
     assert(sdl2_window != NULL);
 
     /* CLAUDE: register the real title so the live readout appends to it, not to a default. */
@@ -309,7 +407,16 @@ void Startup_Platform(void)
     SDL_SetTextureScaleMode(sdl2_texture, SDL_ScaleModeNearest);  /* integer and fit_nearest both sample nearest-neighbour, whatever the render-quality hint says */
 
     /* [Video] startup_window = fullscreen (ReMoM.ini, the default): start fullscreen, exactly as if Alt+Enter had been pressed.
-       PLAN-Fullscreen.md phases 3 and 6. Windowed is the window just created; leaving fullscreen comes back to it. */
+       PLAN-Fullscreen.md phases 3 and 6. Windowed is the window just created; leaving fullscreen comes back to it.
+       On Wayland, first wait for the compositor to put the window on a monitor, so fullscreen goes to that one (issue #31) --
+       unless [Video] monitor chose the display, which the window already has. */
+    if(
+        (Viewport_Window_State_Normalize(Platform_Video_Startup_Window()) == VIEWPORT_WINDOW_STATE_FULLSCREEN) &&
+        (sdl2_startup_monitor == PLATFORM_VIDEO_MONITOR_AUTO)
+    )
+    {
+        sdl2_Wait_For_Window_Placement();
+    }
     sdl2_Set_Window_State(Platform_Video_Startup_Window());
 
     /* CLAUDE: take the focus at startup.  Without this the window came up fullscreen on Linux (GNOME, X11 and Wayland) with the

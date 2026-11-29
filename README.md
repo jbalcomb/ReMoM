@@ -60,6 +60,7 @@ scale_mode = fit_sharp_bilinear
 | `startup_window` | Whether the game starts fullscreen or in a window | `fullscreen`, `windowed` |
 | `scale_mode` | How the picture is enlarged | `integer` (sharpest), `fit_nearest` (biggest), `fit_sharp_bilinear` (biggest, evenly sized pixels) |
 | `aspect_ratio` | The picture's shape | `16:10` (square pixels), `4:3` (as on a 1994 monitor) |
+| `monitor` | Which monitor the game starts on | `auto` (the desktop chooses), `0` (the first), `1` (the second), ... |
 
 A setting ReMoM doesn't understand is ignored, so a typo never stops the game from starting.
 

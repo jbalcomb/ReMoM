@@ -117,6 +117,7 @@ aspect_ratio = 4:3
 | `startup_window` | `fullscreen`: the whole monitor, as above.<br>`windowed`: a normal window you can move and resize. | `fullscreen` |
 | `scale_mode` | `integer`: the biggest whole-number scale that fits, black bars around it. Every pixel the same size, perfectly crisp.<br>`fit_nearest`: as big as the screen allows. Fills more of it, but some pixel rows and columns come out one screen pixel wider than others.<br>`fit_sharp_bilinear`: the same size as `fit_nearest`, every pixel the same size, with the edges between pixels softened very slightly. | `integer` |
 | `aspect_ratio` | `16:10`: square pixels.<br>`4:3`: the shape the game had on a 1994 monitor, each pixel a little taller than wide, so circles come out round. In a window, it opens at 1280x960. | `16:10` |
+| `monitor` | `auto`: the monitor your desktop chooses, as for any other program.<br>`0`: the first monitor, `1` the second, and so on (see *Advanced: finding your monitor's number* below). On a Linux Wayland desktop only a fullscreen start follows it, because the desktop places windows itself. | `auto` |
 
 A value ReMoM doesn't understand is ignored, and the default is used, so a typo never stops the game from starting.
 
@@ -188,6 +189,49 @@ lost).
   and CachyOS, `fluid-soundfont-gm` on Debian, Ubuntu and Fedora. ReMoM looks
   for it in the usual places. If yours is somewhere else, point ReMoM at the
   `.sf2` file: `SDL_SOUNDFONTS=/path/to/soundfont.sf2 ./ReMoM`.
+
+## Advanced: finding your monitor's number
+
+With more than one monitor, `monitor = N` in the `[Video]` section of your `ReMoM.ini` picks the one ReMoM starts on. The
+numbers are ReMoM's own and start at 0. They don't always match the numbers your desktop's display settings show, so look
+them up in ReMoM's log:
+
+1. Start ReMoM once and quit.
+2. Open the log, `remom_log_new.txt`:
+
+   | OS | Log folder |
+   |----|------------|
+   | Windows | `%LOCALAPPDATA%\ReMoM\logs\` (paste it into the Explorer address bar) |
+   | Linux | `~/.local/state/ReMoM/` |
+
+3. Near the top, ReMoM lists every monitor it found, with its number, name, resolution and refresh rate:
+
+   ```
+   graphics:   display [0] DELL U2720Q = 3840x2160 @ 60 Hz
+   graphics:   display [1] LG ULTRAGEAR = 2560x1440 @ 144 Hz
+   ```
+
+4. Put the number of the one you want in `ReMoM.ini`, without the `;` in front:
+
+   ```ini
+   [Video]
+   monitor = 1
+   ```
+
+The order of the list:
+
+- **Windows:** `0` is your main display (Settings, System, Display, "Make this my main display"). The others follow in the order
+  Windows reports them, which isn't always the order of the 1, 2, 3 labels in Display settings.
+- **Linux, X11:** `0` is the primary output (the one `xrandr` marks `primary`), then the rest.
+- **Linux, Wayland** (GNOME, KDE Plasma and most current desktops): in the order your desktop announces the monitors, which has
+  nothing to do with which one is on the left or which is primary.
+
+If two monitors have the same name and resolution, try `monitor = 0`, then `monitor = 1`, and see where the game opens. The
+log also says where it went: look for `graphics: fullscreen (display N)`. A number with no monitor behind it (a monitor
+that's unplugged, say) is logged and ignored, and ReMoM starts as if you'd written `auto`.
+
+On a Linux Wayland desktop, `monitor` only applies when ReMoM starts fullscreen (the default). In a window, your desktop
+chooses where the window goes, as it does for every program.
 
 ## Links
 

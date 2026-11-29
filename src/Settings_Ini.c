@@ -59,6 +59,14 @@ static const STU_INI_Setting settings_ini_settings[] =
         "  4:3    the shape it had on a 1994 monitor: each pixel a little taller than wide.",
         0
     },
+    {
+        "Video", "monitor", "auto",
+        "monitor: which monitor ReMoM starts on.  auto | 0 | 1 | ...  (default: auto)\n"
+        "  auto  the one your desktop chooses, as for any other program.\n"
+        "  0     the first monitor, 1 the second, and so on.\n"
+        "On a Linux Wayland desktop only a fullscreen start follows it: the desktop places windows itself.",
+        0
+    },
 };
 #define SETTINGS_INI_SETTING_COUNT  ((int)(sizeof(settings_ini_settings) / sizeof(settings_ini_settings[0])))
 
