@@ -81,6 +81,8 @@ CMakeCache.txt
 misc/
 
 ext/ail214
+frozen/asm-mom-v131
+frozen/bin-mom-v131
 
 # The Fat Man
 assets/__FAT

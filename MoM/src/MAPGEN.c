@@ -1787,7 +1787,7 @@ By tracking the number of "hits," we are essentially creating a heightmap or a "
  *          is intended for new-game map construction order.
  *
  * @see Init_Landmasses
- * @see NEWG_SetBaseLands__WIP
+ * @see Translate_Heightmap_To_Base_Terrain_Types
  * @see Build_Landmass
  */
 void Generate_Landmasses(int16_t wp)

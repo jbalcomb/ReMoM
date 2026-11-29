@@ -335,7 +335,7 @@ void sdl2_Audio_Deinit(void)
 
 /*
 
-// DOMSDOS  Play_Sound__WIP(digi_sound_buffer3);
+// DOMSDOS  Play_Sound(digi_sound_buffer3);
 sdl2_Play_Sound(digi_sound_buffer3, sound_buffer_size3);
 digi_sound_buffer3 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_ATK_LightningBolt, _screen_seg);
 sound_buffer_size3 = lbxload_entry_length;
@@ -679,7 +679,7 @@ int Convert_VOC_To_WAV(const uint8_t * voc_buf, uint32_t voc_len, uint8_t ** out
         } break;
         default:
         {
-            LOG_WARN(LOG_CAT_SDL2_AUDIO, "FIXME - BAD/UNKNOWN VOC BLOCK TYPE");  /* CLAUDE: was DLOG() */
+            LOG_WARN(LOG_CAT_SDL2_AUDIO, "FIXME - BAD/UNKNOWN VOC BLOCK TYPE");
             voc_len = 0;
             // STU_DEBUG_BREAK();
         } break;

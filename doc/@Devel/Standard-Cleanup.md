@@ -1,0 +1,34 @@
+# Standard Cleanup
+
+"Do our standard cleanup on `<function>`" means every step below, for each function named. The asm is ground truth
+throughout; the rules in [AGENTS.md](../../AGENTS.md) (never delete faithful code, `CLAUDE` / `REBUG` / `OGBUG` markers)
+apply to every step.
+
+1. **Check the function against the asm.** Read its disassembly (STU-Extras `Piethawn/out/WIZARDS/...` or `.../MAGIC/...`)
+   statement by statement. Fix reconstruction errors as `REBUG` (commented-out original above the fix).
+2. **Fix the names of functions and variables.**
+   - Rename variables whose names don't follow the coding conventions or are generic or meaningless (`var_E`,
+     `_variable`, `si`, `IDK`, `itr` for something that is not a loop counter): check what each one holds, then name it
+     for that. Locals are `lower_snake_case`; functions are `Proper_Snake_Case`.
+   - **Drop the `__WIP` / `__STUB` suffix** once the function matches the asm. Rename it everywhere it is
+     referenced: definition, header, callers, `XREF` comments and docs. Generated files (e.g.
+     `doc/@SimTex_Style/*.fwv`) are left to their tool.
+   - Tick its box in [doc/@TODO/stub_wip_todo.md](../@TODO/stub_wip_todo.md):
+     `- [x] New_Name — was Old_Name__WIP; done-done YYYY-MM-DD (what was fixed)`.
+3. **Replace magic numbers with their constants.** Use a constant for a literal only when one exists for that same
+   quantity. An OG literal replaced by the ReMoM constant for the same quantity is naming, so it gets no `CLAUDE` tag.
+4. **Initialise every local to zero in its declaration.** Write arrays out one `0` per element (`{ 0, 0, 0, 0 }`), never `{ 0 }`.
+5. **Write "square", not "tile".**
+6. **Check each cast**: keep it only if it is required.
+7. **Check commented-out call sites, `TODO`s and `HACK`s.**
+8. **Check every question / note marker against the asm.** That covers `¿ ... ?`, `TODO`, `DEDU`, `IDK`, `IDGI`,
+   `WTF`, `NOTE`, `BUG` / `BUGBUG`, `DNE` and `HERE`. Then, for each one:
+   - if it is wrong, add a `CLAUDE` note that corrects it, and keep the original;
+   - turn the real ones into `OGBUG` / `REBUG`;
+   - answer the open questions.
+9. **Tag useless code in the OG as `OGBUG`, and name its kind**, even when the output is still correct:
+   - `OGBUG: dead store --` for a value that is written and never read;
+   - `OGBUG: dead code --` for code that can never execute;
+   - `OGBUG: redundant --` for work already done whose result is still valid (e.g. reloading what is already loaded).
+10. **Point out any oddities or inaccuracies** in the reply.
+11. **Build** (`cmake --build --preset MSVC-debug`, in your own worktree) and report the result.

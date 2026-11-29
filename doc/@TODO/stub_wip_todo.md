@@ -8,13 +8,13 @@
 - [x] Cartograph_Screen_Draw_Map_Terrain
 
 ## AIDATA
-- [ ] AI_Magic_Strategy__WIP
+- [x] AI_Evaluate_Magic_Power_Strategy — was AI_Magic_Strategy__WIP; done-done in cd60a653
 
 ## AIDUDES
 - [ ] AI_Landmass_Values_And_Strengths
 - [ ] AI_Next_Turn
-- [ ] CONTX_CreateChains__WIP
-- [ ] CONTX_CreateLChains__WIP
+- [x] Build_Land_Linked_List — was CONTX_CreateChains__WIP; done-done in 9104fa80 (WZD o145p17)
+- [x] Build_Dock_Linked_List — was CONTX_CreateLChains__WIP; done-done in 9104fa80 (WZD o145p18)
 - [ ] CONTXXX_Map
 
 ## AIMOVE
@@ -37,12 +37,12 @@
 - [x] AI_Stacks_Ocean_Landmass_Orders
 - [x] AI_Stacks_Stage_Expedition_Forces
 - [x] AI_Stacks_Setup_Ferry
-- [ ] TILE_AI_FindEmptyLnd__WIP
+- [ ] Adjacent_Land_Square — was TILE_AI_FindEmptyLnd__WIP
 - [ ] Next_Nearest_Ferry_Square
-- [ ] TILE_NextFreeLand
+- [ ] Adjacent_Free_Square — was TILE_NextFreeLand; WZD o162p32
 
 ## AISPELL
-- [ ] AI_Research_Picker__STUB — NOT FOUND: no definition in source; only a comment reference at CITYCALC.c:988 (verified 2026-07-21)
+- [ ] AI_Spell_Research_Select — was AI_Research_Picker__STUB; Player_Research_Spells.asm calls j_AI_Spell_Research_Select
 - [x] AI_Spell_Select — done-done 2026-06-11 (walkthrough doc, `__STUB` suffix dropped, GEMINI deleted, variable casing normalized, 9 leaf pickers stubbed `return 0;`)
 - [ ] AITP_Change_Terrain
 - [ ] AITP_Spell_Ward
@@ -61,14 +61,14 @@
 - [x] Capture_Screen_Block()    // WZD s24p08
 
 ## City_ovr55
-- [ ] Resource_Breakdown__STUB
-- [ ] Resource_Breakdown_Draw__STUB
+- [ ] Resource_Breakdown — was Resource_Breakdown__STUB
+- [ ] Resource_Breakdown_Draw — was Resource_Breakdown_Draw__STUB
 
 ## CITYCALC
-- [ ] WIZ_Get_Astr_ArmyStr__STUB
-- [ ] WIZ_Get_Astr_Power__STUB
-- [ ] WIZ_Get_Astr_Resrch__STUB
-- [ ] WIZ_Get_Nation_Size__STUB
+- [ ] Astrologer_Strength — was WIZ_Get_Astr_ArmyStr__STUB
+- [ ] Astrologer_Power — was WIZ_Get_Astr_Power__STUB
+- [ ] Astrologer_Research — was WIZ_Get_Astr_Resrch__STUB
+- [ ] Empire_Population_Points — was WIZ_Get_Nation_Size__STUB
 
 ## CITYSCAP
 - [ ] Cityscape_Roads_1__WIP
@@ -117,12 +117,12 @@
 - [ ] AI_Set_Unit_Action_Mode — renamed from AI_BU_AssignAction__WIP; impl (CMBTAI.c:968), needs done-done review (name verified 2026-07-21)
 - [x] AI_BU_GetAttackValue__STUB
 - [ ] AI_Execute_Unit_Action — renamed from AI_BU_ProcessAction__WIP; impl (CMBTAI.c:268), needs done-done review (name verified 2026-07-21)
-- [ ] AI_BU_SelectAction__WIP — renamed to Choose_Target_And_Action (CMBTAI.c:1153); body substantive, needs done-done review
-- [ ] AI_CMB_PlayTurn__WIP — renamed to Auto_Cast_Spell_And_Do_Combat_Turn (Combat.c:3725); body substantive, needs done-done review
+- [ ] Choose_Target_And_Action — was AI_BU_SelectAction__WIP
+- [ ] Auto_Cast_Spell_And_Do_Combat_Turn — was AI_CMB_PlayTurn__WIP; WZD o98p04
 - [ ] AI_Build_Castable_Combat_Spell_List — impl (Combat.c:18318), needs done-done review; AI Combat Spell layer
 - [ ] AI_Score_Combat_Spell — impl (Combat.c:16986), needs done-done review; AI Combat Spell layer
 - [x] AI_FightorFlight__STUB
-- [ ] AI_MoveBattleUnits__WIP
+- [ ] Auto_Do_Combat_Turn — was AI_MoveBattleUnits__WIP; WZD o114p05
 - [x] AI_RestrictToCity__WIP — renamed to Update_Move_Map_City_Perimeter_Restrictions (Combat.c:15722); done-done 2026-08-25 (doc/@CodeReview/Combat-Miscellaneous.md; faithful 1:1, builds clean)
 - [ ] AI_Select_Combat_Spell — impl (Combat.c:16937), needs done-done review; AI Combat Spell layer
 - [ ] AI_Prepare_Combat_Realm_Threats — impl (Combat.c:18174), needs done-done review; AI Combat Spell layer
@@ -145,21 +145,21 @@
 - [x] Battle_Unit_Attack_Target — done-done 2026-08-04 (walkthrough doc doc/@CodeReview/Combat-Battle_Unit_Attack_Target.md; renamed from BU_AttackTarget__WIP, Combat.c:12433; 4 findings fixed incl. a missing ~120-line ranged-Haste block and an out-of-bounds write into the caller's array; Check_Attack_Ranged and Apply_Fear_Attack compared and faithful; builds clean 2026-08-04)
 - [x] BU_CheckFlight__WIP — done-done 2026-08-03 (walkthrough doc doc/@CodeReview/Combat-Move_Battle_Unit.md; renamed Battle_Unit_Is_Airborne, Combat.c:5938; 1:1 with ovr098/BU_CheckFlight__WIP.asm)
 - [ ] Battle_Unit_Curse_Effects
-- [ ] BU_GetInstaMoveType__WIP
+- [ ] Battle_Unit_Instant_Movement_Mode — was BU_GetInstaMoveType__WIP
 - [ ] Battle_Unit_Has_Spell_Ability
 - [x] BU_IsVisible__STUB
 - [x] BU_MeleeWallCheck — done-done 2026-08-04 (walkthrough doc doc/@CodeReview/Combat-Battle_Unit_Action.md; renamed Check_Attack_Melee_City_Wall, Combat.c:14086; R3 split three Move_Flags tests back apart per asm:23/32/41; Flying Fortress OGBUG confirmed legit, teleport/merging OGBUG disproved; builds clean 2026-08-04)
-- [ ] BU_MoveConfused__WIP
+- [ ] Move_Confused — was BU_MoveConfused__WIP; WZD o103p11
 - [x] BU_ProcessAttack__WIP — done-done 2026-08-04 (walkthrough doc doc/@CodeReview/Combat-Battle_Unit_Process_Attack.md; renamed Battle_Unit_Process_Attack, Combat.c:16429; 24 findings raised and fixed across the function and 12 subfunctions, incl. an infinite loop and a damage-doubling heal; builds clean 2026-08-04)
 - [x] BU_SetBaseAnims__WIP — done-done 2026-08-03 (walkthrough doc doc/@CodeReview/Combat-Move_Battle_Unit.md; renamed Battle_Unit_Set_Animation_Flags, Combat.c:9411; Param0 -> unit_type union arm fixed; D2 dead-argument divergence recorded)
-- [ ] BU_SetCityMovement__WIP
+- [ ] Update_Move_Map_City_Area_Restrictions — was BU_SetCityMovement__WIP; WZD o124p02
 - [x] BU_SetVisibility — done-done 2026-08-03 (walkthrough doc doc/@CodeReview/Combat-Move_Battle_Unit.md; renamed Battle_Unit_Set_Invisibility_Effect, Combat.c:9286; 1:1 with ovr105/BU_SetVisibility__WIP.asm)
 - [x] BU_SortSlowestFirst__WIP
 - [x] Check_For_Winner — was Check_For_Winner__WIP; suffix dropped in source, def Combat.c:6939; done-done 2026-08-25 (doc/@CodeReview/Combat-Combat.md; faithful 1:1, builds clean)
 - [x] Allocate_Combat_Base_Blocks — done-done 2026-08-08 (doc/@CodeReview/Combat-Combat_Screen.md); Combat.c:22599, faithful against ovr163/CMB_BaseAllocs__WIP.asm
-- [ ] CMB_CE_Refresh__WIP — NOT FOUND: no definition in source; appears only in comments (verified 2026-07-21)
+- [ ] Update_Combat_Enchantments_Icon_And_Help — was CMB_CE_Refresh__WIP; WZD o98p01
 - [ ] Combat_Compose_Background
-- [ ] CMB_ComposeBookBG__WIP
+- [ ] Combat_Compose_Spellbook_Background — was CMB_ComposeBookBG__WIP
 - [x] Combat_Screen_Load_Resources — done-done 2026-08-08 (doc/@CodeReview/Combat-Combat_Screen.md); Combat.c:6718, faithful against ovr103/CMB_LoadResources__WIP.asm
 - [x] Begin_Combat_Turn — done-done 2026-08-05 (walkthrough doc doc/@CodeReview/Combat-Init_Prepare_Etc.md; renamed from CMB_PrepareTurn__WIP, Combat.c:2286; 1 finding fixed: the Web block was hoisted out of its guard and dropped action = bua_Finished; Add_City_Damage_From_Battle_Units_Within compared and faithful)
 - [ ] Combat_Next_Turn — renamed from CMB_ProgressTurnFlow__WIP (Combat.c:3745); body substantive, needs done-done review
@@ -191,11 +191,11 @@
 - [x] End_Of_Combat — done-done 2026-08-10 (doc/@CodeReview/Combat-End_Of_Combat.md); renamed from End_Of_Combat, Combat.c:14126, faithful against ovr123/End_Of_Combat.asm; review covers the whole ovr123 overlay plus the ovr098 retreat chain (Retreat_From_Combat, Process_Retreating_Units, Build_Flee_Loss_Message) and ovr124/Raze_Check — 11 functions, 6,028 asm lines, 44 findings
 - [x] Generate_Combat_Map — done-done 2026-08-08 (doc/@CodeReview/Combat-Generate_Combat_Map.md); renamed from Generate_Combat_Map__WIP, Combat.c:20261, faithful against ovr154/Generate_Combat_Map.asm; all eight subfunctions implemented, renamed and walked
 - [x] Move_Battle_Unit__WIP — done-done 2026-08-03 (walkthrough doc doc/@CodeReview/Combat-Move_Battle_Unit.md; suffix already dropped in source, Combat.c:3067; instant-move flat-2 deduction and move_anim_ctr increment fixed; D1 pacing/sound-size divergences recorded)
-- [ ] STK_CaptureCity__WIP
+- [ ] Combat_City_Capture — was STK_CaptureCity__WIP; WZD o124p17
 - [x] Build_Flee_Loss_Message — done-done 2026-08-10 (doc/@CodeReview/Combat-End_Of_Combat.md); renamed from STK_ComposeFleeLost__STUB, Combat.c:5099, faithful against ovr098/STK_ComposeFleeLost__STUB.asm
 - [x] Strategic_Combat — done-done 2026-08-11 (doc/@CodeReview/Combat-Strategic_Combat.md); renamed from Strategic_Combat__WIP, Combat.c:7787, faithful against ovr110/Strategic_Combat__STUB.asm; 8 findings and 5 deviations applied, all locals named, frame order preserved, builds clean; Strategic_Combat_Allocate (Combat.c:8196) walked with it
 - [ ] AITP_Disintegrate — MISSING (comment-only, Combat.c:9397); likely not needed (Disintegrate targeted inline in AITP_Combat_Spell's resistance-kill case); verify no caller, then strike
-- [ ] WIZ_GetLastRangedStr__WIP
+- [ ] Total_Ranged_Attack_Strength — was WIZ_GetLastRangedStr__WIP
 
 - [x] Add_Combat_Enchantment_Fields — done-done 2026-08-15 (doc/@CodeReview/Combat-Combat_Screen.md); Combat.c:4700, faithful against ovr098/Add_Combat_Enchantment_Fields.asm (103 asm lines)
 - [x] Auto_Cast_Spell_And_Do_Combat_Turn — done-done 2026-08-15 (doc/@CodeReview/Combat-Combat_Screen.md); Combat.c:3725, faithful against ovr098/Auto_Cast_Spell_And_Do_Combat_Turn.asm (40 asm lines)
@@ -238,8 +238,8 @@
 - [ ] Diplomacy_Screen__WIP
 - [ ] Diplomacy_Screen_Draw__WIP
 - [ ] Diplomacy_Screen_Load__WIP
-- [ ] IDK_Npc_Counteroffer__STUB
-- [ ] IDK_Npc_Target_Player__STUB
+- [ ] Diplomacy_Ask_For_Sweetener — was IDK_Npc_Counteroffer__STUB
+- [ ] Diplomacy_Choose_Other_Wizard — was IDK_Npc_Target_Player__STUB
 - [ ] Npc_Proposal__WIP
 - [ ] NPC_To_Human_Diplomacy
 - [ ] NPC_To_NPC_Treaty_Negotiations — renamed from NPC_To_NPC_Treaty_Negotiations__STUB; impl (DIPLOMAC.c:4894), needs done-done review (name verified 2026-07-21)
@@ -261,31 +261,31 @@
 - [x] Shear_Bitmap_Y            // WZD s30p03
 - [x] Shear_Array_Bitmap_Y      // WZD s30p04; was LBX_IMG_VertWarp; done-done 2026-07-23 (FLIC_Draw.c:696; faithful 1:1, builds clean)
 - [x] Shear_Array_Bitmap_X      // WZD s30p05; was LBX_IMG_HorzWarp; done-done 2026-07-23 (FLIC_Draw.c:813; faithful 1:1, builds clean; B1-B3 OG bugs preserved)
-- [ ] UU_LBX_IMG_ColorShift         // WZD s30p07
-- [ ] UU_LBX_IMG_CReplaceRect       // WZD s30p08
-- [ ] VGA_WndDrawRotateImg()        // WZD s30p20
-- [ ] VGA_WndDrawImageRect()        // WZD s30p21
+- [ ] UU_LBX_IMG_ColorShift         // WZD s30p07  — not reconstructed (comment header only, 2026-11-26)
+- [ ] UU_LBX_IMG_CReplaceRect       // WZD s30p08  — not reconstructed (comment header only, 2026-11-26)
+- [ ] Draw_Bitmap_Rotated — was VGA_WndDrawRotateImg // WZD s30p20
+- [ ] Draw_Bitmap_Animation_Block — was VGA_WndDrawImageRect // WZD s30p21
 - [ ] UU_VGA_WndDrawTransform()     // WZD s30p22
-- [ ] VGA_RotateRect()              // WZD s30p23
-- [ ] UU_LBX_IMG_CropRect()         // WZD s30p29
-- [ ] UU_LBX_IMG_FullGScale()       // WZD s30p31
-- [ ] UU_LBX_IMG_ExtGScaleEC()      // WZD s30p32
-- [ ] UU_LBX_IMG_ExtGrayScale()     // WZD s30p33
-- [ ] UU_LBX_IMG_DrawRect()         // WZD s30p45
-- [ ] VGA_DrawPartEmsImg()          // WZD s32p01
-- [ ] EMM_MapNextIMGPages()         // WZD s32p02
-- [ ] VGA_DrawPartEmsImg_R()        // WZD s32p03
-- [ ] Add_Picture_To_Bitmap_EMM()   // WZD s33p03
-- [ ] EMM_MapNextIMGPages2()        // WZD s33p04
+- [ ] Get_Rotated_Pixels — was VGA_RotateRect // WZD s30p23
+- [ ] UU_LBX_IMG_CropRect()         // WZD s30p29  — not reconstructed (comment header only, 2026-11-26)
+- [ ] UU_LBX_IMG_FullGScale()       // WZD s30p31  — not reconstructed (comment header only, 2026-11-26)
+- [ ] UU_LBX_IMG_ExtGScaleEC()      // WZD s30p32  — not reconstructed (comment header only, 2026-11-26)
+- [ ] UU_LBX_IMG_ExtGrayScale()     // WZD s30p33  — not reconstructed (comment header only, 2026-11-26)
+- [ ] UU_LBX_IMG_DrawRect()         // WZD s30p45  — not reconstructed (comment header only, 2026-11-26)
+- [ ] VGA_DrawPartEmsImg()          // WZD s32p01  — not reconstructed (comment header only, 2026-11-26)
+- [ ] EMM_MapNextIMGPages()         // WZD s32p02  — not reconstructed (comment header only, 2026-11-26)
+- [ ] VGA_DrawPartEmsImg_R()        // WZD s32p03  — not reconstructed (comment header only, 2026-11-26)
+- [ ] Add_Picture_To_Bitmap_EMM()   // WZD s33p03  — not reconstructed (comment header only, 2026-11-26)
+- [ ] EMM_MapNextIMGPages2()        // WZD s33p04  — not reconstructed (comment header only, 2026-11-26)
 - [ ] UU_LBX_IMG_GetIntensity()     // WZD s33p10
-- [ ] Vanish_Bitmap__WIP()          // WZD s33p15
+- [ ] Vanish_Bitmap — was Vanish_Bitmap__WIP // WZD s33p15
 - [ ] Gray_Scale_Bitmap()           // WZD s33p16 // MoO2  Module: bitmap  Gray_Scale_Bitmap()
 - [x] Inverse_Gray_Scale_Bitmap — done-done 2026-08-08; renamed from LBX_IMG_RevGrayscale__STUB, FLIC_Draw.c:3983, faithful against seg033/LBX_IMG_RevGrayscale.asm  // WZD s33p17
 - [x] DUPE_Inverse_Gray_Scale_Bitmap — done-done 2026-08-08; FLIC_Draw.c:4048, byte-identical copy, faithful against seg033/UU_DUP_RevGrayscale.asm  // WZD s33p18
-- [ ] RNG_GFX_Random__WIP()         // WZD s33p19
+- [ ] Vanish_Bitmap_Dither_Seed — was RNG_GFX_Random__WIP // WZD s33p19
 
 ## Fonts
-- [ ] VGA_SlideColors__STUB
+- [ ] Rotate_Palette_Colors — was VGA_SlideColors__STUB
 
 ## Graphics
 - [ ] DOS_PrintString__STUB
@@ -296,10 +296,10 @@
 
 ## INITGAME
 - [x] Init_CP_Strategy
-- [ ] NEWG_FinalizeTables__WIP
+- [ ] Init_Runtime — was NEWG_FinalizeTables__WIP; MGC o56p2
 
 ## Input
-- [ ] Process_Direction_Key__STUB
+- [ ] Process_Direction_Key — was Process_Direction_Key__STUB
 
 ## Items
 - [x] AI_Process_Item_Pool__STUB  (now AI_Process_Item_Pool)
@@ -311,22 +311,21 @@
 - [ ] Spellbook_Load_Small_Pictures — renamed from Spellbook_Load_Small_Pictures__WIP; impl (LOADER.c:1614), needs done-done review (name verified 2026-07-21)
 
 ## MainScr
-- [ ] CTY_CheckSpellWard__STUB
+- [ ] City_Spell_Ward_Check — was CTY_CheckSpellWard__STUB; WZD o97p06
 - [ ] EarthGateTeleport__WIP
 - [ ] Eval_Move_Path__WIP
-- [ ] RP_CTY_CheckSpellWard__STUB
-- [ ] sdl2_Play_Background_Music__WIP
+- [ ] Stack_Blocked_By_Spell_Ward — was RP_CTY_CheckSpellWard__STUB
+- [ ] Play_Background_Music — was sdl2_Play_Background_Music__WIP
 
 ## MAPGEN
 - [ ] Build_Connectivity_Graph
 - [ ] Build_Connectivity_Graphs
-- [ ] Generate_Home_City__WIP
+- [ ] Generate_Home_Cities — was Generate_Home_City__WIP
 - [ ] Generate_Neutral_Cities — renamed from Generate_Neutral_Cities__WIP; impl (MAPGEN.c:5511), needs done-done review (name verified 2026-07-21)
 
 ## NewGame
 - [ ] GAME_WizardsLaunch__WIP
 - [x] NEWG_DrawDefShelf__WIP  (now Draw_Default_Bookshelf)
-- [ ] NEWG_FinalizeTables__WIP
 - [x] Newgame_Screen_1__WIP  (now Newgame_Screen_1)
 - [x] Newgame_Screen_2__WIP  (now Newgame_Screen_2)
 - [x] Newgame_Screen_3__WIP  (now Newgame_Screen_3)
@@ -347,10 +346,10 @@
 
 ## OverSpel
 - [x] Cast_Spell_Overland — done-done 2026-06-10 (walkthrough doc, Nature's Wrath wired, GEMINI variant deleted, `__WIP` suffix dropped)
-- [ ] IDK_Get_Global_Enchant_Index__STUB
+- [ ] Overland_Enchantment_Spell_Index — was IDK_Get_Global_Enchant_Index__STUB
 
 ## ProdScr
-- [ ] Building_Allows_List__WIP
+- [ ] Building_Allows_List — was Building_Allows_List__WIP
 
 ## REPORT
 - [ ] Chancellor_Screen__WIP
@@ -386,16 +385,16 @@
 - [ ] Stop_Music__STUB
 
 ## Spellbook
-- [ ] Apprentice_Screen__WIP
+- [ ] Apprentice_Screen — was Apprentice_Screen__WIP
 - [x] BigBook_PageTurn__WIP
-- [ ] BigBook_Compose__WIP
-- [ ] CmbBook_Compose__WIP
-- [ ] CmbBook_Draw__WIP
+- [ ] BigBook_Compose — was BigBook_Compose__WIP
+- [ ] Combat_Spellbook_Compose — was CmbBook_Compose__WIP
+- [ ] Combat_Spellbook_Draw — was CmbBook_Draw__WIP
 - [x] Combat_Spellbook_Build
 - [ ] Build_Spellbook
-- [ ] SBK_DrawSpellDecode__STUB
+- [ ] Learn_Spell_Animation_Decode_Draw — was SBK_DrawSpellDecode__STUB
 - [ ] BigBook_Load_Spell_Descriptions
-- [ ] SmlBook_Compose__WIP
+- [ ] SmlBook_Compose — was SmlBook_Compose__WIP
 - [x] SmlBook_Draw — was SmlBook_Draw__WIP; suffix dropped in source, def Spellbook.c:1526 (verified 2026-07-21)
 - [x] SmlBook_PageTurn__WIP
 - [ ] UU_IDK_turn_to_cast__STUB
@@ -503,14 +502,13 @@
 - [ ] Global_Enchantment_Disjunct__WIP
 
 ## TEXTBOX
-- [ ] Draw_Help_Entry__WIP
+- [x] Draw_Help_Entry — was Draw_Help_Entry__WIP; done-done 2026-11-20 (REBUG: scroll height -5 not +5, paragraph spacing +6; OGBUGs: redundant picture reload, dead store)
 
 ## UnitStat
-- [ ] Building_Allows_List__WIP
 - [ ] Thing_View_Draw__WIP
 
 ## UNITSTK
-- [ ] RdBd_UNIT_MoveStack
+- [ ] Stack_Move_To — was RdBd_UNIT_MoveStack; WZD o61p03
 
 ## UnitView
 - [ ] UNIT_GetDependants__WIP
@@ -527,7 +525,7 @@
 - [ ] Do_Plane_Button__WIP
 
 ## WZD_o143
-- [ ] EVNT_FindNewMineral__STUB
-- [ ] EVNT_TargetDepletion__STUB
-- [ ] TILE_GenerateOre__STUB
-- [ ] TILE_ReplaceMinerals__STUB
+- [ ] New_Mineral_Event — was EVNT_FindNewMineral__STUB
+- [ ] Depletion_Event — was EVNT_TargetDepletion__STUB
+- [ ] Generate_Ore — was TILE_GenerateOre__STUB
+- [ ] Replace_Minerals — was TILE_ReplaceMinerals__STUB

@@ -768,7 +768,7 @@ XREF:
         ...
         Chancellor_Screen()
         City_Built_Building_Message()
-        Combat__STUB()
+        Combat()
         Show_Event_Message()
         Hero_LevelUp_Popup()
         Hire_Hero_Popup()

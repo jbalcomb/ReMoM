@@ -690,7 +690,7 @@ void Apply_Cracks_Call(int16_t cgx, int16_t cgy)
 
 // WZD o131p04
 /*
-OON XREF:  Combat_Cast_Apply_Spell_Effect() |-> j_Combat_Spell_Animation__WIP() |-> Combat_Spell_Animation() |-> Combat_Battlefield_Instant()
+OON XREF:  Combat_Cast_Apply_Spell_Effect() |-> j_Combat_Spell_Animation() |-> Combat_Spell_Animation() |-> Combat_Battlefield_Instant()
 
 Boundaries?
     each does all _combat_total_unit_count?

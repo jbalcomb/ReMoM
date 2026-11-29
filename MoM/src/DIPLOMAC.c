@@ -1220,7 +1220,7 @@ static void Diplomacy_Propose_Treaty__WIP(void)
             )
             {
 
-                diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call IDK_Npc_Counteroffer__STUB / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
+                diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call Diplomacy_Ask_For_Sweetener / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
 
             }
 
@@ -1258,7 +1258,7 @@ static void Diplomacy_Propose_Treaty__WIP(void)
             )
             {
 
-                diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call IDK_Npc_Counteroffer__STUB / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
+                diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call Diplomacy_Ask_For_Sweetener / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
 
             }
 
@@ -1286,7 +1286,7 @@ static void Diplomacy_Propose_Treaty__WIP(void)
             )
             {
 
-                diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call IDK_Npc_Counteroffer__STUB / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
+                diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call Diplomacy_Ask_For_Sweetener / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
 
             }
 
@@ -1309,7 +1309,7 @@ static void Diplomacy_Propose_Treaty__WIP(void)
         {
 
             // Target_Player = IDK_Npc_Target_Player__STUB(HUMAN_PLAYER_IDX, 0);
-            /* CLAUDE */  /* REBUG */  /* asm: xor ax, ax / push ax / call IDK_Npc_Target_Player__STUB / pop cx - one argument, the list selector 0 */
+            /* CLAUDE */  /* REBUG */  /* asm: xor ax, ax / push ax / call Diplomacy_Choose_Other_Wizard / pop cx - one argument, the list selector 0 */
             Target_Player = Diplomacy_Choose_Other_Wizard(ST_FALSE);
 
             diplomacy_test_result = 2;
@@ -1363,7 +1363,7 @@ static void Diplomacy_Propose_Treaty__WIP(void)
                 )
                 {
 
-                    diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call IDK_Npc_Counteroffer__STUB / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
+                    diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call Diplomacy_Ask_For_Sweetener / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
 
                 }
 
@@ -1384,7 +1384,7 @@ static void Diplomacy_Propose_Treaty__WIP(void)
         {
 
             // m_break_treaty_player3 = IDK_Npc_Target_Player__STUB(1, 0);
-            /* CLAUDE */  /* REBUG */  /* asm: mov ax, 1 / push ax / call IDK_Npc_Target_Player__STUB / pop cx - one argument, the list selector 1 */
+            /* CLAUDE */  /* REBUG */  /* asm: mov ax, 1 / push ax / call Diplomacy_Choose_Other_Wizard / pop cx - one argument, the list selector 1 */
             m_break_treaty_player3 = Diplomacy_Choose_Other_Wizard(ST_TRUE);
 
             if(m_break_treaty_player3 == HUMAN_PLAYER_IDX)
@@ -1416,7 +1416,7 @@ static void Diplomacy_Propose_Treaty__WIP(void)
                 )
                 {
 
-                    diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call IDK_Npc_Counteroffer__STUB / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
+                    diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call Diplomacy_Ask_For_Sweetener / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
 
                 }
 
@@ -4231,7 +4231,7 @@ set count and list for gold
 build string list
 
 XREF:
-    j_Diplomacy_Offer_Tribute__STUB()
+    j_Diplomacy_Offer_Tribute()
         Get_Main_Diplomacy_Choices_()
 
 */

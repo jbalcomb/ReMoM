@@ -1059,7 +1059,7 @@ lines	what it holds	is it gold?
 14310-14317	City_Gold(...), added to the winner, subtracted from the defender's reserve	yes
 14322-14327	_CITIES[].size, subtracted from fame	no — a fame penalty
 14329-14343	City_Gold(...) plus construction_cost / 10 per razed building	yes
-So on two of those four paths it never touches gold at all — it's a fame delta, and on one of them it's a penalty, which "reward" gets backwards twice over. The listing confirms the churn: End_Of_Combat__WIP.asm alone writes it at asm:41, 964, 967, 987, 993, 1028, 1057, 1094, 1111 — nine writes, repeatedly zeroed and refilled.
+So on two of those four paths it never touches gold at all — it's a fame delta, and on one of them it's a penalty, which "reward" gets backwards twice over. The listing confirms the churn: End_Of_Combat.asm alone writes it at asm:41, 964, 967, 987, 993, 1028, 1057, 1094, 1111 — nine writes, repeatedly zeroed and refilled.
 There's a fifth use that isn't a combat result at all: Combat.c:15374 stores it into _LAIRS[empty_lair_idx].Loot_Gold when a rampage creates ruins (Rampage_Combat_City.asm:289).
 */
 int16_t combat_results_gold;
@@ -1565,7 +1565,7 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
         /* OGBUG  a second Begin_Combat_Turn() before the human's first move: per-turn effects run twice, _combat_turn is 2 at the human's first move, and Check_For_Winner() (_combat_turn > 1) lets the AI side flee before the human has moved */
         // Begin_Combat_Turn();
         // Begin_Combat_Turn();
-        /* CLAUDE */  /* REBUG */  /* asm 274-278: Auto_Cast_Spell_And_Do_Combat_Turn, then ONE call j_CMB_PrepareTurn__WIP, then CMB_AIGoesFirst = e_ST_TRUE - the two calls above have no asm counterpart */
+        /* CLAUDE */  /* REBUG */  /* asm 274-278: Auto_Cast_Spell_And_Do_Combat_Turn, then ONE call j_Begin_Combat_Turn, then CMB_AIGoesFirst = e_ST_TRUE - the two calls above have no asm counterpart */
         Begin_Combat_Turn();
         m_cp_took_turn = ST_TRUE;
     }
@@ -2201,7 +2201,7 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
 #ifdef STU_DEBUG
         if(input_field_idx == hotkey_idx_z)  /* Debug Hot-Key */
         {
-            LOG_DEBUG(LOG_CAT_COMBAT, "STU_DEBUG: Combat: debug_hotkey");  /* CLAUDE: was DLOG() */
+            LOG_DEBUG(LOG_CAT_COMBAT, "STU_DEBUG: Combat: debug_hotkey");
             DBG_debug_flag = !DBG_debug_flag;  // ~== `^= 1`
             if(DBG_debug_flag)
             {
@@ -2210,7 +2210,7 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
         }
         if(input_field_idx == hotkey_idx_t)  /* Test Hot-Key */
         {
-            LOG_DEBUG(LOG_CAT_COMBAT, "STU_DEBUG: Combat: test_hotkey");  /* CLAUDE: was DLOG() */
+            LOG_DEBUG(LOG_CAT_COMBAT, "STU_DEBUG: Combat: test_hotkey");
 
         }
 #endif
@@ -2299,13 +2299,13 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
     Copy_Page4_To_Off();
     Copy_Off_To_Back();
     Stop_All_Sounds__STUB();
-#ifdef STU_DEBUG  /* CLAUDE: was #ifdef STU_DEF, a typo that is never defined, so this never built */
-    /* CLAUDE */ DBG_Snapshot_Battle_Units();
+#ifdef STU_DEBUG
+    DBG_Snapshot_Battle_Units();
 #endif
     Combat_Cache_Read();        // reloads World_Data
     Cache_Graphics_Overland();  // reloads g_graphics_cache_seg
-#ifdef STU_DEBUG  /* CLAUDE: was #ifdef STU_DEF */
-    /* CLAUDE */ DBG_Compare_Battle_Units("after Combat_Cache_Read + Cache_Graphics_Overland");
+#ifdef STU_DEBUG
+    DBG_Compare_Battle_Units("after Combat_Cache_Read + Cache_Graphics_Overland");
 #endif
     Mark_Time();
     Release_Time(1);
@@ -13602,7 +13602,7 @@ void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defende
     //         }
     //     }
     // }
-    /* CLAUDE */  /* REBUG */  /* 1:1 with BU_AttackTarget__WIP.asm: the ranged branch comes first (cmp ranged_attack_flag, e_ST_TRUE / jz), its test is ranged > 0 && ranged_attack_check == 0, and the attacker's Haste second melee strike follows the non-First-Strike block instead of being inside it (loc_A2CBF) */
+    /* CLAUDE */  /* REBUG */  /* 1:1 with Battle_Unit_Attack_Target.asm: the ranged branch comes first (cmp ranged_attack_flag, e_ST_TRUE / jz), its test is ranged > 0 && ranged_attack_check == 0, and the attacker's Haste second melee strike follows the non-First-Strike block instead of being inside it (loc_A2CBF) */
     feared_figure_count = 0;
     for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
     {
@@ -13938,7 +13938,7 @@ void Battle_Unit_Process_Attack(int16_t attacker_battle_unit_idx, int16_t figure
     //         attack_strength = 0;
     //     }
     // }
-    /* CLAUDE */  /* REBUG */  /* 1:1 with BU_ProcessAttack__WIP.asm: attack_mode > am_Melee is tested first (jg / jmp), and the attack_strength = 0 else belongs to the Has_Ranged_Attack test only, inside attack_mode == am_Ranged (asm cmp am_Ranged / jnz loc_A2F46 skips it) - before, an am_ThrownOrBreath attack got attack_strength 0 */
+    /* CLAUDE */  /* REBUG */  /* 1:1 with Battle_Unit_Process_Attack.asm: attack_mode > am_Melee is tested first (jg / jmp), and the attack_strength = 0 else belongs to the Has_Ranged_Attack test only, inside attack_mode == am_Ranged (asm cmp am_Ranged / jnz loc_A2F46 skips it) - before, an am_ThrownOrBreath attack got attack_strength 0 */
     /* CLAUDE */  if(attack_mode > am_Melee)
     /* CLAUDE */  {
     /* CLAUDE */      attack_attributes |= battle_units[attacker_battle_unit_idx].ranged_attack_attributes;
@@ -22856,7 +22856,7 @@ Set_Movement_Cost_Maps() skips cells set to 0x81
         Merge_Dirt_Patches();
     }
     // Set_Terrain_Tile_Types();  /* OGBUG: calls as `Set_Terrain_Tile_Types(combat_terrain_set)` */
-    /* CLAUDE */  /* REBUG */  /* asm: push [bp+cts] / call near ptr CMB_TileGen__WIP / pop cx - the call passes the terrain set, which the callee never reads */
+    /* CLAUDE */  /* REBUG */  /* asm: push [bp+cts] / call near ptr Set_Terrain_Tile_Types / pop cx - the call passes the terrain set, which the callee never reads */
     Set_Terrain_Tile_Types(combat_terrain_set);
     Set_Movement_Cost_Maps(location_type, city_walls);
     if(combat_terrain_set == cts_Water)

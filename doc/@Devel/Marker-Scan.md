@@ -1,0 +1,34 @@
+# Marker Scan
+
+`tools/marker_scan.py` takes stock of the open-work markers in ReMoM's C sources:
+
+- the markers themselves: `TODO`, `DEDU`, `BUG`, `BUGBUG`, `WASBUG`, `WTF`, `WIP` and `STUB`;
+- the `__WIP` / `__STUB` name suffixes;
+- open entries in [stub_wip_todo.md](../@TODO/stub_wip_todo.md) that no longer match the code.
+
+It measures progress on [PLAN-Marker-Cleanup.md](../@AI_Plans/PLAN-Marker-Cleanup.md). Each function on that plan's ToDo list gets one run of [Standard-Cleanup.md](Standard-Cleanup.md).
+
+```bash
+cd /c/STU/devel/ReMoM
+python3 tools/marker_scan.py              # writes out/marker_scan/*.tsv, prints a summary
+python3 tools/marker_scan.py --out DIR    # somewhere else
+```
+
+## What it matches
+
+- **Scope:** every tracked `*.c`, `*.h` and `*.cpp`, except `ext/`, `out/`, `IDE/` and `frozen/`.
+- **Whole upper-case words only.** The `BUG` in `OGBUG`, `REBUG` and `DEBUG` doesn't count; `; BUG:`, `BUGBUG` and the `__WIP` / `__STUB` suffixes do.
+- **Each hit is given the function it sits in.** A function is found when its definition line is followed by a `{` at column 0, and it runs to the next `}` at column 0.
+- **A `BUG` note counts as tagged** when an `OGBUG` or `REBUG` is within 3 lines of it.
+
+## Output
+
+| File | Contents |
+|---|---|
+| `marker_hits.tsv` | every hit: category, file, line, marker, kind (comment / code / ident), function, text |
+| `marker_functions.tsv` | marker counts per function, busiest first |
+| `suffix_defined.tsv` | functions still defined with `__WIP` / `__STUB` |
+| `suffix_stale.tsv` | `__WIP` / `__STUB` names still referenced (comments, `XREF`s, asm quotes) but no longer defined, with the base name's definition when it exists |
+| `todo_status.tsv` | each open `stub_wip_todo.md` entry, marked `open`, `renamed-unticked` or `not-found` |
+
+The categories are heuristics: they sort the work, they don't do it. "Untagged BUG" means nobody has checked that note against the asm yet. It does not mean the original game has a bug there.

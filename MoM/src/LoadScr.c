@@ -165,9 +165,9 @@ Down r Load_Screen+367                cmp     [selected_load_game_slot_idx], 0
 Down r Load_Screen+373                push    [selected_load_game_slot_idx]     ; save_gam_idx       
 Down r Load_Screen_Draw+1BB           cmp     [selected_load_game_slot_idx], 0                       
 Down r Load_Screen_Draw+CB            cmp     ax, [selected_load_game_slot_idx]                      
-Down r Newgame_Screen_4_Draw__WIP+31D mov     ax, [selected_load_game_slot_idx]                      
-Down w Newgame_Screen_4_Draw__WIP+344 mov     [selected_load_game_slot_idx], ax                      
-Down w Newgame_Screen_4__WIP+161      mov     [selected_load_game_slot_idx], 0                       
+Down r Newgame_Screen_4_Draw+31D mov     ax, [selected_load_game_slot_idx]                      
+Down w Newgame_Screen_4_Draw+344 mov     [selected_load_game_slot_idx], ax                      
+Down w Newgame_Screen_4+161      mov     [selected_load_game_slot_idx], 0                       
 
 Up   w Load_Screen+1E4      mov     [selected_load_game_slot_idx], ST_UNDEFINED   
      w Load_Screen+32D      mov     [selected_load_game_slot_idx], ST_UNDEFINED   

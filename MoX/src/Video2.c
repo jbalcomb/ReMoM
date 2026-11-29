@@ -116,7 +116,6 @@ void Init_Video_Drivers(int mode_num)
         } break;
         case vm_Mode_Y:
         {
-            // TODO  DLOG("case vm_Mode_Y:");
             screen_pixel_width = 320;
             screen_pixel_height = 200;
             bytes_per_pixel = 1;
@@ -130,7 +129,6 @@ void Init_Video_Drivers(int mode_num)
         } break;
         case vm_Mode_Y_2x:
         {
-            // TODO  DLOG("case vm_Mode_Y_2x:");
             screen_scale = 2;
             screen_pixel_width = 640;
             screen_pixel_height = 400;
@@ -140,7 +138,6 @@ void Init_Video_Drivers(int mode_num)
         } break;
         case vm_Mode_Y_2x_XBGR:
         {
-            // TODO  DLOG("case vm_Mode_Y_2x_XBGR:");
             screen_scale = 2;
             screen_pixel_width = 640;
             screen_pixel_height = 400;

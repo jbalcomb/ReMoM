@@ -226,10 +226,10 @@ Ranged_Animation() thinks Bow and Sling are 26 and 27
 */
 enum e_RANGED_ATTACK_TYPE
 {
-    rat_UNDEF        =  -1,     /* ¿ out of ammo / not enough mana ? Battle_unit_attack__WIP() */
+    rat_UNDEF        =  -1,     /* ¿ out of ammo / not enough mana ? Battle_Unit_Attack() */
     rat_NONE         =   0,     /* sbr_ NONE  AKA rat_MELEE? */
         /* BU_IsRangedUnit() checks ranged_type > 0 */
-        /* BU_MeleeFlightCheck__WIP() checks ranged_type > 0 */
+        /* Check_Attack_Melee() checks ranged_type > 0 */
 
     rat_Rock         =  10,     /* sbr_ NONE   */
     rat_Cannon       =  11,     /* sbr_ NONE   */

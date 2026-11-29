@@ -1265,7 +1265,7 @@ struct s_BATTLEFIELD * battlefield;
 active unit - red outline
 scanned square - blue outline
 
-CMB_DrawMap__WIP()
+Combat_Screen_Map_Draw()
 frame_scanned_seg
 frame_active_seg
 */
@@ -2689,9 +2689,9 @@ MGC  dseg:89EE 00 00 00 00                                     connectivity_grid
 MGC  dseg:89F2 00 00 00 00                                     _world_maps dd 0                        ; DATA XREF: Save_SAVE_GAM+1D8vr ...
 
 MAPGEN.c
-void CRP_NEWG_CreatePathGrids__STUB(void)
-    |-> CRP_NEWG_CreatePathGrid(movement_mode_cost_maps[wp]->walking[0], connectivity_grid_land[wp]);
-    |-> CRP_NEWG_CreatePathGrid(movement_mode_cost_maps[wp]->sailing[0], connectivity_grid_sea[wp]);
+void Build_Connectivity_Graphs(void)
+    |-> Build_Connectivity_Graph(movement_mode_cost_maps[wp]->walking[0], connectivity_grid_land[wp]);
+    |-> Build_Connectivity_Graph(movement_mode_cost_maps[wp]->sailing[0], connectivity_grid_sea[wp]);
 
 */
 int8_t * connectivity_grid_sea;

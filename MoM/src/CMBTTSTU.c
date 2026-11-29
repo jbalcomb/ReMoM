@@ -256,7 +256,7 @@ void Compose_Battle_Unit_Pictures(void)
 }
 
 /*
-~ CMB_DrawMap__WIP() |->
+~ Combat_Screen_Map_Draw() |->
 */
 void Draw_Combat_Grid_Battle_Unit_Entities(void)
 {
@@ -264,12 +264,12 @@ void Draw_Combat_Grid_Battle_Unit_Entities(void)
     int16_t combat_grid_entity_idx = 0;
     struct s_COMBAT_ENTITY * entt;
 
-    // BEGIN:  CMB_DrawMap__WIP()
+    // BEGIN:  Combat_Screen_Map_Draw()
     Copy_Back_To_Off();  // 'combat background' from Combat_Screen_Compose_Background()
     Compose_Battle_Unit_Pictures();
     Set_Page_Off();
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, 163);
-    // END:  CMB_DrawMap__WIP()
+    // END:  Combat_Screen_Map_Draw()
 
     // BEGIN:  Combat_Screen_Map_Draw_Entities()
     for(itr = 0; itr < combat_grid_entity_count; itr++)
@@ -280,7 +280,7 @@ void Draw_Combat_Grid_Battle_Unit_Entities(void)
     }
     // END:  Combat_Screen_Map_Draw_Entities()
 
-    // BEGIN:  CMB_DrawMap__WIP()
+    // BEGIN:  Combat_Screen_Map_Draw()
     Reset_Window();
-    // END:  CMB_DrawMap__WIP()
+    // END:  Combat_Screen_Map_Draw()
 }

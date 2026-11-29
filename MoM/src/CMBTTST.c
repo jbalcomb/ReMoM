@@ -110,7 +110,7 @@ void Combat_Screen_TST_001_Draw(void)
     // Tactical_Combat_Draw()
     Set_Page_Off();
 
-    // CMB_DrawMap__WIP
+    // Combat_Screen_Map_Draw
     Copy_Back_To_Off();
     Set_Page_Off();
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, 163);
@@ -202,7 +202,7 @@ void Combat_Screen_TST_002_Draw(void)
     // Tactical_Combat_Draw()
     Set_Page_Off();
 
-    // CMB_DrawMap__WIP
+    // Combat_Screen_Map_Draw
     Copy_Back_To_Off();
     Set_Page_Off();
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, 163);
@@ -289,7 +289,7 @@ void Combat_Screen_TST_003_Draw(void)
     // Tactical_Combat_Draw()
     Set_Page_Off();
 
-    // CMB_DrawMap__WIP
+    // Combat_Screen_Map_Draw
     Copy_Back_To_Off();
     Set_Page_Off();
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, 163);
@@ -437,7 +437,7 @@ void Combat_Screen_TST_004_Draw(void)
     // Tactical_Combat_Draw()
     Set_Page_Off();
 
-    // CMB_DrawMap__WIP
+    // Combat_Screen_Map_Draw
     Copy_Back_To_Off();
     Set_Page_Off();
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, 163);

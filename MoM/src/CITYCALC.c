@@ -746,7 +746,7 @@ e.g.,
         AI_Kill_Lame_Units()
             |-> Kill_Unit(troops[itr_troops], 0);
 
-    STK_CaptureCity__WIP()
+    Combat_City_Capture()
         |-> Kill_Unit(unit_idx, 0)
 
     Evict_Weakest_Unit()

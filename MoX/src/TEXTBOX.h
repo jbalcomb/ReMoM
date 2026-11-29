@@ -117,7 +117,7 @@ extern uint8_t COL_HLP_Text[];
 */
 
 // WZD o159p01
-void Draw_Help_Entry__WIP(int16_t help_entry_idx);
+void Draw_Help_Entry(int16_t help_entry_idx);
 
 // WZD o159p02
 void Draw_Help_Entry_Draw(void);

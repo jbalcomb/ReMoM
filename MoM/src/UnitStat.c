@@ -766,7 +766,7 @@ void Unit_Statistics_Popup_Do_Draw(void)
     ~ Draw 'View' of *Thing*
 
 Production_Screen_Draw()
-Unit_Statistics_Popup_Draw__WIP((production_screen_xstart + build_table_item_xadd), production_screen_ystart, 0, product_idx, prod_specials_list, uv_specials_list_count, PS_product_pict_seg);
+Thing_View_Draw__WIP((production_screen_xstart + build_table_item_xadd), production_screen_ystart, 0, product_idx, prod_specials_list, uv_specials_list_count, PS_product_pict_seg);
 product_idx is building or unit
 'View Type' is 0 - ¿ ?
 

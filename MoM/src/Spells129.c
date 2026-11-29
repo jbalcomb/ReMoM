@@ -243,7 +243,7 @@ void Cast_Attack_Spell_On_Enemy_Stack(int16_t unit_idx, int16_t spell_idx)
 
 #XREF:
     Cast_Attack_Spell_On_Enemy_Stack()
-    j_UNIT_ConvSpellATK__WIP()
+    j_Cast_Attack_Spell_On_Enemy_Unit()
         CTY_ChaosRift()     ...five lightning bolts (strength eight)
         Apply_Meteor_Storm()   ...strength four magic fire attack
 
@@ -752,7 +752,7 @@ int16_t Apply_Call_The_Void(int16_t city_idx)
 XREF:
     Cast_CallOfTheVoid()
     Cast_Stasis()
-    j_CTY_CounterSpell__STUB()
+    j_Apply_Automatic_Spell_Counters()
         Cast_Death_Wish()
         IDK_Spell_GreatUnsummoning()
         Cast_BlackWind()

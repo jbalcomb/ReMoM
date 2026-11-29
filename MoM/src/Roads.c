@@ -227,7 +227,7 @@ void Road_Build_Screen(void)
             /*
                 Main_Screen()
                 BEGIN: Reduced Map Grid Field
-                Play_Left_Click__STUB();
+                Play_Left_Click();
                 Reduced_Map_Coords(&target_world_x, &target_world_y, ((_map_x + (MAP_WIDTH / 2)) % WORLD_WIDTH), (_map_y + (MAP_HEIGHT / 2)), REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
                 _prev_world_x = _minimap_grid_x + target_world_x;
                 _prev_world_y = _minimap_grid_y + target_world_y;

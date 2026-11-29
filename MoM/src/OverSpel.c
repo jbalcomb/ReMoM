@@ -1320,7 +1320,7 @@ void Cast_Spell_Overland(int16_t player_idx)
                         if(
                             (player_idx == HUMAN_PLAYER_IDX)
                             ||
-                            (_CITIES[spell_target_idx].owner_idx == HUMAN_PLAYER_IDX)  /* CLAUDE */  /* REBUG */  /* asm: cmp [es:bx+s_CITY.owner_idx], e_HUMAN_PLAYER_IDX / jz -> j_Cast_Spell_City_Enchantment_Animation_2__WIP */
+                            (_CITIES[spell_target_idx].owner_idx == HUMAN_PLAYER_IDX)  /* CLAUDE */  /* REBUG */  /* asm: cmp [es:bx+s_CITY.owner_idx], e_HUMAN_PLAYER_IDX / jz -> j_City_Enchantment_Anim_2__WIP */
                             ||
                             (
                                 (magic_set.enemy_spells == ST_TRUE)
@@ -1461,7 +1461,7 @@ void Cast_Spell_Overland(int16_t player_idx)
                         if(
                             (player_idx == HUMAN_PLAYER_IDX)
                             ||
-                            (_CITIES[spell_target_idx].owner_idx == HUMAN_PLAYER_IDX)  /* CLAUDE */  /* REBUG */  /* asm: cmp [es:bx+s_CITY.owner_idx], e_HUMAN_PLAYER_IDX / jz -> j_Cast_Spell_City_Enchantment_Animation_2__WIP */
+                            (_CITIES[spell_target_idx].owner_idx == HUMAN_PLAYER_IDX)  /* CLAUDE */  /* REBUG */  /* asm: cmp [es:bx+s_CITY.owner_idx], e_HUMAN_PLAYER_IDX / jz -> j_City_Enchantment_Anim_2__WIP */
                             ||
                             (
                                 (magic_set.enemy_spells == ST_TRUE)

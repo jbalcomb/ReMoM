@@ -661,7 +661,7 @@ void AI_Player_City_Buy_Production(int16_t player_idx, int16_t city_idx)
 /*
 
 XREF:
-    j_CTY_GrandVizier__STUB()
+    j_Player_Colony_Autobuild_HP()
         Next_Turn_Calc()
         City_Apply_Production()
             Apply_City_Changes()

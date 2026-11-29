@@ -6,14 +6,7 @@
 extern "C"
 {
 #endif
-
-/*
-    Spellbook.h currently exposes SmlBook_PageTurn__WIP(), while
-    Spellbook.c defines SmlBook_PageTurn(). Declare the concrete symbol
-    so this test validates the implementation currently present in momlib.
-*/
-void SmlBook_PageTurn(short int turn_type, short int combat_flag, short int player_idx);
-
+#include "../src/Spellbook.h"
 #ifdef __cplusplus
 }
 #endif

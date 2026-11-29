@@ -678,24 +678,8 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
                     *map_plane = orig_map_plane;
                     stack_planar_travel = 99;  // ¿ `99` means 'Yay Planar Trav, Yay Planar Seal' ?
                 }
-                else
-                {
-                    // TODO  DLOG("(Check_Planar_Seal() != ST_TRUE)");
-                }
-            }
-            else
-            {
-                // TODO  DLOG("(stack_planar_travel != ST_TRUE)");
             }
         }
-        else
-        {
-            // TODO  DLOG("(_unit_stack_count <= 0)");
-        }
-    }
-    else
-    {
-        // TODO  DLOG("(all_units_moved != ST_FALSE)");
     }
     /*
         HERE: stack_planar_travel = {-1, 0, 1, 99}
@@ -704,7 +688,6 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
          1: Stack_Has_PlanarTravel() == ST_TRUE && Check_Planar_Seal() == ST_FALSE && _unit_stack_count > 0 && all_units_moved == ST_FALSE
         99: Stack_Has_PlanarTravel() == ST_TRUE && Check_Planar_Seal() == ST_TRUE && _unit_stack_count > 0 && all_units_moved == ST_FALSE
     */
-    // dbg_prn("DEBUG: [%s, %d]: curr_map_plane: %d\n", __FILE__, __LINE__, curr_map_plane);
     LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: *map_plane: %d", __FILE__, __LINE__, *map_plane);
 
     /*
@@ -712,31 +695,12 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
     */
     if(stack_planar_travel == ST_TRUE)
     {
-        // TODO  DLOG("(stack_planar_travel == ST_TRUE)");
-        // stack_plane_shift = Check_Stack_Plane_Shift(_unit_stack[0].unit_idx, curr_map_plane);
         stack_plane_shift = Check_Stack_Plane_Shift(_unit_stack[0].unit_idx, *map_plane);
-
         if(stack_plane_shift == -2)
         {
-            // TODO  DLOG("(stack_plane_shift == -2)");
-            // curr_map_plane = orig_map_plane;
             *map_plane = orig_map_plane;
             Warn0(_msg_units_cant_planar_travel); // "The selected units cannot Planar Travel at this location."
         }
-        else
-        {
-            // TODO  DLOG("(stack_plane_shift != -2)");
-        }
-        if(stack_plane_shift == -1)
-        {
-            // TODO  DLOG("(stack_plane_shift == -1)");
-
-        }
-        else
-        {
-            // TODO  DLOG("(stack_plane_shift != -1)");
-        }
-
         Reset_Map_Draw();
     }
     /*
@@ -747,7 +711,6 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
     */
     else
     {
-        // TODO  DLOG("(stack_planar_travel != ST_TRUE)");
         // HERE: Yay PlanarTravel, Yay PlanarSeal falls through to '@@Done'
         if(stack_planar_travel != 99)
         {
@@ -796,9 +759,7 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
 // @@Done:
     Set_Unit_Draw_Priority();
     Reset_Stack_Draw_Priority();
-    // Set_Entities_On_Map_Window(*map_x, *map_y, curr_map_plane);
     Set_Entities_On_Map_Window(*map_x, *map_y, *map_plane);
-
 
     LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: END: Do_Plane_Button__WIP(player_idx = %d, *map_x = %d, *map_y = %d, *map_plane = %d)", __FILE__, __LINE__, player_idx, *map_x, *map_y, *map_plane);
 

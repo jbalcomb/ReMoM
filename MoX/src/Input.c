@@ -1850,7 +1850,7 @@ int16_t Check_Help_List(void)
                 )
                 {
 
-                    Draw_Help_Entry__WIP(help_struct_pointer[j + 0]);
+                    Draw_Help_Entry(help_struct_pointer[j + 0]);
 
                     i = help_list_count;  // BUGBUG  useless
 

@@ -22,7 +22,7 @@
         scast_diff.bmp           A with every pixel that differs from B painted bright
     then shows A in the window until it is closed.
 
-    Setup mirrors Spell_Casting_Screen__WIP() up to its input loop: full boot + SAVETEST.GAM (like `score` / `mastery`),
+    Setup mirrors Spell_Casting_Screen() up to its input loop: full boot + SAVETEST.GAM (like `score` / `mastery`),
     Spell_Casting_Screen_Allocate, Build_Select_Target_String, Set_Unit_Draw_Priority, Set_Entities_On_Map_Window,
     Reset_Map_Draw, MainScr_Create_Reduced_Map_Picture.
 
@@ -179,7 +179,7 @@ static void Effect_Scast_Run(void)
     Load_Palette(0, ST_UNDEFINED, ST_NULL);  /* EMPERATO - main game palette, as LoadScr does before the main screen */
     Calculate_Remap_Colors();
 
-    /* Spell_Casting_Screen__WIP() up to its input loop */
+    /* Spell_Casting_Screen() up to its input loop */
     _osc_color_cycle_down = 0;
     _osc_color_cycle_up = 0;
     _osc_spell_target_type = stt_Map_Square;

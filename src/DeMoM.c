@@ -742,7 +742,7 @@ static void Config_Apply_And_Create_New_Game(struct s_DeMoM_Config *cfg)
     LOG_DEBUG(LOG_CAT_GENERAL, "[DeMoM] Creating new game: difficulty=%d magic=%d landsize=%d opponents=%d wizard=%s race=%d banner=%d seed=%u", cfg->difficulty, cfg->magic, cfg->landsize, cfg->opponents, cfg->wizard_name, cfg->race, cfg->banner, Get_Random_Seed());
     LOG_TRACE(LOG_CAT_GENERAL, "[DeMoM] Creating new game: difficulty=%d magic=%d landsize=%d opponents=%d wizard=%s race=%d banner=%d seed=%u", cfg->difficulty, cfg->magic, cfg->landsize, cfg->opponents, cfg->wizard_name, cfg->race, cfg->banner, Get_Random_Seed());
 
-    // New_Game_Screen_7__WIP()
+    // Newgame_Screen_7()
     // NEWGAME.LBX, 053  BUILDWOR   map build bar
     // newgame_BUILDWOR_map_build_bar_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 53, _screen_seg);
     newgame_BUILDWOR_map_build_bar_seg = LBX_Load(newgame_lbx_file__ovr050, 53);

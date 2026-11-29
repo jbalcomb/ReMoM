@@ -1027,7 +1027,7 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
         }
         if(target != 999)
         {
-            // ... |-> Tactical_Combat_Draw() |-> CMB_DrawMap__WIP() |-> Copy_Back_To_Off()  // 'combat background' from Combat_Screen_Compose_Background()
+            // ... |-> Tactical_Combat_Draw() |-> Combat_Screen_Map_Draw() |-> Copy_Back_To_Off()  // 'combat background' from Combat_Screen_Compose_Background()
             // So, ... What's in back-page here?
             // Maybe, maybe not, we called the Combat_Spellbook_Mana_Adder_Screen()? 
             // Maybe, maybe not, we called the Combat_Spell_Target_Screen()?

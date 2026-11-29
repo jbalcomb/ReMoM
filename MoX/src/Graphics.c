@@ -544,9 +544,8 @@ void /* far */ UU_VGA_WndDrawRect(int Left, int Top, int Width, int Height, char
 }
 
 // WZD s14p14
-// drake178: 
+// drake178: UU_VGA_DrawDblRect()
 // MoO2  
-// UU_VGA_DrawDblRect()
 /* COPILOT */
 void UU_VGA_DrawDblRect(int x1, int y1, int x2, int y2, int Color1, int Color2, int Color3, int Color4)
 {
@@ -620,82 +619,61 @@ void Gradient_Fill(int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t fill_
     {
         case 0:
         {
-            // TODO  DLOG("switch(fill_type)  case 0:");
         } break;
         case 1:
         {
-
         } break;
         case 2:
         {
-
         } break;
         case 3:
         {
             // ¿ ~== MoO2  Darken_Fill() ?  Yup. Exact same call.
-            // TODO  DLOG("switch(fill_type)  case 3:");
             Tint_Fill(x1, y1, x2, y2, 0);
         } break;
         case 4:
         {
-
         } break;
         case 5:
         {
-
         } break;
         case 6:
         {
-
         } break;
         case 7:
         {
-
         } break;
         case 8:
         {
-
         } break;
         case 9:
         {
-
         } break;
         case 10:
         {
-
         } break;
         case 11:
         {
-
         } break;
         case 12:
         {
-
         } break;
         case 13:
         {
-
         } break;
         case 14:
         {
-
         } break;
         case 15:
         {
-            // TODO  DLOG("switch(fill_type)  case 15:");
             Tint_Fill(x1, y1, x2, y2, remap_block);
         } break;
         case 16:
         {
-            // TODO  DLOG("switch(fill_type)  case 16:");
-
         } break;
         default:
         {
-            // TODO  DLOG("switch(fill_type)  default:");
-
         } break;
-        
     }
 }
 

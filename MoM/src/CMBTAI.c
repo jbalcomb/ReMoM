@@ -2047,18 +2047,6 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
             first_step_index = (movement_path_grid_cell_count - 1);
         }
     }
-    /* TODO: itr_path = path_start */
-    // for(itr_grid = first_step_index; itr_grid < movement_path_grid_cell_count; itr_grid++)
-    // {
-    //     if(
-    //         (first_step != ST_TRUE)
-    //         &
-    //         (battle_units[battle_unit_idx].movement_points <= _cmbt_mvpth_c[((_cmbt_mvpth_y[(itr_grid - 1)] * COMBAT_GRID_WIDTH) + _cmbt_mvpth_x[(itr_grid - 1)])])
-    //     )
-    //     {
-    //         break;
-    //     }
-    /* CLAUDE */  /* REBUG */  /* asm 815-853: the moves test is part of the loop condition */
     for(itr_grid = first_step_index; ((itr_grid < movement_path_grid_cell_count) && ((first_step == ST_TRUE) || ((battle_units[battle_unit_idx].movement_points - _cmbt_mvpth_c[((_cmbt_mvpth_y[(itr_grid - 1)] * COMBAT_GRID_WIDTH) + _cmbt_mvpth_x[(itr_grid - 1)])]) > 0))); itr_grid++)
     {
         if(
@@ -2085,13 +2073,6 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
             attack_step = ST_FALSE;
             /* OGBUG  the attack test has no target test: without a target (ST_UNDEFINED) it reads battle_units[-1], and for Do_Auto_Unit_Turn()'s -666 'go to the gate' it reads battle_units[-666] - */
             /* OGBUG  in the OG the 16-bit offset (-666 * sizeof(struct s_BATTLE_UNIT)) wraps inside the battle units' segment, so it reads 57812 bytes past battle_units; that is emulated here, below -1 */
-            // if(
-            //     (battle_units[battle_unit_idx].target_cgx == battle_units[target_battle_unit_idx].cgx)
-            //     &&
-            //     (battle_units[battle_unit_idx].target_cgy == battle_units[target_battle_unit_idx].cgy)
-            //     &&
-            //     (battle_units[target_battle_unit_idx].status == bus_Active)
-            // )
             /* HACK */  attack_target = ((target_battle_unit_idx < ST_UNDEFINED) ? (struct s_BATTLE_UNIT *)((uint8_t *)battle_units + (uint16_t)(target_battle_unit_idx * (int16_t)sizeof(struct s_BATTLE_UNIT))) : &battle_units[target_battle_unit_idx]);
             if(
                 (battle_units[battle_unit_idx].target_cgx == attack_target->cgx)
@@ -2196,11 +2177,7 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
                                 Play_Sound(sound_silent_seg, sound_silent_seg_size);
                             }
                         }
-                        // battle_units[battle_unit_idx].move_anim_ctr = 0;
-                        // battle_units[battle_unit_idx].cgx = _cmbt_mvpth_x[itr_grid];
-                        // battle_units[battle_unit_idx].cgy = _cmbt_mvpth_y[itr_grid];
                     }
-                    /* CLAUDE */  /* asm 648-650 / 782-814: an invisible mover skips only the animation (jmp loc_94BAC); the square is updated either way */
                     battle_units[battle_unit_idx].move_anim_ctr = 0;
                     /* OGBUG  the AI steps its unit by writing cgx / cgy directly and never calls Check_Wall_Of_Fire_Attack() (only Move_Battle_Unit() and Battle_Unit_Attack_Target() do), so an AI unit crossing a Wall of Fire takes no damage */
                     battle_units[battle_unit_idx].cgx = _cmbt_mvpth_x[itr_grid];
@@ -2260,7 +2237,6 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
         movement_points = _cmbt_mvpth_c[((battle_units[battle_unit_idx].cgy * COMBAT_GRID_WIDTH) + battle_units[battle_unit_idx].cgx)];
         battle_units[battle_unit_idx].movement_points -= movement_points;
     }
-    /* CLAUDE: test-only combat-legality logging (LOG_CAT_COMBAT_TEST, off by default). Emits the full move path so a checker can verify every step is grid-adjacent and correlate the move to its target.  Auto_Move_Unit is the one frame that holds mover + destination + target. */
     if(STU_Log_Category_Enabled(LOG_CAT_COMBAT_TEST))
     {
         int16_t cmbt_test_k;

@@ -1203,52 +1203,50 @@ g_clog_fields_trace = 1;
             }
         }
 
-        // ST_DEBUG Hot-Keys
-#ifdef STU_DEBUG  /* CLAUDE: debug hot-keys, compiled out of Release */
+        /*
+            BEGIN:  STU_DEBUG Hot-Keys
+        */
+#ifdef STU_DEBUG
         if(input_field_idx == hotkey_idx_Z)  /* Debug Hot-Key */
         {
-            // // TODO  DLOG("STU_DEBUG: debug_hotkey");
             DBG_debug_flag = !DBG_debug_flag;  // ~== `^= 1`
             if(DBG_debug_flag)
             {
 
             }
-
         }
         if(input_field_idx == hotkey_idx_T)  /* Test Hot-Key */
         {
-            // // TODO  DLOG("STU_DEBUG: test_hotkey");
-            // city in last column / on right edge Center_Map(&_map_x, &_map_y, 8+6, 10+5, 0);
-            // TST?  Center_Map(&_map_x, &_map_y, 8+6, 10+5, 0);
-            // Center_Map(&_map_x, &_map_y, 18+6, 11+5, 0);  // TST: Validate_Entities_On_Movement_Map()
-            // // ¿ Req'd ? MainScr_Create_Reduced_Map_Picture();
-            // // ¿ Req'd ? Set_Mouse_List(1, mouse_list_default);
-            // // ¿ Req'd ? Reset_Map_Draw();
-            // _prev_world_x = 18 + (_main_map_grid_x - (MAP_WIDTH  / 2));
-            // _prev_world_y = 11 + (_main_map_grid_y - (MAP_HEIGHT / 2));
-            // IDK_CheckSet_MapDisplay_XY(); // translates _prev_world_x,y coordinates
-            _prev_world_x = 18;
-            _prev_world_y = 11;
-#ifdef STU_DEBUG
-            DBG_TST_Made_Map_Move = 1;
-#endif
-#ifdef STU_DEBUG
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: DBG_TST_Made_Map_Move: %d", __FILE__, __LINE__, DBG_TST_Made_Map_Move);
-#endif
-            /*
-                DBG_TST
-                    Right-Click Movement Map Grid Field
-                    Entity - Unit - Human Player
-            */
-            // _unit = entity_idx;
-            // unit_idx = _unit;
-            // selected_unit_wx = _UNITS[unit_idx].wx;
-            // selected_unit_wy = _UNITS[unit_idx].wy;
-            // OVL_Map_CenterX = _UNITS[unit_idx].wx;
-            // OVL_Map_CenterY = _UNITS[unit_idx].wy;
-            // Select_Unit_Stack(_current_player_idx, &_map_x, &_map_y, _map_plane, selected_unit_wx, selected_unit_wy);
+            // // city in last column / on right edge Center_Map(&_map_x, &_map_y, 8+6, 10+5, 0);
+            // // TST?  Center_Map(&_map_x, &_map_y, 8+6, 10+5, 0);
+            // // Center_Map(&_map_x, &_map_y, 18+6, 11+5, 0);  // TST: Validate_Entities_On_Movement_Map()
+            // // // ¿ Req'd ? MainScr_Create_Reduced_Map_Picture();
+            // // // ¿ Req'd ? Set_Mouse_List(1, mouse_list_default);
+            // // // ¿ Req'd ? Reset_Map_Draw();
+            // // _prev_world_x = 18 + (_main_map_grid_x - (MAP_WIDTH  / 2));
+            // // _prev_world_y = 11 + (_main_map_grid_y - (MAP_HEIGHT / 2));
+            // // IDK_CheckSet_MapDisplay_XY(); // translates _prev_world_x,y coordinates
+            // _prev_world_x = 18;
+            // _prev_world_y = 11;
+            // DBG_TST_Made_Map_Move = 1;
+            // LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: DBG_TST_Made_Map_Move: %d", __FILE__, __LINE__, DBG_TST_Made_Map_Move);
+            // /*
+            //     DBG_TST
+            //         Right-Click Movement Map Grid Field
+            //         Entity - Unit - Human Player
+            // */
+            // // _unit = entity_idx;
+            // // unit_idx = _unit;
+            // // selected_unit_wx = _UNITS[unit_idx].wx;
+            // // selected_unit_wy = _UNITS[unit_idx].wy;
+            // // OVL_Map_CenterX = _UNITS[unit_idx].wx;
+            // // OVL_Map_CenterY = _UNITS[unit_idx].wy;
+            // // Select_Unit_Stack(_current_player_idx, &_map_x, &_map_y, _map_plane, selected_unit_wx, selected_unit_wy);
         }
 #endif
+        /*
+            END:    STU_DEBUG Hot-Keys
+        */
 
         // Quick-Save
         if(input_field_idx == hotkey_idx_F10)
@@ -1410,7 +1408,6 @@ g_clog_fields_trace = 1;
                 /* CLAUDE */  /* REBUG */  /* asm: case bodies are laid out mascr_ua_sw_09, mascr_ua_sw_02, mascr_ua_sw_00, mascr_ua_sw_01; swj_SpecialAction sends 3-8 straight to CheckDoneButton */
                 case 9:  /* Meld */
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 9:");
                     Active_Army_Do_Meld();
                     o62p01_empty_function(_current_player_idx);
                     /* OGBUG  same stale (selected_unit_wx, selected_unit_wy) re-select as after Settle (case 1) */
@@ -1420,8 +1417,6 @@ g_clog_fields_trace = 1;
                 } break;
                 case 2:  /* Purify */
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 2:");
-                    // Play_Left_Click();  /* CLAUDE */  /* REBUG */  /* asm: mascr_ua_sw_02 has no call; Play_Left_Click() is called once before the switch */
                     // DNE    Reset_Draw_Active_Stack();
                     Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, us_Purify, 0, 0);  /* Action 8: 'Purify' */
                     WIZ_NextIdleStack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
@@ -1436,13 +1431,11 @@ g_clog_fields_trace = 1;
                 } break;
                 case 0:  /* Road Building */
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 0:");
                     leave_screen_flag = ST_UNDEFINED;
                     current_screen = scr_Road_Build;
                 } break;
                 case 1:  /* Settle */
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 1:");
                     // o100p04
                     if(Active_Army_Do_Settle() == ST_TRUE)
                     {
@@ -1457,33 +1450,21 @@ g_clog_fields_trace = 1;
                 } break;
                 case 3:
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 3:");
-
                 } break;
                 case 4:
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 4:");
-
                 } break;
                 case 5:
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 5:");
-
                 } break;
                 case 6:
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 6:");
-
                 } break;
                 case 7:
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 7:");
-
                 } break;
                 case 8:
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 8:");
-
                 } break;
             }
         }
@@ -1577,7 +1558,7 @@ g_clog_fields_trace = 1;
             {
                 if(g_unit_window_fields[itr_stack] == -(input_field_idx))
                 {
-                    // TODO  WTF clang this is is unused-value // TODO  DLOG("(g_unit_window_fields[itr_stack_left_click] = -input_field_idx)");
+                    // TODO  WTF clang this is is unused-value
                     Set_Draw_Active_Stack_Always();
                     Set_Unit_Draw_Priority();
                     Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
@@ -2967,8 +2948,8 @@ XREF:
     Main_Screen+7ED               call    j_o62p01_empty_function
     Select_Stack_At_Unit+B        call    j_o62p01_empty_function
     Select_Stack_At_Summon+7      call    j_o62p01_empty_function
-    Next_Turn_Proc__WIP+60        call    j_o62p01_empty_function
-    Next_Turn_Proc__WIP+2A0       call    j_o62p01_empty_function
+    Next_Turn_Proc+60        call    j_o62p01_empty_function
+    Next_Turn_Proc+2A0       call    j_o62p01_empty_function
     Move_Stack+BF                 call    j_o62p01_empty_function
     Move_Stack+D0                 call    j_o62p01_empty_function
     Stack_Move_To+2FC             call    j_o62p01_empty_function
@@ -5816,7 +5797,7 @@ Combat_Handlers:
 combat_result = Combat(player_idx, defender_idx, troop_count, &troops[0]);
 /* EOG_HACK */  magic_master_idx = Get_Winner();
 // ...units gets moved if they win
-/* CLAUDE */  /* REBUG */  /* asm: no counterpart - call j_Combat__WIP / cmp ax, 1 / jnz @@EndOfMoving is the only test */
+/* CLAUDE */  /* REBUG */  /* asm: no counterpart - call j_Combat / cmp ax, 1 / jnz @@EndOfMoving is the only test */
 // if(combat_result == 1)
 // {
 //         }

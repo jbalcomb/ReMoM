@@ -119,7 +119,7 @@ char str_empty_string__seg038[] = "";
 
 // WZD dseg:82E1
 char str_prefix_GTL_filename[] = "FAT.";
-// WZD dseg:82E6 72 62 00                                        cnst_RB8 db 'rb',0                      ; DATA XREF: Play_Sound__WIP:loc_31D5F^o
+// WZD dseg:82E6 72 62 00                                        cnst_RB8 db 'rb',0                      ; DATA XREF: Play_Sound:loc_31D5F^o
 // WZD dseg:82E6                                                                                         ; should use dseg:28b8
 // WZD dseg:82E9 42 4C 41 53 54 45 52 00                         cnst_BLASTER_envvar db 'BLASTER',0      ; DATA XREF: _AIL_board_ID+9^o
 // WZD dseg:82E9                                                                                         ; BLASTER.C character constant

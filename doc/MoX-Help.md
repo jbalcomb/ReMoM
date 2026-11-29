@@ -40,7 +40,7 @@ void ui_help(int help_index)
 
 
 
-## Draw_Help_Entry__WIP()
+## Draw_Help_Entry()
 
 drake178: GUI_Help_RedrawFn()
 ; displays the indicated context-based help entry

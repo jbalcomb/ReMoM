@@ -2842,8 +2842,8 @@ void Draw_File_Animation(void)
 */
 /*
 XREF:
-    Open_File_Animation__WIP()
-    Draw_File_Animation__WIP()
+    Open_File_Animation()
+    Draw_File_Animation()
 */
 void Load_File_Animation_Frame(int32_t offset, int32_t size, int16_t logical_page)
 {
@@ -3105,10 +3105,8 @@ void Outline_Bitmap_Pixels_No_Glass(SAMB_ptr pict_seg, uint8_t outline_color)
         }
         else  /* inside pixel */
         {
-            // Struggle-Mode  // TODO  DLOG("(pixel != ST_TRANSPARENT && pixel != outline_color && pixel < 224)");
             if(outside_state != ST_FALSE)
             {
-                // Struggle-Mode  // TODO  DLOG("transition: inside pixel, outside state");
                 *(src_sgmt + (src_ofst - 2)) = outline_color;
             }
             outside_state = ST_FALSE;

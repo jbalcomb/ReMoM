@@ -1394,16 +1394,12 @@ MoO2 hint, not proof. The header names MoO2's Building_Worth_. In ORION2.asm:344
 int16_t City_Sell_Building_Value(int16_t bldg_idx, int16_t city_idx)
 {
     int16_t building_value = 0;
-
     building_value = (bldg_data_table[bldg_idx].construction_cost / 3);
-
     if(bldg_idx == bt_CityWalls)
     {
         building_value /= 2;
     }
-
     SETMIN(building_value, 1);
-
     return building_value;
 }
 

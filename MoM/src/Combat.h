@@ -160,7 +160,7 @@ extern SAMB_ptr DBG_figure_pict_base_seg;
 #define COMBAT_GRID_CITY_AREA_HEIGHT    4
 /*
 
-CMB_DrawMap__WIP()
+Combat_Screen_Map_Draw()
     if
         (battlefield->center_square_structure == CS_SorceryNode)
         (battlefield->center_square_structure == CS_ChaosNode)
@@ -1144,7 +1144,7 @@ extern int16_t _combat_node_type;
 // WZD dseg:C8A8
 // WZD dseg:C8AA
 /*
-¿ only used by/for TILE_DispelMagic__WIP() ?
+¿ only used by/for Combat_Cast_Dispel() ?
 */
 extern int16_t * dispel_combat_effect_bits;
 extern int16_t * dispel_enchantment_bits;

@@ -1688,7 +1688,7 @@ void SmlBook_PageTurn(int16_t turn_type, int16_t combat_flag, int16_t player_idx
 XREF:
     SBK_BuildSpellbook()
     Spellbook_Add_Group_Pages()
-    NX_j_SBK_AddPages__WIP()
+    NX_j_Spellbook_Add_Page()
 
 group_idx   category or magic realm
 

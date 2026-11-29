@@ -192,10 +192,10 @@ void Chancellor_Screen_Load(void)
 
 XREF:
     j_Chancellor_Screen__WIP()
-        Next_Turn_Proc__WIP()
+        Next_Turn_Proc()
         Advisor_Screen()
 
-Next_Turn_Proc__WIP()
+Next_Turn_Proc()
     Chancellor_Screen__WIP(0)
 
 Advisor_Screen()

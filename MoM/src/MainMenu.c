@@ -582,10 +582,9 @@ int16_t Main_Menu_Screen(void)
         }
 
         // ST_DEBUG Hot-Keys
-#ifdef STU_DEBUG  /* CLAUDE: debug hot-keys, compiled out of Release */
+#ifdef STU_DEBUG
         if(input_field_idx == hotkey_idx_Z)  /* Debug Hot-Key */
         {
-            // // TODO  DLOG("STU_DEBUG: debug_hotkey");
             DBG_debug_flag = !DBG_debug_flag;  // ~== `^= 1`
             if(DBG_debug_flag)
             {

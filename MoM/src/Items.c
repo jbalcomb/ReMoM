@@ -73,7 +73,7 @@ void Player_Process_Item_Pool(int16_t player_idx, int16_t item_count, int16_t it
         }
         else
         {
-            AI_Process_Item_Pool(player_idx, item_count, item_list);  /* CLAUDE */  /* asm: push [bp+item_list] / push _SI_item_count / push _DI_player_idx / call AI_ProcessItems__STUB - was a TODO */
+            AI_Process_Item_Pool(player_idx, item_count, item_list);  /* CLAUDE */  /* asm: push [bp+item_list] / push _SI_item_count / push _DI_player_idx / call AI_Process_Item_Pool - was a TODO */
         }
     }
 }
