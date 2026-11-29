@@ -13,6 +13,7 @@ add_executable(MOM_tests
     test_Set_Gibs.cpp
     test_Clear_Gibs.cpp
     test_Ranged_Mouse_Image.cpp
+    test_Combat_Mouse_Image_Grid_Guard.cpp
     test_Update_Move_Map_City_Area_Restrictions.cpp
     test_Combat_Structure_Index.cpp
     test_NEWG_ClearLandmasses__WIP.cpp

@@ -1131,7 +1131,8 @@ void Vortex_Move_Screen_Assign_Mouse_Images(int vortex_idx)
 
     frame_anim_cycle = ((frame_anim_cycle + 1) % 3);
 
-    if(screen_y <= (168 + pointer_offset))
+    // if(screen_y <= (168 + pointer_offset))
+    /* CLAUDE */ /* REBUG */ if((pointer_offset + SCREEN_YBOT_CMBT) > screen_y)  /* asm: mov ax, [bp+pointer_offset]; add ax, 168; cmp ax, [bp+screen_y]; jg short loc_B7E42 -- the grid scan runs only for screen_y < 172, not <= 172 */
     {
 
         frame_scanned_flag = ST_FALSE;

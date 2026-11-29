@@ -11129,7 +11129,8 @@ void Combat_Screen_Assign_Mouse_Images(void)
     screen_x = (Pointer_X() + pointer_offset);
     screen_y = (Pointer_Y() + pointer_offset);
     frame_scanned_flag = ST_FALSE;
-    if(screen_y <= (SCREEN_XMID_168 + pointer_offset))
+    // if(screen_y <= (SCREEN_XMID_168 + pointer_offset))
+    /* CLAUDE */ /* REBUG */ if((pointer_offset + SCREEN_YBOT_CMBT) > screen_y)  /* asm: mov ax, [bp+Pointer_Offset]; add ax, 168; cmp ax, [bp+screen_y]; jg short loc_8F555 -- the grid scan runs only for screen_y < 172, not <= 172 */
     {
         cgx = Get_Combat_Grid_Cell_X(screen_x, screen_y);
         cgy = Get_Combat_Grid_Cell_Y(screen_x, screen_y);
