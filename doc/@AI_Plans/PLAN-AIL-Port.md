@@ -1,0 +1,108 @@
+# PLAN — Port the Audio Interface Library (AIL 2.14) to C
+
+**Status:** Draft
+**Date:** 2026-11-28
+**Related:** [PRD-Native-Win32-Audio.md](PRD-Native-Win32-Audio.md), [BRA-Native-Win32-Audio.md](BRA-Native-Win32-Audio.md) (WildMIDI decision; this plan proposes a different path, see §2)
+
+## 1. Goal
+
+Play Master of Magic's music and sound effects the way 1.31 did. The XMIDI sequences are interpreted by the same sequencer and voiced on an emulated OPL chip by the same Yamaha driver logic that SimTex shipped. Effects play through AIL's digital-sound semantics. A single engine serves all three backends (SDL2, SDL3, Win32), and windowless DeMoM can render the output.
+
+## 2. Why this replaces the WildMIDI route
+
+The BRA chose a forked WildMIDI and then found ([BRA §6.1](BRA-Native-Win32-Audio.md)) that WildMIDI's only patch store is GENMIDI-shaped. Reaching fidelity with it needs three invasive changes to someone else's library: a generalized patch model, a GTL loader and a 4-operator synth. All three are things AIL already does, and we have AIL's source:
+
+| Fact | Evidence |
+|---|---|
+| 15 of 22 entries in `SNDDRV.LBX` are **byte-identical** to the AIL 2.14 release drivers: ADLIB, SBFM, SBDIG, SBP1FM, SBPDIG, SBP2FM, PASFM, PASDIG, PASOPL, ADLIBG, ALGDIG, MT32MPU | compared this session: `assets/SNDDRV.LBX` against [ext/ail214/*.ADV](../../ext/ail214/) |
+| Those drivers are built from [XMIDI.ASM](../../ext/ail214/XMIDI.ASM) + [YAMAHA.INC](../../ext/ail214/YAMAHA.INC) (or [MT32.INC](../../ext/ail214/MT32.INC)) by `/d` switches | [AIL.MAK](../../ext/ail214/AIL.MAK) |
+| The API module MoM links (`AIL.OBJ`) is already proven: TASM 3.1 rebuilds it byte for byte | [frozen/bin-mom-v131/src/ail/README.txt](../../frozen/bin-mom-v131/src/ail/README.txt); the three frozen files equal the release copies apart from line endings (checked this session) |
+| YAMAHA.INC implements OPL3 4-op voices, the voice priority and stealing, the timbre cache and the TIMB requests: everything WildMIDI lacks | [YAMAHA.INC:1365](../../ext/ail214/YAMAHA.INC#L1365) `assign_voice`, [:1975](../../ext/ail214/YAMAHA.INC#L1975) `update_priority`, [:2094](../../ext/ail214/YAMAHA.INC#L2094) `OPL_phase`, [:1079](../../ext/ail214/YAMAHA.INC#L1079) `get_request` |
+| The game uses about 25 AIL calls | [frozen SOUND.C:40-62](../../frozen/bin-mom-v131/src/wizards/SOUND.C#L40-L62) |
+
+Porting AIL gives exact 1.31 behaviour at the level of OPL register writes. That covers loops (`IFOR`/`INEXT`), the 1000 ms fade-out in [frozen SOUND.C:481](../../frozen/bin-mom-v131/src/wizards/SOUND.C#L481), percussion keys 82-87, 4-op timbres and relative volume. There is no XMI→MIDI conversion and no soundfont, and it removes FluidSynth on Linux and the SDL3 no-MIDI problem along the way.
+
+What remains external is **one OPL chip emulator** (§5.2).
+
+## 3. What AIL is, in the pieces we need
+
+```
+SOUND.C (game)  ──AIL_* calls──▶  AIL API module (AIL.ASM)  ──fn table──▶  driver (.ADV from SNDDRV.LBX)
+                                   timer (INT 8, PIT)  ── 120 Hz ──▶ serve_driver
+                                                                         │
+                                       XMIDI.ASM: sequencer (events, loops, branches, callbacks, volume/tempo ramps, note queue)
+                                       YAMAHA.INC: voice allocator + OPL register writer + timbre cache
+                                       DMASOUND.ASM: VOC block player (digital drivers)
+```
+
+| Piece | Source | Port? |
+|---|---|---|
+| API module: dispatch, driver registration, timer services | [AIL.ASM](../../ext/ail214/AIL.ASM) (2697 lines) | Thin. Dispatch becomes direct calls. The PIT/INT 8 timer becomes "advance 1/120 s" inside the audio render loop |
+| XMIDI sequencer | [XMIDI.ASM](../../ext/ail214/XMIDI.ASM) (2284 lines, `QUANT_RATE equ 120` at [:52](../../ext/ail214/XMIDI.ASM#L52)) | Full, procedure for procedure |
+| OPL synth driver (OPL2 / dual-OPL2 / OPL3 variants by define) | [YAMAHA.INC](../../ext/ail214/YAMAHA.INC) (2640 lines) | Full, procedure for procedure; the variants become a runtime mode |
+| MT-32 / General MIDI driver | [MT32.INC](../../ext/ail214/MT32.INC) | Later (§7, phase 6). It only emits MIDI bytes |
+| Digital (VOC) driver | [DMASOUND.ASM](../../ext/ail214/DMASOUND.ASM) (2770 lines) | Only the VOC block semantics; the DMA/IRQ hardware code has no modern counterpart |
+| Global Timbre Library builder | [GLIB.C](../../ext/ail214/GLIB.C) | Reference only; it answers [BRA §10 Q1](BRA-Native-Win32-Audio.md) on the mode byte |
+
+## 4. What we need to learn / figure out
+
+1. **The source is the shipped driver.** The release `.ADV` binaries match `SNDDRV.LBX`. We will port from the *source*, so first prove that the source builds those binaries: assemble SBP2FM, SBFM and SBDIG per [AIL.MAK](../../ext/ail214/AIL.MAK) with TASM 3.1 and compare bytes. This is the same proof that was done for `AIL.OBJ`.
+2. **The XMIDI format as AIL reads it:** `FORM XDIR` / `CAT XMID` / `FORM XMID`, the `TIMB` and `RBRN` chunks, `EVNT` with in-event note durations, interval counts, and the AIL controllers (loops 116/117, callback, branch index, channel lock). Ground truth is [XMIDI.ASM:305](../../ext/ail214/XMIDI.ASM#L305) `find_seq` through [:1166](../../ext/ail214/XMIDI.ASM#L1166) `serve_driver`.
+3. **The OPL2/OPL3 register model as YAMAHA.INC drives it:** 2-op `BNK` against 4-op `OPL` timbres, register `104h`, dual-OPL2 stereo for SB Pro 1 ([:607](../../ext/ail214/YAMAHA.INC#L607) `stereo_register`), and the Ad Lib Gold `IO_wait`.
+4. **Timing.** A 120 Hz service tick drives both the sequencer and the synth. Tempo arithmetic is at [XMIDI.ASM:986-999](../../ext/ail214/XMIDI.ASM#L986-L999). The renderer produces `rate/120` samples per tick, which is fractional at 44100 Hz, so it needs an exact accumulator.
+5. **Driver to timbre file to chip.** Which `SNDDRV.LBX` entry the game loads ([SOUND.c:478](../../MoX/src/SOUND.c#L478)), which `FAT.<suffix>` it then opens ([frozen SOUND.C:321](../../frozen/bin-mom-v131/src/wizards/SOUND.C#L321)), and which chip each driver targets (OPL2 → `FAT.AD`, OPL3 → `FAT.OPL`, MT-32 → `FAT.MT`). The suffix comes from the driver descriptor; check it per driver.
+6. **The digital path.** AIL 2.x has **one** digital voice. A new effect stops the playing one ([frozen SOUND.C:403-410](../../frozen/bin-mom-v131/src/wizards/SOUND.C#L403-L410)), which answers [BRA §10 Q5](BRA-Native-Win32-Audio.md). We still need the VOC block types, the time-constant to sample-rate conversion, and what `AIL_format_VOC_file` writes (`DEADh` at +4, see [frozen SOUND.C:5](../../frozen/bin-mom-v131/src/wizards/SOUND.C#L5)).
+7. **Drivers with no source.** The PC-speaker music driver (entry 0, 8434 bytes) does not match `PCSPKR.ADV` (8377 bytes). Entries 1/3/17/19 are John Ratcliff's DIGPAK digital drivers, which are not in the package. Entries 20/21 are an XMIDI MT-32 init sequence. All of these are low priority; they only matter for the speaker, AdLib-digital and Roland choices.
+
+## 5. What we need to install / obtain
+
+| Item | Have it? | Tier | Note |
+|---|---|---|---|
+| TASM 3.1 + TLINK | yes: `/c/STU/devel/mom131-source-map/tools/BORLANDC/BIN/` | C | only for the proof in §4.1 |
+| EXE2BIN | yes: [ext/ail214/EXE2BIN.EXE](../../ext/ail214/EXE2BIN.EXE) | C | " |
+| DOSBox to run them, plus OG 1.31 for the oracle | yes: STU-DOSBox, DOSBox-X | C | |
+| OPL register-write capture in DOSBox | stock DOSBox 0.74 has raw-OPL `.dro` capture (Ctrl+Alt+F7). **Not verified here**: the STU-DOSBox tree in STU-Extras holds only modified files | C | for tick-exact comparison we may want STU-DOSBox to log `(PIT tick, port, value)` instead |
+| **OPL3 emulator** | no | **A** (ships) | candidates: Nuked OPL3 (LGPL-2.1+, cycle-accurate, used by DOSBox Staging), ymfm (BSD-3). Vet per [Dependency-Vetting.md](../@Devel/Dependency-Vetting.md) before choosing |
+
+Not needed: WildMIDI, FluidSynth, soundfonts, SDL_mixer's MIDI decoders.
+
+## 6. Verification strategy (the oracle)
+
+Comparing audio is fuzzy; comparing register writes is exact. So the test is on **register writes**:
+
+1. Run OG 1.31 in DOSBox with the SB Pro 2 driver, start a known track (and the fade), and capture every OPL port write.
+2. Run the C port on the same `MUSIC.LBX` entry with `FAT.OPL`, and log `(tick, register, value)`.
+3. Diff the two. Once the streams match, any audible difference can only come from the chip emulator, which is a separate, swappable piece.
+
+The port's register log is deterministic, so it gives CI goldens for an offline render tool and for DeMoM (run all `DeMoM_` tests together, as usual).
+
+## 7. Phases (tracer bullets)
+
+**Phase 0 — Prove and learn (no ReMoM code).**
+Assemble SBP2FM/SBFM/SBDIG from source and compare bytes with `SNDDRV.LBX` (§4.1). Write `doc/@Devel/AIL-Internals.md`: the driver model, XMIDI events, voice allocation, timing, the GTL/BNK/OPL timbre layouts. Capture oracle register logs for about three tracks plus a fade.
+*Exit:* source proven to be the shipped drivers, and oracle logs on disk.
+
+**Phase 1 — Offline renderer.** `tools/ail_render`: `MUSIC.LBX` entry + `FAT.OPL` → register log + WAV. Port XMIDI.ASM + YAMAHA.INC (OPL3 mode first). Link the vetted OPL emulator.
+*Exit:* register logs match the oracle for the Phase 0 tracks, and the WAV sounds like 1.31.
+
+**Phase 2 — A PCM stream on each backend.** One pull-callback platform API (`Platform_Audio_Open_Stream(rate, callback)` or similar) replaces how music is played today. SDL2 uses `Mix_HookMusic`, SDL3 an `SDL_AudioStream`, Win32 `waveOut` (lifting `NO_SOUND_LIBRARY` on the default MSVC presets), and windowless writes a null or WAV sink. The 120 Hz tick runs inside the callback.
+*Exit:* a hard-wired track plays on all three backends.
+
+**Phase 3 — The AIL API in C, wired to the game.** Implement the about 25 `AIL_*` calls the game uses. `AIL_register_driver` receives the loaded `SNDDRV.LBX` image and recognizes it (by descriptor or hash) to select OPL2, dual-OPL2 or OPL3 mode, or to reject it. [SOUND.c](../../MoX/src/SOUND.c) then calls `AIL_*` the way the asm does, which can restore fidelity in `Audio_Init__WIP`, `Play_Sound` and the volume/fade/stop stubs (REBUG where the reconstruction differs). Honour the driver chosen in the game's sound configuration, as 1.31 did.
+*Exit:* in-game music, track changes and fades match 1.31, with a DeMoM register-log test.
+
+**Phase 4 — Digital effects through AIL semantics.** `AIL_format_VOC_file` / `AIL_play_VOC_file` / start / stop: one voice, VOC blocks per DMASOUND.ASM, mixed into the same stream. This retires `Convert_VOC_To_WAV`.
+*Exit:* effects interrupt each other as in 1.31.
+
+**Phase 5 — Retire the old path.** Remove (or keep as an option, see §8) the XMI→MIDI converter, SDL_mixer MIDI, and the Linux soundfont search in [sdl2_Audio.c:214](../../platform/sdl2/sdl2_Audio.c#L214).
+
+**Phase 6 — Optional.** The MT-32/GM driver (MT32.INC → OS MIDI out, or Munt with user-supplied ROMs), the OPL2 (`FAT.AD`) and SB Pro 1 modes for listening comparisons, and the PC speaker.
+
+## 8. Decisions for the maintainer
+
+1. **Port style.** Recommended: a hand port, procedure for procedure, in C, keeping AIL's procedure names and `; ` asm comments so that register-log diffs map back to source lines. The alternative is a small 8086 interpreter that runs the real `.ADV` bytes and traps `OUT`. It is exact by construction, but it puts an emulator in the shipping binary and gives no readable code. It is better kept, if at all, as an offline oracle.
+2. **How the hard fidelity rule applies.** AIL is not SimTex code, but it is in the 1.31 binary (`AIL.OBJ`) and on its disks (the drivers). Recommended: treat the port as faithful to the AIL source (no deleting, `/* CLAUDE */` marks on deviations), the same as game code.
+3. **Where it lives.** Name it by function, not by consumer. A new `ail/` library (CMake + `Makefile.am`) beside `MoX/`.
+4. **OPL emulator:** Nuked OPL3 (LGPL) or ymfm (BSD), after vetting. Licence obligations depend on the unresolved root-licence question in [BRA §7](BRA-Native-Win32-Audio.md).
+5. **The WildMIDI PRD/BRA.** Recommended: mark Phase 2 of [PRD-Native-Win32-Audio.md](PRD-Native-Win32-Audio.md) superseded by this plan. Its Phase 1 (one shared VOC/XMI converter) is moot once Phases 4-5 here land.
+6. **The default chip when no game config is present:** OPL3 with `FAT.OPL` (SB Pro 2 / SB16 owners in 1994) or OPL2 with `FAT.AD` (plain Sound Blaster). This answers [BRA §10 Q2](BRA-Native-Win32-Audio.md) by configuration rather than by guess.
