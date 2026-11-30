@@ -8,18 +8,20 @@
         image's own describe_driver does (driver_index -> function 100 -> "mov ax,OFFSET DDT").  The DDT's drvr_type and data_suffix pick
         the C driver: XMIDI "OPL" -> YMF262, "AD" -> YM3812, "MT" (Roland MT-32: not ported) -> YMF262 with the suffix "OPL" so FAT.OPL is
         loaded.  The dual-OPL2 builds (SB Pro 1, PAS 8: "AD" with stereo) and the Ad Lib Gold / PAS 16 OPL3 variants are played by the
-        mono YM3812 / the SBPRO2 YMF262 path -- reported in the log.  DSP drivers (type 2) register; the digital services are Phase 4.
+        mono YM3812 / the SBPRO2 YMF262 path -- reported in the log.  DSP drivers (type 2) get the C port of DMASOUND.ASM's .VOC player
+        (ail/src/DMASOUND.c, Phase 4), mixed into the same stream after the music.
       - The DOS timer (AIL_register_timer, INT 8 at the driver's service_rate) is the stream: AIL_Synth_Render() calls serve_driver
         every 1/120 s of samples on the audio thread.  Every call into the driver here runs under Platform_Audio_Stream_Lock(), which is
         what AIL's "pushf / cli" did.
       - No stream (windowless, no device): the driver is still created and every call works; nothing renders, so a sequence never
         advances or ends.
 
-    The timer services and the digital performance services stay stubs.
+    The timer services, and the digital double-buffer services (AIL_register_sound_buffer & co., unused by MoM), stay stubs.
 */
 #include "AIL.h"
 
 #include "AIL_Synth.h"
+#include "DMASOUND.h"
 #include "../../platform/include/Platform.h"
 #include "../../STU/src/STU_LOG.h"
 
@@ -44,12 +46,15 @@ struct s_AIL_DRIVER
     char device_name[64];
     enum e_XMIDI_SYNTH synth;
     struct s_AIL_SYNTH * ail_synth;                 /* XMIDI: created by AIL_init_driver */
+    struct s_DMASOUND_DRIVER dmasound;              /* DSP: set up by AIL_init_driver */
+    int dmasound_ready;
 };
 
 static struct s_AIL_DRIVER ail_drivers[AIL_MAX_DRIVERS];
 static int ail_stream_open = 0;
 static uint32_t ail_stream_rate = AIL_STREAM_RATE;
 static struct s_AIL_SYNTH * ail_stream_synth = NULL;   /* the XMIDI driver the stream renders */
+static struct s_DMASOUND_DRIVER * ail_stream_dmasound = NULL;  /* the DSP driver the stream mixes in */
 
 static uint16_t AIL_Read_Word(const uint8_t * p)
 {
@@ -76,22 +81,57 @@ static struct s_XMIDI_DRIVER * AIL_XMIDI(HDRIVER driver)
     return AIL_Synth_Driver(ail_driver->ail_synth);
 }
 
-/* the stream callback: the timer interrupt */
+/* the stream callback: the timer interrupt (music) and the DSP's DMA (the digital voice, mixed on top, as the card's mixer did) */
 static void AIL_Stream(void * user, int16_t * frames, uint32_t frame_count)
 {
     (void)user;
     if(ail_stream_synth == NULL)
     {
         memset(frames, 0, (size_t)frame_count * 4);
-        return;
     }
-    AIL_Synth_Render(ail_stream_synth, frames, frame_count);
+    else
+    {
+        AIL_Synth_Render(ail_stream_synth, frames, frame_count);
+    }
+    if(ail_stream_dmasound != NULL)
+    {
+        DMASOUND_Mix(ail_stream_dmasound, frames, frame_count, ail_stream_rate);
+    }
 }
 
 static void AIL_Diagnostic(void * user, const char * message)
 {
     (void)user;
     LOG_WARN(LOG_CAT_STU_SND, "AIL: %s", message);
+}
+
+/* the PCM stream, opened by the first AIL_init_driver */
+static void AIL_Open_Stream(void)
+{
+    uint32_t rate = AIL_STREAM_RATE;
+
+    if(ail_stream_open != 0)
+    {
+        return;
+    }
+    if(Platform_Audio_Stream_Open(&rate, AIL_Stream, NULL) == 0)
+    {
+        ail_stream_open = 1;
+        ail_stream_rate = rate;
+        return;
+    }
+    LOG_WARN(LOG_CAT_STU_SND, "AIL_init_driver: no audio stream (windowless, or the device would not open) -- music and effects are silent and do not advance");
+}
+
+static struct s_DMASOUND_DRIVER * AIL_DSP(HDRIVER driver)
+{
+    struct s_AIL_DRIVER * ail_driver = AIL_Driver(driver, AIL_DRIVER_DSP);
+
+    if(ail_driver == NULL || ail_driver->dmasound_ready == 0)
+    {
+        return NULL;
+    }
+    return &ail_driver->dmasound;
 }
 
 /* the driver image's DDT: driver_index (the image's first word) -> describe_driver (function 100) -> its "mov ax,OFFSET DDT" (B8 iw),
@@ -194,6 +234,7 @@ void far cdecl AIL_shutdown(char far *signoff_msg)
     (void)signoff_msg;
     Platform_Audio_Stream_Lock();
     ail_stream_synth = NULL;
+    ail_stream_dmasound = NULL;
     for(itr = 0; itr < AIL_MAX_DRIVERS; itr++)
     {
         if(ail_drivers[itr].kind == AIL_DRIVER_XMIDI && ail_drivers[itr].ail_synth != NULL)
@@ -392,24 +433,39 @@ void far cdecl AIL_init_driver(HDRIVER driver, unsigned IO_addr, unsigned IRQ, u
 {
     /* BEGIN:   CLAUDE */
     struct s_AIL_DRIVER * ail_driver = AIL_Driver(driver, AIL_DRIVER_XMIDI);
-    uint32_t rate = AIL_STREAM_RATE;
+    struct s_AIL_DRIVER * dsp_driver = AIL_Driver(driver, AIL_DRIVER_DSP);
+    int needs_format;
+    int has_mixer;
+    int16_t default_volume;
 
+    if(dsp_driver != NULL)
+    {
+        if(dsp_driver->dmasound_ready != 0)
+        {
+            return;
+        }
+        /* DMASOUND.ASM's build switches, from the device name in the DDT: ADLIBG needs_format; SBPRO / PAS / ADLIBG are STEREO (a mixer);
+           default_vol 110 (SBPRO), 80 (PAS), else 127.  A DIGPAK driver is taken as the plain Sound Blaster. */
+        needs_format = (strstr(dsp_driver->device_name, "Ad Lib") != NULL) ? 1 : 0;
+        has_mixer = (strstr(dsp_driver->device_name, "Pro") != NULL || needs_format != 0) ? 1 : 0;
+        default_volume = (strstr(dsp_driver->device_name, "Sound Blaster Pro") != NULL) ? 110 : ((strstr(dsp_driver->device_name, "Pro Audio") != NULL) ? 80 : 127);
+        AIL_Open_Stream();
+        Platform_Audio_Stream_Lock();
+        DMASOUND_Init_Driver(&dsp_driver->dmasound, needs_format, has_mixer, default_volume, AIL_Diagnostic, NULL);
+        dsp_driver->dmasound_ready = 1;
+        if(ail_stream_dmasound == NULL)
+        {
+            ail_stream_dmasound = &dsp_driver->dmasound;
+        }
+        Platform_Audio_Stream_Unlock();
+        LOG_INFO(LOG_CAT_STU_SND, "AIL_init_driver: handle %d: digital, volume %d%s%s", driver, (int)default_volume, has_mixer ? ", mixer" : "", needs_format ? ", signed PCM" : "");
+        return;
+    }
     if(ail_driver == NULL || ail_driver->ail_synth != NULL)
     {
-        return;                                     /* DSP: Phase 4 */
+        return;
     }
-    if(ail_stream_open == 0)
-    {
-        if(Platform_Audio_Stream_Open(&rate, AIL_Stream, NULL) == 0)
-        {
-            ail_stream_open = 1;
-            ail_stream_rate = rate;
-        }
-        else
-        {
-            LOG_WARN(LOG_CAT_STU_SND, "AIL_init_driver: no audio stream (windowless, or the device would not open) -- music is silent and its sequences do not advance");
-        }
-    }
+    AIL_Open_Stream();
     ail_driver->ail_synth = AIL_Synth_Create(ail_driver->synth, ail_stream_rate, NULL, AIL_Diagnostic, NULL);
     if(ail_driver->ail_synth == NULL)
     {
@@ -465,64 +521,158 @@ unsigned far cdecl AIL_sound_buffer_status(HDRIVER driver, unsigned buffer_num)
 
 void far cdecl AIL_format_VOC_file(HDRIVER driver, void far *VOC_file, int block_marker)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_DMASOUND_DRIVER * dsp = AIL_DSP(driver);
 
+    if(dsp == NULL || VOC_file == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    DMASOUND_Format_VOC_File(dsp, (uint8_t *)VOC_file, (int16_t)block_marker);   /* a no-op except for the ADLIBG build, as in AIL */
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_play_VOC_file(HDRIVER driver, void far *VOC_file, int block_marker)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_DMASOUND_DRIVER * dsp = AIL_DSP(driver);
 
+    if(dsp == NULL || VOC_file == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    DMASOUND_Play_VOC_File(dsp, (const uint8_t *)VOC_file, (int16_t)block_marker);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 unsigned far cdecl AIL_VOC_playback_status(HDRIVER driver)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_DMASOUND_DRIVER * dsp = AIL_DSP(driver);
+    int16_t status;
 
-    return 0;
-
+    if(dsp == NULL)
+    {
+        return DAC_DONE;
+    }
+    Platform_Audio_Stream_Lock();
+    status = DMASOUND_Get_VOC_Status(dsp);
+    Platform_Audio_Stream_Unlock();
+    return (uint16_t)status;
+    /* END:     CLAUDE */
 }
 
 
 void far cdecl AIL_start_digital_playback(HDRIVER driver)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_DMASOUND_DRIVER * dsp = AIL_DSP(driver);
 
+    if(dsp == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    DMASOUND_Start_D_PB(dsp);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_stop_digital_playback(HDRIVER driver)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_DMASOUND_DRIVER * dsp = AIL_DSP(driver);
 
+    if(dsp == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    DMASOUND_Stop_D_PB(dsp);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_pause_digital_playback(HDRIVER driver)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_DMASOUND_DRIVER * dsp = AIL_DSP(driver);
 
+    if(dsp == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    DMASOUND_Pause_D_PB(dsp);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_resume_digital_playback(HDRIVER driver)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_DMASOUND_DRIVER * dsp = AIL_DSP(driver);
 
+    if(dsp == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    DMASOUND_Cont_D_PB(dsp);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_set_digital_playback_volume(HDRIVER driver, unsigned volume)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_DMASOUND_DRIVER * dsp = AIL_DSP(driver);
 
+    if(dsp == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    DMASOUND_Set_D_PB_Vol(dsp, (int16_t)volume);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 unsigned far cdecl AIL_digital_playback_volume(HDRIVER driver)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_DMASOUND_DRIVER * dsp = AIL_DSP(driver);
 
-    return 0;
-
+    return (dsp == NULL) ? 0 : (uint16_t)DMASOUND_Get_D_PB_Vol(dsp);
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_set_digital_playback_panpot(HDRIVER driver, unsigned panpot)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_DMASOUND_DRIVER * dsp = AIL_DSP(driver);
 
+    if(dsp == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    DMASOUND_Set_D_PB_Pan(dsp, (int16_t)panpot);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 unsigned far cdecl AIL_digital_playback_panpot(HDRIVER driver)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_DMASOUND_DRIVER * dsp = AIL_DSP(driver);
 
-    return 0;
-
+    return (dsp == NULL) ? 0 : (uint16_t)DMASOUND_Get_D_PB_Pan(dsp);
+    /* END:     CLAUDE */
 }
 
 

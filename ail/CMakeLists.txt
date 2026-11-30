@@ -10,6 +10,7 @@ add_library(ail STATIC
     src/XMIDI.c
     src/YAMAHA.c
     src/AIL_Synth.c
+    src/DMASOUND.c
 )
 target_include_directories(ail PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(ail PUBLIC nuked_opl3)

@@ -174,6 +174,30 @@ Assemble SBP2FM/SBFM/SBDIG from source and compare bytes with `SNDDRV.LBX` (§4.
 **Phase 4 — Digital effects through AIL semantics.** `AIL_format_VOC_file` / `AIL_play_VOC_file` / start / stop: one voice, VOC blocks per DMASOUND.ASM, mixed into the same stream. This retires `Convert_VOC_To_WAV`.
 *Exit:* effects interrupt each other as in 1.31.
 
+*Progress (2026-11-30): **Phase 3's track change matches 1.31, and Phase 4 is done**, apart from listening and an oracle for the digital output.*
+
+**Phase 3, the track change.** `AIL_Oracle_IntroToMainMenu` ([tests/ail_oracle/README.md](../../tests/ail_oracle/README.md)) renders the intro, then MAGIC.EXE's change to the main menu after service 8070: `Music_Release_Sequence`, then `Sound_Play(104)`. It matches every one of the 30866 OPL3 writes OG 1.31 made over 4 minutes. That covers the stop, the release, the second track's timbre installs into the warm 2000-byte LRU cache, and the menu music on the driver state the intro left behind. What is still not covered by an oracle is a fade that is heard: in `Play_Background_Music` the 1000 ms fade is cut short at once by the next track's `Stop_Music`.
+
+**Dev assets.** `copy_assets` stages `assets/__FAT/FAT.*` next to the LBX files. The game finds the timbre file through the data-folder search (`STU_GRAF_Open_Asset`), as it finds the LBX files, rather than relative to the working directory. That fixes `REMOM_DATA_DIR` and GOG installs too; a ReMoM run from another folder was checked.
+
+**Phase 4, the digital driver.** [ail/src/DMASOUND.c](../../ail/src/DMASOUND.c) ports DMASOUND.ASM's .VOC player: `play_VOC_file`, `start_d_pb` / `stop_d_pb` / `pause_d_pb` / `cont_d_pb`, `get_VOC_status`, the block walk (`process_block`, `next_block`, `set_xblk`, `marker_num`) and `format_VOC_file`.
+- **What replaces the hardware:** the DSP/DMA/IRQ hardware becomes a sample pump, and the end-of-block interrupt runs `next_block` + `process_block` when a block's data runs out.
+- **What the game's sounds use:** a survey of every LBX found 154 VOCs, all type-1 8-bit PCM blocks at 5525-11111 Hz. ADPCM packing is not ported; it is reported and ends playback.
+- **Build differences:**
+  - `format_VOC_file` does nothing except in the Ad Lib Gold build (`NEEDS_FORMAT`), as in AIL.
+  - The volume is `set_volume`'s `pan_graph × main_volume` as a linear gain, with SB Pro's default 110 and pan 64.
+- **In the game:** `MoX/src/AIL.c` gives DSP drivers this player and mixes it into the stream after the music. The `Play_Sound` glue sends VOCs down the faithful `Play_Sound__MSDOS` path, so the Phase 3 HACK bridge to the platform's own VOC player is gone. Win32 and SDL3 now have effects too.
+
+**Checked:**
+- **Effects in the game.** A 60 s SDL2 `--capture` of the intro, minus `ail_render` of its music, is exactly zero for the first 16 s. After that the residual is `SOUNDFX.LBX` 115, linearly resampled from 11111 Hz with the SB Pro gain: a fitted scale of 0.86609 against 0.86614 expected, and at most 2 LSB of error over 178000 frames.
+- **Tests:** `ctest -R "DeMoM_|AIL_"` passes 49 of 49.
+- **Win32 and SDL3:** both build, and both start the digital driver next to OPL3.
+
+**Open:**
+- No oracle for the digital output (DOSBox captures OPL writes, not the DSP's samples). The "interrupt each other" exit rests on `play_VOC_file`'s stop, which is ported as written; it is not checked against 1.31.
+- Volume balance: OPL3 music at full scale, effects at the SB Pro mixer's 110 / 127, saturating. `opt_music_volume` does not apply.
+- Not listened to.
+
 **Phase 5 — Retire the old path.** Remove (or keep as an option, see §8) the XMI→MIDI converter, SDL_mixer MIDI, and the Linux soundfont search in [sdl2_Audio.c:214](../../platform/sdl2/sdl2_Audio.c#L214).
 
 **Phase 6 — Optional.** The MT-32/GM driver (MT32.INC → OS MIDI out, or Munt with user-supplied ROMs), the OPL2 (`FAT.AD`) and SB Pro 1 modes for listening comparisons, and the PC speaker.

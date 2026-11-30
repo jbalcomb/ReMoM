@@ -28,6 +28,7 @@ libail_a_SOURCES = \
     ail/src/XMIDI.c \
     ail/src/YAMAHA.c \
     ail/src/AIL_Synth.c \
+    ail/src/DMASOUND.c \
     ext/Nuked-OPL3-fast/opl3.c
 
 libail_a_CFLAGS = $(AM_CFLAGS) \

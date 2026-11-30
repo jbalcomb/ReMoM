@@ -864,24 +864,13 @@ int16_t Play_Sound(void* sound_buffer, uint32_t sound_buffer_size)
 //     /* HACK */  return -1;
 // #endif
     /* BEGIN:   CLAUDE */
-    /* PLAN-AIL-Port.md Phase 3: XMIDI music takes the faithful path (Play_Sound__MSDOS = the asm's Play_Sound) into the AIL 2.14 port.
-       VOC effects still go to the platform's own player until the AIL digital driver is ported (Phase 4) -- SDL2 only; the other backends
-       have no effects until then. */
+    /* PLAN-AIL-Port.md: music (XMIDI) and effects (VOC) take the faithful path (Play_Sound__MSDOS = the asm's Play_Sound) into the AIL 2.14
+       port -- the XMIDI driver (Phase 3) and the DMASOUND digital driver (Phase 4).  sound_buffer_size is no longer needed (the platform's
+       own VOC player, which wanted it, is not called). */
+    (void)sound_buffer_size;
     if(sound_buffer == NULL)
     {
         return 1;                                   /* the asm would read 0:0, find no DEAFh and stop the game with "Not a valid sound file" */
-    }
-    if(
-        (GET_2B_OFS(sound_buffer, 0) == SNDMAGSIG)
-        &&
-        (GET_2B_OFS(sound_buffer, 2) == 2)
-    )
-    {
-        /* HACK */  /* Phase 4: Play_Sound__MSDOS -> AIL_format_VOC_file / AIL_play_VOC_file / AIL_start_digital_playback */
-#ifndef NO_SOUND_LIBRARY
-        Platform_Audio_Play_Sound(sound_buffer, sound_buffer_size);
-#endif
-        return -1;
     }
     /* The asm stops the game with "Timbre not found" when the timbre file (FAT.OPL, ...) is missing.  A ReMoM data folder may hold only
        the .LBX files, so a missing timbre file means no music instead (logged once). */
