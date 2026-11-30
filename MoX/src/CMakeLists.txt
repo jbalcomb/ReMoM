@@ -62,3 +62,6 @@ target_include_directories(MOX PUBLIC
 if(USE_WIN32)
     target_compile_definitions(MOX PUBLIC _STU_WIN)
 endif()
+
+# AIL.c (the AIL 2.14 API module) drives the C port of the XMIDI driver and the OPL3 emulator (PLAN-AIL-Port.md Phase 3)
+target_link_libraries(MOX PUBLIC ail)

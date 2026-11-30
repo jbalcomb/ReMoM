@@ -90,8 +90,11 @@ game_data = /games/Master of Magic
 The path may contain spaces (no quotes needed).
 
 **Copy the files next to `ReMoM`.** Or just drop every `.LBX` file into the
-same folder as the executable — no config needed. (`CONFIG.MOM` is optional —
-it's the old DOS sound config; without it ReMoM just uses defaults.)
+same folder as the executable — no config needed. Copy the `FAT.*` files too
+(`FAT.OPL`, `FAT.AD`, `FAT.MT`): they are the instruments the music is played
+with, and without them there is no music. (`CONFIG.MOM` is optional —
+it's the old DOS sound config; without it, or with no sound card in it, ReMoM
+plays the music as a Sound Blaster Pro 2 would have.)
 
 ## Fullscreen, window and picture
 

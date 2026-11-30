@@ -210,7 +210,8 @@ libmox_a_CFLAGS = $(AM_CFLAGS) \
     $(SDL_CFLAGS) \
     -I$(srcdir)/MoX/src \
     -I$(srcdir)/MoX/src/EMS \
-    -I$(srcdir)/platform/include
+    -I$(srcdir)/platform/include \
+    -I$(srcdir)/ail/include
 
 # -------------------------------------------------------------------------
 #  MoM
@@ -330,6 +331,7 @@ ReMoM_LDFLAGS = -rdynamic
 ReMoM_LDADD = \
     libmom.a \
     libmox.a \
+    libail.a \
     libplatform.a \
     libstu.a \
     $(SDL_LIBS)
@@ -367,6 +369,7 @@ DeMoM_LDFLAGS = -rdynamic
 DeMoM_LDADD = \
     libmom.a \
     libmox.a \
+    libail.a \
     libplatform_windowless.a \
     libstu.a \
     -lm

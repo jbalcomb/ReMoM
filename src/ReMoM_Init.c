@@ -242,6 +242,23 @@ void ReMoM_Init_Engine(void)
         stu_fread(&config_mom, sizeof(struct s_CONFIG_MOM_18), 1, file_handle);
         stu_fclose(file_handle);
     }
+    /* BEGIN:   CLAUDE */
+    /* ReMoM default, not OG behaviour: a missing or all-zero CONFIG.MOM ("no sound card" -- the shipped asset is 20 zero bytes) is taken as
+       INSTALL's Sound Blaster Pro 2 choice (card code 32 for music and digital, 220h, IRQ 7, DMA 1), so music plays with no setup: the
+       YMF262 build of the AIL 2.14 driver with FAT.OPL, the path tests/ail_oracle/ matches against OG 1.31 (PLAN-AIL-Port.md Phase 3).
+       A CONFIG.MOM with any card chosen is used as it is. */
+    if(config_mom.MIDI_ID == 0 && config_mom.DIGI_ID == 0)
+    {
+        config_mom.MIDI_IO = 0x220;
+        config_mom.MIDI_ID = 32;
+        config_mom.MIDI_IRQ = 7;
+        config_mom.DIGI_IO = 0x220;
+        config_mom.DIGI_ID = 32;
+        config_mom.DIGI_IRQ = 7;
+        config_mom.DIGI_DMA = 1;
+        LOG_INFO(LOG_CAT_STU_SND, "CONFIG.MOM missing or no sound card: using the ReMoM default, Sound Blaster Pro 2 (220h, IRQ 7, DMA 1)");
+    }
+    /* END:     CLAUDE */
 
     Load_MAGIC_SET();
 

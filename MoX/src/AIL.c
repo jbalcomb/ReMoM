@@ -1,5 +1,176 @@
+/*
+    CLAUDE: the AIL 2.14 API module (AIL.ASM, linked into WIZARDS.EXE / MAGIC.EXE as AIL.OBJ) in C -- PLAN-AIL-Port.md Phase 3.
 
+    The file used to hold empty stubs of the AIL.H prototypes.  The XMIDI and installation services now drive the C port of the drivers
+    (ail/: XMIDI.ASM + YAMAHA.INC) and play out of the platform PCM stream (Platform.h Platform_Audio_Stream_*):
+
+      - AIL_register_driver() takes the driver image the game loaded from SNDDRV.LBX and reads its Driver Description Table the way the
+        image's own describe_driver does (driver_index -> function 100 -> "mov ax,OFFSET DDT").  The DDT's drvr_type and data_suffix pick
+        the C driver: XMIDI "OPL" -> YMF262, "AD" -> YM3812, "MT" (Roland MT-32: not ported) -> YMF262 with the suffix "OPL" so FAT.OPL is
+        loaded.  The dual-OPL2 builds (SB Pro 1, PAS 8: "AD" with stereo) and the Ad Lib Gold / PAS 16 OPL3 variants are played by the
+        mono YM3812 / the SBPRO2 YMF262 path -- reported in the log.  DSP drivers (type 2) register; the digital services are Phase 4.
+      - The DOS timer (AIL_register_timer, INT 8 at the driver's service_rate) is the stream: AIL_Synth_Render() calls serve_driver
+        every 1/120 s of samples on the audio thread.  Every call into the driver here runs under Platform_Audio_Stream_Lock(), which is
+        what AIL's "pushf / cli" did.
+      - No stream (windowless, no device): the driver is still created and every call works; nothing renders, so a sequence never
+        advances or ends.
+
+    The timer services and the digital performance services stay stubs.
+*/
 #include "AIL.h"
+
+#include "AIL_Synth.h"
+#include "../../platform/include/Platform.h"
+#include "../../STU/src/STU_LOG.h"
+
+#include <stdint.h>
+#include <string.h>
+
+#define AIL_MAX_DRIVERS         16
+#define AIL_STREAM_RATE         44100
+#define AIL_DESC_DRVR           100                 /* AIL.INC: describe_driver's function number in driver_index */
+
+enum e_AIL_DRIVER_KIND
+{
+    AIL_DRIVER_FREE = 0,
+    AIL_DRIVER_XMIDI = 1,
+    AIL_DRIVER_DSP = 2
+};
+
+struct s_AIL_DRIVER
+{
+    enum e_AIL_DRIVER_KIND kind;
+    drvr_desc desc;                                 /* the image's DDT, as AIL.H's struct (its far pointer is wider here than in the image) */
+    char device_name[64];
+    enum e_XMIDI_SYNTH synth;
+    struct s_AIL_SYNTH * ail_synth;                 /* XMIDI: created by AIL_init_driver */
+};
+
+static struct s_AIL_DRIVER ail_drivers[AIL_MAX_DRIVERS];
+static int ail_stream_open = 0;
+static uint32_t ail_stream_rate = AIL_STREAM_RATE;
+static struct s_AIL_SYNTH * ail_stream_synth = NULL;   /* the XMIDI driver the stream renders */
+
+static uint16_t AIL_Read_Word(const uint8_t * p)
+{
+    return (uint16_t)(p[0] | (p[1] << 8));
+}
+
+static struct s_AIL_DRIVER * AIL_Driver(HDRIVER driver, enum e_AIL_DRIVER_KIND kind)
+{
+    if(driver < 0 || driver >= AIL_MAX_DRIVERS || ail_drivers[driver].kind != kind)
+    {
+        return NULL;
+    }
+    return &ail_drivers[driver];
+}
+
+static struct s_XMIDI_DRIVER * AIL_XMIDI(HDRIVER driver)
+{
+    struct s_AIL_DRIVER * ail_driver = AIL_Driver(driver, AIL_DRIVER_XMIDI);
+
+    if(ail_driver == NULL || ail_driver->ail_synth == NULL)
+    {
+        return NULL;
+    }
+    return AIL_Synth_Driver(ail_driver->ail_synth);
+}
+
+/* the stream callback: the timer interrupt */
+static void AIL_Stream(void * user, int16_t * frames, uint32_t frame_count)
+{
+    (void)user;
+    if(ail_stream_synth == NULL)
+    {
+        memset(frames, 0, (size_t)frame_count * 4);
+        return;
+    }
+    AIL_Synth_Render(ail_stream_synth, frames, frame_count);
+}
+
+static void AIL_Diagnostic(void * user, const char * message)
+{
+    (void)user;
+    LOG_WARN(LOG_CAT_STU_SND, "AIL: %s", message);
+}
+
+/* the driver image's DDT: driver_index (the image's first word) -> describe_driver (function 100) -> its "mov ax,OFFSET DDT" (B8 iw),
+   which follows "mov cs:[device_name_s],dx" (2E 89 16 iw).  0 on success. */
+static int AIL_Read_DDT(const uint8_t * image, struct s_AIL_DRIVER * ail_driver)
+{
+    static const char signature[] = "Copyright (C) 1991,1992 Miles Design, Inc.";
+    uint16_t driver_index;
+    uint16_t entry;
+    uint16_t function;
+    uint16_t code = 0;
+    uint16_t ddt;
+    uint16_t name;
+    int itr;
+
+    if(memcmp(image + 2, signature, sizeof(signature) - 1) != 0)
+    {
+        return -1;                                  /* not a Miles driver (the DIGPAK drivers in SNDDRV.LBX) */
+    }
+    driver_index = AIL_Read_Word(image);
+    if(driver_index > 0x100)
+    {
+        return -1;
+    }
+    for(entry = 0; entry < 64; entry++)
+    {
+        function = AIL_Read_Word(image + driver_index + 4 * entry);
+        if(function == 0xFFFF)
+        {
+            break;
+        }
+        if(function == AIL_DESC_DRVR)
+        {
+            code = AIL_Read_Word(image + driver_index + 4 * entry + 2);
+        }
+    }
+    if(code == 0 || code > 0x4000)
+    {
+        return -1;
+    }
+    for(itr = 0; itr < 24; itr++)
+    {
+        if(image[code + itr] == 0x2E && image[code + itr + 1] == 0x89 && image[code + itr + 2] == 0x16 && image[code + itr + 5] == 0xB8)
+        {
+            break;
+        }
+    }
+    if(itr == 24)
+    {
+        return -1;
+    }
+    ddt = AIL_Read_Word(image + code + itr + 6);
+    if(ddt > 0x400)
+    {
+        return -1;
+    }
+    memset(&ail_driver->desc, 0, sizeof(ail_driver->desc));
+    ail_driver->desc.min_API_version = AIL_Read_Word(image + ddt + 0);
+    ail_driver->desc.drvr_type = AIL_Read_Word(image + ddt + 2);
+    memcpy(ail_driver->desc.data_suffix, image + ddt + 4, 4);
+    ail_driver->desc.data_suffix[3] = '\0';
+    ail_driver->desc.dev_name_table = NULL;
+    ail_driver->desc.default_IO = (int16_t)AIL_Read_Word(image + ddt + 12);
+    ail_driver->desc.default_IRQ = (int16_t)AIL_Read_Word(image + ddt + 14);
+    ail_driver->desc.default_DMA = (int16_t)AIL_Read_Word(image + ddt + 16);
+    ail_driver->desc.default_DRQ = (int16_t)AIL_Read_Word(image + ddt + 18);
+    ail_driver->desc.service_rate = (int16_t)AIL_Read_Word(image + ddt + 20);
+    ail_driver->desc.display_size = AIL_Read_Word(image + ddt + 22);
+    name = AIL_Read_Word(image + ddt + 8);
+    memset(ail_driver->device_name, 0, sizeof(ail_driver->device_name));
+    if(name < 0x400)
+    {
+        for(itr = 0; itr < (int)sizeof(ail_driver->device_name) - 1 && image[name + itr] != '\0'; itr++)
+        {
+            ail_driver->device_name[itr] = (char)image[name + itr];
+        }
+    }
+    return 0;
+}
 
 /********************/
 /*                  */
@@ -9,12 +180,43 @@
 
 void far cdecl AIL_startup(void)
 {
-   
+    /* BEGIN:   CLAUDE */
+    memset(ail_drivers, 0, sizeof(ail_drivers));
+    ail_stream_synth = NULL;
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_shutdown(char far *signoff_msg)
 {
-   
+    /* BEGIN:   CLAUDE */
+    int itr;
+
+    (void)signoff_msg;
+    Platform_Audio_Stream_Lock();
+    ail_stream_synth = NULL;
+    for(itr = 0; itr < AIL_MAX_DRIVERS; itr++)
+    {
+        if(ail_drivers[itr].kind == AIL_DRIVER_XMIDI && ail_drivers[itr].ail_synth != NULL)
+        {
+            XMIDI_Shutdown_Driver(AIL_Synth_Driver(ail_drivers[itr].ail_synth));
+        }
+    }
+    Platform_Audio_Stream_Unlock();
+    if(ail_stream_open != 0)
+    {
+        Platform_Audio_Stream_Close();
+        ail_stream_open = 0;
+    }
+    for(itr = 0; itr < AIL_MAX_DRIVERS; itr++)
+    {
+        if(ail_drivers[itr].ail_synth != NULL)
+        {
+            AIL_Synth_Destroy(ail_drivers[itr].ail_synth);
+        }
+    }
+    memset(ail_drivers, 0, sizeof(ail_drivers));
+    LOG_INFO(LOG_CAT_STU_SND, "AIL: shutdown");
+    /* END:     CLAUDE */
 }
 
 HTIMER far cdecl AIL_register_timer(void (far cdecl *callback_fn)())
@@ -26,54 +228,54 @@ HTIMER far cdecl AIL_register_timer(void (far cdecl *callback_fn)())
 
 void far cdecl AIL_set_timer_period(HTIMER timer, unsigned long microseconds)
 {
-   
+
 }
 
 void far cdecl AIL_set_timer_frequency(HTIMER timer, unsigned long hertz)
 {
-   
+
 }
 
 void far cdecl AIL_set_timer_divisor(HTIMER timer, unsigned PIT_divisor)
 {
-   
+
 }
 
 unsigned far cdecl AIL_interrupt_divisor(void)
 {
 
     return 0;
-   
+
 }
 
 void far cdecl AIL_start_timer(HTIMER timer)
 {
-   
+
 }
 
 void far cdecl AIL_start_all_timers(void)
 {
-   
+
 }
 
 void far cdecl AIL_stop_timer(HTIMER timer)
 {
-   
+
 }
 
 void far cdecl AIL_stop_all_timers(void)
 {
-   
+
 }
 
 void far cdecl AIL_release_timer_handle(HTIMER timer)
 {
-   
+
 }
 
 void far cdecl AIL_release_all_timers(void)
 {
-   
+
 }
 
 
@@ -85,9 +287,81 @@ void far cdecl AIL_release_all_timers(void)
 
 HDRIVER far cdecl AIL_register_driver(void far *driver_base_addr)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_AIL_DRIVER * ail_driver;
+    HDRIVER handle;
 
-    return 0;
+    for(handle = 0; handle < AIL_MAX_DRIVERS; handle++)
+    {
+        if(ail_drivers[handle].kind == AIL_DRIVER_FREE)
+        {
+            break;
+        }
+    }
+    if(handle == AIL_MAX_DRIVERS || driver_base_addr == NULL)
+    {
+        LOG_ERROR(LOG_CAT_STU_SND, "AIL_register_driver: %s", driver_base_addr == NULL ? "no driver image" : "no free driver handle");
+        return -1;
+    }
+    ail_driver = &ail_drivers[handle];
+    memset(ail_driver, 0, sizeof(*ail_driver));
 
+    if(AIL_Read_DDT((const uint8_t *)driver_base_addr, ail_driver) != 0)
+    {
+        /* SNDDRV.LBX's non-Miles entries are John Ratcliff's DIGPAK digital drivers, which AIL 2.14 drives through its DIGPAK support */
+        ail_driver->kind = AIL_DRIVER_DSP;
+        ail_driver->desc.min_API_version = 200;
+        ail_driver->desc.drvr_type = DSP_DRVR;
+        memcpy(ail_driver->desc.data_suffix, "VOC", 4);
+        ail_driver->desc.default_IO = -1;
+        ail_driver->desc.default_IRQ = -1;
+        ail_driver->desc.default_DMA = -1;
+        ail_driver->desc.default_DRQ = -1;
+        ail_driver->desc.service_rate = -1;
+        strcpy(ail_driver->device_name, "DIGPAK digital driver");
+        LOG_INFO(LOG_CAT_STU_SND, "AIL_register_driver: handle %d: not a Miles driver -- taken as a DIGPAK digital driver", handle);
+        return handle;
+    }
+
+    if(ail_driver->desc.drvr_type == DSP_DRVR)
+    {
+        ail_driver->kind = AIL_DRIVER_DSP;
+    }
+    else if(ail_driver->desc.drvr_type == XMIDI_DRVR)
+    {
+        ail_driver->kind = AIL_DRIVER_XMIDI;
+        if(strcmp(ail_driver->desc.data_suffix, "OPL") == 0)
+        {
+            ail_driver->synth = XMIDI_SYNTH_YMF262;
+            if(strstr(ail_driver->device_name, "Sound Blaster Pro") == NULL)
+            {
+                LOG_WARN(LOG_CAT_STU_SND, "AIL_register_driver: \"%s\" is an OPL3 driver other than SBP2FM; played by the SBP2FM build", ail_driver->device_name);
+            }
+        }
+        else if(strcmp(ail_driver->desc.data_suffix, "AD") == 0)
+        {
+            ail_driver->synth = XMIDI_SYNTH_YM3812;
+            if(strstr(ail_driver->device_name, "Pro") != NULL)
+            {
+                LOG_WARN(LOG_CAT_STU_SND, "AIL_register_driver: \"%s\" is a dual-OPL2 (stereo) driver, not ported; played by the mono YM3812 build", ail_driver->device_name);
+            }
+        }
+        else
+        {
+            ail_driver->synth = XMIDI_SYNTH_YMF262;
+            LOG_WARN(LOG_CAT_STU_SND, "AIL_register_driver: \"%s\" (timbre file FAT.%s) is not ported; played by the SBP2FM OPL3 build with FAT.OPL", ail_driver->device_name, ail_driver->desc.data_suffix);
+            memcpy(ail_driver->desc.data_suffix, "OPL", 4);
+        }
+    }
+    else
+    {
+        LOG_ERROR(LOG_CAT_STU_SND, "AIL_register_driver: driver type %u is neither XMIDI nor DSP", (unsigned)ail_driver->desc.drvr_type);
+        memset(ail_driver, 0, sizeof(*ail_driver));
+        return -1;
+    }
+    LOG_INFO(LOG_CAT_STU_SND, "AIL_register_driver: handle %d: type %u, timbres FAT.%s, \"%s\"", handle, (unsigned)ail_driver->desc.drvr_type, ail_driver->desc.data_suffix, ail_driver->device_name);
+    return handle;
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_release_driver_handle(HDRIVER driver)
@@ -97,21 +371,60 @@ void far cdecl AIL_release_driver_handle(HDRIVER driver)
 
 drvr_desc far * cdecl far AIL_describe_driver(HDRIVER driver)
 {
-
-    return 0;
-
+    /* BEGIN:   CLAUDE */
+    if(driver < 0 || driver >= AIL_MAX_DRIVERS || ail_drivers[driver].kind == AIL_DRIVER_FREE)
+    {
+        return NULL;
+    }
+    return &ail_drivers[driver].desc;
+    /* END:     CLAUDE */
 }
 
 unsigned far cdecl AIL_detect_device(HDRIVER driver, unsigned IO_addr, unsigned IRQ, unsigned DMA, unsigned DRQ)
 {
-
-    return 0;
-
+    /* BEGIN:   CLAUDE */
+    /* the emulated card is always there */
+    return (driver >= 0 && driver < AIL_MAX_DRIVERS && ail_drivers[driver].kind != AIL_DRIVER_FREE) ? 1 : 0;
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_init_driver(HDRIVER driver, unsigned IO_addr, unsigned IRQ, unsigned DMA, unsigned DRQ)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_AIL_DRIVER * ail_driver = AIL_Driver(driver, AIL_DRIVER_XMIDI);
+    uint32_t rate = AIL_STREAM_RATE;
 
+    if(ail_driver == NULL || ail_driver->ail_synth != NULL)
+    {
+        return;                                     /* DSP: Phase 4 */
+    }
+    if(ail_stream_open == 0)
+    {
+        if(Platform_Audio_Stream_Open(&rate, AIL_Stream, NULL) == 0)
+        {
+            ail_stream_open = 1;
+            ail_stream_rate = rate;
+        }
+        else
+        {
+            LOG_WARN(LOG_CAT_STU_SND, "AIL_init_driver: no audio stream (windowless, or the device would not open) -- music is silent and its sequences do not advance");
+        }
+    }
+    ail_driver->ail_synth = AIL_Synth_Create(ail_driver->synth, ail_stream_rate, NULL, AIL_Diagnostic, NULL);
+    if(ail_driver->ail_synth == NULL)
+    {
+        LOG_ERROR(LOG_CAT_STU_SND, "AIL_init_driver: AIL_Synth_Create failed (rate %u)", (unsigned)ail_stream_rate);
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    XMIDI_Init_Driver(AIL_Synth_Driver(ail_driver->ail_synth));
+    if(ail_stream_synth == NULL)
+    {
+        ail_stream_synth = ail_driver->ail_synth;
+    }
+    Platform_Audio_Stream_Unlock();
+    LOG_INFO(LOG_CAT_STU_SND, "AIL_init_driver: handle %d: %s, %u Hz", driver, ail_driver->synth == XMIDI_SYNTH_YMF262 ? "YMF262 (OPL3)" : "YM3812 (OPL2)", (unsigned)ail_stream_rate);
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_shutdown_driver(HDRIVER driver, char far *signoff_msg)
@@ -119,7 +432,7 @@ void far cdecl AIL_shutdown_driver(HDRIVER driver, char far *signoff_msg)
 
 }
 
-                    
+
 /********************************/
 /*                              */
 /* Digital performance services */
@@ -221,41 +534,83 @@ unsigned far cdecl AIL_digital_playback_panpot(HDRIVER driver)
 
 unsigned far cdecl AIL_state_table_size(HDRIVER driver)
 {
-
-    return 0;
-
+    /* BEGIN:   CLAUDE */
+    return XMIDI_Get_State_Size();
+    /* END:     CLAUDE */
 }
 
 HSEQUENCE far cdecl AIL_register_sequence(HDRIVER driver, void far *FORM_XMID, unsigned sequence_num, void far *state_table, void far *controller_table)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
+    HSEQUENCE sequence;
 
-    return 0;
-
+    if(xmidi == NULL || FORM_XMID == NULL || state_table == NULL)
+    {
+        return -1;
+    }
+    Platform_Audio_Stream_Lock();
+    sequence = XMIDI_Register_Seq(xmidi, (const uint8_t *)FORM_XMID, (int16_t)sequence_num, (struct s_XMIDI_STATE *)state_table, (const uint8_t *)controller_table);
+    Platform_Audio_Stream_Unlock();
+    return sequence;
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_release_sequence_handle(HDRIVER driver, HSEQUENCE sequence)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
 
+    if(xmidi == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    XMIDI_Release_Seq(xmidi, (int16_t)sequence);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 
 unsigned far cdecl AIL_default_timbre_cache_size(HDRIVER driver)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
 
-    return 0;
-
+    return (xmidi == NULL) ? 0 : YAMAHA_Get_Cache_Size(xmidi);
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_define_timbre_cache(HDRIVER driver, void far *cache_addr, unsigned cache_size)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
 
+    if(xmidi == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    YAMAHA_Define_Cache(xmidi, (uint8_t *)cache_addr, (uint16_t)cache_size);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 unsigned far cdecl AIL_timbre_request(HDRIVER driver, HSEQUENCE sequence)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
+    uint16_t request;
 
-    return 0;
-
+    if(xmidi == NULL)
+    {
+        return 0xFFFF;
+    }
+    Platform_Audio_Stream_Lock();
+    request = YAMAHA_Get_Request(xmidi, (int16_t)sequence);
+    Platform_Audio_Stream_Unlock();
+    return request;                                 /* 16 bits, as the asm returns it: 0xFFFF = no request */
+    /* END:     CLAUDE */
 }
 
 unsigned far cdecl AIL_timbre_status(HDRIVER driver, int bank, int patch)
@@ -267,7 +622,17 @@ unsigned far cdecl AIL_timbre_status(HDRIVER driver, int bank, int patch)
 
 void far cdecl AIL_install_timbre(HDRIVER driver, int bank, int patch, void far *src_addr)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
 
+    if(xmidi == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    YAMAHA_Install_Timbre(xmidi, (uint8_t)bank, (uint8_t)patch, (const uint8_t *)src_addr);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_protect_timbre(HDRIVER driver, int bank, int patch)
@@ -283,48 +648,128 @@ void far cdecl AIL_unprotect_timbre(HDRIVER driver, int bank, int patch)
 
 void far cdecl AIL_start_sequence(HDRIVER driver, HSEQUENCE sequence)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
 
+    if(xmidi == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    XMIDI_Start_Seq(xmidi, (int16_t)sequence);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_stop_sequence(HDRIVER driver, HSEQUENCE sequence)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
 
+    if(xmidi == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    XMIDI_Stop_Seq(xmidi, (int16_t)sequence);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_resume_sequence(HDRIVER driver, HSEQUENCE sequence)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
 
+    if(xmidi == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    XMIDI_Resume_Seq(xmidi, (int16_t)sequence);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 unsigned far cdecl AIL_sequence_status(HDRIVER driver, HSEQUENCE sequence)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
+    int16_t status;
 
-    return 0;
-
+    if(xmidi == NULL)
+    {
+        return SEQ_DONE;
+    }
+    Platform_Audio_Stream_Lock();
+    status = XMIDI_Get_Seq_Status(xmidi, (int16_t)sequence);
+    Platform_Audio_Stream_Unlock();
+    return (uint16_t)status;
+    /* END:     CLAUDE */
 }
 
 unsigned far cdecl AIL_relative_volume(HDRIVER driver, HSEQUENCE sequence)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
+    int16_t volume;
 
-    return 0;
-
+    if(xmidi == NULL)
+    {
+        return 0;
+    }
+    Platform_Audio_Stream_Lock();
+    volume = XMIDI_Get_Rel_Volume(xmidi, (int16_t)sequence);
+    Platform_Audio_Stream_Unlock();
+    return (uint16_t)volume;
+    /* END:     CLAUDE */
 }
 
 unsigned far cdecl AIL_relative_tempo(HDRIVER driver, HSEQUENCE sequence)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
+    int16_t tempo;
 
-    return 0;
-
+    if(xmidi == NULL)
+    {
+        return 0;
+    }
+    Platform_Audio_Stream_Lock();
+    tempo = XMIDI_Get_Rel_Tempo(xmidi, (int16_t)sequence);
+    Platform_Audio_Stream_Unlock();
+    return (uint16_t)tempo;
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_set_relative_volume(HDRIVER driver, HSEQUENCE sequence, unsigned percent, unsigned milliseconds)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
 
+    if(xmidi == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    XMIDI_Set_Rel_Volume(xmidi, (int16_t)sequence, (int16_t)percent, (uint16_t)milliseconds);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 void far cdecl AIL_set_relative_tempo(HDRIVER driver, HSEQUENCE sequence, unsigned percent, unsigned milliseconds)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
 
+    if(xmidi == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    XMIDI_Set_Rel_Tempo(xmidi, (int16_t)sequence, (int16_t)percent, (uint16_t)milliseconds);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 int far cdecl AIL_controller_value(HDRIVER driver, HSEQUENCE sequence, unsigned channel, unsigned controller_num)
@@ -362,7 +807,17 @@ unsigned far cdecl AIL_measure_count(HDRIVER driver, HSEQUENCE sequence)
 
 void far cdecl AIL_branch_index(HDRIVER driver, HSEQUENCE sequence, unsigned marker_number)
 {
+    /* BEGIN:   CLAUDE */
+    struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
 
+    if(xmidi == NULL)
+    {
+        return;
+    }
+    Platform_Audio_Stream_Lock();
+    XMIDI_Branch_Index(xmidi, (int16_t)sequence, (uint8_t)marker_number);
+    Platform_Audio_Stream_Unlock();
+    /* END:     CLAUDE */
 }
 
 

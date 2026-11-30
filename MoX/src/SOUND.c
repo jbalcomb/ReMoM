@@ -8,6 +8,7 @@ MoO2
 */
 
 #include "../../STU/src/STU_DBG.h"
+#include "../../STU/src/STU_LOG.h"  /* CLAUDE */
 
 #include "../../ext/stu_compat.h"
 
@@ -236,7 +237,8 @@ C:\STU\devel\Audio Interface Library (AIL)\AIL2\A214_D3\MIXDEMO.C
 
 static void far *load_global_timbre(FILE *GTL, unsigned bank, unsigned patch)
 {
-    unsigned far * timb_ptr = 0;
+    // unsigned far * timb_ptr = 0;
+    /* CLAUDE */ /* REBUG */ /* asm: no local -- the timbre goes to the static buffer dword_45388 (timb_ptr, Allocate_Space(20) in Audio_Init) */
     static unsigned len = 0;
 
     static struct                   // GTL file header entry structure
@@ -246,6 +248,7 @@ static void far *load_global_timbre(FILE *GTL, unsigned bank, unsigned patch)
         unsigned long offset;
     }
     GTL_hdr;
+    /* CLAUDE */ /* REBUG */ static uint8_t GTL_hdr_bytes[6];  /* asm: gfread(STATIC__GTL_hdr, 6, 1) -- the record is 6 bytes packed; the struct above is 8 (padding), 16 where long is 8 */
 
     if(GTL == NULL) return NULL;     // if no GTL, return failure
 
@@ -254,24 +257,32 @@ static void far *load_global_timbre(FILE *GTL, unsigned bank, unsigned patch)
 
     do                              // search file for requested timbre
     {
-        gfread(&GTL_hdr,sizeof(GTL_hdr),1,GTL);
-        if(GTL_hdr.bank == -1) 
+        // gfread(&GTL_hdr,sizeof(GTL_hdr),1,GTL);
+        /* BEGIN:   CLAUDE */
+        /* REBUG */  /* asm: push 1 / push 6 / push dseg:E8CC / call gfread; then byte_4536D (+1) is the bank, byte_4536C (+0) the patch, both cbw'd */
+        gfread(GTL_hdr_bytes, 6, 1, GTL);
+        GTL_hdr.patch = (char)GTL_hdr_bytes[0];
+        GTL_hdr.bank = (char)GTL_hdr_bytes[1];
+        GTL_hdr.offset = (unsigned long)GTL_hdr_bytes[2] | ((unsigned long)GTL_hdr_bytes[3] << 8) | ((unsigned long)GTL_hdr_bytes[4] << 16) | ((unsigned long)GTL_hdr_bytes[5] << 24);
+        /* END:     CLAUDE */
+        if(GTL_hdr.bank == -1)
             return NULL;            // timbre not found, return NULL
     }
     while((GTL_hdr.bank != bank) ||
-          (GTL_hdr.patch != patch));       
+          (GTL_hdr.patch != patch));
 
-    gfseek(GTL,GTL_hdr.offset,SEEK_SET);    
+    gfseek(GTL,GTL_hdr.offset,SEEK_SET);
     gfread(&len,2,1,GTL);           // timbre found, read its length
 
     // timb_ptr = farmalloc(len);      // allocate memory for timbre ..
-    // C6011 Dereferencing NULL pointer 'timb_ptr'. 
-    timb_ptr = malloc(len);
-    if(timb_ptr == NULL)
-    {
-        STU_DEBUG_BREAK();
-        return timb_ptr;
-    }
+    // C6011 Dereferencing NULL pointer 'timb_ptr'.
+    // timb_ptr = malloc(len);
+    // if(timb_ptr == NULL)
+    // {
+    //     STU_DEBUG_BREAK();
+    //     return timb_ptr;
+    // }
+    /* CLAUDE */ /* REBUG */  /* asm: les bx,[dword_45388] / mov [es:bx],len -- no allocation: the global timb_ptr */
 
     *timb_ptr = len;
                                     // and load it
@@ -360,6 +371,61 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
         Use_Digi_DMA = Digi_DMA;
     }
 
+    // if(
+    //     (midi_driver == SND_NONE)
+    //     &&
+    //     (digi_driver == SND_NONE)
+    // )
+    // {
+    //     SND_Driver_Count = 0;
+    //     return ST_TRUE;
+    // }
+    //
+    //
+    // if(
+    //     (sound_channels == 1)
+    //     &&
+    //     (digi_driver == SND_NONE)
+    // )
+    // {
+    //     SND_Driver_Count = 0;
+    //     return ST_TRUE;
+    // }
+    //
+    // if(midi_driver == SND_Speaker)
+    // {
+    //     SND_Driver_Count = 1;
+    // }
+    // else
+    // {
+    //     SND_Driver_Count = 1;
+    //
+    //     if(
+    //         (sound_channels == 2)
+    //         &&
+    //         (AIL_mdi_driver > SND_Speaker)
+    //     )
+    //     {
+    //         SND_Driver_Count = 2;
+    //     }
+    //     else if(digi_driver != SND_NONE)
+    //     {
+    //         SND_Driver_Count = 1;
+    //     }
+    //     else
+    //     {
+    //         SND_Driver_Count = 0;
+    //         return ST_TRUE;
+    //     }
+    // }
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm: the speaker test (cmp si,1) comes before the "sound_channels == 1 and no digital driver" return, not after it:
+         or si,si / jnz; cmp arg_A,0 / jnz  -> count 0, return 1
+         cmp si,1 / jnz                     -> count 1
+         cmp arg_2,1 / jnz; cmp arg_A,0     -> count 0, return 1
+         count 1; cmp arg_2,2 / cmp AIL_mdi_driver,1 / jle -> count 2
+         cmp arg_A,0 / jnz                  -> count 0, return 1; else count 1 */
     if(
         (midi_driver == SND_NONE)
         &&
@@ -369,26 +435,22 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
         SND_Driver_Count = 0;
         return ST_TRUE;
     }
-
-
-    if(
-        (sound_channels == 1)
-        &&
-        (digi_driver == SND_NONE)
-    )
-    {
-        SND_Driver_Count = 0;
-        return ST_TRUE;
-    }
-
     if(midi_driver == SND_Speaker)
     {
         SND_Driver_Count = 1;
     }
     else
     {
+        if(
+            (sound_channels == 1)
+            &&
+            (digi_driver == SND_NONE)
+        )
+        {
+            SND_Driver_Count = 0;
+            return ST_TRUE;
+        }
         SND_Driver_Count = 1;
-
         if(
             (sound_channels == 2)
             &&
@@ -397,16 +459,18 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
         {
             SND_Driver_Count = 2;
         }
-        else if(digi_driver != SND_NONE)
-        {
-            SND_Driver_Count = 1;
-        }
         else
         {
-            SND_Driver_Count = 0;
-            return ST_TRUE;            
+            if(digi_driver == SND_NONE)
+            {
+                SND_Driver_Count = 0;
+                return ST_TRUE;
+            }
+            SND_Driver_Count = 1;
         }
     }
+    /* END:     CLAUDE */
+    /* END:     REBUG */
 
     if(
         (AIL_mdi_driver == SND_SBPro)
@@ -415,7 +479,8 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
     )
     {
         // TODO  sound_blaster_type = BLASTER__board_ID();
-        sound_blaster_type = 3;
+        // sound_blaster_type = 3;
+        /* HACK */ sound_blaster_type = (AIL_mdi_driver == SND_SBPro2) ? 4 : 2;  /* BLASTER__board_ID reads the BLASTER environment variable's T: report the card the configuration chose (T4 SB Pro OPL3, T2 SB Pro YM3812) */
 
         if(sound_blaster_type == ST_NULL)
         {
@@ -445,7 +510,8 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
          "Sound Blaster Pro (Yamaha YMF262/OPL3 version)",
       };
 */
-        switch(sound_blaster_type)
+        // switch(sound_blaster_type)
+        /* CLAUDE */ /* REBUG */ switch(sound_blaster_type - 1)  /* asm: mov bx,[bp+var_2] / dec bx / cmp bx,3 / ja / jmp [cs:off_31C73+bx] -- BLASTER's T is 1-based */
         {
             case 0:  /* "Sound Blaster V1.5 or earlier" */
             {
@@ -528,22 +594,41 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
         SND_Digi_drvr_desc = AIL_describe_driver(digi_driver_handle);
     }
 
+    // if(
+    //     (SND_MIDI_drvr_desc->drvr_type != XMIDI_DRVR)
+    //     &&
+    //     (AIL_mdi_driver > SND_Speaker)
+    // )
+    /* BEGIN:   CLAUDE */
+    /* the asm tests the descriptor first (les bx,[dword_4539C] / cmp [es:bx+2],3), which reads 0:2 when no music driver was described;
+       testing the driver first gives the same result without dereferencing NULL */
     if(
-        (SND_MIDI_drvr_desc->drvr_type != XMIDI_DRVR)
-        &&
         (AIL_mdi_driver > SND_Speaker)
+        &&
+        (SND_MIDI_drvr_desc->drvr_type != XMIDI_DRVR)
     )
+    /* END:     CLAUDE */
     {
         AIL_shutdown(0);
         SND_Driver_Count = 0;
         Audio_Error__STUB(SND_Invalid_XMIDI_driver);
     }
 
+    // if(
+    //     (SND_MIDI_drvr_desc->drvr_type != DSP_DRVR)
+    //     &&
+    //     (AIL_dig_driver > SND_NONE)
+    // )
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm: les bx,[dword_45398] / cmp [es:bx+2],2 -- the DIGITAL driver's descriptor; driver tested first as above */
     if(
-        (SND_MIDI_drvr_desc->drvr_type != DSP_DRVR)
-        &&
         (AIL_dig_driver > SND_NONE)
+        &&
+        (SND_Digi_drvr_desc->drvr_type != DSP_DRVR)
     )
+    /* END:     CLAUDE */
+    /* END:     REBUG */
     {
         AIL_shutdown(0);
         SND_Driver_Count = 0;
@@ -629,14 +714,16 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
                 {
                     AIL_shutdown(NULL);
                     SND_Driver_Count = 0;
-                    Audio_Error__STUB(SND_Bad_Digi_IO);
+                    // Audio_Error__STUB(SND_Bad_Digi_IO);
+                    /* CLAUDE */ /* REBUG */ Audio_Error__STUB(SND_Invalid_Digi_IO);  /* asm: mov ax,7 / call Audio_Error__STUB */
                 }
             }
             else
             {
                 AIL_shutdown(NULL);
                 SND_Driver_Count = 0;
-                Audio_Error__STUB(SND_Invalid_Digi_IO);
+                // Audio_Error__STUB(SND_Invalid_Digi_IO);
+                /* CLAUDE */ /* REBUG */ Audio_Error__STUB(SND_Bad_Digi_IO);  /* asm: mov ax,8 / call Audio_Error__STUB */
             }
         }
     }
@@ -677,7 +764,8 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
 
     stu_strcpy(GTL_filename, str_prefix_GTL_filename);
 
-    String_Copy_Far(SND_tbank_suffix, SND_MIDI_drvr_desc->data_suffix);
+    // String_Copy_Far(SND_tbank_suffix, SND_MIDI_drvr_desc->data_suffix);
+    /* CLAUDE */ if(SND_MIDI_drvr_desc != NULL) { String_Copy_Far(SND_tbank_suffix, SND_MIDI_drvr_desc->data_suffix); }  /* the asm copies from dword_4539C + 4 unconditionally (0:4 when no music driver was described) */
 
     stu_strcat(GTL_filename, SND_tbank_suffix);
 
@@ -690,13 +778,24 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
         timbre_cache_size = 2000;
     }
 
-    timbre_cache = (char *)Allocate_Space(((state_table_size / 16) + 1));
-
-    // timbre_cache_pointer = SA_MK_FP0(timbre_cache);
-    timbre_cache_pointer = timbre_cache;
-
-    // AIL  AIL_define_timbre_cache(hdriver,tc_addr,tc_size);
-    AIL_define_timbre_cache(midi_driver_handle, timbre_cache_pointer, timbre_cache_size);
+    // timbre_cache = (char *)Allocate_Space(((state_table_size / 16) + 1));
+    //
+    // // timbre_cache_pointer = SA_MK_FP0(timbre_cache);
+    // timbre_cache_pointer = timbre_cache;
+    //
+    // // AIL  AIL_define_timbre_cache(hdriver,tc_addr,tc_size);
+    // AIL_define_timbre_cache(midi_driver_handle, timbre_cache_pointer, timbre_cache_size);
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm: or di,di / jz loc_31BEB -- no cache when the driver wants none; the cache is ((cache size >> 4) + 1) paragraphs, not the state table's */
+    if(timbre_cache_size != 0)
+    {
+        timbre_cache = (char *)Allocate_Space(((timbre_cache_size / 16) + 1));
+        timbre_cache_pointer = timbre_cache;
+        AIL_define_timbre_cache(midi_driver_handle, timbre_cache_pointer, timbre_cache_size);
+    }
+    /* END:     CLAUDE */
+    /* END:     REBUG */
 
 
 
@@ -709,13 +808,30 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
     // timb_ptr = SA_MK_FP0(timb_seg);
     timb_ptr = (uint16_t *)timb_seg;
 
+    // if(AIL_mdi_driver == SND_Roland)
+    // {
+    //     Roland_Timbre_Init = LBX_Load(snddrv_lbx_file__seg038, 20);
+    //     Play_Sound__MSDOS(Roland_Timbre_Init);
+    // }
+    //
+    // while(Midi_Sequence_Status() != SEQ_DONE) { }
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm: each wait is inside its block (loc_31C32 / loc_31C60), and SND_GMIDI (0Ah) plays SNDDRV.LBX entry 21 (15h) the same way */
     if(AIL_mdi_driver == SND_Roland)
     {
         Roland_Timbre_Init = LBX_Load(snddrv_lbx_file__seg038, 20);
         Play_Sound__MSDOS(Roland_Timbre_Init);
+        while(Midi_Sequence_Status() != SEQ_DONE) { }
     }
-
-    while(Midi_Sequence_Status() != SEQ_DONE) { }
+    if(AIL_mdi_driver == SND_GMIDI)
+    {
+        Roland_Timbre_Init = LBX_Load(snddrv_lbx_file__seg038, 21);  /* the asm's var_6 (GMIDI_Timbre_Init) */
+        Play_Sound__MSDOS(Roland_Timbre_Init);
+        while(Midi_Sequence_Status() != SEQ_DONE) { }
+    }
+    /* END:     CLAUDE */
+    /* END:     REBUG */
 
     return ST_TRUE;
 }
@@ -737,12 +853,64 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
 */
 int16_t Play_Sound(void* sound_buffer, uint32_t sound_buffer_size)
 {
+// #ifndef NO_SOUND_LIBRARY
+//     Platform_Audio_Play_Sound(sound_buffer, sound_buffer_size);
+//     /* HACK */  return -1;
+// #else
+//     /* HACK */  return -1;
+// #endif
+    /* BEGIN:   CLAUDE */
+    /* PLAN-AIL-Port.md Phase 3: XMIDI music takes the faithful path (Play_Sound__MSDOS = the asm's Play_Sound) into the AIL 2.14 port.
+       VOC effects still go to the platform's own player until the AIL digital driver is ported (Phase 4) -- SDL2 only; the other backends
+       have no effects until then. */
+    if(sound_buffer == NULL)
+    {
+        return 1;                                   /* the asm would read 0:0, find no DEAFh and stop the game with "Not a valid sound file" */
+    }
+    if(
+        (GET_2B_OFS(sound_buffer, 0) == SNDMAGSIG)
+        &&
+        (GET_2B_OFS(sound_buffer, 2) == 2)
+    )
+    {
+        /* HACK */  /* Phase 4: Play_Sound__MSDOS -> AIL_format_VOC_file / AIL_play_VOC_file / AIL_start_digital_playback */
 #ifndef NO_SOUND_LIBRARY
-    Platform_Audio_Play_Sound(sound_buffer, sound_buffer_size);
-    /* HACK */  return -1;
-#else
-    /* HACK */  return -1;
+        Platform_Audio_Play_Sound(sound_buffer, sound_buffer_size);
 #endif
+        return -1;
+    }
+    /* The asm stops the game with "Timbre not found" when the timbre file (FAT.OPL, ...) is missing.  A ReMoM data folder may hold only
+       the .LBX files, so a missing timbre file means no music instead (logged once). */
+    if(
+        (GET_2B_OFS(sound_buffer, 0) == SNDMAGSIG)
+        &&
+        (GET_2B_OFS(sound_buffer, 2) == 1)
+        &&
+        (audio_initialized != ST_FALSE)
+        &&
+        (SND_Driver_Count == 2)
+        &&
+        (AIL_mdi_driver > SND_Speaker)
+        &&
+        (AIL_mdi_driver != SND_GMIDI)
+    )
+    {
+        static int16_t warned_no_timbre_file = ST_FALSE;
+        FILE * timbre_file = gfopen(GTL_filename, "rb");
+
+        if(timbre_file == NULL)
+        {
+            if(warned_no_timbre_file == ST_FALSE)
+            {
+                LOG_WARN(LOG_CAT_STU_SND, "Play_Sound: no timbre file %s in the game data -- no music (copy the FAT.* files with the .LBX files)", GTL_filename);
+                warned_no_timbre_file = ST_TRUE;
+            }
+            return 1;
+        }
+        gfclose(timbre_file);
+    }
+    return Play_Sound__MSDOS((SAMB_ptr)sound_buffer);
+    /* END:     CLAUDE */
 }
 int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
 {
@@ -821,8 +989,9 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
                         }
                     }
                     if(GTL != NULL) gfclose(GTL);
-                    AIL_start_sequence(midi_driver_handle, sequence_handle); 
+                    // AIL_start_sequence(midi_driver_handle, sequence_handle);
                 }
+                /* CLAUDE */ /* REBUG */ AIL_start_sequence(midi_driver_handle, sequence_handle);  /* asm: loc_31E01 -- reached from the SND_GMIDI test (jmp loc_31E01) too: only the timbre loading is skipped for General MIDI */
             } break;
             case 2:
             {
@@ -905,7 +1074,8 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
                 }
                 AIL_format_VOC_file(digi_driver_handle, digi_sound_buffer, -1);
                 // farpokew((sound_buffer - 1), 4, SNDVOCMAGSIG)
-                SET_2B_OFS(sound_buffer, 4, SNDVOCMAGSIG);
+                // SET_2B_OFS(sound_buffer, 4, SNDVOCMAGSIG);
+                /* CLAUDE */ /* REBUG */ SET_2B_OFS((sound_buffer - SZ_PARAGRAPH_B), 4, SNDVOCMAGSIG);  /* asm: mov ax,si / dec ax / push ax / call farpokew -- the sound header, one paragraph back */
             }
             AIL_play_VOC_file(digi_driver_handle, digi_sound_buffer, -1);
             AIL_start_digital_playback(digi_driver_handle);
@@ -928,9 +1098,32 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
 */
 void Set_Music_Volume__STUB(int16_t volume)
 {
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm: the body was empty; cmp audio_initialized,0 / cmp sequence_handle,0FFFEh / clamp si to 0..64h / push 0, volume, sequence_handle,
+       midi_driver_handle / call _AIL_set_rel_volume */
+    int16_t percent;
 
-
-
+    if(audio_initialized == ST_FALSE)
+    {
+        return;
+    }
+    if(sequence_handle == -2)
+    {
+        return;
+    }
+    if(volume < 0)
+    {
+        volume = 0;
+    }
+    if(volume > 100)
+    {
+        volume = 100;
+    }
+    percent = volume;
+    AIL_set_relative_volume(midi_driver_handle, sequence_handle, percent, 0);
+    /* END:     CLAUDE */
+    /* END:     REBUG */
 }
 
 
@@ -949,7 +1142,21 @@ int16_t Get_Music_Volume__STUB(void)
 
 
 
-    volume = 100;
+    // volume = 100;
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm: 0 unless the audio is up and a sequence is registered; then var_2 = _AIL_relative_volume(midi_driver_handle, sequence_handle) */
+    volume = 0;
+    if(
+        (audio_initialized != ST_FALSE)
+        &&
+        (sequence_handle != -2)
+    )
+    {
+        volume = (int16_t)AIL_relative_volume(midi_driver_handle, sequence_handle);
+    }
+    /* END:     CLAUDE */
+    /* END:     REBUG */
 
 
 
@@ -981,6 +1188,15 @@ void Stop_All_Sounds__STUB(void)
         //     // ; source: miles214\disk3\ail.asm
         //     _AIL_set_rel_volume(midi_driver_handle, sequence_handle, Percent, 1000);
         // }
+        /* BEGIN:   REBUG */
+        /* BEGIN:   CLAUDE */
+        /* asm: call _AIL_sequence_status / cmp ax,1 / jnz; push 3E8h, var_2, sequence_handle, midi_driver_handle / call _AIL_set_rel_volume */
+        if(AIL_sequence_status(midi_driver_handle, sequence_handle) == SEQ_PLAYING)
+        {
+            AIL_set_relative_volume(midi_driver_handle, sequence_handle, Percent, 1000);
+        }
+        /* END:     CLAUDE */
+        /* END:     REBUG */
     }
 
     if(
@@ -992,6 +1208,7 @@ void Stop_All_Sounds__STUB(void)
         // // ; silences output and resets any sound buffers
         // // ; source: miles214\disk3\ail.asm
         // _AIL_stop_digi_play(digi_driver_handle);
+        /* CLAUDE */ /* REBUG */ AIL_stop_digital_playback(digi_driver_handle);  /* asm: push [digi_driver_handle] / call _AIL_stop_digital_playback */
     }
 
 }
@@ -1066,6 +1283,16 @@ void Stop_Music__STUB(void)
         // TODO  // ; releases a registered sequence handle for re-use
         // TODO  // ; source: miles214\disk3\ail.asm
         // TODO  _AIL_release_seq_hnd(midi_driver_handle, sequence_handle);
+        /* BEGIN:   REBUG */
+        /* BEGIN:   CLAUDE */
+        /* asm: _AIL_sequence_status == 1 -> _AIL_stop_sequence; then _AIL_release_seq_hnd, always */
+        if(AIL_sequence_status(midi_driver_handle, sequence_handle) == SEQ_PLAYING)
+        {
+            AIL_stop_sequence(midi_driver_handle, sequence_handle);
+        }
+        AIL_release_sequence_handle(midi_driver_handle, sequence_handle);
+        /* END:     CLAUDE */
+        /* END:     REBUG */
         sequence_handle = -2;
     }
 
@@ -1086,17 +1313,32 @@ void Stop_Music__STUB(void)
 void Audio_Uninit__STUB(void)
 {
 
+    // if(
+    //     (AIL_mdi_driver != ST_FALSE)
+    //     &&
+    //     (AIL_dig_driver != ST_FALSE)
+    //     &&
+    //     (audio_initialized != ST_FALSE)
+    // )
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm: cmp AIL_mdi_driver,0 / jnz loc_3217D; cmp AIL_dig_driver,0 / jz loc_32190 -- either driver, not both */
     if(
-        (AIL_mdi_driver != ST_FALSE)
-        &&
-        (AIL_dig_driver != ST_FALSE)
+        (
+            (AIL_mdi_driver != ST_FALSE)
+            ||
+            (AIL_dig_driver != ST_FALSE)
+        )
         &&
         (audio_initialized != ST_FALSE)
     )
+    /* END:     CLAUDE */
+    /* END:     REBUG */
     {
         // ; quick shutdown of all AIL resources
         // ; source: miles214\disk3\ail.asm
         // TODO  _AIL_shutdown(str_empty_string__seg038);
+        /* CLAUDE */ /* REBUG */ AIL_shutdown(str_empty_string__seg038);  /* asm: push ds / mov ax,82E0h / push ax / call _AIL_shutdown */
     }
 
     midi_driver_handle = ST_UNDEFINED;

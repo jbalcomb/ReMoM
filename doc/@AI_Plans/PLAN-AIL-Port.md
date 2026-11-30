@@ -128,6 +128,49 @@ Assemble SBP2FM/SBFM/SBDIG from source and compare bytes with `SNDDRV.LBX` (§4.
 **Phase 3 — The AIL API in C, wired to the game.** Implement the about 25 `AIL_*` calls the game uses. `AIL_register_driver` receives the loaded `SNDDRV.LBX` image and recognizes it (by descriptor or hash) to select OPL2, dual-OPL2 or OPL3 mode, or to reject it. [SOUND.c](../../MoX/src/SOUND.c) then calls `AIL_*` the way the asm does, which can restore fidelity in `Audio_Init__WIP`, `Play_Sound` and the volume/fade/stop stubs (REBUG where the reconstruction differs). Honour the driver chosen in the game's sound configuration, as 1.31 did.
 *Exit:* in-game music, track changes and fades match 1.31, with a DeMoM register-log test.
 
+*Progress (2026-11-29): **the music path is wired; the exit test is not written yet.***
+
+**Decisions** (the maintainer's):
+- A missing or all-zero `CONFIG.MOM` is taken as INSTALL's Sound Blaster Pro 2 choice ([src/ReMoM_Init.c](../../src/ReMoM_Init.c), marked CLAUDE).
+- VOC effects stay on the platform's old player until Phase 4: a `/* HACK */` in the `Play_Sound` glue. So SDL2 has effects and Win32 and SDL3 have none yet.
+
+**The API module.** [MoX/src/AIL.c](../../MoX/src/AIL.c) turns the old empty stubs into the AIL 2.14 services the game uses, on the port and the stream.
+- `AIL_register_driver` reads the loaded `SNDDRV.LBX` image's DDT through its own `describe_driver`; all 15 Miles drivers parse. The DDT picks the synth:
+  - `OPL` → YMF262;
+  - `AD` → YM3812;
+  - MT-32 → OPL3 with `FAT.OPL`, with a warning;
+  - the DIGPAK digital drivers → DSP.
+- Every driver call is made under the stream lock.
+
+**Game side, checked against the 1.31 asm** (`WIZARDS.asm` seg038 and `Init_Drivers`), with every changed line marked:
+- `Init_Drivers` calls `Audio_Init__WIP` again on both branches (REBUG).
+- `Audio_Init__WIP`, all REBUG unless noted:
+  - the driver-count order (the speaker test first);
+  - the digital driver-type check reads the digital descriptor;
+  - digital detect error codes 7 and 8 un-swapped;
+  - the timbre cache is sized from the cache size, and skipped when 0;
+  - the Roland and General MIDI init sequences, each waiting inside its own block;
+  - the BLASTER switch on `type - 1`;
+  - `BLASTER__board_ID` stays a HACK that reports the configured card;
+  - a NULL music or digital descriptor is never dereferenced (CLAUDE: the asm reads `0:2` / `0:4`).
+- `load_global_timbre`: reads the 6-byte packed index record, and uses the static `timb_ptr` instead of a leaking `malloc` (REBUG).
+- `Play_Sound__MSDOS`: General MIDI starts its sequence, and the digital-only path marks the sound header rather than the VOC data (REBUG).
+- `Stop_Music`, `Stop_All_Sounds` (the 1000 ms fade), `Audio_Uninit` (`||`, not `&&`) and `Set_` / `Get_Music_Volume` do what the asm does (REBUG).
+- `Play_Sound` (CLAUDE glue) sends XMIDI to `Play_Sound__MSDOS`. A missing timbre file now means no music, logged once, instead of the asm's "Timbre not found" exit.
+
+**Checked:**
+- **Builds:** `MSVC-debug`, `MSVC-win32-debug` and `MSVC-sdl3-nosound-debug` build in full, with no warnings.
+- **Tests:** `ctest -R DeMoM_` passes 41 of 41. DeMoM now runs `Audio_Init` and finds no stream and no root `FAT.OPL`. `ctest -L ail` passes 6 of 6.
+- **The real game, SDL2:** ReMoM captured with `--capture`, 20 s of the intro. The capture's envelope correlates 1.000, at zero lag, with `ail_render` of `MUSIC.LBX` 112, so the game plays the port's output.
+- **Win32 and SDL3:** the log shows the stream open and the driver started. Their output is not captured, because only the SDL backends feed the capture tap.
+
+**Open:**
+- The exit test: a DeMoM register log of track changes and a fade, against an oracle capture of 1.31 doing the same. It needs DeMoM to tick the driver without a stream, and the fade capture still to be made.
+- **Volume.** The port's output is full scale, and `opt_music_volume` (SDL2 only, 64) no longer applies. SDL2_mixer's effects mix on top, and the capture peaked at 32472, close to clipping.
+- **Dev assets.** `assets/__FAT/` keeps the timbre files out of the data root, so dev runs and DeMoM have no music unless `FAT.OPL` is copied next to the LBX files. [PLAYING.md](../../PLAYING.md) now tells players to copy the `FAT.*` files.
+- A Roland or General MIDI `CONFIG.MOM` under windowless DeMoM would wait for ever on its init sequence, because no stream means no ticks.
+- Not listened to.
+
 **Phase 4 — Digital effects through AIL semantics.** `AIL_format_VOC_file` / `AIL_play_VOC_file` / start / stop: one voice, VOC blocks per DMASOUND.ASM, mixed into the same stream. This retires `Convert_VOC_To_WAV`.
 *Exit:* effects interrupt each other as in 1.31.
 
