@@ -1042,13 +1042,6 @@ void Hw_Textinput_Stop(void)
 /*  Audio (stub — Win32 backend does not implement audio)                    */
 /* ========================================================================= */
 
-int16_t Platform_Audio_Play_Sound(void *sound_buffer, uint32_t sound_buffer_size)
-{
-    (void)sound_buffer;
-    (void)sound_buffer_size;
-    return -1;
-}
-
 
 
 /* ========================================================================= */

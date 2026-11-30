@@ -63,7 +63,9 @@ libstu_a_SOURCES = \
     STU/src/STU_DBG_MoM.c \
     STU/src/STU_CI.c \
     STU/src/STU_VLD.c \
+    STU/src/STU_VOC_To_WAV.c \
     STU/src/STU_WAV.c \
+    STU/src/STU_XMI_To_MID.c \
     STU/src/STU_WRLD.c \
     STU/src/lbx_manifest.c \
     ext/stu_compat.c
@@ -115,13 +117,8 @@ PLATFORM_BACKEND_DIR = platform/sdl2
 endif
 
 if HAVE_AUDIO
-if USE_SDL3
-PLATFORM_AUDIO_SOURCES = \
-    platform/sdl3/sdl3_Audio.c
-else
 PLATFORM_AUDIO_SOURCES = \
     platform/sdl2/sdl2_Audio.c
-endif
 else
 PLATFORM_AUDIO_SOURCES =
 endif

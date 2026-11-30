@@ -177,6 +177,9 @@ void far cdecl AIL_map_sequence_channel(HDRIVER driver, HSEQUENCE sequence, unsi
 unsigned far cdecl AIL_true_sequence_channel(HDRIVER driver, HSEQUENCE sequence, unsigned sequence_channel);
 void far cdecl AIL_release_channel(HDRIVER driver, unsigned channel);
 
+/* CLAUDE: not AIL -- ReMoM's volume knob on AIL's output (music and effects), 0-100 percent; ReMoM.ini [Audio] volume, default 60 */
+void AIL_Stream_Set_Volume(int percent);
+
 #ifdef __cplusplus
 }
 #endif

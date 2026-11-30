@@ -20,7 +20,7 @@ working directory at runtime.
 
 **SDL3** is a future feature, in development for developers only. It is not an
 alternative to the SDL2 backend (or, on Windows, to the native Win32 backend): no
-release is built with it, and it has no sound or music yet. See
+release is built with it. See
 [SDL3 (in development)](#sdl3-in-development) below.
 
 
@@ -113,9 +113,9 @@ Other Windows presets:
 
 | Preset | Backend |
 |--------|---------|
-| `MSVC-nosound-debug` | SDL2, no audio |
-| `MSVC-win32-debug`, `MSVC-win32-release` | the native **Win32** (GDI) backend: no SDL, no audio, self-contained |
-| `MSVC-sdl3-nosound-debug`, `MSVC-sdl3-nosound-release` | SDL3, **in development, for developers only**: no sound or music (see [SDL3 (in development)](#sdl3-in-development)) |
+| `MSVC-nosound-debug` | SDL2 without SDL2_mixer: sound plays on SDL's own audio, but a `--capture` recording has no audio track |
+| `MSVC-win32-debug`, `MSVC-win32-release` | the native **Win32** (GDI) backend: no SDL, self-contained; sound plays through Windows' `waveOut` |
+| `MSVC-sdl3-nosound-debug`, `MSVC-sdl3-nosound-release` | SDL3, **in development, for developers only**; no mixer library, sound plays (see [SDL3 (in development)](#sdl3-in-development)) |
 
 ### Linux (Ubuntu / Debian / Kubuntu)
 
@@ -146,7 +146,7 @@ cmake --build --preset clang-debug
 ctest --preset clang-debug
 ```
 
-To build without audio, use the `clang-nosound-debug` preset. `clang-release` has a configure preset but
+To build without SDL2_mixer, use the `clang-nosound-debug` preset (sound still plays; see *Build Without SDL2_mixer*). `clang-release` has a configure preset but
 no build or test preset: build it with `cmake --build out/build/clang-release`.
 
 ### macOS (CMake)
@@ -158,12 +158,15 @@ game's packed DOS structures, so macOS doesn't build yet. See RELEASES.md, "Know
 
 | Option                | Default | Description                              |
 |-----------------------|---------|------------------------------------------|
-| `--with-sdl3`        | no      | SDL3 backend, in development, for developers only; no sound (see [SDL3 (in development)](#sdl3-in-development)) |
+| `--with-sdl3`        | no      | SDL3 backend, in development, for developers only (see [SDL3 (in development)](#sdl3-in-development)) |
 | `--enable-static-sdl` | no      | Link SDL statically (no DLLs at runtime) |
-| `--disable-audio`     | enabled | Build without SDL_mixer / sound support  |
+| `--disable-audio`     | enabled | Build without SDL2_mixer (sound still plays) |
 
 
-## Build Without Audio
+## Build Without SDL2_mixer
+
+The game makes its own sound (the Audio Interface Library port in `ail/`), so SDL2_mixer is optional: without it, the
+sound plays on an SDL audio device of ReMoM's own, and only the `--capture` recording loses its audio track.
 
 ```sh
 ./configure --disable-audio
@@ -175,34 +178,17 @@ make
 
 The SDL3 backend is a future feature, kept building for developers. It is not an
 alternative to the SDL2 backend, which every release uses, or to the native Win32
-backend on Windows. Graphics, input, fullscreen and the mouse work on Windows and Linux;
-**it has no sound and no music**, for two reasons:
+backend on Windows. Graphics, input, fullscreen and the mouse work on Windows and Linux.
 
-1. **The mixer API changed.** `platform/sdl3/sdl3_Audio.c` was written against the
-   pre-release SDL3_mixer API (`Mix_*` functions, like SDL2_mixer's). The released
-   SDL3_mixer 3.x is a rewrite with a different API (`MIX_Mixer`, `MIX_Audio`,
-   `MIX_Track`, `MIX_*` functions), so SDL3 with sound does not compile.
-2. **MIDI.** Master of Magic's music is XMIDI, which ReMoM converts to standard MIDI
-   and hands to the mixer. Porting to the `MIX_*` API would give sound effects, not
-   music:
-   - SDL3_mixer 3.2.0 has **no native-MIDI decoder**. The released Windows build plays
-     its music through Windows' own built-in synthesizer, SDL2_mixer's `NATIVEMIDI`
-     decoder, with nothing extra shipped. SDL3_mixer cannot do that.
-   - Its MIDI decoders are **FluidSynth** and **TiMidity**: software synthesizers that
-     need a soundfont (FluidSynth) or a patch set (TiMidity). FluidSynth takes the
-     soundfont per file (`MIX_PROP_DECODER_FLUIDSYNTH_SOUNDFONT_PATH_STRING`) and, on
-     Linux, falls back to `/usr/share/sounds/sf2/default-GM.sf2`; TiMidity reads
-     `TIMIDITY_CFG` or `/etc/timidity*.cfg`. Both are on by default in SDL3_mixer's own
-     CMake build, but FluidSynth is left out of its vendored builds.
-   - The prebuilt Windows SDL3_mixer 3.2.0 (`C:\devellib\SDL3_mixer-3.2.0`) has neither:
-     its decoders are WAV, STBVORBIS, DRFLAC, VOC, AIFF, AU, DRMP3, SINEWAVE and RAW.
-   - Ubuntu 25.10 packages SDL3, SDL3_image and SDL3_ttf, but **not SDL3_mixer**.
+**Sound and music play, and SDL3 needs no SDL3_mixer.** The game's music and effects
+come from the Audio Interface Library port (`ail/`,
+[doc/@AI_Plans/PLAN-AIL-Port.md](doc/@AI_Plans/PLAN-AIL-Port.md)), which makes its own
+samples; `platform/sdl3/sdl3_Audio_Stream.c` plays them on SDL3's own audio. The old
+SDL3_mixer code, written against the pre-release `Mix_*` API that the released
+SDL3_mixer 3.x replaced, is gone.
 
-   So SDL3 music needs SDL3_mixer built from source with FluidSynth; and on Windows
-   either a FluidSynth DLL and a General MIDI soundfont shipped with the game, or a
-   separate path to Windows' built-in synthesizer. That choice is still open.
-
-Build it with the SDL3 presets, which turn sound off:
+Build it with the SDL3 presets. Their "nosound" name is left over from before: it now
+means "no mixer library", and sound plays:
 
 ```sh
 cmake --preset MSVC-sdl3-nosound-debug          # Windows: SDL3 from C:\devellib\SDL3-3.4.2
@@ -212,8 +198,7 @@ cmake --build --preset clang-sdl3-nosound-debug
 ```
 
 `MSVC-sdl3-nosound-release` is the Windows Release build. With autotools, use
-`./configure --with-sdl3 --disable-audio`: without `--disable-audio`, an installed SDL3_mixer is
-picked up and the old audio code fails to compile.
+`./configure --with-sdl3`.
 
 On Linux, test SDL3 changes in a throwaway login session, never on a desktop with work
 open: on GNOME 49 / mutter 49.0 an SDL3 pointer warp crashed GNOME Shell and the whole
@@ -223,7 +208,6 @@ SDL3 packages may need to be built from source if not available in your
 distro. Source tarballs and build instructions are at:
 
 - https://github.com/libsdl-org/SDL/releases
-- https://github.com/libsdl-org/SDL_mixer/releases
 
 Building SDL3 itself from source on Linux needs these packages (from the
 [SDL3 Linux README](https://wiki.libsdl.org/SDL3/README-linux#build-dependencies)):

@@ -147,6 +147,22 @@ With any speed but `100`, ReMoM moves and draws the pointer itself while the mou
 
 Your desktop's pointer acceleration (Windows' *Enhance pointer precision*) doesn't apply while the mouse is captured.
 
+## Sound
+
+ReMoM plays the music and sound effects the way Master of Magic did on a Sound Blaster Pro 2: the same
+music driver, playing the same instruments on an emulated OPL3 chip, and the same sound-effect player.
+
+To change how loud it is, edit the `[Audio]` section of your `ReMoM.ini`:
+
+```ini
+[Audio]
+volume = 60
+```
+
+| Setting | Choices | Default |
+|---------|---------|---------|
+| `volume` | `0` (silent) to `100`: how loud the music and sound effects are, in percent. `100` is the full level the original's sound card put out, which can be loud. | `60` |
+
 ## Your settings file
 
 ReMoM makes `ReMoM.ini` the first time you start it, with every setting in it switched off (a `;` at the start of the line)
@@ -210,11 +226,13 @@ lost).
   back to the old software cursor by setting `REMOM_HW_CURSOR=0` (same way you'd
   set `REMOM_DATA_DIR` above).
 
-- **Linux: sound effects but no music** — the music needs a General MIDI
-  soundfont, which your distro installs separately: `soundfont-fluid` on Arch
-  and CachyOS, `fluid-soundfont-gm` on Debian, Ubuntu and Fedora. ReMoM looks
-  for it in the usual places. If yours is somewhere else, point ReMoM at the
-  `.sf2` file: `SDL_SOUNDFONTS=/path/to/soundfont.sf2 ./ReMoM`.
+- **No music** — check that the `FAT.OPL` file from your Master of Magic folder is next to the
+  `.LBX` files (see *Telling ReMoM where your data is*). ReMoM plays the music the way the
+  original's Sound Blaster did, with the instruments in that file, so nothing else needs to be
+  installed. ReMoM's log says `no music` when it can't find the file.
+
+- **Too loud or too quiet** — set `volume` in the `[Audio]` section of your `ReMoM.ini`
+  (see *Sound* above).
 
 ## Advanced: finding your monitor's number
 

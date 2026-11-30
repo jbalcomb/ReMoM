@@ -195,10 +195,26 @@ Assemble SBP2FM/SBFM/SBDIG from source and compare bytes with `SNDDRV.LBX` (§4.
 
 **Open:**
 - No oracle for the digital output (DOSBox captures OPL writes, not the DSP's samples). The "interrupt each other" exit rests on `play_VOC_file`'s stop, which is ported as written; it is not checked against 1.31.
-- Volume balance: OPL3 music at full scale, effects at the SB Pro mixer's 110 / 127, saturating. `opt_music_volume` does not apply.
 - Not listened to.
 
-**Phase 5 — Retire the old path.** Remove (or keep as an option, see §8) the XMI→MIDI converter, SDL_mixer MIDI, and the Linux soundfont search in [sdl2_Audio.c:214](../../platform/sdl2/sdl2_Audio.c#L214).
+**Phase 5 — Retire the old path.** Remove (or keep as an option, see §8) the XMI→MIDI converter, SDL_mixer MIDI, and the Linux soundfont search in `platform/sdl2/sdl2_Audio.c`.
+
+*Progress (2026-11-30): **Phase 5 done**, apart from listening.*
+
+- **The converters moved to STU** as two self-contained modules, C99 and the C library only, for anyone who wants the game's music as `.mid` or its effects as `.wav`:
+  - [STU/src/STU_XMI_To_MID.c](../../STU/src/STU_XMI_To_MID.c): 1oom's XMIDI conversion, with every read bounds-checked and the header found by walking the IFF chunks.
+  - [STU/src/STU_VOC_To_WAV.c](../../STU/src/STU_VOC_To_WAV.c): reads block types 0-7 and sizes its output from the data. The old ring of five 128 KB buffers is gone.
+  - Unit tests: [STU/tests/test_STU_XMI_To_MID.cpp](../../STU/tests/test_STU_XMI_To_MID.cpp) and [STU/tests/test_STU_VOC_To_WAV.cpp](../../STU/tests/test_STU_VOC_To_WAV.cpp).
+  - Checked against the old code on all 274 music and sound entries in the game's LBX files: the output is the same, apart from the RIFF pad byte the new code adds to an odd-length WAV.
+- **Removed from SDL2:** the MIDI music player, the VOC effect player, the FluidSynth log filter, the Linux soundfont search and `Platform_Audio_Play_Sound` (from every backend). [platform/sdl2/sdl2_Audio.c](../../platform/sdl2/sdl2_Audio.c) only opens SDL2_mixer's device, for the stream's music hook and the `--capture` post-mix tap.
+- **SDL3 no longer uses SDL3_mixer.** `sdl3_Audio.c` never compiled against the released SDL3_mixer 3.x. The stream plays on SDL3's own audio, so the SDL3 build no longer looks for SDL3_mixer (CMake and `configure.ac`).
+- **Volume:** ReMoM.ini `[Audio] volume`, 0-100, default 60. It is applied in `AIL_Stream` ([MoX/src/AIL.c](../../MoX/src/AIL.c)). Music and effects are each scaled before they are summed, so the sum doesn't clip before the volume is applied. An SDL2 `--capture` of the intro matches `ail_render` × 39321/65536 on every sample of the music-only first 15 s.
+- **Docs:** BUILDING.md (SDL3, the nosound presets, Win32), PLAYING.md (*Sound*, troubleshooting) and README.md (settings table).
+
+**Open:**
+- SDL2_mixer remains only as the device opener and the capture tap. Dropping it would mean moving the capture tap into the stream callback and changing the release workflows, which bundle SDL2_mixer and its FluidSynth dependencies.
+- `STU/src/STU_SND.c` still has two older VOC→WAV copies (`STU_Convert_VOC_To_WAV`, `FUU_Convert_VOC_To_WAV`), which nothing calls.
+- The SDL3 presets keep their `nosound` names, although sound now plays in them.
 
 **Phase 6 — Optional.** The MT-32/GM driver (MT32.INC → OS MIDI out, or Munt with user-supplied ROMs), the OPL2 (`FAT.AD`) and SB Pro 1 modes for listening comparisons, and the PC speaker.
 

@@ -40,6 +40,7 @@
 #include "../STU/src/STU_TST.h"   /* CLAUDE: g_tst_patch_scenario, for --patch */
 #include "../STU/src/STU_WRLD.h"
 
+#include "../MoX/src/AIL.h"  /* CLAUDE: AIL_Stream_Set_Volume(), for ReMoM.ini [Audio] volume */
 #include "../MoX/src/capture.h"
 #include "../MoX/src/CFG.h"
 #include "../MoX/src/DOS.h"
@@ -536,6 +537,37 @@ int main(int argc, char * argv[])
         }
         Platform_Set_Mouse_Speed(mouse_speed);
         LOG_INFO(LOG_CAT_REMOM, "[Mouse] mouse_speed = %d (%s)", mouse_speed, (mouse_speed_source != NULL) ? mouse_speed_source : "default");
+    }
+
+    /* CLAUDE: ReMoM.ini [Audio] volume -- the volume of the music and sound effects, 0-100 percent of what AIL plays (PLAN-AIL-Port.md).
+       The default must match src/Settings_Ini.c's and AIL.c's AIL_STREAM_DEFAULT_VOLUME.  A value that is not a whole number from 0 to
+       100 is logged and the default is used. */
+    {
+        char ini_value[64];
+        int volume = 60;
+        char * end = NULL;
+        long parsed = 0;
+        const char * volume_source = "default";
+
+        if(
+            (settings_ini_path != NULL) &&
+            STU_GRAF_Read_Ini_Value(settings_ini_path, "Audio", "volume", ini_value, sizeof(ini_value)) &&
+            (ini_value[0] != '\0')
+        )
+        {
+            parsed = strtol(ini_value, &end, 10);
+            if((end == ini_value) || (*end != '\0') || (parsed < 0) || (parsed > 100))
+            {
+                LOG_WARN(LOG_CAT_REMOM, "%s [Audio] volume = \"%s\" is not a whole number from 0 to 100 -- using 60", settings_ini_path, ini_value);
+            }
+            else
+            {
+                volume = (int)parsed;
+                volume_source = settings_ini_path;
+            }
+        }
+        AIL_Stream_Set_Volume(volume);
+        LOG_INFO(LOG_CAT_REMOM, "[Audio] volume = %d (%s)", volume, volume_source);
     }
 
     LOG_INFO(LOG_CAT_REMOM, "DEBUG: [%s, %d]: BEFORE: Startup_Platform()", __FILE__, __LINE__);

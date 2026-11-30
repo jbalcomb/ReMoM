@@ -27,8 +27,10 @@ set(LIBSTU_SOURCES
     STU_TST.c
     STU_UTIL.c
     STU_VLD.c
+    STU_VOC_To_WAV.c
     STU_WAV.c
     STU_WRLD.c
+    STU_XMI_To_MID.c
     STU_XTRC.c
     lbx_manifest.c
     ${PROJECT_SOURCE_DIR}/ext/stu_compat.c

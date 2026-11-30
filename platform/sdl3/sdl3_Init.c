@@ -2,7 +2,6 @@
 #include "Platform.h"
 #include "Platform_Perf.h"  /* CLAUDE: live frame-time readout base title */
 
-#include "sdl3_Audio.h"
 #include "../include/Platform_Input_Metrics.h"  /* CLAUDE: Platform-Input Layer 1 metrics */
 
 #include "../../STU/src/STU_DBG.h"
@@ -13,9 +12,6 @@
 #include "sdl3_PFL.h"
 
 #include <SDL3/SDL.h>
-#ifndef NO_SOUND_LIBRARY
-#include <SDL3_mixer/SDL_mixer.h>
-#endif
 
 #include <assert.h>
 #include <stdio.h>
@@ -188,10 +184,6 @@ void Startup_Platform(void)
 
     Build_Key_Xlat();
 
-#ifndef NO_SOUND_LIBRARY
-    sdl3_Audio_Init();
-#endif
-
     /* CLAUDE: Platform-Input Layer 1 -- runtime-gated input responsiveness metrics, OFF by default, as in sdl2_Init.c.
        REMOM_INPUT_METRICS=1 writes ./remom_input_metrics.fwv; =PATH writes PATH; unset/0 stays off.
        See doc/@AI_Plans/{BRA,PRD,PLAN}-Platform-Input.md. */
@@ -220,10 +212,6 @@ void Shutdown_Platform(void)
 {
     Input_Metrics_Shutdown();  /* CLAUDE: flush the input-metrics .fwv (also runs via atexit) */
     SDL_ShowCursor();
-
-#ifndef NO_SOUND_LIBRARY
-    sdl3_Audio_Deinit();
-#endif
 
     SDL_DestroyRenderer(sdl3_renderer);
 

@@ -22,7 +22,7 @@ AC_ARG_ENABLE([static-sdl],
     [], [enable_static_sdl=no])
 
 AC_ARG_WITH([sdl3],
-    AS_HELP_STRING([--with-sdl3], [SDL3 backend for ReMoM: in development, for developers only, no sound -- use with --disable-audio (default: SDL2). DeMoM is always windowless.]),
+    AS_HELP_STRING([--with-sdl3], [SDL3 backend for ReMoM: in development, for developers only; plays sound on SDL3's own audio, no SDL3_mixer (default: SDL2). DeMoM is always windowless.]),
     [], [with_sdl3=no])
 
 # Performance instrumentation -- the Autotools twin of the PERF_INSTRUMENT CMake option
@@ -82,21 +82,12 @@ AC_SUBST([SDL_LIBS])
 # --------------------------------------------------------------------------
 
 PKG_CHECK_MODULES([SDL2_MIXER], [SDL2_mixer], [have_sdl2_mixer=yes], [have_sdl2_mixer=no])
-PKG_CHECK_MODULES([SDL3_MIXER], [SDL3_mixer], [have_sdl3_mixer=yes], [have_sdl3_mixer=no])
 
+# SDL3 needs no mixer: the music and sound effects (AIL, PLAN-AIL-Port.md) play on SDL3's own audio (platform/sdl3/sdl3_Audio_Stream.c).
 have_mixer=no
 if test "x$enable_audio" = "xyes"; then
     if test "x$with_sdl3" = "xyes"; then
-        if test "x$have_sdl3_mixer" = "xyes"; then
-            have_mixer=yes
-            SDL_MIXER_CFLAGS="$SDL3_MIXER_CFLAGS"
-            SDL_MIXER_LIBS="$SDL3_MIXER_LIBS"
-            if test "x$enable_static_sdl" = "xyes"; then
-                SDL_MIXER_LIBS=$($PKG_CONFIG --static --libs SDL3_mixer)
-            fi
-        else
-            AC_MSG_WARN([SDL3_mixer not found -- building without audio])
-        fi
+        :
     else
         if test "x$have_sdl2_mixer" = "xyes"; then
             have_mixer=yes

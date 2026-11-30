@@ -504,15 +504,6 @@ uint64_t Read_System_Clock_Timer(void);
 /* ========================================================================= */
 
 /**
- * Play a sound effect or music from a raw buffer (VOC, XMIDI, etc.).
- * The platform layer handles format detection and conversion.
- * @param sound_buffer       Pointer to the raw sound data.
- * @param sound_buffer_size  Size of the buffer in bytes.
- * @return  Implementation-defined status (typically -1 on no-op).
- */
-int16_t Platform_Audio_Play_Sound(void *sound_buffer, uint32_t sound_buffer_size);
-
-/**
  * The PCM stream: one stereo, signed 16-bit, interleaved output that the backend pulls from a callback on its audio thread.  The AIL port
  * (ail/include/AIL_Synth.h) renders into it -- the 120 Hz serve_driver tick runs inside the callback (PLAN-AIL-Port.md Phase 2).
  *

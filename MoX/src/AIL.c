@@ -31,6 +31,8 @@
 #define AIL_MAX_DRIVERS         16
 #define AIL_STREAM_RATE         44100
 #define AIL_DESC_DRVR           100                 /* AIL.INC: describe_driver's function number in driver_index */
+#define AIL_STREAM_DEFAULT_VOLUME   60              /* percent: ReMoM.ini [Audio] volume's default */
+#define AIL_STREAM_CHUNK_FRAMES     1024
 
 enum e_AIL_DRIVER_KIND
 {
@@ -55,6 +57,8 @@ static int ail_stream_open = 0;
 static uint32_t ail_stream_rate = AIL_STREAM_RATE;
 static struct s_AIL_SYNTH * ail_stream_synth = NULL;   /* the XMIDI driver the stream renders */
 static struct s_DMASOUND_DRIVER * ail_stream_dmasound = NULL;  /* the DSP driver the stream mixes in */
+static volatile int32_t ail_stream_volume_q16 = (AIL_STREAM_DEFAULT_VOLUME * 65536) / 100;  /* the host's volume knob, 1.0 = 65536 */
+static int16_t ail_stream_effects[2 * AIL_STREAM_CHUNK_FRAMES];
 
 static uint16_t AIL_Read_Word(const uint8_t * p)
 {
@@ -81,9 +85,17 @@ static struct s_XMIDI_DRIVER * AIL_XMIDI(HDRIVER driver)
     return AIL_Synth_Driver(ail_driver->ail_synth);
 }
 
-/* the stream callback: the timer interrupt (music) and the DSP's DMA (the digital voice, mixed on top, as the card's mixer did) */
+/* the stream callback: the timer interrupt (music) and the DSP's DMA (the digital voice, mixed on top, as the card's mixer did).
+   Then the host's volume knob (ReMoM.ini [Audio] volume): music and voice are each scaled before they are summed, so a loud passage
+   under an effect is not clipped before the volume could bring it down. */
 static void AIL_Stream(void * user, int16_t * frames, uint32_t frame_count)
 {
+    int32_t volume_q16 = ail_stream_volume_q16;
+    uint32_t done = 0;
+    uint32_t chunk = 0;
+    uint32_t itr = 0;
+    int32_t sample = 0;
+
     (void)user;
     if(ail_stream_synth == NULL)
     {
@@ -93,10 +105,39 @@ static void AIL_Stream(void * user, int16_t * frames, uint32_t frame_count)
     {
         AIL_Synth_Render(ail_stream_synth, frames, frame_count);
     }
-    if(ail_stream_dmasound != NULL)
+    for(itr = 0; itr < frame_count * 2; itr++)
     {
-        DMASOUND_Mix(ail_stream_dmasound, frames, frame_count, ail_stream_rate);
+        frames[itr] = (int16_t)((frames[itr] * volume_q16) >> 16);
     }
+    if(ail_stream_dmasound == NULL)
+    {
+        return;
+    }
+    for(done = 0; done < frame_count; done += chunk)
+    {
+        chunk = ((frame_count - done) < AIL_STREAM_CHUNK_FRAMES) ? (frame_count - done) : AIL_STREAM_CHUNK_FRAMES;
+        memset(ail_stream_effects, 0, (size_t)chunk * 4);
+        DMASOUND_Mix(ail_stream_dmasound, ail_stream_effects, chunk, ail_stream_rate);
+        for(itr = 0; itr < chunk * 2; itr++)
+        {
+            sample = frames[(done * 2) + itr] + ((ail_stream_effects[itr] * volume_q16) >> 16);
+            frames[(done * 2) + itr] = (int16_t)((sample > 32767) ? 32767 : ((sample < -32768) ? -32768 : sample));
+        }
+    }
+}
+
+/* CLAUDE: not AIL -- the host's volume knob, the speakers' on a 1994 PC.  ReMoM.ini [Audio] volume, 0-100 percent of AIL's output. */
+void AIL_Stream_Set_Volume(int percent)
+{
+    if(percent < 0)
+    {
+        percent = 0;
+    }
+    if(percent > 100)
+    {
+        percent = 100;
+    }
+    ail_stream_volume_q16 = (percent * 65536) / 100;
 }
 
 static void AIL_Diagnostic(void * user, const char * message)

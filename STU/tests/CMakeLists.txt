@@ -10,6 +10,8 @@ add_executable(test_STU
 	test_STU_INI.cpp
 	test_STU_HASH.cpp
 	test_STU_GD.cpp
+	test_STU_VOC_To_WAV.cpp
+	test_STU_XMI_To_MID.cpp
 )
 
 set_source_files_properties(test_STU_LOG_strip.cpp PROPERTIES
