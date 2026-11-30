@@ -84,8 +84,13 @@ set_target_properties(gtl2op2 PROPERTIES
 
 # --- ail_render: play a MUSIC.LBX entry through the C port of AIL 2.14 offline; OPL register log + WAV (PLAN-AIL-Port.md Phase 1) ---
 #   ail_render --music assets/MUSIC.LBX --entry 112 --gtl assets/__FAT/FAT.OPL --seconds 60 --reglog intro.txt --wav intro.wav
-add_executable(ail_render ail_render.c)
-target_link_libraries(ail_render PRIVATE ail nuked_opl3)
+add_executable(ail_render ail_render.c ail_music_source.c)
+target_link_libraries(ail_render PRIVATE ail)
+
+# --- ail_play: the same, live, out of the platform PCM stream of this build's windowed backend (PLAN-AIL-Port.md Phase 2) ---
+#   ail_play --music assets/MUSIC.LBX --entry 104 --gtl assets/__FAT/FAT.OPL --seconds 20
+add_executable(ail_play ail_play.c ail_music_source.c)
+target_link_libraries(ail_play PRIVATE ail Platform STU)
 
 
 # --- Extract_FONTS_LBX: extract FONTS.LBX data into embeddable C source ---

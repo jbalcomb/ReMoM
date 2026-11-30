@@ -512,6 +512,29 @@ uint64_t Read_System_Clock_Timer(void);
  */
 int16_t Platform_Audio_Play_Sound(void *sound_buffer, uint32_t sound_buffer_size);
 
+/**
+ * The PCM stream: one stereo, signed 16-bit, interleaved output that the backend pulls from a callback on its audio thread.  The AIL port
+ * (ail/include/AIL_Synth.h) renders into it -- the 120 Hz serve_driver tick runs inside the callback (PLAN-AIL-Port.md Phase 2).
+ *
+ * The callback fills frame_count frames (2 * frame_count int16_t).  It runs with the stream's lock held; the main thread takes the same
+ * lock (Platform_Audio_Stream_Lock / _Unlock) around everything it does to state the callback reads -- AIL's "pushf / cli".
+ */
+typedef void (*Platform_Audio_Stream_Fn)(void * user, int16_t * frames, uint32_t frame_count);
+
+/**
+ * Open the stream and start pulling.  *sample_rate is the rate asked for and, on return, the rate the device runs at (render at that).
+ * Only one stream is open at a time.
+ * @return  0 on success; -1 when this backend has no audio output (windowless) or the device could not be opened (logged).
+ */
+int Platform_Audio_Stream_Open(uint32_t * sample_rate, Platform_Audio_Stream_Fn stream_fn, void * user);
+
+/** Stop pulling and close the stream; afterwards the callback is never called.  Safe when no stream is open. */
+void Platform_Audio_Stream_Close(void);
+
+/** Hold off the callback (or wait for it to return).  Not recursive.  No-ops when no stream is open. */
+void Platform_Audio_Stream_Lock(void);
+void Platform_Audio_Stream_Unlock(void);
+
 
 
 /* ========================================================================= */

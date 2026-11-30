@@ -10,68 +10,27 @@
 
     PLAN-AIL-Port.md Phase 1.
 */
-#include "XMIDI.h"
-#include "opl3.h"
+#include "AIL_Synth.h"
+#include "ail_music_source.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define SOUND_HEADER_SIZE       16                  /* the LBX sound wrapper: DEAFh, type (1 = XMIDI), ...; SOUND.C does "sound++" (one paragraph) */
-#define SOUND_MAGIC             0xDEAF
-#define SOUND_TYPE_XMIDI        1
-#define GAME_TIMBRE_CACHE_MAX   2000                /* SOUND.C: "the timbre cache: at most 2000 bytes" */
-
 struct s_RENDER
 {
     FILE * reglog;
-    opl3_chip chip;
-    int use_chip;
-    uint32_t tick;
+    struct s_AIL_SYNTH * ail_synth;
     uint32_t writes;
 };
 
-static uint8_t * Read_File(const char * path, long * size)
-{
-    FILE * file = fopen(path, "rb");
-    uint8_t * data;
-
-    if(file == NULL)
-    {
-        fprintf(stderr, "ail_render: ERROR: cannot open %s\n", path);
-        return NULL;
-    }
-    fseek(file, 0, SEEK_END);
-    *size = ftell(file);
-    fseek(file, 0, SEEK_SET);
-    data = (uint8_t *)malloc((size_t)*size);
-    if(data == NULL || fread(data, 1, (size_t)*size, file) != (size_t)*size)
-    {
-        fprintf(stderr, "ail_render: ERROR: cannot read %s (%ld bytes)\n", path, *size);
-        fclose(file);
-        free(data);
-        return NULL;
-    }
-    fclose(file);
-    return data;
-}
-
-static uint32_t Read_LE32(const uint8_t * p)
-{
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
-
-static void Write_Register(void * user, uint16_t opl_register, uint8_t value)
+static void Observe_Register(void * user, uint32_t tick, uint16_t opl_register, uint8_t value)
 {
     struct s_RENDER * render = (struct s_RENDER *)user;
 
     if(render->reglog != NULL)
     {
-        fprintf(render->reglog, "%u %03X %02X\n", (unsigned)render->tick, (unsigned)opl_register, (unsigned)value);
-    }
-    if(render->use_chip)
-    {
-        OPL3_WriteRegBuffered(&render->chip, opl_register, value);
+        fprintf(render->reglog, "%u %03X %02X\n", (unsigned)tick, (unsigned)opl_register, (unsigned)value);
     }
     render->writes++;
 }
@@ -80,32 +39,7 @@ static void Diagnostic(void * user, const char * message)
 {
     struct s_RENDER * render = (struct s_RENDER *)user;
 
-    fprintf(stderr, "ail_render: tick %u: %s\n", (unsigned)render->tick, message);
-}
-
-/* SOUND.C Timbre_Load: walk the GTL index ({char patch; char bank; long offset;}, bank -1 ends it); the timbre is a word length, then data */
-static const uint8_t * Timbre_Load(const uint8_t * gtl, long gtl_size, uint8_t bank, uint8_t patch)
-{
-    long pos;
-    uint32_t offset;
-
-    for(pos = 0; pos + 6 <= gtl_size; pos += 6)
-    {
-        if((int8_t)gtl[pos + 1] == -1)
-        {
-            return NULL;
-        }
-        if(gtl[pos + 1] == bank && gtl[pos] == patch)
-        {
-            offset = Read_LE32(gtl + pos + 2);
-            if((long)offset + 2 > gtl_size)
-            {
-                return NULL;
-            }
-            return gtl + offset;
-        }
-    }
-    return NULL;
+    fprintf(stderr, "ail_render: tick %u: %s\n", (unsigned)AIL_Synth_Tick(render->ail_synth), message);
 }
 
 static void Write_WAV_Header(FILE * wav, uint32_t rate, uint32_t frames)
@@ -138,28 +72,13 @@ int main(int argc, char * argv[])
     double seconds = 60.0;
     uint32_t rate = 49716;
     enum e_XMIDI_SYNTH synth = XMIDI_SYNTH_YMF262;
-    uint8_t * lbx;
-    long lbx_size;
-    uint8_t * gtl;
-    long gtl_size;
-    uint16_t count;
-    uint32_t entry_start;
-    uint32_t entry_end;
-    const uint8_t * sound;
+    struct s_AIL_MUSIC_SOURCE source;
     struct s_RENDER render;
     struct s_XMIDI_DRIVER * driver;
-    struct s_XMIDI_STATE * state;
-    uint8_t * cache;
-    uint16_t cache_size;
-    int16_t sequence;
-    uint16_t timbre;
-    const uint8_t * timbre_data;
     FILE * wav = NULL;
     uint32_t ticks;
     uint32_t frames = 0;
-    uint32_t sample_accum = 0;
-    uint32_t frames_this_tick;
-    int16_t buffer[2 * 1024];
+    int16_t buffer[2 * 256];
     int itr;
 
     for(itr = 1; itr < argc; itr++)
@@ -183,25 +102,8 @@ int main(int argc, char * argv[])
         fprintf(stderr, "usage: ail_render --music MUSIC.LBX --entry N --gtl FAT.OPL [--seconds S] [--reglog FILE] [--wav FILE] [--rate HZ] [--opl2]\n");
         return 2;
     }
-
-    lbx = Read_File(music_path, &lbx_size);
-    gtl = Read_File(gtl_path, &gtl_size);
-    if(lbx == NULL || gtl == NULL)
+    if(AIL_Music_Source_Load(&source, music_path, entry, gtl_path) != 0)
     {
-        return 1;
-    }
-    count = (uint16_t)(lbx[0] | (lbx[1] << 8));
-    if(lbx_size < 8 || (lbx[2] | (lbx[3] << 8)) != 0xFEAD || entry >= count)
-    {
-        fprintf(stderr, "ail_render: ERROR: %s is not an LBX with entry %ld (%u entries)\n", music_path, entry, (unsigned)count);
-        return 1;
-    }
-    entry_start = Read_LE32(lbx + 8 + 4 * entry);
-    entry_end = Read_LE32(lbx + 8 + 4 * (entry + 1));
-    sound = lbx + entry_start;
-    if(entry_end <= entry_start + SOUND_HEADER_SIZE || (sound[0] | (sound[1] << 8)) != SOUND_MAGIC || (sound[2] | (sound[3] << 8)) != SOUND_TYPE_XMIDI)
-    {
-        fprintf(stderr, "ail_render: ERROR: %s entry %ld is not an XMIDI sound (magic %02X%02X, type %u)\n", music_path, entry, sound[1], sound[0], (unsigned)(sound[2] | (sound[3] << 8)));
         return 1;
     }
 
@@ -224,69 +126,39 @@ int main(int argc, char * argv[])
             return 1;
         }
         Write_WAV_Header(wav, rate, 0);
-        render.use_chip = 1;
-        OPL3_Reset(&render.chip, rate);
     }
 
-    /* SOUND.C Sound_Init: AIL_init_driver, the state table, the timbre cache (capped at 2000 bytes) */
-    driver = (struct s_XMIDI_DRIVER *)malloc(sizeof(*driver));
-    state = (struct s_XMIDI_STATE *)malloc(XMIDI_Get_State_Size());
-    XMIDI_Driver_Create(driver, synth, Write_Register, Diagnostic, &render);
-    XMIDI_Init_Driver(driver);
-    cache_size = YAMAHA_Get_Cache_Size(driver);
-    if(cache_size > GAME_TIMBRE_CACHE_MAX)
+    render.ail_synth = AIL_Synth_Create(synth, rate, Observe_Register, Diagnostic, &render);
+    if(render.ail_synth == NULL)
     {
-        cache_size = GAME_TIMBRE_CACHE_MAX;
-    }
-    cache = (uint8_t *)malloc(cache_size);
-    YAMAHA_Define_Cache(driver, cache, cache_size);
-
-    /* SOUND.C Sound_Play, XMIDI: register sequence 0, install every requested timbre, start */
-    sequence = XMIDI_Register_Seq(driver, sound + SOUND_HEADER_SIZE, 0, state, NULL);
-    if(sequence == -1)
-    {
-        fprintf(stderr, "ail_render: ERROR: AIL_register_sequence failed for %s entry %ld\n", music_path, entry);
+        fprintf(stderr, "ail_render: ERROR: AIL_Synth_Create failed (rate %u)\n", (unsigned)rate);
         return 1;
     }
-    while((timbre = YAMAHA_Get_Request(driver, sequence)) != 0xFFFF)
+    driver = AIL_Synth_Driver(render.ail_synth);
+    XMIDI_Init_Driver(driver);                      /* SOUND.C Sound_Init: AIL_init_driver */
+    if(AIL_Music_Source_Start(&source, driver) != 0)
     {
-        timbre_data = Timbre_Load(gtl, gtl_size, (uint8_t)(timbre >> 8), (uint8_t)(timbre & 0xFF));
-        if(timbre_data == NULL)
-        {
-            fprintf(stderr, "ail_render: ERROR: timbre bank %u patch %u not in %s (the game stops with SND_ERR_TIMBRE)\n", (unsigned)(timbre >> 8), (unsigned)(timbre & 0xFF), gtl_path);
-            return 1;
-        }
-        YAMAHA_Install_Timbre(driver, (uint8_t)(timbre >> 8), (uint8_t)(timbre & 0xFF), timbre_data);
+        return 1;
     }
-    XMIDI_Start_Seq(driver, sequence);
 
-    /* the timer: serve_driver at 120 Hz; between services, rate/120 frames of chip output */
+    /* AIL_Synth_Render is the timer: it serves the driver every rate/120 frames */
     ticks = (uint32_t)(seconds * XMIDI_QUANT_RATE);
-    for(render.tick = 1; render.tick <= ticks; render.tick++)
+    while(AIL_Synth_Tick(render.ail_synth) < ticks)
     {
-        XMIDI_Serve_Driver(driver);
+        AIL_Synth_Render(render.ail_synth, buffer, 256);
         if(wav != NULL)
         {
-            sample_accum += rate;
-            frames_this_tick = sample_accum / XMIDI_QUANT_RATE;
-            sample_accum %= XMIDI_QUANT_RATE;
-            while(frames_this_tick != 0)
-            {
-                uint32_t chunk = (frames_this_tick > 1024) ? 1024 : frames_this_tick;
-                OPL3_GenerateStream(&render.chip, buffer, chunk);
-                fwrite(buffer, 4, chunk, wav);
-                frames += chunk;
-                frames_this_tick -= chunk;
-            }
+            fwrite(buffer, 4, 256, wav);
+            frames += 256;
         }
-        if(XMIDI_Get_Seq_Status(driver, sequence) == XMIDI_SEQ_DONE)
+        if(XMIDI_Get_Seq_Status(driver, source.sequence) == XMIDI_SEQ_DONE)
         {
-            fprintf(stderr, "ail_render: sequence done at tick %u\n", (unsigned)render.tick);
+            fprintf(stderr, "ail_render: sequence done at tick %u\n", (unsigned)AIL_Synth_Tick(render.ail_synth));
             break;
         }
     }
 
-    fprintf(stderr, "ail_render: %s entry %ld: %u register writes over %u ticks\n", music_path, entry, (unsigned)render.writes, (unsigned)(render.tick > ticks ? ticks : render.tick));
+    fprintf(stderr, "ail_render: %s entry %ld: %u register writes over %u ticks\n", music_path, entry, (unsigned)render.writes, (unsigned)AIL_Synth_Tick(render.ail_synth));
     if(render.reglog != NULL)
     {
         fclose(render.reglog);
@@ -297,10 +169,7 @@ int main(int argc, char * argv[])
         Write_WAV_Header(wav, rate, frames);
         fclose(wav);
     }
-    free(cache);
-    free(state);
-    free(driver);
-    free(gtl);
-    free(lbx);
+    AIL_Synth_Destroy(render.ail_synth);
+    AIL_Music_Source_Free(&source);
     return 0;
 }

@@ -27,6 +27,7 @@ noinst_LIBRARIES = \
 libail_a_SOURCES = \
     ail/src/XMIDI.c \
     ail/src/YAMAHA.c \
+    ail/src/AIL_Synth.c \
     ext/Nuked-OPL3-fast/opl3.c
 
 libail_a_CFLAGS = $(AM_CFLAGS) \
@@ -84,6 +85,7 @@ PLATFORM_CORE_SOURCES = \
     platform/sdl3/sdl3_State.c \
     platform/sdl3/sdl3_Timer.c \
     platform/sdl3/sdl3_Video.c \
+    platform/sdl3/sdl3_Audio_Stream.c \
     platform/capture/PFL_Capture.c \
     platform/metrics/PFL_Input_Metrics.c \
     platform/metrics/PFL_Perf.c \
@@ -101,6 +103,7 @@ PLATFORM_CORE_SOURCES = \
     platform/sdl2/sdl2_State.c \
     platform/sdl2/sdl2_Timer.c \
     platform/sdl2/sdl2_Video.c \
+    platform/sdl2/sdl2_Audio_Stream.c \
     platform/capture/PFL_Capture.c \
     platform/metrics/PFL_Input_Metrics.c \
     platform/metrics/PFL_Perf.c \

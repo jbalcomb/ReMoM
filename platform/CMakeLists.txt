@@ -63,6 +63,7 @@ if(USE_WIN32)
         win32/win_Exit.c
         win32/win_Video.c
         win32/win_State.c
+        win32/win_Audio.c              # the PCM stream: waveOut (PLAN-AIL-Port.md Phase 2)
         replay/Replay.c
     )
     set(PLATFORM_LINK_LIBS winmm)
@@ -78,6 +79,7 @@ elseif(USE_SDL3)
         sdl3/sdl3_State.c
         sdl3/sdl3_Timer.c
         sdl3/sdl3_Video.c
+        sdl3/sdl3_Audio_Stream.c       # the PCM stream: SDL3's own audio, no SDL3_mixer (PLAN-AIL-Port.md Phase 2)
         replay/Replay.c
     )
     set(PLATFORM_LINK_LIBS SDL3::SDL3)
@@ -97,6 +99,7 @@ else()
         sdl2/sdl2_State.c
         sdl2/sdl2_Timer.c
         sdl2/sdl2_Video.c
+        sdl2/sdl2_Audio_Stream.c       # the PCM stream: SDL2_mixer's music hook, or its own device (PLAN-AIL-Port.md Phase 2)
         replay/Replay.c
     )
     set(PLATFORM_LINK_LIBS SDL2::SDL2)

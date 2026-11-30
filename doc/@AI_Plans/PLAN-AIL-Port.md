@@ -104,6 +104,27 @@ Assemble SBP2FM/SBFM/SBDIG from source and compare bytes with `SNDDRV.LBX` (§4.
 **Phase 2 — A PCM stream on each backend.** One pull-callback platform API (`Platform_Audio_Open_Stream(rate, callback)` or similar) replaces how music is played today. SDL2 uses `Mix_HookMusic`, SDL3 an `SDL_AudioStream`, Win32 `waveOut` (lifting `NO_SOUND_LIBRARY` on the default MSVC presets), and windowless writes a null or WAV sink. The 120 Hz tick runs inside the callback.
 *Exit:* a hard-wired track plays on all three backends.
 
+*Progress (2026-11-29): **Phase 2 done**, apart from listening.*
+- **The engine.** [ail/src/AIL_Synth.c](../../ail/src/AIL_Synth.c) holds the driver and the OPL3 chip, and renders PCM. It serves the driver every exact 1/120 s of samples, so the music's timing is tied to the samples. `ail_render` now runs on it, and `ctest -L ail` still passes, so the engine the game will use is the one matched against 1.31.
+- **The stream.** [Platform.h](../../platform/include/Platform.h) `Platform_Audio_Stream_Open/_Close/_Lock/_Unlock`: stereo S16, pulled from a callback on the audio thread. Each backend's lock is a mutex of the stream's own, the modern "pushf / cli".
+  - **SDL2:** [sdl2_Audio_Stream.c](../../platform/sdl2/sdl2_Audio_Stream.c) uses SDL2_mixer's music hook when the mixer has the device, or its own SDL device otherwise.
+  - **SDL3:** [sdl3_Audio_Stream.c](../../platform/sdl3/sdl3_Audio_Stream.c) uses SDL3's own `SDL_AudioStream`, with no SDL3_mixer, so it is in the nosound presets too.
+  - **Win32:** [win_Audio.c](../../platform/win32/win_Audio.c) uses `waveOut`, 4 x 1024 frames, with a refill thread.
+  - **Windowless:** returns -1.
+- **The check.** [tools/ail_play.c](../../tools/ail_play.c) plays a track live. It checks that the callback delivered non-silent audio and that the services match the frames, and it reports how fast the device actually consumed. Results on this machine (`MUSIC.LBX` 104, 6 s):
+
+  | Backend (preset) | Device consumed | Services / expected |
+  |---|---|---|
+  | Win32 (`MSVC-win32-debug`) | 44330 frames/s (100.5%) | 792 / 791.3 |
+  | SDL3 (`MSVC-sdl3-nosound-debug`) | 42593 frames/s (96.6%) | 700 / 699.4 |
+  | SDL2 (`MSVC-debug`), DirectSound | 38162 frames/s (86.5%) | 627 / 626.9 |
+
+  **The SDL2 shortfall is this machine's SDL2, not ReMoM.** A minimal SDL2 program with a callback that only counts frames pulls 33992 frames/s at "44100 Hz" on DirectSound, and SDL2's WASAPI fails to open ("A device attached to the system is not functioning"). SDL3 and `waveOut` on the same output run at speed. The game's current SDL2 music (SDL2_mixer) uses the same SDL2 device, so it likely plays slow here too. That needs checking.
+- **Not covered yet:**
+  - The SDL2 music-hook path. `ail_play` has no SDL2_mixer open, so it took SDL2's own-device path; the hook path is exercised once the game opens the mixer (Phase 3).
+  - Listening on any backend.
+  - Linux and macOS builds of the new stream files: `Makefile.am` lists them, but they were not compiled there.
+
 **Phase 3 — The AIL API in C, wired to the game.** Implement the about 25 `AIL_*` calls the game uses. `AIL_register_driver` receives the loaded `SNDDRV.LBX` image and recognizes it (by descriptor or hash) to select OPL2, dual-OPL2 or OPL3 mode, or to reject it. [SOUND.c](../../MoX/src/SOUND.c) then calls `AIL_*` the way the asm does, which can restore fidelity in `Audio_Init__WIP`, `Play_Sound` and the volume/fade/stop stubs (REBUG where the reconstruction differs). Honour the driver chosen in the game's sound configuration, as 1.31 did.
 *Exit:* in-game music, track changes and fades match 1.31, with a DeMoM register-log test.
 

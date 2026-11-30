@@ -1,0 +1,41 @@
+/*
+    AIL_Synth: the AIL 2.14 XMIDI driver (XMIDI.h) playing into an emulated OPL3 (Nuked-OPL3-fast), rendered as PCM.
+
+    This replaces the DOS timer: AIL's INT 8 handler called serve_driver 120 times a second (QUANT_RATE).  Here AIL_Synth_Render() produces
+    the samples and calls XMIDI_Serve_Driver() every sample_rate / 120 frames (an exact accumulator, so 44100 Hz gives 367/368-frame ticks),
+    so the music's timing is tied to the samples, not to the wall clock.
+
+    Threading: AIL's API procedures run with interrupts off ("pushf / cli").  Whoever calls AIL_Synth_Render() from an audio thread must hold
+    the same lock around every call into the driver (Platform_Audio_Stream_Lock() / _Unlock() for the platform stream).
+*/
+#ifndef AIL_SYNTH_H
+#define AIL_SYNTH_H
+
+#include "XMIDI.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+struct s_AIL_SYNTH;
+
+/* optional observer of every OPL register write (the reglog for oracle tests); tick = services so far */
+typedef void (*AIL_Synth_Register_Observer_Fn)(void * user, uint32_t tick, uint16_t opl_register, uint8_t value);
+
+struct s_AIL_SYNTH * AIL_Synth_Create(enum e_XMIDI_SYNTH synth, uint32_t sample_rate, AIL_Synth_Register_Observer_Fn observer_fn, XMIDI_Diagnostic_Fn diagnostic_fn, void * user);
+void AIL_Synth_Destroy(struct s_AIL_SYNTH * ail_synth);
+
+/* the driver, for the XMIDI_* / YAMAHA_* calls (made under the lock when rendering runs on another thread) */
+struct s_XMIDI_DRIVER * AIL_Synth_Driver(struct s_AIL_SYNTH * ail_synth);
+
+/* frame_count stereo frames of signed 16-bit PCM, interleaved L R, at the sample rate given to AIL_Synth_Create() */
+void AIL_Synth_Render(struct s_AIL_SYNTH * ail_synth, int16_t * frames, uint32_t frame_count);
+
+/* number of serve_driver calls so far */
+uint32_t AIL_Synth_Tick(const struct s_AIL_SYNTH * ail_synth);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* AIL_SYNTH_H */
