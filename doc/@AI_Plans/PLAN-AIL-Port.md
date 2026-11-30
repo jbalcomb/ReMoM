@@ -82,6 +82,14 @@ The port's register log is deterministic, so it gives CI goldens for an offline 
 Assemble SBP2FM/SBFM/SBDIG from source and compare bytes with `SNDDRV.LBX` (§4.1). Write `doc/@Devel/AIL-Internals.md`: the driver model, XMIDI events, voice allocation, timing, the GTL/BNK/OPL timbre layouts. Capture oracle register logs for about three tracks plus a fade.
 *Exit:* source proven to be the shipped drivers, and oracle logs on disk.
 
+*Progress (2026-11-29):*
+- **Source proven.** [tools/ail_build_drivers.py](../../tools/ail_build_drivers.py) assembles all 14 `AIL.MAK` drivers with TASM 3.1 / TLINK 5.1 (Borland C++ 3.1) in DOSBox-X. Every one is byte-identical to its release `.ADV`, with no errors or warnings apart from TLINK's expected "No stack". The rebuilt binaries equal `SNDDRV.LBX` entries 2, 4-16 and 18, which are all 15 of the Miles entries. TANDY and PCSPKR are not in `SNDDRV.LBX`, and entry 0 (the speaker driver MoM ships) is a different build.
+- **OPL emulator vendored.** [ext/Nuked-OPL3-fast/](../../ext/Nuked-OPL3-fast/) is pinned at `v1.8-fast.3`, with its vetting record in `VETTING.md`. It compiles with MSVC `/W4` with no warnings.
+- **Oracle captured.** [tests/ail_oracle/](../../tests/ail_oracle/) holds OG 1.31's OPL3 register writes for the intro and the main-menu music (SB Pro 2), taken with [tools/ail_capture_opl_oracle.py](../../tools/ail_capture_opl_oracle.py) in DOSBox-X and decoded by [tools/dro_dump.py](../../tools/dro_dump.py). The write sequence repeats exactly from run to run. Still to capture: a fade, and a track change inside WIZARDS.EXE.
+- **Internals written.** [doc/@Devel/AIL-Internals.md](../@Devel/AIL-Internals.md) covers the sequencer and the OPL driver, read in full. It records that YAMAHA.INC has no per-tick synth work, so register writes follow from events alone. It also answers BRA open question 1: the timbre's first byte is a transpose. DMASOUND.ASM (digital) is not read yet; that is Phase 4.
+
+**Phase 0 is done**, apart from the fade capture. That one needs scripted input to leave the main menu.
+
 **Phase 1 — Offline renderer.** `tools/ail_render`: `MUSIC.LBX` entry + `FAT.OPL` → register log + WAV. Port XMIDI.ASM + YAMAHA.INC (OPL3 mode first). Link the vetted OPL emulator.
 *Exit:* register logs match the oracle for the Phase 0 tracks, and the WAV sounds like 1.31.
 
