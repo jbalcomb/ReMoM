@@ -100,7 +100,7 @@ Every write goes through `update_reg(BX = register 000-1F5, CL = value)` ([:545]
 Layout after the length word ([:326-355](../../ext/ail214/YAMAHA.INC#L326-L355)):
 - **`B_transpose`**, which is what the BRA called the "mode byte" (open question 1). It is a signed note offset. On the rhythm channel it is the note to play.
 - Then modulator AVEKM, KSLTL, AD, SR, WS; `fb_c`; and carrier AVEKM, KSLTL, AD, SR, WS.
-- `OPL3BNK` adds the same 11 bytes for operators 2-3. Bit 7 of the second `fb_c` is the second connection bit.
+- `OPL3BNK` adds the same 11 bytes for operators 2-3. The second connection bit is bit 7 of the **first** `fb_c` (`OPL_phase` reads `[di].B_fb_c`). The second pair's feedback is always 0, and `O_fb_c` is never read.
 
 `get_request` ([:1079](../../ext/ail214/YAMAHA.INC#L1079)) walks `TIMB` and returns the first `(bank << 8) | patch` that isn't cached, or FFFFh. The game loops on it, loading each request from `FAT.*` through `AIL_install_timbre`.
 

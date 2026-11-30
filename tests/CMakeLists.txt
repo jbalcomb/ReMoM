@@ -995,3 +995,32 @@ set_tests_properties(Perf_Baseline_Compare PROPERTIES
     TIMEOUT 30
     LABELS "perf;regression"
 )
+
+# =========================================================================
+#  AIL port oracle (PLAN-AIL-Port.md Phase 1): the C port of the AIL 2.14 XMIDI driver must write the same OPL3 registers, in the same
+#  order, as OG Master of Magic 1.31 did in DOSBox-X (tests/ail_oracle/README.md).  Needs the game's MUSIC.LBX and FAT.OPL in assets/
+#  (gitignored), so the tests exist only where they are present.
+# =========================================================================
+
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/assets/MUSIC.LBX" AND EXISTS "${PROJECT_SOURCE_DIR}/assets/__FAT/FAT.OPL")
+    set(AIL_ORACLE_DIR "${CMAKE_CURRENT_BINARY_DIR}/ail_oracle")
+    file(MAKE_DIRECTORY "${AIL_ORACLE_DIR}")
+    # name  MUSIC.LBX entry  seconds  oracle
+    foreach(case "Intro;112;45;oracle_intro_sbpro2.dro" "IntroStart;112;45;oracle_intro_start_sbpro2.dro" "MainMenu;104;70;oracle_mainmenu_sbpro2.dro")
+        list(GET case 0 name)
+        list(GET case 1 entry)
+        list(GET case 2 seconds)
+        list(GET case 3 oracle)
+        add_test(
+            NAME AIL_Oracle_${name}_Render
+            COMMAND ail_render --music "${PROJECT_SOURCE_DIR}/assets/MUSIC.LBX" --entry ${entry} --gtl "${PROJECT_SOURCE_DIR}/assets/__FAT/FAT.OPL" --seconds ${seconds} --reglog "${AIL_ORACLE_DIR}/${name}_reglog.txt"
+        )
+        set_tests_properties(AIL_Oracle_${name}_Render PROPERTIES FIXTURES_SETUP AIL_Oracle_${name} LABELS "ail;audio")
+        add_test(
+            NAME AIL_Oracle_${name}
+            COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/ail_oracle_compare.py" "${AIL_ORACLE_DIR}/${name}_reglog.txt" "${CMAKE_CURRENT_SOURCE_DIR}/ail_oracle/${oracle}"
+        )
+        set_tests_properties(AIL_Oracle_${name} PROPERTIES FIXTURES_REQUIRED AIL_Oracle_${name} LABELS "ail;audio")
+    endforeach()
+endif()

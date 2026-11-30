@@ -93,6 +93,14 @@ Assemble SBP2FM/SBFM/SBDIG from source and compare bytes with `SNDDRV.LBX` (§4.
 **Phase 1 — Offline renderer.** `tools/ail_render`: `MUSIC.LBX` entry + `FAT.OPL` → register log + WAV. Port XMIDI.ASM + YAMAHA.INC (OPL3 mode first). Link the vetted OPL emulator.
 *Exit:* register logs match the oracle for the Phase 0 tracks, and the WAV sounds like 1.31.
 
+*Progress (2026-11-29): **Phase 1 done.***
+- **The port.** [ail/](../../ail/) holds the C port of XMIDI.ASM ([ail/src/XMIDI.c](../../ail/src/XMIDI.c)) and of YAMAHA.INC's YMF262 and mono-YM3812 paths ([ail/src/YAMAHA.c](../../ail/src/YAMAHA.c)), one function per procedure. It is in CMake and `Makefile.am`.
+- **The renderer.** [tools/ail_render.c](../../tools/ail_render.c) drives the port the way `Sound_Play` does (2000-byte timbre cache, the TIMB request loop, sequence 0) and writes a register log and a WAV.
+- **Exact match against OG 1.31.** `ctest -L ail` passes: the intro (`MUSIC.LBX` 112) from its first note and from 3.68 s on, and the main menu (104), match every OPL3 register write DOSBox-X recorded from OG 1.31. That is 799 + 3619 + 4223 writes, plus the chip state where each capture began. [tests/ail_oracle/README.md](../../tests/ail_oracle/README.md) has the details.
+- **Not ported yet:** the dual-OPL2 STEREO_3812 builds (SBPRO1, PAS), PASOPL, ADLIBG, MT-32 and detect_device.
+- **Where AIL's behaviour is undefined, the port does not guess:** the queue-slot-31 rescan, `alt_voice` read with a slot index, and a bad sequence handle. Each of these reports through the diagnostic callback. None fired on these tracks.
+- **Not yet listened to:** the WAVs (Nuked-OPL3, 49716 Hz). The register match makes them the 1.31 music on an OPL3, but nobody has heard them.
+
 **Phase 2 — A PCM stream on each backend.** One pull-callback platform API (`Platform_Audio_Open_Stream(rate, callback)` or similar) replaces how music is played today. SDL2 uses `Mix_HookMusic`, SDL3 an `SDL_AudioStream`, Win32 `waveOut` (lifting `NO_SOUND_LIBRARY` on the default MSVC presets), and windowless writes a null or WAV sink. The 120 Hz tick runs inside the callback.
 *Exit:* a hard-wired track plays on all three backends.
 

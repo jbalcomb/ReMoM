@@ -4,7 +4,8 @@ These are captures of what official Master of Magic 1.31 wrote to the OPL3, used
 
 | File | What | Writes | Key-ons | Span | SHA256 |
 |---|---|---|---|---|---|
-| `oracle_intro_sbpro2.dro` | `MAGIC.EXE`, intro music, from the first note | 3792 | 221 | 35.1 s | `e0244b94f6f8eddc40f15edcc31d5be631c598b64ae847fa099da8e29b36281f` |
+| `oracle_intro_start_sbpro2.dro` | `MAGIC.EXE`, intro music, from its first note (capture armed at once) | 953 | 57 | 18.1 s | `2729b3dac1e0bcbb0a7b2fa72cd0f3b866ee3463c83639e5912458c07a002b32` |
+| `oracle_intro_sbpro2.dro` | `MAGIC.EXE`, intro music, from 3.68 s in (armed 1 s after the window opened) | 3792 | 221 | 35.1 s | `e0244b94f6f8eddc40f15edcc31d5be631c598b64ae847fa099da8e29b36281f` |
 | `oracle_mainmenu_sbpro2.dro` | `MAGIC.EXE JENNY` (skips the intro), main-menu music | 4393 | 296 | 40.6 s | `36cf735ec6c38605ba5f28841d5cac1e1caf1fd0d4d4dc7a25e85fe5cde84842` |
 
 Decode with `python3 tools/dro_dump.py FILE.dro` (one `<ms> <register> <value>` per line) or `--summary`.
@@ -15,7 +16,28 @@ Decode with `python3 tools/dro_dump.py FILE.dro` (one `<ms> <register> <value>` 
   - `CONFIG.MOM` = `20 02 20 00 07 00 20 02 20 00 07 00 01 00 00 00 00 00 00 00`: music and digital driver 32 (Sound Blaster Pro 2), port 220h, IRQ 7, DMA 1. The game maps this to SNDDRV.LBX entries 8 (SBP2FM.ADV) and 9, and to `FAT.OPL`.
   - `MAGIC.SET`: the first three words (Sound Effects, Background Music, Event Music) were set to 1. The shipped copy has them at 0, which plays nothing.
 - **Emulator:** DOSBox-X 2026.10.01 (`b6abbd5`, SDL2 64-bit), with `sbtype=sbpro2 oplmode=opl3 oplemu=nuked cycles=max`. `oracle_dosbox_x.conf` is the exact config; its paths point at the scratch folders used.
-- **Capture:** `python3 tools/ail_capture_opl_oracle.py`, using DOSBox-X's "Record FM (OPL) output" (DBRAWOPL 2.0). DOSBox-X opens the file at the first note, and its first writes, all at 0 ms, are its dump of the chip's current registers, not writes the driver made in that order.
+- **Capture:** `python3 tools/ail_capture_opl_oracle.py`, using DOSBox-X's "Record FM (OPL) output" (DBRAWOPL 2.0). See the next section for where a capture starts and what it records.
+
+## Where a capture starts, and what it leaves out
+
+- **DOSBox-X opens the file at the first key-on after the capture is armed**, which is not necessarily the song's first note. With `cycles=max` the game reaches its first note within a second, so a 1 s `--arm-delay` started the intro capture 3.68 s into the song (port tick 442). `--arm-delay 0` catches the first note (tick 1).
+- **The 0 ms block is DOSBox's dump of the chip**, not the driver's writes:
+  - it has only real registers, so not the operator gaps 06h-07h / 0Eh-0Fh that `reset_synth` also writes;
+  - B0-B8 are written with the key-on bit cleared;
+  - its last write is the key-on that started the capture.
+- **Writes that don't change a register are not recorded**, and neither are the timer registers. This is what the captures show, for example the port's `1ED 00` and `1EA 00` to registers already at 00 are absent. DOSBox's source (`adlib.cpp`) was not read, because the STU-DOSBox tree holds only modified files.
+
+`tools/ail_oracle_compare.py` accounts for all three. It filters the port log to the writes that change a register, searches for the oracle's anchor, compares the snapshot on real registers with key-on masked, then compares the whole sequence.
+
+## Results (2026-11-29)
+
+`ctest -L ail` (`AIL_Oracle_*`) renders each track with `ail_render` and compares:
+
+| Test | Alignment | Snapshot | Sequence |
+|---|---|---|---|
+| `AIL_Oracle_IntroStart` | port tick 1 | 154 registers agree | all 799 writes match |
+| `AIL_Oracle_Intro` | port tick 442 | 173 registers agree | all 3619 writes match |
+| `AIL_Oracle_MainMenu` | port tick 271 | 170 registers agree | all 4223 writes match |
 
 ## What is and isn't stable
 

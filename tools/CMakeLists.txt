@@ -82,6 +82,12 @@ set_target_properties(gtl2op2 PROPERTIES
 )
 
 
+# --- ail_render: play a MUSIC.LBX entry through the C port of AIL 2.14 offline; OPL register log + WAV (PLAN-AIL-Port.md Phase 1) ---
+#   ail_render --music assets/MUSIC.LBX --entry 112 --gtl assets/__FAT/FAT.OPL --seconds 60 --reglog intro.txt --wav intro.wav
+add_executable(ail_render ail_render.c)
+target_link_libraries(ail_render PRIVATE ail nuked_opl3)
+
+
 # --- Extract_FONTS_LBX: extract FONTS.LBX data into embeddable C source ---
 # cd ~/STU/devel/ReMoM/ && cmake --build build --target Extract_FONTS_LBX
 # cd ~/STU/devel/ReMoM/build/bin/Debug && ./Extract_FONTS_LBX

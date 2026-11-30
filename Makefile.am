@@ -17,7 +17,21 @@ noinst_LIBRARIES = \
     libplatform.a \
     libplatform_windowless.a \
     libmox.a \
-    libmom.a
+    libmom.a \
+    libail.a
+
+# -------------------------------------------------------------------------
+#  AIL: the Audio Interface Library 2.14 XMIDI driver (XMIDI.ASM, YAMAHA.INC) ported to C, and the OPL3 emulator it drives
+# -------------------------------------------------------------------------
+
+libail_a_SOURCES = \
+    ail/src/XMIDI.c \
+    ail/src/YAMAHA.c \
+    ext/Nuked-OPL3-fast/opl3.c
+
+libail_a_CFLAGS = $(AM_CFLAGS) \
+    -I$(srcdir)/ail/include \
+    -I$(srcdir)/ext/Nuked-OPL3-fast
 
 # -------------------------------------------------------------------------
 #  STU
