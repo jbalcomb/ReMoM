@@ -9,6 +9,10 @@ MoO2
 
 #include "../../STU/src/STU_DBG.h"
 #include "../../STU/src/STU_LOG.h"  /* CLAUDE */
+#include "../../STU/src/STU_GRAF.h"  /* CLAUDE: STU_GRAF_Open_Asset -- the timbre file is found on the data-folder search path */
+
+/* CLAUDE: GFILE.c's handle, which gfread / gfseek / gfclose use (set by gfopen) */
+extern FILE * _gf_fhandle;
 
 #include "../../ext/stu_compat.h"
 
@@ -896,7 +900,7 @@ int16_t Play_Sound(void* sound_buffer, uint32_t sound_buffer_size)
     )
     {
         static int16_t warned_no_timbre_file = ST_FALSE;
-        FILE * timbre_file = gfopen(GTL_filename, "rb");
+        FILE * timbre_file = STU_GRAF_Open_Asset(GTL_filename, "rb");  /* the data folder's search path, like the LBX files */
 
         if(timbre_file == NULL)
         {
@@ -907,7 +911,7 @@ int16_t Play_Sound(void* sound_buffer, uint32_t sound_buffer_size)
             }
             return 1;
         }
-        gfclose(timbre_file);
+        fclose(timbre_file);
     }
     return Play_Sound__MSDOS((SAMB_ptr)sound_buffer);
     /* END:     CLAUDE */
@@ -972,7 +976,14 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
     
                 if(AIL_mdi_driver != SND_GMIDI)
                 {
-                    GTL = gfopen(GTL_filename, "rb");
+                    // GTL = gfopen(GTL_filename, "rb");
+                    /* BEGIN:   CLAUDE */
+                    /* gfopen opens relative to the working directory; the timbre file is game data, found the way the LBX files are (REMOM_DATA_DIR,
+                       ReMoM.ini game_data, next to the program, GOG/Steam installs).  gfread / gfseek / gfclose work on GFILE's _gf_fhandle, which
+                       gfopen would have set. */
+                    GTL = STU_GRAF_Open_Asset(GTL_filename, "rb");
+                    _gf_fhandle = GTL;
+                    /* END:     CLAUDE */
                     while((timbre_required = AIL_timbre_request(midi_driver_handle,sequence_handle)) != -1)
                     {
                         bank = timbre_required / 256;

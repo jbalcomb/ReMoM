@@ -146,6 +146,18 @@ add_custom_target(copy_assets ALL
     VERBATIM
 )
 
+# The Miles timbre files (FAT.OPL, FAT.AD, FAT.MT, ...) are kept in assets/__FAT/, but the game opens "FAT." + the driver's suffix from
+# the data folder itself, as 1.31 did from its game folder -- without them next to the LBX files there is no music.  Stage them there too.
+# CONFIGURE_DEPENDS: a timbre file added later is picked up by the next build.
+file(GLOB REMOM_TIMBRE_FILES CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/assets/__FAT/FAT.*")
+if(REMOM_TIMBRE_FILES)
+    add_custom_command(TARGET copy_assets POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different ${REMOM_TIMBRE_FILES} "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}"
+        COMMENT "Staging the timbre files (assets/__FAT/FAT.*) next to the LBX files"
+        VERBATIM
+    )
+endif()
+
 # Copy SDL runtime DLLs to both Debug and Release output dirs at configure time.
 if(WIN32 AND NOT USE_WIN32)
     if(USE_SDL3)
