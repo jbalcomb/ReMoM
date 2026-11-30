@@ -34,6 +34,10 @@ void AIL_Synth_Render(struct s_AIL_SYNTH * ail_synth, int16_t * frames, uint32_t
 /* number of serve_driver calls so far */
 uint32_t AIL_Synth_Tick(const struct s_AIL_SYNTH * ail_synth);
 
+/* frames AIL_Synth_Render() produces before it serves the driver again (0: the next render serves first) -- for making a call between
+   two particular services, as the game's code runs between two timer interrupts */
+uint32_t AIL_Synth_Frames_Until_Tick(const struct s_AIL_SYNTH * ail_synth);
+
 #ifdef __cplusplus
 }
 #endif

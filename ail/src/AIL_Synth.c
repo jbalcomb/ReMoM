@@ -79,6 +79,11 @@ uint32_t AIL_Synth_Tick(const struct s_AIL_SYNTH * ail_synth)
     return ail_synth->tick;
 }
 
+uint32_t AIL_Synth_Frames_Until_Tick(const struct s_AIL_SYNTH * ail_synth)
+{
+    return ail_synth->frames_to_tick;
+}
+
 void AIL_Synth_Render(struct s_AIL_SYNTH * ail_synth, int16_t * frames, uint32_t frame_count)
 {
     uint32_t chunk;

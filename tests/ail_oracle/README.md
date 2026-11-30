@@ -7,6 +7,7 @@ These are captures of what official Master of Magic 1.31 wrote to the OPL3, used
 | `oracle_intro_start_sbpro2.dro` | `MAGIC.EXE`, intro music, from its first note (capture armed at once) | 953 | 57 | 18.1 s | `2729b3dac1e0bcbb0a7b2fa72cd0f3b866ee3463c83639e5912458c07a002b32` |
 | `oracle_intro_sbpro2.dro` | `MAGIC.EXE`, intro music, from 3.68 s in (armed 1 s after the window opened) | 3792 | 221 | 35.1 s | `e0244b94f6f8eddc40f15edcc31d5be631c598b64ae847fa099da8e29b36281f` |
 | `oracle_mainmenu_sbpro2.dro` | `MAGIC.EXE JENNY` (skips the intro), main-menu music | 4393 | 296 | 40.6 s | `36cf735ec6c38605ba5f28841d5cac1e1caf1fd0d4d4dc7a25e85fe5cde84842` |
+| `oracle_intro_to_mainmenu_sbpro2.dro` | `MAGIC.EXE` left alone: the intro, then the track change to the main menu (`Music_Release_Sequence`, `Sound_Play(104)`) at 67.2 s, then the menu music on the same driver | 31020 | 2034 | 238.6 s | `a4958917a94e7baaf31b5f163b883a6e4982dfa12942ab9aafebe2355cba87e2` |
 
 Decode with `python3 tools/dro_dump.py FILE.dro` (one `<ms> <register> <value>` per line) or `--summary`.
 
@@ -38,6 +39,9 @@ Decode with `python3 tools/dro_dump.py FILE.dro` (one `<ms> <register> <value>` 
 | `AIL_Oracle_IntroStart` | port tick 1 | 154 registers agree | all 799 writes match |
 | `AIL_Oracle_Intro` | port tick 442 | 173 registers agree | all 3619 writes match |
 | `AIL_Oracle_MainMenu` | port tick 271 | 170 registers agree | all 4223 writes match |
+| `AIL_Oracle_IntroToMainMenu` | port tick 1, change after service 8070 | 154 registers agree | all 30866 writes match |
+
+`AIL_Oracle_IntroToMainMenu` is the track change: the intro's notes flushed by `stop_seq`, the menu track registered on the same state table, its timbres requested and installed into the 2000-byte cache that the intro's timbres already fill (LRU eviction), and the menu music played on the voice rovers and 104h the intro left behind. The change tick is not in the capture (DOSBox records milliseconds, not services), so it was found by trying 8066-8076: 8068-8074 match, since no register writes fall between them, and 8066-8067 and 8075-8076 do not.
 
 ## What is and isn't stable
 

@@ -1007,14 +1007,23 @@ if(Python3_Interpreter_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/assets/MUSIC.LBX"
     set(AIL_ORACLE_DIR "${CMAKE_CURRENT_BINARY_DIR}/ail_oracle")
     file(MAKE_DIRECTORY "${AIL_ORACLE_DIR}")
     # name  MUSIC.LBX entry  seconds  oracle
-    foreach(case "Intro;112;45;oracle_intro_sbpro2.dro" "IntroStart;112;45;oracle_intro_start_sbpro2.dro" "MainMenu;104;70;oracle_mainmenu_sbpro2.dro")
+    # name  MUSIC.LBX entry  seconds  oracle  [track change: entry  after service]  ("-" = none)
+    # IntroToMainMenu: MAGIC.EXE leaves the intro for the main menu (Music_Release_Sequence, Sound_Play(104)) on the same driver; services
+    # 8068-8074 all match the capture (no register writes fall between them), 8070 is used.
+    foreach(case "Intro;112;45;oracle_intro_sbpro2.dro;-;-" "IntroStart;112;45;oracle_intro_start_sbpro2.dro;-;-" "MainMenu;104;70;oracle_mainmenu_sbpro2.dro;-;-" "IntroToMainMenu;112;240;oracle_intro_to_mainmenu_sbpro2.dro;104;8070")
         list(GET case 0 name)
         list(GET case 1 entry)
         list(GET case 2 seconds)
         list(GET case 3 oracle)
+        list(GET case 4 then_entry)
+        list(GET case 5 then_at)
+        set(then_args "")
+        if(NOT then_entry STREQUAL "-")
+            set(then_args --then ${then_entry} --then-at ${then_at})
+        endif()
         add_test(
             NAME AIL_Oracle_${name}_Render
-            COMMAND ail_render --music "${PROJECT_SOURCE_DIR}/assets/MUSIC.LBX" --entry ${entry} --gtl "${PROJECT_SOURCE_DIR}/assets/__FAT/FAT.OPL" --seconds ${seconds} --reglog "${AIL_ORACLE_DIR}/${name}_reglog.txt"
+            COMMAND ail_render --music "${PROJECT_SOURCE_DIR}/assets/MUSIC.LBX" --entry ${entry} --gtl "${PROJECT_SOURCE_DIR}/assets/__FAT/FAT.OPL" --seconds ${seconds} ${then_args} --reglog "${AIL_ORACLE_DIR}/${name}_reglog.txt"
         )
         set_tests_properties(AIL_Oracle_${name}_Render PROPERTIES FIXTURES_SETUP AIL_Oracle_${name} LABELS "ail;audio")
         add_test(

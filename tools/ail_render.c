@@ -7,6 +7,9 @@
     --reglog   one line per register write: "<tick> <register 000-1F5 hex> <value hex>"; tick = number of 1/120 s services before the write
                (0 = written during init / the start of the sequence).  Compare with tests/ail_oracle/ via tools/ail_oracle_compare.py.
     --opl2     the YM3812 (SBSTD) build instead of SBPRO2's YMF262; use FAT.AD with it.
+    --then ENTRY --then-at TICK
+               a track change right after service TICK, as MAGIC.EXE goes from the intro to the main menu (Music_Release_Sequence, then
+               Sound_Play): stop, release, register / install / start ENTRY on the same driver, state table and timbre cache.
 
     PLAN-AIL-Port.md Phase 1.
 */
@@ -79,6 +82,10 @@ int main(int argc, char * argv[])
     uint32_t ticks;
     uint32_t frames = 0;
     int16_t buffer[2 * 256];
+    long then_entry = -1;
+    uint32_t then_at = 0;
+    int changed = 0;
+    uint32_t chunk;
     int itr;
 
     for(itr = 1; itr < argc; itr++)
@@ -91,6 +98,8 @@ int main(int argc, char * argv[])
         else if(strcmp(argv[itr], "--wav") == 0 && itr + 1 < argc) { wav_path = argv[++itr]; }
         else if(strcmp(argv[itr], "--rate") == 0 && itr + 1 < argc) { rate = (uint32_t)strtoul(argv[++itr], NULL, 0); }
         else if(strcmp(argv[itr], "--opl2") == 0) { synth = XMIDI_SYNTH_YM3812; }
+        else if(strcmp(argv[itr], "--then") == 0 && itr + 1 < argc) { then_entry = strtol(argv[++itr], NULL, 0); }
+        else if(strcmp(argv[itr], "--then-at") == 0 && itr + 1 < argc) { then_at = (uint32_t)strtoul(argv[++itr], NULL, 0); }
         else
         {
             fprintf(stderr, "ail_render: ERROR: unknown or incomplete argument %s\n", argv[itr]);
@@ -145,11 +154,23 @@ int main(int argc, char * argv[])
     ticks = (uint32_t)(seconds * XMIDI_QUANT_RATE);
     while(AIL_Synth_Tick(render.ail_synth) < ticks)
     {
-        AIL_Synth_Render(render.ail_synth, buffer, 256);
+        /* never across a service, so a track change lands exactly between two of them */
+        chunk = AIL_Synth_Frames_Until_Tick(render.ail_synth);
+        chunk = (chunk == 0) ? 1 : ((chunk > 256) ? 256 : chunk);
+        AIL_Synth_Render(render.ail_synth, buffer, chunk);
         if(wav != NULL)
         {
-            fwrite(buffer, 4, 256, wav);
-            frames += 256;
+            fwrite(buffer, 4, chunk, wav);
+            frames += chunk;
+        }
+        if(then_entry >= 0 && changed == 0 && AIL_Synth_Tick(render.ail_synth) == then_at)
+        {
+            if(AIL_Music_Source_Change(&source, driver, then_entry) != 0)
+            {
+                return 1;
+            }
+            changed = 1;
+            fprintf(stderr, "ail_render: changed to entry %ld after service %u\n", then_entry, (unsigned)then_at);
         }
         if(XMIDI_Get_Seq_Status(driver, source.sequence) == XMIDI_SEQ_DONE)
         {

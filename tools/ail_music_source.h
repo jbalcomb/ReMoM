@@ -26,6 +26,11 @@ int AIL_Music_Source_Load(struct s_AIL_MUSIC_SOURCE * source, const char * music
    the driver is XMIDI_Init_Driver'd already.  0 on success, else -1 with the reason on stderr */
 int AIL_Music_Source_Start(struct s_AIL_MUSIC_SOURCE * source, struct s_XMIDI_DRIVER * driver);
 
+/* a track change, as MAGIC.EXE does it from the intro to the main menu (frozen MAGIC.C: Music_Release_Sequence(); Sound_Play(music)):
+   stop the sequence if it is playing, release it, then Sound_Play's register / request-and-install / start of entry's XMIDI on the same
+   state table and timbre cache.  0 on success, else -1 with the reason on stderr */
+int AIL_Music_Source_Change(struct s_AIL_MUSIC_SOURCE * source, struct s_XMIDI_DRIVER * driver, long entry);
+
 void AIL_Music_Source_Free(struct s_AIL_MUSIC_SOURCE * source);
 
 #endif /* AIL_MUSIC_SOURCE_H */
