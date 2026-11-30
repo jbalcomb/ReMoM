@@ -23,7 +23,6 @@ set(LIBSTU_SOURCES
     STU_LOG.c
     STU_MSG.c
     STU_PRN.c
-    STU_SND.c
     STU_TST.c
     STU_UTIL.c
     STU_VLD.c

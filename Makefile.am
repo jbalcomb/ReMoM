@@ -53,7 +53,6 @@ libstu_a_SOURCES = \
     STU/src/STU_LOG.c \
     STU/src/STU_MSG.c \
     STU/src/STU_PRN.c \
-    STU/src/STU_SND.c \
     STU/src/STU_TST.c \
     STU/src/STU_UTIL.c \
     STU/src/STU_GARB.c \

@@ -204,6 +204,7 @@ Assemble SBP2FM/SBFM/SBDIG from source and compare bytes with `SNDDRV.LBX` (§4.
 - **The converters moved to STU** as two self-contained modules, C99 and the C library only, for anyone who wants the game's music as `.mid` or its effects as `.wav`:
   - [STU/src/STU_XMI_To_MID.c](../../STU/src/STU_XMI_To_MID.c): 1oom's XMIDI conversion, with every read bounds-checked and the header found by walking the IFF chunks.
   - [STU/src/STU_VOC_To_WAV.c](../../STU/src/STU_VOC_To_WAV.c): reads block types 0-7 and sizes its output from the data. The old ring of five 128 KB buffers is gone.
+    It also absorbed `STU/src/STU_SND.c`, which is deleted. From there it took the header check of `Parse_VOC_LBX_Entry`, which is now `STU_VOC_Info`, and the 16-bit stereo output of `FUU_Convert_VOC_To_WAV`, which is now `STU_WAV_FORMAT_S16_STEREO`. That output now removes the 8-bit bias and gives the VOC's own rate.
   - Unit tests: [STU/tests/test_STU_XMI_To_MID.cpp](../../STU/tests/test_STU_XMI_To_MID.cpp) and [STU/tests/test_STU_VOC_To_WAV.cpp](../../STU/tests/test_STU_VOC_To_WAV.cpp).
   - Checked against the old code on all 274 music and sound entries in the game's LBX files: the output is the same, apart from the RIFF pad byte the new code adds to an odd-length WAV.
 - **Removed from SDL2:** the MIDI music player, the VOC effect player, the FluidSynth log filter, the Linux soundfont search and `Platform_Audio_Play_Sound` (from every backend). [platform/sdl2/sdl2_Audio.c](../../platform/sdl2/sdl2_Audio.c) only opens SDL2_mixer's device, for the stream's music hook and the `--capture` post-mix tap.
@@ -213,7 +214,6 @@ Assemble SBP2FM/SBFM/SBDIG from source and compare bytes with `SNDDRV.LBX` (§4.
 
 **Open:**
 - SDL2_mixer remains only as the device opener and the capture tap. Dropping it would mean moving the capture tap into the stream callback and changing the release workflows, which bundle SDL2_mixer and its FluidSynth dependencies.
-- `STU/src/STU_SND.c` still has two older VOC→WAV copies (`STU_Convert_VOC_To_WAV`, `FUU_Convert_VOC_To_WAV`), which nothing calls.
 - The SDL3 presets keep their `nosound` names, although sound now plays in them.
 
 **Phase 6 — Optional.** The MT-32/GM driver (MT32.INC → OS MIDI out, or Munt with user-supplied ROMs), the OPL2 (`FAT.AD`) and SB Pro 1 modes for listening comparisons, and the PC speaker.
