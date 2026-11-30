@@ -45,7 +45,7 @@ xtramana_ok_button_seg
     SBK_DrawSpellDecode__STUB()
     Merchant_Popup_Load()
     Load_Global_Enchantment_Screen()
-    Global_Enchantment_Bind__WIP()
+    Global_Enchantment_Bind()
     OVL_LoadGlobalAnim()
     OVL_DrawGlobalAnim()
 

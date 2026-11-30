@@ -2413,7 +2413,7 @@ struct s_MSG_UNIT_KILLED
 // WZD dseg:0130 37 21 43 21                                     dw offset cnst_ManaFocusing, offset cnst_NodeMastery, offset cnst_Famous, offset cnst_Runemaster, offset cnst_Conjurer, offset cnst_Charismatic, offset cnst_Artificer ; "Alchemy"
 
 // WZD dseg:0156 4D 21 55 21 5C 21 64 21 69 21 6E 21             _city_size_names dw offset cnst_Outpost, offset cnst_Hamlet, offset cnst_Village, offset cnst_Town, offset cnst_City, offset cnst_Capital
-// WZD dseg:0156                                                                                         ; DATA XREF: City_Screen_Draw2__WIP+1Fvr ...
+// WZD dseg:0156                                                                                         ; DATA XREF: City_Screen_Draw2+1Fvr ...
 // WZD dseg:0156                                                                                         ; "Outpost"
 
 // WZD dseg:0162
@@ -4273,7 +4273,7 @@ extern int16_t city_dn_button;
 extern int16_t city_up_button;
 
 // WZD dseg:BF88
-extern int16_t UU_CityScreen_Field;
+extern int16_t city_screen_field;  /* OGBUG: dead store -- set only in City_Screen_Add_Fields, never read */
 
 // WZD dseg:BF8A
 extern int16_t city_map_wy;
@@ -4293,7 +4293,7 @@ extern int16_t city_enchantment_display_count;
 
 // WZD dseg:BF94
 // drake178: N/A
-extern int16_t UU_CityScreen_Field_Something;
+extern int16_t city_screen_field_something;  /* OGBUG: dead store -- set only in City_Screen_Add_Fields, never read */
 
 // WZD dseg:BF96
 // drake178: CTY_EnchantScrolling

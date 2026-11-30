@@ -1579,7 +1579,7 @@ NOTE(JimBalcomb,20251221): definitely done-done, non-WIP
     /* HACK */  return ST_TRUE;
 
 #if   (PLATFORM == DOS16)
-    GAME_WizardsLaunch__WIP(8);
+    GAME_WizardsLaunch(8);
 #elif (PLATFORM == SDL2)
     current_screen = scr_Main_Screen;
 #elif (PLATFORM == LIN64)
@@ -1609,14 +1609,15 @@ NOTE(JimBalcomb,20251221): definitely done-done, non-WIP
 Menu_Screen_Control()
     fid0_Continue:                            ; case 0x0
         Stop_Music__STUB()
-        j_GAME_WizardsLaunch__WIP(e_SAVE9GAM)
+        j_GAME_WizardsLaunch(e_SAVE9GAM)
 
 */
-void GAME_WizardsLaunch__WIP(int16_t save_gam_idx)
+void GAME_WizardsLaunch(int16_t save_gam_idx)
 {
     Fade_Out();
     // NEWCODE  Stop_Music__STUB();
     // NEWCODE  Audio_Uninit__STUB();
+    /* CLAUDE: the asm calls Stop_Music__STUB() and Audio_Uninit__STUB() here and GAME_EXE_Swap() at the end; ReMoM is one program, so the game carries on in the same process and keeps its audio */
     if(save_gam_idx != 8)
     {
         Load_SAVE_GAM(save_gam_idx);

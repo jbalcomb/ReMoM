@@ -553,11 +553,11 @@ int16_t Cast_Call_The_Void(int16_t player_idx)
 
             g_ai_recompute_needed = ST_TRUE;
 
-            Spell_Animation_Load_Sound_Effect__WIP(spl_Call_The_Void);
+            Spell_Animation_Load_Sound_Effect(spl_Call_The_Void);
 
             Spell_Animation_Load_Graphics(spl_Call_The_Void);
 
-            Spell_Animation_Screen__WIP(_CITIES[city_idx].wx, _CITIES[city_idx].wy, _CITIES[city_idx].wp);
+            Spell_Animation_Screen(_CITIES[city_idx].wx, _CITIES[city_idx].wy, _CITIES[city_idx].wp);
 
         }
 
@@ -1034,11 +1034,11 @@ int16_t Cast_Chaos_Channels(int16_t player_idx)
 
             g_ai_recompute_needed = ST_TRUE;
 
-            Spell_Animation_Load_Sound_Effect__WIP(spl_Chaos_Channels);
+            Spell_Animation_Load_Sound_Effect(spl_Chaos_Channels);
 
             Spell_Animation_Load_Graphics(spl_Chaos_Channels);
 
-            Spell_Animation_Screen__WIP(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp);
+            Spell_Animation_Screen(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp);
 
             Full_Draw_Main_Screen();
 
@@ -1153,11 +1153,11 @@ int16_t Cast_Warp_Node(int16_t player_idx)
 
             Mark_Block(_screen_seg);
 
-            Spell_Animation_Load_Sound_Effect__WIP(spl_Warp_Node);
+            Spell_Animation_Load_Sound_Effect(spl_Warp_Node);
 
             Spell_Animation_Load_Graphics(spl_Warp_Node);
 
-            Spell_Animation_Screen__WIP(_NODES[scsv1].wx, _NODES[scsv1].wy, _NODES[scsv1].wp);
+            Spell_Animation_Screen(_NODES[scsv1].wx, _NODES[scsv1].wy, _NODES[scsv1].wp);
 
             Release_Block(_screen_seg);
 
@@ -1339,11 +1339,11 @@ int16_t Cast_Stasis(int16_t player_idx)
         )
         {
 
-            Spell_Animation_Load_Sound_Effect__WIP(spl_Stasis);
+            Spell_Animation_Load_Sound_Effect(spl_Stasis);
 
             Spell_Animation_Load_Graphics(spl_Stasis);
 
-            Spell_Animation_Screen__WIP(scsv1, scsv2, scsv3);
+            Spell_Animation_Screen(scsv1, scsv2, scsv3);
 
             Full_Draw_Main_Screen();
 
@@ -1406,11 +1406,11 @@ int16_t Cast_Natures_Cures(int16_t player_idx)
 
             Mark_Block(_screen_seg);
 
-            Spell_Animation_Load_Sound_Effect__WIP(spl_Natures_Cures);
+            Spell_Animation_Load_Sound_Effect(spl_Natures_Cures);
 
             Spell_Animation_Load_Graphics(spl_Natures_Cures);
 
-            Spell_Animation_Screen__WIP(scsv1, scsv2, scsv3);
+            Spell_Animation_Screen(scsv1, scsv2, scsv3);
 
             Full_Draw_Main_Screen();
 
@@ -1534,7 +1534,7 @@ int16_t Cast_Move_Fortress(int16_t player_idx)
 
             g_ai_recompute_needed = ST_TRUE;
 
-            City_Enchantment_Anim_1__WIP(city_idx, spl_Move_Fortress, player_idx);
+            City_Enchantment_Anim_1(city_idx, spl_Move_Fortress, player_idx);
 
         }
 
@@ -1576,7 +1576,7 @@ int16_t Cast_Move_Fortress(int16_t player_idx)
         )
         {
 
-            City_Enchantment_Anim_2__WIP(city_idx, spl_Move_Fortress, player_idx);
+            City_Enchantment_Anim_2(city_idx, spl_Move_Fortress, player_idx);
 
             Release_Block(_screen_seg);
 
@@ -1640,7 +1640,7 @@ int16_t Cast_Earthquake(int16_t player_idx)
 
             Mark_Block(_screen_seg);
 
-            City_Enchantment_Anim_1__WIP(city_idx, spl_Earthquake, player_idx);
+            City_Enchantment_Anim_1(city_idx, spl_Earthquake, player_idx);
 
         }
 
@@ -1669,7 +1669,7 @@ int16_t Cast_Earthquake(int16_t player_idx)
         )
         {
 
-            City_Enchantment_Anim_2__WIP(city_idx, spl_Earthquake, player_idx);
+            City_Enchantment_Anim_2(city_idx, spl_Earthquake, player_idx);
 
             Release_Block(_screen_seg);
 
@@ -1906,7 +1906,7 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
     spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr129, 23, _screen_seg);
     diplomacy_mirror_seg = LBX_Reload_Next(backgrnd__ovr129, 18, _screen_seg);
     
-    Spell_Animation_Load_Sound_Effect__WIP(26);
+    Spell_Animation_Load_Sound_Effect(26);
 
     if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
     {

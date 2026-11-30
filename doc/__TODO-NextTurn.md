@@ -26,7 +26,7 @@ Infrastructure surrounding the sim. Not gameplay-load-bearing; may be lower prio
 ### Wave 3 — End-of-turn UI
 Chancellor summary, per-city building-complete popups, and cursor placement at the next idle stack. All human-facing.
 
-- [ ] **3A** [`Chancellor_Screen__WIP`](../MoM/src/REPORT.c#L205) — still `__WIP` suffix. Gated on `magic_set.end_of_turn_summary == ST_TRUE`.
+- [ ] **3A** [`Chancellor_Screen`](../MoM/src/REPORT.c#L205) — still `__WIP` suffix. Gated on `magic_set.end_of_turn_summary == ST_TRUE`.
 - [ ] **3B** Building-complete message loop ([NEXTTURN.c:308-376](../MoM/src/NEXTTURN.c#L308-L376)) — iterates `MSG_Building_Complete[]` up to `g_bldg_msg_ctr`. Per message: `Center_Map`, `City_Built_Building_Message` OR autobuild-fallback text via `Warn0`, then `City_Screen__WIP()` popup.
   - Sub-helpers: [`Center_Map`](../MoM/src/NEXTTURN.c), `City_Built_Building_Message`, [`City_Screen__WIP`](../MoM/src/CityScr.c#L178) — still `__WIP`.
 - [ ] **3C** [`WIZ_NextIdleStack`](../MoM/src/UNITSTK.c#L438) — advances `_map_x`/`_map_y`/`_map_plane` to the next idle human stack. Called at the tail of `Next_Turn_Proc`.
@@ -57,7 +57,7 @@ Called immediately after the AI turn dispatch, before the time-stop-vs-normal sp
 - [ ] **7E** [`Players_Apply_Magic_Power`](../MoM/src/NEXTTURN.c#L2442) — distributes magic power into mana / research / skill per player's strategy split.
 - [x] **7F** [`Players_Check_Spell_Research`](../MoM/src/NEXTTURN.c#L3631) — **done-done**, doc [NextTurn/NEXTTURN-Players_Check_Spell_Research.md](NextTurn/NEXTTURN-Players_Check_Spell_Research.md). Per-turn, per-player: if research finished (`research_cost_remaining == 0` && live target) grant via `Player_Gets_Spell`; if a new target is needed (negated marker, or `spl_NONE` on turns <2) run the human picker (`Spell_Research_Select`) / `AI_Spell_Research_Select`, then seed the next `research_cost_remaining`. Verified 1:1 against `ovr140/Players_Check_Spell_Research.asm`. `IDK`→`did_learn_spell_anim`. One ReMoM deviation: the `DBG_trigger_complete_research_spell` debug hook (not in asm).
   - [x] **7F.1** [`Player_Gets_Spell`](../MoM/src/NEXTTURN.c#L3778) (o140p21, callee) — **done-done**, doc [NextTurn/NEXTTURN-Player_Gets_Spell.md](NextTurn/NEXTTURN-Player_Gets_Spell.md). Records a learned/traded/gifted/treasure/conquest spell: mark `spells_list`, discount SoM cost, and if it was the research target clear the candidate list + re-select. Verified 1:1 against `ovr140/Player_Gets_Spell.asm`. This session fixed R1 (`som_research_cost` formula — missing `/2`, assign→floor-subtract), R2 (else-loop compared `researching_spell_idx`→`spell_idx`), R3 (remaining-cost `spell_data_table[spell_idx]`→`[researching_spell_idx]`), R4 (`spl_UNDEFINED`→`spl_NONE`); builds clean.
-- [ ] **7G** [`Players_Apply_Upkeeps__WIP`](../MoM/src/NEXTTURN.c#L2497) — still `__WIP` suffix. Deducts unit/enchantment upkeep from gold/mana.
+- [ ] **7G** [`Players_Apply_Upkeeps`](../MoM/src/NEXTTURN.c#L2497) — still `__WIP` suffix. Deducts unit/enchantment upkeep from gold/mana.
 - [ ] **7H** `OVL_DisableIncmBlink` (pre-turn) + `OVL_EnableIncmBlink` (post-turn) — income-display blink toggles. Sandwich the sim block.
 
 ### Wave 8 — Events
@@ -162,7 +162,7 @@ Next_Turn_Proc()  [NEXTTURN.c:264]
 │   │   ├── OVL_DisableIncmBlink()        Wave 7H
 │   │   ├── Determine_Event() (gated)     Wave 8A
 │   │   ├── Event_Twiddle()               Wave 8B
-│   │   ├── Players_Apply_Upkeeps__WIP()  Wave 7G
+│   │   ├── Players_Apply_Upkeeps()  Wave 7G
 │   │   ├── EMMDATAH_Map()                (verified 1:1, no walkthrough)
 │   │   ├── All_Outpost_Population_Growth()  Wave 9A
 │   │   ├── Apply_City_Changes()          Wave 9B
@@ -198,7 +198,7 @@ Next_Turn_Proc()  [NEXTTURN.c:264]
 ├── Cache_Graphics_Overland()             Wave 2B
 ├── Delete_Dead_Units()                   Wave 1A
 ├── All_Units_In_Towers()                 Wave 1B
-├── Chancellor_Screen__WIP(0) (gated)     Wave 3A
+├── Chancellor_Screen(0) (gated)     Wave 3A
 ├── Building-complete message loop        Wave 3B
 ├── Update_Units_MvsSts()                 Wave 1C
 ├── Cast_Spell_Overland(_human)           Wave 11B (done via __TODO-AiTurn.md)
@@ -210,9 +210,9 @@ Next_Turn_Proc()  [NEXTTURN.c:264]
 
 | Function | Suffix | Wave | Notes |
 |---|---|---|---|
-| `Chancellor_Screen__WIP` | `__WIP` | 3A | End-of-turn Chancellor summary. |
+| `Chancellor_Screen` | `__WIP` | 3A | End-of-turn Chancellor summary. |
 | `City_Screen__WIP` | `__WIP` | 3B | Per-city popup for building-complete messages. |
-| `Players_Apply_Upkeeps__WIP` | `__WIP` | 7G | Gold/mana upkeep application. |
+| `Players_Apply_Upkeeps` | `__WIP` | 7G | Gold/mana upkeep application. |
 | `Diplomacy_Growth_For_Enchantments` | done | 10A | Enchantment-based diplomacy adjustments. Reconstructed & verified 1:1. |
 | `NPC_To_Human_Diplomacy` | `__WIP` | 10F | AI-to-human diplomatic actions. |
 

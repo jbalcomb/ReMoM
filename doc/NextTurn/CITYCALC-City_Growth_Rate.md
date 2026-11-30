@@ -15,7 +15,7 @@ Next_Turn_Proc()
 
 **Location:** [CITYCALC.c:2573-2717](../../MoM/src/CITYCALC.c#L2573-L2717) (~145 lines, ends [line 2717](../../MoM/src/CITYCALC.c#L2717); Doxygen block precedes the body).
 **WZD overlay:** ovr142, p15 (drake178 IDA label: `CTY_GetPopGrowth`).
-**Called from:** `Apply_City_Changes` and `City_Screen_Draw2__WIP` (per the asm XREF comment).
+**Called from:** `Apply_City_Changes` and `City_Screen_Draw2` (per the asm XREF comment).
 
 > Verified against the **`.asm`** (401 lines). The `.c` is a Gemini translation of that asm; the asm bytes decide. **Production is 1:1 with the asm — no divergences.** Builds clean (Debug, MSVC). The three drake178 `BUGBUG` notes are faithful OG behavior and stay.
 

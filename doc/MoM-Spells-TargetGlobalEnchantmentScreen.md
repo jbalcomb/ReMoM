@@ -8,8 +8,8 @@ Spell Bind
 Load_Global_Enchantment_Screen()
 Draw_Global_Enchantment_Screen()
 Global_Enchantment_Screen()
-Global_Enchantment_Bind__WIP()
-Global_Enchantment_Disjunct__WIP()
+Global_Enchantment_Bind()
+Global_Enchantment_Disjunct()
 
 
 

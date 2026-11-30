@@ -1254,19 +1254,19 @@ int16_t Spell_Animation_Load_Graphics(int16_t spell_idx)
 /*
 
 */
-void Spell_Animation_Load_Sound_Effect__WIP(int16_t spell_idx)
+void Spell_Animation_Load_Sound_Effect(int16_t spell_idx)
 {
     if(magic_set.sound_effects == ST_TRUE)
     {
         if(spell_data_table[spell_idx].Sound > ST_UNDEFINED)
         {
             SND_SpellCast = LBX_Reload_Next(soundfx_lbx_file__ovr134__1of2, spell_data_table[spell_idx].Sound, _screen_seg);
-            SND_SpellCast_size = lbxload_entry_length;
+            SND_SpellCast_size = lbxload_entry_length;  // DNE in Dasm
         }
         else
         {
             SND_SpellCast = LBX_Reload_Next(newfound_lbx_file__ovr134, abs(spell_data_table[spell_idx].Sound), _screen_seg);
-            SND_SpellCast_size = lbxload_entry_length;
+            SND_SpellCast_size = lbxload_entry_length;  // DNE in Dasm
         }
     }
     else
@@ -1282,26 +1282,27 @@ void Spell_Animation_Load_Sound_Effect__WIP(int16_t spell_idx)
 */
 /*
 DEDU  ¿ something specific to spell animations that have a target map square ?
+CLAUDE: yes -- it scrolls the main map to the target square (Bring_Square_Into_View), plays the spell's sound, draws the animation centred on that square for frame_count + 3 frames, then restores the map position; the callers pass a unit's, a city's or a picked square
 
 Where is the load for SND_SpellCast this uses?
-    Spells132.C  Spell_Animation_Load_Sound_Effect__WIP
-        |-> SBookScr.C  Spell_Animation_Load_Sound_Effect__WIP()
+    Spells132.C  Spell_Animation_Load_Sound_Effect
+        |-> SBookScr.C  Spell_Animation_Load_Sound_Effect()
 */
-void Spell_Animation_Screen__WIP(int16_t wx, int16_t wy, int16_t wp)
+void Spell_Animation_Screen(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t map_p = 0;
     int16_t map_y = 0;
     int16_t map_x = 0;
     SAMB_ptr sound_buffer = NULL;
-    int16_t Y_To_Top = 0;
-    int16_t X_To_Left = 0;
+    int16_t screen_y = 0;
+    int16_t screen_x = 0;
     int16_t itr = 0;  // _SI_
     int16_t frame_count = 0;  // _DI_
     int16_t sound_buffer_size = 0;  // DNE in Dasm
 
-    X_To_Left = wx;
+    screen_x = wx;
 
-    Y_To_Top = wy;
+    screen_y = wy;
 
     sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr134__2of2, SFX_Silence, _screen_seg);
     sound_buffer_size = lbxload_entry_length;
@@ -1323,7 +1324,7 @@ void Spell_Animation_Screen__WIP(int16_t wx, int16_t wy, int16_t wp)
 
     _map_plane = wp;
 
-    World_To_Screen(_map_x, _map_y, &X_To_Left, &Y_To_Top);
+    World_To_Screen(_map_x, _map_y, &screen_x, &screen_y);
 
     if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
     {
@@ -1336,7 +1337,7 @@ void Spell_Animation_Screen__WIP(int16_t wx, int16_t wy, int16_t wp)
         Main_Screen_Draw();
         if(itr >= 3)
         {
-            Clipped_Draw((X_To_Left - 20), (Y_To_Top - 18), spell_animation_seg);
+            Clipped_Draw((screen_x - 20), (screen_y - 18), spell_animation_seg);
         }
         PageFlip_FX();
         Release_Time(2);

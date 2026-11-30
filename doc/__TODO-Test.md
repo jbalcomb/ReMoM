@@ -663,7 +663,7 @@ FUUUUU!!!!!  Players_Check_Spell_Research()
 
 Good — the picture is clear. Inside Next_Turn_Proc the end-of-turn block fires several interactive surfaces against the human player:
 
-NEXTTURN.c:291 Chancellor_Screen__WIP(0) — gated by magic_set.end_of_turn_summary
+NEXTTURN.c:291 Chancellor_Screen(0) — gated by magic_set.end_of_turn_summary
 NEXTTURN.c:326 City_Built_Building_Message(...) — per completed building
 NEXTTURN.c:359,1004,2172 Warn0(...) — modal warnings
 NEXTTURN.c:364 City_Screen__WIP() — full city screen re-entry
@@ -679,7 +679,7 @@ Idea 2 — Turn the flags off in the .ini / save.
 magic_set.end_of_turn_summary = ST_FALSE kills Chancellor immediately. Most "spam" popups are gated by magic_set.* or game-state conditions (new building, hired hero, city alert). A test-only magic_set preset + a known-quiet save (no buildings completing turn 1, no heroes offered, no merchants) makes the whole block a no-op by construction. Pros: zero code change, purely data-driven. Cons: fragile — any later save drift can silently resurrect a popup, and you can't test any popup path this way.
 
 Idea 3 — A DeMoM "auto-dismiss" hook inside the popup primitives.
-Warn0, City_Built_Building_Message, Chancellor_Screen__WIP, the *_Popup family all eventually call into Fields + input. Add a single hook at the top of each: if (demom_auto_dismiss) { inject_escape(); return; } — or more surgically, a hook in the input dispatcher that, when demom_auto_dismiss is set and no scripted action is pending, synthesizes ESC/ENTER. Pros: exercises real popup entry/exit, no scenario needs to know they exist. Cons: more touch points; need to pick a per-popup "benign dismissal" (ESC on Warn0, ENTER on Chancellor, etc.).
+Warn0, City_Built_Building_Message, Chancellor_Screen, the *_Popup family all eventually call into Fields + input. Add a single hook at the top of each: if (demom_auto_dismiss) { inject_escape(); return; } — or more surgically, a hook in the input dispatcher that, when demom_auto_dismiss is set and no scripted action is pending, synthesizes ESC/ENTER. Pros: exercises real popup entry/exit, no scenario needs to know they exist. Cons: more touch points; need to pick a per-popup "benign dismissal" (ESC on Warn0, ENTER on Chancellor, etc.).
 
 Idea 4 — State-aware waits in the scenario (the TODO already filed).
 Instead of wait 2s, wait_until screen=Main_Screen or wait_until field=next_turn_button visible. The player stays idle across however many popups fire; once the game is back on the Main Screen the scenario proceeds. Pros: no game-code changes, tests the real interactive path end-to-end. Cons: biggest infra lift, and the scenarios must still script each popup dismissal (or combine with Idea 3 for a "dismiss-all" helper).

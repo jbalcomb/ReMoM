@@ -2643,7 +2643,7 @@ void Get_Unit_Enchantment_Names(int16_t unit_idx, char ** unit_enchantment_names
 
 // WZD o89p05
 /*
-    CalledFromFlag is passed from Thing_View_Draw__WIP()
+    CalledFromFlag is passed from Thing_View_Draw()
     if CalledFromFlag == 0, assumes _current_player_idx
     if CalledFromFlag != 0, gets figure count from *combat data*, instead of _unit_type_table
 
@@ -3196,53 +3196,63 @@ void IDK_Drown_Units(int16_t unit_idx)
     ¿ l_troop_count & l_troops should be troop_count & troops ?
     ¿ there should be a call out to populate l_troop_count & l_troops ?
     ¿ Unit_Count should be troop_count ? OR ¿ Unit_Count should be initialized ?
+    CLAUDE: the asm never stores to Unit_Count or l_troops (their only uses are reads), so all three are right: the OG loops over uninitialised stack -- the OGBUG and HACK at the top of the body
 */
-void UNIT_GetDependants__WIP(int16_t unit_idx, int16_t * troop_count, int16_t troops[])
+// void UNIT_GetDependants(int16_t unit_idx, int16_t * troop_count, int16_t troops[])
+/* CLAUDE */ /* REBUG */ int16_t UNIT_GetDependants(int16_t unit_idx, int16_t * troop_count, int16_t troops[])  /* asm: xor ax, ax / jmp @@Done -- returns a value */
 {
     int16_t l_troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t l_troop_count = 0;
-    int16_t Have_Dependants = 0;
-    int16_t Windwalking_Unit = 0;
-    int16_t Stack_Has_WW = 0;
-    int16_t On_Ocean_Tile = 0;
-    int16_t Unit_Count = 0;
-    int16_t itr_Unit_Count = 0;
-    /* OGBUG  Unit_Count and l_troops are never set; OG loops over stack garbage */
-    /* HACK */  Unit_Count = Stack_Garbage_Range(0, MAX_STACK);  /* OGBUG: Unit_Count is uninitialized */
-    /* HACK */  for(itr_Unit_Count = 0; itr_Unit_Count < MAX_STACK; itr_Unit_Count++)
+    int16_t have_dependants = 0;
+    int16_t windwalking_unit = 0;
+    int16_t stack_has_windwalker = 0;
+    int16_t on_ocean_square = 0;
+    int16_t unit_count = 0;
+    int16_t itr_units = 0;
+    /* OGBUG  unit_count and l_troops are never set; OG loops over stack garbage */
+    /* HACK */  unit_count = Stack_Garbage_Range(0, MAX_STACK);  /* OGBUG: unit_count is uninitialized */
+    /* HACK */  for(itr_units = 0; itr_units < MAX_STACK; itr_units++)
     /* HACK */  {
-    /* HACK */      l_troops[itr_Unit_Count] = Stack_Garbage_Range(0, (_units - 1));
+    /* HACK */      l_troops[itr_units] = Stack_Garbage_Range(0, (_units - 1));
     /* HACK */  }
     l_troop_count = 0;
     *troop_count = 0;
-    if(_UNITS[unit_idx].owner_idx != ST_UNDEFINED)
+    // if(_UNITS[unit_idx].owner_idx != ST_UNDEFINED)
+    // {
+/* BEGIN:   REBUG */
+/* asm: cmp [es:bx+s_UNIT.owner_idx], -1 / jnz / xor ax, ax / jmp @@Done -- an early return, and the rest runs at the top level */
+    if(_UNITS[unit_idx].owner_idx == ST_UNDEFINED)
     {
-        Have_Dependants = ST_FALSE;
+        return 0;
+    }
+    {
+/* END:     REBUG */
+        have_dependants = ST_FALSE;
         if(
             (Unit_Has_WindWalking(unit_idx) == ST_TRUE)
             ||
             (Unit_Has_WindWalkingItem(unit_idx) == ST_TRUE)
         )
         {
-            On_Ocean_Tile = Square_Is_Sailable(UNITX(), UNITY(), UNITP());
+            on_ocean_square = Square_Is_Sailable(UNITX(), UNITY(), UNITP());
             if(_unit_type_table[_UNITS[unit_idx].type].Transport > 0)
             {
-                On_Ocean_Tile = ST_FALSE;
+                on_ocean_square = ST_FALSE;
             }
-            if(On_Ocean_Tile == ST_TRUE)
+            if(on_ocean_square == ST_TRUE)
             {
-                Windwalking_Unit = ST_FALSE;
+                windwalking_unit = ST_FALSE;
                 if(
                     Unit_Has_WindWalking(unit_idx) == ST_TRUE
                     ||
                     Unit_Has_WindWalkingItem(unit_idx) == ST_TRUE
                 )
                 {
-                    Windwalking_Unit = ST_TRUE;
+                    windwalking_unit = ST_TRUE;
                 }
-                Stack_Has_WW = ST_FALSE;
+                stack_has_windwalker = ST_FALSE;
 
-                // ovr089:0C94                                                 Unit_Count= word ptr -2
+                // ovr089:0C94                                                 unit_count= word ptr -2
                 // ovr089:0C94                                                 _SI_itr_Unit_Count = si
                 // ovr089:0C97 83 EC 1E                                        sub     sp, 1Eh
                 // ovr089:0DBB 3B 76 FE                                        cmp     _SI_itr_Unit_Count, [bp+Unit_Count]
@@ -3250,47 +3260,49 @@ void UNIT_GetDependants__WIP(int16_t unit_idx, int16_t * troop_count, int16_t tr
                 // ¿ SI ?
                 // ¿ BP + -2 ? ... -2d FEh
                 // ~== ```CMP SI,BP+FE```
+                /* CLAUDE: it is this loop's test, itr_units < unit_count (cmp si, [bp+Unit_Count]); unit_count is the uninitialised local at [bp-2] */
                 
-                for(itr_Unit_Count = 0; itr_Unit_Count < Unit_Count; itr_Unit_Count++)
+                for(itr_units = 0; itr_units < unit_count; itr_units++)
                 {
-                    if(l_troops[itr_Unit_Count] != unit_idx)
+                    if(l_troops[itr_units] != unit_idx)
                     {
                         if(
-                            Unit_Has_WindWalking(l_troops[itr_Unit_Count]) == ST_TRUE
+                            Unit_Has_WindWalking(l_troops[itr_units]) == ST_TRUE
                             ||
-                            Unit_Has_WindWalkingItem(l_troops[itr_Unit_Count]) == ST_TRUE
+                            Unit_Has_WindWalkingItem(l_troops[itr_units]) == ST_TRUE
                         )
                         {
-                            Stack_Has_WW = ST_TRUE;
+                            stack_has_windwalker = ST_TRUE;
                         }
                     }
                 }
                 if(
-                    (Stack_Has_WW == ST_FALSE)
+                    (stack_has_windwalker == ST_FALSE)
                     &&
-                    (Windwalking_Unit == ST_TRUE)
+                    (windwalking_unit == ST_TRUE)
                 )
                 {
-                    Have_Dependants = ST_TRUE;
+                    have_dependants = ST_TRUE;
                 }
             }
         }
-        if(Have_Dependants == ST_TRUE)
+        if(have_dependants == ST_TRUE)
         {
-            for(itr_Unit_Count = 0; itr_Unit_Count < Unit_Count; itr_Unit_Count++)
+            for(itr_units = 0; itr_units < unit_count; itr_units++)
             {
                 if(
-                    (Unit_Has_AirTravel(l_troops[itr_Unit_Count]) != ST_TRUE) &&
-                    (Unit_Has_AirTravel_Item(l_troops[itr_Unit_Count]) != ST_TRUE) &&
-                    (Unit_Has_WaterTravel(l_troops[itr_Unit_Count]) != ST_TRUE) &&
-                    (Unit_Has_WaterTravel_Item(l_troops[itr_Unit_Count]) != ST_TRUE)
+                    (Unit_Has_AirTravel(l_troops[itr_units]) != ST_TRUE) &&
+                    (Unit_Has_AirTravel_Item(l_troops[itr_units]) != ST_TRUE) &&
+                    (Unit_Has_WaterTravel(l_troops[itr_units]) != ST_TRUE) &&
+                    (Unit_Has_WaterTravel_Item(l_troops[itr_units]) != ST_TRUE)
                 )
                 {
-                    troops[l_troop_count] = l_troops[itr_Unit_Count];
+                    troops[l_troop_count] = l_troops[itr_units];
                     l_troop_count++;
                 }
             }
         }
         *troop_count = l_troop_count;
     }
+    /* HACK */ return l_troop_count;  /* CLAUDE: no return statement in the asm here; AX is l_troop_count, loaded for the *troop_count store; no caller reads it */
 }

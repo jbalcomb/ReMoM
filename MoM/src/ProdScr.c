@@ -234,9 +234,9 @@ void Production_Screen(void)
     uv_specials_list_index = 0;
     uv_multipage = ST_FALSE;
     /* OGBUG  Production_Screen does not reset uv_hero (asm: no write to uv_hero between entry and the first Production_Screen_Add_Fields; only
-              Unit_Statistics_Popup, Thing_View_Draw__WIP, UV_Setup_HireScr and UV_Setup_ProdScr write it).  After a hero's unit window it is still
+              Unit_Statistics_Popup, Thing_View_Draw, UV_Setup_HireScr and UV_Setup_ProdScr write it).  After a hero's unit window it is still
               ST_TRUE, so the first Production_Screen_Add_Fields -> UV_Add_Specials_Fields shows 4 specials for a unit with fewer and reads past the end
-              of prod_specials_list, until the first Production_Screen_Draw -> Thing_View_Draw__WIP clears it.  The list sits 20 bytes before the unit
+              of prod_specials_list, until the first Production_Screen_Draw -> Thing_View_Draw clears it.  The list sits 20 bytes before the unit
               window's uv_specials_list_array in near_buffer (Near_Allocate_First(80) here, (100) in Unit_View_Allocate), so those entries are leftover,
               misaligned bytes of the hero's list.  OG 1.31 (STU-DOSBox, SAVECMBT.GAM, hero window -> New Haven -> Change): uv_hero=1 for 4 frames with
               2 specials and picts[2..3] = segment 0000 -- harmless in real mode.  ReMoM's 64-bit pointers fault in FLIC_Get_Width.  Clear it here, as
@@ -702,7 +702,7 @@ void Production_Screen_Draw_(void)
 
     // ¿ draws at {74, 0} ?
     // overlap with build table left and right
-    Thing_View_Draw__WIP((popup_base_x + list_field_width), popup_base_y, 0, product_idx, prod_specials_list, uv_specials_list_count, PS_product_pict_seg);
+    Thing_View_Draw((popup_base_x + list_field_width), popup_base_y, 0, product_idx, prod_specials_list, uv_specials_list_count, PS_product_pict_seg);
 
     build_table_unit_item_cnt = 0;
     build_table_bldg_item_cnt = 0;
@@ -810,7 +810,7 @@ void Building_Allows_List(int16_t bldg_idx, int16_t * allows_list_count, int16_t
                     if(
                         /* enum e_BUILDING_TYPE_PREREQUISITE {} */
                         (City_Check_Terrain_Requisite(_city_idx, reqd_terrtype) == ST_TRUE) &&
-                        (_CITIES[_city_idx].bldg_status[bldg_data_table[itr].reqd_bldg_2] != bs_Built)  // BUGBUG: drake178: may add replaced buildings to the list
+                        (_CITIES[_city_idx].bldg_status[bldg_data_table[itr].reqd_bldg_2] != bs_Built)  // BUGBUG: drake178: may add replaced buildings to the list  /* CLAUDE: asm: cmp [es:bx+s_CITY.bldg_status], bs_Built / jz -- matches; reqd_bldg_1 is a terrain here, so the match was reqd_bldg_2 == bldg_idx and this reads the status of the building being viewed, not of itr; a Replaced bldg_idx passes, but the only caller is the Production Screen's view of a building not yet built */
                     )
                     {
                         allows_list[*allows_list_count] = itr;
@@ -832,7 +832,7 @@ void Building_Allows_List(int16_t bldg_idx, int16_t * allows_list_count, int16_t
 
     /* Part 2: Check which units are unlocked by bldg_idx */
     /* Unit IDs in the table range from 35 to 197 */
-    for(itr = 35; itr < 198; itr++)
+    for(itr = NUM_HERO_TYPES; itr < NUM_UNIT_TYPES; itr++)
     {
         /* Unit must either be race-specific to the city or a standard unit (rt_Standard) */
         if(

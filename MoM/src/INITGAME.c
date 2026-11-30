@@ -169,6 +169,7 @@ void Init_Computer_Players(void)
  * in `_CITIES[]`, assigns the human player's starting gold from `_difficulty`,
  * and gives each AI player a fixed opening treasury plus an initial
  * `_ai_reevaluate_summoning_circle_countdown[]` delay randomized in the range `[80, 119]`.
+ * CLAUDE: the range is [81, 120] -- Random(40) returns 1..40.
  *
  * @return void
  *

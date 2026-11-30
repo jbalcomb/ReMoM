@@ -40,7 +40,7 @@ Returns `spells_cnt` (final candidate count).
 | `PreInit_Overland` (New/Load Game) | [LoadScr.c:1030](../../MoM/src/LoadScr.c#L1030) | Per-player loop during overland init — first population of `research_spells[]`. |
 | `Next_Turn` (per-turn) | [NEXTTURN.c:3751](../../MoM/src/NEXTTURN.c#L3751) | Refreshes candidates each turn; return value used. |
 | `Next_Turn` (post-learn) | [NEXTTURN.c:3773](../../MoM/src/NEXTTURN.c#L3773) | After a spell is learned and `research_spells[]` is cleared. |
-| `WIZ_AddSpellRank__WIP` | [Spells128.c:1098](../../MoM/src/Spells128.c#L1098) | After granting a spell rank. |
+| `WIZ_AddSpellRank` | [Spells128.c:1098](../../MoM/src/Spells128.c#L1098) | After granting a spell rank. |
 
 On turn 1 the auto-select branch is skipped (`_turn > 1` guard), so the New-Game pass only populates and sorts the list.
 

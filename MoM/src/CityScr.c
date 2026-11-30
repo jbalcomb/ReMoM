@@ -354,7 +354,7 @@ void City_Screen(void)
 
         Mark_Time();
 
-        City_Screen_Add_Fields__WIP();
+        City_Screen_Add_Fields();
 
         // hotkey_x_field_idx = Add_Hot_Key(cnst_HOTKEY_X);
         hotkey_x_field_idx = Add_Hot_Key("X");
@@ -1152,7 +1152,7 @@ void City_Screen_Draw(void)
 
     Draw(0, 0, city_background_seg);
 
-    City_Screen_Draw2__WIP();
+    City_Screen_Draw2();
 
     City_Screen_Draw_Buttons();
 
@@ -1163,7 +1163,7 @@ void City_Screen_Draw(void)
         /* jmp  short $+2 */
     }
 
-    Cityscape_Window__WIP(_city_idx, 4, 101, cityscreen_city_built_bldg_idx, cityscreen_city_built_bldg_idx);
+    Cityscape_Window(_city_idx, 4, 101, cityscreen_city_built_bldg_idx, cityscreen_city_built_bldg_idx);
 
     Cityscape_Draw_Scanned_Building_Name(city_screen_scanned_field, 1, _CITIES[_city_idx].owner_idx);
 
@@ -1198,7 +1198,7 @@ void City_Screen_Draw(void)
 
 
 // WZD o54p03
-void City_Screen_Draw2__WIP(void)
+void City_Screen_Draw2(void)
 {
     uint8_t colors[6] = { 0, 0, 0, 0, 0, 0 };
     int16_t y = 0;
@@ -1240,6 +1240,7 @@ void City_Screen_Draw2__WIP(void)
     if((events_table->Plague_Status == 2) && (events_table->Plague_Data == _city_idx))
     {
         // TODO  [_help_entries.help_idx+8Ch], HLP_PLAGUE
+        /* CLAUDE */ _help_entries[14].help_idx = HLP_PLAGUE;  /* asm: mov [_help_entries.help_14.help_idx], HLP_PLAGUE -- was a TODO */
 
         stu_strcat(GUI_String_1, " (Plague)");
     }
@@ -1250,6 +1251,7 @@ void City_Screen_Draw2__WIP(void)
     if((events_table->Population_Boom_Status == 2) && (events_table->Population_Boom_Data == _city_idx))
     {
         // TODO  [_help_entries.help_idx+8Ch], HLP_POPULATION_BOOM
+        /* CLAUDE */ _help_entries[14].help_idx = HLP_POPULATION_BOOM;  /* asm: mov [_help_entries.help_14.help_idx], HLP_POPULATION_BOOM -- was a TODO */
 
         stu_strcat(GUI_String_1, " (Pop. Boom)");
     }
@@ -1313,7 +1315,7 @@ void City_Screen_Draw2__WIP(void)
 
     City_Screen_Draw_City_Enchantments(139, 51);
 
-    City_Screen_Draw_Garrison_Window();
+    City_Screen_Draw_Garrison_Window();  /* OGBUG: redundant -- asm: push [_garrison_window_start_y] / push [_garrison_window_start_x]; the callee takes no arguments */
 
     colors[0] = 190;
     colors[1] = 179;
@@ -1324,8 +1326,8 @@ void City_Screen_Draw2__WIP(void)
 
     if(
         (m_city_n_turns_to_produce > 0) &&
-        (_CITIES[_city_idx].construction != 2) &&  /* _Housing */
-        (_CITIES[_city_idx].construction != 1)  /* _Trade_Goods */
+        (_CITIES[_city_idx].construction != bt_Housing) &&
+        (_CITIES[_city_idx].construction != bt_TradeGoods)
     )
     {
         Print_Integer_Right(286, 140, m_city_n_turns_to_produce);
@@ -1368,7 +1370,7 @@ void City_Screen_Draw2__WIP(void)
 
         Mark_Block(_screen_seg);
 
-        bitmap = Allocate_Next_Block(_screen_seg, 500);  // ¿ sizeof(header) + 22 x 22 ?
+        bitmap = Allocate_Next_Block(_screen_seg, 500);  // ¿ sizeof(header) + 22 x 22 ?  /* CLAUDE: no -- the size is in paragraphs: 500 x 16 = 8000 bytes, as for bldg_pict_seg in UnitStat.c */
 
         Release_Block(_screen_seg);
 
@@ -1379,7 +1381,7 @@ void City_Screen_Draw2__WIP(void)
         // 44 is width of building picture space
         // (44 - bitm_w) is how much of the space the picture will take up
         // ... / 2) is half of the balance, so the picture will be centered horizontally
-        // ¿ ... - bitm_x) ? 
+        // ¿ ... - bitm_x) ?   /* CLAUDE: bitm_x / bitm_y are where the picture's opaque pixels start in the bitmap, so subtracting them centres the picture, not the bitmap */
         x += (((44 - bitm_w) / 2) - bitm_x);
         y += (((31 - bitm_h) / 2) - bitm_y );
 
@@ -1415,15 +1417,27 @@ void City_Screen_Draw2__WIP(void)
 
     para_height = Get_Paragraph_Max_Height(44, m_city_screen_product_name);
 
-    if(para_height > 0)
+/* BEGIN:   REBUG */
+//     if(para_height > 0)
+//     {
+//         print_y = (179 - (para_height - 6));
+//         Print_Paragraph(216, print_y, 44, m_city_screen_product_name, 2);
+//     }
+//     else
+//     {
+//         Print(216, 179, m_city_screen_product_name);
+//     }
+/* asm: or di, di / jg loc_496AD -- Print() is laid out first, so the test is <= 0 */
+    if(para_height <= 0)
+    {
+        Print(216, 179, m_city_screen_product_name);
+    }
+    else
     {
         print_y = (179 - (para_height - 6));
         Print_Paragraph(216, print_y, 44, m_city_screen_product_name, 2);
     }
-    else
-    {
-        Print(216, 179, m_city_screen_product_name);
-    }
+/* END:     REBUG */
 
     Set_Outline_Color(0);
 
@@ -1435,7 +1449,7 @@ void City_Screen_Draw2__WIP(void)
 // MoO2  Module: COLONY  Add_Screen_Fields_()
 // MoO2  Module: COLONY  Add_Job_Fields_()
 // MoO2  Module: COLONY  Add_Move_Colonist_Job_Field_For_()
-void City_Screen_Add_Fields__WIP(void)
+void City_Screen_Add_Fields(void)
 {
     int16_t y2 = 0;
     int16_t x2 = 0;
@@ -1451,29 +1465,30 @@ void City_Screen_Add_Fields__WIP(void)
     _main_map_grid_field = INVALID_FIELD;
     _minimap_grid_field = INVALID_FIELD;
 
-    UU_CityScreen_Field_Something = 0;
+    city_screen_field_something = 0;  /* OGBUG: dead store -- never read */
 
     for(itr = 0; itr < MAX_STACK; itr++)
     {
-        g_unit_window_fields[itr] = -100;  // ¿ BUGBUG  should be -1000 ?
+        g_unit_window_fields[itr] = -100;  // ¿ BUGBUG  should be -1000 ?  /* CLAUDE: no -- asm: mov [g_unit_window_fields+bx], -100; no field index is negative, so -100 never matches one, the same as INVALID_FIELD would */
     }
 
     city_screen_buy_button = INVALID_FIELD;
     city_screen_change_button = INVALID_FIELD;
     city_screen_ok_button = INVALID_FIELD;
-    UU_CityScreen_Field = INVALID_FIELD;
+    city_screen_field = INVALID_FIELD;  /* OGBUG: dead store -- never read */
 
     // ~== Main Screen Add_Unit_Window_Fields()
     for(itr_stack = 0; itr_stack < _unit_stack_count; itr_stack++)
     {
         City_Screen_Garrison_Window_Picture_Coords(itr_stack, &x1, &y1, &x2, &y2);
-        g_unit_window_fields[itr_stack] = Add_Hidden_Field((x1 - 1), (y1 - 1), (x2 - 2), (y2 - 2), emptystring__ovr054, ST_UNDEFINED);
+        // g_unit_window_fields[itr_stack] = Add_Hidden_Field((x1 - 1), (y1 - 1), (x2 - 2), (y2 - 2), emptystring__ovr054, ST_UNDEFINED);
+        /* CLAUDE */ /* REBUG */ g_unit_window_fields[itr_stack] = Add_Hidden_Field((x1 + 1), (y1 + 1), (x2 + 1), (y2 + 1), emptystring__ovr054, ST_UNDEFINED);  /* asm: inc ax on each of x1, y1, x2, y2 -- the - 1 / - 2 were copied from Add_Unit_Window_Fields() (ovr057), which does use them */
     }
 
     City_Add_Fields_City_Enchantments(139, 51);
 
     Cityscape_Add_Fields();
-    assert(city_cityscape_field_count == cityscape_bldg_count);
+    assert(city_cityscape_field_count == cityscape_bldg_count);  // DNE in Dasm
 
     City_Screen_Add_Fields_Production_Window();
 

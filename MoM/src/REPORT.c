@@ -19,6 +19,7 @@
 #include "../../MoX/src/MOX_DAT.h"  /* _screen_seg */
 #include "../../MoX/src/FLIC_Draw.h"
 #include "../../MoX/src/MOX_T4.h"
+#include "../../MoX/src/Timer.h"  /* CLAUDE: Mark_Time(), Release_Time() for the scroll up / down hotkeys */
 #include "../../MoX/src/Util.h"
 #include "../../MoX/src/Video.h"
 
@@ -191,18 +192,19 @@ void Chancellor_Screen_Load(void)
 /*
 
 XREF:
-    j_Chancellor_Screen__WIP()
+    j_Chancellor_Screen()
         Next_Turn_Proc()
         Advisor_Screen()
 
 Next_Turn_Proc()
-    Chancellor_Screen__WIP(0)
+    Chancellor_Screen(0)
 
 Advisor_Screen()
-    Chancellor_Screen__WIP(1)
+    Chancellor_Screen(1)
 
 */
-void Chancellor_Screen__WIP(int16_t flag)
+// void Chancellor_Screen__WIP(int16_t flag)
+/* CLAUDE */ /* REBUG */ int16_t Chancellor_Screen(int16_t flag)  /* asm: the early exit is mov ax, e_ST_TRUE / jmp @@Done -- the function returns a value; neither caller (Next_Turn_Proc, Advisor_Screen) reads it */
 {
     char temp_string[LEN_TEMP_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t ongoing_event_count = 0;
@@ -217,7 +219,7 @@ void Chancellor_Screen__WIP(int16_t flag)
     int16_t itr_msgs = 0;  // _SI_
     int16_t scroll_text_line_count = 0;  // _DI_
 
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: Chancellor_Screen__WIP()", __FILE__, __LINE__);
+    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: Chancellor_Screen()", __FILE__, __LINE__);
 
     scroll_text_line_count = 0;
 
@@ -380,7 +382,8 @@ void Chancellor_Screen__WIP(int16_t flag)
         else
         {
 
-            return;
+            // return;
+            /* CLAUDE */ /* REBUG */ return ST_TRUE;  /* asm: @@JmpDone_Return_True: mov ax, e_ST_TRUE / jmp @@Done */
 
         }
 
@@ -465,7 +468,9 @@ void Chancellor_Screen__WIP(int16_t flag)
     Open_File_Animation(scroll_lbx_file__ovr126__2, 2);
 
     // IDGI  for(itr_msgs = 0; ((_scroll_text_height + 7) / 8) >= itr_msgs; itr_msgs++)
-    for (itr_msgs = 0; itr_msgs < ((_scroll_text_height + 7) / 8); itr_msgs++)
+    // for (itr_msgs = 0; itr_msgs < ((_scroll_text_height + 7) / 8); itr_msgs++)
+    /* CLAUDE: answers the IDGI -- the scroll opens 8 pixels per frame (the window grows 4 up and 4 down) until it covers the text; the <= takes one more frame, so the last 0-7 pixels are open too */
+    /* CLAUDE */ /* REBUG */ for(itr_msgs = 0; ((_scroll_text_height + 7) / 8) >= itr_msgs; itr_msgs++)  /* asm: ax = (_scroll_text_height + 7) / 8 / cmp ax, _SI_itr_msgs / jl exit -- the IDGI line above is the asm; the < replacing it dropped the last frame */
     {
 
         Set_Page_Off();
@@ -478,7 +483,7 @@ void Chancellor_Screen__WIP(int16_t flag)
 
         Clipped_Draw(62, 29, _scroll_paper_seg);
 
-        Chancellor_Screen_Scroll_Draw__WIP(flag);
+        Chancellor_Screen_Scroll_Draw(flag);
 
         Reset_Window();
 
@@ -545,6 +550,76 @@ void Chancellor_Screen__WIP(int16_t flag)
             // TODO
             // TODO
             // TODO
+/* BEGIN:   CLAUDE */
+            /* CLAUDE: reconstructed from the asm (loc_A9EC4 .. loc_A9FFE): scroll the text down (towards its top) 5 pixels a frame, up to 5 frames */
+            if(_scroll_text_top < 0)
+            {
+
+                Play_Left_Click__DUPE();
+
+                // SCROLL.LBX, 003
+                Open_File_Animation(scroll_lbx_file__ovr126__1, 3);
+
+                for(itr_msgs = 0; ((itr_msgs < 5) && (_scroll_text_top < 0)); itr_msgs++)
+                {
+
+                    Mark_Time();
+
+                    _scroll_text_top += 5;
+
+                    if(_scroll_text_top > 0)
+                    {
+
+                        _scroll_text_top = 0;
+
+                    }
+
+                    Set_Page_Off();
+
+                    Reset_Map_Draw();
+
+                    Main_Screen_Draw();
+
+                    Set_Window(0, 29, 319, (_scroll_text_top + 156));
+
+                    Clipped_Draw(62, (_scroll_text_top + 29), _scroll_paper_seg);
+
+                    Set_Window(0, (_scroll_text_top + 156), 319, 177);
+
+                    Clipped_Draw(62, (_scroll_text_top + 156), _scroll_paper_seg);
+
+                    Set_Window(0, 22, 319, 176);
+
+                    Chancellor_Screen_Scroll_Draw(flag);
+
+                    Reset_Window();
+
+                    Draw_File_Animation();
+
+                    if(_scroll_text_top < 0)
+                    {
+
+                        Draw(156, 13, _scroll_up_arrow_seg);
+
+                    }
+
+                    if((127 - m_report_scroll_text_height) < _scroll_text_top)
+                    {
+
+                        Draw(156, 172, _scroll_dn_arrow_seg);
+
+                    }
+
+                    PageFlip_FX();
+
+                    Release_Time(2);
+
+                }
+
+                Copy_On_To_Off_Page();
+
+            }
+/* END:     CLAUDE */
 
         }
 
@@ -554,6 +629,82 @@ void Chancellor_Screen__WIP(int16_t flag)
             // TODO
             // TODO
             // TODO
+/* BEGIN:   CLAUDE */
+            /* CLAUDE: reconstructed from the asm (loc_AA009 .. loc_AA16D): scroll the text up (towards its end) 6 pixels a frame, up to 5 frames */
+            if((127 - m_report_scroll_text_height) < _scroll_text_top)
+            {
+
+                Play_Left_Click__DUPE();
+
+                // SCROLL.LBX, 004
+                Open_File_Animation(scroll_lbx_file__ovr126__1, 4);
+
+                for(itr_msgs = 0; ((itr_msgs < 5) && ((127 - m_report_scroll_text_height) < _scroll_text_top)); itr_msgs++)
+                {
+
+                    Mark_Time();
+
+                    _scroll_text_top += -6;
+
+                    if((127 - m_report_scroll_text_height) > _scroll_text_top)
+                    {
+
+                        _scroll_text_top = (127 - m_report_scroll_text_height);
+
+                    }
+                    else
+                    {
+
+                        IDK_chancellor_screen_incr_mod_7 = ((IDK_chancellor_screen_incr_mod_7 + 1) % 7);
+
+                    }
+
+                    Set_Page_Off();
+
+                    Reset_Map_Draw();
+
+                    Main_Screen_Draw();
+
+                    Set_Window(0, 29, 319, (_scroll_text_top + 156));
+
+                    Clipped_Draw(62, (_scroll_text_top + 29), _scroll_paper_seg);
+
+                    Set_Window(0, (_scroll_text_top + 156), 319, 177);
+
+                    Clipped_Draw(62, (_scroll_text_top + 156), _scroll_paper_seg);
+
+                    Set_Window(0, 22, 319, 176);
+
+                    Chancellor_Screen_Scroll_Draw(flag);
+
+                    Reset_Window();
+
+                    Draw_File_Animation();
+
+                    if(_scroll_text_top < 0)
+                    {
+
+                        Draw(156, 13, _scroll_up_arrow_seg);
+
+                    }
+
+                    if((127 - m_report_scroll_text_height) < _scroll_text_top)
+                    {
+
+                        Draw(156, 172, _scroll_dn_arrow_seg);
+
+                    }
+
+                    PageFlip_FX();
+
+                    Release_Time(2);
+
+                }
+
+                Copy_On_To_Off_Page();
+
+            }
+/* END:     CLAUDE */
 
         }
 
@@ -578,20 +729,23 @@ void Chancellor_Screen__WIP(int16_t flag)
 
     Copy_On_To_Off_Page();
 
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: END: Chancellor_Screen__WIP()", __FILE__, __LINE__);
+    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: END: Chancellor_Screen()", __FILE__, __LINE__);
+
+    /* HACK */  /* CLAUDE */  /* no return value in the asm here (AX is whatever Copy_On_To_Off_Page() left); neither caller reads it */
+    return ST_FALSE;
 
 }
 
 // WZD o126p04
-void Chancellor_Screen_Scroll_Draw__WIP(int16_t flag)
+void Chancellor_Screen_Scroll_Draw(int16_t flag)
 {
     char temp_string[LEN_TEMP_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t ongoing_event_count = 0;
     int16_t x = 0;
     uint8_t colors2[6] = { 0, 0, 0, 0, 0, 0};
     uint8_t colors1[6] = { 0, 0, 0, 0, 0, 0};
-    int16_t var_2 = 0;
-    int16_t x_add = 0;  // _SI_
+    int16_t next_x = 0;
+    int16_t y_add = 0;  // _SI_
     int16_t itr = 0;  // _DI_
 
     ongoing_event_count = 0;
@@ -673,16 +827,16 @@ void Chancellor_Screen_Scroll_Draw__WIP(int16_t flag)
     colors2[0] = 247;
     colors1[0] = 240;
 
-    x_add = 0;
+    y_add = 0;
 
 
     if(ongoing_event_count > 0)
     {
         Set_Font_Colors_15(4, &colors1[0]);
 
-        Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + x_add), str_RANDOM_EVENTS);
+        Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + y_add), str_RANDOM_EVENTS);
 
-        x_add += 11;
+        y_add += 11;
 
         Set_Font_Colors_15(1, &colors2[0]);
 
@@ -706,11 +860,11 @@ void Chancellor_Screen_Scroll_Draw__WIP(int16_t flag)
         )
         {
 
-            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + x_add), str_Plague);
+            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + y_add), str_Plague);
 
-            Clipped_Print_Far(x, (_scroll_start_x + _scroll_text_top + x_add), _CITIES[events_table->Plague_Data].name);
+            Clipped_Print_Far(x, (_scroll_start_x + _scroll_text_top + y_add), _CITIES[events_table->Plague_Data].name);
 
-            x_add += 7;
+            y_add += 7;
         }
 
 
@@ -721,63 +875,63 @@ void Chancellor_Screen_Scroll_Draw__WIP(int16_t flag)
         )
         {
 
-            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + x_add), aPopulationBoom);
+            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + y_add), aPopulationBoom);
 
-            Clipped_Print_Far(x, (_scroll_start_x + _scroll_text_top + x_add), _CITIES[events_table->Population_Boom_Data].name);
+            Clipped_Print_Far(x, (_scroll_start_x + _scroll_text_top + y_add), _CITIES[events_table->Population_Boom_Data].name);
 
-            x_add += 7;
+            y_add += 7;
         }
 
 
         if(events_table->Good_Moon_Status == 2)
         {
 
-            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + x_add), aGoodMoon);
+            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + y_add), aGoodMoon);
 
-            x_add += 7;
+            y_add += 7;
         }
 
         if(events_table->Bad_Moon_Status == 2)
         {
 
-            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + x_add), aBadMoon);
+            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + y_add), aBadMoon);
 
-            x_add += 7;
+            y_add += 7;
         }
 
         if(events_table->Conjunction_Chaos_Status == 2)
         {
 
-            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + x_add), aRedConjunction);
+            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + y_add), aRedConjunction);
 
-            x_add += 7;
+            y_add += 7;
         }
 
         if(events_table->Conjunction_Nature_Status == 2)
         {
 
-            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + x_add), aGreenConjuncti);
+            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + y_add), aGreenConjuncti);
 
-            x_add += 7;
+            y_add += 7;
         }
 
         if(events_table->Conjunction_Sorcery_Status == 2)
         {
 
-            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + x_add), aBlueConjunctio);
+            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + y_add), aBlueConjunctio);
 
-            x_add += 7;
+            y_add += 7;
         }
 
         if(events_table->Mana_Short_Status == 2)
         {
 
-            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + x_add), aManaShort);
+            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + y_add), aManaShort);
 
-            x_add += 7;
+            y_add += 7;
         }
 
-        x_add += 2;
+        y_add += 2;
 
     }
 
@@ -798,9 +952,9 @@ void Chancellor_Screen_Scroll_Draw__WIP(int16_t flag)
     {
         Set_Font_Colors_15(4, &colors1[0]);
 
-        Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + x_add), aUnitsDisbanded);
+        Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + y_add), aUnitsDisbanded);
 
-        x_add += 11;
+        y_add += 11;
 
         Set_Font_Colors_15(1, &colors2[0]);
 
@@ -809,45 +963,45 @@ void Chancellor_Screen_Scroll_Draw__WIP(int16_t flag)
         for(itr = 0; msg_unit_lost_ctr > itr; itr++)
         {
 
-            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + x_add), *_unit_type_table[msg_unit_lost[itr].Unit_Type].name);
+            x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + y_add), *_unit_type_table[msg_unit_lost[itr].Unit_Type].name);
 
             switch(msg_unit_lost[itr].Cause)
             {
                 case 0:
                 {
-                    Clipped_Print(x, (_scroll_start_x + _scroll_text_top + x_add), aDesertedLackOf);
+                    Clipped_Print(x, (_scroll_start_x + _scroll_text_top + y_add), aDesertedLackOf);
                 } break;
                 case 1:
                 {
-                    Clipped_Print(x, (_scroll_start_x + _scroll_text_top + x_add), aDesertedLack_0);
+                    Clipped_Print(x, (_scroll_start_x + _scroll_text_top + y_add), aDesertedLack_0);
                 } break;
                 case 2:
                 {
-                    Clipped_Print(x, (_scroll_start_x + _scroll_text_top + x_add), aDispelledLackO);
+                    Clipped_Print(x, (_scroll_start_x + _scroll_text_top + y_add), aDispelledLackO);
                 } break;
                 case 3:
                 {
-                    Clipped_Print(x, (_scroll_start_x + _scroll_text_top + x_add), aDesertedToMake);
+                    Clipped_Print(x, (_scroll_start_x + _scroll_text_top + y_add), aDesertedToMake);
                 } break;
                 case 4:
                 {
-                    Clipped_Print(x, (_scroll_start_x + _scroll_text_top + x_add), aDrownedBecause);
+                    Clipped_Print(x, (_scroll_start_x + _scroll_text_top + y_add), aDrownedBecause);
                 } break;
             }
 
-            x_add += 7;
+            y_add += 7;
         }
 
-        x_add += 2;
+        y_add += 2;
     }
     
     if(MSG_UnitKilled_Count > 0)
     {
         Set_Font_Colors_15(4, &colors1[0]);
 
-        Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + x_add), aUnitsKilled);
+        Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + y_add), aUnitsKilled);
 
-        x_add += 11;
+        y_add += 11;
 
         Set_Font_Colors_15(1, &colors2[0]);
 
@@ -871,7 +1025,8 @@ void Chancellor_Screen_Scroll_Draw__WIP(int16_t flag)
 
             stu_strcat(GUI_NearMsgString, temp_string);
 
-            if(MSG_UnitKilled_Array[itr].City > 0)
+            // if(MSG_UnitKilled_Array[itr].City > 0)
+            /* CLAUDE */ /* REBUG */ if(MSG_UnitKilled_Array[itr].City >= 0)  /* asm: cmp [MSG_UnitKilled_Array.City+bx], 0 / jl -- City is ST_UNDEFINED for no city (Spells132.c); > 0 dropped the " in <city>" for city 0 */
             {
 
                 stu_strcat(GUI_NearMsgString, aIn);
@@ -882,52 +1037,53 @@ void Chancellor_Screen_Scroll_Draw__WIP(int16_t flag)
 
             }
 
-            Clipped_Print(70, (_scroll_start_x + _scroll_text_top + x_add), GUI_NearMsgString);
+            Clipped_Print(70, (_scroll_start_x + _scroll_text_top + y_add), GUI_NearMsgString);
 
-            x_add += 7;
+            y_add += 7;
 
         }
 
-        x_add += 2;
+        y_add += 2;
     }
     
     if(MSG_CityGrowth_Count > 0)
     {
         Set_Font_Colors_15(4, &colors1[0]);
 
-        // Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + x_add), aCityGrowth);
-        Clipped_Print_Centered(158, (_scroll_start_x + _scroll_text_top + x_add), aCityGrowth);  /* CLAUDE */  /* REBUG */  /* asm: mov ax, 158 */
+        // Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + y_add), aCityGrowth);
+        Clipped_Print_Centered(158, (_scroll_start_x + _scroll_text_top + y_add), aCityGrowth);  /* CLAUDE */  /* REBUG */  /* asm: mov ax, 158 */
 
-        x_add += 11;
+        y_add += 11;
 
         Set_Font_Colors_15(1, &colors2[0]);
 
-        Set_Font_Spacing_Width(2);
+        // Set_Font_Spacing_Width(2);
+        /* CLAUDE */ /* REBUG */ Set_Font_Spacing_Width(1);  /* asm: mov ax, 1 / push ax / call Set_Font_Spacing_Width -- the only section with spacing 1 */
 
         for(itr = 0; MSG_CityGrowth_Count > itr; itr++)
         {
 
-            var_2 = Clipped_Print_Far(70, (_scroll_start_x + _scroll_text_top + x_add), _CITIES[MSG_CityGrowth_Array[itr]].name);
+            next_x = Clipped_Print_Far(70, (_scroll_start_x + _scroll_text_top + y_add), _CITIES[MSG_CityGrowth_Array[itr]].name);
 
-            var_2 = Clipped_Print((var_2 + 1), (_scroll_start_x + _scroll_text_top + x_add), aHasGrownToAPop);
+            next_x = Clipped_Print((next_x + 1), (_scroll_start_x + _scroll_text_top + y_add), aHasGrownToAPop);
 
-            Clipped_Print_Integer((var_2 + 1), (_scroll_start_x + _scroll_text_top + x_add), _CITIES[MSG_CityGrowth_Array[itr]].population);
+            Clipped_Print_Integer((next_x + 1), (_scroll_start_x + _scroll_text_top + y_add), _CITIES[MSG_CityGrowth_Array[itr]].population);
 
-            x_add += 7;
+            y_add += 7;
 
         }
 
-        x_add += 2;
+        y_add += 2;
     }
     
     if(MSG_CityDeath_Count > 0)
     {
         Set_Font_Colors_15(4, &colors1[0]);
 
-        // Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + x_add), aCityDeaths);
-        Clipped_Print_Centered(158, (_scroll_start_x + _scroll_text_top + x_add), aCityDeaths);  /* CLAUDE */  /* REBUG */  /* asm: mov ax, 158 */
+        // Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + y_add), aCityDeaths);
+        Clipped_Print_Centered(158, (_scroll_start_x + _scroll_text_top + y_add), aCityDeaths);  /* CLAUDE */  /* REBUG */  /* asm: mov ax, 158 */
 
-        x_add += 11;
+        y_add += 11;
 
         Set_Font_Colors_15(1, &colors2[0]);
 
@@ -936,27 +1092,27 @@ void Chancellor_Screen_Scroll_Draw__WIP(int16_t flag)
         for(itr = 0; MSG_CityDeath_Count > itr; itr++)
         {
 
-            var_2 = Clipped_Print_Far(70, (_scroll_start_x + _scroll_text_top + x_add), _CITIES[MSG_CityDeath_Array[itr]].name);
+            next_x = Clipped_Print_Far(70, (_scroll_start_x + _scroll_text_top + y_add), _CITIES[MSG_CityDeath_Array[itr]].name);
 
-            var_2 = Clipped_Print((var_2 + 1), (_scroll_start_x + _scroll_text_top + x_add), aNowHasAPopulat);
+            next_x = Clipped_Print((next_x + 1), (_scroll_start_x + _scroll_text_top + y_add), aNowHasAPopulat);
 
-            Clipped_Print_Integer((var_2 + 1), (_scroll_start_x + _scroll_text_top + x_add), _CITIES[MSG_CityDeath_Array[itr]].population);
+            Clipped_Print_Integer((next_x + 1), (_scroll_start_x + _scroll_text_top + y_add), _CITIES[MSG_CityDeath_Array[itr]].population);
 
-            x_add += 7;
+            y_add += 7;
 
         }
 
-        x_add += 2;
+        y_add += 2;
     }
     
     if(MSG_BldLost_Count > 0)
     {
         Set_Font_Colors_15(4, &colors1[0]);
 
-        // Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + x_add), aUnitsKilled);
-        Clipped_Print_Centered(158, (_scroll_start_x + _scroll_text_top + x_add), aDestroyedBui_0);  /* CLAUDE */  /* REBUG */  /* asm: mov ax, offset aDestroyedBui_0 / ... / mov ax, 158 */
+        // Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + y_add), aUnitsKilled);
+        Clipped_Print_Centered(158, (_scroll_start_x + _scroll_text_top + y_add), aDestroyedBui_0);  /* CLAUDE */  /* REBUG */  /* asm: mov ax, offset aDestroyedBui_0 / ... / mov ax, 158 */
 
-        x_add += 11;
+        y_add += 11;
 
         Set_Font_Colors_15(1, &colors2[0]);
 
@@ -965,27 +1121,27 @@ void Chancellor_Screen_Scroll_Draw__WIP(int16_t flag)
         for(itr = 0; MSG_BldLost_Count > itr; itr++)
         {
 
-            var_2 = Clipped_Print_Far(70, (_scroll_start_x + _scroll_text_top + x_add), _CITIES[MSG_BldLost_Array[itr].city_idx].name);
+            next_x = Clipped_Print_Far(70, (_scroll_start_x + _scroll_text_top + y_add), _CITIES[MSG_BldLost_Array[itr].city_idx].name);
 
-            var_2 = Clipped_Print((var_2 + 1), (_scroll_start_x + _scroll_text_top + x_add), aHasLostIts);
+            next_x = Clipped_Print((next_x + 1), (_scroll_start_x + _scroll_text_top + y_add), aHasLostIts);
 
-            var_2 = Clipped_Print_Far((var_2 + 1), (_scroll_start_x + _scroll_text_top + x_add), bldg_data_table[MSG_BldLost_Array[itr].bldg_type_idx].name);
+            next_x = Clipped_Print_Far((next_x + 1), (_scroll_start_x + _scroll_text_top + y_add), bldg_data_table[MSG_BldLost_Array[itr].bldg_type_idx].name);
 
-            x_add += 7;
+            y_add += 7;
 
         }
 
-        x_add += 2;
+        y_add += 2;
     }
     
     if(MSG_UEsLost_Count > 0)
     {
         Set_Font_Colors_15(4, &colors1[0]);
 
-        // Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + x_add), aUnitSpellsDiss);
-        Clipped_Print_Centered(158, (_scroll_start_x + _scroll_text_top + x_add), aUnitSpellsDiss);  /* CLAUDE */  /* REBUG */  /* asm: mov ax, 158 */
+        // Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + y_add), aUnitSpellsDiss);
+        Clipped_Print_Centered(158, (_scroll_start_x + _scroll_text_top + y_add), aUnitSpellsDiss);  /* CLAUDE */  /* REBUG */  /* asm: mov ax, 158 */
 
-        x_add += 11;
+        y_add += 11;
 
         Set_Font_Colors_15(1, &colors2[0]);
 
@@ -995,24 +1151,24 @@ void Chancellor_Screen_Scroll_Draw__WIP(int16_t flag)
         {
 
             /* OGBUG  MSG_UEsLost_Array holds UNIT indices (WIZ_RemoveUEs stores the unit index as a byte), but this prints _unit_type_table[entry].name, the name of the unit TYPE with that number: the list names the wrong units */
-            // var_2 = Clipped_Print((var_2 + 1), (_scroll_start_x + _scroll_text_top + x_add), *_unit_type_table[MSG_UEsLost_Array[itr]].name);
-            var_2 = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + x_add), *_unit_type_table[MSG_UEsLost_Array[itr]].name);  /* CLAUDE */  /* REBUG */  /* asm: mov ax, 70 */
+            // next_x = Clipped_Print((next_x + 1), (_scroll_start_x + _scroll_text_top + y_add), *_unit_type_table[MSG_UEsLost_Array[itr]].name);
+            next_x = Clipped_Print(70, (_scroll_start_x + _scroll_text_top + y_add), *_unit_type_table[MSG_UEsLost_Array[itr]].name);  /* CLAUDE */  /* REBUG */  /* asm: mov ax, 70 */
 
-            x_add += 7;
+            y_add += 7;
 
         }
 
-        x_add += 2;
+        y_add += 2;
     }
     
     if(MSG_CEsLost_Count > 0)
     {
         Set_Font_Colors_15(4, &colors1[0]);
 
-        // Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + x_add), aCitySpellsDiss);
-        Clipped_Print_Centered(158, (_scroll_start_x + _scroll_text_top + x_add), aCitySpellsDiss);  /* CLAUDE */  /* REBUG */  /* asm: mov ax, 158 */
+        // Clipped_Print_Centered(165, (_scroll_start_x + _scroll_text_top + y_add), aCitySpellsDiss);
+        Clipped_Print_Centered(158, (_scroll_start_x + _scroll_text_top + y_add), aCitySpellsDiss);  /* CLAUDE */  /* REBUG */  /* asm: mov ax, 158 */
 
-        x_add += 11;
+        y_add += 11;
 
         Set_Font_Colors_15(1, &colors2[0]);
 
@@ -1021,28 +1177,30 @@ void Chancellor_Screen_Scroll_Draw__WIP(int16_t flag)
         for(itr = 0; MSG_CEsLost_Count > itr; itr++)
         {
 
-            var_2 = Clipped_Print((var_2 + 1), (_scroll_start_x + _scroll_text_top + x_add), _CITIES[MSG_CEsLost_Array[itr]].name);
+            // next_x = Clipped_Print((next_x + 1), (_scroll_start_x + _scroll_text_top + y_add), _CITIES[MSG_CEsLost_Array[itr]].name);
+            /* CLAUDE */ /* REBUG */ next_x = Clipped_Print_Far(70, (_scroll_start_x + _scroll_text_top + y_add), _CITIES[MSG_CEsLost_Array[itr]].name);  /* asm: mov ax, 70 / push ax / call Clipped_Print_Far */  /* OGBUG: dead store -- next_x is not read again */
             
-            x_add += 7;
+            y_add += 7;
 
         }
 
-        x_add += 2;
+        y_add += 2;
     }
 
     // ¿ BUGBUG:  no loop / no array ?
+    /* CLAUDE: not a bug -- MSG_GEs_Lost is a flag, not a count (NEXTTURN.c sets it to 1 / ST_TRUE); there is no array of global spells to list, so only the heading prints */
     if(MSG_GEs_Lost > 0)
     {
         Set_Font_Colors_15(4, &colors1[0]);
 
-        Clipped_Print_Centered(158, (_scroll_start_x + _scroll_text_top + x_add), aGlobalSpellsDi);
+        Clipped_Print_Centered(158, (_scroll_start_x + _scroll_text_top + y_add), aGlobalSpellsDi);
 
-        x_add += 13;  // Coincidence? matches the 11 + 2 used everywhere else?
+        y_add += 13;  // Coincidence? matches the 11 + 2 used everywhere else?  /* CLAUDE: yes -- asm: add si, 13, the heading's 11 plus the section's closing 2, with no list between */
     }
 
 
     if(
-        (x_add == 0)
+        (y_add == 0)
         &&
         (flag == ST_TRUE)
     )
@@ -1050,7 +1208,9 @@ void Chancellor_Screen_Scroll_Draw__WIP(int16_t flag)
 
         Set_Font_Colors_15(4, &colors1[0]);
 
-        Clipped_Print_Centered(158, (_scroll_start_x + _scroll_text_top + x_add), aNoEventsThisMo);
+        Clipped_Print_Centered(158, (_scroll_start_x + _scroll_text_top + y_add), aNoEventsThisMo);
+
+        /* CLAUDE */ /* REBUG */ y_add += 11;  /* asm: add si, 11 */  /* OGBUG: dead store -- y_add is not read again */
 
     }
 

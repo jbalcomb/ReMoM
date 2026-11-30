@@ -139,16 +139,16 @@ void Update_Players_Gold_Reserve(void);
 void Players_Apply_Magic_Power(void);
 
 // WZD o140p06
-void Players_Apply_Upkeeps__WIP(void);
+void Players_Apply_Upkeeps(void);
 
 // WZD o140p07
-void WIZ_MatchFoodUpkeep__WIP(int16_t player_idx, int16_t food_excess, int16_t food_upkeep);
+void WIZ_MatchFoodUpkeep(int16_t player_idx, int16_t food_excess, int16_t food_upkeep);
 
 // WZD o140p08
 int16_t WIZ_MatchGoldUpkeep(int16_t player_idx, int16_t gold_upkeep);
 
 // WZD o140p09
-int16_t WIZ_MatchManaUpkeep__WIP(int16_t player_idx, int16_t mana_upkeep);
+int16_t WIZ_MatchManaUpkeep(int16_t player_idx, int16_t mana_upkeep);
 
 // WZD o140p10
 int16_t WIZ_DisbandSummons(int16_t player_idx, int16_t mana_upkeep);

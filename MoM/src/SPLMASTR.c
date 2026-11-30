@@ -1316,7 +1316,7 @@ int16_t Global_Enchantment_Screen(int16_t spell_idx, int16_t player_idx)
             // apply the effects of spl_Disjunction or spl_Disjunction_True
 
             // ; is this part of a redraw function? (seravy's bug)
-            Global_Enchantment_Disjunct__WIP(var_4, player_idx, spell_idx, var_C);
+            Global_Enchantment_Disjunct(var_4, player_idx, spell_idx, var_C);
 
         }
         else
@@ -1325,7 +1325,7 @@ int16_t Global_Enchantment_Screen(int16_t spell_idx, int16_t player_idx)
             // apply the effects ofspl_Spell_Binding
 
             // ; is this part of a redraw function? (seravy's bug)
-            Global_Enchantment_Bind__WIP(var_4, player_idx, spell_idx, var_C);
+            Global_Enchantment_Bind(var_4, player_idx, spell_idx, var_C);
 
         }
 
@@ -1348,15 +1348,15 @@ int16_t Global_Enchantment_Screen(int16_t spell_idx, int16_t player_idx)
 /*
 applies the effects of spl_Spell_Binding
 */
-void Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx)
+void Global_Enchantment_Bind(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx)
 {
-    char string[LEN_SPELL_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, };
+    char spell_name[LEN_SPELL_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, };
     int16_t spell_idx = 0;
     int16_t input_field_idx = 0;
     int16_t x = 0;
     int16_t y = 0;
     int16_t y_start = 0;
-    int16_t IDK_x = 0;
+    int16_t animation_x = 0;
     int16_t x_start = 0;
     uint8_t * ptr_enchantments = 0;
     int16_t succeeded = 0;
@@ -1382,7 +1382,8 @@ void Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player_idx, int16_t
 
     casting_cost = (spell_data_table[spell_idx].casting_cost + _players[player_idx].casting_cost_original);
 
-    casting_cost = ((_players[player_idx].casting_cost_original * 250) / casting_cost);
+    // casting_cost = ((_players[player_idx].casting_cost_original * 250) / casting_cost);
+    /* CLAUDE */ casting_cost = (int16_t)(((int32_t)_players[player_idx].casting_cost_original * 250) / (int32_t)casting_cost);  /* asm: cwd / LXMUL@ / LDIV@ -- 32-bit multiply and divide, as the asm does; the same result where int is 32 bits */
 
     /* OGBUG  the success threshold goes through Calculate_Dispel_Difficulty() with the TARGET's player_idx and the realm of Spell Binding, so the target's Archmage and that realm's Mastery MULTIPLY the caster's chance (x2 / x3) instead of resisting it; the strength is casting_cost_original x 20 (no Runemaster on this human path), and Random(250) <= threshold */
     threshold = Calculate_Dispel_Difficulty(casting_cost, target_player_idx, spell_data_table[target_spell_idx].magic_realm);
@@ -1406,16 +1407,17 @@ void Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player_idx, int16_t
 
     x = (x_start + 73);
 
-    y = (y_start + 16 + (field_idx * 13) + ((field_idx / 3) * 7));
+    // y = (y_start + 16 + (field_idx * 13) + ((field_idx / 3) * 7));
+    /* CLAUDE */ y = (y_start + (field_idx * 13) + ((field_idx / 3) * 7) + 16);  /* asm: y_start + field_idx * 13, + (field_idx / 3) * 7, + 16 -- the asm's order */
 // Draw((x_start + 73), (y_start + 16 + ((_osc_scanned_field - 1) * 13) + (((_osc_scanned_field - 1) / 3) * 7)), spellscr_oversbut_seg);
 
-    String_Copy_Far(string, spell_data_table[spell_idx].name);
+    String_Copy_Far(spell_name, spell_data_table[spell_idx].name);
 
-    character_count = (int16_t)strlen(string);
+    character_count = (int16_t)strlen(spell_name);
 
     half_width = ((character_count * 5) / 2);
 
-    IDK_x = (x + half_width - 18);
+    animation_x = (x + half_width - 18);
 
     input_field_idx = 0;
 
@@ -1449,11 +1451,11 @@ void Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player_idx, int16_t
             )
             {
 
-                _ce_bldg_idx = ST_TRUE;  // ¿ redundant ?
+                _ce_bldg_idx = ST_TRUE;  // ¿ redundant ?  /* CLAUDE: no -- Draw_Global_Enchantment_Screen() reads _ce_bldg_idx every frame, so this draws the bound spell's button from frame 24; the set after the loop covers a loop ended early by input */
 
                 Set_Font_Style(2, 1, 0, 0);
 
-                Print_To_Bitmap(3, 2, string, g_gui_scratch_bitmap);
+                Print_To_Bitmap(3, 2, spell_name, g_gui_scratch_bitmap);
 
                 Scale_Bitmap(g_gui_scratch_bitmap, (100 - ((itr - 23) * 8)), 100);
 
@@ -1468,13 +1470,13 @@ void Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player_idx, int16_t
         if(itr < 36)
         {
 
-            Draw(IDK_x, (y - 1), spell_animation_seg);
+            Draw(animation_x, (y - 1), spell_animation_seg);
 
         }
         else
         {
 
-            Clipped_Draw((IDK_x - ((IDK_x / 12) * (itr - 35))), y, spell_animation_seg);
+            Clipped_Draw((animation_x - ((animation_x / 12) * (itr - 35))), y, spell_animation_seg);
 
         }
 
@@ -1500,14 +1502,15 @@ void Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player_idx, int16_t
 /*
 applies the effects of spl_Disjunction or spl_Disjunction_True
 */
-void Global_Enchantment_Disjunct__WIP(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx)
+void Global_Enchantment_Disjunct(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx)
 {
     int16_t spell_idx = 0;
     int16_t input_field_idx = 0;
     int16_t x = 0;
     int16_t y = 0;
     int16_t y_start = 0;
-    int16_t IDK_x = 0;
+    // int16_t IDK_x = 0;
+    /* CLAUDE */ /* REBUG */  /* asm: no IDK_x -- copied from Global_Enchantment_Bind, never used here */
     int16_t x_start = 0;
     uint8_t * ptr_enchantments = 0;
     int16_t succeeded = 0;
@@ -1515,8 +1518,10 @@ void Global_Enchantment_Disjunct__WIP(int16_t field_idx, int16_t player_idx, int
     // _DI_IDK_cast_or_dispel_cost__strlen = di
     int16_t casting_cost = 0;
     int16_t threshold = 0;
-    int16_t character_count = 0;
-    int16_t half_width = 0;
+    // int16_t character_count = 0;
+    /* CLAUDE */ /* REBUG */  /* asm: no character_count -- copied from Global_Enchantment_Bind, never used here */
+    // int16_t half_width = 0;
+    /* CLAUDE */ /* REBUG */  /* asm: no half_width -- copied from Global_Enchantment_Bind, never used here */
 
     x_start = 50;
 
@@ -1535,7 +1540,8 @@ void Global_Enchantment_Disjunct__WIP(int16_t field_idx, int16_t player_idx, int
 
     casting_cost = (spell_data_table[spell_idx].casting_cost + _players[player_idx].casting_cost_original);
 
-    casting_cost = ((_players[player_idx].casting_cost_original * 250) / casting_cost);
+    // casting_cost = ((_players[player_idx].casting_cost_original * 250) / casting_cost);
+    /* CLAUDE */ casting_cost = (int16_t)(((int32_t)_players[player_idx].casting_cost_original * 250) / (int32_t)casting_cost);  /* asm: cwd / LXMUL@ / LDIV@ -- 32-bit multiply and divide, as the asm does; the same result where int is 32 bits */
 
 
     /* OGBUG  the success threshold goes through Calculate_Dispel_Difficulty() with the TARGET's player_idx, so the target's Archmage MULTIPLIES the caster's chance instead of resisting it (plus that realm's Mastery, which Calculate_Dispel_Difficulty() only applies for Nature / Sorcery / Chaos); the strength is casting_cost_original (x 3 for Disjunction True, no Runemaster on this human path), and Random(250) <= threshold */
@@ -1556,7 +1562,8 @@ void Global_Enchantment_Disjunct__WIP(int16_t field_idx, int16_t player_idx, int
 
     x = (x_start + 73);
 
-    y = (y_start + 16 + (field_idx * 13) + ((field_idx / 3) * 7));
+    // y = (y_start + 16 + (field_idx * 13) + ((field_idx / 3) * 7));
+    /* CLAUDE */ y = (y_start + (field_idx * 13) + ((field_idx / 3) * 7) + 16);  /* asm: y_start + field_idx * 13, + (field_idx / 3) * 7, + 16 -- the asm's order */
 
     input_field_idx = 0;
 

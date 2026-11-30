@@ -2350,7 +2350,7 @@ int8_t MSG_CityLost_Count;
 // drake178: MSG_CityLost_Names db 118h dup(0)
 // char MSG_CityLost_Names[280];
 /* HACK */  /* CLAUDE */  /* room for the 20 names Apply_City_Changes() accepts (20 x 20): the OG's 280-byte array holds 14, and names 15..20 overwrite the variables after it
-                            (MSG_CityGained_Count, MSG_CityGained_Array, g_bldg_msg_ctr, MSG_Building_Complete), where Chancellor_Screen__WIP() reads them back; ReMoM keeps the names, not the overwrite */
+                            (MSG_CityGained_Count, MSG_CityGained_Array, g_bldg_msg_ctr, MSG_Building_Complete), where Chancellor_Screen() reads them back; ReMoM keeps the names, not the overwrite */
 char MSG_CityLost_Names[(20 * 20)];
 
 // WZD dseg:9ADB
@@ -2652,7 +2652,7 @@ uint8_t * _map_square_terrain_specials;                 // load in Load_SAVE_GAM
 // WZD dseg:9CCC
 /*
 
-IDGI, but _CITIES is reused in Diplomacy_Screen_Load__WIP()
+IDGI, but _CITIES is reused in Diplomacy_Screen_Load()
 */
 struct s_CITY * _CITIES;
 struct s_LAIR * _LAIRS;
@@ -3047,7 +3047,7 @@ int16_t city_dn_button;
 int16_t city_up_button;
 
 // WZD dseg:BF88
-int16_t UU_CityScreen_Field;
+int16_t city_screen_field;  /* OGBUG: dead store -- set only in City_Screen_Add_Fields, never read */
 
 // WZD dseg:BF8A
 int16_t city_map_wy;
@@ -3067,7 +3067,7 @@ int16_t city_enchantment_display_count;
 
 // WZD dseg:BF94
 // drake178: N/A
-int16_t UU_CityScreen_Field_Something;
+int16_t city_screen_field_something;  /* OGBUG: dead store -- set only in City_Screen_Add_Fields, never read */
 
 // WZD dseg:BF96
 // drake178: CTY_EnchantScrolling

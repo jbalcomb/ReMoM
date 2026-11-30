@@ -62,11 +62,11 @@ void Quit_With_Message(char * string);
 
 // WZD s06p05
 // s06p05_Empty_pFxn()
-void DBG_Open_ERROR_LOG__STUB(void);
+void DBG_Open_ERROR_LOG(void);
 
 // WZD s06p06
 // s06p06_Empty_pFxn()
-void DBG_Close_ERROR_LOG__STUB(void);
+void DBG_Close_ERROR_LOG(void);
 /*
 
 ; In MoO1

@@ -316,7 +316,7 @@ void Surveyor_Screen(void)
         if(input_field_idx == _plane_button)
         {
             Play_Left_Click();
-            Do_Plane_Button__WIP(_current_player_idx, &_map_x, &_map_y, &_map_plane);
+            Do_Plane_Button(_current_player_idx, &_map_x, &_map_y, &_map_plane);
             Reset_Map_Draw();
             MainScr_Create_Reduced_Map_Picture();
             Deactivate_Auto_Function();

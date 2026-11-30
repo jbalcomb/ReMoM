@@ -1019,6 +1019,7 @@ specified realm, adding knowable spells as necessary,
 and ensuring that they have research candidates if
 possible
 
+CLAUDE: the 11- and 12-book BUGs below are the OGBUG at the existing_books test in the body (rows 11+ run past the table into the return address, the arguments and the caller's frame); the 'outdated table' BUG is the ¿ should be ? notes on rows 1 and 9
 BUG: contains an outdated rarity per book table
 BUG: if called with 11 books and missing very rare
  spells, the book the book is converted to a
@@ -1034,10 +1035,10 @@ BUG: if called with 12 books and missing spells,
 00000008 ends PerBook_Spells
 
 */
-void WIZ_AddSpellRank__WIP(int16_t player_idx, int16_t magic_realm)
+void WIZ_AddSpellRank(int16_t player_idx, int16_t magic_realm)
 {
     int16_t realm_spells[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t Book_Spell_Table[10][4] = {
+    int16_t book_spell_table[10][4] = {
         { 0, 0, 0, 0 },
         { 0, 0, 0, 0 },
         { 0, 0, 0, 0 },
@@ -1050,63 +1051,63 @@ void WIZ_AddSpellRank__WIP(int16_t player_idx, int16_t magic_realm)
         { 0, 0, 0, 0 }
     };
     int16_t random_realm_spell = 0;
-    int16_t Existing_Books = 0;
-    int16_t In_Rarity_Index = 0;
+    int16_t existing_books = 0;
+    int16_t rarity_spell_idx = 0;
     int16_t realm_spell_count = 0;  // _SI_
     int16_t itr = 0;  // _DI_
-    /* HACK */  int16_t oob_book_spells[4] = { 0, 0, 0, 0 };  /* CLAUDE */  /* stand-in for the rows past Book_Spell_Table[9] */
+    /* HACK */  int16_t oob_book_spells[4] = { 0, 0, 0, 0 };  /* CLAUDE */  /* stand-in for the rows past book_spell_table[9] */
     /* HACK */  int16_t * book_spells_row = 0;  /* CLAUDE */
 
-    Book_Spell_Table[0][0] = 3;
-    Book_Spell_Table[0][1] = 1;
-    Book_Spell_Table[0][2] = 0;
-    Book_Spell_Table[0][3] = 0;
-    Book_Spell_Table[1][0] = 2;
-    Book_Spell_Table[1][1] = 1;
-    Book_Spell_Table[1][2] = 1;
-    Book_Spell_Table[1][3] = 1;  // ¿ ; BUG: should be 0 ?
-    Book_Spell_Table[2][0] = 1;
-    Book_Spell_Table[2][1] = 1;
-    Book_Spell_Table[2][2] = 1;
-    Book_Spell_Table[2][3] = 1;
-    Book_Spell_Table[3][0] = 1;
-    Book_Spell_Table[3][1] = 1;
-    Book_Spell_Table[3][2] = 1;
-    Book_Spell_Table[3][3] = 1;
-    Book_Spell_Table[4][0] = 1;
-    Book_Spell_Table[4][1] = 1;
-    Book_Spell_Table[4][2] = 1;
-    Book_Spell_Table[4][3] = 1;
-    Book_Spell_Table[5][0] = 1;
-    Book_Spell_Table[5][1] = 1;
-    Book_Spell_Table[5][2] = 1;
-    Book_Spell_Table[5][3] = 1;
-    Book_Spell_Table[6][0] = 1;
-    Book_Spell_Table[6][1] = 2;
-    Book_Spell_Table[6][2] = 1;
-    Book_Spell_Table[6][3] = 1;
-    Book_Spell_Table[7][0] = 0;
-    Book_Spell_Table[7][1] = 2;
-    Book_Spell_Table[7][2] = 1;
-    Book_Spell_Table[7][3] = 1;
-    Book_Spell_Table[8][0] = 0;
-    Book_Spell_Table[8][1] = 0;
-    Book_Spell_Table[8][2] = 2;
-    Book_Spell_Table[8][3] = 1;
-    Book_Spell_Table[9][0] = 0;
-    Book_Spell_Table[9][1] = 0;
-    Book_Spell_Table[9][2] = 2;  // ¿ ; BUG: should be 1 ?
-    Book_Spell_Table[9][3] = 1;  // ¿ ; BUG: should be 3 ?
+    book_spell_table[0][0] = 3;
+    book_spell_table[0][1] = 1;
+    book_spell_table[0][2] = 0;
+    book_spell_table[0][3] = 0;
+    book_spell_table[1][0] = 2;
+    book_spell_table[1][1] = 1;
+    book_spell_table[1][2] = 1;
+    book_spell_table[1][3] = 1;  // ¿ ; BUG: should be 0 ?  /* CLAUDE: asm: mov [bp+Book_Spell_Table...], 1 -- the code is as the asm has it; nothing in the code says which value the designers meant, so this stays a question, not an OGBUG */
+    book_spell_table[2][0] = 1;
+    book_spell_table[2][1] = 1;
+    book_spell_table[2][2] = 1;
+    book_spell_table[2][3] = 1;
+    book_spell_table[3][0] = 1;
+    book_spell_table[3][1] = 1;
+    book_spell_table[3][2] = 1;
+    book_spell_table[3][3] = 1;
+    book_spell_table[4][0] = 1;
+    book_spell_table[4][1] = 1;
+    book_spell_table[4][2] = 1;
+    book_spell_table[4][3] = 1;
+    book_spell_table[5][0] = 1;
+    book_spell_table[5][1] = 1;
+    book_spell_table[5][2] = 1;
+    book_spell_table[5][3] = 1;
+    book_spell_table[6][0] = 1;
+    book_spell_table[6][1] = 2;
+    book_spell_table[6][2] = 1;
+    book_spell_table[6][3] = 1;
+    book_spell_table[7][0] = 0;
+    book_spell_table[7][1] = 2;
+    book_spell_table[7][2] = 1;
+    book_spell_table[7][3] = 1;
+    book_spell_table[8][0] = 0;
+    book_spell_table[8][1] = 0;
+    book_spell_table[8][2] = 2;
+    book_spell_table[8][3] = 1;
+    book_spell_table[9][0] = 0;
+    book_spell_table[9][1] = 0;
+    book_spell_table[9][2] = 2;  // ¿ ; BUG: should be 1 ?  /* CLAUDE: asm: mov [bp+Book_Spell_Table...], 2 -- the code is as the asm has it; nothing in the code says which value the designers meant, so this stays a question, not an OGBUG */
+    book_spell_table[9][3] = 1;  // ¿ ; BUG: should be 3 ?  /* CLAUDE: asm: mov [bp+Book_Spell_Table...], 1 -- the code is as the asm has it; nothing in the code says which value the designers meant, so this stays a question, not an OGBUG */
 
-    Existing_Books = _players[player_idx].spellranks[magic_realm];
+    existing_books = _players[player_idx].spellranks[magic_realm];
 
-    /* OGBUG  the grants are skipped only when Existing_Books == 10 (cmp 10 / jnz); at 11+ books Book_Spell_Table[Existing_Books] is past the 10-row table: row 11 is the return IP / CS and the player_idx / magic_realm arguments, so each grant there decrements one of them (later grants go to another realm's slots, the book to another realm, and the function returns through the changed segment), and rows 12+ are the caller's frame */
-    if(Existing_Books != 10)
+    /* OGBUG  the grants are skipped only when existing_books == 10 (cmp 10 / jnz); at 11+ books book_spell_table[existing_books] is past the 10-row table: row 11 is the return IP / CS and the player_idx / magic_realm arguments, so each grant there decrements one of them (later grants go to another realm's slots, the book to another realm, and the function returns through the changed segment), and rows 12+ are the caller's frame */
+    if(existing_books != 10)
     {
-        /* HACK */  /* CLAUDE */  /* OG: Book_Spell_Table[Existing_Books] with no bound; rows 10+ are the locals, the return address and the arguments, so ReMoM uses a stand-in row: the return IP / CS as large garbage counts, then copies of player_idx and magic_realm */
-        if(Existing_Books < 10)
+        /* HACK */  /* CLAUDE */  /* OG: book_spell_table[existing_books] with no bound; rows 10+ are the locals, the return address and the arguments, so ReMoM uses a stand-in row: the return IP / CS as large garbage counts, then copies of player_idx and magic_realm */
+        if(existing_books < 10)
         {
-            book_spells_row = &Book_Spell_Table[Existing_Books][0];
+            book_spells_row = &book_spell_table[existing_books][0];
         }
         else
         {
@@ -1120,12 +1121,12 @@ void WIZ_AddSpellRank__WIP(int16_t player_idx, int16_t magic_realm)
         {
             realm_spell_count = 0;
             
-            for(In_Rarity_Index = 0; In_Rarity_Index < 10; In_Rarity_Index++)
+            for(rarity_spell_idx = 0; rarity_spell_idx < 10; rarity_spell_idx++)
             {
-                // DEDU  sizeof() 40 and 10 for spells magic realm and rarity
-                if(_players[player_idx].spells_list[((magic_realm * 40) + (itr * 10) + In_Rarity_Index)] == 0)  /* S_Unknown */
+                // DEDU  sizeof() 40 and 10 for spells magic realm and rarity  /* CLAUDE: asm: imul 40 / imul 10 -- spells_list holds 40 spells per realm, 10 per rarity (common, uncommon, rare, very rare) */
+                if(_players[player_idx].spells_list[((magic_realm * 40) + (itr * 10) + rarity_spell_idx)] == sls_Unknown)
                 {
-                    realm_spells[realm_spell_count] = ((itr * 10) + In_Rarity_Index);
+                    realm_spells[realm_spell_count] = ((itr * 10) + rarity_spell_idx);
                     realm_spell_count++;
                 }
             }
@@ -1133,19 +1134,19 @@ void WIZ_AddSpellRank__WIP(int16_t player_idx, int16_t magic_realm)
             while(
                 (realm_spell_count > 0)
                 &&
-                // (Book_Spell_Table[Existing_Books][itr] > 0)
+                // (book_spell_table[existing_books][itr] > 0)
                 (book_spells_row[itr] > 0)  /* HACK */
             )
             {
                 random_realm_spell = (Random(realm_spell_count) - 1);
 
-                _players[player_idx].spells_list[((magic_realm * 40) + realm_spells[random_realm_spell])] = 1;  /* S_Knowable */
+                _players[player_idx].spells_list[((magic_realm * 40) + realm_spells[random_realm_spell])] = sls_Knowable;
 
                 Clear_Structure(random_realm_spell, (uint8_t *)&realm_spells[0], sizeof(realm_spells[0]), realm_spell_count);
 
                 realm_spell_count--;
 
-                // Book_Spell_Table[Existing_Books][itr]--;
+                // book_spell_table[existing_books][itr]--;
                 book_spells_row[itr]--;  /* HACK */
             }
         }

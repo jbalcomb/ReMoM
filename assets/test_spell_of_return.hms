@@ -46,7 +46,7 @@ wait 1500ms
 # map square (10,5) = screen (10*20+10, 20+5*18+9).
 click 210 119             # Cantebury -- the smallest human city (size 2)
 
-# The cast animation plays.  Its second half (City_Enchantment_Anim_2__WIP) holds the city view for
+# The cast animation plays.  Its second half (City_Enchantment_Anim_2) holds the city view for
 # up to 250 frames (~27s) or until any input -- click anywhere to dismiss it.
 wait 4s
 click 160 100

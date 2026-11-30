@@ -28,7 +28,7 @@ Module: MAINSCR2
 
 scroll postion and height
 
-In Chancellor_Screen_Scroll_Draw__WIP(), 
+In Chancellor_Screen_Scroll_Draw(), 
 Clipped_Print_Centered()
 Clipped_Print()
 Clipped_Print_Far()

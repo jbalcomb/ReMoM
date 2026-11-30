@@ -511,7 +511,7 @@ void Advisor_Screen(int16_t advisor_idx)
         } break;
         case 5:  /* Chancellor    (F6) */
         {
-            Chancellor_Screen__WIP(1);
+            Chancellor_Screen(1);
         } break;
         case 6:  /* Tax Collector (F7) */
         {

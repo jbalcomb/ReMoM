@@ -1802,7 +1802,7 @@ void Cache_Graphics_Unit_List_Window(void)
 
 XREF:
     j_U_GFX_Swap_Empty()
-        Diplomacy_Screen_Load__WIP()
+        Diplomacy_Screen_Load()
 */
 void Cache_Graphics_Diplomacy(void)
 {

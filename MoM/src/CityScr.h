@@ -56,10 +56,10 @@ void City_Screen(void);
 void City_Screen_Draw(void);
 
 // WZD o54p03
-void City_Screen_Draw2__WIP(void);
+void City_Screen_Draw2(void);
 
 // WZD o54p04
-void City_Screen_Add_Fields__WIP(void);
+void City_Screen_Add_Fields(void);
 
 // WZD o54p05
 void Cityscape_Add_Fields(void);

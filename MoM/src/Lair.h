@@ -40,7 +40,7 @@ void Lair_Clear(int16_t lair_idx);
 int16_t UU_Player_Maybe_Lair_Combat(int16_t player_idx, int16_t wx, int16_t wy, int16_t wp);
 
 // WZD o83p04
-int16_t Lair_Combat__WIP(int16_t lair_idx, int16_t player_idx);
+int16_t Lair_Combat(int16_t lair_idx, int16_t player_idx);
 
 // WZD o83p05
 int16_t Do_Lair_Confirm(int16_t lair_idx);

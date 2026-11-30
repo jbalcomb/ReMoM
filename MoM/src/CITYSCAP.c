@@ -156,13 +156,13 @@ void Cityscape_Build_Anim_Reset(void)
 
 
 // WZD o144p02
-void Cityscape_Window__WIP(int16_t city_idx, int16_t xstart, int16_t ystart, int16_t bldg_idx_1, int16_t bldg_idx_2)
+void Cityscape_Window(int16_t city_idx, int16_t xstart, int16_t ystart, int16_t bldg_idx_1, int16_t bldg_idx_2)
 {
-    uint32_t temp_random_seed;
-    int16_t itr_players;
-    int16_t city_wp;
-    int16_t city_wy;
-    int16_t city_wx;
+    uint32_t temp_random_seed = 0;
+    int16_t itr_players = 0;
+    int16_t city_wp = 0;
+    int16_t city_wy = 0;
+    int16_t city_wx = 0;
 
     Update_Remap_Color_Range(7, 7);
 
@@ -212,9 +212,10 @@ void Cityscape_Window__WIP(int16_t city_idx, int16_t xstart, int16_t ystart, int
     city_wx = _CITIES[city_idx].wx;
     city_wy = _CITIES[city_idx].wy;
     city_wp = _CITIES[city_idx].wp;
-    
+
     /* OGBUG  seed has no plane: cities at the same wx * wy (either plane, or e.g. 6,10 and 10,6) get the same layout */
-    Set_Random_Seed((0x2895 + (city_wx * city_wy)));  // IDGI:  deterministic per City? Why the addition? Related to (max) wx,wy?
+    Set_Random_Seed((10389 + (city_wx * city_wy)));  // IDGI:  deterministic per City? Why the addition? Related to (max) wx,wy?
+    /* CLAUDE: answers the IDGI -- yes, deterministic per city: the layout rolls made during this draw use this seed, so a city looks the same every time it is drawn; the game's own seed is saved above and put back after the draw. 10389 (2895h) is just a base. */
 
     m_cityscape_fortress_city = ST_FALSE;
     m_cityscape_summon_city = ST_FALSE;
@@ -239,7 +240,7 @@ void Cityscape_Window__WIP(int16_t city_idx, int16_t xstart, int16_t ystart, int
     // HERE: bldg_idx_1 is bt_NONE or city walls or a magic building
     Cityscape_Make_Buildings_Array(city_idx, bldg_idx_1);
 
-    Cityscape_Roads_1__WIP(xstart, ystart);
+    Cityscape_Roads_1(xstart, ystart);
 
     Cityscape_Draw_Buildings(city_idx, xstart, ystart, bldg_idx_1);
 
@@ -253,28 +254,38 @@ void Cityscape_Window__WIP(int16_t city_idx, int16_t xstart, int16_t ystart, int
     // cityscape_water_anim_ctr = ((cityscape_water_anim_ctr + 1) % 12);
     // cityscape_wall_anim_ctr  = ((cityscape_wall_anim_ctr  + 1) %  4);
 
-    cityscape_bldg_anim_itr++;
-    if(cityscape_bldg_anim_itr == 60)  // IDK ... (9 * F) + (F - 1) + 1 ... 
-    {
-        cityscape_bldg_anim_itr = 6;   // IDK ... F/F = 1
-    }
-    cityscape_bldg_anim_ctr = (cityscape_bldg_anim_itr / 6);  // { 1, 1, 1, 1, ..., 9, 9, 9, 9 }
-
-    cityscape_water_anim_itr++;
-    if(cityscape_water_anim_itr == 84)
-    {
-        cityscape_water_anim_itr = 6;
-    }
+    /* HACK */  /* CLAUDE: the asm is the three lines above (asm: inc ax / idiv 9, 12, 4 / mov ctr, dx); the *_itr / 6 pacing below has no asm counterpart -- it holds each animation frame for 6 draws */
+    // cityscape_bldg_anim_itr++;
+    // if(cityscape_bldg_anim_itr == 60)  // IDK ... (9 * F) + (F - 1) + 1 ...
+    // {
+    //     cityscape_bldg_anim_itr = 6;   // IDK ... F/F = 1
+    // }
+    // cityscape_bldg_anim_ctr = (cityscape_bldg_anim_itr / 6);  // { 1, 1, 1, 1, ..., 9, 9, 9, 9 }
+    //
+    // cityscape_water_anim_itr++;
+    // if(cityscape_water_anim_itr == 84)
+    // {
+    //     cityscape_water_anim_itr = 6;
+    // }
+    // cityscape_water_anim_ctr = (cityscape_water_anim_itr / 6);
+    //
+    // cityscape_wall_anim_itr++;
+    // if(cityscape_wall_anim_itr == 60)
+    // {
+    //     cityscape_wall_anim_itr = 6;
+    // }
+    // cityscape_wall_anim_ctr = (cityscape_wall_anim_itr / 6);
+    /* BEGIN:   CLAUDE */
+    /* the pacing above ran the building counter 1..9 (the asm's 0..8, phase-shifted), the water counter 1..13 (the asm's cycle is 12) and the wall counter 1..9 (the asm's cycle is 4), so water and walls hitched on frames past their cycle; this keeps the asm's 0..N-1 cycles, each frame held for 6 draws */
+    cityscape_bldg_anim_itr  = ((cityscape_bldg_anim_itr  + 1) % ( 9 * 6));
+    cityscape_bldg_anim_ctr  = (cityscape_bldg_anim_itr  / 6);
+    cityscape_water_anim_itr = ((cityscape_water_anim_itr + 1) % (12 * 6));
     cityscape_water_anim_ctr = (cityscape_water_anim_itr / 6);
+    cityscape_wall_anim_itr  = ((cityscape_wall_anim_itr  + 1) % ( 4 * 6));
+    cityscape_wall_anim_ctr  = (cityscape_wall_anim_itr  / 6);
+    /* END:     CLAUDE */
 
-    cityscape_wall_anim_itr++;
-    if(cityscape_wall_anim_itr == 60)
-    {
-        cityscape_wall_anim_itr = 6;
-    }
-    cityscape_wall_anim_ctr = (cityscape_wall_anim_itr / 6);
-
-
+    /* CLAUDE */ /* REBUG */ Set_Random_Seed(temp_random_seed);  /* asm: push [bp+tmp_random_seed+2] / push [bp+tmp_random_seed] / call Set_Random_Seed -- the reconstruction saved the game's seed and never put it back, so every cityscape draw left the RNG on the city's 10389 + wx * wy seed */
 
     Line((xstart      ), (ystart     ), (xstart + 204), (ystart     ), ST_TRANSPARENT);
     Line((xstart      ), (ystart + 95), (xstart + 204), (ystart + 95), ST_TRANSPARENT);
@@ -284,7 +295,7 @@ void Cityscape_Window__WIP(int16_t city_idx, int16_t xstart, int16_t ystart, int
     if(cityscape_build_anim_ctr < 100)
     {
         cityscape_build_anim_ctr += 10;
-        cityscape_build_anim_itr++;
+        /* HACK */ cityscape_build_anim_itr++;  /* CLAUDE: no asm counterpart (asm: add [cityscape_build_anim_ctr], 10 only) */
 
     }
 
@@ -298,15 +309,15 @@ void Cityscape_Window__WIP(int16_t city_idx, int16_t xstart, int16_t ystart, int
 /*
 
 */
-void Cityscape_Roads_1__WIP(int16_t xstart, int16_t ystart)
+void Cityscape_Roads_1(int16_t xstart, int16_t ystart)
 {
-    int16_t var_E = 0;
-    int16_t var_C = 0;
-    int16_t var_A = 0;
-    int16_t var_8 = 0;
-    int16_t var_6 = 0;
+    int16_t other_row = 0;  /* asm: var_E [bp-0Eh] */
+    int16_t other_col = 0;  /* asm: var_C [bp-0Ch] */
+    int16_t road_row = 0;  /* asm: var_A [bp-0Ah]; the row of horizontal road itr_road_rows */
+    int16_t road_col = 0;  /* asm: var_8 [bp-8]; the column of vertical road itr2 */
+    int16_t itr_road_rows = 0;  /* asm: var_6 [bp-6] */
     int16_t itr2 = 0;
-    int16_t var_2 = 0;
+    int16_t itr_rows = 0;  /* asm: var_2 [bp-2] */
     int16_t itr1 = 0;  // _DI_
     int16_t n_roads = 0;  // _SI_
 
@@ -318,7 +329,8 @@ void Cityscape_Roads_1__WIP(int16_t xstart, int16_t ystart)
     /* OGBUG  #4 writes row 5 (asm es:bx+0E6h), not row 0 like #1-#3, so a building in row 1 cols 14-17 never gets its row-0 road */
     /* IDK  #4 */  for(itr1 = 14; itr1 < 18; itr1++) { if((cityscape_bldg_array->RC[ 1][itr1] > 0                                            )) { for(itr2 = 14; itr2 < 18; itr2++) { cityscape_bldg_array->RC[ 5][itr2] = -5; } itr1 = 1000; } }
 
-    /* IDK  #5 */  for(itr1 =  1; itr1 <  4; itr1++) { if((cityscape_bldg_array->RC[ 4][itr1] > 0) || (cityscape_bldg_array->RC[ 6][itr1] > 0)) { for(itr2 =  1; itr2 <  4; itr2++) { cityscape_bldg_array->RC[ 5][itr2] = -5; } itr1 = 1000; } }
+    // /* IDK  #5 */  for(itr1 =  1; itr1 <  4; itr1++) { if((cityscape_bldg_array->RC[ 4][itr1] > 0) || (cityscape_bldg_array->RC[ 6][itr1] > 0)) { for(itr2 =  1; itr2 <  4; itr2++) { cityscape_bldg_array->RC[ 5][itr2] = -5; } itr1 = 1000; } }
+    /* CLAUDE */ /* REBUG */ /* IDK  #5 */  for(itr1 =  1; itr1 <  4; itr1++) { if((cityscape_bldg_array->RC[ 4][itr1] > 0) || (cityscape_bldg_array->RC[ 6][itr1] > 0)) { for(itr2 =  0; itr2 <  4; itr2++) { cityscape_bldg_array->RC[ 5][itr2] = -5; } itr1 = 1000; } }  /* asm: loc_CDD60: mov [bp+itr2], 0 -- the row-5 road starts at column 0, not 1 */
     /* IDK  #6 */  for(itr1 =  5; itr1 <  9; itr1++) { if((cityscape_bldg_array->RC[ 4][itr1] > 0) || (cityscape_bldg_array->RC[ 6][itr1] > 0)) { for(itr2 =  5; itr2 <  9; itr2++) { cityscape_bldg_array->RC[ 5][itr2] = -5; } itr1 = 1000; } }
     /* IDK  #7 */  for(itr1 = 10; itr1 < 13; itr1++) { if((cityscape_bldg_array->RC[ 4][itr1] > 0) || (cityscape_bldg_array->RC[ 6][itr1] > 0)) { for(itr2 = 10; itr2 < 13; itr2++) { cityscape_bldg_array->RC[ 5][itr2] = -5; } itr1 = 1000; } }
     /* IDK  #8 */  for(itr1 = 19; itr1 < 23; itr1++) { if((cityscape_bldg_array->RC[ 4][itr1] > 0) || (cityscape_bldg_array->RC[ 6][itr1] > 0)) { for(itr2 = 19; itr2 < 23; itr2++) { cityscape_bldg_array->RC[ 5][itr2] = -5; } itr1 = 1000; } }
@@ -350,222 +362,237 @@ void Cityscape_Roads_1__WIP(int16_t xstart, int16_t ystart)
         // rows 1 to 5, col 3||5, 8||10, 12||14, 17||19
         // ...for rows 1 to 5, if there is a building on either side of the column, mask off the column
         // ...but, only down to the first match
-        for(var_2 =  1; var_2 <  5; var_2++) {if( (cityscape_bldg_array->RC[var_2][(itr1 - 1)] > 0) || (cityscape_bldg_array->RC[var_2][(itr1 + 1)] > 0)) { for(var_6 =  1; var_6 <  5; var_6++) { cityscape_bldg_array->RC[var_6][itr1] = -5; } var_2 = 1000; } }
-        for(var_2 =  6; var_2 <  9; var_2++) {if( (cityscape_bldg_array->RC[var_2][(itr1 - 1)] > 0) || (cityscape_bldg_array->RC[var_2][(itr1 + 1)] > 0)) { for(var_6 =  6; var_6 <  9; var_6++) { cityscape_bldg_array->RC[var_6][itr1] = -5; } var_2 = 1000; } }
-        for(var_2 = 10; var_2 < 14; var_2++) {if( (cityscape_bldg_array->RC[var_2][(itr1 - 1)] > 0) || (cityscape_bldg_array->RC[var_2][(itr1 + 1)] > 0)) { for(var_6 = 10; var_6 < 14; var_6++) { cityscape_bldg_array->RC[var_6][itr1] = -5; } var_2 = 1000; } }
+        for(itr_rows =  1; itr_rows <  5; itr_rows++) {if( (cityscape_bldg_array->RC[itr_rows][(itr1 - 1)] > 0) || (cityscape_bldg_array->RC[itr_rows][(itr1 + 1)] > 0)) { for(itr_road_rows =  1; itr_road_rows <  5; itr_road_rows++) { cityscape_bldg_array->RC[itr_road_rows][itr1] = -5; } itr_rows = 1000; } }
+        for(itr_rows =  6; itr_rows <  9; itr_rows++) {if( (cityscape_bldg_array->RC[itr_rows][(itr1 - 1)] > 0) || (cityscape_bldg_array->RC[itr_rows][(itr1 + 1)] > 0)) { for(itr_road_rows =  6; itr_road_rows <  9; itr_road_rows++) { cityscape_bldg_array->RC[itr_road_rows][itr1] = -5; } itr_rows = 1000; } }
+        for(itr_rows = 10; itr_rows < 14; itr_rows++) {if( (cityscape_bldg_array->RC[itr_rows][(itr1 - 1)] > 0) || (cityscape_bldg_array->RC[itr_rows][(itr1 + 1)] > 0)) { for(itr_road_rows = 10; itr_road_rows < 14; itr_road_rows++) { cityscape_bldg_array->RC[itr_road_rows][itr1] = -5; } itr_rows = 1000; } }
     }
 
 
 
     // IDA green #2  cityroads_cr[]
-    for(var_6 = 0; var_6 < 4; var_6++)
+    for(itr_road_rows = 0; itr_road_rows < 4; itr_road_rows++)
     {
         for(itr2 = 0; itr2 < 4; itr2++)
         {
-            var_8 = cityscape_roads_cr[itr2];
-            var_A = cityscape_roads_cr[(4 + var_6)];
+            road_col = cityscape_roads_cr[itr2];
+            road_row = cityscape_roads_cr[(4 + itr_road_rows)];
             n_roads = 0;
-            if( (cityscape_bldg_array->RC[(var_A - 1)][var_8] == -5) && (var_A > 0)  ) { n_roads++; }
-            if( (cityscape_bldg_array->RC[(var_A + 1)][var_8] == -5) && (var_A < 14) ) { n_roads++; }
-            if( (cityscape_bldg_array->RC[var_A][(var_8 - 1)] == -5) && (var_8 > 0)  ) { n_roads++; }
-            if( (cityscape_bldg_array->RC[var_A][(var_8 + 1)] == -5) && (var_8 < 22) ) { n_roads++; }
+            if( (cityscape_bldg_array->RC[(road_row - 1)][road_col] == -5) && (road_row > 0)  ) { n_roads++; }
+            if( (cityscape_bldg_array->RC[(road_row + 1)][road_col] == -5) && (road_row < 14) ) { n_roads++; }
+            if( (cityscape_bldg_array->RC[road_row][(road_col - 1)] == -5) && (road_col > 0)  ) { n_roads++; }
+            if( (cityscape_bldg_array->RC[road_row][(road_col + 1)] == -5) && (road_col < 22) ) { n_roads++; }
 
             if(n_roads > 0)
             {
                 if(itr2 > 0)
                 {
-                    if(cityscape_bldg_array->RC[var_A][(var_8 - 1)] != -5)
+                    if(cityscape_bldg_array->RC[road_row][(road_col - 1)] != -5)
                     {
-                        var_C = cityscape_roads_cr[(itr2 - 1)];
-                        var_E = var_A;
+                        other_col = cityscape_roads_cr[(itr2 - 1)];
+                        other_row = road_row;
                         n_roads = 0;
                         if(
-                            (cityscape_bldg_array->RC[(var_E - 1)][var_C] == -5)
+                            (cityscape_bldg_array->RC[(other_row - 1)][other_col] == -5)
                             &&
-                            (var_E > 0)
+                            (other_row > 0)
                         )
                         {
                             n_roads++;
                         }
                         if(
-                            (cityscape_bldg_array->RC[(var_E + 1)][var_C] == -5)
+                            (cityscape_bldg_array->RC[(other_row + 1)][other_col] == -5)
                             &&
-                            (var_E < 14)
+                            (other_row < 14)
                         )
                         {
                             n_roads++;
                         }
                         if(
-                            (cityscape_bldg_array->RC[var_E][(var_C - 1)] == -5)
+                            (cityscape_bldg_array->RC[other_row][(other_col - 1)] == -5)
                             &&
-                            (var_C > 0)
+                            (other_col > 0)
                         )
                         {
                             n_roads++;
                         }
                         if(
-                            (cityscape_bldg_array->RC[var_E][(var_C + 1)] == -5)
+                            (cityscape_bldg_array->RC[other_row][(other_col + 1)] == -5)
                             &&
-                            (var_C < 22)
+                            (other_col < 22)
                         )
                         {
                             n_roads++;
                         }
                         if(n_roads > 0)
                         {
-                            for(itr1 = (var_C + 1); itr1 < var_8; itr1++)
+                            for(itr1 = (other_col + 1); itr1 < road_col; itr1++)
                             {
-                                cityscape_bldg_array->RC[var_A][itr1] = -5;
+                                cityscape_bldg_array->RC[road_row][itr1] = -5;
                             }
                         }
                     }
                 }  /* if(itr2 > 0) */
                 if(itr2 < 3)
                 {
-                    if(cityscape_bldg_array->RC[(var_A - 1)][var_8] != -5)
+                    // if(cityscape_bldg_array->RC[(var_A - 1)][var_8] != -5)
+                    /* CLAUDE */ /* REBUG */ if(cityscape_bldg_array->RC[road_row][(road_col + 1)] != -5)  /* asm: loc_CE47F: [var_A * size s_CITYSCAPE + (var_8 + 1) * 2] -- the square to the right, not the one above (that is the var_6 > 0 test below) */
                     {
-                        var_C = cityscape_roads_cr[(itr2 + 1)];
-                        var_E = var_A;
+                        other_col = cityscape_roads_cr[(itr2 + 1)];
+                        other_row = road_row;
                         n_roads = 0;
                         if(
-                            (cityscape_bldg_array->RC[(var_E - 1)][var_C] == -5)
+                            (cityscape_bldg_array->RC[(other_row - 1)][other_col] == -5)
                             &&
-                            (var_E > 0)
+                            (other_row > 0)
                         )
                         {
                             n_roads++;
                         }
                         if(
-                            (cityscape_bldg_array->RC[(var_E + 1)][var_C] == -5)
+                            (cityscape_bldg_array->RC[(other_row + 1)][other_col] == -5)
                             &&
-                            (var_E < 14)
+                            (other_row < 14)
                         )
                         {
                             n_roads++;
                         }
                         if(
-                            (cityscape_bldg_array->RC[var_E][(var_C - 1)] == -5)
+                            (cityscape_bldg_array->RC[other_row][(other_col - 1)] == -5)
                             &&
-                            (var_C > 0)
+                            (other_col > 0)
                         )
                         {
                             n_roads++;
                         }
                         if(
-                            (cityscape_bldg_array->RC[var_E][(var_C + 1)] == -5)
+                            (cityscape_bldg_array->RC[other_row][(other_col + 1)] == -5)
                             &&
-                            (var_C < 22)
+                            (other_col < 22)
                         )
                         {
                             n_roads++;
                         }
                         if(n_roads > 0)
                         {
-                            for(var_2 = (var_E + 1); var_2 < var_A; var_2++)
+                            // for(var_2 = (var_E + 1); var_2 < var_A; var_2++)
+                            // {
+                            //     cityscape_bldg_array->RC[var_2][var_8] = -5;
+// /* DEBUG */  if(cityscape_bldg_array->RC[ 4][18] != -2) { STU_DEBUG_BREAK(); }
+// /* DEBUG */  if(cityscape_bldg_array->RC[ 8][18] != -2) { STU_DEBUG_BREAK(); }
+// /* DEBUG */  if(cityscape_bldg_array->RC[13][18] != -2) { STU_DEBUG_BREAK(); }
+                            // }
+/* BEGIN:   REBUG */
+                            /* CLAUDE */ /* REBUG */  /* asm: mov ax, [bp+var_8] / inc ax / mov _DI_itr1, ax ... cmp _DI_itr1, [bp+var_C] / jl -- a horizontal fill in row var_A from var_8 + 1 to var_C; the reconstruction had the var_6 > 0 branch's vertical fill here (var_E == var_A, so it never ran); the DEBUG checks have no asm counterpart */
+                            for(itr1 = (road_col + 1); itr1 < other_col; itr1++)
                             {
-                                cityscape_bldg_array->RC[var_2][var_8] = -5;
-/* DEBUG */  if(cityscape_bldg_array->RC[ 4][18] != -2) { STU_DEBUG_BREAK(); }
-/* DEBUG */  if(cityscape_bldg_array->RC[ 8][18] != -2) { STU_DEBUG_BREAK(); }
-/* DEBUG */  if(cityscape_bldg_array->RC[13][18] != -2) { STU_DEBUG_BREAK(); }
+                                cityscape_bldg_array->RC[road_row][itr1] = -5;
                             }
+/* END:     REBUG */
                         }
                     }
                 }  /* if(itr2 < 3) */
-                if(var_6 > 0)
+                if(itr_road_rows > 0)
                 {
-                    if(cityscape_bldg_array->RC[(var_A - 1)][var_8] != -5)
+                    if(cityscape_bldg_array->RC[(road_row - 1)][road_col] != -5)
                     {
-                        var_C = var_8;
-                        var_E = cityscape_roads_cr[(var_6 + 3)];
+                        other_col = road_col;
+                        other_row = cityscape_roads_cr[(itr_road_rows + 3)];
                         n_roads = 0;
                         if(
-                            (cityscape_bldg_array->RC[(var_E - 1)][var_C] == -5)
+                            (cityscape_bldg_array->RC[(other_row - 1)][other_col] == -5)
                             &&
-                            (var_E > 0)
+                            (other_row > 0)
                         )
                         {
                             n_roads++;
                         }
                         if(
-                            (cityscape_bldg_array->RC[(var_E + 1)][var_C] == -5)
+                            (cityscape_bldg_array->RC[(other_row + 1)][other_col] == -5)
                             &&
-                            (var_E < 14)
+                            (other_row < 14)
                         )
                         {
                             n_roads++;
                         }
                         if(
-                            (cityscape_bldg_array->RC[var_E][(var_C - 1)] == -5)
+                            (cityscape_bldg_array->RC[other_row][(other_col - 1)] == -5)
                             &&
-                            (var_C > 0)
+                            (other_col > 0)
                         )
                         {
                             n_roads++;
                         }
                         if(
-                            (cityscape_bldg_array->RC[var_E][(var_C + 1)] == -5)
+                            (cityscape_bldg_array->RC[other_row][(other_col + 1)] == -5)
                             &&
-                            (var_C < 22)
+                            (other_col < 22)
                         )
                         {
                             n_roads++;
                         }
                         if(n_roads > 0)
                         {
-                            for(itr1 = (var_C + 1); itr1 < var_8; itr1++)
+                            // for(itr1 = (var_C + 1); itr1 < var_8; itr1++)
+                            // {
+                            //     cityscape_bldg_array->RC[var_A][itr1] = -5;
+// /* DEBUG */  if(cityscape_bldg_array->RC[ 4][18] != -2) { STU_DEBUG_BREAK(); }
+// /* DEBUG */  if(cityscape_bldg_array->RC[ 8][18] != -2) { STU_DEBUG_BREAK(); }
+// /* DEBUG */  if(cityscape_bldg_array->RC[13][18] != -2) { STU_DEBUG_BREAK(); }
+                            // }
+/* BEGIN:   REBUG */
+                            /* CLAUDE */ /* REBUG */  /* asm: mov ax, [bp+var_E] / inc ax / mov [bp+var_2], ax ... cmp ax, [bp+var_A] / jl -- a vertical fill in column var_8 from var_E + 1 to var_A; the reconstruction had the itr2 < 3 branch's horizontal fill here (var_C == var_8, so it never ran); the DEBUG checks have no asm counterpart */
+                            for(itr_rows = (other_row + 1); itr_rows < road_row; itr_rows++)
                             {
-                                cityscape_bldg_array->RC[var_A][itr1] = -5;
-/* DEBUG */  if(cityscape_bldg_array->RC[ 4][18] != -2) { STU_DEBUG_BREAK(); }
-/* DEBUG */  if(cityscape_bldg_array->RC[ 8][18] != -2) { STU_DEBUG_BREAK(); }
-/* DEBUG */  if(cityscape_bldg_array->RC[13][18] != -2) { STU_DEBUG_BREAK(); }
+                                cityscape_bldg_array->RC[itr_rows][road_col] = -5;
                             }
+/* END:     REBUG */
                         }
                     }
                 }  /* if(var_6 > 0) */
-                if(var_6 < 3)
+                if(itr_road_rows < 3)
                 {
-                    if(cityscape_bldg_array->RC[(var_A + 1)][var_8] != -5)
+                    if(cityscape_bldg_array->RC[(road_row + 1)][road_col] != -5)
                     {
-                        var_C = var_8;
-                        var_E = cityscape_roads_cr[(var_6 + 5)];
+                        other_col = road_col;
+                        other_row = cityscape_roads_cr[(itr_road_rows + 5)];
                         n_roads = 0;
                         if(
-                            (cityscape_bldg_array->RC[(var_E - 1)][var_C] == -5)
+                            (cityscape_bldg_array->RC[(other_row - 1)][other_col] == -5)
                             &&
-                            (var_E > 0)
+                            (other_row > 0)
                         )
                         {
                             n_roads++;
                         }
                         if(
-                            (cityscape_bldg_array->RC[(var_E + 1)][var_C] == -5)
+                            (cityscape_bldg_array->RC[(other_row + 1)][other_col] == -5)
                             &&
-                            (var_E < 14)
+                            (other_row < 14)
                         )
                         {
                             n_roads++;
                         }
                         if(
-                            (cityscape_bldg_array->RC[var_E][(var_C - 1)] == -5)
+                            (cityscape_bldg_array->RC[other_row][(other_col - 1)] == -5)
                             &&
-                            (var_C > 0)
+                            (other_col > 0)
                         )
                         {
                             n_roads++;
                         }
                         if(
-                            (cityscape_bldg_array->RC[var_E][(var_C + 1)] == -5)
+                            (cityscape_bldg_array->RC[other_row][(other_col + 1)] == -5)
                             &&
-                            (var_C < 22)
+                            (other_col < 22)
                         )
                         {
                             n_roads++;
                         }
                         if(n_roads > 0)
                         {
-                            for(var_2 = (var_A + 1); var_2 < var_E; var_2++)
+                            for(itr_rows = (road_row + 1); itr_rows < other_row; itr_rows++)
                             {
-                                cityscape_bldg_array->RC[var_2][var_8] = -5;
+                                cityscape_bldg_array->RC[itr_rows][road_col] = -5;
                             }
                         }
                     }
@@ -679,11 +706,12 @@ void Cityscape_Roads_1__WIP(int16_t xstart, int16_t ystart)
     Draw_Picture_To_Bitmap(cityscape_roads_seg, cityscape_pict_seg);
 
     // BUGBUG  Reset_Animation_Frame(cityscape_roads_horizontal_mask_seg, 0);
+    /* OGBUG: redundant -- asm: xor ax, ax / push ax / push [cityscape_roads_horizontal_mask_seg] / call Reset_Animation_Frame / pop cx / pop cx; the 0 is an extra argument Reset_Animation_Frame (one parameter, picture) never reads */
     Reset_Animation_Frame(cityscape_roads_horizontal_mask_seg);
 
     Draw_Picture_To_Bitmap(cityscape_roads_horizontal_mask_seg, scratch_bitmap_seg);
 
-    Cityscape_Roads_2__WIP(cityscape_pict_seg);
+    Cityscape_Roads_2(cityscape_pict_seg);
 
     Draw_Picture((xstart + 1), (ystart + 17), cityscape_pict_seg);
 
@@ -694,7 +722,7 @@ void Cityscape_Roads_1__WIP(int16_t xstart, int16_t ystart)
 Cityscape_Roads_1()
     |-> Cityscape_Roads_2(cityscape_pict_seg)
 */
-void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
+void Cityscape_Roads_2(SAMB_ptr cityscape_pict_seg)
 {
     int16_t itr1 = 0;  // _SI_
     int16_t itr2 = 0;  // _DI_
@@ -704,14 +732,25 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[0][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((29 + (itr1 * 10)), 4, cityscape_pict_seg);
+            Cityscape_Roads_3((29 + (itr1 * 10)), 4, cityscape_pict_seg);
         }
     }
 
     // #2 CR4
     if(cityscape_bldg_array->RC[0][4] == -2)  // [ 0][ 4] intersection A1
     {
-        Cityscape_Roads_4__WIP(69, 4, cityscape_pict_seg);
+        Cityscape_Roads_4(69, 4, cityscape_pict_seg);
+/* BEGIN:   REBUG */
+        /* CLAUDE */ /* REBUG */  /* asm: cmp [es:bx+6], -2 / jz / cmp [es:bx+0Ah], -2 / jnz / push 1 / push 72 / call Cityscape_Roads_4 -- the reconstruction dropped this, like #4 and #6 have */
+        if(
+            (cityscape_bldg_array->RC[0][3] == -2)
+            ||
+            (cityscape_bldg_array->RC[0][5] == -2)
+        )
+        {
+            Cityscape_Roads_4(72, 1, cityscape_pict_seg);
+        }
+/* END:     REBUG */
     }
 
     // #3 CR3
@@ -719,21 +758,21 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[0][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((27 + (itr1 * 10)), 4, cityscape_pict_seg);
+            Cityscape_Roads_3((27 + (itr1 * 10)), 4, cityscape_pict_seg);
         }
     }
 
     // #4 CR4
     if(cityscape_bldg_array->RC[0][9] == -2)  // [ 0][ 9] intersection A2
     {
-        Cityscape_Roads_4__WIP(117, 4, cityscape_pict_seg);
+        Cityscape_Roads_4(117, 4, cityscape_pict_seg);
         if(
             (cityscape_bldg_array->RC[0][8] == -2)
             ||
             (cityscape_bldg_array->RC[0][10] == -2)
         )
         {
-            Cityscape_Roads_4__WIP(120, 1, cityscape_pict_seg);
+            Cityscape_Roads_4(120, 1, cityscape_pict_seg);
         }
     }
 
@@ -742,21 +781,21 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[0][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((25 + (itr1 * 10)), 4, cityscape_pict_seg);
+            Cityscape_Roads_3((25 + (itr1 * 10)), 4, cityscape_pict_seg);
         }
     }
 
     // #6 CR4
     if(cityscape_bldg_array->RC[0][13] == -2)
     {
-        Cityscape_Roads_4__WIP(154, 4, cityscape_pict_seg);
+        Cityscape_Roads_4(154, 4, cityscape_pict_seg);
         if(
             (cityscape_bldg_array->RC[0][12] == -2)
             ||
             (cityscape_bldg_array->RC[0][14] == -2)
         )
         {
-            Cityscape_Roads_4__WIP(157, 1, cityscape_pict_seg);
+            Cityscape_Roads_4(157, 1, cityscape_pict_seg);
         }
     }
 
@@ -765,7 +804,7 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[0][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((22 + (itr1 * 10)), 4, cityscape_pict_seg);
+            Cityscape_Roads_3((22 + (itr1 * 10)), 4, cityscape_pict_seg);
         }
     }
 
@@ -778,14 +817,14 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[5][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((6 + (itr1 * 10)), 27, cityscape_pict_seg);
+            Cityscape_Roads_3((6 + (itr1 * 10)), 27, cityscape_pict_seg);
         }
     }
 
     // #9 CR4
     if(cityscape_bldg_array->RC[5][4] == -2)  // road #1,B
     {
-        Cityscape_Roads_4__WIP(46, 27, cityscape_pict_seg);
+        Cityscape_Roads_4(46, 27, cityscape_pict_seg);
     }
 
     // #10 CR3
@@ -793,14 +832,14 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[5][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((4 + (itr1 * 10)), 27, cityscape_pict_seg);
+            Cityscape_Roads_3((4 + (itr1 * 10)), 27, cityscape_pict_seg);
         }
     }
 
     // #11 CR4
     if(cityscape_bldg_array->RC[5][9] == -2)  // road #2,B
     {
-        Cityscape_Roads_4__WIP(94, 27, cityscape_pict_seg);
+        Cityscape_Roads_4(94, 27, cityscape_pict_seg);
     }
 
     // #12 CR3
@@ -808,14 +847,14 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[5][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((2 + (itr1 * 10)), 27, cityscape_pict_seg);
+            Cityscape_Roads_3((2 + (itr1 * 10)), 27, cityscape_pict_seg);
         }
     }
 
     // #13 CR4
     if(cityscape_bldg_array->RC[5][13] == -2)  // road #3,B
     {
-        Cityscape_Roads_4__WIP(131, 27, cityscape_pict_seg);
+        Cityscape_Roads_4(131, 27, cityscape_pict_seg);
     }
 
     // #14 CR3
@@ -823,26 +862,28 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[5][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((10 + (itr1 * 10)), 27, cityscape_pict_seg);
+            // Cityscape_Roads_3((10 + (itr1 * 10)), 27, cityscape_pict_seg);
+            /* CLAUDE */ /* REBUG */ Cityscape_Roads_3((itr1 * 10), 27, cityscape_pict_seg);  /* asm: mov ax, _SI_itr1 / mov dx, 10 / imul dx / push ax -- no constant added */
         }
     }
 
     // #15 CR4
     if(cityscape_bldg_array->RC[5][18] == -2)  // [ 5][18] intersection B4
     {
-        Cityscape_Roads_4__WIP(180, 27, cityscape_pict_seg);
+        Cityscape_Roads_4(180, 27, cityscape_pict_seg);
     }
 
     // #16 CR3
     if(cityscape_bldg_array->RC[5][19] == -2)  // [ 5][19] road #B nub right
     {
-        Cityscape_Roads_3__WIP(188, 27, cityscape_pict_seg);  // BUGBUG
+        Cityscape_Roads_3(188, 27, cityscape_pict_seg);  // BUGBUG
+        /* CLAUDE: the asm has this one call (push 27 / push 188 / call Cityscape_Roads_3), so the line matches it; whether row 5 columns 20-21 should also be drawn (the BUGBUGFIX loop below) needs a render to tell */
     }
 // BUGBUGFIX    for(itr1 = 19; itr1 < 22; itr1++)
 // BUGBUGFIX    {
 // BUGBUGFIX        if(cityscape_bldg_array->RC[5][itr1] == -2)
 // BUGBUGFIX        {
-// BUGBUGFIX            Cityscape_Roads_3__WIP((-3 + (itr1 * 10)), 27, cityscape_pict_seg);
+// BUGBUGFIX            Cityscape_Roads_3((-3 + (itr1 * 10)), 27, cityscape_pict_seg);
 // BUGBUGFIX        }
 // BUGBUGFIX    }
 
@@ -852,14 +893,14 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[9][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((-12 + (itr1 * 10)), 45, cityscape_pict_seg);
+            Cityscape_Roads_3((-12 + (itr1 * 10)), 45, cityscape_pict_seg);
         }
     }
 
     // #18 CR4
     if(cityscape_bldg_array->RC[9][4] == -2)
     {
-        Cityscape_Roads_4__WIP(28, 45, cityscape_pict_seg);
+        Cityscape_Roads_4(28, 45, cityscape_pict_seg);
     }
 
     // #19 CR3
@@ -867,14 +908,14 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[9][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((-14 + (itr1 * 10)), 45, cityscape_pict_seg);
+            Cityscape_Roads_3((-14 + (itr1 * 10)), 45, cityscape_pict_seg);
         }
     }
 
     // #20 CR4
     if(cityscape_bldg_array->RC[9][9] == -2)  // [ 9][ 9] intersection C2
     {
-        Cityscape_Roads_4__WIP(76, 45, cityscape_pict_seg);
+        Cityscape_Roads_4(76, 45, cityscape_pict_seg);
     }
 
     // #21 CR3
@@ -882,14 +923,14 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[9][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((-16 + (itr1 * 10)), 45, cityscape_pict_seg);
+            Cityscape_Roads_3((-16 + (itr1 * 10)), 45, cityscape_pict_seg);
         }
     }
 
     // #22 CR4
     if(cityscape_bldg_array->RC[9][13] == -2)  // [ 9][13] intersection C3
     {
-        Cityscape_Roads_4__WIP(113, 45, cityscape_pict_seg);
+        Cityscape_Roads_4(113, 45, cityscape_pict_seg);
     }
 
     // #23 CR3
@@ -897,14 +938,14 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[9][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((-19 + (itr1 * 10)), 45, cityscape_pict_seg);
+            Cityscape_Roads_3((-19 + (itr1 * 10)), 45, cityscape_pict_seg);
         }
     }
 
     // #24 CR4
     if(cityscape_bldg_array->RC[9][18] == -2)  // [ 9][18] intersection C4
     {
-        Cityscape_Roads_4__WIP(161, 45, cityscape_pict_seg);
+        Cityscape_Roads_4(161, 45, cityscape_pict_seg);
     }
 
     // #25 CR3
@@ -912,16 +953,17 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[9][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((-21 + (itr1 * 10)), 45, cityscape_pict_seg);
+            Cityscape_Roads_3((-21 + (itr1 * 10)), 45, cityscape_pict_seg);
         }
     }
 
     // #26 CR4
     if(cityscape_bldg_array->RC[14][4] == -2)  // [14][ 4] intersection D1
     {
-        Cityscape_Roads_4__WIP(5, 68, cityscape_pict_seg);
-        Cityscape_Roads_4__WIP(0, 45, cityscape_pict_seg);
-        Cityscape_Roads_4__WIP(2, 71, cityscape_pict_seg);
+        Cityscape_Roads_4(5, 68, cityscape_pict_seg);
+        // Cityscape_Roads_4(0, 45, cityscape_pict_seg);
+        /* CLAUDE */ /* REBUG */ Cityscape_Roads_4(0, 68, cityscape_pict_seg);  /* asm: push 68 / xor ax, ax / push ax / call Cityscape_Roads_4 */
+        Cityscape_Roads_4(2, 71, cityscape_pict_seg);
     }
 
     // #27 CR3
@@ -929,21 +971,22 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[14][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((-37 + (itr1 * 10)), 68, cityscape_pict_seg);
+            Cityscape_Roads_3((-37 + (itr1 * 10)), 68, cityscape_pict_seg);
         }
     }
 
     // #28 CR4
     if(cityscape_bldg_array->RC[14][9] == -2)  // [14][ 9] intersection D2
     {
-        Cityscape_Roads_4__WIP(68, 53, cityscape_pict_seg);
+        // Cityscape_Roads_4(68, 53, cityscape_pict_seg);
+        /* CLAUDE */ /* REBUG */ Cityscape_Roads_4(53, 68, cityscape_pict_seg);  /* asm: push 68 / push 53 / call Cityscape_Roads_4 -- x = 53, y = 68; the arguments were swapped */
         if(
             (cityscape_bldg_array->RC[14][8] == -2)
             ||
             (cityscape_bldg_array->RC[14][10] == -2)
         )
         {
-            Cityscape_Roads_4__WIP(52, 71, cityscape_pict_seg);
+            Cityscape_Roads_4(52, 71, cityscape_pict_seg);
         }
     }
 
@@ -952,21 +995,21 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[14][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((-39 + (itr1 * 10)), 68, cityscape_pict_seg);
+            Cityscape_Roads_3((-39 + (itr1 * 10)), 68, cityscape_pict_seg);
         }
     }
 
     // #30 CR4
     if(cityscape_bldg_array->RC[14][13] == -2)  // [14][13] intersection D3
     {
-        Cityscape_Roads_4__WIP(91, 68, cityscape_pict_seg);
+        Cityscape_Roads_4(91, 68, cityscape_pict_seg);
         if(
             (cityscape_bldg_array->RC[14][12] == -2)
             ||
             (cityscape_bldg_array->RC[14][14] == -2)
         )
         {
-            Cityscape_Roads_4__WIP(89, 71, cityscape_pict_seg);
+            Cityscape_Roads_4(89, 71, cityscape_pict_seg);
         }
     }
 
@@ -975,21 +1018,21 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[14][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((-41 + (itr1 * 10)), 68, cityscape_pict_seg);
+            Cityscape_Roads_3((-41 + (itr1 * 10)), 68, cityscape_pict_seg);
         }
     }
 
     // #32 CR4
     if(cityscape_bldg_array->RC[14][18] == -2)  // [14][18] intersection D4
     {
-        Cityscape_Roads_4__WIP(139, 68, cityscape_pict_seg);
+        Cityscape_Roads_4(139, 68, cityscape_pict_seg);
         if(
             (cityscape_bldg_array->RC[14][17] == -2)
             ||
             (cityscape_bldg_array->RC[14][19] == -2)
         )
         {
-            Cityscape_Roads_4__WIP(137, 71, cityscape_pict_seg);  // ~[15][18]
+            Cityscape_Roads_4(137, 71, cityscape_pict_seg);  // ~[15][18]
         }
     }
 
@@ -998,7 +1041,7 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[14][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((-44 + (itr1 * 10)), 68, cityscape_pict_seg);
+            Cityscape_Roads_3((-44 + (itr1 * 10)), 68, cityscape_pict_seg);
         }
     }
 
@@ -1009,7 +1052,7 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[itr2][4] == -2)
         {
-            Cityscape_Roads_5__WIP((70 - (itr2 * 5)), (-1 + (itr2 * 5)), cityscape_pict_seg);
+            Cityscape_Roads_5((70 - (itr2 * 5)), (-1 + (itr2 * 5)), cityscape_pict_seg);
         }
     }
 
@@ -1018,7 +1061,7 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[itr2][4] == -2)
         {
-            Cityscape_Roads_5__WIP((72 - (itr2 * 5)), (-3 + (itr2 * 5)), cityscape_pict_seg);
+            Cityscape_Roads_5((72 - (itr2 * 5)), (-3 + (itr2 * 5)), cityscape_pict_seg);
         }
     }
 
@@ -1027,7 +1070,7 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[itr2][4] == -2)
         {
-            Cityscape_Roads_5__WIP((74 - (itr2 * 5)), (-5 + (itr2 * 5)), cityscape_pict_seg);
+            Cityscape_Roads_5((74 - (itr2 * 5)), (-5 + (itr2 * 5)), cityscape_pict_seg);
         }
     }
 
@@ -1036,7 +1079,7 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[itr2][9] == -2)
         {
-            Cityscape_Roads_5__WIP((118 - (itr2 * 5)), (-1 + (itr2 * 5)), cityscape_pict_seg);
+            Cityscape_Roads_5((118 - (itr2 * 5)), (-1 + (itr2 * 5)), cityscape_pict_seg);
         }
     }
 
@@ -1045,7 +1088,7 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[itr2][9] == -2)
         {
-            Cityscape_Roads_5__WIP((120 - (itr2 * 5)), (-3 + (itr2 * 5)), cityscape_pict_seg);
+            Cityscape_Roads_5((120 - (itr2 * 5)), (-3 + (itr2 * 5)), cityscape_pict_seg);
         }
     }
 
@@ -1054,7 +1097,7 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[itr2][9] == -2)
         {
-            Cityscape_Roads_5__WIP((122 - (itr2 * 5)), (-5 + (itr2 * 5)), cityscape_pict_seg);
+            Cityscape_Roads_5((122 - (itr2 * 5)), (-5 + (itr2 * 5)), cityscape_pict_seg);
         }
     }
 
@@ -1063,7 +1106,7 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[itr2][13] == -2)
         {
-            Cityscape_Roads_5__WIP((156 - (itr2 * 5)), (-1 + (itr2 * 5)), cityscape_pict_seg);
+            Cityscape_Roads_5((156 - (itr2 * 5)), (-1 + (itr2 * 5)), cityscape_pict_seg);
         }
     }
 
@@ -1072,7 +1115,7 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[itr2][13] == -2)
         {
-            Cityscape_Roads_5__WIP((158 - (itr2 * 5)), (-3 + (itr2 * 5)), cityscape_pict_seg);
+            Cityscape_Roads_5((158 - (itr2 * 5)), (-3 + (itr2 * 5)), cityscape_pict_seg);
         }
     }
 
@@ -1081,7 +1124,7 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[itr2][13] == -2)
         {
-            Cityscape_Roads_5__WIP((160 - (itr2 * 5)), (-5 + (itr2 * 5)), cityscape_pict_seg);
+            Cityscape_Roads_5((160 - (itr2 * 5)), (-5 + (itr2 * 5)), cityscape_pict_seg);
         }
     }
 
@@ -1090,7 +1133,7 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[itr2][18] == -2)
         {
-            Cityscape_Roads_5__WIP((204 - (itr2 * 5)), (-1 + (itr2 * 5)), cityscape_pict_seg);
+            Cityscape_Roads_5((204 - (itr2 * 5)), (-1 + (itr2 * 5)), cityscape_pict_seg);
         }
     }
 
@@ -1099,7 +1142,7 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[itr2][18] == -2)
         {
-            Cityscape_Roads_5__WIP((206 - (itr2 * 5)), (-3 + (itr2 * 5)), cityscape_pict_seg);
+            Cityscape_Roads_5((206 - (itr2 * 5)), (-3 + (itr2 * 5)), cityscape_pict_seg);
         }
     }
 
@@ -1108,7 +1151,7 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
     {
         if(cityscape_bldg_array->RC[itr2][18] == -2)
         {
-            Cityscape_Roads_5__WIP((208 - (itr2 * 5)), (-5 + (itr2 * 5)), cityscape_pict_seg);
+            Cityscape_Roads_5((208 - (itr2 * 5)), (-5 + (itr2 * 5)), cityscape_pict_seg);
         }
     }
 
@@ -1119,12 +1162,12 @@ void Cityscape_Roads_2__WIP(SAMB_ptr cityscape_pict_seg)
 Cityscape_Roads_2()
     |-> Cityscape_Roads_3((29 + (itr * 10)), 4, IDK_cityscape_pict_seg);
 */
-void Cityscape_Roads_3__WIP(int16_t x, int16_t y, SAMB_ptr cityscape_pict_seg)
+void Cityscape_Roads_3(int16_t x, int16_t y, SAMB_ptr cityscape_pict_seg)
 {
     uint8_t * fp_cityscape_pict_seg = 0;
     int16_t itr = 0;
     int16_t height = 0;  // _DI_
-    int16_t size = 0;  // _SI_
+    int16_t pixel_offset = 0;  // _SI_  /* asm: _SI_size */
 
     // DOMSDOS  height = farpeekw(cityscape_pict_seg, s_FLIC_HDR.height);
     height = GET_2B_OFS(cityscape_pict_seg, FLIC_HDR_POS_HEIGHT);
@@ -1132,38 +1175,39 @@ void Cityscape_Roads_3__WIP(int16_t x, int16_t y, SAMB_ptr cityscape_pict_seg)
     // DOMSDOS  fp_cityscape_pict_seg = SA_MK_FP0(cityscape_pict_seg);
     fp_cityscape_pict_seg = (uint8_t *)cityscape_pict_seg;
 
-    size = (height * x) + y + 18;
+    pixel_offset = (height * x) + y + 18;
 
-    *(fp_cityscape_pict_seg + size + FLIC_HDR_POS_WIDTH) = 0;
+    // *(fp_cityscape_pict_seg + size + FLIC_HDR_POS_WIDTH) = 0;
+    /* CLAUDE */ *(fp_cityscape_pict_seg + pixel_offset) = 0;  /* asm: mov [byte ptr es:bx], 0 -- IDA shows the 0 displacement as s_FLIC_HDR.width in Roads_3; it is the pixel at pixel_offset, not the header's width */
 
-    size += (height - 1);
+    pixel_offset += (height - 1);
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
-    *(fp_cityscape_pict_seg + size + 1) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 1) = 0;
 
-    size += (height - 1);
+    pixel_offset += (height - 1);
 
     for(itr = 0; itr < 8; itr++)
     {
 
-        *(fp_cityscape_pict_seg + size) = 0;
+        *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
-        *(fp_cityscape_pict_seg + size + 1) = 0;
+        *(fp_cityscape_pict_seg + pixel_offset + 1) = 0;
 
-        *(fp_cityscape_pict_seg + size + 2) = 0;
+        *(fp_cityscape_pict_seg + pixel_offset + 2) = 0;
 
-        size += height;
+        pixel_offset += height;
 
     }
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
-    *(fp_cityscape_pict_seg + size + 1) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 1) = 0;
 
-    size += height;
+    pixel_offset += height;
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
 }
 
@@ -1173,12 +1217,13 @@ void Cityscape_Roads_3__WIP(int16_t x, int16_t y, SAMB_ptr cityscape_pict_seg)
 Cityscape_Roads_2()
     |-> Cityscape_Roads_4(69, 4, IDK_cityscape_pict_seg);
 */
-void Cityscape_Roads_4__WIP(int16_t x, int16_t y, SAMB_ptr picture)
+// void Cityscape_Roads_4__WIP(int16_t x, int16_t y, SAMB_ptr picture)
+/* CLAUDE */ /* REBUG */ void Cityscape_Roads_4(int16_t x, int16_t y, SAMB_ptr cityscape_pict_seg)  /* asm: arg cityscape_pict_seg [bp+0Ah] -- the parameter was named picture, so the body read the global cityscape_pict_seg instead (every caller passes that global, so nothing drew wrong) */
 {
     uint8_t * fp_cityscape_pict_seg = 0;
     int16_t itr = 0;
     int16_t height = 0;  // _DI_
-    int16_t size = 0;  // _SI_
+    int16_t pixel_offset = 0;  // _SI_  /* asm: _SI_size */
 
     // DOMSDOS  height = farpeekw(cityscape_pict_seg, s_FLIC_HDR.height);
     height = GET_2B_OFS(cityscape_pict_seg, FLIC_HDR_POS_HEIGHT);
@@ -1186,38 +1231,39 @@ void Cityscape_Roads_4__WIP(int16_t x, int16_t y, SAMB_ptr picture)
     // DOMSDOS  fp_cityscape_pict_seg = SA_MK_FP0(cityscape_pict_seg);
     fp_cityscape_pict_seg = (uint8_t *)cityscape_pict_seg;
 
-    size = (height * x) + y + 18;
+    pixel_offset = (height * x) + y + 18;
 
-    *(fp_cityscape_pict_seg + size + FLIC_HDR_POS_WIDTH) = 0;
+    // *(fp_cityscape_pict_seg + size + FLIC_HDR_POS_WIDTH) = 0;
+    /* CLAUDE */ *(fp_cityscape_pict_seg + pixel_offset) = 0;  /* asm: mov [byte ptr es:bx], 0 -- IDA shows the 0 displacement as s_FLIC_HDR.width in Roads_3; it is the pixel at pixel_offset, not the header's width */
 
-    size += (height - 1);
+    pixel_offset += (height - 1);
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
-    *(fp_cityscape_pict_seg + size + 1) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 1) = 0;
 
-    size += (height - 1);
+    pixel_offset += (height - 1);
 
     for(itr = 0; itr < 6; itr++)
     {
 
-        *(fp_cityscape_pict_seg + size) = 0;
+        *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
-        *(fp_cityscape_pict_seg + size + 1) = 0;
+        *(fp_cityscape_pict_seg + pixel_offset + 1) = 0;
 
-        *(fp_cityscape_pict_seg + size + 2) = 0;
+        *(fp_cityscape_pict_seg + pixel_offset + 2) = 0;
 
-        size += height;
+        pixel_offset += height;
 
     }
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
-    *(fp_cityscape_pict_seg + size + 1) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 1) = 0;
 
-    size += height;
+    pixel_offset += height;
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
 }
 
@@ -1227,11 +1273,11 @@ void Cityscape_Roads_4__WIP(int16_t x, int16_t y, SAMB_ptr picture)
 Cityscape_Roads_2()
     |-> Cityscape_Roads_5((70 - (5 * _DI_itr)), ((5 * _DI_itr) - 1), IDK_cityscape_pict_seg);
 */
-void Cityscape_Roads_5__WIP(int16_t x, int16_t y, SAMB_ptr cityscape_pict_seg)
+void Cityscape_Roads_5(int16_t x, int16_t y, SAMB_ptr cityscape_pict_seg)
 {
     uint8_t * fp_cityscape_pict_seg = 0;
     int16_t height = 0;  // _DI_
-    int16_t size = 0;  // _SI_
+    int16_t pixel_offset = 0;  // _SI_  /* asm: _SI_size */
 
     // DOMSDOS  height = farpeekw(cityscape_pict_seg, s_FLIC_HDR.height);
     height = GET_2B_OFS(cityscape_pict_seg, FLIC_HDR_POS_HEIGHT);
@@ -1239,85 +1285,86 @@ void Cityscape_Roads_5__WIP(int16_t x, int16_t y, SAMB_ptr cityscape_pict_seg)
     // DOMSDOS  fp_cityscape_pict_seg = SA_MK_FP0(cityscape_pict_seg);
     fp_cityscape_pict_seg = (uint8_t *)cityscape_pict_seg;
 
-    size = (height * x) + y + 23;
+    pixel_offset = (height * x) + y + 23;
 
-    *(fp_cityscape_pict_seg + size + FLIC_HDR_POS_WIDTH) = 0;
+    // *(fp_cityscape_pict_seg + size + FLIC_HDR_POS_WIDTH) = 0;
+    /* CLAUDE */ *(fp_cityscape_pict_seg + pixel_offset) = 0;  /* asm: mov [byte ptr es:bx], 0 -- the pixel at pixel_offset, not the header's width */
 
-    size += (height - 1);
+    pixel_offset += (height - 1);
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
-    *(fp_cityscape_pict_seg + size + 1) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 1) = 0;
 
-    size += (height - 1);
+    pixel_offset += (height - 1);
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
-    *(fp_cityscape_pict_seg + size + 1) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 1) = 0;
 
-    *(fp_cityscape_pict_seg + size + 2) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 2) = 0;
 
-    size += (height - 1);
+    pixel_offset += (height - 1);
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
-    *(fp_cityscape_pict_seg + size + 1) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 1) = 0;
 
-    *(fp_cityscape_pict_seg + size + 2) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 2) = 0;
 
-    *(fp_cityscape_pict_seg + size + 3) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 3) = 0;
 
-    size += (height - 1);
+    pixel_offset += (height - 1);
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
-    *(fp_cityscape_pict_seg + size + 1) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 1) = 0;
 
-    *(fp_cityscape_pict_seg + size + 2) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 2) = 0;
 
-    *(fp_cityscape_pict_seg + size + 3) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 3) = 0;
 
-    *(fp_cityscape_pict_seg + size + 4) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 4) = 0;
 
-    size += height;
+    pixel_offset += height;
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
-    *(fp_cityscape_pict_seg + size + 1) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 1) = 0;
 
-    *(fp_cityscape_pict_seg + size + 2) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 2) = 0;
 
-    *(fp_cityscape_pict_seg + size + 3) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 3) = 0;
 
-    *(fp_cityscape_pict_seg + size + 4) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 4) = 0;
 
-    size += height;
+    pixel_offset += height;
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
-    *(fp_cityscape_pict_seg + size + 1) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 1) = 0;
 
-    *(fp_cityscape_pict_seg + size + 2) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 2) = 0;
 
-    *(fp_cityscape_pict_seg + size + 3) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 3) = 0;
 
-    size += height;
+    pixel_offset += height;
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
-    *(fp_cityscape_pict_seg + size + 1) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 1) = 0;
 
-    *(fp_cityscape_pict_seg + size + 2) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 2) = 0;
 
-    size += height;
+    pixel_offset += height;
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
-    *(fp_cityscape_pict_seg + size + 1) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset + 1) = 0;
 
-    size += height;
+    pixel_offset += height;
 
-    *(fp_cityscape_pict_seg + size) = 0;
+    *(fp_cityscape_pict_seg + pixel_offset) = 0;
 
 }
 
@@ -1325,7 +1372,7 @@ void Cityscape_Roads_5__WIP(int16_t x, int16_t y, SAMB_ptr cityscape_pict_seg)
 // WZD o144p08
 /*
 
-Cityscape_Window__WIP()
+Cityscape_Window()
     |-> Cityscape_Draw_Buildings(_SI_city_idx, _DI_xstart, ystart, bldg_idx_1)
 
 */
@@ -1625,7 +1672,7 @@ void Cityscape_Draw_Buildings(int16_t city_idx, int16_t x_start, int16_t y_start
     // set/incremented in Cityscape_Add_Bldg_To_Fields_Array()
     // cityscape_bldg_fields[]
     // populated in Cityscape_Add_Bldg_To_Fields_Array()
-    // allocated in Cityscape_Window__WIP()  100 * 14 * 2
+    // allocated in Cityscape_Window()  100 * 14 * 2
     for(itr = 0; itr < cityscape_bldg_count; itr++)
     {
         bldg_idx = cityscape_bldg_fields[itr].field_bldg_idx;

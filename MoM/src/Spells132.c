@@ -842,9 +842,9 @@ void Cast_Resurrection(int16_t player_idx)
 
                 Spell_Animation_Load_Graphics(spl_Resurrection);
 
-                Spell_Animation_Load_Sound_Effect__WIP(spl_Resurrection);
+                Spell_Animation_Load_Sound_Effect(spl_Resurrection);
 
-                Spell_Animation_Screen__WIP(_players[player_idx].summon_wx, _players[player_idx].summon_wy, _players[player_idx].summon_wp);
+                Spell_Animation_Screen(_players[player_idx].summon_wx, _players[player_idx].summon_wy, _players[player_idx].summon_wp);
 
                 _UNITS[(_units - 1)].Finished = ST_FALSE;
 
@@ -1009,7 +1009,7 @@ void Cast_Plane_Shift_Draw(int16_t wx, int16_t wy, int16_t wp)
 // WZD o132p10
 /*
 
-¿ vs. WZD_o059.C  Do_Plane_Button__WIP() ?
+¿ vs. WZD_o059.C  Do_Plane_Button() ?
 
 */
 int16_t Cast_Plane_Shift(int16_t player_idx)
@@ -1104,7 +1104,7 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
             sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr132, 106, _screen_seg);
             sound_buffer_size = lbxload_entry_length;
 
-            Spell_Animation_Load_Sound_Effect__WIP(spl_Plane_Shift);
+            Spell_Animation_Load_Sound_Effect(spl_Plane_Shift);
 
             spell_animation_seg = Allocate_Next_Block(_screen_seg, 30);
 
@@ -1752,9 +1752,9 @@ void Cast_Floating_Island(int16_t player_idx)
 
         Spell_Animation_Load_Graphics(spl_Floating_Island);
 
-        Spell_Animation_Load_Sound_Effect__WIP(spl_Floating_Island);
+        Spell_Animation_Load_Sound_Effect(spl_Floating_Island);
 
-        Spell_Animation_Screen__WIP(wx, wy, wp);
+        Spell_Animation_Screen(wx, wy, wp);
 
         Full_Draw_Main_Screen();
 
@@ -1903,11 +1903,11 @@ int16_t Cast_Lycantrophy(int16_t player_idx)
             )
             {
 
-                Spell_Animation_Load_Sound_Effect__WIP(spl_Lycanthropy);
+                Spell_Animation_Load_Sound_Effect(spl_Lycanthropy);
 
                 Spell_Animation_Load_Graphics(spl_Lycanthropy);
 
-                Spell_Animation_Screen__WIP(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp);
+                Spell_Animation_Screen(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp);
 
                 Full_Draw_Main_Screen();
 
@@ -2000,7 +2000,7 @@ int16_t Cast_Wall_Of_Stone(int16_t player_idx)
         )
         {
 
-            City_Enchantment_Anim_1__WIP(city_idx, spl_Wall_Of_Stone, player_idx);
+            City_Enchantment_Anim_1(city_idx, spl_Wall_Of_Stone, player_idx);
 
         }
 
@@ -2019,7 +2019,7 @@ int16_t Cast_Wall_Of_Stone(int16_t player_idx)
         )
         {
 
-            City_Enchantment_Anim_2__WIP(city_idx, spl_Wall_Of_Stone, player_idx);
+            City_Enchantment_Anim_2(city_idx, spl_Wall_Of_Stone, player_idx);
 
         }
 
@@ -2062,7 +2062,7 @@ int16_t Cast_Spell_Of_Return(int16_t player_idx)
 
     if(return_value == ST_TRUE)
     {
-        City_Enchantment_Anim_1__WIP(scsv1, spl_Spell_Of_Return, player_idx);
+        City_Enchantment_Anim_1(scsv1, spl_Spell_Of_Return, player_idx);
         _players[player_idx].summon_wx = _CITIES[scsv1].wx;
         _players[player_idx].summon_wy = _CITIES[scsv1].wy;
         _players[player_idx].summon_wp = _CITIES[scsv1].wp;
@@ -2071,7 +2071,7 @@ int16_t Cast_Spell_Of_Return(int16_t player_idx)
         _FORTRESSES[player_idx].wp = _CITIES[scsv1].wp;
         _FORTRESSES[player_idx].active = ST_TRUE;
         _players[player_idx].capital_race = _CITIES[scsv1].race;
-        City_Enchantment_Anim_2__WIP(scsv1, spl_Spell_Of_Return, player_idx);
+        City_Enchantment_Anim_2(scsv1, spl_Spell_Of_Return, player_idx);
     }
 
     Release_Block(_screen_seg);

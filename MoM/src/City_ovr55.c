@@ -522,7 +522,7 @@ void Enemy_City_Screen_Draw(void)
 
     City_Screen_Draw_City_Enchantments((x_start + 139), (y_start + 51));
 
-    Cityscape_Window__WIP(_city_idx, (x_start + 4), (y_start + 101), 0, ST_UNDEFINED);
+    Cityscape_Window(_city_idx, (x_start + 4), (y_start + 101), 0, ST_UNDEFINED);
 
     // BUGBUG  Dasm looks like Cityscape_Draw_Scanned_Building_Name(_CITIES[_city_idx].owner_idx, x_start, city_screen_scanned_field);
     Cityscape_Draw_Scanned_Building_Name(city_screen_scanned_field, x_start, _CITIES[_city_idx].owner_idx);
@@ -2613,7 +2613,8 @@ void Resource_Breakdown(int16_t resource_id)
 
         } break;
 
-        case 3:
+        // case 3:
+        /* CLAUDE */ /* REBUG */  /* asm: off_4DA0B[3] = loc_4D8DC, the end of the switch -- Building Maintenance has no case: no labels, no City_Gold_Breakdown(); the m_resource_id == 3 block below fills the list */
         case 4:
         {
 

@@ -24,8 +24,8 @@ m_IDK_diplomatic_order gets used as diplomsg_0_record_number
 
 
 XREF:
-    DIPL_sub_72DB6()
-    DIPL_sub_72DB6()
+    Diplomacy_Proposal_Response()
+    Diplomacy_Proposal_Response()
     j_Get_Diplomacy_Statement_()
-        Diplomacy_Screen_Draw__WIP()
+        Diplomacy_Screen_Draw()
         sub_6F51A()

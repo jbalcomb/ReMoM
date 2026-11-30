@@ -434,7 +434,7 @@ void Spellbook_Group_Counts(void);
 void Build_Spellbook(int16_t spell_list_type, int16_t page_spell_count);
 
 // WZD o117p05
-int16_t UU_IDK_turn_to_cast__STUB(int16_t player_idx);
+int16_t Player_Spell_Turns_To_Cast(int16_t player_idx, int16_t spell_idx);
 
 // WZD o117p06
 int16_t Combat_Spellbook_Build(int16_t caster_idx);

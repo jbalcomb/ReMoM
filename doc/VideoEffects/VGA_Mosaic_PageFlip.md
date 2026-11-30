@@ -26,7 +26,7 @@ PageFlip_Dissolve()
 MGC
     PageFlip_Dissolve
         PageFlip_FX+2C             call    PageFlip_Dissolve
-        Chancellor_Screen__WIP+324 call    PageFlip_Dissolve
+        Chancellor_Screen+324 call    PageFlip_Dissolve
         Hire_Hero_Popup+2C0        call    PageFlip_Dissolve
         Dissolve_Main_Screen+12    call    PageFlip_Dissolve
 
@@ -47,7 +47,7 @@ MGC
         Cast_Enchant_Road:loc_B1460                      call    j_PageFlip_Dissolve
         Global_Enchantment_Screen:@@Done    call    j_PageFlip_Dissolve
         IDK_SummonAnim+110                               call    j_PageFlip_Dissolve
-        City_Enchantment_Anim_2__WIP+185 call    j_PageFlip_Dissolve
+        City_Enchantment_Anim_2+185 call    j_PageFlip_Dissolve
         WIZ_GlobalSpellAnim+1CA                          call    j_PageFlip_Dissolve
         Target_Wizard_Screen:loc_C0676                   call    j_PageFlip_Dissolve
 

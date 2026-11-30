@@ -17,6 +17,7 @@
 #include "../../MoX/src/MOM_DEF.h"
 #include "MainScr.h"
 #include "MainScr_Maps.h"  /* TILE_Explore(); */
+#include "NEXTTURN.h"  /* CLAUDE: Player_Units_Max_Range() for Do_Plane_Button() */
 #include "Outpost.h"
 #include "Terrain.h"
 #include "UNITTYPE.h"
@@ -635,11 +636,12 @@ void Set_Square_Explored_Flags_Range(int16_t wx, int16_t wy, int16_t wp, int16_t
 }
 
 // WZD o59p19
-void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t * map_plane)
+void Do_Plane_Button(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t * map_plane)
 {
     int16_t stack_is_on_tower = 0;
     int16_t stack_plane_shift = 0;
 // Radius= word ptr -0Eh
+    /* CLAUDE */ int16_t scout_range = 0;  /* asm: _scout_range= word ptr -0Eh -- used by the Planar Travel move below, which was missing */
     int16_t unit_world_x = 0;
     int16_t unit_world_y = 0;
     int16_t stack_planar_travel = 0;
@@ -648,7 +650,7 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
     int16_t orig_map_plane = 0;
     // int16_t curr_map_plane;  // _DI_
 
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: Do_Plane_Button__WIP(player_idx = %d, *map_x = %d, *map_y = %d, *map_plane = %d)", __FILE__, __LINE__, player_idx, *map_x, *map_y, *map_plane);
+    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: Do_Plane_Button(player_idx = %d, *map_x = %d, *map_y = %d, *map_plane = %d)", __FILE__, __LINE__, player_idx, *map_x, *map_y, *map_plane);
 
     // curr_map_plane = *map_plane;
     _active_stack_has_path = 0;
@@ -684,6 +686,7 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
     /*
         HERE: stack_planar_travel = {-1, 0, 1, 99}
         -1: default/undefined
+        CLAUDE: there is no -1 -- asm: mov [bp+stack_planar_travel], e_ST_FALSE is the default, so 0 also covers 'no active stack'
          0: Stack_Has_PlanarTravel() == ST_FALSE && _unit_stack_count > 0 && all_units_moved == ST_FALSE
          1: Stack_Has_PlanarTravel() == ST_TRUE && Check_Planar_Seal() == ST_FALSE && _unit_stack_count > 0 && all_units_moved == ST_FALSE
         99: Stack_Has_PlanarTravel() == ST_TRUE && Check_Planar_Seal() == ST_TRUE && _unit_stack_count > 0 && all_units_moved == ST_FALSE
@@ -696,12 +699,44 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
     if(stack_planar_travel == ST_TRUE)
     {
         stack_plane_shift = Check_Stack_Plane_Shift(_unit_stack[0].unit_idx, *map_plane);
-        if(stack_plane_shift == -2)
+/* BEGIN:   REBUG */
+//         if(stack_plane_shift == -2)
+//         {
+//             *map_plane = orig_map_plane;
+//             Warn0(_msg_units_cant_planar_travel); // "The selected units cannot Planar Travel at this location."
+//         }
+//         Reset_Map_Draw();
+/* asm: mov ax, [bp+stack_plane_shift] / cmp ax, -2 / jz / cmp ax, -1 / jz loc_525B4 / jmp @@JmpDone -- a switch; the -1 case (move the stack to the other plane) was missing, so Planar Travel only flipped the map view, and any other value skips Reset_Map_Draw() */
+        switch(stack_plane_shift)
         {
-            *map_plane = orig_map_plane;
-            Warn0(_msg_units_cant_planar_travel); // "The selected units cannot Planar Travel at this location."
+            case -2:
+            {
+                *map_plane = orig_map_plane;
+                Warn0(_msg_units_cant_planar_travel); // "The selected units cannot Planar Travel at this location."
+                Reset_Map_Draw();
+            } break;
+            case -1:
+            {
+                for(itr_towers = 0; itr_towers < _unit_stack_count; itr_towers++)  /* asm: the stack loop reuses itr_towers ([bp-4]) */
+                {
+                    if(_unit_stack[itr_towers].active == ST_TRUE)
+                    {
+                        unit_stack_unit_idx = _unit_stack[itr_towers].unit_idx;
+                        _UNITS[unit_stack_unit_idx].wp = (int8_t)*map_plane;
+                    }
+                }
+                unit_stack_unit_idx = _unit_stack[0].unit_idx;
+                unit_world_x = _UNITS[unit_stack_unit_idx].wx;
+                unit_world_y = _UNITS[unit_stack_unit_idx].wy;
+                Select_Unit_Stack(player_idx, map_x, map_y, *map_plane, unit_world_x, unit_world_y);
+                scout_range = Player_Units_Max_Range(player_idx, unit_world_x, unit_world_y, *map_plane);
+                Set_Square_Explored_Flags_Range(unit_world_x, unit_world_y, *map_plane, scout_range);
+                Contact_Players_In_Scouting_Range(player_idx, unit_world_x, unit_world_y, *map_plane, scout_range);  /* asm: call j_AI_ContactWizards */
+                Update_Scouted_And_Contacted();
+                Reset_Map_Draw();
+            } break;
         }
-        Reset_Map_Draw();
+/* END:     REBUG */
     }
     /*
         END: Yay PlanarTravel, Nay PlanarSeal
@@ -716,6 +751,7 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
         {
             // HERE: Nay Active Stack OR Nay PlanarTravel NOT Yay PlanarTravel, Yay PlanarSeal
             // if(curr_map_plane == orig_map_plane)  /* ¿ ~== stack_planar_travel = 99 ? ¿ couln't possibly, but would only happens if Check_Stack_Plane_Shift() returned -2 ? */
+            /* CLAUDE: OGBUG: dead code -- with two planes, *map_plane is (orig_map_plane + 1) % 2 here (only the Planar Seal path, stack_planar_travel 99, put it back, and that skips this block), so the test is never true */
             if(*map_plane == orig_map_plane)
             {
                 // curr_map_plane = ((curr_map_plane + 1) % NUM_PLANES);
@@ -761,7 +797,7 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
     Reset_Stack_Draw_Priority();
     Set_Entities_On_Map_Window(*map_x, *map_y, *map_plane);
 
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: END: Do_Plane_Button__WIP(player_idx = %d, *map_x = %d, *map_y = %d, *map_plane = %d)", __FILE__, __LINE__, player_idx, *map_x, *map_y, *map_plane);
+    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: END: Do_Plane_Button(player_idx = %d, *map_x = %d, *map_y = %d, *map_plane = %d)", __FILE__, __LINE__, player_idx, *map_x, *map_y, *map_plane);
 
 }
 

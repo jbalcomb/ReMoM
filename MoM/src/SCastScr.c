@@ -217,7 +217,7 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
         if(input_field_idx == _plane_button)
         {
             Play_Left_Click();
-            Do_Plane_Button__WIP(_current_player_idx, &_map_x, &_map_y, &_map_plane);
+            Do_Plane_Button(_current_player_idx, &_map_x, &_map_y, &_map_plane);
             Reset_Map_Draw();
             MainScr_Create_Reduced_Map_Picture();
             Deactivate_Auto_Function();

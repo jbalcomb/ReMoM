@@ -273,7 +273,7 @@ item at :149, not a defect of this class.
 
 - [LoadScr.c:463](../../MoM/src/LoadScr.c#L463) — the load-screen **Quit** button, not an ending. Its
   replacement sits directly below it (`current_screen = scr_Main_Menu_Screen; leave_screen_flag = ST_TRUE;`).
-- [NewGame.c:1619](../../MoM/src/NewGame.c#L1619) — `GAME_WizardsLaunch__WIP` is reachable only under
+- [NewGame.c:1619](../../MoM/src/NewGame.c#L1619) — `GAME_WizardsLaunch` is reachable only under
   `#if (PLATFORM == DOS16)` ([NewGame.c:1576](../../MoM/src/NewGame.c#L1576)); the SDL2/LIN64 branches set
   `current_screen = scr_Main_Screen` instead, and a `/* HACK */ return ST_TRUE;` at :1573 short-circuits the
   block regardless. Dead on this platform.

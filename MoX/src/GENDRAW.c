@@ -1682,7 +1682,7 @@ XREF:
         Draw_Expanding_Box(mirror_start_x, mirror_start_y, (mirror_start_x + 179), (mirror_start_y + 195), OL, OT, OR, OB, ST_TRUE)
     Unit_List_Window()
         Draw_Expanding_Box(m_ulw_start_x, m_ulw_start_y, (m_ulw_start_x + 238), (m_ulw_height + 5), x, y, (x + 19), (y + 16), ST_TRUE)
-    City_Enchantment_Anim_1__WIP()
+    City_Enchantment_Anim_1()
         Draw_Expanding_Box(53, 38, 268, 162, OL, OT, (OL + 20), (OT + 18), ST_FALSE)
 */
 void Draw_Expanding_Box(int16_t box_x1, int16_t box_y1, int16_t box_x2, int16_t box_y2, int16_t origin_x1, int16_t origin_y1, int16_t origin_x2, int16_t origin_y2, int16_t draw_expanding_box)

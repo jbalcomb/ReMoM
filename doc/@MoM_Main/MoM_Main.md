@@ -123,7 +123,7 @@ int MGC_main(int argc, char * argv[])
     }
     if(MIDI_DRV == SND_Roland)
     {
-        DOS_PrintString__STUB(str_Initializing_Roland_Drivers);  // "Initializing Roland Drivers...$"
+        DOS_PrintString(str_Initializing_Roland_Drivers);  // "Initializing Roland Drivers...$"
         Mark_Time();
         Release_Time(2);
     }
@@ -391,7 +391,7 @@ int WZD_main(int argc, char * argv[])
     }
     if(MIDI_DRV == SND_Roland)
     {
-        DOS_PrintString__STUB(str_Initializing_Roland_Drivers);  // "Initializing Roland Drivers...$"
+        DOS_PrintString(str_Initializing_Roland_Drivers);  // "Initializing Roland Drivers...$"
         Mark_Time();
         Release_Time(2);
     }

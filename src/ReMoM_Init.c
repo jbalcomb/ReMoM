@@ -333,7 +333,7 @@ void ReMoM_Init_Engine(void)
     }
     if(MIDI_DRV == SND_Roland)
     {
-        DOS_PrintString__STUB(str_Initializing_Roland_Drivers);
+        DOS_PrintString(str_Initializing_Roland_Drivers);
         Mark_Time();
         Release_Time(2);
     }

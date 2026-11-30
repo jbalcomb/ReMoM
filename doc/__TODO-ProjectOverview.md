@@ -539,7 +539,7 @@ NEW TEST CASE - illusion ranged attack ... Aerie (Anskiy) ... Artifact (Suppanut
 
 
 
-int16_t WIZ_MatchManaUpkeep__WIP(int16_t player_idx, int16_t mana_upkeep)
+int16_t WIZ_MatchManaUpkeep(int16_t player_idx, int16_t mana_upkeep)
 
 
 

@@ -22,7 +22,7 @@ Main_Menu_Control()
             NEWG_ClearEvents__WIP()
             NEWG_FinalizeTables__WIP()
             Save_SAVE_GAM(8)
-            GAME_WizardsLaunch__WIP(8)
+            GAME_WizardsLaunch(8)
 
 
 
@@ -40,7 +40,7 @@ Init_New_Game()
     Initialize_Events();
     NEWG_FinalizeTables__WIP();  // ... wrap it up ... 100%!
     Save_SAVE_GAM(8);
-    GAME_WizardsLaunch__WIP(8);
+    GAME_WizardsLaunch(8);
 
 
 

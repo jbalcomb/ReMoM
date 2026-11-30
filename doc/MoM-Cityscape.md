@@ -26,7 +26,7 @@ Their effect is handled by the cityscape window background.
 Cityscape_Draw__WIP()
     Cityscape_Draw_Background()
     Cityscape_Make_Buildings_Array()
-    Cityscape_Roads_1__WIP()
+    Cityscape_Roads_1()
     Cityscape_Draw_Buildings()
     Cityscape_Draw_Foreground()
 
@@ -129,7 +129,7 @@ city_cityscape_field_count
 
 
 City_Screen__WIP()
-    |-> City_Screen_Add_Fields__WIP()
+    |-> City_Screen_Add_Fields()
         city_cityscape_field_count = 0
         |-> City_Add_Fields_Buildings()
             city_cityscape_field_count = 0

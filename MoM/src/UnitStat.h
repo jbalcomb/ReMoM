@@ -74,7 +74,7 @@ void Unit_Statistics_Popup(int16_t x_start, int16_t y_start, int16_t x1, int16_t
 void Unit_Statistics_Popup_Do_Draw(void);
 
 // WZD o72p05
-void Thing_View_Draw__WIP(int16_t x_start, int16_t y_start, int16_t CalledFromFlag, int16_t thing_idx, struct s_UV_List * specials_list, int16_t specials_count, SAMB_ptr item_icon_pict_seg);
+void Thing_View_Draw(int16_t x_start, int16_t y_start, int16_t CalledFromFlag, int16_t thing_idx, struct s_UV_List * specials_list, int16_t specials_count, SAMB_ptr item_icon_pict_seg);
 
 // WZD o72p06
 void UV_Draw_Upkeep_Icons(int16_t xstart, int16_t ystart, int16_t unit_or_neg_type);

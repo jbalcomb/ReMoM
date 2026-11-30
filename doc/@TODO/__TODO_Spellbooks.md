@@ -36,7 +36,7 @@ __TODO_Spellbooks.md
 [x] Combat_Spellbook_Add_Spells_From_Magic_Realm()
 [ ] Spellbook_Group_Counts()
 [ ] Build_Spellbook()
-[ ] UU_IDK_turn_to_cast__STUB()
+[ ] Player_Spell_Turns_To_Cast()
 [x] Combat_Spellbook_Build()
 [x] SmlBook_Compose()
 [x] CmbBook_Compose()
@@ -69,8 +69,8 @@ __TODO_Spellbooks.md
 [ ] Fizzle_Notification()
 [ ] Load_City_Enchantment_Music()
 [ ] Spell_Animation_Load_Graphics()
-[ ] Spell_Animation_Load_Sound_Effect__WIP()
-[ ] Spell_Animation_Screen__WIP()
+[ ] Spell_Animation_Load_Sound_Effect()
+[ ] Spell_Animation_Screen()
 
 
 
@@ -91,7 +91,7 @@ void Spellbook_Group_Counts(void);
 void Build_Spellbook(int16_t spell_list_type, int16_t page_spell_count);
 
 // WZD o117p05
-int16_t UU_IDK_turn_to_cast__STUB(int16_t player_idx);
+int16_t Player_Spell_Turns_To_Cast(int16_t player_idx);
 
 // WZD o117p06
 int16_t Combat_Spellbook_Build(int16_t caster_idx);
@@ -194,7 +194,7 @@ void Load_City_Enchantment_Music(int16_t spell_idx, int16_t good_bad);
 int16_t Spell_Animation_Load_Graphics(int16_t spell_idx);
 
 // WZD o134p11
-void Spell_Animation_Load_Sound_Effect__WIP(int16_t spell_idx);
+void Spell_Animation_Load_Sound_Effect(int16_t spell_idx);
 
 // WZD o134p12
-void Spell_Animation_Screen__WIP(int16_t wx, int16_t wy, int16_t wp);
+void Spell_Animation_Screen(int16_t wx, int16_t wy, int16_t wp);

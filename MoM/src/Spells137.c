@@ -213,7 +213,7 @@ int16_t _osc_leave_screen;
 // WZD dseg:CA4E
 /*
     {F,T} 'need target' for wizard or wizard spell
-    BUGBUG in City_Enchantment_Anim_1__WIP()
+    BUGBUG in City_Enchantment_Anim_1()
 */
 int16_t _osc_need_target_flag;
 // Spells137.c  // WZD dseg:CA50
@@ -229,7 +229,7 @@ int16_t _temp_sint_1;
 // WZD dseg:CA52
 /*
 in IDK_Spell_Cityscape_Draw()
-passed to  Cityscape_Window__WIP
+passed to  Cityscape_Window
 as bldg_idx_1 and bldg_idx_2
 */
 int16_t _ce_bldg_idx;
@@ -585,7 +585,7 @@ void Draw_City_Enchantment_Anim(void)
 
     Copy_Back_To_Off();
 
-    Cityscape_Window__WIP(_osc_city_idx, (x_start + 5),(y_start + 27), _ce_bldg_idx, _ce_bldg_idx);
+    Cityscape_Window(_osc_city_idx, (x_start + 5),(y_start + 27), _ce_bldg_idx, _ce_bldg_idx);
 
     for(itr = 0; itr < city_cityscape_field_count; itr++)
     {
@@ -640,7 +640,8 @@ void Draw_City_Enchantment_Anim(void)
 
 // WZD o137p06
 // drake178: sub_BF048()
-void City_Enchantment_Anim_1__WIP(int16_t city_idx, int16_t spell_idx, int16_t player_idx)
+// void City_Enchantment_Anim_1(int16_t city_idx, int16_t spell_idx, int16_t player_idx)
+/* CLAUDE */ /* REBUG */ int16_t City_Enchantment_Anim_1(int16_t city_idx, int16_t spell_idx, int16_t player_idx)  /* asm: xor ax, ax / jmp @@Done -- returns a value */
 {
     int16_t sw_spell_idx = 0;
     int16_t good_bad = 0;
@@ -674,6 +675,7 @@ void City_Enchantment_Anim_1__WIP(int16_t city_idx, int16_t spell_idx, int16_t p
         case spl_Summoning_Circle: { _ce_bldg_idx = bt_Summoning_Circle; } break;
         case spl_Dark_Rituals:     { _ce_bldg_idx = bt_Dark_Rituals; } break;
         case spl_Altar_Of_Battle:  { _ce_bldg_idx = bt_Altar_Of_Battle; } break;
+        /* CLAUDE */ /* REBUG */ case spl_Spell_Of_Return:  { _ce_bldg_idx = bt_Fortress; } break;  /* asm: word_BF28F has 8 cases; 0D6h (214) jumps to loc_BF0C2, the same mov [_ce_bldg_idx], 104 as Move Fortress */
         default: { _ce_bldg_idx = bt_NONE; } break;
     }
     Load_City_Enchantment_Anim(spell_idx, player_idx);
@@ -687,8 +689,16 @@ void City_Enchantment_Anim_1__WIP(int16_t city_idx, int16_t spell_idx, int16_t p
     Set_Page_Off();
     Draw_City_Enchantment_Anim();
     _osc_need_target_flag = 0;
-    if(magic_set.spell_animations != ST_FALSE)
+    // if(magic_set.spell_animations != ST_FALSE)
+    // {
+/* BEGIN:   REBUG */
+/* asm: cmp [magic_set.spell_animations], e_ST_FALSE / jnz loc_BF162 / xor ax, ax / jmp @@Done -- an early return, and the rest runs at the top level */
+    if(magic_set.spell_animations == ST_FALSE)
     {
+        return ST_FALSE;
+    }
+    {
+/* END:     REBUG */
         OL = _CITIES[city_idx].wx;
         OT = _CITIES[city_idx].wy;
         World_To_Screen(_map_x, _map_y, &OL, &OT);
@@ -699,7 +709,7 @@ void City_Enchantment_Anim_1__WIP(int16_t city_idx, int16_t spell_idx, int16_t p
         PageFlip_FX();
         if(spell_idx == spl_Earthquake)
         {
-            Spell_Animation_Load_Sound_Effect__WIP(spell_idx);
+            Spell_Animation_Load_Sound_Effect(spell_idx);
             Set_Page_Off();
             Draw_City_Enchantment_Anim();
             Copy_Off_To_Back();
@@ -709,6 +719,7 @@ void City_Enchantment_Anim_1__WIP(int16_t city_idx, int16_t spell_idx, int16_t p
             }
             for(itr = 35; itr > 5; itr--)
             {
+                /* CLAUDE: the asm calls Random(itr) for the second argument first (Borland pushes right to left); C leaves argument order unspecified, so the two values can swap on another compiler */
                 VGA_PartCopyFromF3((Random(itr) / 5), (Random(itr) / 5));
                 PageFlip_FX();
             }
@@ -731,12 +742,13 @@ void City_Enchantment_Anim_1__WIP(int16_t city_idx, int16_t spell_idx, int16_t p
         Deactivate_Auto_Function();
         Cityscape_Build_Anim_Reset();
     }
+    /* HACK */ return ST_FALSE;  /* CLAUDE: no return value in the asm here (AX is whatever Cityscape_Build_Anim_Reset() left); no caller reads it */
 }
 
 
 // WZD o137p07
 // drake178: sub_BF2AF()
-void City_Enchantment_Anim_2__WIP(int16_t city_idx, int16_t spell_idx, int16_t player_idx)
+void City_Enchantment_Anim_2(int16_t city_idx, int16_t spell_idx, int16_t player_idx)
 {
     int16_t y2 = 0;
     int16_t y1 = 0;
@@ -748,7 +760,7 @@ void City_Enchantment_Anim_2__WIP(int16_t city_idx, int16_t spell_idx, int16_t p
     if(spell_idx != spl_Earthquake)
     {
         Reset_First_Block(_screen_seg);
-        Spell_Animation_Load_Sound_Effect__WIP(spell_idx);
+        Spell_Animation_Load_Sound_Effect(spell_idx);
     }
     _ce_bldg_idx = bt_NONE;
     _page_flip_effect = pfe_Dissolve;
@@ -758,13 +770,14 @@ void City_Enchantment_Anim_2__WIP(int16_t city_idx, int16_t spell_idx, int16_t p
     if(
         (spell_idx != spl_Earthquake)
         &&
-        (SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
+        (SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)  /* CLAUDE: asm: cmp [SND_SpellCast@], e_ST_UNDEFINED / jle -- a signed test on the segment; ReMoM's is a pointer, so != */
     )
     {
         Play_Sound(SND_SpellCast, SND_SpellCast_size);
     }
     Assign_Auto_Function(Draw_City_Enchantment_Anim, 2);
     Clear_Fields();
+    /* CLAUDE */ /* REBUG */ city_cityscape_field_count = 0;  /* asm: mov [city_cityscape_field_count], 0 -- missing, so the count kept growing from wherever it was */
     for(itr = 0; itr < cityscape_bldg_count; itr++)
     {
         x1 = cityscape_bldg_fields[itr].field_x1;
@@ -774,13 +787,19 @@ void City_Enchantment_Anim_2__WIP(int16_t city_idx, int16_t spell_idx, int16_t p
         city_cityscape_fields[city_cityscape_field_count] = (unsigned char)Add_Hidden_Field(x1, y1, x2, y2, empty_string__ovr137, ST_UNDEFINED);
         city_cityscape_field_count++;
     }
+    /* OGBUG: dead store -- fullscreen_field is never read */
     fullscreen_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, empty_string__ovr137, ST_UNDEFINED);
-    for(itr = 0; itr < 250; itr++)
+/* BEGIN:   REBUG */
+    // for(itr = 0; itr < 250; itr++)
+    // {
+    // if(Get_Input() != ST_FALSE)
+    // {
+    // break;
+    // }
+/* asm: cmp _SI_itr, 250 / jge / call Get_Input / or ax, ax / jz loc_BF3D7 -- Get_Input() is part of the loop test */
+    for(itr = 0; ((itr < 250) && (Get_Input() == ST_FALSE)); itr++)
     {
-        if(Get_Input() != ST_FALSE)
-        {
-            break;
-        }
+/* END:     REBUG */
         _osc_scanned_field = Scan_Input();
         Mark_Time();
         Set_Page_Off();
@@ -791,6 +810,7 @@ void City_Enchantment_Anim_2__WIP(int16_t city_idx, int16_t spell_idx, int16_t p
     Near_Allocate_Undo();
     Release_Block(_screen_seg);
     Clear_Fields();
+    /* CLAUDE */ /* REBUG */ Stop_All_Sounds__STUB();  /* asm: call Stop_All_Sounds__STUB -- missing */
     Play_Background_Music();
     Deactivate_Auto_Function();
     Allocate_Reduced_Map();
@@ -1597,7 +1617,7 @@ int16_t Target_Wizard_Screen(int16_t spell_idx)
         y = (y_start + 21 + (((player_idx - 1) / 2) * 61));
         Reset_First_Block(_screen_seg);
         Spell_Animation_Load_Graphics(spell_idx);
-        Spell_Animation_Load_Sound_Effect__WIP(spell_idx);
+        Spell_Animation_Load_Sound_Effect(spell_idx);
         if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
         {
             Play_Sound(SND_SpellCast, SND_SpellCast_size);

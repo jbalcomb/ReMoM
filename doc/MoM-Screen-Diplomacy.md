@@ -28,7 +28,7 @@ BEGIN:  Left-Click Gem
                 leave_screen_flag = 2;
 
 
-void Diplomacy_Screen_Draw__WIP(void)
+void Diplomacy_Screen_Draw(void)
     if(m_IDK_diplomatic_flag != 1)  /* refuse audience/negative greeting */
         Diplomacy_Screen_Draw_Portrait_Mouth_Animation();
 
@@ -37,7 +37,7 @@ Diplomacy_Screen_Draw_Portrait_Mouth_Animation()
 
 
 
-Diplomacy_Screen__WIP()
+Diplomacy_Screen()
     Limit_Treaty_Modifiers();
     m_diplomacy_current_music = ST_UNDEFINED;
     word_42E7E = ST_UNDEFINED;
@@ -45,7 +45,7 @@ Diplomacy_Screen__WIP()
     m_IDK_diplomatic_flag = 6;
     m_IDK_diplomatic_order = _players[HUMAN_PLAYER_IDX].Dipl.Dipl_Action[m_diplomac_player_idx];
     Diplomacy_Greeting();
-    Diplomacy_Screen_Load__WIP();
+    Diplomacy_Screen_Load();
 
 
 
@@ -59,7 +59,7 @@ Get_List_Field()
 
 
 
-DIPL_sub_72DB6_Draw()
+Diplomacy_Proposal_Response_Draw()
 
 
 
@@ -82,7 +82,7 @@ XREF:
 Limit_Treaty_Modifiers()
 
 XREF:
-    Diplomacy_Screen__WIP()
+    Diplomacy_Screen()
     IDK_Dipl_s72690()
     IDK_Dipl_s7373B()
 
@@ -93,18 +93,18 @@ XREF:
 ## Diplomacy_Screen_Draw_Gargoyle_Eyes()
 
 XREF:
-    Diplomacy_Screen_Draw__WIP()
+    Diplomacy_Screen_Draw()
     sub_6ED5D()
     _sub_6F90E_Draw()
-    Diplomacy_Screen_Load__WIP()
-    Diplomacy_Screen_Load__WIP()
+    Diplomacy_Screen_Load()
+    Diplomacy_Screen_Load()
     j_Diplomacy_Screen_Draw_Gargoyle_Eyes()
-        DIPL_sub_72DB6_Draw()
+        Diplomacy_Proposal_Response_Draw()
 
 
 
 
-Diplomacy_Screen__WIP()
+Diplomacy_Screen()
 
     m_diplomacy_current_music = ST_UNDEFINED;
     word_42E7E = ST_UNDEFINED;
@@ -125,7 +125,7 @@ Diplomacy_Screen__WIP()
 ## IDK_Diplo_Scrn()
 
 XREF:
-    Diplomacy_Screen__WIP()
+    Diplomacy_Screen()
     j_IDK_Diplo_Scrn()
         IDK_Dipl_s72690()
             j_IDK_Dipl_s72690()

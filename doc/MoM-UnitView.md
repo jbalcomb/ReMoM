@@ -49,7 +49,7 @@ USW_CombatDisplay()
 USW_LoadAndShow()
 Unit_Statistics_Popup()
 Unit_Statistics_Popup_Do_Draw(void);
-Thing_View_Draw__WIP()
+Thing_View_Draw()
 UV_Draw_Upkeep_Icons__WIP()
 USW_DrawStatIcons()
 UV_Draw_Stat_Icons()
@@ -99,7 +99,7 @@ uv_combat
 
 
 
-Thing_View_Draw__WIP()
+Thing_View_Draw()
     USW_DrawListPage()
 
 last called function
@@ -404,7 +404,7 @@ So, ...
         unitview_large_background_seg
 
 Unit_Statistics_Popup_Do_Draw()
-    calls Thing_View_Draw__WIP()
+    calls Thing_View_Draw()
     with UV_view_type
     OON XREF
         Unit_Statistics_Popup()

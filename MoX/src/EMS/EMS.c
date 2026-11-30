@@ -427,7 +427,7 @@ void EMM_Startup(void)
 
 
 // WZD s13p16
-void EMM_ReleaseAll__STUB(void)
+void EMM_ReleaseAll(void)
 {
     int16_t itr = 0;  // _SI_
     for (itr = 0; itr < EMM_Open_Handles; itr++)

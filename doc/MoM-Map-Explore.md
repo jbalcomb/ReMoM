@@ -168,7 +168,7 @@ So, 14, in-between...
 
 ## ¿ starts from Set_Square_Explored_Flags_Range() ?
 XREF:
-    Do_Plane_Button__WIP()
+    Do_Plane_Button()
     j_Set_Map_Square_Explored_Flags_XYP_Range()
         Cast_Awareness()
         Cast_Spell_Overland()
@@ -176,7 +176,7 @@ XREF:
         City_Apply_Production()
         Create_Outpost()
         Create_Outpost()
-        EarthGateTeleport__WIP()
+        EarthGateTeleport()
         Event_Twiddle()
         Move_Units_Draw()
         Move_Units_Draw()

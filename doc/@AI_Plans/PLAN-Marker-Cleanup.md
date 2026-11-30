@@ -158,45 +158,47 @@ Each item is one run of [Standard-Cleanup.md](../@Devel/Standard-Cleanup.md). Th
 
 ### List A — functions still named `__WIP` / `__STUB` (46)
 
-- [ ] [Cityscape_Window__WIP](../../MoM/src/CITYSCAP.c#L159) — 133 lines
-- [ ] [Cityscape_Roads_1__WIP](../../MoM/src/CITYSCAP.c#L301) — 388 lines; BUG untagged 1
-- [ ] [Cityscape_Roads_2__WIP](../../MoM/src/CITYSCAP.c#L697) — 417 lines; BUG untagged 1
-- [ ] [Cityscape_Roads_3__WIP](../../MoM/src/CITYSCAP.c#L1122) — 45 lines
-- [ ] [Cityscape_Roads_4__WIP](../../MoM/src/CITYSCAP.c#L1176) — 45 lines
-- [ ] [Cityscape_Roads_5__WIP](../../MoM/src/CITYSCAP.c#L1230) — 91 lines
-- [ ] [City_Screen_Draw2__WIP](../../MoM/src/CityScr.c#L1201) — 228 lines; TODO 2
-- [ ] [City_Screen_Add_Fields__WIP](../../MoM/src/CityScr.c#L1438) — 45 lines; BUG untagged 1
-- [ ] [Diplomacy_Screen__WIP](../../MoM/src/DIPLOMAC.c#L598) — 183 lines
-- [ ] [Diplomacy_Screen_Draw__WIP](../../MoM/src/DIPLOMAC.c#L786) — 40 lines
-- [ ] [Diplomacy_Propose_Treaty__WIP](../../MoM/src/DIPLOMAC.c#L1069) — 393 lines
-- [ ] [Diplomacy_Screen_Load__WIP](../../MoM/src/DIPLOMAC.c#L2472) — 96 lines
-- [ ] [Npc_Proposal__WIP](../../MoM/src/DIPLOMAC.c#L3140) — 80 lines; BUG untagged 1, DEDU 1
-- [ ] [Diplomacy_Exchange_Spell__WIP](../../MoM/src/DIPLOMAC.c#L4502) — 205 lines
-- [ ] [DIPL_sub_72DB6__STUB](../../MoM/src/DIPLOMAC.c#L5342) — 88 lines
-- [ ] [Lair_Combat__WIP](../../MoM/src/Lair.c#L277) — 213 lines; DEDU 3
-- [ ] [EarthGateTeleport__WIP](../../MoM/src/MainScr.c#L3698) — 114 lines; TODO 4
-- [ ] [Eval_Move_Path__WIP](../../MoM/src/MainScr.c#L7015) — 267 lines
-- [ ] [Players_Apply_Upkeeps__WIP](../../MoM/src/NEXTTURN.c#L2736) — 96 lines
-- [ ] [WIZ_MatchFoodUpkeep__WIP](../../MoM/src/NEXTTURN.c#L2852) — 67 lines
-- [ ] [WIZ_MatchManaUpkeep__WIP](../../MoM/src/NEXTTURN.c#L2994) — 50 lines; TODO 3
-- [ ] [GAME_WizardsLaunch__WIP](../../MoM/src/NewGame.c#L1615) — 10 lines
-- [ ] [Chancellor_Screen__WIP](../../MoM/src/REPORT.c#L205) — 377 lines; BUG untagged 1, TODO 6
-- [ ] [Chancellor_Screen_Scroll_Draw__WIP](../../MoM/src/REPORT.c#L586) — 473 lines; BUG untagged 1
-- [ ] [Spell_Animation_Load_Sound_Effect__WIP](../../MoM/src/SBookScr.c#L1257) — 18 lines
-- [ ] [Spell_Animation_Screen__WIP](../../MoM/src/SBookScr.c#L1290) — 66 lines
-- [ ] [Global_Enchantment_Bind__WIP](../../MoM/src/SPLMASTR.c#L1351) — 144 lines
-- [ ] [Global_Enchantment_Disjunct__WIP](../../MoM/src/SPLMASTR.c#L1503) — 109 lines
-- [ ] [UU_IDK_turn_to_cast__STUB](../../MoM/src/Spellbook.c#L699) — 4 lines
-- [ ] [WIZ_AddSpellRank__WIP](../../MoM/src/Spells128.c#L1037) — 120 lines; BUG untagged 3, DEDU 1
-- [ ] [City_Enchantment_Anim_1__WIP](../../MoM/src/Spells137.c#L643) — 90 lines; TODO 1
-- [ ] [City_Enchantment_Anim_2__WIP](../../MoM/src/Spells137.c#L739) — 58 lines
-- [ ] [Thing_View_Draw__WIP](../../MoM/src/UnitStat.c#L781) — 135 lines
-- [ ] [UNIT_GetDependants__WIP](../../MoM/src/UnitView.c#L3200) — 95 lines
-- [ ] [Do_Plane_Button__WIP](../../MoM/src/WZD_o059.c#L638) — 166 lines; TODO 10
-- [ ] [EMM_ReleaseAll__STUB](../../MoX/src/EMS/EMS.c#L430) — 10 lines
-- [ ] [DBG_Open_ERROR_LOG__STUB](../../MoX/src/EXIT.c#L337) — 48 lines
-- [ ] [DBG_Close_ERROR_LOG__STUB](../../MoX/src/EXIT.c#L403) — 50 lines
-- [ ] [DOS_PrintString__STUB](../../MoX/src/Graphics.c#L711) — 8 lines
+- [x] [Cityscape_Window](../../MoM/src/CITYSCAP.c#L159) — 133 lines
+- [x] [Cityscape_Roads_1](../../MoM/src/CITYSCAP.c#L301) — 388 lines; BUG untagged 1
+- [x] [Cityscape_Roads_2](../../MoM/src/CITYSCAP.c#L697) — 417 lines; BUG untagged 1
+- [x] [Cityscape_Roads_3](../../MoM/src/CITYSCAP.c#L1122) — 45 lines
+- [x] [Cityscape_Roads_4](../../MoM/src/CITYSCAP.c#L1176) — 45 lines
+- [x] [Cityscape_Roads_5](../../MoM/src/CITYSCAP.c#L1230) — 91 lines
+- [x] [City_Screen_Draw2](../../MoM/src/CityScr.c#L1201) — 228 lines; TODO 2
+- [x] [City_Screen_Add_Fields](../../MoM/src/CityScr.c#L1438) — 45 lines; BUG untagged 1
+- [x] [Diplomacy_Screen](../../MoM/src/DIPLOMAC.c#L598) — 183 lines
+- [x] [Diplomacy_Screen_Draw](../../MoM/src/DIPLOMAC.c#L786) — 40 lines
+- [x] [Diplomacy_Propose_Treaty](../../MoM/src/DIPLOMAC.c#L1069) — 393 lines
+- [x] [Diplomacy_Screen_Load](../../MoM/src/DIPLOMAC.c#L2472) — 96 lines
+- [x] [Npc_Proposal](../../MoM/src/DIPLOMAC.c#L3140) — 80 lines; BUG untagged 1, DEDU 1
+- [x] [Diplomacy_Exchange_Spell](../../MoM/src/DIPLOMAC.c#L4502) — 205 lines
+- [x] [Diplomacy_Proposal_Response](../../MoM/src/DIPLOMAC.c#L5342) — 88 lines
+- [x] [Lair_Combat](../../MoM/src/Lair.c#L277) — 213 lines; DEDU 3
+- [x] [EarthGateTeleport](../../MoM/src/MainScr.c#L3698) — 114 lines; TODO 4
+- [x] [Eval_Move_Path](../../MoM/src/MainScr.c#L7015) — 267 lines
+- [x] [Players_Apply_Upkeeps](../../MoM/src/NEXTTURN.c#L2736) — 96 lines
+- [x] [WIZ_MatchFoodUpkeep](../../MoM/src/NEXTTURN.c#L2852) — 67 lines
+- [x] [WIZ_MatchManaUpkeep](../../MoM/src/NEXTTURN.c#L2994) — 50 lines; TODO 3
+- [x] [GAME_WizardsLaunch](../../MoM/src/NewGame.c#L1615) — 10 lines
+- [x] [Chancellor_Screen](../../MoM/src/REPORT.c#L205) — 377 lines; BUG untagged 1, TODO 6
+- [x] [Chancellor_Screen_Scroll_Draw](../../MoM/src/REPORT.c#L740) — 473 lines; BUG untagged 1
+- [x] [Spell_Animation_Load_Sound_Effect](../../MoM/src/SBookScr.c#L1257) — 18 lines
+- [x] [Spell_Animation_Screen](../../MoM/src/SBookScr.c#L1290) — 66 lines
+- [x] [Global_Enchantment_Bind](../../MoM/src/SPLMASTR.c#L1351) — 144 lines
+- [x] [Global_Enchantment_Disjunct](../../MoM/src/SPLMASTR.c#L1503) — 109 lines
+- [x] [Player_Spell_Turns_To_Cast](../../MoM/src/Spellbook.c#L708) — 4 lines
+- [x] [WIZ_AddSpellRank](../../MoM/src/Spells128.c#L1037) — 120 lines; BUG untagged 3, DEDU 1
+- [x] [City_Enchantment_Anim_1](../../MoM/src/Spells137.c#L643) — 90 lines; TODO 1
+- [x] [City_Enchantment_Anim_2](../../MoM/src/Spells137.c#L739) — 58 lines
+- [x] [Thing_View_Draw](../../MoM/src/UnitStat.c#L781) — 135 lines
+- [x] [UNIT_GetDependants](../../MoM/src/UnitView.c#L3200) — 95 lines
+- [x] [Do_Plane_Button](../../MoM/src/WZD_o059.c#L638) — 166 lines; TODO 10
+- [x] [EMM_ReleaseAll](../../MoX/src/EMS/EMS.c#L430) — 10 lines
+- [x] [DBG_Open_ERROR_LOG](../../MoX/src/EXIT.c#L337) — 48 lines
+- [x] [DBG_Close_ERROR_LOG](../../MoX/src/EXIT.c#L403) — 50 lines
+- [x] [DOS_PrintString](../../MoX/src/Graphics.c#L711) — 8 lines
+The SOUND.c group waits for the AIL port (branch `ail-port`), which rewrites these functions; it is cleaned up after that lands.
+
 - [ ] [Audio_Init__WIP](../../MoX/src/SOUND.c#L297) — 423 lines; TODO 1
 - [ ] [Set_Music_Volume__STUB](../../MoX/src/SOUND.c#L929) — 4 lines
 - [ ] [Get_Music_Volume__STUB](../../MoX/src/SOUND.c#L946) — 10 lines
@@ -207,19 +209,19 @@ Each item is one run of [Standard-Cleanup.md](../@Devel/Standard-Cleanup.md). Th
 
 ### List B — renamed, but the todo entry was never ticked (done-done check, then tick)
 
-- [ ] [Resource_Breakdown](../../MoM/src/City_ovr55.c#L2508) — was Resource_Breakdown__STUB
-- [ ] [Resource_Breakdown_Draw](../../MoM/src/City_ovr55.c#L2822) — was Resource_Breakdown_Draw__STUB
-- [ ] [Vanish_Bitmap](../../MoX/src/FLIC_Draw.c#L4404) — was Vanish_Bitmap__WIP
-- [ ] [Process_Direction_Key](../../MoX/src/Input.c#L2781) — was Process_Direction_Key__STUB
-- [ ] [Building_Allows_List](../../MoM/src/ProdScr.c#L714) — was Building_Allows_List__WIP (listed twice)
-- [ ] [Apprentice_Screen](../../MoM/src/Spellbook.c#L2626) — was Apprentice_Screen__WIP
-- [ ] [BigBook_Compose](../../MoM/src/Spellbook.c#L2756) — was BigBook_Compose__WIP
-- [ ] [SmlBook_Compose](../../MoM/src/Spellbook.c#L944) — was SmlBook_Compose__WIP
-- [ ] [Choose_Target_And_Action](../../MoM/src/CMBTAI.c#L1332) — was AI_BU_SelectAction__WIP (the todo's own note says "needs done-done review")
-- [ ] [Auto_Cast_Spell_And_Do_Combat_Turn](../../MoM/src/Combat.c#L3816) — was AI_CMB_PlayTurn__WIP (same note)
-- [ ] [Move_Confused](../../MoM/src/Combat.c#L6773) — was BU_MoveConfused__WIP
-- [ ] [Update_Combat_Enchantments_Icon_And_Help](../../MoM/src/Combat.c#L3712) — was CMB_CE_Refresh__WIP
-- [ ] [Init_Runtime](../../MoM/src/INITGAME.c#L190) — was NEWG_FinalizeTables__WIP
+- [x] [Resource_Breakdown](../../MoM/src/City_ovr55.c#L2508) — was Resource_Breakdown__STUB
+- [x] [Resource_Breakdown_Draw](../../MoM/src/City_ovr55.c#L2822) — was Resource_Breakdown_Draw__STUB
+- [x] [Vanish_Bitmap](../../MoX/src/FLIC_Draw.c#L4404) — was Vanish_Bitmap__WIP
+- [x] [Process_Direction_Key](../../MoX/src/Input.c#L2781) — was Process_Direction_Key__STUB
+- [x] [Building_Allows_List](../../MoM/src/ProdScr.c#L714) — was Building_Allows_List__WIP (listed twice)
+- [x] [Apprentice_Screen](../../MoM/src/Spellbook.c#L2626) — was Apprentice_Screen__WIP
+- [x] [BigBook_Compose](../../MoM/src/Spellbook.c#L2756) — was BigBook_Compose__WIP
+- [x] [SmlBook_Compose](../../MoM/src/Spellbook.c#L944) — was SmlBook_Compose__WIP
+- [x] [Choose_Target_And_Action](../../MoM/src/CMBTAI.c#L1332) — was AI_BU_SelectAction__WIP (the todo's own note says "needs done-done review")
+- [x] [Auto_Cast_Spell_And_Do_Combat_Turn](../../MoM/src/Combat.c#L3816) — was AI_CMB_PlayTurn__WIP (same note)
+- [x] [Move_Confused](../../MoM/src/Combat.c#L6773) — was BU_MoveConfused__WIP
+- [x] [Update_Combat_Enchantments_Icon_And_Help](../../MoM/src/Combat.c#L3712) — was CMB_CE_Refresh__WIP
+- [x] [Init_Runtime](../../MoM/src/INITGAME.c#L190) — was NEWG_FinalizeTables__WIP
 
 The other renames in the Phase 1 table were committed as "done-done" (cd60a653, 9104fa80, 963ce29c, a33953c5). Tick those during Phase 1 rather than cleaning them up again.
 

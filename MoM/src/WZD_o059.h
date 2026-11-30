@@ -77,7 +77,7 @@ void Cheat_Reveal(void);
 void Set_Square_Explored_Flags_Range(int16_t wx, int16_t wy, int16_t wp, int16_t scout_range);
 
 // WZD o59p19
-void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t * map_plane);
+void Do_Plane_Button(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t * map_plane);
 
 // WZD o59p20
 int16_t Check_Stack_Plane_Shift(int16_t unit_idx, int16_t map_plane);

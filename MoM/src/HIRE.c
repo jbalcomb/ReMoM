@@ -378,7 +378,7 @@ void Hire_Hero_Popup_Draw(void)
 
     Copy_Back_To_Off();
 
-    Thing_View_Draw__WIP(window_x, window_y, 1, (_units - 1), uv_specials_list_array, uv_specials_list_count, m_itemmake_item_icon_bitmap_seg);
+    Thing_View_Draw(window_x, window_y, 1, (_units - 1), uv_specials_list_array, uv_specials_list_count, m_itemmake_item_icon_bitmap_seg);
 
     Draw((window_x - 25), 0, hire_banner_seg);
 
@@ -753,7 +753,7 @@ void Hire_Merc_Popup_Draw(void)
 
     Copy_Back_To_Off();
 
-    Thing_View_Draw__WIP(window_x, window_y, 1, (_units - 1), uv_specials_list_array, uv_specials_list_count, m_itemmake_item_icon_bitmap_seg);
+    Thing_View_Draw(window_x, window_y, 1, (_units - 1), uv_specials_list_array, uv_specials_list_count, m_itemmake_item_icon_bitmap_seg);
 
     Draw((window_x - 25), 0, hire_banner_seg);
 

@@ -10,6 +10,9 @@ Module: regions
 Module: shear
 */
 
+#include <stdio.h>   /* CLAUDE: fwrite(), fflush() for DOS_PrintString() */
+#include <string.h>  /* CLAUDE: strchr(), strlen() for DOS_PrintString() */
+
 #include "Fonts.h"
 #include "MOX_DEF.h"
 #include "MOX_TYPE.h"
@@ -686,14 +689,21 @@ void Gradient_Fill(int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t fill_
 /*
 
 */
-void DOS_PrintString__STUB(char * string)
+void DOS_PrintString(char * string)
 {
+    char * terminator = 0;  // DNE in Dasm
     TRACE_ENTER();
 // mov     _SI_string, [bp+string]
 // mov     dx, [bp+string]
 // mov     ah, 9
 // int     21h                             ; DOS - PRINT STRING
 //                                         ; DS:DX -> string terminated by "$"
+/* BEGIN:   CLAUDE */
+/* PFL: int 21h, ah = 9 writes the string to standard output up to its '$' terminator; this does the same through the C library. OGBUG: dead store -- the asm loads SI from string and never uses it */
+    terminator = strchr(string, '$');
+    fwrite(string, 1, ((terminator != NULL) ? (size_t)(terminator - string) : strlen(string)), stdout);
+    fflush(stdout);
+/* END:     CLAUDE */
     TRACE_EXIT();
 }
 

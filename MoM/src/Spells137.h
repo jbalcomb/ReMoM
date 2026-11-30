@@ -69,10 +69,10 @@ void Load_City_Enchantment_Anim(int16_t spell_idx,int16_t  player_idx);
 void Draw_City_Enchantment_Anim(void);
 
 // WZD o137p06
-void City_Enchantment_Anim_1__WIP(int16_t city_idx, int16_t spell_idx, int16_t player_idx);
+int16_t City_Enchantment_Anim_1(int16_t city_idx, int16_t spell_idx, int16_t player_idx);
 
 // WZD o137p07
-void City_Enchantment_Anim_2__WIP(int16_t city_idx, int16_t spell_idx, int16_t player_idx);
+void City_Enchantment_Anim_2(int16_t city_idx, int16_t spell_idx, int16_t player_idx);
 
 // WZD o137p08
 void OVL_LoadGlobalAnim(int16_t spell_idx, int16_t player_idx);

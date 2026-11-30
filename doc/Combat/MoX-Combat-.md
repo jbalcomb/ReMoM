@@ -482,7 +482,7 @@ in Next_Battle_Unit()
 
 
 Move_Units()
-    Eval_Move_Path__WIP(..., &attack_flag, ...)
+    Eval_Move_Path(..., &attack_flag, ...)
     if((attack_flag == ST_TRUE) || (UU_flag_FALSE == ST_TRUE))
         goto Combat_Handlers;
 Combat_Handlers:

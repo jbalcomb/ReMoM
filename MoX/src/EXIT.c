@@ -105,8 +105,8 @@ void Exit_With_Message(char * string)
     Stop_Music__STUB();
     Reset_System_Mouse();
     Audio_Uninit__STUB();
-    EMM_ReleaseAll__STUB();
-    DBG_Close_ERROR_LOG__STUB();
+    EMM_ReleaseAll();
+    DBG_Close_ERROR_LOG();
     Reset_Video();
     Quit_With_Message(string);
 }
@@ -334,7 +334,7 @@ XREF:
     Init_Drivers()
     UU_Legacy_Startup()
 */
-void DBG_Open_ERROR_LOG__STUB(void)
+void DBG_Open_ERROR_LOG(void)
 {
 
 /*
@@ -400,7 +400,7 @@ XRE:
 // drake178: ¿ ?
 // AKA  s06p06_Empty_pFxn()
 // MoO1 ORION seg006 STARMAP seg016
-void DBG_Close_ERROR_LOG__STUB(void)
+void DBG_Close_ERROR_LOG(void)
 {
     
 /*

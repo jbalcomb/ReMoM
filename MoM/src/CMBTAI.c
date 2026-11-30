@@ -1391,6 +1391,8 @@ int16_t Choose_Target_And_Action(int16_t battle_unit_idx, int16_t * selected_act
             highest_value = 30;
             *selected_action = bua_DoomBolt;
             /* Note: ability_chosen is NOT set to TRUE here in asm, but usually implies selection */
+            /* CLAUDE: it does not imply selection: Doom Bolt and Fireball only seed highest_value (30, or 16 - the target's defense), so the later checks and the target loop
+                       still run, and an attack target worth more replaces the spell with bua_Ready (asm: no store to ability_chosen in either block) */
         }
     }
     /* Fireball check */

@@ -61,8 +61,8 @@
 - [x] Capture_Screen_Block()    // WZD s24p08
 
 ## City_ovr55
-- [ ] Resource_Breakdown — was Resource_Breakdown__STUB
-- [ ] Resource_Breakdown_Draw — was Resource_Breakdown_Draw__STUB
+- [x] Resource_Breakdown — was Resource_Breakdown__STUB; done-done 2026-11-30 (REBUG: Building Maintenance (3) has no case in the switch (asm: off_4DA0B[3] = the switch end), so it no longer loads the gold labels and breakdown; otherwise matches the asm)
+- [x] Resource_Breakdown_Draw — was Resource_Breakdown_Draw__STUB; done-done 2026-11-30 (matches the asm: all seven cases, the Replaced-building checks, icon rows and the More toggle)
 
 ## CITYCALC
 - [ ] Astrologer_Strength — was WIZ_Get_Astr_ArmyStr__STUB
@@ -71,17 +71,17 @@
 - [ ] Empire_Population_Points — was WIZ_Get_Nation_Size__STUB
 
 ## CITYSCAP
-- [ ] Cityscape_Roads_1__WIP
-- [ ] Cityscape_Roads_2__WIP
-- [ ] Cityscape_Roads_3__WIP
-- [ ] Cityscape_Roads_4__WIP
-- [ ] Cityscape_Roads_5__WIP
-- [ ] Cityscape_Window__WIP
+- [x] Cityscape_Roads_1 — was Cityscape_Roads_1__WIP; done-done 2026-11-29 (REBUG: mask block 5 starts at column 0; the right-hand join tested the square above and both join fills were swapped, so two of the four road joins never drew; DEBUG checks removed; OGBUG: extra Reset_Animation_Frame argument)
+- [x] Cityscape_Roads_2 — was Cityscape_Roads_2__WIP; done-done 2026-11-29 (REBUG: missing Roads_4(72, 1) at intersection A1, block #14 x, Roads_4(0, 68) and Roads_4(53, 68) args; checked against the asm call by call)
+- [x] Cityscape_Roads_3 — was Cityscape_Roads_3__WIP; done-done 2026-11-29 (matches the asm; size renamed pixel_offset, + FLIC_HDR_POS_WIDTH dropped: the store is to the pixel)
+- [x] Cityscape_Roads_4 — was Cityscape_Roads_4__WIP; done-done 2026-11-29 (matches the asm; parameter picture renamed cityscape_pict_seg, size renamed pixel_offset)
+- [x] Cityscape_Roads_5 — was Cityscape_Roads_5__WIP; done-done 2026-11-29 (matches the asm; size renamed pixel_offset)
+- [x] Cityscape_Window — was Cityscape_Window__WIP; done-done 2026-11-29 (REBUG: restore the game's random seed after the draw; HACK tags on the non-asm animation pacing; IDGI answered)
 
 ## CityScr
 - [x] City_Screen__WIP — renamed to City_Screen (CityScr.c:178); done-done 2026-11-11 (1:1 with ovr054/City_Screen__WIP.asm: 6 loop breaks, inverted stack flag, enchantment else, missing Deactivate_Help_List, unit-first product names)
-- [ ] City_Screen_Add_Fields__WIP
-- [ ] City_Screen_Draw2__WIP
+- [x] City_Screen_Add_Fields — was City_Screen_Add_Fields__WIP; done-done 2026-11-30 (REBUG: the garrison unit fields are (x1 + 1, y1 + 1, x2 + 1, y2 + 1), not the main screen's - 1 / - 2; BUGBUG -1000 answered)
+- [x] City_Screen_Draw2 — was City_Screen_Draw2__WIP; done-done 2026-11-30 (the plague / pop-boom help entries (help 14) filled in from the asm, were TODOs; REBUG: the product-name Print / Print_Paragraph order; OGBUG: the garrison-window call's unused arguments; two questions answered)
 - [x] City_Screen_Draw__WIP — renamed to City_Screen_Draw (CityScr.c:1023); done-done 2026-11-11 (1:1 with ovr054/City_Screen_Draw__WIP.asm: building-maintenance gold help test, unsigned byte compares, cityscape loop break)
 
 ## Combat
@@ -117,8 +117,8 @@
 - [ ] AI_Set_Unit_Action_Mode — renamed from AI_BU_AssignAction__WIP; impl (CMBTAI.c:968), needs done-done review (name verified 2026-07-21)
 - [x] AI_BU_GetAttackValue__STUB
 - [ ] AI_Execute_Unit_Action — renamed from AI_BU_ProcessAction__WIP; impl (CMBTAI.c:268), needs done-done review (name verified 2026-07-21)
-- [ ] Choose_Target_And_Action — was AI_BU_SelectAction__WIP
-- [ ] Auto_Cast_Spell_And_Do_Combat_Turn — was AI_CMB_PlayTurn__WIP; WZD o98p04
+- [x] Choose_Target_And_Action — was AI_BU_SelectAction__WIP; done-done 2026-11-30 (re-checked against the asm, matches; the Doom Bolt note answered (Doom Bolt / Fireball only seed highest_value); earlier done-done below)
+- [x] Auto_Cast_Spell_And_Do_Combat_Turn — was AI_CMB_PlayTurn__WIP; done-done 2026-11-30 (re-checked against the asm, matches; both ¿ ? notes answered; winner zero-initialised; earlier done-done below)
 - [ ] AI_Build_Castable_Combat_Spell_List — impl (Combat.c:18318), needs done-done review; AI Combat Spell layer
 - [ ] AI_Score_Combat_Spell — impl (Combat.c:16986), needs done-done review; AI Combat Spell layer
 - [x] AI_FightorFlight__STUB
@@ -149,7 +149,7 @@
 - [ ] Battle_Unit_Has_Spell_Ability
 - [x] BU_IsVisible__STUB
 - [x] BU_MeleeWallCheck — done-done 2026-08-04 (walkthrough doc doc/@CodeReview/Combat-Battle_Unit_Action.md; renamed Check_Attack_Melee_City_Wall, Combat.c:14086; R3 split three Move_Flags tests back apart per asm:23/32/41; Flying Fortress OGBUG confirmed legit, teleport/merging OGBUG disproved; builds clean 2026-08-04)
-- [ ] Move_Confused — was BU_MoveConfused__WIP; WZD o103p11
+- [x] Move_Confused — was BU_MoveConfused__WIP; done-done 2026-11-30 (re-checked against the asm, matches; -1 is COMBAT_CELL_REACHABLE (the doc said 'unoccupied'); earlier done-done below)
 - [x] BU_ProcessAttack__WIP — done-done 2026-08-04 (walkthrough doc doc/@CodeReview/Combat-Battle_Unit_Process_Attack.md; renamed Battle_Unit_Process_Attack, Combat.c:16429; 24 findings raised and fixed across the function and 12 subfunctions, incl. an infinite loop and a damage-doubling heal; builds clean 2026-08-04)
 - [x] BU_SetBaseAnims__WIP — done-done 2026-08-03 (walkthrough doc doc/@CodeReview/Combat-Move_Battle_Unit.md; renamed Battle_Unit_Set_Animation_Flags, Combat.c:9411; Param0 -> unit_type union arm fixed; D2 dead-argument divergence recorded)
 - [ ] Update_Move_Map_City_Area_Restrictions — was BU_SetCityMovement__WIP; WZD o124p02
@@ -157,7 +157,7 @@
 - [x] BU_SortSlowestFirst__WIP
 - [x] Check_For_Winner — was Check_For_Winner__WIP; suffix dropped in source, def Combat.c:6939; done-done 2026-08-25 (doc/@CodeReview/Combat-Combat.md; faithful 1:1, builds clean)
 - [x] Allocate_Combat_Base_Blocks — done-done 2026-08-08 (doc/@CodeReview/Combat-Combat_Screen.md); Combat.c:22599, faithful against ovr163/CMB_BaseAllocs__WIP.asm
-- [ ] Update_Combat_Enchantments_Icon_And_Help — was CMB_CE_Refresh__WIP; WZD o98p01
+- [x] Update_Combat_Enchantments_Icon_And_Help — was CMB_CE_Refresh__WIP; done-done 2026-11-30 (re-checked against the asm, matches; earlier done-done below)
 - [ ] Combat_Compose_Background
 - [ ] Combat_Compose_Spellbook_Background — was CMB_ComposeBookBG__WIP
 - [x] Combat_Screen_Load_Resources — done-done 2026-08-08 (doc/@CodeReview/Combat-Combat_Screen.md); Combat.c:6718, faithful against ovr103/CMB_LoadResources__WIP.asm
@@ -232,24 +232,24 @@
 
 ## DIPLOMAC
 - [ ] Change_Relations — renamed from Change_Relations__WIP; impl (DIPLOMAC.c:3450), needs done-done review (name verified 2026-07-21)
-- [ ] DIPL_sub_72DB6__STUB
-- [ ] Diplomacy_Exchange_Spell__WIP
-- [ ] Diplomacy_Propose_Treaty__WIP
-- [ ] Diplomacy_Screen__WIP
-- [ ] Diplomacy_Screen_Draw__WIP
-- [ ] Diplomacy_Screen_Load__WIP
+- [x] Diplomacy_Proposal_Response — was DIPL_sub_72DB6__STUB; reconstructed 2026-11-28 from the asm, with Diplomacy_Proposal_Response_Draw (was only a header); REBUG: the stub never ran the choice list and NULLed G_Some_DIPL_Allocs_7[2]
+- [x] Diplomacy_Exchange_Spell — was Diplomacy_Exchange_Spell__WIP; done-done 2026-11-29 (matches the asm; OGBUG kinds named: dead store final_value, redundant relation_bonus; locals named)
+- [x] Diplomacy_Propose_Treaty — was Diplomacy_Propose_Treaty__WIP; done-done 2026-11-29 (REBUG: the no-wizard tests are != with ST_UNDEFINED in the else; Break Alliance's sweetener and Break_Treaties sit inside the Visible_Rel > 24 branch)
+- [x] Diplomacy_Screen — was Diplomacy_Screen__WIP; done-done 2026-11-29 (REBUG: returns int16_t, both flag tests are switches)
+- [x] Diplomacy_Screen_Draw — was Diplomacy_Screen_Draw__WIP; done-done 2026-11-28 (REBUG: the flag test is a switch with cases 0-2, not an if-chain)
+- [x] Diplomacy_Screen_Load — was Diplomacy_Screen_Load__WIP; done-done 2026-11-28 (OGBUG: dead store of the relation band; matches the asm otherwise)
 - [ ] Diplomacy_Ask_For_Sweetener — was IDK_Npc_Counteroffer__STUB
 - [ ] Diplomacy_Choose_Other_Wizard — was IDK_Npc_Target_Player__STUB
-- [ ] Npc_Proposal__WIP
+- [x] Npc_Proposal — was Npc_Proposal__WIP; done-done 2026-11-28 (REBUG: chained -100 assignment, direct returns; OGBUG: dead-store relation drop; BUGBUG corrected)
 - [ ] NPC_To_Human_Diplomacy
 - [ ] NPC_To_NPC_Treaty_Negotiations — renamed from NPC_To_NPC_Treaty_Negotiations__STUB; impl (DIPLOMAC.c:4894), needs done-done review (name verified 2026-07-21)
 
 ## EMM
-- [ ] EMM_ReleaseAll__STUB
+- [x] EMM_ReleaseAll — was EMM_ReleaseAll__STUB; done-done 2026-11-30 (matches the asm)
 
 ## EXIT
-- [ ] DBG_Close_ERROR_LOG__STUB
-- [ ] DBG_Open_ERROR_LOG__STUB
+- [x] DBG_Close_ERROR_LOG — was DBG_Close_ERROR_LOG__STUB; done-done 2026-11-30 (matches the asm: the 1.31 body is empty; the MoO1 code stays as a reference comment)
+- [x] DBG_Open_ERROR_LOG — was DBG_Open_ERROR_LOG__STUB; done-done 2026-11-30 (matches the asm: the 1.31 body is empty (push / pop es, ds, si, di); the MoO1 code stays as a reference comment)
 
 ## Explore
 - [ ] Update_Scouted_And_Contacted — renamed from Update_Scouted_And_Contacted__WIP; impl (Explore.c:292), needs done-done review (name verified 2026-07-21)
@@ -278,7 +278,7 @@
 - [ ] Add_Picture_To_Bitmap_EMM()   // WZD s33p03  — not reconstructed (comment header only, 2026-11-26)
 - [ ] EMM_MapNextIMGPages2()        // WZD s33p04  — not reconstructed (comment header only, 2026-11-26)
 - [ ] UU_LBX_IMG_GetIntensity()     // WZD s33p10
-- [ ] Vanish_Bitmap — was Vanish_Bitmap__WIP // WZD s33p15
+- [x] Vanish_Bitmap — was Vanish_Bitmap__WIP; done-done 2026-11-30 (matches the asm; the asm's byte compare of percent only differs outside 0..255, and every caller passes 0..100)
 - [ ] Gray_Scale_Bitmap()           // WZD s33p16 // MoO2  Module: bitmap  Gray_Scale_Bitmap()
 - [x] Inverse_Gray_Scale_Bitmap — done-done 2026-08-08; renamed from LBX_IMG_RevGrayscale__STUB, FLIC_Draw.c:3983, faithful against seg033/LBX_IMG_RevGrayscale.asm  // WZD s33p17
 - [x] DUPE_Inverse_Gray_Scale_Bitmap — done-done 2026-08-08; FLIC_Draw.c:4048, byte-identical copy, faithful against seg033/UU_DUP_RevGrayscale.asm  // WZD s33p18
@@ -288,7 +288,7 @@
 - [ ] Rotate_Palette_Colors — was VGA_SlideColors__STUB
 
 ## Graphics
-- [ ] DOS_PrintString__STUB
+- [x] DOS_PrintString — was DOS_PrintString__STUB; done-done 2026-11-30 (PFL: int 21h / ah = 9 done through the C library (stdout, up to the '$' terminator); OGBUG: dead store of SI)
 - [x] WZD s14p11 UU_Interlaced_Fill
 - [x] WZD s14p12 UU_VGA_DrawRect
 - [x] WZD s14p13 UU_VGA_WndDrawRect
@@ -296,24 +296,24 @@
 
 ## INITGAME
 - [x] Init_CP_Strategy
-- [ ] Init_Runtime — was NEWG_FinalizeTables__WIP; MGC o56p2
+- [x] Init_Runtime — was NEWG_FinalizeTables__WIP; done-done 2026-11-30 (matches the asm; the doc's countdown range corrected to [81, 120] (Random is 1-based))
 
 ## Input
-- [ ] Process_Direction_Key — was Process_Direction_Key__STUB
+- [x] Process_Direction_Key — was Process_Direction_Key__STUB; done-done 2026-11-30 (matches the asm: the switch case order, the field scan and the pointer move)
 
 ## Items
 - [x] AI_Process_Item_Pool__STUB  (now AI_Process_Item_Pool)
 
 ## Lair
-- [ ] Lair_Combat__WIP
+- [x] Lair_Combat — was Lair_Combat__WIP; done-done 2026-11-30 (matches the asm; three DEDUs and the ALWAYS 0 questions answered (notify_draw_offscr and the confirmation-box offsets are only ever stored as 0); redundant stores tagged OGBUG; locals renamed)
 
 ## LOADER
 - [ ] Spellbook_Load_Small_Pictures — renamed from Spellbook_Load_Small_Pictures__WIP; impl (LOADER.c:1614), needs done-done review (name verified 2026-07-21)
 
 ## MainScr
 - [ ] City_Spell_Ward_Check — was CTY_CheckSpellWard__STUB; WZD o97p06
-- [ ] EarthGateTeleport__WIP
-- [ ] Eval_Move_Path__WIP
+- [x] EarthGateTeleport — was EarthGateTeleport__WIP; done-done 2026-11-30 (REBUG: the Finished test was inverted (only finished units went through), the source-city test used dst_city_idx, and a successful gate fell into Failure: and returned ST_FALSE so the caller also ran Move_Stack)
+- [x] Eval_Move_Path — was Eval_Move_Path__WIP; done-done 2026-11-30 (REBUG: enemy-city branch first (owner != player), empty transport test is < 1; OGBUG dead stores / redundant stores tagged; the boat-rider OGBUG note corrected (a ship counts as its own rider); locals renamed)
 - [ ] Stack_Blocked_By_Spell_Ward — was RP_CTY_CheckSpellWard__STUB
 - [ ] Play_Background_Music — was sdl2_Play_Background_Music__WIP
 
@@ -324,7 +324,7 @@
 - [ ] Generate_Neutral_Cities — renamed from Generate_Neutral_Cities__WIP; impl (MAPGEN.c:5511), needs done-done review (name verified 2026-07-21)
 
 ## NewGame
-- [ ] GAME_WizardsLaunch__WIP
+- [x] GAME_WizardsLaunch — was GAME_WizardsLaunch__WIP; done-done 2026-11-30 (matches the asm apart from the marked single-program changes (no audio teardown, no EXE swap); note added)
 - [x] NEWG_DrawDefShelf__WIP  (now Draw_Default_Bookshelf)
 - [x] Newgame_Screen_1__WIP  (now Newgame_Screen_1)
 - [x] Newgame_Screen_2__WIP  (now Newgame_Screen_2)
@@ -340,25 +340,25 @@
 ## NEXTTURN
 - [ ] Create_Unit
 - [ ] Diplomacy_Growth_For_Enchantments — renamed from Diplomacy_Growth_For_Enchantments__WIP; impl (NEXTTURN.c:4125), needs done-done review (name verified 2026-07-21)
-- [ ] Players_Apply_Upkeeps__WIP
-- [ ] WIZ_MatchFoodUpkeep__WIP
-- [ ] WIZ_MatchManaUpkeep__WIP
+- [x] Players_Apply_Upkeeps — was Players_Apply_Upkeeps__WIP; done-done 2026-11-30 (REBUG: the city-owner test is > ST_UNDEFINED, as in the asm; the itr == 0 tests named HUMAN_PLAYER_IDX; the reserve REBUG notes point at the int16_t fix in MOM_DAT.h)
+- [x] WIZ_MatchFoodUpkeep — was WIZ_MatchFoodUpkeep__WIP; done-done 2026-11-30 (matches the asm; both OGBUG notes verified)
+- [x] WIZ_MatchManaUpkeep — was WIZ_MatchManaUpkeep__WIP; done-done 2026-11-30 (matches the asm; Asset_Type / Asset_Types_Checked renamed expense_type / expense_types_checked)
 
 ## OverSpel
 - [x] Cast_Spell_Overland — done-done 2026-06-10 (walkthrough doc, Nature's Wrath wired, GEMINI variant deleted, `__WIP` suffix dropped)
 - [ ] Overland_Enchantment_Spell_Index — was IDK_Get_Global_Enchant_Index__STUB
 
 ## ProdScr
-- [ ] Building_Allows_List — was Building_Allows_List__WIP
+- [x] Building_Allows_List — was Building_Allows_List__WIP; done-done 2026-11-30 (matches the asm; NUM_HERO_TYPES / NUM_UNIT_TYPES for 35 / 198; drake178's BUGBUG answered (the status read is the viewed building's))
 
 ## REPORT
-- [ ] Chancellor_Screen__WIP
-- [ ] Chancellor_Screen_Scroll_Draw__WIP
+- [x] Chancellor_Screen — was Chancellor_Screen__WIP; done-done 2026-11-29 (REBUG: returns int16_t, the scroll-open loop is <=; the scroll up / down hotkeys reconstructed from the asm, they were empty TODOs)
+- [x] Chancellor_Screen_Scroll_Draw — was Chancellor_Screen_Scroll_Draw__WIP; done-done 2026-11-30 (REBUG: killed-unit city test >= 0, city-growth font spacing 1, city-spells list Clipped_Print_Far at x 70, no-events y_add += 11; BUGBUG answered: MSG_GEs_Lost is a flag)
 
 ## SBookScr
 - [ ] Dissolve_Main_Screen
-- [ ] Spell_Animation_Load_Sound_Effect__WIP
-- [ ] Spell_Animation_Screen__WIP
+- [x] Spell_Animation_Load_Sound_Effect — was Spell_Animation_Load_Sound_Effect__WIP; done-done 2026-11-30 (matches the asm; the two size stores marked DNE in Dasm (ReMoM sound API))
+- [x] Spell_Animation_Screen — was Spell_Animation_Screen__WIP; done-done 2026-11-30 (matches the asm; DEDU answered; X_To_Left / Y_To_Top renamed screen_x / screen_y)
 
 ## SCastScr
 - [ ] Spell_Casting_Screen
@@ -385,26 +385,26 @@
 - [ ] Stop_Music__STUB
 
 ## Spellbook
-- [ ] Apprentice_Screen — was Apprentice_Screen__WIP
+- [x] Apprentice_Screen — was Apprentice_Screen__WIP; done-done 2026-11-30 (matches the asm; NUM_SPELLS_PER_PAGE_BIG for the literal 4s)
 - [x] BigBook_PageTurn__WIP
-- [ ] BigBook_Compose — was BigBook_Compose__WIP
+- [x] BigBook_Compose — was BigBook_Compose__WIP; done-done 2026-11-30 (matches the asm; the per-realm research OGBUG points to the one in Build_Spellbook)
 - [ ] Combat_Spellbook_Compose — was CmbBook_Compose__WIP
 - [ ] Combat_Spellbook_Draw — was CmbBook_Draw__WIP
 - [x] Combat_Spellbook_Build
 - [ ] Build_Spellbook
 - [ ] Learn_Spell_Animation_Decode_Draw — was SBK_DrawSpellDecode__STUB
 - [ ] BigBook_Load_Spell_Descriptions
-- [ ] SmlBook_Compose — was SmlBook_Compose__WIP
+- [x] SmlBook_Compose — was SmlBook_Compose__WIP; done-done 2026-11-30 (matches the asm (the earlier REBUGs verified); IDA's third parameter Caster_ID is not real (callers pop 20h); NUM_SPELLS_PER_PAGE_SML; Cost_Limit renamed cost_limit)
 - [x] SmlBook_Draw — was SmlBook_Draw__WIP; suffix dropped in source, def Spellbook.c:1526 (verified 2026-07-21)
 - [x] SmlBook_PageTurn__WIP
-- [ ] UU_IDK_turn_to_cast__STUB
+- [x] Player_Spell_Turns_To_Cast — was UU_IDK_turn_to_cast__STUB; done-done 2026-11-30 (reconstructed from the asm: usable mana is capped by casting skill, turns = Casting_Cost / usable mana, 999 when none; the spell_idx parameter restored)
 
 - [x] Combat_Compose_Spellbook_Background — done-done 2026-08-16 (doc/@CodeReview/Combat-Combat_Spellbook_Screen.md); CMBMAGIC.c:157, faithful against ovr112/CMB_ComposeBookBG__WIP.asm (24 asm lines)
 - [x] Combat_Spellbook_Mana_Adder_Draw — done-done 2026-08-16 (doc/@CodeReview/Combat-Combat_Spellbook_Screen.md); SPLMASTR.c:677, faithful against ovr136/Combat_Spellbook_Mana_Adder_Draw.asm (259 asm lines)
 - [x] Combat_Spellbook_Mana_Adder_Load — done-done 2026-08-16 (doc/@CodeReview/Combat-Combat_Spellbook_Screen.md); SPLMASTR.c:650, faithful against ovr136/Combat_Spellbook_Mana_Adder_Load.asm (85 asm lines)
 - [x] Combat_Spellbook_Mana_Adder_Screen — done-done 2026-08-16 (doc/@CodeReview/Combat-Combat_Spellbook_Screen.md); SPLMASTR.c:732, faithful against ovr136/Combat_Spellbook_Mana_Adder_Screen.asm (341 asm lines)
 ## Spells128
-- [ ] WIZ_AddSpellRank__WIP
+- [x] WIZ_AddSpellRank — was WIZ_AddSpellRank__WIP; done-done 2026-11-30 (matches the asm, table values included; drake178's BUG lines mapped to the existing OGBUG; the should-be table notes and the DEDU answered; sls_ constants; locals renamed)
 - [x] Conquest_Spells
 
 ## CMBTAI
@@ -480,8 +480,8 @@
 - [x] Combat_Spell_Counter_Message_Box_Draw — done-done 2026-08-17 (doc/@CodeReview/Combat-Combat_Spell_Dispel.md); Combat.c:12018, faithful against ovr113/Combat_Spell_Dispel_Attempt.asm (142 asm lines)
 - [x] Combat_Spell_Dispel_Attempt — done-done 2026-08-17 (doc/@CodeReview/Combat-Combat_Spell_Dispel.md); Spells133.c:651, faithful against ovr133/Combat_Spell_Dispel_Attempt.asm (58 asm lines)
 ## Spells137
-- [ ] City_Enchantment_Anim_1__WIP
-- [ ] City_Enchantment_Anim_2__WIP
+- [x] City_Enchantment_Anim_1 — was City_Enchantment_Anim_1__WIP; done-done 2026-11-30 (REBUG: returns int16_t with the asm's early return when spell animations are off; the missing Spell of Return case (bt_Fortress); note on the Earthquake Random() argument order)
+- [x] City_Enchantment_Anim_2 — was City_Enchantment_Anim_2__WIP; done-done 2026-11-30 (REBUG: city_cityscape_field_count reset after Clear_Fields, Stop_All_Sounds call restored, Get_Input in the loop test; OGBUG: fullscreen_field dead store)
 - [x] Summon_Animation — was IDK_SummonAnim; done-done 2026-07-21 (walkthrough doc/@CodeReview/Spells137-Summon_Animation.md; faithful 1:1)
 - [x] Summon_Animation_Draw — was IDK_SummonAnim_Draw; done-done 2026-07-21
 - [x] Summon_Animation_Load — was IDK_SummonAnim_Load; done-done 2026-07-21 (former R1 monster-index resolved faithful; B1 type_or_other==0 gap preserved)
@@ -498,20 +498,20 @@
 - [x] Undead_Animation — was CMB_CreateUndeadAnim; done-done 2026-07-23 (walkthrough doc/@CodeReview/SPLMASTR-Undead_Animation.md; faithful 1:1, builds clean)
 - [x] Undead_Animation_Draw — was CMB_DrawUndeadAnim; done-done 2026-07-23
 - [x] Undead_Animation_Load — was CMB_LoadUndeadAnim; done-done 2026-07-23 (segment globals declared+renamed; uy_BeastSwordsmen resolved to MONSTER.LBX 47)
-- [ ] Global_Enchantment_Bind__WIP
-- [ ] Global_Enchantment_Disjunct__WIP
+- [x] Global_Enchantment_Bind — was Global_Enchantment_Bind__WIP; done-done 2026-11-30 (matches the asm; LXMUL casts and the asm's y order made explicit; existing OGBUG verified (the caller passes spl_Spell_Binding); redundant question answered; IDK_x / string renamed animation_x / spell_name)
+- [x] Global_Enchantment_Disjunct — was Global_Enchantment_Disjunct__WIP; done-done 2026-11-30 (matches the asm; LXMUL casts and y order made explicit; REBUG: three unused locals copied from Bind commented out)
 
 ## TEXTBOX
 - [x] Draw_Help_Entry — was Draw_Help_Entry__WIP; done-done 2026-11-20 (REBUG: scroll height -5 not +5, paragraph spacing +6; OGBUGs: redundant picture reload, dead store)
 
 ## UnitStat
-- [ ] Thing_View_Draw__WIP
+- [x] Thing_View_Draw — was Thing_View_Draw__WIP; done-done 2026-11-30 (REBUG: View_Type and Upkeep/Damage dispatch are switches in the asm's case order, the production and name branches flipped to the asm's order, race names split at rt_Arcane (HACK for the ships' rt_Standard read past the table), debug traps and the unused Object_IMG_* locals commented out; WTF and probably-a-switch notes answered)
 
 ## UNITSTK
 - [ ] Stack_Move_To — was RdBd_UNIT_MoveStack; WZD o61p03
 
 ## UnitView
-- [ ] UNIT_GetDependants__WIP
+- [x] UNIT_GetDependants — was UNIT_GetDependants__WIP; done-done 2026-11-30 (REBUG: returns int16_t with the asm's early return for a dead unit; header questions and the cmp note answered (the OG really loops over uninitialised stack -- existing OGBUG / HACK); locals renamed)
 
 ## Util  (seg022)
 - [ ] UU_DBG_SetSelectSetting()
@@ -522,7 +522,7 @@
 - [ ] PageFlip_Dissolve
 
 ## WZD_o059
-- [ ] Do_Plane_Button__WIP
+- [x] Do_Plane_Button — was Do_Plane_Button__WIP; done-done 2026-11-30 (REBUG: the Planar Travel move (stack_plane_shift -1: units to the other plane, Select_Unit_Stack, explore and contact in scouting range) was missing, so the plane button only flipped the view; the shift result is a switch; OGBUG dead-code note on the plane-equals-original test; the -1 default note corrected)
 
 ## WZD_o143
 - [ ] New_Mineral_Event — was EVNT_FindNewMineral__STUB

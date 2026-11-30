@@ -12,9 +12,9 @@ Chancellor_Screen_Draw__WIP()
 
 Chancellor_Screen_Load()
 
-Chancellor_Screen__WIP()
+Chancellor_Screen()
 
-Chancellor_Screen_Scroll_Draw__WIP()
+Chancellor_Screen_Scroll_Draw()
 
 
 ## Chancellor_Screen_Load()

@@ -45,7 +45,7 @@ void Change_Relations_For_Enchantments(int16_t player_idx, int16_t spell_idx, in
 void Sort_Research_List(int16_t player_idx, int16_t count);
 
 // WZD o128p09
-void WIZ_AddSpellRank__WIP(int16_t player_idx, int16_t magic_realm);
+void WIZ_AddSpellRank(int16_t player_idx, int16_t magic_realm);
 
 // WZD o128p10
 // sub_ACACC()

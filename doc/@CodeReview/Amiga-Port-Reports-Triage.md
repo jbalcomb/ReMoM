@@ -17,9 +17,9 @@ Line numbers below are the item's line in the TODO file (`L10` = line 10). Code 
 
 | ToDo | Item | Function | Verdict | Status |
 |---|---|---|---|---|
-[x] | L10 | `Update_MovePathMap`, `Eval_Move_Path__WIP` — hero test — a, b, c, d | ReMoM | fixed |
-[x] | L11 | `Eval_Move_Path__WIP` — second loop reads `Units[]` | ReMoM | fixed |
-[x] | L12 | `Update_MovePathMap`, `Eval_Move_Path__WIP` — `- 1` transport seat — a, b, c | OGBUG | `OGBUG` notes in place |
+[x] | L10 | `Update_MovePathMap`, `Eval_Move_Path` — hero test — a, b, c, d | ReMoM | fixed |
+[x] | L11 | `Eval_Move_Path` — second loop reads `Units[]` | ReMoM | fixed |
+[x] | L12 | `Update_MovePathMap`, `Eval_Move_Path` — `- 1` transport seat — a, b, c | OGBUG | `OGBUG` notes in place |
 [x] | L13 | `Square_Has_City` — skips city 0, reads past the end | ReMoM | fixed |
 [x] | L14 | `Build_Moveable_Stack` — a, b (c not needed) | ReMoM | fixed |
 [x] | L15 | `Build_RoadBuilder_Stack` — a, b, c | ReMoM (a, b); OGBUG (b's extra seat, c) | fixed; `OGBUG` notes in place |
@@ -90,8 +90,8 @@ The passenger count is decremented for units that do not need a seat. ReMoM decr
 |---|---|---|---|---|
 | a | `Update_MovePathMap` | first block (stack on the source square) | [MainScr.c:6132](../../MoM/src/MainScr.c#L6132) | `ovr095/Update_MovePathMap.asm`: `cmp [es:bx+s_UNIT.type], ut_Chosen` / `jbe short loc_7CE1C` |
 | b | `Update_MovePathMap` | second block | [MainScr.c:6185](../../MoM/src/MainScr.c#L6185) | `ovr095/Update_MovePathMap.asm`: `cmp [es:bx+s_UNIT.type], ut_Chosen` / `jbe short loc_7CFD1` |
-| c | `Eval_Move_Path__WIP` | units already on the destination | [MainScr.c:6555](../../MoM/src/MainScr.c#L6555) | `ovr097/Eval_Move_Path__WIP.asm`: `cmp [es:bx+s_UNIT.type], ut_Chosen` / `jbe short loc_7E3D6` |
-| d | `Eval_Move_Path__WIP` | units moving | [MainScr.c:6570](../../MoM/src/MainScr.c#L6570) | `ovr097/Eval_Move_Path__WIP.asm`: `cmp [es:bx+s_UNIT.type], ut_Chosen` / `jbe short loc_7E477` |
+| c | `Eval_Move_Path` | units already on the destination | [MainScr.c:6555](../../MoM/src/MainScr.c#L6555) | `ovr097/Eval_Move_Path__WIP.asm`: `cmp [es:bx+s_UNIT.type], ut_Chosen` / `jbe short loc_7E3D6` |
+| d | `Eval_Move_Path` | units moving | [MainScr.c:6570](../../MoM/src/MainScr.c#L6570) | `ovr097/Eval_Move_Path__WIP.asm`: `cmp [es:bx+s_UNIT.type], ut_Chosen` / `jbe short loc_7E477` |
 
 All four now read `type <= ut_Chosen`.
 
@@ -101,7 +101,7 @@ All four now read `type <= ut_Chosen`.
 - [MainScr.c:6127](../../MoM/src/MainScr.c#L6127) calls `Player_Army_At_Square(dst_wx, dst_wy, ...)` for the units being checked; the asm pushes `[bp+unit_wy]`, `[bp+unit_wx]` (`loc_7CD62`). **ReMoM.**
 - In both blocks the capacity test (`(count - 1) <= capacity && count <= 9` -> cost 2) is inside the `for` loop in ReMoM; in the asm it runs once, after the loop (`loc_7CE2D`, `loc_7CFE2`). Same result whenever the loop runs, but with zero units the asm still sets cost 2 and ReMoM does not. **ReMoM** (structural).
 
-### L11 — `Eval_Move_Path__WIP` second loop reads `Units[]` — **ReMoM**
+### L11 — `Eval_Move_Path` second loop reads `Units[]` — **ReMoM**
 
 [MainScr.c:6567-6580](../../MoM/src/MainScr.c#L6567-L6580)
 
@@ -124,7 +124,7 @@ The asm subtracts one before comparing to the transport capacity:
 |---|---|---|---|---|
 | a | `Update_MovePathMap` | first block | [MainScr.c:6144](../../MoM/src/MainScr.c#L6144) | `ovr095/Update_MovePathMap.asm`: `mov ax, [bp+checked_troops_boatriders_count]` / `dec ax` / `cmp ax, [bp+dst_troops_carry_capacity]` (`loc_7CE2D`) |
 | b | `Update_MovePathMap` | second block | [MainScr.c:6198](../../MoM/src/MainScr.c#L6198) | same sequence at `loc_7CFE2` |
-| c | `Eval_Move_Path__WIP` | destination + moving units | [MainScr.c:6585](../../MoM/src/MainScr.c#L6585) | `ovr097/Eval_Move_Path__WIP.asm`: `mov ax, [bp+dst_boatriders_count]` / `add ax, [bp+src_boatriders_count]` / `dec ax` / `cmp ax, [bp+Transport_Capacity]` |
+| c | `Eval_Move_Path` | destination + moving units | [MainScr.c:6585](../../MoM/src/MainScr.c#L6585) | `ovr097/Eval_Move_Path__WIP.asm`: `mov ax, [bp+dst_boatriders_count]` / `add ax, [bp+src_boatriders_count]` / `dec ax` / `cmp ax, [bp+Transport_Capacity]` |
 
 ReMoM matches the asm at all three, and the reporter cites the MoM wiki "Transport" page for this behaviour, so the code stays. Each site has an `OGBUG` note on the line above ([6142](../../MoM/src/MainScr.c#L6142), [6196](../../MoM/src/MainScr.c#L6196), [6584](../../MoM/src/MainScr.c#L6584)).
 
@@ -524,7 +524,7 @@ The original stores the 0-based row (`itr - 1`); ReMoM stored the file number `i
 
 [MOM_SCR.c:120-172](../../MoM/src/MOM_SCR.c#L120-L172)
 
-In the original, Continue launches a fresh `WIZARDS.EXE` (`GAME_WizardsLaunch__WIP(e_SAVE9GAM)`), whose start-up loads and applies the game palette. ReMoM already lists those steps as comments at [MOM_SCR.c:131-140](../../MoM/src/MOM_SCR.c#L131-L140) (`Load_Palette(0, ST_UNDEFINED)`, `Calculate_Remap_Colors()`, `Cycle_Palette_Color(198, ...)`, `Apply_Palette()`, `Fade_In()`), but the single-process `Continue` path never ran them. Decided: run those WZD start-up steps in the Continue case (not `Load_Screen`'s sequence, as the reporter did). Now in place after `Load_SAVE_GAM(8)`, before `Loaded_Game_Update()` ([MOM_SCR.c:172-177](../../MoM/src/MOM_SCR.c#L172-L177)). Builds; palette confirmed correct in game.
+In the original, Continue launches a fresh `WIZARDS.EXE` (`GAME_WizardsLaunch(e_SAVE9GAM)`), whose start-up loads and applies the game palette. ReMoM already lists those steps as comments at [MOM_SCR.c:131-140](../../MoM/src/MOM_SCR.c#L131-L140) (`Load_Palette(0, ST_UNDEFINED)`, `Calculate_Remap_Colors()`, `Cycle_Palette_Color(198, ...)`, `Apply_Palette()`, `Fade_In()`), but the single-process `Continue` path never ran them. Decided: run those WZD start-up steps in the Continue case (not `Load_Screen`'s sequence, as the reporter did). Now in place after `Load_SAVE_GAM(8)`, before `Loaded_Game_Update()` ([MOM_SCR.c:172-177](../../MoM/src/MOM_SCR.c#L172-L177)). Builds; palette confirmed correct in game.
 
 ### L47 — minimap shows unexplored enemy cities — **ReMoM**
 

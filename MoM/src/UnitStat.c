@@ -741,7 +741,7 @@ void Unit_Statistics_Popup_Do_Draw(void)
         Redraw_Expanding_Box_Lines();
     }
 
-    Thing_View_Draw__WIP(UV_x_start, UV_y_start, uv_view_type, uv_unit_idx, uv_specials_list_array, uv_specials_list_count, UV_item_icon_pict_seg);
+    Thing_View_Draw(UV_x_start, UV_y_start, uv_view_type, uv_unit_idx, uv_specials_list_array, uv_specials_list_count, UV_item_icon_pict_seg);
 
     if(uv_view_type != uvt_Cmbt)
     {
@@ -766,7 +766,7 @@ void Unit_Statistics_Popup_Do_Draw(void)
     ~ Draw 'View' of *Thing*
 
 Production_Screen_Draw()
-Thing_View_Draw__WIP((production_screen_xstart + build_table_item_xadd), production_screen_ystart, 0, product_idx, prod_specials_list, uv_specials_list_count, PS_product_pict_seg);
+Thing_View_Draw((production_screen_xstart + build_table_item_xadd), production_screen_ystart, 0, product_idx, prod_specials_list, uv_specials_list_count, PS_product_pict_seg);
 product_idx is building or unit
 'View Type' is 0 - ¿ ?
 
@@ -778,15 +778,18 @@ product_idx is building or unit
 
 TODO  rename View_Type; rename CalledFromFlag to view_type
 */
-void Thing_View_Draw__WIP(int16_t x_start, int16_t y_start, int16_t CalledFromFlag, int16_t thing_idx, struct s_UV_List * specials_list, int16_t specials_count, SAMB_ptr item_icon_pict_seg)
+void Thing_View_Draw(int16_t x_start, int16_t y_start, int16_t CalledFromFlag, int16_t thing_idx, struct s_UV_List * specials_list, int16_t specials_count, SAMB_ptr item_icon_pict_seg)
 {
     char temp_string[20] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t Allows_List[9] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t Allows_List[9] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     SAMB_ptr bldg_pict_seg = 0;
-    int16_t Object_IMG_Height = 0;
-    int16_t Object_IMG_Width = 0;
-    int16_t Object_IMG_Top = 0;
-    int16_t Object_IMG_Left = 0;  // In Dasm, reused as tmp unit_type_idx
+/* BEGIN:   REBUG */
+//     int16_t Object_IMG_Height = 0;
+//     int16_t Object_IMG_Width = 0;
+//     int16_t Object_IMG_Top = 0;
+//     int16_t Object_IMG_Left = 0;  // In Dasm, reused as tmp unit_type_idx
+/* asm: no Object_IMG_* locals -- the frame has bldg_pict_x1 / y1 / w / h (-2Ch..-32h) instead, which are declared below */
+/* END:     REBUG */
     int16_t unit_type_idx = 0;
     int16_t stat_icon_row_limit = 0;
     uint8_t colors[6] = { 0, 0, 0, 0, 0, 0 };
@@ -807,10 +810,10 @@ void Thing_View_Draw__WIP(int16_t x_start, int16_t y_start, int16_t CalledFromFl
     int16_t Allows_List_Size = 0;
     int16_t itr = 0;
     int16_t UV_x_start_offset = 0;  // _SI_
-    int16_t bldg_pict_h = 0;   // DNE in Dasm
-    int16_t bldg_pict_w = 0;   // DNE in Dasm
-    int16_t bldg_pict_y1 = 0;  // DNE in Dasm
-    int16_t bldg_pict_x1 = 0;  // DNE in Dasm
+    int16_t bldg_pict_h = 0;   // DNE in Dasm  /* CLAUDE: it is in the Dasm, at [bp-32h] */
+    int16_t bldg_pict_w = 0;   // DNE in Dasm  /* CLAUDE: it is in the Dasm, at [bp-30h] */
+    int16_t bldg_pict_y1 = 0;  // DNE in Dasm  /* CLAUDE: it is in the Dasm, at [bp-2Eh] */
+    int16_t bldg_pict_x1 = 0;  // DNE in Dasm  /* CLAUDE: it is in the Dasm, at [bp-2Ch] */
     int16_t moves_icon_idx = 0;  // DNE in Dasm, uses product_idx
 
     UV_x_start = x_start;
@@ -854,27 +857,48 @@ void Thing_View_Draw__WIP(int16_t x_start, int16_t y_start, int16_t CalledFromFl
         State 4:  Cmbt
     */
     View_Type = CalledFromFlag;
+/* BEGIN:   REBUG */
+//     if(CalledFromFlag == uvt_Prod)
+//     {
+//         if(unit_idx < 100)
+//         {
+//             View_Type = 0;
+//         }
+//         else
+//         {
+//             unit_idx -= 100;
+//             unit_type_idx = unit_idx;
+//             View_Type = 1;
+//         }
+//     }
+//     else
+//     {
+//         unit_type_idx = _UNITS[thing_idx].type;
+//     }
+/* asm: cmp [bp+unit_idx], 100 / jl -- the unit branch is laid out first; the else reads _UNITS[unit_idx], not thing_idx (the same value here) */
     if(CalledFromFlag == uvt_Prod)
     {
-        if(unit_idx < 100)
-        {
-            View_Type = 0;
-        }
-        else
+        if(unit_idx >= 100)
         {
             unit_idx -= 100;
             unit_type_idx = unit_idx;
             View_Type = 1;
         }
+        else
+        {
+            View_Type = 0;
+        }
     }
     else
     {
-        unit_type_idx = _UNITS[thing_idx].type;
+        unit_type_idx = _UNITS[unit_idx].type;
     }
+/* END:     REBUG */
     uv_hero = ST_FALSE;
     if(CalledFromFlag != uvt_Prod)
     {
-        if(_UNITS[thing_idx].Hero_Slot != -1)
+        // if(_UNITS[thing_idx].Hero_Slot != -1)
+        /* CLAUDE */ if(_UNITS[unit_idx].Hero_Slot != -1)  /* asm: reads [bp+unit_idx] */
         {
             uv_hero = ST_TRUE;
         }
@@ -911,14 +935,17 @@ void Thing_View_Draw__WIP(int16_t x_start, int16_t y_start, int16_t CalledFromFl
         product_cost = City_Current_Product_Cost(_city_idx);  // Discount Cost
 
         _CITIES[_city_idx].construction = product_idx;
-if(_CITIES[_city_idx].construction < 0)
-{
-    STU_DEBUG_BREAK();
-}
-if(_CITIES[_city_idx].construction > 298)
-{
-    STU_DEBUG_BREAK();
-}
+/* BEGIN:   REBUG */
+// if(_CITIES[_city_idx].construction < 0)
+// {
+//     STU_DEBUG_BREAK();
+// }
+// if(_CITIES[_city_idx].construction > 298)
+// {
+//     STU_DEBUG_BREAK();
+// }
+/* asm: none -- debug traps the reconstruction added */
+/* END:     REBUG */
 
         UV_x_start_offset = 4;
 
@@ -945,10 +972,598 @@ if(_CITIES[_city_idx].construction > 298)
 
 
 
-    // Dasm show `if != 0,1,2 then fall-through`; probably was a switch statement
-    // HERE: (View_Type == 0) means the CalledFromFlag was 0 and the thing_idx was less than 100  i.e., On 'Production Screen', producing 'Building'
-    if(View_Type == 0)
+/* BEGIN:   REBUG */
+//     // Dasm show `if != 0,1,2 then fall-through`; probably was a switch statement
+//     // HERE: (View_Type == 0) means the CalledFromFlag was 0 and the thing_idx was less than 100  i.e., On 'Production Screen', producing 'Building'
+//     if(View_Type == 0)
+//     {
+// /*
+//     BEGIN:  Buidling View
+// */
+// 
+//         bldg_pict_draw_x = (UV_x_start + 6);
+//         bldg_pict_draw_y = (UV_y_start + 4);
+// 
+//         Mark_Block(_screen_seg);
+//         bldg_pict_seg = Allocate_Next_Block(_screen_seg, 500);  // 500 PR  8000 B
+//         Release_Block(_screen_seg);
+// 
+//         Draw_Building_Picture_To_Bitmap(_city_idx, bldg_idx, &bldg_pict_x1, &bldg_pict_y1, &bldg_pict_w, &bldg_pict_h, bldg_pict_seg);
+// 
+//         bldg_pict_draw_x += (((44 - bldg_pict_w) / 2) - bldg_pict_x1);
+//         bldg_pict_draw_y += (((36 - bldg_pict_h) / 2) - bldg_pict_y1);
+// 
+//         FLIC_Set_LoopFrame_1(bldg_pict_seg);
+// 
+//         Draw_Picture(bldg_pict_draw_x, bldg_pict_draw_y, bldg_pict_seg);
+// 
+//         colors[0] = 197;
+//         colors[1] = 14;
+//         colors[2] = 255;
+//         colors[3] = 80;
+//         colors[4] = 255;
+// 
+//         Set_Font_Colors_15(4, colors);
+//         Set_Font_Style_Outline(4, 15, 0, 0);
+//         Set_Outline_Color(251);
+//         Set_Font_Spacing_Width(1);
+// 
+//         stu_strcpy(GUI_NearMsgString, bldg_data_table[bldg_idx].name);
+// 
+//         if(Get_String_Width(GUI_NearMsgString) > 100)
+//         {
+//             Print_Paragraph((UV_x_start_offset + UV_x_start + 51), (UV_y_start + 7), 100, GUI_NearMsgString, 0);
+//         }
+//         else
+//         {
+//             Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + 11), GUI_NearMsgString);
+//         }
+// 
+//         Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 47), "Maintenance");
+// 
+//         colors[0] = 197;
+//         colors[1] = 255;
+// 
+//         Set_Font_Colors_15(2, colors);
+//         Set_Font_Style_Outline(2, 15, 0, 0);
+//         Set_Outline_Color(251);
+// 
+//         if(bldg_data_table[bldg_idx].maintenance_cost == 0)
+//         {
+//             Print_Integer_Right((UV_x_start_offset + UV_x_start + 92), (UV_y_start + 48), bldg_data_table[bldg_idx].maintenance_cost);
+//         }
+//         else
+//         {
+//             Gold_Icons = abs(bldg_data_table[bldg_idx].maintenance_cost);
+// 
+//             for(itr = 0; itr < Gold_Icons; itr++)
+//             {
+//                 Draw((UV_x_start_offset + UV_x_start + (itr * 9) + 89), (UV_y_start + 49), gold1_icon_seg);
+//             }
+//         }
+// 
+//         Building_Allows_List(bldg_idx, &Allows_Count, &Allows_List[0]);
+// 
+//         colors[0] = 197;
+//         colors[1] = 14;
+//         colors[2] = 255;
+//         colors[3] = 80;
+//         colors[4] = 255;
+// 
+//         Set_Font_Colors_15(4, colors);
+//         Set_Font_Style_Outline(4, 15, 0, 0);
+//         Set_Outline_Color(251);
+// 
+//         Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 58), "Allows");
+// 
+//         Text_Left = (UV_x_start_offset + UV_x_start + 60);
+//         Text_Top = (UV_y_start + 59);
+// 
+//         colors[0] = 197;
+//         colors[1] = 255;
+// 
+//         Set_Font_Colors_15(2, colors);
+//         Set_Font_Style_Outline(2, 15, 0, 0);
+//         Set_Font_Spacing_Width(1);
+//         Set_Font_LF(1);
+// 
+//         stu_strcpy(GUI_NearMsgString, "");
+// 
+//         Allows_List_Size = 0;
+// 
+//         for(itr = 0; itr < Allows_Count; itr++)
+//         {
+//             Add_Comma_Or_And(&Allows_List_Size, Allows_Count, GUI_NearMsgString);
+// 
+//             if(Allows_List[itr] < 100)
+//             {
+//                 stu_strcpy(temp_string, bldg_data_table[Allows_List[itr]].name);
+//                 stu_strcat(GUI_NearMsgString, temp_string);
+//             }
+//             else
+//             {
+//                 stu_strcat(GUI_NearMsgString, *_unit_type_table[(Allows_List[itr] - 100)].name);
+//             }
+//         }
+// 
+//         if(Allows_Count > 0)
+//         {
+//             stu_strcat(GUI_NearMsgString, ".");
+//         }
+// 
+//         Print_Paragraph(Text_Left, Text_Top, 100, GUI_NearMsgString, 0);
+// 
+//         colors[0] = 197;
+//         colors[1] = 14;
+//         colors[2] = 255;
+//         colors[3] = 80;
+//         colors[4] = 255;
+// 
+//         Set_Font_Colors_15(4, colors);
+//         Set_Font_Style_Outline(4, 15, 0, 0);
+//         Set_Outline_Color(251);
+//         Set_Font_Spacing_Width(2);
+// 
+//         Print_Paragraph((UV_x_start_offset + UV_x_start + 9), (UV_y_start + 107), 147, building_description, 0);
+// 
+// /*
+//     END:  Buidling View
+// */
+//     }
+//     else if( (View_Type == 1) || (View_Type == 2) )
+//     {
+// /*
+//     BEGIN:  Unit View
+// */
+//         colors[0] = 197;
+//         colors[1] =  14;
+//         colors[2] = 255;
+//         colors[3] =  80;
+//         colors[4] = 255;
+//         Set_Font_Colors_15(4, &colors[0]);
+//         Set_Font_Style_Outline(4, 15, 0, 0);
+//         Set_Outline_Color(251);
+// 
+//         if((CalledFromFlag != uvt_Prod) && (_UNITS[unit_idx].Hero_Slot != -1))
+//         {
+//             hero_owner_idx = _UNITS[unit_idx].owner_idx;
+//             Draw((UV_x_start + 9), (UV_y_start + 7), m_hero_portrait_seg);
+//             Draw((UV_x_start + 8), (UV_y_start + 6), IMG_USW_Portrt_Brdr);
+//             Print((UV_x_start + 51), (UV_y_start + 6), _players[hero_owner_idx].Heroes[_UNITS[unit_idx].Hero_Slot].name);
+//             Print((UV_x_start + 51), (UV_y_start + 17), "The");
+//             Print((UV_x_start + 51 + 24), (UV_y_start + 17), *_unit_type_table[unit_type_idx].name);
+//         }
+//         else
+//         {
+// 
+//             if(
+//                 (global_battle_unit->carry_capacity > 0) ||
+//                 ((CalledFromFlag == uvt_Stat) && (Square_Is_Sailable(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp) == ST_TRUE))
+//             )
+//             {
+//                 Draw((UV_x_start_offset + UV_x_start + 6), (UV_y_start + 18), unit_water_diamond_seg);
+//                 Draw_Unit_Figure((UV_x_start_offset + UV_x_start + 11), (UV_y_start - 3), unit_idx, CalledFromFlag);
+//             }
+//             else
+//             {
+//                 Set_Animation_Frame(unit_grass_diamond_seg, 0);
+//                 Draw(( UV_x_start_offset + (UV_x_start + 5)), (UV_y_start + 5), unit_grass_diamond_seg);
+//                 Draw_Unit_Figure((UV_x_start_offset + UV_x_start + 11), (UV_y_start - 3), unit_idx, CalledFromFlag);  // HERE: unit_idx = (thing_idx - 100)
+//             }
+// 
+//             if(
+//                 (CalledFromFlag == uvt_Prod) ||
+//                 ((global_battle_unit->Attribs_1 & USA_RACE_SPECIFIC_UNIT) == 0)
+//             )
+//             {
+//                 product_idx = unit_type_idx;
+//                 // WTF? or      _DI_CalledFromFlag, _DI_CalledFromFlag
+//                 // WTF? jz      short $+2
+//                 bldg_pict_y1 = 0;
+//                 if(CalledFromFlag == uvt_Prod)
+//                 {
+//                     bldg_pict_y1 = -4;
+//                 }
+//                 Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + bldg_pict_y1 + 11), *_unit_type_table[product_idx].name);
+//             }
+//             else
+//             {
+//                 unit_race = global_battle_unit->race;
+//                 bldg_pict_x1 = unit_type_idx;
+//                 // if(unit_race < rt_Arcane) // TODO  figure out how the Dasm makes sense for race-specific, race 14 Standard - Trireme, Galley, Catapult, Warship
+//                 if(unit_race < rt_Standard)
+//                 {
+//                     Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + 11), *_race_type_table[unit_race].name);
+//                     product_idx = Get_String_Width(*_race_type_table[unit_race].name);
+//                     Print((UV_x_start_offset + UV_x_start + product_idx + 56), (UV_y_start + 11), *_unit_type_table[bldg_pict_x1].name);
+//                 }
+//                 else
+//                 {
+//                     Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + 11), _race_type_names[unit_race]);  // TODO  figure out the structure that would make the indexing in the Dasm make sense
+//                     product_idx = Get_String_Width(_race_type_names[unit_race]);
+//                     Print((UV_x_start_offset + UV_x_start + product_idx + 56), (UV_y_start + 11), *_unit_type_table[bldg_pict_x1].name);
+//                 }
+//             }
+// 
+//         }
+// 
+// 
+//         // @@After_PortraitFigure_Name
+// 
+//         colors[0] = 197;
+//         colors[1] = 255;
+//         Set_Font_Colors_15(1, &colors[0]);
+//         Set_Font_Style_Outline(1, 15, 0, 0);
+//         Set_Outline_Color(251);
+//         bldg_pict_y1 = 0;
+//         if(CalledFromFlag == uvt_Prod)
+//         {
+//             bldg_pict_y1 = -7;
+//         }
+//         Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + bldg_pict_y1 + 27), "Moves");
+//         Moves_Type_Icon(global_battle_unit->Move_Flags, &moves_icon_idx);  // {11,12,13} {"walking", "fly", "swim"}
+//         bldg_pict_x1 = 0;
+//         /* OGBUG  movement_points is in half moves and the icon count is movement_points / 2 (sar ax, 1), so an odd half move is not drawn */
+//         for(itr = 0; (global_battle_unit->movement_points / 2) > itr; itr++)
+//         {
+//             Draw((UV_x_start_offset + UV_x_start + bldg_pict_x1 + 84), (UV_y_start + bldg_pict_y1 + 25), unitview_stat_icons_seg[moves_icon_idx]);
+//             bldg_pict_x1 += 8;
+//         }
+// 
+//         if(CalledFromFlag != uvt_Prod)
+//         {
+//             product_idx = unit_type_idx;
+//             // 'Hydra' manual override of figure count, because 'figure_cnt' is actually 'Heads'
+//             if(spell_data_table[SPL_HYDRA].Param0 == product_idx)
+//             {
+//                 Print((UV_x_start_offset + UV_x_start + 121), (UV_y_start + 27), "Heads");
+//                 Print_Integer_Right((UV_x_start_offset + UV_x_start + 153), (UV_y_start + 27), global_battle_unit->figure_cnt);
+//             }
+//         }
+// 
+//         if(
+//             (CalledFromFlag == uvt_Prod)
+//             ||
+//             (CalledFromFlag == uvt_Stat)
+//         )
+//         {
+//             bldg_pict_y1 = 0;
+//             if(CalledFromFlag == uvt_Prod)
+//             {
+//                 bldg_pict_y1 = -7;
+//             }
+//             Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + bldg_pict_y1 + 34), "Upkeep");
+//             if(CalledFromFlag == uvt_Prod)
+//             {
+//                 // Production Screen
+//                 UV_Draw_Upkeep_Icons((UV_x_start_offset + UV_x_start + 85), (UV_y_start + bldg_pict_y1 + 33), -(unit_type_idx));
+//             }
+//             else
+//             {
+//                 // Main Screen, City Screen, Armies Screen, Item Screen
+//                 UV_Draw_Upkeep_Icons((UV_x_start_offset + UV_x_start + 85), (UV_y_start + bldg_pict_y1 + 33), unit_idx);
+//             }
+//         }
+//         else
+//         {
+//             // Combat Screen
+//             Print((UV_x_start + 51), (UV_y_start + 34), "Damage");
+//             Print_Integer_Right((UV_x_start + 90), (UV_y_start + 34), global_battle_unit->front_figure_damage);
+//         }
+// 
+//         colors[0] = 197;
+//         colors[1] = 14;
+//         colors[2] = 255;
+//         colors[3] = 80;
+//         colors[4] = 255;
+// 
+//         Set_Font_Colors_15(4, &colors[0]);
+//         Set_Font_Style_Outline(4, 15, 0, 0);
+//         Set_Outline_Color(251);
+// 
+//         Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 47), "Melee");
+//         Melee_Type_Icon(global_battle_unit->Weapon_Plus1, &attack_icon_index);
+//         stat_icon_row_limit = 15;
+//         if(CalledFromFlag == uvt_Prod)
+//         {
+//             stat_icon_row_limit = 10;
+//         }
+//         UV_Draw_Stat_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 47), attack_icon_index, global_battle_unit->melee, stat_icon_row_limit, global_battle_unit->Gold_Melee, global_battle_unit->Grey_Melee);
+// 
+//         Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 58), "Range");
+//         if(
+//             (global_battle_unit->ranged_type != -1) &&
+//             (
+//                 ((global_battle_unit->ranged_type / 10) == 1) || /* RGrp_Boulder */
+//                 ((global_battle_unit->ranged_type / 10) == 2) || /* RGrp_Missile */
+//                 ((global_battle_unit->ranged_type / 10) == 3)    /* RGrp_Magic   */
+//             )
+//         )
+//         {
+//             Ranged_Type_Icon(global_battle_unit->ranged_type, &attack_icon_index);
+//             UV_Draw_Stat_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 58), attack_icon_index, global_battle_unit->ranged, stat_icon_row_limit, global_battle_unit->Gold_Ranged, global_battle_unit->Grey_Ranged);
+//         }
+// 
+//         Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 68), "Armor");
+//         UV_Draw_Stat_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 68), 9, global_battle_unit->defense, stat_icon_row_limit, global_battle_unit->Gold_Defense, global_battle_unit->Grey_Defense);
+// 
+//         Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 79), "Resist");
+//         UV_Draw_Stat_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 79), 14, global_battle_unit->resist, stat_icon_row_limit, global_battle_unit->Gold_Resist, global_battle_unit->Grey_Resist);
+// 
+//         Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 90), "Hits");
+//         UV_Draw_Hits_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 90), 10, global_battle_unit->hits, global_battle_unit->front_figure_damage, stat_icon_row_limit, global_battle_unit->Gold_Hits);
+// 
+//         USW_DrawListPage((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 108), specials_list, specials_count, uv_specials_list_index, item_icon_pict_seg);
+// 
+// /*
+//     END:  Unit View
+// */
+//     }
+/* END:     REBUG */
+    // Dasm show `if != 0,1,2 then fall-through`; probably was a switch statement  /* CLAUDE: yes -- asm: mov ax, [bp+View_Type] / or ax, ax / jnz / cmp ax, 1 / cmp ax, 2, one load and a compare chain; the case 1 / 2 body (the unit view) is laid out before the case 0 body (the building view) */
+    switch(View_Type)
     {
+        case 1:
+        case 2:
+        {
+/*
+    BEGIN:  Unit View
+*/
+        colors[0] = 197;
+        colors[1] =  14;
+        colors[2] = 255;
+        colors[3] =  80;
+        colors[4] = 255;
+        Set_Font_Colors_15(4, &colors[0]);
+        Set_Font_Style_Outline(4, 15, 0, 0);
+        Set_Outline_Color(251);
+
+        if((CalledFromFlag != uvt_Prod) && (_UNITS[unit_idx].Hero_Slot != -1))
+        {
+            hero_owner_idx = _UNITS[unit_idx].owner_idx;
+            Draw((UV_x_start + 9), (UV_y_start + 7), m_hero_portrait_seg);
+            Draw((UV_x_start + 8), (UV_y_start + 6), IMG_USW_Portrt_Brdr);
+            Print((UV_x_start + 51), (UV_y_start + 6), _players[hero_owner_idx].Heroes[_UNITS[unit_idx].Hero_Slot].name);
+            Print((UV_x_start + 51), (UV_y_start + 17), "The");
+            Print((UV_x_start + 51 + 24), (UV_y_start + 17), *_unit_type_table[unit_type_idx].name);
+        }
+        else
+        {
+            
+            if(
+                (global_battle_unit->carry_capacity > 0) ||
+                ((CalledFromFlag == uvt_Stat) && (Square_Is_Sailable(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp) == ST_TRUE))
+            )
+            {
+                Draw((UV_x_start_offset + UV_x_start + 6), (UV_y_start + 18), unit_water_diamond_seg);
+                Draw_Unit_Figure((UV_x_start_offset + UV_x_start + 11), (UV_y_start - 3), unit_idx, CalledFromFlag);
+            }
+            else
+            {
+                Set_Animation_Frame(unit_grass_diamond_seg, 0);
+                Draw(( UV_x_start_offset + (UV_x_start + 5)), (UV_y_start + 5), unit_grass_diamond_seg);
+                Draw_Unit_Figure((UV_x_start_offset + UV_x_start + 11), (UV_y_start - 3), unit_idx, CalledFromFlag);  // HERE: unit_idx = (thing_idx - 100)
+            }
+            
+/* BEGIN:   REBUG */
+//             if(
+//                 (CalledFromFlag == uvt_Prod) ||
+//                 ((global_battle_unit->Attribs_1 & USA_RACE_SPECIFIC_UNIT) == 0)
+//             )
+//             {
+//                 product_idx = unit_type_idx;
+//                 // WTF? or      _DI_CalledFromFlag, _DI_CalledFromFlag
+//                 // WTF? jz      short $+2
+//                 bldg_pict_y1 = 0;
+//                 if(CalledFromFlag == uvt_Prod)
+//                 {
+//                     bldg_pict_y1 = -4;
+//                 }
+//                 Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + bldg_pict_y1 + 11), *_unit_type_table[product_idx].name);
+//             }
+//             else
+//             {
+//                 unit_race = global_battle_unit->race;
+//                 bldg_pict_x1 = unit_type_idx;
+//                 // if(unit_race < rt_Arcane) // TODO  figure out how the Dasm makes sense for race-specific, race 14 Standard - Trireme, Galley, Catapult, Warship
+//                 if(unit_race < rt_Standard)
+//                 {
+//                     Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + 11), *_race_type_table[unit_race].name);
+//                     product_idx = Get_String_Width(*_race_type_table[unit_race].name);
+//                     Print((UV_x_start_offset + UV_x_start + product_idx + 56), (UV_y_start + 11), *_unit_type_table[bldg_pict_x1].name);
+//                 }
+//                 else
+//                 {
+//                     Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + 11), _race_type_names[unit_race]);  // TODO  figure out the structure that would make the indexing in the Dasm make sense
+//                     product_idx = Get_String_Width(_race_type_names[unit_race]);
+//                     Print((UV_x_start_offset + UV_x_start + product_idx + 56), (UV_y_start + 11), *_unit_type_table[bldg_pict_x1].name);
+//                 }
+//             }
+            /* CLAUDE */ /* REBUG */  /* asm: or di, di / jnz / test [Attribs_1], attr_RaceSpecificUnit / jnz -- the race-specific branch is laid out first; it splits at rt_Arcane (cmp / jl), not rt_Standard */
+            if(
+                (CalledFromFlag != uvt_Prod) &&
+                ((global_battle_unit->Attribs_1 & USA_RACE_SPECIFIC_UNIT) != 0)
+            )
+            {
+                unit_race = global_battle_unit->race;
+                bldg_pict_x1 = unit_type_idx;
+                if(unit_race >= rt_Arcane)
+                {
+                    Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + 11), _race_type_names[unit_race]);  /* asm: [bx+1EBAh] -- the rtn14..rtn20 pointers just past _race_type_table, indexed by race */
+                    product_idx = Get_String_Width(_race_type_names[unit_race]);
+                    Print((UV_x_start_offset + UV_x_start + product_idx + 56), (UV_y_start + 11), *_unit_type_table[bldg_pict_x1].name);
+                }
+                else
+                {
+                    /* HACK */  /* CLAUDE: the OG reads _race_type_table[unit_race].name, and for rt_Standard (14: the ships) that is one past the 14-entry table, landing on rtn14, the "" that is also _race_type_names[14]; ReMoM reads _race_type_names for it instead of running off the array */
+                    Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + 11), ((unit_race < NUM_RACES) ? *_race_type_table[unit_race].name : _race_type_names[unit_race]));
+                    product_idx = Get_String_Width(((unit_race < NUM_RACES) ? *_race_type_table[unit_race].name : _race_type_names[unit_race]));
+                    Print((UV_x_start_offset + UV_x_start + product_idx + 56), (UV_y_start + 11), *_unit_type_table[bldg_pict_x1].name);
+                }
+            }
+            else
+            {
+                product_idx = unit_type_idx;
+                // WTF? or      _DI_CalledFromFlag, _DI_CalledFromFlag
+                // WTF? jz      short $+2
+                if(CalledFromFlag != uvt_Prod) { }  /* CLAUDE: OGBUG: dead code -- the 'WTF' above is an if with an empty body (or di, di / jz $+2) */
+                bldg_pict_y1 = 0;
+                if(CalledFromFlag == uvt_Prod)
+                {
+                    bldg_pict_y1 = -4;
+                }
+                Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + bldg_pict_y1 + 11), *_unit_type_table[product_idx].name);
+            }
+/* END:     REBUG */
+        
+        }
+
+
+        // @@After_PortraitFigure_Name
+
+        colors[0] = 197;
+        colors[1] = 255;
+        Set_Font_Colors_15(1, &colors[0]);
+        Set_Font_Style_Outline(1, 15, 0, 0);
+        Set_Outline_Color(251);
+        bldg_pict_y1 = 0;
+        if(CalledFromFlag == uvt_Prod)
+        {
+            bldg_pict_y1 = -7;
+        }
+        Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + bldg_pict_y1 + 27), "Moves");
+        Moves_Type_Icon(global_battle_unit->Move_Flags, &moves_icon_idx);  // {11,12,13} {"walking", "fly", "swim"}
+        bldg_pict_x1 = 0;
+        /* OGBUG  movement_points is in half moves and the icon count is movement_points / 2 (sar ax, 1), so an odd half move is not drawn */
+        for(itr = 0; (global_battle_unit->movement_points / 2) > itr; itr++)
+        {
+            Draw((UV_x_start_offset + UV_x_start + bldg_pict_x1 + 84), (UV_y_start + bldg_pict_y1 + 25), unitview_stat_icons_seg[moves_icon_idx]);
+            bldg_pict_x1 += 8;
+        }
+
+        if(CalledFromFlag != uvt_Prod)
+        {
+            product_idx = unit_type_idx;
+            // 'Hydra' manual override of figure count, because 'figure_cnt' is actually 'Heads'
+            if(spell_data_table[SPL_HYDRA].Param0 == product_idx)
+            {
+                Print((UV_x_start_offset + UV_x_start + 121), (UV_y_start + 27), "Heads");
+                Print_Integer_Right((UV_x_start_offset + UV_x_start + 153), (UV_y_start + 27), global_battle_unit->figure_cnt);
+            }
+        }
+
+/* BEGIN:   REBUG */
+//         if(
+//             (CalledFromFlag == uvt_Prod)
+//             ||
+//             (CalledFromFlag == uvt_Stat)
+//         )
+//         {
+//             bldg_pict_y1 = 0;
+//             if(CalledFromFlag == uvt_Prod)
+//             {
+//                 bldg_pict_y1 = -7;
+//             }
+//             Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + bldg_pict_y1 + 34), "Upkeep");
+//             if(CalledFromFlag == uvt_Prod)
+//             {
+//                 // Production Screen
+//                 UV_Draw_Upkeep_Icons((UV_x_start_offset + UV_x_start + 85), (UV_y_start + bldg_pict_y1 + 33), -(unit_type_idx));
+//             }
+//             else
+//             {
+//                 // Main Screen, City Screen, Armies Screen, Item Screen
+//                 UV_Draw_Upkeep_Icons((UV_x_start_offset + UV_x_start + 85), (UV_y_start + bldg_pict_y1 + 33), unit_idx);
+//             }
+//         }
+//         else
+//         {
+//             // Combat Screen
+//             Print((UV_x_start + 51), (UV_y_start + 34), "Damage");
+//             Print_Integer_Right((UV_x_start + 90), (UV_y_start + 34), global_battle_unit->front_figure_damage);
+//         }
+/* asm: mov ax, di / or ax, ax / jz / cmp ax, 1 / jz / cmp ax, 2 / jz -- a switch; the uvt_Cmbt body is laid out first, and any other value skips both */
+        switch(CalledFromFlag)
+        {
+            case uvt_Cmbt:
+            {
+                // Combat Screen
+                Print((UV_x_start + 51), (UV_y_start + 34), "Damage");
+                Print_Integer_Right((UV_x_start + 90), (UV_y_start + 34), global_battle_unit->front_figure_damage);
+            } break;
+            case uvt_Prod:
+            case uvt_Stat:
+            {
+            bldg_pict_y1 = 0;
+            if(CalledFromFlag == uvt_Prod)
+            {
+                bldg_pict_y1 = -7;
+            }
+            Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + bldg_pict_y1 + 34), "Upkeep");
+            if(CalledFromFlag == uvt_Prod)
+            {
+                // Production Screen
+                UV_Draw_Upkeep_Icons((UV_x_start_offset + UV_x_start + 85), (UV_y_start + bldg_pict_y1 + 33), -(unit_type_idx));
+            }
+            else
+            {
+                // Main Screen, City Screen, Armies Screen, Item Screen
+                UV_Draw_Upkeep_Icons((UV_x_start_offset + UV_x_start + 85), (UV_y_start + bldg_pict_y1 + 33), unit_idx);
+            }
+            } break;
+        }
+/* END:     REBUG */
+
+        colors[0] = 197;
+        colors[1] = 14;
+        colors[2] = 255;
+        colors[3] = 80;
+        colors[4] = 255;
+
+        Set_Font_Colors_15(4, &colors[0]);
+        Set_Font_Style_Outline(4, 15, 0, 0);
+        Set_Outline_Color(251);
+
+        Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 47), "Melee");
+        Melee_Type_Icon(global_battle_unit->Weapon_Plus1, &attack_icon_index);
+        stat_icon_row_limit = 15;
+        if(CalledFromFlag == uvt_Prod)
+        {
+            stat_icon_row_limit = 10;
+        }
+        UV_Draw_Stat_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 47), attack_icon_index, global_battle_unit->melee, stat_icon_row_limit, global_battle_unit->Gold_Melee, global_battle_unit->Grey_Melee);
+
+        Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 58), "Range");
+        if(
+            (global_battle_unit->ranged_type != -1) &&
+            (
+                ((global_battle_unit->ranged_type / 10) == 1) || /* RGrp_Boulder */
+                ((global_battle_unit->ranged_type / 10) == 2) || /* RGrp_Missile */
+                ((global_battle_unit->ranged_type / 10) == 3)    /* RGrp_Magic   */
+            )
+        )
+        {
+            Ranged_Type_Icon(global_battle_unit->ranged_type, &attack_icon_index);
+            UV_Draw_Stat_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 58), attack_icon_index, global_battle_unit->ranged, stat_icon_row_limit, global_battle_unit->Gold_Ranged, global_battle_unit->Grey_Ranged);
+        }
+
+        Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 68), "Armor");
+        UV_Draw_Stat_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 68), 9, global_battle_unit->defense, stat_icon_row_limit, global_battle_unit->Gold_Defense, global_battle_unit->Grey_Defense);
+
+        Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 79), "Resist");
+        UV_Draw_Stat_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 79), 14, global_battle_unit->resist, stat_icon_row_limit, global_battle_unit->Gold_Resist, global_battle_unit->Grey_Resist);
+
+        Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 90), "Hits");
+        UV_Draw_Hits_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 90), 10, global_battle_unit->hits, global_battle_unit->front_figure_damage, stat_icon_row_limit, global_battle_unit->Gold_Hits);
+
+        USW_DrawListPage((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 108), specials_list, specials_count, uv_specials_list_index, item_icon_pict_seg);
+
+/*
+    END:  Unit View
+*/
+        } break;
+        case 0:
+        {
 /*
     BEGIN:  Buidling View
 */
@@ -1081,195 +1696,7 @@ if(_CITIES[_city_idx].construction > 298)
 /*
     END:  Buidling View
 */
-    }
-    else if( (View_Type == 1) || (View_Type == 2) )
-    {
-/*
-    BEGIN:  Unit View
-*/
-        colors[0] = 197;
-        colors[1] =  14;
-        colors[2] = 255;
-        colors[3] =  80;
-        colors[4] = 255;
-        Set_Font_Colors_15(4, &colors[0]);
-        Set_Font_Style_Outline(4, 15, 0, 0);
-        Set_Outline_Color(251);
-
-        if((CalledFromFlag != uvt_Prod) && (_UNITS[unit_idx].Hero_Slot != -1))
-        {
-            hero_owner_idx = _UNITS[unit_idx].owner_idx;
-            Draw((UV_x_start + 9), (UV_y_start + 7), m_hero_portrait_seg);
-            Draw((UV_x_start + 8), (UV_y_start + 6), IMG_USW_Portrt_Brdr);
-            Print((UV_x_start + 51), (UV_y_start + 6), _players[hero_owner_idx].Heroes[_UNITS[unit_idx].Hero_Slot].name);
-            Print((UV_x_start + 51), (UV_y_start + 17), "The");
-            Print((UV_x_start + 51 + 24), (UV_y_start + 17), *_unit_type_table[unit_type_idx].name);
-        }
-        else
-        {
-            
-            if(
-                (global_battle_unit->carry_capacity > 0) ||
-                ((CalledFromFlag == uvt_Stat) && (Square_Is_Sailable(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp) == ST_TRUE))
-            )
-            {
-                Draw((UV_x_start_offset + UV_x_start + 6), (UV_y_start + 18), unit_water_diamond_seg);
-                Draw_Unit_Figure((UV_x_start_offset + UV_x_start + 11), (UV_y_start - 3), unit_idx, CalledFromFlag);
-            }
-            else
-            {
-                Set_Animation_Frame(unit_grass_diamond_seg, 0);
-                Draw(( UV_x_start_offset + (UV_x_start + 5)), (UV_y_start + 5), unit_grass_diamond_seg);
-                Draw_Unit_Figure((UV_x_start_offset + UV_x_start + 11), (UV_y_start - 3), unit_idx, CalledFromFlag);  // HERE: unit_idx = (thing_idx - 100)
-            }
-            
-            if(
-                (CalledFromFlag == uvt_Prod) ||
-                ((global_battle_unit->Attribs_1 & USA_RACE_SPECIFIC_UNIT) == 0)
-            )
-            {
-                product_idx = unit_type_idx;
-                // WTF? or      _DI_CalledFromFlag, _DI_CalledFromFlag
-                // WTF? jz      short $+2
-                bldg_pict_y1 = 0;
-                if(CalledFromFlag == uvt_Prod)
-                {
-                    bldg_pict_y1 = -4;
-                }
-                Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + bldg_pict_y1 + 11), *_unit_type_table[product_idx].name);
-            }
-            else
-            {
-                unit_race = global_battle_unit->race;
-                bldg_pict_x1 = unit_type_idx;
-                // if(unit_race < rt_Arcane) // TODO  figure out how the Dasm makes sense for race-specific, race 14 Standard - Trireme, Galley, Catapult, Warship
-                if(unit_race < rt_Standard)
-                {
-                    Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + 11), *_race_type_table[unit_race].name);
-                    product_idx = Get_String_Width(*_race_type_table[unit_race].name);
-                    Print((UV_x_start_offset + UV_x_start + product_idx + 56), (UV_y_start + 11), *_unit_type_table[bldg_pict_x1].name);
-                }
-                else
-                {
-                    Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + 11), _race_type_names[unit_race]);  // TODO  figure out the structure that would make the indexing in the Dasm make sense
-                    product_idx = Get_String_Width(_race_type_names[unit_race]);
-                    Print((UV_x_start_offset + UV_x_start + product_idx + 56), (UV_y_start + 11), *_unit_type_table[bldg_pict_x1].name);
-                }
-            }
-        
-        }
-
-
-        // @@After_PortraitFigure_Name
-
-        colors[0] = 197;
-        colors[1] = 255;
-        Set_Font_Colors_15(1, &colors[0]);
-        Set_Font_Style_Outline(1, 15, 0, 0);
-        Set_Outline_Color(251);
-        bldg_pict_y1 = 0;
-        if(CalledFromFlag == uvt_Prod)
-        {
-            bldg_pict_y1 = -7;
-        }
-        Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + bldg_pict_y1 + 27), "Moves");
-        Moves_Type_Icon(global_battle_unit->Move_Flags, &moves_icon_idx);  // {11,12,13} {"walking", "fly", "swim"}
-        bldg_pict_x1 = 0;
-        /* OGBUG  movement_points is in half moves and the icon count is movement_points / 2 (sar ax, 1), so an odd half move is not drawn */
-        for(itr = 0; (global_battle_unit->movement_points / 2) > itr; itr++)
-        {
-            Draw((UV_x_start_offset + UV_x_start + bldg_pict_x1 + 84), (UV_y_start + bldg_pict_y1 + 25), unitview_stat_icons_seg[moves_icon_idx]);
-            bldg_pict_x1 += 8;
-        }
-
-        if(CalledFromFlag != uvt_Prod)
-        {
-            product_idx = unit_type_idx;
-            // 'Hydra' manual override of figure count, because 'figure_cnt' is actually 'Heads'
-            if(spell_data_table[SPL_HYDRA].Param0 == product_idx)
-            {
-                Print((UV_x_start_offset + UV_x_start + 121), (UV_y_start + 27), "Heads");
-                Print_Integer_Right((UV_x_start_offset + UV_x_start + 153), (UV_y_start + 27), global_battle_unit->figure_cnt);
-            }
-        }
-
-        if(
-            (CalledFromFlag == uvt_Prod)
-            ||
-            (CalledFromFlag == uvt_Stat)
-        )
-        {
-            bldg_pict_y1 = 0;
-            if(CalledFromFlag == uvt_Prod)
-            {
-                bldg_pict_y1 = -7;
-            }
-            Print((UV_x_start_offset + UV_x_start + 51), (UV_y_start + bldg_pict_y1 + 34), "Upkeep");
-            if(CalledFromFlag == uvt_Prod)
-            {
-                // Production Screen
-                UV_Draw_Upkeep_Icons((UV_x_start_offset + UV_x_start + 85), (UV_y_start + bldg_pict_y1 + 33), -(unit_type_idx));
-            }
-            else
-            {
-                // Main Screen, City Screen, Armies Screen, Item Screen
-                UV_Draw_Upkeep_Icons((UV_x_start_offset + UV_x_start + 85), (UV_y_start + bldg_pict_y1 + 33), unit_idx);
-            }
-        }
-        else
-        {
-            // Combat Screen
-            Print((UV_x_start + 51), (UV_y_start + 34), "Damage");
-            Print_Integer_Right((UV_x_start + 90), (UV_y_start + 34), global_battle_unit->front_figure_damage);
-        }
-
-        colors[0] = 197;
-        colors[1] = 14;
-        colors[2] = 255;
-        colors[3] = 80;
-        colors[4] = 255;
-
-        Set_Font_Colors_15(4, &colors[0]);
-        Set_Font_Style_Outline(4, 15, 0, 0);
-        Set_Outline_Color(251);
-
-        Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 47), "Melee");
-        Melee_Type_Icon(global_battle_unit->Weapon_Plus1, &attack_icon_index);
-        stat_icon_row_limit = 15;
-        if(CalledFromFlag == uvt_Prod)
-        {
-            stat_icon_row_limit = 10;
-        }
-        UV_Draw_Stat_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 47), attack_icon_index, global_battle_unit->melee, stat_icon_row_limit, global_battle_unit->Gold_Melee, global_battle_unit->Grey_Melee);
-
-        Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 58), "Range");
-        if(
-            (global_battle_unit->ranged_type != -1) &&
-            (
-                ((global_battle_unit->ranged_type / 10) == 1) || /* RGrp_Boulder */
-                ((global_battle_unit->ranged_type / 10) == 2) || /* RGrp_Missile */
-                ((global_battle_unit->ranged_type / 10) == 3)    /* RGrp_Magic   */
-            )
-        )
-        {
-            Ranged_Type_Icon(global_battle_unit->ranged_type, &attack_icon_index);
-            UV_Draw_Stat_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 58), attack_icon_index, global_battle_unit->ranged, stat_icon_row_limit, global_battle_unit->Gold_Ranged, global_battle_unit->Grey_Ranged);
-        }
-
-        Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 68), "Armor");
-        UV_Draw_Stat_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 68), 9, global_battle_unit->defense, stat_icon_row_limit, global_battle_unit->Gold_Defense, global_battle_unit->Grey_Defense);
-
-        Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 79), "Resist");
-        UV_Draw_Stat_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 79), 14, global_battle_unit->resist, stat_icon_row_limit, global_battle_unit->Gold_Resist, global_battle_unit->Grey_Resist);
-
-        Print((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 90), "Hits");
-        UV_Draw_Hits_Icons((UV_x_start_offset + UV_x_start + 49), (UV_y_start + 90), 10, global_battle_unit->hits, global_battle_unit->front_figure_damage, stat_icon_row_limit, global_battle_unit->Gold_Hits);
-
-        USW_DrawListPage((UV_x_start_offset + UV_x_start + 8), (UV_y_start + 108), specials_list, specials_count, uv_specials_list_index, item_icon_pict_seg);
-
-/*
-    END:  Unit View
-*/
+        } break;
     }
 
 }
@@ -1284,7 +1711,7 @@ if(_CITIES[_city_idx].construction > 298)
 
 XREF:
 Up J NX_j_UV_Draw_Upkeep_Icons jmp     UV_Draw_Upkeep_Icons            ; draws the icon representation of the unit's total
-Up p Thing_View_Draw__WIP+6E0  call    near ptr UV_Draw_Upkeep_Icons   ; draws the icon representation of the unit's total
+Up p Thing_View_Draw+6E0  call    near ptr UV_Draw_Upkeep_Icons   ; draws the icon representation of the unit's total
 
 */
 void UV_Draw_Upkeep_Icons(int16_t xstart, int16_t ystart, int16_t unit_or_neg_type)
@@ -1651,7 +2078,7 @@ void UV_Draw_Hits_Icons(int16_t xstart, int16_t ystart, int16_t icon_idx, int16_
 
 // WZD o72p09
 /*
-    UnitView: Thing_View_Draw__WIP()
+    UnitView: Thing_View_Draw()
     UnitList: Draw_Unit_List_Window_Pup()
 
     Dasm looks like generated code
@@ -1708,7 +2135,7 @@ void Moves_Type_Icon(int16_t move_flags, int16_t * moves_icon_idx)
 
 // WZD o72p10
 /*
-    OON Thing_View_Draw__WIP()
+    OON Thing_View_Draw()
 
 
 

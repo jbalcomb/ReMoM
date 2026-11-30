@@ -197,7 +197,7 @@ call    j_EZ_Resolve                    ; resolves movement onto the square of a
 First_Unit_Index = unit_idx;                // unit_idx of passed in troops[0]
 CRP_OVL_Obstacle_Var1 = ST_FALSE;           // cmp'd in Move_Stack(), if FALSE, calls empty function pointer; set to FALSE if OVL_MapVar3 is TRUE, right before call to Move_Units()
 CRP_OVL_Obstacle_Var2 = First_Unit_Index;   // OON XREF;  CRP_OVL_Obstacle_Var2 = First_Unit_Index = _DI_unit_idx = troops[0]
-CRP_OVL_Obstacle_Var3 = attackee_idx;       // OON XREF;  CRP_OVL_Obstacle_Var3 = attackee_idx = Obstacle_Value = dst_troops[0] || s_CITY.owner_idx || NEUTRAL_PLAYER;  set in Eval_Move_Path__WIP(); 
+CRP_OVL_Obstacle_Var3 = attackee_idx;       // OON XREF;  CRP_OVL_Obstacle_Var3 = attackee_idx = Obstacle_Value = dst_troops[0] || s_CITY.owner_idx || NEUTRAL_PLAYER;  set in Eval_Move_Path(); 
 
 dseg:C042 00 00                                           OVL_MapVar3 dw 0                        ; DATA XREF: Main_Screen+6Cvw ...
 dseg:C044 00 00                                           CRP_OVL_Obstacle_Var1 dw 0              ; DATA XREF: Main_Screen+66vw ...
@@ -235,7 +235,7 @@ some relationship between CRP_OVL_Obstacle_Var1 and OVL_MapVar3
 ### _combat_environ_idx
 
 dseg:9284 00 00                                           OVL_Action_Type dw 0                    ; DATA XREF: CMB_TacticalCombat:loc_75EC4vr ...
-dseg:9284                                                                                         ; sets in Eval_Move_Path__WIP() (AKA STK_EvaluatePath)
+dseg:9284                                                                                         ; sets in Eval_Move_Path() (AKA STK_EvaluatePath)
 dseg:9284                                                                                         ; set to 0 when pathing onto an enemy stack
 dseg:9284                                                                                         ; set to 1 when pathing onto an enemy city
 dseg:9284                                                                                         ; set to 5 when pathing onto a lair

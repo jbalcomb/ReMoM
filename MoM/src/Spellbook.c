@@ -696,10 +696,47 @@ void Build_Spellbook(int16_t spell_list_type, int16_t page_spell_count)
 // WZD o117p05
 // drake178: sub_9A9E8()
 // ¿ ~ MoO2  Module: COLCALC  Player_N_Turns_Until_Research_Complete_() ?
-int16_t UU_IDK_turn_to_cast__STUB(int16_t player_idx)
+/* BEGIN:   REBUG */
+// int16_t UU_IDK_turn_to_cast__STUB(int16_t player_idx)
+// {
+// 
+//     return 999;
+// 
+// }
+/* END:     REBUG */
+/* CLAUDE: reconstructed from the asm (ovr117 UU_IDK_turn_to_cast__STUB); the stub returned 999 and dropped the spell_idx argument. */
+/* OGBUG: dead code -- no caller in 1.31 */
+int16_t Player_Spell_Turns_To_Cast(int16_t player_idx, int16_t spell_idx)
 {
+    int16_t mana_income = 0;
+    int16_t spell_cost = 0;
+    int16_t useable_mana = 0;  // _DI_
 
-    return 999;
+    _players[player_idx].Nominal_Skill = Player_Base_Casting_Skill(player_idx);
+
+    mana_income = (((_players[player_idx].mana_ratio * _players[player_idx].Power_Base) / 100) - Player_Armies_And_Enchantments_Mana_Upkeep(player_idx));
+
+    if((mana_income + _players[player_idx].mana_reserve) > _players[player_idx].Nominal_Skill)
+    {
+        useable_mana = _players[player_idx].Nominal_Skill;
+    }
+    else if((mana_income + _players[player_idx].mana_reserve) > 0)
+    {
+        useable_mana = (mana_income + _players[player_idx].mana_reserve);
+    }
+    else
+    {
+        useable_mana = 0;
+    }
+
+    spell_cost = Casting_Cost(player_idx, spell_idx, 0);
+
+    if(useable_mana == 0)
+    {
+        return 999;
+    }
+
+    return (spell_cost / useable_mana);
 
 }
 
@@ -947,14 +984,14 @@ void SmlBook_Compose(struct s_SPELL_BOOK_PAGE spell_book_page, SAMB_ptr spellboo
     char temp_string[LEN_TEMP_BUFFER] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t string_width = 0;
     int16_t turns_to_cast = 0;
-    int16_t Cost_Limit = 0;
+    int16_t cost_limit = 0;
     int16_t casting_cost = 0;
     int16_t spell_idx = 0;
     uint8_t colors[6] = { 0, 0, 0, 0, 0, 0 };
     int16_t itr1 = 0;
     int16_t itr2 = 0;
     Draw_Picture_To_Bitmap(_spellbook_small_text, spellbook_bitmap);
-    for(itr1 = 0; itr1 < 6; itr1++)
+    for(itr1 = 0; itr1 < NUM_SPELLS_PER_PAGE_SML; itr1++)
     {
         if(spell_book_page.count > itr1)
         {
@@ -1002,15 +1039,15 @@ void SmlBook_Compose(struct s_SPELL_BOOK_PAGE spell_book_page, SAMB_ptr spellboo
                 turns_to_cast = 1;
                 // if(_players[HUMAN_PLAYER_IDX].Skill_Left <= _players[HUMAN_PLAYER_IDX].mana_reserve)
                 // {
-                //     Cost_Limit = _players[HUMAN_PLAYER_IDX].Skill_Left;
+                //     cost_limit = _players[HUMAN_PLAYER_IDX].Skill_Left;
                 // }
                 // else
                 // {
-                //     Cost_Limit = _players[HUMAN_PLAYER_IDX].mana_reserve;
+                //     cost_limit = _players[HUMAN_PLAYER_IDX].mana_reserve;
                 // }
                 /* CLAUDE */  /* REBUG */  // asm: cmp Skill_Left, mana_reserve; jle -> Skill_Left; fall-through mana_reserve; single store at the join => ternary
-                Cost_Limit = ((_players[HUMAN_PLAYER_IDX].Skill_Left > _players[HUMAN_PLAYER_IDX].mana_reserve) ? _players[HUMAN_PLAYER_IDX].mana_reserve : _players[HUMAN_PLAYER_IDX].Skill_Left);
-                if(Cost_Limit >= casting_cost)
+                cost_limit = ((_players[HUMAN_PLAYER_IDX].Skill_Left > _players[HUMAN_PLAYER_IDX].mana_reserve) ? _players[HUMAN_PLAYER_IDX].mana_reserve : _players[HUMAN_PLAYER_IDX].Skill_Left);
+                if(cost_limit >= casting_cost)
                 {
                     // if(spell_data_table[abs(spell_idx)].type != scc_Crafting_Spell)
                     // {
@@ -2636,7 +2673,7 @@ void Apprentice_Screen(void)
     int16_t itr = 0;
     int16_t leave_screen = 0;
     Reset_Cycle_Palette_Color();
-    Build_Spellbook(slt_Library, 4);  // spell_list_type, page_spell_count
+    Build_Spellbook(slt_Library, NUM_SPELLS_PER_PAGE_BIG);  // spell_list_type, page_spell_count
     g_spellbook_left_page = g_first_research_page;
     g_spellbook_mode = 2;
     // SCROLL.LBX, 006  "BIGBOOK"   ""
@@ -2663,7 +2700,7 @@ void Apprentice_Screen(void)
     while(leave_screen == ST_FALSE)
     {
         input_field_idx = Get_Input();
-        for(itr = 0; itr < 4; itr++)
+        for(itr = 0; itr < NUM_SPELLS_PER_PAGE_BIG; itr++)
         {
             if(
                 (m_spellbook_pages[g_spellbook_left_page].count > itr)
@@ -2685,7 +2722,7 @@ void Apprentice_Screen(void)
                 _help_entries[(2 + itr)].help_idx = ST_UNDEFINED;
             }
         }
-        for(itr = 0; itr < 4; itr++)
+        for(itr = 0; itr < NUM_SPELLS_PER_PAGE_BIG; itr++)
         {
             if(
                 (m_spellbook_pages[(g_spellbook_left_page + 1)].count > itr)
@@ -2871,7 +2908,7 @@ void BigBook_Compose(int16_t page, SAMB_ptr pict_seg, int16_t flag)
             {
                 research_cost = spell_data_table[abs(m_spellbook_pages[page].spell[itr])].research_cost;
             }
-            /* OGBUG: should be per spell, not per realm; this is an arbitrary estimate */
+            /* OGBUG: should be per spell, not per realm; this is an arbitrary estimate */  /* CLAUDE: matches the asm (SBK_Research_Incomes[magic_realm]); the per-realm rate is built in Build_Spellbook() from each realm's first spell -- see the OGBUG there (Conjurer's +25% lands on all of Death and Arcane) */
             if(g_research_income_by_realm[spell_data_table[abs(m_spellbook_pages[page].spell[itr])].magic_realm] == 0)
             {
                 turns_left = 999;

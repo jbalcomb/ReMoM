@@ -4394,7 +4394,7 @@ XREF:
     Battle_Unit_Teleport()
     Battle_Unit_Tunnel()
     Battle_Unit_Summon_Animation()
-    Global_Enchantment_Disjunct__WIP()
+    Global_Enchantment_Disjunct()
     Spell_Of_Mastery_Lose_Draw()
     Cityscape_Draw_Buildings()
     Draw_Map_Nodes()

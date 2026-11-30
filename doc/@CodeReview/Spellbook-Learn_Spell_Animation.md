@@ -27,7 +27,7 @@ struct s_SPELL_DECODE
 Diplomacy_Player_Gets_Spell()
     |-> Players_Check_Spell_Research
 
-Lair_Combat__WIP()
+Lair_Combat()
     |-> Players_Check_Spell_Research
 
 Next_Turn_Proc()

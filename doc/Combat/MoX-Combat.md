@@ -298,10 +298,10 @@ CMB_Victory+80                cmp     [OVL_Action_Type], 5
 
 Combat+749                    mov     [OVL_Action_Type], -1
 Combat+C0                     mov     [OVL_Action_Type], -1
-Eval_Move_Path__WIP+22B       mov     [OVL_Action_Type], 0 
+Eval_Move_Path+22B       mov     [OVL_Action_Type], 0 
 IDK_CMB_s7DE08+56             mov     [OVL_Action_Type], 0 
-Eval_Move_Path__WIP+185       mov     [OVL_Action_Type], 1 
-Eval_Move_Path__WIP+C2        mov     [OVL_Action_Type], 5 
+Eval_Move_Path+185       mov     [OVL_Action_Type], 1 
+Eval_Move_Path+C2        mov     [OVL_Action_Type], 5 
 
 Combat:loc_7D4BC              mov     ax, [OVL_Action_Type]
 Combat:loc_7D582              mov     ax, [OVL_Action_Type]

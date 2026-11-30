@@ -75,7 +75,7 @@ Unit Type % 15 + 2 is Entry Num
     Production_Screen()
     Production_Screen_Draw()
     Production_Screen_Draw_()
-    Thing_View_Draw__WIP((popup_base_x + list_field_width), popup_base_y, 0, product_idx, prod_specials_list, UV_specials_count, PS_product_pict_seg);
+    Thing_View_Draw((popup_base_x + list_field_width), popup_base_y, 0, product_idx, prod_specials_list, UV_specials_count, PS_product_pict_seg);
     Draw_Unit_Figure((UV_x_start_offset + UV_x_start + 11), (UV_y_start - 3), unit_idx, CalledFromFlag);
     
 

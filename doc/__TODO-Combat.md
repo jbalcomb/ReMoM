@@ -75,7 +75,7 @@ Legend: **[done]** reconstructed/reviewed · **[impl]** substantive, not yet don
 | Combat spellbook | `Combat_Spellbook_Build`, `CmbBook_Compose/Draw__WIP` (`Spellbook.c`) | **WIP** |
 | **AI Combat** | driver + per-unit action chain — see [__TODO-Combat-AI.md](__TODO-Combat-AI.md) | mostly **impl**, review-pending |
 | **AI Combat Spell** | selection/scoring + `AITP_*` pickers — see [__TODO-Combat-AI-Spell.md](__TODO-Combat-AI-Spell.md) | **done / impl** (review-only) |
-| End / capture / strategic | `End_Of_Combat`, `STK_CaptureCity__WIP`, `STK_ComposeFleeLost__STUB`, `Strategic_Combat__WIP`, `Lair_Combat__WIP` (`Lair.c`) | **WIP** |
+| End / capture / strategic | `End_Of_Combat`, `STK_CaptureCity__WIP`, `STK_ComposeFleeLost__STUB`, `Strategic_Combat__WIP`, `Lair_Combat` (`Lair.c`) | **WIP** |
 
 ## Test coverage
 
@@ -97,7 +97,7 @@ Combat now has deterministic characterization tests (seed 12345); reconstruction
 - [ ] **Draw layer** — `CMB_Compose*__WIP`, `Combat_Screen_Map_Draw*__WIP`, grid-entity + figure-effect helpers.
 - [ ] **Water / shore combat rendering** — combat on a coastal/ocean square (`cts_Water`) is unreconstructed: `Load_Combat_Terrain_Pictures` early-returns for `cts_Water` (no tileset loaded), and `Combat_Compose_Background` then `assert`s on ocean battlefield tiles (`btt_Ocean` 48–51 vs its `< 48` guard). Surfaced when a tactical combat lands on a shore tile. OG supports coastal combat, so this is a reconstruction gap, not "unsupported."
 - [ ] **Human spellcasting UI** — `Combat_Spell_Target_Screen__WIP`, `Do_Legal_Spell_Check`, `Combat_Spellbook_Build`.
-- [ ] **Resolution** — `End_Of_Combat`, `STK_CaptureCity__WIP`, `Strategic_Combat__WIP`, `Lair_Combat__WIP`.
+- [ ] **Resolution** — `End_Of_Combat`, `STK_CaptureCity__WIP`, `Strategic_Combat__WIP`, `Lair_Combat`.
 - [ ] **AI Combat** — finish the review/reconstruction tracked in [__TODO-Combat-AI.md](__TODO-Combat-AI.md).
 - [ ] **AI Combat Spell** — finish the review tracked in [__TODO-Combat-AI-Spell.md](__TODO-Combat-AI-Spell.md).
 

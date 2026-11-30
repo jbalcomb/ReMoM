@@ -264,7 +264,7 @@ int16_t UU_Player_Maybe_Lair_Combat(int16_t player_idx, int16_t wx, int16_t wy, 
 
     if(lair_idx != -1)
     {
-        status = Lair_Combat__WIP(lair_idx, player_idx);
+        status = Lair_Combat(lair_idx, player_idx);
     }
 
     return status;
@@ -274,26 +274,26 @@ int16_t UU_Player_Maybe_Lair_Combat(int16_t player_idx, int16_t wx, int16_t wy, 
 /*
 returns 1 if cleared, 0 if not, 99 if cancelled
 */
-int16_t Lair_Combat__WIP(int16_t lair_idx, int16_t player_idx)
+int16_t Lair_Combat(int16_t lair_idx, int16_t player_idx)
 {
-    int16_t Reward_Specials[2] = { 0, 0 };
-    int16_t Reward_Special_Count = 0;
+    int16_t reward_specials[2] = { 0, 0 };
+    int16_t reward_special_count = 0;
     SAMB_ptr sound_seg = 0;
-    int16_t Previous_Game_State = 0;
-    int16_t Total_Rewards = 0;
-    int16_t Reward_Hero = 0;
-    int16_t Hero_Slot = 0;
-    int16_t Reward_Spell = 0;
-    int16_t Reward_Items[3] = { 0, 0, 0 };
+    int16_t previous_screen = 0;
+    int16_t total_rewards = 0;
+    int16_t reward_hero = 0;
+    int16_t hero_slot = 0;
+    int16_t reward_spell = 0;
+    int16_t reward_items[3] = { 0, 0, 0 };
     int16_t treasure_window_y = 0;
-    int16_t Encounter_Outcome = 0;
+    int16_t encounter_outcome = 0;
     uint32_t sound_seg_size = 0;  // DNE in Dasm
 
     Clear_Fields();
 
-    notify_draw_offscr = ST_FALSE;  // ¿ ALWAYS 0 ?
+    notify_draw_offscr = ST_FALSE;  // ¿ ALWAYS 0 ?  /* CLAUDE: yes -- every store to notify_draw_offscr in WIZARDS.EXE and MAGIC.EXE is a 0, and all of them are in this function, so GENDRAW's modes 1 and 2 are never used */
 
-    Encounter_Outcome = ST_TRUE;
+    encounter_outcome = ST_TRUE;
 
 
     if(player_idx == _current_player_idx)
@@ -305,7 +305,7 @@ int16_t Lair_Combat__WIP(int16_t lair_idx, int16_t player_idx)
             Play_Sound(sound_seg, sound_seg_size);
         }
 
-        Encounter_Outcome = Do_Lair_Confirm(lair_idx);
+        encounter_outcome = Do_Lair_Confirm(lair_idx);
 
         Set_Bit_Field(1, &_LAIRS[lair_idx].Misc_Flags);
 
@@ -313,50 +313,50 @@ int16_t Lair_Combat__WIP(int16_t lair_idx, int16_t player_idx)
         Play_Background_Music();
 
         /* CLAUDE */  /* REBUG */  // asm: the cancel test is inside the human block; mov ax, 99; jmp @@Done
-        if(Encounter_Outcome == ST_FALSE)
+        if(encounter_outcome == ST_FALSE)
         {
             return 99;  // ~ LAIR_CONFIRM_CANCEL
         }
 
     }
 
-    // if(Encounter_Outcome == ST_FALSE)
+    // if(encounter_outcome == ST_FALSE)
     // {
     //     goto Done_Cancel;
     // }
 
     treasure_window_y = 100;  // unused and changed to 60 below; only used for Lair_Treasure_Popup()
 
-    notify_draw_offscr = ST_FALSE;  // ¿ ALWAYS 0 ?
+    notify_draw_offscr = ST_FALSE;  // ¿ ALWAYS 0 ?  /* OGBUG: redundant -- already 0 */
 
-    // DEDU: Why _combat_environ_idx here instead of passed in lair_idx? Macro? API Boundary?
+    // DEDU: Why _combat_environ_idx here instead of passed in lair_idx? Macro? API Boundary?  /* CLAUDE: asm: mov ax, [_combat_environ_idx] -- the asm reads the global; Eval_Move_Path() set it to the lair on the path */
     _combat_wx = _LAIRS[_combat_environ_idx].wx;
     _combat_wy = _LAIRS[_combat_environ_idx].wy;
     _combat_wp = _LAIRS[_combat_environ_idx].wp;
 
     if(
-        (Encounter_Outcome == ST_TRUE)  // drake178: ; conflicting condition, will never jump
+        (encounter_outcome == ST_TRUE)  // drake178: ; conflicting condition, will never jump  /* OGBUG: redundant -- for the human a FALSE from Do_Lair_Confirm() has already returned 99, and for the AI it is still the ST_TRUE set above */
         &&
         ((_LAIRS[lair_idx].guard1_count & 0x0F) > 0)
     )
     {
-        notify_draw_offscr = ST_FALSE;  // drake178: ; already 0
+        notify_draw_offscr = ST_FALSE;  // drake178: ; already 0  /* OGBUG: redundant */
 
 
 
-        Encounter_Outcome = Lair_Combat_Do(lair_idx, player_idx);
+        encounter_outcome = Lair_Combat_Do(lair_idx, player_idx);
 
 
 
         if(player_idx == _current_player_idx)
         {
-            Set_Bit_Field(2, &_LAIRS[lair_idx].Misc_Flags);  // DEDU: ¿ bit 2 is ~ did_attack ? ¿ ever tested ? ¿ how diff from explored/visited ?
+            Set_Bit_Field(2, &_LAIRS[lair_idx].Misc_Flags);  // DEDU: ¿ bit 2 is ~ did_attack ? ¿ ever tested ? ¿ how diff from explored/visited ?  /* CLAUDE: set once the human has fought the guards; the Surveyor tests it to name the second guard type, where bit 1 (set above, once the human has seen the lair) only names the first */
         }
 
     }
 
     if(
-        (Encounter_Outcome == ST_TRUE)
+        (encounter_outcome == ST_TRUE)
         &&
         (player_idx == _current_player_idx)
     )
@@ -376,26 +376,26 @@ int16_t Lair_Combat__WIP(int16_t lair_idx, int16_t player_idx)
     /*
         BEGIN: Fought & Won
     */
-    if(Encounter_Outcome == ST_TRUE)
+    if(encounter_outcome == ST_TRUE)
     {
-        Reward_Special_Count = 0;
+        reward_special_count = 0;
 
-        Lair_Generate_Treasure(player_idx, lair_idx, &Reward_Items[0], &Reward_Spell, &Reward_Hero, &Hero_Slot, &Total_Rewards, &Reward_Special_Count, &Reward_Specials[0]);
+        Lair_Generate_Treasure(player_idx, lair_idx, &reward_items[0], &reward_spell, &reward_hero, &hero_slot, &total_rewards, &reward_special_count, &reward_specials[0]);
 
         if(player_idx == _current_player_idx)
         {
-            Lair_Treasure_Popup(lair_idx, treasure_window_y, &Reward_Items[0], Reward_Spell, Hero_Slot, Total_Rewards, Reward_Special_Count, &Reward_Specials[0]);
+            Lair_Treasure_Popup(lair_idx, treasure_window_y, &reward_items[0], reward_spell, hero_slot, total_rewards, reward_special_count, &reward_specials[0]);
         }
 
         Lair_Loot_Gold_And_Mana(lair_idx, player_idx);
 
-        notify_draw_offscr = ST_FALSE;  // ¿ ALWAYS 0 ?
+        notify_draw_offscr = ST_FALSE;  // ¿ ALWAYS 0 ?  /* OGBUG: redundant -- already 0 */
 
         /*
             BEGIN:  Hero Treasure (Prisoner)
         */
         if(
-            (Hero_Slot != ST_UNDEFINED)
+            (hero_slot != ST_UNDEFINED)
             &&
             (player_idx == _current_player_idx)
         )
@@ -403,7 +403,7 @@ int16_t Lair_Combat__WIP(int16_t lair_idx, int16_t player_idx)
             Set_Draw_Active_Stack_Always();
             // int16_t Hire_Hero_Popup(int16_t hero_slot_idx, int16_t unit_type_idx, int16_t hire_type)
             /* OGBUG  Hire_Hero() creates the prisoner at the fortress and Hire_Hero_Popup() (hire_type 2, not moved to the summon circle) runs Evict_Weakest_From_Full_Stack() there: a fortress holding 9 units gets a unit (or the new hero itself) bumped out before the hero is moved to the lair square below */
-            if(Hire_Hero_Popup(Hero_Slot, Reward_Hero, 2) == ST_TRUE)
+            if(Hire_Hero_Popup(hero_slot, reward_hero, 2) == ST_TRUE)
             {
                 _UNITS[(_units - 1)].wx = (int8_t)_combat_wx;
                 _UNITS[(_units - 1)].wy = (int8_t)_combat_wy;
@@ -426,7 +426,7 @@ int16_t Lair_Combat__WIP(int16_t lair_idx, int16_t player_idx)
             (player_idx == _current_player_idx)
         )
         {
-            Previous_Game_State = current_screen;
+            previous_screen = current_screen;
             Clear_Fields();
             Allocate_Reduced_Map();
             Clear_Palette_Changes(0, 255);
@@ -441,10 +441,10 @@ int16_t Lair_Combat__WIP(int16_t lair_idx, int16_t player_idx)
             m_item_wx = _LAIRS[lair_idx].wx;
             m_item_wy = _LAIRS[lair_idx].wy;
             m_item_wp = _LAIRS[lair_idx].wp;
-            Process_Item_Pool(_LAIRS[lair_idx].Item_Count, &Reward_Items[0]);
+            Process_Item_Pool(_LAIRS[lair_idx].Item_Count, &reward_items[0]);
             item_pool_in_process = ST_FALSE;
 
-            current_screen = Previous_Game_State;
+            current_screen = previous_screen;
         }
         /*
             END:  Item Treasure
@@ -455,9 +455,9 @@ int16_t Lair_Combat__WIP(int16_t lair_idx, int16_t player_idx)
             BEGIN:  Spell Treasure
         */
 
-        if(Reward_Spell > -1)
+        if(reward_spell > -1)
         {
-            Player_Gets_Spell(player_idx, Reward_Spell, 1);
+            Player_Gets_Spell(player_idx, reward_spell, 1);
         }
         /*
             END:  Spell Treasure
@@ -471,10 +471,10 @@ int16_t Lair_Combat__WIP(int16_t lair_idx, int16_t player_idx)
         END: Fought & Won
     */
 
-    // DEDU: ¿ ~generic* reset message box ? ¿ Macro ?
+    // DEDU: ¿ ~generic* reset message box ? ¿ Macro ?  /* CLAUDE: asm: mov [confirmation_box_x_offset], 0 / mov [confirmation_box_y_offset], 0 -- two plain stores; OGBUG: redundant -- these are the only stores to either offset in WIZARDS.EXE or MAGIC.EXE, and both are 0, so the offsets are always 0 */
     confirmation_box_x_offset = 0;
     confirmation_box_y_offset = 0;
-    notify_draw_offscr = ST_FALSE;  // ¿ ALWAYS 0 ?
+    notify_draw_offscr = ST_FALSE;  // ¿ ALWAYS 0 ?  /* OGBUG: redundant -- already 0 */
 
     if(player_idx == _current_player_idx)
     {
@@ -484,10 +484,10 @@ int16_t Lair_Combat__WIP(int16_t lair_idx, int16_t player_idx)
     // goto Done;
 //
 // Done_Cancel:
-//     Encounter_Outcome = 99;  // ~ LAIR_CONFIRM_CANCEL
+//     encounter_outcome = 99;  // ~ LAIR_CONFIRM_CANCEL
 //
 // Done:
-    return Encounter_Outcome;
+    return encounter_outcome;
 }
 
 
@@ -1351,7 +1351,7 @@ void EZ_SpecialTreasure(int16_t player_idx, int16_t lair_idx, int16_t points, in
                 }
                 if(Valid_Reward == ST_TRUE)
                 {
-                    WIZ_AddSpellRank__WIP(player_idx, EZ_Book_Realm);
+                    WIZ_AddSpellRank(player_idx, EZ_Book_Realm);
                     reward_specials[*reward_special_count] = EZ_Book_Realm;
                     *reward_special_count += 1;
                 }

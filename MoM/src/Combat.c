@@ -3815,7 +3815,7 @@ But, this feels like an added wrapper for that
 */
 void Auto_Cast_Spell_And_Do_Combat_Turn(int16_t player_idx)
 {
-    int16_t winner;
+    int16_t winner = 0;
     /* AI players attempt to cast a spell at the start of their turn */
     if(player_idx != _combat_local_player)
     {
@@ -3823,10 +3823,12 @@ void Auto_Cast_Spell_And_Do_Combat_Turn(int16_t player_idx)
         Combat_Cast_Spell((20 + player_idx), _combat_wx, _combat_wy, _combat_wp);
     }
     winner = Check_For_Winner();  /* ¿ because spell cast may resulted in a win/loss ? */
+    /* CLAUDE: yes -- a damage or destruction spell can kill the last unit on a side, and the turn's unit moves are skipped when that ends the battle */
     /* If no winner has been determined yet, proceed with unit movement */
     if(winner == ST_UNDEFINED)
     {
         Update_Combat_Enchantments_Icon_And_Help(); /* ¿ because spell cast may been an enchantment ? */
+        /* CLAUDE: yes -- Combat_Cast_Apply_Spell_Effect() sets the combat_enchantments[] flag without rebuilding the icon row; the human's cast path refreshes after its own cast */
         Auto_Do_Combat_Turn(player_idx);
     }
 }
@@ -6769,6 +6771,7 @@ void Combat_Cast_Spell_Error(int16_t type)
  * @note The function does not guarantee movement; if no unoccupied square is found during the
  *       random search, the unit simply loses the rest of its turn in place.
  * @note Occupancy is determined from g_combat_grid_action_map, where a value of -1 marks an empty square.
+ *       CLAUDE: -1 is COMBAT_CELL_REACHABLE, an empty square the unit can reach this turn; an unreachable empty square is -2 and is skipped.
  */
 void Move_Confused(int16_t battle_unit_idx)
 {
@@ -6783,7 +6786,8 @@ void Move_Confused(int16_t battle_unit_idx)
     {
         random_x = (Random(COMBAT_GRID_WIDTH) - 1);
         random_y = (Random(COMBAT_GRID_HEIGHT) - 1);
-        if(g_combat_grid_action_map[random_y][random_x] == -1)  /* unoccupied */
+        if(g_combat_grid_action_map[random_y][random_x] == COMBAT_CELL_REACHABLE)  /* unoccupied */
+        /* CLAUDE: not just unoccupied -- -1 is COMBAT_CELL_REACHABLE, an empty square the active unit can reach this turn; an empty square it can't reach is -2 (COMBAT_CELL_NO_ACTION) and is never picked */
         {
             target_x = random_x;
             target_y = random_y;

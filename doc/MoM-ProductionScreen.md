@@ -176,10 +176,10 @@ Production_Screen_Draw_()
     UU_y2 = ystart + IDK_ProdScr_yadd_28;
     var_8 = xstart + IDK_ProdScr_w42AC0;
     var_A = ystart + IDK_ProdScr_w42ABE;
-    Thing_View_Draw__WIP((production_screen_xstart + build_table_item_xadd), production_screen_ystart
+    Thing_View_Draw((production_screen_xstart + build_table_item_xadd), production_screen_ystart
 
 
-Thing_View_Draw__WIP()
+Thing_View_Draw()
     UV_x_start = x_start;
     UV_y_start = y_start;
     if(USW_TransparentBase == ST_TRUE)

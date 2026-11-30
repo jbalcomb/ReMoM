@@ -502,11 +502,11 @@ int16_t Cast_Black_Wind(int16_t player_idx)
 
             Mark_Block(_screen_seg);
 
-            Spell_Animation_Load_Sound_Effect__WIP(spl_Black_Wind);
+            Spell_Animation_Load_Sound_Effect(spl_Black_Wind);
 
             Spell_Animation_Load_Graphics(spl_Black_Wind);
 
-            Spell_Animation_Screen__WIP(scsv1, scsv2, scsv3);
+            Spell_Animation_Screen(scsv1, scsv2, scsv3);
 
             Full_Draw_Main_Screen();
 
@@ -599,7 +599,7 @@ int16_t Cast_Earth_Lore(int16_t player_idx)
             // SPECFX.LBX, 045  "FULGRN2"   "Earth lore"
             Open_File_Animation(specfx_lbx_file__ovr130, 45);
 
-            Spell_Animation_Load_Sound_Effect__WIP(spl_Earth_Lore);
+            Spell_Animation_Load_Sound_Effect(spl_Earth_Lore);
 
             if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
             {
@@ -854,7 +854,7 @@ int16_t Cast_Change_Terrain(int16_t player_idx)
 
             Mark_Block(_screen_seg);
 
-            Spell_Animation_Load_Sound_Effect__WIP(spl_Change_Terrain);
+            Spell_Animation_Load_Sound_Effect(spl_Change_Terrain);
 
             Spell_Animation_Load_Graphics(spl_Change_Terrain);
 
@@ -1238,11 +1238,11 @@ int16_t Cast_Raise_Volcano(int16_t player_idx)
 
             Allocate_Reduced_Map();
 
-            Spell_Animation_Load_Sound_Effect__WIP(spl_Raise_Volcano);
+            Spell_Animation_Load_Sound_Effect(spl_Raise_Volcano);
 
             Spell_Animation_Load_Graphics(spl_Raise_Volcano);
 
-            Spell_Animation_Screen__WIP(scsv1, scsv2, scsv3);
+            Spell_Animation_Screen(scsv1, scsv2, scsv3);
 
         }
 
@@ -1392,11 +1392,11 @@ int16_t Cast_Transmute(int16_t player_idx)
         )
         {
 
-            Spell_Animation_Load_Sound_Effect__WIP(spl_Change_Terrain);
+            Spell_Animation_Load_Sound_Effect(spl_Change_Terrain);
 
             Spell_Animation_Load_Graphics(spl_Change_Terrain);
 
-            Spell_Animation_Screen__WIP(scsv1, scsv2, scsv3);
+            Spell_Animation_Screen(scsv1, scsv2, scsv3);
 
         }
 
@@ -1655,7 +1655,7 @@ int16_t Cast_Corruption(int16_t player_idx)
         )
         {
 
-            Spell_Animation_Load_Sound_Effect__WIP(spl_Corruption);
+            Spell_Animation_Load_Sound_Effect(spl_Corruption);
 
             Spell_Animation_Load_Graphics(spl_Corruption);
 
@@ -1799,11 +1799,11 @@ int16_t Cast_Word_Of_Recall(int16_t player_idx)
         )
         {
 
-            Spell_Animation_Load_Sound_Effect__WIP(spl_Word_Of_Recall);
+            Spell_Animation_Load_Sound_Effect(spl_Word_Of_Recall);
 
             Spell_Animation_Load_Graphics(spl_Word_Of_Recall);
 
-            Spell_Animation_Screen__WIP(_UNITS[scsv1].wx, _UNITS[scsv1].wy, _UNITS[scsv1].wp);
+            Spell_Animation_Screen(_UNITS[scsv1].wx, _UNITS[scsv1].wy, _UNITS[scsv1].wp);
 
         }
 
@@ -1895,7 +1895,7 @@ int16_t Cast_Enchant_Road(int16_t player_idx)
 
             Release_Time(3);
 
-            Spell_Animation_Load_Sound_Effect__WIP(spl_Enchant_Road);
+            Spell_Animation_Load_Sound_Effect(spl_Enchant_Road);
 
             Update_Remap_Color_Range(1, 4);
 
@@ -2176,7 +2176,7 @@ int16_t Cast_Spell_Ward(int16_t player_idx)
         )
         {
 
-            City_Enchantment_Anim_1__WIP(city_idx, spl_Spell_Ward, player_idx);
+            City_Enchantment_Anim_1(city_idx, spl_Spell_Ward, player_idx);
 
         }
 
@@ -2199,7 +2199,7 @@ int16_t Cast_Spell_Ward(int16_t player_idx)
         )
         {
 
-            City_Enchantment_Anim_2__WIP(city_idx, spl_Earthquake, player_idx);
+            City_Enchantment_Anim_2(city_idx, spl_Earthquake, player_idx);
 
             Release_Block(_screen_seg);
 

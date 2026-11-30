@@ -240,7 +240,7 @@ void Delete_Dead_Units(void)
 XREF:
     j_IDK_City_Radius_s34255()
         Do_Plane_Shift()
-        EarthGateTeleport__WIP()
+        EarthGateTeleport()
         Cast_PlaneShift()
 */
 int16_t Player_Units_Max_Range(int16_t player_idx, int16_t wx, int16_t wy, int16_t wp)
@@ -339,7 +339,7 @@ void Next_Turn_Proc(void)
     if(magic_set.end_of_turn_summary == ST_TRUE)
     {
 
-        Chancellor_Screen__WIP(0);
+        Chancellor_Screen(0);
 
     }
 
@@ -767,8 +767,8 @@ void Next_Turn_Calc(void)
         /* EOG_HACK */  if(magic_master_idx != ST_UNDEFINED) { return; }  /* OG-MoM: rebellion Respawned here; skip the post-endgame tail */
 
 /* CLAUDE */ LOG_INFO(LOG_CAT_NEXTTURN, "[GOLD] BEFORE Players_Apply_Upkeeps: gold_reserve=%d", _players[0].gold_reserve);
-        // Players_Apply_Upkeeps__WIP();
-/* CLAUDE */ PERF_CALL(Players_Apply_Upkeeps__WIP());
+        // Players_Apply_Upkeeps();
+/* CLAUDE */ PERF_CALL(Players_Apply_Upkeeps());
 /* CLAUDE */ LOG_INFO(LOG_CAT_NEXTTURN, "[GOLD] AFTER  Players_Apply_Upkeeps: gold_reserve=%d", _players[0].gold_reserve);
 
         EMMDATAH_Map();
@@ -2733,7 +2733,7 @@ void Players_Apply_Magic_Power(void)
     updates _players[itr].mana_reserve
 
 */
-void Players_Apply_Upkeeps__WIP(void)
+void Players_Apply_Upkeeps(void)
 {
     int16_t excess_foods[NUM_PLAYERS] = { 0, 0, 0, 0, 0, 0 };
     int16_t mana_upkeeps[NUM_PLAYERS] = { 0, 0, 0, 0, 0, 0 };
@@ -2752,7 +2752,8 @@ void Players_Apply_Upkeeps__WIP(void)
     {
 
         if(
-            (_CITIES[itr].owner_idx != ST_UNDEFINED)
+            // (_CITIES[itr].owner_idx != ST_UNDEFINED)
+            /* CLAUDE */ /* REBUG */ (_CITIES[itr].owner_idx > ST_UNDEFINED)  /* asm: cmp [es:bx+s_CITY.owner_idx], e_ST_UNDEFINED_DB / jle @@NextCity */
             &&
             (_CITIES[itr].food_units > _CITIES[itr].population)
         )
@@ -2776,7 +2777,7 @@ void Players_Apply_Upkeeps__WIP(void)
         )
         {
 
-            WIZ_MatchFoodUpkeep__WIP(itr, excess_foods[itr], food_upkeep);
+            WIZ_MatchFoodUpkeep(itr, excess_foods[itr], food_upkeep);
 
         }
 
@@ -2785,7 +2786,7 @@ void Players_Apply_Upkeeps__WIP(void)
         if(
             (gold_upkeeps[itr] > _players[itr].gold_reserve)
             &&
-            (itr == 0)
+            (itr == HUMAN_PLAYER_IDX)
         )
         {
 
@@ -2796,7 +2797,7 @@ void Players_Apply_Upkeeps__WIP(void)
         _players[itr].gold_reserve = (_players[itr].gold_reserve - gold_upkeeps[itr]);
 
         /* CLAUDE */  // if(_players[itr].gold_reserve < 0)
-        /* CLAUDE */  /* REBUG */  // gold_reserve is uint16_t in ReMoM, so '< 0' was never true; the asm (ovr140/Players_Apply_Upkeeps.asm 177-178 'cmp [gold_reserve], 0 / jge') is a signed compare
+        /* CLAUDE */  /* REBUG */  // gold_reserve is uint16_t in ReMoM, so '< 0' was never true; the asm (ovr140/Players_Apply_Upkeeps.asm 177-178 'cmp [gold_reserve], 0 / jge') is a signed compare  /* CLAUDE: fixed in MOM_DAT.h, s_WIZARD.gold_reserve is now int16_t, so the line below is the asm's signed compare */
         if(_players[itr].gold_reserve < 0)
         {
 
@@ -2809,18 +2810,18 @@ void Players_Apply_Upkeeps__WIP(void)
         if(
             (mana_upkeeps[itr] > _players[itr].mana_reserve)
             &&
-            (itr == 0)
+            (itr == HUMAN_PLAYER_IDX)
         )
         {
 
-            mana_upkeeps[itr] = WIZ_MatchManaUpkeep__WIP(itr, mana_upkeeps[itr]);
+            mana_upkeeps[itr] = WIZ_MatchManaUpkeep(itr, mana_upkeeps[itr]);
 
         }
 
         _players[itr].mana_reserve = (_players[itr].mana_reserve - mana_upkeeps[itr]);
 
         /* CLAUDE */  // if(_players[itr].mana_reserve < 0)
-        /* CLAUDE */  /* REBUG */  // mana_reserve is uint16_t in ReMoM, so '< 0' was never true; the asm (ovr140/Players_Apply_Upkeeps.asm 246-247 'cmp [mana_reserve], 0 / jge') is a signed compare
+        /* CLAUDE */  /* REBUG */  // mana_reserve is uint16_t in ReMoM, so '< 0' was never true; the asm (ovr140/Players_Apply_Upkeeps.asm 246-247 'cmp [mana_reserve], 0 / jge') is a signed compare  /* CLAUDE: fixed in MOM_DAT.h, s_WIZARD.mana_reserve is now int16_t, so the line below is the asm's signed compare */
         if(_players[itr].mana_reserve < 0)
         {
 
@@ -2849,7 +2850,7 @@ if((excess_foods[itr] < food_upkeep) && (itr == HUMAN_PLAYER_IDX))
 ...when Food is negative...
 
 */
-void WIZ_MatchFoodUpkeep__WIP(int16_t player_idx, int16_t food_excess, int16_t food_upkeep)
+void WIZ_MatchFoodUpkeep(int16_t player_idx, int16_t food_excess, int16_t food_upkeep)
 {
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t itr_troops = 0;
@@ -2871,7 +2872,7 @@ void WIZ_MatchFoodUpkeep__WIP(int16_t player_idx, int16_t food_excess, int16_t f
         )
         {
             food_upkeep--;
-            UNIT_GetDependants__WIP(itr_units, &troop_count, &troops[0]);
+            UNIT_GetDependants(itr_units, &troop_count, &troops[0]);
             if(troop_count > 0)
             {
                 for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
@@ -2946,7 +2947,7 @@ int16_t WIZ_MatchGoldUpkeep(int16_t player_idx, int16_t gold_upkeep)
             {
                 gold_upkeep -= unit_gold_upkeep;
 
-                UNIT_GetDependants__WIP(itr_units, &troop_count, &troops[0]);
+                UNIT_GetDependants(itr_units, &troop_count, &troops[0]);
 
                 if(troop_count > 0)
                 {
@@ -2991,32 +2992,32 @@ int16_t WIZ_MatchGoldUpkeep(int16_t player_idx, int16_t gold_upkeep)
 
 // WZD o140p09
 // drake178: WIZ_MatchManaUpkeep()
-int16_t WIZ_MatchManaUpkeep__WIP(int16_t player_idx, int16_t mana_upkeep)
+int16_t WIZ_MatchManaUpkeep(int16_t player_idx, int16_t mana_upkeep)
 {
-    int16_t Asset_Type = 0;
-    int16_t Asset_Types_Checked = 0;
+    int16_t expense_type = 0;
+    int16_t expense_types_checked = 0;
     int16_t mana_expense_type[4] = { 0, 0, 0, 0 };
     int16_t itr = 0;
 
-    Asset_Types_Checked = 0;
+    expense_types_checked = 0;
 
     for(itr = 0; itr < 4; itr++)
     {
         mana_expense_type[itr] = 0;
     }
 
-    while((_players[player_idx].mana_reserve < mana_upkeep) && (Asset_Types_Checked < 4))
+    while((_players[player_idx].mana_reserve < mana_upkeep) && (expense_types_checked < 4))
     {
-        Asset_Types_Checked++;
+        expense_types_checked++;
 
-        Asset_Type = (Random(4) - 1);
+        expense_type = (Random(4) - 1);
 
-        while(mana_expense_type[Asset_Type] > 0)
+        while(mana_expense_type[expense_type] > 0)
         {
-            Asset_Type = ((Asset_Type + 1) % 4);
+            expense_type = ((expense_type + 1) % 4);
         }
 
-        switch(Asset_Type)
+        switch(expense_type)
         {
             case 0:
             {
@@ -3075,7 +3076,7 @@ int16_t WIZ_DisbandSummons(int16_t player_idx, int16_t mana_upkeep)
             
             mana_upkeep -= (Unit_Mana_Upkeep(itr_units) / Channeler_Divisor);
 
-            UNIT_GetDependants__WIP(itr_units, &troop_count, &troops[0]);
+            UNIT_GetDependants(itr_units, &troop_count, &troops[0]);
 
             if(troop_count > 0)
             {

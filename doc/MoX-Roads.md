@@ -77,7 +77,7 @@ XREF:
         Main_Screen()
         Main_Screen()
         Next_Turn_Proc()
-        EarthGateTeleport__WIP()
+        EarthGateTeleport()
         Road_Build_Screen()
         Unit_Statistics_Popup()
         GAME_NextHumanStack()

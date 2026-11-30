@@ -443,7 +443,7 @@ int16_t Scroll_Map_If_Square_On_Edge(int16_t *map_x, int16_t *map_y, int16_t uni
 void Stack_Action(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t * map_p, int16_t action, int16_t destination_x, int16_t destination_y);
 
 // WZD o62p09
-int16_t EarthGateTeleport__WIP(int16_t wx, int16_t wy, int16_t wp);
+int16_t EarthGateTeleport(int16_t wx, int16_t wy, int16_t wp);
 
 // WZD o62p10
 void Main_Unit_Statistics_Window(int16_t unit_idx, int16_t x1, int16_t y1, int16_t x2, int16_t y2);
@@ -572,7 +572,7 @@ void Fix_Patrol_On_Boats(int16_t troop_count, int16_t troops[]);
 */
 
 // WZD o97p01
-void Eval_Move_Path__WIP(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[], int16_t wp, int8_t mvpth_c[], int16_t moves2, int16_t * atackee_idx, int16_t * attack_flag, int16_t * path_length, int16_t * Cmplt, int16_t troops[], int16_t troop_count);
+void Eval_Move_Path(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[], int16_t wp, int8_t mvpth_c[], int16_t moves2, int16_t * atackee_idx, int16_t * attack_flag, int16_t * path_length, int16_t * Cmplt, int16_t troops[], int16_t troop_count);
 
 // WZD o97p02
 // sub_7E597()

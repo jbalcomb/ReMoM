@@ -243,7 +243,7 @@ void Screen_Control(void)
 
                 // MGC  fid0_Continue:                            ; case 0x0
                 // MGC  Stop_Music__STUB()
-                // MGC  j_GAME_WizardsLaunch__WIP(e_SAVE9GAM)
+                // MGC  j_GAME_WizardsLaunch(e_SAVE9GAM)
                 // /* HACK */ Load_SAVE_GAM(-1);  // SAVETEST.GAM
                 // FU CLAUDE  /* HACK */  Load_WZD_Resources();
                 /* HACK */ Load_WZD_Resources_Once();  /* CLAUDE  L57 */
@@ -533,7 +533,7 @@ void Screen_Control(void)
             case scr_Diplomacy_Screen:
             {
 
-                Diplomacy_Screen__WIP();
+                Diplomacy_Screen();
 
             } break;
 

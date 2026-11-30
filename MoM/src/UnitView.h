@@ -140,7 +140,7 @@ void Unit_Remove_Enchantment(int16_t unit_idx, uint32_t enchantment);
 void IDK_Drown_Units(int16_t unit_idx);
 
 // WZD o89p10
-void UNIT_GetDependants__WIP(int16_t unit_idx, int16_t * troop_count, int16_t troops[]);
+int16_t UNIT_GetDependants(int16_t unit_idx, int16_t * troop_count, int16_t troops[]);
 
 
 

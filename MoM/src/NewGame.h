@@ -224,7 +224,7 @@ extern int16_t NEWG_Clicked_Race;
 /* HACK */  int16_t Newgame_Control(void);
 
 // MGC o50p02
-void GAME_WizardsLaunch__WIP(int16_t save_gam_idx);
+void GAME_WizardsLaunch(int16_t save_gam_idx);
 
 // MGC  o50p03
 // Load_Screen()

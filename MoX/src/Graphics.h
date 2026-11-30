@@ -95,7 +95,7 @@ void Clipped_Line_Base(int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t P
 void Gradient_Fill(int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t fill_type, int16_t remap_block, int16_t Slope, int16_t Scale, int16_t Seed);
 
 // WZD s14p16
-void DOS_PrintString__STUB(char * string);
+void DOS_PrintString(char * string);
 
 
 

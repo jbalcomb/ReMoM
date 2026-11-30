@@ -154,10 +154,10 @@ void Draw_Global_Enchantment_Screen(void);
 int16_t Global_Enchantment_Screen(int16_t spell_idx, int16_t player_idx);
 
 // WZD o136p11
-void Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx);
+void Global_Enchantment_Bind(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx);
 
 // WZD o136p12
-void Global_Enchantment_Disjunct__WIP(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx);
+void Global_Enchantment_Disjunct(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx);
 
 
 

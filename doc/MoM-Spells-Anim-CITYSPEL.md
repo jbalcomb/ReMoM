@@ -7,13 +7,13 @@ Cityscape
 WZD ovr137
 Load_City_Enchantment_Anim()
 Draw_City_Enchantment_Anim()
-City_Enchantment_Anim_1__WIP()
-City_Enchantment_Anim_2__WIP()
+City_Enchantment_Anim_1()
+City_Enchantment_Anim_2()
 
 
 
 Load_City_Enchantment_Music()
-Spell_Animation_Load_Sound_Effect__WIP()
+Spell_Animation_Load_Sound_Effect()
 
 
 

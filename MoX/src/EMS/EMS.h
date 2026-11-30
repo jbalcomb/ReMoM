@@ -217,7 +217,7 @@ void EMM_Startup(void);
 // EMM_CheckHandleOpen()
 
 // WZD s13p16
-void EMM_ReleaseAll__STUB(void);
+void EMM_ReleaseAll(void);
 
 // WZD s13p17
 // EMM_Release_Resd()

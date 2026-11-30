@@ -39,22 +39,22 @@ extern "C" {
 void Cityscape_Build_Anim_Reset(void);
 
 // WZD o144p02
-void Cityscape_Window__WIP(int16_t city_idx, int16_t xstart, int16_t ystart, int16_t bldg_idx_1, int16_t bldg_idx_2);
+void Cityscape_Window(int16_t city_idx, int16_t xstart, int16_t ystart, int16_t bldg_idx_1, int16_t bldg_idx_2);
 
 // WZD o144p03
-void Cityscape_Roads_1__WIP(int16_t xstart, int16_t ystart);
+void Cityscape_Roads_1(int16_t xstart, int16_t ystart);
 
 // WZD o144p04
-void Cityscape_Roads_2__WIP(SAMB_ptr picture);
+void Cityscape_Roads_2(SAMB_ptr picture);
 
 // WZD o144p05
-void Cityscape_Roads_3__WIP(int16_t x, int16_t y, SAMB_ptr picture);
+void Cityscape_Roads_3(int16_t x, int16_t y, SAMB_ptr cityscape_pict_seg);
 
 // WZD o144p06
-void Cityscape_Roads_4__WIP(int16_t x, int16_t y, SAMB_ptr picture);
+void Cityscape_Roads_4(int16_t x, int16_t y, SAMB_ptr cityscape_pict_seg);
 
 // WZD o144p07
-void Cityscape_Roads_5__WIP(int16_t x, int16_t y, SAMB_ptr picture);
+void Cityscape_Roads_5(int16_t x, int16_t y, SAMB_ptr cityscape_pict_seg);
 
 // WZD o144p08
 void Cityscape_Draw_Buildings(int16_t city_idx, int16_t x_start, int16_t y_start, int16_t bldg_idx);

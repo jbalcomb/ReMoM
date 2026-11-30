@@ -82,22 +82,22 @@ then
 
 ## m_IDK_diplomatic_order
 
-Diplomacy_Screen__WIP()
+Diplomacy_Screen()
     m_IDK_diplomatic_order = _players[HUMAN_PLAYER_IDX].Dipl.Dipl_Action[m_diplomac_player_idx];
 
 XREF:
-    Diplomacy_Screen__WIP+58        mov     [m_IDK_diplomatic_order], ax                                          
-    Diplomacy_Screen__WIP+61        cmp     [m_IDK_diplomatic_order], 54                                          
-    Diplomacy_Screen__WIP+68        cmp     [m_IDK_diplomatic_order], 1                                           
-    Diplomacy_Screen__WIP:loc_6EAE4 cmp     [m_IDK_diplomatic_order], 0                                           
-    Diplomacy_Screen__WIP+91        cmp     [m_IDK_diplomatic_order], 45                                          
-    Diplomacy_Screen__WIP+98        cmp     [m_IDK_diplomatic_order], 49                                          
-    Diplomacy_Screen__WIP:loc_6EB0F cmp     [m_IDK_diplomatic_order], 2                                           
-    Diplomacy_Screen__WIP+A6        cmp     [m_IDK_diplomatic_order], 47                                          
-    Diplomacy_Screen__WIP:loc_6EB1D mov     ax, [m_IDK_diplomatic_order]                                          
-    Diplomacy_Screen__WIP+B3        mov     [m_IDK_diplomatic_order], 42                                          
-    Diplomacy_Screen__WIP+F6        push    [m_IDK_diplomatic_order]                                              
-    Diplomacy_Screen_Draw__WIP+75   push    [m_IDK_diplomatic_order]                                              
+    Diplomacy_Screen+58        mov     [m_IDK_diplomatic_order], ax                                          
+    Diplomacy_Screen+61        cmp     [m_IDK_diplomatic_order], 54                                          
+    Diplomacy_Screen+68        cmp     [m_IDK_diplomatic_order], 1                                           
+    Diplomacy_Screen:loc_6EAE4 cmp     [m_IDK_diplomatic_order], 0                                           
+    Diplomacy_Screen+91        cmp     [m_IDK_diplomatic_order], 45                                          
+    Diplomacy_Screen+98        cmp     [m_IDK_diplomatic_order], 49                                          
+    Diplomacy_Screen:loc_6EB0F cmp     [m_IDK_diplomatic_order], 2                                           
+    Diplomacy_Screen+A6        cmp     [m_IDK_diplomatic_order], 47                                          
+    Diplomacy_Screen:loc_6EB1D mov     ax, [m_IDK_diplomatic_order]                                          
+    Diplomacy_Screen+B3        mov     [m_IDK_diplomatic_order], 42                                          
+    Diplomacy_Screen+F6        push    [m_IDK_diplomatic_order]                                              
+    Diplomacy_Screen_Draw+75   push    [m_IDK_diplomatic_order]                                              
     IDK_Diplo_Scrn+157              cmp     [m_IDK_diplomatic_order], 71                                          
     sub_6F51A:loc_6F549             mov     [m_IDK_diplomatic_order], si                                          
     sub_6F51A+70                    mov     [m_IDK_diplomatic_order], ax                                          
@@ -136,13 +136,13 @@ XREF:
     IDK_Dipl_s72690:loc_7292B       cmp     [m_IDK_diplomatic_order], 49                                          
     IDK_Dipl_s72690:loc_72949       cmp     [m_IDK_diplomatic_order], 48                                          
     IDK_Dipl_s72690+2E0             push    [m_IDK_diplomatic_order]                                              
-    DIPL_sub_72DB6+C                push    [m_IDK_diplomatic_order]                                              
-    DIPL_sub_72DB6+39               mov     bx, [m_IDK_diplomatic_order]                                          
-    DIPL_sub_72DB6+11C              push    [m_IDK_diplomatic_order]                                              
-    DIPL_sub_72DB6:loc_72F5F        cmp     [m_IDK_diplomatic_order], 2                                           
-    DIPL_sub_72DB6+1B0              cmp     [m_IDK_diplomatic_order], 48                                          
-    DIPL_sub_72DB6+209              cmp     [m_IDK_diplomatic_order], 48                                          
-    DIPL_sub_72DB6+3E8              cmp     [m_IDK_diplomatic_order], 47                                          
+    Diplomacy_Proposal_Response+C                push    [m_IDK_diplomatic_order]                                              
+    Diplomacy_Proposal_Response+39               mov     bx, [m_IDK_diplomatic_order]                                          
+    Diplomacy_Proposal_Response+11C              push    [m_IDK_diplomatic_order]                                              
+    Diplomacy_Proposal_Response:loc_72F5F        cmp     [m_IDK_diplomatic_order], 2                                           
+    Diplomacy_Proposal_Response+1B0              cmp     [m_IDK_diplomatic_order], 48                                          
+    Diplomacy_Proposal_Response+209              cmp     [m_IDK_diplomatic_order], 48                                          
+    Diplomacy_Proposal_Response+3E8              cmp     [m_IDK_diplomatic_order], 47                                          
 
 
 

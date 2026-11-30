@@ -172,7 +172,7 @@ ridiculous amount of pre-work
     [ ] IDK_CityScreen_Cityscape_Draw_MouseOver()  
     [ ] IDK_CityScreen_CityEnchantment_HelpIdx()
 
-City_Screen_Add_Fields__WIP()
+City_Screen_Add_Fields()
 
 
 

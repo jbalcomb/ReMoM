@@ -1509,7 +1509,7 @@ g_clog_fields_trace = 1;
         if(input_field_idx == _plane_button)
         {
             Play_Left_Click();
-            Do_Plane_Button__WIP(_current_player_idx, &_map_x, &_map_y, &_map_plane);
+            Do_Plane_Button(_current_player_idx, &_map_x, &_map_y, &_map_plane);
             Main_Screen_Reset();
             Reset_Map_Draw();
             MainScr_Create_Reduced_Map_Picture();
@@ -1845,7 +1845,7 @@ g_clog_fields_trace = 1;
                 {
                     target_world_x = (int16_t)((_map_x + _main_map_grid_x) % WORLD_WIDTH);
                     target_world_y =  (int16_t)(_map_y + _main_map_grid_y);
-                    if(EarthGateTeleport__WIP(target_world_x, target_world_y, _map_plane) == ST_FALSE)
+                    if(EarthGateTeleport(target_world_x, target_world_y, _map_plane) == ST_FALSE)
                     {
                         // if(
                         //     (Stack_Has_PlanarTravel() == ST_TRUE) ||
@@ -3686,7 +3686,7 @@ void Stack_Action(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t 
 
 
 // WZD o62p09
-int16_t EarthGateTeleport__WIP(int16_t wx, int16_t wy, int16_t wp)
+int16_t EarthGateTeleport(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t unit_array[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t moveable_units_count = 0;
@@ -3701,21 +3701,24 @@ int16_t EarthGateTeleport__WIP(int16_t wx, int16_t wy, int16_t wp)
 
     if(_unit_stack_count < 1)
     {
-        goto Failure;
+        // goto Failure;
+        /* CLAUDE */ /* REBUG */ return ST_FALSE;  /* asm: @@Return_ZERO: xor ax, ax / jmp @@Done */
     }
 
     dst_city_idx = Square_Has_City_Dupe(wx, wy, wp);
 
     if(dst_city_idx == ST_UNDEFINED)
     {
-        goto Failure;
+        // goto Failure;
+        /* CLAUDE */ /* REBUG */ return ST_FALSE;  /* asm: @@Return_ZERO: xor ax, ax / jmp @@Done */
     }
 
     Player_Army_At_Square(wx, wy, wp, _current_player_idx, &unit_count, &unit_array[0]);
 
     if(unit_count >= 9)
     {
-        goto Failure;
+        // goto Failure;
+        /* CLAUDE */ /* REBUG */ return ST_FALSE;  /* asm: @@Return_ZERO: xor ax, ax / jmp @@Done */
     }
 
     moveable_units_count = 0;
@@ -3727,7 +3730,8 @@ int16_t EarthGateTeleport__WIP(int16_t wx, int16_t wy, int16_t wp)
     src_city_idx = Square_Has_City_Dupe(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp);
 
     if(
-        (dst_city_idx != ST_UNDEFINED)
+        // (dst_city_idx != ST_UNDEFINED)
+        /* CLAUDE */ /* REBUG */ (src_city_idx != ST_UNDEFINED)  /* asm: cmp [bp+src_city_idx], e_ST_UNDEFINED / jnz -- dst_city_idx was tested above; a stack outside any city indexed _CITIES[-1] */
         &&
         (_CITIES[src_city_idx].wp == _CITIES[dst_city_idx].wp)
         &&
@@ -3742,7 +3746,8 @@ int16_t EarthGateTeleport__WIP(int16_t wx, int16_t wy, int16_t wp)
         {
             unit_idx = _unit_stack[itr].unit_idx;
             if(
-                (_UNITS[unit_idx].Finished != ST_FALSE)
+                // (_UNITS[unit_idx].Finished != ST_FALSE)
+                /* CLAUDE */ /* REBUG */ (_UNITS[unit_idx].Finished == ST_FALSE)  /* asm: cmp [es:bx+s_UNIT.Finished], e_ST_FALSE / jnz skip -- the test was inverted, so only finished units went through the gate */
                 &&
                 (_unit_stack[itr].active == ST_TRUE)
                 &&
@@ -3759,7 +3764,8 @@ int16_t EarthGateTeleport__WIP(int16_t wx, int16_t wy, int16_t wp)
             {
                 unit_idx = _unit_stack[itr].unit_idx;
                 if(
-                    (_UNITS[unit_idx].Finished != ST_FALSE)
+                    // (_UNITS[unit_idx].Finished != ST_FALSE)
+                    /* CLAUDE */ /* REBUG */ (_UNITS[unit_idx].Finished == ST_FALSE)  /* asm: cmp [es:bx+s_UNIT.Finished], e_ST_FALSE / jz -- inverted, as in the count loop */
                     &&
                     (_unit_stack[itr].active == ST_TRUE)
                     &&
@@ -3793,12 +3799,15 @@ int16_t EarthGateTeleport__WIP(int16_t wx, int16_t wy, int16_t wp)
     }
 
 
-Failure:
-    did_earthgate = ST_FALSE;
-
-// TODO  3>C:\STU\devel\ReMoM\MoM\src\MainScr.c(3402,1): warning C4102: 'Done': unreferenced label
-#pragma warning(suppress : 4102)
-Done:
+/* BEGIN:   REBUG */
+// Failure:
+//     did_earthgate = ST_FALSE;
+// 
+// // TODO  3>C:\STU\devel\ReMoM\MoM\src\MainScr.c(3402,1): warning C4102: 'Done': unreferenced label
+// #pragma warning(suppress : 4102)
+// Done:
+/* asm: loc_55B57: mov ax, [bp+did_earthgate] -- a successful gate fell through into Failure: and returned ST_FALSE, so the caller also ran Move_Stack(); the early exits return 0 above */
+/* END:     REBUG */
 
     return did_earthgate;
 }
@@ -5656,7 +5665,7 @@ Start_Path:
     OVL_SWardTriggered = ST_FALSE;
 
 
-    Eval_Move_Path__WIP(
+    Eval_Move_Path(
         player_idx,
         &movepath_x_array[2],
         &movepath_y_array[2],
@@ -5750,14 +5759,14 @@ Combat_Handlers:
     first_unit_idx = unit_idx;  // unit_idx of passed in troops[0]
     _move_stack_hook_called = ST_FALSE;  // cmp'd in Move_Stack(), if FALSE, calls empty function pointer; set to FALSE if _stack_selection_changed is TRUE, right before call to Move_Units()
     niu_move_attacker_unit_idx = first_unit_idx;  // OON XREF;  first_unit_idx = _DI_unit_idx = troops[0]
-    niu_move_defender_idx = defender_idx;  // OON XREF;  defender_idx (asm: attackee_idx) = Obstacle_Value = dst_troops[0] || s_CITY.owner_idx || NEUTRAL_PLAYER;  set in Eval_Move_Path__WIP()
+    niu_move_defender_idx = defender_idx;  // OON XREF;  defender_idx (asm: attackee_idx) = Obstacle_Value = dst_troops[0] || s_CITY.owner_idx || NEUTRAL_PLAYER;  set in Eval_Move_Path()
 
-    // set in Eval_Move_Path__WIP() (AKA STK_EvaluatePath)
+    // set in Eval_Move_Path() (AKA STK_EvaluatePath)
     // {0: Enemy Stack, 1: Enemy City, 5: Lair}
     if(_combat_environ == cnv_Lair)
     {
 
-        lair_combat_result = Lair_Combat__WIP(_combat_environ_idx, player_idx);
+        lair_combat_result = Lair_Combat(_combat_environ_idx, player_idx);
 
         if(lair_combat_result == 0)  // ~ Winner == False / Combat - Lose
         {
@@ -6516,8 +6525,8 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
     Returns the last unit in range (ST_UNDEFINED if none), or 0 when scout_range is 0; every caller drops it.
 
 XREF:
-    Do_Plane_Button__WIP()     (o59)   not reconstructed there yet
-    EarthGateTeleport__WIP()   (o62)
+    Do_Plane_Button()     (o59)   not reconstructed there yet
+    EarthGateTeleport()   (o62)
     Move_Units_Draw()          (o95)
     Cast_Plane_Shift()         (o132)
 */
@@ -7003,116 +7012,145 @@ void Fix_Patrol_On_Boats(int16_t troop_count, int16_t troops[])
 
 // WZD o97p01
 // STK_EvaluatePath()
-void Eval_Move_Path__WIP(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[], int16_t wp, int8_t mvpth_c[], int16_t moves2, int16_t * atackee_idx, int16_t * attack_flag, int16_t * path_length, int16_t * Cmplt, int16_t troops[], int16_t troop_count)
+void Eval_Move_Path(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[], int16_t wp, int8_t mvpth_c[], int16_t moves2, int16_t * atackee_idx, int16_t * attack_flag, int16_t * path_length, int16_t * Cmplt, int16_t troops[], int16_t troop_count)
 {
-    int16_t Units[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t dst_troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t src_boatriders_count = 0;
     int16_t dst_boatriders_count = 0;
-    int16_t Transport_Capacity = 0;
-    int16_t Cant_Enter = 0;
-    int16_t Path_Length_Copy = 0;
-    int16_t Stop_Short = 0;
+    int16_t transport_capacity = 0;
+    int16_t cant_enter = 0;
+    int16_t path_length_copy = 0;
+    int16_t stop_short = 0;
     int16_t used_all_moves2_points = 0;
     int16_t total_move_path_cost = 0;
     int16_t lair_idx = 0;
-    int16_t UU_Encounter = 0;   // boolean flag for movement blocked by Lair
-    int16_t UU_City = 0;        // boolean flag for movement blocked by City - spellwarded or enemy
-    int16_t UU_EnemyUnit = 0;   // boolean flag for movement blocked by Enemy Army
-    // ¿ no flag for movement blocked by own army, in city or not
+    int16_t encounter = 0;   // boolean flag for movement blocked by Lair  /* OGBUG: dead store -- set, never read */
+    int16_t city = 0;        // boolean flag for movement blocked by City - spellwarded or enemy  /* OGBUG: dead store -- set, never read */
+    int16_t enemy_unit = 0;   // boolean flag for movement blocked by Enemy Army  /* OGBUG: dead store -- set, never read */
+    // ¿ no flag for movement blocked by own army, in city or not  /* CLAUDE: right, the asm has none; the blocked-by-own-army cases only set move_interrupted and l_path_length */
     int16_t city_idx = 0;
-    int16_t Unit_Count = 0;
+    int16_t dst_troop_count = 0;
     int16_t unit_idx = 0;
-    int16_t Move_Interrupted = 0;
-    int16_t Path_Length = 0;
+    int16_t move_interrupted = 0;
+    int16_t l_path_length = 0;
     int16_t l_attack_flag = 0;
-    int16_t Obstacle_Value = 0;
-    int16_t itr_Path_Length = 0;  // _DI_
+    int16_t obstacle_value = 0;
+    int16_t itr_path = 0;  // _DI_
     int16_t itr_troops = 0;  // _SI_
 
-    Obstacle_Value = -1;
+    obstacle_value = -1;
     l_attack_flag = *attack_flag;
-    Path_Length = *path_length;
+    l_path_length = *path_length;
     used_all_moves2_points = *Cmplt;
-    Path_Length_Copy = *path_length;
+    path_length_copy = *path_length;
 
-    Obstacle_Value = -1;
+    /* OGBUG: redundant -- the four stores below repeat the four above (asm: both sets are there) */
+    obstacle_value = -1;
     l_attack_flag = *attack_flag;
     used_all_moves2_points = *Cmplt;
-    Path_Length = Path_Length_Copy;
+    l_path_length = path_length_copy;
 
     total_move_path_cost = 0;
-    Move_Interrupted = ST_FALSE;
-    for(itr_Path_Length = 0; ((itr_Path_Length < Path_Length) && (Move_Interrupted == ST_FALSE)); itr_Path_Length++)
+    move_interrupted = ST_FALSE;
+    for(itr_path = 0; ((itr_path < l_path_length) && (move_interrupted == ST_FALSE)); itr_path++)
     {
-        total_move_path_cost += mvpth_c[itr_Path_Length];
+        total_move_path_cost += mvpth_c[itr_path];
         
         if(total_move_path_cost >= moves2)
         {
-            Path_Length = (itr_Path_Length + 1);
+            l_path_length = (itr_path + 1);
             used_all_moves2_points = ST_TRUE;
             l_attack_flag = ST_FALSE;
-            Move_Interrupted = ST_TRUE;
+            move_interrupted = ST_TRUE;
         }
 
 
-        lair_idx = Square_Has_Lair(mvpth_x[itr_Path_Length], mvpth_y[itr_Path_Length], wp);
+        lair_idx = Square_Has_Lair(mvpth_x[itr_path], mvpth_y[itr_path], wp);
 
         if(lair_idx != ST_UNDEFINED)
         {
-            Move_Interrupted = ST_TRUE;
-            UU_Encounter = 1;
+            move_interrupted = ST_TRUE;
+            encounter = 1;
             used_all_moves2_points = ST_FALSE;
-            Path_Length = itr_Path_Length;
-            Path_Length = itr_Path_Length + 1;
+            l_path_length = itr_path;  /* OGBUG: dead store -- overwritten on the next line */
+            l_path_length = itr_path + 1;
             l_attack_flag = ST_TRUE;
             _combat_environ = cnv_Lair;
             _combat_environ_idx = lair_idx;
-            Obstacle_Value = 5;
+            obstacle_value = 5;
             used_all_moves2_points = ST_FALSE;
 
             continue;
         }
 
 
-        city_idx = Square_Has_City(mvpth_x[itr_Path_Length], mvpth_y[itr_Path_Length], wp);
+        city_idx = Square_Has_City(mvpth_x[itr_path], mvpth_y[itr_path], wp);
 
         if(city_idx != ST_UNDEFINED)
         {
-            Cant_Enter = Stack_Blocked_By_Spell_Ward(city_idx, &troop_count, &troops[0]);
-            if(Cant_Enter == ST_TRUE)
+            cant_enter = Stack_Blocked_By_Spell_Ward(city_idx, &troop_count, &troops[0]);
+            if(cant_enter == ST_TRUE)
             {
-                Move_Interrupted = ST_TRUE;
-                Path_Length = itr_Path_Length;
-                UU_City = 1;
+                move_interrupted = ST_TRUE;
+                l_path_length = itr_path;
+                city = 1;
                 used_all_moves2_points = ST_FALSE;
             }
             else
             {
-                if(_CITIES[city_idx].owner_idx == player_idx)
+/* BEGIN:   REBUG */
+//                 if(_CITIES[city_idx].owner_idx == player_idx)
+//                 {
+//                     Player_Army_At_Square(mvpth_x[itr_path], mvpth_y[itr_path], wp, player_idx, &dst_troop_count, &dst_troops[0]);
+// 
+//                     if((troop_count + dst_troop_count) > 9)
+//                     {
+//                         move_interrupted = ST_TRUE;
+//                         l_path_length = itr_path;
+//                         used_all_moves2_points = ST_FALSE;
+//                     }
+// 
+//                 }
+//                 else
+//                 {
+//                     move_interrupted = ST_TRUE;
+//                     l_path_length = itr_path;
+//                     city = 1;
+//                     used_all_moves2_points = ST_FALSE;
+//                     l_path_length = (itr_path + 1);
+//                     l_attack_flag = ST_TRUE;
+//                     obstacle_value = _CITIES[city_idx].owner_idx;
+//                     _combat_environ_idx = city_idx;
+//                     _combat_environ = cnv_Enemy_City;
+//                     used_all_moves2_points = ST_FALSE;
+//                 }
+/* asm: cmp ax, [bp+player_idx] / jz loc_7E162 -- the enemy-city branch is laid out first, so the test is != */
+                if(_CITIES[city_idx].owner_idx != player_idx)
                 {
-                    Player_Army_At_Square(mvpth_x[itr_Path_Length], mvpth_y[itr_Path_Length], wp, player_idx, &Unit_Count, &Units[0]);
+                    move_interrupted = ST_TRUE;
+                    l_path_length = itr_path;  /* OGBUG: dead store -- overwritten below */
+                    city = 1;
+                    used_all_moves2_points = ST_FALSE;
+                    l_path_length = (itr_path + 1);
+                    l_attack_flag = ST_TRUE;
+                    obstacle_value = _CITIES[city_idx].owner_idx;
+                    _combat_environ_idx = city_idx;
+                    _combat_environ = cnv_Enemy_City;
+                    used_all_moves2_points = ST_FALSE;  /* OGBUG: redundant -- already ST_FALSE */
+                }
+                else
+                {
+                    Player_Army_At_Square(mvpth_x[itr_path], mvpth_y[itr_path], wp, player_idx, &dst_troop_count, &dst_troops[0]);
 
-                    if((troop_count + Unit_Count) > 9)
+                    if((troop_count + dst_troop_count) > MAX_STACK)
                     {
-                        Move_Interrupted = ST_TRUE;
-                        Path_Length = itr_Path_Length;
+                        move_interrupted = ST_TRUE;
+                        l_path_length = itr_path;
                         used_all_moves2_points = ST_FALSE;
                     }
 
                 }
-                else
-                {
-                    Move_Interrupted = ST_TRUE;
-                    Path_Length = itr_Path_Length;
-                    UU_City = 1;
-                    used_all_moves2_points = ST_FALSE;
-                    Path_Length = (itr_Path_Length + 1);
-                    l_attack_flag = ST_TRUE;
-                    Obstacle_Value = _CITIES[city_idx].owner_idx;
-                    _combat_environ_idx = city_idx;
-                    _combat_environ = cnv_Enemy_City;
-                    used_all_moves2_points = ST_FALSE;
-                }
+/* END:     REBUG */
 
             }
 
@@ -7120,46 +7158,46 @@ void Eval_Move_Path__WIP(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[],
         }
 
 
-        Enemy_Army_At_Square(mvpth_x[itr_Path_Length], mvpth_y[itr_Path_Length], wp, player_idx, &Unit_Count, &Units[0]);
+        Enemy_Army_At_Square(mvpth_x[itr_path], mvpth_y[itr_path], wp, player_idx, &dst_troop_count, &dst_troops[0]);
 
-        if(Unit_Count > 0)
+        if(dst_troop_count > 0)
         {
-            Move_Interrupted = ST_TRUE;
-            UU_EnemyUnit = 1;
+            move_interrupted = ST_TRUE;
+            enemy_unit = 1;
             used_all_moves2_points = ST_FALSE;
-            Path_Length = itr_Path_Length;
-            Path_Length = (itr_Path_Length + 1);
+            l_path_length = itr_path;  /* OGBUG: dead store -- overwritten on the next line */
+            l_path_length = (itr_path + 1);
             used_all_moves2_points = ST_FALSE;
             l_attack_flag = ST_TRUE;
-            Obstacle_Value = Units[0];
+            obstacle_value = dst_troops[0];
             _combat_environ = cnv_Enemy_Stack;
 
             continue;
         }
 
 
-        Player_Army_At_Square(mvpth_x[itr_Path_Length], mvpth_y[itr_Path_Length], wp, player_idx, &Unit_Count, &Units[0]);
+        Player_Army_At_Square(mvpth_x[itr_path], mvpth_y[itr_path], wp, player_idx, &dst_troop_count, &dst_troops[0]);
 
-        if((troop_count + Unit_Count) > MAX_STACK)
+        if((troop_count + dst_troop_count) > MAX_STACK)
         {
-            Move_Interrupted = ST_TRUE;
-            Path_Length = itr_Path_Length;
+            move_interrupted = ST_TRUE;
+            l_path_length = itr_path;
             used_all_moves2_points = ST_FALSE;
 
             continue;
         }
 
-        if(Unit_Count > 0)
+        if(dst_troop_count > 0)
         {
-            Transport_Capacity = 0;
+            transport_capacity = 0;
 
-            for(itr_troops = 0; itr_troops < Unit_Count; itr_troops++)
+            for(itr_troops = 0; itr_troops < dst_troop_count; itr_troops++)
             {
-                if(_unit_type_table[_UNITS[Units[itr_troops]].type].Transport > 0)
+                if(_unit_type_table[_UNITS[dst_troops[itr_troops]].type].Transport > 0)
                 {
-                    Transport_Capacity += _unit_type_table[_UNITS[Units[itr_troops]].type].Transport;
-                    Move_Interrupted = ST_TRUE;
-                    Path_Length = (itr_Path_Length + 1);
+                    transport_capacity += _unit_type_table[_UNITS[dst_troops[itr_troops]].type].Transport;
+                    move_interrupted = ST_TRUE;
+                    l_path_length = (itr_path + 1);
                     used_all_moves2_points = ST_FALSE;
                 }
             }
@@ -7168,28 +7206,28 @@ void Eval_Move_Path__WIP(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[],
             {
                 if(_unit_type_table[_UNITS[troops[itr_troops]].type].Transport > 0)
                 {
-                    Transport_Capacity += _unit_type_table[_UNITS[troops[itr_troops]].type].Transport;
-                    Move_Interrupted = ST_TRUE;
-                    Path_Length = (itr_Path_Length + 1);
+                    transport_capacity += _unit_type_table[_UNITS[troops[itr_troops]].type].Transport;
+                    move_interrupted = ST_TRUE;
+                    l_path_length = (itr_path + 1);
                     used_all_moves2_points = ST_FALSE;
                 }
             }
 
             if(
-                (Move_Interrupted == ST_TRUE) &&
-                (Transport_Capacity > 0)
+                (move_interrupted == ST_TRUE) &&
+                (transport_capacity > 0)
             )
             {
-                dst_boatriders_count = Unit_Count;
-                for(itr_troops = 0; itr_troops < Unit_Count; itr_troops++)
+                dst_boatriders_count = dst_troop_count;
+                for(itr_troops = 0; itr_troops < dst_troop_count; itr_troops++)
                 {
                     if(
-                        (_UNITS[Units[itr_troops]].type <= ut_Chosen) ||
-                        (Unit_Has_AirTravel_Item(Units[itr_troops]) == ST_TRUE) ||
-                        (Unit_Has_WaterTravel_Item(Units[itr_troops]) == ST_TRUE) ||
-                        (Unit_Has_Swimming(Units[itr_troops]) == ST_TRUE) ||
-                        (Unit_Has_WindWalking(Units[itr_troops]) == ST_TRUE) ||
-                        (Unit_Has_AirTravel(Units[itr_troops]) == ST_TRUE))
+                        (_UNITS[dst_troops[itr_troops]].type <= ut_Chosen) ||
+                        (Unit_Has_AirTravel_Item(dst_troops[itr_troops]) == ST_TRUE) ||
+                        (Unit_Has_WaterTravel_Item(dst_troops[itr_troops]) == ST_TRUE) ||
+                        (Unit_Has_Swimming(dst_troops[itr_troops]) == ST_TRUE) ||
+                        (Unit_Has_WindWalking(dst_troops[itr_troops]) == ST_TRUE) ||
+                        (Unit_Has_AirTravel(dst_troops[itr_troops]) == ST_TRUE))
                     {
                         dst_boatriders_count--;
                     }
@@ -7209,18 +7247,20 @@ void Eval_Move_Path__WIP(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[],
                     }
                 }
 
-                /*OGBUG  should be `((dst_boatriders_count + src_boatriders_count) > Transport_Capacity)`, not `((dst_boatriders_count + src_boatriders_count - 1) > Transport_Capacity)` */
-                if((dst_boatriders_count + src_boatriders_count - 1) > Transport_Capacity)
+                /*OGBUG  should be `((dst_boatriders_count + src_boatriders_count) > transport_capacity)`, not `((dst_boatriders_count + src_boatriders_count - 1) > transport_capacity)` */
+                /* CLAUDE: the suggested fix is wrong -- a ship has MV_SAILING, not swimming or flying, so each transport is counted as its own rider and the - 1 takes one of them back off; the real OGBUG is that only one transport is taken off when the two stacks hold several, so the check is too strict by one for each extra transport */
+                if((dst_boatriders_count + src_boatriders_count - 1) > transport_capacity)
                 {
-                    Path_Length = itr_Path_Length;                    
+                    l_path_length = itr_path;                    
                 }
                 else
                 {
                     for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
                     {
-                        if(_unit_type_table[_UNITS[troops[itr_troops]].type].Transport < 0)
+                        // if(_unit_type_table[_UNITS[troops[itr_troops]].type].Transport < 0)
+                        /* CLAUDE */ /* REBUG */ if(_unit_type_table[_UNITS[troops[itr_troops]].type].Transport < 1)  /* asm: cmp [_unit_type_table.Transport+bx], 1 / jge $+2 -- an empty body, so nothing changes; OGBUG: dead code -- the loop does nothing */
                         {
-                            // DEPR:  ¿ empty macro ?
+                            // DEPR:  ¿ empty macro ?  /* CLAUDE: yes -- the asm has no body (jge $+2), so whatever was here compiled to nothing */
                         }
                     }
                 }
@@ -7237,10 +7277,10 @@ void Eval_Move_Path__WIP(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[],
     if(
         (used_all_moves2_points == ST_FALSE)
         &&
-        (Move_Interrupted == ST_TRUE)
+        (move_interrupted == ST_TRUE)
     )
     {
-        Stop_Short = ST_FALSE;
+        stop_short = ST_FALSE;
         for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
         {
             unit_idx = troops[itr_troops];
@@ -7253,23 +7293,23 @@ void Eval_Move_Path__WIP(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[],
                 if(l_attack_flag == ST_TRUE)
                 {
                     l_attack_flag = ST_FALSE;
-                    Stop_Short = ST_TRUE;
+                    stop_short = ST_TRUE;
                 }
                 _UNITS[unit_idx].Status = us_Ready;
                 _UNITS[unit_idx].dst_wx = 0;
                 _UNITS[unit_idx].dst_wy = 0;
             }
         }
-        if(Stop_Short == ST_TRUE)
+        if(stop_short == ST_TRUE)
         {
-            Path_Length--;
+            l_path_length--;
         }
     }
 
 
-    *atackee_idx = Obstacle_Value;
+    *atackee_idx = obstacle_value;
     *attack_flag = l_attack_flag;
-    *path_length = Path_Length;
+    *path_length = l_path_length;
     *Cmplt = used_all_moves2_points;
 }
 

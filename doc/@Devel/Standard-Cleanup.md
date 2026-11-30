@@ -13,6 +13,12 @@ apply to every step.
    - **Drop the `__WIP` / `__STUB` suffix** once the function matches the asm. Rename it everywhere it is
      referenced: definition, header, callers, `XREF` comments and docs. Generated files (e.g.
      `doc/@SimTex_Style/*.fwv`) are left to their tool.
+   - **Drop the `UU_` / `NIU_` prefix from a function, and `niu_` from a variable**, the same way. The "unused" fact
+     goes in an `OGBUG` comment instead (step 9): `OGBUG: dead code -- no caller` for a function, `OGBUG: dead store --`
+     or `OGBUG: unused --` for a variable.
+   - **Rename drake178's `RP_` ("repurposed") and `CRP_` ("can repurpose") names by purpose**, dropping the prefix;
+     when the OG doesn't really use the thing, say so in an `OGBUG` comment as above. Keep his `// drake178: RP_...`
+     alias lines.
    - Tick its box in [doc/@TODO/stub_wip_todo.md](../@TODO/stub_wip_todo.md):
      `- [x] New_Name — was Old_Name__WIP; done-done YYYY-MM-DD (what was fixed)`.
 3. **Replace magic numbers with their constants.** Use a constant for a literal only when one exists for that same
@@ -29,6 +35,7 @@ apply to every step.
 9. **Tag useless code in the OG as `OGBUG`, and name its kind**, even when the output is still correct:
    - `OGBUG: dead store --` for a value that is written and never read;
    - `OGBUG: dead code --` for code that can never execute;
+   - `OGBUG: unused --` for a variable that is declared and never written or read (the asm frame keeps its slot);
    - `OGBUG: redundant --` for work already done whose result is still valid (e.g. reloading what is already loaded).
 10. **Point out any oddities or inaccuracies** in the reply.
 11. **Build** (`cmake --build --preset MSVC-debug`, in your own worktree) and report the result.

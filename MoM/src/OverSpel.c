@@ -948,12 +948,12 @@ void Cast_Spell_Overland(int16_t player_idx)
                         {
                             g_ai_recompute_needed = ST_TRUE;
                             Allocate_Reduced_Map();
-                            // Spell_Animation_Load_Sound_Effect__WIP(spell_idx);
+                            // Spell_Animation_Load_Sound_Effect(spell_idx);
                             // Spell_Animation_Load_Graphics(spell_idx);
                             /* CLAUDE */  /* REBUG */  /* asm: call j_Spell_Animation_Load_Graphics / ... / call j_Spell_Animation_Load_Sound_Effect__WIP */
                             Spell_Animation_Load_Graphics(spell_idx);
-                            Spell_Animation_Load_Sound_Effect__WIP(spell_idx);
-                            Spell_Animation_Screen__WIP(_UNITS[spell_target_idx].wx, _UNITS[spell_target_idx].wy, _UNITS[spell_target_idx].wp);
+                            Spell_Animation_Load_Sound_Effect(spell_idx);
+                            Spell_Animation_Screen(_UNITS[spell_target_idx].wx, _UNITS[spell_target_idx].wy, _UNITS[spell_target_idx].wp);
                             Full_Draw_Main_Screen();
                         }
                         /* SPELLY */  Change_Relations(-3, player_idx, _UNITS[spell_target_idx].owner_idx, 8, 0, spell_target_idx);
@@ -1207,9 +1207,9 @@ void Cast_Spell_Overland(int16_t player_idx)
                         if(player_idx == HUMAN_PLAYER_IDX)
                         {
                             Allocate_Reduced_Map();
-                            Spell_Animation_Load_Sound_Effect__WIP(spell_idx);
+                            Spell_Animation_Load_Sound_Effect(spell_idx);
                             Spell_Animation_Load_Graphics(spell_idx);
-                            Spell_Animation_Screen__WIP(_UNITS[spell_target_idx].wx, _UNITS[spell_target_idx].wy, _UNITS[spell_target_idx].wp);
+                            Spell_Animation_Screen(_UNITS[spell_target_idx].wx, _UNITS[spell_target_idx].wy, _UNITS[spell_target_idx].wp);
                             Full_Draw_Main_Screen();
                         }
                         _UNITS[spell_target_idx].enchantments |= spell_data_table[spell_idx].enchantments;
@@ -1303,7 +1303,7 @@ void Cast_Spell_Overland(int16_t player_idx)
                         )
                         {
                             g_ai_recompute_needed = ST_TRUE;
-                            City_Enchantment_Anim_1__WIP(spell_target_idx, spell_idx, player_idx);
+                            City_Enchantment_Anim_1(spell_target_idx, spell_idx, player_idx);
                         }
                         if(spell_idx == spl_Summoning_Circle)
                         {
@@ -1331,7 +1331,7 @@ void Cast_Spell_Overland(int16_t player_idx)
                             )
                         )
                         {
-                            City_Enchantment_Anim_2__WIP(spell_target_idx, spell_idx, player_idx);
+                            City_Enchantment_Anim_2(spell_target_idx, spell_idx, player_idx);
                         }
                         if(
                             (player_idx == HUMAN_PLAYER_IDX)
@@ -1453,7 +1453,7 @@ void Cast_Spell_Overland(int16_t player_idx)
                             g_ai_recompute_needed = ST_TRUE;
                             Allocate_Reduced_Map();
                             Mark_Block(_screen_seg);
-                            City_Enchantment_Anim_1__WIP(spell_target_idx, spell_idx, player_idx);
+                            City_Enchantment_Anim_1(spell_target_idx, spell_idx, player_idx);
                         }
                         ptr_enchantments = (uint8_t *)&_CITIES[spell_target_idx].enchantments[0];
                         enchantments_idx = spell_data_table[spell_idx].ce_idx;
@@ -1472,7 +1472,7 @@ void Cast_Spell_Overland(int16_t player_idx)
                             )
                         )
                         {
-                            City_Enchantment_Anim_2__WIP(spell_target_idx, spell_idx, player_idx);
+                            City_Enchantment_Anim_2(spell_target_idx, spell_idx, player_idx);
                         }
                         // Change_Relations_For_Bad_City_Spell(player_idx, spell_idx, spell_target_idx);  /* CLAUDE */  /* REBUG */  /* asm: loc_BBFB0: cmp Cast_Successful, e_ST_TRUE / jz loc_BBFB9 / jmp @@CityEnchantmentNegative_UpdateDiplo -- the call is outside the if */
                     }
@@ -1972,9 +1972,9 @@ void Cast_Spell_Overland(int16_t player_idx)
                         if(MultiPurpose_Local_Var == ST_TRUE)
                         {
                             g_ai_recompute_needed = ST_TRUE;
-                            Spell_Animation_Load_Sound_Effect__WIP(spell_idx);
+                            Spell_Animation_Load_Sound_Effect(spell_idx);
                             Spell_Animation_Load_Graphics(spell_idx);
-                            Spell_Animation_Screen__WIP(spell_target_idx, wy, wp);
+                            Spell_Animation_Screen(spell_target_idx, wy, wp);
                             Full_Draw_Main_Screen();
                             Release_Block(_screen_seg);
                         }

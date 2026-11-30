@@ -44,7 +44,7 @@ extern "C" {
 */
 
 // WZD o84p01
-void Diplomacy_Screen__WIP(void);
+int16_t Diplomacy_Screen(void);
 
 // WZD o84p02
 // static void Diplomacy_Screen_Draw__WIP(void);

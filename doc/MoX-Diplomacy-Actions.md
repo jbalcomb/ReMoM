@@ -23,7 +23,7 @@ passed to
 m_IDK_diplomatic_order vs. m_IDK_diplomatic_flag
 
 
-IDK_Dipl_s72690() ~== Diplomacy_Screen__WIP()
+IDK_Dipl_s72690() ~== Diplomacy_Screen()
 
     if(
         (m_IDK_diplomatic_flag == 0)
@@ -40,7 +40,7 @@ IDK_Dipl_s72690() ~== Diplomacy_Screen__WIP()
 IDK_Diplo_Response()
     m_IDK_diplomatic_order = diplomatic_order;
 
-Diplomacy_Screen__WIP()
+Diplomacy_Screen()
     else if(m_IDK_diplomatic_flag == 6)
         IDK_Diplo_Response(m_IDK_diplomatic_order, 3);
 IDK_Dipl_s72690()
