@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 SimTex authorship model: estimates which MoO2 programmer owned each ORION2.EXE source module, then projects
-those estimates onto ReMoM (MoM) source files through exact function-name matches and `// MoO2 Module:` comments.
+those estimates onto ReMoM (MoM) source files through exact function-name matches and, for ReMoM functions whose name
+is not a MoO2 name, the MoO2 module listed for them in doc/@SimTex_Style/SimTex-MoO2-Counterparts.fwv.
 
 Ground truth = the Watcom debug info of the MS-DOS ORION2.EXE, as extracted into doc/@MoO2/modules/*.fwv, plus the
 IDA listing doc/@MoO2/ORION2.asm (proc boundaries and call sites).
@@ -35,6 +36,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 MOO2_DIR = os.path.join(REPO, 'doc', '@MoO2')            # inputs: modules/*.fwv, ORION2.asm
 STYLE_DIR = os.path.join(REPO, 'doc', '@SimTex_Style')   # outputs: SimTex-* docs and tables
 ASM_PATH = os.path.join(MOO2_DIR, 'ORION2.asm')
+COUNTERPARTS_PATH = os.path.join(STYLE_DIR, 'SimTex-MoO2-Counterparts.fwv')  # ReMoM function -> MoO2 module (was `// MoO2  Module:` comments)
 
 AUTHORS = ['Jim', 'Ken', 'Harold', 'Eric', 'Russ', 'Bill', 'Evan', 'Other']
 NAMED = AUTHORS[:-1]
@@ -385,10 +387,30 @@ class Model:
 # ----------------------------------------------------------------------------------------------------------------------
 
 DEF_RE = re.compile(r'^(?!\s)(?!(?:if|else|while|for|switch|return|typedef|struct|union|enum|do|case|extern)\b)[A-Za-z_][\w \t\*]*?\b([A-Za-z_]\w*)\s*\(([^;{}]*)\)?\s*$')
-MOO2_MODULE_RE = re.compile(r'MoO2[:\s]+Module:\s*([A-Za-z0-9_\-\.]+)', re.I)
+MOO2_MODULE_RE = re.compile(r'MoO2[:\s]+Module:\s*([A-Za-z0-9_\-\.]+)', re.I)  # no longer read from the source; kept for re-extracting comments
+
+
+def load_counterparts(path=COUNTERPARTS_PATH):
+    """{ReMoM function name: MoO2 module short name (lower case, no extension)} from the counterparts .fwv.  Columns are
+    sliced at the header names' start positions; rows with an empty module are skipped."""
+    out = {}
+    with open(path, encoding='utf-8') as f:
+        lines = f.read().split('\n')
+    hdr = lines[0]
+    cf, cm, cr = hdr.index('function'), hdr.index('moo2_module'), hdr.index('remom_file')
+    for line in lines[1:]:
+        if not line.strip():
+            continue
+        name, module = line[cf:cm].strip(), line[cm:cr].strip()
+        if name in out:
+            sys.exit(f'{path}: function {name} is listed twice')
+        if module:
+            out[name] = module.lower().rstrip('.')
+    return out
 
 
 def remom_functions():
+    counterparts = load_counterparts()
     out = []
     for sub in ('MoM/src', 'MoX/src'):
         for path in sorted(glob.glob(os.path.join(REPO, sub, '**', '*.c'), recursive=True)):
@@ -405,14 +427,7 @@ def remom_functions():
                 name = m.group(1)
                 if name in ('main', 'WinMain') and sub == 'MoX/src':
                     pass
-                hint = None
-                for j in range(i - 1, max(-1, i - 30), -1):
-                    if re.match(r'^\}', lines[j]):
-                        break
-                    h = MOO2_MODULE_RE.search(lines[j])
-                    if h:
-                        hint = h.group(1).lower().rstrip('.')
-                        break
+                hint = counterparts.get(name)
                 out.append({'file': rel, 'line': i + 1, 'name': name, 'hint': hint})
     return out
 

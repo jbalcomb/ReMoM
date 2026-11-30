@@ -1,0 +1,88 @@
+function                                  moo2_module                         remom_file              comment
+AI_Player_City_Buy_Production             colcalc                             MoM/src/AIBUILD.c       // MoO2  Module: COLCALC  Colony_Buy_Outright_()
+Player_Colony_Autobuild_HP                aibuild                             MoM/src/AIBUILD.c       // MoO2  Module: AIBUILD  Player_Colony_Autobuild_()  |->  Assign_Colony_New_Building_()
+Allocate_AI_Data                          aidata                              MoM/src/AIDATA.c        // ¿ MoO2  Module: AIDATA  Compute_AI_Data_() ? ¿ ... Deallocate_AI_Data_() ?
+NPC_Destinations                          aimove                              MoM/src/AIDATA.c        // MoO2  Module: AIMOVE  Move_NPCs_(); NPC_Dest_();
+AI_Next_Turn                              aidata                              MoM/src/AIDUDES.c       // ¿ MoO2  Module: AIDATA  Compute_AI_Data_() ?
+Calc_Unit_Level                           ericnet                             MoM/src/CITYCALC.c      // MoO2  Module: ERICNET  Calc_Ship_Level_()
+City_Current_Product_Cost                 colcalc                             MoM/src/CITYCALC.c      // MoO2  Module:  COLCALC  Colony_Current_Product_Cost_()  Colony_Product_Cost_()
+Empire_Population_Points                  colcalc                             MoM/src/CITYCALC.c      /* MoO2  Module: COLCALC  Colony_N_Pops_Of_Empire_() */
+Cityscape_Make_Buildings_Array            coldraw                             MoM/src/CITYSCAP.c      // MoO2  Module: COLDRAW  Make_Bldg_Array_For_Colony_()
+Battle_Unit_Level_Stats                   ericnet                             MoM/src/COMBINIT.c      ~ MoO2  Module: ERICNET  Calc_Ship_Level_()
+Battle_Unit_Regular_Stats                 combinit                            MoM/src/COMBINIT.c      ¿ MoO2  Module: COMBINIT  Load_Combat_Ship_() ?
+Battle_Unit_Special_Stats                 combinit                            MoM/src/COMBINIT.c      ¿ MoO2  Module: COMBINIT  Load_Combat_Ship_() ?
+Load_Battle_Unit                          combinit                            MoM/src/COMBINIT.c      // MoO2  Module: COMBINIT  Load_Combat_Ship_()
+Draw_Credits                              mainmenu                            MoM/src/CREDITS.c       // MoO2  Module: MAINMENU  Draw_Credits_()
+Init_Credits                              mainmenu                            MoM/src/CREDITS.c       // MoO2  Module: MAINMENU  ()
+CityList_Add_List_Fields                  colsum                              MoM/src/CityList.c      // MoO2  Module: COLSUM  Add_Fields_()
+Change_Home_City_Name_Popup               namestar                            MoM/src/CityScr.c       // MoO2  Module: NAMESTAR  Change_Home_Star_Name_Popup_
+City_Can_Buy_Product                      colony                              MoM/src/CityScr.c       // MoO2  Module: COLONY  Colony_Can_Buy_Product_0_()  |-> Module: COLCALC  Colony_Can_Afford_To_Buy_Product_()
+City_Screen_Add_Fields__WIP               colony                              MoM/src/CityScr.c       // MoO2  Module: COLONY  Add_Move_Colonist_Job_Field_For_()
+City_Screen_Allocate_First_Block          mainscr                             MoM/src/CityScr.c       // MoO2  Module: MAINSCR  Allocate_First_Block_()
+Cityscape_Add_Fields                      colony                              MoM/src/CityScr.c       // MoO2  Module: COLONY  N_Bldgs_()
+Draw_Building_Picture_To_Bitmap           cmbtdrw1                            MoM/src/CityScr.c       // MoO2  Module: CMBTDRW1 Get_Ship_Anim_Dimensions_()
+Apply_Damage_To_City                      cmbtfire                            MoM/src/City_ovr55.c    // ~ MoO2  Module: CMBTFIRE  Apply_Damage_To_Planet_()
+Change_City_Ownership                     invasion                            MoM/src/City_ovr55.c    // ¿ MoO2  Module: INVASION  Change_Colony_Ownership_() ?  ... Check_Rebellion_() |->  Change_Colony_Ownership_()
+City_Cost_To_Buy_Product                  colcalc                             MoM/src/City_ovr55.c    // MoO2  Module: COLCALC  Colony_Cost_To_Buy_Product_()
+City_Remove_Building                      ericnet                             MoM/src/City_ovr55.c    // MoO2  Module: ERICNET  Remove_Building_()
+City_Screen_Add_Fields_Population_Row     colony                              MoM/src/City_ovr55.c    // MoO2  Module: COLONY  Add_Move_Colonist_Job_Field_For_()
+City_Sell_Building_Value                  maintain                            MoM/src/City_ovr55.c    // MoO2  Module: MAINTAIN  Building_Worth_()
+Combat_Results_Scroll                     combfind                            MoM/src/Combat.c        // ¿ MoO2  Module: COMBFIND  Strategic_Results_Popup_() ?
+Combat_Screen_Draw                        cmbtdrw1                            MoM/src/Combat.c        // MoO2  Module: CMBTDRW1  Draw_Main_Combat_Screen_()
+Prepare_All_Battle_Units                  combinit                            MoM/src/Combat.c        // MoO2  Module: COMBINIT  Deploy_Ships_()
+Process_Retreating_Units                  combfind                            MoM/src/Combat.c        // ¿ MoO2  Module: COMBFIND  Process_Retreating_Ships_() ?
+Range_To_Battle_Unit                      special                             MoM/src/Combat.c        ¿ same as MoO2  Module: special  Range() ? I think not.
+Strategic_Combat_Allocate                 combat                              MoM/src/Combat.c        // MoO2  Module: COMBAT  Strategic_Combat_()
+Switch_Active_Battle_Unit                 combat1                             MoM/src/Combat.c        // ¿ MoO2  Module: COMBAT1  Set_Cur_Ship_To_() ?
+Tactical_Combat_Draw_Buttons              combat1                             MoM/src/Combat.c        // MoO2  Module: COMBAT1  Add_Tactical_Combat_Fields_()
+Target_Unit_Value                         cmbtai                              MoM/src/Combat.c        MoO2  Module: CMBTAI  Target_Ship_Value_()
+Diplomacy_Ask_For_Sweetener               dip-scrn                            MoM/src/DIPLOMAC.c      // ¿ MoO2  Module: DIP-SCRN  Diplomacy_Need_Better_Offer_() ?
+Diplomacy_Screen_Fade_In                  dip-scrn                            MoM/src/DIPLOMAC.c      // MoO2  Module: DIP-SCRN  Diplomacy_Fade_In_();  Draw_Diplomacy_Fade_In_Screen_();
+Invader_Army_Strength_Comparison          diplomac                            MoM/src/DIPLOMAC.c      // ~ MoO2  Module: DIPLOMAC  Fleet_Strength_Comparison_()
+Pick_Random_City                          events                              MoM/src/EVENTS.c        // MoO2  Module: Events  ~ Pick_Random_Colony_No_Outpost_()  || Pick_Random_Colony_No_Capitol_()
+Init_CP_Strategy                          diplomac                            MoM/src/INITGAME.c      MoO2  Module: DIPLOMAC  Init_Diplomatic_Relations_()
+Init_Heroes                               initgame                            MoM/src/INITGAME.c      // MoO2  Module: INITGAME  Init_Leaders_()
+Initialize_Events                         report                              MoM/src/INITGAME.c      // ¿ ~== MoO2  Module: REPORT  Initialize_Reports_() ?
+Select_Unit_Stack                         shipstk                             MoM/src/MainScr.c       // MoO2  Module: SHIPSTK  Find_Ship_Stacks_()
+Set_Square_Explored_Flags                 plntsum                             MoM/src/MainScr_Maps.c  // MoO2  Module: PLNTSUM  code (0 bytes) Set_Planet_Explored_Flags_()  Address: 01:0009BB40
+AI_Calculate_Average_Unit_Cost            aibuild                             MoM/src/NEXTTURN.c      // ¿ MoO2  Module: AIBUILD  Mean_Ship_Strength_() ?
+All_AI_Players_Contacted                  contacts                            MoM/src/NEXTTURN.c      // ¿ MoO2  Module: CONTACTS  Compute_Contacts_() ?
+Create_Unit                               colbldg                             MoM/src/NEXTTURN.c      // MoO2  Module: COLBLDG  Colbldg_Create_Ship_() |-> Create_Ship_()
+Do_All_Units_XP_Check                     initship                            MoM/src/NEXTTURN.c      // MoO2  Module: INITSHIP  Repair_Ships_At_Colonies_()
+Get_Winner                                nextturn                            MoM/src/NEXTTURN.c      // MoO2  Module: NEXTTURN  Get_Winner_()
+Pick_Random_Hero                          events                              MoM/src/NEXTTURN.c      // MoO2  Module: EVENTS  Pick_Random_Officer_()
+Change_City_Name_Popup                    namestar                            MoM/src/Outpost.c       // MoO2  Module: NAMESTAR  Change_Home_Star_Name_Popup_()
+Calculate_Product_Array                   colbldg                             MoM/src/ProdScr.c       // MoO2  Module: COLBLDG  Calculate_Building_Array_() + Calculate_Military_Array_()
+City_N_Turns_To_Produce                   colcalc                             MoM/src/ProdScr.c       // MoO2  Module: COLCALC  Colony_N_Turns_To_Produce_()
+Production_Screen_Allocate_First_Block    mainscr                             MoM/src/ProdScr.c       // MoO2  Module: MAINSCR  Allocate_First_Block_()
+End_Of_Game_Score                         score                               MoM/src/SCORE.c         // MoO2  Module: SCORE  End_Of_Game_Hi_Score_()
+Spell_Casting_Screen_Assign_Mouse_Images  combat1                             MoM/src/SCastScr.c      // MoO2  Module: COMBAT1  Assign_Mouse_Images_()
+AI_Execute_Orders                         aimove                              MoM/src/SETTLE.c        /* MoO2  Module: AIMOVE  Move_AI_() */
+Spell_Research_Select                     tech                                MoM/src/Spellbook.c     // ~ MoO2  Module: TECH  Tech_Select_()
+UU_IDK_turn_to_cast__STUB                 colcalc                             MoM/src/Spellbook.c     // ¿ ~ MoO2  Module: COLCALC  Player_N_Turns_Until_Research_Complete_() ?
+Calc_Spell_Value                          newtech                             MoM/src/Spells128.c     // MoO2  Module: NEWTECH  Calc_Tech_Value_() |-> Get_Competition_Player_Tech_Value_()
+Get_Differential_Spell_List               npcdiplo                            MoM/src/Spells128.c     // MoO2  Module: NPCDIPLO  Get_Exchange_Tech_List_();  Get_Differential_Tech_List_();
+Hire_Hero                                 officer                             MoM/src/Spells132.c     // ¿ MoO2  Module: OFFICER  Set_Officer_To_Player_()
+City_Best_Weapon                          initship                            MoM/src/Terrain.c       // MoO2  Module: INITSHIP  Best_..._Weapon_()
+Dismiss_Unit                              officer                             MoM/src/WZD_o059.c      // MoO2  Module: OFFICER  Dismiss_Officer_()
+Get_Free_Blocks                           allocate                            MoX/src/Allocate.c      // ¿ MoO2  Module: allocate  Get_Remaining_Block_Space() ?
+Clipped_Copy_Bitmap                       clipped                             MoX/src/FLIC_Draw.c     MoO2  Module: clipped  Clipped_Draw_Bitmap_Sprite()
+Clipped_Remap_Draw_Frame__NOP                                                 MoX/src/FLIC_Draw.c     // MoO2  Module:   Remap_Clipped_Draw_Animated_Sprite()
+FLIC_Load_Palette                         animate                             MoX/src/FLIC_Draw.c     // ¿ MoO2  Module: animate  Set_Animation_Palette() ?
+Inverse_Gray_Scale_Bitmap                 bitmap                              MoX/src/FLIC_Draw.c     // MoO2  Module: bitmap  Gray_Scale_Bitmap() ... inverse_flag = ST_TRUE
+Load_Palette_From_Animation               animate                             MoX/src/FLIC_Draw.c     // ¿ MoO2  Module: animate  Draw_Palette() ?
+Transparent_Color_Range                   bitmap                              MoX/src/FLIC_Draw.c     // ¿ MoO2  Module: bitmap  Mask_Out_Colors() ?
+Add_Scroll_Field_Far                      fields                              MoX/src/Fields.c        MoO2  Module: fields  Add_Scroll_Field()
+Print_To_Bitmap_Far                       fonts                               MoX/src/Fonts.c         // MoO2  Module: fonts  Print_To_Bitmap()
+Clipped_Fill                              graphics                            MoX/src/Graphics.c      // MoO2  Module: graphics  Fill() Fill() just uses a clip flag
+Clipped_Line_Base                         strings                             MoX/src/Graphics.c      // MoO2  Module: strings  Swap_Short()
+UU_Interlaced_Fill                        graphics                            MoX/src/Graphics.c      // MoO2  Module: graphics  Interlaced_Fill()
+Draw_Input_Box_Popup                      namestar                            MoX/src/Input.c         // MoO2  Module: NAMESTAR  Draw_Input_Box_Popup_()
+Setup_Input_Box_Popup                     namestar                            MoX/src/Input.c         // MoO2  Module: NAMESTAR  Input_Box_Popup_()
+LBX_Load_Library_Data                     farload                             MoX/src/LBX_Load.c      // MoO2  Module: farload  Farload_Data() |-> Farload_Library_Data()
+Audio_Uninit__STUB                        sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Audio_Uninit  Address: 01:0011215B
+Get_Music_Volume__STUB                    sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Get_Music_Volume
+Set_Music_Volume__STUB                    sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Set_Music_Volume  Address: 01:0011302C
+Stop_All_Sounds__STUB                     sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Stop_All_Sounds  Address: 01:00112816
+replacement                               strings                             MoX/src/Util.c          // MoO2  Module: strings  Delete_Structure() |-> Module: struct  Copy_Structure_()
+Screen_Picture_Capture                    capture                             MoX/src/capture.c       // MoO2  Module: capture  Screen_Flic_Capture()  Address: 01:001101F0
