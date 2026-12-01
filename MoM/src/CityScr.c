@@ -1607,7 +1607,7 @@ void City_Built_Building_Message(int16_t x, int16_t y, int16_t city_idx, int16_t
 
     LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: City_Built_Building_Message()", __FILE__, __LINE__);
 
-    // DOMSDOS  Stop_All_Sounds__STUB();
+    // DOMSDOS  Stop_All_Sounds();
 
     Allocate_Reduced_Map();
 

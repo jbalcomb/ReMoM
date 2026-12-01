@@ -179,7 +179,7 @@ switch(current_screen)
         {
             case 0:
             {
-                // Stop_Music__STUB();
+                // Stop_Music();
                 // j_GAME_WizardsLaunch(8);
             } break;
             case 1:

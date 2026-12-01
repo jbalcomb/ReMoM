@@ -40,7 +40,7 @@ Line refs are production [NEXTTURN.c](../../MoM/src/NEXTTURN.c); cross-checked a
    - **Yes** ([3800-3818](../../MoM/src/NEXTTURN.c#L3800-L3818), asm:89-166) — `was_research_target = ST_TRUE`; loop the candidate list removing entries equal to `researching_spell_idx` (`Clear_Structure` + zero the last slot, asm:91-132); `spells_cnt = Player_Research_Spells`; `research_cost_remaining = 0`; if no candidates left → `researching_spell_idx = spl_NONE (0)` ([3813](../../MoM/src/NEXTTURN.c#L3813), asm:148), else negate it ([3817](../../MoM/src/NEXTTURN.c#L3817), asm:151-164).
    - **No** ([3820-3832](../../MoM/src/NEXTTURN.c#L3820-L3832), asm:168-207) — loop the candidate list removing entries equal to `spell_idx` ([3825](../../MoM/src/NEXTTURN.c#L3825), asm:181), `Clear_Structure` + zero last slot + `Player_Research_Spells`.
 4. **Human learn / AI re-select**:
-   - Human + `New_Research` ([3833-3845](../../MoM/src/NEXTTURN.c#L3833-L3845), asm:208-223) — `Learn_Spell_Animation(spell_idx, was_research_target)`; if not the research target, `Stop_All_Sounds__STUB` + `Play_Background_Music`.
+   - Human + `New_Research` ([3833-3845](../../MoM/src/NEXTTURN.c#L3833-L3845), asm:208-223) — `Learn_Spell_Animation(spell_idx, was_research_target)`; if not the research target, `Stop_All_Sounds` + `Play_Background_Music`.
    - AI + was-research-target ([3846-3860](../../MoM/src/NEXTTURN.c#L3846-L3860), asm:225-264) — `AI_Spell_Research_Select`; `research_cost_remaining = (researching_spell_idx == spl_Spell_Of_Mastery) ? som_research_cost : spell_data_table[researching_spell_idx].research_cost` ([3859](../../MoM/src/NEXTTURN.c#L3859), asm:251 reads `researching_spell_idx`).
 
 ## Faithful (do not "fix")
@@ -53,6 +53,6 @@ Line refs are production [NEXTTURN.c](../../MoM/src/NEXTTURN.c); cross-checked a
 
 - `…\ovr140\Player_Gets_Spell.asm` — IDA Pro 5.5 disassembly (ground truth, 272 lines).
 - `…\ovr140\Player_Gets_Spell.c` — Gemini translation of the asm.
-- Callees: `Clear_Structure` ([MoX/src/Util.c:299](../../MoX/src/Util.c#L299)), `Player_Research_Spells`, `AI_Spell_Research_Select`, `Learn_Spell_Animation`, `Stop_All_Sounds__STUB`, `Play_Background_Music`.
+- Callees: `Clear_Structure` ([MoX/src/Util.c:299](../../MoX/src/Util.c#L299)), `Player_Research_Spells`, `AI_Spell_Research_Select`, `Learn_Spell_Animation`, `Stop_All_Sounds`, `Play_Background_Music`.
 - Constants/fields: `_players[].{som_research_cost, research_cost_remaining, researching_spell_idx, spells_list, research_spells}`, `spell_data_table[].research_cost`, `NUM_SPELLS_PER_MAGIC_REALM`, `NUM_RESEARCH_SPELLS`, `sls_Known`, `spl_NONE = 0`, `spl_UNDEFINED = -1`, `spl_Spell_Of_Mastery`, `HUMAN_PLAYER_IDX`.
 - Tracked in [`__TODO-NextTurn.md`](../__TODO-NextTurn.md) (sub-item under Wave 7F).

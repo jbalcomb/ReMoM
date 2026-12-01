@@ -376,13 +376,13 @@
 - [x] AI_Unit_Army_Do_Settle — renamed from AI_UNIT_Settle__WIP; body implemented; GEMINI variant deleted 2026-06-04
 
 ## SOUND
-- [ ] Audio_Error__STUB
-- [ ] Audio_Init__WIP
-- [ ] Audio_Uninit__STUB
-- [ ] Get_Music_Volume__STUB
-- [ ] Set_Music_Volume__STUB
-- [ ] Stop_All_Sounds__STUB
-- [ ] Stop_Music__STUB
+- [x] Audio_Error — was Audio_Error__STUB; done-done 2026-12-01 (rebuilt from the asm switch: the cases were empty behind a debug break; errors 0-8 keep only their last string (strcpy, not strcat: OGBUG); two message strings were wrong (REBUG))
+- [x] Audio_Init — was Audio_Init__WIP; done-done 2026-12-01 (checked against the asm; the IDA-style locals and parameters renamed; GMIDI_Timbre_Init given its own local; BLASTER TODO answered by the HACK)
+- [x] Audio_Uninit — was Audio_Uninit__STUB; done-done 2026-12-01 (checked against the asm (the AIL port had fixed it); TODO answered)
+- [x] Get_Music_Volume — was Get_Music_Volume__STUB; done-done 2026-12-01 (checked against the asm; OGBUG: dead code -- no caller)
+- [x] Set_Music_Volume — was Set_Music_Volume__STUB; done-done 2026-12-01 (checked against the asm; OGBUG: dead code -- no caller)
+- [x] Stop_All_Sounds — was Stop_All_Sounds__STUB; done-done 2026-12-01 (checked against the asm; Percent renamed percent)
+- [x] Stop_Music — was Stop_Music__STUB; done-done 2026-12-01 (checked against the asm; the two jump-to-next-instruction tests tagged OGBUG: dead code; TODOs answered)
 
 ## Spellbook
 - [x] Apprentice_Screen — was Apprentice_Screen__WIP; done-done 2026-11-30 (matches the asm; NUM_SPELLS_PER_PAGE_BIG for the literal 4s)

@@ -439,7 +439,7 @@ void Summon_Animation(int16_t unit_type, int16_t rarity, int16_t player_idx)
     int16_t input_field_idx;
     int16_t full_screen_field;
     Integrity_Checkpoint("Summon_Animation enter");  /* CLAUDE: runtime integrity checkpoint -- see Integrity_Check.h */
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     // MUSIC.LBX, 013 "MOM56 XM"    "Weak Creature Summons"
     // MUSIC.LBX, 014 "MOM57 XM"    "Avg Creature Summons"
     // MUSIC.LBX, 015 "MOM58 XM"    "Powerful Creature Summ"
@@ -485,7 +485,7 @@ void Summon_Animation(int16_t unit_type, int16_t rarity, int16_t player_idx)
     }
     Deactivate_Auto_Function();
     Dissolve_Main_Screen();
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     Release_Block(_screen_seg);
     Play_Background_Music();
     if(player_idx == HUMAN_PLAYER_IDX)
@@ -648,7 +648,7 @@ void Draw_City_Enchantment_Anim(void)
     int16_t OT = 0;
     int16_t OL = 0;
     int16_t itr = 0;  // _SI_
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     if(spell_data_table[spell_idx].type == scc_City_Enchantment_Negative)
     {
         good_bad = 6;
@@ -810,7 +810,7 @@ void City_Enchantment_Anim_2(int16_t city_idx, int16_t spell_idx, int16_t player
     Near_Allocate_Undo();
     Release_Block(_screen_seg);
     Clear_Fields();
-    /* CLAUDE */ /* REBUG */ Stop_All_Sounds__STUB();  /* asm: call Stop_All_Sounds__STUB -- missing */
+    /* CLAUDE */ /* REBUG */ Stop_All_Sounds();  /* asm: call Stop_All_Sounds -- missing */
     Play_Background_Music();
     Deactivate_Auto_Function();
     Allocate_Reduced_Map();
@@ -1101,7 +1101,7 @@ void WIZ_GlobalSpellAnim(int16_t player_idx, int16_t spell_idx)
     int16_t fullscreen_ESC_field = 0;
     int16_t input_field_idx = 0;
 
-    // DOMSDOS  Stop_All_Sounds__STUB();
+    // DOMSDOS  Stop_All_Sounds();
 
     if(spell_idx == spl_Death_Wish)
     {
@@ -1245,7 +1245,7 @@ void WIZ_GlobalSpellAnim(int16_t player_idx, int16_t spell_idx)
 
     Release_Block(_screen_seg);
 
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
 
     // DOMSDOS  Play_Background_Music();
     Play_Background_Music();

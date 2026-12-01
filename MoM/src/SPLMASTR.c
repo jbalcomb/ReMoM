@@ -1769,7 +1769,7 @@ static void Spell_Of_Mastery_Lose_Draw(void)
 void Spell_Of_Mastery_Lose(void)
 {
     Clear_Fields();
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     // MUSIC.LBX, 111 "MOM65 XM"    "Losing Magic"
     SND_Spell_Music = LBX_Reload(music_lbx_file__ovr138, MUSIC_LOSE_By_Magic, SND_Music_Segment);
     SND_Spell_Music_size = lbxload_entry_length;
@@ -1830,7 +1830,7 @@ void Cast_Spell_Of_Mastery(int16_t player_idx)
 {
     int16_t full_screen_esc = 0;
     Deactivate_Auto_Function();
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     stu_strcpy(GUI_NearMsgString, _players[player_idx].name);
     stu_strcat(GUI_NearMsgString, strHasStartedCastingThe);  // " has started casting the"
     SND_Spell_Music = LBX_Reload(music_lbx_file__ovr138, MUSIC_SoM_Started, SND_Music_Segment);
@@ -1877,7 +1877,7 @@ void Cast_Spell_Of_Mastery(int16_t player_idx)
         Toggle_Pages();
         Release_Time(3);
     }
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     Play_Background_Music();
     Fade_Out();
     Load_Palette(0, ST_UNDEFINED, ST_NULL);  /* EMPERATO - main game palette */
@@ -1974,7 +1974,7 @@ void Spell_Of_Mastery(int16_t player_idx)
     }
     _osc_anim_ctr = 0;
     cast_spell_of_mastery_player_idx = player_idx;
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     SND_Spell_Music = LBX_Reload(music_lbx_file__ovr138, MUSIC_SoM_Started, SND_Music_Segment);  // MUSIC.LBX, 012 "MOM62 XM"    "Spell Mastery Started"
     SND_Spell_Music_size = lbxload_entry_length;
     Set_Mouse_List(1, mouse_list_none);
@@ -2028,7 +2028,7 @@ void Spell_Of_Mastery(int16_t player_idx)
         Release_Time(3);
         _osc_anim_ctr++;
     }
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     Play_Background_Music();
     Fade_Out();
     Load_Palette(0, ST_UNDEFINED, ST_NULL);

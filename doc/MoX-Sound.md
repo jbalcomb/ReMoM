@@ -6,7 +6,7 @@
 
 
 
-Audio_Init__STUB()  ==>  Audio_Init__WIP()
+Audio_Init__STUB()  ==>  Audio_Init()
 
 SND_Get_Seq_Status()  ==>  Midi_Sequence_Status()
 
@@ -93,14 +93,14 @@ seg038
 MoO1 STARMAP
 
 
-MGC Audio_Init__WIP()
+MGC Audio_Init()
 XREF:
     Init_Drivers+4F
     Init_Drivers+81
     UU_Legacy_Startup+28
     UU_Legacy_Startup+44
 
-WZD Audio_Init__WIP()
+WZD Audio_Init()
     Init_Drivers+4F
     Init_Drivers+81
     UU_Legacy_Startup:loc_18756
@@ -121,7 +121,7 @@ Init_Drivers()
 
 
 
-## Audio_Init__WIP()
+## Audio_Init()
 
 
 ### Detect Device

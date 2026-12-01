@@ -79,7 +79,7 @@ The requirement is: from any of the four sites, **unwind cleanly to the `Screen_
 
 - **Skipped `finally`-style work on the abandoned path.** If any frame between a trigger and `Screen_Control` performs cleanup that must happen even on game-over (e.g. flushing a log, releasing a platform lock), `longjmp` skips it. Audit is light (the path is combat/turn resolution, which has no such obligation today), but should be spot-checked. This is the single substantive risk and the main thing option B avoids.
 - **Interaction with an in-progress interactive combat screen.** The conquest sites can be reached from interactive combat (`Combat.c` call sites), not only AI turn resolution. Confirm that jumping out mid-combat-screen leaves the platform/video pages in a state the menu re-initializes cleanly (the `scr_Main_Menu_Screen` case does `Load_Palette`/`Apply_Palette`; `End_Game_Teardown` handles mouse/audio). Likely fine because the win/lose animation + score screen already fully repaint before the jump.
-- **`End_Game_Teardown` scope.** Exact membership (which `Respawn` steps have live equivalents vs. are DOS-only) needs a short pass over `EXIT.c:137`'s body and the current `__STUB` status of `Stop_Music__STUB` / `Audio_Uninit__STUB`.
+- **`End_Game_Teardown` scope.** Exact membership (which `Respawn` steps have live equivalents vs. are DOS-only) needs a short pass over `EXIT.c:137`'s body and the current `__STUB` status of `Stop_Music` / `Audio_Uninit`.
 - **Testability of the stack-flatness criterion.** Needs a chosen measurement (debugger watch on `SP`, or a cheap high-water probe) — coordinate with [BRA-Endgame-Testing.md](BRA-Endgame-Testing.md).
 
 ## Comparison to option B (screen-state / flag)

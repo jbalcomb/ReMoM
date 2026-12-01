@@ -854,7 +854,7 @@ int MOM_main(int argc, char** argv)
     // BEGIN: ~== Main Menu Screen
     CLS();
     CLS_ON();
-    // DOMSDOS  Stop_Music__STUB();
+    // DOMSDOS  Stop_Music();
     main_menu_music_seg = LBX_Load(music_lbx__main, MUSIC_Main_Menu);
     main_menu_music_seg_size = lbxload_entry_length;
     if(magic_set.background_music == ST_TRUE)

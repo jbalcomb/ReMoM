@@ -382,7 +382,7 @@ void Conquest_Animation(int16_t loser_Idx, int16_t winner_idx)
     }
     GAME_Conquered_Wiz = loser_Idx;
     GAME_Conquering_Wiz = winner_idx;
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     Set_Mouse_List(1, mouse_list_none);
     Clear_Fields();
     Fade_Out();
@@ -523,7 +523,7 @@ void Conquest_Animation(int16_t loser_Idx, int16_t winner_idx)
             Release_Time(5);
         }
     }
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     Clear_Fields();
     Reset_Window();
     Clear_Fields();
@@ -834,7 +834,7 @@ void Win_Animation(int16_t player_idx)
     Combat_Cache_Write();
     // ; OGBUG: overwrites the city data pointer, only to be overwritten itself by an LBXE_LoadReplace...
     _CITIES = (struct s_CITY *)Allocate_First_Block(World_Data, 714);
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     Set_Mouse_List(1, mouse_list_none);
     Clear_Fields();
     Fade_Out();
@@ -919,7 +919,7 @@ void Win_Animation(int16_t player_idx)
             Release_Time(4);
         }
     }
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     Clear_Fields();
     Reset_Window();
     Clear_Fields();
@@ -988,7 +988,7 @@ void Lose_Animation(int16_t player_idx)
     int16_t full_screen_esc = 0;
     int16_t input_field_idx = 0;
     int16_t leave_screen = 0;
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     Set_Mouse_List(1, mouse_list_none);
     Clear_Fields();
     Fade_Out();
@@ -1048,7 +1048,7 @@ void Lose_Animation(int16_t player_idx)
             Release_Time(4);
         }
     }
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     Clear_Fields();
     Reset_Window();
     Clear_Fields();

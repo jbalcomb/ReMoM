@@ -4211,7 +4211,7 @@ void Players_Check_Spell_Research(void)
                 Set_Mouse_List(1, mouse_list_hourglass);
                 if(did_learn_spell_anim == ST_TRUE)
                 {
-                    Stop_All_Sounds__STUB();
+                    Stop_All_Sounds();
                     Play_Background_Music();
                 }
             }
@@ -4345,7 +4345,7 @@ void Player_Gets_Spell(int16_t player_idx, int16_t spell_idx, int16_t New_Resear
         Learn_Spell_Animation(spell_idx, was_research_target);
         if(was_research_target == ST_FALSE)
         {
-            Stop_All_Sounds__STUB();
+            Stop_All_Sounds();
             Play_Background_Music();
         }
     }

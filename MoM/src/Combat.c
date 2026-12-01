@@ -2298,7 +2298,7 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
     }
     Copy_Page4_To_Off();
     Copy_Off_To_Back();
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
 #ifdef STU_DEBUG
     DBG_Snapshot_Battle_Units();
 #endif
@@ -3341,7 +3341,7 @@ int16_t Combat(int16_t attacker_player_idx, int16_t defender_player_idx, int16_t
             (magic_set.strategic_combat_only == ST_FALSE)
         )
         {
-            Stop_All_Sounds__STUB();
+            Stop_All_Sounds();
             attacker_won = Combat_Screen(combat_attacker_player_idx, combat_defender_player_idx, troops, troop_count, _combat_wx, _combat_wy, _combat_wp, &item_count, &item_list[0]);
             // attacker_won = Combat_Screen_TST_001();
             // attacker_won = Combat_Screen_TST_002();

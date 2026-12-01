@@ -837,7 +837,7 @@ void Fizzle_Notification(int16_t player_idx, int16_t counter_player_idx, int16_t
 
     g_ai_recompute_needed = ST_TRUE;
 
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
 
     Mark_Block(_screen_seg);
 
@@ -928,7 +928,7 @@ void Fizzle_Notification(int16_t player_idx, int16_t counter_player_idx, int16_t
 
     PageFlip_FX();
 
-    // DOMSDOS  Stop_All_Sounds__STUB();
+    // DOMSDOS  Stop_All_Sounds();
 
     // DOMSDOS  Play_Background_Music();
     Play_Background_Music();

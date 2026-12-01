@@ -242,7 +242,7 @@ void Screen_Control(void)
     // WZD m_magic_winner_idx = ST_UNDEFINED;
 
                 // MGC  fid0_Continue:                            ; case 0x0
-                // MGC  Stop_Music__STUB()
+                // MGC  Stop_Music()
                 // MGC  j_GAME_WizardsLaunch(e_SAVE9GAM)
                 // /* HACK */ Load_SAVE_GAM(-1);  // SAVETEST.GAM
                 // FU CLAUDE  /* HACK */  Load_WZD_Resources();
@@ -337,7 +337,7 @@ void Screen_Control(void)
                     }
                     else
                     {
-                        // DOMSDOS  Stop_Music__STUB();
+                        // DOMSDOS  Stop_Music();
                     }
                 }
 #ifdef MOUSE_DEBUG

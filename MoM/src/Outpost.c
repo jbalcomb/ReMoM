@@ -133,7 +133,7 @@ int16_t Create_Outpost(int16_t outpost_wx, int16_t outpost_wy, int16_t outpost_w
 
             if(outpost_owner == _current_player_idx)
             {
-                Stop_All_Sounds__STUB();
+                Stop_All_Sounds();
 
                 if(magic_set.event_music == ST_TRUE)
                 {

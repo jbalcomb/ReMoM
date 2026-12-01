@@ -44,7 +44,7 @@ Durable decisions that apply across all phases:
   conventional-RAM cases are *not* on this list and stay pool-backed:
   `g_graphics_cache_seg` (a SAMB arena — `Allocate_First_Block` in
   `Graphics_Cache_Reset()`), and the AIL/XMIDI audio buffers `state_table`
-  / `timbre_cache` / `timb_seg` in `Audio_Init__WIP` (SOUND.c). Every other
+  / `timbre_cache` / `timb_seg` in `Audio_Init` (SOUND.c). Every other
   in-scope `Allocate_Space` call site moves to pool transparently.
 - **Pool exhaustion**: invokes `Allocation_Error` (matching existing
   fatal-on-allocator-failure pattern). Caller never sees a NULL return.
@@ -122,7 +122,7 @@ explaining why it bypasses the pool (VGA hardware / EMS bank). Two cases
 are deliberately left on `Allocate_Space` and ride the pool:
 `g_graphics_cache_seg` (a SAMB arena — `Allocate_First_Block` in
 `Graphics_Cache_Reset()`), and the AIL/XMIDI audio buffers `state_table`
-/ `timbre_cache` / `timb_seg` in `Audio_Init__WIP` (SOUND.c;
+/ `timbre_cache` / `timb_seg` in `Audio_Init` (SOUND.c;
 conventional-RAM driver tables, WIP path). At the end of this phase,
 `Allocate_Space` is still malloc-backed for the remaining call sites; no
 game behavior changes. The phase exists to make the pool/heap boundary
@@ -132,7 +132,7 @@ explicit and auditable before the implementation swap.
 
 - [ ] All excluded call sites in Video2.c and ALLOC.c allocate via
   `malloc()` directly, sized in bytes to the buffer's requirement.
-- [ ] `g_graphics_cache_seg` and the `Audio_Init__WIP` audio buffers
+- [ ] `g_graphics_cache_seg` and the `Audio_Init` audio buffers
   (`state_table`, `timbre_cache`, `timb_seg`) still use `Allocate_Space`
   (unchanged).
 - [ ] Every edited call site has an inline comment explaining why it

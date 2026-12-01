@@ -254,7 +254,7 @@ int MGC_main(int argc, char * argv[])
     Set_Page_On();
     Fill(0, 0, SCREEN_XMAX, SCREEN_YMAX, 0);
     Set_Page_Off();
-    Stop_Music__STUB();
+    Stop_Music();
     main_menu_music_seg = LBX_Load(music_lbx__main, MUSIC_Main_Menu);
     if(magic_set.background_music == ST_TRUE)
     {

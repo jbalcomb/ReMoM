@@ -2292,7 +2292,7 @@ void Learn_Spell_Animation(int16_t spell_idx, int16_t research_flag)
     {
         if(magic_set.background_music == ST_TRUE)
         {
-            Stop_All_Sounds__STUB();
+            Stop_All_Sounds();
             SND_Spell_Music = LBX_Reload(music_lbx_file__ovr118, MUSIC_New_Spell, SND_Music_Segment);
             SND_Spell_Music_size = lbxload_entry_length;
             Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
@@ -2455,7 +2455,7 @@ void Learn_Spell_Animation(int16_t spell_idx, int16_t research_flag)
             }
             if(research_candidate_count == 0)
             {
-                Stop_All_Sounds__STUB();
+                Stop_All_Sounds();
                 Play_Background_Music();
                 /* CLAUDE */  /* asm: xor ax, ax / jmp @@Done - the OG returns 0 here and no value on the other paths; the one caller (ovr140/Player_Gets_Spell.asm 208) drops it */
                 return;

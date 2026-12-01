@@ -102,9 +102,9 @@ void Exit_With_Size(void)
 // TODO  void (*Exit_With_Message)(char* string);
 void Exit_With_Message(char * string)
 {
-    Stop_Music__STUB();
+    Stop_Music();
     Reset_System_Mouse();
-    Audio_Uninit__STUB();
+    Audio_Uninit();
     EMM_ReleaseAll();
     DBG_Close_ERROR_LOG();
     Reset_Video();
@@ -143,14 +143,14 @@ void Reset_System(void)
 /* EOG_HACK */  // DONT  {
 /* EOG_HACK */  // DONT      char exit_message[82];
 /* EOG_HACK */  // DONT      int handle_index;
-/* EOG_HACK */  // DONT      Stop_Music__STUB();
+/* EOG_HACK */  // DONT      Stop_Music();
 /* EOG_HACK */  // DONT      if(!Check_Default_Video_Page())
 /* EOG_HACK */  // DONT      {
 /* EOG_HACK */  // DONT          Copy_On_To_Off_Page();
 /* EOG_HACK */  // DONT          Toggle_Pages();
 /* EOG_HACK */  // DONT      }
 /* EOG_HACK */  // DONT      Reset_System_Mouse();
-/* EOG_HACK */  // DONT      Audio_Uninit__STUB();
+/* EOG_HACK */  // DONT      Audio_Uninit();
 /* EOG_HACK */  // DONT      fcloseall();
 /* EOG_HACK */  // DONT      for(handle_index = 5; handle_index < 30; handle_index++)
 /* EOG_HACK */  // DONT      {

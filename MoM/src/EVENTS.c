@@ -1414,7 +1414,7 @@ void Show_Event_Message(void)
         return;
     }
 
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
 
     Allocate_Reduced_Map();
 

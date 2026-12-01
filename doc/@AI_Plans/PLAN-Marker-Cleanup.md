@@ -197,15 +197,15 @@ Each item is one run of [Standard-Cleanup.md](../@Devel/Standard-Cleanup.md). Th
 - [x] [DBG_Open_ERROR_LOG](../../MoX/src/EXIT.c#L337) — 48 lines
 - [x] [DBG_Close_ERROR_LOG](../../MoX/src/EXIT.c#L403) — 50 lines
 - [x] [DOS_PrintString](../../MoX/src/Graphics.c#L711) — 8 lines
-The SOUND.c group waits for the AIL port (branch `ail-port`), which rewrites these functions; it is cleaned up after that lands.
+The SOUND.c group waited for the AIL port (branch `ail-port`), which rewrote these functions; cleaned up 2026-12-01, after it landed.
 
-- [ ] [Audio_Init__WIP](../../MoX/src/SOUND.c#L297) — 423 lines; TODO 1
-- [ ] [Set_Music_Volume__STUB](../../MoX/src/SOUND.c#L929) — 4 lines
-- [ ] [Get_Music_Volume__STUB](../../MoX/src/SOUND.c#L946) — 10 lines
-- [ ] [Stop_All_Sounds__STUB](../../MoX/src/SOUND.c#L963) — 33 lines
-- [ ] [Stop_Music__STUB](../../MoX/src/SOUND.c#L1030) — 46 lines; TODO 11
-- [ ] [Audio_Uninit__STUB](../../MoX/src/SOUND.c#L1086) — 19 lines; TODO 1
-- [ ] [Audio_Error__STUB](../../MoX/src/SOUND.c#L1225) — 84 lines
+- [x] [Audio_Init](../../MoX/src/SOUND.c#L297) — 423 lines; TODO 1
+- [x] [Set_Music_Volume](../../MoX/src/SOUND.c#L929) — 4 lines
+- [x] [Get_Music_Volume](../../MoX/src/SOUND.c#L946) — 10 lines
+- [x] [Stop_All_Sounds](../../MoX/src/SOUND.c#L963) — 33 lines
+- [x] [Stop_Music](../../MoX/src/SOUND.c#L1030) — 46 lines; TODO 11
+- [x] [Audio_Uninit](../../MoX/src/SOUND.c#L1086) — 19 lines; TODO 1
+- [x] [Audio_Error](../../MoX/src/SOUND.c#L1225) — 84 lines
 
 ### List B — renamed, but the todo entry was never ticked (done-done check, then tick)
 

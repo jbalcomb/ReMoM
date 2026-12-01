@@ -43,7 +43,7 @@ Next_Turn_Proc()
                     Learn_Spell_Animation(spell_idx, was_research_target);
                     if(was_research_target == ST_FALSE)
                     {
-                        Stop_All_Sounds__STUB();
+                        Stop_All_Sounds();
                         Play_Background_Music();
                     }
                 }

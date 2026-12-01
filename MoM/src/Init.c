@@ -56,8 +56,8 @@ void Init_Drivers(int input_type, int sound_channels, char * font_file, int midi
         Load_Font_File(DEFAULT_FONT_FILE);
 
         // Audio_Init__STUB(0, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1);  // IDGI two parameters too many
-        // TODO  Audio_Init__WIP(0, 0, -1, -1, -1, -1, -1, -1, -1);
-        /* CLAUDE */ /* REBUG */ Audio_Init__WIP(0, 0, -1, -1, -1, -1, -1, -1, -1);  /* asm: push 9 x 0FFFFh, 0, 0 / call Audio_Init__WIP (the two extra words are never read) */
+        // TODO  Audio_Init(0, 0, -1, -1, -1, -1, -1, -1, -1);
+        /* CLAUDE */ /* REBUG */ Audio_Init(0, 0, -1, -1, -1, -1, -1, -1, -1);  /* asm: push 9 x 0FFFFh, 0, 0 / call Audio_Init (the two extra words are never read) */
 
         Init_Mouse_Keyboard(1);  // ¿ 1 is what now ?
 
@@ -67,8 +67,8 @@ void Init_Drivers(int input_type, int sound_channels, char * font_file, int midi
 
         Load_Font_File(font_file);
 
-        // TODO  Audio_Init__WIP(midi_driver, sound_channels, MIDI_IO, MIDI_IRQ, MIDI_DMA, digi_driver, Digi_IO, Digi_IRQ, Digi_DMA);
-        /* CLAUDE */ /* REBUG */ Audio_Init__WIP(midi_driver, sound_channels, MIDI_IO, MIDI_IRQ, MIDI_DMA, digi_driver, Digi_IO, Digi_IRQ, Digi_DMA);  /* asm: push arg_14 .. arg_8, arg_2, arg_6 / call Audio_Init__WIP */
+        // TODO  Audio_Init(midi_driver, sound_channels, MIDI_IO, MIDI_IRQ, MIDI_DMA, digi_driver, Digi_IO, Digi_IRQ, Digi_DMA);
+        /* CLAUDE */ /* REBUG */ Audio_Init(midi_driver, sound_channels, MIDI_IO, MIDI_IRQ, MIDI_DMA, digi_driver, Digi_IO, Digi_IRQ, Digi_DMA);  /* asm: push arg_14 .. arg_8, arg_2, arg_6 / call Audio_Init */
 
         Init_Mouse_Keyboard(input_type);
 

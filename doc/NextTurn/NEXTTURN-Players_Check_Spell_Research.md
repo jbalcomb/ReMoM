@@ -39,7 +39,7 @@ Line refs are production [NEXTTURN.c](../../MoM/src/NEXTTURN.c); cross-checked a
 - **Per-player loop** `for(itr_players = 0 …)` ([3641](../../MoM/src/NEXTTURN.c#L3641), asm:11, 124-126).
   1. **Research complete → learn** ([3643-3651](../../MoM/src/NEXTTURN.c#L3643-L3651), asm:14-39) — `if(research_cost_remaining == 0 && researching_spell_idx > spl_NONE)` → `Player_Gets_Spell(itr_players, researching_spell_idx, 1)`, `IDK = ST_TRUE`.
   2. **Need a new target?** ([3652-3660](../../MoM/src/NEXTTURN.c#L3652-L3660), asm:40-58) — `researching_spell_idx < spl_NONE || (researching_spell_idx == spl_NONE && _turn < 2)`:
-     - **Human** ([3662-3672](../../MoM/src/NEXTTURN.c#L3662-L3672), asm:60-83) — `Set_Mouse_List(1, mouse_list_default)`, `Spell_Research_Select()` (the picker UI), `Set_Mouse_List(1, mouse_list_hourglass)`; if `IDK == ST_TRUE` → `Stop_All_Sounds__STUB` + `Play_Background_Music` (restore music after the research-complete fanfare).
+     - **Human** ([3662-3672](../../MoM/src/NEXTTURN.c#L3662-L3672), asm:60-83) — `Set_Mouse_List(1, mouse_list_default)`, `Spell_Research_Select()` (the picker UI), `Set_Mouse_List(1, mouse_list_hourglass)`; if `IDK == ST_TRUE` → `Stop_All_Sounds` + `Play_Background_Music` (restore music after the research-complete fanfare).
      - **AI** ([3673-3676](../../MoM/src/NEXTTURN.c#L3673-L3676), asm:85-88) — `AI_Spell_Research_Select(itr_players)`.
      - **Seed new cost** ([3677-3684](../../MoM/src/NEXTTURN.c#L3677-L3684), asm:89-121) — `research_cost_remaining = (researching_spell_idx == spl_Spell_Of_Mastery) ? som_research_cost : spell_data_table[researching_spell_idx].research_cost`.
 
@@ -57,6 +57,6 @@ Line refs are production [NEXTTURN.c](../../MoM/src/NEXTTURN.c); cross-checked a
 
 - `…\ovr140\Players_Check_Spell_Research.asm` — IDA Pro 5.5 disassembly (ground truth, 134 lines).
 - `…\ovr140\Players_Check_Spell_Research.c` — Gemini translation of the asm.
-- Callees: [`Player_Gets_Spell`](../../MoM/src/NEXTTURN.c#L3778) (o140p21, reviewed — [NEXTTURN-Player_Gets_Spell.md](NEXTTURN-Player_Gets_Spell.md)), `Set_Mouse_List`, `Spell_Research_Select`, `AI_Spell_Research_Select`, `Stop_All_Sounds__STUB`, `Play_Background_Music`.
+- Callees: [`Player_Gets_Spell`](../../MoM/src/NEXTTURN.c#L3778) (o140p21, reviewed — [NEXTTURN-Player_Gets_Spell.md](NEXTTURN-Player_Gets_Spell.md)), `Set_Mouse_List`, `Spell_Research_Select`, `AI_Spell_Research_Select`, `Stop_All_Sounds`, `Play_Background_Music`.
 - Constants/fields: `_players[].{research_cost_remaining, researching_spell_idx, som_research_cost}`, `spell_data_table[].research_cost`, `spl_NONE = 0`, `spl_Spell_Of_Mastery`, `mouse_list_default`/`mouse_list_hourglass`, `HUMAN_PLAYER_IDX`, `_turn`, `DBG_trigger_complete_research_spell`.
 - Tracked as **Wave 7F** in [`__TODO-NextTurn.md`](../__TODO-NextTurn.md).

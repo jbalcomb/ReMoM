@@ -148,9 +148,11 @@ static char * audio_error_messages[] =
     "I/O parameters are incorrect, ",
     "Music I/O parameters are incorrect, ",
     "Digi Driver ",
-    "Not a valid",
+    // "Not a valid",
+    /* CLAUDE */ /* REBUG */ "Not a valid sound file",  /* asm: dseg:8417 -- one string; dseg:8422 (" sound file", the next entry) is its tail, which BCPP's string merging shares */
     " sound file",
-    "Couldn',27h,'t load XMIDI file",
+    // "Couldn',27h,'t load XMIDI file",
+    /* CLAUDE */ /* REBUG */ "Couldn't load XMIDI file",  /* asm: dseg:842E 'Couldn',27h,'t load XMIDI file' -- 27h is the apostrophe in IDA's db syntax */
     "Sequence did not register",
     "Timbre not found",
     "Could not load",
@@ -309,29 +311,30 @@ static void far *load_global_timbre(FILE *GTL, unsigned bank, unsigned patch)
 ; and sets up the Audio Interface Library resources
 ; returns 1
 */
-int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MIDI_IO, int16_t MIDI_IRQ, int16_t MIDI_DMA, int16_t digi_driver, int16_t Digi_IO, int16_t Digi_IRQ, int16_t Digi_DMA)
+int16_t Audio_Init(int16_t midi_driver, int16_t sound_channels, int16_t midi_io, int16_t midi_irq, int16_t midi_dma, int16_t digi_driver, int16_t digi_io, int16_t digi_irq, int16_t digi_dma)
 {
-    int16_t Use_Digi_DMA;
-    int16_t Use_Digi_IRQ;
-    int16_t Use_Digi_IO;
-    int16_t Prev_Digi_IRQ = 0;
-    int16_t Prev_Digi_DMA = 0;
-    int16_t Prev_Digi_IO = 0;
-    int16_t Prev_MIDI_DMA = 0;
-    int16_t Prev_MIDI_IRQ = 0;
-    int16_t Prev_MIDI_IO = 0;
-    int16_t Use_MIDI_DMA;
-    int16_t Use_MIDI_IRQ;
-    int16_t Use_MIDI_IO;
+    int16_t use_digi_dma = 0;
+    int16_t use_digi_irq = 0;
+    int16_t use_digi_io = 0;
+    int16_t prev_digi_irq = 0;
+    int16_t prev_digi_dma = 0;
+    int16_t prev_digi_io = 0;
+    int16_t prev_midi_dma = 0;
+    int16_t prev_midi_irq = 0;
+    int16_t prev_midi_io = 0;
+    int16_t use_midi_dma = 0;
+    int16_t use_midi_irq = 0;
+    int16_t use_midi_io = 0;
     uint32_t state_table_size = 0;  // AIL  unsigned long state_size;
     char * timbre_cache_pointer = 0;
-    int16_t digi_set;
-    SAMB_ptr timb_seg;
+    int16_t digi_set = 0;
+    SAMB_ptr timb_seg = 0;
     char * state_table = 0;  // AIL  char far *state[8];
     char * timbre_cache = 0;
-    int16_t midi_set;
+    int16_t midi_set = 0;
 // GMIDI_Timbre_Init= word ptr -6
-    SAMB_ptr Roland_Timbre_Init = 0;
+    SAMB_ptr gmidi_timbre_init = 0;                 /* CLAUDE: the asm's own slot (var_6), which the reconstruction had folded into roland_timbre_init */
+    SAMB_ptr roland_timbre_init = 0;
     int16_t sound_blaster_type = 0;
     uint16_t timbre_cache_size = 0;  // _DI_  AIL  unsigned tc_size;
 
@@ -347,32 +350,32 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
     }
 
     if(
-        (MIDI_IO != ST_UNDEFINED)
+        (midi_io != ST_UNDEFINED)
         ||
-        (MIDI_IRQ != ST_UNDEFINED)
+        (midi_irq != ST_UNDEFINED)
         ||
-        (MIDI_DMA != ST_UNDEFINED)
+        (midi_dma != ST_UNDEFINED)
     )
     {
         midi_set = ST_TRUE;
-        Use_MIDI_IO = MIDI_IO;
-        Use_MIDI_IRQ = MIDI_IRQ;
-        Use_MIDI_DMA = MIDI_DMA;
+        use_midi_io = midi_io;
+        use_midi_irq = midi_irq;
+        use_midi_dma = midi_dma;
     }
 
 
     if(
-        (Digi_IO != ST_UNDEFINED)
+        (digi_io != ST_UNDEFINED)
         ||
-        (Digi_IRQ != ST_UNDEFINED)
+        (digi_irq != ST_UNDEFINED)
         ||
-        (Digi_DMA != ST_UNDEFINED)
+        (digi_dma != ST_UNDEFINED)
     )
     {
         digi_set = ST_TRUE;
-        Use_Digi_IO = Digi_IO;
-        Use_Digi_IRQ = Digi_IRQ;
-        Use_Digi_DMA = Digi_DMA;
+        use_digi_io = digi_io;
+        use_digi_irq = digi_irq;
+        use_digi_dma = digi_dma;
     }
 
     // if(
@@ -483,12 +486,14 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
     )
     {
         // TODO  sound_blaster_type = BLASTER__board_ID();
+        /* CLAUDE: the TODO is answered by the HACK below: BLASTER__board_ID reads the BLASTER environment variable, which ReMoM has no
+           Sound Blaster to set, so the card the configuration chose is reported instead */
         // sound_blaster_type = 3;
         /* HACK */ sound_blaster_type = (AIL_mdi_driver == SND_SBPro2) ? 4 : 2;  /* BLASTER__board_ID reads the BLASTER environment variable's T: report the card the configuration chose (T4 SB Pro OPL3, T2 SB Pro YM3812) */
 
         if(sound_blaster_type == ST_NULL)
         {
-            Audio_Error__STUB(0);
+            Audio_Error(0);
         }
 
 /*
@@ -574,7 +579,7 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
     {
         AIL_shutdown(0);
         SND_Driver_Count = 0;
-        Audio_Error__STUB(SND_driver_error);
+        Audio_Error(SND_driver_error);
     }
 
     if(
@@ -585,7 +590,7 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
     {
         AIL_shutdown(0);
         SND_Driver_Count = 0;
-        Audio_Error__STUB(SND_invalid_Digi_driver);
+        Audio_Error(SND_invalid_Digi_driver);
     }
 
     if(AIL_mdi_driver > SND_Speaker)
@@ -615,7 +620,7 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
     {
         AIL_shutdown(0);
         SND_Driver_Count = 0;
-        Audio_Error__STUB(SND_Invalid_XMIDI_driver);
+        Audio_Error(SND_Invalid_XMIDI_driver);
     }
 
     // if(
@@ -636,44 +641,44 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
     {
         AIL_shutdown(0);
         SND_Driver_Count = 0;
-        Audio_Error__STUB(SND_not_DSP_driver);
+        Audio_Error(SND_not_DSP_driver);
     }
 
     if(midi_set != ST_FALSE)
     {
-        if(MIDI_DMA != ST_UNDEFINED)
+        if(midi_dma != ST_UNDEFINED)
         {
-            Prev_MIDI_DMA = SND_MIDI_drvr_desc->default_DMA;
-            SND_MIDI_drvr_desc->default_DMA = Use_MIDI_DMA;
+            prev_midi_dma = SND_MIDI_drvr_desc->default_DMA;
+            SND_MIDI_drvr_desc->default_DMA = use_midi_dma;
         }
 
-        if(MIDI_IO != ST_UNDEFINED)
+        if(midi_io != ST_UNDEFINED)
         {
-            Prev_MIDI_IO = SND_MIDI_drvr_desc->default_IO;
-            SND_MIDI_drvr_desc->default_IO = Use_MIDI_IO;
+            prev_midi_io = SND_MIDI_drvr_desc->default_IO;
+            SND_MIDI_drvr_desc->default_IO = use_midi_io;
         }
-        if(MIDI_IRQ != ST_UNDEFINED)
+        if(midi_irq != ST_UNDEFINED)
         {
-            Prev_MIDI_IRQ = SND_MIDI_drvr_desc->default_IRQ;
-            SND_MIDI_drvr_desc->default_IRQ = Use_MIDI_IRQ;
+            prev_midi_irq = SND_MIDI_drvr_desc->default_IRQ;
+            SND_MIDI_drvr_desc->default_IRQ = use_midi_irq;
         }
     }
     if(digi_set != ST_FALSE)
     {
-        if(Digi_DMA != ST_UNDEFINED)
+        if(digi_dma != ST_UNDEFINED)
         {
-            Prev_Digi_DMA = SND_Digi_drvr_desc->default_DMA;
-            SND_Digi_drvr_desc->default_DMA = Use_Digi_DMA;
+            prev_digi_dma = SND_Digi_drvr_desc->default_DMA;
+            SND_Digi_drvr_desc->default_DMA = use_digi_dma;
         }
-        if(Digi_IO != ST_UNDEFINED)
+        if(digi_io != ST_UNDEFINED)
         {
-            Prev_Digi_IO = SND_Digi_drvr_desc->default_IO;
-            SND_Digi_drvr_desc->default_IO = Use_Digi_IO;
+            prev_digi_io = SND_Digi_drvr_desc->default_IO;
+            SND_Digi_drvr_desc->default_IO = use_digi_io;
         }
-        if(Digi_IRQ != ST_UNDEFINED)
+        if(digi_irq != ST_UNDEFINED)
         {
-            Prev_Digi_IRQ = SND_Digi_drvr_desc->default_IRQ;
-            SND_Digi_drvr_desc->default_IRQ = Use_Digi_IRQ;
+            prev_digi_irq = SND_Digi_drvr_desc->default_IRQ;
+            SND_Digi_drvr_desc->default_IRQ = use_digi_irq;
         }
     }
 
@@ -686,21 +691,21 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
         {
             if(midi_set != ST_FALSE)
             {
-                SND_MIDI_drvr_desc->default_DMA = Prev_MIDI_DMA;
-                SND_MIDI_drvr_desc->default_IO = Prev_MIDI_IO;
-                SND_MIDI_drvr_desc->default_IRQ = Prev_MIDI_IRQ;
+                SND_MIDI_drvr_desc->default_DMA = prev_midi_dma;
+                SND_MIDI_drvr_desc->default_IO = prev_midi_io;
+                SND_MIDI_drvr_desc->default_IRQ = prev_midi_irq;
                 if(!AIL_detect_device(midi_driver_handle, SND_MIDI_drvr_desc->default_IO, SND_MIDI_drvr_desc->default_IRQ, SND_MIDI_drvr_desc->default_DMA, SND_MIDI_drvr_desc->default_DRQ))
                 {
                     AIL_shutdown(NULL);
                     SND_Driver_Count = 0;
-                    Audio_Error__STUB(SND_Invalid_Music_IO);
+                    Audio_Error(SND_Invalid_Music_IO);
                 }
             }
             else
             {
                 AIL_shutdown(NULL);
                 SND_Driver_Count = 0;
-                Audio_Error__STUB(SND_Bad_Music_IO);
+                Audio_Error(SND_Bad_Music_IO);
             }
         }
     }
@@ -711,23 +716,23 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
         {
             if(digi_set != ST_FALSE)
             {
-                SND_Digi_drvr_desc->default_DMA = Prev_Digi_DMA;
-                SND_Digi_drvr_desc->default_IO = Prev_Digi_IO;
-                SND_Digi_drvr_desc->default_IRQ = Prev_Digi_IRQ;
+                SND_Digi_drvr_desc->default_DMA = prev_digi_dma;
+                SND_Digi_drvr_desc->default_IO = prev_digi_io;
+                SND_Digi_drvr_desc->default_IRQ = prev_digi_irq;
                 if(!AIL_detect_device(digi_driver_handle, SND_Digi_drvr_desc->default_IO, SND_Digi_drvr_desc->default_IRQ, SND_Digi_drvr_desc->default_DMA, SND_Digi_drvr_desc->default_DRQ))
                 {
                     AIL_shutdown(NULL);
                     SND_Driver_Count = 0;
-                    // Audio_Error__STUB(SND_Bad_Digi_IO);
-                    /* CLAUDE */ /* REBUG */ Audio_Error__STUB(SND_Invalid_Digi_IO);  /* asm: mov ax,7 / call Audio_Error__STUB */
+                    // Audio_Error(SND_Bad_Digi_IO);
+                    /* CLAUDE */ /* REBUG */ Audio_Error(SND_Invalid_Digi_IO);  /* asm: mov ax,7 / call Audio_Error */
                 }
             }
             else
             {
                 AIL_shutdown(NULL);
                 SND_Driver_Count = 0;
-                // Audio_Error__STUB(SND_Invalid_Digi_IO);
-                /* CLAUDE */ /* REBUG */ Audio_Error__STUB(SND_Bad_Digi_IO);  /* asm: mov ax,8 / call Audio_Error__STUB */
+                // Audio_Error(SND_Invalid_Digi_IO);
+                /* CLAUDE */ /* REBUG */ Audio_Error(SND_Bad_Digi_IO);  /* asm: mov ax,8 / call Audio_Error */
             }
         }
     }
@@ -814,8 +819,8 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
 
     // if(AIL_mdi_driver == SND_Roland)
     // {
-    //     Roland_Timbre_Init = LBX_Load(snddrv_lbx_file__seg038, 20);
-    //     Play_Sound__MSDOS(Roland_Timbre_Init);
+    //     roland_timbre_init = LBX_Load(snddrv_lbx_file__seg038, 20);
+    //     Play_Sound__MSDOS(roland_timbre_init);
     // }
     //
     // while(Midi_Sequence_Status() != SEQ_DONE) { }
@@ -824,14 +829,14 @@ int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MID
     /* asm: each wait is inside its block (loc_31C32 / loc_31C60), and SND_GMIDI (0Ah) plays SNDDRV.LBX entry 21 (15h) the same way */
     if(AIL_mdi_driver == SND_Roland)
     {
-        Roland_Timbre_Init = LBX_Load(snddrv_lbx_file__seg038, 20);
-        Play_Sound__MSDOS(Roland_Timbre_Init);
+        roland_timbre_init = LBX_Load(snddrv_lbx_file__seg038, 20);
+        Play_Sound__MSDOS(roland_timbre_init);
         while(Midi_Sequence_Status() != SEQ_DONE) { }
     }
     if(AIL_mdi_driver == SND_GMIDI)
     {
-        Roland_Timbre_Init = LBX_Load(snddrv_lbx_file__seg038, 21);  /* the asm's var_6 (GMIDI_Timbre_Init) */
-        Play_Sound__MSDOS(Roland_Timbre_Init);
+        gmidi_timbre_init = LBX_Load(snddrv_lbx_file__seg038, 21);  /* the asm's var_6 (GMIDI_Timbre_Init) */
+        Play_Sound__MSDOS(gmidi_timbre_init);
         while(Midi_Sequence_Status() != SEQ_DONE) { }
     }
     /* END:     CLAUDE */
@@ -928,7 +933,7 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
         if(GET_2B_OFS(sound_buffer, 0) != SNDMAGSIG)
         {
             AIL_shutdown(NULL);
-            Audio_Error__STUB(SND_Not_SFX_File);
+            Audio_Error(SND_Not_SFX_File);
         }
 
         sound_type = GET_2B_OFS(sound_buffer, 2);
@@ -945,7 +950,7 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
                     return 1;
                 }
 
-                Stop_Music__STUB();
+                Stop_Music();
     
                 // sound_buffer_ptr = SA_MK_FP0(sound_buffer);
                 midi_sound_buffer = sound_buffer;
@@ -953,14 +958,14 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
                 if(midi_sound_buffer == ST_NULL)
                 {
                     AIL_shutdown(0);
-                    Audio_Error__STUB(SND_Not_XMIDI_File);
+                    Audio_Error(SND_Not_XMIDI_File);
                 }
     
                 // if((hseq[i] = AIL_register_sequence(hdriver,buffer,i,state[i],NULL)) == -1)
                 // if((hseq = AIL_register_sequence(hdriver,buffer,seqnum,state,NULL)) == -1)
                 if((sequence_handle = AIL_register_sequence(midi_driver_handle, midi_sound_buffer, 0, state_table_pointer, NULL)) == -1)
                 {
-                    Audio_Error__STUB(SND_Sequence_Failure);
+                    Audio_Error(SND_Sequence_Failure);
                 }
     
                 if(AIL_mdi_driver != SND_GMIDI)
@@ -985,7 +990,7 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
                         else
                         {
                             AIL_shutdown(NULL);
-                            Audio_Error__STUB(SND_Timbre_Missing);
+                            Audio_Error(SND_Timbre_Missing);
                         }
                     }
                     if(GTL != NULL) gfclose(GTL);
@@ -1006,7 +1011,7 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
                 if(digi_sound_buffer == ST_NULL)
                 {
                     AIL_shutdown(0);
-                    Audio_Error__STUB(SND_Couldnt_Load_File);
+                    Audio_Error(SND_Couldnt_Load_File);
                 }
 
                 // if(farpeekw((sound_buffer - 1), 4) == SNDVOCMAGSIG)
@@ -1034,7 +1039,7 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
             } break;
             default:
             {
-                Audio_Error__STUB(SND_Invalid_File);
+                Audio_Error(SND_Invalid_File);
             } break;
         }
 
@@ -1052,7 +1057,7 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
         if(GET_2B_OFS(sound_buffer, 0) != SNDMAGSIG)
         {
             AIL_shutdown(NULL);
-            Audio_Error__STUB(SND_Not_Sound_File);
+            Audio_Error(SND_Not_Sound_File);
         }
         sound_type = GET_2B_OFS(sound_buffer, 2);
         sound_buffer = (sound_buffer + SZ_PARAGRAPH_B);
@@ -1063,7 +1068,7 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
             if(digi_sound_buffer == ST_NULL)
             {
                 AIL_shutdown(0);
-                Audio_Error__STUB(SND_Couldnt_Load_SND_File);
+                Audio_Error(SND_Couldnt_Load_SND_File);
             }
             // if(farpeekw((sound_buffer - 1), 4) == SNDVOCMAGSIG)
             if(GET_2B_OFS((sound_buffer - SZ_PARAGRAPH_B), 4) != SNDVOCMAGSIG)
@@ -1096,13 +1101,14 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
 ; if there is active MIDI playback, adjusts the volume
 ; to the desired scaling factor
 */
-void Set_Music_Volume__STUB(int16_t volume)
+/* OGBUG: dead code -- no caller in MoM 1.31 */
+void Set_Music_Volume(int16_t volume)
 {
     /* BEGIN:   REBUG */
     /* BEGIN:   CLAUDE */
     /* asm: the body was empty; cmp audio_initialized,0 / cmp sequence_handle,0FFFEh / clamp si to 0..64h / push 0, volume, sequence_handle,
        midi_driver_handle / call _AIL_set_rel_volume */
-    int16_t percent;
+    int16_t percent = 0;
 
     if(audio_initialized == ST_FALSE)
     {
@@ -1136,9 +1142,10 @@ void Set_Music_Volume__STUB(int16_t volume)
 ; if there is active MIDI playback, returns the current
 ; volume scaling factor
 */
-int16_t Get_Music_Volume__STUB(void)
+/* OGBUG: dead code -- no caller in MoM 1.31 */
+int16_t Get_Music_Volume(void)
 {
-    int16_t volume;
+    int16_t volume = 0;
 
 
 
@@ -1167,9 +1174,9 @@ int16_t Get_Music_Volume__STUB(void)
 // WZD s38p06
 // drake178: SND_Silence()
 // MoO2  Module: sound  function (0 bytes) Stop_All_Sounds  Address: 01:00112816
-void Stop_All_Sounds__STUB(void)
+void Stop_All_Sounds(void)
 {
-    int16_t Percent;
+    int16_t percent = 0;
 
     if(audio_initialized == ST_FALSE)
     {
@@ -1178,7 +1185,7 @@ void Stop_All_Sounds__STUB(void)
 
     if(sequence_handle != -2)
     {
-        Percent = 0;
+        percent = 0;
 
         // // ; returns the status of the specified sequence
         // // ; source: miles214\disk3\ail.asm
@@ -1193,7 +1200,7 @@ void Stop_All_Sounds__STUB(void)
         /* asm: call _AIL_sequence_status / cmp ax,1 / jnz; push 3E8h, var_2, sequence_handle, midi_driver_handle / call _AIL_set_rel_volume */
         if(AIL_sequence_status(midi_driver_handle, sequence_handle) == SEQ_PLAYING)
         {
-            AIL_set_relative_volume(midi_driver_handle, sequence_handle, Percent, 1000);
+            AIL_set_relative_volume(midi_driver_handle, sequence_handle, percent, 1000);
         }
         /* END:     CLAUDE */
         /* END:     REBUG */
@@ -1244,7 +1251,7 @@ int16_t Midi_Sequence_Status(void)
 /*
 
 */
-void Stop_Music__STUB(void)
+void Stop_Music(void)
 {
 
     if(
@@ -1260,6 +1267,8 @@ void Stop_Music__STUB(void)
 
     if(AIL_mdi_driver == SND_Speaker)
     {
+        /* OGBUG: dead code -- cmp digi_driver_handle,-1 / jz; cmp AIL_dig_driver,0 / jle short $+2: both tests jump to the next instruction
+           either way, so nothing is done (the remains of a statement compiled to nothing) */
         if(digi_driver_handle == ST_UNDEFINED)
         {
             if(AIL_dig_driver > SND_NONE)
@@ -1283,6 +1292,7 @@ void Stop_Music__STUB(void)
         // TODO  // ; releases a registered sequence handle for re-use
         // TODO  // ; source: miles214\disk3\ail.asm
         // TODO  _AIL_release_seq_hnd(midi_driver_handle, sequence_handle);
+        /* CLAUDE: the TODO lines above are done: the REBUG block below */
         /* BEGIN:   REBUG */
         /* BEGIN:   CLAUDE */
         /* asm: _AIL_sequence_status == 1 -> _AIL_stop_sequence; then _AIL_release_seq_hnd, always */
@@ -1296,6 +1306,7 @@ void Stop_Music__STUB(void)
         sequence_handle = -2;
     }
 
+    /* OGBUG: dead code -- cmp digi_driver_handle,-1 / jz short $+2: the test jumps to the next instruction either way */
     if(digi_driver_handle != ST_UNDEFINED)
     {
         // jz      short $+2
@@ -1310,7 +1321,7 @@ void Stop_Music__STUB(void)
 /*
 ; stops the Audio Interface Library and zeroes out the related main global variables
 */
-void Audio_Uninit__STUB(void)
+void Audio_Uninit(void)
 {
 
     // if(
@@ -1338,6 +1349,7 @@ void Audio_Uninit__STUB(void)
         // ; quick shutdown of all AIL resources
         // ; source: miles214\disk3\ail.asm
         // TODO  _AIL_shutdown(str_empty_string__seg038);
+        /* CLAUDE: the TODO is done: the line below */
         /* CLAUDE */ /* REBUG */ AIL_shutdown(str_empty_string__seg038);  /* asm: push ds / mov ax,82E0h / push ax / call _AIL_shutdown */
     }
 
@@ -1464,89 +1476,178 @@ C:\STU\devel\Audio Interface Library (AIL)\AIL2\A214_D3\BLASTER.C
 /*
 ; generates an audio error message and quits the game
 */
-void Audio_Error__STUB(int16_t error)
+void Audio_Error(int16_t error)
 {
-    char string[120];
-
-    // YOU SHOULD NOT BE HERE
-    STU_DEBUG_BREAK();
+//     char string[120];
+//
+//     // YOU SHOULD NOT BE HERE
+//     STU_DEBUG_BREAK();
+//
+//     switch(error)
+//     {
+//         case SND_bad_driver:
+//         {
+//             stu_strcpy(string, audio_error_messages[0]);  //  cnst_SND_Error01
+//             stu_strcpy(string, audio_error_messages[1]);  //  cnst_SND_Error02
+//         } break;
+//         case SND_driver_error:
+//         {
+//
+//         } break;
+//         case SND_invalid_Digi_driver:
+//         {
+//
+//         } break;
+//         case SND_Invalid_XMIDI_driver:
+//         {
+//
+//         } break;
+//         case SND_not_DSP_driver:
+//         {
+//
+//         } break;
+//         case SND_Invalid_Music_IO:
+//         {
+//
+//         } break;
+//         case SND_Bad_Music_IO:
+//         {
+//
+//         } break;
+//         case SND_Invalid_Digi_IO:
+//         {
+//
+//         } break;
+//         case SND_Bad_Digi_IO:
+//         {
+//
+//         } break;
+//         case SND_Not_SFX_File:
+//         {
+//
+//         } break;
+//         case SND_Not_XMIDI_File:
+//         {
+//
+//         } break;
+//         case SND_Sequence_Failure:
+//         {
+//
+//         } break;
+//         case SND_Timbre_Missing:
+//         {
+//
+//         } break;
+//         case SND_Couldnt_Load_File:
+//         {
+//             // stu_strcpy(string, cnst_SND_ErrorD);   // "Could not load"
+//             // stu_strcat(string, cnst_SND_Error92);  // " sound file"
+//         } break;
+//         case SND_Invalid_File:
+//         {
+//             // stu_strcpy(string, cnst_SND_ErrorF);   // "Not a valid"
+//             // stu_strcat(string, cnst_SND_Error92);  // " sound file"
+//         } break;
+//         case SND_Not_Sound_File:
+//         {
+//             // stu_strcpy(string, cnst_SND_ErrorF);   // "Not a valid"
+//             // stu_strcat(string, cnst_SND_Error92);  // " sound file"
+//         } break;
+//         case SND_Couldnt_Load_SND_File:
+//         {
+//             stu_strcpy(string, audio_error_messages[16]);  //  "Could not load sound file"
+//         } break;
+//     }
+//
+//     Exit_With_Message(string);
+//
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm: the cases were empty and a debug break stopped the game before it got here; this is the asm's switch (jmp [cs:off_32413+bx]).
+       The strings are audio_error_messages[] by their dseg offset (8302h, 8329h, ...).  The calls at 3237Dh and 3238Ch are both
+       9A 37 3C 00 10, strcpy (1000:3C37), not strcat (1000:3BFE, the call at 323F8h), so for errors 0-8 every string after the first
+       replaces it and the message is the last one alone. */
+    char string[120] = "";
 
     switch(error)
     {
-        case SND_bad_driver:
+        case SND_bad_driver:                        /* loc_32375 */
+        case SND_driver_error:                      /* loc_32395: jmp loc_32375 */
         {
-            stu_strcpy(string, audio_error_messages[0]);  //  cnst_SND_Error01
-            stu_strcpy(string, audio_error_messages[1]);  //  cnst_SND_Error02
+            stu_strcpy(string, audio_error_messages[0]);    /* "You selected an invalid sound driver, " -- OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, audio_error_messages[1]);    /* "reconfigure hardware options" */
         } break;
-        case SND_driver_error:
+        case SND_invalid_Digi_driver:               /* loc_32397 */
         {
-
+            stu_strcpy(string, audio_error_messages[2]);    /* OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, audio_error_messages[1]);
         } break;
-        case SND_invalid_Digi_driver:
+        case SND_Invalid_XMIDI_driver:              /* loc_3239C */
         {
-
+            stu_strcpy(string, audio_error_messages[3]);    /* OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, audio_error_messages[1]);
         } break;
-        case SND_Invalid_XMIDI_driver:
+        case SND_not_DSP_driver:                    /* loc_323A1 */
         {
-
+            stu_strcpy(string, audio_error_messages[4]);    /* OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, audio_error_messages[1]);
         } break;
-        case SND_not_DSP_driver:
+        case SND_Invalid_Music_IO:                  /* loc_323A6 */
         {
-
+            stu_strcpy(string, audio_error_messages[5]);    /* "Music " -- OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, audio_error_messages[6]);    /* "I/O parameters are incorrect, " -- OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, audio_error_messages[1]);
         } break;
-        case SND_Invalid_Music_IO:
+        case SND_Bad_Music_IO:                      /* loc_323AB */
         {
-
+            stu_strcpy(string, audio_error_messages[7]);    /* OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, audio_error_messages[1]);
         } break;
-        case SND_Bad_Music_IO:
+        case SND_Invalid_Digi_IO:                   /* loc_323B0: jmp short $+2 */
+        case SND_Bad_Digi_IO:                       /* loc_323B2 */
         {
-
+            stu_strcpy(string, audio_error_messages[8]);    /* "Digi Driver " -- OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, audio_error_messages[6]);    /* OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, audio_error_messages[1]);
         } break;
-        case SND_Invalid_Digi_IO:
+        case SND_Not_SFX_File:                      /* loc_323C6 */
         {
-
+            stu_strcpy(string, audio_error_messages[9]);    /* "Not a valid sound file" */
         } break;
-        case SND_Bad_Digi_IO:
+        case SND_Not_XMIDI_File:                    /* loc_323CB */
         {
-
+            stu_strcpy(string, audio_error_messages[11]);   /* "Couldn't load XMIDI file" */
         } break;
-        case SND_Not_SFX_File:
+        case SND_Sequence_Failure:                  /* loc_323D0 */
         {
-
+            stu_strcpy(string, audio_error_messages[12]);   /* "Sequence did not register" */
         } break;
-        case SND_Not_XMIDI_File:
+        case SND_Timbre_Missing:                    /* loc_323D5 */
         {
-
+            stu_strcpy(string, audio_error_messages[13]);   /* "Timbre not found" */
         } break;
-        case SND_Sequence_Failure:
+        case SND_Couldnt_Load_File:                 /* AudErr_13 */
         {
-
+            stu_strcpy(string, audio_error_messages[14]);   /* "Could not load" */
+            stu_strcat(string, audio_error_messages[10]);   /* " sound file" */
         } break;
-        case SND_Timbre_Missing:
+        case SND_Invalid_File:                      /* AudErr_14: jmp short $+2 */
+        case SND_Not_Sound_File:                    /* AudErr_15 */
         {
-
+            stu_strcpy(string, audio_error_messages[15]);   /* "Not a valid" */
+            stu_strcat(string, audio_error_messages[10]);   /* " sound file" */
         } break;
-        case SND_Couldnt_Load_File:
+        case SND_Couldnt_Load_SND_File:             /* loc_323FF */
         {
-            // stu_strcpy(string, cnst_SND_ErrorD);   // "Could not load"
-            // stu_strcat(string, cnst_SND_Error92);  // " sound file"
+            stu_strcpy(string, audio_error_messages[16]);   /* "Could not load sound file" */
         } break;
-        case SND_Invalid_File:
+        default:
         {
-            // stu_strcpy(string, cnst_SND_ErrorF);   // "Not a valid"
-            // stu_strcat(string, cnst_SND_Error92);  // " sound file"
-        } break;
-        case SND_Not_Sound_File:
-        {
-            // stu_strcpy(string, cnst_SND_ErrorF);   // "Not a valid"
-            // stu_strcat(string, cnst_SND_Error92);  // " sound file"
-        } break;
-        case SND_Couldnt_Load_SND_File:
-        {
-            stu_strcpy(string, audio_error_messages[16]);  //  "Could not load sound file"
+            /* OGBUG: cmp bx,16 / ja @@Done -- an error above 16 quits with the stack buffer as it was, never written (here: empty) */
         } break;
     }
 
     Exit_With_Message(string);
-
+    /* END:     CLAUDE */
+    /* END:     REBUG */
 }

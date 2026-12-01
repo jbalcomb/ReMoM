@@ -830,7 +830,7 @@ struct s_DIPLOMSG_RECORD m_diplomacy_message_record_data = { 0, 0, 0 };
 
     }
 
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
 
     Deactivate_Auto_Function();
 
@@ -2628,7 +2628,7 @@ static void Diplomacy_Screen_Load(void)
     int16_t niu_relation_band = 0;  /* asm: var_2 [bp-2] */
     int16_t itr = 0;  // _SI_
 
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
 
     Cache_Graphics_Diplomacy();
 
@@ -5244,7 +5244,7 @@ static void Npc_Diplomacy_Screen(void)
 
     }
 
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
 
     Deactivate_Auto_Function();
 

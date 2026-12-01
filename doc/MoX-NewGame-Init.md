@@ -81,8 +81,8 @@ AI_WIZ_StrategyReset()
 
 ## GAME_WizardsLaunch()
     Fade_Out();
-    Stop_Music__STUB();
-    Audio_Uninit__STUB();
+    Stop_Music();
+    Audio_Uninit();
     if(save_gam_idx != 8)
         Load_SAVE_GAM(save_gam_idx);
         Save_SAVE_GAM(8);

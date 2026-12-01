@@ -1875,7 +1875,7 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
 
     g_ai_recompute_needed = ST_TRUE;
 
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
 
     /* Load and play spell music */
     SND_Spell_Music = LBX_Reload(music_lbx_file__ovr129, MUSIC_Force_of_Nature, SND_Music_Segment);
@@ -2063,7 +2063,7 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
         Player_Process_Item_Pool(player_idx, item_list_count, item_list_array);
     }
 
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     Play_Background_Music();
 
 }

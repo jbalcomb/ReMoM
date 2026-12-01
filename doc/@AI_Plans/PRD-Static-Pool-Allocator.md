@@ -54,7 +54,7 @@ directly to reach the OS allocator. None of them are sub-divided, so they
 carry no SAMB header — each site is edited to allocate a raw byte buffer via
 `malloc()`. Everything that is System RAM stays inside the pool via a drop-in
 internal swap — including `g_graphics_cache_seg` (a SAMB arena sub-divided via
-`Allocate_First_Block`) and the AIL/XMIDI audio buffers in `Audio_Init__WIP`
+`Allocate_First_Block`) and the AIL/XMIDI audio buffers in `Audio_Init`
 (`state_table`, `timbre_cache`, `timb_seg`), which are conventional-RAM driver
 tables and stay on `Allocate_Space`.
 
@@ -221,10 +221,10 @@ deferred to Phase 2.
   the arena header `Allocate_Space` writes. It therefore rides the pool with
   every other in-scope `Allocate_Space` arena (adds ~1 MB to `POOL_SIZE`).
 - **The AIL/XMIDI audio buffers stay pool-backed.** `state_table`,
-  `timbre_cache`, and `timb_seg` in `Audio_Init__WIP` (SOUND.c) are
+  `timbre_cache`, and `timb_seg` in `Audio_Init` (SOUND.c) are
   conventional-RAM driver tables, not sound-hardware memory, and remain on
   `Allocate_Space` — so they ride the pool like every other in-scope arena.
-  (`Audio_Init__WIP` is work-in-progress; leaving it on the standard allocator
+  (`Audio_Init` is work-in-progress; leaving it on the standard allocator
   keeps that path untouched by this refactor.)
 - **`_screen_seg` moves to pool**. Its sub-blocks (`near_buffer_save`,
   `help_pict_seg`, `IMG_SBK_PageText`) automatically come with it via the
@@ -296,7 +296,7 @@ Prior art:
 - **Video2.c arenas**: `video_memory` and the per-page buffers call
   `malloc()` directly (VGA hardware).
 - **SOUND.c audio buffers are NOT excluded**: `state_table`, `timbre_cache`,
-  `timb_seg` in `Audio_Init__WIP` stay on `Allocate_Space` and ride the pool
+  `timb_seg` in `Audio_Init` stay on `Allocate_Space` and ride the pool
   (conventional-RAM AIL/XMIDI driver tables, and a WIP path left untouched).
 - **EMS/graphics banks in ALLOC.c**: `EmmHndl_FIGUREX`, `EmmHndl_TILEXXX`,
   `GfxBuf_2400B` call `malloc()` directly. (`g_graphics_cache_seg` is *not*

@@ -420,7 +420,7 @@ void End_Of_Game_Score(void)
     int itr;
     int itr2;
     m_new_score = 0;
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     Set_Mouse_List(1, mouse_list_none);
     Deactivate_Auto_Function();
     Clear_Fields();
@@ -519,7 +519,7 @@ void End_Of_Game_Score(void)
             Release_Time(2);
         }
     }
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     Clear_Fields();
     Reset_Window();
     Clear_Fields();

@@ -200,7 +200,7 @@ Perfect! Now I have all the information I need. Let me compile the comprehensive
 - `MessageBoxA()` - Win32 API for modal dialog
 - `PostMessage()` with `WM_CLOSE` - Win32 window message
 - `<Windows.h>` - Windows API header
-- Calls to external functions: `Stop_Music__STUB()`, `Reset_System_Mouse()`, `Audio_Uninit__STUB()`
+- Calls to external functions: `Stop_Music()`, `Reset_System_Mouse()`, `Audio_Uninit()`
 
 **Functions NOT in Platform.h:**
 - `MWA_Exit_With_Message()` - Declared in win_PFL.hpp (Win32-specific, not in Platform.h contract)

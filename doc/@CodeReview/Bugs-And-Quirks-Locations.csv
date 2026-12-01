@@ -656,7 +656,7 @@ item,status,done,addr,db,ida_segment,ida_ordinal,ida_function,remom_definition,m
 344,READ+asm,x,d95b:06e3,WZD,ovr150,9,Draw_Map_Towers,MoM/src/MainScr_Maps.c:2476,name
 344,READ+asm,x,8593:0179,WZD,ovr105,2,Combat_Figure_Banner_Color,MoM/src/Combat.c:7046,name
 345,READ+asm,x,cd8b:2685,WZD,ovr144,9,Cityscape_Make_Buildings_Array,MoM/src/CITYSCAP.c:1646,name
-346,READ+asm,,3151:0e4d,WZD,SOUND,12,Audio_Error__STUB,MoX/src/SOUND.c:1225,name
+346,READ+asm,,3151:0e4d,WZD,SOUND,12,Audio_Error,MoX/src/SOUND.c:1225,name
 346,READ+asm,,1000:3c37,WZD,seg000,213,strcpy,,
 346,READ+asm,,1000:3bfe,WZD,seg000,212,strcat,,
 347,SRC,x,9218:226d,WZD,ovr114,9,Auto_Move_Unit,MoM/src/CMBTAI.c:1801,name
@@ -755,7 +755,7 @@ item,status,done,addr,db,ida_segment,ida_ordinal,ida_function,remom_definition,m
 394,READ+asm,,2072:264e,WZD,seg030,29,UU_LBX_IMG_CropRect,MoX/src/FLIC_Draw.c:2030,header-VERIFY
 395,READ+asm,x,2072:2c83,WZD,seg030,37,Load_File_Animation_Frame,MoX/src/FLIC_Draw.c:2329,name
 396,READ+asm,,2072:30f7,WZD,seg030,45,UU_LBX_IMG_DrawRect,MoX/src/FLIC_Draw.c:2704,header-VERIFY
-397,SAME,,3151:0e4d,WZD,SOUND,12,Audio_Error__STUB,MoX/src/SOUND.c:1225,name
+397,SAME,,3151:0e4d,WZD,SOUND,12,Audio_Error,MoX/src/SOUND.c:1225,name
 398,READ+asm,x,1584:0f5a,WZD,seg010,15,Error_Handler,MoX/src/LBX_Load.c:955,name
 399,READ+asm,,2459:0228,WZD,seg033,4,EMM_MapNextIMGPages2,MoX/src/FLIC_Draw.c:3465,header-VERIFY
 400,READ+asm,x,2579:0a89,WZD,seg035,35,Restore_Mouse_Off_Page,MoX/src/Mouse.c:713,name

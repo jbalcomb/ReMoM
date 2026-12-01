@@ -252,7 +252,7 @@ produced a confirmed defect:
 - **State teardown — NO CONFIRMED INSTANCE.** The theory is sound but has not produced a real defect, and
   the one case that looked like it did was a mis-diagnosis (see §10.3). The endgame presenters clean up
   after themselves, which is why: `End_Of_Game_Score` ends its audio handling with
-  `Stop_All_Sounds__STUB()` ([SCORE.c:521](../../MoM/src/SCORE.c#L521), nothing restarts before the function
+  `Stop_All_Sounds()` ([SCORE.c:521](../../MoM/src/SCORE.c#L521), nothing restarts before the function
   ends at :562), and `Conquest_Animation` (384 → 525/540), `Win_Animation` (831 → 914/929) and
   `Lose_Animation` (983 → 1043/1058) each stop their music and restore background music before returning.
   Because every endgame path terminates through those, audio in particular is already settled before
@@ -301,15 +301,15 @@ is ever wanted there, an `assert` is the right shape — a silent `return` would
 **There was no audio leak. The finding was wrong and the fix it produced has been reverted.**
 
 Claimed: with `Respawn` gone, `Spell_Of_Mastery_Lose`'s "Losing Magic" track would play on into the Main
-Menu, because `_Lose`'s own `Stop_All_Sounds__STUB()` is at the *top* ([SPLMASTR.c:1827](../../MoM/src/SPLMASTR.c#L1827))
+Menu, because `_Lose`'s own `Stop_All_Sounds()` is at the *top* ([SPLMASTR.c:1827](../../MoM/src/SPLMASTR.c#L1827))
 and the `EOG_HACK` return at :2029 skips the teardown pair at :2087-2088. A
-`Stop_All_Sounds__STUB()` was added at SPLMASTR.c:1860 on that basis, then **removed** once the claim
+`Stop_All_Sounds()` was added at SPLMASTR.c:1860 on that basis, then **removed** once the claim
 collapsed.
 
 Why it was wrong: `_Lose` calls `Lose_Animation` ([:1856](../../MoM/src/SPLMASTR.c#L1856)) and then
 `End_Of_Game_Score` ([:1857](../../MoM/src/SPLMASTR.c#L1857)). `Lose_Animation` stops the SoM track, plays
 "Losing Military", stops it, and restores background music ([CONQUEST.c:983/1043/1058](../../MoM/src/CONQUEST.c#L983)).
-`End_Of_Game_Score` then calls `Stop_All_Sounds__STUB()` at [SCORE.c:521](../../MoM/src/SCORE.c#L521) with
+`End_Of_Game_Score` then calls `Stop_All_Sounds()` at [SCORE.c:521](../../MoM/src/SCORE.c#L521) with
 nothing restarting audio before it ends at :562. **Audio is already silent two calls before the commented
 `Respawn` is reached.** The added line was a redundant second stop — phantom code, no asm counterpart, no
 function.
@@ -320,7 +320,7 @@ without reading every function on the path to the exit.
 
 Salvage — one sub-conclusion survives independently and is worth keeping:
 
-- **If a defeat exit ever does need audio teardown, restore only `Stop_All_Sounds__STUB()`, never
+- **If a defeat exit ever does need audio teardown, restore only `Stop_All_Sounds()`, never
   `Play_Background_Music()`.** The latter loads *in-game* music (`Get_Background_Music()` →
   `LBX_Reload(music_lbx_file__ovr058, …)`, [MainScr.c:2557-2561](../../MoM/src/MainScr.c#L2557-L2561)) and
   would put overland music over the Main Menu; `Respawn` left the reloaded process silent, so silence is

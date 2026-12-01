@@ -125,7 +125,7 @@ Assemble SBP2FM/SBFM/SBDIG from source and compare bytes with `SNDDRV.LBX` (§4.
   - Listening on any backend.
   - Linux and macOS builds of the new stream files: `Makefile.am` lists them, but they were not compiled there.
 
-**Phase 3 — The AIL API in C, wired to the game.** Implement the about 25 `AIL_*` calls the game uses. `AIL_register_driver` receives the loaded `SNDDRV.LBX` image and recognizes it (by descriptor or hash) to select OPL2, dual-OPL2 or OPL3 mode, or to reject it. [SOUND.c](../../MoX/src/SOUND.c) then calls `AIL_*` the way the asm does, which can restore fidelity in `Audio_Init__WIP`, `Play_Sound` and the volume/fade/stop stubs (REBUG where the reconstruction differs). Honour the driver chosen in the game's sound configuration, as 1.31 did.
+**Phase 3 — The AIL API in C, wired to the game.** Implement the about 25 `AIL_*` calls the game uses. `AIL_register_driver` receives the loaded `SNDDRV.LBX` image and recognizes it (by descriptor or hash) to select OPL2, dual-OPL2 or OPL3 mode, or to reject it. [SOUND.c](../../MoX/src/SOUND.c) then calls `AIL_*` the way the asm does, which can restore fidelity in `Audio_Init`, `Play_Sound` and the volume/fade/stop stubs (REBUG where the reconstruction differs). Honour the driver chosen in the game's sound configuration, as 1.31 did.
 *Exit:* in-game music, track changes and fades match 1.31, with a DeMoM register-log test.
 
 *Progress (2026-11-29): **the music path is wired; the exit test is not written yet.***
@@ -143,8 +143,8 @@ Assemble SBP2FM/SBFM/SBDIG from source and compare bytes with `SNDDRV.LBX` (§4.
 - Every driver call is made under the stream lock.
 
 **Game side, checked against the 1.31 asm** (`WIZARDS.asm` seg038 and `Init_Drivers`), with every changed line marked:
-- `Init_Drivers` calls `Audio_Init__WIP` again on both branches (REBUG).
-- `Audio_Init__WIP`, all REBUG unless noted:
+- `Init_Drivers` calls `Audio_Init` again on both branches (REBUG).
+- `Audio_Init`, all REBUG unless noted:
   - the driver-count order (the speaker test first);
   - the digital driver-type check reads the digital descriptor;
   - digital detect error codes 7 and 8 un-swapped;

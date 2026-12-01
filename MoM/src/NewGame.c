@@ -1608,16 +1608,16 @@ NOTE(JimBalcomb,20251221): definitely done-done, non-WIP
 
 Menu_Screen_Control()
     fid0_Continue:                            ; case 0x0
-        Stop_Music__STUB()
+        Stop_Music()
         j_GAME_WizardsLaunch(e_SAVE9GAM)
 
 */
 void GAME_WizardsLaunch(int16_t save_gam_idx)
 {
     Fade_Out();
-    // NEWCODE  Stop_Music__STUB();
-    // NEWCODE  Audio_Uninit__STUB();
-    /* CLAUDE: the asm calls Stop_Music__STUB() and Audio_Uninit__STUB() here and GAME_EXE_Swap() at the end; ReMoM is one program, so the game carries on in the same process and keeps its audio */
+    // NEWCODE  Stop_Music();
+    // NEWCODE  Audio_Uninit();
+    /* CLAUDE: the asm calls Stop_Music() and Audio_Uninit() here and GAME_EXE_Swap() at the end; ReMoM is one program, so the game carries on in the same process and keeps its audio */
     if(save_gam_idx != 8)
     {
         Load_SAVE_GAM(save_gam_idx);

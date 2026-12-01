@@ -350,29 +350,29 @@ enum SOUND_FX
 // _AIL_load_timbre()
 
 // WZD s38p02
-int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MIDI_IO, int16_t MIDI_IRQ, int16_t MIDI_DMA, int16_t digi_driver, int16_t Digi_IO, int16_t Digi_IRQ, int16_t Digi_DMA);
+int16_t Audio_Init(int16_t midi_driver, int16_t sound_channels, int16_t midi_io, int16_t midi_irq, int16_t midi_dma, int16_t digi_driver, int16_t digi_io, int16_t digi_irq, int16_t digi_dma);
 
 // WZD s38p03
 int16_t Play_Sound(void* sound_buffer, uint32_t sound_buffer_size);
 int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer);
 
 // WZD s38p04
-void Set_Music_Volume__STUB(int16_t volume);
+void Set_Music_Volume(int16_t volume);
 
 // WZD s38p05
-int16_t Get_Music_Volume__STUB(void);
+int16_t Get_Music_Volume(void);
 
 // WZD s38p06
-void Stop_All_Sounds__STUB(void);
+void Stop_All_Sounds(void);
 
 // WZD s38p07
 int16_t Midi_Sequence_Status(void);
 
 // WZD s38p08
-void Stop_Music__STUB(void);
+void Stop_Music(void);
 
 // WZD s38p09
-void Audio_Uninit__STUB(void);
+void Audio_Uninit(void);
 
 // WZD s38p10
 // UU_SND_LegacyFn()
@@ -381,7 +381,7 @@ void Audio_Uninit__STUB(void);
 // int16_t BLASTER__board_ID(void);
 
 // WZD s38p12
-void Audio_Error__STUB(int16_t error);
+void Audio_Error(int16_t error);
 
 
 

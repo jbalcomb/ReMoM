@@ -2848,7 +2848,7 @@ void Play_Background_Music(void)
 
     if(magic_set.background_music == ST_TRUE)
     {
-        Stop_All_Sounds__STUB();
+        Stop_All_Sounds();
 
         background_music_num = Get_Background_Music();
 
@@ -2862,7 +2862,7 @@ void Play_Background_Music(void)
     }
     else
     {
-        Stop_All_Sounds__STUB();
+        Stop_All_Sounds();
     }
 
 

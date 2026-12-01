@@ -182,7 +182,7 @@ void Hero_LevelUp_Popup(int16_t unit_idx)
         return;
     }
 
-    // TODO  Stop_All_Sounds__STUB();
+    // TODO  Stop_All_Sounds();
     
     Allocate_Reduced_Map();
 
