@@ -1034,7 +1034,8 @@ int16_t Spell_Animation_Load_Graphics(int16_t spell_idx)
         } break;
         case spl_Ice_Bolt:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 11, _screen_seg);
+            // spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 11, _screen_seg);
+            /* CLAUDE */ /* REBUG */ spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 11, _screen_seg);  /* asm: case_spl_Ice_Bolt: mov ax, 11 / jmp @@UseCmbfx -- CMBTFX.LBX 11, the Ice Bolt animation; SPECFX.LBX 11 is VOLCANO */
         } break;
         case spl_Change_Terrain:
         {
@@ -1042,7 +1043,8 @@ int16_t Spell_Animation_Load_Graphics(int16_t spell_idx)
         } break;
         case spl_Petrify:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 12, _screen_seg);
+            // spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 12, _screen_seg);
+            /* CLAUDE */ /* REBUG */ spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 12, _screen_seg);  /* asm: case_spl_Petrify: mov ax, 12 / jmp @@UseCmbfx -- CMBTFX.LBX 12, PETRIFY; SPECFX.LBX 12 is CALLVOI2 */
         } break;
         case spl_Ice_Storm:
         {
@@ -1066,7 +1068,8 @@ int16_t Spell_Animation_Load_Graphics(int16_t spell_idx)
         } break;
         case spl_Disenchant_True:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+            // spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+            /* CLAUDE */ /* REBUG */ spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 9, _screen_seg);  /* asm: jt_spell_idx_load_anim[11] = loc_B9F66: jmp short case_spl_Disenchant_Area -- mov ax, 9 / @@UseSpecfx, Disenchant Area's animation */
         } break;
         case spl_Vertigo:
         {
@@ -1171,7 +1174,8 @@ int16_t Spell_Animation_Load_Graphics(int16_t spell_idx)
         } break;
         case spl_Subversion:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+            // spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+            /* CLAUDE */ /* REBUG */ spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 43, _screen_seg);  /* asm: jt_spell_idx_load_anim[37] = IDA's case_spl_Drain_Power: mov ax, 43 / @@UseSpecfx -- SPECFX.LBX 43, SUBVERT (Drain Power is ncase_spl_Drain_Power, 42) */
         } break;
         case spl_Warp_Node:
         {
@@ -1189,17 +1193,32 @@ int16_t Spell_Animation_Load_Graphics(int16_t spell_idx)
         case spl_Word_Of_Death:
         {
             // SPECFX.LBX, 013  "WARPNODE"  "Warp node"
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+            // spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+/* BEGIN:   REBUG */
+/* BEGIN:   CLAUDE */
+            /* asm: jump target case_spl_Black_Wind -- mov di, e_ST_TRUE / mov ax, 14 / @@UseSpecfx: SPECFX.LBX 14, BLACKWND, and returns ST_TRUE, as Black Wind does */
+            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 14, _screen_seg);
+            return_value = ST_TRUE;
+/* END:     CLAUDE */
+/* END:     REBUG */
         } break;
         case spl_Death_Spell:
         {
             // SPECFX.LBX, 013  "WARPNODE"  "Warp node"
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+            // spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+/* BEGIN:   REBUG */
+/* BEGIN:   CLAUDE */
+            /* asm: jump target case_spl_Black_Wind -- mov di, e_ST_TRUE / mov ax, 14 / @@UseSpecfx: SPECFX.LBX 14, BLACKWND, and returns ST_TRUE, as Black Wind does */
+            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 14, _screen_seg);
+            return_value = ST_TRUE;
+/* END:     CLAUDE */
+/* END:     REBUG */
         } break;
         case spl_Dispel_Magic:
         {
             // SPECFX.LBX, 013  "WARPNODE"  "Warp node"
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+            // spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+            /* CLAUDE */ /* REBUG */ spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 26, _screen_seg);  /* asm: jump target case_spl_Dispel_Magic_True: mov ax, 26 / jmp @@UseCmbfx -- CMBTFX.LBX 26, Dispel Magic True's animation */
         } break;
         case spl_Disenchant_Area:
         {
