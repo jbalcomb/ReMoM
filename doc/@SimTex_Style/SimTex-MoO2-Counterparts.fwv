@@ -80,9 +80,9 @@ UU_Interlaced_Fill                        graphics                            Mo
 Draw_Input_Box_Popup                      namestar                            MoX/src/Input.c         // MoO2  Module: NAMESTAR  Draw_Input_Box_Popup_()
 Setup_Input_Box_Popup                     namestar                            MoX/src/Input.c         // MoO2  Module: NAMESTAR  Input_Box_Popup_()
 LBX_Load_Library_Data                     farload                             MoX/src/LBX_Load.c      // MoO2  Module: farload  Farload_Data() |-> Farload_Library_Data()
-Audio_Uninit__STUB                        sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Audio_Uninit  Address: 01:0011215B
-Get_Music_Volume__STUB                    sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Get_Music_Volume
-Set_Music_Volume__STUB                    sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Set_Music_Volume  Address: 01:0011302C
-Stop_All_Sounds__STUB                     sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Stop_All_Sounds  Address: 01:00112816
+Audio_Uninit                              sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Audio_Uninit  Address: 01:0011215B
+Get_Music_Volume                          sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Get_Music_Volume
+Set_Music_Volume                          sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Set_Music_Volume  Address: 01:0011302C
+Stop_All_Sounds                           sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Stop_All_Sounds  Address: 01:00112816
 replacement                               strings                             MoX/src/Util.c          // MoO2  Module: strings  Delete_Structure() |-> Module: struct  Copy_Structure_()
 Screen_Picture_Capture                    capture                             MoX/src/capture.c       // MoO2  Module: capture  Screen_Flic_Capture()  Address: 01:001101F0

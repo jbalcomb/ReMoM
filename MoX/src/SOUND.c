@@ -11,9 +11,6 @@ MoO2
 #include "../../STU/src/STU_LOG.h"  /* CLAUDE */
 #include "../../STU/src/STU_GRAF.h"  /* CLAUDE: STU_GRAF_Open_Asset -- the timbre file is found on the data-folder search path */
 
-/* CLAUDE: GFILE.c's handle, which gfread / gfseek / gfclose use (set by gfopen) */
-extern FILE * _gf_fhandle;
-
 #include "../../ext/stu_compat.h"
 
 #include "AIL.h"
@@ -25,12 +22,16 @@ extern FILE * _gf_fhandle;
 #include "MOX_T4.h"
 #include "MOX_TYPE.h"
 
+#include <stdio.h>      /* FILE; fclose(); */
 #include <stdlib.h>
 #include <string.h>     /* memset(), stu_strcat(), stu_strcpy(); */
 
 #include "SOUND.h"
 
 #include "../../platform/include/Platform.h"
+
+/* CLAUDE: GFILE.c's handle, which gfread / gfseek / gfclose use (set by gfopen) */
+extern FILE * _gf_fhandle;
 
 
 
@@ -221,7 +222,6 @@ FILE * GTL;
 
 // WZD s38p01
 // drake178: _AIL_load_timbre()
-// _AIL_load_timbre()
 /*
 NOT an AIL library function
 
@@ -234,18 +234,19 @@ C:\STU\devel\Audio Interface Library (AIL)\AIL2\A214_D3\MIXDEMO.C
 */
 // C:\STU\devel\Audio Interface Library (AIL)\AIL2\A214_D3\MIXDEMO.C
 // C:\STU\devel\Audio Interface Library (AIL)\AIL2\A214_D3\XPLAY.C
-#include <stdio.h>      /* FILE; fclose(), fread(), frite(), fseek(); */
 /***************************************************************/
 
 //
 // Standard C routine for Global Timbre Library access
 //
 
-static void far *load_global_timbre(FILE *GTL, unsigned bank, unsigned patch)
+// static void far *load_global_timbre(FILE *GTL, unsigned bank, unsigned patch)
+/* CLAUDE */ static void * load_global_timbre(FILE * GTL, uint16_t bank, uint16_t patch)  /* asm: bank, patch are words (cmp ax,[bp+bank] after cbw) */
 {
     // unsigned far * timb_ptr = 0;
     /* CLAUDE */ /* REBUG */ /* asm: no local -- the timbre goes to the static buffer dword_45388 (timb_ptr, Allocate_Space(20) in Audio_Init) */
-    static unsigned len = 0;
+    // static unsigned len = 0;
+    /* CLAUDE */ static uint16_t len = 0;  /* asm: STATIC__len dw 0 -- one word; gfread(&len, 2, 1) fills it */
 
     static struct                   // GTL file header entry structure
     {
@@ -256,7 +257,10 @@ static void far *load_global_timbre(FILE *GTL, unsigned bank, unsigned patch)
     GTL_hdr;
     /* CLAUDE */ /* REBUG */ static uint8_t GTL_hdr_bytes[6];  /* asm: gfread(STATIC__GTL_hdr, 6, 1) -- the record is 6 bytes packed; the struct above is 8 (padding), 16 where long is 8 */
 
-    if(GTL == NULL) return NULL;     // if no GTL, return failure
+    if(GTL == NULL)                 // if no GTL, return failure
+    {
+        return NULL;
+    }
 
     // rewind(GTL);                    // else rewind to GTL header
     gfseek(GTL, 0L, SEEK_SET);
@@ -272,13 +276,17 @@ static void far *load_global_timbre(FILE *GTL, unsigned bank, unsigned patch)
         GTL_hdr.offset = (unsigned long)GTL_hdr_bytes[2] | ((unsigned long)GTL_hdr_bytes[3] << 8) | ((unsigned long)GTL_hdr_bytes[4] << 16) | ((unsigned long)GTL_hdr_bytes[5] << 24);
         /* END:     CLAUDE */
         if(GTL_hdr.bank == -1)
+        {
             return NULL;            // timbre not found, return NULL
+        }
     }
-    while((GTL_hdr.bank != bank) ||
-          (GTL_hdr.patch != patch));
+    while(
+        (GTL_hdr.bank != bank) ||
+        (GTL_hdr.patch != patch)
+    );
 
-    gfseek(GTL,GTL_hdr.offset,SEEK_SET);
-    gfread(&len,2,1,GTL);           // timbre found, read its length
+    gfseek(GTL, GTL_hdr.offset, SEEK_SET);
+    gfread(&len, 2, 1, GTL);        // timbre found, read its length
 
     // timb_ptr = farmalloc(len);      // allocate memory for timbre ..
     // C6011 Dereferencing NULL pointer 'timb_ptr'.
@@ -292,7 +300,7 @@ static void far *load_global_timbre(FILE *GTL, unsigned bank, unsigned patch)
 
     *timb_ptr = len;
                                     // and load it
-    gfread((timb_ptr+1),len-2,1,GTL);       
+    gfread((timb_ptr + 1), (len - 2), 1, GTL);
 
     // if(ferror(GTL))                 // return NULL if any errors
     //     return NULL;                // occurred
@@ -300,7 +308,7 @@ static void far *load_global_timbre(FILE *GTL, unsigned bank, unsigned patch)
     //     return timb_ptr;            // else return pointer to timbre
     return timb_ptr;
 }
-   
+
 /***************************************************************/
 
 
@@ -493,7 +501,7 @@ int16_t Audio_Init(int16_t midi_driver, int16_t sound_channels, int16_t midi_io,
 
         if(sound_blaster_type == ST_NULL)
         {
-            Audio_Error(0);
+            Audio_Error(SND_bad_driver);
         }
 
 /*
@@ -532,7 +540,7 @@ int16_t Audio_Init(int16_t midi_driver, int16_t sound_channels, int16_t midi_io,
                 AIL_mdi_driver = SND_SBPro;
                 midi_driver = SND_SBPro;
             } break;
-            case 2:  /* "Sound Blaster V1.5 or earlier" */
+            case 2:  /* "Sound Blaster V2.0" -- CLAUDE: board_names[2]; it gets the V1.5 driver, SND_SB (asm: jmp short loc_316E2) */
             {
                 AIL_mdi_driver = SND_SB;
                 midi_driver = SND_SB;
@@ -993,7 +1001,10 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
                             Audio_Error(SND_Timbre_Missing);
                         }
                     }
-                    if(GTL != NULL) gfclose(GTL);
+                    if(GTL != NULL)
+                    {
+                        gfclose(GTL);
+                    }
                     // AIL_start_sequence(midi_driver_handle, sequence_handle);
                 }
                 /* CLAUDE */ /* REBUG */ AIL_start_sequence(midi_driver_handle, sequence_handle);  /* asm: loc_31E01 -- reached from the SND_GMIDI test (jmp loc_31E01) too: only the timbre loading is skipped for General MIDI */
@@ -1087,6 +1098,7 @@ int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer)
         }
     }
 
+    /* OGBUG: no return value -- @@Done returns whatever ax holds from the last call; no caller reads it */
     /* HACK */ return -1;
 
 }
@@ -1152,16 +1164,16 @@ int16_t Get_Music_Volume(void)
     // volume = 100;
     /* BEGIN:   REBUG */
     /* BEGIN:   CLAUDE */
-    /* asm: 0 unless the audio is up and a sequence is registered; then var_2 = _AIL_relative_volume(midi_driver_handle, sequence_handle) */
-    volume = 0;
-    if(
-        (audio_initialized != ST_FALSE)
-        &&
-        (sequence_handle != -2)
-    )
+    /* asm: xor ax,ax / jmp @@Done unless the audio is up and a sequence is registered; then var_2 = _AIL_relative_volume(midi_driver_handle, sequence_handle) */
+    if(audio_initialized == ST_FALSE)
     {
-        volume = (int16_t)AIL_relative_volume(midi_driver_handle, sequence_handle);
+        return 0;
     }
+    if(sequence_handle == -2)
+    {
+        return 0;
+    }
+    volume = (int16_t)AIL_relative_volume(midi_driver_handle, sequence_handle);
     /* END:     CLAUDE */
     /* END:     REBUG */
 
@@ -1269,13 +1281,26 @@ void Stop_Music(void)
     {
         /* OGBUG: dead code -- cmp digi_driver_handle,-1 / jz; cmp AIL_dig_driver,0 / jle short $+2: both tests jump to the next instruction
            either way, so nothing is done (the remains of a statement compiled to nothing) */
-        if(digi_driver_handle == ST_UNDEFINED)
+        // if(digi_driver_handle == ST_UNDEFINED)
+        // {
+        //     if(AIL_dig_driver > SND_NONE)
+        //     {
+        //         // jle     short $+2
+        //     }
+        // }
+        /* BEGIN:   REBUG */
+        /* BEGIN:   CLAUDE */
+        /* asm: cmp digi_driver_handle,-1 / jz @@JmpDone -- the AIL_dig_driver test is reached when the handle is NOT -1 */
+        if(
+            (digi_driver_handle != ST_UNDEFINED)
+            &&
+            (AIL_dig_driver > SND_NONE)
+        )
         {
-            if(AIL_dig_driver > SND_NONE)
-            {
-                // jle     short $+2
-            }
+            // jle     short $+2
         }
+        /* END:     CLAUDE */
+        /* END:     REBUG */
         return;
     }
 
@@ -1362,7 +1387,59 @@ void Audio_Uninit(void)
 
 // WZD s38p10
 // drake178: UU_SND_LegacyFn()
-// NX_UU_SND_LegacyFn()
+/*
+CLAUDE: reconstructed from the asm (NX_UU_SND_LegacyFn); it was a comment
+sets how many of the sound drivers play, as Audio_Init's sound_channels does: 0 none, 1 the digital driver, 2 music and digital
+*/
+/* OGBUG: dead code -- no caller in MoM 1.31 */
+void Set_Sound_Channels(int16_t sound_channels)
+{
+
+    switch(sound_channels)
+    {
+        case 0:
+        {
+            if(AIL_mdi_driver != SND_NONE)
+            {
+                Stop_Music();
+                SND_Driver_Count = 0;
+            }
+        } break;
+        case 1:
+        {
+            if(
+                (AIL_mdi_driver != SND_NONE)
+                &&
+                (AIL_dig_driver > SND_NONE)
+            )
+            {
+                Stop_Music();
+                SND_Driver_Count = 1;
+            }
+            else
+            {
+                Stop_Music();
+                SND_Driver_Count = 0;
+            }
+        } break;
+        case 2:
+        {
+            if(AIL_mdi_driver > SND_Speaker)
+            {
+                SND_Driver_Count = 2;
+            }
+            else if(AIL_mdi_driver == SND_Speaker)
+            {
+                SND_Driver_Count = 1;
+            }
+            else
+            {
+                SND_Driver_Count = 0;
+            }
+        } break;
+    }
+
+}
 
 // WZD s38p11
 // drake178: _AIL_board_ID()
@@ -1478,88 +1555,88 @@ C:\STU\devel\Audio Interface Library (AIL)\AIL2\A214_D3\BLASTER.C
 */
 void Audio_Error(int16_t error)
 {
-//     char string[120];
-//
-//     // YOU SHOULD NOT BE HERE
-//     STU_DEBUG_BREAK();
-//
-//     switch(error)
-//     {
-//         case SND_bad_driver:
-//         {
-//             stu_strcpy(string, audio_error_messages[0]);  //  cnst_SND_Error01
-//             stu_strcpy(string, audio_error_messages[1]);  //  cnst_SND_Error02
-//         } break;
-//         case SND_driver_error:
-//         {
-//
-//         } break;
-//         case SND_invalid_Digi_driver:
-//         {
-//
-//         } break;
-//         case SND_Invalid_XMIDI_driver:
-//         {
-//
-//         } break;
-//         case SND_not_DSP_driver:
-//         {
-//
-//         } break;
-//         case SND_Invalid_Music_IO:
-//         {
-//
-//         } break;
-//         case SND_Bad_Music_IO:
-//         {
-//
-//         } break;
-//         case SND_Invalid_Digi_IO:
-//         {
-//
-//         } break;
-//         case SND_Bad_Digi_IO:
-//         {
-//
-//         } break;
-//         case SND_Not_SFX_File:
-//         {
-//
-//         } break;
-//         case SND_Not_XMIDI_File:
-//         {
-//
-//         } break;
-//         case SND_Sequence_Failure:
-//         {
-//
-//         } break;
-//         case SND_Timbre_Missing:
-//         {
-//
-//         } break;
-//         case SND_Couldnt_Load_File:
-//         {
-//             // stu_strcpy(string, cnst_SND_ErrorD);   // "Could not load"
-//             // stu_strcat(string, cnst_SND_Error92);  // " sound file"
-//         } break;
-//         case SND_Invalid_File:
-//         {
-//             // stu_strcpy(string, cnst_SND_ErrorF);   // "Not a valid"
-//             // stu_strcat(string, cnst_SND_Error92);  // " sound file"
-//         } break;
-//         case SND_Not_Sound_File:
-//         {
-//             // stu_strcpy(string, cnst_SND_ErrorF);   // "Not a valid"
-//             // stu_strcat(string, cnst_SND_Error92);  // " sound file"
-//         } break;
-//         case SND_Couldnt_Load_SND_File:
-//         {
-//             stu_strcpy(string, audio_error_messages[16]);  //  "Could not load sound file"
-//         } break;
-//     }
-//
-//     Exit_With_Message(string);
+//     char string[120];
+//
+//     // YOU SHOULD NOT BE HERE
+//     STU_DEBUG_BREAK();
+//
+//     switch(error)
+//     {
+//         case SND_bad_driver:
+//         {
+//             stu_strcpy(string, audio_error_messages[0]);  //  cnst_SND_Error01
+//             stu_strcpy(string, audio_error_messages[1]);  //  cnst_SND_Error02
+//         } break;
+//         case SND_driver_error:
+//         {
+//
+//         } break;
+//         case SND_invalid_Digi_driver:
+//         {
+//
+//         } break;
+//         case SND_Invalid_XMIDI_driver:
+//         {
+//
+//         } break;
+//         case SND_not_DSP_driver:
+//         {
+//
+//         } break;
+//         case SND_Invalid_Music_IO:
+//         {
+//
+//         } break;
+//         case SND_Bad_Music_IO:
+//         {
+//
+//         } break;
+//         case SND_Invalid_Digi_IO:
+//         {
+//
+//         } break;
+//         case SND_Bad_Digi_IO:
+//         {
+//
+//         } break;
+//         case SND_Not_SFX_File:
+//         {
+//
+//         } break;
+//         case SND_Not_XMIDI_File:
+//         {
+//
+//         } break;
+//         case SND_Sequence_Failure:
+//         {
+//
+//         } break;
+//         case SND_Timbre_Missing:
+//         {
+//
+//         } break;
+//         case SND_Couldnt_Load_File:
+//         {
+//             // stu_strcpy(string, cnst_SND_ErrorD);   // "Could not load"
+//             // stu_strcat(string, cnst_SND_Error92);  // " sound file"
+//         } break;
+//         case SND_Invalid_File:
+//         {
+//             // stu_strcpy(string, cnst_SND_ErrorF);   // "Not a valid"
+//             // stu_strcat(string, cnst_SND_Error92);  // " sound file"
+//         } break;
+//         case SND_Not_Sound_File:
+//         {
+//             // stu_strcpy(string, cnst_SND_ErrorF);   // "Not a valid"
+//             // stu_strcat(string, cnst_SND_Error92);  // " sound file"
+//         } break;
+//         case SND_Couldnt_Load_SND_File:
+//         {
+//             stu_strcpy(string, audio_error_messages[16]);  //  "Could not load sound file"
+//         } break;
+//     }
+//
+//     Exit_With_Message(string);
 //
     /* BEGIN:   REBUG */
     /* BEGIN:   CLAUDE */

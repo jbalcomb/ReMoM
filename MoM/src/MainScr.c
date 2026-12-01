@@ -2817,7 +2817,7 @@ int16_t Get_Background_Music(void)
 
     if((_players[_current_player_idx].history[IDK] + (Highest_Power / 10)) >= Highest_Power)
     {
-        background_music_num = MUSIC_Bkrgnd_Good;
+        background_music_num = MUSIC_Bkgrnd_Good;
     }
 
     if(wizards_power > 0)
