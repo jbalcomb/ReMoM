@@ -9,6 +9,9 @@
 #define MT32EMU_API_TYPE 1                          /* Munt's C API */
 #include "mt32emu.h"
 
+#include <stdarg.h>
+#include <stdio.h>
+
 #include <stdlib.h>
 #include <string.h>
 
@@ -140,6 +143,43 @@ static void AIL_Synth_Diagnostic(void * user, const char * message)
     }
 }
 
+/* Munt's reports, to the diagnostic callback instead of its default, the console.  Among them: the MT-32 ignoring bytes past the end of a
+   memory area, which 1.31's own Roland start-up sequence sends (10 00 16, two bytes: the master volume and one more), and the LCD text
+   the driver writes at shutdown. */
+static mt32emu_report_handler_version MT32EMU_C_CALL AIL_Synth_Munt_Version(mt32emu_report_handler_i report_handler)
+{
+    (void)report_handler;
+    return MT32EMU_REPORT_HANDLER_VERSION_0;
+}
+
+static void MT32EMU_C_CALL AIL_Synth_Munt_Debug(void * instance_data, const char * fmt, va_list list)
+{
+    char message[256];
+    char line[272];
+
+    vsnprintf(message, sizeof(message), fmt, list);
+    snprintf(line, sizeof(line), "Munt: %s", message);
+    AIL_Synth_Diagnostic(instance_data, line);
+}
+
+static void MT32EMU_C_CALL AIL_Synth_Munt_LCD(void * instance_data, const char * lcd_message)
+{
+    char line[96];
+
+    snprintf(line, sizeof(line), "Munt: MT-32 display: %s", lcd_message);
+    AIL_Synth_Diagnostic(instance_data, line);
+}
+
+static const mt32emu_report_handler_i_v0 ail_synth_munt_reports =
+{
+    AIL_Synth_Munt_Version,                         /* getVersionID */
+    AIL_Synth_Munt_Debug,                           /* printDebug */
+    NULL,                                           /* onErrorControlROM */
+    NULL,                                           /* onErrorPCMROM */
+    AIL_Synth_Munt_LCD,                             /* showLCDMessage */
+    NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
+};
+
 struct s_AIL_SYNTH * AIL_Synth_Create(enum e_XMIDI_SYNTH synth, uint32_t sample_rate, AIL_Synth_Register_Observer_Fn observer_fn, XMIDI_Diagnostic_Fn diagnostic_fn, void * user)
 {
     struct s_AIL_SYNTH * ail_synth;
@@ -167,8 +207,9 @@ struct s_AIL_SYNTH * AIL_Synth_Create(enum e_XMIDI_SYNTH synth, uint32_t sample_
     }
     if(synth == XMIDI_SYNTH_MT32)
     {
-        mt32emu_report_handler_i no_report_handler = { NULL };
-        ail_synth->mt32 = mt32emu_create_context(no_report_handler, NULL);
+        mt32emu_report_handler_i report_handler;
+        report_handler.v0 = &ail_synth_munt_reports;
+        ail_synth->mt32 = mt32emu_create_context(report_handler, ail_synth);
         if(ail_synth->mt32 == NULL)
         {
             free(ail_synth);

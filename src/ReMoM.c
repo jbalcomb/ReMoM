@@ -354,7 +354,7 @@ int main(int argc, char * argv[])
 //     }
 //     system( "type freopen.out" );
 
-    printf("Hello from the console!");
+    printf("Hello from the console!\n");
 #endif
 #endif
 

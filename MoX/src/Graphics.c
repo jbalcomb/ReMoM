@@ -702,6 +702,7 @@ void DOS_PrintString(char * string)
 /* PFL: int 21h, ah = 9 writes the string to standard output up to its '$' terminator; this does the same through the C library. OGBUG: dead store -- the asm loads SI from string and never uses it */
     terminator = strchr(string, '$');
     fwrite(string, 1, ((terminator != NULL) ? (size_t)(terminator - string) : strlen(string)), stdout);
+    fputc('\n', stdout);                           /* the DOS screen gave way to the game's graphics; a console keeps the line, so end it */
     fflush(stdout);
 /* END:     CLAUDE */
     TRACE_EXIT();
