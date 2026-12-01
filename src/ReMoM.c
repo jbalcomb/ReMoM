@@ -77,6 +77,7 @@
 #include "../platform/include/Platform_Viewport.h"  /* [Video] scale-mode names, for ReMoM.ini */
 
 #include "ReMoM_Init.h"
+#include "MT32_ROM_Download.h"  /* CLAUDE: [Audio] sound_card = mt32 -- offer to download the MT-32 ROMs */
 #include "Automation_Driver.h"  /* Automation_Driver_Frame() */
 
 /* COPILOT */ /* SDL_main.h redefines main() on some platforms (macOS, iOS, Android).
@@ -568,6 +569,66 @@ int main(int argc, char * argv[])
         }
         AIL_Stream_Set_Volume(volume);
         LOG_INFO(LOG_CAT_REMOM, "[Audio] volume = %d (%s)", volume, volume_source);
+    }
+
+    /* CLAUDE: ReMoM.ini [Audio] sound_card -- sbpro2 (the default, src/Settings_Ini.c) plays as INSTALL's Sound Blaster Pro 2 choice
+       whatever CONFIG.MOM says; mt32 as its Roland MT-32 music with Sound Blaster Pro 2 sound effects; config_mom uses CONFIG.MOM's
+       choice, as the original did (ReMoM_Init.c).  Any other value is logged and the default is used. */
+    {
+        static const char * const sound_card_names[] = { "config_mom", "sbpro2", "mt32" };   /* REMOM_SOUND_CARD_* */
+        char ini_value[64];
+        int sound_card = REMOM_SOUND_CARD_SBPRO2;
+        const char * sound_card_source = "default";
+
+        if(
+            (settings_ini_path != NULL) &&
+            STU_GRAF_Read_Ini_Value(settings_ini_path, "Audio", "sound_card", ini_value, sizeof(ini_value)) &&
+            (ini_value[0] != '\0')
+        )
+        {
+            if(stu_stricmp(ini_value, "sbpro2") == 0)
+            {
+                sound_card_source = settings_ini_path;
+            }
+            else if(stu_stricmp(ini_value, "mt32") == 0)
+            {
+                sound_card = REMOM_SOUND_CARD_MT32;
+                sound_card_source = settings_ini_path;
+            }
+            else if(stu_stricmp(ini_value, "config_mom") == 0)
+            {
+                sound_card = REMOM_SOUND_CARD_CONFIG_MOM;
+                sound_card_source = settings_ini_path;
+            }
+            else
+            {
+                LOG_WARN(LOG_CAT_REMOM, "%s [Audio] sound_card = \"%s\" is not sbpro2, mt32 or config_mom -- using sbpro2", settings_ini_path, ini_value);
+            }
+        }
+        ReMoM_Set_Sound_Card(sound_card);
+        LOG_INFO(LOG_CAT_REMOM, "[Audio] sound_card = %s (%s)", sound_card_names[sound_card], sound_card_source);
+
+        /* CLAUDE: the MT-32 needs its ROMs before the sound setup (ReMoM_Init_Engine) looks for them, so ask now -- before the window, the
+           logos and the intro.  Not in automated runs (--offscreen, --scenario, --replay), which must not stop for a question. */
+        if(sound_card == REMOM_SOUND_CARD_MT32)
+        {
+            int interactive = 1;
+            int argi;
+
+            for(argi = 1; argi < argc; argi++)
+            {
+                if(
+                    (stu_strcmp(argv[argi], "--offscreen") == 0) ||
+                    (stu_strcmp(argv[argi], "--headless") == 0) ||
+                    (stu_strcmp(argv[argi], "--scenario") == 0) ||
+                    (stu_strcmp(argv[argi], "--replay") == 0)
+                )
+                {
+                    interactive = 0;
+                }
+            }
+            MT32_ROM_Download_Offer(interactive);
+        }
     }
 
     LOG_INFO(LOG_CAT_REMOM, "DEBUG: [%s, %d]: BEFORE: Startup_Platform()", __FILE__, __LINE__);

@@ -6,6 +6,7 @@
  *   CONFIG.MOM -> sound config -> Init_Drivers -> Allocate_Data_Space -> resources
  */
 
+#include "../MoX/src/AIL.h"  /* CLAUDE: AIL_MT32_ROMs_Available() */
 #include "../MoX/src/CFG.h"
 #include "../MoX/src/DOS.h"
 #include "../MoX/src/EMS/EMS.h"
@@ -85,13 +86,31 @@ int ReMoM_Preflight_Game_Data(void)
 
     if(n_missing == 0)
     {
+        /* CLAUDE: FAT.OPL holds the instruments the music is played with (the Sound Blaster Pro 2 driver's timbres, ReMoM.ini [Audio]
+           sound_card = sbpro2, the default).  Without it the game still runs, with sound effects but no music, so this warns and goes on. */
+        FILE * timbre_fp = STU_GRAF_Open_Asset("FAT.OPL", "rb");
+        if(timbre_fp != NULL)
+        {
+            fclose(timbre_fp);
+        }
+        else
+        {
+            LOG_WARN(LOG_CAT_GENERAL, "Preflight: missing FAT.OPL -- no music");
+            Platform_Show_Error("ReMoM - No Music",
+                                "ReMoM could not find FAT.OPL, the instruments the music is played with.\n\n"
+                                "The game will run with sound effects but no music.\n\n"
+                                "Copy the FAT.* files from your original\n"
+                                "Master of Magic v1.31 installation into the folder\n"
+                                "with your .LBX files.\n\n"
+                                "See PLAYING.md for details.");
+        }
         return 0;
     }
 
     snprintf(message, sizeof(message),
              "ReMoM could not find your Master of Magic game data.\n\n"
              "Missing: %s\n\n"
-             "Copy every .LBX file from your original\n"
+             "Copy every .LBX file and the FAT.* files from your original\n"
              "Master of Magic v1.31 installation into the same folder as\n"
              "the ReMoM executable (or set the REMOM_DATA_DIR environment\n"
              "variable to point at them).\n\n"
@@ -209,6 +228,14 @@ void ReMoM_Check_Data_Compat(void)
 }
 
 
+/* CLAUDE: ReMoM.ini [Audio] sound_card (src/ReMoM.c), REMOM_SOUND_CARD_*; sbpro2 is the default */
+static int remom_sound_card = REMOM_SOUND_CARD_SBPRO2;
+
+void ReMoM_Set_Sound_Card(int sound_card)
+{
+    remom_sound_card = (sound_card == REMOM_SOUND_CARD_CONFIG_MOM || sound_card == REMOM_SOUND_CARD_MT32) ? sound_card : REMOM_SOUND_CARD_SBPRO2;
+}
+
 
 void ReMoM_Init_Engine(void)
 {
@@ -243,12 +270,32 @@ void ReMoM_Init_Engine(void)
         stu_fclose(file_handle);
     }
     /* BEGIN:   CLAUDE */
-    /* ReMoM default, not OG behaviour: a missing or all-zero CONFIG.MOM ("no sound card" -- the shipped asset is 20 zero bytes) is taken as
-       INSTALL's Sound Blaster Pro 2 choice (card code 32 for music and digital, 220h, IRQ 7, DMA 1), so music plays with no setup: the
-       YMF262 build of the AIL 2.14 driver with FAT.OPL, the path tests/ail_oracle/ matches against OG 1.31 (PLAN-AIL-Port.md Phase 3).
-       A CONFIG.MOM with any card chosen is used as it is. */
-    if(config_mom.MIDI_ID == 0 && config_mom.DIGI_ID == 0)
+    /* ReMoM default, not OG behaviour: CONFIG.MOM is taken as INSTALL's Sound Blaster Pro 2 choice (card code 32 for music and digital,
+       220h, IRQ 7, DMA 1), so music plays with no setup: the YMF262 build of the AIL 2.14 driver with FAT.OPL, the path tests/ail_oracle/
+       matches against OG 1.31 (PLAN-AIL-Port.md Phase 3).  It is the best the port plays: every other music card ends up on the same OPL3
+       or on the mono OPL2 build (AIL.c AIL_register_driver), and Roland / General MIDI also wait at startup for a timbre upload to finish
+       playing (SOUND.c), which never finishes where there is no audio stream.
+       With ReMoM.ini [Audio] sound_card = config_mom, a CONFIG.MOM with a card chosen is used as it is, and only a missing or all-zero one
+       ("no sound card" -- the shipped asset is 20 zero bytes) gets the Sound Blaster Pro 2.
+       With sound_card = mt32, the music is INSTALL's Roland MT-32 choice (card code 49, MPU-401 at 330h) and the sound effects the Sound
+       Blaster Pro 2's; AIL.c plays it with Munt if the MT-32 ROMs are there, else on the OPL3 with FAT.OPL. */
+    if(remom_sound_card == REMOM_SOUND_CARD_MT32)
     {
+        LOG_INFO(LOG_CAT_STU_SND, "Sound card: Roland MT-32 music (MPU-401 330h), Sound Blaster Pro 2 sound effects (220h, IRQ 7, DMA 1) ([Audio] sound_card = mt32; CONFIG.MOM has music card %u, digital card %u)", (unsigned)config_mom.MIDI_ID, (unsigned)config_mom.DIGI_ID);
+        config_mom.MIDI_IO = 0x330;
+        config_mom.MIDI_ID = 49;
+        config_mom.MIDI_IRQ = 2;
+        config_mom.DIGI_IO = 0x220;
+        config_mom.DIGI_ID = 32;
+        config_mom.DIGI_IRQ = 7;
+        config_mom.DIGI_DMA = 1;
+    }
+    else if(
+        (remom_sound_card == REMOM_SOUND_CARD_SBPRO2) ||
+        (config_mom.MIDI_ID == 0 && config_mom.DIGI_ID == 0)
+    )
+    {
+        LOG_INFO(LOG_CAT_STU_SND, "Sound card: Sound Blaster Pro 2 (220h, IRQ 7, DMA 1), the ReMoM default (%s; CONFIG.MOM has music card %u, digital card %u)", (remom_sound_card == REMOM_SOUND_CARD_SBPRO2) ? "[Audio] sound_card = sbpro2" : "CONFIG.MOM missing or no sound card", (unsigned)config_mom.MIDI_ID, (unsigned)config_mom.DIGI_ID);
         config_mom.MIDI_IO = 0x220;
         config_mom.MIDI_ID = 32;
         config_mom.MIDI_IRQ = 7;
@@ -256,7 +303,16 @@ void ReMoM_Init_Engine(void)
         config_mom.DIGI_ID = 32;
         config_mom.DIGI_IRQ = 7;
         config_mom.DIGI_DMA = 1;
-        LOG_INFO(LOG_CAT_STU_SND, "CONFIG.MOM missing or no sound card: using the ReMoM default, Sound Blaster Pro 2 (220h, IRQ 7, DMA 1)");
+    }
+    /* The Roland MT-32 (card code 49) is played by Munt and needs its ROMs.  Without them the music is the Sound Blaster Pro 2's: the Roland
+       driver's start-up sequence (SOUND.c, SNDDRV.LBX entry 20) asks for timbres FAT.OPL does not have, and the game stops on
+       SND_Timbre_Missing.  The sound effects stay as chosen. */
+    if(config_mom.MIDI_ID == 49 && AIL_MT32_ROMs_Available() == 0)
+    {
+        LOG_WARN(LOG_CAT_STU_SND, "Sound card: Roland MT-32 music chosen, but its ROMs are missing -- the music is the Sound Blaster Pro 2's (220h)");
+        config_mom.MIDI_IO = 0x220;
+        config_mom.MIDI_ID = 32;
+        config_mom.MIDI_IRQ = 7;
     }
     /* END:     CLAUDE */
 

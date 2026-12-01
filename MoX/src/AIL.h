@@ -179,6 +179,9 @@ void far cdecl AIL_release_channel(HDRIVER driver, unsigned channel);
 
 /* CLAUDE: not AIL -- ReMoM's volume knob on AIL's output (music and effects), 0-100 percent; ReMoM.ini [Audio] volume, default 60 */
 void AIL_Stream_Set_Volume(int percent);
+/* CLAUDE: not AIL -- 1 if the MT-32 ROMs are there and Munt recognizes them (MT32_CONTROL.ROM, MT32_PCM.ROM: the user-data folder, then the
+   game data).  Without them the Roland MT-32 driver cannot be played: its start-up sequence asks for timbres FAT.OPL does not have. */
+int AIL_MT32_ROMs_Available(void);
 
 #ifdef __cplusplus
 }

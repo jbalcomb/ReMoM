@@ -3,14 +3,17 @@
     released as open-source freeware 2000-05-26 -- see ext/ail214/README.md):
         XMIDI.ASM  v1.10 of 14-Oct-92  -- the XMIDI sequencer        -> ail/src/XMIDI.c
         YAMAHA.INC v1.02 of 13-Nov-92  -- the YM3812/YMF262 synth   -> ail/src/YAMAHA.c
+        MT32.INC   v1.01 of 12-Mar-92  -- the Roland MT-32 MIDI interpreter, with MPU401.INC's send_byte -> ail/src/MT32.c
     Each routine carries the name of its .ASM procedure.  The .ADV files built from that source are byte-identical to the drivers in
     Master of Magic 1.31's SNDDRV.LBX (tools/ail_build_drivers.py).  doc/@Devel/AIL-Internals.md describes the design.
 
     Everything that was a global of the loaded driver image is a field of struct s_XMIDI_DRIVER, so several drivers can exist at once
     (a renderer, a test, the game).  OPL register writes leave through write_register_fn -- the one place update_reg() did OUT.
 
-    Build variants (AIL.MAK's /d switches) are a runtime choice: XMIDI_SYNTH_YMF262 (SBPRO2: the OPL3 path) and XMIDI_SYNTH_YM3812
-    (SBSTD / ADLIBSTD: mono OPL2).  The dual-OPL2 STEREO_3812 builds (SBPRO1, PAS), PASOPL and ADLIBG are not ported yet.
+    Build variants (AIL.MAK's /d switches) are a runtime choice: XMIDI_SYNTH_YMF262 (SBPRO2: the OPL3 path), XMIDI_SYNTH_YM3812
+    (SBSTD / ADLIBSTD: mono OPL2) and XMIDI_SYNTH_MT32 (MT32MPU: Roland MT-32 on an MPU-401, its MIDI bytes leaving through
+    send_byte_fn -- the one place MPU401.INC's send_byte did OUT).  The dual-OPL2 STEREO_3812 builds (SBPRO1, PAS), PASOPL, ADLIBG and the
+    MT-32 on the Sound Blaster MIDI port (SBMIDI) are not ported yet.
 */
 #ifndef XMIDI_H
 #define XMIDI_H
@@ -47,10 +50,18 @@ extern "C" {
 #define YAMAHA_NUM_4OP_VOICES   6                   /* NUM_4OP_VOICES (YMF262) */
 #define YAMAHA_MAX_SLOTS        20                  /* NUM_SLOTS: 16 (YM3812) or 20 (YMF262) */
 
+/* MT32.INC driver-specific configuration equates (MAX_REC_CHAN, MAX_TRUE_CHAN and MIN_TRUE_CHAN are YAMAHA.INC's: 10, 9, 2) */
+#define MT32_DEF_SYNTH_VOL      90                  /* DEF_SYNTH_VOL: init vol=90% (avoid MT-32 distortion) */
+#define MT32_SYSEX_SIZE         32                  /* SYSEX_SIZE: controller sysex queue size in bytes */
+#define MT32_SYSEX_Q_CNT        3                   /* SYSEX_Q_CNT: # of sysex controller queues */
+#define MT32_NUM_TIMBS          64                  /* NUM_TIMBS: # of RAM timbres */
+#define MT32_DISPLAY_SIZE       20                  /* display_size: 20 char LCD display (MT-32) */
+
 enum e_XMIDI_SYNTH
 {
     XMIDI_SYNTH_YM3812 = 0,                         /* SBSTD, ADLIBSTD: one OPL2 */
-    XMIDI_SYNTH_YMF262 = 1                          /* SBPRO2: OPL3 with 4-op voices */
+    XMIDI_SYNTH_YMF262 = 1,                         /* SBPRO2: OPL3 with 4-op voices */
+    XMIDI_SYNTH_MT32 = 2                            /* MT32MPU: Roland MT-32 through an MPU-401 */
 };
 
 /* the state table (XMIDI.ASM state_table STRUC); the caller allocates it, size XMIDI_Get_State_Size() */
@@ -99,6 +110,8 @@ struct s_XMIDI_STATE
 
 typedef void (*XMIDI_Write_Register_Fn)(void * user, uint16_t opl_register, uint8_t value);
 typedef void (*XMIDI_Diagnostic_Fn)(void * user, const char * message);
+typedef void (*XMIDI_Send_Byte_Fn)(void * user, uint8_t data_byte);                /* MPU401.INC send_byte: one MIDI byte out */
+typedef void (*XMIDI_Sysex_Wait_Fn)(void * user, uint16_t vertical_retraces);      /* MT32.INC sysex_wait: wait n VBL periods */
 
 /* the driver's globals: XMIDI.ASM's and YAMAHA.INC's data */
 struct s_XMIDI_DRIVER
@@ -107,6 +120,8 @@ struct s_XMIDI_DRIVER
     XMIDI_Write_Register_Fn write_register_fn;      /* update_reg()'s OUT; register 000-1F5 (1xx = OPL3 second array) */
     XMIDI_Diagnostic_Fn diagnostic_fn;              /* reconstruction diagnostics: the paths AIL leaves undefined */
     void * user;
+    XMIDI_Send_Byte_Fn send_byte_fn;                /* XMIDI_SYNTH_MT32: send_byte()'s OUT to the MPU-401 data port */
+    XMIDI_Sysex_Wait_Fn sysex_wait_fn;              /* XMIDI_SYNTH_MT32: sysex_wait(), or NULL not to wait */
 
     /* ---- XMIDI.ASM ---- */
     int8_t ctrl_hash[256];
@@ -201,14 +216,37 @@ struct s_XMIDI_DRIVER
     uint8_t midi_voices[XMIDI_NUM_CHANS];
     int8_t v_channel[YAMAHA_MAX_VOICES];
     uint16_t s_v_priority[YAMAHA_MAX_SLOTS];
+
+    /* ---- MT32.INC ---- */
+    struct
+    {
+        uint8_t patch_bank[128];
+        uint16_t chksum;
+        uint8_t string_buf[32];
+        uint8_t sysex_queues[MT32_SYSEX_SIZE * MT32_SYSEX_Q_CNT];
+        uint8_t m_ad[MT32_SYSEX_Q_CNT];
+        uint8_t k_ad[MT32_SYSEX_Q_CNT];
+        uint8_t l_ad[MT32_SYSEX_Q_CNT];
+        uint8_t queue_ptrs[MT32_SYSEX_Q_CNT];
+        uint32_t note_event;                        /* note_event_h:note_event_l, used for LRU counting */
+        uint32_t timb_hist[MT32_NUM_TIMBS];         /* last note event count for LRU */
+        uint8_t timb_bank[MT32_NUM_TIMBS];          /* GTR bank */
+        uint8_t timb_num[MT32_NUM_TIMBS];           /* GTR # */
+        uint8_t timb_attribs[MT32_NUM_TIMBS];       /* bit 7=in use 6=protected */
+        int8_t chan_timbs[XMIDI_NUM_CHANS];         /* indexes used by channels 1-16 (-1 if internal/uninit'd) */
+        uint8_t midi_bank[XMIDI_NUM_CHANS];         /* Patch Bank Select values */
+        int8_t midi_program[XMIDI_NUM_CHANS];       /* program change # / channel */
+    } mt32;
 };
 
 /* the driver's public procedures (XMIDI.ASM driver_index); a sequence handle is a byte offset into sequence_state (0, 4, ... 28), -1 none */
 void XMIDI_Driver_Create(struct s_XMIDI_DRIVER * driver, enum e_XMIDI_SYNTH synth, XMIDI_Write_Register_Fn write_register_fn, XMIDI_Diagnostic_Fn diagnostic_fn, void * user);
+/* XMIDI_SYNTH_MT32: where its MIDI bytes go, and who waits for sysex_wait (NULL: no wait) */
+void XMIDI_Driver_Set_MIDI_Out(struct s_XMIDI_DRIVER * driver, XMIDI_Send_Byte_Fn send_byte_fn, XMIDI_Sysex_Wait_Fn sysex_wait_fn);
 const char * XMIDI_Describe_Driver_Data_Suffix(const struct s_XMIDI_DRIVER * driver);
 void XMIDI_Init_Driver(struct s_XMIDI_DRIVER * driver);
 void XMIDI_Serve_Driver(struct s_XMIDI_DRIVER * driver);
-void XMIDI_Shutdown_Driver(struct s_XMIDI_DRIVER * driver);
+void XMIDI_Shutdown_Driver(struct s_XMIDI_DRIVER * driver, const char * sign_off);  /* sign_off: write_display's string, or NULL */
 uint16_t XMIDI_Get_State_Size(void);
 int16_t XMIDI_Register_Seq(struct s_XMIDI_DRIVER * driver, const uint8_t * xmid, int16_t num, struct s_XMIDI_STATE * state, const uint8_t * ctrl);
 void XMIDI_Release_Seq(struct s_XMIDI_DRIVER * driver, int16_t sequence);
@@ -224,11 +262,32 @@ void XMIDI_Branch_Index(struct s_XMIDI_DRIVER * driver, int16_t sequence, uint8_
 int16_t XMIDI_Lock_Channel(struct s_XMIDI_DRIVER * driver);
 void XMIDI_Release_Channel(struct s_XMIDI_DRIVER * driver, int16_t chan);
 
+/* the synth's own public procedures (driver_index), for whichever synth the driver was created with */
+uint16_t XMIDI_Synth_Get_Cache_Size(struct s_XMIDI_DRIVER * driver);
+void XMIDI_Synth_Define_Cache(struct s_XMIDI_DRIVER * driver, uint8_t * address, uint16_t size);
+uint16_t XMIDI_Synth_Get_Request(struct s_XMIDI_DRIVER * driver, int16_t sequence);
+void XMIDI_Synth_Install_Timbre(struct s_XMIDI_DRIVER * driver, uint8_t bank, uint8_t num, const uint8_t * address);
+void XMIDI_Synth_Send_CV_Msg(struct s_XMIDI_DRIVER * driver, uint8_t stat, uint8_t d1, uint8_t d2);
+/* MT32.INC only (nothing for the YAMAHA builds, which have no such procedures) */
+void XMIDI_Synth_Send_Sysex_Msg(struct s_XMIDI_DRIVER * driver, uint8_t addr_a, uint8_t addr_b, uint8_t addr_c, const uint8_t * data, uint16_t size, uint16_t wait);
+void XMIDI_Synth_Write_Display(struct s_XMIDI_DRIVER * driver, const char * string);
+
 uint16_t YAMAHA_Get_Cache_Size(struct s_XMIDI_DRIVER * driver);
 void YAMAHA_Define_Cache(struct s_XMIDI_DRIVER * driver, uint8_t * address, uint16_t size);
 uint16_t YAMAHA_Get_Request(struct s_XMIDI_DRIVER * driver, int16_t sequence);
 void YAMAHA_Install_Timbre(struct s_XMIDI_DRIVER * driver, uint8_t bank, uint8_t num, const uint8_t * address);
 void YAMAHA_Send_MIDI_Message(struct s_XMIDI_DRIVER * driver, uint8_t stat, uint8_t d1, uint8_t d2);
+
+uint16_t MT32_Get_Cache_Size(struct s_XMIDI_DRIVER * driver);
+void MT32_Define_Cache(struct s_XMIDI_DRIVER * driver, uint8_t * address, uint16_t size);
+uint16_t MT32_Get_Request(struct s_XMIDI_DRIVER * driver, int16_t sequence);
+void MT32_Install_Timbre(struct s_XMIDI_DRIVER * driver, uint8_t bank, uint8_t num, const uint8_t * address);
+void MT32_Send_MIDI_Message(struct s_XMIDI_DRIVER * driver, uint8_t stat, uint8_t d1, uint8_t d2);
+void MT32_Send_Sysex_Msg(struct s_XMIDI_DRIVER * driver, uint8_t addr_a, uint8_t addr_b, uint8_t addr_c, const uint8_t * data, uint16_t size, uint16_t wait);
+void MT32_Write_Display(struct s_XMIDI_DRIVER * driver, const char * string);
+void MT32_Protect_Timbre(struct s_XMIDI_DRIVER * driver, uint8_t bank, uint8_t num);
+void MT32_Unprotect_Timbre(struct s_XMIDI_DRIVER * driver, uint8_t bank, uint8_t num);
+uint16_t MT32_Timbre_Status(struct s_XMIDI_DRIVER * driver, uint8_t bank, uint8_t num);
 
 #ifdef __cplusplus
 }

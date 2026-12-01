@@ -9,6 +9,12 @@
 DOSBox-X runs windowed (the menu is how the capture is started), with an OPL3 at 388h/220h and Nuked as its OPL emulator.  The
 capture is started from the window's native menu ("Record FM (OPL) output") by posting WM_COMMAND, before the game makes a sound
 (DOSBox-X begins the file at the first note), and stopped the same way after --seconds.  Windows only.
+
+    --midi ROMDIR
+               capture the MIDI output instead (the Roland MT-32 driver): an intelligent-mode MPU-401 at 330h playing into DOSBox-X's own
+               MT-32 with the ROMs in ROMDIR (MT32_CONTROL.ROM, MT32_PCM.ROM), recorded with the "Record MIDI output" menu item as a
+               Standard MIDI File.  The game's CONFIG.MOM must choose the Roland (music driver 49, port 330h).  Compare with
+               tools/ail_midi_compare.py.
 """
 import argparse
 import ctypes
@@ -66,6 +72,7 @@ def main():
     ap.add_argument('--seconds', type=float, default=90)
     ap.add_argument('--command', default='MAGIC.EXE')
     ap.add_argument('--arm-delay', type=float, default=1.0, help='seconds between the window appearing and arming the capture')
+    ap.add_argument('--midi', metavar='ROMDIR', help='capture the MIDI output to an MT-32 with these ROMs, instead of the OPL')
     args = ap.parse_args()
 
     game = os.path.abspath(args.game)
@@ -77,7 +84,10 @@ def main():
     open(conf, 'w').write(
         '[sdl]\nautolock=false\n[dosbox]\nmemsize=16\ncaptures=%s\n[cpu]\ncore=normal\ncycles=max\n'
         '[sblaster]\nsbtype=sbpro2\nsbbase=220\nirq=7\ndma=1\nhdma=5\noplmode=opl3\noplemu=nuked\noplrate=49716\n'
-        '[log]\nlogfile=%s\n[dos]\nxms=true\nems=true\n[autoexec]\nmount c "%s"\nc:\n%s\n' % (capture, os.path.join(capture, 'dosbox.log'), game, args.command))
+        '%s'
+        '[log]\nlogfile=%s\n[dos]\nxms=true\nems=true\n[autoexec]\nmount c "%s"\nc:\n%s\n' % (capture,
+            '' if args.midi is None else '[midi]\nmpu401=intelligent\nmpubase=330\nmididevice=mt32\n[mt32]\nromdir=%s\n' % os.path.abspath(args.midi),
+            os.path.join(capture, 'dosbox.log'), game, args.command))
 
     proc = subprocess.Popen([args.dosbox, '-fastlaunch', '-conf', conf], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     hwnd = None
@@ -91,12 +101,13 @@ def main():
         sys.exit('ERROR: no DOSBox-X window with a menu for pid %d' % proc.pid)
 
     items = walk_menu(user32.GetMenu(hwnd))
-    record = [item for item in items if 'OPL' in item[1] and 'Record' in item[1]]
+    what = 'OPL' if args.midi is None else 'MIDI'
+    record = [item for item in items if what in item[1] and 'Record' in item[1]]
     if not record:
         proc.kill()
         for depth, text, item_id in items:
             print('%s%s  [%d]' % ('  ' * depth, text, item_id))
-        sys.exit('ERROR: no "Record ... OPL" item in the menu (tree above)')
+        sys.exit('ERROR: no "Record ... %s" item in the menu (tree above)' % what)
     record_id = record[0][2]
     print('menu item: %r id %d' % (record[0][1], record_id))
 

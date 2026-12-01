@@ -38,6 +38,30 @@ void Platform_Show_Error(const char * title, const char * message)
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, message, NULL);
 }
 
+int Platform_Ask_Yes_No(const char * title, const char * message)
+{
+    const SDL_MessageBoxButtonData buttons[2] =
+    {
+        { SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "No" },
+        { SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Yes" }
+    };
+    SDL_MessageBoxData data;
+    int button_id = 0;
+
+    SDL_zero(data);
+    data.flags = SDL_MESSAGEBOX_INFORMATION;
+    data.title = title;
+    data.message = message;
+    data.numbuttons = 2;
+    data.buttons = buttons;
+    if(!SDL_ShowMessageBox(&data, &button_id))
+    {
+        LOG_WARN(LOG_CAT_SDL3_PFL, "Platform_Ask_Yes_No: SDL_ShowMessageBox failed (%s); taken as no", SDL_GetError());
+        return 0;
+    }
+    return (button_id == 1) ? 1 : 0;
+}
+
 
 // static SDL_Window * sdl3_window;                    // static SDL_Window *screen;
 SDL_Window * sdl3_window;

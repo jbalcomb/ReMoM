@@ -81,6 +81,15 @@ static const STU_INI_Setting settings_ini_settings[] =
         "  100 is the full level the original's sound card put out, which can be loud.",
         0
     },
+    {
+        "Audio", "sound_card", "sbpro2",
+        "sound_card: which of the original's sound cards ReMoM plays as.  sbpro2 | mt32 | config_mom  (default: sbpro2)\n"
+        "  sbpro2      Sound Blaster Pro 2: OPL3 music and digital sound effects.\n"
+        "  mt32        Roland MT-32 music, with the Sound Blaster Pro 2's sound effects.  Needs the MT-32 ROMs;\n"
+        "              ReMoM offers to download them.  Until then the music is the Sound Blaster Pro 2's.\n"
+        "  config_mom  the card chosen in CONFIG.MOM by the original's INSTALL program.",
+        0
+    },
 };
 #define SETTINGS_INI_SETTING_COUNT  ((int)(sizeof(settings_ini_settings) / sizeof(settings_ini_settings[0])))
 

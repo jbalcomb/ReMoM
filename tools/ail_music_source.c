@@ -118,7 +118,7 @@ static int Register_And_Start(struct s_AIL_MUSIC_SOURCE * source, struct s_XMIDI
         fprintf(stderr, "ail: ERROR: AIL_register_sequence failed\n");
         return -1;
     }
-    while((timbre = YAMAHA_Get_Request(driver, source->sequence)) != 0xFFFF)
+    while((timbre = XMIDI_Synth_Get_Request(driver, source->sequence)) != 0xFFFF)
     {
         timbre_data = Timbre_Load(source->gtl, source->gtl_size, (uint8_t)(timbre >> 8), (uint8_t)(timbre & 0xFF));
         if(timbre_data == NULL)
@@ -126,7 +126,7 @@ static int Register_And_Start(struct s_AIL_MUSIC_SOURCE * source, struct s_XMIDI
             fprintf(stderr, "ail: ERROR: timbre bank %u patch %u not in the timbre file (the game stops with SND_ERR_TIMBRE)\n", (unsigned)(timbre >> 8), (unsigned)(timbre & 0xFF));
             return -1;
         }
-        YAMAHA_Install_Timbre(driver, (uint8_t)(timbre >> 8), (uint8_t)(timbre & 0xFF), timbre_data);
+        XMIDI_Synth_Install_Timbre(driver, (uint8_t)(timbre >> 8), (uint8_t)(timbre & 0xFF), timbre_data);
     }
     XMIDI_Start_Seq(driver, source->sequence);
     return 0;
@@ -160,7 +160,7 @@ int AIL_Music_Source_Start(struct s_AIL_MUSIC_SOURCE * source, struct s_XMIDI_DR
 
     /* Sound_Init: the state table, the timbre cache (capped at 2000 bytes) */
     source->state = (struct s_XMIDI_STATE *)malloc(XMIDI_Get_State_Size());
-    cache_size = YAMAHA_Get_Cache_Size(driver);
+    cache_size = XMIDI_Synth_Get_Cache_Size(driver);
     if(cache_size > GAME_TIMBRE_CACHE_MAX)
     {
         cache_size = GAME_TIMBRE_CACHE_MAX;
@@ -171,7 +171,7 @@ int AIL_Music_Source_Start(struct s_AIL_MUSIC_SOURCE * source, struct s_XMIDI_DR
         fprintf(stderr, "ail: ERROR: out of memory for the state table / timbre cache\n");
         return -1;
     }
-    YAMAHA_Define_Cache(driver, source->cache, cache_size);
+    XMIDI_Synth_Define_Cache(driver, source->cache, cache_size);
 
     return Register_And_Start(source, driver);
 }

@@ -47,3 +47,14 @@ Decode with `python3 tools/dro_dump.py FILE.dro` (one `<ms> <register> <value>` 
 
 - **The register/value sequence is deterministic.** Two intro captures agreed write for write: the 3667 writes of the shorter run are an exact prefix of the longer run's 3792.
 - **The millisecond timings are not.** `cycles=max` lets emulation speed vary. Compare sequences, and treat time only as ordering.
+
+## The Roland MT-32: OG 1.31's MIDI output (2026-11-30)
+
+`oracle_startup_intro_mt32.mid` (14646 bytes, SHA256 `7f309d9df921c2419bb4decb688d9ab8599095914791bed54083c2153fb71c96`) is every MIDI byte `MAGIC.EXE` sent through the MPU-401 for its first 40 s with the Roland MT-32 driver: the driver's reset and set-up, the Roland start-up sequence (`SNDDRV.LBX` entry 20), the timbre uploads from `FAT.MT`, and the first 13 s of the intro music. 588 messages, 277 of them system exclusive, 57 note-ons.
+
+- **Game:** the same 1.31 copy, with `CONFIG.MOM` = `30 03 31 00 02 00 20 02 20 00 07 00 01 00 00 00 00 00 00 00` (music driver 49, Roland, at 330h; digital driver 32, Sound Blaster Pro 2) and the same `MAGIC.SET` change.
+- **Capture:** `python3 tools/ail_capture_opl_oracle.py --midi ROMDIR --arm-delay 0 --seconds 40`, DOSBox-X's "Record MIDI output" (a Standard MIDI File). DOSBox-X did not find the ROMs in `romdir` and played through its default MIDI device, which does not change what it records: the bytes the game sent.
+- **Port:** ReMoM with `[Audio] sound_card = mt32`, the ROMs in the user-data folder, `REMOM_MIDI_LOG=FILE`, `--offscreen` for 40 s.
+- **Result:** `python3 tools/ail_midi_compare.py --oracle oracle_startup_intro_mt32.mid --port FILE --align-note`: all 588 messages match byte for byte; timed from the first note-on, the largest difference is 2.7 ms. The time from start-up to the first note differs (11.5 s here) because it is the game loading and the logos, not the driver.
+
+Not a ctest: the port's side needs the MT-32 ROMs, which are not in the repository.

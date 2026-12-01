@@ -25,6 +25,18 @@ extern "C" {
 void ReMoM_Init_Engine(void);
 
 /**
+ * ReMoM.ini [Audio] sound_card, whatever CONFIG.MOM says:
+ *   REMOM_SOUND_CARD_SBPRO2 (the default): INSTALL's Sound Blaster Pro 2 choice, for music and sound effects;
+ *   REMOM_SOUND_CARD_MT32: Roland MT-32 music (MPU-401, 330h) with Sound Blaster Pro 2 sound effects;
+ *   REMOM_SOUND_CARD_CONFIG_MOM: CONFIG.MOM's choice, as the original did.
+ * Call before ReMoM_Init_Engine().
+ */
+#define REMOM_SOUND_CARD_CONFIG_MOM     0
+#define REMOM_SOUND_CARD_SBPRO2         1
+#define REMOM_SOUND_CARD_MT32           2
+void ReMoM_Set_Sound_Card(int sound_card);
+
+/**
  * Fail-soft check for the presence of the original Master of Magic game data.
  * Resolves a small set of required .LBX files via the STU_GRAF search path.
  * If any are missing, shows a clear, actionable error (GUI box on player

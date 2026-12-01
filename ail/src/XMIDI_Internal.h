@@ -43,4 +43,10 @@ void YAMAHA_Reset_Synth(struct s_XMIDI_DRIVER * driver);
 void YAMAHA_Shutdown_Synth(struct s_XMIDI_DRIVER * driver);
 void YAMAHA_Init_Synth(struct s_XMIDI_DRIVER * driver);
 
+/* MT32.INC, called from XMIDI.ASM */
+void MT32_Reset_Synth(struct s_XMIDI_DRIVER * driver);
+void MT32_Init_Synth(struct s_XMIDI_DRIVER * driver);
+void MT32_Send_MIDI_Sysex(struct s_XMIDI_DRIVER * driver, const uint8_t * src, uint8_t type, uint16_t len);
+void MT32_Sysex_Wait(struct s_XMIDI_DRIVER * driver, uint16_t delay);
+
 #endif /* XMIDI_INTERNAL_H */

@@ -15,6 +15,13 @@
 #include <stdio.h>
 
 
+int Platform_Ask_Yes_No(const char * title, const char * message)
+{
+    /* No one to ask in windowless mode -- the question goes to stderr and the answer is no. */
+    fprintf(stderr, "%s: %s [answered no: windowless]\n", title, message);
+    return 0;
+}
+
 void Platform_Show_Error(const char * title, const char * message)
 {
     /* No GUI in windowless mode -- stderr is the channel DeMoM / CI observes. */

@@ -6,8 +6,8 @@
 
       - AIL_register_driver() takes the driver image the game loaded from SNDDRV.LBX and reads its Driver Description Table the way the
         image's own describe_driver does (driver_index -> function 100 -> "mov ax,OFFSET DDT").  The DDT's drvr_type and data_suffix pick
-        the C driver: XMIDI "OPL" -> YMF262, "AD" -> YM3812, "MT" (Roland MT-32: not ported) -> YMF262 with the suffix "OPL" so FAT.OPL is
-        loaded.  The dual-OPL2 builds (SB Pro 1, PAS 8: "AD" with stereo) and the Ad Lib Gold / PAS 16 OPL3 variants are played by the
+        the C driver: XMIDI "OPL" -> YMF262, "AD" -> YM3812, "MT" (Roland MT-32) -> MT32.INC played by Munt when the MT-32 ROMs are there
+        (MT32_CONTROL.ROM, MT32_PCM.ROM: the user-data folder, then the game data), else YMF262 with the suffix "OPL" so FAT.OPL is loaded.  The dual-OPL2 builds (SB Pro 1, PAS 8: "AD" with stereo) and the Ad Lib Gold / PAS 16 OPL3 variants are played by the
         mono YM3812 / the SBPRO2 YMF262 path -- reported in the log.  DSP drivers (type 2) get the C port of DMASOUND.ASM's .VOC player
         (ail/src/DMASOUND.c, Phase 4), mixed into the same stream after the music.
       - The DOS timer (AIL_register_timer, INT 8 at the driver's service_rate) is the stream: AIL_Synth_Render() calls serve_driver
@@ -24,8 +24,11 @@
 #include "DMASOUND.h"
 #include "../../platform/include/Platform.h"
 #include "../../STU/src/STU_LOG.h"
+#include "../../STU/src/STU_GRAF.h"
 
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define AIL_MAX_DRIVERS         16
@@ -60,9 +63,109 @@ static struct s_DMASOUND_DRIVER * ail_stream_dmasound = NULL;  /* the DSP driver
 static volatile int32_t ail_stream_volume_q16 = (AIL_STREAM_DEFAULT_VOLUME * 65536) / 100;  /* the host's volume knob, 1.0 = 65536 */
 static int16_t ail_stream_effects[2 * AIL_STREAM_CHUNK_FRAMES];
 
+#define AIL_MT32_CONTROL_ROM    "MT32_CONTROL.ROM"
+#define AIL_MT32_PCM_ROM        "MT32_PCM.ROM"
+static uint8_t * ail_mt32_control_rom = NULL;      /* the MT-32 ROMs, read once; AIL_Synth keeps its own copy */
+static uint32_t ail_mt32_control_rom_size = 0;
+static uint8_t * ail_mt32_pcm_rom = NULL;
+static uint32_t ail_mt32_pcm_rom_size = 0;
+
 static uint16_t AIL_Read_Word(const uint8_t * p)
 {
     return (uint16_t)(p[0] | (p[1] << 8));
+}
+
+/* the whole file, from the user-data folder, else from the game data; NULL if neither has it */
+static uint8_t * AIL_Read_ROM(const char * name, uint32_t * size)
+{
+    FILE * file = STU_GRAF_Open_User(name, "rb");
+    uint8_t * data = NULL;
+    long length = 0;
+
+    *size = 0;
+    if(file == NULL)
+    {
+        file = STU_GRAF_Open_Asset(name, "rb");
+    }
+    if(file == NULL)
+    {
+        return NULL;
+    }
+    if(fseek(file, 0, SEEK_END) == 0 && (length = ftell(file)) > 0 && fseek(file, 0, SEEK_SET) == 0)
+    {
+        data = (uint8_t *)malloc((size_t)length);
+        if(data != NULL && fread(data, 1, (size_t)length, file) != (size_t)length)
+        {
+            free(data);
+            data = NULL;
+        }
+    }
+    fclose(file);
+    if(data != NULL)
+    {
+        *size = (uint32_t)length;
+    }
+    return data;
+}
+
+/* reads the MT-32 ROMs once; 1 if both are there and Munt recognizes them */
+static int AIL_Load_MT32_ROMs(void)
+{
+    const char * control_id = NULL;
+    const char * pcm_id = NULL;
+
+    if(ail_mt32_control_rom != NULL && ail_mt32_pcm_rom != NULL)
+    {
+        return 1;
+    }
+    ail_mt32_control_rom = AIL_Read_ROM(AIL_MT32_CONTROL_ROM, &ail_mt32_control_rom_size);
+    ail_mt32_pcm_rom = AIL_Read_ROM(AIL_MT32_PCM_ROM, &ail_mt32_pcm_rom_size);
+    if(ail_mt32_control_rom == NULL || ail_mt32_pcm_rom == NULL)
+    {
+        LOG_WARN(LOG_CAT_STU_SND, "AIL: no MT-32 ROMs: %s %s, %s %s (the user-data folder, then the game data)", AIL_MT32_CONTROL_ROM, (ail_mt32_control_rom != NULL) ? "found" : "missing", AIL_MT32_PCM_ROM, (ail_mt32_pcm_rom != NULL) ? "found" : "missing");
+    }
+    else if(AIL_Synth_Identify_MT32_ROMs(ail_mt32_control_rom, ail_mt32_control_rom_size, ail_mt32_pcm_rom, ail_mt32_pcm_rom_size, &control_id, &pcm_id) == 0)
+    {
+        LOG_WARN(LOG_CAT_STU_SND, "AIL: the MT-32 ROMs are not ones Munt knows: %s (%u bytes) is %s, %s (%u bytes) is %s", AIL_MT32_CONTROL_ROM, (unsigned)ail_mt32_control_rom_size, (control_id != NULL) ? control_id : "not a control ROM", AIL_MT32_PCM_ROM, (unsigned)ail_mt32_pcm_rom_size, (pcm_id != NULL) ? pcm_id : "not a PCM ROM");
+    }
+    else
+    {
+        LOG_INFO(LOG_CAT_STU_SND, "AIL: MT-32 ROMs: %s, %s", control_id, pcm_id);
+        return 1;
+    }
+    free(ail_mt32_control_rom);
+    free(ail_mt32_pcm_rom);
+    ail_mt32_control_rom = NULL;
+    ail_mt32_pcm_rom = NULL;
+    return 0;
+}
+
+/* CLAUDE: not AIL -- see AIL.h */
+int AIL_MT32_ROMs_Available(void)
+{
+    return AIL_Load_MT32_ROMs();
+}
+
+/* CLAUDE: not AIL -- REMOM_MIDI_LOG=FILE writes every MIDI byte the MT-32 driver sends, "<tick> <byte hex>" a line (tick = 1/120 s
+   services so far), for comparing with OG 1.31's MIDI output (tools/ail_capture_opl_oracle.py --midi, tools/ail_midi_compare.py) */
+static FILE * ail_midi_log = NULL;
+
+static void AIL_MIDI_Log_Byte(void * user, uint32_t tick, uint8_t data_byte)
+{
+    (void)user;
+    fprintf(ail_midi_log, "%u %02X\n", (unsigned)tick, (unsigned)data_byte);
+    fflush(ail_midi_log);                           /* a few KB in all; survives the process being stopped */
+}
+
+static const char * AIL_Synth_Name(enum e_XMIDI_SYNTH synth)
+{
+    switch(synth)
+    {
+        case XMIDI_SYNTH_YMF262: return "YMF262 (OPL3)";
+        case XMIDI_SYNTH_YM3812: return "YM3812 (OPL2)";
+        case XMIDI_SYNTH_MT32: return "Roland MT-32 (Munt)";
+        default: return "?";
+    }
 }
 
 static struct s_AIL_DRIVER * AIL_Driver(HDRIVER driver, enum e_AIL_DRIVER_KIND kind)
@@ -272,7 +375,6 @@ void far cdecl AIL_shutdown(char far *signoff_msg)
     /* BEGIN:   CLAUDE */
     int itr;
 
-    (void)signoff_msg;
     Platform_Audio_Stream_Lock();
     ail_stream_synth = NULL;
     ail_stream_dmasound = NULL;
@@ -280,7 +382,7 @@ void far cdecl AIL_shutdown(char far *signoff_msg)
     {
         if(ail_drivers[itr].kind == AIL_DRIVER_XMIDI && ail_drivers[itr].ail_synth != NULL)
         {
-            XMIDI_Shutdown_Driver(AIL_Synth_Driver(ail_drivers[itr].ail_synth));
+            XMIDI_Shutdown_Driver(AIL_Synth_Driver(ail_drivers[itr].ail_synth), (const char *)signoff_msg);  /* MT32.INC writes it to the MT-32 display */
         }
     }
     Platform_Audio_Stream_Unlock();
@@ -428,10 +530,14 @@ HDRIVER far cdecl AIL_register_driver(void far *driver_base_addr)
                 LOG_WARN(LOG_CAT_STU_SND, "AIL_register_driver: \"%s\" is a dual-OPL2 (stereo) driver, not ported; played by the mono YM3812 build", ail_driver->device_name);
             }
         }
+        else if(strcmp(ail_driver->desc.data_suffix, "MT") == 0 && AIL_Load_MT32_ROMs() != 0)
+        {
+            ail_driver->synth = XMIDI_SYNTH_MT32;
+        }
         else
         {
             ail_driver->synth = XMIDI_SYNTH_YMF262;
-            LOG_WARN(LOG_CAT_STU_SND, "AIL_register_driver: \"%s\" (timbre file FAT.%s) is not ported; played by the SBP2FM OPL3 build with FAT.OPL", ail_driver->device_name, ail_driver->desc.data_suffix);
+            LOG_WARN(LOG_CAT_STU_SND, "AIL_register_driver: \"%s\" (timbre file FAT.%s) is not ported or has no ROMs; played by the SBP2FM OPL3 build with FAT.OPL", ail_driver->device_name, ail_driver->desc.data_suffix);
             memcpy(ail_driver->desc.data_suffix, "OPL", 4);
         }
     }
@@ -513,6 +619,23 @@ void far cdecl AIL_init_driver(HDRIVER driver, unsigned IO_addr, unsigned IRQ, u
         LOG_ERROR(LOG_CAT_STU_SND, "AIL_init_driver: AIL_Synth_Create failed (rate %u)", (unsigned)ail_stream_rate);
         return;
     }
+    if(ail_driver->synth == XMIDI_SYNTH_MT32 && getenv("REMOM_MIDI_LOG") != NULL && ail_midi_log == NULL)
+    {
+        ail_midi_log = fopen(getenv("REMOM_MIDI_LOG"), "w");
+        if(ail_midi_log != NULL)
+        {
+            AIL_Synth_Set_MIDI_Observer(ail_driver->ail_synth, AIL_MIDI_Log_Byte, NULL);
+            LOG_INFO(LOG_CAT_STU_SND, "AIL_init_driver: MIDI log: %s", getenv("REMOM_MIDI_LOG"));
+        }
+        else
+        {
+            LOG_WARN(LOG_CAT_STU_SND, "AIL_init_driver: cannot write the MIDI log %s", getenv("REMOM_MIDI_LOG"));
+        }
+    }
+    if(ail_driver->synth == XMIDI_SYNTH_MT32 && AIL_Synth_Load_MT32_ROMs(ail_driver->ail_synth, ail_mt32_control_rom, ail_mt32_control_rom_size, ail_mt32_pcm_rom, ail_mt32_pcm_rom_size) == 0)
+    {
+        LOG_ERROR(LOG_CAT_STU_SND, "AIL_init_driver: handle %d: Munt would not open with the MT-32 ROMs it recognized -- the music is silent", driver);
+    }
     Platform_Audio_Stream_Lock();
     XMIDI_Init_Driver(AIL_Synth_Driver(ail_driver->ail_synth));
     if(ail_stream_synth == NULL)
@@ -520,7 +643,7 @@ void far cdecl AIL_init_driver(HDRIVER driver, unsigned IO_addr, unsigned IRQ, u
         ail_stream_synth = ail_driver->ail_synth;
     }
     Platform_Audio_Stream_Unlock();
-    LOG_INFO(LOG_CAT_STU_SND, "AIL_init_driver: handle %d: %s, %u Hz", driver, ail_driver->synth == XMIDI_SYNTH_YMF262 ? "YMF262 (OPL3)" : "YM3812 (OPL2)", (unsigned)ail_stream_rate);
+    LOG_INFO(LOG_CAT_STU_SND, "AIL_init_driver: handle %d: %s, %u Hz", driver, AIL_Synth_Name(ail_driver->synth), (unsigned)ail_stream_rate);
     /* END:     CLAUDE */
 }
 
@@ -768,7 +891,7 @@ unsigned far cdecl AIL_default_timbre_cache_size(HDRIVER driver)
     /* BEGIN:   CLAUDE */
     struct s_XMIDI_DRIVER * xmidi = AIL_XMIDI(driver);
 
-    return (xmidi == NULL) ? 0 : YAMAHA_Get_Cache_Size(xmidi);
+    return (xmidi == NULL) ? 0 : XMIDI_Synth_Get_Cache_Size(xmidi);
     /* END:     CLAUDE */
 }
 
@@ -782,7 +905,7 @@ void far cdecl AIL_define_timbre_cache(HDRIVER driver, void far *cache_addr, uns
         return;
     }
     Platform_Audio_Stream_Lock();
-    YAMAHA_Define_Cache(xmidi, (uint8_t *)cache_addr, (uint16_t)cache_size);
+    XMIDI_Synth_Define_Cache(xmidi, (uint8_t *)cache_addr, (uint16_t)cache_size);
     Platform_Audio_Stream_Unlock();
     /* END:     CLAUDE */
 }
@@ -798,7 +921,7 @@ unsigned far cdecl AIL_timbre_request(HDRIVER driver, HSEQUENCE sequence)
         return 0xFFFF;
     }
     Platform_Audio_Stream_Lock();
-    request = YAMAHA_Get_Request(xmidi, (int16_t)sequence);
+    request = XMIDI_Synth_Get_Request(xmidi, (int16_t)sequence);
     Platform_Audio_Stream_Unlock();
     return request;                                 /* 16 bits, as the asm returns it: 0xFFFF = no request */
     /* END:     CLAUDE */
@@ -821,7 +944,7 @@ void far cdecl AIL_install_timbre(HDRIVER driver, int bank, int patch, void far 
         return;
     }
     Platform_Audio_Stream_Lock();
-    YAMAHA_Install_Timbre(xmidi, (uint8_t)bank, (uint8_t)patch, (const uint8_t *)src_addr);
+    XMIDI_Synth_Install_Timbre(xmidi, (uint8_t)bank, (uint8_t)patch, (const uint8_t *)src_addr);
     Platform_Audio_Stream_Unlock();
     /* END:     CLAUDE */
 }

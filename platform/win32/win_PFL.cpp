@@ -122,6 +122,11 @@ void Platform_Show_Error(const char * title, const char * message)
     MessageBoxA(NULL, message, title, MB_OK | MB_ICONERROR);
 }
 
+int Platform_Ask_Yes_No(const char * title, const char * message)
+{
+    return (MessageBoxA(NULL, message, title, MB_YESNO | MB_ICONQUESTION) == IDYES) ? 1 : 0;
+}
+
 /* CLAUDE: runtime window title -- see Platform.h.  No-ops before the window exists. */
 void Platform_Set_Window_Title(const char * title)
 {

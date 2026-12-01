@@ -21,19 +21,56 @@ noinst_LIBRARIES = \
     libail.a
 
 # -------------------------------------------------------------------------
-#  AIL: the Audio Interface Library 2.14 XMIDI driver (XMIDI.ASM, YAMAHA.INC) ported to C, and the OPL3 emulator it drives
+#  AIL: the Audio Interface Library 2.14 XMIDI driver (XMIDI.ASM, YAMAHA.INC, MT32.INC) ported to C, and the OPL3 and MT-32 emulators
+#  it drives (ext/Nuked-OPL3-fast; ext/munt-mt32emu, Munt's libmt32emu in C++, with config/config.h for the header Munt's CMake generates)
 # -------------------------------------------------------------------------
 
 libail_a_SOURCES = \
     ail/src/XMIDI.c \
     ail/src/YAMAHA.c \
+    ail/src/MT32.c \
     ail/src/AIL_Synth.c \
     ail/src/DMASOUND.c \
-    ext/Nuked-OPL3-fast/opl3.c
+    ext/Nuked-OPL3-fast/opl3.c \
+    ext/munt-mt32emu/src/Analog.cpp \
+    ext/munt-mt32emu/src/BReverbModel.cpp \
+    ext/munt-mt32emu/src/Display.cpp \
+    ext/munt-mt32emu/src/File.cpp \
+    ext/munt-mt32emu/src/FileStream.cpp \
+    ext/munt-mt32emu/src/LA32FloatWaveGenerator.cpp \
+    ext/munt-mt32emu/src/LA32Ramp.cpp \
+    ext/munt-mt32emu/src/LA32WaveGenerator.cpp \
+    ext/munt-mt32emu/src/MidiStreamParser.cpp \
+    ext/munt-mt32emu/src/Part.cpp \
+    ext/munt-mt32emu/src/Partial.cpp \
+    ext/munt-mt32emu/src/PartialManager.cpp \
+    ext/munt-mt32emu/src/Poly.cpp \
+    ext/munt-mt32emu/src/ROMInfo.cpp \
+    ext/munt-mt32emu/src/Synth.cpp \
+    ext/munt-mt32emu/src/Tables.cpp \
+    ext/munt-mt32emu/src/TVA.cpp \
+    ext/munt-mt32emu/src/TVF.cpp \
+    ext/munt-mt32emu/src/TVP.cpp \
+    ext/munt-mt32emu/src/sha1/sha1.cpp \
+    ext/munt-mt32emu/src/SampleRateConverter.cpp \
+    ext/munt-mt32emu/src/c_interface/c_interface.cpp \
+    ext/munt-mt32emu/src/srchelper/srctools/src/FIRResampler.cpp \
+    ext/munt-mt32emu/src/srchelper/srctools/src/SincResampler.cpp \
+    ext/munt-mt32emu/src/srchelper/srctools/src/IIR2xResampler.cpp \
+    ext/munt-mt32emu/src/srchelper/srctools/src/LinearResampler.cpp \
+    ext/munt-mt32emu/src/srchelper/srctools/src/ResamplerModel.cpp \
+    ext/munt-mt32emu/src/srchelper/InternalResampler.cpp
 
 libail_a_CFLAGS = $(AM_CFLAGS) \
     -I$(srcdir)/ail/include \
-    -I$(srcdir)/ext/Nuked-OPL3-fast
+    -I$(srcdir)/ext/Nuked-OPL3-fast \
+    -I$(srcdir)/ext/munt-mt32emu/config \
+    -I$(srcdir)/ext/munt-mt32emu/src
+
+libail_a_CXXFLAGS = $(AM_CXXFLAGS) \
+    -DMT32EMU_WITH_INTERNAL_RESAMPLER \
+    -I$(srcdir)/ext/munt-mt32emu/config \
+    -I$(srcdir)/ext/munt-mt32emu/src
 
 # -------------------------------------------------------------------------
 #  STU
@@ -93,6 +130,7 @@ PLATFORM_CORE_SOURCES = \
     platform/metrics/PFL_Perf.c \
     platform/viewport/PFL_Viewport.c \
     platform/viewport/PFL_Video_Settings.c \
+    platform/download/PFL_Download.c \
     platform/replay/Replay.c
 PLATFORM_BACKEND_DIR = platform/sdl3
 else
@@ -111,6 +149,7 @@ PLATFORM_CORE_SOURCES = \
     platform/metrics/PFL_Perf.c \
     platform/viewport/PFL_Viewport.c \
     platform/viewport/PFL_Video_Settings.c \
+    platform/download/PFL_Download.c \
     platform/replay/Replay.c
 PLATFORM_BACKEND_DIR = platform/sdl2
 endif
@@ -310,7 +349,8 @@ ReMoM_SOURCES = \
     src/ReMoM.c \
     src/ReMoM_Init.c \
     src/Automation_Driver.c \
-    src/Settings_Ini.c
+    src/Settings_Ini.c \
+    src/MT32_ROM_Download.c
 
 ReMoM_CFLAGS = $(AM_CFLAGS) \
     $(SDL_CFLAGS) \
@@ -324,6 +364,9 @@ ReMoM_CFLAGS = $(AM_CFLAGS) \
 # instead of raw hex.  Mirrors CMake's ENABLE_EXPORTS on ReMoMber.  See
 # doc/@Devel/Devel-Crash-Reports.md for how to symbolicate crash reports.
 ReMoM_LDFLAGS = -rdynamic
+
+# libail.a holds Munt's C++: link with the C++ compiler (automake's idiom -- dummy.cxx is never built or shipped)
+nodist_EXTRA_ReMoM_SOURCES = dummy.cxx
 
 ReMoM_LDADD = \
     libmom.a \
@@ -362,6 +405,8 @@ DeMoM_CFLAGS = $(AM_CFLAGS) \
 # Export dynamic symbols so STU_BRAK's POSIX backtrace prints function names
 # instead of raw hex.  See ReMoM_LDFLAGS above.
 DeMoM_LDFLAGS = -rdynamic
+
+nodist_EXTRA_DeMoM_SOURCES = dummy.cxx
 
 DeMoM_LDADD = \
     libmom.a \

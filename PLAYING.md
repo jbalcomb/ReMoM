@@ -92,9 +92,9 @@ The path may contain spaces (no quotes needed).
 **Copy the files next to `ReMoM`.** Or just drop every `.LBX` file into the
 same folder as the executable — no config needed. Copy the `FAT.*` files too
 (`FAT.OPL`, `FAT.AD`, `FAT.MT`): they are the instruments the music is played
-with, and without them there is no music. (`CONFIG.MOM` is optional —
-it's the old DOS sound config; without it, or with no sound card in it, ReMoM
-plays the music as a Sound Blaster Pro 2 would have.)
+with, and without them there is no music. (`CONFIG.MOM`, the old DOS sound
+config, isn't needed: ReMoM plays as a Sound Blaster Pro 2 whatever it says,
+unless you choose otherwise. See *Sound* below.)
 
 ## Fullscreen, window and picture
 
@@ -157,11 +157,29 @@ To change how loud it is, edit the `[Audio]` section of your `ReMoM.ini`:
 ```ini
 [Audio]
 volume = 60
+sound_card = sbpro2
 ```
 
 | Setting | Choices | Default |
 |---------|---------|---------|
 | `volume` | `0` (silent) to `100`: how loud the music and sound effects are, in percent. `100` is the full level the original's sound card put out, which can be loud. | `60` |
+| `sound_card` | `sbpro2`: play as a Sound Blaster Pro 2, whatever your `CONFIG.MOM` says.<br>`mt32`: Roland MT-32 music, on an emulated MT-32, with the Sound Blaster Pro 2's sound effects. It needs the MT-32's ROMs (see *Roland MT-32 music* below).<br>`config_mom`: use the sound card chosen in `CONFIG.MOM` by the original's INSTALL program. A Roland choice plays as `mt32`; General MIDI music is played on the emulated OPL3 chip, and an AdLib or older Sound Blaster choice gets the older, mono OPL2 sound. | `sbpro2` |
+
+### Roland MT-32 music
+
+Master of Magic's music was also written for the Roland MT-32. ReMoM plays it on an emulated MT-32 (Munt), which needs the MT-32's
+two ROM files. ReMoM doesn't include them. When you set `sound_card = mt32` and they're missing, ReMoM asks at start-up whether to
+download them from archive.org (576 KB). If you say yes, it downloads them, checks that they are exactly the files expected, and saves
+them in your ReMoM user folder, the one that holds your saved games. If you say no, or the download fails, the music plays as the Sound Blaster Pro 2's
+that time. To stop the question, set `sound_card = sbpro2`.
+
+You can also download them yourself and put them in that folder:
+
+- `MT32_CONTROL.ROM`: https://archive.org/download/mame-versioned-roland-mt-32-and-cm-32l-rom-files/MT-32_v1.07_legacy_ROM_files.zip/MT32_CONTROL.ROM
+- `MT32_PCM.ROM`: https://archive.org/download/mame-versioned-roland-mt-32-and-cm-32l-rom-files/MT-32_v1.07_legacy_ROM_files.zip/MT32_PCM.ROM
+
+On Windows ReMoM downloads with the system's own web client; on Linux and macOS it needs the `curl` or `wget` program. If neither
+is installed, ReMoM shows these links and the folder instead.
 
 ## Your settings file
 

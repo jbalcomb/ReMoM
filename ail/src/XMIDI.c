@@ -23,6 +23,57 @@ static const int8_t prg_default[9] = { 68, 48, 95, 78, 41, 3, 110, 122, -1 };   
 static void XMIDI_Release_Seq_Internal(struct s_XMIDI_DRIVER * driver, int16_t sequence);
 
 
+/* ------------------------------------------------------------------------------------------------------------------------------------
+    The synth's procedures that XMIDI.ASM calls by name.  The asm INCLUDEs one synth file (YAMAHA.INC or MT32.INC) per build; here the
+    build is driver->synth.
+------------------------------------------------------------------------------------------------------------------------------------ */
+
+/* send_MIDI_message */
+static void Send_MIDI_Message(struct s_XMIDI_DRIVER * driver, uint8_t stat, uint8_t d1, uint8_t d2)
+{
+    if(driver->synth == XMIDI_SYNTH_MT32)
+    {
+        MT32_Send_MIDI_Message(driver, stat, d1, d2);
+    }
+    else
+    {
+        YAMAHA_Send_MIDI_Message(driver, stat, d1, d2);
+    }
+}
+
+/* reset_synth */
+static void Reset_Synth(struct s_XMIDI_DRIVER * driver)
+{
+    if(driver->synth == XMIDI_SYNTH_MT32)
+    {
+        MT32_Reset_Synth(driver);
+    }
+    else
+    {
+        YAMAHA_Reset_Synth(driver);
+    }
+}
+
+/* init_synth */
+static void Init_Synth(struct s_XMIDI_DRIVER * driver)
+{
+    if(driver->synth == XMIDI_SYNTH_MT32)
+    {
+        MT32_Init_Synth(driver);
+    }
+    else
+    {
+        YAMAHA_Init_Synth(driver);
+    }
+}
+
+/* DEF_SYNTH_VOL */
+static int16_t Def_Synth_Vol(const struct s_XMIDI_DRIVER * driver)
+{
+    return (driver->synth == XMIDI_SYNTH_MT32) ? MT32_DEF_SYNTH_VOL : YAMAHA_DEF_SYNTH_VOL;
+}
+
+
 void XMIDI_Diagnostic(struct s_XMIDI_DRIVER * driver, const char * format, ...)
 {
     char message[256];
@@ -147,8 +198,8 @@ static void XMIDI_Rewind_Seq(struct s_XMIDI_DRIVER * driver, int16_t sequence)
     si->cur_callback = -1;
     si->interval_cnt = 0;
     si->note_count = 0;
-    si->vol_percent = YAMAHA_DEF_SYNTH_VOL;
-    si->vol_target = YAMAHA_DEF_SYNTH_VOL;
+    si->vol_percent = Def_Synth_Vol(driver);
+    si->vol_target = Def_Synth_Vol(driver);
     si->tempo_percent = 100;
     si->tempo_target = 100;
     si->tempo_error = 0;
@@ -186,7 +237,7 @@ static void XMIDI_Flush_Channel_Notes(struct s_XMIDI_DRIVER * driver, uint8_t ch
                     si->note_chan[bx] = -1;
                     phys = (uint8_t)si->chan_map[chan];    /* translate logical to physical channel */
                     driver->active_notes[phys]--;   /* dec # of active notes in channel */
-                    YAMAHA_Send_MIDI_Message(driver, (uint8_t)(phys | 0x80), (uint8_t)si->note_num[bx], 0);    /* send MIDI Note Off message */
+                    Send_MIDI_Message(driver, (uint8_t)(phys | 0x80), (uint8_t)si->note_num[bx], 0);    /* send MIDI Note Off message */
                     si->note_count--;
                 }
             }
@@ -210,7 +261,7 @@ static void XMIDI_Flush_Note_Queue(struct s_XMIDI_DRIVER * driver, struct s_XMID
         phys = (uint8_t)si->chan_map[(uint8_t)si->note_chan[bx]];  /* translate logical to physical channel */
         si->note_chan[bx] = -1;
         driver->active_notes[phys]--;               /* dec # of active notes in channel */
-        YAMAHA_Send_MIDI_Message(driver, (uint8_t)(phys | 0x80), (uint8_t)si->note_num[bx], 0);    /* send MIDI Note Off message */
+        Send_MIDI_Message(driver, (uint8_t)(phys | 0x80), (uint8_t)si->note_num[bx], 0);    /* send MIDI Note Off message */
     }
     si->note_count = 0;
 }
@@ -225,7 +276,7 @@ static void XMIDI_Reset_Sequence(struct s_XMIDI_DRIVER * driver, struct s_XMIDI_
         if(si->chan_controls[CTRL_LOG_SUS + di] >= 64)
         {
             driver->global_controls[CTRL_LOG_SUS + di] = 0;
-            YAMAHA_Send_MIDI_Message(driver, (uint8_t)(di | 0xB0), SUSTAIN, 0);
+            Send_MIDI_Message(driver, (uint8_t)(di | 0xB0), SUSTAIN, 0);
         }
         if(si->chan_controls[CTRL_LOG_C_LOCK + di] >= 64)
         {
@@ -239,7 +290,7 @@ static void XMIDI_Reset_Sequence(struct s_XMIDI_DRIVER * driver, struct s_XMIDI_
         }
         if(si->chan_controls[CTRL_LOG_V_PROT + di] >= 64)
         {
-            YAMAHA_Send_MIDI_Message(driver, (uint8_t)(di | 0xB0), VOICE_PROTECT, 0);
+            Send_MIDI_Message(driver, (uint8_t)(di | 0xB0), VOICE_PROTECT, 0);
         }
     }
 }
@@ -294,11 +345,11 @@ static void XMIDI_Restore_Sequence(struct s_XMIDI_DRIVER * driver, struct s_XMID
     {
         if(si->chan_pitch_l[di] != -1 && si->chan_pitch_h[di] != -1)
         {
-            YAMAHA_Send_MIDI_Message(driver, (uint8_t)((uint8_t)si->chan_map[di] | 0xE0), (uint8_t)si->chan_pitch_l[di], (uint8_t)si->chan_pitch_h[di]);
+            Send_MIDI_Message(driver, (uint8_t)((uint8_t)si->chan_map[di] | 0xE0), (uint8_t)si->chan_pitch_l[di], (uint8_t)si->chan_pitch_h[di]);
         }
         if(si->chan_program[di] != -1)
         {
-            YAMAHA_Send_MIDI_Message(driver, (uint8_t)((uint8_t)si->chan_map[di] | 0xC0), (uint8_t)si->chan_program[di], 0);
+            Send_MIDI_Message(driver, (uint8_t)((uint8_t)si->chan_map[di] | 0xC0), (uint8_t)si->chan_program[di], 0);
         }
     }
 }
@@ -325,7 +376,7 @@ static void XMIDI_Volume(struct s_XMIDI_DRIVER * driver, struct s_XMIDI_STATE * 
         {
             continue;                               /* (logical channel locked) */
         }
-        YAMAHA_Send_MIDI_Message(driver, (uint8_t)((uint8_t)si->chan_map[bx] | 0xB0), PART_VOLUME, (uint8_t)ax);  /* send the new volume value */
+        Send_MIDI_Message(driver, (uint8_t)((uint8_t)si->chan_map[bx] | 0xB0), PART_VOLUME, (uint8_t)ax);  /* send the new volume value */
     }
 }
 
@@ -475,7 +526,7 @@ static int16_t XMIDI_Control(struct s_XMIDI_DRIVER * driver, struct s_XMIDI_STAT
     /* __send */
     if((driver->lock_status[chan] & 0x80) == 0)     /* (logical channel locked) */
     {
-        YAMAHA_Send_MIDI_Message(driver, (uint8_t)((uint8_t)si->chan_map[chan] | 0xB0), con, dl);  /* send the controller value */
+        Send_MIDI_Message(driver, (uint8_t)((uint8_t)si->chan_map[chan] | 0xB0), con, dl);  /* send the controller value */
     }
     return 3;                                       /* return total event size */
 }
@@ -524,7 +575,7 @@ static int16_t XMIDI_Note_On(struct s_XMIDI_DRIVER * driver, struct s_XMIDI_STAT
 
     phys = (uint8_t)si->chan_map[chan];             /* translate logical to physical channel */
     driver->active_notes[phys]++;                   /* inc # of notes in channel */
-    YAMAHA_Send_MIDI_Message(driver, (uint8_t)(phys | 0x90), note, vel);   /* turn the note on */
+    Send_MIDI_Message(driver, (uint8_t)(phys | 0x90), note, vel);   /* turn the note on */
 
     return len;                                     /* return event length */
 }
@@ -583,7 +634,8 @@ static int16_t XMIDI_Meta(struct s_XMIDI_DRIVER * driver, struct s_XMIDI_STATE *
     return event_len;                               /* return total event length */
 }
 
-/* XMIDI.ASM XMIDI_sysex: XMIDI System Exclusive interpreter (the YAMAHA build defines no send_MIDI_sysex); returns the event length */
+/* XMIDI.ASM XMIDI_sysex: XMIDI System Exclusive interpreter (the YAMAHA build defines no send_MIDI_sysex, MT32.INC does); returns the event
+   length */
 static int16_t XMIDI_Sysex(struct s_XMIDI_DRIVER * driver, struct s_XMIDI_STATE * si)
 {
     const uint8_t * bx = si->evnt_ptr;              /* get offset of type byte */
@@ -591,6 +643,10 @@ static int16_t XMIDI_Sysex(struct s_XMIDI_DRIVER * driver, struct s_XMIDI_STATE 
     uint32_t length;
 
     length = XMIDI_Read_VLN(&di);                   /* get variable-length number */
+    if(driver->synth == XMIDI_SYNTH_MT32)           /* IFDEF send_MIDI_sysex */
+    {
+        MT32_Send_MIDI_Sysex(driver, di, bx[0], (uint16_t)length);
+    }
     return (int16_t)(length + (uint32_t)(di - bx)); /* add size of header (type + len) to data length */
 }
 
@@ -661,7 +717,7 @@ void XMIDI_Serve_Driver(struct s_XMIDI_DRIVER * driver)
                         si->note_chan[scan] = -1;
                         phys = (uint8_t)si->chan_map[channel];      /* translate logical to physical channel */
                         driver->active_notes[phys]--;   /* dec # of active notes in channel */
-                        YAMAHA_Send_MIDI_Message(driver, (uint8_t)(phys | 0x80), (uint8_t)si->note_num[scan], 0);  /* send MIDI Note Off message */
+                        Send_MIDI_Message(driver, (uint8_t)(phys | 0x80), (uint8_t)si->note_num[scan], 0);  /* send MIDI Note Off message */
                         si->note_count--;
                         if(si->note_count == 0)
                         {
@@ -708,7 +764,7 @@ void XMIDI_Serve_Driver(struct s_XMIDI_DRIVER * driver)
                             di = 3;
                             if((driver->lock_status[channel] & 0x80) == 0)
                             {
-                                YAMAHA_Send_MIDI_Message(driver, (uint8_t)(status | (uint8_t)si->chan_map[channel]), d1, d2);
+                                Send_MIDI_Message(driver, (uint8_t)(status | (uint8_t)si->chan_map[channel]), d1, d2);
                             }
                         }
                         else if(status >= 0xD0)
@@ -716,7 +772,7 @@ void XMIDI_Serve_Driver(struct s_XMIDI_DRIVER * driver)
                             di = 2;
                             if((driver->lock_status[channel] & 0x80) == 0)
                             {
-                                YAMAHA_Send_MIDI_Message(driver, (uint8_t)(status | (uint8_t)si->chan_map[channel]), d1, d2);
+                                Send_MIDI_Message(driver, (uint8_t)(status | (uint8_t)si->chan_map[channel]), d1, d2);
                             }
                         }
                         else if(status >= 0xC0)     /* __prg_change */
@@ -726,7 +782,7 @@ void XMIDI_Serve_Driver(struct s_XMIDI_DRIVER * driver)
                             di = 2;
                             if((driver->lock_status[channel] & 0x80) == 0)
                             {
-                                YAMAHA_Send_MIDI_Message(driver, (uint8_t)(status | (uint8_t)si->chan_map[channel]), d1, d2);
+                                Send_MIDI_Message(driver, (uint8_t)(status | (uint8_t)si->chan_map[channel]), d1, d2);
                             }
                         }
                         else if(status >= 0xB0)     /* __ctrl_change */
@@ -739,7 +795,7 @@ void XMIDI_Serve_Driver(struct s_XMIDI_DRIVER * driver)
                             di = 3;
                             if((driver->lock_status[channel] & 0x80) == 0)
                             {
-                                YAMAHA_Send_MIDI_Message(driver, (uint8_t)(status | (uint8_t)si->chan_map[channel]), d1, d2);
+                                Send_MIDI_Message(driver, (uint8_t)(status | (uint8_t)si->chan_map[channel]), d1, d2);
                             }
                         }
                         else
@@ -859,7 +915,7 @@ next_seq:
         seqcnt--;                                   /* __next_seq */
     }
 
-    /* __end_seqs: (YAMAHA.INC defines no serve_synth) */
+    /* __end_seqs: (neither YAMAHA.INC nor MT32.INC defines serve_synth) */
     driver->service_active--;
 }
 
@@ -875,9 +931,19 @@ void XMIDI_Driver_Create(struct s_XMIDI_DRIVER * driver, enum e_XMIDI_SYNTH synt
     driver->num_slots = (synth == XMIDI_SYNTH_YMF262) ? 20 : 16;
 }
 
-/* YAMAHA.INC describe_driver: the DDT's data_suffix -- the Global Timbre Library file is "FAT." plus this */
+void XMIDI_Driver_Set_MIDI_Out(struct s_XMIDI_DRIVER * driver, XMIDI_Send_Byte_Fn send_byte_fn, XMIDI_Sysex_Wait_Fn sysex_wait_fn)
+{
+    driver->send_byte_fn = send_byte_fn;
+    driver->sysex_wait_fn = sysex_wait_fn;
+}
+
+/* YAMAHA.INC / MT32.INC describe_driver: the DDT's data_suffix -- the Global Timbre Library file is "FAT." plus this */
 const char * XMIDI_Describe_Driver_Data_Suffix(const struct s_XMIDI_DRIVER * driver)
 {
+    if(driver->synth == XMIDI_SYNTH_MT32)
+    {
+        return "MT";
+    }
     return (driver->synth == XMIDI_SYNTH_YMF262) ? "OPL" : "AD";
 }
 
@@ -908,8 +974,9 @@ void XMIDI_Init_Driver(struct s_XMIDI_DRIVER * driver)
     }
 
     /* set_IO_parms: no I/O ports here */
-    YAMAHA_Reset_Synth(driver);
-    YAMAHA_Init_Synth(driver);
+    /* reset_interface, init_interface (MPU401.INC): MPU-401 commands, not MIDI data -- nothing to send here */
+    Reset_Synth(driver);
+    Init_Synth(driver);
     driver->trigger_fn = NULL;                      /* cancel_callback */
 
     for(si = 0; si <= XMIDI_NUM_CONTROLS - 1; si++) /* init MIDI/XMIDI controllers to nominal default values */
@@ -924,29 +991,39 @@ void XMIDI_Init_Driver(struct s_XMIDI_DRIVER * driver)
         for(di = YAMAHA_MIN_TRUE_CHAN - 1; di <= YAMAHA_MAX_REC_CHAN - 1; di++)
         {
             driver->global_controls[index + di] = value;
-            YAMAHA_Send_MIDI_Message(driver, (uint8_t)(di | 0xB0), ctrl, (uint8_t)value);
+            Send_MIDI_Message(driver, (uint8_t)(di | 0xB0), ctrl, (uint8_t)value);
         }
+    }
+
+    if(driver->synth == XMIDI_SYNTH_MT32)           /* IFDEF sysex_wait */
+    {
+        MT32_Sysex_Wait(driver, 10);                /* wait for FIFO to empty if necessary */
     }
 
     for(di = YAMAHA_MIN_TRUE_CHAN - 1; di <= YAMAHA_MAX_REC_CHAN - 1; di++)    /* init pitch/programs */
     {
         driver->global_pitch_l[di] = DEF_PITCH_L;
         driver->global_pitch_h[di] = DEF_PITCH_H;
-        YAMAHA_Send_MIDI_Message(driver, (uint8_t)(di | 0xE0), DEF_PITCH_L, DEF_PITCH_H);
+        Send_MIDI_Message(driver, (uint8_t)(di | 0xE0), DEF_PITCH_L, DEF_PITCH_H);
         value = prg_default[di - (YAMAHA_MIN_TRUE_CHAN - 1)];
         if(value == -1)
         {
             continue;
         }
         driver->global_program[di] = value;
-        YAMAHA_Send_MIDI_Message(driver, (uint8_t)(di | 0xC0), (uint8_t)value, 0);
+        Send_MIDI_Message(driver, (uint8_t)(di | 0xC0), (uint8_t)value, 0);
+    }
+
+    if(driver->synth == XMIDI_SYNTH_MT32)           /* IFDEF sysex_wait */
+    {
+        MT32_Sysex_Wait(driver, 10);                /* wait for FIFO to empty if necessary */
     }
 
     driver->init_ok = 1;
 }
 
 /* XMIDI.ASM shutdown_driver */
-void XMIDI_Shutdown_Driver(struct s_XMIDI_DRIVER * driver)
+void XMIDI_Shutdown_Driver(struct s_XMIDI_DRIVER * driver, const char * sign_off)
 {
     int16_t handle = 0;
     int16_t seqcnt;
@@ -969,8 +1046,15 @@ void XMIDI_Shutdown_Driver(struct s_XMIDI_DRIVER * driver)
         XMIDI_Release_Seq(driver, di);
         seqcnt--;
     }
-    YAMAHA_Reset_Synth(driver);                     /* __shutdown */
-    YAMAHA_Shutdown_Synth(driver);
+    Reset_Synth(driver);                            /* __shutdown */
+    if(driver->synth == XMIDI_SYNTH_MT32)
+    {
+        MT32_Write_Display(driver, sign_off);       /* IFDEF write_display; reset_interface: an MPU-401 command */
+    }
+    else
+    {
+        YAMAHA_Shutdown_Synth(driver);              /* IFDEF shutdown_synth */
+    }
     driver->init_ok = 0;
 }
 
@@ -1317,7 +1401,7 @@ int16_t XMIDI_Lock_Channel(struct s_XMIDI_DRIVER * driver)
         mask = 0x80;                                /* if no channels available for locking, ignore lock protection & try again */
     }
 
-    YAMAHA_Send_MIDI_Message(driver, (uint8_t)(si | 0xB0), SUSTAIN, 0);   /* __got_channel */
+    Send_MIDI_Message(driver, (uint8_t)(si | 0xB0), SUSTAIN, 0);   /* __got_channel */
     XMIDI_Flush_Channel_Notes(driver, (uint8_t)si);
     driver->active_notes[si] = 0;
     driver->lock_status[si] |= 0x80;
@@ -1338,8 +1422,8 @@ void XMIDI_Release_Channel(struct s_XMIDI_DRIVER * driver, int16_t chan)
     }
     driver->lock_status[si] &= 0x7F;
     driver->active_notes[si] = 0;                   /* silence the channel (caller responsible for housekeeping) */
-    YAMAHA_Send_MIDI_Message(driver, (uint8_t)(si | 0xB0), SUSTAIN, 0);
-    YAMAHA_Send_MIDI_Message(driver, (uint8_t)(si | 0xB0), ALL_NOTES_OFF, 0);
+    Send_MIDI_Message(driver, (uint8_t)(si | 0xB0), SUSTAIN, 0);
+    Send_MIDI_Message(driver, (uint8_t)(si | 0xB0), ALL_NOTES_OFF, 0);
 
     bx = si;                                        /* update channel controller values */
     for(di = 0; di < XMIDI_NUM_CONTROLS; di++)
@@ -1347,17 +1431,78 @@ void XMIDI_Release_Channel(struct s_XMIDI_DRIVER * driver, int16_t chan)
         dl = driver->global_controls[bx];
         if(dl != -1)                                /* controller value was never set in channel, skip it */
         {
-            YAMAHA_Send_MIDI_Message(driver, (uint8_t)((bx & 0x0F) | 0xB0), logged_ctrls[di], (uint8_t)dl);    /* else send Control Change message */
+            Send_MIDI_Message(driver, (uint8_t)((bx & 0x0F) | 0xB0), logged_ctrls[di], (uint8_t)dl);    /* else send Control Change message */
         }
         bx += XMIDI_NUM_CHANS;                      /* index next controller value */
     }
 
     if(driver->global_program[si] != -1)            /* update channel program # */
     {
-        YAMAHA_Send_MIDI_Message(driver, (uint8_t)(si | 0xC0), (uint8_t)driver->global_program[si], 0);
+        Send_MIDI_Message(driver, (uint8_t)(si | 0xC0), (uint8_t)driver->global_program[si], 0);
     }
     if(driver->global_pitch_l[si] != -1 && driver->global_pitch_h[si] != -1)  /* update channel pitch wheel */
     {
-        YAMAHA_Send_MIDI_Message(driver, (uint8_t)(si | 0xE0), (uint8_t)driver->global_pitch_l[si], (uint8_t)driver->global_pitch_h[si]);
+        Send_MIDI_Message(driver, (uint8_t)(si | 0xE0), (uint8_t)driver->global_pitch_l[si], (uint8_t)driver->global_pitch_h[si]);
+    }
+}
+
+
+/* ------------------------------------------------------------------------------------------------------------------------------------
+    The synth's public procedures (driver_index): each build's own
+------------------------------------------------------------------------------------------------------------------------------------ */
+
+uint16_t XMIDI_Synth_Get_Cache_Size(struct s_XMIDI_DRIVER * driver)
+{
+    return (driver->synth == XMIDI_SYNTH_MT32) ? MT32_Get_Cache_Size(driver) : YAMAHA_Get_Cache_Size(driver);
+}
+
+void XMIDI_Synth_Define_Cache(struct s_XMIDI_DRIVER * driver, uint8_t * address, uint16_t size)
+{
+    if(driver->synth == XMIDI_SYNTH_MT32)
+    {
+        MT32_Define_Cache(driver, address, size);
+    }
+    else
+    {
+        YAMAHA_Define_Cache(driver, address, size);
+    }
+}
+
+uint16_t XMIDI_Synth_Get_Request(struct s_XMIDI_DRIVER * driver, int16_t sequence)
+{
+    return (driver->synth == XMIDI_SYNTH_MT32) ? MT32_Get_Request(driver, sequence) : YAMAHA_Get_Request(driver, sequence);
+}
+
+void XMIDI_Synth_Install_Timbre(struct s_XMIDI_DRIVER * driver, uint8_t bank, uint8_t num, const uint8_t * address)
+{
+    if(driver->synth == XMIDI_SYNTH_MT32)
+    {
+        MT32_Install_Timbre(driver, bank, num, address);
+    }
+    else
+    {
+        YAMAHA_Install_Timbre(driver, bank, num, address);
+    }
+}
+
+/* send_cv_msg: Send an explicit Channel Voice msg */
+void XMIDI_Synth_Send_CV_Msg(struct s_XMIDI_DRIVER * driver, uint8_t stat, uint8_t d1, uint8_t d2)
+{
+    Send_MIDI_Message(driver, stat, d1, d2);
+}
+
+void XMIDI_Synth_Send_Sysex_Msg(struct s_XMIDI_DRIVER * driver, uint8_t addr_a, uint8_t addr_b, uint8_t addr_c, const uint8_t * data, uint16_t size, uint16_t wait)
+{
+    if(driver->synth == XMIDI_SYNTH_MT32)
+    {
+        MT32_Send_Sysex_Msg(driver, addr_a, addr_b, addr_c, data, size, wait);
+    }
+}
+
+void XMIDI_Synth_Write_Display(struct s_XMIDI_DRIVER * driver, const char * string)
+{
+    if(driver->synth == XMIDI_SYNTH_MT32)
+    {
+        MT32_Write_Display(driver, string);
     }
 }

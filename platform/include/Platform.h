@@ -12,6 +12,7 @@
 #ifndef PLATFORM_H
 #define PLATFORM_H
 
+#include <stddef.h>  /* size_t: Platform_Download_File */
 #include <stdint.h>
 
 
@@ -130,6 +131,21 @@ void Platform_Set_Window_Title(const char * title);
  * startup errors such as missing game data.
  */
 void Platform_Show_Error(const char * title, const char * message);
+
+/**
+ * Ask the player a yes/no question in a modal message box; 1 for yes, 0 for no (or if the box cannot be shown).  Safe before
+ * Startup_Platform.  The windowless backend writes the question to stderr and answers no.
+ */
+int Platform_Ask_Yes_No(const char * title, const char * message);
+
+/**
+ * Download url (https only) to the file path, overwriting it.  Windows: WinHTTP, part of the OS.  Elsewhere: the curl program, else
+ * wget.  Blocks until done.  error (may be NULL) gets a one-line reason on failure.  Windowed backends only (platform/download/).
+ */
+#define PLATFORM_DOWNLOAD_OK                0
+#define PLATFORM_DOWNLOAD_FAILED            1   /* the download ran and failed: no network, HTTP error, cannot write path */
+#define PLATFORM_DOWNLOAD_NO_DOWNLOADER     2   /* neither curl nor wget is installed */
+int Platform_Download_File(const char * url, const char * path, char * error, size_t error_size);
 
 /**
  * Shut down the platform layer and release all resources.

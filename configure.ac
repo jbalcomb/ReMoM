@@ -5,6 +5,7 @@ AC_CONFIG_AUX_DIR([autotools])
 AM_INIT_AUTOMAKE([foreign subdir-objects -Wall])
 
 AC_PROG_CC
+AC_PROG_CXX
 AC_PROG_RANLIB
 AM_PROG_AR
 PKG_PROG_PKG_CONFIG

@@ -7,6 +7,8 @@
     --reglog   one line per register write: "<tick> <register 000-1F5 hex> <value hex>"; tick = number of 1/120 s services before the write
                (0 = written during init / the start of the sequence).  Compare with tests/ail_oracle/ via tools/ail_oracle_compare.py.
     --opl2     the YM3812 (SBSTD) build instead of SBPRO2's YMF262; use FAT.AD with it.
+    --mt32 CONTROL.ROM PCM.ROM
+               the Roland MT-32 (MT32MPU) build, played by Munt with these ROMs; use FAT.MT with it.  No register log.
     --then ENTRY --then-at TICK
                a track change right after service TICK, as MAGIC.EXE goes from the intro to the main menu (Music_Release_Sequence, then
                Sound_Play): stop, release, register / install / start ENTRY on the same driver, state table and timbre cache.
@@ -19,6 +21,35 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* the whole file, malloc()ed; NULL if it cannot be read */
+static uint8_t * Read_File(const char * path, uint32_t * size)
+{
+    FILE * file = fopen(path, "rb");
+    uint8_t * data = NULL;
+    long length;
+
+    *size = 0;
+    if(file == NULL)
+    {
+        return NULL;
+    }
+    if(fseek(file, 0, SEEK_END) == 0 && (length = ftell(file)) > 0 && fseek(file, 0, SEEK_SET) == 0)
+    {
+        data = (uint8_t *)malloc((size_t)length);
+        if(data != NULL && fread(data, 1, (size_t)length, file) != (size_t)length)
+        {
+            free(data);
+            data = NULL;
+        }
+        if(data != NULL)
+        {
+            *size = (uint32_t)length;
+        }
+    }
+    fclose(file);
+    return data;
+}
 
 struct s_RENDER
 {
@@ -86,6 +117,8 @@ int main(int argc, char * argv[])
     uint32_t then_at = 0;
     int changed = 0;
     uint32_t chunk;
+    const char * mt32_control_path = NULL;
+    const char * mt32_pcm_path = NULL;
     int itr;
 
     for(itr = 1; itr < argc; itr++)
@@ -98,6 +131,7 @@ int main(int argc, char * argv[])
         else if(strcmp(argv[itr], "--wav") == 0 && itr + 1 < argc) { wav_path = argv[++itr]; }
         else if(strcmp(argv[itr], "--rate") == 0 && itr + 1 < argc) { rate = (uint32_t)strtoul(argv[++itr], NULL, 0); }
         else if(strcmp(argv[itr], "--opl2") == 0) { synth = XMIDI_SYNTH_YM3812; }
+        else if(strcmp(argv[itr], "--mt32") == 0 && itr + 2 < argc) { synth = XMIDI_SYNTH_MT32; mt32_control_path = argv[++itr]; mt32_pcm_path = argv[++itr]; }
         else if(strcmp(argv[itr], "--then") == 0 && itr + 1 < argc) { then_entry = strtol(argv[++itr], NULL, 0); }
         else if(strcmp(argv[itr], "--then-at") == 0 && itr + 1 < argc) { then_at = (uint32_t)strtoul(argv[++itr], NULL, 0); }
         else
@@ -108,7 +142,7 @@ int main(int argc, char * argv[])
     }
     if(music_path == NULL || gtl_path == NULL || entry < 0)
     {
-        fprintf(stderr, "usage: ail_render --music MUSIC.LBX --entry N --gtl FAT.OPL [--seconds S] [--reglog FILE] [--wav FILE] [--rate HZ] [--opl2]\n");
+        fprintf(stderr, "usage: ail_render --music MUSIC.LBX --entry N --gtl FAT.OPL [--seconds S] [--reglog FILE] [--wav FILE] [--rate HZ] [--opl2 | --mt32 CONTROL.ROM PCM.ROM]\n");
         return 2;
     }
     if(AIL_Music_Source_Load(&source, music_path, entry, gtl_path) != 0)
@@ -142,6 +176,26 @@ int main(int argc, char * argv[])
     {
         fprintf(stderr, "ail_render: ERROR: AIL_Synth_Create failed (rate %u)\n", (unsigned)rate);
         return 1;
+    }
+    if(synth == XMIDI_SYNTH_MT32)
+    {
+        uint32_t control_size;
+        uint32_t pcm_size;
+        uint8_t * control_rom = Read_File(mt32_control_path, &control_size);
+        uint8_t * pcm_rom = Read_File(mt32_pcm_path, &pcm_size);
+
+        if(control_rom == NULL || pcm_rom == NULL)
+        {
+            fprintf(stderr, "ail_render: ERROR: cannot read the MT-32 ROMs %s, %s\n", mt32_control_path, mt32_pcm_path);
+            return 1;
+        }
+        if(AIL_Synth_Load_MT32_ROMs(render.ail_synth, control_rom, control_size, pcm_rom, pcm_size) == 0)
+        {
+            fprintf(stderr, "ail_render: ERROR: Munt did not accept the MT-32 ROMs %s (%u bytes), %s (%u bytes)\n", mt32_control_path, (unsigned)control_size, mt32_pcm_path, (unsigned)pcm_size);
+            return 1;
+        }
+        free(control_rom);
+        free(pcm_rom);
     }
     driver = AIL_Synth_Driver(render.ail_synth);
     XMIDI_Init_Driver(driver);                      /* SOUND.C Sound_Init: AIL_init_driver */
