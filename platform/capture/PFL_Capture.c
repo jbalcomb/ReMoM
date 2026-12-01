@@ -403,9 +403,16 @@ void Platform_Capture_Stop(void)
     if((m_video_file != NULL) && (m_last_frame_rgb != NULL))
     {
         uint64_t now = Platform_Get_Millies();
-        uint64_t target_frames = ((now - m_start_millies) * (uint64_t)m_fps) / 1000ull;
+        uint64_t target_frames = m_frames_written + 1;
         size_t   rgb_bytes = (size_t)m_frame_width * (size_t)m_frame_height * 3;
 
+        /* CLAUDE: this runs from atexit, after the platform has shut down; SDL2's tick count starts again from 0 after SDL_Quit, so
+           "now" can be behind m_start_millies.  The unsigned difference then asked for billions of frames: the video file grew without
+           end and the process never exited.  Count the frames that came due only while the clock runs forward. */
+        if(now >= m_start_millies)
+        {
+            target_frames = ((now - m_start_millies) * (uint64_t)m_fps) / 1000ull;
+        }
         if(target_frames <= m_frames_written)
         {
             target_frames = m_frames_written + 1;
