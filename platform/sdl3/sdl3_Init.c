@@ -67,11 +67,7 @@ void Startup_Platform(void)
        default is raw, unaccelerated motion, which on Linux felt slow and laggy next to SDL2. */
     SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
 
-#ifndef NO_SOUND_LIBRARY
-    SDL_Init(SDL_INIT_AUDIO | SDL_INIT_VIDEO);
-#else
-    SDL_Init(SDL_INIT_VIDEO);
-#endif
+    SDL_Init(SDL_INIT_VIDEO);                       /* the audio subsystem is the PCM stream's (sdl3_Audio_Stream.c) */
 
     sdl3_ticks_startup = SDL_GetTicks();  // the number of milliseconds since SDL library initialization
     LOG_DEBUG(LOG_CAT_PFL, "sdl3_ticks_startup: %llu", sdl3_ticks_startup);

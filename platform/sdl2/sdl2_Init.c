@@ -3,8 +3,6 @@
 #include "Platform_Perf.h"  /* CLAUDE: live frame-time readout base title */
 #include "Platform_Input_Metrics.h"  /* CLAUDE: Platform-Input Layer 1 metrics */
 
-#include "sdl2_Audio.h"
-
 #include "../../STU/src/STU_DBG.h"
 #include "../../STU/src/STU_LOG.h"
 
@@ -13,9 +11,6 @@
 #include "sdl2_PFL.h"
 
 #include <SDL.h>
-#ifndef NO_SOUND_LIBRARY
-#include <SDL_mixer.h>
-#endif
 
 #include <assert.h>
 #include <stdio.h>
@@ -314,11 +309,7 @@ void Startup_Platform(void)
     }
 #endif
 
-#ifndef NO_SOUND_LIBRARY
-    SDL_Init(SDL_INIT_AUDIO | SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_TIMER);
-#else
-    SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_TIMER);
-#endif
+    SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_TIMER);    /* the audio subsystem is the PCM stream's (sdl2_Audio_Stream.c) */
 
     sdl2_Log_Graphics_Environment();
 
@@ -446,10 +437,6 @@ void Startup_Platform(void)
 
     Build_Key_Xlat();
 
-#ifndef NO_SOUND_LIBRARY
-    sdl2_Audio_Init();
-#endif
-
     /* CLAUDE: Platform-Input Layer 1 -- runtime-gated input responsiveness metrics, OFF by default.
        REMOM_INPUT_METRICS=1 writes ./remom_input_metrics.fwv; =PATH writes PATH; unset/0 stays off.
        See doc/@AI_Plans/{BRA,PRD,PLAN}-Platform-Input.md. */
@@ -479,10 +466,6 @@ void Shutdown_Platform(void)
     Input_Metrics_Shutdown();  /* CLAUDE: flush the input-metrics .fwv (also runs via atexit) */
 
     SDL_ShowCursor(SDL_ENABLE);
-
-#ifndef NO_SOUND_LIBRARY
-    sdl2_Audio_Deinit();
-#endif
 
     SDL_DestroyRenderer(sdl2_renderer);
 

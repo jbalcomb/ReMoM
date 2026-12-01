@@ -207,6 +207,17 @@ static void Capture_Write_Info(void)
 /*  Public API                                                               */
 /* ========================================================================= */
 
+/* the stream's tap (Platform_Audio_Stream_Set_Tap): every buffer the player hears, S16 stereo.  The first one also declares the format,
+   whether the stream opened before or after the capture started. */
+static void Capture_Audio_Tap(const uint8_t * stream, int len, uint32_t sample_rate)
+{
+    if(m_audio_frequency <= 0 && sample_rate != 0)
+    {
+        Platform_Capture_Set_Audio_Format((int)sample_rate, 2, 16, 0);
+    }
+    Platform_Capture_Audio(stream, len);
+}
+
 int Platform_Capture_Start(const char * out_dir, int fps)
 {
     char path[CAPTURE_MAX_PATH];
@@ -250,6 +261,7 @@ int Platform_Capture_Start(const char * out_dir, int fps)
 
     /* The audio backend normally declared its format during Startup_Platform(), before we existed. */
     Capture_Open_Wav_If_Ready();
+    Platform_Audio_Stream_Set_Tap(Capture_Audio_Tap);   /* the PCM stream's buffers: the audio track */
 
     /* Write capture_info.txt up front as well as at Stop().  A render that is killed rather than
        exiting cleanly still leaves an encodable capture -- frame_count is recoverable from the raw
@@ -398,6 +410,7 @@ void Platform_Capture_Stop(void)
     {
         return;
     }
+    Platform_Audio_Stream_Set_Tap(NULL);
 
     /* Flush the trailing frame so the last thing shown is not lost. */
     if((m_video_file != NULL) && (m_last_frame_rgb != NULL))

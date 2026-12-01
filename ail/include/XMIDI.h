@@ -4,6 +4,7 @@
         XMIDI.ASM  v1.10 of 14-Oct-92  -- the XMIDI sequencer        -> ail/src/XMIDI.c
         YAMAHA.INC v1.02 of 13-Nov-92  -- the YM3812/YMF262 synth   -> ail/src/YAMAHA.c
         MT32.INC   v1.01 of 12-Mar-92  -- the Roland MT-32 MIDI interpreter, with MPU401.INC's send_byte -> ail/src/MT32.c
+        SPKR.INC   v1.00 of 10-Nov-91  -- the IBM PC internal speaker (IBMPC build, EMULATE_MOD on, as in 1.31) -> ail/src/SPKR.c
     Each routine carries the name of its .ASM procedure.  The .ADV files built from that source are byte-identical to the drivers in
     Master of Magic 1.31's SNDDRV.LBX (tools/ail_build_drivers.py).  doc/@Devel/AIL-Internals.md describes the design.
 
@@ -11,9 +12,9 @@
     (a renderer, a test, the game).  OPL register writes leave through write_register_fn -- the one place update_reg() did OUT.
 
     Build variants (AIL.MAK's /d switches) are a runtime choice: XMIDI_SYNTH_YMF262 (SBPRO2: the OPL3 path), XMIDI_SYNTH_YM3812
-    (SBSTD / ADLIBSTD: mono OPL2) and XMIDI_SYNTH_MT32 (MT32MPU: Roland MT-32 on an MPU-401, its MIDI bytes leaving through
-    send_byte_fn -- the one place MPU401.INC's send_byte did OUT).  The dual-OPL2 STEREO_3812 builds (SBPRO1, PAS), PASOPL, ADLIBG and the
-    MT-32 on the Sound Blaster MIDI port (SBMIDI) are not ported yet.
+    (SBSTD / ADLIBSTD: mono OPL2), XMIDI_SYNTH_YM3812_STEREO (SBPRO1 / PAS: two OPL2s, STEREO_3812) and XMIDI_SYNTH_MT32 (MT32MPU: Roland MT-32 on an MPU-401, its MIDI bytes leaving through
+    send_byte_fn -- the one place MPU401.INC's send_byte did OUT).  PASOPL, ADLIBG and the MT-32 on the Sound Blaster MIDI port (SBMIDI) are
+    not ported yet.
 */
 #ifndef XMIDI_H
 #define XMIDI_H
@@ -57,11 +58,20 @@ extern "C" {
 #define MT32_NUM_TIMBS          64                  /* NUM_TIMBS: # of RAM timbres */
 #define MT32_DISPLAY_SIZE       20                  /* display_size: 20 char LCD display (MT-32) */
 
+/* SPKR.INC driver-specific configuration equates (IBMPC) */
+#define SPKR_MAX_REC_CHAN       2                   /* MAX_REC_CHAN: max channel recognized by synths */
+#define SPKR_MAX_TRUE_CHAN      2                   /* MAX_TRUE_CHAN: max channel available for locking */
+#define SPKR_NUM_VOICES         1                   /* NUM_VOICES: # of physical voices available */
+#define SPKR_NUM_SLOTS          2                   /* NUM_SLOTS: # of virtual voices available */
+#define SPKR_PIT_HZ             1193182             /* the 8253/8254 timer's input clock: Timer 2's output is this / the divisor */
+
 enum e_XMIDI_SYNTH
 {
     XMIDI_SYNTH_YM3812 = 0,                         /* SBSTD, ADLIBSTD: one OPL2 */
     XMIDI_SYNTH_YMF262 = 1,                         /* SBPRO2: OPL3 with 4-op voices */
-    XMIDI_SYNTH_MT32 = 2                            /* MT32MPU: Roland MT-32 through an MPU-401 */
+    XMIDI_SYNTH_MT32 = 2,                           /* MT32MPU: Roland MT-32 through an MPU-401 */
+    XMIDI_SYNTH_YM3812_STEREO = 3,                  /* SBPRO1, PAS: two OPL2s, left and right (STEREO_3812) */
+    XMIDI_SYNTH_SPEAKER = 4                         /* SPKR.INC IBMPC: the PC speaker, one voice on MIDI channel 2 */
 };
 
 /* the state table (XMIDI.ASM state_table STRUC); the caller allocates it, size XMIDI_Get_State_Size() */
@@ -108,10 +118,16 @@ struct s_XMIDI_STATE
     int32_t note_time[XMIDI_MAX_NOTES];             /* note_time_h:note_time_l */
 };
 
+/* opl_register: 000-0F5 (both chips of a STEREO_3812 pair), 100-1F5 (the YMF262's second array), or XMIDI_REGISTER_LEFT / _RIGHT
+   with 000-0F5: STEREO_3812's stereo_register, one chip of the pair */
+#define XMIDI_REGISTER_LEFT     0x200
+#define XMIDI_REGISTER_RIGHT    0x400
 typedef void (*XMIDI_Write_Register_Fn)(void * user, uint16_t opl_register, uint8_t value);
 typedef void (*XMIDI_Diagnostic_Fn)(void * user, const char * message);
 typedef void (*XMIDI_Send_Byte_Fn)(void * user, uint8_t data_byte);                /* MPU401.INC send_byte: one MIDI byte out */
 typedef void (*XMIDI_Sysex_Wait_Fn)(void * user, uint16_t vertical_retraces);      /* MT32.INC sysex_wait: wait n VBL periods */
+/* SPKR.INC's OUTs: Timer 2's divisor (ports 43h/42h) and port 61h (bits 0-1 both set: the speaker sounds the timer's square wave) */
+typedef void (*XMIDI_Speaker_Fn)(void * user, uint16_t timer2_divisor, uint8_t port61);
 
 /* the driver's globals: XMIDI.ASM's and YAMAHA.INC's data */
 struct s_XMIDI_DRIVER
@@ -122,6 +138,7 @@ struct s_XMIDI_DRIVER
     void * user;
     XMIDI_Send_Byte_Fn send_byte_fn;                /* XMIDI_SYNTH_MT32: send_byte()'s OUT to the MPU-401 data port */
     XMIDI_Sysex_Wait_Fn sysex_wait_fn;              /* XMIDI_SYNTH_MT32: sysex_wait(), or NULL not to wait */
+    XMIDI_Speaker_Fn speaker_fn;                    /* XMIDI_SYNTH_SPEAKER: the timer and speaker port, after each change */
 
     /* ---- XMIDI.ASM ---- */
     int8_t ctrl_hash[256];
@@ -237,12 +254,47 @@ struct s_XMIDI_DRIVER
         uint8_t midi_bank[XMIDI_NUM_CHANS];         /* Patch Bank Select values */
         int8_t midi_program[XMIDI_NUM_CHANS];       /* program change # / channel */
     } mt32;
+
+    /* ---- SPKR.INC (IBMPC) ---- */
+    struct
+    {
+        uint8_t s_status[SPKR_NUM_SLOTS];           /* 2=key on, 1=key off, 0=slot free */
+        int8_t s_voice[SPKR_NUM_SLOTS];             /* Voice # or -1 assigned to slot */
+        uint8_t s_channel[SPKR_NUM_SLOTS];          /* MIDI channel owning slot */
+        uint8_t s_note[SPKR_NUM_SLOTS];             /* MIDI note # for slot's voice */
+        uint8_t s_keynum[SPKR_NUM_SLOTS];           /* MIDI key # before RBS translation */
+        int8_t s_transpose[SPKR_NUM_SLOTS];         /* MIDI note transposition for slot */
+        uint8_t s_velocity[SPKR_NUM_SLOTS];         /* keyon velocity for note */
+        uint8_t s_sustain[SPKR_NUM_SLOTS];          /* note sustained if nonzero */
+        uint8_t s_update[SPKR_NUM_SLOTS];           /* bit mask for register updates */
+        uint8_t s_block[SPKR_NUM_SLOTS];            /* KON/BLOCK values */
+        uint16_t s_p_val[SPKR_NUM_SLOTS];
+        int16_t s_mod_value[SPKR_NUM_SLOTS];        /* instantaneous pitch for mod emulation */
+        uint8_t midi_vol[XMIDI_NUM_CHANS];
+        uint8_t midi_pitch_l[XMIDI_NUM_CHANS];
+        uint8_t midi_pitch_h[XMIDI_NUM_CHANS];
+        uint8_t midi_express[XMIDI_NUM_CHANS];
+        uint8_t midi_sus[XMIDI_NUM_CHANS];
+        uint8_t midi_mod[XMIDI_NUM_CHANS];
+        uint8_t midi_vprot[XMIDI_NUM_CHANS];
+        uint8_t midi_voices[XMIDI_NUM_CHANS];       /* # of voices assigned to channel */
+        int8_t v_channel[SPKR_NUM_VOICES];          /* voice assigned to MIDI channel n or -1 */
+        uint16_t s_v_priority[SPKR_NUM_SLOTS];      /* adjusted voice priorities */
+        uint16_t mod_accum;                         /* DDA accumulator for modulation timing */
+        uint16_t mod_sign;                          /* sign (+/-) for modulation */
+        uint8_t last_val_l;
+        uint8_t last_val_h;
+        uint16_t timer2_divisor;                    /* the emulated hardware: what was written to 42h, and port 61h */
+        uint8_t port61;
+    } spkr;
 };
 
 /* the driver's public procedures (XMIDI.ASM driver_index); a sequence handle is a byte offset into sequence_state (0, 4, ... 28), -1 none */
 void XMIDI_Driver_Create(struct s_XMIDI_DRIVER * driver, enum e_XMIDI_SYNTH synth, XMIDI_Write_Register_Fn write_register_fn, XMIDI_Diagnostic_Fn diagnostic_fn, void * user);
 /* XMIDI_SYNTH_MT32: where its MIDI bytes go, and who waits for sysex_wait (NULL: no wait) */
 void XMIDI_Driver_Set_MIDI_Out(struct s_XMIDI_DRIVER * driver, XMIDI_Send_Byte_Fn send_byte_fn, XMIDI_Sysex_Wait_Fn sysex_wait_fn);
+/* XMIDI_SYNTH_SPEAKER: who hears the timer and the speaker port */
+void XMIDI_Driver_Set_Speaker_Out(struct s_XMIDI_DRIVER * driver, XMIDI_Speaker_Fn speaker_fn);
 const char * XMIDI_Describe_Driver_Data_Suffix(const struct s_XMIDI_DRIVER * driver);
 void XMIDI_Init_Driver(struct s_XMIDI_DRIVER * driver);
 void XMIDI_Serve_Driver(struct s_XMIDI_DRIVER * driver);

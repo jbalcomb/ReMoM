@@ -1,6 +1,6 @@
 # BRA — Native Win32 Audio Architecture Decision
 
-**Status:** Decided
+**Status:** Decided, then superseded (2026-11-30) by [PLAN-AIL-Port.md](PLAN-AIL-Port.md): the AIL 2.14 port replaced the WildMIDI route. This record is kept for the reasoning.
 **Date:** 2026-07-21
 **Author role:** Business Requirements Analyst (decision record)
 **Related:** `PRD-Native-Win32-Audio.md`

@@ -231,9 +231,34 @@ void ReMoM_Check_Data_Compat(void)
 /* CLAUDE: ReMoM.ini [Audio] sound_card (src/ReMoM.c), REMOM_SOUND_CARD_*; sbpro2 is the default */
 static int remom_sound_card = REMOM_SOUND_CARD_SBPRO2;
 
+const char * const remom_sound_card_names[REMOM_SOUND_CARD_COUNT] = { "config_mom", "sbpro2", "mt32", "sbpro", "adlib", "speaker", "gm" };
+
+/* what INSTALL writes to CONFIG.MOM for each card: music I/O, card, IRQ; digital I/O, card, IRQ, DMA (the I/O, IRQ and DMA of a card that
+   has none are 0, as INSTALL leaves them) */
+static const struct
+{
+    uint16_t midi_io;
+    uint16_t midi_id;
+    uint16_t midi_irq;
+    uint16_t digi_io;
+    uint16_t digi_id;
+    uint16_t digi_irq;
+    uint16_t digi_dma;
+    const char * description;
+} remom_sound_cards[REMOM_SOUND_CARD_COUNT] =
+{
+    { 0,     0,  0, 0,     0,  0, 0, "" },
+    { 0x220, 32, 7, 0x220, 32, 7, 1, "Sound Blaster Pro 2 (220h, IRQ 7, DMA 1): OPL3 music and sound effects" },
+    { 0x330, 49, 2, 0x220, 32, 7, 1, "Roland MT-32 music (MPU-401 330h), Sound Blaster Pro 2 sound effects (220h, IRQ 7, DMA 1)" },
+    { 0x220, 24, 7, 0x220, 24, 7, 1, "Sound Blaster Pro (220h, IRQ 7, DMA 1): stereo OPL2 music and sound effects" },
+    { 0,     16, 0, 0,     0,  0, 0, "Ad Lib: mono OPL2 music, no sound effects" },
+    { 0,     1,  0, 0,     1,  0, 0, "PC speaker: sound effects only (1.31 plays no music on the speaker)" },
+    { 0x330, 48, 2, 0x220, 32, 7, 1, "General MIDI music (MPU-401 330h) on the system's MIDI synth, Sound Blaster Pro 2 sound effects (220h, IRQ 7, DMA 1)" }
+};
+
 void ReMoM_Set_Sound_Card(int sound_card)
 {
-    remom_sound_card = (sound_card == REMOM_SOUND_CARD_CONFIG_MOM || sound_card == REMOM_SOUND_CARD_MT32) ? sound_card : REMOM_SOUND_CARD_SBPRO2;
+    remom_sound_card = (sound_card >= 0 && sound_card < REMOM_SOUND_CARD_COUNT) ? sound_card : REMOM_SOUND_CARD_SBPRO2;
 }
 
 
@@ -277,32 +302,26 @@ void ReMoM_Init_Engine(void)
        playing (SOUND.c), which never finishes where there is no audio stream.
        With ReMoM.ini [Audio] sound_card = config_mom, a CONFIG.MOM with a card chosen is used as it is, and only a missing or all-zero one
        ("no sound card" -- the shipped asset is 20 zero bytes) gets the Sound Blaster Pro 2.
-       With sound_card = mt32, the music is INSTALL's Roland MT-32 choice (card code 49, MPU-401 at 330h) and the sound effects the Sound
-       Blaster Pro 2's; AIL.c plays it with Munt if the MT-32 ROMs are there, else on the OPL3 with FAT.OPL. */
-    if(remom_sound_card == REMOM_SOUND_CARD_MT32)
+       The other sound_card values are INSTALL's other choices (remom_sound_cards above): mt32 (Roland MT-32 music with the Sound Blaster
+       Pro 2's effects; AIL.c plays it with Munt), sbpro (two OPL2s in stereo), adlib, speaker and gm (General MIDI on the system's synth). */
     {
-        LOG_INFO(LOG_CAT_STU_SND, "Sound card: Roland MT-32 music (MPU-401 330h), Sound Blaster Pro 2 sound effects (220h, IRQ 7, DMA 1) ([Audio] sound_card = mt32; CONFIG.MOM has music card %u, digital card %u)", (unsigned)config_mom.MIDI_ID, (unsigned)config_mom.DIGI_ID);
-        config_mom.MIDI_IO = 0x330;
-        config_mom.MIDI_ID = 49;
-        config_mom.MIDI_IRQ = 2;
-        config_mom.DIGI_IO = 0x220;
-        config_mom.DIGI_ID = 32;
-        config_mom.DIGI_IRQ = 7;
-        config_mom.DIGI_DMA = 1;
-    }
-    else if(
-        (remom_sound_card == REMOM_SOUND_CARD_SBPRO2) ||
-        (config_mom.MIDI_ID == 0 && config_mom.DIGI_ID == 0)
-    )
-    {
-        LOG_INFO(LOG_CAT_STU_SND, "Sound card: Sound Blaster Pro 2 (220h, IRQ 7, DMA 1), the ReMoM default (%s; CONFIG.MOM has music card %u, digital card %u)", (remom_sound_card == REMOM_SOUND_CARD_SBPRO2) ? "[Audio] sound_card = sbpro2" : "CONFIG.MOM missing or no sound card", (unsigned)config_mom.MIDI_ID, (unsigned)config_mom.DIGI_ID);
-        config_mom.MIDI_IO = 0x220;
-        config_mom.MIDI_ID = 32;
-        config_mom.MIDI_IRQ = 7;
-        config_mom.DIGI_IO = 0x220;
-        config_mom.DIGI_ID = 32;
-        config_mom.DIGI_IRQ = 7;
-        config_mom.DIGI_DMA = 1;
+        int card = remom_sound_card;
+
+        if(card == REMOM_SOUND_CARD_CONFIG_MOM && config_mom.MIDI_ID == 0 && config_mom.DIGI_ID == 0)
+        {
+            card = REMOM_SOUND_CARD_SBPRO2;         /* CONFIG.MOM missing or no sound card */
+        }
+        if(card != REMOM_SOUND_CARD_CONFIG_MOM)
+        {
+            LOG_INFO(LOG_CAT_STU_SND, "Sound card: %s ([Audio] sound_card = %s%s; CONFIG.MOM has music card %u, digital card %u)", remom_sound_cards[card].description, remom_sound_card_names[remom_sound_card], (card != remom_sound_card) ? ", CONFIG.MOM missing or no sound card" : "", (unsigned)config_mom.MIDI_ID, (unsigned)config_mom.DIGI_ID);
+            config_mom.MIDI_IO = remom_sound_cards[card].midi_io;
+            config_mom.MIDI_ID = remom_sound_cards[card].midi_id;
+            config_mom.MIDI_IRQ = remom_sound_cards[card].midi_irq;
+            config_mom.DIGI_IO = remom_sound_cards[card].digi_io;
+            config_mom.DIGI_ID = remom_sound_cards[card].digi_id;
+            config_mom.DIGI_IRQ = remom_sound_cards[card].digi_irq;
+            config_mom.DIGI_DMA = remom_sound_cards[card].digi_dma;
+        }
     }
     /* The Roland MT-32 (card code 49) is played by Munt and needs its ROMs.  Without them the music is the Sound Blaster Pro 2's: the Roland
        driver's start-up sequence (SOUND.c, SNDDRV.LBX entry 20) asks for timbres FAT.OPL does not have, and the game stops on
@@ -310,6 +329,17 @@ void ReMoM_Init_Engine(void)
     if(config_mom.MIDI_ID == 49 && AIL_MT32_ROMs_Available() == 0)
     {
         LOG_WARN(LOG_CAT_STU_SND, "Sound card: Roland MT-32 music chosen, but its ROMs are missing -- the music is the Sound Blaster Pro 2's (220h)");
+        config_mom.MIDI_IO = 0x220;
+        config_mom.MIDI_ID = 32;
+        config_mom.MIDI_IRQ = 7;
+    }
+    /* General MIDI (card codes 48 and 56) is the MT-32 driver's MIDI on the system's MIDI synth (AIL.c).  Where there is none, the music is
+       the Sound Blaster Pro 2's: like the Roland's, its start-up sequence would ask for timbres FAT.OPL does not have. */
+    AIL_Set_General_MIDI((config_mom.MIDI_ID == 48 || config_mom.MIDI_ID == 56) ? 1 : 0);
+    if((config_mom.MIDI_ID == 48 || config_mom.MIDI_ID == 56) && AIL_General_MIDI_Available() == 0)
+    {
+        LOG_WARN(LOG_CAT_STU_SND, "Sound card: General MIDI music chosen, but this system has no MIDI synth ReMoM can use -- the music is the Sound Blaster Pro 2's (220h)");
+        AIL_Set_General_MIDI(0);
         config_mom.MIDI_IO = 0x220;
         config_mom.MIDI_ID = 32;
         config_mom.MIDI_IRQ = 7;

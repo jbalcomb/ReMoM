@@ -63,7 +63,7 @@ scale_mode = fit_sharp_bilinear
 | `monitor` | Which monitor the game starts on | `auto` (the desktop chooses), `0` (the first), `1` (the second), ... |
 | `mouse_speed` | How fast the mouse pointer moves, in percent | `100` (your desktop's speed), up to `1000`, down to `10` |
 | `volume` | How loud the music and sound effects are, in percent | `60`, or any whole number from `0` to `100` |
-| `sound_card` | Which of the original's sound cards ReMoM plays as | `sbpro2` (Sound Blaster Pro 2), `mt32` (Roland MT-32 music; ReMoM offers to download its ROMs), `config_mom` (the card in `CONFIG.MOM`) |
+| `sound_card` | Which of the original's sound cards ReMoM plays as | `sbpro2` (Sound Blaster Pro 2), `mt32` (Roland MT-32 music; ReMoM offers to download its ROMs), `sbpro` (stereo OPL2), `adlib`, `speaker`, `gm` (General MIDI, Windows), `config_mom` (the card in `CONFIG.MOM`) |
 
 A setting ReMoM doesn't understand is ignored, so a typo never stops the game from starting.
 

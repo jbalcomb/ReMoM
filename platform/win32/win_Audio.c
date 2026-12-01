@@ -25,6 +25,13 @@ static HANDLE wave_thread = NULL;
 static volatile LONG wave_stop = 0;
 static WAVEHDR wave_headers[WAVE_BUFFER_COUNT];
 static int16_t wave_buffers[WAVE_BUFFER_COUNT][2 * WAVE_BUFFER_FRAMES];
+static uint32_t wave_rate = 0;
+static volatile Platform_Audio_Stream_Tap_Fn stream_tap = NULL;
+
+void Platform_Audio_Stream_Set_Tap(Platform_Audio_Stream_Tap_Fn tap_fn)
+{
+    stream_tap = tap_fn;
+}
 
 static void win_Audio_Fill(WAVEHDR * header)
 {
@@ -38,6 +45,10 @@ static void win_Audio_Fill(WAVEHDR * header)
         memset(header->lpData, 0, header->dwBufferLength);
     }
     LeaveCriticalSection(&stream_lock);
+    if(stream_tap != NULL)
+    {
+        stream_tap((const uint8_t *)header->lpData, (int)header->dwBufferLength, wave_rate);
+    }
 }
 
 static DWORD WINAPI win_Audio_Thread(LPVOID parameter)
@@ -76,6 +87,16 @@ int Platform_Audio_Stream_Open(uint32_t * sample_rate, Platform_Audio_Stream_Fn 
     MMRESULT result;
     int itr;
 
+#ifdef REMOM_DISABLE_AUDIO
+    (void)sample_rate;
+    (void)fn;
+    (void)user;
+    (void)format;
+    (void)result;
+    (void)itr;
+    LOG_INFO(LOG_CAT_WIN_PFL, "audio: stream not opened -- this build has no audio (DISABLE_AUDIO)");
+    return -1;
+#endif
     if(wave_out != NULL)
     {
         LOG_ERROR(LOG_CAT_WIN_PFL, "audio: stream already open");
@@ -99,6 +120,7 @@ int Platform_Audio_Stream_Open(uint32_t * sample_rate, Platform_Audio_Stream_Fn 
     format.wBitsPerSample = 16;
     format.nBlockAlign = 4;
     format.nAvgBytesPerSec = *sample_rate * 4;
+    wave_rate = *sample_rate;
     result = waveOutOpen(&wave_out, WAVE_MAPPER, &format, (DWORD_PTR)wave_event, 0, CALLBACK_EVENT);
     if(result != MMSYSERR_NOERROR)
     {

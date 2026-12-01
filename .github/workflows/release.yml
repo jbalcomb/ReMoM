@@ -54,17 +54,15 @@ jobs:
           echo "version=${RAW#v}" >> "$GITHUB_OUTPUT"
           echo "Building version: ${RAW#v}"
 
-      - name: Fetch SDL2 + SDL2_mixer (VC dev libraries)
+      - name: Fetch SDL2 (VC dev libraries)
         # MSVC-release is now the SDL2 backend; the runner has no SDL2, so fetch the
         # official VC dev packages to the exact paths CMakeLists.txt looks for.
         run: |
           set -euo pipefail
           mkdir -p /c/devellib && cd /c/devellib
           curl -fSL -o SDL2.zip       https://github.com/libsdl-org/SDL/releases/download/release-2.32.2/SDL2-devel-2.32.2-VC.zip
-          curl -fSL -o SDL2_mixer.zip https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.1/SDL2_mixer-devel-2.8.1-VC.zip
           unzip -q SDL2.zip
-          unzip -q SDL2_mixer.zip
-          ls -d SDL2-2.32.2 SDL2_mixer-2.8.1   # fail early if the extracted names differ
+          ls -d SDL2-2.32.2   # fail early if the extracted name differs
 
       # One configure yields both exes. REMOM_DIAGNOSTIC=ON makes this tree's Debug config a
       # SHIPPABLE step-debuggable build (STU_DEBUG, /Od, asserts, but the redistributable
@@ -122,7 +120,7 @@ jobs:
       - name: Install build tools and SDL2
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build clang pkg-config file libsdl2-dev libsdl2-mixer-dev
+          sudo apt-get install -y build-essential cmake ninja-build clang pkg-config file libsdl2-dev
 
       - name: Configure (clang-release preset)
         # CMAKE_INSTALL_BINDIR=. keeps the portable ZIP / TGZ layout flat
@@ -157,8 +155,8 @@ jobs:
             --icon-file packaging/remom.png \
             --custom-apprun "$GITHUB_WORKSPACE/packaging/AppRun"
 
-          # Use the desktop's GLib, not a bundled one.  SDL2_mixer's MIDI libraries (libfluidsynth, libinstpatch) pull the
-          # build machine's GLib into the bundle; on a newer desktop, libdecor's GTK plugin (window title bars under Wayland)
+          # Use the desktop's GLib, not a bundled one.  SDL2_mixer's MIDI libraries (libfluidsynth, libinstpatch) used to pull the
+          # build machine's GLib into the bundle (SDL2_mixer is gone; this stays as a guard against any library that does it again); on a newer desktop, libdecor's GTK plugin (window title bars under Wayland)
           # then loads the system GTK and GIO against that older GLib and fails ("undefined symbol: g_variant_builder_init_static"),
           # so a window had no title bar and could not be moved.  Every desktop that runs this has GLib.
           rm -fv AppDir/usr/lib/libglib-2.0.so* AppDir/usr/lib/libgobject-2.0.so* AppDir/usr/lib/libgmodule-2.0.so* AppDir/usr/lib/libgio-2.0.so* AppDir/usr/lib/libgthread-2.0.so*
@@ -238,7 +236,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build clang pkg-config file \
-                                  libsdl2-dev libsdl2-mixer-dev dpkg-dev lintian
+                                  libsdl2-dev dpkg-dev lintian
 
       - name: Configure (linux-package-release preset, FHS layout)
         run: cmake --preset linux-package-release -DREMOM_VERSION=${{ steps.ver.outputs.version }}
@@ -285,8 +283,10 @@ jobs:
           # bundles SDL2, or that lost the dependency, is a packaging bug.
           dpkg -I "$DEB" | grep -q 'Depends:.*libsdl2-2\.0-0' \
             || { echo "::error::no libsdl2 dependency -- shlibdeps did not run?"; exit 1; }
-          dpkg -I "$DEB" | grep -q 'Depends:.*libsdl2-mixer' \
-            || { echo "::error::no libsdl2-mixer dependency -- was audio disabled?"; exit 1; }
+          # SDL2_mixer is no longer used (the game's sound is the AIL port, played on SDL2's own audio): it must not come back.
+          if dpkg -I "$DEB" | grep -q 'Depends:.*libsdl2-mixer'; then
+            echo "::error::the package depends on libsdl2-mixer, which ReMoM no longer uses"; exit 1
+          fi
 
           # Record the glibc floor in the log so a bump is visible in the diff of
           # a CI run rather than discovered by a user on an older distro.
@@ -325,7 +325,7 @@ jobs:
           echo "Building version: ${RAW#v}"
 
       - name: Install SDL2 and tools
-        run: brew install sdl2 sdl2_mixer dylibbundler ninja
+        run: brew install sdl2 dylibbundler ninja
 
       - name: Configure (macos-release preset)
         run: cmake --preset macos-release -DREMOM_VERSION=${{ steps.ver.outputs.version }} -DCMAKE_PREFIX_PATH="$(brew --prefix)"

@@ -3,9 +3,10 @@
     support (John Miles, Miles Design, Inc.), ported to C; each function names the .INC procedure it ports.
     ext/ail214/YAMAHA.INC is the reference (gitignored; main checkout).
 
-    Ported paths: YMF262 (the SBPRO2 build: LEFT_MASK/RIGHT_MASK of SBPRO2) and mono YM3812 (SBSTD / ADLIBSTD).  Not ported: STEREO_3812
-    (SBPRO1, PAS: two OPL2s with pan_graph levels and stereo_register), PASOPL, ADLIBG, detect_device, and TVFX (OSI_ALE is FALSE in the
-    release, so TVFX was never assembled).
+    Ported paths: YMF262 (the SBPRO2 build: LEFT_MASK/RIGHT_MASK of SBPRO2), mono YM3812 (SBSTD / ADLIBSTD) and STEREO_3812 (SBPRO1, PAS:
+    two OPL2s, every register written to both except the operator levels, which stereo_register writes per chip from the pan_graph
+    levels; driver->synth == XMIDI_SYNTH_YM3812_STEREO).  Not ported: PASOPL, ADLIBG, detect_device (and the SB Pro mixer / PAS reset
+    it does), and TVFX (OSI_ALE is FALSE in the release, so TVFX was never assembled).
 */
 #include "XMIDI_Internal.h"
 
@@ -154,6 +155,19 @@ static const uint8_t array1_init[0xF5] =
 
 static const uint8_t vel_graph[16] = { 82, 85, 88, 91, 94, 97, 100, 103, 106, 109, 112, 115, 118, 121, 124, 127 };
 
+/* IFDEF STEREO_3812 */
+static const uint8_t pan_graph[128] =
+{
+    0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30,
+    32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62,
+    64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94,
+    96, 98, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120, 122, 124, 127,
+    127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127,
+    127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127,
+    127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127,
+    127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127
+};
+
 static const uint8_t op_0[18] = { 0, 1, 2, 6, 7, 8, 12, 13, 14, 18, 19, 20, 24, 25, 26, 30, 31, 32 };
 static const uint8_t op_1[18] = { 3, 4, 5, 9, 10, 11, 15, 16, 17, 21, 22, 23, 27, 28, 29, 33, 34, 35 };
 static const uint8_t op_index[36] = { 0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 16, 17, 18, 19, 20, 21, 0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 16, 17, 18, 19, 20, 21 };
@@ -189,6 +203,16 @@ static void YAMAHA_Update_Reg(struct s_XMIDI_DRIVER * driver, uint16_t bx, uint8
 static void YAMAHA_Write_Register(struct s_XMIDI_DRIVER * driver, uint8_t operator_cell, uint8_t base, uint8_t value)
 {
     YAMAHA_Update_Reg(driver, (uint16_t)((op_array[operator_cell] << 8) | (uint8_t)(op_index[operator_cell] + base)), value);
+}
+
+/* YAMAHA.INC stereo_register: Access 3812 stereo registers -- Base + the operator's offset, RLValues' high byte to the left chip and its low
+   byte to the right (IFDEF STEREO_3812) */
+static void YAMAHA_Stereo_Register(struct s_XMIDI_DRIVER * driver, uint8_t part, uint8_t base, uint16_t rl_values)
+{
+    uint16_t bx = (uint8_t)(base + op_index[part]);
+
+    YAMAHA_Update_Reg(driver, (uint16_t)(XMIDI_REGISTER_LEFT | bx), (uint8_t)(rl_values >> 8));     /* write left data */
+    YAMAHA_Update_Reg(driver, (uint16_t)(XMIDI_REGISTER_RIGHT | bx), (uint8_t)rl_values);          /* write right data */
 }
 
 /* YAMAHA.INC send_byte: Voice 0-17 */
@@ -590,6 +614,9 @@ static void YAMAHA_Update_Voice(struct s_XMIDI_DRIVER * driver, int16_t slot)
     uint8_t voice0;
     uint8_t voice1;
     uint8_t vol = 0;
+    uint8_t lvol = 0;                               /* IFDEF STEREO_3812 */
+    uint8_t rvol = 0;
+    uint8_t bh = 0;
     uint16_t f_num;
     int16_t array;
     uint8_t update_save = 0;
@@ -634,6 +661,13 @@ static void YAMAHA_Update_Voice(struct s_XMIDI_DRIVER * driver, int16_t slot)
         ax = (uint16_t)(al * driver->s_velocity[slot]);
         al = YAMAHA_Round_Up((uint8_t)((uint16_t)(ax << 1) >> 8));
         vol = al;                                   /* AX=composite (vol+expression) volume */
+        if(driver->synth == XMIDI_SYNTH_YM3812_STEREO)  /* IFDEF STEREO_3812: interpret panpot for stereo cards */
+        {
+            ax = (uint16_t)(pan_graph[driver->midi_pan[channel] & 0x7F] * vol);    /* calculate left-channel volume */
+            lvol = YAMAHA_Round_Up((uint8_t)((uint16_t)(ax << 1) >> 8));           /* (AX*2)/256 = AX/128 ~= AX/127 */
+            ax = (uint16_t)(pan_graph[(uint8_t)(127 - (driver->midi_pan[channel] & 0x7F))] * vol);  /* calculate right-channel volume */
+            rvol = YAMAHA_Round_Up((uint8_t)((uint16_t)(ax << 1) >> 8));
+        }
     }
 
     array = (driver->s_type[slot] == OPL3_INST) ? 1 : 0;    /* __chk_type: write 2nd array first if OPL3 4-op */
@@ -721,6 +755,30 @@ static void YAMAHA_Update_Voice(struct s_XMIDI_DRIVER * driver, int16_t slot)
             YAMAHA_Write_Register(driver, voice0, 0x20, (uint8_t)(((m0_val >> 4) >> 8) | vibrato | avekm_0));  /* multiplier 0 / 4096, AM bit, EG/KSR/VIB bits */
             YAMAHA_Write_Register(driver, voice1, 0x20, (uint8_t)(((m1_val >> 4) >> 8) | vibrato | avekm_1));
             driver->s_update[slot] &= (uint8_t)~U_AVEKM;
+        }
+        if((driver->s_update[slot] & U_KSLTL) != 0 && driver->synth == XMIDI_SYNTH_YM3812_STEREO)  /* __KSLTL, IFDEF STEREO_3812 */
+        {
+            bh = (uint8_t)((v0_val >> 2) >> 8);     /* get modulator volume level: divide by 1024 (BL=BH=0-63) */
+            bl = bh;
+            if((scale_flags & 0x01) != 0)           /* additive operator? */
+            {
+                bh = (uint8_t)((uint16_t)(bh * lvol) / 127);   /* else scale by composite volume factor */
+                bl = (uint8_t)((uint16_t)(bl * rvol) / 127);
+            }
+            bh = (uint8_t)((~bh & 0x3F) | ksltl_0); /* __mod_vol: BL=right vol, BH=left vol; convert volume to attenuation, merge with KSL bits */
+            bl = (uint8_t)((~bl & 0x3F) | ksltl_0);
+            YAMAHA_Stereo_Register(driver, voice0, 0x40, (uint16_t)((bh << 8) | bl));
+            bh = (uint8_t)((v1_val >> 2) >> 8);     /* get carrier volume level */
+            bl = bh;
+            if((scale_flags & 0x02) != 0)
+            {
+                bh = (uint8_t)((uint16_t)(bh * lvol) / 127);
+                bl = (uint8_t)((uint16_t)(bl * rvol) / 127);
+            }
+            bh = (uint8_t)((~bh & 0x3F) | ksltl_1); /* __car_vol */
+            bl = (uint8_t)((~bl & 0x3F) | ksltl_1);
+            YAMAHA_Stereo_Register(driver, voice1, 0x40, (uint16_t)((bh << 8) | bl));
+            driver->s_update[slot] &= (uint8_t)~U_KSLTL;
         }
         if((driver->s_update[slot] & U_KSLTL) != 0)     /* __KSLTL */
         {

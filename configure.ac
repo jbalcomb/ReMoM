@@ -79,35 +79,13 @@ AC_SUBST([SDL_CFLAGS])
 AC_SUBST([SDL_LIBS])
 
 # --------------------------------------------------------------------------
-#  SDL_mixer (optional, default=yes)
+#  Audio (default=yes)
 # --------------------------------------------------------------------------
 
-PKG_CHECK_MODULES([SDL2_MIXER], [SDL2_mixer], [have_sdl2_mixer=yes], [have_sdl2_mixer=no])
-
-# SDL3 needs no mixer: the music and sound effects (AIL, PLAN-AIL-Port.md) play on SDL3's own audio (platform/sdl3/sdl3_Audio_Stream.c).
-have_mixer=no
-if test "x$enable_audio" = "xyes"; then
-    if test "x$with_sdl3" = "xyes"; then
-        :
-    else
-        if test "x$have_sdl2_mixer" = "xyes"; then
-            have_mixer=yes
-            SDL_MIXER_CFLAGS="$SDL2_MIXER_CFLAGS"
-            SDL_MIXER_LIBS="$SDL2_MIXER_LIBS"
-            if test "x$enable_static_sdl" = "xyes"; then
-                SDL_MIXER_LIBS=$($PKG_CONFIG --static --libs SDL2_mixer)
-            fi
-        else
-            AC_MSG_WARN([SDL2_mixer not found -- building without audio])
-        fi
-    fi
-fi
-AC_SUBST([SDL_MIXER_CFLAGS])
-AC_SUBST([SDL_MIXER_LIBS])
-
-AM_CONDITIONAL([HAVE_AUDIO], [test "x$have_mixer" = "xyes"])
-AS_IF([test "x$have_mixer" != "xyes"],
-    [AC_DEFINE([NO_SOUND_LIBRARY], [1], [Build without audio support])])
+# No mixer library: the music and sound effects are AIL's (PLAN-AIL-Port.md), played on SDL's own audio.  --disable-audio builds without
+# audio: no device is opened and the game runs silent, as the windowless build does.
+AS_IF([test "x$enable_audio" != "xyes"],
+    [AC_DEFINE([REMOM_DISABLE_AUDIO], [1], [Build without audio: open no audio device])])
 
 # --------------------------------------------------------------------------
 #  Platform checks
@@ -131,13 +109,10 @@ echo "  ReMoM $PACKAGE_VERSION"
 echo ""
 echo "  ReMoM backend: $sdl_backend"
 echo "  DeMoM backend:    windowless (always)"
-echo "  Audio support:    $have_mixer"
+echo "  Audio support:    $enable_audio"
 echo "  Static SDL:       $enable_static_sdl"
 echo ""
 echo "  CFLAGS:           $CFLAGS"
 echo "  SDL_CFLAGS:       $SDL_CFLAGS"
 echo "  SDL_LIBS:         $SDL_LIBS"
-if test "x$have_mixer" = "xyes"; then
-    echo "  SDL_MIXER_LIBS:   $SDL_MIXER_LIBS"
-fi
 echo ""

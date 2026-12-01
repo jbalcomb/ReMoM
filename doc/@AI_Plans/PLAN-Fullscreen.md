@@ -209,7 +209,7 @@ Bring phases 1–6 to the SDL3 backend. The Viewport module, settings and hotkey
 
 ### Implementation notes
 
-- **Building it:** use the `MSVC-sdl3-nosound-debug` and `MSVC-sdl3-nosound-release` presets, which find SDL3 3.4.2 in `C:/devellib`. They have audio off because `sdl3_Audio.c` is written against the pre-release SDL_mixer 3 API (`Mix_Init`, `Mix_Chunk` and so on). The installed SDL3_mixer 3.2.0 is the released `MIX_*` API, so SDL3 with sound does not compile. Porting the audio is outside this plan.
+- **Building it:** use the `MSVC-sdl3-debug` and `MSVC-sdl3-release` presets (named `MSVC-sdl3-nosound-*` until 2026-11-30), which find SDL3 3.4.2 in `C:/devellib`. They have audio off because `sdl3_Audio.c` is written against the pre-release SDL_mixer 3 API (`Mix_Init`, `Mix_Chunk` and so on). The installed SDL3_mixer 3.2.0 is the released `MIX_*` API, so SDL3 with sound does not compile. Porting the audio is outside this plan.
 - **Port of the SDL2 code** for the Viewport, present, sharp bilinear, mouse mapping, capture and confinement, the keep-on-image warp, window states and hotkeys. The SDL3 differences:
   - render calls take `SDL_FRect`;
   - there is no `SDL_RenderTargetSupported`, so a renderer without render targets fails at texture creation and takes the same fallback;

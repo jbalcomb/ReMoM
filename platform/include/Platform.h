@@ -542,6 +542,18 @@ void Platform_Audio_Stream_Close(void);
 void Platform_Audio_Stream_Lock(void);
 void Platform_Audio_Stream_Unlock(void);
 
+/* A tap on the stream: called (on the audio thread) with every buffer the stream plays, S16 stereo, and the stream's sample rate.  The
+   demo capture (platform/capture) sets it while a capture runs; NULL removes it.  It may be set before the stream opens. */
+typedef void (*Platform_Audio_Stream_Tap_Fn)(const uint8_t * stream, int len, uint32_t sample_rate);
+void Platform_Audio_Stream_Set_Tap(Platform_Audio_Stream_Tap_Fn tap_fn);
+
+/* The system's MIDI synth, for the game's General MIDI choice (platform/midi/PFL_MIDI_Out.c): Windows' MIDI mapper; nothing elsewhere and on
+   the windowless backend.  Send takes one whole message (a channel message, or F0 ... F7). */
+int Platform_MIDI_Out_Available(void);                  /* 1 if there is a synth to open */
+int Platform_MIDI_Out_Open(void);                       /* 0 on success */
+void Platform_MIDI_Out_Send(const uint8_t * message, uint32_t length);
+void Platform_MIDI_Out_Close(void);
+
 
 
 /* ========================================================================= */

@@ -32,7 +32,7 @@ Three artifacts, in the order most people want them:
 | `ReMoM-<ver>-Linux-*.zip` / `.tar.gz` | You want the bare binary and already have SDL2. | extract, `./ReMoM` |
 
 The `.deb` puts `ReMoM` on your `PATH`, so you can launch it from the menu or
-just type `ReMoM`. `apt` pulls in SDL2 and SDL2_mixer for you. To remove it:
+just type `ReMoM`. `apt` pulls in SDL2 for you. To remove it:
 
 ```sh
 sudo apt remove remom
@@ -163,7 +163,7 @@ sound_card = sbpro2
 | Setting | Choices | Default |
 |---------|---------|---------|
 | `volume` | `0` (silent) to `100`: how loud the music and sound effects are, in percent. `100` is the full level the original's sound card put out, which can be loud. | `60` |
-| `sound_card` | `sbpro2`: play as a Sound Blaster Pro 2, whatever your `CONFIG.MOM` says.<br>`mt32`: Roland MT-32 music, on an emulated MT-32, with the Sound Blaster Pro 2's sound effects. It needs the MT-32's ROMs (see *Roland MT-32 music* below).<br>`config_mom`: use the sound card chosen in `CONFIG.MOM` by the original's INSTALL program. A Roland choice plays as `mt32`; General MIDI music is played on the emulated OPL3 chip, and an AdLib or older Sound Blaster choice gets the older, mono OPL2 sound. | `sbpro2` |
+| `sound_card` | Which of the sound cards the original's INSTALL program offered ReMoM plays as, whatever your `CONFIG.MOM` says:<br>`sbpro2`: Sound Blaster Pro 2: music on an emulated OPL3 chip, and the digital sound effects.<br>`mt32`: Roland MT-32 music, on an emulated MT-32, with the Sound Blaster Pro 2's sound effects. It needs the MT-32's ROMs (see *Roland MT-32 music* below).<br>`sbpro`: the first Sound Blaster Pro: stereo music on two OPL2 chips, and the sound effects.<br>`adlib`: Ad Lib: mono OPL2 music and no sound effects.<br>`speaker`: the PC speaker: sound effects only. The original played no music on the speaker either.<br>`gm`: General MIDI music on your system's MIDI synth, with the Sound Blaster Pro 2's sound effects. Windows only (it uses Windows' own synth); elsewhere the music is the Sound Blaster Pro 2's. ReMoM's volume setting doesn't reach that synth: use the system's volume for it.<br>`config_mom`: use the sound card chosen in `CONFIG.MOM`. | `sbpro2` |
 
 ### Roland MT-32 music
 

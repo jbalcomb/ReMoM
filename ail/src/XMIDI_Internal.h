@@ -49,4 +49,10 @@ void MT32_Init_Synth(struct s_XMIDI_DRIVER * driver);
 void MT32_Send_MIDI_Sysex(struct s_XMIDI_DRIVER * driver, const uint8_t * src, uint8_t type, uint16_t len);
 void MT32_Sysex_Wait(struct s_XMIDI_DRIVER * driver, uint16_t delay);
 
+/* SPKR.INC, called from XMIDI.ASM */
+void SPKR_Reset_Synth(struct s_XMIDI_DRIVER * driver);
+void SPKR_Init_Synth(struct s_XMIDI_DRIVER * driver);
+void SPKR_Serve_Synth(struct s_XMIDI_DRIVER * driver);
+void SPKR_Send_MIDI_Message(struct s_XMIDI_DRIVER * driver, uint8_t stat, uint8_t d1, uint8_t d2);
+
 #endif /* XMIDI_INTERNAL_H */

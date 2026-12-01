@@ -1,6 +1,6 @@
 # PRD — Native Win32 Audio
 
-**Status:** Draft
+**Status:** Superseded (2026-11-30) by [PLAN-AIL-Port.md](PLAN-AIL-Port.md): the game's own AIL 2.14 drivers, ported to C, play the music and effects on every backend, so the WildMIDI route was not built. The shared VOC / XMI converters of Phase 1 exist as `STU/src/STU_VOC_To_WAV.c` and `STU/src/STU_XMI_To_MID.c`.
 **Date:** 2026-07-21
 **Related:** `BRA-Native-Win32-Audio.md` (decision record — read first), `doc/@Devel/Dependency-Vetting.md`
 

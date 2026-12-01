@@ -17,6 +17,31 @@ int Platform_Audio_Stream_Open(uint32_t * sample_rate, Platform_Audio_Stream_Fn 
     return -1;
 }
 
+void Platform_Audio_Stream_Set_Tap(Platform_Audio_Stream_Tap_Fn tap_fn)
+{
+    (void)tap_fn;                                   /* no stream, so nothing to tap */
+}
+
+int Platform_MIDI_Out_Available(void)
+{
+    return 0;                                       /* no MIDI synth in windowless mode */
+}
+
+int Platform_MIDI_Out_Open(void)
+{
+    return -1;
+}
+
+void Platform_MIDI_Out_Send(const uint8_t * message, uint32_t length)
+{
+    (void)message;
+    (void)length;
+}
+
+void Platform_MIDI_Out_Close(void)
+{
+}
+
 void Platform_Audio_Stream_Close(void)
 {
 }

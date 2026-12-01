@@ -14,9 +14,12 @@ working directory at runtime.
 ## Dependencies
 
 - C compiler (gcc, clang, or MSVC)
+- C++ compiler (g++, clang++, or MSVC): the MT-32 emulator (`ext/munt-mt32emu`) is C++
 - **SDL2** development libraries (default backend)
-- **SDL2_mixer** development libraries (optional, for audio)
 - autoconf, automake, pkg-config (for ./configure builds)
+
+No sound library is needed: the game's music and sound effects are the Audio Interface Library port (`ail/`), played on the
+backend's own audio. SDL2_mixer is not used.
 
 **SDL3** is a future feature, in development for developers only. It is not an
 alternative to the SDL2 backend (or, on Windows, to the native Win32 backend): no
@@ -30,20 +33,20 @@ release is built with it. See
 
 ```sh
 sudo apt install build-essential autoconf automake pkg-config \
-    libsdl2-dev libsdl2-mixer-dev
+    libsdl2-dev
 ```
 
 ### Linux (Fedora)
 
 ```sh
 sudo dnf install gcc make autoconf automake pkg-config \
-    SDL2-devel SDL2_mixer-devel
+    SDL2-devel
 ```
 
 ### macOS
 
 ```sh
-brew install autoconf automake pkg-config sdl2 sdl2_mixer
+brew install autoconf automake pkg-config sdl2
 ```
 
 ### Windows (MSYS2 / MinGW64)
@@ -51,7 +54,7 @@ brew install autoconf automake pkg-config sdl2 sdl2_mixer
 ```sh
 pacman -S base-devel mingw-w64-x86_64-toolchain \
     mingw-w64-x86_64-autotools mingw-w64-x86_64-pkg-config \
-    mingw-w64-x86_64-SDL2 mingw-w64-x86_64-SDL2_mixer
+    mingw-w64-x86_64-SDL2
 ```
 
 
@@ -90,8 +93,6 @@ The `MSVC-*` presets use the **SDL2** backend. CMake looks for SDL under `C:\dev
 
 - SDL2: `C:\devellib\SDL2-2.32.2\` (from `SDL2-devel-2.32.2-VC.zip` on the
   [SDL releases page](https://github.com/libsdl-org/SDL/releases))
-- SDL2_mixer: `C:\devellib\SDL2_mixer-2.8.1\` (from `SDL2_mixer-devel-2.8.1-VC.zip` on the
-  [SDL_mixer releases page](https://github.com/libsdl-org/SDL_mixer/releases))
 
 Pass `-DCMAKE_PREFIX_PATH=C:\your\path` to use a different location.
 
@@ -113,9 +114,9 @@ Other Windows presets:
 
 | Preset | Backend |
 |--------|---------|
-| `MSVC-nosound-debug` | SDL2 without SDL2_mixer: sound plays on SDL's own audio, but a `--capture` recording has no audio track |
+| `MSVC-nosound-debug` | SDL2, built without audio: no sound device is opened and the game runs silent |
 | `MSVC-win32-debug`, `MSVC-win32-release` | the native **Win32** (GDI) backend: no SDL, self-contained; sound plays through Windows' `waveOut` |
-| `MSVC-sdl3-nosound-debug`, `MSVC-sdl3-nosound-release` | SDL3, **in development, for developers only**; no mixer library, sound plays (see [SDL3 (in development)](#sdl3-in-development)) |
+| `MSVC-sdl3-debug`, `MSVC-sdl3-release` | SDL3, **in development, for developers only** (see [SDL3 (in development)](#sdl3-in-development)) |
 
 ### Linux (Ubuntu / Debian / Kubuntu)
 
@@ -123,7 +124,7 @@ Install the build tools and SDL2:
 
 ```sh
 sudo apt install build-essential cmake ninja-build curl pkg-config clang
-sudo apt install libsdl2-dev libsdl2-mixer-dev
+sudo apt install libsdl2-dev
 ```
 
 If your distro's CMake is older than 3.25, install the latest from Kitware:
@@ -146,7 +147,7 @@ cmake --build --preset clang-debug
 ctest --preset clang-debug
 ```
 
-To build without SDL2_mixer, use the `clang-nosound-debug` preset (sound still plays; see *Build Without SDL2_mixer*). `clang-release` has a configure preset but
+To build without audio (silent, no sound device opened), use the `clang-nosound-debug` preset. `clang-release` has a configure preset but
 no build or test preset: build it with `cmake --build out/build/clang-release`.
 
 ### macOS (CMake)
@@ -160,18 +161,7 @@ game's packed DOS structures, so macOS doesn't build yet. See RELEASES.md, "Know
 |-----------------------|---------|------------------------------------------|
 | `--with-sdl3`        | no      | SDL3 backend, in development, for developers only (see [SDL3 (in development)](#sdl3-in-development)) |
 | `--enable-static-sdl` | no      | Link SDL statically (no DLLs at runtime) |
-| `--disable-audio`     | enabled | Build without SDL2_mixer (sound still plays) |
-
-
-## Build Without SDL2_mixer
-
-The game makes its own sound (the Audio Interface Library port in `ail/`), so SDL2_mixer is optional: without it, the
-sound plays on an SDL audio device of ReMoM's own, and only the `--capture` recording loses its audio track.
-
-```sh
-./configure --disable-audio
-make
-```
+| `--disable-audio`     | enabled | Build without audio: no sound device is opened and the game runs silent |
 
 
 ## SDL3 (in development)
@@ -180,24 +170,23 @@ The SDL3 backend is a future feature, kept building for developers. It is not an
 alternative to the SDL2 backend, which every release uses, or to the native Win32
 backend on Windows. Graphics, input, fullscreen and the mouse work on Windows and Linux.
 
-**Sound and music play, and SDL3 needs no SDL3_mixer.** The game's music and effects
+**Sound and music play, with no mixer library.** The game's music and effects
 come from the Audio Interface Library port (`ail/`,
 [doc/@AI_Plans/PLAN-AIL-Port.md](doc/@AI_Plans/PLAN-AIL-Port.md)), which makes its own
 samples; `platform/sdl3/sdl3_Audio_Stream.c` plays them on SDL3's own audio. The old
 SDL3_mixer code, written against the pre-release `Mix_*` API that the released
 SDL3_mixer 3.x replaced, is gone.
 
-Build it with the SDL3 presets. Their "nosound" name is left over from before: it now
-means "no mixer library", and sound plays:
+Build it with the SDL3 presets (named `*-sdl3-nosound-*` until 2026-11-30, from before SDL3 had sound):
 
 ```sh
-cmake --preset MSVC-sdl3-nosound-debug          # Windows: SDL3 from C:\devellib\SDL3-3.4.2
-cmake --build --preset MSVC-sdl3-nosound-debug
-cmake --preset clang-sdl3-nosound-debug         # Linux: SDL3 from your distro (libsdl3-dev)
-cmake --build --preset clang-sdl3-nosound-debug
+cmake --preset MSVC-sdl3-debug          # Windows: SDL3 from C:\devellib\SDL3-3.4.2
+cmake --build --preset MSVC-sdl3-debug
+cmake --preset clang-sdl3-debug         # Linux: SDL3 from your distro (libsdl3-dev)
+cmake --build --preset clang-sdl3-debug
 ```
 
-`MSVC-sdl3-nosound-release` is the Windows Release build. With autotools, use
+`MSVC-sdl3-release` is the Windows Release build. With autotools, use
 `./configure --with-sdl3`.
 
 On Linux, test SDL3 changes in a throwaway login session, never on a desktop with work
@@ -220,10 +209,10 @@ sudo apt-get install build-essential git make     pkg-config cmake ninja-build g
 
 ### SDL3 dependency packages (if available)
 
-**Debian / Ubuntu:** `libsdl3-dev` (Ubuntu 25.10 has no SDL3_mixer package)
-**Fedora:** `SDL3-devel SDL3_mixer-devel`
-**macOS:** `brew install sdl3 sdl3_mixer`
-**MSYS2:** `mingw-w64-x86_64-SDL3 mingw-w64-x86_64-SDL3_mixer`
+**Debian / Ubuntu:** `libsdl3-dev`
+**Fedora:** `SDL3-devel`
+**macOS:** `brew install sdl3`
+**MSYS2:** `mingw-w64-x86_64-SDL3`
 
 
 ## Building with Valgrind

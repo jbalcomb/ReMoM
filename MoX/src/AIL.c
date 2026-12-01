@@ -146,6 +146,25 @@ int AIL_MT32_ROMs_Available(void)
     return AIL_Load_MT32_ROMs();
 }
 
+static int ail_general_midi = 0;                    /* CLAUDE: not AIL -- the MT-32 driver plays to the system's General MIDI synth */
+static int ail_midi_out_open = 0;
+
+void AIL_Set_General_MIDI(int general_midi)
+{
+    ail_general_midi = (general_midi != 0) ? 1 : 0;
+}
+
+int AIL_General_MIDI_Available(void)
+{
+    return Platform_MIDI_Out_Available();
+}
+
+static void AIL_General_MIDI_Send(void * user, const uint8_t * message, uint32_t length)
+{
+    (void)user;
+    Platform_MIDI_Out_Send(message, length);
+}
+
 /* CLAUDE: not AIL -- REMOM_MIDI_LOG=FILE writes every MIDI byte the MT-32 driver sends, "<tick> <byte hex>" a line (tick = 1/120 s
    services so far), for comparing with OG 1.31's MIDI output (tools/ail_capture_opl_oracle.py --midi, tools/ail_midi_compare.py) */
 static FILE * ail_midi_log = NULL;
@@ -163,7 +182,9 @@ static const char * AIL_Synth_Name(enum e_XMIDI_SYNTH synth)
     {
         case XMIDI_SYNTH_YMF262: return "YMF262 (OPL3)";
         case XMIDI_SYNTH_YM3812: return "YM3812 (OPL2)";
+        case XMIDI_SYNTH_YM3812_STEREO: return "two YM3812s (stereo OPL2)";
         case XMIDI_SYNTH_MT32: return "Roland MT-32 (Munt)";
+        case XMIDI_SYNTH_SPEAKER: return "PC speaker";
         default: return "?";
     }
 }
@@ -391,6 +412,11 @@ void far cdecl AIL_shutdown(char far *signoff_msg)
         Platform_Audio_Stream_Close();
         ail_stream_open = 0;
     }
+    if(ail_midi_out_open != 0)                      /* CLAUDE: the General MIDI synth: all notes off, close */
+    {
+        Platform_MIDI_Out_Close();
+        ail_midi_out_open = 0;
+    }
     for(itr = 0; itr < AIL_MAX_DRIVERS; itr++)
     {
         if(ail_drivers[itr].ail_synth != NULL)
@@ -524,11 +550,16 @@ HDRIVER far cdecl AIL_register_driver(void far *driver_base_addr)
         }
         else if(strcmp(ail_driver->desc.data_suffix, "AD") == 0)
         {
-            ail_driver->synth = XMIDI_SYNTH_YM3812;
-            if(strstr(ail_driver->device_name, "Pro") != NULL)
-            {
-                LOG_WARN(LOG_CAT_STU_SND, "AIL_register_driver: \"%s\" is a dual-OPL2 (stereo) driver, not ported; played by the mono YM3812 build", ail_driver->device_name);
-            }
+            /* the AD drivers with "Pro" in the device name are the dual-OPL2 STEREO_3812 builds: SBP1FM, PASFM */
+            ail_driver->synth = (strstr(ail_driver->device_name, "Pro") != NULL) ? XMIDI_SYNTH_YM3812_STEREO : XMIDI_SYNTH_YM3812;
+        }
+        else if(ail_driver->desc.data_suffix[0] == '\0' && strstr(ail_driver->device_name, "speaker") != NULL)
+        {
+            ail_driver->synth = XMIDI_SYNTH_SPEAKER;   /* SPKR.INC IBMPC: no timbre file */
+        }
+        else if(strcmp(ail_driver->desc.data_suffix, "MT") == 0 && ail_general_midi != 0)
+        {
+            ail_driver->synth = XMIDI_SYNTH_MT32;    /* General MIDI: the MT-32 driver, to the system's synth (no timbres: SOUND.c skips them) */
         }
         else if(strcmp(ail_driver->desc.data_suffix, "MT") == 0 && AIL_Load_MT32_ROMs() != 0)
         {
@@ -632,7 +663,20 @@ void far cdecl AIL_init_driver(HDRIVER driver, unsigned IO_addr, unsigned IRQ, u
             LOG_WARN(LOG_CAT_STU_SND, "AIL_init_driver: cannot write the MIDI log %s", getenv("REMOM_MIDI_LOG"));
         }
     }
-    if(ail_driver->synth == XMIDI_SYNTH_MT32 && AIL_Synth_Load_MT32_ROMs(ail_driver->ail_synth, ail_mt32_control_rom, ail_mt32_control_rom_size, ail_mt32_pcm_rom, ail_mt32_pcm_rom_size) == 0)
+    if(ail_driver->synth == XMIDI_SYNTH_MT32 && ail_general_midi != 0)
+    {
+        if(Platform_MIDI_Out_Open() == 0)
+        {
+            ail_midi_out_open = 1;
+            AIL_Synth_Set_MIDI_Out(ail_driver->ail_synth, AIL_General_MIDI_Send, NULL);
+            LOG_INFO(LOG_CAT_STU_SND, "AIL_init_driver: handle %d: General MIDI on the system's MIDI synth", driver);
+        }
+        else
+        {
+            LOG_ERROR(LOG_CAT_STU_SND, "AIL_init_driver: handle %d: the system's MIDI synth would not open -- the music is silent", driver);
+        }
+    }
+    else if(ail_driver->synth == XMIDI_SYNTH_MT32 && AIL_Synth_Load_MT32_ROMs(ail_driver->ail_synth, ail_mt32_control_rom, ail_mt32_control_rom_size, ail_mt32_pcm_rom, ail_mt32_pcm_rom_size) == 0)
     {
         LOG_ERROR(LOG_CAT_STU_SND, "AIL_init_driver: handle %d: Munt would not open with the MT-32 ROMs it recognized -- the music is silent", driver);
     }
@@ -643,7 +687,7 @@ void far cdecl AIL_init_driver(HDRIVER driver, unsigned IO_addr, unsigned IRQ, u
         ail_stream_synth = ail_driver->ail_synth;
     }
     Platform_Audio_Stream_Unlock();
-    LOG_INFO(LOG_CAT_STU_SND, "AIL_init_driver: handle %d: %s, %u Hz", driver, AIL_Synth_Name(ail_driver->synth), (unsigned)ail_stream_rate);
+    LOG_INFO(LOG_CAT_STU_SND, "AIL_init_driver: handle %d: %s, %u Hz", driver, (ail_driver->synth == XMIDI_SYNTH_MT32 && ail_general_midi != 0) ? "General MIDI (the system's MIDI synth)" : AIL_Synth_Name(ail_driver->synth), (unsigned)ail_stream_rate);
     /* END:     CLAUDE */
 }
 

@@ -50,6 +50,7 @@ add_library(ail STATIC
     src/XMIDI.c
     src/YAMAHA.c
     src/MT32.c
+    src/SPKR.c
     src/AIL_Synth.c
     src/DMASOUND.c
 )

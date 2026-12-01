@@ -29,6 +29,7 @@ libail_a_SOURCES = \
     ail/src/XMIDI.c \
     ail/src/YAMAHA.c \
     ail/src/MT32.c \
+    ail/src/SPKR.c \
     ail/src/AIL_Synth.c \
     ail/src/DMASOUND.c \
     ext/Nuked-OPL3-fast/opl3.c \
@@ -131,6 +132,7 @@ PLATFORM_CORE_SOURCES = \
     platform/viewport/PFL_Viewport.c \
     platform/viewport/PFL_Video_Settings.c \
     platform/download/PFL_Download.c \
+    platform/midi/PFL_MIDI_Out.c \
     platform/replay/Replay.c
 PLATFORM_BACKEND_DIR = platform/sdl3
 else
@@ -150,29 +152,19 @@ PLATFORM_CORE_SOURCES = \
     platform/viewport/PFL_Viewport.c \
     platform/viewport/PFL_Video_Settings.c \
     platform/download/PFL_Download.c \
+    platform/midi/PFL_MIDI_Out.c \
     platform/replay/Replay.c
 PLATFORM_BACKEND_DIR = platform/sdl2
 endif
 
-if HAVE_AUDIO
-PLATFORM_AUDIO_SOURCES = \
-    platform/sdl2/sdl2_Audio.c
-else
-PLATFORM_AUDIO_SOURCES =
-endif
-
 libplatform_a_SOURCES = \
-    $(PLATFORM_CORE_SOURCES) \
-    $(PLATFORM_AUDIO_SOURCES)
+    $(PLATFORM_CORE_SOURCES)
 
 libplatform_a_CFLAGS = $(AM_CFLAGS) \
     $(SDL_CFLAGS) \
     -I$(srcdir)/platform/include \
     -I$(srcdir)/$(PLATFORM_BACKEND_DIR)
 
-if HAVE_AUDIO
-libplatform_a_CFLAGS += $(SDL_MIXER_CFLAGS)
-endif
 
 # -------------------------------------------------------------------------
 #  Platform_Windowless — always built, no external dependencies.
@@ -192,7 +184,6 @@ libplatform_windowless_a_SOURCES = \
     platform/replay/Replay.c
 
 libplatform_windowless_a_CFLAGS = $(AM_CFLAGS) \
-    -DNO_SOUND_LIBRARY \
     -I$(srcdir)/platform/include \
     -I$(srcdir)/platform/windowless
 
@@ -376,9 +367,6 @@ ReMoM_LDADD = \
     libstu.a \
     $(SDL_LIBS)
 
-if HAVE_AUDIO
-ReMoM_LDADD += $(SDL_MIXER_LIBS)
-endif
 
 ReMoM_LDADD += -lm
 
@@ -395,7 +383,6 @@ DeMoM_SOURCES = \
     src/Automation_Driver.c
 
 DeMoM_CFLAGS = $(AM_CFLAGS) \
-    -DNO_SOUND_LIBRARY \
     -I$(srcdir)/MoX/src \
     -I$(srcdir)/MoM/src \
     -I$(srcdir)/platform/include \

@@ -35,6 +35,10 @@ static void Send_MIDI_Message(struct s_XMIDI_DRIVER * driver, uint8_t stat, uint
     {
         MT32_Send_MIDI_Message(driver, stat, d1, d2);
     }
+    else if(driver->synth == XMIDI_SYNTH_SPEAKER)
+    {
+        SPKR_Send_MIDI_Message(driver, stat, d1, d2);
+    }
     else
     {
         YAMAHA_Send_MIDI_Message(driver, stat, d1, d2);
@@ -47,6 +51,10 @@ static void Reset_Synth(struct s_XMIDI_DRIVER * driver)
     if(driver->synth == XMIDI_SYNTH_MT32)
     {
         MT32_Reset_Synth(driver);
+    }
+    else if(driver->synth == XMIDI_SYNTH_SPEAKER)
+    {
+        SPKR_Reset_Synth(driver);
     }
     else
     {
@@ -61,10 +69,25 @@ static void Init_Synth(struct s_XMIDI_DRIVER * driver)
     {
         MT32_Init_Synth(driver);
     }
+    else if(driver->synth == XMIDI_SYNTH_SPEAKER)
+    {
+        SPKR_Init_Synth(driver);
+    }
     else
     {
         YAMAHA_Init_Synth(driver);
     }
+}
+
+/* MIN_TRUE_CHAN (2 in every build), MAX_REC_CHAN and MAX_TRUE_CHAN: the synth file's equates, 1-based */
+static int16_t Max_Rec_Chan(const struct s_XMIDI_DRIVER * driver)
+{
+    return (driver->synth == XMIDI_SYNTH_SPEAKER) ? SPKR_MAX_REC_CHAN : YAMAHA_MAX_REC_CHAN;
+}
+
+static int16_t Max_True_Chan(const struct s_XMIDI_DRIVER * driver)
+{
+    return (driver->synth == XMIDI_SYNTH_SPEAKER) ? SPKR_MAX_TRUE_CHAN : YAMAHA_MAX_TRUE_CHAN;
 }
 
 /* DEF_SYNTH_VOL */
@@ -915,7 +938,10 @@ next_seq:
         seqcnt--;                                   /* __next_seq */
     }
 
-    /* __end_seqs: (neither YAMAHA.INC nor MT32.INC defines serve_synth) */
+    if(driver->synth == XMIDI_SYNTH_SPEAKER)        /* __end_seqs: IFDEF serve_synth -- only SPKR.INC (EMULATE_MOD) defines one */
+    {
+        SPKR_Serve_Synth(driver);                   /* update synthesizer hardware regs and time-variant effects, if applicable */
+    }
     driver->service_active--;
 }
 
@@ -931,6 +957,11 @@ void XMIDI_Driver_Create(struct s_XMIDI_DRIVER * driver, enum e_XMIDI_SYNTH synt
     driver->num_slots = (synth == XMIDI_SYNTH_YMF262) ? 20 : 16;
 }
 
+void XMIDI_Driver_Set_Speaker_Out(struct s_XMIDI_DRIVER * driver, XMIDI_Speaker_Fn speaker_fn)
+{
+    driver->speaker_fn = speaker_fn;
+}
+
 void XMIDI_Driver_Set_MIDI_Out(struct s_XMIDI_DRIVER * driver, XMIDI_Send_Byte_Fn send_byte_fn, XMIDI_Sysex_Wait_Fn sysex_wait_fn)
 {
     driver->send_byte_fn = send_byte_fn;
@@ -943,6 +974,10 @@ const char * XMIDI_Describe_Driver_Data_Suffix(const struct s_XMIDI_DRIVER * dri
     if(driver->synth == XMIDI_SYNTH_MT32)
     {
         return "MT";
+    }
+    if(driver->synth == XMIDI_SYNTH_SPEAKER)
+    {
+        return "";                                  /* No Global Timbre Library used */
     }
     return (driver->synth == XMIDI_SYNTH_YMF262) ? "OPL" : "AD";
 }
@@ -988,7 +1023,7 @@ void XMIDI_Init_Driver(struct s_XMIDI_DRIVER * driver)
         }
         ctrl = logged_ctrls[si];
         index = (uint8_t)driver->ctrl_hash[ctrl];
-        for(di = YAMAHA_MIN_TRUE_CHAN - 1; di <= YAMAHA_MAX_REC_CHAN - 1; di++)
+        for(di = YAMAHA_MIN_TRUE_CHAN - 1; di <= Max_Rec_Chan(driver) - 1; di++)
         {
             driver->global_controls[index + di] = value;
             Send_MIDI_Message(driver, (uint8_t)(di | 0xB0), ctrl, (uint8_t)value);
@@ -1000,7 +1035,7 @@ void XMIDI_Init_Driver(struct s_XMIDI_DRIVER * driver)
         MT32_Sysex_Wait(driver, 10);                /* wait for FIFO to empty if necessary */
     }
 
-    for(di = YAMAHA_MIN_TRUE_CHAN - 1; di <= YAMAHA_MAX_REC_CHAN - 1; di++)    /* init pitch/programs */
+    for(di = YAMAHA_MIN_TRUE_CHAN - 1; di <= Max_Rec_Chan(driver) - 1; di++)    /* init pitch/programs */
     {
         driver->global_pitch_l[di] = DEF_PITCH_L;
         driver->global_pitch_h[di] = DEF_PITCH_H;
@@ -1051,7 +1086,7 @@ void XMIDI_Shutdown_Driver(struct s_XMIDI_DRIVER * driver, const char * sign_off
     {
         MT32_Write_Display(driver, sign_off);       /* IFDEF write_display; reset_interface: an MPU-401 command */
     }
-    else
+    else if(driver->synth != XMIDI_SYNTH_SPEAKER)   /* (SPKR.INC: no shutdown_synth, no write_display) */
     {
         YAMAHA_Shutdown_Synth(driver);              /* IFDEF shutdown_synth */
     }
@@ -1377,7 +1412,7 @@ int16_t XMIDI_Lock_Channel(struct s_XMIDI_DRIVER * driver)
     {
         cl = 0xFF;                                  /* find highest channel # w/lowest note activity */
         si = -1;
-        for(di = YAMAHA_MAX_TRUE_CHAN - 1; di >= YAMAHA_MIN_TRUE_CHAN - 1; di--)
+        for(di = Max_True_Chan(driver) - 1; di >= YAMAHA_MIN_TRUE_CHAN - 1; di--)
         {
             if((driver->lock_status[di] & mask) != 0)
             {
@@ -1453,6 +1488,10 @@ void XMIDI_Release_Channel(struct s_XMIDI_DRIVER * driver, int16_t chan)
 
 uint16_t XMIDI_Synth_Get_Cache_Size(struct s_XMIDI_DRIVER * driver)
 {
+    if(driver->synth == XMIDI_SYNTH_SPEAKER)
+    {
+        return 0;                                   /* SPKR.INC get_cache_size: DEF_TC_SIZE, no timbres used */
+    }
     return (driver->synth == XMIDI_SYNTH_MT32) ? MT32_Get_Cache_Size(driver) : YAMAHA_Get_Cache_Size(driver);
 }
 
@@ -1462,7 +1501,7 @@ void XMIDI_Synth_Define_Cache(struct s_XMIDI_DRIVER * driver, uint8_t * address,
     {
         MT32_Define_Cache(driver, address, size);
     }
-    else
+    else if(driver->synth != XMIDI_SYNTH_SPEAKER)   /* (SPKR.INC define_cache: nothing) */
     {
         YAMAHA_Define_Cache(driver, address, size);
     }
@@ -1470,6 +1509,10 @@ void XMIDI_Synth_Define_Cache(struct s_XMIDI_DRIVER * driver, uint8_t * address,
 
 uint16_t XMIDI_Synth_Get_Request(struct s_XMIDI_DRIVER * driver, int16_t sequence)
 {
+    if(driver->synth == XMIDI_SYNTH_SPEAKER)
+    {
+        return 0xFFFF;                              /* SPKR.INC get_request: no timbres */
+    }
     return (driver->synth == XMIDI_SYNTH_MT32) ? MT32_Get_Request(driver, sequence) : YAMAHA_Get_Request(driver, sequence);
 }
 
@@ -1479,7 +1522,7 @@ void XMIDI_Synth_Install_Timbre(struct s_XMIDI_DRIVER * driver, uint8_t bank, ui
     {
         MT32_Install_Timbre(driver, bank, num, address);
     }
-    else
+    else if(driver->synth != XMIDI_SYNTH_SPEAKER)   /* (SPKR.INC install_timbre: nothing) */
     {
         YAMAHA_Install_Timbre(driver, bank, num, address);
     }

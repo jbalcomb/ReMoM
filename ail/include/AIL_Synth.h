@@ -34,6 +34,11 @@ void AIL_Synth_Destroy(struct s_AIL_SYNTH * ail_synth);
    are returned through control_id and pcm_id (static strings, may be NULL) */
 int AIL_Synth_Identify_MT32_ROMs(const uint8_t * control_rom, uint32_t control_rom_size, const uint8_t * pcm_rom, uint32_t pcm_rom_size, const char ** control_id, const char ** pcm_id);
 
+/* XMIDI_SYNTH_MT32: send each whole MIDI message (a channel message, or F0 ... F7) to midi_out_fn instead of Munt -- a General MIDI synth
+   outside the stream.  The MT-32 then renders silence. */
+typedef void (*AIL_Synth_MIDI_Out_Fn)(void * user, const uint8_t * message, uint32_t length);
+void AIL_Synth_Set_MIDI_Out(struct s_AIL_SYNTH * ail_synth, AIL_Synth_MIDI_Out_Fn midi_out_fn, void * midi_out_user);
+
 void AIL_Synth_Set_MIDI_Observer(struct s_AIL_SYNTH * ail_synth, AIL_Synth_MIDI_Observer_Fn midi_observer_fn, void * midi_observer_user);
 
 int AIL_Synth_Load_MT32_ROMs(struct s_AIL_SYNTH * ail_synth, const uint8_t * control_rom, uint32_t control_rom_size, const uint8_t * pcm_rom, uint32_t pcm_rom_size);

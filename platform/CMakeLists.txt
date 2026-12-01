@@ -40,7 +40,6 @@ target_include_directories(Platform_Windowless PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/windowless
 )
 
-target_compile_definitions(Platform_Windowless PUBLIC NO_SOUND_LIBRARY)
 
 if(MOUSE_DEBUG)
     target_compile_definitions(Platform_Windowless PUBLIC MOUSE_DEBUG)
@@ -67,7 +66,7 @@ if(USE_WIN32)
         replay/Replay.c
     )
     set(PLATFORM_LINK_LIBS winmm)
-    set(PLATFORM_DEFINES _STU_WIN NO_SOUND_LIBRARY)
+    set(PLATFORM_DEFINES _STU_WIN)
 elseif(USE_SDL3)
     set(PLATFORM_BACKEND_DIR sdl3)
     set(PLATFORM_SOURCES
@@ -95,19 +94,15 @@ else()
         sdl2/sdl2_State.c
         sdl2/sdl2_Timer.c
         sdl2/sdl2_Video.c
-        sdl2/sdl2_Audio_Stream.c       # the PCM stream: SDL2_mixer's music hook, or its own device (PLAN-AIL-Port.md Phase 2)
+        sdl2/sdl2_Audio_Stream.c       # the PCM stream: SDL2's own audio, no SDL2_mixer (PLAN-AIL-Port.md Phase 2)
         replay/Replay.c
     )
     set(PLATFORM_LINK_LIBS SDL2::SDL2)
     set(PLATFORM_DEFINES "")
-    if(NOT DISABLE_AUDIO)
-        list(APPEND PLATFORM_SOURCES sdl2/sdl2_Audio.c)
-        list(APPEND PLATFORM_LINK_LIBS SDL2_mixer::SDL2_mixer)
-    endif()
 endif()
 
 # In-engine A/V capture for rendering the scripted demo video.  Backend-agnostic: each backend's
-# Platform_Video_Update() feeds it frames; the SDL backends also feed it post-mix audio.
+# Platform_Video_Update() feeds it frames; the SDL backends' PCM streams feed it the audio.
 list(APPEND PLATFORM_SOURCES capture/PFL_Capture.c)
 
 # Platform-Input Layer 1: input responsiveness/smoothness metrics (runtime-gated, off by default).
@@ -128,6 +123,8 @@ list(APPEND PLATFORM_SOURCES viewport/PFL_Video_Settings.c)
 
 # Platform_Download_File: WinHTTP on Windows, the curl / wget programs elsewhere (the MT-32 ROM download, src/MT32_ROM_Download.c).
 list(APPEND PLATFORM_SOURCES download/PFL_Download.c)
+# Platform_MIDI_Out_*: the system's MIDI synth (winmm on Windows), for the game's General MIDI choice.
+list(APPEND PLATFORM_SOURCES midi/PFL_MIDI_Out.c)
 
 add_library(Platform STATIC ${PLATFORM_SOURCES})
 
@@ -148,7 +145,7 @@ target_include_directories(Platform PRIVATE
 
 target_link_libraries(Platform PRIVATE ${PLATFORM_LINK_LIBS})
 if(WIN32)
-    target_link_libraries(Platform PRIVATE winhttp)
+    target_link_libraries(Platform PRIVATE winhttp winmm)
 endif()
 
 add_subdirectory(tests)

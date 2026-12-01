@@ -7,6 +7,11 @@
     --reglog   one line per register write: "<tick> <register 000-1F5 hex> <value hex>"; tick = number of 1/120 s services before the write
                (0 = written during init / the start of the sequence).  Compare with tests/ail_oracle/ via tools/ail_oracle_compare.py.
     --opl2     the YM3812 (SBSTD) build instead of SBPRO2's YMF262; use FAT.AD with it.
+    --opl2-stereo
+               the dual-YM3812 STEREO_3812 build (SBPRO1, PAS); use FAT.AD with it.  The register log marks writes to one chip of the pair
+               with 2xx (left) or 4xx (right).
+    --speaker  the PC speaker (SPKR.INC IBMPC, EMULATE_MOD on): one voice, MIDI channel 2 only; --gtl is not read.  1.31 itself never plays
+               music on the speaker (SOUND.c loads no music driver for it); this is for hearing the driver it carries.
     --mt32 CONTROL.ROM PCM.ROM
                the Roland MT-32 (MT32MPU) build, played by Munt with these ROMs; use FAT.MT with it.  No register log.
     --then ENTRY --then-at TICK
@@ -131,6 +136,8 @@ int main(int argc, char * argv[])
         else if(strcmp(argv[itr], "--wav") == 0 && itr + 1 < argc) { wav_path = argv[++itr]; }
         else if(strcmp(argv[itr], "--rate") == 0 && itr + 1 < argc) { rate = (uint32_t)strtoul(argv[++itr], NULL, 0); }
         else if(strcmp(argv[itr], "--opl2") == 0) { synth = XMIDI_SYNTH_YM3812; }
+        else if(strcmp(argv[itr], "--opl2-stereo") == 0) { synth = XMIDI_SYNTH_YM3812_STEREO; }
+        else if(strcmp(argv[itr], "--speaker") == 0) { synth = XMIDI_SYNTH_SPEAKER; }
         else if(strcmp(argv[itr], "--mt32") == 0 && itr + 2 < argc) { synth = XMIDI_SYNTH_MT32; mt32_control_path = argv[++itr]; mt32_pcm_path = argv[++itr]; }
         else if(strcmp(argv[itr], "--then") == 0 && itr + 1 < argc) { then_entry = strtol(argv[++itr], NULL, 0); }
         else if(strcmp(argv[itr], "--then-at") == 0 && itr + 1 < argc) { then_at = (uint32_t)strtoul(argv[++itr], NULL, 0); }

@@ -83,10 +83,15 @@ static const STU_INI_Setting settings_ini_settings[] =
     },
     {
         "Audio", "sound_card", "sbpro2",
-        "sound_card: which of the original's sound cards ReMoM plays as.  sbpro2 | mt32 | config_mom  (default: sbpro2)\n"
+        "sound_card: which of the original's sound cards ReMoM plays as.  sbpro2 | mt32 | sbpro | adlib | speaker | gm | config_mom\n"
+        "  (default: sbpro2)\n"
         "  sbpro2      Sound Blaster Pro 2: OPL3 music and digital sound effects.\n"
         "  mt32        Roland MT-32 music, with the Sound Blaster Pro 2's sound effects.  Needs the MT-32 ROMs;\n"
         "              ReMoM offers to download them.  Until then the music is the Sound Blaster Pro 2's.\n"
+        "  sbpro       the first Sound Blaster Pro: stereo music on two OPL2 chips, and digital sound effects.\n"
+        "  adlib       Ad Lib: mono OPL2 music, no sound effects.\n"
+        "  speaker     the PC speaker: sound effects only (the original played no music on the speaker).\n"
+        "  gm          General MIDI music on your system's MIDI synth (Windows), with the Sound Blaster Pro 2's sound effects.\n"
         "  config_mom  the card chosen in CONFIG.MOM by the original's INSTALL program.",
         0
     },

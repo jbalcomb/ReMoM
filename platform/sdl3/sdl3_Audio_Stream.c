@@ -2,7 +2,8 @@
     sdl3_Audio_Stream.c -- the PCM stream (Platform.h Platform_Audio_Stream_*) on SDL3.
 
     SDL3's own audio: an SDL_AudioStream bound to the default playback device (SDL_OpenAudioDeviceStream), fed from its "more data"
-    callback.  No SDL3_mixer, so it is in every SDL3 build, the nosound presets included.  SDL3 converts the rate if the device runs another.
+    callback.  No SDL3_mixer.  SDL3 converts the rate if the device runs another.  The callback also feeds the demo capture's audio track,
+    through the tap the capture sets (Platform_Audio_Stream_Set_Tap).  REMOM_DISABLE_AUDIO (DISABLE_AUDIO): no device is opened; the game runs silent.
 
     The callback runs with SDL's stream lock held; the platform lock is a mutex of the stream's own, taken inside it, so the main thread
     never needs SDL's lock (one order: SDL's lock, then this one).
@@ -19,6 +20,13 @@ static void * stream_user = NULL;
 static SDL_Mutex * stream_mutex = NULL;
 static SDL_AudioStream * stream = NULL;
 static int16_t stream_chunk[2 * STREAM_CHUNK_FRAMES];
+static uint32_t stream_rate = 0;
+static volatile Platform_Audio_Stream_Tap_Fn stream_tap = NULL;
+
+void Platform_Audio_Stream_Set_Tap(Platform_Audio_Stream_Tap_Fn tap_fn)
+{
+    stream_tap = tap_fn;
+}
 
 static void SDLCALL sdl3_Audio_Stream_Callback(void * userdata, SDL_AudioStream * audio_stream, int additional_amount, int total_amount)
 {
@@ -41,6 +49,10 @@ static void SDLCALL sdl3_Audio_Stream_Callback(void * userdata, SDL_AudioStream 
         }
         SDL_UnlockMutex(stream_mutex);
         SDL_PutAudioStreamData(audio_stream, stream_chunk, (int)(chunk * 4));
+        if(stream_tap != NULL)
+        {
+            stream_tap((const uint8_t *)stream_chunk, (int)(chunk * 4), stream_rate);
+        }
         frames_wanted -= chunk;
     }
 }
@@ -49,6 +61,14 @@ int Platform_Audio_Stream_Open(uint32_t * sample_rate, Platform_Audio_Stream_Fn 
 {
     SDL_AudioSpec spec;
 
+#ifdef REMOM_DISABLE_AUDIO
+    (void)sample_rate;
+    (void)fn;
+    (void)user;
+    (void)spec;
+    LOG_INFO(LOG_CAT_SDL3_AUDIO, "stream: not opened -- this build has no audio (DISABLE_AUDIO)");
+    return -1;
+#endif
     if(stream != NULL)
     {
         LOG_ERROR(LOG_CAT_SDL3_AUDIO, "stream: already open");
@@ -87,6 +107,7 @@ int Platform_Audio_Stream_Open(uint32_t * sample_rate, Platform_Audio_Stream_Fn 
         stream_mutex = NULL;
         return -1;
     }
+    stream_rate = *sample_rate;
     LOG_INFO(LOG_CAT_SDL3_AUDIO, "stream: open, %u Hz (SDL converts to the device rate)", (unsigned)*sample_rate);
     return 0;
 }

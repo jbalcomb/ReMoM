@@ -116,9 +116,9 @@
             }
         },
         {
-            "name": "MSVC-sdl3-nosound-debug",
-            "displayName": "VS2022 amd64 Debug (SDL3 in development, no sound)",
-            "description": "VS2022 (x64), Debug. SDL3 is in development, for developers only: no release uses it, and it has no sound or music (see BUILDING.md, SDL3 (in development)). Needs SDL3 (C:/devellib/SDL3-3.4.2).",
+            "name": "MSVC-sdl3-debug",
+            "displayName": "VS2022 amd64 Debug (SDL3 in development)",
+            "description": "VS2022 (x64), Debug. SDL3 is in development, for developers only: no release uses it (see BUILDING.md, SDL3 (in development)). Needs SDL3 (C:/devellib/SDL3-3.4.2).",
             "generator": "Visual Studio 17 2022",
             "toolset": "host=x64",
             "architecture": "x64",
@@ -128,10 +128,6 @@
                 "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/install/${presetName}",
                 "CMAKE_C_COMPILER": "cl.exe",
                 "CMAKE_CXX_COMPILER": "cl.exe",
-                "DISABLE_AUDIO": {
-                    "type": "BOOL",
-                    "value": "TRUE"
-                },
                 "USE_WIN32": {
                     "type": "BOOL",
                     "value": "FALSE"
@@ -143,9 +139,9 @@
             }
         },
         {
-            "name": "MSVC-sdl3-nosound-release",
-            "displayName": "VS2022 amd64 Release (SDL3 in development, no sound)",
-            "description": "VS2022 (x64), Release. SDL3 is in development, for developers only: no release uses it, and it has no sound or music (see BUILDING.md, SDL3 (in development)). Needs SDL3 (C:/devellib/SDL3-3.4.2).",
+            "name": "MSVC-sdl3-release",
+            "displayName": "VS2022 amd64 Release (SDL3 in development)",
+            "description": "VS2022 (x64), Release. SDL3 is in development, for developers only: no release uses it (see BUILDING.md, SDL3 (in development)). Needs SDL3 (C:/devellib/SDL3-3.4.2).",
             "generator": "Visual Studio 17 2022",
             "toolset": "host=x64",
             "architecture": "x64",
@@ -155,10 +151,6 @@
                 "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/install/${presetName}",
                 "CMAKE_C_COMPILER": "cl.exe",
                 "CMAKE_CXX_COMPILER": "cl.exe",
-                "DISABLE_AUDIO": {
-                    "type": "BOOL",
-                    "value": "TRUE"
-                },
                 "USE_WIN32": {
                     "type": "BOOL",
                     "value": "FALSE"
@@ -252,9 +244,9 @@
             }
         },
         {
-            "name": "clang-sdl3-nosound-debug",
-            "displayName": "Linux Clang Debug (SDL3 in development, no sound)",
-            "description": "Clang on Linux, Debug. SDL3 is in development, for developers only: no release uses it, and it has no sound or music (see BUILDING.md, SDL3 (in development)). Needs SDL3 (libsdl3-dev).",
+            "name": "clang-sdl3-debug",
+            "displayName": "Linux Clang Debug (SDL3 in development)",
+            "description": "Clang on Linux, Debug. SDL3 is in development, for developers only: no release uses it (see BUILDING.md, SDL3 (in development)). Needs SDL3 (libsdl3-dev).",
             "generator": "Ninja Multi-Config",
             "binaryDir": "${sourceDir}/out/build/${presetName}",
             "installDir": "${sourceDir}/out/build/${presetName}",
@@ -262,10 +254,6 @@
                 "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/install/${presetName}",
                 "CMAKE_C_COMPILER": "clang",
                 "CMAKE_CXX_COMPILER": "clang++",
-                "DISABLE_AUDIO": {
-                    "type": "BOOL",
-                    "value": "TRUE"
-                },
                 "USE_SDL3": {
                     "type": "BOOL",
                     "value": "TRUE"
@@ -391,9 +379,9 @@
             ]
         },
         {
-            "name": "MSVC-sdl3-nosound-debug",
-            "displayName": "VS2022 amd64 Debug (SDL3 in development, no sound)",
-            "configurePreset": "MSVC-sdl3-nosound-debug",
+            "name": "MSVC-sdl3-debug",
+            "displayName": "VS2022 amd64 Debug (SDL3 in development)",
+            "configurePreset": "MSVC-sdl3-debug",
             "configuration": "Debug",
             "targets": [
                 "ALL_BUILD",
@@ -402,9 +390,9 @@
             ]
         },
         {
-            "name": "MSVC-sdl3-nosound-release",
-            "displayName": "VS2022 amd64 Release (SDL3 in development, no sound)",
-            "configurePreset": "MSVC-sdl3-nosound-release",
+            "name": "MSVC-sdl3-release",
+            "displayName": "VS2022 amd64 Release (SDL3 in development)",
+            "configurePreset": "MSVC-sdl3-release",
             "configuration": "Release",
             "targets": [
                 "ALL_BUILD",
@@ -446,9 +434,9 @@
             ]
         },
         {
-            "name": "clang-sdl3-nosound-debug",
-            "displayName": "Linux Clang Debug (SDL3 in development, no sound)",
-            "configurePreset": "clang-sdl3-nosound-debug",
+            "name": "clang-sdl3-debug",
+            "displayName": "Linux Clang Debug (SDL3 in development)",
+            "configurePreset": "clang-sdl3-debug",
             "configuration": "Debug",
             "targets": [
                 "all",
@@ -572,15 +560,15 @@
             "configuration": "Release"
         },
         {
-            "name": "MSVC-sdl3-nosound-debug",
-            "displayName": "VS2022 amd64 Debug (SDL3 in development, no sound)",
-            "configurePreset": "MSVC-sdl3-nosound-debug",
+            "name": "MSVC-sdl3-debug",
+            "displayName": "VS2022 amd64 Debug (SDL3 in development)",
+            "configurePreset": "MSVC-sdl3-debug",
             "configuration": "Debug"
         },
         {
-            "name": "MSVC-sdl3-nosound-release",
-            "displayName": "VS2022 amd64 Release (SDL3 in development, no sound)",
-            "configurePreset": "MSVC-sdl3-nosound-release",
+            "name": "MSVC-sdl3-release",
+            "displayName": "VS2022 amd64 Release (SDL3 in development)",
+            "configurePreset": "MSVC-sdl3-release",
             "configuration": "Release"
         },
         {

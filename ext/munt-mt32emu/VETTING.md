@@ -4,7 +4,7 @@ Per [doc/@Devel/Dependency-Vetting.md](../../doc/@Devel/Dependency-Vetting.md). 
 
 **Use:** the Roland MT-32 emulator for the AIL port's MT-32 driver (`ail/src/MT32.c`), when ReMoM.ini says `[Audio] sound_card = mt32`.
 **Tier:** A, because it ships to users.
-**Decision:** pending. The maintainer (Jim Balcomb) decides and records the date here.
+**Decision:** use it. Made by the maintainer (Jim Balcomb) on 2026-12-01.
 
 ## Pin
 

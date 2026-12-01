@@ -56,8 +56,8 @@ int Platform_Capture_Active(void);
 void Platform_Capture_Video_Frame(const uint8_t * indexed, int w, int h, const PFL_Color * palette);
 
 /**
- * Submit mixed audio.  Call from the SDL_mixer post-mix hook (Mix_SetPostMix) so the captured
- * stream is exactly what the player hears.
+ * Submit mixed audio.  Platform_Capture_Start() installs a tap on the PCM stream (Platform_Audio_Stream_Set_Tap) that calls this,
+ * so the captured stream is exactly what the player hears.
  * @param stream   Interleaved PCM in the device format.
  * @param len      Length of stream in bytes.
  */
