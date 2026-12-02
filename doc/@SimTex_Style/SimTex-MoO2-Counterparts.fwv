@@ -210,7 +210,6 @@ WZD s17p60   Print_To_Bitmap                           fonts        Print_To_Bit
 WZD s17p66   Print_To_Bitmap_Far                       fonts        Print_To_Bitmap                            MoX/src/Fonts.c         2090   -      // MoO2  Module: fonts  Print_To_Bitmap()
 WZD s18p01   Set_Font_Style                            fonts        Set_Font_Style                             MoX/src/Fonts.c         2193   -      // MoO2  Module: fonts  Set_Font_Style(style_num, colors)
 WZD s18p08   Print_Clipped_Character                   fonts        Print_Clipped_Character                    MoX/src/Fonts.c         2663   -      // ¿ MoO2  Module: fonts  Print_Clipped_Character() ?
-WZD s18p08   Print_Clipped_Character                   fonts        Print_Clipped_Character                    MoX/src/Fonts.c         2698   -      // ¿ MoO2  Module: fonts  Print_Clipped_Character() ?
 WZD s18p09   Print_Clipped_Letter                      fonts        Print_Clipped_Letter                       MoX/src/Fonts.c         2774   -      // ¿ MoO2  Module: fonts  Print_Clipped_Letter() ?
 WZD s21p02   Cycle_Palette                             palstore     Cycle_Palette_                             MoX/src/Fonts.c         3570   -      // ¿ MoO2  Module: palstore  Cycle_Palette_() Darken_Palette_() Tint_Palette_() ?
 WZD s21p03   Tint_Palette                              palstore     Tint_Palette_                              MoX/src/Fonts.c         3651   -      // MoO2  Module: palstore  Tint_Palette_()

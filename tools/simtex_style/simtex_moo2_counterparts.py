@@ -1,49 +1,53 @@
 #!/usr/bin/env python3
 """
-Extract every `MoO2 Module:` header comment in MoM/src and MoX/src into doc/@SimTex_Style/SimTex-MoO2-Counterparts.fwv,
-keyed by the ReMoM procedure id (`WZD o140p03`, `MGC s30p01`).
+Check, and optionally re-align, the hand-kept table doc/@SimTex_Style/SimTex-MoO2-Counterparts.fwv.
 
-A header comment is one that sits, at file scope, between a procedure-id marker line (`// WZD o140p03`, `// WZD ovr140p03`,
-`// MGC s30p01`) and the definition (`{`) or prototype (`;`) that follows it.  One row per comment line, so a procedure with
-two MoO2 lines gets two rows, and a comment in both the .c and the .h gets a row for each.  A procedure with no ReMoM
-definition (commented out, DNE) gets `-` as its function.  A `//` MoO2 line with no id above it whose next code line
-declares or defines a function (a DNE-in-MoM function such as Get_Winner) gets `-` as its id.
+The table is the only record of which MoO2 routine(s) each ReMoM procedure corresponds to: the `// MoO2  Module:` header
+comments it was extracted from were deleted from the source (ReMoM 73490e5e).  New counterparts are added as rows by hand.
+This script never reads MoO2 comments from the source and never adds, drops or reorders rows.  (The one-time extractor
+that built the table is in git history: c7391e2b.)
 
 Columns (fixed width, sliced at the header names' start positions; `comment` is last and runs to end of line):
-  id           ReMoM procedure id, no zero padding: "WZD o140p03"
-  function     the ReMoM function defined or declared under that id, or "-"
-  moo2_module  the word after "Module:", as written
-  moo2_name    the first `Name(` after the module, without the "()"; "-" if none
-  remom_file   repo-relative path of the file the comment is in
-  line         line number of the comment in that file (at extraction time)
-  block        "y" when the line sits inside a /* */ note (often a list of candidates, or a quoted older header), else "-"
-  comment      the comment line, stripped, verbatim (keeps "~", "¿ ... ?", "|->" second names, etc.)
+  id           ReMoM procedure id, no zero padding: "WZD o140p03"; "-" = a function with no id (DNE in MoM, e.g. Get_Winner)
+  function     the ReMoM function defined or declared under that id in remom_file, or "-" if there is none
+  moo2_module  MoO2 module name, or "-"
+  moo2_name    MoO2 routine name, or "-"
+  remom_file   repo-relative path of the file the row is about (.c or .h)
+  line         line of the id marker in remom_file (for id "-": the function's line); informational, drifts as files change
+  block        "y" = taken from a /* */ note (candidate lists, quoted old headers), "-" = taken from a header comment
+  comment      the original MoO2 comment, verbatim
 
-Every other `MoO2 ... Mod` line (inside a function body, file-header overlay lists, data notes, no id above it) is not a
-header comment; those are listed with a reason in the --excluded file so nothing is dropped unseen.
+Checks (errors; exit status 1):
+  - the header is exactly the columns above; every cell is non-empty, has no spaces (except `comment`) and does not
+    overrun into the next column;
+  - remom_file exists;
+  - id is well formed and appears as a `// WZD ...` / `// MGC ...` marker in remom_file (outside /* */ notes);
+  - function is the definition or prototype under that marker, or "-" when there is none; for id "-", function is
+    defined or declared in remom_file;
+  - no two rows share (id, moo2_name, remom_file).
+A `line` that no longer matches the marker is reported as stale (a warning, not an error).
 
 Usage:
-  python3 tools/simtex_style/simtex_moo2_counterparts.py [--out PATH] [--excluded PATH]
+  python3 tools/simtex_style/simtex_moo2_counterparts.py                  # check only
+  python3 tools/simtex_style/simtex_moo2_counterparts.py --write          # check; if no errors, re-align the columns
+  python3 tools/simtex_style/simtex_moo2_counterparts.py --write --update-lines   # also refresh stale `line` values
 """
 
 import argparse
-import glob
 import os
 import re
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT_PATH = os.path.join(REPO, 'doc', '@SimTex_Style', 'SimTex-MoO2-Counterparts.fwv')
+TABLE_PATH = os.path.join(REPO, 'doc', '@SimTex_Style', 'SimTex-MoO2-Counterparts.fwv')
 COLUMNS = ['id', 'function', 'moo2_module', 'moo2_name', 'remom_file', 'line', 'block', 'comment']
 
+ID_FORMAT = re.compile(r'^(WZD|MGC) [os]\d+p\d{2,}$')
 PROC_MARKER = re.compile(r'^\s*//\s*(WZD|MGC)\s+(ovr|o|s)(\d+)p(\d+)\b')
 DATA_MARKER = re.compile(r'^\s*//\s*(WZD|MGC)\s+dseg:')
-MOO2_LINE = re.compile(r'MoO2\W+Mod')
-MODULE = re.compile(r'Module\b:?\s*([A-Za-z0-9_\-\.]+)')
 EXTERN_C = re.compile(r'\bextern\s*\{')   # `extern "C" {` once the string literal is blanked
 CALLNAME = re.compile(r'([A-Za-z_]\w*)\s*\((?!\s*\*)')   # `void (*fn)(...)` is a pointer, not a function
-WATCOM_KIND = re.compile(r'\s*(code|function|data)\s*\(\d+ bytes\)')   # copied from the Watcom debug-info dump
-NOT_FUNCTIONS ={'if', 'while', 'for', 'switch', 'return', 'sizeof', 'defined'}
+NOT_FUNCTIONS = {'if', 'while', 'for', 'switch', 'return', 'sizeof', 'defined'}
 
 
 def norm_id(exe, letter, seg, proc):
@@ -51,14 +55,13 @@ def norm_id(exe, letter, seg, proc):
     return f"{exe} {'o' if letter == 'ovr' else letter}{int(seg)}p{int(proc):02d}"
 
 
-def read_lines(path):
+def read_text(path):
     with open(path, 'rb') as f:
         data = f.read()
     try:
-        text = data.decode('utf-8')
+        return data.decode('utf-8')
     except UnicodeDecodeError:
-        text = data.decode('latin-1')
-    return text.split('\n')
+        return data.decode('latin-1')
 
 
 class CodeStripper:
@@ -97,96 +100,46 @@ class CodeStripper:
         return ''.join(out)
 
 
-def parse_comment(text):
-    m = MODULE.search(text)
-    if not m:
-        return '-', '-'
-    if text[m.end():].startswith('('):   # "Module:   Name()": no module given ("Module: MAINMENU  ()" is a module)
-        return '-', m.group(1)
-    module = m.group(1).rstrip('.')
-    rest = text[m.end():]
-    dump = WATCOM_KIND.match(rest)   # "function (0 bytes) Play_Sound  Address: ...": the name follows, often with no "()"
-    if dump:
-        n = re.match(r'\s*([A-Za-z_]\w*)', rest[dump.end():])
-        return module, (n.group(1) if n else '-')
-    n = CALLNAME.search(rest)
-    return module, (n.group(1) if n else '-')
-
-
-def scan_file(path, rel, rows, excluded):
-    lines = read_lines(path)
+def scan_source(path):
+    """Returns (markers, functions):
+      markers   {id: [(marker_line, function name or None), ...]}: each real marker and the definition / prototype that
+                follows it at file scope before the next marker (None if there is none);
+      functions {name: first line}: every function defined or declared at file scope."""
+    markers, functions = {}, {}
     stripper = CodeStripper()
-    depth = 0            # nesting of real blocks; `extern "C" {` does not count
-    braces = []          # 'extern' / 'block' per open brace
-    cur_id = None       # procedure id whose header region is open
-    pending = []         # header comment rows waiting for the region's function name
-    candidate = None     # first `name(` seen in code since the marker
-    closed_id = None     # id of the region most recently closed (for the "after definition" reason)
-    unkeyed = False      # region opened by a `//` MoO2 line with no id: kept only if the next code line names a function
+    depth, braces = 0, []
+    cur = None          # [id, marker_line] of the open marker region
+    candidate = None    # (name, line) of the first `name(` in code since the region / last statement
 
-    def drop(reason):
-        nonlocal cur_id, pending, candidate, unkeyed
-        for r in pending:
-            excluded.append({'reason': reason, 'remom_file': r['remom_file'], 'line': r['line'], 'comment': r['comment']})
-        cur_id, pending, candidate, unkeyed = None, [], None, False
+    def close(name):
+        nonlocal cur
+        if cur is not None:
+            markers.setdefault(cur[0], []).append((cur[1], name))
+        cur = None
 
-    def close(function):
-        nonlocal cur_id, pending, candidate, closed_id
-        for r in pending:
-            r['function'] = function
-            rows.append(r)
-        closed_id = cur_id
-        cur_id, pending, candidate = None, [], None
-
-    for i, raw in enumerate(lines):
+    for i, raw in enumerate(read_text(path).split('\n')):
         line_no = i + 1
         in_block_comment = stripper.in_block   # a marker quoted inside a /* */ note is not a marker
         code = stripper.strip(raw)
-        at_file_scope = depth == 0
-
-        if at_file_scope and not in_block_comment:
+        if depth == 0 and not in_block_comment:
             pm = PROC_MARKER.match(raw)
             if pm or DATA_MARKER.match(raw):
-                if unkeyed:
-                    drop('no procedure id above it')
-                elif cur_id is not None:
-                    close('-')
-                cur_id = norm_id(*pm.groups()) if pm else None
-                closed_id = None
-
-        if MOO2_LINE.search(raw):
-            text = raw.strip()
-            if at_file_scope and cur_id is None and not in_block_comment and text.startswith('//'):
-                cur_id, unkeyed, unkeyed_reason = '-', True, (f'after the definition of {closed_id}' if closed_id else 'no procedure id above it')
-            if at_file_scope and cur_id is not None:
-                module, name = parse_comment(text)
-                pending.append({'id': cur_id, 'function': None, 'moo2_module': module, 'moo2_name': name,
-                                'remom_file': rel, 'line': str(line_no), 'block': 'y' if in_block_comment or text.startswith('/*') else '-',
-                                'comment': text})
-            else:
-                if not at_file_scope:
-                    reason = 'inside a body'
-                elif closed_id is not None:
-                    reason = f'after the definition of {closed_id}'
-                else:
-                    reason = 'no procedure id above it'
-                excluded.append({'reason': reason, 'remom_file': rel, 'line': str(line_no), 'comment': text})
-
+                close(None)
+                cur = [norm_id(*pm.groups()), line_no] if pm else None
+                candidate = None
         stripped = code.strip()
-        if unkeyed and stripped and stripped.startswith('#'):
-            drop(unkeyed_reason)
-        if at_file_scope and cur_id is not None and stripped and not stripped.startswith('#'):
+        if depth == 0 and stripped and not stripped.startswith('#'):
             if candidate is None:
                 for m in CALLNAME.finditer(code):
                     if m.group(1) not in NOT_FUNCTIONS:
-                        candidate = m.group(1)
+                        candidate = (m.group(1), line_no)
                         break
-            if candidate is None and unkeyed:
-                drop(unkeyed_reason)   # data or other code follows: a note, not a header
-            elif candidate is not None and '{' not in code and stripped.endswith(';'):
-                unkeyed = False
-                close(candidate)   # prototype
-
+            if '{' not in code and stripped.endswith(';'):
+                if candidate is not None:   # prototype
+                    functions.setdefault(candidate[0], candidate[1])
+                    if cur is not None:
+                        close(candidate[0])
+                candidate = None
         extern_c = EXTERN_C.search(code) is not None
         for c in code:
             if c == '{':
@@ -194,52 +147,159 @@ def scan_file(path, rel, rows, excluded):
                     braces.append('extern')   # `extern "C" {` keeps file scope
                     extern_c = False
                     continue
-                if depth == 0 and cur_id is not None and candidate is not None:
-                    unkeyed = False
-                    close(candidate)   # definition
+                if depth == 0:
+                    if candidate is not None:   # definition
+                        functions.setdefault(candidate[0], candidate[1])
+                        if cur is not None:
+                            close(candidate[0])
+                    candidate = None
                 braces.append('block')
                 depth += 1
             elif c == '}':
                 if braces and braces.pop() == 'block':
                     depth -= 1
-
-    if unkeyed:
-        drop(unkeyed_reason)
-    elif cur_id is not None:
-        close('-')
+    close(None)
+    return markers, functions
 
 
-def write_fwv(path, columns, rows):
-    widths = {c: max([len(c)] + [len(r[c]) for r in rows]) + 2 for c in columns[:-1]}
+def read_table(path):
+    """Returns (rows, errors).  Each row: {column: cell, '_n': table line number}."""
+    errors = []
+    lines = read_text(path).split('\n')
+    if lines and lines[-1] == '':
+        lines.pop()
+    header = lines[0].rstrip('\r')
+    names = header.split()
+    if names != COLUMNS:
+        return [], [f'header columns are {names}, expected {COLUMNS}']
+    starts = [header.index(' ' + c) + 1 if k else 0 for k, c in enumerate(COLUMNS)]
+    rows = []
+    for n, raw in enumerate(lines[1:], start=2):
+        line = raw.rstrip('\r')
+        if not line.strip():
+            errors.append(f'table line {n}: blank line')
+            continue
+        row = {'_n': n}
+        for k, c in enumerate(COLUMNS):
+            s = starts[k]
+            e = starts[k + 1] if k + 1 < len(starts) else None
+            if len(line) <= s:
+                errors.append(f'table line {n}: row ends before column {c}')
+                break
+            if s > 0 and line[s - 1] != ' ':
+                errors.append(f'table line {n}: column {COLUMNS[k - 1]} overruns into {c}')
+                break
+            cell = line[s:e]
+            value = cell.strip()
+            if not value:
+                errors.append(f'table line {n}: column {c} is empty (use "-")')
+                break
+            if cell[0] == ' ':
+                errors.append(f'table line {n}: column {c} does not start at its header position')
+                break
+            if c != 'comment' and c != 'id' and re.search(r'\s', value):
+                errors.append(f'table line {n}: column {c} has a space in it: {value!r}')
+                break
+            row[c] = value if c != 'comment' else cell
+        else:
+            rows.append(row)
+    return rows, errors
+
+
+def check(rows):
+    """Returns (errors, stale) where stale is [(row, expected_line)]."""
+    errors, stale = [], []
+    scans = {}
+    seen = {}
+    for r in rows:
+        where = f"table line {r['_n']} ({r['id']} {r['function']})"
+        if r['id'] != '-' and not ID_FORMAT.match(r['id']):
+            errors.append(f'{where}: id is not of the form "WZD o140p03"')
+            continue
+        if r['block'] not in ('y', '-'):
+            errors.append(f'{where}: block must be "y" or "-", not {r["block"]!r}')
+        if not r['line'].isdigit():
+            errors.append(f'{where}: line is not a number: {r["line"]!r}')
+        key = (r['id'], r['moo2_name'], r['remom_file'])
+        if key in seen:
+            errors.append(f'{where}: duplicate of table line {seen[key]} (same id, moo2_name, remom_file)')
+        else:
+            seen[key] = r['_n']
+        path = os.path.join(REPO, r['remom_file'])
+        if not os.path.isfile(path):
+            errors.append(f'{where}: remom_file {r["remom_file"]} does not exist')
+            continue
+        if r['remom_file'] not in scans:
+            scans[r['remom_file']] = scan_source(path)
+        markers, functions = scans[r['remom_file']]
+
+        if r['id'] == '-':
+            if r['function'] not in functions:
+                errors.append(f'{where}: {r["function"]} is not defined or declared in {r["remom_file"]}')
+                continue
+            expected = functions[r['function']]
+        else:
+            found = markers.get(r['id'])
+            if not found:
+                elsewhere = sorted(f for f, (m, _) in scans.items() if r['id'] in m)
+                hint = f' (found in {", ".join(elsewhere)})' if elsewhere else ''
+                errors.append(f'{where}: no "// {r["id"]}" marker in {r["remom_file"]}{hint}')
+                continue
+            defined = [fn for _, fn in found if fn is not None]
+            if r['function'] == '-':
+                if defined:
+                    errors.append(f'{where}: function is "-" but {r["remom_file"]} has {", ".join(sorted(set(defined)))} under that marker')
+                    continue
+                expected = found[0][0]
+            else:
+                match = [ln for ln, fn in found if fn == r['function']]
+                if not match:
+                    got = ', '.join(sorted(set(defined))) or 'nothing'
+                    errors.append(f'{where}: under that marker {r["remom_file"]} has {got}, not {r["function"]}')
+                    continue
+                expected = match[0]
+        if r['line'].isdigit() and int(r['line']) != expected:
+            stale.append((r, expected))
+    return errors, stale
+
+
+def write_table(path, rows):
+    widths = {c: max([len(c)] + [len(r[c]) for r in rows]) + 2 for c in COLUMNS[:-1]}
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(''.join(c.ljust(widths[c]) for c in columns[:-1]) + columns[-1] + '\n')
+        f.write(''.join(c.ljust(widths[c]) for c in COLUMNS[:-1]) + COLUMNS[-1] + '\n')
         for r in rows:
-            f.write(''.join(r[c].ljust(widths[c]) for c in columns[:-1]) + r[columns[-1]] + '\n')
+            f.write(''.join(r[c].ljust(widths[c]) for c in COLUMNS[:-1]) + r['comment'] + '\n')
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--out', default=OUT_PATH)
-    ap.add_argument('--excluded', help='also write the non-header MoO2 lines, with a reason, to this .fwv')
+    ap = argparse.ArgumentParser(description='Check (and optionally re-align) SimTex-MoO2-Counterparts.fwv.')
+    ap.add_argument('--table', default=TABLE_PATH)
+    ap.add_argument('--write', action='store_true', help='re-align the columns in place, only if there are no errors')
+    ap.add_argument('--update-lines', action='store_true', help='with --write: set each stale `line` to the marker line')
     args = ap.parse_args()
+    if args.update_lines and not args.write:
+        ap.error('--update-lines needs --write')
 
-    rows, excluded = [], []
-    for sub in ('MoM/src', 'MoX/src'):
-        paths = glob.glob(os.path.join(REPO, sub, '**', '*.c'), recursive=True) + glob.glob(os.path.join(REPO, sub, '**', '*.h'), recursive=True)
-        for path in sorted(paths):
-            rel = os.path.relpath(path, REPO).replace('\\', '/')
-            scan_file(path, rel, rows, excluded)
-
-    write_fwv(args.out, COLUMNS, rows)
-    print(f'wrote {args.out}: {len(rows)} rows, {len({r["id"] for r in rows})} ids, {sum(1 for r in rows if r["function"] == "-")} rows with no ReMoM definition')
-    if args.excluded:
-        write_fwv(args.excluded, ['reason', 'remom_file', 'line', 'comment'], excluded)
-        print(f'wrote {args.excluded}: {len(excluded)} non-header lines')
-    by_reason = {}
-    for e in excluded:
-        key = 'after a definition' if e['reason'].startswith('after') else e['reason']
-        by_reason[key] = by_reason.get(key, 0) + 1
-    print(f'non-header MoO2 lines: {len(excluded)} {by_reason}')
+    rows, errors = read_table(args.table)
+    if not errors:
+        errors, stale = check(rows)
+    else:
+        stale = []
+    for e in errors:
+        print(f'ERROR  {e}')
+    for r, expected in stale:
+        print(f"stale  table line {r['_n']} ({r['id']} {r['function']}): line {r['line']}, marker is at {r['remom_file']}:{expected}")
+    print(f'{args.table}: {len(rows)} rows, {len(errors)} errors, {len(stale)} stale lines')
+    if errors:
+        if args.write:
+            print('not written: fix the errors first')
+        return 1
+    if args.write:
+        if args.update_lines:
+            for r, expected in stale:
+                r['line'] = str(expected)
+        write_table(args.table, rows)
+        print(f'wrote {args.table}' + (f' ({len(stale)} lines updated)' if args.update_lines else ''))
     return 0
 
 
