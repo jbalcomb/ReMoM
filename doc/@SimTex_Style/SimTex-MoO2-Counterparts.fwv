@@ -1,88 +1,265 @@
-function                                  moo2_module                         remom_file              comment
-AI_Player_City_Buy_Production             colcalc                             MoM/src/AIBUILD.c       // MoO2  Module: COLCALC  Colony_Buy_Outright_()
-Player_Colony_Autobuild_HP                aibuild                             MoM/src/AIBUILD.c       // MoO2  Module: AIBUILD  Player_Colony_Autobuild_()  |->  Assign_Colony_New_Building_()
-Allocate_AI_Data                          aidata                              MoM/src/AIDATA.c        // ¿ MoO2  Module: AIDATA  Compute_AI_Data_() ? ¿ ... Deallocate_AI_Data_() ?
-NPC_Destinations                          aimove                              MoM/src/AIDATA.c        // MoO2  Module: AIMOVE  Move_NPCs_(); NPC_Dest_();
-AI_Next_Turn                              aidata                              MoM/src/AIDUDES.c       // ¿ MoO2  Module: AIDATA  Compute_AI_Data_() ?
-Calc_Unit_Level                           ericnet                             MoM/src/CITYCALC.c      // MoO2  Module: ERICNET  Calc_Ship_Level_()
-City_Current_Product_Cost                 colcalc                             MoM/src/CITYCALC.c      // MoO2  Module:  COLCALC  Colony_Current_Product_Cost_()  Colony_Product_Cost_()
-Empire_Population_Points                  colcalc                             MoM/src/CITYCALC.c      /* MoO2  Module: COLCALC  Colony_N_Pops_Of_Empire_() */
-Cityscape_Make_Buildings_Array            coldraw                             MoM/src/CITYSCAP.c      // MoO2  Module: COLDRAW  Make_Bldg_Array_For_Colony_()
-Battle_Unit_Level_Stats                   ericnet                             MoM/src/COMBINIT.c      ~ MoO2  Module: ERICNET  Calc_Ship_Level_()
-Battle_Unit_Regular_Stats                 combinit                            MoM/src/COMBINIT.c      ¿ MoO2  Module: COMBINIT  Load_Combat_Ship_() ?
-Battle_Unit_Special_Stats                 combinit                            MoM/src/COMBINIT.c      ¿ MoO2  Module: COMBINIT  Load_Combat_Ship_() ?
-Load_Battle_Unit                          combinit                            MoM/src/COMBINIT.c      // MoO2  Module: COMBINIT  Load_Combat_Ship_()
-Draw_Credits                              mainmenu                            MoM/src/CREDITS.c       // MoO2  Module: MAINMENU  Draw_Credits_()
-Init_Credits                              mainmenu                            MoM/src/CREDITS.c       // MoO2  Module: MAINMENU  ()
-CityList_Add_List_Fields                  colsum                              MoM/src/CityList.c      // MoO2  Module: COLSUM  Add_Fields_()
-Change_Home_City_Name_Popup               namestar                            MoM/src/CityScr.c       // MoO2  Module: NAMESTAR  Change_Home_Star_Name_Popup_
-City_Can_Buy_Product                      colony                              MoM/src/CityScr.c       // MoO2  Module: COLONY  Colony_Can_Buy_Product_0_()  |-> Module: COLCALC  Colony_Can_Afford_To_Buy_Product_()
-City_Screen_Add_Fields__WIP               colony                              MoM/src/CityScr.c       // MoO2  Module: COLONY  Add_Move_Colonist_Job_Field_For_()
-City_Screen_Allocate_First_Block          mainscr                             MoM/src/CityScr.c       // MoO2  Module: MAINSCR  Allocate_First_Block_()
-Cityscape_Add_Fields                      colony                              MoM/src/CityScr.c       // MoO2  Module: COLONY  N_Bldgs_()
-Draw_Building_Picture_To_Bitmap           cmbtdrw1                            MoM/src/CityScr.c       // MoO2  Module: CMBTDRW1 Get_Ship_Anim_Dimensions_()
-Apply_Damage_To_City                      cmbtfire                            MoM/src/City_ovr55.c    // ~ MoO2  Module: CMBTFIRE  Apply_Damage_To_Planet_()
-Change_City_Ownership                     invasion                            MoM/src/City_ovr55.c    // ¿ MoO2  Module: INVASION  Change_Colony_Ownership_() ?  ... Check_Rebellion_() |->  Change_Colony_Ownership_()
-City_Cost_To_Buy_Product                  colcalc                             MoM/src/City_ovr55.c    // MoO2  Module: COLCALC  Colony_Cost_To_Buy_Product_()
-City_Remove_Building                      ericnet                             MoM/src/City_ovr55.c    // MoO2  Module: ERICNET  Remove_Building_()
-City_Screen_Add_Fields_Population_Row     colony                              MoM/src/City_ovr55.c    // MoO2  Module: COLONY  Add_Move_Colonist_Job_Field_For_()
-City_Sell_Building_Value                  maintain                            MoM/src/City_ovr55.c    // MoO2  Module: MAINTAIN  Building_Worth_()
-Combat_Results_Scroll                     combfind                            MoM/src/Combat.c        // ¿ MoO2  Module: COMBFIND  Strategic_Results_Popup_() ?
-Combat_Screen_Draw                        cmbtdrw1                            MoM/src/Combat.c        // MoO2  Module: CMBTDRW1  Draw_Main_Combat_Screen_()
-Prepare_All_Battle_Units                  combinit                            MoM/src/Combat.c        // MoO2  Module: COMBINIT  Deploy_Ships_()
-Process_Retreating_Units                  combfind                            MoM/src/Combat.c        // ¿ MoO2  Module: COMBFIND  Process_Retreating_Ships_() ?
-Range_To_Battle_Unit                      special                             MoM/src/Combat.c        ¿ same as MoO2  Module: special  Range() ? I think not.
-Strategic_Combat_Allocate                 combat                              MoM/src/Combat.c        // MoO2  Module: COMBAT  Strategic_Combat_()
-Switch_Active_Battle_Unit                 combat1                             MoM/src/Combat.c        // ¿ MoO2  Module: COMBAT1  Set_Cur_Ship_To_() ?
-Tactical_Combat_Draw_Buttons              combat1                             MoM/src/Combat.c        // MoO2  Module: COMBAT1  Add_Tactical_Combat_Fields_()
-Target_Unit_Value                         cmbtai                              MoM/src/Combat.c        MoO2  Module: CMBTAI  Target_Ship_Value_()
-Diplomacy_Ask_For_Sweetener               dip-scrn                            MoM/src/DIPLOMAC.c      // ¿ MoO2  Module: DIP-SCRN  Diplomacy_Need_Better_Offer_() ?
-Diplomacy_Screen_Fade_In                  dip-scrn                            MoM/src/DIPLOMAC.c      // MoO2  Module: DIP-SCRN  Diplomacy_Fade_In_();  Draw_Diplomacy_Fade_In_Screen_();
-Invader_Army_Strength_Comparison          diplomac                            MoM/src/DIPLOMAC.c      // ~ MoO2  Module: DIPLOMAC  Fleet_Strength_Comparison_()
-Pick_Random_City                          events                              MoM/src/EVENTS.c        // MoO2  Module: Events  ~ Pick_Random_Colony_No_Outpost_()  || Pick_Random_Colony_No_Capitol_()
-Init_CP_Strategy                          diplomac                            MoM/src/INITGAME.c      MoO2  Module: DIPLOMAC  Init_Diplomatic_Relations_()
-Init_Heroes                               initgame                            MoM/src/INITGAME.c      // MoO2  Module: INITGAME  Init_Leaders_()
-Initialize_Events                         report                              MoM/src/INITGAME.c      // ¿ ~== MoO2  Module: REPORT  Initialize_Reports_() ?
-Select_Unit_Stack                         shipstk                             MoM/src/MainScr.c       // MoO2  Module: SHIPSTK  Find_Ship_Stacks_()
-Set_Square_Explored_Flags                 plntsum                             MoM/src/MainScr_Maps.c  // MoO2  Module: PLNTSUM  code (0 bytes) Set_Planet_Explored_Flags_()  Address: 01:0009BB40
-AI_Calculate_Average_Unit_Cost            aibuild                             MoM/src/NEXTTURN.c      // ¿ MoO2  Module: AIBUILD  Mean_Ship_Strength_() ?
-All_AI_Players_Contacted                  contacts                            MoM/src/NEXTTURN.c      // ¿ MoO2  Module: CONTACTS  Compute_Contacts_() ?
-Create_Unit                               colbldg                             MoM/src/NEXTTURN.c      // MoO2  Module: COLBLDG  Colbldg_Create_Ship_() |-> Create_Ship_()
-Do_All_Units_XP_Check                     initship                            MoM/src/NEXTTURN.c      // MoO2  Module: INITSHIP  Repair_Ships_At_Colonies_()
-Get_Winner                                nextturn                            MoM/src/NEXTTURN.c      // MoO2  Module: NEXTTURN  Get_Winner_()
-Pick_Random_Hero                          events                              MoM/src/NEXTTURN.c      // MoO2  Module: EVENTS  Pick_Random_Officer_()
-Change_City_Name_Popup                    namestar                            MoM/src/Outpost.c       // MoO2  Module: NAMESTAR  Change_Home_Star_Name_Popup_()
-Calculate_Product_Array                   colbldg                             MoM/src/ProdScr.c       // MoO2  Module: COLBLDG  Calculate_Building_Array_() + Calculate_Military_Array_()
-City_N_Turns_To_Produce                   colcalc                             MoM/src/ProdScr.c       // MoO2  Module: COLCALC  Colony_N_Turns_To_Produce_()
-Production_Screen_Allocate_First_Block    mainscr                             MoM/src/ProdScr.c       // MoO2  Module: MAINSCR  Allocate_First_Block_()
-End_Of_Game_Score                         score                               MoM/src/SCORE.c         // MoO2  Module: SCORE  End_Of_Game_Hi_Score_()
-Spell_Casting_Screen_Assign_Mouse_Images  combat1                             MoM/src/SCastScr.c      // MoO2  Module: COMBAT1  Assign_Mouse_Images_()
-AI_Execute_Orders                         aimove                              MoM/src/SETTLE.c        /* MoO2  Module: AIMOVE  Move_AI_() */
-Spell_Research_Select                     tech                                MoM/src/Spellbook.c     // ~ MoO2  Module: TECH  Tech_Select_()
-UU_IDK_turn_to_cast__STUB                 colcalc                             MoM/src/Spellbook.c     // ¿ ~ MoO2  Module: COLCALC  Player_N_Turns_Until_Research_Complete_() ?
-Calc_Spell_Value                          newtech                             MoM/src/Spells128.c     // MoO2  Module: NEWTECH  Calc_Tech_Value_() |-> Get_Competition_Player_Tech_Value_()
-Get_Differential_Spell_List               npcdiplo                            MoM/src/Spells128.c     // MoO2  Module: NPCDIPLO  Get_Exchange_Tech_List_();  Get_Differential_Tech_List_();
-Hire_Hero                                 officer                             MoM/src/Spells132.c     // ¿ MoO2  Module: OFFICER  Set_Officer_To_Player_()
-City_Best_Weapon                          initship                            MoM/src/Terrain.c       // MoO2  Module: INITSHIP  Best_..._Weapon_()
-Dismiss_Unit                              officer                             MoM/src/WZD_o059.c      // MoO2  Module: OFFICER  Dismiss_Officer_()
-Get_Free_Blocks                           allocate                            MoX/src/Allocate.c      // ¿ MoO2  Module: allocate  Get_Remaining_Block_Space() ?
-Clipped_Copy_Bitmap                       clipped                             MoX/src/FLIC_Draw.c     MoO2  Module: clipped  Clipped_Draw_Bitmap_Sprite()
-Clipped_Remap_Draw_Frame__NOP                                                 MoX/src/FLIC_Draw.c     // MoO2  Module:   Remap_Clipped_Draw_Animated_Sprite()
-FLIC_Load_Palette                         animate                             MoX/src/FLIC_Draw.c     // ¿ MoO2  Module: animate  Set_Animation_Palette() ?
-Inverse_Gray_Scale_Bitmap                 bitmap                              MoX/src/FLIC_Draw.c     // MoO2  Module: bitmap  Gray_Scale_Bitmap() ... inverse_flag = ST_TRUE
-Load_Palette_From_Animation               animate                             MoX/src/FLIC_Draw.c     // ¿ MoO2  Module: animate  Draw_Palette() ?
-Transparent_Color_Range                   bitmap                              MoX/src/FLIC_Draw.c     // ¿ MoO2  Module: bitmap  Mask_Out_Colors() ?
-Add_Scroll_Field_Far                      fields                              MoX/src/Fields.c        MoO2  Module: fields  Add_Scroll_Field()
-Print_To_Bitmap_Far                       fonts                               MoX/src/Fonts.c         // MoO2  Module: fonts  Print_To_Bitmap()
-Clipped_Fill                              graphics                            MoX/src/Graphics.c      // MoO2  Module: graphics  Fill() Fill() just uses a clip flag
-Clipped_Line_Base                         strings                             MoX/src/Graphics.c      // MoO2  Module: strings  Swap_Short()
-UU_Interlaced_Fill                        graphics                            MoX/src/Graphics.c      // MoO2  Module: graphics  Interlaced_Fill()
-Draw_Input_Box_Popup                      namestar                            MoX/src/Input.c         // MoO2  Module: NAMESTAR  Draw_Input_Box_Popup_()
-Setup_Input_Box_Popup                     namestar                            MoX/src/Input.c         // MoO2  Module: NAMESTAR  Input_Box_Popup_()
-LBX_Load_Library_Data                     farload                             MoX/src/LBX_Load.c      // MoO2  Module: farload  Farload_Data() |-> Farload_Library_Data()
-Audio_Uninit                              sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Audio_Uninit  Address: 01:0011215B
-Get_Music_Volume                          sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Get_Music_Volume
-Set_Music_Volume                          sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Set_Music_Volume  Address: 01:0011302C
-Stop_All_Sounds                           sound                               MoX/src/SOUND.c         // MoO2  Module: sound  function (0 bytes) Stop_All_Sounds  Address: 01:00112816
-replacement                               strings                             MoX/src/Util.c          // MoO2  Module: strings  Delete_Structure() |-> Module: struct  Copy_Structure_()
-Screen_Picture_Capture                    capture                             MoX/src/capture.c       // MoO2  Module: capture  Screen_Flic_Capture()  Address: 01:001101F0
+id           function                                  moo2_module  moo2_name                                  remom_file              line   block  comment
+WZD o157p02  Player_Colony_Autobuild_CP                AIBUILD      Player_Colony_Autobuild_                   MoM/src/AIBUILD.c       88     -      // MoO2  Module: AIBUILD  Player_Colony_Autobuild_()  |->  Assign_Colony_New_Building_()
+WZD o157p03  Player_Colony_Autobuild_NP                AIBUILD      Player_Colony_Autobuild_                   MoM/src/AIBUILD.c       478    -      // MoO2  Module: AIBUILD  Player_Colony_Autobuild_()  |->  Assign_Colony_New_Building_()
+WZD o157p04  AI_Player_City_Buy_Production             COLCALC      Colony_Buy_Outright_                       MoM/src/AIBUILD.c       609    -      // MoO2  Module: COLCALC  Colony_Buy_Outright_()
+WZD o157p05  Player_Colony_Autobuild_HP                AIBUILD      Player_Colony_Autobuild_                   MoM/src/AIBUILD.c       660    -      // MoO2  Module: AIBUILD  Player_Colony_Autobuild_()  |->  Assign_Colony_New_Building_()
+WZD o164p04  NPC_Destinations                          AIMOVE       Move_NPCs_                                 MoM/src/AIDATA.c        537    -      // MoO2  Module: AIMOVE  Move_NPCs_(); NPC_Dest_();
+WZD o164p05  Allocate_AI_Data                          AIDATA       Compute_AI_Data_                           MoM/src/AIDATA.c        699    -      // ¿ MoO2  Module: AIDATA  Compute_AI_Data_() ? ¿ ... Deallocate_AI_Data_() ?
+WZD o164p07  AI_Evaluate_Hostility                     DIPLOMAC     Diplomacy_Growth_                          MoM/src/AIDATA.c        909    -      // ¿ MoO2  Module: DIPLOMAC  Diplomacy_Growth_() ?
+WZD o164p07  AI_Evaluate_Hostility                     AIMOEV       Player_Is_Hostile_To_Player_               MoM/src/AIDATA.c        910    -      // ¿ MoO2  Module: AIMOEV  Player_Is_Hostile_To_Player_() ?
+WZD o145p02  AI_Next_Turn                              AIDATA       Compute_AI_Data_                           MoM/src/AIDUDES.c       164    -      // ¿ MoO2  Module: AIDATA  Compute_AI_Data_() ?
+WZD o156p01  AI_Spell_Research_Select                  AITECH       AI_Tech_Select_                            MoM/src/AISPELL.c       76     -      // ~ MoO2  Module: AITECH  AI_Tech_Select_()
+WZD o120p21  Hero_Slot_Open                            OFFICER      Hero_Slot_Open_                            MoM/src/CITYCALC.c      1190   -      // MoO2  Module: OFFICER  Hero_Slot_Open_()
+WZD o120p23  Calc_Unit_Level                           ERICNET      Calc_Ship_Level_                           MoM/src/CITYCALC.c      1246   -      // MoO2  Module: ERICNET  Calc_Ship_Level_()
+WZD o142p16  City_Current_Product_Cost                 COLCALC      Colony_Current_Product_Cost_               MoM/src/CITYCALC.c      2709   -      // MoO2  Module:  COLCALC  Colony_Current_Product_Cost_()  Colony_Product_Cost_()
+WZD o142p21  All_Outpost_Population_Growth             COLCALC      Apply_Colony_Pop_Growth_                   MoM/src/CITYCALC.c      3257   -      // MoO2  Module: COLCALC  Apply_Colony_Pop_Growth_()
+WZD o142p22  Record_History                            BILL         Record_History_                            MoM/src/CITYCALC.c      3397   -      // MoO2  Module: BILL  Record_History_()
+WZD o142p26  Empire_Population_Points                  COLCALC      Colony_N_Pops_Of_Empire_                   MoM/src/CITYCALC.c      3583   y      /* MoO2  Module: COLCALC  Colony_N_Pops_Of_Empire_() */
+WZD o144p09  Cityscape_Make_Buildings_Array            COLDRAW      Make_Bldg_Array_For_Colony_                MoM/src/CITYSCAP.c      1689   -      // MoO2  Module: COLDRAW  Make_Bldg_Array_For_Colony_()
+WZD o114p08  Do_Auto_Unit_Turn                         CMBTAI       Auto_Move_Ship_                            MoM/src/CMBTAI.c        1668   y      MoO2  Module: CMBTAI  Auto_Move_Ship_() <-| OON XREF:  Module: CMBTAI  Do_Auto_Ship_Turn_() <-| OON XREF:  Module: COMBAT1  Do_Combat_Turn_()
+WZD o116p06  Load_Battle_Unit                          COMBINIT     Load_Combat_Ship_                          MoM/src/COMBINIT.c      457    -      // MoO2  Module: COMBINIT  Load_Combat_Ship_()
+WZD o116p07  Battle_Unit_Regular_Stats                 COMBINIT     Load_Combat_Ship_                          MoM/src/COMBINIT.c      548    y      ¿ MoO2  Module: COMBINIT  Load_Combat_Ship_() ?
+WZD o116p09  Battle_Unit_Level_Stats                   ERICNET      Calc_Ship_Level_                           MoM/src/COMBINIT.c      917    y      ~ MoO2  Module: ERICNET  Calc_Ship_Level_()
+WZD o116p11  Battle_Unit_Special_Stats                 COMBINIT     Load_Combat_Ship_                          MoM/src/COMBINIT.c      1192   y      ¿ MoO2  Module: COMBINIT  Load_Combat_Ship_() ?
+MGC o60p01   Draw_Credits                              MAINMENU     Draw_Credits_                              MoM/src/CREDITS.c       239    -      // MoO2  Module: MAINMENU  Draw_Credits_()
+MGC o60p02   Init_Credits                              MAINMENU     -                                          MoM/src/CREDITS.c       367    -      // MoO2  Module: MAINMENU  ()
+WZD o65p07   CityList_Add_List_Fields                  COLSUM       Add_Fields_                                MoM/src/CityList.c      695    -      // MoO2  Module: COLSUM  Add_Fields_()
+WZD o54p04   City_Screen_Add_Fields                    COLONY       Add_Fields_                                MoM/src/CityScr.c       1448   -      // MoO2  Module: COLONY  Add_Fields_()
+WZD o54p04   City_Screen_Add_Fields                    COLONY       Add_Screen_Fields_                         MoM/src/CityScr.c       1449   -      // MoO2  Module: COLONY  Add_Screen_Fields_()
+WZD o54p04   City_Screen_Add_Fields                    COLONY       Add_Job_Fields_                            MoM/src/CityScr.c       1450   -      // MoO2  Module: COLONY  Add_Job_Fields_()
+WZD o54p04   City_Screen_Add_Fields                    COLONY       Add_Move_Colonist_Job_Field_For_           MoM/src/CityScr.c       1451   -      // MoO2  Module: COLONY  Add_Move_Colonist_Job_Field_For_()
+WZD o54p05   Cityscape_Add_Fields                      COLONY       Add_Screen_Fields_                         MoM/src/CityScr.c       1503   -      // MoO2  Module: COLONY  Add_Screen_Fields_() |-> Add_Bldg_Fields_()
+WZD o54p05   Cityscape_Add_Fields                      COLONY       N_Bldgs_                                   MoM/src/CityScr.c       1506   -      // MoO2  Module: COLONY  N_Bldgs_()
+WZD o54p09   Change_Home_City_Name_Popup               NAMESTAR     -                                          MoM/src/CityScr.c       1704   -      // MoO2  Module: NAMESTAR  Change_Home_Star_Name_Popup_
+WZD o54p14   City_Screen_Allocate_First_Block          MAINSCR      Allocate_First_Block_                      MoM/src/CityScr.c       1894   -      // MoO2  Module: MAINSCR  Allocate_First_Block_()
+WZD o54p15   Draw_Building_Picture_To_Bitmap           HAROLD       Get_Picture_Actual_Size_                   MoM/src/CityScr.c       1919   -      // MoO2  Module: HAROLD   Get_Picture_Actual_Size_()
+WZD o54p15   Draw_Building_Picture_To_Bitmap           MAINSCR      Get_Star_Anim_Dimension_                   MoM/src/CityScr.c       1920   -      // MoO2  Module: MAINSCR  Get_Star_Anim_Dimension_()
+WZD o54p15   Draw_Building_Picture_To_Bitmap           CMBTDRW1     Get_Ship_Anim_Dimensions_                  MoM/src/CityScr.c       1921   -      // MoO2  Module: CMBTDRW1 Get_Ship_Anim_Dimensions_()
+WZD o54p16   City_Can_Buy_Product                      COLONY       Colony_Can_Buy_Product_0_                  MoM/src/CityScr.c       2113   -      // MoO2  Module: COLONY  Colony_Can_Buy_Product_0_()  |-> Module: COLCALC  Colony_Can_Afford_To_Buy_Product_()
+WZD o54p16   City_Can_Buy_Product                      COLCALC      Colony_Can_Afford_To_Buy_Product_          MoM/src/CityScr.h       98     -      // MoO2  Module: COLCALC  Colony_Can_Afford_To_Buy_Product_()
+WZD o55p06   Change_City_Ownership                     INVASION     Change_Colony_Ownership_                   MoM/src/City_ovr55.c    751    -      // ¿ MoO2  Module: INVASION  Change_Colony_Ownership_() ?  ... Check_Rebellion_() |->  Change_Colony_Ownership_()
+WZD o55p07   Apply_Damage_To_City                      CMBTFIRE     Apply_Damage_To_Planet_                    MoM/src/City_ovr55.c    851    -      // ~ MoO2  Module: CMBTFIRE  Apply_Damage_To_Planet_()
+WZD o55p12   City_Remove_Building                      ERICNET      Remove_Building_                           MoM/src/City_ovr55.c    1048   -      // MoO2  Module: ERICNET  Remove_Building_()
+WZD o55p18   City_Sell_Building_Value                  MAINTAIN     Building_Worth_                            MoM/src/City_ovr55.c    1373   -      // MoO2  Module: MAINTAIN  Building_Worth_()
+WZD o55p21   City_Cost_To_Buy_Product                  COLCALC      Colony_Cost_To_Buy_Product_                MoM/src/City_ovr55.c    1462   -      // MoO2  Module: COLCALC  Colony_Cost_To_Buy_Product_()
+WZD o55p31   City_Screen_Add_Fields_Population_Row     COLONY       Add_Job_Fields_                            MoM/src/City_ovr55.c    2227   -      // MoO2  Module: COLONY  Add_Job_Fields_()
+WZD o55p31   City_Screen_Add_Fields_Population_Row     COLONY       Add_Move_Colonist_Job_Field_For_           MoM/src/City_ovr55.c    2228   -      // MoO2  Module: COLONY  Add_Move_Colonist_Job_Field_For_()
+WZD o90p01   Combat_Screen                             COMBINIT     Combat_Screen_                             MoM/src/Combat.c        1412   -      // MoO2  Module: COMBINIT  Combat_Screen_()
+WZD o90p01   Combat_Screen                             COMBINIT     Tactical_Combat_                           MoM/src/Combat.c        1413   -      // MoO2  Module: COMBINIT  Tactical_Combat_()
+WZD o91p05   Switch_Active_Battle_Unit                 COMBAT1      Set_Cur_Ship_To_                           MoM/src/Combat.c        2799   -      // ¿ MoO2  Module: COMBAT1  Set_Cur_Ship_To_() ?
+WZD o98p08   Process_Retreating_Units                  COMBFIND     Process_Retreating_Ships_                  MoM/src/Combat.c        4367   -      // ¿ MoO2  Module: COMBFIND  Process_Retreating_Ships_() ?
+WZD o98p10   Assign_Mouse_Images                       COMBAT1      Assign_Mouse_Images_                       MoM/src/Combat.c        4599   -      // MoO2  Module:  COMBAT1  Assign_Mouse_Images_()
+WZD o98p16   Prepare_All_Battle_Units                  COMBINIT     Deploy_Ships_                              MoM/src/Combat.c        4949   -      // MoO2  Module: COMBINIT  Deploy_Ships_()
+WZD o99p01   Combat_Screen_Draw                        CMBTDRW1     Draw_Main_Combat_Screen_                   MoM/src/Combat.c        5315   -      // MoO2  Module: CMBTDRW1  Draw_Main_Combat_Screen_()
+WZD o99p03   Tactical_Combat_Draw_Buttons              COMBAT1      Add_Tactical_Combat_Fields_                MoM/src/Combat.c        5645   -      // MoO2  Module: COMBAT1  Add_Tactical_Combat_Fields_()
+WZD o105p01  Check_For_Winner                          COMBAT1      Check_For_Winner_                          MoM/src/Combat.c        7022   -      // MoO2  Module: COMBAT1  Check_For_Winner_()
+WZD o110p01  Strategic_Combat_Allocate                 COMBAT       Strategic_Combat_                          MoM/src/Combat.c        7839   -      // MoO2  Module: COMBAT  Strategic_Combat_()
+WZD o110p06  Get_Effective_Melee_Strength              CMBTAI       Expected_Weapon_Damage_                    MoM/src/Combat.c        8805   -      // ¿ ~ MoO2  Module: CMBTAI  Expected_Weapon_Damage_(); Get_Effective_Missile_Strength_(); Get_Effective_Beam_Strength_() ?
+WZD o122p10  Calc_Battlefield_Bonuses                  COMBINIT     Load_Colony_Defense_                       MoM/src/Combat.c        14637  -      // ¿ MoO2  Module: COMBINIT  Load_Colony_Defense_() |-> Load_Tactical_Colony_() ... Load_Combat_Satelite_()
+WZD o122p12  Range_To_Battle_Unit                      CMBTAI       Range_To_Ship_                             MoM/src/Combat.c        15352  -      // ~ MoO2  Module: CMBTAI  Range_To_Ship_()
+WZD o122p12  Range_To_Battle_Unit                      special      Range                                      MoM/src/Combat.c        15355  y      ¿ same as MoO2  Module: special  Range() ? I think not.
+WZD o122p13  Target_Unit_Value                         CMBTAI       Target_Ship_Value_                         MoM/src/Combat.c        15369  y      MoO2  Module: CMBTAI  Target_Ship_Value_()
+WZD o123p01  End_Of_Combat                             COMBINIT     End_Of_Combat_                             MoM/src/Combat.c        15815  -      // MoO2  Module: COMBINIT  End_Of_Combat_()
+WZD o123p04  Combat_Results_Scroll                     COMBFIND     Strategic_Results_Popup_                   MoM/src/Combat.c        16875  -      // ¿ MoO2  Module: COMBFIND  Strategic_Results_Popup_() ?
+WZD o84p05   Get_Main_Diplomacy_Choices                DIP-SCRN     Get_Main_Diplomacy_Choices_                MoM/src/DIPLOMAC.c      1016   -      // MoO2  Module: DIP-SCRN  Get_Main_Diplomacy_Choices_();  Diplomacy_Set_Main_Options_();
+WZD o84p08   Diplomacy_Display_Response                DIP-SCRN     Diplomacy_Display_Response_                MoM/src/DIPLOMAC.c      1725   -      // MoO2  Module: DIP-SCRN  Diplomacy_Display_Response_()
+WZD o84p09   Diplomacy_Ask_For_Sweetener               DIP-SCRN     Diplomacy_Need_Better_Offer_               MoM/src/DIPLOMAC.c      1920   -      // ¿ MoO2  Module: DIP-SCRN  Diplomacy_Need_Better_Offer_() ?
+WZD o84p12   Start_Diplomacy_Music                     DIP-SCRN     Start_Diplomacy_Music_                     MoM/src/DIPLOMAC.c      2386   -      // MoO2  Module: DIP-SCRN  Start_Diplomacy_Music_()
+WZD o84p17   Diplomacy_Screen_Fade_In                  DIP-SCRN     Diplomacy_Fade_In_                         MoM/src/DIPLOMAC.c      2880   -      // MoO2  Module: DIP-SCRN  Diplomacy_Fade_In_();  Draw_Diplomacy_Fade_In_Screen_();
+WZD o84p19   Invader_Army_Strength_Comparison          DIPLOMAC     Fleet_Strength_Comparison_                 MoM/src/DIPLOMAC.c      2939   -      // ~ MoO2  Module: DIPLOMAC  Fleet_Strength_Comparison_()
+WZD o85p02   Diplomacy_Growth                          DIPLOMAC     Diplomacy_Growth_                          MoM/src/DIPLOMAC.c      3089   -      // MoO2  Module: DIPLOMAC  Diplomacy_Growth_()
+WZD o85p04   Diplomacy_Test                            DIPLOMAC     Diplomacy_Test_                            MoM/src/DIPLOMAC.c      3397   -      // MoO2  Module: DIPLOMAC  Diplomacy_Test_()
+WZD o85p05   Find_Worst_Modifier                       DIPLOMAC     Find_Worst_Modifier_                       MoM/src/DIPLOMAC.c      3565   -      // MoO2  Module: DIPLOMAC  Find_Worst_Modifier_()
+WZD o85p06   Limit_Treaty_Modifiers                    DIPLOMAC     Limit_Treaty_Modifiers_                    MoM/src/DIPLOMAC.c      3623   -      // MoO2  Module: DIPLOMAC  Limit_Treaty_Modifiers_()
+WZD o85p09   Start_Treaty                              DIPLOMAC     Start_Treaty_                              MoM/src/DIPLOMAC.c      3696   -      // MoO2  Module: DIPLOMAC  Start_Treaty_()
+WZD o85p10   Declare_Peace                             DIPLOMAC     Declare_Peace_                             MoM/src/DIPLOMAC.c      3733   -      // MoO2  Module: DIPLOMAC  Declare_Peace_()
+WZD o85p11   Adjust_Diplomat_Modifiers                 DIPLOMAC     Adjust_Diplomat_Modifiers_                 MoM/src/DIPLOMAC.c      3798   -      // MoO2  Module: DIPLOMAC  Adjust_Diplomat_Modifiers_()
+WZD o85p12   Change_Relations                          DIPLOMAC     Change_Relations_                          MoM/src/DIPLOMAC.c      3831   -      // MoO2  Module: DIPLOMAC  Change_Relations_()  Module: NETMOX  Russ_Change_Relations_()
+WZD o85p13   Declare_War                               DIPLOMAC     Declare_War_                               MoM/src/DIPLOMAC.c      4156   -      // MoO2  Module: DIPLOMAC  Declare_War_()
+WZD o85p14   Break_Treaties                            DIPLOMAC     Break_Treaties_                            MoM/src/DIPLOMAC.c      4233   -      // MoO2  Module: DIPLOMAC  Break_Treaties_()
+WZD o86p02   NPC_To_NPC_Treaty_Negotiations            NPCDIPLO     NPC_To_NPC_Treaty_Negotiations_            MoM/src/DIPLOMAC.c      5274   -      // MoO2  Module: NPCDIPLO  NPC_To_NPC_Treaty_Negotiations_()
+WZD o86p05   Get_Diplomacy_Statement                   DIP-SCRN     Get_Diplomacy_Statement_                   MoM/src/DIPLOMAC.c      5912   -      // MoO2  Module: DIP-SCRN  Get_Diplomacy_Statement_();  ... Get_Text_Message_()
+WZD o87p01   Determine_First_Contacts                  DIPLOMAC     Determine_First_Contacts_                  MoM/src/DIPLOMAC.c      6298   -      // MoO2  Module: DIPLOMAC  Determine_First_Contacts_()
+WZD o87p02   NPC_To_Human_Diplomacy                    NPCDIPLO     NPC_To_Human_Diplomacy_                    MoM/src/DIPLOMAC.c      6335   -      // MoO2  Module: NPCDIPLO  NPC_To_Human_Diplomacy_()
+WZD o87p05   NPC_Required_Alliances                    NPCDIPLO     NPC_Required_Alliances_                    MoM/src/DIPLOMAC.c      6677   -      // MoO2  Module: NPCDIPLO  NPC_Required_Alliances_()
+WZD o87p06   Resolve_Delayed_Diplomacy_Orders          DIP-SCRN     Resolve_Delayed_Diplomacy_Orders_          MoM/src/DIPLOMAC.c      6716   -      // MoO2  Module: DIP-SCRN  Resolve_Delayed_Diplomacy_Orders_()
+WZD o88p03   Modifier_Diplomacy_Adjustments            DIPLOMAC     Modifier_Diplomacy_Adjustments_            MoM/src/DIPLOMAC.c      7312   -      // MoO2  Module: DIPLOMAC  Modifier_Diplomacy_Adjustments_()
+WZD o80p02   Event_Twiddle                             Events       Event_Twiddle_                             MoM/src/EVENTS.c        642    -      // MoO2  Module: Events  Event_Twiddle_()
+WZD o81p02   Get_Event_Message                         EVENTS       Get_Event_Message_                         MoM/src/EVENTS.c        1507   -      // MoO2  Module: EVENTS  Get_Event_Message_()
+WZD o81p03   Get_Event_Victim                          EVENTS       Get_Event_Victim_                          MoM/src/EVENTS.c        1689   -      // MoO2  Module: EVENTS  Get_Event_Victim_()
+WZD o81p04   Pick_Random_City                          Events       Pick_Random_Colony_No_Outpost_             MoM/src/EVENTS.c        1798   -      // MoO2  Module: Events  ~ Pick_Random_Colony_No_Outpost_()  || Pick_Random_Colony_No_Capitol_()
+MGC o56p06   Init_Magic_Personalities_Objectives       KEN          Init_NPC_Personalities_Objectives_Themes_  MoM/src/INITGAME.c      423    -      // MoO2  Module: KEN  Init_NPC_Personalities_Objectives_Themes_()
+MGC o56p07   Init_CP_Strategy                          DIPLOMAC     Init_Diplomatic_Relations_                 MoM/src/INITGAME.c      786    y      MoO2  Module: DIPLOMAC  Init_Diplomatic_Relations_()
+MGC o56p11   Initialize_Events                         REPORT       Initialize_Reports_                        MoM/src/INITGAME.c      1866   -      // ¿ ~== MoO2  Module: REPORT  Initialize_Reports_() ?
+MGC o56p12   Init_Heroes                               INITGAME     Init_Leaders_                              MoM/src/INITGAME.c      1901   -      // MoO2  Module: INITGAME  Init_Leaders_()
+WZD s14p01   Init_Drivers                              init         Init_Drivers                               MoM/src/Init.c          38     -      // MoO2  Module: init  void Init_Drivers()
+WZD o83p09   An                                        DIP-SCRN     An_                                        MoM/src/Lair.c          817    -      // MoO2  Module: DIP-SCRN  An_()  Address: 01:0001DE17
+MGC o51p01   Init_New_Game                             MAPGEN       -                                          MoM/src/MAPGEN.c        239    y      ¿ ~ MoO2 Module MAPGEN ?
+MGC o51p01   Init_New_Game                             INITGAME     Init_New_Game_                             MoM/src/MAPGEN.c        240    y      ¿ MoO2  Module: INITGAME  Init_New_Game_() ?
+MGC o51p01   Init_New_Game                             HOMEGEN      Generate_Home_Worlds_                      MoM/src/MAPGEN.c        241    y      ¿ MoO2  Module: HOMEGEN  Generate_Home_Worlds_() ?
+MGC o51p36   Draw_Building_The_Worlds                  MISC         Draw_Advancing_Fill_Message_               MoM/src/MAPGEN.c        6282   -      // ~ MoO2  Module: MISC  Draw_Advancing_Fill_Message_()
+WZD s1p02    Screen_Control                            MOX2         -                                          MoM/src/MOM_SCR.c       148    -      // MoO2 Module: MOX2
+WZD o62p02   Select_Unit_Stack                         SHIPSTK      Find_Ship_Stacks_                          MoM/src/MainScr.c       2991   -      // MoO2  Module: SHIPSTK  Find_Ship_Stacks_()
+WZD o68p01   Center_Map                                MAINSCR      Center_Map_                                MoM/src/MainScr_Maps.c  1115   -      // ? MoO2  Module: MAINSCR  Center_Map_() ?
+WZD o68p06   Set_Square_Explored_Flags                 PLNTSUM      Set_Planet_Explored_Flags_                 MoM/src/MainScr_Maps.c  1496   -      // MoO2  Module: PLNTSUM  code (0 bytes) Set_Planet_Explored_Flags_()  Address: 01:0009BB40
+WZD o60p01   Delete_Dead_Units                         SHIPSTAK     Remove_Non_Detected_Ships_                 MoM/src/NEXTTURN.c      175    -      // ~ MoO2  Module: SHIPSTAK  Remove_Non_Detected_Ships_()  Delete_Ship_Stack_()  Delete_Ship_Node_()
+WZD o60p07   All_AI_Players_Contacted                  CONTACTS     Compute_Contacts_                          MoM/src/NEXTTURN.c      587    -      // ¿ MoO2  Module: CONTACTS  Compute_Contacts_() ?
+WZD o119p02  All_Colony_Calculations                   -            Do_Colony_Calculations_                    MoM/src/NEXTTURN.c      1020   -      // MoO2  Module:  Do_Colony_Calculations_() &&|| All_Colony_Calculations_()
+WZD o121p01  Create_Unit                               COLBLDG      Colbldg_Create_Ship_                       MoM/src/NEXTTURN.c      1056   -      // MoO2  Module: COLBLDG  Colbldg_Create_Ship_() |-> Create_Ship_()
+WZD o121p07  Pick_Random_Hero                          EVENTS       Pick_Random_Officer_                       MoM/src/NEXTTURN.c      1484   -      // MoO2  Module: EVENTS  Pick_Random_Officer_()
+WZD o140p02  Initialize_Reports                        REPORT       Initialize_Reports_                        MoM/src/NEXTTURN.c      2226   -      // MoO2  Module: REPORT  Initialize_Reports_()
+WZD o140p03  City_Apply_Production                     COLCALC      Apply_Production_                          MoM/src/NEXTTURN.c      2253   -      // MoO2  Module: COLCALC  Apply_Production_()
+WZD o140p16  Apply_City_Changes                        COLCALC      Apply_Colony_Changes_                      MoM/src/NEXTTURN.c      3418   -      // MoO2  Module: COLCALC  Apply_Colony_Changes_()  Apply_Colony_Pop_Growth_()
+WZD o140p21  Player_Gets_Spell                         COLCALC      Player_Gets_Tech_App_                      MoM/src/NEXTTURN.c      4236   -      // MoO2  Module: COLCALC  Player_Gets_Tech_App_()
+WZD o140p24  Diplomacy_Growth_For_Enchantments         DIPLOMAC     Diplomacy_Growth_                          MoM/src/NEXTTURN.c      4621   -      // MoO2  Module: DIPLOMAC  Diplomacy_Growth_()
+WZD o140p25  Do_All_Units_XP_Check                     INITSHIP     Repair_Ships_At_Colonies_                  MoM/src/NEXTTURN.c      4756   -      // MoO2  Module: INITSHIP  Repair_Ships_At_Colonies_()
+WZD o140p28  AI_Calculate_Average_Unit_Cost            AIBUILD      Mean_Ship_Strength_                        MoM/src/NEXTTURN.c      5161   -      // ¿ MoO2  Module: AIBUILD  Mean_Ship_Strength_() ?
+WZD o141p01  Do_Autosave                               NEXTTURN     Do_Autosave_                               MoM/src/NEXTTURN.c      5251   -      // MoO2  Module: NEXTTURN  Do_Autosave_()
+-            Get_Winner                                NEXTTURN     Get_Winner_                                MoM/src/NEXTTURN.c      5276   -      // MoO2  Module: NEXTTURN  Get_Winner_()
+-            Get_Winner                                NEXTTURN     Get_Winner_                                MoM/src/NEXTTURN.h      227    -      // MoO2  Module: NEXTTURN  Get_Winner_()
+WZD o77p06   Change_City_Name_Popup                    MAINSCR      Change_Home_Star_Name_                     MoM/src/Outpost.c       598    -      // MoO2  Module: MAINSCR  Change_Home_Star_Name_()
+WZD o77p06   Change_City_Name_Popup                    NAMESTAR     Change_Home_Star_Name_Popup_               MoM/src/Outpost.c       599    -      // MoO2  Module: NAMESTAR  Change_Home_Star_Name_Popup_()
+WZD o56p03   Production_Screen_Allocate_First_Block    MAINSCR      Allocate_First_Block_                      MoM/src/ProdScr.c       490    -      // MoO2  Module: MAINSCR  Allocate_First_Block_()
+WZD o56p08   Calculate_Product_Array                   COLBLDG      Calculate_Building_Array_                  MoM/src/ProdScr.c       865    -      // MoO2  Module: COLBLDG  Calculate_Building_Array_() + Calculate_Military_Array_()
+WZD o56p11   City_N_Turns_To_Produce                   COLCALC      Colony_N_Turns_To_Produce_                 MoM/src/ProdScr.c       1330   -      // MoO2  Module: COLCALC  Colony_N_Turns_To_Produce_()
+WZD o107p01  End_Of_Game_Score                         SCORE        End_Of_Game_Hi_Score_                      MoM/src/SCORE.c         411    -      // MoO2  Module: SCORE  End_Of_Game_Hi_Score_()
+WZD o70p14   Spell_Casting_Screen_Assign_Mouse_Images  COMBAT1      Assign_Mouse_Images_                       MoM/src/SCastScr.c      1000   -      // MoO2  Module: COMBAT1  Assign_Mouse_Images_()
+WZD o100p01  AI_Execute_Orders                         AIMOVE       Move_AI_                                   MoM/src/SETTLE.c        98     y      /* MoO2  Module: AIMOVE  Move_AI_() */
+WZD o117p05  Player_Spell_Turns_To_Cast                COLCALC      Player_N_Turns_Until_Research_Complete_    MoM/src/Spellbook.c     698    -      // ¿ ~ MoO2  Module: COLCALC  Player_N_Turns_Until_Research_Complete_() ?
+WZD o118p11  Spell_Research_Select                     TECH         Tech_Select_                               MoM/src/Spellbook.c     3001   -      // ~ MoO2  Module: TECH  Tech_Select_()
+WZD o128p04  Calc_Spell_Value                          NEWTECH      Calc_Tech_Value_                           MoM/src/Spells128.c     454    -      // MoO2  Module: NEWTECH  Calc_Tech_Value_() |-> Get_Competition_Player_Tech_Value_()
+WZD o128p05  Get_Differential_Spell_List               NPCDIPLO     Get_Exchange_Tech_List_                    MoM/src/Spells128.c     542    -      // MoO2  Module: NPCDIPLO  Get_Exchange_Tech_List_();  Get_Differential_Tech_List_();
+WZD o132p06  Hire_Hero                                 OFFICER      Set_Officer_To_Player_                     MoM/src/Spells132.c     647    -      // ¿ MoO2  Module: OFFICER  Set_Officer_To_Player_()
+WZD o161p20  City_Best_Weapon                          INITSHIP     _Weapon_                                   MoM/src/Terrain.c       1083   -      // MoO2  Module: INITSHIP  Best_..._Weapon_()
+WZD o59p15   Dismiss_Unit                              OFFICER      Dismiss_Officer_                           MoM/src/WZD_o059.c      525    -      // MoO2  Module: OFFICER  Dismiss_Officer_()
+WZD s8p15    Get_Free_Blocks                           allocate     Get_Remaining_Block_Space                  MoX/src/Allocate.c      546    -      // ¿ MoO2  Module: allocate  Get_Remaining_Block_Space() ?
+WZD s8p15    Get_Free_Blocks                           allocate     Get_Remaining_Block_Space                  MoX/src/Allocate.h      247    -      // ¿ MoO2  Module: allocate  Get_Remaining_Block_Space() ?
+WZD s21p07   FLIC_Load_Palette                         animate      Set_Animation_Palette                      MoX/src/FLIC_Draw.c     72     -      // ¿ MoO2  Module: animate  Set_Animation_Palette() ?
+WZD s29p02   Remap_Draw                                animate      Remap_Draw                                 MoX/src/FLIC_Draw.c     258    -      // MoO2  Module: animate  Remap_Draw() |-> Remap_Draw_Animated_Sprite(); ... Module: remap  unsigned int picture_remap_color_list[256]  Address: 02:001B479C
+WZD s30p01   Copy_Bitmap_To_Bitmap                     bitmap       Copy_Bitmap_To_Bitmap                      MoX/src/FLIC_Draw.c     423    -      // MoO2  Module: bitmap  Copy_Bitmap_To_Bitmap()
+WZD s30p03   Shear_Bitmap_Y                            bitmap       Shear_Bitmap_Y                             MoX/src/FLIC_Draw.c     478    -      // MoO2  Module: bitmap  Shear_Bitmap_Y()
+WZD s30p04   Shear_Array_Bitmap_Y                      bitmap       Shear_Array_Bitmap_Y                       MoX/src/FLIC_Draw.c     639    -      // MoO2  Module: bitmap  Shear_Array_Bitmap_Y()
+WZD s30p05   Shear_Array_Bitmap_X                      bitmap       Shear_Array_Bitmap_X                       MoX/src/FLIC_Draw.c     754    -      // MoO2  Module: bitmap  Shear_Array_Bitmap_X()
+WZD s30p09   Replace_Color_All                         replace      Replace_Color_All                          MoX/src/FLIC_Draw.c     910    -      // MoO2  Module: replace  Replace_Color_All()
+WZD s30p10   Load_Palette_From_Animation               animate      Draw_Palette                               MoX/src/FLIC_Draw.c     942    -      // ¿ MoO2  Module: animate  Draw_Palette() ?
+WZD s30p11   Draw                                      animate      Draw                                       MoX/src/FLIC_Draw.c     962    -      // MoO2  Module: animate  Draw(); |-> Remap_Draw(); Draw_No_Glass(); ... Remap_Draw_Animated_Sprite();
+WZD s30p14   Set_Animation_Frame                       animate      Set_Animation_Frame                        MoX/src/FLIC_Draw.c     1264   -      // MoO2  Module: animate  Set_Animation_Frame()
+WZD s30p14   Set_Animation_Frame                       file_ani     Set_File_Animation_Frame                   MoX/src/FLIC_Draw.c     1265   -      // looks like MoO2  Module: file_ani  Set_File_Animation_Frame()
+WZD s30p15   Reset_Animation_Frame                     animate      Reset_Animation_Frame                      MoX/src/FLIC_Draw.c     1284   -      // MoO2  Module: animate  Reset_Animation_Frame()
+WZD s30p20   Draw_Bitmap_Rotated                       bitmap       Draw_Bitmap_Rotated                        MoX/src/FLIC_Draw.c     1333   -      // MoO2  Module: bitmap  Draw_Bitmap_Rotated()
+WZD s30p21   Draw_Bitmap_Animation_Block               bitmap       Draw_Bitmap_Animation_Block                MoX/src/FLIC_Draw.c     1360   -      // MoO2  Module: bitmap  Draw_Bitmap_Animation_Block()
+WZD s30p23   Get_Rotated_Pixels                        bitmap       Get_Rotated_Pixels                         MoX/src/FLIC_Draw.c     2083   -      // MoO2  Module: bitmap  Get_Rotated_Pixels()
+WZD s30p26   Clipped_Copy_Bitmap                       bitmap       Mask_Out_Bitmap_With_Bitmap                MoX/src/FLIC_Draw.c     2226   -      // MoO2  Module: bitmap  Mask_Out_Bitmap_With_Bitmap() |-> Mask_Bitmap_Pixels_()
+WZD s30p26   Clipped_Copy_Bitmap                       bitmap       Copy_Bitmap_To_Bitmap                      MoX/src/FLIC_Draw.c     2234   y      MoO2  Module: bitmap   Copy_Bitmap_To_Bitmap()
+WZD s30p26   Clipped_Copy_Bitmap                       draw         Color_Stream_Copy_                         MoX/src/FLIC_Draw.c     2235   y      MoO2  Module: draw     Color_Stream_Copy_()
+WZD s30p26   Clipped_Copy_Bitmap                       draw         Draw_Bitmap_Sprite_                        MoX/src/FLIC_Draw.c     2236   y      MoO2  Module: draw     Draw_Bitmap_Sprite_()
+WZD s30p26   Clipped_Copy_Bitmap                       clipped      Clipped_Draw_Bitmap_Sprite                 MoX/src/FLIC_Draw.c     2237   y      MoO2  Module: clipped  Clipped_Draw_Bitmap_Sprite()
+WZD s30p27   Clipped_Copy_Mask                         bitmap       Mask_Out_Bitmap_With_Bitmap                MoX/src/FLIC_Draw.c     2368   -      // MoO2  Module: bitmap  Mask_Out_Bitmap_With_Bitmap() |-> Mask_Bitmap_Pixels_Inverse_()
+WZD s30p28   Transparent_Color_Range                   bitmap       Mask_Out_Colors                            MoX/src/FLIC_Draw.c     2510   -      // ¿ MoO2  Module: bitmap  Mask_Out_Colors() ?
+WZD s30p34   Scale_Bitmap                              bitmap       Scale_Bitmap                               MoX/src/FLIC_Draw.c     2613   -      // MoO2  Module: bitmap  Scale_Bitmap()
+WZD s30p34   Scale_Bitmap                              bitmap       -                                          MoX/src/FLIC_Draw.c     2615   y      MoO2  Module: bitmap
+WZD s30p35   Open_File_Animation                       file_ani     Open_File_Animation                        MoX/src/FLIC_Draw.c     2719   -      // MoO2  Module: file_ani  Open_File_Animation()
+WZD s30p42   Outline_Bitmap_Pixels                     bitmap       Outline_Bitmap                             MoX/src/FLIC_Draw.c     2962   -      // MoO2: Module: bitmap  Outline_Bitmap() |-> Outline_Bitmap_Pixels_()
+WZD s30p43   Outline_Bitmap_Pixels_No_Glass            bitmap       Outline_Bitmap                             MoX/src/FLIC_Draw.c     3064   -      // MoO2: Module: bitmap  Outline_Bitmap() |-> Outline_Bitmap_Pixels_No_Glass_()
+WZD s30p46   Get_Bitmap_Actual_Size                    bitmap       Get_Bitmap_Actual_Size                     MoX/src/FLIC_Draw.c     3216   -      // EXACT  MoO2  Module: bitmap  Get_Bitmap_Actual_Size()
+WZD s31p01   Clipped_Draw_Animated_Sprite              animate      Clipped_Draw_Animated_Sprite               MoX/src/FLIC_Draw.c     3298   -      // MoO2  Module: animate  Clipped_Draw_Animated_Sprite()
+WZD s31p02   Clipped_Remap_Draw_Frame__NOP             -            Remap_Clipped_Draw_Animated_Sprite         MoX/src/FLIC_Draw.c     3771   -      // MoO2  Module:   Remap_Clipped_Draw_Animated_Sprite()
+WZD s32p03   -                                         bitmap       -                                          MoX/src/FLIC_Draw.c     3799   y      ? MoO2: Module: bitmap
+WZD s33p07   Mask_Bitmap_Pixels                        shear        Mask_Bitmap_Pixels_                        MoX/src/FLIC_Draw.c     4080   -      // MoO2  Module: shear  Mask_Bitmap_Pixels_()
+WZD s33p11   Mask_Bitmap_Pixels_Inverse                draw         Color_Stream_Copy_                         MoX/src/FLIC_Draw.c     4198   y      // MoO2  Module: draw  Color_Stream_Copy_()
+WZD s33p15   Vanish_Bitmap                             bitmap       Vanish_Bitmap                              MoX/src/FLIC_Draw.c     4383   -      // MoO2  Module: bitmap  Vanish_Bitmap()
+WZD s33p16   Gray_Scale_Bitmap                         bitmap       Gray_Scale_Bitmap                          MoX/src/FLIC_Draw.c     4427   -      // MoO2  Module: bitmap  Gray_Scale_Bitmap()
+WZD s33p17   Inverse_Gray_Scale_Bitmap                 bitmap       Gray_Scale_Bitmap                          MoX/src/FLIC_Draw.c     4490   -      // MoO2  Module: bitmap  Gray_Scale_Bitmap() ... inverse_flag = ST_TRUE
+WZD s29p02   Remap_Draw                                animate      Remap_Draw                                 MoX/src/FLIC_Draw.h     195    -      // MoO2  Module: animate  Remap_Draw() |-> Remap_Draw_Animated_Sprite(); ... Module: remap  unsigned int picture_remap_color_list[256]  Address: 02:001B479C
+WZD s30p42   Outline_Bitmap_Pixels                     bitmap       Outline_Bitmap                             MoX/src/FLIC_Draw.h     328    -      // MoO2: Module: bitmap  Outline_Bitmap() |-> Outline_Bitmap_Pixels_()
+WZD s30p43   Outline_Bitmap_Pixels_No_Glass            bitmap       Outline_Bitmap                             MoX/src/FLIC_Draw.h     333    -      // MoO2: Module: bitmap  Outline_Bitmap() |-> Outline_Bitmap_Pixels_No_Glass_()
+WZD s31p02   -                                         -            Remap_Clipped_Draw_Animated_Sprite         MoX/src/FLIC_Draw.h     358    -      // MoO2  Module:   Remap_Clipped_Draw_Animated_Sprite()
+WZD s36p20   Auto_Input                                fields       Auto_Input                                 MoX/src/Fields.c        641    -      // MoO2  Module: fields  Auto_Input()
+WZD s36p34   Add_Input_Field                           fields       Add_Input_Field                            MoX/src/Fields.c        660    -      // MoO2  Module: fields  Add_Input_Field()
+WZD s36p41   Set_Button_Down_Offsets                   fields       Set_Button_Down_Offsets                    MoX/src/Fields.c        966    -      // MoO2  Module: fields  Set_Button_Down_Offsets()
+WZD s36p53   Add_Scroll_Field_Far                      fields       Add_Scroll_Field                           MoX/src/Fields.c        1306   y      MoO2  Module: fields  Add_Scroll_Field()
+WZD s36p60   Get_List_Field                            fields       Get_List_Field                             MoX/src/Fields.c        2518   -      // MoO2  Module: fields  Get_List_Field()
+WZD s36p63   Clear_Fields_Above                        fields       Clear_Fields_Above                         MoX/src/Fields.c        3053   -      // MoO2  Module: fields  Clear_Fields_Above()
+WZD s36p76   Assign_Auto_Function                      fields       Assign_Auto_Function                       MoX/src/Fields.c        3739   -      // MoO2  Module: fields  Assign_Auto_Function()
+WZD s36p77   Save_Auto_Function                        fields       Save_Auto_Function                         MoX/src/Fields.c        3762   -      // MoO2  Module: fields  Save_Auto_Function()
+WZD s36p78   Restore_Auto_Function                     fields       Restore_Auto_Function                      MoX/src/Fields.c        3771   -      // MoO2  Module: fields  Restore_Auto_Function()
+WZD s36p79   Deactivate_Auto_Function                  fields       Deactivate_Auto_Function                   MoX/src/Fields.c        3783   -      // MoO2  Module: fields  Deactivate_Auto_Function()
+WZD s36p80   Activate_Auto_Function                    fields       Activate_Auto_Function                     MoX/src/Fields.c        3791   -      // MoO2  Module: fields  Activate_Auto_Function()
+WZD s36p81   Invoke_Auto_Function                      fields       Invoke_auto_function                       MoX/src/Fields.c        3802   -      // MoO2  Module: fields  Invoke_auto_function()
+WZD s36p82   Quick_Call_Auto_Function                  fields       Quick_Call_Auto_Function                   MoX/src/Fields.c        3813   -      // MoO2  Module: fields  Quick_Call_Auto_Function()
+WZD s36p83   Call_Auto_Function                        fields       Call_Auto_Function                         MoX/src/Fields.c        3837   -      // MoO2  Module: fields  Call_Auto_Function()
+WZD s36p20   Auto_Input                                fields       Auto_Input                                 MoX/src/Fields.h        425    -      // MoO2  Module: fields  Auto_Input()
+WZD s36p76   Assign_Auto_Function                      fields       Assign_Auto_Function                       MoX/src/Fields.h        585    -      // MoO2  Module: fields  Assign_Auto_Function()
+WZD s36p77   Save_Auto_Function                        fields       Save_Auto_Function                         MoX/src/Fields.h        591    -      // MoO2  Module: fields  Save_Auto_Function()
+WZD s36p78   Restore_Auto_Function                     fields       Restore_Auto_Function                      MoX/src/Fields.h        597    -      // MoO2  Module: fields  Restore_Auto_Function()
+WZD s36p79   Deactivate_Auto_Function                  fields       Deactivate_Auto_Function                   MoX/src/Fields.h        604    -      // MoO2  Module: fields  Deactivate_Auto_Function()
+WZD s36p80   Activate_Auto_Function                    fields       Activate_Auto_Function                     MoX/src/Fields.h        609    -      // MoO2  Module: fields  Activate_Auto_Function()
+WZD s36p81   Invoke_Auto_Function                      fields       Invoke_Auto_Function                       MoX/src/Fields.h        616    -      // MoO2  Module: fields  Invoke_Auto_Function()
+WZD s36p82   Quick_Call_Auto_Function                  fields       Quick_Call_Auto_Function                   MoX/src/Fields.h        624    -      // MoO2  Module: fields  Quick_Call_Auto_Function()
+WZD s36p83   Call_Auto_Function                        fields       Call_Auto_Function                         MoX/src/Fields.h        631    -      // MoO2  Module: fields  Call_Auto_Function()
+WZD s14p03   Load_Font_File                            init         -                                          MoX/src/Fonts.c         199    y      MoO2  Module  init
+WZD s17p01   Set_Font_Style_Shadow_Down                fonts        Set_Font_Style_Shadow_Down                 MoX/src/Fonts.c         272    -      // MoO2  Module: fonts  Set_Font_Style_Shadow_Down()
+WZD s17p02   Set_Font_Style_Shadow_Up                  fonts        Set_Font_Style_Shadow_Up                   MoX/src/Fonts.c         286    -      // MoO2  Module: fonts  Set_Font_Style_Shadow_Up()
+WZD s17p03   Set_Font_Style_Shadow_Heavy               fonts        Set_Font_Style_Shadow_Heavy                MoX/src/Fonts.c         294    -      // MoO2  Module: fonts  Set_Font_Style_Shadow_Heavy()
+WZD s17p04   Set_Font_Style_Outline                    fonts        Set_Font_Style_Outline                     MoX/src/Fonts.c         302    -      // MoO2  Module: fonts  Set_Font_Style_Outline()
+WZD s17p05   Set_Font_Style_Outline_Heavy              fonts        Set_Font_Style_Outline_Heavy               MoX/src/Fonts.c         310    -      // MoO2  Module: fonts  Set_Font_Style_Outline_Heavy()
+WZD s17p43   PSTRM                                     fonts        PSTRM                                      MoX/src/Fonts.c         1198   -      // MoO2  Module: fonts  PSTRM()
+WZD s17p49   Disp_PSTR                                 fonts        Disp_PSTR                                  MoX/src/Fonts.c         1319   -      // MoO2  Module: fonts  Disp_PSTR()
+WZD s17p51   Clipped_Print_String                      fonts        Clipped_Print_String                       MoX/src/Fonts.c         1476   -      // ¿ MoO2  Module: fonts  Clipped_Print_String() ?
+WZD s17p60   Print_To_Bitmap                           fonts        Print_To_Bitmap                            MoX/src/Fonts.c         1819   -      // MoO2  Module: fonts  Print_To_Bitmap()
+WZD s17p66   Print_To_Bitmap_Far                       fonts        Print_To_Bitmap                            MoX/src/Fonts.c         2090   -      // MoO2  Module: fonts  Print_To_Bitmap()
+WZD s18p01   Set_Font_Style                            fonts        Set_Font_Style                             MoX/src/Fonts.c         2193   -      // MoO2  Module: fonts  Set_Font_Style(style_num, colors)
+WZD s18p08   Print_Clipped_Character                   fonts        Print_Clipped_Character                    MoX/src/Fonts.c         2663   -      // ¿ MoO2  Module: fonts  Print_Clipped_Character() ?
+WZD s18p08   Print_Clipped_Character                   fonts        Print_Clipped_Character                    MoX/src/Fonts.c         2698   -      // ¿ MoO2  Module: fonts  Print_Clipped_Character() ?
+WZD s18p09   Print_Clipped_Letter                      fonts        Print_Clipped_Letter                       MoX/src/Fonts.c         2774   -      // ¿ MoO2  Module: fonts  Print_Clipped_Letter() ?
+WZD s21p02   Cycle_Palette                             palstore     Cycle_Palette_                             MoX/src/Fonts.c         3570   -      // ¿ MoO2  Module: palstore  Cycle_Palette_() Darken_Palette_() Tint_Palette_() ?
+WZD s21p03   Tint_Palette                              palstore     Tint_Palette_                              MoX/src/Fonts.c         3651   -      // MoO2  Module: palstore  Tint_Palette_()
+WZD s18p09   Print_Clipped_Letter                      fonts        Print_Clipped_Letter                       MoX/src/Fonts.h         478    -      // ¿ MoO2  Module: fonts  Print_Clipped_Letter() ?
+WZD s21p02   Cycle_Palette                             palstore     Cycle_Palette_                             MoX/src/Fonts.h         567    -      // ¿ MoO2  Module: palstore  Cycle_Palette_() Darken_Palette_() Tint_Palette_() ?
+WZD s14p01   -                                         init         Init_Drivers                               MoX/src/Graphics.c      58     -      // MoO2  Module: init  void Init_Drivers()
+WZD s14p03   -                                         fonts        Load_Font_File                             MoX/src/Graphics.c      68     -      // MoO2  Module: fonts  Load_Font_File()
+WZD s14p04   Set_Window                                graphics     Set_Window                                 MoX/src/Graphics.c      73     -      // MoO2  Module: graphics  Set_Window(signed integer (2 bytes) x1, signed integer (2 bytes) y1, signed integer (2 bytes) x2, signed integer (2 bytes) y2)
+WZD s14p05   Reset_Window                              graphics     Reset_Window                               MoX/src/Graphics.c      93     -      // MoO2  Module: graphics  Reset_Window()
+WZD s14p06   Clipped_Fill                              graphics     Fill                                       MoX/src/Graphics.c      105    -      // MoO2  Module: graphics  Fill() Fill() just uses a clip flag
+WZD s14p10   Clipped_Line_Base                         line         Clip_Line                                  MoX/src/Graphics.c      164    -      // MoO2  Module: line  Clip_Line()
+WZD s14p10   Clipped_Line_Base                         strings      Swap_Short                                 MoX/src/Graphics.c      165    -      // MoO2  Module: strings  Swap_Short()
+WZD s14p11   UU_Interlaced_Fill                        graphics     Interlaced_Fill                            MoX/src/Graphics.c      463    -      // MoO2  Module: graphics  Interlaced_Fill()
+WZD s14p15   Gradient_Fill                             graphics     Gradient_Fill                              MoX/src/Graphics.c      591    -      // MoO2  Module: graphics  Gradient_Fill()
+WZD s16p01   Fill                                      graphics     Fill                                       MoX/src/Graphics.c      718    -      // MoO2  Module: graphics  Fill()
+WZD s16p02   Dot                                       graphics     Dot                                        MoX/src/Graphics.c      764    -      // MoO2  Module: graphics  Dot()
+WZD s16p03   Line                                      line         Line                                       MoX/src/Graphics.c      778    -      // MoO2  Module: line  Line()
+WZD s16p08   Tint_Fill                                 graphics     Tint_Fill                                  MoX/src/Graphics.c      1141   -      // MoO2  Module: graphics  Tint_Fill()
+WZD s16p09   -                                         graphics     Gray_Scale_Fill                            MoX/src/Graphics.c      1179   -      // MoO2  Module: graphics  Gray_Scale_Fill()
+WZD s36p27   Read_Character                            fields       Read_Character                             MoX/src/Input.c         2626   -      // MoO2  Module: fields  Read_Character()  returns signed integer (2 bytes)
+WZD s36p28   Reset_Wait_For_Input                      fields       Reset_Wait_For_Input                       MoX/src/Input.c         2644   -      // MoO2  Module: fields  Reset_Wait_For_Input()
+WZD s36p29   Wait_For_Input                            fields       Wait_For_Input                             MoX/src/Input.c         2670   -      // MoO2  Module: fields  Wait_For_Input()
+WZD s36p32   Setup_Input_Box_Popup                     NAMESTAR     Input_Box_Popup_                           MoX/src/Input.c         3400   -      // MoO2  Module: NAMESTAR  Input_Box_Popup_()
+WZD s36p33   Draw_Input_Box_Popup                      NAMESTAR     Draw_Input_Box_Popup_                      MoX/src/Input.c         3759   -      // MoO2  Module: NAMESTAR  Draw_Input_Box_Popup_()
+WZD s36p85   Toggle_Pages                              video        Toggle_Pages                               MoX/src/Input.c         4106   -      // MoO2  Module: video  Toggle_Pages()  &&  Module: MOX2  _TOGGLE_PAGES_()
+WZD s36p22   Interpret_Keyboard_Input                  fields       Interpret_Keyboard_Input                   MoX/src/Keyboard.c      538    -      // MoO2  Module: fields  Interpret_Keyboard_Input()
+WZD s10p11   LBX_Load_Library_Data                     farload      Farload_Data                               MoX/src/LBX_Load.c      389    -      // MoO2  Module: farload  Farload_Data() |-> Farload_Library_Data()
+WZD s10p12   LBX_Load_Data_Static                      farload      Farload_Data_Static                        MoX/src/LBX_Load.c      617    y      MoO2  Module: farload  Farload_Data_Static() |-> Farload_Library_Data() ...hard-coded for allocation_type 3
+WZD s10p14   Set_Alternate_Path                        farload      Set_Alternate_Path                         MoX/src/LBX_Load.c      928    -      // MoO2  Module: farload  Set_Alternate_Path()
+WZD s35p12   User_Mouse_Handler                        mouse        User_Mouse_Handler                         MoX/src/Mouse.c         366    -      // MoO2  Module: mouse  User_Mouse_Handler()
+WZD s35p12   User_Mouse_Handler                        mouse        User_Mouse_Handler                         MoX/src/Mouse.h         157    -      // MoO2  Module: mouse  User_Mouse_Handler()
+WZD o159p01  Draw_Help_Entry                           TEXTBOX      Draw_Help_Entry_                           MoX/src/TEXTBOX.c       53     -      // MoO2  Module: TEXTBOX  Draw_Help_Entry_()
+WZD s22p09   String_To_Upper                           strings      String_To_Upper                            MoX/src/Util.c          154    -      // MoO2  Module: strings  String_To_Upper()
+WZD s22p10   String_To_Lower                           strings      String_To_Lower                            MoX/src/Util.c          180    -      // MoO2  Module: strings  String_To_Lower()
+WZD s22p16   Delete_Structure                          strings      Delete_Structure                           MoX/src/Util.c          361    -      // MoO2  Module: strings  Delete_Structure() |-> Module: struct  Copy_Structure_()
+WZD s22p19   Set_Memory                                struct       Set_Memory_                                MoX/src/Util.c          490    -      // MoO2  Module: struct  Set_Memory_()
+WZD s22p20   Swap_Short                                strings      Swap                                       MoX/src/Util.h          79     -      // MoO2  Module: strings  Swap()
+WZD s22p20   Swap_Short                                strings      Swap_Short                                 MoX/src/Util.h          80     -      // MoO2  Module: strings  Swap_Short()
+WZD s22p21   -                                         strings      Swap_Char                                  MoX/src/Util.h          84     -      // MoO2  Module: strings  Swap_Char()
+WZD s34p01   Get_Angle                                 angle        Get_Angle                                  MoX/src/angle.c         111    -      // MoO2  Module: angle  Get_Angle()
+WZD s24p05   Release_Version                           capture      Release_Version                            MoX/src/capture.c       322    -      // MoO2  Module: capture  Release_Version()  Address: 01:00110B34
+WZD s24p06   Check_Release_Version                     capture      Check_Release_Version                      MoX/src/capture.c       331    -      // MoO2  Module: capture  Check_Release_Version()  Address: 01:00110B5C
+WZD s24p07   Screen_Picture_Capture                    capture      Screen_Flic_Capture                        MoX/src/capture.c       338    -      // MoO2  Module: capture  Screen_Flic_Capture()  Address: 01:001101F0
+WZD s24p08   Capture_Screen_Block                      shear        Capture_Screen_Block_                      MoX/src/capture.c       359    -      // MoO2  Module: shear  Capture_Screen_Block_()  Address: 01:0014791B
+WZD s19p05   Get_Paragraph_Max_Height                  paragrph     Get_Paragraph_Max_Height                   MoX/src/paragrph.c      837    -      // MoO2  Module: paragrph  Get_Paragraph_Max_Height()
+WZD s19p06   Get_Paragraph_Max_Width                   paragrph     Get_Paragraph_Max_Width                    MoX/src/paragrph.c      859    -      // EXACT  MoO2  Module: paragrph  Get_Paragraph_Max_Width()
+WZD s1p07    Get_Weighted_Choice                       KEN          Get_Weighted_Choice_                       MoX/src/random.c        61     -      // MoO2  Module: KEN  Get_Weighted_Choice_()
+WZD s1p08    Get_Weighted_Choice_Long                  KEN          Get_Weighted_Choice_Long_                  MoX/src/random.c        120    -      // MoO2  Module: KEN  Get_Weighted_Choice_Long_()
+WZD s1p09    Get_Weighted_Best_Choice                  KEN          Get_Weighted_Best_Choice_                  MoX/src/random.c        180    -      // MoO2  Module: KEN  Get_Weighted_Best_Choice_()
+WZD s1p10    Get_Weighted_Choice_Best_Long             KEN          Get_Weighted_Choice_Best_Long_             MoX/src/random.c        220    -      // MoO2  Module: KEN  Get_Weighted_Choice_Best_Long_()
+WZD s23p02   Range                                     special      Range                                      MoX/src/special.c       50     y      MoO2  Module: special  Range()
+WZD s23p04   Path                                      special      Path                                       MoX/src/special.c       172    -      // MoO2  Module: special  Path()

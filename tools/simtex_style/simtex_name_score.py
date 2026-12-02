@@ -38,7 +38,7 @@ BORLAND_MAX = 31
 STATUS_SUFFIX_RE = re.compile(r'__(WIP|NIU|STUB|SUTB|GEMINI|NOP|DUPE|MSDOS|ALWAYS_FALSE|\d+)$')
 STATUS_PREFIX_RE = re.compile(r'^(UU|NIU)_')
 SEGMENT_RE = re.compile(r'^\s*//\s*(WZD|MGC)\s+(o|s|ovr|seg)\d+p\d+', re.I)
-THIRD_PARTY_FILES = {'MoX/src/SOUND.c': {'load_global_timbre'}}  # AIL demo code (header cites AIL2 MIXDEMO.C / XPLAY.C)
+THIRD_PARTY_FILES = {'MoX/src/SOUND.c': {'load_global_timbre', 'BLASTER__board_ID'}}  # AIL demo code: load_global_timbre is XPLAY.C's; BLASTER__board_ID is BLASTER.C's board_ID()
 LIBC_NAMES = {'strcasecmp'}  # POSIX shim names: must keep the C library spelling
 
 # Verbs: the authorship tool's set plus the verbs that open MoO2 and MoM names.

@@ -391,21 +391,23 @@ MOO2_MODULE_RE = re.compile(r'MoO2[:\s]+Module:\s*([A-Za-z0-9_\-\.]+)', re.I)  #
 
 
 def load_counterparts(path=COUNTERPARTS_PATH):
-    """{ReMoM function name: MoO2 module short name (lower case, no extension)} from the counterparts .fwv.  Columns are
-    sliced at the header names' start positions; rows with an empty module are skipped."""
+    """{ReMoM function name: MoO2 module short name (lower case, no extension)} from the counterparts .fwv (one row per
+    `MoO2 Module:` header comment, keyed by procedure id; written by simtex_moo2_counterparts.py).  Columns are sliced at
+    the header names' start positions.  Only .c rows with a function and a module count; when a function has several, the
+    last one in the file (the comment nearest its definition) wins, as the old in-source comment scan did."""
     out = {}
     with open(path, encoding='utf-8') as f:
         lines = f.read().split('\n')
     hdr = lines[0]
-    cf, cm, cr = hdr.index('function'), hdr.index('moo2_module'), hdr.index('remom_file')
+    names = hdr.split()
+    starts = [hdr.index(n) for n in names]
     for line in lines[1:]:
         if not line.strip():
             continue
-        name, module = line[cf:cm].strip(), line[cm:cr].strip()
-        if name in out:
-            sys.exit(f'{path}: function {name} is listed twice')
-        if module:
-            out[name] = module.lower().rstrip('.')
+        row = {n: line[s:(starts[k + 1] if k + 1 < len(starts) else None)].strip() for k, (n, s) in enumerate(zip(names, starts))}
+        if row['function'] == '-' or row['moo2_module'] == '-' or not row['remom_file'].endswith('.c'):
+            continue
+        out[row['function']] = row['moo2_module'].lower().rstrip('.')
     return out
 
 
