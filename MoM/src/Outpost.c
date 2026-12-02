@@ -96,7 +96,6 @@ int16_t Create_Outpost(int16_t outpost_wx, int16_t outpost_wy, int16_t outpost_w
     int16_t Result;
     int16_t city_idx = 0;  // _SI_
     int16_t itr_players;  // _DI_
-    uint32_t sound_seg_size = 0;  // DNE in Dasm
 // TODO  warning: variable 'city_idx' is used uninitialized whenever 'if' condition is true [-Wsometimes-uninitialized]
  
     Result = Map_Square_Survey(outpost_wx, outpost_wy, outpost_wp);
@@ -138,8 +137,7 @@ int16_t Create_Outpost(int16_t outpost_wx, int16_t outpost_wy, int16_t outpost_w
                 if(magic_set.event_music == ST_TRUE)
                 {
                     sound_seg = LBX_Reload(music_lbx_file__ovr077, MUSIC_New_Outpost, SND_Music_Segment);
-                    sound_seg_size = lbxload_entry_length;
-                    Play_Sound(sound_seg, sound_seg_size);
+                    Play_Sound(sound_seg);
                 }
 
                 // BUG  Outpost_Screen(1, ST_UNDEFINED, ST_UNDEFINED);

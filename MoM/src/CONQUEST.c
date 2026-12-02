@@ -164,7 +164,6 @@ int16_t GAME_Conquering_Wiz;
 int16_t GAME_Conquered_Wiz;
 // WZD dseg:C5C6
 SAMB_ptr SND_GAME_Scream;
-uint32_t SND_GAME_Scream_size;  // DNE in Dasm
 // WZD dseg:C5C8
 int16_t m_conquest_anim_stage;
 // WZD dseg:C5CA
@@ -363,7 +362,6 @@ void Conquest_Animation(int16_t loser_Idx, int16_t winner_idx)
     char Space_String[4] = { 0, 0, 0, 0 };
     int16_t city_count = 0;
     SAMB_ptr Music_Data_Seg = 0;
-    uint32_t Music_Data_Seg_size = 0;  // HACK  DNE in Dasm
     int16_t full_screen_esc = 0;
     int16_t input_field_idx = 0;
     int16_t leave_screen = 0;
@@ -486,8 +484,7 @@ void Conquest_Animation(int16_t loser_Idx, int16_t winner_idx)
             itr_cities = MUSIC_LOSE_Military;
         }
         Music_Data_Seg = LBX_Reload(music_lbx_file__ovr093, itr_cities, SND_Music_Segment);
-        Music_Data_Seg_size = lbxload_entry_length;
-        Play_Sound(Music_Data_Seg, Music_Data_Seg_size);
+        Play_Sound(Music_Data_Seg);
     }
     Assign_Auto_Function(Conquest_Animation_Draw, 6);
     m_conquest_anim_stage = 0;
@@ -580,7 +577,7 @@ void Conquest_Animation_Draw(void)
                     )
                 )
                 {
-                    Play_Sound(SND_GAME_Scream, SND_GAME_Scream_size);
+                    Play_Sound(SND_GAME_Scream);
                 }
                 Conquest_Animation_Draw_Zap_Strike();
             }
@@ -828,7 +825,6 @@ void Win_Animation(int16_t player_idx)
     int16_t input_field_idx = 0;
     int16_t full_screen_esc = 0;
     SAMB_ptr sound_data_seg = ST_NULL;
-    uint32_t sound_data_seg_size = 0;  // HACK  DNE in Dasm
     int16_t hands_type = 0;
     SAMB_ptr temp_seg = ST_NULL;
     Combat_Cache_Write();
@@ -888,8 +884,7 @@ void Win_Animation(int16_t player_idx)
     if(magic_set.background_music == ST_TRUE)
     {
         sound_data_seg = LBX_Reload(music_lbx_file__ovr093, MUSIC_WIN_Military, SND_Music_Segment);
-        sound_data_seg_size = lbxload_entry_length;
-        Play_Sound(sound_data_seg, sound_data_seg_size);
+        Play_Sound(sound_data_seg);
     }
     /* OGBUG: Win_Animation_Draw() uses GUI_String_1, but Win_Animation() doesn't allocate it. */
     GUI_String_1 = (char *)Near_Allocate_First(100);   /* <-- here */
@@ -984,7 +979,6 @@ void Win_Animation_Draw(void)
 void Lose_Animation(int16_t player_idx)
 {
     SAMB_ptr music_data_seg = ST_NULL;
-    uint32_t music_data_seg_size = 0;  // HACK  DNE in Dasm
     int16_t full_screen_esc = 0;
     int16_t input_field_idx = 0;
     int16_t leave_screen = 0;
@@ -1020,8 +1014,7 @@ void Lose_Animation(int16_t player_idx)
     if(magic_set.background_music == 1)
     {
         music_data_seg = LBX_Reload(music_lbx_file__ovr093, MUSIC_LOSE_Military, SND_Music_Segment);
-        music_data_seg_size = lbxload_entry_length;
-        Play_Sound(music_data_seg, music_data_seg_size);
+        Play_Sound(music_data_seg);
     }
     Assign_Auto_Function(Lose_Animation_Draw, 4);
     leave_screen = ST_FALSE;

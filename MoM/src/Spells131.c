@@ -778,7 +778,7 @@ void Combat_Battlefield_Instant(int16_t player_idx, int16_t spell_idx, int16_t a
             frame_count = FLIC_Get_FrameCount(spell_animation_seg);
             if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
             {
-                Play_Sound(SND_SpellCast, SND_SpellCast_size);
+                Play_Sound(SND_SpellCast);
             }
             // ; randomize the animation delay array (0-4), or set it to -1 for units that belong to the wrong player to be affected by the spell
             for(itr1 = 0; itr1 < _combat_total_unit_count; itr1++)

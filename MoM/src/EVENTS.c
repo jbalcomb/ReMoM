@@ -1401,7 +1401,6 @@ void Show_Event_Message(void)
     SAMB_ptr sound_seg;
     SAMB_ptr m_event_display_seg;
     int16_t event_music_num;  // _SI_
-    uint32_t sound_seg_size = 0;  // DNE in Dasm
 
     if(
         (m_event_player_idx != 99)
@@ -1471,8 +1470,7 @@ void Show_Event_Message(void)
         }
 
         sound_seg = LBX_Reload(music_lbx_file__ovr081, event_music_num, SND_Music_Segment);
-        sound_seg_size = lbxload_entry_length;
-        Play_Sound(sound_seg, sound_seg_size);
+        Play_Sound(sound_seg);
 
     }
 

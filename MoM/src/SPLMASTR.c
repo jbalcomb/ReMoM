@@ -1772,10 +1772,9 @@ void Spell_Of_Mastery_Lose(void)
     Stop_All_Sounds();
     // MUSIC.LBX, 111 "MOM65 XM"    "Losing Magic"
     SND_Spell_Music = LBX_Reload(music_lbx_file__ovr138, MUSIC_LOSE_By_Magic, SND_Music_Segment);
-    SND_Spell_Music_size = lbxload_entry_length;
     if(magic_set.background_music == ST_TRUE)
     {
-        Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
+        Play_Sound(SND_Spell_Music);
     }
     Fade_Out();
     Set_Mouse_List(1, mouse_list_none);
@@ -1834,7 +1833,6 @@ void Cast_Spell_Of_Mastery(int16_t player_idx)
     stu_strcpy(GUI_NearMsgString, _players[player_idx].name);
     stu_strcat(GUI_NearMsgString, strHasStartedCastingThe);  // " has started casting the"
     SND_Spell_Music = LBX_Reload(music_lbx_file__ovr138, MUSIC_SoM_Started, SND_Music_Segment);
-    SND_Spell_Music_size = lbxload_entry_length;
     // SPELLSCR.LBX, 067  "VORTEX3" ""
     Open_File_Animation(spellscr_lbx_file__ovr138, 67);
     _temp_sint_4 = 67;  // ¿ DEDU ?
@@ -1852,7 +1850,7 @@ void Cast_Spell_Of_Mastery(int16_t player_idx)
     Assign_Auto_Function(Cast_Spell_Of_Mastery_Draw, 2);
     if(magic_set.background_music == ST_TRUE)
     {
-        Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
+        Play_Sound(SND_Spell_Music);
     }
     Clear_Fields();
     full_screen_esc = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_hotkey_ESC__ovr138, ST_UNDEFINED);
@@ -1976,7 +1974,6 @@ void Spell_Of_Mastery(int16_t player_idx)
     cast_spell_of_mastery_player_idx = player_idx;
     Stop_All_Sounds();
     SND_Spell_Music = LBX_Reload(music_lbx_file__ovr138, MUSIC_SoM_Started, SND_Music_Segment);  // MUSIC.LBX, 012 "MOM62 XM"    "Spell Mastery Started"
-    SND_Spell_Music_size = lbxload_entry_length;
     Set_Mouse_List(1, mouse_list_none);
     Fade_Out();
     Spell_Of_Mastery_Load();
@@ -1989,7 +1986,7 @@ void Spell_Of_Mastery(int16_t player_idx)
     Fade_In();
     if(magic_set.background_music == ST_TRUE)
     {
-        Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
+        Play_Sound(SND_Spell_Music);
     }
     Clear_Fields();
     full_screen_esc = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_hotkey_ESC__ovr138, ST_UNDEFINED);

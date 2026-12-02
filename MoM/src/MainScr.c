@@ -2844,7 +2844,6 @@ void Play_Background_Music(void)
 {
     SAMB_ptr sound_seg = NULL;
     int16_t background_music_num = 0;
-    uint16_t sound_seg_size = 0;  // DNE in Dasm
 
     if(magic_set.background_music == ST_TRUE)
     {
@@ -2855,9 +2854,8 @@ void Play_Background_Music(void)
         m_background_music_num = background_music_num;
 
         sound_seg = LBX_Reload(music_lbx_file__ovr058, background_music_num, SND_Music_Segment);
-        sound_seg_size = lbxload_entry_length;
 
-        Play_Sound(sound_seg, sound_seg_size);
+        Play_Sound(sound_seg);
 
     }
     else

@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <cstdlib>
 #include <cstring>
 
 #ifdef __cplusplus
@@ -9,11 +10,17 @@ extern "C" {
 #include "../src/Combat.h"
 #include "../src/UNITTYPE.h"
 
-SAMB_ptr Reload_Melee_Sound(int16_t battle_unit_idx, uint32_t * sound_seg_size);
+SAMB_ptr Reload_Melee_Sound(int16_t battle_unit_idx);
 #ifdef __cplusplus
 }
 #endif
 
+/*
+    Both cases leave through the LBX error path: Error_Handler() -> Exit_With_Message() -> Quit_With_Message() -> exit(EXIT_FAILURE).
+    Outside bin/Debug the .LBX file is not found; in bin/Debug it opens and the load fails later.  The message goes to the log, not stderr,
+    so the check is the exit code: a crash (access violation) or any other exit status fails the test.
+    Quit_With_Message() waits for a key when stdin is a console, so run MOM_tests.exe with stdin redirected (ctest does).
+*/
 class Reload_Melee_Sound_test : public ::testing::Test
 {
 protected:
@@ -52,22 +59,20 @@ TEST_F(Reload_Melee_Sound_test, Regression_LowNibble8_CurrentImplementationDies)
 {
     _unit_type_table[0].Sound = 0x08;
 
-    ASSERT_DEATH(
+    ASSERT_EXIT(
         {
-            uint32_t sound_seg_size = 0;
-            (void)Reload_Melee_Sound(0, &sound_seg_size);
+            (void)Reload_Melee_Sound(0);
         },
-        ".*");
+        ::testing::ExitedWithCode(EXIT_FAILURE), "");
 }
 
 TEST_F(Reload_Melee_Sound_test, Regression_LowNibbleNon8_CurrentImplementationDies)
 {
     _unit_type_table[0].Sound = 0x05;
 
-    ASSERT_DEATH(
+    ASSERT_EXIT(
         {
-            uint32_t sound_seg_size = 0;
-            (void)Reload_Melee_Sound(0, &sound_seg_size);
+            (void)Reload_Melee_Sound(0);
         },
-        ".*");
+        ::testing::ExitedWithCode(EXIT_FAILURE), "");
 }

@@ -175,7 +175,6 @@ void Hero_LevelUp_Popup(int16_t unit_idx)
     int16_t leave_screen;
     int16_t itr;  // _SI_
     int16_t xmin;  // _DI_
-    uint32_t sound_seg_size = 0;  // DNE in Dasm
     
     if(_UNITS[unit_idx].Level > MAX_LEVEL_HERO)
     {
@@ -218,8 +217,7 @@ void Hero_LevelUp_Popup(int16_t unit_idx)
     if(magic_set.event_music == ST_TRUE)
     {
         sound_seg = LBX_Reload(music_lbx_file__ovr102, MUSIC_Fanfare, SND_Music_Segment);
-        sound_seg_size = lbxload_entry_length;
-        Play_Sound(sound_seg, sound_seg_size);
+        Play_Sound(sound_seg);
     }
 
     GUI_String_1 = (char *)Near_Allocate_First(100);

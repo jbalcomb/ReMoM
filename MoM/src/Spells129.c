@@ -1868,7 +1868,6 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
     int16_t itr = 0;
     int16_t itr2 = 0;  // _DI_
     int16_t some_var = 0;  // _SI_
-    uint32_t sound_seg_size = 0;  // DNE in Dasm
     // int16_t hero_slot = 0;
     // int16_t item_idx = 0;
     /* CLAUDE */  /* REBUG */  /* asm: no hero_slot / item_idx - the Items element is addressed in place (asm 298-404) */
@@ -1879,10 +1878,9 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
 
     /* Load and play spell music */
     SND_Spell_Music = LBX_Reload(music_lbx_file__ovr129, MUSIC_Force_of_Nature, SND_Music_Segment);
-    sound_seg_size = lbxload_entry_length;
     if(magic_set.background_music == ST_TRUE)
     {
-        Play_Sound(SND_Spell_Music, sound_seg_size);
+        Play_Sound(SND_Spell_Music);
     }
 
     /* Build message */
@@ -1910,7 +1908,7 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
 
     if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
     {
-        Play_Sound(SND_SpellCast, SND_SpellCast_size);
+        Play_Sound(SND_SpellCast);
     }
 
     /* Initial Draw */

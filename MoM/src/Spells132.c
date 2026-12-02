@@ -1019,7 +1019,6 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
     int16_t IDK_map_y = 0;
     int16_t IDK_map_x = 0;
     SAMB_ptr sound_buffer = 0;
-    /* HACK */  uint32_t sound_buffer_size = 0;  // DNE in Dasm
     int16_t plane = 0;
     int16_t plane_shift_status = 0;
     SAMB_ptr bitmap = 0;
@@ -1102,7 +1101,6 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
             Mark_Block(_screen_seg);
 
             sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr132, 106, _screen_seg);
-            sound_buffer_size = lbxload_entry_length;
 
             Spell_Animation_Load_Sound_Effect(spl_Plane_Shift);
 
@@ -1120,7 +1118,7 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
 
             if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
             {
-                Play_Sound(SND_SpellCast, SND_SpellCast_size);
+                Play_Sound(SND_SpellCast);
             }
 
             Cast_Plane_Shift_Draw(scsv1, scsv2, scsv3);
@@ -1357,7 +1355,7 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
         )
         {
 
-            Play_Sound(sound_buffer, sound_buffer_size);
+            Play_Sound(sound_buffer);
 
             scsv4 = scsv1;
             scsv5 = scsv2;
@@ -1372,7 +1370,7 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
 
             if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
             {
-                Play_Sound(SND_SpellCast, SND_SpellCast_size);
+                Play_Sound(SND_SpellCast);
             }
 
             for(itr = 100; itr >= 0; itr -= 5)
@@ -1396,7 +1394,7 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
 
             }
 
-            Play_Sound(sound_buffer, sound_buffer_size);
+            Play_Sound(sound_buffer);
 
         }
 

@@ -16,6 +16,7 @@
  *   - stu_itoa()          portable itoa() (integer to string)
  *   - stu_stricmp()       portable case-insensitive strcmp
  *   - stu_strnicmp()      portable case-insensitive strncmp
+ *   - stu_strupr()        portable strupr() (uppercase a string in place)
  *   - stu_getch()         portable getch() (unbuffered console input)
  *   - stu_getcwd()        portable getcwd()
  *   - stu_putenv()        portable putenv()
@@ -122,6 +123,9 @@ int stu_stricmp(const char *s1, const char *s2);
 /* Case-insensitive string comparison up to n characters. */
 int stu_strnicmp(const char *s1, const char *s2, size_t n);
 
+/* Uppercase a string in place (the DOS / MSVC runtime's strupr()). Returns str; NULL is returned unchanged. */
+char *stu_strupr(char *str);
+
 /* Read a single character from console without echo. Returns the character. */
 int stu_getch(void);
 
@@ -211,6 +215,8 @@ char *stu_strncpy(char *dst, const char *src, size_t count);
 #define strnicmp    stu_strnicmp
 #define _strnicmp   stu_strnicmp
 #define strncasecmp stu_strnicmp
+#define strupr      stu_strupr
+#define _strupr     stu_strupr
 #define getch       stu_getch
 #define _getch      stu_getch
 #define getcwd      stu_getcwd
@@ -402,6 +408,23 @@ int stu_strnicmp(const char *s1, const char *s2, size_t n)
         }
     } while(--n > 0);
     return 0;
+}
+
+/* --------------------------------------------------------------------------
+ * stu_strupr - portable strupr (uppercase a string in place)
+ * -------------------------------------------------------------------------- */
+char *stu_strupr(char *str)
+{
+    char *p;
+    if(str == NULL)
+    {
+        return NULL;
+    }
+    for(p = str; *p != '\0'; p++)
+    {
+        *p = (char)toupper((unsigned char)*p);
+    }
+    return str;
 }
 
 /* --------------------------------------------------------------------------

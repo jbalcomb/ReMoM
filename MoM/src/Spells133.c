@@ -583,7 +583,7 @@ void Animate_Cracks_Call(int16_t cgx, int16_t cgy, int16_t caster_idx)
     int16_t frame_count = 0;  // DNE in Dasm
     if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
     {
-        Play_Sound(SND_SpellCast, SND_SpellCast_size);
+        Play_Sound(SND_SpellCast);
     }
     cmbt_cell_effect_cgx = cgx;
     cmbt_cell_effect_cgy = cgy;
@@ -672,7 +672,7 @@ void Combat_Spell_Animation_Bolt(int16_t cgx, int16_t cgy, int16_t spell_idx, in
     Spell_Animation_Load_Graphics(spell_idx);
     if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
     {
-        Play_Sound(SND_SpellCast, SND_SpellCast_size);
+        Play_Sound(SND_SpellCast);
     }
     for(frame_num = 0; frame_num < frame_count; frame_num++)
     {
@@ -753,7 +753,7 @@ void Combat_Spell_Animation_Default(int16_t cgx, int16_t cgy, int16_t anim_size,
     }
     if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
     {
-        Play_Sound(SND_SpellCast, SND_SpellCast_size);
+        Play_Sound(SND_SpellCast);
     }
     frame_count = FLIC_Get_FrameCount(spell_animation_seg);
     Reset_Animation_Frame(spell_animation_seg);
@@ -780,7 +780,6 @@ void Battle_Unit_Teleport(int16_t battle_unit_idx, int16_t cgx, int16_t cgy)
     int16_t src_screen_y = 0;
     int16_t src_screen_x = 0;
     int16_t i = 0;
-    uint32_t sound_seg_size = 0;
     /* Get screen coordinates for the unit's current (origin) position */
     Combat_Grid_Screen_Coordinates(battle_units[battle_unit_idx].cgx, battle_units[battle_unit_idx].cgy, 4, 4, &src_screen_x, &src_screen_y);
     /* Get screen coordinates for the teleport destination (target) */
@@ -806,11 +805,10 @@ void Battle_Unit_Teleport(int16_t battle_unit_idx, int16_t cgx, int16_t cgy)
     /* Handle teleport sound effect */
     if(magic_set.sound_effects == ST_TRUE)
     {
-        Play_Sound(sound_silent_seg, sound_silent_seg_size);
+        Play_Sound(sound_silent_seg);
         // SOUNDFX.LBX, 011  "TELEPOR2"  "Teleport"
         sound_seg = LBX_Reload_Next(soundfx_lbx_file__ovr133__1of2, SFX_Teleport, World_Data);
-        sound_seg_size = lbxload_entry_length;
-        Play_Sound(sound_seg, sound_seg_size);
+        Play_Sound(sound_seg);
     }
     /* Prepare for animation: capture unit image and hide the actual unit */
     Battle_Unit_Compose_Bitmap(battle_unit_idx);
@@ -869,7 +867,6 @@ void Battle_Unit_Tunnel(int16_t battle_unit_idx, int16_t cgx, int16_t cgy)
     int16_t src_screen_y = 0;
     int16_t src_screen_x = 0;
     int16_t i = 0;
-    uint32_t sound_seg_size = 0;
     /* Calculate screen coordinates for the origin and target */
     Combat_Grid_Screen_Coordinates(battle_units[battle_unit_idx].cgx, battle_units[battle_unit_idx].cgy, 4, 4, &src_screen_x, &src_screen_y);
     Combat_Grid_Screen_Coordinates(cgx, cgy, 4, 4, &dst_screen_x, &dst_screen_y);
@@ -884,11 +881,10 @@ void Battle_Unit_Tunnel(int16_t battle_unit_idx, int16_t cgx, int16_t cgy)
     if(magic_set.sound_effects == ST_TRUE)
     {
         /* Play sound effects for tunneling */
-        Play_Sound(sound_silent_seg, sound_silent_seg_size);
+        Play_Sound(sound_silent_seg);
         // SOUNDFX.LBX, 012  "TUNNEL V"  "Tunneling"
         sound_seg = LBX_Reload_Next(soundfx_lbx_file__ovr133__1of2, SFX_Tunneling, World_Data);
-        sound_seg_size = lbxload_entry_length;
-        Play_Sound(sound_seg, sound_seg_size);
+        Play_Sound(sound_seg);
     }
     /* Create the bitmap image of the unit for the animation */
     Battle_Unit_Compose_Bitmap(battle_unit_idx);
@@ -973,10 +969,9 @@ void Battle_Unit_Summon_Animation(int16_t battle_unit_idx, int16_t cgx, int16_t 
     Mark_Block(World_Data);
     if(magic_set.sound_effects == ST_TRUE)
     {
-        Play_Sound(sound_silent_seg, sound_silent_seg_size);
+        Play_Sound(sound_silent_seg);
         // SOUNDFX.LBX, 107  "SUMMON2 "  "Combat Summoning"
         SND_SpellCast = LBX_Reload_Next(soundfx_lbx_file__ovr133__2of2, SFX_CombatSummon, World_Data);
-        SND_SpellCast_size = lbxload_entry_length;
     }
     else
     {
@@ -995,7 +990,7 @@ void Battle_Unit_Summon_Animation(int16_t battle_unit_idx, int16_t cgx, int16_t 
     battle_units[battle_unit_idx].status = bus_Dead;
     if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
     {
-        Play_Sound(SND_SpellCast, SND_SpellCast_size);
+        Play_Sound(SND_SpellCast);
     }
     for(anim_ctr = 0; anim_ctr < 16; anim_ctr++)
     {
@@ -1063,7 +1058,7 @@ void Animate_Lightning_Bolt(int16_t cgx, int16_t cgy, int16_t caster_idx)
         {
             if(magic_set.sound_effects == ST_TRUE)
             {
-                Play_Sound(SND_SpellCast, SND_SpellCast_size);
+                Play_Sound(SND_SpellCast);
             }
         }
         Set_Animation_Frame(spell_animation_seg, (Random(4) - 1));
@@ -1303,13 +1298,12 @@ void Vortex_Combat_Round(void)
 
     if(magic_set.sound_effects == ST_TRUE)
     {
-        Play_Sound(sound_silent_seg, sound_silent_seg_size);
+        Play_Sound(sound_silent_seg);
 
         Mark_Block(World_Data);
 
         // SOUNDFX.LBX, 007  "FLYERS2 "  "Flyers, small"
         SND_SpellCast = LBX_Reload_Next(soundfx_lbx_file__ovr133__1of2, SFX_Flyer_S, World_Data);
-        SND_SpellCast_size = lbxload_entry_length;
 
         Release_Block(World_Data);
     }
@@ -1464,7 +1458,7 @@ void Vortex_Move_And_Attack(int vortex_idx, int next_cgx, int next_cgy)
 
     if(magic_set.sound_effects == ST_TRUE)
     {
-        Play_Sound(SND_SpellCast, SND_SpellCast_size);
+        Play_Sound(SND_SpellCast);
     }
 
     for(itr = 0; itr < 8; itr++)
@@ -1639,7 +1633,7 @@ do {                                                                            
         Combat_Load_Spell_Sound_Effect(spl_Call_Chaos);
         if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
         {
-            Play_Sound(SND_SpellCast, SND_SpellCast_size);
+            Play_Sound(SND_SpellCast);
         }
     }
     for(frame = 0; (highest_frame_count + 4) > frame; frame++)

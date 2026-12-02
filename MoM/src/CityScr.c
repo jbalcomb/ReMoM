@@ -1603,11 +1603,10 @@ void City_Built_Building_Message(int16_t x, int16_t y, int16_t city_idx, int16_t
     int16_t xstart;
     int16_t bitm_x;  // _SI_
     int16_t bitm_y;  // _DI_
-    uint32_t sound_seg_size = 0;  // DNE in Dasm
 
     LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: City_Built_Building_Message()", __FILE__, __LINE__);
 
-    // DOMSDOS  Stop_All_Sounds();
+    Stop_All_Sounds();
 
     Allocate_Reduced_Map();
 
@@ -1642,8 +1641,7 @@ void City_Built_Building_Message(int16_t x, int16_t y, int16_t city_idx, int16_t
     if(magic_set.event_music == ST_TRUE)
     {
         sound_seg = LBX_Reload(music_lbx_file__ovr054, MUSIC_Bldng_Finished, SND_Music_Segment);
-        sound_seg_size = lbxload_entry_length;
-        Play_Sound(sound_seg, sound_seg_size);
+        Play_Sound(sound_seg);
     }
 
     bitm_x = 0;

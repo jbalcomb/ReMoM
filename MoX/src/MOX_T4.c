@@ -352,7 +352,7 @@ void Play_Left_Click(void)
 {
     if(magic_set.sound_effects == ST_TRUE)
     {
-        Play_Sound(snd_left_button_click, snd_left_button_click_size);
+        Play_Sound(snd_left_button_click);
     }
 }
 
@@ -385,7 +385,7 @@ void Play_Standard_Click(void)
 {
     if(magic_set.sound_effects == ST_TRUE)
     {
-        Play_Sound(snd_standard_button_click, snd_standard_button_click_size);
+        Play_Sound(snd_standard_button_click);
     }
 }
 
@@ -403,7 +403,7 @@ void Play_Left_Click__DUPE(void)
 {
     if(magic_set.sound_effects == ST_TRUE)
     {
-        Play_Sound(snd_left_button_click, snd_left_button_click_size);
+        Play_Sound(snd_left_button_click);
     }
 }
 

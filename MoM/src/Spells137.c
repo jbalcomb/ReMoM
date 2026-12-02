@@ -445,10 +445,9 @@ void Summon_Animation(int16_t unit_type, int16_t rarity, int16_t player_idx)
     // MUSIC.LBX, 015 "MOM58 XM"    "Powerful Creature Summ"
     // MUSIC.LBX, 016 "MOM59 XM"    "Mighty Creature Summon"
     SND_Spell_Music = LBX_Reload(music_lbx_file__ovr137, (MUSIC_Weak_Summon + rarity), SND_Music_Segment);
-    SND_Spell_Music_size = lbxload_entry_length;
     if(magic_set.background_music == ST_TRUE)
     {
-        Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
+        Play_Sound(SND_Spell_Music);
     }
     _osc_anim_ctr = 0;
     _osc_player_idx = player_idx;
@@ -660,7 +659,7 @@ void Draw_City_Enchantment_Anim(void)
     Load_City_Enchantment_Music(spell_idx, good_bad);
     if(magic_set.background_music == ST_TRUE)
     {
-        Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
+        Play_Sound(SND_Spell_Music);
     }
     _osc_need_target_flag = ST_TRUE;
     _osc_city_idx = city_idx;
@@ -715,7 +714,7 @@ void Draw_City_Enchantment_Anim(void)
             Copy_Off_To_Back();
             if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
             {
-                Play_Sound(SND_SpellCast, SND_SpellCast_size);
+                Play_Sound(SND_SpellCast);
             }
             for(itr = 35; itr > 5; itr--)
             {
@@ -773,7 +772,7 @@ void City_Enchantment_Anim_2(int16_t city_idx, int16_t spell_idx, int16_t player
         (SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)  /* CLAUDE: asm: cmp [SND_SpellCast@], e_ST_UNDEFINED / jle -- a signed test on the segment; ReMoM's is a pointer, so != */
     )
     {
-        Play_Sound(SND_SpellCast, SND_SpellCast_size);
+        Play_Sound(SND_SpellCast);
     }
     Assign_Auto_Function(Draw_City_Enchantment_Anim, 2);
     Clear_Fields();
@@ -1120,7 +1119,6 @@ void WIZ_GlobalSpellAnim(int16_t player_idx, int16_t spell_idx)
     {
         // MUSIC.LBX, 040 "MOM51 XM"    "New Spell music"
         SND_Spell_Music = LBX_Reload(music_lbx_file__ovr137, MUSIC_New_Spell, SND_Music_Segment);
-        SND_Spell_Music_size = lbxload_entry_length;
     }
     else
     {
@@ -1146,13 +1144,12 @@ void WIZ_GlobalSpellAnim(int16_t player_idx, int16_t spell_idx)
         // MUSIC.LBX, 038 "MOM39 XM"    "Holy Arms"
         // MUSIC.LBX, 039 "TEMP XMI"    "Wrath of God"
         SND_Spell_Music = LBX_Reload(music_lbx_file__ovr137, (19 + music_entry_number), SND_Music_Segment);
-        SND_Spell_Music_size = lbxload_entry_length;
     }
 
     if(magic_set.background_music == ST_TRUE)
     {
 
-        Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
+        Play_Sound(SND_Spell_Music);
 
     }
 
@@ -1620,7 +1617,7 @@ int16_t Target_Wizard_Screen(int16_t spell_idx)
         Spell_Animation_Load_Sound_Effect(spell_idx);
         if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
         {
-            Play_Sound(SND_SpellCast, SND_SpellCast_size);
+            Play_Sound(SND_SpellCast);
         }
         Clear_Fields();
         G_Cancel_Button_Index = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, empty_string__ovr137, ST_UNDEFINED);

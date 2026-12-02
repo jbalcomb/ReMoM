@@ -682,11 +682,9 @@ int16_t _combat_city_damage;
 
 // WZD dseg:C41A
 SAMB_ptr sound_silent_seg;
-uint32_t sound_silent_seg_size;  // DNE in Dasm
 
 // WZD dseg:C41C
 SAMB_ptr SND_CMB_Music;
-uint32_t SND_CMB_Music_size;  // DNE in Dasm
 
 // WZD dseg:C41E
 /*
@@ -1497,22 +1495,19 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
     Combat_Cache_Write();
     // SOUNDFX.LBX, 106  "SILENT V"  "sILENCE"
     sound_silent_seg = LBX_Reload(soundfx_lbx_file__ovr090, SFX_Silence, World_Data);
-    sound_silent_seg_size = lbxload_entry_length;
     // ; when populating the BU table, set to the index of the AI player (the other participant being always human)
     if(_combat_ai_player != NEUTRAL_PLAYER_IDX)
     {
         SND_CMB_Music = LBX_Reload_Next(music_lbx_file__ovr090, ((MUSIC_Merlin_Cmbt1 - 1) + ((_players[_combat_ai_player].wizard_id * 2) + Random(2))), World_Data);
-        SND_CMB_Music_size = lbxload_entry_length;
     }
     else
     {
         itr = (MUSIC_Combat_1 - 1) + Random(2);
         SND_CMB_Music = LBX_Reload_Next(music_lbx_file__ovr090, itr, World_Data);
-        SND_CMB_Music_size = lbxload_entry_length;
     }
     if(magic_set.background_music == ST_TRUE)
     {
-        Play_Sound(SND_CMB_Music, SND_CMB_Music_size);
+        Play_Sound(SND_CMB_Music);
     }
     _human_handle_immobile = ST_FALSE;
     _ai_stay_in_city = ST_TRUE;
@@ -2641,7 +2636,6 @@ void Move_Battle_Unit(int16_t battle_unit_idx, int16_t target_cgx, int16_t targe
     int16_t facing_diff_x = 0;
     int16_t move_step_index = 0;
     int16_t itr = 0;
-    uint32_t move_sound_seg_size = 0;
     battle_unit_owner_idx = battle_units[battle_unit_idx].controller_idx;
     Set_Movement_Cost_Map(battle_unit_idx);
     for(itr = 0; itr < _combat_total_unit_count; itr++)
@@ -2691,7 +2685,7 @@ void Move_Battle_Unit(int16_t battle_unit_idx, int16_t target_cgx, int16_t targe
     origin_y = battle_units[battle_unit_idx].cgy;
     uu_combat_movement_variable = 0;  // ; cleared before movement, never used for anything
     battle_units[battle_unit_idx].mid_move = ST_TRUE;
-    move_sound_seg = Get_Battle_Unit_Move_Sound_Buffer(battle_unit_idx, &move_sound_seg_size);
+    move_sound_seg = Get_Battle_Unit_Move_Sound_Buffer(battle_unit_idx);
     if(has_instant_movement_mode != ST_FALSE)
     {
         if(instant_movement_mode == bumm_Teleport)
@@ -2713,7 +2707,7 @@ void Move_Battle_Unit(int16_t battle_unit_idx, int16_t target_cgx, int16_t targe
             battle_units[battle_unit_idx].target_cgy = _cmbt_mvpth_y[move_step_index];
             if(magic_set.sound_effects == ST_TRUE)
             {
-                Play_Sound(move_sound_seg, move_sound_seg_size);
+                Play_Sound(move_sound_seg);
             }
             if(magic_set.movement_animations == ST_TRUE)
             {
@@ -2734,7 +2728,7 @@ void Move_Battle_Unit(int16_t battle_unit_idx, int16_t target_cgx, int16_t targe
             }
             if(magic_set.sound_effects == ST_TRUE)
             {
-                Play_Sound(sound_silent_seg, sound_silent_seg_size);
+                Play_Sound(sound_silent_seg);
             }
             Check_Wall_Of_Fire_Attack(battle_unit_idx);
             if(battle_units[battle_unit_idx].status != bus_Active)
@@ -5199,17 +5193,15 @@ int16_t Check_Attack_Melee(int16_t attacker_battle_unit_idx, int16_t defender_ba
 
 
 // WZD o98p20
-/* OGBUG: should not mark, load, or undo if SFX are disabled, but should instead return the expected - 1 in this case
+/*
+OGBUG: should not mark, load, or undo if SFX are disabled, but should instead return the expected - 1 in this case
 */
-SAMB_ptr Get_Battle_Unit_Move_Sound_Buffer(int16_t battle_unit_idx, /* HACK */ uint32_t * sound_buffer_size)
+SAMB_ptr Get_Battle_Unit_Move_Sound_Buffer(int16_t battle_unit_idx)
 {
     SAMB_ptr sound_seg;
-    if(magic_set.sound_effects == ST_TRUE)
-    {
-        Play_Sound(sound_silent_seg, sound_silent_seg_size);
-    }
+    if(magic_set.sound_effects == ST_TRUE) { Play_Sound(sound_silent_seg); }
     Mark_Block(World_Data);
-    sound_seg = Reload_Battle_Unit_Move_Sound(battle_unit_idx, sound_buffer_size);
+    sound_seg = Reload_Battle_Unit_Move_Sound(battle_unit_idx);
     Release_Block(World_Data);
     return sound_seg;
 }
@@ -11850,7 +11842,6 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
     int16_t dist_x = 0;
     int16_t dist_y = 0;
     SAMB_ptr sound_buffer = NULL;
-    uint32_t sound_buffer_length = 0;  /* HACK */
     sound_buffer = (SAMB_ptr)ST_UNDEFINED;
     if(defender_battle_unit_idx != 99)  /* City Walls */
     {
@@ -11884,7 +11875,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
     }
     if(magic_set.sound_effects == ST_TRUE)
     {
-        Play_Sound(sound_silent_seg, sound_silent_seg_size);
+        Play_Sound(sound_silent_seg);
         Mark_Block(World_Data);
     }
     switch(battle_units[attacker_battle_unit_idx].ranged_type)
@@ -11896,7 +11887,6 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             {
                 // SOUNDFX.LBX, 015  "CATAPLT3"  "Attack, Catapult"
                 sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Catapult, World_Data);
-                sound_buffer_length = lbxload_entry_length;
             }
         } break;
         case rat_Cannon:
@@ -11906,7 +11896,6 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             {
                 // SOUNDFX.LBX, 016  "EXPLODE "  "Attack, Cannon"
                 sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Cannon, World_Data);
-                sound_buffer_length = lbxload_entry_length;
             }
         } break;
         case rat_Bow:
@@ -11916,7 +11905,6 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             {
                 // SOUNDFX.LBX, 017  "BOW5 VOC"  "Attack, Bows"
                 sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Bows, World_Data);
-                sound_buffer_length = lbxload_entry_length;
             }
         } break;
         case rat_Sling:
@@ -11925,9 +11913,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             if(magic_set.sound_effects == ST_TRUE)
             {
                 // SOUNDFX.LBX, 018  "SLING VO"  "Attack, Slings"
-
                 sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Slings, World_Data);
-                sound_buffer_length = lbxload_entry_length;
             }
         } break;
         case rat_Lightning:
@@ -11937,7 +11923,6 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             {
                 // SOUNDFX.LBX, 019  "LITBOLT3"  "Attack, Lightning"
                 sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Lightning, World_Data);
-                sound_buffer_length = lbxload_entry_length;
             }
         } break;
         case rat_Fireball:
@@ -11947,7 +11932,6 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             {
                 // SOUNDFX.LBX, 020  "FIREBAL4"  "Attack, Fire"
                 sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Fire, World_Data);
-                sound_buffer_length = lbxload_entry_length;
             }
         } break;
         case rat_Sorcery:
@@ -11957,7 +11941,6 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             {
                 // SOUNDFX.LBX, 021  "ILUZUN4 "  "Attack, Illusion"
                 sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Illusion, World_Data);
-                sound_buffer_length = lbxload_entry_length;
             }
         } break;
         case rat_Deathbolt:
@@ -11967,7 +11950,6 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             {
                 // SOUNDFX.LBX, 022  "ZAP4 VOC"  "Attack, Death"
                 sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Death, World_Data);
-                sound_buffer_length = lbxload_entry_length;
             }
         } break;
         case rat_Icebolt:
@@ -11977,7 +11959,6 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             {
                 // SOUNDFX.LBX, 023  "ICESTRM3"  "Attack, Ice"
                 sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Ice, World_Data);
-                sound_buffer_length = lbxload_entry_length;
             }
         } break;
         case rat_Pr_Shaman:
@@ -11987,7 +11968,6 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             {
                 // SOUNDFX.LBX, 024  "HOLYATK2"  "Attack, Holy"
                 sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Holy, World_Data);
-                sound_buffer_length = lbxload_entry_length;
             }
         } break;
         case rat_Drow:
@@ -11997,7 +11977,6 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             {
                 // SOUNDFX.LBX, 025  "ZAP1 VOC"  "Attack, Dark Elf"
                 sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Drow, World_Data);
-                sound_buffer_length = lbxload_entry_length;
             }
         } break;
         case rat_Sprite:
@@ -12007,9 +11986,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             if(magic_set.sound_effects == ST_TRUE)
             {
                 // SOUNDFX.LBX, 026  "SPRITE V"  "Attack, Sprite"
-
                 sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Sprite, World_Data);
-                sound_buffer_length = lbxload_entry_length;
             }
         } break;
     }
@@ -12029,10 +12006,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
     niu_projectile_anim_frame_2 = 0;
     if(sound_buffer != (SAMB_ptr)ST_UNDEFINED)
     {
-        /* HACK */  if(NULL != sound_buffer && sound_buffer_length != 0)
-        /* HACK */  {
-        /* HACK */      Play_Sound(sound_buffer, sound_buffer_length);
-        /* HACK */  }
+        Play_Sound(sound_buffer);
     }
     for(travel_percent_elapsed = 0; travel_percent_elapsed < 100; travel_percent_elapsed += travel_percent_step)
     {
@@ -12106,7 +12080,6 @@ void Melee_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_u
     SAMB_ptr sound_data = 0;
     int16_t anim_frame_count = 0;
     int16_t itr_anim_frame = 0;
-    /* HACK */  uint32_t sound_buffer_size = 0;  // DNE in Dasm
     if(magic_set.movement_animations == ST_TRUE)
     {
         anim_frame_count = 5;
@@ -12133,10 +12106,10 @@ void Melee_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_u
     battle_units[attacker_battle_unit_idx].Melee_Anim = 1;
     if(magic_set.sound_effects == ST_TRUE)
     {
-        Play_Sound(sound_silent_seg, sound_silent_seg_size);
+        Play_Sound(sound_silent_seg);
         Mark_Block(World_Data);
-        sound_data = Reload_Melee_Sound(attacker_battle_unit_idx, &sound_buffer_size);
-        Play_Sound(sound_data, sound_buffer_size);
+        sound_data = Reload_Melee_Sound(attacker_battle_unit_idx);
+        Play_Sound(sound_data);
     }
     for(itr_anim_frame = 0; itr_anim_frame < anim_frame_count; itr_anim_frame++)
     {
@@ -17815,7 +17788,7 @@ int16_t AI_Player_Mode(int16_t player_idx)
 
 
 // WZD o124p07
-SAMB_ptr Reload_Battle_Unit_Move_Sound(int16_t battle_unit_idx, /* HACK */ uint32_t * sound_seg_size)
+SAMB_ptr Reload_Battle_Unit_Move_Sound(int16_t battle_unit_idx)
 {
     SAMB_ptr sound_seg = 0;
     int16_t sound_num = 0;
@@ -17823,17 +17796,14 @@ SAMB_ptr Reload_Battle_Unit_Move_Sound(int16_t battle_unit_idx, /* HACK */ uint3
     if(sound_num == 0)
     {
         sound_seg = LBX_Reload_Next(soundfx_lbx_file__ovr124__1of2, SFX_Silence, World_Data);
-        *sound_seg_size = lbxload_entry_length;
     }
     else if(sound_num == 13)
     {
         sound_seg = LBX_Reload_Next(newsound_lbx_file__ovr124__1of2, 0, World_Data);
-        *sound_seg_size = lbxload_entry_length;
     }
     else
     {
         sound_seg = LBX_Reload_Next(soundfx_lbx_file__ovr124__1of2, sound_num, World_Data);
-        *sound_seg_size = lbxload_entry_length;
     }
     return sound_seg;
 }
@@ -17848,13 +17818,10 @@ SAMB_ptr Reload_Battle_Unit_Move_Sound(int16_t battle_unit_idx, /* HACK */ uint3
  * melee sound indices are loaded from CMBTSND.LBX.
  *
  * @param battle_unit_idx Index of the battle unit whose melee sound is requested.
- * @param sound_seg_size Output pointer that receives the loaded sound segment size in bytes.
  * @return SAMB_ptr Pointer to the loaded sound data segment.
  *
- * @note The @p sound_seg_size pointer is required and is written on every path.
- * @note Parameter @p sound_seg_size is marked as HACK in the original signature.
  */
-SAMB_ptr Reload_Melee_Sound(int16_t battle_unit_idx, /* HACK */ uint32_t * sound_seg_size)
+SAMB_ptr Reload_Melee_Sound(int16_t battle_unit_idx)
 {
     SAMB_ptr sound_seg = NULL;
     int16_t sound_num = 0;  // DNE in Dasm
@@ -17862,12 +17829,10 @@ SAMB_ptr Reload_Melee_Sound(int16_t battle_unit_idx, /* HACK */ uint32_t * sound
     if(sound_num == 8)
     {
         sound_seg = LBX_Reload_Next(soundfx_lbx_file__ovr124__1of2, SFX_Silence, World_Data);
-        *sound_seg_size = lbxload_entry_length;
     }
     else
     {
         sound_seg = LBX_Reload_Next(cmbtsnd_lbx_file__ovr124, sound_num, World_Data);
-        *sound_seg_size = lbxload_entry_length;
     }
     return sound_seg;
 }
@@ -17877,17 +17842,15 @@ void Combat_Load_Spell_Sound_Effect(int16_t spell_idx)
 {
     if(magic_set.sound_effects == ST_TRUE)
     {
-        Play_Sound(sound_silent_seg, sound_silent_seg_size);
+        Play_Sound(sound_silent_seg);
         Mark_Block(World_Data);
         if(spell_data_table[spell_idx].Sound > ST_UNDEFINED)
         {
             SND_SpellCast = LBX_Reload_Next(soundfx_lbx_file__ovr124__2of2, spell_data_table[spell_idx].Sound, World_Data);
-            SND_SpellCast_size = lbxload_entry_length;
         }
         else
         {
             SND_SpellCast = LBX_Reload_Next(newsound_lbx_file__ovr124__2of2, abs(spell_data_table[spell_idx].Sound), World_Data);
-            SND_SpellCast_size = lbxload_entry_length;
         }
         Release_Block(World_Data);
     }

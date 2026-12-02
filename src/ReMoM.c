@@ -830,7 +830,6 @@ This is an amalgamation of the original main functions from both the MAGIC.EXE a
 int MOM_main(int argc, char** argv)
 {
     SAMB_ptr main_menu_music_seg;  // MGC
-    uint32_t main_menu_music_seg_size = 0;  // DNE in Dasm
 
     TRACE_ENTER();
 
@@ -854,12 +853,11 @@ int MOM_main(int argc, char** argv)
     // BEGIN: ~== Main Menu Screen
     CLS();
     CLS_ON();
-    // DOMSDOS  Stop_Music();
+    Stop_Music();
     main_menu_music_seg = LBX_Load(music_lbx__main, MUSIC_Main_Menu);
-    main_menu_music_seg_size = lbxload_entry_length;
     if(magic_set.background_music == ST_TRUE)
     {
-        Play_Sound(main_menu_music_seg, main_menu_music_seg_size);
+        Play_Sound(main_menu_music_seg);
     }
     Load_Palette(0, ST_UNDEFINED, 0);
     Apply_Palette();

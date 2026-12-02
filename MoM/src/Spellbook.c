@@ -2294,8 +2294,7 @@ void Learn_Spell_Animation(int16_t spell_idx, int16_t research_flag)
         {
             Stop_All_Sounds();
             SND_Spell_Music = LBX_Reload(music_lbx_file__ovr118, MUSIC_New_Spell, SND_Music_Segment);
-            SND_Spell_Music_size = lbxload_entry_length;
-            Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
+            Play_Sound(SND_Spell_Music);
         }
         Fade_Out();
         Set_Mouse_List(1, mouse_list_none);

@@ -61,8 +61,7 @@ typedef struct
    int default_DRQ;
    int service_rate;
    unsigned display_size;
-}  
-drvr_desc;
+} drvr_desc;
 
 typedef struct
 {
@@ -70,8 +69,7 @@ typedef struct
    unsigned sample_rate;
    void far *data;
    unsigned long len;
-}
-sound_buff;
+} sound_buff;
 
 #ifdef __cplusplus
 extern "C" {

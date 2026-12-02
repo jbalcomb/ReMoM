@@ -287,7 +287,6 @@ int16_t Lair_Combat(int16_t lair_idx, int16_t player_idx)
     int16_t reward_items[3] = { 0, 0, 0 };
     int16_t treasure_window_y = 0;
     int16_t encounter_outcome = 0;
-    uint32_t sound_seg_size = 0;  // DNE in Dasm
 
     Clear_Fields();
 
@@ -301,8 +300,7 @@ int16_t Lair_Combat(int16_t lair_idx, int16_t player_idx)
         if(magic_set.event_music == ST_TRUE)
         {
             sound_seg = LBX_Reload(music_lbx_file__ovr083, MUSIC_Site_Discovery, SND_Music_Segment);
-            sound_seg_size = lbxload_entry_length;
-            Play_Sound(sound_seg, sound_seg_size);
+            Play_Sound(sound_seg);
         }
 
         encounter_outcome = Do_Lair_Confirm(lair_idx);

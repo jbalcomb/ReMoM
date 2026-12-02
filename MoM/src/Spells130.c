@@ -559,7 +559,6 @@ int16_t Apply_Drain_Power(int16_t player_idx)
 int16_t Cast_Earth_Lore(int16_t player_idx)
 {
     SAMB_ptr soundfx_seg = 0;
-    /* HACK */  uint32_t soundfx_seg_size = 0;  // DNE in Dasm
     int16_t itr = 0;
     int16_t curr_wx = 0;
     int16_t return_value = 0;
@@ -586,7 +585,6 @@ int16_t Cast_Earth_Lore(int16_t player_idx)
 
     // SOUNDFX.LBX, 106  "SILENT V"  "sILENCE"
     soundfx_seg = LBX_Reload_Next(soundfx_lbx_file__ovr130, 106, _screen_seg);
-    soundfx_seg_size = lbxload_entry_length;
 
     if(return_value == ST_TRUE)
     {
@@ -603,7 +601,7 @@ int16_t Cast_Earth_Lore(int16_t player_idx)
 
             if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
             {
-                Play_Sound(SND_SpellCast, SND_SpellCast_size);
+                Play_Sound(SND_SpellCast);
             }
 
             for(itr = 0; itr < 22; itr++)
@@ -661,7 +659,7 @@ int16_t Cast_Earth_Lore(int16_t player_idx)
 
     }
 
-    Play_Sound(soundfx_seg, soundfx_seg_size);
+    Play_Sound(soundfx_seg);
 
     Dissolve_Main_Screen();
 
@@ -868,7 +866,7 @@ int16_t Cast_Change_Terrain(int16_t player_idx)
 
             if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
             {
-                Play_Sound(SND_SpellCast, SND_SpellCast_size);
+                Play_Sound(SND_SpellCast);
             }
 
             frame_count = FLIC_Get_FrameCount(spell_animation_seg);
@@ -1497,7 +1495,6 @@ int16_t Cast_Corruption(int16_t player_idx)
     int16_t saved_map_y = 0;
     int16_t saved_map_x = 0;
     SAMB_ptr soundfx_seg = 0;
-    uint32_t soundfx_seg_size = 0;
     int16_t target_is_human = 0;
     int16_t frame_count = 0;
     int16_t terrain_type = 0;
@@ -1531,7 +1528,6 @@ int16_t Cast_Corruption(int16_t player_idx)
 
         // SOUNDFX.LBX, 106  "SILENT V"  "sILENCE"
         soundfx_seg = LBX_Reload_Next(soundfx_lbx_file__ovr130, 106, _screen_seg);
-        soundfx_seg_size = lbxload_entry_length;
 
         status = ST_FALSE;
 
@@ -1669,7 +1665,7 @@ int16_t Cast_Corruption(int16_t player_idx)
 
             if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
             {
-                Play_Sound(SND_SpellCast, SND_SpellCast_size);
+                Play_Sound(SND_SpellCast);
             }
 
             frame_count = FLIC_Get_FrameCount(spell_animation_seg);
@@ -1831,7 +1827,6 @@ int16_t Cast_Enchant_Road(int16_t player_idx)
     int16_t saved_map_y = 0;
     int16_t saved_map_x = 0;
     SAMB_ptr soundfx_seg = 0;
-    /* HACK */  uint32_t soundfx_seg_size = 0;  // DNE in Dasm
     int16_t return_value = 0;
     int16_t scsv5 = 0;
     int16_t scsv4 = 0;
@@ -1858,7 +1853,6 @@ int16_t Cast_Enchant_Road(int16_t player_idx)
 
     // SOUNDFX.LBX, 106  "SILENT V"  "sILENCE"
     soundfx_seg = LBX_Reload_Next(soundfx_lbx_file__ovr130, 106, _screen_seg);
-    soundfx_seg_size = lbxload_entry_length;
     
     if(player_idx == HUMAN_PLAYER_IDX)
     {
@@ -1925,7 +1919,7 @@ int16_t Cast_Enchant_Road(int16_t player_idx)
 
 
             // Play_Sound(SND_SpellCast, SND_SpellCast_size);
-            Play_Sound(soundfx_seg, soundfx_seg_size);  /* CLAUDE */  /* REBUG */  /* asm: push [bp+soundfx_seg] / call Play_Sound (SOUNDFX.LBX 106, loaded above) */
+            Play_Sound(soundfx_seg);  /* CLAUDE */  /* REBUG */  /* asm: push [bp+soundfx_seg] / call Play_Sound (SOUNDFX.LBX 106, loaded above) */
 
         }
 

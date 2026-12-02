@@ -3057,11 +3057,9 @@ extern SAMB_ptr spell_animation_seg;
 
 // WZD dseg:9132
 extern SAMB_ptr SND_SpellCast;
-extern uint32_t SND_SpellCast_size;
 
 // WZD dseg:9134
 extern SAMB_ptr SND_Spell_Music;
-extern uint32_t SND_Spell_Music_size;  // DNE in Dasm
 
 // WZD dseg:9136                                                 ¿ BEGIN:  - Uninitialized Data ?
 

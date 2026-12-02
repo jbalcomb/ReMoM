@@ -42,21 +42,6 @@ enum e_AUDIO_ERROR
     SND_Couldnt_Load_SND_File   = 16
 };
 
-/*
-FFFFFFFF ; enum e_Sound_Hardware
-FFFFFFFF No_Sound_HW  = 0
-FFFFFFFF PC_Speaker  = 1
-FFFFFFFF AdLib  = 16
-FFFFFFFF SB_Orig  = 18
-FFFFFFFF SB_Pro  = 24
-FFFFFFFF Pro_Audio_S  = 25
-FFFFFFFF SB_Pro_OPL3  = 32
-FFFFFFFF Pro_Audio_S_16  = 33
-FFFFFFFF AdLib_Gold  = 34
-FFFFFFFF Roland_MT32  = 48
-FFFFFFFF Roland_LAPC  = 49
-FFFFFFFF General_MIDI  = 56
-*/
 
 enum e_SND_DRV
 {
@@ -72,7 +57,6 @@ enum e_SND_DRV
     SND_Roland   =  9,
     SND_GMIDI    = 10
 };
-
 
 
 /*
@@ -344,8 +328,7 @@ enum SOUND_FX
 int16_t Audio_Init(int16_t midi_driver, int16_t sound_channels, int16_t midi_io, int16_t midi_irq, int16_t midi_dma, int16_t digi_driver, int16_t digi_io, int16_t digi_irq, int16_t digi_dma);
 
 // WZD s38p03
-int16_t Play_Sound(void* sound_buffer, uint32_t sound_buffer_size);
-int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer);
+int16_t Play_Sound(SAMB_ptr sound_buffer);
 
 // WZD s38p04
 void Set_Music_Volume(int16_t volume);
@@ -369,7 +352,7 @@ void Audio_Uninit(void);
 void Set_Sound_Channels(int16_t sound_channels);
 
 // WZD s38p11
-// int16_t BLASTER__board_ID(void);  /* CLAUDE: not reconstructed -- reads the BLASTER environment variable; Audio_Init uses a HACK instead */
+int16_t BLASTER__board_ID(void);
 
 // WZD s38p12
 void Audio_Error(int16_t error);

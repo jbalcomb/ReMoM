@@ -332,12 +332,11 @@ void Screen_Control(void)
                 {
                     if(magic_set.background_music == ST_TRUE)
                     {
-                        // DOMSDOS  Play_Background_Music();
                         Play_Background_Music();
                     }
                     else
                     {
-                        // DOMSDOS  Stop_Music();
+                        Stop_Music();
                     }
                 }
 #ifdef MOUSE_DEBUG

@@ -121,10 +121,6 @@ void Draw_Logos(void)
     int16_t fullscreen_field = 0;
     int16_t itr_scenes = 0;  // _SI_
     int16_t itr_frames = 0;  // _DI_
-    /* HACK */  uint32_t midi_sound_buffer_size = 0;  // DNE in Dasm
-    /* HACK */  uint32_t sound_buffer_size1 = 0;  // DNE in Dasm
-    /* HACK */  uint32_t sound_buffer_size2 = 0;  // DNE in Dasm
-    /* HACK */  uint32_t sound_buffer_size3 = 0;  // DNE in Dasm
 
     colors[0] = 79;
     colors[1] = 163;
@@ -132,17 +128,15 @@ void Draw_Logos(void)
     // midi_sound_buffer = LBX_Reload(music_lbx_file__MGC_ovr058, MUSIC_Intro, _screen_seg);  // MOM49.XMI  "Intro music"
     Allocate_Next_Block(_screen_seg, 1);
     midi_sound_buffer = LBX_Reload_Next(music_lbx_file__MGC_ovr058, MUSIC_Intro, _screen_seg);  // MOM49.XMI  "Intro music"
-    midi_sound_buffer_size = lbxload_entry_length;
 
     Mark_Block(_screen_seg);
 
     digi_sound_buffer1 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_IntroT1, _screen_seg);
-    sound_buffer_size1 = lbxload_entry_length;
 
     if(magic_set.background_music == ST_TRUE)
     {
 
-        Play_Sound(midi_sound_buffer, midi_sound_buffer_size);
+        Play_Sound(midi_sound_buffer);
     }
 
     Set_Mouse_List(1, mouse_list_none);  // in MGC, second set of mouse list definitions?  mouse_list__MGC_HoF
@@ -219,7 +213,7 @@ void Draw_Logos(void)
             {
                 if(magic_set.sound_effects == ST_TRUE)
                 {
-                    Play_Sound(digi_sound_buffer1, sound_buffer_size1);
+                    Play_Sound(digi_sound_buffer1);
                 }
             }
 
@@ -233,14 +227,12 @@ void Draw_Logos(void)
                 Mark_Block(_screen_seg);
 
                 digi_sound_buffer1 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_IntroM, _screen_seg);  // [Merlin] "You have come too late."
-                sound_buffer_size1 = lbxload_entry_length;
 
                 digi_sound_buffer2 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_Unknown116, _screen_seg);  // ; [Merlin] "My work has already met with success."
-                sound_buffer_size2 = lbxload_entry_length;
 
                 if(magic_set.sound_effects == ST_TRUE)
                 {
-                    Play_Sound(digi_sound_buffer1, sound_buffer_size1);
+                    Play_Sound(digi_sound_buffer1);
                 }
             }
 
@@ -252,7 +244,7 @@ void Draw_Logos(void)
             {
                 if(magic_set.sound_effects == ST_TRUE)
                 {
-                    Play_Sound(digi_sound_buffer2, sound_buffer_size2);
+                    Play_Sound(digi_sound_buffer2);
                 }
             }
 
@@ -266,14 +258,12 @@ void Draw_Logos(void)
                 Mark_Block(_screen_seg);
 
                 digi_sound_buffer1 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_IntroT2, _screen_seg);
-                sound_buffer_size1 = lbxload_entry_length;
 
                 digi_sound_buffer3 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_ATK_LightningBolt, _screen_seg);
-                sound_buffer_size3 = lbxload_entry_length;
 
                 if(magic_set.sound_effects == ST_TRUE)
                 {
-                    Play_Sound(digi_sound_buffer1, sound_buffer_size1);
+                    Play_Sound(digi_sound_buffer1);
                 }
             }
 
@@ -287,14 +277,12 @@ void Draw_Logos(void)
                 Mark_Block(_screen_seg);
 
                 digi_sound_buffer1 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_Unknown118, _screen_seg);
-                sound_buffer_size1 = lbxload_entry_length;
 
                 digi_sound_buffer3 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_ATK_LightningBolt, _screen_seg);
-                sound_buffer_size3 = lbxload_entry_length;
 
                 if(magic_set.sound_effects == ST_TRUE)
                 {
-                    Play_Sound(digi_sound_buffer1, sound_buffer_size1);
+                    Play_Sound(digi_sound_buffer1);
                 }
             }
 
@@ -309,11 +297,10 @@ void Draw_Logos(void)
                 Mark_Block(_screen_seg);
 
                 digi_sound_buffer1 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_IntroT3, _screen_seg);
-                sound_buffer_size1 = lbxload_entry_length;
 
                 if(magic_set.sound_effects == ST_TRUE)
                 {
-                    Play_Sound(digi_sound_buffer1, sound_buffer_size1);
+                    Play_Sound(digi_sound_buffer1);
                 }
             }
 
@@ -325,7 +312,7 @@ void Draw_Logos(void)
             {
                 if(magic_set.sound_effects == ST_TRUE)
                 {
-                    Play_Sound(digi_sound_buffer3, sound_buffer_size3);
+                    Play_Sound(digi_sound_buffer3);
                 }
             }
 
@@ -337,7 +324,7 @@ void Draw_Logos(void)
             {
                 if(magic_set.sound_effects == ST_TRUE)
                 {
-                    Play_Sound(digi_sound_buffer3, sound_buffer_size3);
+                    Play_Sound(digi_sound_buffer3);
                 }
             }
 
@@ -349,7 +336,7 @@ void Draw_Logos(void)
             {
                 if(magic_set.sound_effects == ST_TRUE)
                 {
-                    Play_Sound(digi_sound_buffer3, sound_buffer_size3);
+                    Play_Sound(digi_sound_buffer3);
                 }
             }
 

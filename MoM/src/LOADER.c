@@ -760,11 +760,9 @@ void Load_Button_Sounds(void)
 
     // SOUNDFX.LBX, 000    SLX19 VO    Standard Button click
     snd_standard_button_click = LBX_Load(soundfx_lbx_file__ovr052, 0);
-    snd_standard_button_click_size = lbxload_entry_length;
 
     // SOUNDFX.LBX, 002    OKBUTTN     left button click
     snd_left_button_click = LBX_Load(soundfx_lbx_file__ovr052, 2);
-    snd_left_button_click_size = lbxload_entry_length;
 
 }
 

@@ -846,12 +846,11 @@ void Fizzle_Notification(int16_t player_idx, int16_t counter_player_idx, int16_t
 
     // MUSIC.LBX, 017 "MOM53 XM"    "Spell Failure Theme"
     SND_Spell_Music = LBX_Reload_Next(music_lbx_file__ovr134, MUSIC_Spell_Failure, _screen_seg);
-    SND_Spell_Music_size = lbxload_entry_length;  // DNE in Dasm
 
     if(magic_set.background_music == ST_TRUE)
     {
 
-        Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
+        Play_Sound(SND_Spell_Music);
 
     }
 
@@ -965,32 +964,26 @@ void Load_City_Enchantment_Music(int16_t spell_idx, int16_t good_bad)
         case sbr_Life:
         {
             SND_Spell_Music = LBX_Reload(music_lbx_file__ovr134, (MUSIC_Good_Life + good_bad), SND_Music_Segment);
-            SND_Spell_Music_size = lbxload_entry_length;
         } break;
         case sbr_Chaos:
         {
             SND_Spell_Music = LBX_Reload(music_lbx_file__ovr134, (MUSIC_Good_Chaos + good_bad), SND_Music_Segment);
-            SND_Spell_Music_size = lbxload_entry_length;
         } break;
         case sbr_Sorcery:
         {
             SND_Spell_Music = LBX_Reload(music_lbx_file__ovr134, (MUSIC_Good_Sorcery + good_bad), SND_Music_Segment);
-            SND_Spell_Music_size = lbxload_entry_length;
         } break;
         case sbr_Death:
         {
             SND_Spell_Music = LBX_Reload(music_lbx_file__ovr134, (MUSIC_Good_Death + good_bad), SND_Music_Segment);
-            SND_Spell_Music_size = lbxload_entry_length;
         } break;
         case sbr_Nature:
         {
             SND_Spell_Music = LBX_Reload(music_lbx_file__ovr134, (MUSIC_Good_Nature + good_bad), SND_Music_Segment);
-            SND_Spell_Music_size = lbxload_entry_length;
         } break;
         default:
         {
             SND_Spell_Music = LBX_Reload(music_lbx_file__ovr134, (MUSIC_Good_Arcane + good_bad), SND_Music_Segment);
-            SND_Spell_Music_size = lbxload_entry_length;
         } break;
     }
 
@@ -1280,12 +1273,10 @@ void Spell_Animation_Load_Sound_Effect(int16_t spell_idx)
         if(spell_data_table[spell_idx].Sound > ST_UNDEFINED)
         {
             SND_SpellCast = LBX_Reload_Next(soundfx_lbx_file__ovr134__1of2, spell_data_table[spell_idx].Sound, _screen_seg);
-            SND_SpellCast_size = lbxload_entry_length;  // DNE in Dasm
         }
         else
         {
             SND_SpellCast = LBX_Reload_Next(newfound_lbx_file__ovr134, abs(spell_data_table[spell_idx].Sound), _screen_seg);
-            SND_SpellCast_size = lbxload_entry_length;  // DNE in Dasm
         }
     }
     else
@@ -1317,14 +1308,12 @@ void Spell_Animation_Screen(int16_t wx, int16_t wy, int16_t wp)
     int16_t screen_x = 0;
     int16_t itr = 0;  // _SI_
     int16_t frame_count = 0;  // _DI_
-    int16_t sound_buffer_size = 0;  // DNE in Dasm
 
     screen_x = wx;
 
     screen_y = wy;
 
     sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr134__2of2, SFX_Silence, _screen_seg);
-    sound_buffer_size = lbxload_entry_length;
 
     frame_count = FLIC_Get_FrameCount(spell_animation_seg);
 
@@ -1347,7 +1336,7 @@ void Spell_Animation_Screen(int16_t wx, int16_t wy, int16_t wp)
 
     if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
     {
-        Play_Sound(SND_SpellCast, SND_SpellCast_size);
+        Play_Sound(SND_SpellCast);
     }
 
     for(itr = 0; (frame_count + 3) > itr; itr++)
@@ -1366,7 +1355,7 @@ void Spell_Animation_Screen(int16_t wx, int16_t wy, int16_t wp)
 
     Release_Time(5);
 
-    Play_Sound(sound_buffer, sound_buffer_size);  // SFX_Silence
+    Play_Sound(sound_buffer);
 
     _map_x = map_x;
 

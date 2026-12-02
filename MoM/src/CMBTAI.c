@@ -1852,7 +1852,6 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
     int16_t facing_x_offset = 0;
     int16_t itr_battle_units = 0;
     int16_t itr_grid = 0;
-    uint32_t move_sound_seg_size = 0;
     int8_t movement_points = 0;
     int16_t max_x = 0;
     int16_t max_y = 0;
@@ -2171,9 +2170,9 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
                         {
                             if(magic_set.sound_effects == ST_TRUE)
                             {
-                                Play_Sound(sound_silent_seg, sound_silent_seg_size);
+                                Play_Sound(sound_silent_seg);
                                 Mark_Block(World_Data);
-                                move_sound_seg = Reload_Battle_Unit_Move_Sound(battle_unit_idx, &move_sound_seg_size);
+                                move_sound_seg = Reload_Battle_Unit_Move_Sound(battle_unit_idx);
                                 Release_Block(World_Data);
                             }
                             else
@@ -2183,7 +2182,7 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
                             battle_units[battle_unit_idx].move_anim_ctr = 1;
                             if(move_sound_seg != (SAMB_ptr)ST_UNDEFINED)
                             {
-                                Play_Sound(move_sound_seg, move_sound_seg_size);
+                                Play_Sound(move_sound_seg);
                             }
                             if(magic_set.movement_animations == ST_TRUE)
                             {
@@ -2204,7 +2203,7 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
                             }
                             if(magic_set.sound_effects == ST_TRUE)
                             {
-                                Play_Sound(sound_silent_seg, sound_silent_seg_size);
+                                Play_Sound(sound_silent_seg);
                             }
                         }
                     }

@@ -10,6 +10,7 @@ add_executable(MOX_tests
     test_Graphics.cpp
     test_capture.cpp
     test_Release_Retrace_Time.cpp
+    test_BLASTER_board_ID.cpp
 )
 
 target_include_directories(MOX_tests PRIVATE

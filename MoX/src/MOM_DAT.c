@@ -1144,7 +1144,6 @@ SAMB_ptr spell_animation_seg;
 // WZD dseg:9132
 // (-1 if none or SFX are disabled)
 SAMB_ptr SND_SpellCast;
-uint32_t SND_SpellCast_size;  // DNE in Dasm
 
 // WZD dseg:9134
 // drake178: SND_Spell_Music
@@ -1154,7 +1153,6 @@ uint32_t SND_SpellCast_size;  // DNE in Dasm
 */
 
 SAMB_ptr SND_Spell_Music;
-uint32_t SND_Spell_Music_size;  // DNE in Dasm
 
 // WZD dseg:9136                                                 ? BEGIN:  - Uninitialized Data ?
 

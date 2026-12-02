@@ -377,7 +377,8 @@
 
 ## SOUND
 - [x] Audio_Error — was Audio_Error__STUB; done-done 2026-12-01 (rebuilt from the asm switch: the cases were empty behind a debug break; errors 0-8 keep only their last string (strcpy, not strcat: OGBUG); two message strings were wrong (REBUG))
-- [x] Audio_Init — was Audio_Init__WIP; done-done 2026-12-01 (checked against the asm; the IDA-style locals and parameters renamed; GMIDI_Timbre_Init given its own local; BLASTER TODO answered by the HACK)
+- [x] Audio_Init — was Audio_Init__WIP; done-done 2026-12-01 (checked against the asm; the IDA-style locals and parameters renamed; GMIDI_Timbre_Init given its own local; BLASTER TODO answered by BLASTER__board_ID, with the HACK moved into it)
+- [x] BLASTER__board_ID — was a commented-out TODO call in Audio_Init; done-done 2026-12-01 (rebuilt from the asm (AIL BLASTER.C board_ID(), no arguments in MoM); HACK: the BLASTER environment string comes from the configured card; unit test MoX/tests/test_BLASTER_board_ID.cpp)
 - [x] Audio_Uninit — was Audio_Uninit__STUB; done-done 2026-12-01 (checked against the asm (the AIL port had fixed it); TODO answered)
 - [x] Get_Music_Volume — was Get_Music_Volume__STUB; done-done 2026-12-01 (checked against the asm; OGBUG: dead code -- no caller)
 - [x] Set_Music_Volume — was Set_Music_Volume__STUB; done-done 2026-12-01 (checked against the asm; OGBUG: dead code -- no caller)

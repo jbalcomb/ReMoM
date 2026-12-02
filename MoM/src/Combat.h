@@ -1088,7 +1088,6 @@ extern int16_t g_ai_combat_attacker_realm_flags;
 
 // WZD dseg:C41A
 extern SAMB_ptr sound_silent_seg;
-extern uint32_t sound_silent_seg_size;  // DNE in Dasm
 
 // WZD dseg:C432
 extern int16_t _auto_combat_flag;
@@ -1453,7 +1452,7 @@ int16_t Battle_Unit_Has_Flight(int16_t battle_unit_idx);
 int16_t Check_Attack_Melee(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx);
 
 // WZD o98p20
-SAMB_ptr Get_Battle_Unit_Move_Sound_Buffer(int16_t battle_unit_idx, /* HACK */ uint32_t * sound_buffer_size);
+SAMB_ptr Get_Battle_Unit_Move_Sound_Buffer(int16_t battle_unit_idx);
 
 // WZD o98p21
 void Turn_Off_Auto_Combat(void);
@@ -1797,10 +1796,10 @@ int16_t Undeployable_Battle_Units_On_Water(int16_t player_idx);
 int16_t AI_Player_Mode(int16_t player_idx);
 
 // WZD o124p07
-SAMB_ptr Reload_Battle_Unit_Move_Sound(int16_t battle_unit_idx, /* HACK */ uint32_t * sound_seg_size);
+SAMB_ptr Reload_Battle_Unit_Move_Sound(int16_t battle_unit_idx);
 
 // WZD o124p08
-SAMB_ptr Reload_Melee_Sound(int16_t battle_unit_idx, /* HACK */ uint32_t * sound_seg_size);
+SAMB_ptr Reload_Melee_Sound(int16_t battle_unit_idx);
 
 // WZD o124p09
 void Combat_Load_Spell_Sound_Effect(int16_t spell_idx);

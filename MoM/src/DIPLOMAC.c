@@ -508,10 +508,8 @@ int16_t m_diplomacy_current_music;
 
 // WZD dseg:C3D6
 SAMB_ptr sound_buffer2;
-/* HACK */  uint32_t sound_buffer2_size;
 // WZD dseg:C3D8
 SAMB_ptr sound_buffer1;
-/* HACK */  uint32_t sound_buffer1_size;
 
 // WZD dseg:C3DA 00 00                                           dw 0
 
@@ -2398,19 +2396,19 @@ static void Start_Diplomacy_Music(int16_t diplomacy_music)
             if(diplomacy_music == 0)
             {
 
-                Play_Sound(sound_buffer1, sound_buffer1_size);
+                Play_Sound(sound_buffer1);
 
             }
             else if(diplomacy_music == 1)
             {
 
-                Play_Sound(sound_buffer1, sound_buffer1_size);
+                Play_Sound(sound_buffer1);
 
             }
             else if(diplomacy_music == 2)
             {
 
-                Play_Sound(sound_buffer2, sound_buffer2_size);
+                Play_Sound(sound_buffer2);
 
             }
 
@@ -2639,10 +2637,8 @@ static void Diplomacy_Screen_Load(void)
 
     /* OGBUG  the partner's Good / Bad music is loaded into World_Data right after the 714-paragraph _CITIES block - over the map layers (Combat_Cache_Write() saved them; Combat_Cache_Read() restores them when the audience ends); in between, Invader_Army_Strength_Comparison() reads _landmasses and sees music bytes, so the threat / proposal army terms count units by an arbitrary byte, fixed per portrait */
     sound_buffer1 = LBX_Reload_Next(music_lbx_file__ovr084, (MUSIC_Merlin_Good + (_players[m_diplomac_player_idx].wizard_id * 2)), World_Data);
-    sound_buffer1_size = lbxload_entry_length;
 
     sound_buffer2 = LBX_Reload_Next(music_lbx_file__ovr084, (MUSIC_Merlin_Bad + (_players[m_diplomac_player_idx].wizard_id * 2)), World_Data);
-    sound_buffer2_size = lbxload_entry_length;
 
     /* OGBUG: dead store -- asm: add ax, 100 / idiv 20 / mov [bp+var_2], ax; nothing reads var_2 */
     niu_relation_band = ((100 + _players[HUMAN_PLAYER_IDX].Dipl.Visible_Rel[m_diplomac_player_idx]) / 20);
