@@ -55,7 +55,6 @@ int16_t screen_window_y2 = SCREEN_YMAX;
 
 
 // WZD s14p01
-// MoO2  Module: init  void Init_Drivers()
 /*  Init.C */  // void Init_Drivers(int input_type, char * font_file);
 
 
@@ -65,12 +64,10 @@ int16_t screen_window_y2 = SCREEN_YMAX;
 
 
 // WZD s14p03
-// MoO2  Module: fonts  Load_Font_File()
 /* Fonts.C */  // Load_Font_File()
 
 
 // WZD s14p04
-// MoO2  Module: graphics  Set_Window(signed integer (2 bytes) x1, signed integer (2 bytes) y1, signed integer (2 bytes) x2, signed integer (2 bytes) y2)
 // 1oom  uiobj.c  uiobj_set_limits()
 void Set_Window(int16_t x1, int16_t y1, int16_t x2, int16_t y2)
 {
@@ -90,7 +87,6 @@ void Set_Window(int16_t x1, int16_t y1, int16_t x2, int16_t y2)
 
 
 // WZD s14p05
-// MoO2  Module: graphics  Reset_Window()
 // 1oom  uiobj.c  uiobj_set_limits_all()
 void Reset_Window(void)
 {
@@ -102,7 +98,6 @@ void Reset_Window(void)
 
 
 // WZD s14p06
-// MoO2  Module: graphics  Fill() Fill() just uses a clip flag
 void Clipped_Fill(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t color)
 {
 
@@ -161,8 +156,6 @@ void Clipped_Multi_Colored_Line(int16_t x1, int16_t y1, int16_t x2, int16_t y2, 
 
 // WZD s14p10
 // drake178: VGA_WndDrawLineBase()
-// MoO2  Module: line  Clip_Line()
-// MoO2  Module: strings  Swap_Short()
 // MoO2  ~ Multi_Colored_Line_()
 // 1oom  ui_draw_line_limit_do()
 /*
@@ -460,7 +453,6 @@ static void ui_draw_line_limit_do(int x1, int y1, int x2, int y2, uint8_t color,
 
 // WZD s14p11
 // drake178: UU_VGA_DrawBiColorRect()
-// MoO2  Module: graphics  Interlaced_Fill()
 /* COPILOT */
 void UU_Interlaced_Fill(int x1, int y1, int x2, int y2, int Color1, int Color2)
 {
@@ -588,7 +580,6 @@ void UU_VGA_DrawDblRect(int x1, int y1, int x2, int y2, int Color1, int Color2, 
 
 // WZD s14p15
 // drake178: VGA_RectangleFX()
-// MoO2  Module: graphics  Gradient_Fill()
 /*
 only called for Field Type 10 
 FFFFFFFF ft_StringList        = 0Ah
@@ -715,7 +706,6 @@ void DOS_PrintString(char * string)
 */
 
 // WZD s16p01
-// MoO2  Module: graphics  Fill()
 // 1oom  uidraw.c  ui_draw_filled_rect()
 void Fill(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t color)
 {
@@ -761,7 +751,6 @@ void Fill(int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint8_t color)
 
 
 // WZD s16p02
-// MoO2  Module: graphics  Dot()
 // 1oom  uidraw.c  ui_draw_pixel()
 void Dot(int16_t x, int16_t y, uint8_t color)
 {
@@ -775,7 +764,6 @@ void Dot(int16_t x, int16_t y, uint8_t color)
 
 // WZD s16p03
 // drake178: VGA_DrawLine()
-// MoO2  Module: line  Line()
 // 1oom  uidraw.c  // ui_draw_line1()
 /*
 ~ Bresenham's Line-Drawing Algorithm  (¿ DDA ?)
@@ -1138,7 +1126,6 @@ uint16_t Dither_Scramble_Seed(uint16_t seed)
 
 // WZD s16p08
 // drake178: VGA_Shade_Rect()
-// MoO2  Module: graphics  Tint_Fill()
 void Tint_Fill(int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t remap_block)
 {
     
@@ -1176,7 +1163,6 @@ void Tint_Fill(int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t remap_blo
 
 // WZD s16p09
 // drake178: VGA_Grayscale_Rect()
-// MoO2  Module: graphics  Gray_Scale_Fill()
 // VGA_Grayscale_Rect
 // Gray_Scale_Fill
 

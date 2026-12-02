@@ -2983,7 +2983,6 @@ if all the units belong to the human player and have
 a destination already set, loads their path into the
 global arrays, setting GUI_StackHasPath to 1
 */
-// MoO2  Module: SHIPSTK  Find_Ship_Stacks_()
 // _NUM_SHIPS, _ship_stack_count, _PLAYER_NUM, _ship, _ship_stack_start, _ship_node
 // Remove_Non_Detected_Ships_(), Sort_Ships_In_Stack_()
 /*

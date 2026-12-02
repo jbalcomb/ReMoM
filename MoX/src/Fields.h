@@ -422,7 +422,6 @@ void Disable_Cancel(void);
 // WZD s36p20
 // drake178: GUI_GetMouseFocus()
 // AKA Get_Mouse_Field()
-// MoO2  Module: fields  Auto_Input()
 int16_t Auto_Input(void);
 
 // WZD s36p22
@@ -582,38 +581,32 @@ void Push_Field_Down(int16_t field_num, int16_t mouse_x, int16_t mouse_y);
 // AKA Set_Redraw_Function()
 // AKA SCRN_Set_Redraw_Function()
 // AKA GUI_Set_Redraw_Function()
-// MoO2  Module: fields  Assign_Auto_Function()
 void Assign_Auto_Function(void (*auto_function)(void), uint16_t delay);
 
 // WZD s36p77
 // drake178: GUI_SaveRedrawFn()
 // AKA SCRN_SaveRedrawFn()
-// MoO2  Module: fields  Save_Auto_Function()
 void Save_Auto_Function(void);
 
 // WZD s36p78
 // drake178: GUI_LoadRedrawFn
 // AKA SCRN_LoadRedrawFn()
-// MoO2  Module: fields  Restore_Auto_Function()
 void Restore_Auto_Function(void);
 
 // WZD s36p79
 // drake178: GUI_DisableRedraw()
 // AKA Disable_Redraw_Function()
 // AKA SCRN_DisableRedraw()
-// MoO2  Module: fields  Deactivate_Auto_Function()
 void Deactivate_Auto_Function(void);
 
 // WZD s36p80
 // drake178: UU_GUI_EnableRedraw(void)
-// MoO2  Module: fields  Activate_Auto_Function()
 void Activate_Auto_Function(void);
 
 // WZD s36p81
 // drake178: GUI_CallRedrawFn
 // AKA Call_Redraw_Function()
 // AKA SCRN_CallRedrawFn()
-// MoO2  Module: fields  Invoke_Auto_Function()
 void Invoke_Auto_Function(void);
 
 // WZD s36p82
@@ -621,14 +614,12 @@ void Invoke_Auto_Function(void);
 // AKA SCRN_Redraw_WaitOne
 // AKA GUI_Redraw_WaitOne()
 // AKA GUI_1TickRedraw()
-// MoO2  Module: fields  Quick_Call_Auto_Function()
 void Quick_Call_Auto_Function(void);
 
 // WZD s36p83
 // drake178: GUI_NormalRedraw()
 // AKA GUI_Redraw_WaitTimer
 // AKA SCRN_Redraw_WaitTimer
-// MoO2  Module: fields  Call_Auto_Function()
 void Call_Auto_Function(void);
 
 // WZD s36p84

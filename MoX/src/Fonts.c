@@ -269,7 +269,6 @@ void Load_Font_File(char * font_file)
 ; sets the outline style to 1 (bottom right)
 */
 // AKA Set_Font_Style1()
-// MoO2  Module: fonts  Set_Font_Style_Shadow_Down()
 /*
 
 Settings_Screen_Draw()
@@ -283,7 +282,6 @@ void Set_Font_Style_Shadow_Down(int16_t style_num, int16_t Color_1, int16_t Colo
 }
 // WZD s17p02
 // AKA Set_Font_Style2()
-// MoO2  Module: fonts  Set_Font_Style_Shadow_Up()
 void Set_Font_Style_Shadow_Up(int16_t style_num, int16_t Color_1, int16_t Color_2, int16_t Color_3)
 {
     Set_Font_Style(style_num, Color_1, Color_2, Color_3);
@@ -291,7 +289,6 @@ void Set_Font_Style_Shadow_Up(int16_t style_num, int16_t Color_1, int16_t Color_
 }
 // WZD s17p03
 // AKA Set_Font_Style3()
-// MoO2  Module: fonts  Set_Font_Style_Shadow_Heavy()
 void Set_Font_Style_Shadow_Heavy(int16_t style_num, int16_t Color_1, int16_t Color_2, int16_t Color_3)
 {
     Set_Font_Style(style_num, Color_1, Color_2, Color_3);
@@ -299,7 +296,6 @@ void Set_Font_Style_Shadow_Heavy(int16_t style_num, int16_t Color_1, int16_t Col
 }
 // WZD s17p04
 // AKA Set_Font_Style4()
-// MoO2  Module: fonts  Set_Font_Style_Outline()
 void Set_Font_Style_Outline(int16_t style_num, int16_t Color_1, int16_t Color_2, int16_t Color_3)
 {
     Set_Font_Style(style_num, Color_1, Color_2, Color_3);
@@ -307,7 +303,6 @@ void Set_Font_Style_Outline(int16_t style_num, int16_t Color_1, int16_t Color_2,
 }
 // WZD s17p05
 // AKA Set_Font_Style5()
-// MoO2  Module: fonts  Set_Font_Style_Outline_Heavy()
 void Set_Font_Style_Outline_Heavy(int16_t style_num, int16_t Color_1, int16_t Color_2, int16_t Color_3)
 {
     Set_Font_Style(style_num, Color_1, Color_2, Color_3);
@@ -1195,7 +1190,6 @@ MoO2 does not have the function that wraps Disp_PSTR() in Check_Release_Version(
 
 // WZD s17p43
 // drake178: RP_DBG_TblDrawValue()
-// MoO2  Module: fonts  PSTRM()
 /*
 ; draws a name-value pair using DBG_DrawTableCell if
 ; debug is enabled, or does nothing otherwise
@@ -1316,7 +1310,6 @@ void PSTRU(int16_t x, int16_t y, uint32_t value)
 
 // WZD s17p49
 // drake178: DBG_DrawTableCell()
-// MoO2  Module: fonts  Disp_PSTR()
 /*
 ; draws a table cell into both the display and draw
 ; segments using a base 10 by 10 cell size, black
@@ -1473,7 +1466,6 @@ int16_t Clipped_Print(int16_t x, int16_t y, char * string)
 
 // WZD s17p51
 // drake178: VGA_WndDrawString()
-// ¿ MoO2  Module: fonts  Clipped_Print_String() ?
 /*
 
     function (0 bytes) Clipped_Print_String
@@ -1816,7 +1808,6 @@ void Trim(char * string)
 
 
 // WZD s17p60
-// MoO2  Module: fonts  Print_To_Bitmap()
 /*
     function (0 bytes) Print_To_Bitmap
     Address: 01:00122A6E
@@ -2087,7 +2078,6 @@ int16_t Print_Full_To_Bitmap(int16_t x, int16_t y, char * string, int16_t right_
 
 
 // WZD s17p66
-// MoO2  Module: fonts  Print_To_Bitmap()
 /*
     function (0 bytes) Print_To_Bitmap
     Address: 01:00122A6E
@@ -2190,7 +2180,6 @@ uint8_t _CS_glyph_buffer[80];
 
 // WZD s18p01
 // AKA Set_Font()
-// MoO2  Module: fonts  Set_Font_Style(style_num, colors)
 /*
     sets font style
     sets color1 as current & normal colors
@@ -2660,7 +2649,6 @@ Done:
 
 // WZD s18p08
 // drake178: VGA_DrawPartialChar()
-// ¿ MoO2  Module: fonts  Print_Clipped_Character() ?
 // static void lbxfont_plotchar_limit(int x, int y, char c, int xskip, int char_w, int yskip, int char_h, uint16_t pitch, int scale)
 /*
 
@@ -2695,7 +2683,6 @@ Done:
 ; return the next X coordinate to draw to
 */
 // drake178: VGA_DrawPartialChar()
-// ¿ MoO2  Module: fonts  Print_Clipped_Character() ?
 // void Print_Clipped_Character(int16_t x, int16_t y, char char_num, int16_t skip_x, int16_t width, int16_t skip_y, int16_t max_y)
 // signedness of char is implementation defined, so UB as array subscript, but the original code treats it as signed, so we'll do the same
 void Print_Clipped_Character(int16_t x, int16_t y, int8_t char_num, int16_t skip_x, int16_t width, int16_t skip_y, int16_t max_y)
@@ -2771,7 +2758,6 @@ void Print_Clipped_Character(int16_t x, int16_t y, int8_t char_num, int16_t skip
 
 // WZD s18p09
 // drake178: VGA_DrawPartialGlyph()
-// ¿ MoO2  Module: fonts  Print_Clipped_Letter() ?
 /*
 
     function (0 bytes) Print_Clipped_Letter
@@ -3567,7 +3553,6 @@ void Apply_Palette(void)
 
 // WZD s21p02
 // drake178: VGA_DAC_DimWrite()
-// ¿ MoO2  Module: palstore  Cycle_Palette_() Darken_Palette_() Tint_Palette_() ?
 /*
     percent <= 0:       just Apply_Palette()
     percent >= 100:     set VGA DAC to all zeroes, if palette change flag is true
@@ -3648,7 +3633,6 @@ Done:
 // WZD s21p03
 // drake178: VGA_ShadeScreen()
 // seems not in 1oom
-// MoO2  Module: palstore  Tint_Palette_()
 /*
 ; shades the entire screen to the percent of the passed
 ; color, and the remaining percent of the original

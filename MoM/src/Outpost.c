@@ -590,8 +590,6 @@ void Outpost_Garrison_Picture_Coords(int16_t slot, int16_t * x1, int16_t * y1, i
 }
 
 // WZD o077p06
-// MoO2  Module: MAINSCR  Change_Home_Star_Name_()
-// MoO2  Module: NAMESTAR  Change_Home_Star_Name_Popup_()
 /*
 ; displays and processes the new outpost naming dialog,
 ; suggesting a default name, and falling back to it if

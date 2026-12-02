@@ -2623,7 +2623,6 @@ int16_t Scan_Input(void)
 
 // WZD s36p27
 // drake178: UU_GUI_KeyWaitLoop()
-// MoO2  Module: fields  Read_Character()  returns signed integer (2 bytes)
 /*
 Unused in MoM
 
@@ -2641,7 +2640,6 @@ uint8_t Read_Character(void)
 
 
 // WZD s36p28
-// MoO2  Module: fields  Reset_Wait_For_Input()
 void Reset_Wait_For_Input(void)
 {
 
@@ -2667,7 +2665,6 @@ void Reset_Wait_For_Input(void)
 
 
 // WZD s36p29
-// MoO2  Module: fields  Wait_For_Input()
 int16_t Wait_For_Input(void)
 {
     // char charcode;  // clangd says comparrisons with ST_KEY_F11, etc. are always false, because they are out of range
@@ -3397,7 +3394,6 @@ ST_KEY_ENTER            = 0x0C
 
 // WZD s36p32
 // drake178: GUI_TextEditDialog()
-// MoO2  Module: NAMESTAR  Input_Box_Popup_()
 // 1oom  uiobj.c  uiobj_textinput_do()
 /*
 ; clears the GUI, creates an edit box with the passed
@@ -3756,7 +3752,6 @@ ST_KEY_ENTER            = 0x0C
 
 // WZD s36p33
 // drake178: GUI_EditBoxRedraw()
-// MoO2  Module: NAMESTAR  Draw_Input_Box_Popup_()
 // 1oom  uiobj.c  uiobj_handle_t4_sub2()
 /*
 ; calls any active redraw function, draws the selected
@@ -4103,7 +4098,6 @@ void Enable_String_List_Field(int16_t field_num)
 
 
 // WZD s36p85
-// MoO2  Module: video  Toggle_Pages()  &&  Module: MOX2  _TOGGLE_PAGES_()
 /*
 ¿ how to explain ?
 Elsewhere, `Toggle_Pages_No_Draw_Fields_Pre(); ... GUI_PageFlip();`

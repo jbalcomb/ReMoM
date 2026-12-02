@@ -236,7 +236,6 @@ SAMB_ptr _credits_pict_seg;
 
 // MGC o60p1
 // drake178: ¿ ?
-// MoO2  Module: MAINMENU  Draw_Credits_()
 // 1oom: DNE
 /*
 increases the credit roll timer and, if it is above
@@ -364,7 +363,6 @@ void Draw_Credits(void)
 
 // MGC o60p2
 // drake178: ¿ ?
-// MoO2  Module: MAINMENU  ()
 // 1oom: DNE
 /*
 allocates and prepares an image segment for composing

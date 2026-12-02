@@ -172,7 +172,6 @@ int16_t IDK_autosave;
 */
 
 // WZD o60p01
-// ~ MoO2  Module: SHIPSTAK  Remove_Non_Detected_Ships_()  Delete_Ship_Stack_()  Delete_Ship_Node_()
 /**
  * @brief Removes dead/dismissed units from the global unit table and compacts indices.
  *
@@ -584,7 +583,6 @@ void Update_Units_MvsSts(void)
 
 // WZD o60p07
 // drake178: TILE_VisibilityUpdt()
-// ¿ MoO2  Module: CONTACTS  Compute_Contacts_() ?
 /*
 marks all AI wizards as having contacted the human
 player (one-sided), processes Nature Awareness
@@ -1017,7 +1015,6 @@ void Next_Turn_Calc(void)
 
 
 // WZD o119p02
-// MoO2  Module:  Do_Colony_Calculations_() &&|| All_Colony_Calculations_()
 
 /*
     For All Cities
@@ -1053,7 +1050,6 @@ void All_Colony_Calculations(void)
 
 // WZD o121p01
 // drake178: UNIT_Create()
-// MoO2  Module: COLBLDG  Colbldg_Create_Ship_() |-> Create_Ship_()
 /*
 
     City_Apply_Production()
@@ -1481,7 +1477,6 @@ int16_t Player_Dead_Hero_Count(int16_t player_idx)
 
 
 // WZD o121p07
-// MoO2  Module: EVENTS  Pick_Random_Officer_()
 /*
     zero_cost   {F,T} Hero Cost is 0
     hero_type_class {0,1,2}  0 any, 1 Hero (lesser), 2 Champion (greater)
@@ -2223,7 +2218,6 @@ void All_City_Calculations(void)
 
 // WZD o140p02
 // drake178: MSG_Clear()
-// MoO2  Module: REPORT  Initialize_Reports_()
 // ... memset_(_something_interesting_happened, 8, 0);
 /*
     Unit: Lost, Killed
@@ -2250,7 +2244,6 @@ void Initialize_Reports(void)
 
 
 // WZD o140p03
-// MoO2  Module: COLCALC  Apply_Production_()
 /**
  * @brief Applies one turn of production progress for a single city.
  *
@@ -3415,7 +3408,6 @@ int16_t Human_Mana_Upkeep_Shortfall__NIU(void)
 
 
 // WZD o140p16
-// MoO2  Module: COLCALC  Apply_Colony_Changes_()  Apply_Colony_Pop_Growth_()
 /**
  * @brief Applies per-turn population and production updates to all cities and outposts.
  *
@@ -4233,7 +4225,6 @@ void Players_Check_Spell_Research(void)
 
 
 // WZD o140p21
-// MoO2  Module: COLCALC  Player_Gets_Tech_App_()
 /**
  * @brief Grants a spell to a player and updates research state/UI follow-up.
  *
@@ -4618,7 +4609,6 @@ void Heal_All_Units(void)
 
 
 // WZD o140p24
-// MoO2  Module: DIPLOMAC  Diplomacy_Growth_()
 /**
  * @brief Applies per-turn diplomacy and side effects for active global enchantments.
  *
@@ -4753,7 +4743,6 @@ void Diplomacy_Growth_For_Enchantments(void)
 
 
 // WZD o140p25
-// MoO2  Module: INITSHIP  Repair_Ships_At_Colonies_()
 // Next_Turn_Calc_() |-> Do_All_Ships_XP_Check_() |-> Best_Instructor_Bonus_(); Do_XP_For_Ship_() |-> Do_Academy_At_Location_Check_(); Calc_Ship_Level_()
 /**
  * @brief Advances per-turn unit experience and related hero mastery effects.
@@ -5158,7 +5147,6 @@ void AI_Kill_Lame_Units(void)
 
 // WZD o140p28
 // drake178: AI_GetAvgUnitCosts()
-// ¿ MoO2  Module: AIBUILD  Mean_Ship_Strength_() ?
 /*
 ; calculates and sets into the wizard record the
 ; average combat unit value (total cost / count) of
@@ -5248,7 +5236,6 @@ void AI_Calculate_Average_Unit_Cost(void)
 
 // WZD o141p01
 // drake178:  GAME_AutoSave()
-// MoO2  Module: NEXTTURN  Do_Autosave_()
 /*
 ; if the current turn is divisible by 4, saves the game
 ; into slot index 8 (SAVE9.GAM), the "continue" save
@@ -5273,7 +5260,6 @@ void Do_Autosave(void)
 
 
 // DNE in MoM
-// MoO2  Module: NEXTTURN  Get_Winner_()
 /*
 e.g., `magic_master_idx = Get_Winner();`
 */

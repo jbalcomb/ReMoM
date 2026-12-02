@@ -58,7 +58,6 @@ unsigned long g_rng_seg_idx = 0;   /* Random() draws since that reseed       */
 
 // WZD s01p07
 // drake178: RNG_WeightedPick16()
-// MoO2  Module: KEN  Get_Weighted_Choice_()
 // MGC  int16_t Get_Weighted_Choice_MGC(int16_t * weight_array, int16_t weight_count)
 int16_t Get_Weighted_Choice(int16_t * weight_array, int16_t weight_count)
 {
@@ -117,7 +116,6 @@ restart_sum:
 
 
 // WZD s01p08
-// MoO2  Module: KEN  Get_Weighted_Choice_Long_()
 /* only difference is the type for the weights and the sum */
 int16_t Get_Weighted_Choice_Long(int32_t * weight_array, int16_t weight_count)
 {
@@ -177,7 +175,6 @@ restart_sum:
 
 
 // WZD s01p09
-// MoO2  Module: KEN  Get_Weighted_Best_Choice_()
 /*
 OON XREF:  none - no caller in WIZARDS.EXE
 
@@ -217,7 +214,6 @@ int16_t Get_Weighted_Best_Choice(uint16_t * weight_array, int16_t weight_count, 
 
 
 // WZD s01p10
-// MoO2  Module: KEN  Get_Weighted_Choice_Best_Long_()
 /*
 OON XREF:  none - no caller in WIZARDS.EXE
 

@@ -319,7 +319,6 @@ static void VGA_ReadScreenLine(int line, char *scanline_buffer)
 }
 
 // WZD s24p05
-// MoO2  Module: capture  Release_Version()  Address: 01:00110B34
 void Release_Version(void)
 {
     TRACE_ENTER();
@@ -328,14 +327,12 @@ void Release_Version(void)
 }
 
 // WZD s24p06
-// MoO2  Module: capture  Check_Release_Version()  Address: 01:00110B5C
 int Check_Release_Version(void)
 {
     return release_flag;
 }
 
 // WZD s24p07
-// MoO2  Module: capture  Screen_Flic_Capture()  Address: 01:001101F0
 void Screen_Picture_Capture(int16_t x1, int16_t y1, int16_t x2, int16_t y2, byte_ptr pict_seg)
 {
     int16_t width;
@@ -356,7 +353,6 @@ void Screen_Picture_Capture(int16_t x1, int16_t y1, int16_t x2, int16_t y2, byte
 }
 
 // WZD s24p08
-// MoO2  Module: shear  Capture_Screen_Block_()  Address: 01:0014791B
 void Capture_Screen_Block(byte_ptr frame_data, int16_t x1, int16_t y1, int16_t x2, int16_t y2)
 {
     byte_ptr buffer;

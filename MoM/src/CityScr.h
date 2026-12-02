@@ -95,7 +95,6 @@ void City_Screen_Allocate_First_Block(void);
 void Draw_Building_Picture_To_Bitmap(int16_t city_idx, int16_t bldg_idx, int16_t * x1, int16_t * y1, int16_t * width, int16_t * height, SAMB_ptr bitmap);
 
 // WZD o54p16
-// MoO2  Module: COLCALC  Colony_Can_Afford_To_Buy_Product_()
 int16_t City_Can_Buy_Product(void);
 
 // WZD o54p17

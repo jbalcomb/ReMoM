@@ -475,7 +475,6 @@ void Print_Clipped_Character(int16_t x, int16_t y, int8_t char_num, int16_t skip
 
 // WZD s18p09
 // drake178: VGA_DrawPartialGlyph()
-// ¿ MoO2  Module: fonts  Print_Clipped_Letter() ?
 void Print_Clipped_Letter(int16_t x_start, byte_ptr font_data_offset);
 
 
@@ -564,7 +563,6 @@ void Apply_Palette(void);
 
 // WZD s21p02
 // drake178: VGA_DAC_DimWrite()
-// ¿ MoO2  Module: palstore  Cycle_Palette_() Darken_Palette_() Tint_Palette_() ?
 void Cycle_Palette(int16_t percent);
 
 

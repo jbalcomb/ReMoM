@@ -834,7 +834,6 @@ Done:
 }
 
 // WZD s19p05
-// MoO2  Module: paragrph  Get_Paragraph_Max_Height()
 int16_t Get_Paragraph_Max_Height(int16_t max_width, char * string)
 {
     int16_t ymax;
@@ -856,7 +855,6 @@ int16_t Get_Paragraph_Max_Height(int16_t max_width, char * string)
 
 // WZD s19p06
 // drake178: VGA_GetTextWidth
-// EXACT  MoO2  Module: paragrph  Get_Paragraph_Max_Width()
 int16_t Get_Paragraph_Max_Width(int16_t max_width, char * string, int16_t print_type)
 {
     int16_t x2max = 0;

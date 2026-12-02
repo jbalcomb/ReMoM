@@ -454,7 +454,6 @@ int16_t Battle_Unit_Hit_Points(struct s_BATTLE_UNIT * battle_unit)
 
 
 // WZD o116p06
-// MoO2  Module: COMBINIT  Load_Combat_Ship_()
 void Load_Battle_Unit(int16_t unit_idx, struct s_BATTLE_UNIT * battle_unit)
 {
     int16_t item_charges = 0;

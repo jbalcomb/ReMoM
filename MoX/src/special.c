@@ -169,7 +169,6 @@ int16_t Delta_XY_With_Wrap(int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16
 
 // WZD s23p04
 // drake178: UU_Tile_PlotLine()
-// MoO2  Module: special  Path()
 // 1oom  util_math.c  util_math_line_plot()
 /*
 Unused in MoM

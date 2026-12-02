@@ -1009,7 +1009,6 @@ static void _sub_6ED5D_Draw(void)
 
 
 // WZD o84p05
-// MoO2  Module: DIP-SCRN  Get_Main_Diplomacy_Choices_();  Diplomacy_Set_Main_Options_();
 /*
 
 XREF:
@@ -1718,7 +1717,6 @@ static int16_t Diplomacy_Choose_Other_Wizard(int16_t break_alliance)
 
 
 // WZD o84p08
-// MoO2  Module: DIP-SCRN  Diplomacy_Display_Response_()
 /*
 
 IDK_Diplo_Response(71, 3);
@@ -1913,7 +1911,6 @@ static void Diplomacy_Display_Response(int16_t diplomatic_order, int16_t IDK2)
 
 // WZD o84p09
 // drake178: N/A  sub_6F6BB()
-// ¿ MoO2  Module: DIP-SCRN  Diplomacy_Need_Better_Offer_() ?
 /*
 AI counter-offer: the AI asks the human to add gold ((Random(8) + Random(8)) x _turn, rounded down to 25s, if the human can pay it) or the first of the human's exchange spells
 the human picks Agree / Forget It from a list
@@ -2379,7 +2376,6 @@ static void Diplomacy_Break_Treaty(void)
 
 
 // WZD o84p12
-// MoO2  Module: DIP-SCRN  Start_Diplomacy_Music_()
 /*
 Maybe, good,bad,neutral music
 
@@ -2866,7 +2862,6 @@ static void Diplomacy_Screen_Draw_Gargoyle_Eyes(void)
 
 
 // WZD o84p17
-// MoO2  Module: DIP-SCRN  Diplomacy_Fade_In_();  Draw_Diplomacy_Fade_In_Screen_();
 /*
 OON XREF
 */
@@ -2925,7 +2920,6 @@ static void Diplomacy_Screen_Fade_In(void)
 
 
 // WZD o84p19
-// ~ MoO2  Module: DIPLOMAC  Fleet_Strength_Comparison_()
 // drake178: DIPL_GetInvasionStr()
 /*
 ; sets into the return locations the value (cost) sum
@@ -3075,7 +3069,6 @@ static void Diplomacy_Greeting(void)
 
 
 // WZD o85p02
-// MoO2  Module: DIPLOMAC  Diplomacy_Growth_()
 /**
  * @brief Applies periodic diplomacy drift and relation adjustments between wizards.
  *
@@ -3383,7 +3376,6 @@ static int16_t Npc_Proposal(void)
 
 
 // WZD o85p04
-// MoO2  Module: DIPLOMAC  Diplomacy_Test_()
 // sub_70AFE()
 /*
 type indicates which temporary modifier to use
@@ -3551,7 +3543,6 @@ static int16_t Diplomacy_Test(int16_t type_modifier, int16_t type)
 
 // WZD o85p05
 // drake178: DIPL_LowestInterest()
-// MoO2  Module: DIPLOMAC  Find_Worst_Modifier_()
 /*
 ; returns the lowest out the target's treaty, trade,
 ; and peace interests towards the human player
@@ -3609,7 +3600,6 @@ static int16_t Find_Worst_Modifier(void)
 
 
 // WZD o85p06
-// MoO2  Module: DIPLOMAC  Limit_Treaty_Modifiers_()
 static void Limit_Treaty_Modifiers(void)
 {
     int16_t itr2 = 0;
@@ -3682,7 +3672,6 @@ void G_DIPL_PickSides(void)
 
 // WZD o85p09
 // drake178: DIPL_SignTreaty()
-// MoO2  Module: DIPLOMAC  Start_Treaty_()
 /*
 ; sets the selected treaty symmetrically between the
 ; two players, reduces their hostility to zero, and
@@ -3719,7 +3708,6 @@ static void Start_Treaty(int16_t player1, int16_t player2, int16_t type)
 
 // WZD o85p10
 // drake178: DIPL_SignPeaceTreaty()
-// MoO2  Module: DIPLOMAC  Declare_Peace_()
 /*
 ; creates a peace treaty between the selected players,
 ; improving relations, dropping city curses, setting
@@ -3784,7 +3772,6 @@ static void Declare_Peace(int16_t player1, int16_t player2)
 
 
 // WZD o85p11
-// MoO2  Module: DIPLOMAC  Adjust_Diplomat_Modifiers_()
 /**
  * @brief Applies a small uniform decay to bilateral diplomatic modifiers.
  *
@@ -3817,7 +3804,6 @@ static void Adjust_Diplomat_Modifiers(int16_t player1, int16_t player2)
 
 
 // WZD o85p12
-// MoO2  Module: DIPLOMAC  Change_Relations_()  Module: NETMOX  Russ_Change_Relations_()
 /**
  * @brief Applies a diplomatic relation delta between two contacted players.
  *
@@ -4142,7 +4128,6 @@ void Change_Relations(int16_t value, int16_t attacker_idx, int16_t defender_idx,
 
 
 // WZD o85p13
-// MoO2  Module: DIPLOMAC  Declare_War_()
 // 1oom  game\game_diplo.c  game_diplo_start_war()
 /*
 ; this starts the actual war, after calling the war
@@ -4219,7 +4204,6 @@ void Declare_War(int16_t attacker_idx, int16_t defender_idx)
 
 
 // WZD o85p14
-// MoO2  Module: DIPLOMAC  Break_Treaties_()
 // 1oom  game\game_diplo.c  game_diplo_break_treaty()
 /*
 
@@ -5260,7 +5244,6 @@ static void Npc_Diplomacy_Screen(void)
 
 
 // WZD o86p02
-// MoO2  Module: NPCDIPLO  NPC_To_NPC_Treaty_Negotiations_()
 /**
  * @brief Runs AI-to-AI diplomacy negotiations for treaties, spell trades, peace, and alliance war propagation.
  *
@@ -5898,7 +5881,6 @@ static void Diplomacy_Proposal_Response_Draw(void)
 
 
 // WZD o86p05
-// MoO2  Module: DIP-SCRN  Get_Diplomacy_Statement_();  ... Get_Text_Message_()
 /*
 ...loads DIPLOMSG data and message...
 
@@ -6284,7 +6266,6 @@ void Get_Diplomacy_Statement(int16_t diplomsg_0_record_number, int16_t player_id
 */
 
 // WZD o87p01
-// MoO2  Module: DIPLOMAC  Determine_First_Contacts_()
 /**
  * @brief Finalizes newly discovered wizard contacts for the human player.
  *
@@ -6321,7 +6302,6 @@ void Determine_First_Contacts(void)
 
 
 // WZD o87p02
-// MoO2  Module: NPCDIPLO  NPC_To_Human_Diplomacy_()
 void NPC_To_Human_Diplomacy(void)
 {
     int16_t Total_Score = 0;
@@ -6663,7 +6643,6 @@ void G_DIPL_SuperiorityWar(int16_t Player_1, int16_t Player_2)
 
 
 // WZD o87p05
-// MoO2  Module: NPCDIPLO  NPC_Required_Alliances_()
 void NPC_Required_Alliances(int16_t target_player_idx)
 {
     int16_t player1_idx = 0;
@@ -6702,7 +6681,6 @@ void NPC_Required_Alliances(int16_t target_player_idx)
 
 
 // WZD o87p06
-// MoO2  Module: DIP-SCRN  Resolve_Delayed_Diplomacy_Orders_()
 void Resolve_Delayed_Diplomacy_Orders(void)
 {
     int16_t itr = 0;
@@ -7298,7 +7276,6 @@ void DIPL_HumanWarOrPeace(int16_t player_idx)
 
 
 // WZD o88p03
-// MoO2  Module: DIPLOMAC  Modifier_Diplomacy_Adjustments_()
 // 1oom  game_turn.c  game_turn_update_mood_blunder()
 void Modifier_Diplomacy_Adjustments(void)
 {

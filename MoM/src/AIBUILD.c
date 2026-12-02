@@ -85,7 +85,6 @@ void Player_All_Colony_Autobuild(int16_t player_idx)
 /*
 ; WARNING: can't produce settlers or engineers in more than one city simultaneously
 */
-// MoO2  Module: AIBUILD  Player_Colony_Autobuild_()  |->  Assign_Colony_New_Building_()
 /*
 ¿ HP vs. CP vs. NP ?
 */
@@ -475,7 +474,6 @@ void Player_Colony_Autobuild_CP(int16_t player_idx, int16_t city_idx)
 
 
 // WZD o157p03
-// MoO2  Module: AIBUILD  Player_Colony_Autobuild_()  |->  Assign_Colony_New_Building_()
 /*
 ¿ HP vs. CP vs. NP ?
 */
@@ -606,7 +604,6 @@ void Player_Colony_Autobuild_NP(int16_t city_idx)
 
 // WZD o157p04
 // drake178: AI_BuyCityProd()
-// MoO2  Module: COLCALC  Colony_Buy_Outright_()
 /*
 ; determines whether the current production of the
 ; selected city is worth buying out, and does so if it
@@ -657,7 +654,6 @@ void AI_Player_City_Buy_Production(int16_t player_idx, int16_t city_idx)
 
 
 // WZD o157p05
-// MoO2  Module: AIBUILD  Player_Colony_Autobuild_()  |->  Assign_Colony_New_Building_()
 /*
 
 XREF:

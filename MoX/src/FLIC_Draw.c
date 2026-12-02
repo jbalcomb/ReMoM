@@ -69,7 +69,6 @@ int16_t file_animation_entry_num;
 */
 
 // WZD s21p07
-// ¿ MoO2  Module: animate  Set_Animation_Palette() ?
 // Load_Animation_Palette()
 // ¿ vs. MoO2  Draw_Palette() ?
 void FLIC_Load_Palette(SAMB_ptr p_FLIC_Header, int16_t frame_index)
@@ -255,7 +254,6 @@ void FLIC_Draw_Frame(int16_t x_start, int16_t y_start, int16_t width, byte_ptr f
 
 
 // WZD s29p02
-// MoO2  Module: animate  Remap_Draw() |-> Remap_Draw_Animated_Sprite(); ... Module: remap  unsigned int picture_remap_color_list[256]  Address: 02:001B479C
 // 1oom  lbxgfx_draw_pixels_fmt1()
 /*
     MoO2
@@ -420,7 +418,6 @@ void Remap_Draw(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_
 
 
 // WZD s30p01
-// MoO2  Module: bitmap  Copy_Bitmap_To_Bitmap()
 // ¿ 1oom  gfxaux.c  gfx_aux_draw_frame_to() ?
 void Copy_Bitmap_To_Bitmap(SAMB_ptr target_bitmap, SAMB_ptr source_bitmap)
 {
@@ -475,7 +472,6 @@ void Create_Picture(int16_t width, int16_t height, byte_ptr pict_seg)
 
 
 // WZD s30p03
-// MoO2  Module: bitmap  Shear_Bitmap_Y()
 // 1oom ?
 /*
     function (0 bytes) Shear_Bitmap_Y
@@ -636,7 +632,6 @@ void Shear_Bitmap_Y(int16_t x1, int16_t shear1, int16_t x2, int16_t shear2, byte
 
 
 // WZD s30p04
-// MoO2  Module: bitmap  Shear_Array_Bitmap_Y()
 /*
     function (0 bytes) Shear_Array_Bitmap_Y
     Address: 01:0012DC95
@@ -751,7 +746,6 @@ void Shear_Array_Bitmap_Y(int8_t * shear_array, SAMB_ptr bitmap)
 
 
 // WZD s30p05
-// MoO2  Module: bitmap  Shear_Array_Bitmap_X()
 /*
     function (0 bytes) Shear_Array_Bitmap_X
     Address: 01:0012DED2
@@ -907,7 +901,6 @@ void Create_Blank_Picture(int16_t width, int16_t height, byte_ptr pict_seg, uint
 
 
 // WZD s30p09
-// MoO2  Module: replace  Replace_Color_All()
 /*
     replaces all colors with replacement color, excluding transparent
 */
@@ -939,7 +932,6 @@ void Replace_Color_All(SAMB_ptr pict_seg, int16_t replacement_color)
 
 
 // WZD s30p10
-// ¿ MoO2  Module: animate  Draw_Palette() ?
 /*
     tests 'frames have palettes'
     loads palette from frame 0
@@ -959,7 +951,6 @@ void Load_Palette_From_Animation(SAMB_ptr picture)
 
 
 // WZD s30p11
-// MoO2  Module: animate  Draw(); |-> Remap_Draw(); Draw_No_Glass(); ... Remap_Draw_Animated_Sprite();
 /*
 
 picture
@@ -1261,8 +1252,6 @@ void Draw_Picture_To_Bitmap(SAMB_ptr source_picture, SAMB_ptr destination_bitmap
 
 
 // WZD s30p14
-// MoO2  Module: animate  Set_Animation_Frame()
-// looks like MoO2  Module: file_ani  Set_File_Animation_Frame()
 void Set_Animation_Frame(SAMB_ptr picture, int16_t frame_num)
 {
     int16_t loop_length = 0;
@@ -1281,7 +1270,6 @@ void Set_Animation_Frame(SAMB_ptr picture, int16_t frame_num)
 
 
 // WZD s30p15
-// MoO2  Module: animate  Reset_Animation_Frame()
 void Reset_Animation_Frame(SAMB_ptr picture)
 {
     FLIC_SET_CURRENT_FRAME(picture, 0);
@@ -1330,7 +1318,6 @@ int16_t FLIC_Get_Height(SAMB_ptr p_FLIC_Header)
 
 // WZD s30p20
 // drake178: VGA_WndDrawRotateImg()
-// MoO2  Module: bitmap  Draw_Bitmap_Rotated()
 /*
     BCC 3.1 codegen test (-mm -a -d): matches the asm (SI = pict_seg, DI = height) apart from link-time and -S artifacts (push cs / call near ptr vs call far ptr, retf vs ret)
     height must be declared before width: declared after it, BCC 3.1 puts width in DI instead
@@ -1357,7 +1344,6 @@ void Draw_Bitmap_Rotated(int16_t x, int16_t y, int16_t angle, SAMB_ptr pict_seg)
 
 // WZD s30p21
 // drake178: VGA_WndDrawImageRect()
-// MoO2  Module: bitmap  Draw_Bitmap_Animation_Block()
 /*
 High-level coordinate transformation and clipping pipeline.
     OGBUG: max_y / min_y seeds are backwards and the compares are unsigned; min_y never moves, a negative corner y becomes max_y and fails the window test
@@ -2080,7 +2066,6 @@ void UU_VGA_WndDrawTransform(int16_t lm_x, int16_t lm_y, int16_t rm_x, int16_t r
 
 // WZD s30p23
 // drake178: VGA_RotateRect()
-// MoO2  Module: bitmap  Get_Rotated_Pixels()
 /*
     BCC 3.1 codegen test (-mm -a -d): matches the asm exactly (apart from the -S artifact retf vs ret)
 */
@@ -2223,7 +2208,6 @@ void Draw_Picture_Windowed(int16_t x1, int16_t y1, byte_ptr pict_seg)
 
 
 // WZD s30p26
-// MoO2  Module: bitmap  Mask_Out_Bitmap_With_Bitmap() |-> Mask_Bitmap_Pixels_()
 /*
     no RLE
         so, ~"bitmap"
@@ -2365,7 +2349,6 @@ void Clipped_Copy_Bitmap(int16_t x, int16_t y, byte_ptr dst_pict_seg, byte_ptr s
 
 // WZD s30p27
 // drake178: LBX_IMG_Overlay()
-// MoO2  Module: bitmap  Mask_Out_Bitmap_With_Bitmap() |-> Mask_Bitmap_Pixels_Inverse_()
 /*
 ; overlays one LBX image onto another, trimming the
 ; source if necessary; x and y are the coordinates
@@ -2507,7 +2490,6 @@ void Clipped_Copy_Mask(int16_t x, int16_t y, SAMB_ptr target_bitmap, SAMB_ptr ma
 
 
 // WZD s30p28
-// ¿ MoO2  Module: bitmap  Mask_Out_Colors() ?
 // ¿ Replace_Color_Range() ?
 void Transparent_Color_Range(SAMB_ptr bitmap, int16_t color_start, int16_t color_end)
 {
@@ -2610,7 +2592,6 @@ void Clear_Bitmap_Region(int16_t x1, int16_t y1, int16_t x2, int16_t y2, byte_pt
 // drake178: LBX_IMG_Resize()
 // STARMAP.EXE  s39p22  gfx_aux_scale()
 // 1oom: C:\STU\developp\1oom\src\gfxaux.c  void gfx_aux_scale(struct gfx_aux_s *aux, int xscale, int yscale)
-// MoO2  Module: bitmap  Scale_Bitmap()
 /*
 MoO2  Module: bitmap
     function (0 bytes) Scale_Bitmap
@@ -2716,7 +2697,6 @@ void Scale_Bitmap(SAMB_ptr bitmap, int16_t scale_x, int16_t scale_y)
 
 // WZD s30p35
 // VGA_FILEH_LoadFirst()
-// MoO2  Module: file_ani  Open_File_Animation()
 /*
 MoO2
 Module: file_ani
@@ -2959,7 +2939,6 @@ void FLIC_Set_LoopFrame_1(SAMB_ptr p_FLIC_Header)
 
 
 // WZD s30p42
-// MoO2: Module: bitmap  Outline_Bitmap() |-> Outline_Bitmap_Pixels_()
 // checks transparent, outline color  (NOT > 223)
 void Outline_Bitmap_Pixels(SAMB_ptr pict_seg, uint8_t outline_color)
 {
@@ -3061,7 +3040,6 @@ void Outline_Bitmap_Pixels(SAMB_ptr pict_seg, uint8_t outline_color)
 
 
 // WZD s30p43
-// MoO2: Module: bitmap  Outline_Bitmap() |-> Outline_Bitmap_Pixels_No_Glass_()
 // checks transparent, outline color, and > 223
 void Outline_Bitmap_Pixels_No_Glass(SAMB_ptr pict_seg, uint8_t outline_color)
 {
@@ -3213,7 +3191,6 @@ void Bitmap_Aura_Pixels(SAMB_ptr pict_seg, uint8_t aura_color, uint8_t * color_l
 
 
 // WZD s30p46
-// EXACT  MoO2  Module: bitmap  Get_Bitmap_Actual_Size()
 /*
 sets x, y, w, h based on the first and last non-transparent pixel
     No RLE, therefore "Bitmap", per MoO2
@@ -3295,7 +3272,6 @@ int16_t CS031_width;
 // WZD seg031:0012
 
 // WZD s31p01
-// MoO2  Module: animate  Clipped_Draw_Animated_Sprite()
 // 1oom  lbxgfx.c  lbxgfx_draw_pixels_offs_fmt0()
 static void Clipped_Draw_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr frame_data)
 {
@@ -3768,7 +3744,6 @@ static void lbxgfx_draw_pixels_offs_fmt0(int x0, int y0, int width, int h, int s
 
 
 // WZD s31p02
-// MoO2  Module:   Remap_Clipped_Draw_Animated_Sprite()
 static void Clipped_Remap_Draw_Frame__NOP(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr frame_data)
 {
 
@@ -4077,7 +4052,6 @@ void Remap_Draw_Picture_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte
 
 // WZD s33p07
 // drake178: 
-// MoO2  Module: shear  Mask_Bitmap_Pixels_()
 // 1oom  gfxaux.c  static void gfx_aux_overlay_do_normal(uint8_t *dest, const uint8_t *src, int w, int h, int destskipw, int srcskipw)
 /*
 doesn't copy transparent pixels
@@ -4380,7 +4354,6 @@ static uint16_t m_vanish_bitmap_dither_seed = 0;
 uint8_t m_dither_threshold_matrix[] = {42,68,35,1,70,25,79,59,63,65,6,46,82,28,62,92,96,43,28,37,92,5,3,54,93,83,22,17,19,96,48,27,72,39,70,13,68,100,36,95,4,12,23,34,74,65,42,12,54,69,48,45,63,58,38,60,24,42,30,79,17,36,91,43,89,7,41,43,65,49,47,6,91,30,71,51,7,2,94,49,30,24,85,55,57,41,67,77,32,9,45,40,27,24,38,39,19,83,30,42,34,16,40,59,5,31,78,7,74,87,22,46,25,73,71,30,78,74,98,13,87,91,62,37,56,68,56,75,32,53,51,51,42,25,67,31,8,92,8,38,58,88,54,84,46,10,10,59,22,89,23,47,7,31,14,69,1,92,63,56,11,60,25,38,49,84,96,42,3,51,92,37,75,21,97,22,49,100,69,85,82,35,54,100,19,39,1,89,28,68,29,94,49,84,8,22,11,18,14,15,10,17,36,52,1,50,20,57,99,4,25,9,45,10,90,3,96,86,94,44,24,88,15,4,49,1,59,19,81,97,99,82,90,99,10,58,73,23,39,93,39,80,91,58,59,92,16,89,57,12,3,35,73,56,29,47};
 
 // WZD s33p15
-// MoO2  Module: bitmap  Vanish_Bitmap()
 // MoO2  Moudle: shear   Vanish_Bitmap_Pixels_()
 // WZD 2459:07E5
 // proc Vanish_Bitmap far
@@ -4424,7 +4397,6 @@ void Vanish_Bitmap(SAMB_ptr bitmap, int16_t percent)
 
 
 // WZD s33p16
-// MoO2  Module: bitmap  Gray_Scale_Bitmap()
 void Gray_Scale_Bitmap(SAMB_ptr bitmap, int16_t color_index)
 {
     uint8_t * src_sgmt = NULL;
@@ -4487,7 +4459,6 @@ void Gray_Scale_Bitmap(SAMB_ptr bitmap, int16_t color_index)
 }
 
 // WZD s33p17
-// MoO2  Module: bitmap  Gray_Scale_Bitmap() ... inverse_flag = ST_TRUE
 /*
 vs. Gray_Scale_Bitmap()
 ...divides the luminance value by 32, instead of 16, creating a shorter, more compressed intensity range

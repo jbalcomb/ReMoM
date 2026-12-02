@@ -1112,7 +1112,6 @@ int16_t IsPassableTower(int16_t wx, int16_t wy)
 */
 
 // WZD o68p01
-// ? MoO2  Module: MAINSCR  Center_Map_() ?
 /*
     map_x, map_y are the top-left corner of the movement map, in world coordinates
     seeting _prev_world_x, y causes the next map draw to jump to the new coordinates
@@ -1493,7 +1492,6 @@ void Draw_Map_Cities_In_Map_Window(int16_t screen_x, int16_t screen_y, int16_t m
 
 // WZD o68p06
 // drake178: TILE_Explore()
-// MoO2  Module: PLNTSUM  code (0 bytes) Set_Planet_Explored_Flags_()  Address: 01:0009BB40
 /*
     called from Units_In_Tower()
         only for human_player_idx

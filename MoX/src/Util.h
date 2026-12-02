@@ -76,12 +76,9 @@ void Clear_Memory(int8_t * s, int32_t n);
 void Set_Memory(int8_t * s, int32_t n, int16_t c);
 
 // WZD s22p20
-// MoO2  Module: strings  Swap()
-// MoO2  Module: strings  Swap_Short()
 void Swap_Short(int16_t * word1, int16_t * word2);
 
 // WZD s22p21 MEM_SwapBytes()
-// MoO2  Module: strings  Swap_Char()
 
 // WZD s22p22 _fmemcpy()
 // Copy_Memory()

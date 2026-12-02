@@ -748,7 +748,6 @@ int16_t Init_Outpost(void)
 
 // WZD o55p06
 // drake178: CTY_TakeOver()
-// ¿ MoO2  Module: INVASION  Change_Colony_Ownership_() ?  ... Check_Rebellion_() |->  Change_Colony_Ownership_()
 void Change_City_Ownership(int16_t city_idx, int16_t player_idx)
 {
     int16_t city_count = 0;
@@ -848,7 +847,6 @@ _CITIES[city_idx].wx, _CITIES[city_idx].wy, _CITIES[city_idx].wp, 2);  // TODO  
 }
 
 // WZD o55p07
-// ~ MoO2  Module: CMBTFIRE  Apply_Damage_To_Planet_()
 /*
 city_idx
     index into _CITIES[]
@@ -1045,7 +1043,6 @@ void Turn_Off_City_Enchantment(int16_t city_idx, int16_t ench_idx)
 
 // WZD o55p12
 // drake178: CTY_DestroyBuilding()
-// MoO2  Module: ERICNET  Remove_Building_()
 /*
 */
 /*
@@ -1370,7 +1367,6 @@ void City_Cancel_Production(int16_t city_idx)
 
 
 // WZD o55p18
-// MoO2  Module: MAINTAIN  Building_Worth_()
 /*
 What the asm fixes. The call site pushes [_city_idx] first and [bp+cityscape_bldg_idx] second, then cleans up with pop cx / pop cx (4 bytes). Borland pushes arguments right to left, so the call was written as:
 building_value = City_Sell_Building_Value(cityscape_bldg_idx, _city_idx);
@@ -1459,7 +1455,6 @@ void Player_City_Buy_Production(int16_t player_idx, int16_t city_idx)
 
 // WZD o55p21
 // drake178: CTY_GetProdBuyCost()
-// MoO2  Module: COLCALC  Colony_Cost_To_Buy_Product_()
 /*
     Production Cost:
         0%: 4x
@@ -2224,8 +2219,6 @@ void City_Screen_Draw_Population_Row(int16_t city_idx, int16_t xstart, int16_t y
 
 // WZD o55p31
 // drake178: ¿ ?
-// MoO2  Module: COLONY  Add_Job_Fields_()
-// MoO2  Module: COLONY  Add_Move_Colonist_Job_Field_For_()
 void City_Screen_Add_Fields_Population_Row(int16_t city_idx, int16_t xstart, int16_t ystart)
 {
     int16_t rebel_count = 0;

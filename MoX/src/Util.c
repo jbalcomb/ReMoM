@@ -151,7 +151,6 @@ void Clear_Screens(void)
 
 // WZD s22p09
 // drake178: STR_ToUpper()
-// MoO2  Module: strings  String_To_Upper()
 void String_To_Upper(char * string)
 {
     int16_t itr = 0;
@@ -177,7 +176,6 @@ void String_To_Upper(char * string)
 
 // WZD s22p10
 // drake178: UU_STR_ToLower()
-// MoO2  Module: strings  String_To_Lower()
 void String_To_Lower(char * string)
 {
     int16_t itr = 0;
@@ -358,7 +356,6 @@ void Clear_Structure(int16_t record_index, uint8_t * records, int16_t record_siz
 
 
 // WZD s22p16
-// MoO2  Module: strings  Delete_Structure() |-> Module: struct  Copy_Structure_()
 /*
     looks like assembly code; may be MS C; translated 1:1 in MoO2
     
@@ -487,7 +484,6 @@ rep stosb
 
 
 // WZD s22p19
-// MoO2  Module: struct  Set_Memory_()
 /*
     s
     n   number of bytes

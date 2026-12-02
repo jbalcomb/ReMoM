@@ -420,7 +420,6 @@ void Init_Summoning_Circle_And_Spell_Of_Mastery(void)
 
 
 // MGC o56p6
-// MoO2  Module: KEN  Init_NPC_Personalities_Objectives_Themes_()
 /*
 sets the primary and secondary realms into each player's wizard record, then rolls out the AI personalities and objectives based on that and the retorts already stored
 BUG: the guaranteed AI researchable spells for Hard and Impossible will also remove those spells if the wizard already has them
@@ -1863,7 +1862,6 @@ END: Knowable - Very Rare
 
 // MGC o56p11
 // drake178: NEWG_ClearEvents()
-// ¿ ~== MoO2  Module: REPORT  Initialize_Reports_() ?
 /*
 ; clears the event data structure by setting the status
 ; of all events to 0
@@ -1898,7 +1896,6 @@ void Initialize_Events(void)
 }
 
 // MGC o56p12
-// MoO2  Module: INITGAME  Init_Leaders_()
 /**
  * @brief Initializes hero records for every player at new-game start.
  *

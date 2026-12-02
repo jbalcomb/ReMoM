@@ -244,7 +244,6 @@ SAMB_ptr Allocate_Next_Block(SAMB_ptr SAMB_head, uint16_t size);
 
 // WZD s08p15
 // drake178: LBX_Alloc_GetFree()
-// ¿ MoO2  Module: allocate  Get_Remaining_Block_Space() ?
 uint16_t Get_Free_Blocks(SAMB_ptr SAMB_head);
 
 // WZD s08p16

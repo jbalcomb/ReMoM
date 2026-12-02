@@ -638,7 +638,6 @@ void Enable_Mouse_Wait(void)
 // WZD s36p20
 // drake178: GUI_GetMouseFocus()
 // AKA Get_Mouse_Field()
-// MoO2  Module: fields  Auto_Input()
 /*
 
 What does this do on New Game Screen 1?
@@ -657,7 +656,6 @@ int16_t Auto_Input(void)
 // WZD s36p33
 
 // WZD s36p34
-// MoO2  Module: fields  Add_Input_Field()
 /*
     function (0 bytes) Add_Input_Field
     Address: 01:00115E3B
@@ -963,7 +961,6 @@ int16_t Add_Clipped_Picture_Field__NIU(int16_t xmin, int16_t ymin, SAMB_ptr pict
 
 
 // WZD s36p41
-// MoO2  Module: fields  Set_Button_Down_Offsets()
 void Set_Button_Down_Offsets(int16_t x, int16_t y)
 {
     down_x = x;
@@ -2515,7 +2512,6 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
 
 // WZD s36p60
-// MoO2  Module: fields  Get_List_Field()
 // drake178: GUI_CreateTextDialog();
 /*
 ; creates a multi-selection text response dialog based
@@ -3050,7 +3046,6 @@ int16_t Move_Dialog_Highlight(int16_t y_direction)
 
 
 // WZD s36p63
-// MoO2  Module: fields  Clear_Fields_Above()
 void Clear_Fields_Above(int16_t field_num)
 {
     fields_count = field_num + 1;
@@ -3736,7 +3731,6 @@ void Push_Field_Down(int16_t field_num, int16_t l_mx, int16_t l_my)
 // AKA Set_Redraw_Function()
 // AKA SCRN_Set_Redraw_Function()
 // AKA GUI_Set_Redraw_Function()
-// MoO2  Module: fields  Assign_Auto_Function()
 void Assign_Auto_Function(void (*auto_function)(void), uint16_t delay)
 {
 
@@ -3759,7 +3753,6 @@ void Assign_Auto_Function(void (*auto_function)(void), uint16_t delay)
 // WZD s36p77
 // drake178: GUI_SaveRedrawFn()
 // AKA SCRN_SaveRedrawFn()
-// MoO2  Module: fields  Save_Auto_Function()
 void Save_Auto_Function(void)
 {
     function2 = function;
@@ -3768,7 +3761,6 @@ void Save_Auto_Function(void)
 // WZD s36p78
 // drake178: GUI_LoadRedrawFn
 // AKA SCRN_LoadRedrawFn()
-// MoO2  Module: fields  Restore_Auto_Function()
 void Restore_Auto_Function(void)
 {
     function = function2;
@@ -3780,7 +3772,6 @@ void Restore_Auto_Function(void)
 // drake178: GUI_DisableRedraw()
 // AKA Disable_Redraw_Function()
 // AKA SCRN_DisableRedraw()
-// MoO2  Module: fields  Deactivate_Auto_Function()
 void Deactivate_Auto_Function(void)
 {
     auto_active_flag = ST_FALSE;
@@ -3788,7 +3779,6 @@ void Deactivate_Auto_Function(void)
 
 // WZD s36p80
 // drake178: UU_GUI_EnableRedraw(void)
-// MoO2  Module: fields  Activate_Auto_Function()
 void Activate_Auto_Function(void)
 {
     auto_active_flag = ST_TRUE;
@@ -3799,7 +3789,6 @@ void Activate_Auto_Function(void)
 // drake178: GUI_CallRedrawFn
 // AKA Call_Redraw_Function()
 // AKA SCRN_CallRedrawFn()
-// MoO2  Module: fields  Invoke_auto_function()
 void Invoke_Auto_Function(void)
 {
     if(auto_active_flag == ST_TRUE)
@@ -3810,7 +3799,6 @@ void Invoke_Auto_Function(void)
 
 
 // WZD s36p82
-// MoO2  Module: fields  Quick_Call_Auto_Function()
 void Quick_Call_Auto_Function(void)
 {
     if(auto_active_flag == ST_TRUE)
@@ -3834,7 +3822,6 @@ void Quick_Call_Auto_Function(void)
 // drake178: GUI_NormalRedraw()
 // AKA GUI_Redraw_WaitTimer
 // AKA SCRN_Redraw_WaitTimer
-// MoO2  Module: fields  Call_Auto_Function()
 void Call_Auto_Function(void)
 {
 

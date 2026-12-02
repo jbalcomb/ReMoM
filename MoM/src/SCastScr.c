@@ -997,7 +997,6 @@ int16_t Map_Square_Is_Targetable(int16_t mx, int16_t my)
 
 // WZD o70p14
 // drake178: sub_5D20A()
-// MoO2  Module: COMBAT1  Assign_Mouse_Images_()
 /*
 Spell_Casting_Screen_Assign_Mouse_Images
 */

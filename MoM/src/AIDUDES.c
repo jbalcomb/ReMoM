@@ -161,7 +161,6 @@ static void AI_Log_Metrics(void)
 
 
 // WZD o145p02
-// ¿ MoO2  Module: AIDATA  Compute_AI_Data_() ?
 void AI_Next_Turn(void)
 {
     int i;                  /* _DI_itr_units__peace */

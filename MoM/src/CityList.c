@@ -692,7 +692,6 @@ void Update_Cities_List(void)
 
 
 // WZD o65p07
-// MoO2  Module: COLSUM  Add_Fields_()
 void CityList_Add_List_Fields(void)
 {
     int16_t x1;

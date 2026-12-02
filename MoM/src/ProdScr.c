@@ -487,7 +487,6 @@ void Production_Screen_Load(void)
 
 
 // WZD o56p03
-// MoO2  Module: MAINSCR  Allocate_First_Block_()
 void Production_Screen_Allocate_First_Block(void)
 {
     int16_t unit_type;
@@ -862,7 +861,6 @@ void Building_Allows_List(int16_t bldg_idx, int16_t * allows_list_count, int16_t
 
 // WZD o56p08
 // drake178: CTY_GetProducables()
-// MoO2  Module: COLBLDG  Calculate_Building_Array_() + Calculate_Military_Array_()
 /*
 fills the return array and counts
 with the units and buildings/projects
@@ -1327,7 +1325,6 @@ int16_t City_Production_Cost(int16_t production_idx, int16_t city_idx)
 
 // WZD o56p11
 // drake178: N/A
-// MoO2  Module: COLCALC  Colony_N_Turns_To_Produce_()
 int16_t City_N_Turns_To_Produce(int16_t production_cost, int16_t city_idx)
 {
 

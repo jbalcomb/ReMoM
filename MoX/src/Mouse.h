@@ -154,7 +154,6 @@ void Mouse_Button_Handler(void);
 
 // WZD s35p12
 // drake178: MOUSE_INT_Handler()
-// MoO2  Module: mouse  User_Mouse_Handler()
 // void User_Mouse_Handler(int16_t max, int16_t buttons, int16_t mcx, int16_t mdx);;
 /* PLATFORM */  void User_Mouse_Handler(int16_t buttons, int16_t mx, int16_t my);
 

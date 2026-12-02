@@ -639,7 +639,6 @@ Done:
 
 
 // WZD o080p02
-// MoO2  Module: Events  Event_Twiddle_()
 /**
  * @brief Advances and resolves all currently active world events for the turn.
  *
@@ -1499,7 +1498,6 @@ void Show_Event_Message(void)
 
 // WZD o081p02
 // drake178: EVNT_ComposeMessage()
-// MoO2  Module: EVENTS  Get_Event_Message_()
 /*
 ; composes an event message based on global variables,
 ; replacing any data bytes found in the string loaded
@@ -1681,7 +1679,6 @@ void Get_Event_Message(void)
 
 
 // WZD o081p03
-// MoO2  Module: EVENTS  Get_Event_Victim_()
 /**
  * @brief Selects a target wizard for a random event using weighted power.
  *
@@ -1790,7 +1787,6 @@ int16_t Get_Event_Victim(int16_t event_type)
 
 // WZD o081p04
 // drake178: EVNT_PickCity()
-// MoO2  Module: Events  ~ Pick_Random_Colony_No_Outpost_()  || Pick_Random_Colony_No_Capitol_()
 /*
 ; picks a random city of the selected player that has
 ; a racial unrest modifier of 1 or less (i.e. won't

@@ -695,7 +695,6 @@ void Build_Spellbook(int16_t spell_list_type, int16_t page_spell_count)
 
 // WZD o117p05
 // drake178: sub_9A9E8()
-// ¿ ~ MoO2  Module: COLCALC  Player_N_Turns_Until_Research_Complete_() ?
 /* BEGIN:   REBUG */
 // int16_t UU_IDK_turn_to_cast__STUB(int16_t player_idx)
 // {
@@ -2995,7 +2994,6 @@ void BigBook_Compose(int16_t page, SAMB_ptr pict_seg, int16_t flag)
 
 
 // WZD o118p11
-// ~ MoO2  Module: TECH  Tech_Select_()
 void Spell_Research_Select(void)
 {
     int16_t Spell_GUI_Controls[NUM_RESEARCH_SPELLS] = { 0, 0, 0, 0, 0, 0, 0, 0 };

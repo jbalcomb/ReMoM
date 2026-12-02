@@ -1445,10 +1445,6 @@ void City_Screen_Draw2(void)
 
 
 // WZD o54p04
-// MoO2  Module: COLONY  Add_Fields_()
-// MoO2  Module: COLONY  Add_Screen_Fields_()
-// MoO2  Module: COLONY  Add_Job_Fields_()
-// MoO2  Module: COLONY  Add_Move_Colonist_Job_Field_For_()
 void City_Screen_Add_Fields(void)
 {
     int16_t y2 = 0;
@@ -1500,10 +1496,8 @@ void City_Screen_Add_Fields(void)
 
 
 // WZD o54p05
-// MoO2  Module: COLONY  Add_Screen_Fields_() |-> Add_Bldg_Fields_()
 // 000BE486 cmp     _colony_bldgs[eax], 0
 // 000BE4EF mov     _colony_bldg_fields[ebx], -1000
-// MoO2  Module: COLONY  N_Bldgs_()
 void Cityscape_Add_Fields(void)
 {
     int16_t y2;
@@ -1696,7 +1690,6 @@ void City_Built_Building_Message(int16_t x, int16_t y, int16_t city_idx, int16_t
 
 
 // WZD o54p09
-// MoO2  Module: NAMESTAR  Change_Home_Star_Name_Popup_
 void Change_Home_City_Name_Popup(int16_t city_idx)
 {
     uint8_t color_array[14] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -1886,7 +1879,6 @@ void City_Screen_Load(void)
 
 
 // WZD o54p14
-// MoO2  Module: MAINSCR  Allocate_First_Block_()
 /*
     allocates the reduced_map_seg, resetting the screen_seg
     if the city's current contruction project is a Unit,
@@ -1911,9 +1903,6 @@ void City_Screen_Allocate_First_Block(void)
 
 
 // WZD o54p15
-// MoO2  Module: HAROLD   Get_Picture_Actual_Size_()
-// MoO2  Module: MAINSCR  Get_Star_Anim_Dimension_()
-// MoO2  Module: CMBTDRW1 Get_Ship_Anim_Dimensions_()
 void Draw_Building_Picture_To_Bitmap(int16_t city_idx, int16_t bldg_idx, int16_t * x1, int16_t * y1, int16_t * width, int16_t * height, SAMB_ptr bitmap)
 {
     int16_t itr_frames = 0;
@@ -2105,7 +2094,6 @@ void Draw_Building_Picture_To_Bitmap(int16_t city_idx, int16_t bldg_idx, int16_t
 
 
 // WZD o54p16
-// MoO2  Module: COLONY  Colony_Can_Buy_Product_0_()  |-> Module: COLCALC  Colony_Can_Afford_To_Buy_Product_()
 int16_t City_Can_Buy_Product(void)
 {
     m_city_no_buy = ST_FALSE;

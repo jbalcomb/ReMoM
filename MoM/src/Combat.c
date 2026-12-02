@@ -1405,8 +1405,6 @@ int16_t attacker_on_floating_island;
 */
 
 // WZD o090p01
-// MoO2  Module: COMBINIT  Combat_Screen_()
-// MoO2  Module: COMBINIT  Tactical_Combat_()
 // 1oom
 /*
     returns ST_TRUE, if Combat_Winner is _combat_attacker_player
@@ -2780,7 +2778,6 @@ void Move_Battle_Unit(int16_t battle_unit_idx, int16_t target_cgx, int16_t targe
 
 
 // WZD o091p05
-// ¿ MoO2  Module: COMBAT1  Set_Cur_Ship_To_() ?
 void Switch_Active_Battle_Unit(int16_t battle_unit_idx)
 {
     battle_units[_active_battle_unit].mid_move = ST_FALSE;
@@ -4348,7 +4345,6 @@ int16_t Player_City_At_Square(int16_t wx, int16_t wy, int16_t wp, int16_t player
 
 
 // WZD o98p08
-// ¿ MoO2  Module: COMBFIND  Process_Retreating_Ships_() ?
 int16_t Process_Retreating_Units(int16_t wx, int16_t wy, int16_t wp, int16_t player_idx)
 {
     int16_t troop_list[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -4580,7 +4576,6 @@ int16_t Unit_Try_To_Move(int16_t wx, int16_t wy, int16_t wp, int16_t unit_idx, i
 
 
 // WZD o98p10
-// MoO2  Module:  COMBAT1  Assign_Mouse_Images_()
 /*
 finger on own unit
 winged boot on reachable move
@@ -4930,7 +4925,6 @@ void Prepare_Battle_Unit(int16_t battle_unit_idx, int16_t player_idx, int16_t un
 }
 
 // WZD o98p16
-// MoO2  Module: COMBINIT  Deploy_Ships_()
 /*
     Load_Battle_Unit(); Combat_Figure_Load(); Deploy_Battle_Units();
     inits battle units, load figure picts, sets position & orientation
@@ -5291,7 +5285,6 @@ void Build_Flee_Loss_Message(int16_t troop_count, int16_t troop_list[])
 */
 
 // WZD o99p01
-// MoO2  Module: CMBTDRW1  Draw_Main_Combat_Screen_()
 /*
 Combat_Screen_Map_Draw() calls Copy_Back_To_Off() and Combat_Screen_Map_Draw_Entities()
 */
@@ -5621,7 +5614,6 @@ void Draw_Active_Unit_Window(void)
 
 
 // WZD o99p03
-// MoO2  Module: COMBAT1  Add_Tactical_Combat_Fields_()
 /*
     ¿ no lock auto button ?
 */
@@ -6998,7 +6990,6 @@ void Combat_Cast_Spell_With_Caster(int16_t caster_id)
 */
 
 // WZD o105p01
-// MoO2  Module: COMBAT1  Check_For_Winner_()
 /**
  * @brief Determines whether combat has ended and, if so, which side wins.
  *
@@ -7815,7 +7806,6 @@ void Draw_Combat_Unit_Display(void)
 */
 
 // WZD o110p01
-// MoO2  Module: COMBAT  Strategic_Combat_()
 /*
 ~ MoO2  Strategic_Combat()  _qcombat_data = Allocate_First_Block()
 */
@@ -8781,7 +8771,6 @@ int16_t Get_Effective_Ranged_Strength(int16_t ranged, int16_t figures, int16_t a
 }
 
 // WZD o110p06
-// ¿ ~ MoO2  Module: CMBTAI  Expected_Weapon_Damage_(); Get_Effective_Missile_Strength_(); Get_Effective_Beam_Strength_() ?
 /*
 ; assigns and returns an arbitrary threat value for the passed melee combat attributes:
 ;   melee 1:       figs*40/7    (*5.7)
@@ -14575,7 +14564,6 @@ int16_t Battle_Unit_Attack_Magic_Realm(int16_t attack_type, int16_t battle_unit_
 
 
 // WZD o122p10
-// ¿ MoO2  Module: COMBINIT  Load_Colony_Defense_() |-> Load_Tactical_Colony_() ... Load_Combat_Satelite_()
 /*
     ¿ only applies to city combat ?
     ~== MoO Combat at Colony, where Colony is owned by Defender
@@ -15290,7 +15278,6 @@ void Battle_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battl
 
 
 // WZD o122p12
-// ~ MoO2  Module: CMBTAI  Range_To_Ship_()
 /*
 Chebyshev distance (max of deltas)
 ¿ same as MoO2  Module: special  Range() ? I think not.
@@ -15753,7 +15740,6 @@ int16_t Apply_Fear_Attack(int16_t attacker_battle_unit_idx, int16_t defender_bat
 */
 
 // WZD o123p01
-// MoO2  Module: COMBINIT  End_Of_Combat_()
 /*
 
 diplomatic_value:
@@ -16813,7 +16799,6 @@ void Combat_Results_Scroll_Draw(void)
 
 
 // WZD o123p04
-// ¿ MoO2  Module: COMBFIND  Strategic_Results_Popup_() ?
 // Settings - Help - 'Raze City' "combat results scroll"
 void Combat_Results_Scroll(void)
 {

@@ -1686,7 +1686,6 @@ void Cityscape_Draw_Buildings(int16_t city_idx, int16_t x_start, int16_t y_start
 
 
 // WZD o144p09
-// MoO2  Module: COLDRAW  Make_Bldg_Array_For_Colony_()
 /*
 
 */

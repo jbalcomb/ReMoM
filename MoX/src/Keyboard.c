@@ -535,7 +535,6 @@ int16_t Interpret_Keyboard_Only_Input(void)
 
 // WZD s36p22
 // 1oom  uiobj.c  uiobj_handle_kbd()
-// MoO2  Module: fields  Interpret_Keyboard_Input()
 /*
 function (0 bytes) Interpret_Keyboard_Input
 Address: 01:0011CACE

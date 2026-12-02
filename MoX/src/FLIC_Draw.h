@@ -192,7 +192,6 @@ void FLIC_Load_Palette(SAMB_ptr p_FLIC_Header, int16_t frame_index);
 void FLIC_Draw_Frame(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data, int16_t DBG_height);
 
 // WZD s29p02
-// MoO2  Module: animate  Remap_Draw() |-> Remap_Draw_Animated_Sprite(); ... Module: remap  unsigned int picture_remap_color_list[256]  Address: 02:001B479C
 void Remap_Draw(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data, int16_t DBG_height);
 
 
@@ -325,12 +324,10 @@ int16_t Get_Full_Store_Flag(SAMB_ptr p_FLIC_Header);
 void FLIC_Set_LoopFrame_1(SAMB_ptr p_FLIC_Header);
 
 // WZD s30p42
-// MoO2: Module: bitmap  Outline_Bitmap() |-> Outline_Bitmap_Pixels_()
 // checks transparent, outline color  (NOT > 223)
 void Outline_Bitmap_Pixels(SAMB_ptr pict_seg, uint8_t outline_color);
 
 // WZD s30p43
-// MoO2: Module: bitmap  Outline_Bitmap() |-> Outline_Bitmap_Pixels_No_Glass_()
 // checks transparent, outline color, and > 223
 void Outline_Bitmap_Pixels_No_Glass(SAMB_ptr pict_seg, uint8_t outline_color);
 
@@ -355,7 +352,6 @@ void Get_Bitmap_Actual_Size(SAMB_ptr bitmap_addr, int16_t * x1, int16_t * y1, in
 // static void Clipped_Draw_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, byte_ptr frame_data);
 
 // WZD s31p02
-// MoO2  Module:   Remap_Clipped_Draw_Animated_Sprite()
 // static void Clipped_Remap_Draw_Frame__NOP(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, byte_ptr frame_data);
 
 

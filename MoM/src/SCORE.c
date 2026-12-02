@@ -408,7 +408,6 @@ void Hall_Of_Fame_Screen_Draw(void)
 */
 
 // WZD o107p01
-// MoO2  Module: SCORE  End_Of_Game_Hi_Score_()
 void End_Of_Game_Score(void)
 {
     FILE * fp;

@@ -386,7 +386,6 @@ Done:
 
 
 // WZD s10p11
-// MoO2  Module: farload  Farload_Data() |-> Farload_Library_Data()
 SAMB_ptr LBX_Load_Library_Data(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t allocation_type, uint16_t start_rec, uint16_t num_recs, uint16_t record_size)
 {
     char full_file_path[LEN_FILE_PATH] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -925,7 +924,6 @@ FILE * LBX_Get_Entry_Data(char * lbx_name, int16_t entry_num, int32_t * entry_st
 
 // WZD s10p14
 // drake178: UU_LBX_SetPath()
-// MoO2  Module: farload  Set_Alternate_Path()
 /*
 ; Unused in MoM
 ;

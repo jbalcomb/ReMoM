@@ -534,7 +534,6 @@ void Make_Raiders(void)
 
 
 // WZD o164p04
-// MoO2  Module: AIMOVE  Move_NPCs_(); NPC_Dest_();
 int16_t NPC_Destinations(void)
 {
     int16_t troops[18] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -696,7 +695,6 @@ int16_t NPC_Destinations(void)
 
 
 // WZD o164p05
-// ¿ MoO2  Module: AIDATA  Compute_AI_Data_() ? ¿ ... Deallocate_AI_Data_() ?
 void Allocate_AI_Data(void)
 {
     _ai_all_own_city_values = (int16_t *)Near_Allocate_First(200);
@@ -906,8 +904,6 @@ void AI_Evaluate_Magic_Power_Strategy(int16_t player_idx)
 
 
 // WZD o164p07
-// ¿ MoO2  Module: DIPLOMAC  Diplomacy_Growth_() ?
-// ¿ MoO2  Module: AIMOEV  Player_Is_Hostile_To_Player_() ?
 /*
 sets _players[].Hostility[]
 */

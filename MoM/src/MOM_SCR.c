@@ -145,7 +145,6 @@ void UU_HLP_Load_MainMenu(void)
 
 // WZD s01p02
 // ~== MGC s01p03  Menu_Screen_Control()
-// MoO2 Module: MOX2
 /*
 
 main_menu_selection = Main_Menu_Screen()

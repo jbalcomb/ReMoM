@@ -50,7 +50,6 @@ char help_lbx_file__ovr159[] = "help";
 
 // WZD o159p01
 // drake178: GUI_Help_RedrawFn()
-// MoO2  Module: TEXTBOX  Draw_Help_Entry_()
 /*
 MoO2
 Module: TEXTBOX

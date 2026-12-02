@@ -1187,7 +1187,6 @@ int16_t Player_Fame(int16_t player_idx)
 
 
 // WZD o120p21
-// MoO2  Module: OFFICER  Hero_Slot_Open_()
 /*
 
 */
@@ -1243,7 +1242,6 @@ int16_t City_Gold_Mainanence(int16_t city_idx)
 
 
 // WZD o120p23
-// MoO2  Module: ERICNET  Calc_Ship_Level_()
 // ~ Unit_Base_Level()?
 int16_t Calc_Unit_Level(int16_t unit_idx)
 {
@@ -2706,7 +2704,6 @@ Done:
 
 // WZD o142p16
 // drake178: CTY_GetProdCost()
-// MoO2  Module:  COLCALC  Colony_Current_Product_Cost_()  Colony_Product_Cost_()
 int16_t City_Current_Product_Cost(int16_t city_idx)
 {
     int16_t wy_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -3254,7 +3251,6 @@ int16_t City_Minimum_Farmers(int16_t city_idx)
 
 
 // WZD o142p21
-// MoO2  Module: COLCALC  Apply_Colony_Pop_Growth_()
 /*
 OGBUG: ignores Wild Game, both as a source of food and as a terrain special
 OGBUG: difficulty-based outpost growth modifiers are applied to both AI and human player outposts
@@ -3394,7 +3390,6 @@ void All_Outpost_Population_Growth(void)
 
 
 // WZD o142p22
-// MoO2  Module: BILL  Record_History_()
 /*
 calculates and records the 'power of a wizard', for the "History of Wizards’ Power graph"
 "The power of a wizard is the combined value of many things including army strength, total magic power drawn from all sources per turn, and spells that wizard has learned."

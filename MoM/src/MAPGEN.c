@@ -6279,7 +6279,6 @@ int16_t Square_Is_Bad_River_Mouth(int16_t wx, int16_t wy, int16_t wp)
 
 // MGC o51p36
 // drake178: NEWG_UpdateProgress()
-// ~ MoO2  Module: MISC  Draw_Advancing_Fill_Message_()
 /*
 PATCHED in the worldgen customizer to use a created
 background image and always redraw, allowing the

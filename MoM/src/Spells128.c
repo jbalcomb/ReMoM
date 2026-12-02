@@ -451,7 +451,6 @@ int16_t WIZ_RollSpellReward(int16_t player_idx, int16_t rarity)
 }
 
 // WZD o128p04
-// MoO2  Module: NEWTECH  Calc_Tech_Value_() |-> Get_Competition_Player_Tech_Value_()
 /*
 ; returns -1 if the spell can't be learned based on the
 ; wizard's spellbooks; 0 if it's already known; its
@@ -539,7 +538,6 @@ int16_t Calc_Spell_Value(int16_t player_idx, int16_t spell_idx)
 
 
 // WZD o128p05
-// MoO2  Module: NPCDIPLO  Get_Exchange_Tech_List_();  Get_Differential_Tech_List_();
 int16_t Get_Differential_Spell_List(int16_t player1, int16_t player2, int16_t min_value, uint8_t spell_list[])
 {
     /* ¿ BUGBUG  6 * 10 ? */

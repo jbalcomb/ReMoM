@@ -363,7 +363,6 @@ void Mouse_Button_Handler(void)
 
 // WZD s35p12
 // drake178: MOUSE_INT_Handler()
-// MoO2  Module: mouse  User_Mouse_Handler()
 /* CLAUDE: replaced hardcoded /2 and *2 with dynamic scale from window/screen dimensions */
 void User_Mouse_Handler(int16_t buttons, int16_t l_mx, int16_t l_my)
 {

@@ -73,7 +73,6 @@ int16_t AI_NodeOpportunity;
 */
 
 // WZD o156p01
-// ~ MoO2  Module: AITECH  AI_Tech_Select_()
 // /* GEMINI */
 // int16_t AI_Spell_Research_Select(int16_t player_idx)
 // {

@@ -809,7 +809,6 @@ void Add_Comma_Or_And(int16_t * size, int16_t count, char * list)
 
 
 // WZD o83p09
-// MoO2  Module: DIP-SCRN  An_()  Address: 01:0001DE17
 /*
     https://owl.purdue.edu/owl/general_writing/grammar/articles_a_versus_an.html
 

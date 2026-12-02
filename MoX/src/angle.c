@@ -108,7 +108,6 @@ static const uint16_t tbl_math_cos[] = {
 
 // WZD s34p01
 // drake178: MATH_Inverse_Tangent()
-// MoO2  Module: angle  Get_Angle()
 // 1oom:  util_math.c  util_math_calc_angle()
 /*
 ; returns the angle corresponding to a given pair of

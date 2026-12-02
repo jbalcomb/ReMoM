@@ -224,7 +224,6 @@ void Do_Autosave(void);
 
 
 // DNE in MoM
-// MoO2  Module: NEXTTURN  Get_Winner_()
 int16_t Get_Winner(void);
 
 // MoO2  COLCALC  N_Living_Players_()

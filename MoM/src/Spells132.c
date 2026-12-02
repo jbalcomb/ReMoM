@@ -644,7 +644,6 @@ void Apply_Stream_Of_Life(int16_t city_idx)
 
 // WZD o132p06
 // drake178: WIZ_HireHero()
-// ¿ MoO2  Module: OFFICER  Set_Officer_To_Player_()
 // Hire_Officer_() |-> Set_Officer_To_Player_()  ...Hire_Officer_() handles the officer cost
 /*
 
