@@ -36,6 +36,9 @@ Ignore the Register annotations. (e.g., `_DI_`, `_SI_`, `_CX_`, etc.) They are j
 
 ## Style Guide
 - Use Allman style braces
+- An `if`, `else if` or `else` whose body is one statement goes on one line when the whole line, indent included, is 150 characters or less (half the screen in a 50:50 VS Code split): `if(x > 4) { x = 4; }`, `if((a == 0) || (b == 0)) { return 1; }`, `else { y = 2; }`. Longer ones stay a braced block, and a condition too long for one line keeps the vertical layout. The tree is still mostly the old block form; do not copy it. clang-format keeps one-liners but never creates them: run `python3 tools/collapse_single_statement_ifs.py FILE` (or `--check`) on a file you touch.
+- No register annotations (`// _SI_`, `// _DI_`) on reconstructed locals.
+- A `struct` / `union` / `enum` body's declarator goes on the closing-brace line: `} GTL_hdr;`, `} s_THING;`, never on the line below. `.clang-format` enforces it (clang-format 20 joins the name onto the brace line).
 - Wrap block comments at 180 characters
 - Use "square", not "tile"
 
