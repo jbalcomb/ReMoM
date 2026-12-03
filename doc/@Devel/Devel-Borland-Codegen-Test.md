@@ -236,6 +236,8 @@ _V_ret      proc far                  _I_ret0     proc far
 - Borland only *warns* about the missing final return, so this shape compiles as-is and is plausible throughout the OG code.
 - **Limit of the evidence:** `return 0;`, `return FALSE;`, `return ST_FALSE;` and `return(0);` all compile to the same `xor ax,ax`. The bytes prove "a return of the constant 0", not which spelling.
 
+Every ReMoM function where this question comes up, with the full ten-candidate test and the caller evidence, is listed in [Void-Or-Int-Return-Types.md](Void-Or-Int-Return-Types.md).
+
 **What the ReMoM reconstruction does with this.**
 - Pick the return type from evidence outside the function: a caller that reads AX after the call means a value-returning function; a MoO2 debug-info
   declaration of the same function gives its declared type (MoO2's `Interpolate_Line` is `void`). With neither, use `int16_t`.
