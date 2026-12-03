@@ -209,7 +209,7 @@ void Screen_Control(void)
 
                 Load_Palette(2, -1, 0);
                 Apply_Palette();
-                // TODO  Main_Menu_Screen_Control();
+                // TODO  Main_Menu_Screen_Control();  /* CLAUDE */  // PLATFORM: ReMoM is one program, so MAGIC.EXE's menu loop is this switch; Main_Menu_Screen() returns the selection
                 Main_Menu_Screen();
                 previous_screen = scr_Main_Menu_Screen;  // MoO2
 #ifdef MOUSE_DEBUG
@@ -298,7 +298,7 @@ void Screen_Control(void)
 #ifdef MOUSE_DEBUG
                 MOUSE_LOG("SCR t=%llu ENTER screen=Load\n", (unsigned long long)Platform_Get_Millies());
 #endif
-                // TODO  WZD vs. MGC
+                // TODO  WZD vs. MGC  /* CLAUDE */  // PLATFORM: loading goes straight to WIZARDS.EXE's resources; there is no MAGIC.EXE -> WIZARDS.EXE hand-off
                 /* WZD  GameState_01:  ; case 0x1 */
                 // FU CLAUDE  /* HACK */  Load_WZD_Resources();
                 /* HACK */ Load_WZD_Resources_Once();  /* CLAUDE  L57 */
@@ -371,9 +371,9 @@ void Screen_Control(void)
 #endif
                 LOG_TRACE(LOG_CAT_GENERAL, "[SCR] ENTER scr_Quit_To_DOS -> setting quit_flag");
                 LOG_DEBUG(LOG_CAT_GENERAL, "[SCR] ENTER scr_Quit_To_DOS -> setting quit_flag");
-                // TODO  Auto_Save_Game()  ~== F-10 Quick_Save()
+                // TODO  Auto_Save_Game()  ~== F-10 Quick_Save()  /* CLAUDE */  // open: quitting from the menu does not save
                 quit_flag = ST_TRUE;
-                // TODO  Exit_With_Message("Thank you for playing Master of Magic!\n\n");
+                // TODO  Exit_With_Message("Thank you for playing Master of Magic!\n\n");  /* CLAUDE */  // PLATFORM: quit_flag ends the main loop; there is no DOS prompt to print to
 #ifdef MOUSE_DEBUG
                 MOUSE_LOG("SCR t=%llu LEAVE screen=Quit\n", (unsigned long long)Platform_Get_Millies());
 #endif
@@ -392,7 +392,7 @@ void Screen_Control(void)
                             j_Init_Credits()
                 */
                 Hall_Of_Fame_Screen();
-                // TODO  loop back to Menu_Screen_Control()
+                // TODO  loop back to Menu_Screen_Control()  /* CLAUDE */  // done by the line below
                 current_screen = scr_Main_Menu_Screen;
 #ifdef MOUSE_DEBUG
                 MOUSE_LOG("SCR t=%llu LEAVE screen=Hall_Of_Fame next=%d\n", (unsigned long long)Platform_Get_Millies(), current_screen);
@@ -401,7 +401,7 @@ void Screen_Control(void)
 
             case scr_Settings_Screen:
             {
-                // TODO  Settings_Screen();
+                // TODO  Settings_Screen();  /* CLAUDE */  // open: Settings_Screen() exists (Settings.h), but this case goes to the Main Screen instead (the DEMO stand-in below)
                 /* DEMO */  current_screen = scr_Main_Screen;
             } break;
 

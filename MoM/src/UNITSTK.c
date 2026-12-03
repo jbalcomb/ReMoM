@@ -1509,51 +1509,130 @@ int16_t Unit_Action_Special_Purify(int16_t troop_count, int16_t troops[])
 // WZD o61p12
 int16_t Unit_Action_Special_Meld(int16_t troop_count, int16_t troops[])
 {
-    int16_t melder_at_node;
-    int16_t node_idx;
-    int16_t Spirit;
-    int16_t unit_owner;
-    int16_t unit_type;
-    int16_t unit_idx;
-    int16_t itr_troops;  // _DI_
+    int16_t guardian_spirit = 0;  /* asm: Guardian= word ptr -0Ch */
+    int16_t node_idx = 0;
+    int16_t Spirit = 0;
+    int16_t unit_owner = 0;
+    int16_t unit_type = 0;
+    int16_t unit_idx = 0;
+    int16_t itr_troops = 0;
 
     node_idx = Get_Map_Square_Magic_Node(_UNITS[troops[0]].wx, _UNITS[troops[0]].wy, _UNITS[troops[0]].wp);
 
     unit_owner = _UNITS[troops[0]].owner_idx;
 
     Spirit = ST_FALSE;
-    melder_at_node = ST_FALSE;
+    guardian_spirit = ST_FALSE;
 
     if(node_idx == ST_UNDEFINED)
     {
         return ST_FALSE;
     }
 
+//  for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
+//  {
+//      unit_idx = troops[itr_troops];
+//      unit_type = _UNITS[unit_idx].type;
+//      if((_unit_type_table[unit_type].Abilities & UA_MELD) != 0)
+//      {
+//          // cmp     ax, es:[bx+(Guardian_Spirit*24h)+s_SPELL_DATA.Param0]
+/* CLAUDE */  // ported in the REBUG block below
+//          // TODO  if(_UNITS[unit_idx].type == spell_data_table[GUARDIAN_SPIRIT].Param0)
+//          // TODO  melder_at_node = ST_TRUE;
+//          // TODO  Spirit = ST_TRUE;
+//          // TODO  break;
+//          // TODO  else
+//          // TODO  Spirit = ST_TRUE;
+//          melder_at_node = ST_TRUE;
+//          Spirit = ST_TRUE;
+//      }
+
+//      if(Spirit != ST_TRUE)
+//      {
+//          return ST_FALSE;
+//      }
+
+//      if(_NODES[node_idx].owner_idx != unit_owner)
+//      {
+//          if((_NODES[node_idx].flags & NF_WARPED) != 0)
+//          {
+//              return ST_FALSE;
+//          }
+//          else
+//          {
+//              special_action_flag = 9;
+//              return ST_TRUE;
+//          }
+//      }
+//      else
+//      {
+//          if((_NODES[node_idx].flags & NF_GUARDIAN) != 0)
+//          {
+//              return ST_FALSE;
+//          }
+//          else
+//          {
+//              if(melder_at_node != ST_TRUE)
+//              {
+//                  return ST_FALSE;
+//              }
+//              else
+//              {
+//                  special_action_flag = 9;
+//                  return ST_TRUE;
+//              }
+//          }
+//      }
+//  }
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm: the troop loop only sets the flags -- Guardian ([bp-0Ch]) and Spirit -- and breaks on a Guardian Spirit; the Spirit / node tests come after the loop.
+       The reconstruction ran the tests inside the loop (a stack whose first unit cannot meld returned ST_FALSE) and set the Guardian flag for any melder (any melder could re-meld an own node). */
     for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
     {
         unit_idx = troops[itr_troops];
         unit_type = _UNITS[unit_idx].type;
         if((_unit_type_table[unit_type].Abilities & UA_MELD) != 0)
         {
-            // cmp     ax, es:[bx+(Guardian_Spirit*24h)+s_SPELL_DATA.Param0]
-            // TODO  if(_UNITS[unit_idx].type == spell_data_table[GUARDIAN_SPIRIT].Param0)
-            // TODO  melder_at_node = ST_TRUE;
-            // TODO  Spirit = ST_TRUE;
-            // TODO  break;
-            // TODO  else
-            // TODO  Spirit = ST_TRUE;
-            melder_at_node = ST_TRUE;
-            Spirit = ST_TRUE;
+            if(_UNITS[unit_idx].type == spell_data_table[spl_Guardian_Spirit].unit_type)
+            {
+                guardian_spirit = ST_TRUE;
+                Spirit = ST_TRUE;
+                break;
+            }
+            else
+            {
+                Spirit = ST_TRUE;
+            }
         }
+    }
 
-        if(Spirit != ST_TRUE)
+    if(Spirit != ST_TRUE)
+    {
+        return ST_FALSE;
+    }
+
+    if(_NODES[node_idx].owner_idx != unit_owner)
+    {
+        if((_NODES[node_idx].flags & NF_WARPED) != 0)
         {
             return ST_FALSE;
         }
-
-        if(_NODES[node_idx].owner_idx != unit_owner)
+        else
         {
-            if((_NODES[node_idx].flags & NF_WARPED) != 0)
+            special_action_flag = 9;
+            return ST_TRUE;
+        }
+    }
+    else
+    {
+        if((_NODES[node_idx].flags & NF_GUARDIAN) != 0)
+        {
+            return ST_FALSE;
+        }
+        else
+        {
+            if(guardian_spirit != ST_TRUE)
             {
                 return ST_FALSE;
             }
@@ -1563,26 +1642,9 @@ int16_t Unit_Action_Special_Meld(int16_t troop_count, int16_t troops[])
                 return ST_TRUE;
             }
         }
-        else
-        {
-            if((_NODES[node_idx].flags & NF_GUARDIAN) != 0)
-            {
-                return ST_FALSE;
-            }
-            else
-            {
-                if(melder_at_node != ST_TRUE)
-                {
-                    return ST_FALSE;
-                }
-                else
-                {
-                    special_action_flag = 9;
-                    return ST_TRUE;
-                }
-            }
-        }
     }
+    /* END:     CLAUDE */
+    /* END:     REBUG */
 
 
 

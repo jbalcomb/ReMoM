@@ -509,34 +509,48 @@ void Unit_List_Window_Draw(void)
 // add     dx, 5
 // mov     bx, ax
 // mov     [_help_entries.help_00.y2+bx], dx
+                /* BEGIN:   REBUG */
+                /* BEGIN:   CLAUDE */
+                /* asm: entry (itr * 5) + itr_stats; x from [bp+stat_x], y from [bp+stat_y] (the comment above has the two swapped) */
+                _help_entries[((itr * 5) + itr_stats)].x1 = (stat_x - 9);
+                _help_entries[((itr * 5) + itr_stats)].y1 = (stat_y - 2);
+                _help_entries[((itr * 5) + itr_stats)].x2 = (stat_x + 9);
+                _help_entries[((itr * 5) + itr_stats)].y2 = (stat_y + 5);
+                /* END:     CLAUDE */
+                /* END:     REBUG */
 
                 switch(itr_stats)
                 {
                     case 0:
                     {
                         // TODO  mov     [word ptr _help_entries.help_00.entry_idx+bx], HLP_MELEE
+                        /* CLAUDE */ /* REBUG */ _help_entries[((itr * 5) + itr_stats)].help_idx = HLP_MELEE;  /* asm: mov [word ptr _help_entries.help_00.help_idx+bx], HLP_MELEE */
                         Melee_Type_Icon(global_battle_unit->Weapon_Plus1, &attack_type_icon);
                         stat_icon_pict = unitview_stat_icons_seg[attack_type_icon];
                     } break;
                     case 1:
                     {
                         // TODO  mov     [word ptr _help_entries.help_00.entry_idx+bx], HLP_RANGE
+                        /* CLAUDE */ /* REBUG */ _help_entries[((itr * 5) + itr_stats)].help_idx = HLP_RANGE;  /* asm: mov [word ptr _help_entries.help_00.help_idx+bx], HLP_RANGE */
                         Ranged_Type_Icon(global_battle_unit->ranged_type, &attack_type_icon);
                         stat_icon_pict = unitview_stat_icons_seg[attack_type_icon];
                     } break;
                     case 2:
                     {
                         // TODO  mov     [word ptr _help_entries.help_00.entry_idx+bx], HLP_ARMOR
+                        /* CLAUDE */ /* REBUG */ _help_entries[((itr * 5) + itr_stats)].help_idx = HLP_ARMOR;  /* asm: mov [word ptr _help_entries.help_00.help_idx+bx], HLP_ARMOR */
                         stat_icon_pict = unitview_stat_icons_seg[9];
                     } break;
                     case 3:
                     {
                         // TODO  mov     [word ptr _help_entries.help_00.entry_idx+bx], HLP_HITS
+                        /* CLAUDE */ /* REBUG */ _help_entries[((itr * 5) + itr_stats)].help_idx = HLP_HITS;  /* asm: mov [word ptr _help_entries.help_00.help_idx+bx], HLP_HITS */
                         stat_icon_pict = unitview_stat_icons_seg[10];
                     } break;
                     case 4:
                     {
                         // TODO  mov     [word ptr _help_entries.help_00.entry_idx+bx], HLP_UNIT_MOVES
+                        /* CLAUDE */ /* REBUG */ _help_entries[((itr * 5) + itr_stats)].help_idx = HLP_UNIT_MOVES;  /* asm: mov [word ptr _help_entries.help_00.help_idx+bx], HLP_UNIT_MOVES */
                         Moves_Type_Icon(global_battle_unit->ranged_type, &attack_type_icon);
                         stat_icon_pict = unitview_stat_icons_seg[attack_type_icon];
                     } break;
@@ -565,6 +579,7 @@ void Unit_List_Window_Draw(void)
 
 
 // DEDU What's with the sizeof(50)?
+/* CLAUDE */  // 50 bytes = 5 help entries of 10 bytes: the list entry is the slot after the troops' 5 stat entries each.
 // TODO  _help_entries
 // mov     ax, [m_ulw_troop_count]
 // mov     dx, 50
@@ -597,6 +612,16 @@ void Unit_List_Window_Draw(void)
 // imul    dx
 // mov     bx, ax
 // mov     [word ptr _help_entries.help_00.entry_idx+bx], HLP_UNIT_LIST
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm @@Done: the whole-list entry follows the stat entries, at m_ulw_troop_count * 50 bytes = entry (m_ulw_troop_count * 5); y2 is m_ulw_height + 4, not start + height */
+    _help_entries[(m_ulw_troop_count * 5)].x1 = m_ulw_start_x;
+    _help_entries[(m_ulw_troop_count * 5)].y1 = m_ulw_start_y;
+    _help_entries[(m_ulw_troop_count * 5)].x2 = (m_ulw_start_x + 237);
+    _help_entries[(m_ulw_troop_count * 5)].y2 = (m_ulw_height + 4);
+    _help_entries[(m_ulw_troop_count * 5)].help_idx = HLP_UNIT_LIST;
+    /* END:     CLAUDE */
+    /* END:     REBUG */
 
 
     Cycle_Unit_Enchantment_Animation();

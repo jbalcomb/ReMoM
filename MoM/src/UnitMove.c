@@ -122,28 +122,28 @@ void Active_Stack_Movement_Modes(int16_t movement_mode_flags[])
 // drake178: STK_GetMoveTypes()
 void Army_Movement_Modes(int16_t movement_mode_flags[], int16_t troops[], int16_t troop_count)
 {
-    int16_t l_movement_modes_array[6];
-    int16_t Swimming_Units;
-    int16_t Flying_Units;
-    uint32_t item_enchantments;
-    int16_t Units_With_Same;
-    int16_t unit_type;
-    int16_t unit_idx;
-    int16_t itr_troops;
-    int16_t itr_modes;  // _SI_
+    int16_t l_movement_modes_array[6] = { 0, 0, 0, 0, 0, 0 };
+    int16_t swimming_units = 0;
+    int16_t flying_units = 0;
+    uint32_t item_enchantments = 0;
+    int16_t units_with_same = 0;
+    int16_t unit_type = 0;
+    int16_t unit_idx = 0;
+    int16_t itr_troops = 0;
+    int16_t itr_modes = 0;
 
     // SCOPY@(sizeof(12), l_movement_modes_array, MoveType_Flags);
     // memcpy(l_movement_modes_array, MoveFlag_Array, 12);
     memcpy(l_movement_modes_array, &movement_modes_array, 12);
 
-    Flying_Units = 0;
-    Swimming_Units = 0;
+    flying_units = 0;
+    swimming_units = 0;
 
     for(itr_modes = 0; itr_modes < 6; itr_modes++)
     {
         movement_mode_flags[itr_modes] = ST_FALSE;
 
-        Units_With_Same = 0;
+        units_with_same = 0;
         item_enchantments = 0;
         
         for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
@@ -233,16 +233,16 @@ void Army_Movement_Modes(int16_t movement_mode_flags[], int16_t troops[], int16_
 
             if((_unit_type_table[unit_type].Move_Flags & l_movement_modes_array[itr_modes]) == l_movement_modes_array[itr_modes])
             {
-                Units_With_Same++;
+                units_with_same++;
 
                 if(l_movement_modes_array[itr_modes] == MV_SWIMMING)
                 {
-                    Swimming_Units++;
+                    swimming_units++;
                 }
 
                 if(l_movement_modes_array[itr_modes] == MV_FLYING)
                 {
-                    Flying_Units++;  // BUGBUG:  drake178: applying this independently of artificial flight means that units that have both count as 2 flyers, and will each allow a ground unit to be carried along
+                    flying_units++;  // BUGBUG:  drake178: applying this independently of artificial flight means that units that have both count as 2 flyers, and will each allow a ground unit to be carried along  /* OGBUG: true -- a natural flyer with Flight / Wind Walking / Chaos Channels flight is counted again in the MV_FLYING block below */
                 }
 
                 if(
@@ -251,10 +251,10 @@ void Army_Movement_Modes(int16_t movement_mode_flags[], int16_t troops[], int16_
                     ((item_enchantments & UE_WRAITH_FORM) != 0)
                 )
                 {
-                    Units_With_Same--;
+                    units_with_same--;
                 }
 
-                /* OGBUG  (MV_FLYING && Non-Corporeal type) || Wraith Form || item Wraith Form: a Wraith Form unit takes one off Swimming_Units in every mode whose type flag it has, not only in the flying mode */
+                /* OGBUG  (MV_FLYING && Non-Corporeal type) || Wraith Form || item Wraith Form: a Wraith Form unit takes one off swimming_units in every mode whose type flag it has, not only in the flying mode */
                 /* the explicit parentheses keep the asm's grouping and silence GCC's -Wparentheses; do NOT regroup */
                 if(
                     (
@@ -268,7 +268,7 @@ void Army_Movement_Modes(int16_t movement_mode_flags[], int16_t troops[], int16_
                     ((item_enchantments & UE_WRAITH_FORM) != 0)
                 )
                 {
-                    Swimming_Units--;
+                    swimming_units--;
                 }
 
             }
@@ -282,11 +282,11 @@ void Army_Movement_Modes(int16_t movement_mode_flags[], int16_t troops[], int16_
                 )
             )
             {
-                Units_With_Same++;
-                Swimming_Units++;  // BUGBUG:  drake178: natural swimmers with water walking now count as 2
+                units_with_same++;
+                swimming_units++;  // BUGBUG:  drake178: natural swimmers with water walking now count as 2
             }
 
-            /* OGBUG  counted separately from Water Walking above: a Water Walking unit that is also Non-Corporeal / Wraith Form adds 2 to Units_With_Same and Swimming_Units, so the 'every unit can cross water' count can be met one unit short */
+            /* OGBUG  counted separately from Water Walking above: a Water Walking unit that is also Non-Corporeal / Wraith Form adds 2 to units_with_same and swimming_units, so the 'every unit can cross water' count can be met one unit short */
             if
             (
                 (l_movement_modes_array[itr_modes] == MV_SWIMMING) &&
@@ -297,8 +297,8 @@ void Army_Movement_Modes(int16_t movement_mode_flags[], int16_t troops[], int16_
                 )
             )
             {
-                Units_With_Same++;
-                Swimming_Units++;  // BUGBUG:  drake178: natural swimmers with water walking now count as 2
+                units_with_same++;
+                swimming_units++;  // BUGBUG:  drake178: natural swimmers with water walking now count as 2  /* CLAUDE */  // copied note: this block is Non-Corporeal / Wraith Form; its double count is the OGBUG above
             }
 
             if(
@@ -310,8 +310,8 @@ void Army_Movement_Modes(int16_t movement_mode_flags[], int16_t troops[], int16_
                 )
             )
             {
-                Units_With_Same++;
-                Flying_Units++;
+                units_with_same++;
+                flying_units++;
 
                 if(
                     ((_UNITS[unit_idx].enchantments & UE_WATER_WALKING) != 0) ||
@@ -321,31 +321,31 @@ void Army_Movement_Modes(int16_t movement_mode_flags[], int16_t troops[], int16_
                     ((item_enchantments & UE_WRAITH_FORM) != 0)
                 )
                 {
-                    Swimming_Units--;
+                    swimming_units--;
                 }
                 
             }
         }
 
-        if(Units_With_Same >= troop_count)
+        if(units_with_same >= troop_count)
         {
             movement_mode_flags[itr_modes] = ST_TRUE;
         }
 
     }
 
-    if((Flying_Units + Swimming_Units) >= troop_count)
+    if((flying_units + swimming_units) >= troop_count)
     {
         movement_mode_flags[3] = ST_TRUE;
-        if(Flying_Units < 1 || Swimming_Units < 1)
+        if(flying_units < 1 || swimming_units < 1)
         {
             movement_mode_flags[3] = ST_TRUE;
             movement_mode_flags[5] = ST_TRUE;
-            if(Flying_Units == 0)
+            if(flying_units == 0)
             {
                 movement_mode_flags[5] = ST_FALSE;
             }
-            if(Swimming_Units == 0)
+            if(swimming_units == 0)
             {
                 movement_mode_flags[3] = ST_FALSE;
             }
@@ -354,7 +354,7 @@ void Army_Movement_Modes(int16_t movement_mode_flags[], int16_t troops[], int16_
 
     movement_mode_flags[0] = ST_FALSE;
 
-    Units_With_Same = 0;
+    units_with_same = 0;
 
     for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
     {
@@ -362,15 +362,15 @@ void Army_Movement_Modes(int16_t movement_mode_flags[], int16_t troops[], int16_
         unit_type = _UNITS[unit_idx].type;
         if(
             ((_unit_type_table[unit_type].Abilities & UA_NONCORPOREAL) != 0) ||
-            ((_UNITS[unit_idx].enchantments & UE_WRAITH_FORM) != 0)  // BUGBUG:  drake178: ignores the item power
+            ((_UNITS[unit_idx].enchantments & UE_WRAITH_FORM) != 0)  // BUGBUG:  drake178: ignores the item power  /* OGBUG: true -- this last pass has no item_enchantments test, so a hero's Wraith Form item does not count */
             /* || ((item_enchantments & UE_WRAITH_FORM) != 0) */
         )
         {
-            Units_With_Same++;
+            units_with_same++;
         }
     }
 
-    if(Units_With_Same == troop_count)
+    if(units_with_same == troop_count)
     {
         movement_mode_flags[1] = ST_TRUE;
         movement_mode_flags[2] = ST_TRUE;

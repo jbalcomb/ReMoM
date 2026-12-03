@@ -154,9 +154,9 @@ Assemble SBP2FM/SBFM/SBDIG from source and compare bytes with `SNDDRV.LBX` (§4.
   - `BLASTER__board_ID` stays a HACK that reports the configured card;
   - a NULL music or digital descriptor is never dereferenced (CLAUDE: the asm reads `0:2` / `0:4`).
 - `load_global_timbre`: reads the 6-byte packed index record, and uses the static `timb_ptr` instead of a leaking `malloc` (REBUG).
-- `Play_Sound__MSDOS`: General MIDI starts its sequence, and the digital-only path marks the sound header rather than the VOC data (REBUG).
+- `Play_Sound`: General MIDI starts its sequence, and the digital-only path marks the sound header rather than the VOC data (REBUG).
 - `Stop_Music`, `Stop_All_Sounds` (the 1000 ms fade), `Audio_Uninit` (`||`, not `&&`) and `Set_` / `Get_Music_Volume` do what the asm does (REBUG).
-- `Play_Sound` (CLAUDE glue) sends XMIDI to `Play_Sound__MSDOS`. A missing timbre file now means no music, logged once, instead of the asm's "Timbre not found" exit.
+- `Play_Sound` is the one-argument function of the asm (the `Play_Sound__MSDOS` body; the glue and its size parameter are gone, 2026-12-02). A missing timbre file means no music, logged once, instead of the asm's "Timbre not found" exit; Audio_Init keeps that exit for the Roland timbre file.
 
 **Checked:**
 - **Builds:** `MSVC-debug`, `MSVC-win32-debug` and `MSVC-sdl3-nosound-debug` build in full, with no warnings.
@@ -186,7 +186,7 @@ Assemble SBP2FM/SBFM/SBDIG from source and compare bytes with `SNDDRV.LBX` (§4.
 - **Build differences:**
   - `format_VOC_file` does nothing except in the Ad Lib Gold build (`NEEDS_FORMAT`), as in AIL.
   - The volume is `set_volume`'s `pan_graph × main_volume` as a linear gain, with SB Pro's default 110 and pan 64.
-- **In the game:** `MoX/src/AIL.c` gives DSP drivers this player and mixes it into the stream after the music. The `Play_Sound` glue sends VOCs down the faithful `Play_Sound__MSDOS` path, so the Phase 3 HACK bridge to the platform's own VOC player is gone. Win32 and SDL3 now have effects too.
+- **In the game:** `MoX/src/AIL.c` gives DSP drivers this player and mixes it into the stream after the music. `Play_Sound` sends VOCs down the faithful path, so the Phase 3 HACK bridge to the platform's own VOC player is gone. Win32 and SDL3 now have effects too.
 
 **Checked:**
 - **Effects in the game.** A 60 s SDL2 `--capture` of the intro, minus `ail_render` of its music, is exactly zero for the first 16 s. After that the residual is `SOUNDFX.LBX` 115, linearly resampled from 11111 Hz with the SB Pro gain: a fitted scale of 0.86609 against 0.86614 expected, and at most 2 LSB of error over 178000 frames.

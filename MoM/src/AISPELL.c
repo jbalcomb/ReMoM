@@ -3330,6 +3330,8 @@ int16_t AITP_Transmute(int16_t player_idx, int16_t * targeted_wx, int16_t * targ
 /*
 OGBUG: treats catchment corners as affecting the city, should skip corners
 ¿ OGBUG: only targets deserts and swamps ?
+CLAUDE: faithful -- the asm calls only Square_Is_Desert and Square_Is_Swamp.  The score is the city's value, the same for every square of that city, so a city's first desert
+        or swamp square in scan order (wy_offset, then wx_offset, from -2) is its target: later squares fail the `> highest_value` test.
 */
 int16_t AITP_Change_Terrain(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
 {
@@ -4273,9 +4275,10 @@ int16_t AITP_Cloud_Of_Shadow(int16_t player_idx, int16_t * targeted_city_idx)
 
 // WZD o156p34
 /* ¿ OGBUG: the fallback random option can return a realm against which the selected city already has a ward ? */
+/* CLAUDE: yes -- the fallback (asm loc_E7838: Random(10) == 1, then Random(5) - 1, realm 0..4 = sbr_Nature..sbr_Death) tests no ward */
 int16_t AITP_Spell_Ward(int16_t player_idx, int16_t * targeted_city_idx, int16_t * magic_realm)
 {
-    int16_t Target_Realm = 0;
+    int16_t target_realm = 0;
     int16_t human_player_secondary_realm = 0;
     int16_t human_player_primary_realm = 0;
     int16_t highest_value = 0;
@@ -4297,67 +4300,67 @@ int16_t AITP_Spell_Ward(int16_t player_idx, int16_t * targeted_city_idx, int16_t
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Nature;
+                    target_realm = sbr_Nature;
                 }
                 else if(human_player_primary_realm == sbr_Chaos && _CITIES[itr_cities].enchantments[CHAOS_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Chaos;
+                    target_realm = sbr_Chaos;
                 }
                 else if(human_player_primary_realm == sbr_Sorcery && _CITIES[itr_cities].enchantments[SORCERY_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Sorcery;
+                    target_realm = sbr_Sorcery;
                 }
                 else if(human_player_primary_realm == sbr_Death && _CITIES[itr_cities].enchantments[DEATH_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Death;
+                    target_realm = sbr_Death;
                 }
                 else if(human_player_primary_realm == sbr_Life && _CITIES[itr_cities].enchantments[LIFE_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Life;
+                    target_realm = sbr_Life;
                 }
                 else if(human_player_secondary_realm == sbr_Nature && _CITIES[itr_cities].enchantments[NATURE_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Nature;
+                    target_realm = sbr_Nature;
                 }
                 else if(human_player_secondary_realm == sbr_Chaos && _CITIES[itr_cities].enchantments[CHAOS_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Chaos;
+                    target_realm = sbr_Chaos;
                 }
                 else if(human_player_secondary_realm == sbr_Sorcery && _CITIES[itr_cities].enchantments[SORCERY_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Sorcery;
+                    target_realm = sbr_Sorcery;
                 }
                 else if(human_player_secondary_realm == sbr_Death && _CITIES[itr_cities].enchantments[DEATH_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Death;
+                    target_realm = sbr_Death;
                 }
                 else if(human_player_secondary_realm == sbr_Life && _CITIES[itr_cities].enchantments[LIFE_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Life;
+                    target_realm = sbr_Life;
                 }
                 else if(Random(10) == 1)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = Random(5) - 1;
+                    target_realm = Random(5) - 1;
                 }
             }
         }
@@ -4370,7 +4373,7 @@ int16_t AITP_Spell_Ward(int16_t player_idx, int16_t * targeted_city_idx, int16_t
     else
     {
         *targeted_city_idx = best_city_idx;
-        *magic_realm = Target_Realm;
+        *magic_realm = target_realm;
         return ST_TRUE;
     }
 

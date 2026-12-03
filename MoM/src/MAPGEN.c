@@ -4983,6 +4983,7 @@ void Generate_Neutral_Cities(int16_t wp)
                 case  6: { m_landmasses_default_race[itr1] = rt_Lizardman; } break;
                 case  7: { m_landmasses_default_race[itr1] = rt_Nomad;     } break;
                 case  8: { m_landmasses_default_race[itr1] = rt_Orc;       } break;
+                /* OGBUG: dead code -- the roll is Random(9) - 1 (0..8) but the jump table has 13 entries (asm: cmp bx, 12): cases 9-12 never run */
                 case  9: { m_landmasses_default_race[itr1] = rt_Barbarian; } break;
                 case 10: { m_landmasses_default_race[itr1] = rt_High_Men;  } break;
                 case 11: { m_landmasses_default_race[itr1] = rt_Nomad;     } break;
@@ -5111,7 +5112,7 @@ void Generate_Neutral_Cities(int16_t wp)
                 case 6: { _CITIES[_cities].race = rt_Lizardman; } break;
                 case 7: { _CITIES[_cities].race = rt_Nomad;     } break;
                 case 8: { _CITIES[_cities].race = rt_Orc;       } break;
-                // WTF?
+                // WTF?  /* CLAUDE: dead code -- the roll is Random(9) - 1 (0..8) but the jump table has 13 entries (asm: cmp bx, 12): cases 9-12 never run */  /* OGBUG: dead code */
                 case  9: { _CITIES[_cities].race = rt_Barbarian; } break;
                 case 10: { _CITIES[_cities].race = rt_High_Men;  } break;
                 case 11: { _CITIES[_cities].race = rt_Nomad;     } break;
@@ -6341,7 +6342,7 @@ void Draw_Building_The_Worlds(int16_t percent)
 */
 void Create_Unit_NewGame(int16_t unit_type, int16_t player_idx, int16_t wx, int16_t wy, int16_t wp, int16_t city_idx)
 {
-    int16_t WTF = 0;
+    int16_t stale_city_idx = 0;  /* asm: [bp-2], never written; see the OGBUG below */
 
     TRACE_ENTER();
 
@@ -6383,14 +6384,15 @@ void Create_Unit_NewGame(int16_t unit_type, int16_t player_idx, int16_t wx, int1
     }
 
     // WTF?
+    /* CLAUDE */  // answered by the OGBUG below: the city index the test reads is an uninitialised local ([bp-2]), not city_idx
     if(city_idx >= 0)
     {
 
         // ; ; PATCHED here to prevent units starting with XP
 
-        /* OGBUG  WTF ([bp-2]) is never set: city_idx only gates the test, the Fighters' Guild / War College are read from _CITIES[stack garbage]; a starting unit gets level 1 / 2 only if that index lands on non-zero bytes */
-        /* HACK */  WTF = Stack_Garbage_Range(0, (NUM_CITIES - 1));  /* bounded: the OG's uninitialised index, kept inside _CITIES[] */
-        if(_CITIES[WTF].bldg_status[bt_FightersGuild] > bs_Replaced)
+        /* OGBUG  stale_city_idx ([bp-2]) is never set: city_idx only gates the test, the Fighters' Guild / War College are read from _CITIES[stack garbage]; a starting unit gets level 1 / 2 only if that index lands on non-zero bytes */
+        /* HACK */  stale_city_idx = Stack_Garbage_Range(0, (NUM_CITIES - 1));  /* bounded: the OG's uninitialised index, kept inside _CITIES[] */
+        if(_CITIES[stale_city_idx].bldg_status[bt_FightersGuild] > bs_Replaced)
         {
 
             _UNITS[_units].XP = TBL_Experience[UL_REGULAR];
@@ -6399,7 +6401,7 @@ void Create_Unit_NewGame(int16_t unit_type, int16_t player_idx, int16_t wx, int1
 
         }
 
-        if(_CITIES[WTF].bldg_status[bt_WarCollege] > bs_Replaced)
+        if(_CITIES[stale_city_idx].bldg_status[bt_WarCollege] > bs_Replaced)
         {
 
             _UNITS[_units].XP = TBL_Experience[UL_VETERAN];
@@ -6794,50 +6796,68 @@ int16_t Square_Food2_NewGame(int16_t wx, int16_t wy, int16_t wp)
 
     terrain_type = p_world_map[wp][wy][wx];
 
-    if(
-        (terrain_type == tt_Ocean)
-        ||
-        (terrain_type >= tt_OceanAnim)
-    )
-    {
-        return 0;
-    }
-    else if(terrain_type == tt_BugGrass)  // NOTE: sames {tt_Grasslands1, ..., tt_Grasslands3}
-    {
-        return 3;
-    }
-    else if(terrain_type < tt_Grasslands1)  // >= tt_Shore1_Fst  <= tt_Shore1_Lst
-    {
-        return 1;
-    }
-    else if(terrain_type > tt_4WRiver5)  // >= tt_Shore3_1st
-    {
-        return 1;
-    }
-    else if(terrain_type > tt_Shore2_end)  // >= tt_4WRiver1
-    {
-        return 4;
-    }
-    else if(terrain_type > tt_Desert_Lst)  // >= tt_Shore2_1st
-    {
-        return 1;
-    }
-    else if(terrain_type > tt_Hills_Lst)  // >= tt_Desert_Fst
-    {
-        return 0;
-    }
-    else if(terrain_type > tt_Mountains_Lst)  // >= tt_Hills_Fst
-    {
-        return 1;
-    }
-    else if(terrain_type > tt_Rivers_end)  // >= tt_Mountains_Fst
-    {
-        return 0;
-    }
-    else if(terrain_type > tt_Forest3)  // >= tt_RiverM_1st
-    {
-        return 4;
-    }
+//  if(
+//      (terrain_type == tt_Ocean)
+//      ||
+//      (terrain_type >= tt_OceanAnim)
+//  )
+//  {
+//      return 0;
+//  }
+//  else if(terrain_type == tt_BugGrass)  // NOTE: sames {tt_Grasslands1, ..., tt_Grasslands3}
+//  {
+//      return 3;
+//  }
+//  else if(terrain_type < tt_Grasslands1)  // >= tt_Shore1_Fst  <= tt_Shore1_Lst
+//  {
+//      return 1;
+//  }
+//  else if(terrain_type > tt_4WRiver5)  // >= tt_Shore3_1st
+//  {
+//      return 1;
+//  }
+//  else if(terrain_type > tt_Shore2_end)  // >= tt_4WRiver1
+//  {
+//      return 4;
+//  }
+//  else if(terrain_type > tt_Desert_Lst)  // >= tt_Shore2_1st
+//  {
+//      return 1;
+//  }
+//  else if(terrain_type > tt_Hills_Lst)  // >= tt_Desert_Fst
+//  {
+//      return 0;
+//  }
+//  else if(terrain_type > tt_Mountains_Lst)  // >= tt_Hills_Fst
+//  {
+//      return 1;
+//  }
+//  else if(terrain_type > tt_Rivers_end)  // >= tt_Mountains_Fst
+//  {
+//      return 0;
+//  }
+//  else if(terrain_type > tt_Forest3)  // >= tt_RiverM_1st
+//  {
+//      return 4;
+//  }
+//  else
+//  {
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm: food_units (CX) starts at 0 and the function returns it at loc_4D412; only the zero cases return directly (@@Return_ZERO), and tt_Ocean is its own if (no trailing jmp to loc_4D412) */
+    if(terrain_type == tt_Ocean) { return 0; }
+    if(terrain_type >= tt_OceanAnim) { return 0; }
+    else if(terrain_type == tt_BugGrass) { food_units = 3; }
+    else if(terrain_type < tt_Grasslands1) { food_units = 1; }
+    else if(terrain_type > tt_4WRiver5) { food_units = 1; }
+    else if(terrain_type > tt_Shore2_end) { food_units = 4; }
+    else if(terrain_type > tt_Desert_Lst) { food_units = 1; }
+    else if(terrain_type > tt_Hills_Lst) { return 0; }
+    else if(terrain_type > tt_Mountains_Lst) { food_units = 1; }
+    else if(terrain_type > tt_Rivers_end) { return 0; }
+    else if(terrain_type > tt_Forest3) { food_units = 4; }
+    /* END:     CLAUDE */
+    /* END:     REBUG */
     else
     {
 
@@ -6885,7 +6905,7 @@ int16_t Square_Food2_NewGame(int16_t wx, int16_t wy, int16_t wp)
                 food_units = 0;
             } break;
 
-            case tt_Swamp1:  // BUGBUG: manual says 1/2 food
+            case tt_Swamp1:  // BUGBUG: manual says 1/2 food  /* OGBUG: the asm gives swamps 0 (jump-table entries 4, 15, 16 -> xor food_units, food_units) */
             case tt_Swamp2:  // BUGBUG: manual says 1/2 food
             case tt_Swamp3:  // BUGBUG: manual says 1/2 food
             {
@@ -6906,7 +6926,7 @@ int16_t Square_Food2_NewGame(int16_t wx, int16_t wy, int16_t wp)
 
             case tt_NatureNode:
             {
-                food_units = 4;  // BUGBUG  is 5 in Terrain.c // WZD o161p03  int16_t Square_Food_x2(int16_t wx, int16_t wy, int16_t wp)
+                food_units = 4;  // BUGBUG  is 5 in Terrain.c // WZD o161p03  int16_t Square_Food_x2(int16_t wx, int16_t wy, int16_t wp)  /* OGBUG: MAGIC.EXE gives a Nature Node 4 (asm: mov food_units, 4), WIZARDS.EXE Square_Food_x2() gives 5 */
             } break;
 
             case tt_ChaosNode:
@@ -7534,315 +7554,315 @@ void Build_Connectivity_Graph(int8_t * move_map, uint8_t * result_map)
     */
     uint8_t mvpth_y[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     uint8_t mvpth_x[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    uint8_t LeftRight_Section_Map[35] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    uint8_t TopBottom_Section_Map[35] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    uint8_t Passable_Direction_Flags = 0;   /* per-section result byte */
+    uint8_t left_right_section_map[35] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    uint8_t top_bottom_section_map[35] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    uint8_t passable_direction_flags = 0;   /* per-section result byte */
     int16_t dst_y = 0;
     int16_t dst_x = 0;
-    int16_t Adjacent_Section_X = 0; /* wrapped neighbour column */
+    int16_t adjacent_section_x = 0; /* wrapped neighbour column */
     int16_t path_length = 0;
-    int16_t Y_Modifier = 0;     /* section-build offsets */
+    int16_t section_row = 0;     /* section-build offsets */
     int16_t src_y = 0;
     int16_t src_x = 0;
-    int16_t X_LoopVar = 0;      /* edge-scan iterators */
-    int16_t Y_LoopVar = 0;      /* edge-scan iterators */
-    int16_t Y_GridIndex_2 = 0;  /* reciprocal-pass iterators */
-    int16_t X_GridIndex_2 = 0;  /* reciprocal-pass iterators */
-    int16_t X_GridBase = 0;     /* section pixel-base (× 5) (col) */
-    int16_t X_GridIndex = 0;    /* section-grid iterators (12×8) */
-    int16_t Y_GridIndex = 0;    /* section-grid iterators (12×8) */
-    int16_t itr1 = 0;           /* section pixel-base (× 5) (row) */
+    int16_t itr_x = 0;      /* edge-scan iterators */
+    int16_t itr_y = 0;      /* edge-scan iterators */
+    int16_t grid_y2 = 0;  /* reciprocal-pass iterators */
+    int16_t grid_x2 = 0;  /* reciprocal-pass iterators */
+    int16_t grid_base_x = 0;     /* section pixel-base (× 5) (col) */
+    int16_t grid_x = 0;    /* section-grid iterators (12×8) */
+    int16_t grid_y = 0;    /* section-grid iterators (12×8) */
+    int16_t grid_base_y = 0;           /* section pixel-base (× 5) (row) */
     int16_t itr2 = 0;           /* section-build offsets */
 
-    itr1 = 0;
+    grid_base_y = 0;
 
     /* 12x8 * 5x5 */
-    for(Y_GridIndex = 0; Y_GridIndex < 8; Y_GridIndex++)
+    for(grid_y = 0; grid_y < 8; grid_y++)
     {
-        X_GridBase = 0;
-        for(X_GridIndex = 0; X_GridIndex < 12; X_GridIndex++)
+        grid_base_x = 0;
+        for(grid_x = 0; grid_x < 12; grid_x++)
         {
-            Passable_Direction_Flags = 0;
-            if(Y_GridIndex != 0)
+            passable_direction_flags = 0;
+            if(grid_y != 0)
             {
-                if(move_map[itr1 * WORLD_WIDTH + X_GridBase] != (char)-1)
+                if(move_map[grid_base_y * WORLD_WIDTH + grid_base_x] != (char)-1)
                 {
-                    if(move_map[(itr1 - 1) * WORLD_WIDTH + X_GridBase] != (char)-1 ||
-                        move_map[(itr1 - 1) * WORLD_WIDTH + X_GridBase + 1] != (char)-1)
+                    if(move_map[(grid_base_y - 1) * WORLD_WIDTH + grid_base_x] != (char)-1 ||
+                        move_map[(grid_base_y - 1) * WORLD_WIDTH + grid_base_x + 1] != (char)-1)
                     {
-                        Passable_Direction_Flags |= 1;
+                        passable_direction_flags |= 1;
                     }
                 }
-                for(X_LoopVar = X_GridBase + 1; X_LoopVar < X_GridBase + 4 && !(Passable_Direction_Flags & 1); X_LoopVar++)
+                for(itr_x = grid_base_x + 1; itr_x < grid_base_x + 4 && !(passable_direction_flags & 1); itr_x++)
                 {
-                    if(move_map[itr1 * WORLD_WIDTH + X_LoopVar] != (char)-1)
+                    if(move_map[grid_base_y * WORLD_WIDTH + itr_x] != (char)-1)
                     {
-                        if(move_map[(itr1 - 1) * WORLD_WIDTH + X_LoopVar - 1] != (char)-1 ||
-                            move_map[(itr1 - 1) * WORLD_WIDTH + X_LoopVar] != (char)-1 ||
-                            move_map[(itr1 - 1) * WORLD_WIDTH + X_LoopVar + 1] != (char)-1)
+                        if(move_map[(grid_base_y - 1) * WORLD_WIDTH + itr_x - 1] != (char)-1 ||
+                            move_map[(grid_base_y - 1) * WORLD_WIDTH + itr_x] != (char)-1 ||
+                            move_map[(grid_base_y - 1) * WORLD_WIDTH + itr_x + 1] != (char)-1)
                         {
-                            Passable_Direction_Flags |= 1;
+                            passable_direction_flags |= 1;
                         }
                     }
                 }
-                if(move_map[itr1 * WORLD_WIDTH + X_GridBase + 4] != (char)-1 && !(Passable_Direction_Flags & 1))
+                if(move_map[grid_base_y * WORLD_WIDTH + grid_base_x + 4] != (char)-1 && !(passable_direction_flags & 1))
                 {
-                    if(move_map[(itr1 - 1) * WORLD_WIDTH + X_GridBase + 4] != (char)-1 ||
-                        move_map[(itr1 - 1) * WORLD_WIDTH + X_GridBase + 3] != (char)-1)
+                    if(move_map[(grid_base_y - 1) * WORLD_WIDTH + grid_base_x + 4] != (char)-1 ||
+                        move_map[(grid_base_y - 1) * WORLD_WIDTH + grid_base_x + 3] != (char)-1)
                     {
-                        Passable_Direction_Flags |= 1;
+                        passable_direction_flags |= 1;
                     }
                 }
-                if(Passable_Direction_Flags & 1)
+                if(passable_direction_flags & 1)
                 {
-                    Passable_Direction_Flags |= 0x10;
+                    passable_direction_flags |= 0x10;
                 }
                 path_length = 0;
-                for(Y_Modifier = 0; Y_Modifier < 7; Y_Modifier++)
+                for(section_row = 0; section_row < 7; section_row++)
                 {
                     for(itr2 = 0; itr2 < 5; itr2++)
                     {
-                        TopBottom_Section_Map[Y_Modifier * 5 + itr2] = move_map[(itr1 + Y_Modifier - 1) * WORLD_WIDTH + X_GridBase + itr2];
+                        top_bottom_section_map[section_row * 5 + itr2] = move_map[(grid_base_y + section_row - 1) * WORLD_WIDTH + grid_base_x + itr2];
                     }
                 }
-                if(Y_GridIndex == 7)
+                if(grid_y == 7)
                 {
                     for(itr2 = 0; itr2 < 5; itr2++)
                     {
-                        TopBottom_Section_Map[30 + itr2] = (char)-1;
+                        top_bottom_section_map[30 + itr2] = (char)-1;
                     }
                 }
                 for(src_x = 0; src_x < 5 && path_length == 0; src_x++)
                 {
                     for(dst_x = 0; dst_x < 5 && path_length == 0; dst_x++)
                     {
-                        path_length += Find_Shortest_Path(src_x, 4, dst_x, 0, 5, 7, TopBottom_Section_Map, mvpth_x, mvpth_y);
+                        path_length += Find_Shortest_Path(src_x, 4, dst_x, 0, 5, 7, top_bottom_section_map, mvpth_x, mvpth_y);
                     }
                 }
                 if(path_length == 0)
                 {
-                    Passable_Direction_Flags &= ~1;
+                    passable_direction_flags &= ~1;
                 }
             }
 
-            if(Y_GridIndex != 7)
+            if(grid_y != 7)
             {
-                if(move_map[(itr1 + 4) * WORLD_WIDTH + X_GridBase] != (char)-1)
+                if(move_map[(grid_base_y + 4) * WORLD_WIDTH + grid_base_x] != (char)-1)
                 {
-                    if(move_map[(itr1 + 5) * WORLD_WIDTH + X_GridBase] != (char)-1 ||
-                        move_map[(itr1 + 5) * WORLD_WIDTH + X_GridBase + 1] != (char)-1)
+                    if(move_map[(grid_base_y + 5) * WORLD_WIDTH + grid_base_x] != (char)-1 ||
+                        move_map[(grid_base_y + 5) * WORLD_WIDTH + grid_base_x + 1] != (char)-1)
                     {
-                        Passable_Direction_Flags |= 4;
+                        passable_direction_flags |= 4;
                     }
                 }
-                for(X_LoopVar = X_GridBase + 1; X_LoopVar < X_GridBase + 4 && !(Passable_Direction_Flags & 4); X_LoopVar++)
+                for(itr_x = grid_base_x + 1; itr_x < grid_base_x + 4 && !(passable_direction_flags & 4); itr_x++)
                 {
-                    if(move_map[(itr1 + 4) * WORLD_WIDTH + X_LoopVar] != (char)-1)
+                    if(move_map[(grid_base_y + 4) * WORLD_WIDTH + itr_x] != (char)-1)
                     {
-                        if(move_map[(itr1 + 5) * WORLD_WIDTH + X_LoopVar - 1] != (char)-1 ||
-                            move_map[(itr1 + 5) * WORLD_WIDTH + X_LoopVar] != (char)-1 ||
-                            move_map[(itr1 + 5) * WORLD_WIDTH + X_LoopVar + 1] != (char)-1)
+                        if(move_map[(grid_base_y + 5) * WORLD_WIDTH + itr_x - 1] != (char)-1 ||
+                            move_map[(grid_base_y + 5) * WORLD_WIDTH + itr_x] != (char)-1 ||
+                            move_map[(grid_base_y + 5) * WORLD_WIDTH + itr_x + 1] != (char)-1)
                         {
-                            Passable_Direction_Flags |= 4;
+                            passable_direction_flags |= 4;
                         }
                     }
                 }
-                if(move_map[(itr1 + 4) * WORLD_WIDTH + X_GridBase + 4] != (char)-1 && !(Passable_Direction_Flags & 4))
+                if(move_map[(grid_base_y + 4) * WORLD_WIDTH + grid_base_x + 4] != (char)-1 && !(passable_direction_flags & 4))
                 {
-                    if(move_map[(itr1 + 5) * WORLD_WIDTH + X_GridBase + 4] != (char)-1 ||
-                        move_map[(itr1 + 5) * WORLD_WIDTH + X_GridBase + 3] != (char)-1)
+                    if(move_map[(grid_base_y + 5) * WORLD_WIDTH + grid_base_x + 4] != (char)-1 ||
+                        move_map[(grid_base_y + 5) * WORLD_WIDTH + grid_base_x + 3] != (char)-1)
                     {
-                        Passable_Direction_Flags |= 4;
+                        passable_direction_flags |= 4;
                     }
                 }
-                if(Passable_Direction_Flags & 4)
+                if(passable_direction_flags & 4)
                 {
-                    Passable_Direction_Flags |= 0x40;
+                    passable_direction_flags |= 0x40;
                 }
                 path_length = 0;
-                for(Y_Modifier = 0; Y_Modifier < 7; Y_Modifier++)
+                for(section_row = 0; section_row < 7; section_row++)
                 {
                     for(itr2 = 0; itr2 < 5; itr2++)
                     {
-                        TopBottom_Section_Map[Y_Modifier * 5 + itr2] = move_map[(itr1 + Y_Modifier - 1) * WORLD_WIDTH + X_GridBase + itr2];
+                        top_bottom_section_map[section_row * 5 + itr2] = move_map[(grid_base_y + section_row - 1) * WORLD_WIDTH + grid_base_x + itr2];
                     }
                 }
-                if(Y_GridIndex == 0)
+                if(grid_y == 0)
                 {
                     for(itr2 = 0; itr2 < 5; itr2++)
                     {
-                        TopBottom_Section_Map[itr2] = (char)-1;
+                        top_bottom_section_map[itr2] = (char)-1;
                     }
                 }
                 for(src_x = 0; src_x < 5 && path_length == 0; src_x++)
                 {
                     for(dst_x = 0; dst_x < 5 && path_length == 0; dst_x++)
                     {
-                        path_length += Find_Shortest_Path(src_x, 2, dst_x, 6, 5, 7, TopBottom_Section_Map, mvpth_x, mvpth_y);
+                        path_length += Find_Shortest_Path(src_x, 2, dst_x, 6, 5, 7, top_bottom_section_map, mvpth_x, mvpth_y);
                     }
                 }
                 if(path_length == 0)
                 {
-                    Passable_Direction_Flags &= ~4;
+                    passable_direction_flags &= ~4;
                 }
             }
 
-            Adjacent_Section_X = X_GridBase - 1;
-            if(Adjacent_Section_X < 0)
+            adjacent_section_x = grid_base_x - 1;
+            if(adjacent_section_x < 0)
             {
-                Adjacent_Section_X += WORLD_WIDTH;
+                adjacent_section_x += WORLD_WIDTH;
             }
-            if(move_map[itr1 * WORLD_WIDTH + X_GridBase] != (char)-1)
+            if(move_map[grid_base_y * WORLD_WIDTH + grid_base_x] != (char)-1)
             {
-                if(move_map[itr1 * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                    move_map[(itr1 + 1) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1)
+                if(move_map[grid_base_y * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                    move_map[(grid_base_y + 1) * WORLD_WIDTH + adjacent_section_x] != (char)-1)
                 {
-                    Passable_Direction_Flags |= 8;
+                    passable_direction_flags |= 8;
                 }
             }
-            for(Y_LoopVar = itr1 + 1; Y_LoopVar < itr1 + 4 && !(Passable_Direction_Flags & 8); Y_LoopVar++)
+            for(itr_y = grid_base_y + 1; itr_y < grid_base_y + 4 && !(passable_direction_flags & 8); itr_y++)
             {
-                if(move_map[Y_LoopVar * WORLD_WIDTH + X_GridBase] != (char)-1)
+                if(move_map[itr_y * WORLD_WIDTH + grid_base_x] != (char)-1)
                 {
-                    if(move_map[(Y_LoopVar - 1) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                        move_map[Y_LoopVar * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                        move_map[(Y_LoopVar + 1) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1)
+                    if(move_map[(itr_y - 1) * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                        move_map[itr_y * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                        move_map[(itr_y + 1) * WORLD_WIDTH + adjacent_section_x] != (char)-1)
                     {
-                        Passable_Direction_Flags |= 8;
+                        passable_direction_flags |= 8;
                     }
                 }
             }
-            if(move_map[(itr1 + 4) * WORLD_WIDTH + X_GridBase] != (char)-1 && !(Passable_Direction_Flags & 8))
+            if(move_map[(grid_base_y + 4) * WORLD_WIDTH + grid_base_x] != (char)-1 && !(passable_direction_flags & 8))
             {
-                if(move_map[(itr1 + 4) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                    move_map[(itr1 + 3) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1)
+                if(move_map[(grid_base_y + 4) * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                    move_map[(grid_base_y + 3) * WORLD_WIDTH + adjacent_section_x] != (char)-1)
                 {
-                    Passable_Direction_Flags |= 8;
+                    passable_direction_flags |= 8;
                 }
             }
-            if(Passable_Direction_Flags & 8)
+            if(passable_direction_flags & 8)
             {
-                Passable_Direction_Flags |= 0x80;
+                passable_direction_flags |= 0x80;
             }
             path_length = 0;
-            for(Y_Modifier = 0; Y_Modifier < 5; Y_Modifier++)
+            for(section_row = 0; section_row < 5; section_row++)
             {
                 for(itr2 = 0; itr2 < 7; itr2++)
                 {
-                    LeftRight_Section_Map[Y_Modifier * 7 + itr2] = move_map[(itr1 + Y_Modifier) * WORLD_WIDTH + X_GridBase + itr2 - 1];
+                    left_right_section_map[section_row * 7 + itr2] = move_map[(grid_base_y + section_row) * WORLD_WIDTH + grid_base_x + itr2 - 1];
                 }
             }
-            if(X_GridIndex == 0)
+            if(grid_x == 0)
             {
-                for(Y_Modifier = 0; Y_Modifier < 5; Y_Modifier++)
+                for(section_row = 0; section_row < 5; section_row++)
                 {
-                    LeftRight_Section_Map[Y_Modifier * 7] = move_map[(itr1 + Y_Modifier) * WORLD_WIDTH + X_GridBase + 59];
+                    left_right_section_map[section_row * 7] = move_map[(grid_base_y + section_row) * WORLD_WIDTH + grid_base_x + 59];
                 }
             }
             for(src_y = 0; src_y < 5 && path_length == 0; src_y++)
             {
                 for(dst_y = 0; dst_y < 5 && path_length == 0; dst_y++)
                 {
-                    path_length += Find_Shortest_Path(4, src_y, 0, dst_y, 7, 5, LeftRight_Section_Map, mvpth_x, mvpth_y);
+                    path_length += Find_Shortest_Path(4, src_y, 0, dst_y, 7, 5, left_right_section_map, mvpth_x, mvpth_y);
                 }
             }
             if(path_length == 0)
             {
-                Passable_Direction_Flags &= ~8;
+                passable_direction_flags &= ~8;
             }
 
             /* OGBUG  the East pre-check is a copy of the West one with -1 -> +1: it compares columns x0 / x0 + 1 (the wrap at 60 never applies), not the east edge x0 + 4 / x0 + 5; the East path search uses the right window */
             /* OGBUG  and the reciprocal pass restores bit 2 from the east neighbour's West bit, so only the kept 0x20 flag is wrong */
-            Adjacent_Section_X = X_GridBase + 1;
-            if(Adjacent_Section_X >= WORLD_WIDTH)
+            adjacent_section_x = grid_base_x + 1;
+            if(adjacent_section_x >= WORLD_WIDTH)
             {
-                Adjacent_Section_X -= WORLD_WIDTH;
+                adjacent_section_x -= WORLD_WIDTH;
             }
-            if(move_map[itr1 * WORLD_WIDTH + X_GridBase] != (char)-1)
+            if(move_map[grid_base_y * WORLD_WIDTH + grid_base_x] != (char)-1)
             {
-                if(move_map[itr1 * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                    move_map[(itr1 + 1) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1)
+                if(move_map[grid_base_y * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                    move_map[(grid_base_y + 1) * WORLD_WIDTH + adjacent_section_x] != (char)-1)
                 {
-                    Passable_Direction_Flags |= 2;
+                    passable_direction_flags |= 2;
                 }
             }
-            for(Y_LoopVar = itr1 + 1; Y_LoopVar < itr1 + 4 && !(Passable_Direction_Flags & 2); Y_LoopVar++)
+            for(itr_y = grid_base_y + 1; itr_y < grid_base_y + 4 && !(passable_direction_flags & 2); itr_y++)
             {
-                if(move_map[Y_LoopVar * WORLD_WIDTH + X_GridBase] != (char)-1)
+                if(move_map[itr_y * WORLD_WIDTH + grid_base_x] != (char)-1)
                 {
-                    if(move_map[(Y_LoopVar - 1) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                        move_map[Y_LoopVar * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                        move_map[(Y_LoopVar + 1) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1)
+                    if(move_map[(itr_y - 1) * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                        move_map[itr_y * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                        move_map[(itr_y + 1) * WORLD_WIDTH + adjacent_section_x] != (char)-1)
                     {
-                        Passable_Direction_Flags |= 2;
+                        passable_direction_flags |= 2;
                     }
                 }
             }
-            if(move_map[(itr1 + 4) * WORLD_WIDTH + X_GridBase] != (char)-1 && !(Passable_Direction_Flags & 2))
+            if(move_map[(grid_base_y + 4) * WORLD_WIDTH + grid_base_x] != (char)-1 && !(passable_direction_flags & 2))
             {
-                if(move_map[(itr1 + 4) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                    move_map[(itr1 + 3) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1)
+                if(move_map[(grid_base_y + 4) * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                    move_map[(grid_base_y + 3) * WORLD_WIDTH + adjacent_section_x] != (char)-1)
                 {
-                    Passable_Direction_Flags |= 2;
+                    passable_direction_flags |= 2;
                 }
             }
-            if(Passable_Direction_Flags & 2)
+            if(passable_direction_flags & 2)
             {
-                Passable_Direction_Flags |= 0x20;
+                passable_direction_flags |= 0x20;
             }
             path_length = 0;
-            for(Y_Modifier = 0; Y_Modifier < 5; Y_Modifier++)
+            for(section_row = 0; section_row < 5; section_row++)
             {
                 for(itr2 = 0; itr2 < 7; itr2++)
                 {
-                    LeftRight_Section_Map[Y_Modifier * 7 + itr2] = move_map[(itr1 + Y_Modifier) * WORLD_WIDTH + X_GridBase + itr2 - 1];
+                    left_right_section_map[section_row * 7 + itr2] = move_map[(grid_base_y + section_row) * WORLD_WIDTH + grid_base_x + itr2 - 1];
                 }
             }
-            if(X_GridIndex == 11)
+            if(grid_x == 11)
             {
-                for(Y_Modifier = 0; Y_Modifier < 5; Y_Modifier++)
+                for(section_row = 0; section_row < 5; section_row++)
                 {
-                    LeftRight_Section_Map[Y_Modifier * 7 + 6] = move_map[(itr1 + Y_Modifier) * WORLD_WIDTH];
+                    left_right_section_map[section_row * 7 + 6] = move_map[(grid_base_y + section_row) * WORLD_WIDTH];
                 }
             }
             for(src_y = 0; src_y < 5 && path_length == 0; src_y++)
             {
                 for(dst_y = 0; dst_y < 5 && path_length == 0; dst_y++)
                 {
-                    path_length += Find_Shortest_Path(2, src_y, 6, dst_y, 7, 5, LeftRight_Section_Map, mvpth_x, mvpth_y);
+                    path_length += Find_Shortest_Path(2, src_y, 6, dst_y, 7, 5, left_right_section_map, mvpth_x, mvpth_y);
                 }
             }
             if(path_length == 0)
             {
-                Passable_Direction_Flags &= ~2;
+                passable_direction_flags &= ~2;
             }
 
-            result_map[Y_GridIndex * 12 + X_GridIndex] = (char)Passable_Direction_Flags;
-            X_GridBase += 5;
+            result_map[grid_y * 12 + grid_x] = (char)passable_direction_flags;
+            grid_base_x += 5;
         }
-        itr1 += 5;
+        grid_base_y += 5;
     }
 
-    for(Y_GridIndex_2 = 0; Y_GridIndex_2 < 8; Y_GridIndex_2++)
+    for(grid_y2 = 0; grid_y2 < 8; grid_y2++)
     {
-        for(X_GridIndex_2 = 0; X_GridIndex_2 < 12; X_GridIndex_2++)
+        for(grid_x2 = 0; grid_x2 < 12; grid_x2++)
         {
-            if((result_map[Y_GridIndex_2 * 12 + X_GridIndex_2] & 1) && Y_GridIndex_2 != 0)
+            if((result_map[grid_y2 * 12 + grid_x2] & 1) && grid_y2 != 0)
             {
-                result_map[(Y_GridIndex_2 - 1) * 12 + X_GridIndex_2] |= 4;
+                result_map[(grid_y2 - 1) * 12 + grid_x2] |= 4;
             }
-            if((result_map[Y_GridIndex_2 * 12 + X_GridIndex_2] & 4) && Y_GridIndex_2 < 7)
+            if((result_map[grid_y2 * 12 + grid_x2] & 4) && grid_y2 < 7)
             {
-                result_map[(Y_GridIndex_2 + 1) * 12 + X_GridIndex_2] |= 1;
+                result_map[(grid_y2 + 1) * 12 + grid_x2] |= 1;
             }
-            if((result_map[Y_GridIndex_2 * 12 + X_GridIndex_2] & 8) && X_GridIndex_2 != 0)
+            if((result_map[grid_y2 * 12 + grid_x2] & 8) && grid_x2 != 0)
             {
-                result_map[Y_GridIndex_2 * 12 + X_GridIndex_2 - 1] |= 2;
+                result_map[grid_y2 * 12 + grid_x2 - 1] |= 2;
             }
-            /* OGBUG: East column bound tests the wrong loop variable: the asm (ovr055, loc_5227A) does `cmp [bp+Y_GridIndex_2], 0Bh; jge` -- it compares the ROW index Y_GridIndex_2 to 11, not the COLUMN index X_GridIndex_2. Since Y_GridIndex_2 is in [0,7], `< 11` is always true, so the East->West reciprocal bit is written even for the rightmost column (X_GridIndex_2 == 11), where the target index Y*12+12 == (Y+1)*12+0 leaks a West bit into column 0 of the next row down. Faithful to the OG; harmless because connectivity_grid_land/connectivity_grid_sea are NIU (never read for gameplay). Do not "fix". */
-            if((result_map[Y_GridIndex_2 * 12 + X_GridIndex_2] & 2) && Y_GridIndex_2 < 11)
+            /* OGBUG: East column bound tests the wrong loop variable: the asm (ovr055, loc_5227A) does `cmp [bp+grid_y2], 0Bh; jge` -- it compares the ROW index grid_y2 to 11, not the COLUMN index grid_x2. Since grid_y2 is in [0,7], `< 11` is always true, so the East->West reciprocal bit is written even for the rightmost column (grid_x2 == 11), where the target index Y*12+12 == (Y+1)*12+0 leaks a West bit into column 0 of the next row down. Faithful to the OG; harmless because connectivity_grid_land/connectivity_grid_sea are NIU (never read for gameplay). Do not "fix". */
+            if((result_map[grid_y2 * 12 + grid_x2] & 2) && grid_y2 < 11)
             {
-                result_map[Y_GridIndex_2 * 12 + X_GridIndex_2 + 1] |= 8;
+                result_map[grid_y2 * 12 + grid_x2 + 1] |= 8;
             }
         }
     }

@@ -597,10 +597,10 @@ void Production_Screen_Draw_(void)
     int16_t build_table_unit_item_cnt = 0;
     int16_t unit_type = 0;
     int16_t product_idx = 0;
-    int16_t var_A = 0;
-    int16_t var_8 = 0;
-    int16_t UU_y2 = 0;
-    int16_t UU_x2 = 0;
+    int16_t offset_y = 0;  /* OGBUG: dead store -- written (ystart + IDK_ProdScr_w42ABE), never read */
+    int16_t offset_x = 0;  /* OGBUG: dead store -- written (xstart + IDK_ProdScr_w42AC0), never read */
+    int16_t y2 = 0;  /* OGBUG: dead store -- written (ystart + UU_height_28), never read */
+    int16_t x2 = 0;  /* OGBUG: dead store -- written (xstart + UU_width_90), never read */
     int16_t ystart = 0;
     int16_t itr = 0;
     int16_t xstart = 0;
@@ -610,13 +610,13 @@ void Production_Screen_Draw_(void)
 
     UU_ProdScr_flag = ST_FALSE;
 
-    UU_x2 = xstart + UU_width_90;
-    UU_y2 = ystart + UU_height_28;
+    x2 = xstart + UU_width_90;
+    y2 = ystart + UU_height_28;
 
     Set_Font_Style(2, 1, 0, 0);
 
-    var_8 = xstart + IDK_ProdScr_w42AC0;
-    var_A = ystart + IDK_ProdScr_w42ABE;
+    offset_x = xstart + IDK_ProdScr_w42AC0;
+    offset_y = ystart + IDK_ProdScr_w42ABE;
 
     product_idx = product_indexes[current_item];
 
@@ -754,15 +754,29 @@ void Production_Screen_Draw_(void)
         Set_Font_Style_Shadow_Down(2, 15, 0, 0);
         Set_Font_Spacing_Width(1);
 
-        if(product_indexes[itr] < 100)
-        {
-            Print((xstart + 2), (ystart + 1), bldg_data_table[product_indexes[itr]].name);
-        }
-        else
+        // if(product_indexes[itr] < 100)
+        // {
+        //     Print((xstart + 2), (ystart + 1), bldg_data_table[product_indexes[itr]].name);
+        // }
+        // else
+        // {
+        //     unit_type = (product_indexes[itr] - 100);
+        //     Print((xstart + 3), (ystart + 1), *_unit_type_table[unit_type].name);
+        // }
+        /* BEGIN:   REBUG */
+        /* BEGIN:   CLAUDE */
+        /* asm loc_4EF27: cmp [word ptr bx], 100; jl loc_4EF71 -- the unit name first, the building name (Print_Far) at loc_4EF71 */
+        if(product_indexes[itr] >= 100)
         {
             unit_type = (product_indexes[itr] - 100);
             Print((xstart + 3), (ystart + 1), *_unit_type_table[unit_type].name);
         }
+        else
+        {
+            Print((xstart + 2), (ystart + 1), bldg_data_table[product_indexes[itr]].name);
+        }
+        /* END:     CLAUDE */
+        /* END:     REBUG */
     }
 
 }

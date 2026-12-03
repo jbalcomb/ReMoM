@@ -336,15 +336,18 @@ void Hire_Hero_Load(int16_t unit_type)
     hire_banner_seg = LBX_Reload_Next(hire_lbx_file__ovr127, 0, _screen_seg);
 
     // BUG  ¿ ; should use the already allocated USW_ItemDraw_Seg ?
+    /* CLAUDE */  // harmless: every _screen_seg sub-block is dropped by Reset_First_Block() at the top of this load, so the extra 30 paragraphs are not a leak
     m_itemmake_item_icon_bitmap_seg = Allocate_Next_Block(_screen_seg, 30);  // 30 PR, 480 B
 
     // BUG  ¿ ; asset never used ?
+    /* OGBUG: dead store -- true: nothing reads hire_namebox_seg */
     // HIRE.LBX, 4  004  NAMEBOX
     hire_namebox_seg = LBX_Reload_Next(hire_lbx_file__ovr127, 4, _screen_seg);
 
     hirehero_unit_type_name = (char *)Near_Allocate_Next(13);
 
     // BUG  ~macro for unit figure or hero portrait, but only loading hero name records, and this whole function/popup is only for heros
+    /* CLAUDE */  // not only heroes: Hire_Merc_Popup() calls this too, so unit_type > ut_Chosen (a mercenary unit) loads its figure; the else loads a hero's name
     if(unit_type > ut_Chosen)
     {
         Load_Unit_Figure(unit_type, 1);

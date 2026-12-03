@@ -300,11 +300,13 @@ void Update_Scouted_And_Contacted(void)
     int16_t itr_cities = 0;
     int16_t curr_wp = 0;
     
+    /* CLAUDE */ /* REBUG */ curr_wp = 0;  /* asm: xor curr_wp, curr_wp -- once, before the loop; set to 1 at the end of each pass */
     for(itr_wp = 0; itr_wp < NUM_PLANES; itr_wp++)
     {
-        curr_wp = itr_wp;
+        // curr_wp = itr_wp;
 
-        Clear_Square_Scouted_Flags(itr_wp);  // ¿ MoO2  Clear_Planet_Explored_Flags_() ?
+        // Clear_Square_Scouted_Flags(itr_wp);  // ¿ MoO2  Clear_Planet_Explored_Flags_() ?
+        /* CLAUDE */ /* REBUG */ Clear_Square_Scouted_Flags(curr_wp);  /* asm: push curr_wp (di) / call Clear_Square_Scouted_Flags */
 
         if(_players[_current_player_idx].Globals[NATURES_AWARENESS] != ST_FALSE)
         {
@@ -377,7 +379,7 @@ void Update_Scouted_And_Contacted(void)
                     (
                         (_CITIES[itr_cities].wp == curr_wp)
                         ||
-                        (_CITIES[itr_cities].wp == NUM_PLANES)  // BUGBUG  weird and impossible
+                        (_CITIES[itr_cities].wp == NUM_PLANES)  // BUGBUG  weird and impossible  /* OGBUG: dead code -- no city is on plane 2 (asm: cmp [s_CITY.wp], 2) */
                     )
                 )
                 {
@@ -408,14 +410,14 @@ void Update_Scouted_And_Contacted(void)
                     (
                         (_CITIES[itr_cities].wp == curr_wp)
                         ||
-                        (_CITIES[itr_cities].wp == NUM_PLANES)  // BUGBUG  weird and impossible
+                        (_CITIES[itr_cities].wp == NUM_PLANES)  // BUGBUG  weird and impossible  /* OGBUG: dead code -- no city is on plane 2 (asm: cmp [s_CITY.wp], e_NUM_PLANES) */
                     )
                 )
                 {
                     if(
                         (Check_Square_Scouted(_CITIES[itr_cities].wx, _CITIES[itr_cities].wy, curr_wp) == ST_TRUE)
                         &&
-                        (_CITIES[itr_cities].owner_idx < NEUTRAL_PLAYER_IDX)  // BUGBUG  ¿ leftover from MoO1, where this means *real players*, not monsters ?
+                        (_CITIES[itr_cities].owner_idx < NEUTRAL_PLAYER_IDX)  // BUGBUG  ¿ leftover from MoO1, where this means *real players*, not monsters ?  /* OGBUG: redundant -- owner_idx != NEUTRAL_PLAYER_IDX was already tested above */
                     )
                     {
                         _players[_current_player_idx].Dipl.Contacted[_CITIES[itr_cities].owner_idx] = ST_TRUE;

@@ -1938,7 +1938,8 @@ int16_t AITP_EarthToMud(int16_t player_idx, int16_t * target_cgx, int16_t * targ
                         }
                     }
                 }
-                else  /* (bu_ptr->controller_idx == player_idx) */
+                // else  /* (bu_ptr->controller_idx == player_idx) */
+                /* CLAUDE */ /* REBUG */ if(bu_ptr->controller_idx == player_idx)  /* asm loc_8EE45: cmp controller_idx, player_idx / jz -- a second test, not an else: the enemy block's exits all land here */
                 {
                     /* own unit: mud near it is bad */
                     if(

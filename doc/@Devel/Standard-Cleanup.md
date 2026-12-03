@@ -17,8 +17,8 @@ apply to every step.
      goes in an `OGBUG` comment instead (step 9): `OGBUG: dead code -- no caller` for a function, `OGBUG: dead store --`
      or `OGBUG: unused --` for a variable.
    - **Rename drake178's `RP_` ("repurposed") and `CRP_` ("can repurpose") names by purpose**, dropping the prefix;
-     when the OG doesn't really use the thing, say so in an `OGBUG` comment as above. Keep his `// drake178: RP_...`
-     alias lines.
+     when the OG doesn't really use the thing, say so in an `OGBUG` comment as above.
+   - **Delete the `// drake178: ...` alias line**, and add no MoO2 name line or debug-symbol dump. His names are in the map build from his IDA IDBs.
    - Tick its box in [doc/@TODO/stub_wip_todo.md](../@TODO/stub_wip_todo.md):
      `- [x] New_Name — was Old_Name__WIP; done-done YYYY-MM-DD (what was fixed)`.
 3. **Replace magic numbers with their constants.** Use a constant for a literal only when one exists for that same

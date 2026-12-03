@@ -1134,7 +1134,7 @@ int16_t Create_Unit(int16_t unit_type, int16_t owner_idx, int16_t wx, int16_t wy
 
     if((R_Param < 0) || R_Param >= 2000)
     {
-        /* ¿ OGBUG: this means level 0 Raiders never get created ? */
+        /* ¿ OGBUG: this means level 0 Raiders never get created ? */  /* CLAUDE: no -- R_Param -1 skips this and keeps the XP 0 / Level 0 set above; -2 and lower give TBL_Experience[abs(R_Param) - 1] (asm loc_A1357: cmp R_Param, -1 / jge) */
         if(R_Param < -1)
         {
             R_Param = (abs(R_Param) - 1);
@@ -1174,7 +1174,8 @@ int16_t Create_Unit(int16_t unit_type, int16_t owner_idx, int16_t wx, int16_t wy
             if(_CITIES[R_Param].population == 0)
             {
                 _CITIES[R_Param].Pop_10s = 3;
-                if(_CITIES[R_Param].owner_idx >= _num_players)
+                // if(_CITIES[R_Param].owner_idx >= _num_players)
+                /* CLAUDE */ /* REBUG */ if(_CITIES[R_Param].owner_idx < _num_players)  /* asm: mov al, [s_CITY.owner_idx] / cbw / cmp ax, [_num_players] / jl loc_A11FE (the fortress search) -- a wizard's city is checked; a neutral one goes straight to Destroy_City */
                 {
                     for(itr = 0; itr < _num_players; itr++)
                     {
@@ -1208,7 +1209,8 @@ int16_t Create_Unit(int16_t unit_type, int16_t owner_idx, int16_t wx, int16_t wy
             _UNITS[_units].mutations = wq_Magic;                        
         }
         if(
-            (_players[owner_idx].Globals[CHAOS_SURGE] > 0)
+            // (_players[owner_idx].Globals[CHAOS_SURGE] > 0)
+            /* CLAUDE */ /* REBUG */ (_players[owner_idx].Globals[DOOM_MASTERY] > 0)  /* asm: cmp [_players.Globals.Doom_Mastery+bx], 0 -- Doom Mastery, not Chaos Surge */
             &&
             ((_unit_type_table[unit_type].Abilities & UA_FANTASTIC) == 0)
         )
@@ -4774,6 +4776,7 @@ void Diplomacy_Growth_For_Enchantments(void)
 void Do_All_Units_XP_Check(void)
 {
     /* TODO  init to zeroes (But, HOW!?!?!) */  static struct s_BATTLE_UNIT battle_unit;  // // sizeof: 6Eh  110d
+    /* CLAUDE */  // nothing to do: an object with static storage duration is zero-initialised by C before the program starts; the memset() below clears it on every call as well
     // int16_t processed_hero_list[NUM_HEROES] = { 0, 0, 0, 0, 0, 0 };
     /* HACK */ int16_t processed_hero_list_backing[NUM_HEROES + 1] = { 0, 0, 0, 0, 0, 0, 0 };  /* +1 leading slot absorbs the OG Hero_Slot == -1 write */
     /* HACK */ int16_t * processed_hero_list = &processed_hero_list_backing[1];
@@ -4884,10 +4887,11 @@ void Do_All_Units_XP_Check(void)
                     {
                         xp_gain = 0;
                         /*
-                            ¿ BUGBUG - /RTCs ?
+                            ¿ BUGBUG - /RTCs ?  OGBUG: the OG writes processed_hero_list[-1]; see below
                             Run-Time Check Failure #2 - Stack around the variable 'processed_hero_list' was corrupted.
                         */
                         // processed_hero_list[_UNITS[troop_list[itr_troops]].Hero_Slot] = ST_TRUE;  // ; BUG: this can also be -1!
+                        /* OGBUG: true -- a non-hero troop has Hero_Slot -1, so the OG writes processed_hero_list[-1] (the word below the array); the backing array's leading slot absorbs it in ReMoM */
                         hero_slot = _UNITS[troop_list[itr_troops]].Hero_Slot;
                         processed_hero_list[hero_slot] = ST_TRUE;
                         if(hero_slot > ST_UNDEFINED)

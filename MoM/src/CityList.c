@@ -186,41 +186,84 @@ void CityList_Screen(void)
         hotkey_ESC = Add_Hot_Key(str_citylist_ESC);
 
         // YayNay City List Scroll Up
-        if(list_first_item != 0)
-        {
-            // TODO  _help_entries = 244
-            // TODO  _help_entries+14h = 244
+//      if(list_first_item != 0)
+//      {
+//          // TODO  _help_entries = 244
+//          // TODO  _help_entries+14h = 244
 
-            hotkey_U = Add_Hot_Key(str_citylist_U);
-            citylist_up_button_left  = Add_Button_Field( 11, 26, "", citylist_up_button_seg, emptystring__ovr065, ST_UNDEFINED);
-            citylist_up_button_right = Add_Button_Field(299, 26, "", citylist_up_button_seg, emptystring__ovr065, ST_UNDEFINED);
-        }
-        else
-        {
-            // TODO  _help_entries = ST_UNDEFINED
-            // TODO  _help_entries+14h = ST_UNDEFINED
+//          hotkey_U = Add_Hot_Key(str_citylist_U);
+//          citylist_up_button_left  = Add_Button_Field( 11, 26, "", citylist_up_button_seg, emptystring__ovr065, ST_UNDEFINED);
+//          citylist_up_button_right = Add_Button_Field(299, 26, "", citylist_up_button_seg, emptystring__ovr065, ST_UNDEFINED);
+//      }
+//      else
+//      {
+//          // TODO  _help_entries = ST_UNDEFINED
+//          // TODO  _help_entries+14h = ST_UNDEFINED
 
+//          hotkey_U = INVALID_FIELD;
+//          citylist_up_button_left = INVALID_FIELD;
+//          citylist_up_button_right = INVALID_FIELD;
+//      }
+
+//      // YayNay City List Scroll Down
+//      if((((list_first_item + 9) - m_city_list_count) != 0) && ((list_item_count - m_city_list_count) != 0))
+//      {
+//          hotkey_D = Add_Hot_Key(str_citylist_D);
+//          citylist_down_button_left  = Add_Button_Field( 11, 139, "", citylist_down_button_seg, emptystring__ovr065, ST_UNDEFINED);
+//          citylist_down_button_right = Add_Button_Field(299, 139, "", citylist_down_button_seg, emptystring__ovr065, ST_UNDEFINED);
+//      }
+//      else
+//      {
+//          // TODO  _help_entries+0Ah = ST_UNDEFINED
+//          // TODO  _help_entries+1Eh = ST_UNDEFINED
+
+//          hotkey_D = INVALID_FIELD;
+//          citylist_down_button_left = INVALID_FIELD;
+//          citylist_down_button_right = INVALID_FIELD;
+//      }
+        /* BEGIN:   REBUG */
+        /* BEGIN:   CLAUDE */
+        /* asm: cmp [list_first_item], 0; jnz loc_577BD -- the no-scroll branch is laid out first; help_00 / help_02 are the up arrows, help_01 / help_03 the down arrows (they were not ported) */
+        if(list_first_item == 0)
+        {
+            _help_entries[0].help_idx = ST_UNDEFINED;
+            _help_entries[2].help_idx = ST_UNDEFINED;
             hotkey_U = INVALID_FIELD;
             citylist_up_button_left = INVALID_FIELD;
             citylist_up_button_right = INVALID_FIELD;
         }
-
-        // YayNay City List Scroll Down
-        if((((list_first_item + 9) - m_city_list_count) != 0) && ((list_item_count - m_city_list_count) != 0))
-        {
-            hotkey_D = Add_Hot_Key(str_citylist_D);
-            citylist_down_button_left  = Add_Button_Field( 11, 139, "", citylist_down_button_seg, emptystring__ovr065, ST_UNDEFINED);
-            citylist_down_button_right = Add_Button_Field(299, 139, "", citylist_down_button_seg, emptystring__ovr065, ST_UNDEFINED);
-        }
         else
         {
-            // TODO  _help_entries+0Ah = ST_UNDEFINED
-            // TODO  _help_entries+1Eh = ST_UNDEFINED
+            _help_entries[0].help_idx = HLP_UP_ARROW;
+            _help_entries[2].help_idx = HLP_UP_ARROW;
+            hotkey_U = Add_Hot_Key(str_citylist_U);
+            citylist_up_button_left  = Add_Button_Field( 11, 26, "", citylist_up_button_seg, emptystring__ovr065, ST_UNDEFINED);
+            citylist_up_button_right = Add_Button_Field(299, 26, "", citylist_up_button_seg, emptystring__ovr065, ST_UNDEFINED);
+        }
 
+        /* asm loc_5781C: (list_first_item + 9) == m_city_list_count (jz) or list_item_count == m_city_list_count (jnz loc_5784E) -- the no-scroll branch first */
+        if(
+            ((list_first_item + 9) == m_city_list_count)
+            ||
+            (list_item_count == m_city_list_count)
+        )
+        {
+            _help_entries[1].help_idx = ST_UNDEFINED;
+            _help_entries[3].help_idx = ST_UNDEFINED;
             hotkey_D = INVALID_FIELD;
             citylist_down_button_left = INVALID_FIELD;
             citylist_down_button_right = INVALID_FIELD;
         }
+        else
+        {
+            _help_entries[1].help_idx = HLP_DOWN_ARROW;
+            _help_entries[3].help_idx = HLP_DOWN_ARROW;
+            hotkey_D = Add_Hot_Key(str_citylist_D);
+            citylist_down_button_left  = Add_Button_Field( 11, 139, "", citylist_down_button_seg, emptystring__ovr065, ST_UNDEFINED);
+            citylist_down_button_right = Add_Button_Field(299, 139, "", citylist_down_button_seg, emptystring__ovr065, ST_UNDEFINED);
+        }
+        /* END:     CLAUDE */
+        /* END:     REBUG */
 
 
         input_field_idx = Get_Input();
@@ -563,6 +606,7 @@ void CityList_Screen_Draw(void)
         city_idx = list_cities[itr_list_item_count];
 
         // BUGBUG
+        /* OGBUG: dead code -- empty if: the asm tests the scanned item and jumps to the next instruction (jmp short $+2) */
         if(itr_list_item_count == citylist_item_scanned_field)
         {
             // jmp     short $+2
@@ -572,7 +616,7 @@ void CityList_Screen_Draw(void)
 
         if(itr_list_item_count == citylist_item_scanned_field)
         {
-            UU_CityListDraw_ScannedHighlight = 0;  // BUGBUG
+            citylist_scanned_highlight = 0;  // BUGBUG  /* OGBUG: dead store -- nothing reads citylist_scanned_highlight */
 
             y_offset = 25 + (14 * itr_list_item_count);
             Gradient_Fill( 30, (y_offset + 1),  81, (y_offset + 9), 15, 1, ST_NULL, ST_NULL, ST_NULL);  // Name
@@ -584,7 +628,7 @@ void CityList_Screen_Draw(void)
             Gradient_Fill(275, (y_offset + 1), 289, (y_offset + 9), 15, 1, ST_NULL, ST_NULL, ST_NULL);  // Time
         }
 
-        // TODO  Print_Far()
+        // TODO  Print_Far()  /* CLAUDE */  // PLATFORM: flat memory, so the far-string Print_Far() is Print()
         Print(31, (27 + (14 * itr_list_item_count)), _CITIES[city_idx].name);
         Print(87, (27 + (14 * itr_list_item_count)), *_race_type_table[_CITIES[city_idx].race].name);
         Print_Integer_Right(148, (27 + (14 * itr_list_item_count)), _CITIES[city_idx].population);
@@ -594,7 +638,7 @@ void CityList_Screen_Draw(void)
         city_construction = _CITIES[city_idx].construction;
         if(city_construction < 100)  /* building */
         {
-            // TODO  String_Copy_Far()
+            // TODO  String_Copy_Far()  /* CLAUDE */  // PLATFORM: flat memory, so String_Copy_Far() is stu_strcpy()
             stu_strcpy(GUI_String_1, bldg_data_table[city_construction].name);
         }
         else  /* unit */
@@ -622,7 +666,7 @@ void CityList_Screen_Draw(void)
         colors1[2] = 129;
         Set_Font_Colors_15(1, &colors1[0]);
         Set_Font_Style_Shadow_Down(1, 15, 0, 0);
-        // TODO  String_Copy_Far()
+        // TODO  String_Copy_Far()  /* CLAUDE */  // PLATFORM: flat memory, so String_Copy_Far() is stu_strcpy()
         stu_strcpy(GUI_String_1, _CITIES[city_idx].name);
         String_To_Upper(GUI_String_1);
         Print(99, 158, GUI_String_1);

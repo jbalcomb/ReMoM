@@ -347,7 +347,7 @@ void AI_Set_Unit_Orders(int16_t player_idx)
         }
 
         /* Process Ocean landmass based Units */
-        AI_Stacks_Wartime_Ocean_Movement_And_Cleanup(player_idx, wp);  /* ¿ only for war landmass ? */
+        AI_Stacks_Wartime_Ocean_Movement_And_Cleanup(player_idx, wp);  /* ¿ only for war landmass ? */  /* CLAUDE: yes -- it returns at once when _ai_landmass_war_targets[wp][player_idx] == 0 */
         AI_Stacks_Ocean_Landmass_Orders(player_idx, wp);
         
     }
@@ -5602,6 +5602,7 @@ void AI_Reevaluate_Continent(int16_t player_idx, int16_t landmass_idx, int16_t w
     /* Phase 7: */
     // ¿ Refine stage point for Own/Contested/AllyLand	 ?
     /* DEDU  Is this just finding the nearest square to the territory centroid, because the territy centroid square has become occupid? */
+    /* CLAUDE */  // Yes, roughly: it walks the landmass's land squares and keeps the nearest one (Delta_XY_With_Wrap() + Random(5) jitter) whose g_ai_evaluation_map value is 0, i.e. no site or enemy stack.
     /* Phase 5: */
 /*
     BEGIN:  Phase 5: Determine Stage Point for the Continent
@@ -5616,6 +5617,7 @@ void AI_Reevaluate_Continent(int16_t player_idx, int16_t landmass_idx, int16_t w
     )
     {
         // DEDU  What's in wx_array,wy_array at this point?
+        /* CLAUDE */  // the own-city centroid set earlier in this pass (sum of own city wx / wy over the own city count), when the player has a city here; otherwise the value left by the previous evaluation
         // Would be from AI_Evaluate_Continents(), Phase 7 - nearest square to territory centroid?
         territory_centroid_wx = _ai_continents.plane[wp].player[player_idx].wx_array[landmass_idx];
         territory_centroid_wy = _ai_continents.plane[wp].player[player_idx].wy_array[landmass_idx];
@@ -5713,6 +5715,7 @@ if we can move units off the current landmass, make sure the stage-square is the
         landmass_node_count = 0;
         /* Calculate average position of all possible coastal loading points */
         /* ¿ OG BUG  _ai_landmass_dock_squares_heads[][0] ST_UNDEFINED on purpose, because _ai_landmass_war_targets[wp][player_idx] could be 0 as in NONE ? */
+        /* CLAUDE */  // heads[wp][0] is always ST_UNDEFINED: the dock-list builder in AIDUDES.c skips landmass 0 (ocean). So with no war target (0) the loop runs zero times and landmass_node_count is 0 -- the divide-by-zero OGBUG below.
         landmass_node_index = _ai_landmass_dock_squares_heads[wp][_ai_landmass_war_targets[wp][player_idx]];
         while(landmass_node_index != ST_UNDEFINED)
         {
@@ -5987,8 +5990,8 @@ void Next_Nearest_Ferry_Square(int16_t wx, int16_t wy, int16_t wp, int16_t * tar
     int16_t delta_distance = 0;
     int16_t landmass_node_wy = 0;
     int16_t landmass_node_wx = 0;
-    int16_t Return_Y = 0;
-    int16_t Return_X = 0;
+    int16_t nearest_wy = 0;
+    int16_t nearest_wx = 0;
     int16_t wy_offset = 0;
     int16_t wx_offset = 0;
 
@@ -6021,8 +6024,8 @@ void Next_Nearest_Ferry_Square(int16_t wx, int16_t wy, int16_t wp, int16_t * tar
             if(delta_distance < min_delta_distance)
             {
                 min_delta_distance = delta_distance;
-                Return_X = landmass_node_wx;
-                Return_Y = landmass_node_wy;
+                nearest_wx = landmass_node_wx;
+                nearest_wy = landmass_node_wy;
             }
         }
         landmass_node_index = _ai_landmass_dock_squares_lists[wp][landmass_node_index];
@@ -6030,8 +6033,8 @@ void Next_Nearest_Ferry_Square(int16_t wx, int16_t wy, int16_t wp, int16_t * tar
 
     if(min_delta_distance != 2000)
     {
-        *target_wx = Return_X;
-        *target_wy = Return_Y;
+        *target_wx = nearest_wx;
+        *target_wy = nearest_wy;
     }
     else
     {
@@ -6559,6 +6562,7 @@ HERE:
 /* OGBUG: should check unit wp */
 /* OGBUG: settlers and transports (non-military) are not excluded ? */
 /* DEDU  ¿ clearning orders for destination without a site or enemy stack means the orders are considered invalid because they don't have a target for an attack ? */
+/* CLAUDE */  // That is the intent (a 0 in g_ai_evaluation_map is a square with no site or enemy stack), but see the OGBUG below: with wp left at 2 the test reads city_area_bits instead.
 /* OGBUG: wp leftover from previously loop */
     if(wp < 0 || wp > 1)
     {
@@ -6838,6 +6842,7 @@ HERE:
     /* Phase 7: */
     // ¿ Refine stage point for Own/Contested/AllyLand	 ?
     /* DEDU  Is this just finding the nearest square to the territory centroid, because the territy centroid square has become occupid? */
+    /* CLAUDE */  // Yes, roughly: it walks the landmass's land squares and keeps the nearest one (Delta_XY_With_Wrap() + Random(5) jitter) whose g_ai_evaluation_map value is 0, i.e. no site or enemy stack.
     for(wp = 0; wp < NUM_PLANES; wp++)
     {
         for(landmass_idx = 1; landmass_idx < NUM_LANDMASSES; landmass_idx++)
@@ -6853,7 +6858,7 @@ HERE:
                 territory_centroid_wx = _ai_continents.plane[wp].player[player_idx].wx_array[landmass_idx];
                 territory_centroid_wy = _ai_continents.plane[wp].player[player_idx].wy_array[landmass_idx];
                 /* DEDU  What does this test amount to? reasons to update the stage-square or even ignore the landmass? */
-                // CLAUDE: Skip if current centroid is already a valid unoccupied square on this landmass
+                /* CLAUDE */  // Skip if current centroid is already a valid unoccupied square on this landmass
                 if(
                     (g_ai_evaluation_map[wp][((territory_centroid_wy * WORLD_WIDTH) + territory_centroid_wx)] == 0)
                     &&
@@ -7389,6 +7394,7 @@ void AI_Choose_War_Landmass(int16_t player_idx)
                     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
                     {
                         // ; BUG: what if the city is on the other plane?
+                        /* OGBUG: true -- the test reads _landmasses at the city's wx, wy on plane wp, not the city's own plane, so a city on the other plane whose square here has the same landmass index is counted */
                         if(_landmasses[((wp * WORLD_SIZE) + (_CITIES[itr_cities].wy * WORLD_WIDTH) + _CITIES[itr_cities].wx)] == landmass_idx)
                         {
                             if(_CITIES[itr_cities].owner_idx != player_idx)
@@ -7582,12 +7588,14 @@ void AI_Choose_War_Landmass(int16_t player_idx)
                     if(Continent_Values[itr_landmasses] > 0)
                     {
                         /* DEDU  Inverse something? Should direct choice towards first hostile player... */
+                        /* CLAUDE */  // Yes, inverse: a higher Continent_Values lowers the weight (2000 - 10 * value), then divided by distance; the first hostile player is favoured only by the +1000 fortress bonus below (Hostility 4).
                         final_landmass_weights[itr_landmasses] = (
                             (2000 - (Continent_Values[itr_landmasses] * 10))
                             /
                             min_delta_distance
                         );
                         /* DEDU  Is this >=10 creating a separation with the map square count weight below? */
+                        /* CLAUDE */  // No: the square-count weights below are used only when every weight is 0. The floor keeps a landmass with value > 0 at 10 or more, the same cut the square-count pass uses (< 10 becomes 0).
                         if(final_landmass_weights[itr_landmasses] < 10)
                         {
                             final_landmass_weights[itr_landmasses] = 10;

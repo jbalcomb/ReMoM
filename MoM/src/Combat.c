@@ -3828,6 +3828,7 @@ void Auto_Cast_Spell_And_Do_Combat_Turn(int16_t player_idx)
 // WZD o98p05
 void Combat_Next_Turn(void)
 {
+    /* CLAUDE */ /* REBUG */ int16_t winner = 0;  /* asm: winner = word ptr -2 */
     _scanned_battle_unit = ST_UNDEFINED;
     frame_active_flag = ST_FALSE;
     frame_scanned_flag = ST_FALSE;
@@ -3839,7 +3840,9 @@ void Combat_Next_Turn(void)
         frame_scanned_flag = ST_FALSE;
         Auto_Cast_Spell_And_Do_Combat_Turn(_combat_remote_player);
     }
-    if(Check_For_Winner() == ST_UNDEFINED)
+    // if(Check_For_Winner() == ST_UNDEFINED)
+    /* CLAUDE */ /* REBUG */ winner = Check_For_Winner();  /* asm: call j_Check_For_Winner / mov [bp+winner], ax / cmp [bp+winner], e_ST_UNDEFINED */
+    /* CLAUDE */ /* REBUG */ if(winner == ST_UNDEFINED)
     {
         Begin_Combat_Turn();
         if(_combat_defender_player == _combat_remote_player)
@@ -7465,7 +7468,7 @@ void Battle_Unit_Set_Invisibility_Effect(int16_t battle_unit_idx)
 // WZD o105p09
 int16_t Battle_Unit_Curse_Effects(int16_t battle_unit_idx)
 {
-    int16_t effect = 0;
+    // int16_t effect = 0;
     if((battle_units[battle_unit_idx].combat_effects & bue_Black_Sleep) != 0)
     {
         battle_units[battle_unit_idx].figure_effect = bufe_Black_Sleep;
@@ -7480,17 +7483,31 @@ int16_t Battle_Unit_Curse_Effects(int16_t battle_unit_idx)
     {
         battle_units[battle_unit_idx].figure_effect = bufe_Warp_Creature;
     }
-    if(      (battle_units[battle_unit_idx].combat_effects & bue_Vertigo   ) != 0) { effect = 0; }
-    else if( (battle_units[battle_unit_idx].combat_effects & bue_Confusion ) != 0) { effect = 1; }
-    else if( (battle_units[battle_unit_idx].combat_effects & bue_Whirlwind ) != 0) { effect = 2; }
-    else if( (battle_units[battle_unit_idx].combat_effects & bue_Mind_Storm) != 0) { effect = 3; }
-    else if( (battle_units[battle_unit_idx].combat_effects & bue_Shatter   ) != 0) { effect = 4; }
-    else if( (battle_units[battle_unit_idx].combat_effects & bue_Weakness  ) != 0) { effect = 5; }
-    else if( (battle_units[battle_unit_idx].combat_effects & bue_Mind_Twist) != 0) { effect = 6; }
-    else if(((battle_units[battle_unit_idx].combat_effects & bue_Web       ) != 0)
-          && (battle_units[battle_unit_idx].Web_HP > 0)                          ) { effect = 7; }
-    else { effect = ST_UNDEFINED; }
-    return effect;
+    // if(      (battle_units[battle_unit_idx].combat_effects & bue_Vertigo   ) != 0) { effect = 0; }
+    // else if( (battle_units[battle_unit_idx].combat_effects & bue_Confusion ) != 0) { effect = 1; }
+    // else if( (battle_units[battle_unit_idx].combat_effects & bue_Whirlwind ) != 0) { effect = 2; }
+    // else if( (battle_units[battle_unit_idx].combat_effects & bue_Mind_Storm) != 0) { effect = 3; }
+    // else if( (battle_units[battle_unit_idx].combat_effects & bue_Shatter   ) != 0) { effect = 4; }
+    // else if( (battle_units[battle_unit_idx].combat_effects & bue_Weakness  ) != 0) { effect = 5; }
+    // else if( (battle_units[battle_unit_idx].combat_effects & bue_Mind_Twist) != 0) { effect = 6; }
+    // else if(((battle_units[battle_unit_idx].combat_effects & bue_Web       ) != 0)
+    //       && (battle_units[battle_unit_idx].Web_HP > 0)                          ) { effect = 7; }
+    // else { effect = ST_UNDEFINED; }
+    // return effect;
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm: no frame and no si / di -- each test returns at once (mov ax, N / jmp @@Done) */
+    if((battle_units[battle_unit_idx].combat_effects & bue_Vertigo) != 0) { return 0; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Confusion) != 0) { return 1; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Whirlwind) != 0) { return 2; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Mind_Storm) != 0) { return 3; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Shatter) != 0) { return 4; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Weakness) != 0) { return 5; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Mind_Twist) != 0) { return 6; }
+    if(((battle_units[battle_unit_idx].combat_effects & bue_Web) != 0) && (battle_units[battle_unit_idx].Web_HP > 0)) { return 7; }
+    return ST_UNDEFINED;
+    /* END:     CLAUDE */
+    /* END:     REBUG */
 }
 
 
@@ -17827,7 +17844,6 @@ void Combat_Load_Spell_Sound_Effect(int16_t spell_idx)
 {
     if(magic_set.sound_effects == ST_TRUE)
     {
-        Play_Sound(sound_silent_seg);
         Mark_Block(World_Data);
         if(spell_data_table[spell_idx].Sound > ST_UNDEFINED)
         {
@@ -17847,7 +17863,9 @@ void Combat_Load_Spell_Sound_Effect(int16_t spell_idx)
 
 
 // WZD o124p10
-/* OGBUG  Wall of Fire damage is applied only here, and only Move_Battle_Unit() (the player's / ordered moves) and Battle_Unit_Attack_Target() (an attack across the wall) call this; the AI's Auto_Move_Unit() steps its units by writing cgx / cgy directly and never calls it, so an AI unit crossing a Wall of Fire takes no damage unless it attacks from outside */
+/*
+OGBUG  Wall of Fire damage is applied only here, and only Move_Battle_Unit() (the player's / ordered moves) and Battle_Unit_Attack_Target() (an attack across the wall) call this; the AI's Auto_Move_Unit() steps its units by writing cgx / cgy directly and never calls it, so an AI unit crossing a Wall of Fire takes no damage unless it attacks from outside
+*/
 void Check_Wall_Of_Fire_Attack(int16_t battle_unit_idx)
 {
     int16_t damage_array[NUM_DAMAGE_TYPES] = { 0, 0, 0 };

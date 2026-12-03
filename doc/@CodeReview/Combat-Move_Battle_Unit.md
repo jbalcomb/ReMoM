@@ -19,7 +19,6 @@ CMB_BaseAnimFrame     ==>  combat_idle_anim_frame
 CMB_MoveAnimFrame     ==>  combat_walk_anim_frame
 CMB_MoveAnimDir       ==>  combat_walk_anim_dir
 SND_CMB_Silence       ==>  sound_silent_seg
-SND_CMB_Silence_size  ==>  sound_silent_seg_size
 GfxBuf_2400B          ==>  scratch_bitmap_seg
 
 C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\WIZARDS\ovr091\Move_Battle_Unit.asm
@@ -102,7 +101,7 @@ Move_Battle_Unit()
 
 # Divergences
 
-## D1 — reconstruction conventions: pacing calls and size parameters
+## D1 — reconstruction conventions: pacing calls
 
 Deliberate additions, tagged in the source, recorded so they aren't mistaken for reconstruction errors later.
 
@@ -115,7 +114,6 @@ asm:249  call    PageFlip_FX
 
 Production ([3159](../../MoM/src/Combat.c#L3159), [3163](../../MoM/src/Combat.c#L3163)) wraps them in `Mark_Time()` / `Release_Time(1)`, both tagged `/* HACK  pacing */`. The OG ran at VGA retrace speed with no explicit delay.
 
-**Sound-size parameters.** Every `Play_Sound` in these listings takes one argument and pops one `cx` (`Move_Battle_Unit.asm:224-225`, `asm:267-268`; `BU_Teleport.asm:84-86`, `asm:95-97`; `BU_TunnelTo.asm:76-78`, `asm:87-89`). Production passes a size argument at all of them — [3153](../../MoM/src/Combat.c#L3153), [3174](../../MoM/src/Combat.c#L3174), [6104](../../MoM/src/Combat.c#L6104), [Spells133.c:996](../../MoM/src/Spells133.c#L996), [1000](../../MoM/src/Spells133.c#L1000), [1075](../../MoM/src/Spells133.c#L1075), [1079](../../MoM/src/Spells133.c#L1079). `Get_Battle_Unit_Move_Sound_Buffer` likewise carries an extra `/* HACK */ uint32_t * sound_buffer_size` out-parameter ([6098](../../MoM/src/Combat.c#L6098)) against the listing's one-argument form. The supporting locals and globals are tagged `// DNE in Dasm` — [3081](../../MoM/src/Combat.c#L3081), [Combat.c:680](../../MoM/src/Combat.c#L680).
 
 **Debug asserts.** The four `assert()` calls at [3184-3187](../../MoM/src/Combat.c#L3184-L3187) have no counterpart.
 
@@ -188,7 +186,7 @@ Reproducing the listing would mean giving `Battle_Unit_Is_Airborne` a parameter 
 
 Faithful. `if (magic_set.sound_effects == ST_TRUE) Play_Sound(silence)`, then `Mark_Block(World_Data)`, `Reload_Battle_Unit_Move_Sound(battle_unit_idx)` into the local, `Release_Block(World_Data)`, return the segment. One stack local (`sound_seg`, `word ptr -2`, `sub sp, 2`).
 
-Production [6098-6114](../../MoM/src/Combat.c#L6098-L6114), plus the size out-parameter under D1.
+Production [6098-6114](../../MoM/src/Combat.c#L6098-L6114).
 
 ---
 
@@ -231,7 +229,7 @@ Both faithful apart from D1.
 | `Origin_Draw_Y` / `Origin_Draw_X` | `src_screen_y` / `src_screen_x` | same |
 | `di` | `i` | same |
 
-Production adds `sound_seg_size` (D1) in both, and `temp_y` in Tunnel. The listing computes Tunnel's Y in registers and pushes `dx` directly (`BU_TunnelTo.asm:144-150`, `asm:211-217`) with no store to a named slot — that says nothing either way about whether the source declared a temp, so it is not recorded as a divergence.
+Production adds `temp_y` in Tunnel. The listing computes Tunnel's Y in registers and pushes `dx` directly (`BU_TunnelTo.asm:144-150`, `asm:211-217`) with no store to a named slot — that says nothing either way about whether the source declared a temp, so it is not recorded as a divergence.
 
 ## Faithful — verified, leave alone
 
@@ -328,6 +326,3 @@ SOUNDFX (asm:48-51). The listing cross-jumps the last two into a shared `push ax
 LBX_Reload_Next / add sp, 6` tail at `loc_A7E70`; production writes each call out in full, which is
 correct.
 
-The `*sound_seg_size = lbxload_entry_length;` on all three paths has no asm counterpart — the OG
-reads that global at the call site instead. It is a port-side out-parameter and is marked
-`/* HACK */` in the signature.

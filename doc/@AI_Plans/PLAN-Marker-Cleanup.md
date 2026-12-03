@@ -144,6 +144,34 @@ Each is a run of asm `mov [_help_entries+N], X` lines. Port them screen by scree
   Three of the Draw entries were written too: Draw_Bitmap_Rotated, Draw_Bitmap_Animation_Block and Get_Rotated_Pixels. Only 12 Draw routines are truly unwritten, and they
   were never part of D3: seven `UU_` routines the original doesn't use, and five EMS draw/map paths.
 
+- **List C, done 2026-12-02:** all 57 functions. Reconstruction errors fixed (`REBUG`), with the commented-out originals kept:
+  - AI_Landmass_Values_And_Strengths: the city values were assigned, not summed; the enemy stack value was divided signed, not unsigned.
+  - AITP_EarthToMud: the own-unit block is a second `if`, not an `else`.
+  - Combat_Next_Turn: the `winner` local restored. Battle_Unit_Curse_Effects: each test returns at once (no `effect` local).
+  - Update_Scouted_And_Contacted: `curr_wp` is set once before the plane loop and passed to Clear_Square_Scouted_Flags.
+  - Create_Unit: the fortress guard was inverted (a wizard could empty his fortress city by building Settlers), and the Chaos Channels global is DOOM_MASTERY, not CHAOS_SURGE.
+  - AI_Execute_Orders: the empty `us_Purify` case. Build_Spellbook: the research-income bonus is a 32-bit multiply. Gray_Scale_Bitmap: the pixel count is unsigned.
+  - UU_LBX_IMG_GetIntensity, a `// TODO` stub, reconstructed as Get_Picture_Color_Intensities.
+  - The 12 Combat AI functions reviewed in August (Combat-Spell_Cast_AI_*.md) kept that review; five were spot-checked again and matched. Spell_Casting_Screen and Build_Connectivity_Graph were cleaned up but not re-traced line by line.
+
+- **List D, done 2026-12-02** except City_Screen, Newgame_Screen_0 and Cast_Attack_Spell_On_Enemy_Unit, whose files (CityScr.c, NewGame.c, Spells129.c) have uncommitted user edits.
+  Reconstruction errors fixed (`REBUG`), with the commented-out originals kept; the ones that change what the game does:
+  - USW_Build_Effect_List: Legendary and the five super-ability bonuses (Constitution, Might, Arcane Power, Prayermaster, Agility) had the wrong formula; Sage / Super Sage printed " +N"
+    twice; the hero caster tested the wrong Level; Forester and Mountaineer were swapped; the scouting rank was never printed; Attribs_2 came from the unit type, not the battle unit;
+    the special ranged attacks took their help from the wrong table.
+  - Set_Square_Explored_Flags_Fix: the row clamp was WORLD_HEIGHT (one row past the plane), not WORLD_YMAX; Match_Array[32].Mark_Adj was 14, not 15.
+  - Magic_Screen_Draw: the three staff-overflow lines were `=`, not `+=`.
+  - Unit_Action_Special_Meld: the Spirit / node tests ran inside the troop loop, and any melder counted as a Guardian Spirit.
+  - Player_Fame: the Legendary / Super Legendary fame was never ported.
+  - Combat_Spellbook_Compose: the mana / multiplier quotient is 32-bit with only the low word kept.
+  - ArmyList_Screen_Draw: summoned units print their realm name ("Arcane" .. "Death"), and the race test is < 15.
+  - Help entries ported: Outpost_Screen_Draw, Main_Screen_Draw_Unit_Action_Buttons, Enemy_City_Screen_Draw, Unit_List_Window_Draw, CityList_Screen, ArmyList_Screen_Draw;
+    Draw_Fields' field-box and help-box outlines (debug overlays).
+  - Structure only: Production_Screen_Draw_, Cast_Change_Terrain, Square_Food2_NewGame, Summon_Animation_Load, CityList_Screen, the Arrow / Bullet and stasis tests.
+  The scan learned three things: a CLAUDE note within three lines answers a BUG / DEDU / WTF (one line for a TODO), a commented-out `// TODO` original counts as ported when a REBUG
+  below it names the same identifier, and a `// ... TODO` run headed by a CLAUDE note is answered.
+  Draw_Fields' switch body and the long screen functions were checked around their markers, not re-traced line by line.
+
 ## Decisions (2026-11-26)
 
 - **D1 — debug scaffolding: done by the user.** The extra `// TODO  DLOG(...)` lines are gone; 11 are left, in Do_Plane_Button__WIP, Outline_Bitmap_Pixels_No_Glass,
@@ -227,120 +255,120 @@ The other renames in the Phase 1 table were committed as "done-done" (cd60a653, 
 
 ### List C — open in stub_wip_todo.md, no suffix (57)
 
-- [ ] [AI_Next_Turn](../../MoM/src/AIDUDES.c#L165) — 224 lines
-- [ ] [AI_Landmass_Values_And_Strengths](../../MoM/src/AIDUDES.c#L432) — 120 lines; DEDU 1
-- [ ] [CONTXXX_Map](../../MoM/src/AIDUDES.c#L2038) — 36 lines
-- [ ] [AI_Set_Unit_Orders](../../MoM/src/AIMOVE.c#L232) — 131 lines
-- [ ] [Next_Nearest_Ferry_Square](../../MoM/src/AIMOVE.c#L5981) — 59 lines
-- [ ] [AITP_Change_Terrain](../../MoM/src/AISPELL.c#L3335) — 71 lines
-- [ ] [AITP_Spell_Ward](../../MoM/src/AISPELL.c#L4277) — 100 lines
-- [ ] [AITP_City_Enchantment](../../MoM/src/AISPELL.c#L4599) — 215 lines; BUG untagged 1
-- [ ] [AITP_Unit_Enchantment](../../MoM/src/AISPELL.c#L4858) — 53 lines
-- [ ] [AITP_Disjunction](../../MoM/src/AISPELL.c#L5183) — 470 lines
-- [ ] [AITP_Attack_Wizard](../../MoM/src/AISPELL.c#L6583) — 42 lines
-- [ ] [AITP_EarthToMud](../../MoM/src/CMBMAGIC.c#L1882) — 102 lines
-- [ ] [AITP_Disrupt](../../MoM/src/CMBMAGIC.c#L1989) — 42 lines
-- [ ] [AITP_CracksCall](../../MoM/src/CMBMAGIC.c#L2036) — 96 lines
-- [ ] [AITP_RecallHero](../../MoM/src/CMBMAGIC.c#L2180) — 44 lines
-- [ ] [AI_Execute_Unit_Action](../../MoM/src/CMBTAI.c#L252) — 248 lines
-- [ ] [AI_Set_Unit_Action_Mode](../../MoM/src/CMBTAI.c#L1151) — 176 lines; TODO 1
-- [ ] [Battle_Unit_Has_Spell_Ability](../../MoM/src/Combat.c#L3766) — 27 lines
-- [ ] [Combat_Next_Turn](../../MoM/src/Combat.c#L3836) — 26 lines
-- [ ] [Battle_Unit_Curse_Effects](../../MoM/src/Combat.c#L7479) — 27 lines
-- [ ] [AITP_DarknessLight](../../MoM/src/Combat.c#L9858) — 29 lines
-- [ ] [AITP_Healing](../../MoM/src/Combat.c#L9892) — 30 lines
-- [ ] [AITP_WarpWood](../../MoM/src/Combat.c#L9927) — 35 lines
-- [ ] [AITP_WarpCreature](../../MoM/src/Combat.c#L9967) — 36 lines
-- [ ] [AITP_Disintegrate](../../MoM/src/Combat.c#L10008) — 45 lines
-- [ ] [AITP_DispelMagic](../../MoM/src/Combat.c#L10064) — 277 lines
-- [ ] [AITP_HolyWord](../../MoM/src/Combat.c#L11058) — 48 lines
-- [ ] [AI_Select_Combat_Spell](../../MoM/src/Combat.c#L18736) — 38 lines
-- [ ] [AI_Score_Combat_Spell](../../MoM/src/Combat.c#L18786) — 1393 lines
-- [ ] [AI_Prepare_Combat_Realm_Threats](../../MoM/src/Combat.c#L20215) — 54 lines
-- [ ] [AI_Build_Unit_Realm_Threat_Percentages](../../MoM/src/Combat.c#L20274) — 81 lines
-- [ ] [AI_Build_Castable_Combat_Spell_List](../../MoM/src/Combat.c#L20360) — 75 lines
-- [ ] [Combat_Compose_Background](../../MoM/src/Combat.c#L24607) — 91 lines
-- [ ] [Change_Relations](../../MoM/src/DIPLOMAC.c#L3709) — 270 lines
-- [ ] [NPC_To_NPC_Treaty_Negotiations](../../MoM/src/DIPLOMAC.c#L5154) — 179 lines
-- [ ] [NPC_To_Human_Diplomacy](../../MoM/src/DIPLOMAC.c#L5862) — 123 lines
-- [ ] [Update_Scouted_And_Contacted](../../MoM/src/Explore.c#L292) — 144 lines; BUG untagged 3
-- [ ] [Spellbook_Load_Small_Pictures](../../MoM/src/LOADER.c#L1691) — 34 lines
-- [ ] [Generate_Neutral_Cities](../../MoM/src/MAPGEN.c#L4949) — 440 lines; BUG untagged 1, WTF 1
-- [ ] [Build_Connectivity_Graphs](../../MoM/src/MAPGEN.c#L5632) — 6 lines
-- [ ] [Build_Connectivity_Graph](../../MoM/src/MAPGEN.c#L7529) — 321 lines
-- [ ] [Create_Unit](../../MoM/src/NEXTTURN.c#L1084) — 153 lines
-- [ ] [Diplomacy_Growth_For_Enchantments](../../MoM/src/NEXTTURN.c#L4652) — 98 lines
-- [ ] [Dissolve_Main_Screen](../../MoM/src/SBookScr.c#L791) — 5 lines
-- [ ] [Spell_Casting_Screen](../../MoM/src/SCastScr.c#L158) — 464 lines
-- [ ] [AI_Execute_Orders](../../MoM/src/SETTLE.c#L122) — 117 lines
-- [ ] [AI_Unit_Army_Do_Move](../../MoM/src/SETTLE.c#L411) — 49 lines; DEDU 1, WTF 1
-- [ ] [AI_Unit_Army_Do_Ferry](../../MoM/src/SETTLE.c#L748) — 40 lines
-- [ ] [AI_Unit_Army_Do_Road](../../MoM/src/SETTLE.c#L793) — 72 lines
-- [ ] [Build_Spellbook](../../MoM/src/Spellbook.c#L590) — 102 lines
-- [ ] [BigBook_Load_Spell_Descriptions](../../MoM/src/Spellbook.c#L2555) — 66 lines
-- [ ] [UU_VGA_WndDrawTransform](../../MoX/src/FLIC_Draw.c#L2033) — 44 lines
-- [ ] [UU_LBX_IMG_GetIntensity](../../MoX/src/FLIC_Draw.c#L4180) — 2 lines; TODO 1
-- [ ] [Gray_Scale_Bitmap](../../MoX/src/FLIC_Draw.c#L4430) — 58 lines
-- [ ] [UU_DBG_SetSelectSetting](../../MoX/src/Util.c#L783) — 7 lines
-- [ ] [UU_DBG_SelectDialog](../../MoX/src/Util.c#L795) — 93 lines
-- [ ] [PageFlip_Dissolve](../../MoX/src/Video.c#L341) — 58 lines
+- [x] [AI_Next_Turn](../../MoM/src/AIDUDES.c#L165) — 224 lines
+- [x] [AI_Landmass_Values_And_Strengths](../../MoM/src/AIDUDES.c#L432) — 120 lines; DEDU 1
+- [x] [CONTXXX_Map](../../MoM/src/AIDUDES.c#L2038) — 36 lines
+- [x] [AI_Set_Unit_Orders](../../MoM/src/AIMOVE.c#L232) — 131 lines
+- [x] [Next_Nearest_Ferry_Square](../../MoM/src/AIMOVE.c#L5981) — 59 lines
+- [x] [AITP_Change_Terrain](../../MoM/src/AISPELL.c#L3335) — 71 lines
+- [x] [AITP_Spell_Ward](../../MoM/src/AISPELL.c#L4277) — 100 lines
+- [x] [AITP_City_Enchantment](../../MoM/src/AISPELL.c#L4599) — 215 lines; BUG untagged 1
+- [x] [AITP_Unit_Enchantment](../../MoM/src/AISPELL.c#L4858) — 53 lines
+- [x] [AITP_Disjunction](../../MoM/src/AISPELL.c#L5183) — 470 lines
+- [x] [AITP_Attack_Wizard](../../MoM/src/AISPELL.c#L6583) — 42 lines
+- [x] [AITP_EarthToMud](../../MoM/src/CMBMAGIC.c#L1882) — 102 lines
+- [x] [AITP_Disrupt](../../MoM/src/CMBMAGIC.c#L1989) — 42 lines
+- [x] [AITP_CracksCall](../../MoM/src/CMBMAGIC.c#L2036) — 96 lines
+- [x] [AITP_RecallHero](../../MoM/src/CMBMAGIC.c#L2180) — 44 lines
+- [x] [AI_Execute_Unit_Action](../../MoM/src/CMBTAI.c#L252) — 248 lines
+- [x] [AI_Set_Unit_Action_Mode](../../MoM/src/CMBTAI.c#L1151) — 176 lines; TODO 1
+- [x] [Battle_Unit_Has_Spell_Ability](../../MoM/src/Combat.c#L3766) — 27 lines
+- [x] [Combat_Next_Turn](../../MoM/src/Combat.c#L3836) — 26 lines
+- [x] [Battle_Unit_Curse_Effects](../../MoM/src/Combat.c#L7479) — 27 lines
+- [x] [AITP_DarknessLight](../../MoM/src/Combat.c#L9858) — 29 lines
+- [x] [AITP_Healing](../../MoM/src/Combat.c#L9892) — 30 lines
+- [x] [AITP_WarpWood](../../MoM/src/Combat.c#L9927) — 35 lines
+- [x] [AITP_WarpCreature](../../MoM/src/Combat.c#L9967) — 36 lines
+- [x] [AITP_Disintegrate](../../MoM/src/Combat.c#L10008) — 45 lines
+- [x] [AITP_DispelMagic](../../MoM/src/Combat.c#L10064) — 277 lines
+- [x] [AITP_HolyWord](../../MoM/src/Combat.c#L11058) — 48 lines
+- [x] [AI_Select_Combat_Spell](../../MoM/src/Combat.c#L18736) — 38 lines
+- [x] [AI_Score_Combat_Spell](../../MoM/src/Combat.c#L18786) — 1393 lines
+- [x] [AI_Prepare_Combat_Realm_Threats](../../MoM/src/Combat.c#L20215) — 54 lines
+- [x] [AI_Build_Unit_Realm_Threat_Percentages](../../MoM/src/Combat.c#L20274) — 81 lines
+- [x] [AI_Build_Castable_Combat_Spell_List](../../MoM/src/Combat.c#L20360) — 75 lines
+- [x] [Combat_Compose_Background](../../MoM/src/Combat.c#L24607) — 91 lines
+- [x] [Change_Relations](../../MoM/src/DIPLOMAC.c#L3709) — 270 lines
+- [x] [NPC_To_NPC_Treaty_Negotiations](../../MoM/src/DIPLOMAC.c#L5154) — 179 lines
+- [x] [NPC_To_Human_Diplomacy](../../MoM/src/DIPLOMAC.c#L5862) — 123 lines
+- [x] [Update_Scouted_And_Contacted](../../MoM/src/Explore.c#L292) — 144 lines; BUG untagged 3
+- [x] [Spellbook_Load_Small_Pictures](../../MoM/src/LOADER.c#L1691) — 34 lines
+- [x] [Generate_Neutral_Cities](../../MoM/src/MAPGEN.c#L4949) — 440 lines; BUG untagged 1, WTF 1
+- [x] [Build_Connectivity_Graphs](../../MoM/src/MAPGEN.c#L5632) — 6 lines
+- [x] [Build_Connectivity_Graph](../../MoM/src/MAPGEN.c#L7529) — 321 lines
+- [x] [Create_Unit](../../MoM/src/NEXTTURN.c#L1084) — 153 lines
+- [x] [Diplomacy_Growth_For_Enchantments](../../MoM/src/NEXTTURN.c#L4652) — 98 lines
+- [x] [Dissolve_Main_Screen](../../MoM/src/SBookScr.c#L791) — 5 lines
+- [x] [Spell_Casting_Screen](../../MoM/src/SCastScr.c#L158) — 464 lines
+- [x] [AI_Execute_Orders](../../MoM/src/SETTLE.c#L122) — 117 lines
+- [x] [AI_Unit_Army_Do_Move](../../MoM/src/SETTLE.c#L411) — 49 lines; DEDU 1, WTF 1
+- [x] [AI_Unit_Army_Do_Ferry](../../MoM/src/SETTLE.c#L748) — 40 lines
+- [x] [AI_Unit_Army_Do_Road](../../MoM/src/SETTLE.c#L793) — 72 lines
+- [x] [Build_Spellbook](../../MoM/src/Spellbook.c#L590) — 102 lines
+- [x] [BigBook_Load_Spell_Descriptions](../../MoM/src/Spellbook.c#L2555) — 66 lines
+- [x] [UU_VGA_WndDrawTransform](../../MoX/src/FLIC_Draw.c#L2033) — 44 lines
+- [x] [UU_LBX_IMG_GetIntensity](../../MoX/src/FLIC_Draw.c#L4180) — 2 lines; TODO 1
+- [x] [Gray_Scale_Bitmap](../../MoX/src/FLIC_Draw.c#L4430) — 58 lines
+- [x] [UU_DBG_SetSelectSetting](../../MoX/src/Util.c#L783) — 7 lines
+- [x] [UU_DBG_SelectDialog](../../MoX/src/Util.c#L795) — 93 lines
+- [x] [PageFlip_Dissolve](../../MoX/src/Video.c#L341) — 58 lines
 
 ### List D — hotspots not in the todo file (51)
 
 These are functions with no todo entry and a heavy load of open markers. The score is 3 per untagged BUG, 2 per DEDU or WTF, and 1 per TODO; every function scoring 6 or more is listed. Each link
 goes to the function's **first marker**, not to its definition.
 
-- [ ] [USW_Build_Effect_List](../../MoM/src/UnitView.c#L1721) — BUG untagged 14, TODO 1
-- [ ] [Production_Screen_Draw_](../../MoM/src/ProdScr.c#L605) — TODO 28
-- [ ] [Draw_Fields](../../MoX/src/Fields.c#L3383) — TODO 27
-- [ ] [Cast_Change_Terrain](../../MoM/src/Spells130.c#L900) — BUG untagged 8
-- [ ] [Draw_Map_Units](../../MoM/src/MainScr_Maps.c#L3344) — TODO 24
-- [ ] [Main_Screen](../../MoM/src/MainScr.c#L1210) — WTF 1, TODO 18
-- [ ] [Set_Square_Explored_Flags_Fix](../../MoM/src/MainScr_Maps.c#L1947) — BUG untagged 6
-- [ ] [Outpost_Screen_Draw](../../MoM/src/Outpost.c#L469) — TODO 15
-- [ ] [Main_Screen_Draw_Unit_Action_Buttons](../../MoM/src/MainScr.c#L2409) — BUG untagged 1, TODO 11
-- [ ] [Tint_Palette](../../MoX/src/Fonts.c#L3695) — TODO 14
-- [ ] [Enemy_City_Screen_Draw](../../MoM/src/City_ovr55.c#L527) — BUG untagged 1, TODO 10
-- [ ] [Square_Food2_NewGame](../../MoM/src/MAPGEN.c#L6889) — BUG untagged 4
-- [ ] [UV_Remove_Unit_Enchantment](../../MoM/src/UnitView.c#L2886) — BUG untagged 4
-- [ ] [Summon_Animation_Load](../../MoM/src/Spells137.c#L262) — DEDU 3, WTF 3
-- [ ] [Create_Unit_NewGame](../../MoM/src/MAPGEN.c#L6345) — WTF 6
-- [ ] [City_Screen](../../MoM/src/CityScr.c#L768) — BUG untagged 3, TODO 2
-- [ ] [Magic_Screen_Draw](../../MoM/src/MagicScr.c#L1276) — BUG untagged 1, DEDU 2, TODO 4
-- [ ] [Interpret_Mouse_Input](../../MoX/src/Input.c#L493) — BUG untagged 1, TODO 8
-- [ ] [Unit_List_Window_Draw](../../MoM/src/UnitList.c#L567) — DEDU 1, TODO 9
-- [ ] [CityList_Screen_Draw](../../MoM/src/CityList.c#L565) — BUG untagged 2, TODO 3
-- [ ] [Hire_Hero_Load](../../MoM/src/HIRE.c#L347) — BUG untagged 3
-- [ ] [Move_Units](../../MoM/src/MainScr.c#L5426) — BUG untagged 3
-- [ ] [Army_Movement_Modes](../../MoM/src/UnitMove.c#L245) — BUG untagged 3
-- [ ] [Outpost_Cityscape_Draw](../../MoM/src/CITYSCAP.c#L3074) — BUG untagged 3
-- [ ] [Player_Fame](../../MoM/src/CITYCALC.c#L1156) — TODO 9
-- [ ] [ArmyList_Screen_Draw](../../MoM/src/ArmyList.c#L708) — TODO 8
-- [ ] [Draw_Map_Towers](../../MoM/src/MainScr_Maps.c#L2700) — BUG untagged 2, TODO 2
-- [ ] [Interpret_Keyboard_Input](../../MoX/src/Keyboard.c#L784) — TODO 8
-- [ ] [AI_Reevaluate_Continent](../../MoM/src/AIMOVE.c#L5715) — BUG untagged 1, DEDU 2
-- [ ] [Do_All_Units_XP_Check](../../MoM/src/NEXTTURN.c#L4897) — BUG untagged 2, TODO 1
-- [ ] [AI_Choose_War_Landmass](../../MoM/src/AIMOVE.c#L7584) — BUG untagged 1, DEDU 2
-- [ ] [CityList_Screen](../../MoM/src/CityList.c#L321) — TODO 7
-- [ ] [Move_Units_Draw](../../MoM/src/MainScr.c#L6467) — BUG untagged 1, TODO 4
-- [ ] [Build_Army_List](../../MoM/src/ArmyList.c#L992) — BUG untagged 2
-- [ ] [City_Screen_Add_Fields_Resource_Window](../../MoM/src/City_ovr55.c#L1603) — BUG untagged 2
-- [ ] [City_Screen_Draw_Resource_Icons](../../MoM/src/City_ovr55.c#L1741) — BUG untagged 2
-- [ ] [Npc_Diplomacy_Screen](../../MoM/src/DIPLOMAC.c#L4828) — BUG untagged 2
-- [ ] [City_Rebel_Count](../../MoM/src/CITYCALC.c#L3735) — BUG untagged 2
-- [ ] [Break_Treaties](../../MoM/src/DIPLOMAC.c#L4119) — BUG untagged 2
-- [ ] [Item_Make_Screen](../../MoM/src/ItemMake.c#L1239) — BUG untagged 2
-- [ ] [Newgame_Screen_0](../../MoM/src/NewGame.c#L1683) — BUG untagged 2
-- [ ] [Get_Differential_Spell_List](../../MoM/src/Spells128.c#L545) — BUG untagged 2
-- [ ] [Reset_City_Road_Connection_Bitfields](../../MoM/src/WZD_o143.c#L947) — BUG untagged 2
-- [ ] [Cast_Raise_Dead](../../MoM/src/Spells131.c#L1227) — BUG untagged 2
-- [ ] [AI_Evaluate_Continents](../../MoM/src/AIMOVE.c#L6561) — DEDU 3
-- [ ] [Screen_Control](../../MoM/src/MOM_SCR.c#L213) — TODO 6
-- [ ] [Unit_Action_Special_Meld](../../MoM/src/UNITSTK.c#L1539) — TODO 6
-- [ ] [Init_Computer_Players_Spell_Library](../../MoM/src/INITGAME.c#L1485) — WTF 3
-- [ ] [Map_Square_Troops_Can_Plane_Shift](../../MoM/src/SETTLE.c#L958) — BUG untagged 2
-- [ ] [Combat_Spellbook_Compose](../../MoM/src/Spellbook.c#L1221) — BUG untagged 2
-- [ ] [Cast_Attack_Spell_On_Enemy_Unit](../../MoM/src/Spells129.c#L272) — BUG untagged 2
+- [x] [USW_Build_Effect_List](../../MoM/src/UnitView.c#L1721) — BUG untagged 14, TODO 1 — done 2026-12-02: 11 REBUGs (Legendary and five super-ability bonuses, Sage " +N", hero caster level test, Arrow/Bullet, scouting rank text, Mountaineer/Forester swap, Attribs_2 source, special-ranged help, stasis test, unit_mutations byte); BUG notes answered
+- [x] [Production_Screen_Draw_](../../MoM/src/ProdScr.c#L605) — TODO 28 — done 2026-12-02
+- [x] [Draw_Fields](../../MoX/src/Fields.c#L3383) — TODO 27 — done 2026-12-02
+- [x] [Cast_Change_Terrain](../../MoM/src/Spells130.c#L900) — BUG untagged 8 — done 2026-12-02
+- [x] [Draw_Map_Units](../../MoM/src/MainScr_Maps.c#L3344) — TODO 24 — done 2026-12-02
+- [x] [Main_Screen](../../MoM/src/MainScr.c#L1210) — WTF 1, TODO 18 — done 2026-12-02
+- [x] [Set_Square_Explored_Flags_Fix](../../MoM/src/MainScr_Maps.c#L1947) — BUG untagged 6 — done 2026-12-02
+- [x] [Outpost_Screen_Draw](../../MoM/src/Outpost.c#L469) — TODO 15 — done 2026-12-02
+- [x] [Main_Screen_Draw_Unit_Action_Buttons](../../MoM/src/MainScr.c#L2409) — BUG untagged 1, TODO 11 — done 2026-12-02
+- [x] [Tint_Palette](../../MoX/src/Fonts.c#L3695) — TODO 14 — done 2026-12-02
+- [x] [Enemy_City_Screen_Draw](../../MoM/src/City_ovr55.c#L527) — BUG untagged 1, TODO 10 — done 2026-12-02
+- [x] [Square_Food2_NewGame](../../MoM/src/MAPGEN.c#L6889) — BUG untagged 4 — done 2026-12-02
+- [x] [UV_Remove_Unit_Enchantment](../../MoM/src/UnitView.c#L2886) — BUG untagged 4 — done 2026-12-02
+- [x] [Summon_Animation_Load](../../MoM/src/Spells137.c#L262) — DEDU 3, WTF 3 — done 2026-12-02
+- [x] [Create_Unit_NewGame](../../MoM/src/MAPGEN.c#L6345) — WTF 6 — done 2026-12-02
+- [ ] [City_Screen](../../MoM/src/CityScr.c#L768) — BUG untagged 3, TODO 2 — skipped: CityScr.c has uncommitted user edits
+- [x] [Magic_Screen_Draw](../../MoM/src/MagicScr.c#L1276) — BUG untagged 1, DEDU 2, TODO 4 — done 2026-12-02
+- [x] [Interpret_Mouse_Input](../../MoX/src/Input.c#L493) — BUG untagged 1, TODO 8 — done 2026-12-02
+- [x] [Unit_List_Window_Draw](../../MoM/src/UnitList.c#L567) — DEDU 1, TODO 9 — done 2026-12-02
+- [x] [CityList_Screen_Draw](../../MoM/src/CityList.c#L565) — BUG untagged 2, TODO 3 — done 2026-12-02
+- [x] [Hire_Hero_Load](../../MoM/src/HIRE.c#L347) — BUG untagged 3 — done 2026-12-02
+- [x] [Move_Units](../../MoM/src/MainScr.c#L5426) — BUG untagged 3 — done 2026-12-02
+- [x] [Army_Movement_Modes](../../MoM/src/UnitMove.c#L245) — BUG untagged 3 — done 2026-12-02
+- [x] [Outpost_Cityscape_Draw](../../MoM/src/CITYSCAP.c#L3074) — BUG untagged 3 — done 2026-12-02
+- [x] [Player_Fame](../../MoM/src/CITYCALC.c#L1156) — TODO 9 — done 2026-12-02
+- [x] [ArmyList_Screen_Draw](../../MoM/src/ArmyList.c#L708) — TODO 8 — done 2026-12-02
+- [x] [Draw_Map_Towers](../../MoM/src/MainScr_Maps.c#L2700) — BUG untagged 2, TODO 2 — done 2026-12-02
+- [x] [Interpret_Keyboard_Input](../../MoX/src/Keyboard.c#L784) — TODO 8 — done 2026-12-02
+- [x] [AI_Reevaluate_Continent](../../MoM/src/AIMOVE.c#L5715) — BUG untagged 1, DEDU 2 — done 2026-12-02
+- [x] [Do_All_Units_XP_Check](../../MoM/src/NEXTTURN.c#L4897) — BUG untagged 2, TODO 1 — done 2026-12-02
+- [x] [AI_Choose_War_Landmass](../../MoM/src/AIMOVE.c#L7584) — BUG untagged 1, DEDU 2 — done 2026-12-02
+- [x] [CityList_Screen](../../MoM/src/CityList.c#L321) — TODO 7 — done 2026-12-02
+- [x] [Move_Units_Draw](../../MoM/src/MainScr.c#L6467) — BUG untagged 1, TODO 4 — done 2026-12-02
+- [x] [Build_Army_List](../../MoM/src/ArmyList.c#L992) — BUG untagged 2 — done 2026-12-02
+- [x] [City_Screen_Add_Fields_Resource_Window](../../MoM/src/City_ovr55.c#L1603) — BUG untagged 2 — done 2026-12-02
+- [x] [City_Screen_Draw_Resource_Icons](../../MoM/src/City_ovr55.c#L1741) — BUG untagged 2 — done 2026-12-02
+- [x] [Npc_Diplomacy_Screen](../../MoM/src/DIPLOMAC.c#L4828) — BUG untagged 2 — done 2026-12-02
+- [x] [City_Rebel_Count](../../MoM/src/CITYCALC.c#L3735) — BUG untagged 2 — done 2026-12-02
+- [x] [Break_Treaties](../../MoM/src/DIPLOMAC.c#L4119) — BUG untagged 2 — done 2026-12-02
+- [x] [Item_Make_Screen](../../MoM/src/ItemMake.c#L1239) — BUG untagged 2 — done 2026-12-02
+- [ ] [Newgame_Screen_0](../../MoM/src/NewGame.c#L1683) — BUG untagged 2 — skipped: NewGame.c has uncommitted user edits
+- [x] [Get_Differential_Spell_List](../../MoM/src/Spells128.c#L545) — BUG untagged 2 — done 2026-12-02
+- [x] [Reset_City_Road_Connection_Bitfields](../../MoM/src/WZD_o143.c#L947) — BUG untagged 2 — done 2026-12-02
+- [x] [Cast_Raise_Dead](../../MoM/src/Spells131.c#L1227) — BUG untagged 2 — done 2026-12-02
+- [x] [AI_Evaluate_Continents](../../MoM/src/AIMOVE.c#L6561) — DEDU 3 — done 2026-12-02
+- [x] [Screen_Control](../../MoM/src/MOM_SCR.c#L213) — TODO 6 — done 2026-12-02
+- [x] [Unit_Action_Special_Meld](../../MoM/src/UNITSTK.c#L1539) — TODO 6 — done 2026-12-02
+- [x] [Init_Computer_Players_Spell_Library](../../MoM/src/INITGAME.c#L1485) — WTF 3 — done 2026-12-02
+- [x] [Map_Square_Troops_Can_Plane_Shift](../../MoM/src/SETTLE.c#L958) — BUG untagged 2 — done 2026-12-02
+- [x] [Combat_Spellbook_Compose](../../MoM/src/Spellbook.c#L1221) — BUG untagged 2 — done 2026-12-02
+- [ ] [Cast_Attack_Spell_On_Enemy_Unit](../../MoM/src/Spells129.c#L272) — BUG untagged 2 — skipped: Spells129.c has uncommitted user edits
 
 ## Re-running the scan
 

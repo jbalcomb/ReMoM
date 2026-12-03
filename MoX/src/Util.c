@@ -776,7 +776,8 @@ void UU_MEM_ClearBit_Near(int bit_idx, char * bit_field)
 
 
 // WZD s22p29
-void UU_DBG_SetSelectSetting(int B_Color, int UU, int Font, int F_Color)
+/* OGBUG: dead code -- no caller */
+void Debug_Set_Select(int B_Color, int UU, int Font, int F_Color)
 {
     /* sets the font index / color and dialog box border color */
 
@@ -788,7 +789,8 @@ void UU_DBG_SetSelectSetting(int B_Color, int UU, int Font, int F_Color)
 
 
 // WZD s22p30
-int UU_DBG_SelectDialog(char /* near */ *Q_ptr, char /* near */ *A1_ptr, char /* near */ *A2_ptr, char /* near */ *A3_ptr, int default_val, int v1, int v2, int v3)
+/* OGBUG: dead code -- no caller */
+int Debug_Select_Dialog(char /* near */ *Q_ptr, char /* near */ *A1_ptr, char /* near */ *A2_ptr, char /* near */ *A3_ptr, int default_val, int v1, int v2, int v3)
 {
     int abort_id = 0;
     int response_3 = 0;
@@ -796,7 +798,7 @@ int UU_DBG_SelectDialog(char /* near */ *Q_ptr, char /* near */ *A1_ptr, char /*
     int response_1 = 0;
     int finished = 0;
     int input_field_idx = 0;
-    char * a1;
+    char * a1 = NULL;
 
     a1 = A1_ptr;
 

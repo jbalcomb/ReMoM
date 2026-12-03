@@ -593,7 +593,7 @@ void Build_Spellbook(int16_t spell_list_type, int16_t page_spell_count)
     int16_t itr2 = 0;
     int16_t total_pages = 0;
     int16_t bogus_placeholder = 0;  // DNE in Dasm;  uses total_pages
-    int16_t research_bonus_percentage;  // DNE in Dasm;  uses total_pages
+    int16_t research_bonus_percentage = 0;  // DNE in Dasm;  uses total_pages
     int16_t research_points = 0;
     int16_t itr1 = 0;
     int16_t itr_magic_realms = 0;
@@ -615,7 +615,8 @@ void Build_Spellbook(int16_t spell_list_type, int16_t page_spell_count)
     {
         /* OGBUG  the realm's rate is taken from its FIRST spell (spell_idx 1, 41, 81, 121, 161, 201); Player_Spell_Research_Bonus() adds Conjurer's +25% for a summoning spell, and the first Death (spl_Skeletons) and Arcane (spl_Magic_Spirit) spells are summons, so every Death and Arcane research estimate gets Conjurer's +25% */
         research_bonus_percentage = Player_Spell_Research_Bonus(HUMAN_PLAYER_IDX, ((itr_magic_realms * NUM_SPELLS_PER_MAGIC_REALM) + 1));  // {1, 41, 81, 121, 161, 201}
-        g_research_income_by_realm[itr_magic_realms] = research_points + ((research_points * research_bonus_percentage) / 100);
+        // g_research_income_by_realm[itr_magic_realms] = research_points + ((research_points * research_bonus_percentage) / 100);
+        /* CLAUDE */ /* REBUG */ g_research_income_by_realm[itr_magic_realms] = research_points + (int16_t)(((int32_t)research_points * (int32_t)research_bonus_percentage) / 100L);  /* asm: cwd both / LXMUL@ / LDIV@ by 100L -- a 32-bit product, no 16-bit wrap */
     }
     _players[HUMAN_PLAYER_IDX].Nominal_Skill = Player_Base_Casting_Skill(HUMAN_PLAYER_IDX);
     // WIZ_ManaPerTurn = (((_players[HUMAN_PLAYER_IDX].mana_ratio * _players[HUMAN_PLAYER_IDX].Power_Base) / 100) - Player_Armies_And_Enchantments_Mana_Upkeep(HUMAN_PLAYER_IDX));
@@ -1257,10 +1258,21 @@ void Combat_Spellbook_Compose(struct s_SPELL_BOOK_PAGE spell_book_page, SAMB_ptr
                     // ; BUG: rounds the wrong way
                     // ; BUG: x0.5 multiplier results in a negative signed
                     // ; value if the player has over 16,383 mana
-                    if(((_players[HUMAN_PLAYER_IDX].mana_reserve * 10) / Icon_Count) < Max_Spendable)
+                    /* CLAUDE */  // "rounds the wrong way": LDIV@ truncates toward zero, so the spendable mana is rounded down
+                    /* OGBUG: true -- the quotient is 32-bit (LXMUL@ / LDIV@) but only AX is kept, so mana_reserve * 10 / Icon_Count above 32767 (over 16,383 mana at the x0.5 multiplier) wraps negative */
+                    // if(((_players[HUMAN_PLAYER_IDX].mana_reserve * 10) / Icon_Count) < Max_Spendable)
+                    // {
+                    //     Max_Spendable = ((_players[HUMAN_PLAYER_IDX].mana_reserve * 10) / Icon_Count);
+                    // }
+                    /* BEGIN:   REBUG */
+                    /* BEGIN:   CLAUDE */
+                    /* asm: cwd; ... LXMUL@ (mana_reserve * 10L); LDIV@ (/ (long)Icon_Count); cmp ax, [bp+Max_Spendable] -- the low word only */
+                    if((int16_t)(((int32_t)_players[HUMAN_PLAYER_IDX].mana_reserve * 10L) / (int32_t)Icon_Count) < Max_Spendable)
                     {
-                        Max_Spendable = ((_players[HUMAN_PLAYER_IDX].mana_reserve * 10) / Icon_Count);
+                        Max_Spendable = (int16_t)(((int32_t)_players[HUMAN_PLAYER_IDX].mana_reserve * 10L) / (int32_t)Icon_Count);
                     }
+                    /* END:     CLAUDE */
+                    /* END:     REBUG */
                     if(casting_cost > Max_Spendable)
                     {
                         Icon_Count = 0;

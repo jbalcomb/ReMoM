@@ -1138,11 +1138,12 @@ int16_t Player_Spell_Research_Bonus(int16_t player_idx, int16_t spell_idx)
 */
 int16_t Player_Fame(int16_t player_idx)
 {
-    int16_t hero_unit_idx;
-    int16_t fame_points;
-    int16_t itr_heroes;
+    int16_t hero_unit_idx = 0;
+    int16_t fame_points = 0;
+    int16_t itr_heroes = 0;
 
-    int16_t hero_unit_type;  // DNE in Dasm
+    // int16_t hero_unit_type;  // DNE in Dasm
+    /* CLAUDE */ /* REBUG */  /* asm: no such local -- the hero type is read inline, _UNITS[hero_unit_idx].type */
 
     fame_points = 0;
 
@@ -1151,7 +1152,7 @@ int16_t Player_Fame(int16_t player_idx)
         if(_players[player_idx].Heroes[itr_heroes].unit_idx > -1)
         {
             hero_unit_idx = _players[player_idx].Heroes[itr_heroes].unit_idx;
-            hero_unit_type = _UNITS[hero_unit_idx].type;
+            // hero_unit_type = _UNITS[hero_unit_idx].type;
 // TODO              // p_heroes + (player_idx * 35 hero structs) + (type * sizeof s_HERO) + offset in struct to Abilities_LO
 // TODO              if( ((((struct s_HERO *)( (p0_heroes + (player_idx * sizeof(p0_heroes))) + (_UNITS[_players[player_idx].Heroes[itr_heroes].unit_idx].type * sizeof(struct s_HERO)) ))->Abilities_LO) & 0x08) != 0 )  /* Ab_Legendary */
 // TODO              {
@@ -1161,6 +1162,19 @@ int16_t Player_Fame(int16_t player_idx)
 // TODO              {
 // TODO                  fame_points += (((_UNITS[hero_unit_idx].Level + 1) * 9) / 2);
 // TODO              }
+            /* BEGIN:   REBUG */
+            /* BEGIN:   CLAUDE */
+            /* asm loc_A0860: the Legendary fame was never ported (left as the commented note above) -- and HSA_LO_Legendary: + (Level + 1) * 3; and HSA_LO_Legendary2: + ((Level + 1) * 9) / 2 */
+            if((_HEROES2[player_idx]->heroes[_UNITS[hero_unit_idx].type].abilities & HSA_LEGENDARY) != 0)
+            {
+                fame_points += ((_UNITS[hero_unit_idx].Level + 1) * 3);
+            }
+            if((_HEROES2[player_idx]->heroes[_UNITS[hero_unit_idx].type].abilities & HSA_LEGENDARY2) != 0)
+            {
+                fame_points += (((_UNITS[hero_unit_idx].Level + 1) * 9) / 2);
+            }
+            /* END:     CLAUDE */
+            /* END:     REBUG */
         }
     }
 
@@ -3728,6 +3742,7 @@ int16_t City_Rebel_Count(int16_t city_idx)
             {
 
                 // BUG: ¿ 'Great Wasting' was only supposed to do -1, not be -1 ?
+                /* CLAUDE */  // matches the asm (mov [bp+Pacify], -1 / -2: an assignment; Pacify is 0 before these loops): one -1 however many enemies have Great Wasting, and Armageddon replaces it with -2 rather than adding
                 Pacify = -1;
 
             }
@@ -3746,6 +3761,7 @@ int16_t City_Rebel_Count(int16_t city_idx)
             {
 
                 // BUG: ¿ 'Great Wasting' was only supposed to do -2, not be -2 ?
+                /* CLAUDE */  // see above; the note means Armageddon (Globals.Armageddon), not Great Wasting
                 Pacify = -2;
 
             }

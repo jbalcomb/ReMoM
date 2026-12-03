@@ -34,6 +34,8 @@
 
 #include <stdlib.h>
 
+#include "angle.h"  /* Get_Angle(), Cos(), Sin() */
+
 #include "special.h"
 
 
@@ -43,28 +45,68 @@
 */
 
 // WZD s23p01
-// drake178: UU_VGA_GetPointInDir()
+/*
+The early exit is `xor ax, ax; jmp`: `return 0;`. BCC 3.1 emits the same code for it in a void function (with a warning) as in an int one,
+so the bytes do not give the declared type; MoO2's debug info declares Interpolate_Line() void (doc/@Devel/Devel-Borland-Codegen-Test.md).
+*/
+/**
+ * @brief Moves the point (*x, *y) up to step_size units toward (end_x, end_y), without passing it.
+ *
+ * @details
+ * The direction comes from Get_Angle(); a delta larger than 255 on either axis is halved first (both axes).
+ * Each axis moves by Cos() / Sin() of that angle and is clamped at the end point, so the point never overshoots.
+ * Does nothing when step_size <= 0 or the point is already at the end point.
+ */
+/* OGBUG: dead code -- no caller */
+void Interpolate_Line(int16_t * x, int16_t * y, int16_t end_x, int16_t end_y, int16_t step_size)
+{
+    int16_t delta_x = 0;
+    int16_t delta_y = 0;
+    int16_t angle = 0;
+
+    if((step_size <= 0) || ((*x == end_x) && (*y == end_y)))
+    {
+        // return 0;
+        /* HACK */ return;  /* asm: xor ax, ax -- `return 0;` in a void function; BCC warns and emits it, MSVC rejects it */
+    }
+
+    delta_x = (end_x - *x);
+    delta_y = (end_y - *y);
+
+    if((abs(delta_x) > 255) || (abs(delta_y) > 255))
+    {
+        angle = Get_Angle((delta_x / 2), (delta_y / 2));
+    }
+    else
+    {
+        angle = Get_Angle(delta_x, delta_y);
+    }
+
+    if(*x < end_x)
+    {
+        *x += Cos(angle, step_size);
+        if(*x > end_x) { *x = end_x; }
+    }
+    else
+    {
+        *x += Cos(angle, step_size);
+        if(*x < end_x) { *x = end_x; }
+    }
+
+    if(*y < end_y)
+    {
+        *y += Sin(angle, step_size);
+        if(*y > end_y) { *y = end_y; }
+    }
+    else
+    {
+        *y += Sin(angle, step_size);
+        if(*y < end_y) { *y = end_y; }
+    }
+}
+
 
 // WZD s23p02
-/*
-MoO2  Module: special  Range()
-    function (0 bytes) Range
-    Address: 01:00134637
-        Num params: 4
-        Return type: signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        Locals:
-            signed integer (2 bytes) x1
-            signed integer (2 bytes) y1
-            signed integer (2 bytes) x2
-            signed integer (2 bytes) y2
-            signed integer (2 bytes) delta_x
-            signed integer (2 bytes) delta_y
-            signed integer (2 bytes) range
-*/
 /**
  * @brief Estimates the distance between two points using an octagonal approximation.
  *

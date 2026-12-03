@@ -1204,7 +1204,7 @@ void Cast_Raise_Dead(int16_t player_idx, int16_t caster_idx, int16_t cgx, int16_
     Copy_Off_To_Back();
 
     // ; create a list of target BU indexes, and another of the pointers to their names
-    // ; BUG? considers the Chosen as an invalid target
+    // ; BUG? considers the Chosen as an invalid target  /* OGBUG: true -- the Chosen's race_type is rt_Life (19), so the race < rt_Arcane test below drops it, while heroes of a mortal race pass */
     Target_Count = 0;
     for(itr = 0; itr < _combat_total_unit_count; itr++)
     {
@@ -1239,7 +1239,7 @@ void Cast_Raise_Dead(int16_t player_idx, int16_t caster_idx, int16_t cgx, int16_
     {
         if(player_idx != HUMAN_PLAYER_IDX)
         {
-            // ; BUG: the AI always picks the first unit on the list
+            // ; BUG: the AI always picks the first unit on the list  /* OGBUG: true -- the asm sets Picked_Target = 0 for any computer player */
             Picked_Target = 0;
         }
         else

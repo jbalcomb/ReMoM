@@ -138,7 +138,7 @@ Result so far: `Draw_Bitmap_Animation_Block` compiled with 3.1 `-c -mm -a -d` is
 
 ## What this has settled so far
 
-- **`xor ax, ax` on an early exit is `return 0;` in an `int` function** (worked example below).
+- **`xor ax, ax` on an early exit is `return 0;`**, in an `int`-sized function **or a `void` one**: BCC 3.1 compiles `void` + `return 0;` to the same code (worked example below).
 - **If/else vs ternary:** `Draw_Bitmap_Animation_Block` (s30p21) computes a divisor as `mov ax, X_2` / `jmp` / `mov ax, X_3`, then a shared `sub ax, X_1 ...`. That looks like a ternary, but a ternary compiled with 3.1 does not reproduce the function; four if/else blocks, one assignment in each branch, do (BCC merges their identical tails).
 - **Declaration order and SI/DI:** in `Draw_Bitmap_Rotated` (s30p20), `height` declared after `width` puts `width` in DI; the OG has `height` in DI, so the source declares `height` before `width`.
 - **When candidates compile identically, the asm cannot choose between them.** For example, a `register` keyword on a variable 3.1 would put in a register anyway, or `int` vs `unsigned` for a value that is only stored and passed on. Don't call either form "the original".
@@ -228,14 +228,19 @@ _V_ret      proc far                  _I_ret0     proc far
 | `int`, `return 0;`, no final return | **`xor ax,ax` + `jmp`** |
 | `int`, `return;` | `jmp` only |
 | K&R implicit int, `return;` | `jmp` only |
+| **`void`, `return 0;`** | **`xor ax,ax` + `jmp`** (warnings: "Void functions may not return a value", "Both return and return with a value used") |
 
 - Only a return with the value 0 emits `xor ax,ax`. A bare `return;` never touches AX, whatever the declared return type.
+- **The declared type is not in the bytes.** `void`, `int`, `unsigned` and a missing return type (implicit `int`) all give the same code for `return 0;`. So do a K&R definition and a module with no prototypes at all (BCC only warns). `char` (`mov al,0`) and `long` (adds `xor dx,dx`) do differ. Tested on the whole of `Interpolate_Line` (WZD s23p01) on 2026-12-02: all seven same-code spellings match its OG asm instruction for instruction.
 - The `int` + `return 0;` variant also reproduces the rest of the OG shape: the normal path leaves AX holding whatever was last loaded and falls into the epilogue.
 - Borland only *warns* about the missing final return, so this shape compiles as-is and is plausible throughout the OG code.
 - **Limit of the evidence:** `return 0;`, `return FALSE;`, `return ST_FALSE;` and `return(0);` all compile to the same `xor ax,ax`. The bytes prove "a return of the constant 0", not which spelling.
 
 **What the ReMoM reconstruction does with this.**
-- The function becomes `int16_t`, in both the `.c` and the `.h` prototype.
+- Pick the return type from evidence outside the function: a caller that reads AX after the call means a value-returning function; a MoO2 debug-info
+  declaration of the same function gives its declared type (MoO2's `Interpolate_Line` is `void`). With neither, use `int16_t`.
+- For a `void` function, the early exit `return 0;` is kept commented out, with `/* HACK */ return;` below it (MSVC rejects a value from a `void` function).
+- Otherwise the function becomes `int16_t`, in both the `.c` and the `.h` prototype.
 - The early exit is `return 0;` (or the matching `ST_*` / `ts_*` name).
 - There is no return at the end in the OG. ReMoM builds with `/WX`, and MSVC's C4715 ("not all control paths return a value") would fail the build, so the end gets a marked stand-in: `/* HACK */  return 0;`. `Generate_Ore` in [WZD_o143.c](../../MoM/src/WZD_o143.c) uses this pattern.
 - This was tracked as items #24 and #30 in [Bugs-And-Quirks-Triage.md](../@CodeReview/Bugs-And-Quirks-Triage.md).

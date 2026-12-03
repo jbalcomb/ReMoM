@@ -158,7 +158,7 @@ int16_t Battle_Unit_Has_Flight(int16_t battle_unit_idx);
 int16_t Check_Attack_Melee(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx);
 
 // WZD o98p20
-SAMB_ptr Get_Battle_Unit_Move_Sound_Buffer(int16_t battle_unit_idx, /* HACK */ uint32_t * sound_buffer_size);
+SAMB_ptr Get_Battle_Unit_Move_Sound_Buffer(int16_t battle_unit_idx);
 
 // WZD o98p21
 void Turn_Off_Auto_Combat(void);

@@ -851,15 +851,16 @@ void Magic_Screen_Draw(void)
     int16_t research = 0;
     int16_t skill = 0;
     int16_t mana = 0;
-    int16_t var_2 = 0;
+    int16_t half_delta = 0;
     int16_t itr = 0;  // _SI_
-    int16_t IDK = 0;  // _DI_
+    int16_t stave_delta = 0;
     int16_t itr_help_entries = 0;  // _SI_
     int16_t itr_players = 0;  // _SI_
     int16_t itr_gems = 0;  // _SI_
     int16_t itr_ovl_enchs = 0;  // _SI_
 
     // TODO  ¿ player banner colors ?  add manifest constants
+    /* CLAUDE */  // done: the BANNER_COLOR_* constants below
     colors1[0] = BANNER_COLOR_BLUE;
     colors1[1] = BANNER_COLOR_GREEN;
     colors1[2] = BANNER_COLOR_PURPLE_123;
@@ -918,7 +919,7 @@ void Magic_Screen_Draw(void)
     /* skill changed; adjust mana, research, or both */
     if(skill_stave_pct != skill_stave_pct_pos)
     {
-        IDK = skill_stave_pct - skill_stave_pct_pos;
+        stave_delta = skill_stave_pct - skill_stave_pct_pos;
         if(research_staff_locked + mana_staff_locked == 2)
         {
             skill_stave_pct_pos = skill_stave_pct;
@@ -927,50 +928,51 @@ void Magic_Screen_Draw(void)
         {
             if((research_staff_locked == ST_TRUE) && (mana_staff_locked == ST_FALSE))
             {
-                if((mana_stave_pct_pos + IDK) < 0)
+                if((mana_stave_pct_pos + stave_delta) < 0)
                 {
                     skill_stave_pct_pos = (skill_stave_pct + mana_stave_pct_pos);
                     mana_stave_pct_pos = 0;
                 }
                 else
                 {
-                    mana_stave_pct_pos += IDK;
+                    mana_stave_pct_pos += stave_delta;
                 }
             }
             else if((mana_staff_locked == ST_TRUE) && (research_staff_locked == ST_FALSE))
             {
-                if((research_stave_pct_pos + IDK) < 0)
+                if((research_stave_pct_pos + stave_delta) < 0)
                 {
                     skill_stave_pct_pos = (skill_stave_pct + research_stave_pct_pos);
                     research_stave_pct_pos = 0;
                 }
                 else
                 {
-                    research_stave_pct_pos += IDK;
+                    research_stave_pct_pos += stave_delta;
                 }
             }
             else  /* skill changed, neither mana nor research are locked */
             {
-                skill_stave_pct_pos += (IDK % 2);
-                var_2 = (IDK / 2);
-                IDK = var_2;
-                if((research_stave_pct_pos + var_2) < 0)
+                skill_stave_pct_pos += (stave_delta % 2);
+                half_delta = (stave_delta / 2);
+                stave_delta = half_delta;
+                if((research_stave_pct_pos + half_delta) < 0)
                 {
-                    IDK += (research_stave_pct_pos + var_2);
+                    stave_delta += (research_stave_pct_pos + half_delta);
                     research_stave_pct_pos = 0;
                 }
                 else
                 {
-                    research_stave_pct_pos += var_2;
+                    research_stave_pct_pos += half_delta;
                 }
-                if((mana_stave_pct_pos + IDK) < 0)
+                if((mana_stave_pct_pos + stave_delta) < 0)
                 {
-                    research_stave_pct_pos = (mana_stave_pct_pos + IDK);
+                    // research_stave_pct_pos = (mana_stave_pct_pos + stave_delta);
+                    /* CLAUDE */ /* REBUG */ research_stave_pct_pos += (mana_stave_pct_pos + stave_delta);  /* asm: add ax, _DI_IDK; add [research_stave_pct_pos], ax -- what the second staff cannot give comes off the first instead */
                     mana_stave_pct_pos = 0;
                 }
                 else
                 {
-                    mana_stave_pct_pos += IDK;
+                    mana_stave_pct_pos += stave_delta;
                 }
             }
         }
@@ -979,7 +981,7 @@ void Magic_Screen_Draw(void)
     /* research changed; adjust mana, skill, or both */
     else if(research_stave_pct != research_stave_pct_pos)
     {
-        IDK = research_stave_pct - research_stave_pct_pos;
+        stave_delta = research_stave_pct - research_stave_pct_pos;
         if(skill_staff_locked + mana_staff_locked == 2)
         {
             research_stave_pct_pos = research_stave_pct;
@@ -988,50 +990,51 @@ void Magic_Screen_Draw(void)
         {
             if((skill_staff_locked == ST_TRUE) && (mana_staff_locked == ST_FALSE))
             {
-                if((mana_stave_pct_pos + IDK) < 0)
+                if((mana_stave_pct_pos + stave_delta) < 0)
                 {
                     research_stave_pct_pos = (research_stave_pct + mana_stave_pct_pos);
                     mana_stave_pct_pos = 0;
                 }
                 else
                 {
-                    mana_stave_pct_pos += IDK;
+                    mana_stave_pct_pos += stave_delta;
                 }
             }
             else if((mana_staff_locked == ST_TRUE) && (skill_staff_locked == ST_FALSE))
             {
-                if((skill_stave_pct_pos + IDK) < 0)
+                if((skill_stave_pct_pos + stave_delta) < 0)
                 {
                     research_stave_pct_pos = (research_stave_pct + skill_stave_pct_pos);
                     skill_stave_pct_pos = 0;
                 }
                 else
                 {
-                    skill_stave_pct_pos += IDK;
+                    skill_stave_pct_pos += stave_delta;
                 }
             }
             else  /* research changed, neither skill nor mana are locked */
             {
-                research_stave_pct_pos += (IDK % 2);
-                var_2 = (IDK / 2);
-                IDK = var_2;
-                if((skill_stave_pct_pos + var_2) < 0)
+                research_stave_pct_pos += (stave_delta % 2);
+                half_delta = (stave_delta / 2);
+                stave_delta = half_delta;
+                if((skill_stave_pct_pos + half_delta) < 0)
                 {
-                    IDK += (skill_stave_pct_pos + var_2);
+                    stave_delta += (skill_stave_pct_pos + half_delta);
                     skill_stave_pct_pos = 0;
                 }
                 else
                 {
-                    skill_stave_pct_pos += var_2;
+                    skill_stave_pct_pos += half_delta;
                 }
-                if((mana_stave_pct_pos + IDK) < 0)
+                if((mana_stave_pct_pos + stave_delta) < 0)
                 {
-                    skill_stave_pct_pos = (mana_stave_pct_pos + IDK);
+                    // skill_stave_pct_pos = (mana_stave_pct_pos + stave_delta);
+                    /* CLAUDE */ /* REBUG */ skill_stave_pct_pos += (mana_stave_pct_pos + stave_delta);  /* asm: add ax, _DI_IDK; add [skill_stave_pct_pos], ax -- what the second staff cannot give comes off the first instead */
                     mana_stave_pct_pos = 0;
                 }
                 else
                 {
-                    mana_stave_pct_pos += IDK;
+                    mana_stave_pct_pos += stave_delta;
                 }
             }
         }
@@ -1040,7 +1043,7 @@ void Magic_Screen_Draw(void)
     /* mana changed; adjust mana, research, or both */
     else if(mana_stave_pct != mana_stave_pct_pos)
     {
-        IDK = mana_stave_pct - mana_stave_pct_pos;
+        stave_delta = mana_stave_pct - mana_stave_pct_pos;
         if(research_staff_locked + skill_staff_locked == 2)
         {
             mana_stave_pct_pos = mana_stave_pct;
@@ -1049,50 +1052,51 @@ void Magic_Screen_Draw(void)
         {
             if((research_staff_locked == ST_TRUE) && (skill_staff_locked == ST_FALSE))
             {
-                if((skill_stave_pct_pos + IDK) < 0)
+                if((skill_stave_pct_pos + stave_delta) < 0)
                 {
                     mana_stave_pct_pos = (mana_stave_pct + skill_stave_pct_pos);
                     skill_stave_pct_pos = 0;
                 }
                 else
                 {
-                    skill_stave_pct_pos += IDK;
+                    skill_stave_pct_pos += stave_delta;
                 }
             }
             else if((skill_staff_locked == ST_TRUE) && (research_staff_locked == ST_FALSE))
             {
-                if((research_stave_pct_pos + IDK) < 0)
+                if((research_stave_pct_pos + stave_delta) < 0)
                 {
                     mana_stave_pct_pos = (mana_stave_pct + research_stave_pct_pos);
                     research_stave_pct_pos = 0;
                 }
                 else
                 {
-                    research_stave_pct_pos += IDK;
+                    research_stave_pct_pos += stave_delta;
                 }
             }
             else  /* mana changed, neither research nor skill are locked */
             {
-                mana_stave_pct_pos += (IDK % 2);
-                var_2 = (IDK / 2);
-                IDK = var_2;
-                if((research_stave_pct_pos + var_2) < 0)
+                mana_stave_pct_pos += (stave_delta % 2);
+                half_delta = (stave_delta / 2);
+                stave_delta = half_delta;
+                if((research_stave_pct_pos + half_delta) < 0)
                 {
-                    IDK += (research_stave_pct_pos + var_2);
+                    stave_delta += (research_stave_pct_pos + half_delta);
                     research_stave_pct_pos = 0;
                 }
                 else
                 {
-                    research_stave_pct_pos += var_2;
+                    research_stave_pct_pos += half_delta;
                 }
-                if((skill_stave_pct_pos + IDK) < 0)
+                if((skill_stave_pct_pos + stave_delta) < 0)
                 {
-                    research_stave_pct_pos = (skill_stave_pct_pos + IDK);
+                    // research_stave_pct_pos = (skill_stave_pct_pos + stave_delta);
+                    /* CLAUDE */ /* REBUG */ research_stave_pct_pos += (skill_stave_pct_pos + stave_delta);  /* asm: add ax, _DI_IDK; add [research_stave_pct_pos], ax -- what the second staff cannot give comes off the first instead */
                     skill_stave_pct_pos = 0;
                 }
                 else
                 {
-                    skill_stave_pct_pos += IDK;
+                    skill_stave_pct_pos += stave_delta;
                 }
             }
         }
@@ -1214,14 +1218,14 @@ void Magic_Screen_Draw(void)
         "Casting:"
     */
     Print(100, 177, aCasting_0);
-    // TODO  Print_Far()
+    // TODO  Print_Far()  /* CLAUDE */  // PLATFORM: flat memory, so the far-string Print_Far() is Print()
     Print(156, 177, spell_data_table[_players[HUMAN_PLAYER_IDX].casting_spell_idx].name);
 
     /*
         "Researching:"
     */
     Print(100, 185, aResearching);
-    // TODO  Print_Far()
+    // TODO  Print_Far()  /* CLAUDE */  // PLATFORM: flat memory, so the far-string Print_Far() is Print()
     /* OGBUG  after Player_Gets_Spell() learns the spell being researched without the 'choose new research' prompt (e.g. Conquest_Spells passes New_Research 0), researching_spell_idx is left at -spell_idx: */
     /* OGBUG  the OG prints spell_data_table[negative].name, a string from before the table (the offset wraps inside its 64K segment) */
     // Print(156, 185, spell_data_table[_players[HUMAN_PLAYER_IDX].researching_spell_idx].name);
@@ -1237,7 +1241,7 @@ void Magic_Screen_Draw(void)
     }
     else
     {
-        // TODO  Print_Far()
+        // TODO  Print_Far()  /* CLAUDE */  // PLATFORM: flat memory, so the far-string Print_Far() is Print()
         Print(156, 193, _CITIES[human_player_summoning_circle_city_idx].name);
     }
 
@@ -1253,7 +1257,7 @@ void Magic_Screen_Draw(void)
     {
         Draw((24 + (77 * itr_gems)), 4, grey_gem_seg);
     }
-    x_start = 68;  // DEDU  ¿ only used for treaty icons ?
+    x_start = 68;  // DEDU  ¿ only used for treaty icons ?  /* CLAUDE */  // yes: x_start / y_start are read only by the two treaty-icon Draw() calls
     for(itr_gems = 0; itr_gems < gem_count; itr_gems++)
     {
         y_start = 2;  // DEDU  ¿ only used for treaty icons ?
@@ -1274,6 +1278,7 @@ void Magic_Screen_Draw(void)
             Draw((24 + (77 * itr_gems)), 4, lilwiz_gem_segs[itr_gems]);
 
             // BUGBUG  C6385  Reading invalid data from '_players':  the readable size is '7344' bytes, but 'gem_player_nums[itr_gems]' bytes may be read.
+            /* CLAUDE */  // MSVC false positive: this else is reached only when gem_player_nums[itr_gems] is neither -2 nor -1, i.e. a player index
             diplomatic_relations_idx = ((_players[gem_player_nums[itr_gems]].Dipl.Visible_Rel[_current_player_idx] + 100) / 20);
             Print_Centered(45 + (77 * itr_gems), 53, diplo_state[diplomatic_relations_idx]);
 

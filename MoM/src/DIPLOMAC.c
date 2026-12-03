@@ -4262,6 +4262,7 @@ void Break_Treaties(int16_t attacker_idx, int16_t defender_idx)
 
     // decrease the hidden relation of all other wizards towards the target by 5
     // BUG: the target?
+    /* CLAUDE */  // matches the asm: the -5 goes on every other wizard's Hidden_Rel toward the DEFENDER (the victim, [_SI_defender_idx]), not toward the treaty breaker
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
         if(
@@ -4972,6 +4973,7 @@ static void Npc_Diplomacy_Screen(void)
     }
 
     // BUGBUG  impossible condition - this was excluded in the calling code
+    /* OGBUG: dead code -- true: the only caller, Resolve_Delayed_Diplomacy_Orders(), calls this only when Dipl_Action != do_None, and m_IDK_diplomatic_order is that Dipl_Action */
     if(m_IDK_diplomatic_order == do_None)
     {
 
@@ -5231,6 +5233,7 @@ static void Npc_Diplomacy_Screen(void)
     Clear_Fields();
 
     // BUGBUG  c&p error?  doesn't make sense here, will get overridden anyway
+    /* CLAUDE */  // matches the asm (mov [current_screen], scr_Magic_Screen); kept as is
     current_screen = scr_Magic_Screen;
 
     Combat_Cache_Read();
@@ -5298,13 +5301,13 @@ static void Npc_Diplomacy_Screen(void)
 /* CLAUDE */  /* REBUG */  /* asm: the early exit is xor ax, ax / jmp @@Done (a return 0 in an int function); the other path falls into @@Done without a return value; no caller reads AX */
 int16_t NPC_To_NPC_Treaty_Negotiations(void)
 {
-    int16_t Total_Score = 0;
-    int16_t Other_Players_Count = 0;
-    int16_t Trade_Spell_Count = 0;
-    int16_t Trade_For_Spell = 0;
-    int16_t First_Trade_Spell = 0;
-    int16_t Player_Loop_Var = 0;
-    int16_t Base_Score = 0;
+    int16_t total_score = 0;
+    int16_t other_trade_spell_count = 0;
+    int16_t trade_spell_count = 0;
+    int16_t trade_for_spell = 0;
+    int16_t first_trade_spell = 0;
+    int16_t third_player_idx = 0;
+    int16_t base_score = 0;
     int16_t itr_players1 = 0;
     int16_t itr_players2 = 0;
 
@@ -5347,25 +5350,25 @@ int16_t NPC_To_NPC_Treaty_Negotiations(void)
                 continue;
             }
 
-            Base_Score = _players[itr_players1].Dipl.Hidden_Rel[itr_players2] +
+            base_score = _players[itr_players1].Dipl.Hidden_Rel[itr_players2] +
                          _players[itr_players1].Dipl.Visible_Rel[itr_players2] +
                          TBL_AI_PRS_IDK_Mod[_players[itr_players2].Personality];
 
-            Total_Score = Base_Score + Random(100);
-            Total_Score += (Random(5) + 3) * _difficulty;
+            total_score = base_score + Random(100);
+            total_score += (Random(5) + 3) * _difficulty;
 
             if(_players[itr_players1].Dipl.Dipl_Status[itr_players2] == DIPL_WizardPact)
             {
-                Total_Score += 10;
+                total_score += 10;
             }
 
             if(_players[itr_players1].Dipl.Dipl_Status[itr_players2] == DIPL_Alliance)
             {
-                Total_Score += 20;
+                total_score += 20;
             }
 
             /* OGBUG  alliance straight from no treaty or war (no Declare_Peace, pact skipped); with the identical test below, an existing alliance is turned back into a pact */
-            if((Total_Score + _players[itr_players1].Dipl.treaty_modifier[itr_players2]) > 150)
+            if((total_score + _players[itr_players1].Dipl.treaty_modifier[itr_players2]) > 150)
             {
                 if(_players[itr_players1].Dipl.Dipl_Status[itr_players2] != DIPL_Alliance)
                 {
@@ -5374,7 +5377,7 @@ int16_t NPC_To_NPC_Treaty_Negotiations(void)
                 }
             }
 
-            if((Total_Score + _players[itr_players1].Dipl.treaty_modifier[itr_players2]) > 150)
+            if((total_score + _players[itr_players1].Dipl.treaty_modifier[itr_players2]) > 150)
             {
                 if(_players[itr_players1].Dipl.Dipl_Status[itr_players2] != DIPL_WizardPact)
                 {
@@ -5384,19 +5387,19 @@ int16_t NPC_To_NPC_Treaty_Negotiations(void)
             }
 
             /* OGBUG  inverted: a higher exchange_modifier makes a trade less likely */
-            if((_players[itr_players1].Dipl.exchange_modifier[itr_players2] + 80) < Total_Score)
+            if((_players[itr_players1].Dipl.exchange_modifier[itr_players2] + 80) < total_score)
             {
-                Trade_Spell_Count = Get_Differential_Spell_List(itr_players1, itr_players2, 1, m_exchange_spell_list);
-                First_Trade_Spell = m_exchange_spell_list[0];
+                trade_spell_count = Get_Differential_Spell_List(itr_players1, itr_players2, 1, m_exchange_spell_list);
+                first_trade_spell = m_exchange_spell_list[0];
 
-                Other_Players_Count = Get_Differential_Spell_List(itr_players2, itr_players1, 1, m_exchange_spell_list);
-                Trade_For_Spell = m_exchange_spell_list[0];
+                other_trade_spell_count = Get_Differential_Spell_List(itr_players2, itr_players1, 1, m_exchange_spell_list);
+                trade_for_spell = m_exchange_spell_list[0];
 
-                if(Trade_Spell_Count > 0 && Other_Players_Count > 0)
+                if(trade_spell_count > 0 && other_trade_spell_count > 0)
                 {
                     /* OGBUG  crossed: each wizard is given a spell it already knows; nothing is traded, but Player_Gets_Spell() still lowers som_research_cost */
-                    Diplomacy_Player_Gets_Spell(itr_players2, First_Trade_Spell);
-                    Diplomacy_Player_Gets_Spell(itr_players1, Trade_For_Spell);
+                    Diplomacy_Player_Gets_Spell(itr_players2, first_trade_spell);
+                    Diplomacy_Player_Gets_Spell(itr_players1, trade_for_spell);
                 }
             }
 
@@ -5445,28 +5448,28 @@ int16_t NPC_To_NPC_Treaty_Negotiations(void)
 
             if(_players[itr_players1].Dipl.Dipl_Status[itr_players2] == DIPL_Alliance)
             {
-                for(Player_Loop_Var = 1; Player_Loop_Var < _num_players; Player_Loop_Var++)
+                for(third_player_idx = 1; third_player_idx < _num_players; third_player_idx++)
                 {
-                    if(_FORTRESSES[Player_Loop_Var].active != ST_TRUE)
+                    if(_FORTRESSES[third_player_idx].active != ST_TRUE)
                     {
                         continue;
                     }
 
-                    if(Player_Loop_Var == itr_players1)
+                    if(third_player_idx == itr_players1)
                     {
                         continue;
                     }
 
-                    if(Player_Loop_Var == itr_players2)
+                    if(third_player_idx == itr_players2)
                     {
                         continue;
                     }
 
-                    if(_players[Player_Loop_Var].Dipl.Dipl_Status[itr_players1] == DIPL_War)
+                    if(_players[third_player_idx].Dipl.Dipl_Status[itr_players1] == DIPL_War)
                     {
-                        if(_players[Player_Loop_Var].Dipl.Dipl_Status[itr_players2] != DIPL_War)
+                        if(_players[third_player_idx].Dipl.Dipl_Status[itr_players2] != DIPL_War)
                         {
-                            Declare_War(itr_players2, Player_Loop_Var);
+                            Declare_War(itr_players2, third_player_idx);
                         }
                     }
                 }
@@ -6304,8 +6307,8 @@ void Determine_First_Contacts(void)
 // WZD o87p02
 void NPC_To_Human_Diplomacy(void)
 {
-    int16_t Total_Score = 0;
-    int16_t Lowest_Interest = 0;
+    int16_t total_score = 0;
+    int16_t lowest_interest = 0;
     int16_t player_idx = 0;
     int16_t da_strength = 0;
     if(_players[_current_player_idx].casting_spell_idx == spl_Spell_Of_Return)
@@ -6346,15 +6349,15 @@ void NPC_To_Human_Diplomacy(void)
             )
             {
                 m_diplomac_player_idx = player_idx;
-                Lowest_Interest = Find_Worst_Modifier();
-                Total_Score = (
+                lowest_interest = Find_Worst_Modifier();
+                total_score = (
                     _players[HUMAN_PLAYER_IDX].Dipl.Hidden_Rel[m_diplomac_player_idx]
                     + _players[HUMAN_PLAYER_IDX].Dipl.Visible_Rel[m_diplomac_player_idx]
-                    + Lowest_Interest
+                    + lowest_interest
                     + TBL_AI_PRS_IDK_Mod[_players[m_diplomac_player_idx].Personality]
                 );
                 /* OGBUG  inverted: the offense / peace / proposal logic below runs only when bias + 2 x relation + lowest interest + personality mod is BELOW -100; for every friendlier AI the pending message is just cleared to do_None */
-                if((Total_Score + _players[HUMAN_PLAYER_IDX].Dipl.Visible_Rel[m_diplomac_player_idx]) >= -100)
+                if((total_score + _players[HUMAN_PLAYER_IDX].Dipl.Visible_Rel[m_diplomac_player_idx]) >= -100)
                 {
                     _players[HUMAN_PLAYER_IDX].Dipl.Dipl_Action[player_idx] = do_None;
                 }

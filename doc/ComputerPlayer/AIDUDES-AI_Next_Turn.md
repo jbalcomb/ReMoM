@@ -42,7 +42,7 @@ Every `PHASE(...)` macro instance is a ReMoM STU_DEBUG timing wrapper — under 
 | `_FORTRESSES[]` | Read (`active` state) to skip eliminated wizards. |
 | `_ai_reevaluate_summoning_circle_countdown[]` (`int16_t *`) | Mutated (`--` per player_idx per turn). |
 | `g_timestop_player_num` | Read as the Time Stop gate. `0` = no Time Stop; `N` means only player `N-1` may act. |
-| `m_niu_ai_turn_eval_var` (OG `CRP_AI_Turn_Var`) | Zeroed per player_idx iteration. Cross-reference (OON) target — hence the `niu_` prefix. |
+| `m_ai_turn_eval_var` (OG `CRP_AI_Turn_Var`) | Zeroed per player_idx iteration. Cross-reference (OON) target — hence the `niu_` prefix. |
 | `Some_AI_Turn_Var_2`, `Some_AI_Turn_Var_3` | Zeroed per player_idx iteration. Names carried over from OG asm labels; live cross-references unclear. |
 | `g_ai_recompute_needed` (OG `AI_Eval_After_Spell`) | Read after Cast_Spell_Overland to gate the mid-turn recompute (`Allocate_AI_Data` + hostility + target-values). |
 | `NEUTRAL_PLAYER_IDX`, `HUMAN_PLAYER_IDX` | `5` and `0`. Loop bounds and predicate constants. |
@@ -197,7 +197,7 @@ Then `_ai_reevaluate_summoning_circle_countdown[player_idx]--` (asm:135-140). OG
 PHASE(AI_Evaluate_Hostility(player_idx));
 PHASE(AI_Evaluate_Magic_Power_Strategy(player_idx));
 
-m_niu_ai_turn_eval_var = 0;
+m_ai_turn_eval_var = 0;
 
 PHASE(Player_Hostile_Opponents(player_idx));
 PHASE(AI_Player_Calculate_Target_Values(player_idx));
@@ -211,7 +211,7 @@ Maps onto asm:141-165. Seven calls in fixed order. OG asm labels for a few (all 
 |---|---|
 | `j_AI_Evaluate_Hostility` | `AI_Evaluate_Hostility` |
 | `j_AI_Magic_Strategy__WIP` | `AI_Evaluate_Magic_Power_Strategy` |
-| `[CRP_AI_Turn_Var] = 0` | `m_niu_ai_turn_eval_var = 0` |
+| `[CRP_AI_Turn_Var] = 0` | `m_ai_turn_eval_var = 0` |
 | `Player_Hostile_Opponents` | `Player_Hostile_Opponents` |
 | `AI_Player_Calculate_Target_Values` | `AI_Player_Calculate_Target_Values` |
 | `AI_Continent_Eval__WIP` | `AI_Landmass_Values_And_Strengths` |
@@ -385,7 +385,7 @@ Final `AI_Log_Metrics` and `AI_Metrics_Emit_Turn_Summary` are **ReMoM STU_LOG ad
 
 - **Unit-position sanity resets `owner_idx = ST_UNDEFINED`** ([185, 193, 200](../../MoM/src/AIDUDES.c#L185)) — each OOB axis independently voids the unit. If a unit has multiple OOB axes, `owner_idx` is written to `ST_UNDEFINED` up to three times per unit per turn (asm:34-40, 62-68, 90-96). Idempotent, so no bug — just OG-inefficient. Preserved.
 - **Time Stop check nested-if pattern** ([215-224, 326-332](../../MoM/src/AIDUDES.c#L215-L224)) — outer `!= 0` and inner `-1 != player_idx` — matches OG's `cmp; jz; cmp; jz` shape (asm:111-117, 328-333). A single combined predicate would be tighter C, but the nested form preserves the OG structural fidelity.
-- **`m_niu_ai_turn_eval_var = 0`** ([247](../../MoM/src/AIDUDES.c#L247)) — the OG asm labels this write's target as `CRP_AI_Turn_Var`. The `niu_` prefix in production marks it as "not in use" — the value is written but no cross-reference reads it. Preserved to keep the OG semantic surface intact.
+- **`m_ai_turn_eval_var = 0`** ([247](../../MoM/src/AIDUDES.c#L247)) — the OG asm labels this write's target as `CRP_AI_Turn_Var`. The `niu_` prefix in production marks it as "not in use" — the value is written but no cross-reference reads it. Preserved to keep the OG semantic surface intact.
 - **`Some_AI_Turn_Var_2`, `Some_AI_Turn_Var_3` = 0** ([283-284](../../MoM/src/AIDUDES.c#L283-L284)) — same story. OG-labeled symbols with unknown live uses; zero-assignment preserved.
 - **`Cast_Spell_Overland` sets `spell_idx = spl_NONE` AFTER the call** ([262](../../MoM/src/AIDUDES.c#L262)) — the reset is explicit in OG asm (asm:184-188), not something `Cast_Spell_Overland` does internally. Preserved.
 - **Duplicated `AI_Spell_Select` block** ([269-272 + 277-280](../../MoM/src/AIDUDES.c#L269-L280)) — OG asm has two consecutive `if(spell_idx == NONE) AI_Spell_Select()` checks at `loc_D2272` and `loc_D2289`. On Path A (cast just completed), both fire; on Paths B/C (still casting / not casting), only the outer fires. Looks like a copy-paste artifact in the OG C source, not a designed retry mechanic. Preserved because the extra call still consumes `Random()` cycles on Path A. See [Phase 5](#phase-5--casting-completion--spell-selection-258-280) and inline `/* OGBUG  redundant */` comment.

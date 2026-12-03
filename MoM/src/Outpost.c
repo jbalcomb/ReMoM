@@ -477,6 +477,12 @@ void Outpost_Screen_Draw(void)
 // TODO  mov     ax, [_race_type_table.house_type+bx]
 // TODO  add     ax, HLP_OUTPOST_SIZE_1
 // TODO  mov     [_help_entries.help_00.entry_idx], ax
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm: mov ax, [_race_type_table.house_type+bx]; add ax, HLP_OUTPOST_SIZE_1; mov [_help_entries.help_00.help_idx], ax */
+    _help_entries[0].help_idx = (_race_type_table[_CITIES[_city_idx].race].house_type + HLP_OUTPOST_SIZE_1);
+    /* END:     CLAUDE */
+    /* END:     REBUG */
 
     Set_Page_Off();
 
@@ -489,10 +495,13 @@ void Outpost_Screen_Draw(void)
     if(m_troop_count__ovr077 > 0)
     {
         // TODO  mov     [_help_entries.help_01.entry_idx], HLP_CITY_GARRISONS
+        /* CLAUDE */ /* REBUG */ _help_entries[1].help_idx = ST_UNDEFINED;  /* asm: cmp [m_troop_count__ovr077], 0; jle short loc_67307; mov [_help_entries.help_01.help_idx], e_ST_UNDEFINED */
+        /* OGBUG: inverted -- the garrison help is cleared when the outpost has troops and set (HLP_CITY_GARRISONS) when it has none */
     }
     else
     {
         // TODO  mov     [_help_entries.help_01.entry_idx], ST_UNDEFINED
+        /* CLAUDE */ /* REBUG */ _help_entries[1].help_idx = HLP_CITY_GARRISONS;  /* asm loc_67307: mov [_help_entries.help_01.help_idx], HLP_CITY_GARRISONS */
     }
 
     for(itr = 0; itr < m_troop_count__ovr077; itr++)

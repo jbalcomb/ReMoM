@@ -1177,7 +1177,7 @@ int16_t AI_Set_Unit_Action_Mode(int16_t battle_unit_idx, int16_t no_spells_flag)
     player_idx = bu_ptr->controller_idx;
     target_battle_unit_idx = ST_UNDEFINED;
     has_ranged_attack = Battle_Unit_Has_Ranged_Attack(battle_unit_idx);
-    /* Primary action selection logic (WIP) */
+    /* Primary action selection logic (WIP) */  /* CLAUDE: not WIP -- checked against the asm 2026-12-02 */
     /* Choose_Target_And_Action updates selected_action via pointer and returns a target index */
     target_battle_unit_idx = Choose_Target_And_Action(battle_unit_idx, &selected_action, has_ranged_attack);
     /* Missile Immunity vs. Melee trade-off logic */

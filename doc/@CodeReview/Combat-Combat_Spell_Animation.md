@@ -294,8 +294,6 @@ Faithful. No findings.
 
 **The frame loop.** `Mark_Time`, then the three-way animation-frame choice: `frame_num` for Fireball, `frame_num / 4` for Doom Bolt (`idiv 4`), else 3 on the last frame or `frame_num % 3` (`idiv 3`, `push dx` taking the remainder). Then `Set_Page_Off` / `Copy_Back_To_Off`, and the `frame_num > 10` split - `cmp [bp+frame_num], 10` / `jle` - drawing at the fixed `screen_x` / `screen_y` with `Release_Time(2)` above the threshold, or at the travelling `cgx` / `cgy` with the `cgx_add` / `cgy_add` step and `Release_Time(1)` below it. [Spells133.c:611](../../MoM/src/Spells133.c#L611)-[Spells133.c:648](../../MoM/src/Spells133.c#L648) matches statement for statement.
 
-**`Play_Sound` takes two arguments here and one in the listing.** asm:115-117 pushes only `[SND_SpellCast@]` and cleans one word; [Spells133.c:609](../../MoM/src/Spells133.c#L609) passes `SND_SpellCast_size` as well. That is the project-wide host-audio adaptation, not a reconstruction error - `Play_Sound(X, X_size)` is the form at every call site in the tree.
-
 ### `Combat_Spell_Animation` ([Spells131.c:994](../../MoM/src/Spells131.c#L994), asm 248)
 
 **Frame — exact match.** `blue` at `bp-8`, `green` at `bp-6`, `red` at `bp-4`, `anim_size` at `bp-2`, `sub sp, 8`, with `spell_idx` promoted into SI and `itr` in DI. [Spells131.c:996-1000](../../MoM/src/Spells131.c#L996-L1000) declares the four stack locals in that order — note the colour triple runs blue, green, red rather than the reading order.

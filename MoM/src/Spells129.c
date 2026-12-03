@@ -255,12 +255,8 @@ void Cast_Attack_Spell_On_Enemy_Unit(int16_t unit_idx, int16_t spell_idx, int16_
     int16_t damage_types[NUM_DAMAGE_TYPES] = { 0, 0, 0 };
     int16_t itr2 = 0;
     int16_t itr1 = 0;
-    // struct s_BATTLE_UNIT * bu_ptr;
-    /* CLAUDE */  /* REBUG */  /* asm: no bu_ptr; j_Load_Battle_Unit is passed [battle_units] (asm 69-72) */
-
 
     g_ai_recompute_needed = ST_TRUE;
-
 
     for(itr1 = 0; itr1 < 3; itr1++)
     {
@@ -287,17 +283,12 @@ void Cast_Attack_Spell_On_Enemy_Unit(int16_t unit_idx, int16_t spell_idx, int16_
 
     }
 
-    // bu_ptr = &battle_units[0];
-    // Load_Battle_Unit(unit_idx, bu_ptr);
-    Load_Battle_Unit(unit_idx, &battle_units[0]);  /* CLAUDE */  /* REBUG */  /* asm: push [battle_units+2] / push [battle_units] / push di / call j_Load_Battle_Unit */
+    Load_Battle_Unit(unit_idx, &battle_units[0]);
 
     Compute_Battle_Unit_Damage_From_Spell(spell_idx, 0, &damage_types[0], attack_strength_override);
 
-    // enchantments = (battle_units[0].enchantments | battle_units[0].item_enchantments | _UNITS[unit_idx].enchantments);
-    enchantments = (battle_units[0].enchantments | _UNITS[unit_idx].enchantments | battle_units[0].item_enchantments);  /* CLAUDE */  /* REBUG */  /* asm: s_BATTLE_UNIT.enchantments / or s_UNIT.enchantments / or s_BATTLE_UNIT.item_enchantments */
+    enchantments = (battle_units[0].enchantments | _UNITS[unit_idx].enchantments | battle_units[0].item_enchantments);
 
-    // if((enchantments & UE_REGENERATION) != 0)
-    /* CLAUDE */  /* REBUG */  /* asm: UE_REGENERATION in the enchantments, or UA_REGENERATION in battle_units[0].Abilities */
     if(
         ((enchantments & UE_REGENERATION) != 0)
         ||
@@ -324,16 +315,6 @@ void Cast_Attack_Spell_On_Enemy_Unit(int16_t unit_idx, int16_t spell_idx, int16_
 
     battle_units[0].front_figure_damage = (damage_total % battle_units[0].hits);
 
-    // if(battle_units[0].figure_cnt > 0)
-    // {
-    //
-    //     SETMIN(battle_units[0].front_figure_damage, 0);
-    //
-    //     _UNITS[unit_idx].Damage = (((battle_units[0].figure_max - battle_units[0].figure_cnt) * battle_units[0].hits) + battle_units[0].front_figure_damage);
-    //
-    // }
-    // else  /* DEAD / DIED */
-    /* CLAUDE */  /* REBUG */  /* asm: cmp figure_cnt, 0 / jle loc_AD08F - the death block is the then-block, the damage write is the else-block (loc_AD195) */
     if(battle_units[0].figure_cnt <= 0)  /* DEAD / DIED */
     {
 
@@ -362,7 +343,6 @@ void Cast_Attack_Spell_On_Enemy_Unit(int16_t unit_idx, int16_t spell_idx, int16_
         Kill_Unit(unit_idx, kt_Normal);
 
     }
-    /* CLAUDE */  /* REBUG */  /* asm: loc_AD195 */
     else
     {
 
@@ -449,11 +429,6 @@ void Apply_Black_Wind(int16_t wx, int16_t wy, int16_t wp, int16_t spell_idx)
 
             _UNITS[unit_idx].Damage += damage_types[0];
 
-    //     }
-    //
-    // }
-    /* CLAUDE */  /* REBUG */  /* asm: the death test is inside the unit loop, once per unit on the square (loc_AD35A .. loc_AD427) */
-
             if(battle_units[0].status > bus_Active)
             {
 
@@ -473,8 +448,7 @@ void Apply_Black_Wind(int16_t wx, int16_t wy, int16_t wp, int16_t spell_idx)
                         }
 
                         /* OGBUG  the killed hero's item slot is cleared to 0, a valid item index, not ST_UNDEFINED (-1, empty) */
-                        // _players[_UNITS[unit_idx].owner_idx].Heroes[_UNITS[unit_idx].Hero_Slot].Items[itr] = 0;
-                        _players[unit_owner].Heroes[_UNITS[unit_idx].Hero_Slot].Items[itr] = 0;  /* CLAUDE */  /* REBUG */  /* asm: [bp+unit_owner] */
+                        _players[unit_owner].Heroes[_UNITS[unit_idx].Hero_Slot].Items[itr] = 0;
 
                     }
 
@@ -639,16 +613,14 @@ int16_t Apply_Call_The_Void(int16_t city_idx)
             if(
                 (itr_wy >= WORLD_YMIN)
                 &&
-                // (itr_wy <= WORLD_YMAX)
-                (itr_wy <= WORLD_HEIGHT)  /* CLAUDE */  /* REBUG */  /* asm: cmp di, e_WORLD_HEIGHT / jle loc_AD65C */
+                (itr_wy <= WORLD_HEIGHT)
             )
             {
 
                 if(
                     (Random(2) == 1)
                     &&
-                    // (Square_Is_Sailable(curr_wx, itr_wy, _CITIES[city_idx].wp) == ST_FALSE)
-                    (Square_Is_Sailable(curr_wx, itr_wy, _CITIES[city_idx].wp) != ST_TRUE)  /* CLAUDE */  /* REBUG */  /* asm: cmp ax, e_ST_TRUE / jz loc_AD6F1 */
+                    (Square_Is_Sailable(curr_wx, itr_wy, _CITIES[city_idx].wp) != ST_TRUE)
                 )
                 {
 
@@ -678,10 +650,9 @@ int16_t Apply_Call_The_Void(int16_t city_idx)
 
     }
 
-    population_lost = 0;  /* CLAUDE */  /* REBUG */  /* asm: xor di, di (asm 178) */
+    population_lost = 0;
 
-    // for(itr_population = 0; itr_population < (_CITIES[city_idx].population - 1); itr_population++)
-    for(itr_population = 0; (_CITIES[city_idx].population - 1) > itr_population; itr_population++)  /* CLAUDE */  /* REBUG */  /* asm: population / dec ax / cmp ax, si / jg loc_AD770 */
+    for(itr_population = 0; (_CITIES[city_idx].population - 1) > itr_population; itr_population++)
     {
 
         if(Random(2) == 1)
@@ -1868,9 +1839,6 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
     int16_t itr = 0;
     int16_t itr2 = 0;  // _DI_
     int16_t some_var = 0;  // _SI_
-    // int16_t hero_slot = 0;
-    // int16_t item_idx = 0;
-    /* CLAUDE */  /* REBUG */  /* asm: no hero_slot / item_idx - the Items element is addressed in place (asm 298-404) */
 
     g_ai_recompute_needed = ST_TRUE;
 
@@ -1885,15 +1853,7 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
 
     /* Build message */
     stu_strcpy(GUI_NearMsgString, aNatureSWrathSt); /* "Nature's Wrath strikes " */
-    // if(player_idx == HUMAN_PLAYER_IDX)
-    // {
-    //     stu_strcat(GUI_NearMsgString, aYou); /* "you" */
-    // }
-    // else
-    // {
-    //     stu_strcat(GUI_NearMsgString, _players[player_idx].name);
-    // }
-    stu_strcat(GUI_NearMsgString, ((player_idx == HUMAN_PLAYER_IDX) ? aYou : _players[player_idx].name));  /* CLAUDE */  /* REBUG */  /* asm: one strcat, its source picked by cmp [bp+player_idx], e_HUMAN_PLAYER_IDX (offset aYou / offset _players.name) */
+    stu_strcat(GUI_NearMsgString, ((player_idx == HUMAN_PLAYER_IDX) ? aYou : _players[player_idx].name));
 
     /* Prepare visual effects */
     Allocate_Reduced_Map();
@@ -1927,14 +1887,9 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
     Clear_Fields();
     
     /* Add a full-screen hidden field to allow clicking past animation */
-    // some_var = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "", 0); 
-    some_var = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "", ST_UNDEFINED);  /* CLAUDE */  /* REBUG */  /* asm: mov ax, 0FFFFh / push ax (help) */
+    some_var = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "", ST_UNDEFINED);
 
     /* Animation Loop (Screen Shaking) */
-    // for(itr = 0; itr < 120; itr++)
-    // {
-    //     if(Get_Input() != 0) break;
-    /* CLAUDE */  /* REBUG */  /* asm: loc_AEFD1: cmp [bp+itr], 120 / jge loc_AEFE3 / call Get_Input / or ax, ax / jnz loc_AEFE3 - Get_Input() is in the loop test */
     for(itr = 0; ((itr < 120) && (Get_Input() == 0)); itr++)
     {
 
@@ -1964,11 +1919,6 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
         item_list_count = 0;
         
         /* Check city owner */
-        // if(_CITIES[itr].owner_idx != (int8_t)player_idx)
-        // {
-        //     continue;
-        // }
-        /* CLAUDE */  /* REBUG */  /* asm: cmp ax, [bp+player_idx] / jz loc_AF00B / jmp loc_AF23D - another wizard's city still reaches the item-pool hand-over (loc_AF23D), not the loop increment */
         if(_CITIES[itr].owner_idx == player_idx)
         {
 
@@ -2001,16 +1951,6 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
                     /* Strip items from hero and pool them */
                     for(itr2 = 0; itr2 < 3; itr2++)
                     {
-                        // hero_slot = _UNITS[troops[some_var]].Hero_Slot;
-                        // // item_idx = _players[player_idx].Heroes[hero_slot].Items[itr2];
-                        // item_idx = _players[_UNITS[troops[some_var]].owner_idx].Heroes[hero_slot].Items[itr2];  /* CLAUDE */  /* REBUG */  /* asm: _players[_UNITS[troops[]].owner_idx] */
-                        // 
-                        // if(item_idx > -1)
-                        // {
-                        //     item_list_array[item_list_count] = item_idx;
-                        //     item_list_count++;
-                        // }
-                        /* CLAUDE */  /* REBUG */  /* asm: no hero_slot / item_idx stores - the Items element is addressed through _UNITS[troops[]].owner_idx and _UNITS[troops[]].Hero_Slot for the test, the copy and the clear (asm 298-404) */
                         if(_players[_UNITS[troops[some_var]].owner_idx].Heroes[_UNITS[troops[some_var]].Hero_Slot].Items[itr2] > -1)
                         {
                             item_list_array[item_list_count] = _players[_UNITS[troops[some_var]].owner_idx].Heroes[_UNITS[troops[some_var]].Hero_Slot].Items[itr2];
@@ -2018,9 +1958,7 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
                         }
                         /* Mark item slot as empty/deleted */
                         /* OGBUG  the killed hero's item slot is cleared to 0, a valid item index, not ST_UNDEFINED (-1, empty) */
-                        // _players[player_idx].Heroes[hero_slot].Items[itr2] = 0;  /* OGBUG: empty slots are -1, not 0 */
-                        // _players[_UNITS[troops[some_var]].owner_idx].Heroes[hero_slot].Items[itr2] = 0;  /* CLAUDE */  /* REBUG */  /* asm: _players[_UNITS[troops[]].owner_idx] */
-                        _players[_UNITS[troops[some_var]].owner_idx].Heroes[_UNITS[troops[some_var]].Hero_Slot].Items[itr2] = 0;  /* CLAUDE */  /* REBUG */  /* asm: _players[_UNITS[troops[]].owner_idx].Heroes[_UNITS[troops[]].Hero_Slot] */
+                        _players[_UNITS[troops[some_var]].owner_idx].Heroes[_UNITS[troops[some_var]].Hero_Slot].Items[itr2] = 0;
                     }
                 }
             

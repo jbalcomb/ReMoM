@@ -354,8 +354,8 @@ int16_t _game_button;
 // WZD dseg:C086 _reduced_map_seg dw 0
 // WZD dseg:C088 
 // drake178: UU_MainScreen_flag
-/* OGBUG */  /* write-only: Main_Screen() and Main_Screen_Reset() set it to 1 and nothing in WIZARDS reads it */
-int16_t niu_main_screen_flag;
+/* OGBUG: dead store -- write-only: Main_Screen() and Main_Screen_Reset() set it to 1 and nothing in WIZARDS reads it */
+int16_t main_screen_flag;
 
 // WZD dseg:C08A
 // drake178: SND_Bkgrnd_Track
@@ -913,7 +913,7 @@ void Main_Screen(void)
     Reset_Window();
     Clear_Fields();
 
-    niu_main_screen_flag = 1;
+    main_screen_flag = 1;
 
     Allocate_Reduced_Map();
     Reset_Draw_Active_Stack();
@@ -1527,6 +1527,7 @@ g_clog_fields_trace = 1;
             BEGIN: Left-Click Unit Window Grid Field
         */
         // TODO:  rename g_unit_window_fields to something like _main_map_grid_field
+        /* CLAUDE */  // keep g_unit_window_fields: the array holds one field per unit-window picture (Unit_Window_Picture_Coords()), and the City Screen fills it too (IDK_CityScreen_AddFields), so it is not a map-grid field.
         // Custom Color: 255, 192, 128 ~light orange  DESC:"input field select relation - secondary/ignoreable/background noise"
         // Node Group Name: Left-Click on Unit/Stack
         // Left-Click Unit Window Grid Field
@@ -1541,7 +1542,7 @@ g_clog_fields_trace = 1;
                 // HERE:  itr_stack ~== unit window field idx
                 Update_Stack_Active(itr_stack_left_click);
                 Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
-                niu_main_screen_flag = ST_TRUE;
+                main_screen_flag = ST_TRUE;
                 /* CLAUDE */  /* REBUG */  /* asm: mov [UU_MainScreen_flag], 1 / jmp short loc_50523 (out of the loop) */
                 break;
             }
@@ -1559,6 +1560,7 @@ g_clog_fields_trace = 1;
                 if(g_unit_window_fields[itr_stack] == -(input_field_idx))
                 {
                     // TODO  WTF clang this is is unused-value
+                    /* CLAUDE */  // stale: nothing on these lines computes an unused value (the MSVC build is warning-free here); the calls match the asm.
                     Set_Draw_Active_Stack_Always();
                     Set_Unit_Draw_Priority();
                     Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
@@ -1754,16 +1756,16 @@ g_clog_fields_trace = 1;
                 }
                 Set_Mouse_List_Default();
                 Reset_Map_Draw();
-                // TODO  niu_main_screen_flag == 1;
+                // TODO  main_screen_flag == 1;
                 /* CLAUDE */  /* asm: mov [UU_MainScreen_flag], 1 */
-                niu_main_screen_flag = ST_TRUE;
+                main_screen_flag = ST_TRUE;
             }
 
             if(_active_stack_has_path == ST_TRUE)
             {
-                // TODO  niu_main_screen_flag = 1
+                // TODO  main_screen_flag = 1
                 /* CLAUDE */  /* asm loc_50875: mov [UU_MainScreen_flag], e_ST_TRUE */
-                niu_main_screen_flag = ST_TRUE;
+                main_screen_flag = ST_TRUE;
 
                 unit_idx = _unit_stack[0].unit_idx;
 
@@ -1838,9 +1840,9 @@ g_clog_fields_trace = 1;
 /*
     BEGIN:  Left-Click Move Stack
 */
-                // TODO  niu_main_screen_flag = 1;
+                // TODO  main_screen_flag = 1;
                 /* CLAUDE */  /* asm loc_50968: mov [UU_MainScreen_flag], e_ST_TRUE */
-                niu_main_screen_flag = ST_TRUE;
+                main_screen_flag = ST_TRUE;
                 if(all_units_moved == ST_FALSE)
                 {
                     target_world_x = (int16_t)((_map_x + _main_map_grid_x) % WORLD_WIDTH);
@@ -1995,7 +1997,7 @@ g_clog_fields_trace = 1;
                     }
 
                     screen_changed = ST_TRUE;
-                    niu_main_screen_flag = ST_TRUE;
+                    main_screen_flag = ST_TRUE;
                 }
                 else if(entity_idx < (MAX_UNIT_COUNT + MAX_CITY_COUNT))
                 {
@@ -2024,7 +2026,7 @@ g_clog_fields_trace = 1;
                             screen_changed = ST_TRUE;
                             Deactivate_Help_List();
                             Set_Main_Screen_Help_List();
-                            niu_main_screen_flag = ST_TRUE;
+                            main_screen_flag = ST_TRUE;
 
 
 
@@ -2054,7 +2056,7 @@ g_clog_fields_trace = 1;
                         screen_changed = ST_TRUE;
                         Deactivate_Help_List();
                         Set_Main_Screen_Help_List();
-                        niu_main_screen_flag = ST_TRUE;
+                        main_screen_flag = ST_TRUE;
                     }
 
                 }
@@ -2331,67 +2333,130 @@ void Add_Unit_Action_Fields(void)
 void Main_Screen_Draw_Unit_Action_Buttons(void)
 {
 
+//     if(_unit_stack_count > 0)
+//     {
+//         Set_Animation_Frame(main_done_button, 0);
+//         Draw(246, 176, main_done_button);
+//         // TODO  _help_entries.Entry_Index+46h = HLP_DONE;
+
+//         Set_Animation_Frame(main_patrol_button, 0);
+//         Draw(280, 176, main_patrol_button);
+//         // TODO  _help_entries.Entry_Index+50h = HLP_PATROL;
+
+//         Set_Animation_Frame(main_wait_button, 0);
+//         Draw(246, 186, main_wait_button);
+//         // TODO  _help_entries.Entry_Index+5Ah = ST_UNDEFINED;
+
+//         if(special_action_flag == ST_UNDEFINED)
+//         {
+//             Set_Animation_Frame(main_lock_build_button, 0);
+//             Draw(280, 186, main_lock_build_button);
+//             // TODO  _help_entries.Entry_Index+64h = ST_UNDEFINED;
+//         }
+//         else
+//         {
+//             if(special_action_flag == 2)
+//             {
+//                 Set_Animation_Frame(main_purify_button, 0);
+//                 Draw(280, 186, main_purify_button);
+//                 // TODO  _help_entries.Entry_Index+64h = HLP_PURIFY;
+//             }
+//             else if(special_action_flag == 9)
+//             {
+//                 Set_Animation_Frame(main_meld_button, 0);
+//                 Draw(280, 186, main_meld_button);
+//                 // TODO  _help_entries.Entry_Index+64h = HLP_MELD;
+//             }
+//             else
+//             {
+//                 Set_Animation_Frame(main_build_button, 0);
+//                 Draw(280, 186, main_build_button);
+//                 // TODO  _help_entries.Entry_Index+64h = HLP_BUILD;
+//             }
+//         }
+//     }
+//     else
+//     {
+//         Set_Animation_Frame(main_lock_done_button, 0);
+//         Draw(246, 176, main_lock_done_button);
+//         // TODO  _help_entries.Entry_Index+46h = ST_UNDEFINED;
+
+//         Set_Animation_Frame(main_lock_patrol_button, 0);
+//         Draw(280, 176, main_lock_patrol_button);
+//         // TODO  _help_entries.Entry_Index+50h = ST_UNDEFINED;
+
+//         Set_Animation_Frame(main_lock_build_button, 0);
+//         Draw(280, 186, main_lock_build_button);
+//         // TODO  _help_entries.Entry_Index+64h = ST_UNDEFINED;
+
+//         Set_Animation_Frame(main_wait_button, 0);  // BUGBUG  should be main_lock_wait_button  /* OGBUG: kept -- see the REBUG block below */
+//         Draw(246, 186, main_wait_button);
+//         // TODO  _help_entries.Entry_Index+5Ah = ST_UNDEFINED;
+//     }
+
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm: the help entries (help_07..help_10) were not ported; help_09 is HLP_WAIT, not ST_UNDEFINED; special_action_flag is tested != ST_UNDEFINED first (jnz loc_511BE; jmp @@YayUnitsNaySpecial), then switched on (cmp ax, 2 / cmp ax, 9 on one load) */
     if(_unit_stack_count > 0)
     {
         Set_Animation_Frame(main_done_button, 0);
         Draw(246, 176, main_done_button);
-        // TODO  _help_entries.Entry_Index+46h = HLP_DONE;
-
+        _help_entries[7].help_idx = HLP_DONE;
         Set_Animation_Frame(main_patrol_button, 0);
         Draw(280, 176, main_patrol_button);
-        // TODO  _help_entries.Entry_Index+50h = HLP_PATROL;
-
+        _help_entries[8].help_idx = HLP_PATROL;
         Set_Animation_Frame(main_wait_button, 0);
         Draw(246, 186, main_wait_button);
-        // TODO  _help_entries.Entry_Index+5Ah = ST_UNDEFINED;
-
-        if(special_action_flag == ST_UNDEFINED)
+        _help_entries[9].help_idx = HLP_WAIT;
+        if(special_action_flag != ST_UNDEFINED)
         {
-            Set_Animation_Frame(main_lock_build_button, 0);
-            Draw(280, 186, main_lock_build_button);
-            // TODO  _help_entries.Entry_Index+64h = ST_UNDEFINED;
+            switch(special_action_flag)
+            {
+                case 2:
+                {
+                    Set_Animation_Frame(main_purify_button, 0);
+                    Draw(280, 186, main_purify_button);
+                    _help_entries[10].help_idx = HLP_PURIFY;
+                } break;
+                case 9:
+                {
+                    Set_Animation_Frame(main_meld_button, 0);
+                    Draw(280, 186, main_meld_button);
+                    _help_entries[10].help_idx = HLP_MELD;
+                } break;
+                default:
+                {
+                    Set_Animation_Frame(main_build_button, 0);
+                    Draw(280, 186, main_build_button);
+                    _help_entries[10].help_idx = HLP_BUILD;
+                } break;
+            }
         }
         else
         {
-            if(special_action_flag == 2)
-            {
-                Set_Animation_Frame(main_purify_button, 0);
-                Draw(280, 186, main_purify_button);
-                // TODO  _help_entries.Entry_Index+64h = HLP_PURIFY;
-            }
-            else if(special_action_flag == 9)
-            {
-                Set_Animation_Frame(main_meld_button, 0);
-                Draw(280, 186, main_meld_button);
-                // TODO  _help_entries.Entry_Index+64h = HLP_MELD;
-            }
-            else
-            {
-                Set_Animation_Frame(main_build_button, 0);
-                Draw(280, 186, main_build_button);
-                // TODO  _help_entries.Entry_Index+64h = HLP_BUILD;
-            }
+            Set_Animation_Frame(main_lock_build_button, 0);
+            Draw(280, 186, main_lock_build_button);
+            _help_entries[10].help_idx = ST_UNDEFINED;
         }
     }
     else
     {
         Set_Animation_Frame(main_lock_done_button, 0);
         Draw(246, 176, main_lock_done_button);
-        // TODO  _help_entries.Entry_Index+46h = ST_UNDEFINED;
-
+        _help_entries[7].help_idx = ST_UNDEFINED;
         Set_Animation_Frame(main_lock_patrol_button, 0);
         Draw(280, 176, main_lock_patrol_button);
-        // TODO  _help_entries.Entry_Index+50h = ST_UNDEFINED;
-
+        _help_entries[8].help_idx = ST_UNDEFINED;
         Set_Animation_Frame(main_lock_build_button, 0);
         Draw(280, 186, main_lock_build_button);
-        // TODO  _help_entries.Entry_Index+64h = ST_UNDEFINED;
-
-        Set_Animation_Frame(main_wait_button, 0);  // BUGBUG  should be main_lock_wait_button
+        _help_entries[10].help_idx = ST_UNDEFINED;
+        /* OGBUG: the asm draws main_wait_button here (push [main_wait_button]), not main_lock_wait_button, so Wait never shows locked */
+        Set_Animation_Frame(main_wait_button, 0);
         Draw(246, 186, main_wait_button);
-        // TODO  _help_entries.Entry_Index+5Ah = ST_UNDEFINED;
+        _help_entries[9].help_idx = ST_UNDEFINED;
     }
-
+    /* END:     CLAUDE */
+    /* END:     REBUG */
 }
 
 // WZD o57p05
@@ -2488,7 +2553,7 @@ void Main_Screen_Reset(void)
     Reset_Map_Draw();
     Deactivate_Help_List();
     Set_Main_Screen_Help_List();
-    niu_main_screen_flag = ST_TRUE;
+    main_screen_flag = ST_TRUE;
 }
 
 // WZD o57p10
@@ -5420,7 +5485,7 @@ path_type
 int16_t Move_Units(int16_t player_idx, int16_t destination_x, int16_t destination_y, int16_t path_type, int16_t * map_x, int16_t * map_y, int16_t map_p, int16_t troop_count, int16_t troops[])
 {
     int16_t boat_rider_array[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t movement_mode_flags[9] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };  // BUG should be 6
+    int16_t movement_mode_flags[9] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };  // BUG should be 6  /* OGBUG: unused -- Army_Movement_Modes() writes only [0..5]; [6..8] are never read */
     int16_t construction_points = 0;
     int16_t uu_road_builder_unit_idx = 0;
     int16_t boatrider_count = 0;
@@ -5470,7 +5535,7 @@ int16_t Move_Units(int16_t player_idx, int16_t destination_x, int16_t destinatio
         goto Done_Return_FALSE;
     }
 
-    for(itr_eight = 0; itr_eight < 8; itr_eight++)  // BUG should be 6 - the flags don't include teleporting or merging
+    for(itr_eight = 0; itr_eight < 8; itr_eight++)  // BUG should be 6 - the flags don't include teleporting or merging  /* OGBUG: redundant -- Army_Movement_Modes() clears its six flags itself */
     {
         movement_mode_flags[itr_eight] = 0;
     }
@@ -5496,6 +5561,7 @@ Prep_Road_Path:
 
 
     // ; BUG: should either use the same procedure for human roadbuilding, or otherwise utilise a function that can check for path validity
+    /* OGBUG: true -- the human branch takes Path_Wrap()'s straight Bresenham line, which tests no squares; only the AI branch uses OVL_GetRoadPath() */
     if(player_idx == _current_player_idx)
     {
         path_length = Path_Wrap(XPos, YPos, destination_x, destination_y, &movepath_x_array[2], &movepath_y_array[2], WORLD_WIDTH);
@@ -6466,7 +6532,7 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
                 Draw_Map_Squares_Around_Screen_Point(curr_src_sx, curr_src_sy, map_p, *map_x, *map_y);
                 Draw_Map_Squares_Around_Screen_Point(curr_dst_sx, curr_dst_sy, map_p, *map_x, *map_y);
 
-                // ; BUG: this call is unnecessary, and will glitch the
+                // ; BUG: this call is unnecessary, and will glitch the  /* OGBUG: true -- see below */
                 // ; city's image over any surrounding units for the
                 // ; duration of the movement "animation"
                 // TODO  RP_OVL_DrawCities2(0, 20, 12, 10, *map_x, *map_y, map_p);

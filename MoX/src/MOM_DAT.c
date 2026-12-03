@@ -807,13 +807,13 @@ int16_t map_sustain = 2;
 // MoX_Util      0x0080
 // MoX_Util  };
 
-// WZD dseg:785A 64 00                                           UU_DBG_OptionBoxColor dw 64h            ; DATA XREF: UU_DBG_SetSelectSetting+C^w ...
-// WZD dseg:785C 32 00                                           UU_DBG_UnknownOValue dw 32h             ; DATA XREF: UU_DBG_SetSelectSetting+12^w
-// WZD dseg:785E 00 00                                           UU_DBG_OptionsFontColor dw 0            ; DATA XREF: UU_DBG_SetSelectSetting+18^w ...
-// WZD dseg:7860 00 00                                           UU_DBG_OptionsFont dw 0                 ; DATA XREF: UU_DBG_SetSelectSetting+6^w ...
+// WZD dseg:785A 64 00                                           UU_DBG_OptionBoxColor dw 64h            ; DATA XREF: Debug_Set_Select+C^w ...
+// WZD dseg:785C 32 00                                           UU_DBG_UnknownOValue dw 32h             ; DATA XREF: Debug_Set_Select+12^w
+// WZD dseg:785E 00 00                                           UU_DBG_OptionsFontColor dw 0            ; DATA XREF: Debug_Set_Select+18^w ...
+// WZD dseg:7860 00 00                                           UU_DBG_OptionsFont dw 0                 ; DATA XREF: Debug_Set_Select+6^w ...
 // WZD dseg:7862 52 4E 44 20 6E 6F 20 30 27 73                   cnst_RND_Error db 'RND no 0',27h,'s'    ; DATA XREF: Random+E^o
-// WZD dseg:786C 00                                              cnst_ZeroString_2 db 0                  ; DATA XREF: UU_DBG_SelectDialog+138^o ...
-// WZD dseg:786D 4E 4F 5F 48 45 4C 50 00                         UU_cnst_NoHelp db 'NO_HELP',0           ; DATA XREF: UU_DBG_SelectDialog+134^o ...
+// WZD dseg:786C 00                                              cnst_ZeroString_2 db 0                  ; DATA XREF: Debug_Select_Dialog+138^o ...
+// WZD dseg:786D 4E 4F 5F 48 45 4C 50 00                         UU_cnst_NoHelp db 'NO_HELP',0           ; DATA XREF: Debug_Select_Dialog+134^o ...
 // WZD dseg:7875 00                                              db    0
 // WZD dseg:7876 00 00                                           release_flag dw 0                    ; DATA XREF: DBG_Quit:loc_1E469^r ...
 // WZD dseg:7878 53 43 52 44 4D 50 30 30                         cnst_Scrdmp00_Full db 'SCRDMP00'        ; DATA XREF: DBG_ScreenDump+24^o
@@ -932,9 +932,11 @@ int16_t * _ai_landmass_war_targets[NUM_PLANES];
 // WZD dseg:8FC3 00                                              db    0
 
 // WZD dseg:8FC4
+/* OGBUG: dead store -- AI_Next_Turn() zeroes it for each player; nothing reads it */
 int16_t Some_AI_Turn_Var_2;
 
 // WZD dseg:8FC6
+/* OGBUG: dead store -- AI_Next_Turn() zeroes it for each player; nothing reads it */
 int16_t Some_AI_Turn_Var_3;
 
 // WZD dseg:8FC8
@@ -3313,7 +3315,8 @@ int16_t armylist_item_scanned_field;
 // WZD dseg:C0BC 00 00                                           dw 0
 
 // WZD dseg:C0BE
-int16_t UU_CityListDraw_ScannedHighlight;
+/* OGBUG: dead store -- written 0 by CityList_Screen_Draw(), never read */
+int16_t citylist_scanned_highlight;
 
 // WZD dseg:C0C0
 int16_t IDK_armylist_row_count;

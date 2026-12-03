@@ -609,6 +609,15 @@ void ArmyList_Screen_Draw(void)
         // TODO  mov     [word ptr _help_entries+82h], 0FFFFh
         // TODO  mov     [word ptr _help_entries+8Ch], 0FFFFh
         // TODO  mov     [word ptr _help_entries+96h], 0FFFFh
+        /* BEGIN:   REBUG */
+        /* BEGIN:   CLAUDE */
+        /* asm: cmp [m_army_list_count], 6; jg; mov [_help_entries.help_12.help_idx], 0FFFFh ... help_15 -- the four scroll arrows */
+        _help_entries[12].help_idx = ST_UNDEFINED;
+        _help_entries[13].help_idx = ST_UNDEFINED;
+        _help_entries[14].help_idx = ST_UNDEFINED;
+        _help_entries[15].help_idx = ST_UNDEFINED;
+        /* END:     CLAUDE */
+        /* END:     REBUG */
     }
 
     scanned_unit_idx = list_armies[armylist_item_scanned_field];
@@ -621,12 +630,33 @@ void ArmyList_Screen_Draw(void)
     for(itr_hero_portraits = 0; itr_hero_portraits < NUM_HEROES; itr_hero_portraits++)
     {
         hero_unit_idx = _players[_current_player_idx].Heroes[itr_hero_portraits].unit_idx;
-        if((hero_unit_idx <= ST_UNDEFINED) || (_UNITS[hero_unit_idx].owner_idx == ST_UNDEFINED) )
-        {
-            // ¿ help entry offset ? (itr * 10)
-            // TODO  *(_help_entries + 60 + (10 * itr)) = 243;  // "EMPTY HERO SLOT"
-        }
-        else
+//      if((hero_unit_idx <= ST_UNDEFINED) || (_UNITS[hero_unit_idx].owner_idx == ST_UNDEFINED) )
+//      {
+//          // ¿ help entry offset ? (itr * 10)
+//          // TODO  *(_help_entries + 60 + (10 * itr)) = 243;  // "EMPTY HERO SLOT"
+//      }
+//      else
+//      {
+//          ArmyList_Hero_Portrait_Coords(itr_hero_portraits, &x1, &y1, &x2, &y2);
+
+//          Draw(x1, y1, hero_portraits_seg[itr_hero_portraits]);
+
+//          colors2[0] = 236;
+//          colors2[1] = 129;
+//          colors2[2] = 129;
+//          Set_Font_Colors_15(0, &colors2[0]);
+//          Set_Font_Style_Shadow_Down(0, 15, 0, 0);
+//          Set_Font_LF(0);
+//          Set_Font_Spacing_Width(1);
+//          Print_Centered(x1 + 15, y1 + 37, _players[_current_player_idx].Heroes[itr_hero_portraits].name);
+
+//          // ¿ help entry offset ? (itr * 10)
+//          // TODO  *(_help_entries + 60 + (10 * itr)) = ST_UNDEFINED;
+//      }
+        /* BEGIN:   REBUG */
+        /* BEGIN:   CLAUDE */
+        /* asm loc_59008: cmp hero_unit_idx, ST_UNDEFINED; jg; ... cmp owner_idx, ST_UNDEFINED; jnz loc_59042 -- the portrait branch is laid out first, the empty slot at loc_590F2; help_06 + itr */
+        if((hero_unit_idx > ST_UNDEFINED) && (_UNITS[hero_unit_idx].owner_idx != ST_UNDEFINED))
         {
             ArmyList_Hero_Portrait_Coords(itr_hero_portraits, &x1, &y1, &x2, &y2);
 
@@ -640,10 +670,14 @@ void ArmyList_Screen_Draw(void)
             Set_Font_LF(0);
             Set_Font_Spacing_Width(1);
             Print_Centered(x1 + 15, y1 + 37, _players[_current_player_idx].Heroes[itr_hero_portraits].name);
-
-            // ¿ help entry offset ? (itr * 10)
-            // TODO  *(_help_entries + 60 + (10 * itr)) = ST_UNDEFINED;
+            _help_entries[(6 + itr_hero_portraits)].help_idx = ST_UNDEFINED;
         }
+        else
+        {
+            _help_entries[(6 + itr_hero_portraits)].help_idx = HLP_EMPTY_HERO_SLOT;
+        }
+        /* END:     CLAUDE */
+        /* END:     REBUG */
     }
 
     Set_Outline_Color(231);
@@ -706,9 +740,12 @@ void ArmyList_Screen_Draw(void)
                     /* Race-Specific Units */
                     unit_race = _unit_type_table[unit_type].race_type;
                     // TODO  if(unit_race < 15)
-                    if(unit_race < 14)
+                    // if(unit_race < 14)
+                    /* CLAUDE */ /* REBUG */ if(unit_race < 15)  /* asm: cmp [bp+unit_race], 15; jl short loc_59261 */
                     {
-                        stu_strcpy(GUI_String_1, *_race_type_table[unit_race].name);
+                        // stu_strcpy(GUI_String_1, *_race_type_table[unit_race].name);
+                        /* HACK */  /* CLAUDE */  // race 14 (rt_Standard) indexes one entry past the 14-entry table; in the OG that word is rtn14, the pointer to "", so read _race_type_names[14] ("") instead of running off the array
+                        stu_strcpy(GUI_String_1, ((unit_race < NUM_RACES) ? *_race_type_table[unit_race].name : _race_type_names[unit_race]));
                     }
                     else
                     {
@@ -721,7 +758,8 @@ void ArmyList_Screen_Draw(void)
                         // starting at 15 * 2 ... 6 offsets ... Arcane, Nature, Sorcery, Chaos, Life, Death
                         // [(_race_type_table.Growth_Mod+120h)+bx]
                         // TODO  stu_strcpy(GUI_String_1, "SUMMONED");
-                        stu_strcpy(GUI_String_1, "");
+                        // stu_strcpy(GUI_String_1, "");
+                        /* CLAUDE */ /* REBUG */ stu_strcpy(GUI_String_1, _race_type_names[unit_race]);  /* asm: push [(_race_type_table.Growth_Mod+120h)+bx] = rtn14[unit_race - 14] -- the realm name, "Arcane" .. "Death" */
                     }
                         stu_strcat(GUI_String_1, " ");  // offset aTheArmiesOf+0Dh AKA aTheArmiesOf_SPACE
                         stu_strcat(GUI_String_1, *(_unit_type_table[unit_type].name));
@@ -985,18 +1023,18 @@ armylist_unit_count is bogus
 */
 void Build_Army_List(void)
 {
-    int16_t itr_units;
-    int16_t itr_armylist_army_count;
-    int16_t same_stack;
+    int16_t itr_units = 0;
+    int16_t itr_armylist_army_count = 0;
+    int16_t same_stack = 0;
 
-    armylist_unit_count = 0;  // BUGBUG
+    armylist_unit_count = 0;  // BUGBUG  /* OGBUG: dead store -- armylist_unit_count is counted here and read nowhere */
     m_army_list_count = 0;
 
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
         if(_UNITS[itr_units].owner_idx == _current_player_idx)
         {
-            armylist_unit_count++;  // BUGBUG
+            armylist_unit_count++;  // BUGBUG  /* OGBUG: dead store -- see above */
             same_stack = ST_UNDEFINED;
             for(itr_armylist_army_count = 0; itr_armylist_army_count < m_army_list_count; itr_armylist_army_count++)
             {

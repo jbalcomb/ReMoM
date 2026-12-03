@@ -1584,7 +1584,6 @@ void City_Screen_Draw_Buttons(void)
 /*
     ignored params: x, y, city_idx
     bldg_bitm_seg is only used to get the x,y,w,h of the bldg pict
-
 */
 void City_Built_Building_Message(int16_t x, int16_t y, int16_t city_idx, int16_t bldg_idx)
 {

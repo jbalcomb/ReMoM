@@ -140,7 +140,7 @@ void AI_Execute_Orders(int16_t player_idx)
     l_map_y = _map_y;
     l_map_plane = _map_plane;
 
-    /* ¿ OGBUG: This is in and only in a per-player-loop that already checks for Time-Stop ? */
+    /* ¿ OGBUG: This is in and only in a per-player-loop that already checks for Time-Stop ? */  /* CLAUDE: not redundant -- AI_Next_Turn() calls AI_Execute_Orders(NEUTRAL_PLAYER_IDX) with no Time Stop test, so this is what holds the neutral player still */
 
     /* Time Stop Logic Check */
     if(g_timestop_player_num > 0)
@@ -204,6 +204,7 @@ void AI_Execute_Orders(int16_t player_idx)
                 {
                     AI_Unit_Army_Do_Move(unit_idx);
                 } break;
+                /* CLAUDE */ /* REBUG */ case us_Purify: { } break;  /* asm: jt_ai_unit_status entry 6 (status 8) is its own label, sq_aius_06: jmp -- an empty case, not the default */
                 default:
                     /* Cases 0-1, 4-8, 12-15 are skipped */
                     break;
@@ -411,8 +412,8 @@ int16_t Army_Do_Settle(int16_t troop_count, int16_t troops[])
 int16_t AI_Unit_Army_Do_Move(int16_t unit_idx)
 {
     int16_t return_value = 0;
-    int16_t niu_unit_wy = 0;
-    int16_t niu_unit_wx = 0;
+    int16_t unit_wy = 0;  /* OGBUG: dead store -- written, never read */
+    int16_t unit_wx = 0;  /* OGBUG: dead store -- written, never read */
     int16_t unit_owner_idx = 0;
     int16_t unit_wp = 0;
     int16_t l_map_y = 0;
@@ -426,7 +427,7 @@ int16_t AI_Unit_Army_Do_Move(int16_t unit_idx)
         return ST_FALSE;
     }
 
-    /* ~== MainScr.c  Main_Screen_Reset();  WTF? multiplayer/hotseat? */
+    /* ~== MainScr.c  Main_Screen_Reset();  WTF? multiplayer/hotseat? */  /* CLAUDE: faithful -- the asm calls both for every AI move; nothing here reads the reduced map */
     Allocate_Reduced_Map();
     MainScr_Create_Reduced_Map_Picture();
 
@@ -435,8 +436,8 @@ int16_t AI_Unit_Army_Do_Move(int16_t unit_idx)
     unit_dst_wy = (int16_t)_UNITS[unit_idx].dst_wy;
     unit_wp = (int16_t)_UNITS[unit_idx].wp;
     unit_owner_idx = (int16_t)_UNITS[unit_idx].owner_idx;
-    niu_unit_wx = (int16_t)_UNITS[unit_idx].wx;
-    niu_unit_wy = (int16_t)_UNITS[unit_idx].wy;
+    unit_wx = (int16_t)_UNITS[unit_idx].wx;
+    unit_wy = (int16_t)_UNITS[unit_idx].wy;
 
     /* Logic involves temporary map coordinate storage */
     /* Assembly shows redundant assignment back to globals before passing pointers */
@@ -446,7 +447,7 @@ int16_t AI_Unit_Army_Do_Move(int16_t unit_idx)
     _map_y = l_map_y;
 
     /* Attempt to move the stack */
-    /* DEDU  maybe, probably was just `return Stack_Move_To();` */
+    /* DEDU  maybe, probably was just `return Stack_Move_To();` */  /* CLAUDE: no -- the asm stores the result in a frame slot first (mov [bp+return_value], ax) */
     return_value = Stack_Move_To(
         unit_owner_idx, 
         unit_idx, 
@@ -745,7 +746,8 @@ Done:
 /*
 
 */
-void AI_Unit_Army_Do_Ferry(uint16_t unit_idx)
+// void AI_Unit_Army_Do_Ferry(uint16_t unit_idx)
+void AI_Unit_Army_Do_Ferry(int16_t unit_idx)  /* CLAUDE: int16_t like the other unit_idx parameters; the asm only uses it as an index */
 {
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t unit_owner_idx = 0;
@@ -801,7 +803,7 @@ void AI_Unit_Army_Do_Road(int16_t unit_idx)
     int16_t unit_wx = 0;
     int16_t unit_dst_wy = 0;
     int16_t unit_dst_wx = 0;
-    int16_t path_length = 0;
+    int16_t path_length = 0;  /* OGBUG: dead store -- OVL_GetRoadPath()'s result is stored and never read */
     int16_t itr_troops = 0;
 
     if(_UNITS[unit_idx].Finished == ST_TRUE)
@@ -957,6 +959,7 @@ int16_t Map_Square_Troops_Can_Plane_Shift(int16_t wx, int16_t wy, int16_t wp)
 
 // ; BUG: prevents shifting into the player's own cities,
 // ; and yet doesn't prevent shifting into enemy cities
+// OGBUG: true -- see the live copy below
 
     if(
         (Square_Has_Lair(wx, wy, wp2) != ST_UNDEFINED)
@@ -1122,6 +1125,7 @@ int16_t Map_Square_Troops_Can_Plane_Shift(int16_t wx, int16_t wy, int16_t wp)
 
 // ; BUG: prevents shifting into the player's own cities,
 // ; and yet doesn't prevent shifting into enemy cities
+/* OGBUG: true -- Player_City_At_Square() matches only cities owned by Stack_Owner, so an own city on the other plane blocks the shift and an enemy city there does not */
 
     if(Square_Has_Lair(wx, wy, wp2) != ST_UNDEFINED)
     {

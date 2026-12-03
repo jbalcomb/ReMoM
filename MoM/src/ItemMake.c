@@ -1236,7 +1236,7 @@ int16_t Item_Make_Screen(int16_t player_idx, int16_t type)
 
     m_itemmake_item_cost = Get_Item_Cost(MAX_ITEM_COUNT);
 
-    // BUGBUG  extra, unused parameter?  stu_strcpy(GUI_NearMsgString, Get_Item_Name(MAX_ITEM_COUNT, 0));
+    // BUGBUG  extra, unused parameter?  stu_strcpy(GUI_NearMsgString, Get_Item_Name(MAX_ITEM_COUNT, 0));  /* OGBUG: unused -- true: the asm pushes a second argument, 0, that Get_Item_Name() never reads; the one-parameter prototype drops it */
     stu_strcpy(GUI_NearMsgString, Get_Item_Name(MAX_ITEM_COUNT));
 
     Create_Item_Record(MAX_ITEM_COUNT);
@@ -1597,7 +1597,7 @@ Item_Make_Screen_Loop:  /* CLAUDE */  /* REBUG */  // asm: loc_95F5C: jmp loc_96
         if(in_text_edit == ST_FALSE)
         {
 
-            // BUGBUG  extra, unused parameter?  stu_strcpy(GUI_NearMsgString, Get_Item_Name(MAX_ITEM_COUNT, 0));
+            // BUGBUG  extra, unused parameter?  stu_strcpy(GUI_NearMsgString, Get_Item_Name(MAX_ITEM_COUNT, 0));  /* OGBUG: unused -- true: the asm pushes a second argument, 0, that Get_Item_Name() never reads; the one-parameter prototype drops it */
             stu_strcpy(GUI_NearMsgString, Get_Item_Name(MAX_ITEM_COUNT));
 
         }

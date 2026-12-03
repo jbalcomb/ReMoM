@@ -1282,7 +1282,8 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     char temp_string[LEN_TEMP_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     uint32_t hero_ability_flag = 0;
     int16_t ranged_attack_group = 0;
-    int16_t Unit_Mutations = 0;
+    // int16_t Unit_Mutations = 0;
+    /* CLAUDE */ /* REBUG */ uint8_t unit_mutations = 0;  /* asm: Unit_Mutations= byte ptr -15h */
     int16_t unit_type = 0;
     uint32_t hero_abilities_flags = 0;
     uint32_t unit_enchantments = 0;
@@ -1311,12 +1312,14 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  
     */
     if(
-        (_UNITS[unit_idx].Level >= 0)  /* TODO:  Can/If/When is level negative? What does it mean? */
+        (_UNITS[unit_idx].Level >= 0)  /* TODO:  Can/If/When is level negative? What does it mean? */  /* CLAUDE */  // answered below the condition
         &&
         (unit_type < ut_Magic_Spirit)  /* Non-Fantastic ~ Normal/Recruit */
         &&
         ((_UNITS[unit_idx].mutations & UM_UNDEAD) == 0)  // ¿ ; BUG: this should either not be a condition here, or should be the same for Chaos Channeled units ?
     )
+    /* CLAUDE */  // The Level TODO: every writer of s_UNIT.Level stores 0 or more (Calc_Unit_Level(), Unit_Base_Level(), constants, a hero's level); the negative levels (-20 etc.) are in _HEROES2, not _UNITS, so this test never fails.
+    /* CLAUDE */  // The Undead BUG note: matches the asm (test UM_UNDEAD). Undead units no longer gain experience (Do_All_Units_XP_Check() skips UM_UNDEAD) but Chaos Channeled units still do, so "the same for Chaos Channeled units" does not follow; an Undead unit keeps its XP and Level, so the line is hidden, not gone.
     {
         if(_UNITS[unit_idx].Hero_Slot == -1)
         {
@@ -1428,7 +1431,8 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     case HSA_LEGENDARY:
                     {
                         stu_strcpy(specials_list->names[specials_index], cnst_Legendary);
-                        ability_value = ((_UNITS[unit_idx].Level + 1) / 3);
+                        // ability_value = ((_UNITS[unit_idx].Level + 1) / 3);
+                        /* CLAUDE */ /* REBUG */ ability_value = ((_UNITS[unit_idx].Level + 1) * 3);  /* asm: HSA_LEGENDARY jmp loc_67FEF: inc ax; mov dx, 3; imul dx */
                     } break;
                     case HSA_LEGENDARY2:
                     {
@@ -1467,7 +1471,8 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     {
                         stu_strcpy(specials_list->names[specials_index], cnst_Constitution);
                         stu_strcat(specials_list->names[specials_index], cnst_SuperAbStar);
-                        ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        // ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        /* CLAUDE */ /* REBUG */ ability_value = (((_UNITS[unit_idx].Level + 1) * 3) / 2);  /* asm: jmp loc_68162: inc ax; mov dx, 3; imul dx; cwd; sub ax, dx; sar ax, 1 */
                     } break;
                     case HSA_MIGHT:
                     {
@@ -1478,7 +1483,8 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     {
                         stu_strcpy(specials_list->names[specials_index], cnst_Might);
                         stu_strcat(specials_list->names[specials_index], cnst_SuperAbStar);
-                        ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        // ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        /* CLAUDE */ /* REBUG */ ability_value = (((_UNITS[unit_idx].Level + 1) * 3) / 2);  /* asm: jmp loc_68162: inc ax; mov dx, 3; imul dx; cwd; sub ax, dx; sar ax, 1 */
                     } break;
                     case HSA_ARCANE_POWER:
                     {
@@ -1489,7 +1495,8 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     {
                         stu_strcpy(specials_list->names[specials_index], cnst_ArcanePower);
                         stu_strcat(specials_list->names[specials_index], cnst_SuperAbStar);
-                        ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        // ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        /* CLAUDE */ /* REBUG */ ability_value = (((_UNITS[unit_idx].Level + 1) * 3) / 2);  /* asm: jmp loc_68162: inc ax; mov dx, 3; imul dx; cwd; sub ax, dx; sar ax, 1 */
                     } break;
                     case HSA_SAGE:
                     {
@@ -1499,6 +1506,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                         stu_itoa(ability_value, temp_string, 10);
                         stu_strcat(specials_list->names[specials_index], temp_string);
                         stu_strcat(specials_list->names[specials_index], cnst_ResearchPoints);
+                        /* CLAUDE */ /* REBUG */ ability_value = -1;  /* asm: jmp loc_681CF: mov [bp+ability_value], -1 -- the value is already in the text, so no " +N" is added below */
                     } break;
                     case HSA_SAGE2:
                     {
@@ -1509,6 +1517,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                         stu_itoa(ability_value, temp_string, 10);
                         stu_strcat(specials_list->names[specials_index], temp_string);
                         stu_strcat(specials_list->names[specials_index], cnst_ResearchPoints);
+                        /* CLAUDE */ /* REBUG */ ability_value = -1;  /* asm: jmp loc_681CF: mov [bp+ability_value], -1 -- the value is already in the text, so no " +N" is added below */
                     } break;
                     case HSA_PRAYERMASTER:
                     {
@@ -1519,13 +1528,15 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     {
                         stu_strcpy(specials_list->names[specials_index], cnst_Prayermaster);
                         stu_strcat(specials_list->names[specials_index], cnst_SuperAbStar);
-                        ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        // ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        /* CLAUDE */ /* REBUG */ ability_value = (((_UNITS[unit_idx].Level + 1) * 3) / 2);  /* asm: jmp loc_68162: inc ax; mov dx, 3; imul dx; cwd; sub ax, dx; sar ax, 1 */
                     } break;
                     case HSA_AGILITY2:
                     {
                         stu_strcpy(specials_list->names[specials_index], cnst_Agility);
                         stu_strcat(specials_list->names[specials_index], cnst_SuperAbStar);
-                        ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        // ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        /* CLAUDE */ /* REBUG */ ability_value = (((_UNITS[unit_idx].Level + 1) * 3) / 2);  /* asm: jmp loc_68162: inc ax; mov dx, 3; imul dx; cwd; sub ax, dx; sar ax, 1 */
                     } break;
                     case HSA_LUCKY:
                     {
@@ -1575,7 +1586,8 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
             if(_HEROES2[hero_owner_idx]->heroes[unit_type].Casting_Skill > 0)
             {
                 stu_strcpy(specials_list->names[specials_index], cnst_Caster);
-                if(_HEROES2[hero_owner_idx]->heroes[unit_type].Level >= 0)
+                // if(_HEROES2[hero_owner_idx]->heroes[unit_type].Level >= 0)
+                /* CLAUDE */ /* REBUG */ if(_UNITS[unit_idx].Level >= 0)  /* asm: les bx, [_UNITS]; cmp [es:bx+s_UNIT.Level], 0; jge */
                 {
                     stu_strcat(specials_list->names[specials_index], cnst_Space_3);
                     if(global_battle_unit->mana_max > global_battle_unit->mana)
@@ -1649,14 +1661,21 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     }
                     if(ranged_attack_group == rag_Missile)
                     {
-                        if(global_battle_unit->ranged_type != rat_Bow)
-                        {
-                            stu_strcpy(specials_list->names[specials_index], cnst_Bullet);
-                        }
-                        else
-                        {
-                            stu_strcpy(specials_list->names[specials_index], cnst_Arrow);
-                        }
+                        // if(global_battle_unit->ranged_type != rat_Bow)
+                        // {
+                        //     stu_strcpy(specials_list->names[specials_index], cnst_Bullet);
+                        // }
+                        // else
+                        // {
+                        //     stu_strcpy(specials_list->names[specials_index], cnst_Arrow);
+                        // }
+                        /* BEGIN:   REBUG */
+                        /* BEGIN:   CLAUDE */
+                        /* asm: cmp ranged_type, rat_Bow; jnz loc_684DD; mov ax, offset cnst_Arrow; jmp short loc_684E0; loc_684DD: mov ax, offset cnst_Bullet; loc_684E0: call strcpy */
+                        if(global_battle_unit->ranged_type == rat_Bow) { stu_strcpy(specials_list->names[specials_index], cnst_Arrow); }
+                        else { stu_strcpy(specials_list->names[specials_index], cnst_Bullet); }
+                        /* END:     CLAUDE */
+                        /* END:     REBUG */
                     }
                     if(ranged_attack_group == rag_Magic)
                     {
@@ -1719,6 +1738,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     */
     {
         // ¿ BUG: ignores the ability value ?
+        /* CLAUDE */  // Matches the asm: it tests Construction > 0 (jle) and prints no value. A display choice, not a code error.
         if(global_battle_unit->Construction > 0)
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Construction);
@@ -1739,12 +1759,14 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     {
         // ¿ ; BUG: this should be checked in the unit type to avoid double display for the item power ?
         // ¿ BUG: misrepresents the souting range by ranking it based on the value rather than the actual increase ?
+        /* CLAUDE */  // No item power grants scouting (USW_Item_UEs has none), so there is no double display. The asm indexes scout_rank[] by scout_range itself: range 2 shows "II", 3 "III", 4 "IV".
         if(global_battle_unit->scout_range > 1)
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Scouting);
             ability_value = global_battle_unit->scout_range;
             stu_strcpy(temp_string, scout_rank[ability_value]);
             stu_strcat(specials_list->names[specials_index], cnst_Space_3);
+            /* CLAUDE */ /* REBUG */ stu_strcat(specials_list->names[specials_index], temp_string);  /* asm: lea ax, [bp+temp_string]; push ax; ... call strcat */
             specials_list->flags[specials_index] = -1;
             specials_list->picts[specials_index] = (SAMB_INT)special_seg[SPECIAL_ICON_SCOUTING];
             specials_list->helps[specials_index] = HLP_SCOUTING;
@@ -1761,6 +1783,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     */
     {
         // ; BUG: this should be checked in the unit type to avoid double display for the item power
+        /* CLAUDE */  // Nothing sets MV_MERGING from the Merging item power (IP_MERGING is only an item_enchantments bit; Apply_Enchantment_And_Mutation_Effects() never sets MV_MERGING), so a hero with the item shows only the item-power line; no double display.
         if((global_battle_unit->Move_Flags & MV_MERGING) != 0)
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Merging);
@@ -1780,6 +1803,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     */
     {
         // ; BUG: this should be checked in the unit type to avoid double display for the item power
+        /* CLAUDE */  // There is no Teleporting item power (USW_Item_UEs), so no double display.
         if((global_battle_unit->Move_Flags & MV_TELEPORT) != 0)
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Teleporting);
@@ -1810,22 +1834,47 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
             specials_list->helps[specials_index] = HLP_PATHFINDING_Ab;
             specials_index++;
         }
-        else if((global_battle_unit->Move_Flags & MV_FORESTER) != 0)
+        // else if((global_battle_unit->Move_Flags & MV_FORESTER) != 0)
+        // {
+        //     stu_strcpy(specials_list->names[specials_index], cnst_Mountaineer);
+        //     specials_list->flags[specials_index] = -1;
+        //     specials_list->picts[specials_index] = (SAMB_INT)special_seg[SPECIAL_ICON_MOUNTAINEER];
+        //     specials_list->helps[specials_index] = HLP_MOUNTAINEER_Ab;
+        //     specials_index++;
+        // }
+        // else if((global_battle_unit->Move_Flags & MV_MOUNTAINEER) != 0)
+        // {
+        //     stu_strcpy(specials_list->names[specials_index], cnst_Forester);
+        //     specials_list->flags[specials_index] = -1;
+        //     specials_list->picts[specials_index] = (SAMB_INT)special_seg[SPECIAL_ICON_FORESTER];
+        //     specials_list->helps[specials_index] = HLP_FORESTER_Ab;
+        //     specials_index++;
+        // }
+        /* BEGIN:   REBUG */
+        /* BEGIN:   CLAUDE */
+        /* asm: loc_688CA: test Move_Flags, MV_MOUNTAINEER; jz loc_68924; ... cnst_Mountaineer ...; loc_68924: test Move_Flags, MV_FORESTER; jz loc_6897E; ... cnst_Forester ... */
+        /* the reconstruction tested MV_FORESTER for the Mountaineer line and MV_MOUNTAINEER for the Forester line, so a Forester unit was listed as a Mountaineer */
+        else
         {
-            stu_strcpy(specials_list->names[specials_index], cnst_Mountaineer);
-            specials_list->flags[specials_index] = -1;
-            specials_list->picts[specials_index] = (SAMB_INT)special_seg[SPECIAL_ICON_MOUNTAINEER];
-            specials_list->helps[specials_index] = HLP_MOUNTAINEER_Ab;
-            specials_index++;
+            if((global_battle_unit->Move_Flags & MV_MOUNTAINEER) != 0)
+            {
+                stu_strcpy(specials_list->names[specials_index], cnst_Mountaineer);
+                specials_list->flags[specials_index] = -1;
+                specials_list->picts[specials_index] = (SAMB_INT)special_seg[SPECIAL_ICON_MOUNTAINEER];
+                specials_list->helps[specials_index] = HLP_MOUNTAINEER_Ab;
+                specials_index++;
+            }
+            if((global_battle_unit->Move_Flags & MV_FORESTER) != 0)
+            {
+                stu_strcpy(specials_list->names[specials_index], cnst_Forester);
+                specials_list->flags[specials_index] = -1;
+                specials_list->picts[specials_index] = (SAMB_INT)special_seg[SPECIAL_ICON_FORESTER];
+                specials_list->helps[specials_index] = HLP_FORESTER_Ab;
+                specials_index++;
+            }
         }
-        else if((global_battle_unit->Move_Flags & MV_MOUNTAINEER) != 0)
-        {
-            stu_strcpy(specials_list->names[specials_index], cnst_Forester);
-            specials_list->flags[specials_index] = -1;
-            specials_list->picts[specials_index] = (SAMB_INT)special_seg[SPECIAL_ICON_FORESTER];
-            specials_list->helps[specials_index] = HLP_FORESTER_Ab;
-            specials_index++;
-        }
+        /* END:     CLAUDE */
+        /* END:     REBUG */
     }
     /*
         END:  Pathfinding, Mountaineer, Forester
@@ -1839,6 +1888,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         // ¿ s_BATTLE_UNIT.Abilities is just copied from s_UNIT_TYPE.Abilities ?
         // LargeShield, PlaneShift, WallCrusher, Healer, CreateOutpost, Invisibility, CreateUndead, LongRange, LandCorruption, MeldWithNode, NonCorporeal, WindWalking, Regeneration, Purify, Negate1stStrike
         // ¿ BUG: these should be taken from the unit type to avoid double display of abilities granted by spells ?
+        /* CLAUDE */  // True: the asm tests global_battle_unit->Abilities, which Apply_Enchantment_And_Mutation_Effects() ORs spell abilities into (Wraith Form sets UA_NONCORPOREAL), so such a unit lists both the ability and the enchantment.
         for(itr = 0; ((itr < 15) && (specials_index < 39)); itr++)
         {
             if((USW_Abilities[itr].bit_idx & global_battle_unit->Abilities) != 0)
@@ -1862,6 +1912,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     {
         // ¿ BUG: checks the unit type data rather than the battle unit, and will thus always show the maximum value instead of the current ?
         // ¿ BUG? does not have the record limit check from above ?
+        /* CLAUDE */  // Both match the asm: it tests _unit_type_table[unit_type].Attribs_1, and only the loops check specials_index < 39; every single-line entry (level, items, caster, quiver, to-hit, ...) skips it.
         // "Creature Summoning"
         if((_unit_type_table[unit_type].Attribs_1 & (USA_SUMMON_DEMON_1 | USA_SUMMON_DEMON_2)) != 0)
         {
@@ -1894,6 +1945,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     */
     {
         // ¿ BUG? does not have the record limit check from above ?
+        /* CLAUDE */  // Matches the asm; see Summon Demons above.
         if((_unit_type_table[unit_type].Attribs_1 & (USA_CASTER_20 | USA_CASTER_40)) != 0)  /* (Sum_Demon_1 || Sum_Demon_2) */
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Caster);
@@ -1958,7 +2010,8 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         // HealingSpell, FireBallSpell, DoomboltSpell, Immolation, CauseFearSpell, WebSpell, ResistanceToAll, HolyBonus
         for(itr = 0; ((itr < 8) && (specials_index < 39)); itr++)
         {
-            if((USW_Attributes_2[itr].bit_idx & _unit_type_table[unit_type].Attribs_2) != 0)
+            // if((USW_Attributes_2[itr].bit_idx & _unit_type_table[unit_type].Attribs_2) != 0)
+            /* CLAUDE */ /* REBUG */ if((USW_Attributes_2[itr].bit_idx & global_battle_unit->Attribs_2) != 0)  /* asm: les bx, [global_battle_unit]; mov al, [es:bx+s_BATTLE_UNIT.Attribs_2]; cbw; ... test [USW_Attributes_2.bit_idx+bx], ax */
             {
                 stu_strcpy(specials_list->names[specials_index], *USW_Attributes_2[itr].name);
                 specials_list->flags[specials_index] = -1;
@@ -1979,16 +2032,18 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     {
         // ¿ BUG: Life Steal does not show its -Save modifier (neither do Destruction and Death Touch if fixed) ?
         // ¿ BUG: only considers universal attack flags - those that apply only to melee or ranged are ignored ?
+        /* CLAUDE */  // Both match the asm: only Poison (Poison_Strength) and Stoning Touch (Spec_Att_Attrib) get a value appended, and only global_battle_unit->attack_attributes is tested.
         // ArmorPiercing, Poison, LifeSteal, AutomaticDmg, Destruction, Illusion, StoningTouch, DeathTouch, PowerDrain, DispelEvil
         for(itr = 0; ((itr < 11) && (specials_index < 39)); itr++)
         {
             if((USW_ATK_Flags[itr].bit_idx & global_battle_unit->attack_attributes) != 0)
             {
-				const char* pcszName = *USW_ATK_Flags[itr].name;
-				if(pcszName)
-	                stu_strcpy(specials_list->names[specials_index], pcszName);
-				else
-					specials_list->names[specials_index][0] = '\0';
+                /* BEGIN:   CLAUDE */
+                /* non-asm guard (2024, SimbeyGit): the asm strcpy's *USW_ATK_Flags[itr].name unconditionally */
+                const char* pcszName = *USW_ATK_Flags[itr].name;
+                if(pcszName) { stu_strcpy(specials_list->names[specials_index], pcszName); }
+                else { specials_list->names[specials_index][0] = '\0'; }
+                /* END:     CLAUDE */
                 if(USW_ATK_Flags[itr].bit_idx == Att_Poison)
                 {
                     ability_value = global_battle_unit->Poison_Strength;
@@ -2022,6 +2077,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     {
         // ¿ BUG: these should be taken from the unit type to avoid double display of chaos channels fire breath ?
         // ¿ BUG: Multi-Gaze shows the inverse modifier for its special damage gaze attacks ?
+        /* CLAUDE */  // The asm matches on global_battle_unit->ranged_type, so a Chaos Channels Fire Breath shows here and in the mutation list; and for Multi-Gaze both extra lines print Spec_Att_Attrib unchanged, one value for both gazes.
         // Thrown, FireBreath, Lightning, StoningGaze, DoomGaze, DeathGaze
         for(itr = 0; ((itr < 6) && (specials_index < 39)); itr++)
         {
@@ -2042,7 +2098,8 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                 stu_strcat(specials_list->names[specials_index], temp_string);
                 specials_list->flags[specials_index] = -1;
                 specials_list->picts[specials_index] = (SAMB_INT)special_seg[USW_SR_Attacks[itr].icon_idx];
-                specials_list->helps[specials_index] = USW_ATK_Flags[itr].help_idx;
+                // specials_list->helps[specials_index] = USW_ATK_Flags[itr].help_idx;
+                /* CLAUDE */ /* REBUG */ specials_list->helps[specials_index] = USW_SR_Attacks[itr].help_idx;  /* asm: mov ax, [USW_SR_Attacks.help_idx+bx] */
                 specials_index++;
 
                 // just added srat_MultiGaze (104), now add both srat_StoneGaze (103) and srat_DeathGaze (105)
@@ -2055,7 +2112,8 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     stu_strcat(specials_list->names[specials_index], temp_string);
                     specials_list->flags[specials_index] = -1;
                     specials_list->picts[specials_index] = (SAMB_INT)special_seg[USW_SR_Attacks[(itr + 1)].icon_idx];
-                    specials_list->helps[specials_index] = USW_ATK_Flags[(itr + 1)].help_idx;
+                    // specials_list->helps[specials_index] = USW_ATK_Flags[(itr + 1)].help_idx;
+                    /* CLAUDE */ /* REBUG */ specials_list->helps[specials_index] = USW_SR_Attacks[(itr + 1)].help_idx;  /* asm: mov ax, [(USW_SR_Attacks.help_idx+6)+bx] */
                     specials_index++;
 
                     stu_strcpy(specials_list->names[specials_index], *USW_SR_Attacks[(itr - 1)].name);
@@ -2065,7 +2123,8 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     stu_strcat(specials_list->names[specials_index], temp_string);
                     specials_list->flags[specials_index] = -1;
                     specials_list->picts[specials_index] = (SAMB_INT)special_seg[USW_SR_Attacks[(itr - 1)].icon_idx];
-                    specials_list->helps[specials_index] = USW_ATK_Flags[(itr - 1)].help_idx;
+                    // specials_list->helps[specials_index] = USW_ATK_Flags[(itr - 1)].help_idx;
+                    /* CLAUDE */ /* REBUG */ specials_list->helps[specials_index] = USW_SR_Attacks[(itr - 1)].help_idx;  /* asm: mov dx, (offset _unit_mutation_data.name+0Ch); add dx, 4 -- the same address as USW_SR_Attacks-6, so the previous entry's help_idx */
                     specials_index++;
                 }
             }
@@ -2101,10 +2160,10 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Unit Mutations
     */
     {
-        Unit_Mutations = _UNITS[unit_idx].mutations;
+        unit_mutations = _UNITS[unit_idx].mutations;
         for(itr = 0; ((itr < 3) && (specials_index < 39)); itr++)
         {
-            if((_unit_mutation_data[itr].flag & Unit_Mutations) != 0)
+            if((_unit_mutation_data[itr].flag & unit_mutations) != 0)
             {
                 stu_strcpy(specials_list->names[specials_index], *_unit_mutation_data[itr].name);
                 specials_list->flags[specials_index] = -1;
@@ -2122,8 +2181,8 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Undead
     */
     {
-        Unit_Mutations = _UNITS[unit_idx].mutations;
-        if((Unit_Mutations & UM_UNDEAD) != 0)
+        unit_mutations = _UNITS[unit_idx].mutations;
+        if((unit_mutations & UM_UNDEAD) != 0)
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Undead);
             specials_list->flags[specials_index] = -1;
@@ -2141,12 +2200,13 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Stasis
     */
     {
-        Unit_Mutations = _UNITS[unit_idx].mutations;
-        if(
-            ((Unit_Mutations & C_STASISINIT) != 0)
-            ||
-            ((Unit_Mutations & C_STASISLINGER) != 0)
-        )
+        unit_mutations = _UNITS[unit_idx].mutations;
+        // if(
+        //     ((Unit_Mutations & C_STASISINIT) != 0)
+        //     ||
+        //     ((Unit_Mutations & C_STASISLINGER) != 0)
+        // )
+        /* CLAUDE */ /* REBUG */ if((unit_mutations & (C_STASISINIT | C_STASISLINGER)) != 0)  /* asm: test [bp+Unit_Mutations], C_STASISINIT or C_STASISLINGER */
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Stasis);
             specials_list->flags[specials_index] = -1;
@@ -2883,7 +2943,7 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
 
         water_hazard = Square_Is_Sailable(UNITX(), UNITY(), UNITP());
 
-        // ¿ BUG: does not check transport capacity ?
+        // ¿ BUG: does not check transport capacity ?  /* OGBUG: true -- the asm only tests Transport > 0, so a full ship still counts as carrying the stack */
         if(_unit_type_table[_UNITS[unit_idx].type].Transport > 0)
         {
             water_hazard = ST_FALSE;
@@ -2897,7 +2957,7 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
             {
                 if(troops[itr] != unit_idx)
                 {
-                    // ¿ BUG: does not check transport capacity ?
+                    // ¿ BUG: does not check transport capacity ?  /* OGBUG: true -- the asm only tests Transport > 0, so a full ship still counts as carrying the stack */
                     if(_unit_type_table[_UNITS[troops[itr]].type].Transport > 0)
                     {
                         water_hazard = ST_FALSE;
@@ -3007,7 +3067,7 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
         // {
         //     if(multiple_deaths != ST_FALSE)
         //     {
-        //         // ¿ BUG: fails to consider natural wind walking as well as non-corporeals of any kind, and will dismiss them too, although the former should prevent entering this branch, so shouldn't cause problems in practice ?
+        //         /* OGBUG: see the live copy below */ // ¿ BUG: fails to consider natural wind walking as well as non-corporeals of any kind, and will dismiss them too, although the former should prevent entering this branch, so shouldn't cause problems in practice ?
         //         for(itr = 0; itr < troop_count; itr++)
         //         {
         //             if(
@@ -3039,6 +3099,7 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
             else
             {
                 // ¿ BUG: fails to consider natural wind walking as well as non-corporeals of any kind, and will dismiss them too, although the former should prevent entering this branch, so shouldn't cause problems in practice ?
+                /* OGBUG: true -- the dismiss test only asks Unit_Has_AirTravel / _Item and Unit_Has_WaterTravel / _Item; see the note above the keep tests */
                 for(itr = 0; itr < troop_count; itr++)
                 {
                     if(

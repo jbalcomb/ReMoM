@@ -1763,21 +1763,21 @@ struct Explore_Matching
 */
 void Set_Square_Explored_Flags_Fix(int16_t wx, int16_t wy, int16_t wp)
 {
-    struct Explore_Matching Match_Array[38] = { 0 };
-    uint8_t * ptr_square_explored;
-    int16_t Adj_Tile_Scouting = 0;
-    int16_t LoopTile_Scouting = 0;
-    int16_t Y_LoopVar = 0;
-    int16_t Match_Count = 0;
-    int16_t Adjacent_Row = 0;
-    int16_t wx_l2 = 0;
-    int16_t X_LoopVar = 0;
-    int16_t Match_Index = 0;
-    int16_t wy_u2 = 0;  // _DI_
-    int16_t IDK_wx_l2 = 0;  // _SI_
-    int16_t Adjacent_Col = 0;  // _CX_
+    struct Explore_Matching Match_Array[38] = { { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 } };
+    uint8_t * ptr_square_explored = NULL;
+    int16_t adjacent_explored = 0;
+    int16_t square_explored = 0;
+    int16_t itr_y = 0;
+    int16_t match_count = 0;
+    int16_t adjacent_wy = 0;
+    int16_t start_wx = 0;
+    int16_t itr_x = 0;
+    int16_t itr_match = 0;
+    int16_t square_wy = 0;  // _DI_
+    int16_t square_wx = 0;  // _SI_
+    int16_t adjacent_wx = 0;  // _CX_
 
-    Match_Count = 38;
+    match_count = 38;
     
     Match_Array[0].Tile_Value = SCT_BottomLeft;
     Match_Array[0].Adj_Scouting = SCT_BottomRight;
@@ -1797,7 +1797,7 @@ void Set_Square_Explored_Flags_Fix(int16_t wx, int16_t wy, int16_t wp)
     Match_Array[3].Tile_Value = SCT_TopLeft;
     Match_Array[3].Adj_Scouting = SCT_TopRight | SCT_BottomRight;
     Match_Array[3].Mark_Tile = 6;
-    Match_Array[3].Mark_Adj = 15;  // ; BUG: should be 0Eh
+    Match_Array[3].Mark_Adj = 15;  // ; BUG: should be 0Eh  /* OGBUG: 15 also marks the neighbour's BottomLeft, which touches the square's unexplored BottomRight; 14 fills only the top row (SCT bits: 1 BottomLeft, 2 TopLeft, 4 TopRight, 8 BottomRight) */
     Match_Array[3].Adj_Direction = 0;
     Match_Array[4].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight;
     Match_Array[4].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_BottomRight;
@@ -1861,8 +1861,8 @@ void Set_Square_Explored_Flags_Fix(int16_t wx, int16_t wy, int16_t wp)
     Match_Array[15].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
     Match_Array[16].Tile_Value = SCT_TopRight;
     Match_Array[16].Adj_Scouting = SCT_BottomLeft | SCT_BottomRight;
-    Match_Array[16].Mark_Tile = 15;  // ; BUG: should be 12
-    Match_Array[16].Mark_Adj = 15;  // ; BUG: should be 0Dh
+    Match_Array[16].Mark_Tile = 15;  // ; BUG: should be 12  /* OGBUG: 15 also marks the square's left column; 12 fills only the right column (SCT bits: 1 BottomLeft, 2 TopLeft, 4 TopRight, 8 BottomRight) */
+    Match_Array[16].Mark_Adj = 15;  // ; BUG: should be 0Dh  /* OGBUG: 15 also marks the square below's TopLeft; 13 adds only its TopRight (SCT bits: 1 BottomLeft, 2 TopLeft, 4 TopRight, 8 BottomRight) */
     Match_Array[16].Adj_Direction = 1;
     Match_Array[17].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
     Match_Array[17].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight;
@@ -1901,7 +1901,7 @@ void Set_Square_Explored_Flags_Fix(int16_t wx, int16_t wy, int16_t wp)
     Match_Array[23].Adj_Direction = 1;
     Match_Array[24].Tile_Value = SCT_TopLeft | SCT_TopRight;
     Match_Array[24].Adj_Scouting = SCT_BottomLeft;
-    Match_Array[24].Mark_Tile = 15;  // ; BUG: should be 07h
+    Match_Array[24].Mark_Tile = 15;  // ; BUG: should be 07h  /* OGBUG: 15 also marks the square's BottomRight; 7 fills only the left column (SCT bits: 1 BottomLeft, 2 TopLeft, 4 TopRight, 8 BottomRight) */
     Match_Array[24].Mark_Adj = 3;
     Match_Array[24].Adj_Direction = 1;
     Match_Array[25].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_BottomRight;
@@ -1942,7 +1942,8 @@ void Set_Square_Explored_Flags_Fix(int16_t wx, int16_t wy, int16_t wp)
     Match_Array[32].Tile_Value = SCT_BottomLeft;
     Match_Array[32].Adj_Scouting = SCT_TopRight | SCT_BottomRight;
     Match_Array[32].Mark_Tile = 9;
-    Match_Array[32].Mark_Adj = 14;  // BUG: should be 0Dh;
+    // Match_Array[32].Mark_Adj = 14;  // BUG: should be 0Dh;
+    /* CLAUDE */ /* REBUG */ Match_Array[32].Mark_Adj = 15;  /* asm: mov [bp+Match_Array.Mark_Adj+140h], 15 */  /* OGBUG: 15 also marks the neighbour's TopLeft; drake178's 0Dh fills only the bottom row (SCT bits: 1 BottomLeft, 2 TopLeft, 4 TopRight, 8 BottomRight) */
     Match_Array[32].Adj_Direction = 0;
     Match_Array[33].Tile_Value = SCT_TopLeft | SCT_TopRight;
     Match_Array[33].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
@@ -1973,91 +1974,92 @@ void Set_Square_Explored_Flags_Fix(int16_t wx, int16_t wy, int16_t wp)
     // ptr_square_explored = &_square_explored[wp];
     /* CLAUDE */  /* REBUG */  ptr_square_explored = &_square_explored[(wp * WORLD_SIZE)];  /* asm ovr068/Set_Square_Explored_Flags_Fix.asm 215-220: mov ax, [bp+wp] / mov dx, e_WORLD_SIZE / imul dx / add bx, ax */
     
-    wx_l2 = (wx - 2);
+    start_wx = (wx - 2);
 
-    if(wx_l2 < 0)
+    if(start_wx < 0)
     {
-        wx_l2 += WORLD_WIDTH;
+        start_wx += WORLD_WIDTH;
     }
     
-    IDK_wx_l2 = wx_l2;
+    square_wx = start_wx;
 
-    wy_u2 = (wy - 2);
+    square_wy = (wy - 2);
 
-    if(wy_u2 < 1)
+    if(square_wy < 1)
     {
-        wy_u2 = 1;
+        square_wy = 1;
     }
 
-    for(Y_LoopVar = 0; Y_LoopVar < 5; Y_LoopVar++)
+    for(itr_y = 0; itr_y < 5; itr_y++)
     {
 
-        for(X_LoopVar = 0; X_LoopVar < 5; X_LoopVar++)
+        for(itr_x = 0; itr_x < 5; itr_x++)
         {
 
-            IDK_wx_l2 = (wx_l2 + X_LoopVar);
+            square_wx = (start_wx + itr_x);
             
-            if(IDK_wx_l2 >= WORLD_WIDTH)
+            if(square_wx >= WORLD_WIDTH)
             {
-                IDK_wx_l2 -= WORLD_WIDTH;
+                square_wx -= WORLD_WIDTH;
             }
 
-            LoopTile_Scouting = ptr_square_explored[((wy_u2 * WORLD_WIDTH) + IDK_wx_l2)];
+            square_explored = ptr_square_explored[((square_wy * WORLD_WIDTH) + square_wx)];
 
-            for(Match_Index = 0; Match_Index < Match_Count; Match_Index++)
+            for(itr_match = 0; itr_match < match_count; itr_match++)
             {
 
-                if(Match_Array[Match_Index].Tile_Value == LoopTile_Scouting)
+                if(Match_Array[itr_match].Tile_Value == square_explored)
                 {
 
-                    Adjacent_Row = wy_u2;
+                    adjacent_wy = square_wy;
 
-                    Adjacent_Col = IDK_wx_l2;
+                    adjacent_wx = square_wx;
                     
-                    switch(Match_Array[Match_Index].Adj_Direction)
+                    switch(Match_Array[itr_match].Adj_Direction)
                     {
                         case 0:  // ; Tile_Right
                         {
-                            Adjacent_Col = (IDK_wx_l2 + 1);
-                            if(Adjacent_Col >= WORLD_WIDTH)
+                            adjacent_wx = (square_wx + 1);
+                            if(adjacent_wx >= WORLD_WIDTH)
                             {
-                                Adjacent_Col -= WORLD_WIDTH;
+                                adjacent_wx -= WORLD_WIDTH;
                             }
                         } break;
                         case 1:  // ; Tile_Below
                         {
-                            Adjacent_Row++;
-                            if(Adjacent_Row >= WORLD_HEIGHT)
+                            adjacent_wy++;
+                            if(adjacent_wy >= WORLD_HEIGHT)
                             {
-                                Adjacent_Row = WORLD_YMAX;
+                                adjacent_wy = WORLD_YMAX;
                             }
                         } break;
                         case 2:  // ; Tile_Left
                         {
-                            Adjacent_Col = (IDK_wx_l2 - 1);
-                            if(Adjacent_Col < 0)
+                            adjacent_wx = (square_wx - 1);
+                            if(adjacent_wx < 0)
                             {
-                                Adjacent_Col = WORLD_XMAX;
+                                adjacent_wx = WORLD_XMAX;
                             }
                         } break;
 
                     }
 
-                    Adj_Tile_Scouting = ptr_square_explored[((Adjacent_Row * WORLD_WIDTH) + Adjacent_Col)];
+                    adjacent_explored = ptr_square_explored[((adjacent_wy * WORLD_WIDTH) + adjacent_wx)];
                     
-                    if(Match_Array[Match_Index].Adj_Scouting == Adj_Tile_Scouting)
+                    if(Match_Array[itr_match].Adj_Scouting == adjacent_explored)
                     {
 
-                        // ; BUG: modifying the square scouting should also modify
+                        // ; BUG: modifying the square scouting should also modify  /* OGBUG: see below */
                         // ; its locally stored value, otherwise matches further
                         // ; on will not work properly any more (a single square
                         // ; can have a match in both directions)
-                        // MYBUG?  ptr_square_explored[((wy_u2 * WORLD_WIDTH) + IDK_wx_l2)] = (Match_Array[Match_Index].Mark_Tile || LoopTile_Scouting);
+                        /* OGBUG: true -- the asm never reloads square_explored after the store, so later matches on this square test its old value */
+                        // MYBUG?  ptr_square_explored[((square_wy * WORLD_WIDTH) + square_wx)] = (Match_Array[itr_match].Mark_Tile || square_explored);
 
-                        ptr_square_explored[((wy_u2 * WORLD_WIDTH) + IDK_wx_l2)] = (Match_Array[Match_Index].Mark_Tile | LoopTile_Scouting);
+                        ptr_square_explored[((square_wy * WORLD_WIDTH) + square_wx)] = (Match_Array[itr_match].Mark_Tile | square_explored);
                         
-                        // MYBUG?  ptr_square_explored[((Adjacent_Row * WORLD_WIDTH) + Adjacent_Col)] = (Match_Array[Match_Index].Mark_Adj || Adj_Tile_Scouting);
-                        ptr_square_explored[((Adjacent_Row * WORLD_WIDTH) + Adjacent_Col)] = (Match_Array[Match_Index].Mark_Adj | Adj_Tile_Scouting);
+                        // MYBUG?  ptr_square_explored[((adjacent_wy * WORLD_WIDTH) + adjacent_wx)] = (Match_Array[itr_match].Mark_Adj || adjacent_explored);
+                        ptr_square_explored[((adjacent_wy * WORLD_WIDTH) + adjacent_wx)] = (Match_Array[itr_match].Mark_Adj | adjacent_explored);
 
                     }
 
@@ -2067,12 +2069,13 @@ void Set_Square_Explored_Flags_Fix(int16_t wx, int16_t wy, int16_t wp)
 
         }
 
-        wy_u2++;
+        square_wy++;
 
-        if(wy_u2 >= WORLD_HEIGHT)
+        if(square_wy >= WORLD_HEIGHT)
         {
 
-            wy_u2 = WORLD_HEIGHT;
+            // square_wy = WORLD_HEIGHT;
+            /* CLAUDE */ /* REBUG */ square_wy = WORLD_YMAX;  /* asm loc_5B80D: cmp _DI_wy_u2, e_WORLD_HEIGHT; jl; mov _DI_wy_u2, e_WORLD_YMAX -- WORLD_HEIGHT read and wrote row 40, past the plane */
 
         }
 
@@ -2693,6 +2696,7 @@ void Draw_Map_Towers(int16_t screen_x, int16_t screen_y, int16_t map_grid_width,
                             //     Draw_Picture_To_Bitmap(tower_owned_seg, map_square_scratchpad_seg);
                             //     for(itr_color_remap = 0; itr_color_remap < 5; itr_color_remap++)
                             //     {
+                            /* CLAUDE */  // both BUG notes in this commented-out copy are tagged OGBUG on the live code below
                             //         // ; BUG: parameter mismatch, passing a pointer instead of an actual color index!
                             //         // ; BUG: this is the index of repeat colors in encoded images (224), the banner replacement colors start at index $D6 instead (214)
                             //         // TODO(JimBalcomb,20230701): add this bug to the 'OG MoM v1.31 Bug-List'
@@ -2717,7 +2721,7 @@ void Draw_Map_Towers(int16_t screen_x, int16_t screen_y, int16_t map_grid_width,
                                 Draw_Picture_To_Bitmap(tower_owned_seg, map_square_scratchpad_seg);
                                 for(itr_color_remap = 0; itr_color_remap < NUM_BANNER_REMAP_COLORS; itr_color_remap++)
                                 {
-                                    // ; BUG: this is the index of repeat colors in encoded images (224), the banner replacement colors start at index $D6 instead (214)
+                                    // ; BUG: this is the index of repeat colors in encoded images (224), the banner replacement colors start at index $D6 instead (214)  /* OGBUG: true -- every other banner remap starts at BANNER_REMAP_COLOR_BASE (214) */
                                     // TODO(JimBalcomb,20230701): add this bug to the 'OG MoM v1.31 Bug-List'
                                     /* OGBUG  the replacement color pushed is the ADDRESS banner_id * 5 + offset COL_Banners (dseg:00AA), not the byte stored there, and the same one for all five shades: an owned tower is painted flat in palette entry 0xAA / 0xAF / 0xB4 / 0xB9 / 0xBE / 0xC3 by banner, not in its owner's banner colors */
                                     /* HACK */  Replace_Color(map_square_scratchpad_seg, (224 + itr_color_remap), (uint8_t)(WZD_DSEG_OFFSET_COL_BANNERS + (_players[tower_owner_idx].banner_id * 5)));
@@ -3284,14 +3288,14 @@ includes specific handling for 3x3 maps - 'City Screen', etc.
 */
 void Draw_Map_Units(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, int16_t map_grid_height, int16_t world_grid_x, int16_t world_grid_y)
 {
-    int16_t map_start_x;
-    int16_t map_start_y;
-    int16_t itr_screen_x;
-    int16_t itr_screen_y;
-    int16_t itr_map_x;
-    int16_t itr_map_y;
-    int16_t unit_idx;
-    int16_t entities_index;
+    int16_t map_start_x = 0;
+    int16_t map_start_y = 0;
+    int16_t itr_screen_x = 0;
+    int16_t itr_screen_y = 0;
+    int16_t itr_map_x = 0;
+    int16_t itr_map_y = 0;
+    int16_t unit_idx = 0;
+    int16_t entities_index = 0;
 
     if(map_grid_width == 3)
     {
@@ -3337,6 +3341,7 @@ void Draw_Map_Units(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
         itr_map_y += 1;
     }
 
+/* CLAUDE */  // The commented-out block below is only a for() form of the two while() loops above; Borland emits the same code for both (asm: init; jmp test; body; increment; test), so there is nothing to port.
 // TODO      for(itr_screen_y = screen_y, itr_map_y = 0; itr_map_y < map_grid_height; itr_screen_y += SQUARE_HEIGHT, itr_map_y++)
 // TODO      {
 // TODO          

@@ -264,7 +264,7 @@ void Draw_Bitmap_Rotated(int16_t x, int16_t y, int16_t Angle, SAMB_ptr IMG_Seg);
 int16_t Draw_Bitmap_Animation_Block(int16_t tl_x, int16_t tl_y, int16_t tr_x, int16_t tr_y, int16_t br_x, int16_t br_y, int16_t bl_x, int16_t bl_y, SAMB_ptr pict_seg, uint16_t height, uint16_t width);
 
 // WZD s30p22
-void UU_VGA_WndDrawTransform(int16_t lm_x, int16_t lm_y, int16_t rm_x, int16_t rm_y, SAMB_ptr pict_seg);
+void Draw_Window_Transformed(int16_t lm_x, int16_t lm_y, int16_t rm_x, int16_t rm_y, SAMB_ptr pict_seg);
 
 // WZD s30p23
 void Get_Rotated_Pixels(int16_t angle, int16_t width, int16_t height, int16_t * tl_x_ptr, int16_t * tl_y_ptr, int16_t * tr_x_ptr, int16_t * tr_y_ptr, int16_t * br_x_ptr, int16_t * br_y_ptr, int16_t * bl_x_ptr, int16_t * bl_y_ptr);
@@ -404,6 +404,7 @@ void Replace_Color(SAMB_ptr pict_seg, uint8_t color_to_replace, uint8_t replacem
 
 // WZD s33p10
 // UU_LBX_IMG_GetIntensity()
+void Get_Picture_Color_Intensities(SAMB_ptr pict_seg, uint8_t * intensities);
 
 // WZD s33p11
 void Mask_Bitmap_Pixels_Inverse(byte_ptr dst, byte_ptr src, int16_t dst_skip_y, int16_t src_skip_y, int16_t width, int16_t height);

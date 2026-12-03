@@ -236,6 +236,7 @@ int16_t _ce_bldg_idx;
 
 // WZD dseg:CA54
 /* DEDU  ¿ any way to estimate the likelihood of this having been in ovr137 vs. ovr138 ? */
+/* CLAUDE */  // Both overlays use it (ovr137 Summon_Animation_Load/_Draw, ovr138 Spell_Of_Mastery_Load/_Draw), so the code cannot decide; the only evidence is placement: dseg:CA54 follows ovr137's _ce_bldg_idx (CA52), before the "END: ovr137 - Uninitialized Data" mark.
 SAMB_ptr spell_caster_figure_seg;
 
 // WZD dseg:CA54                                                 END: ovr137 - Uninitialized Data
@@ -253,13 +254,14 @@ void Summon_Animation_Load(int16_t type_or_other, int16_t player_idx)
     int16_t unit_race = 0;
     if(type_or_other < 0)
     {
-        unit_race = rt_Arcane;  /* rt_Arcane = 15; 46 + 15 = 61; WTF? / * SPELLSCR.LBX, 059  "SUMMGREY"    "" * / */
+        unit_race = rt_Arcane;  /* rt_Arcane = 15; 46 + 15 = 61; WTF? / * SPELLSCR.LBX, 059  "SUMMGREY"    "" * / */  /* CLAUDE */  // 61 is SUMMGREY; see the note below
     }
     else
     {
         unit_race = _unit_type_table[type_or_other].race_type;
     }
     unit_race += 46;  // DEDU  ¿ WTF ?  {0,...,20} + 46 = {46,...,66}
+    /* CLAUDE */  // Summoned units are realm races, rt_Arcane..rt_Death (15..20), so 46 + race is SPELLSCR.LBX 61..66, the realm-coloured summoning palettes SUMMGREY..SUMMPURP; type_or_other < 0 (items, heroes) uses rt_Arcane, the grey one.
     Mark_Block(_screen_seg);
     // SPELLSCR.LBX, 009  "FLAMEFR1"    ""
     summon_flame_frame_seg = LBX_Reload_Next(spellscr_lbx_file__ovr137__1, 9, _screen_seg);
@@ -302,6 +304,7 @@ void Summon_Animation_Load(int16_t type_or_other, int16_t player_idx)
         // ...
         // MONSTER.LBX, 043  "MONSTER4" "Nagas"
         // DEDU  WTF? (type_or_other - spell_data_table[201].Param0)?
+        /* CLAUDE */  // MONSTER.LBX starts at the first fantastic unit type, Magic Spirit, so the entry is the unit type minus spell_data_table[spl_Magic_Spirit].unit_type.
         spell_subject_figure_seg = LBX_Reload_Next(monster_lbx_file__ovr137, (type_or_other - spell_data_table[spl_Magic_Spirit].unit_type), _screen_seg);
     }
     else
@@ -311,7 +314,8 @@ void Summon_Animation_Load(int16_t type_or_other, int16_t player_idx)
             // MONSTER.LBX, 046  "MONSTER2" "Sword"
             spell_subject_figure_seg = LBX_Reload_Next(monster_lbx_file__ovr137, 46, _screen_seg);
         }
-        else if(
+        // else if(
+        /* CLAUDE */ /* REBUG */ if(  /* asm loc_BE96F: the -1 branch falls through to cmp type_or_other, -2 -- three independent ifs */
             (type_or_other == -2)
             ||
             (type_or_other == -20)
@@ -320,7 +324,8 @@ void Summon_Animation_Load(int16_t type_or_other, int16_t player_idx)
             // MONSTER.LBX, 045  "MONSTER4" "Male Hero"
             spell_subject_figure_seg = LBX_Reload_Next(monster_lbx_file__ovr137, 45, _screen_seg);
         }
-        else if(
+        // else if(
+        /* CLAUDE */ /* REBUG */ if(  /* asm loc_BE990: cmp type_or_other, -3 after the -2 / -20 store */
             (type_or_other == -3)
             ||
             (type_or_other == -30)
@@ -332,7 +337,9 @@ void Summon_Animation_Load(int16_t type_or_other, int16_t player_idx)
     }
     /*
         DEDU  ¿ HERE: type_or_other == 0 leaves spell_subject_figure_seg uninitialized ?
+        CLAUDE: no caller passes 0 -- Summon_Animation() gets a fantastic unit type (> 0), -1 (an item), or -2 / -20 / -3 / -30 (a hero); any other value would keep the previous figure.
     */
+    /* CLAUDE */  // (the answer to the DEDU above)
     // SPELLSCR.LBX, 046  "SUMMON00"    ""
     // SPELLSCR.LBX, 047  "SUMMON01"    ""
     // SPELLSCR.LBX, 048  "SUMMON02"    ""

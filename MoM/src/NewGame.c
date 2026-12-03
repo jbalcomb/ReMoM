@@ -26,6 +26,7 @@
 #include "../../MoX/src/MOX_SET.h"
 #include "../../MoX/src/MOX_TYPE.h"
 #include "../../MoX/src/random.h"
+#include "../../MoX/src/SOUND.h"
 #include "../../MoX/src/Timer.h"
 
 #include "MOM_SCR.h"
@@ -1615,9 +1616,8 @@ Menu_Screen_Control()
 void GAME_WizardsLaunch(int16_t save_gam_idx)
 {
     Fade_Out();
-    // NEWCODE  Stop_Music();
-    // NEWCODE  Audio_Uninit();
-    /* CLAUDE: the asm calls Stop_Music() and Audio_Uninit() here and GAME_EXE_Swap() at the end; ReMoM is one program, so the game carries on in the same process and keeps its audio */
+    Stop_Music();
+    Audio_Uninit();
     if(save_gam_idx != 8)
     {
         Load_SAVE_GAM(save_gam_idx);

@@ -32,7 +32,7 @@ extern "C" {
 */
 
 // WZD s23p01
-// UU_VGA_GetPointInDir()
+void Interpolate_Line(int16_t * x, int16_t * y, int16_t end_x, int16_t end_y, int16_t step_size);
 
 // WZD s23p02
 int16_t Range(int16_t x1, int16_t y1, int16_t x2, int16_t y2);

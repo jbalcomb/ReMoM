@@ -491,6 +491,7 @@ MoO2
 
 
         // ¿ BUGBUG: assumes field_num != 0 ?
+        /* CLAUDE */  // Not a bug: p_fields[0] is the reserved null record and Clear_Fields() sets its type to 0 (ft_Button), so for field_num 0 the read is in bounds and the test is false.
         if(p_fields[field_num].type == ft_MultiHotKey)
         {
             goto Return_Type_F01;
@@ -1219,10 +1220,11 @@ MoO2
 
                 last_button_number = mouse_button;
 
-                // TODO says switch 9 cases, but only actually handles 4 - figure out which, including the odd (type - 1) part
+                // TODO says switch 9 cases, but only actually handles 4 - figure out which, including the odd (type - 1) part  /* CLAUDE */  // answered below
                 // the (type - 1) part is a compiler artifact; it subtracts whatever amount to make the first case be case 0
                 // here, that means there was no case for type 0 ft_Button
                 // Did it. It's in the MBB branch.
+                /* CLAUDE */  // answered (above): the switch handles the types the jump table sw_MouseButton_FieldType maps; the rest go to ft_Default.
                 switch(p_fields[field_num].type)
                 {
                     case ft_Button:
@@ -1594,6 +1596,7 @@ MoO2
     }  /* BEGIN:  Keyboard_Status() != ST_TRUE */
 
 
+    /* CLAUDE */  // The block below has no asm counterpart: after the keyboard branch the asm goes straight on to @@Done; there is no character test.
     // TODO  if(character != 0)
     // TODO  {
     // TODO      
@@ -1653,7 +1656,7 @@ Return_Type_Z11:
 /*
 return field_num;
 */
-#pragma warning(suppress : 4102)  // TODO  unreferenced label
+#pragma warning(suppress : 4102)  // TODO  unreferenced label  /* CLAUDE */  // kept: the labels mirror the asm's return paths; nothing in the reconstruction jumps to this one, so MSVC C4102 is suppressed on purpose
 Return_Type_F00:
     LOG_DEBUG(LOG_CAT_INPUT, "[IKI] Return_Type_F00: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
     LOG_DEBUG(LOG_CAT_GENERAL, "[IKI] Return_Type_F00: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
@@ -1683,7 +1686,7 @@ Return_Type_F01:
 /*
 down_mouse_button = ST_UNDEFINED; Mouse_Button_Handler(); return field_num;
 */
-#pragma warning(suppress : 4102)  // TODO  unreferenced label
+#pragma warning(suppress : 4102)  // TODO  unreferenced label  /* CLAUDE */  // kept: the labels mirror the asm's return paths; nothing in the reconstruction jumps to this one, so MSVC C4102 is suppressed on purpose
 Return_Type_F11:
     LOG_DEBUG(LOG_CAT_INPUT, "[IKI] Return_Type_F11: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
     LOG_DEBUG(LOG_CAT_GENERAL, "[IKI] Return_Type_F11: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');

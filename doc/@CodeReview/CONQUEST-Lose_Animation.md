@@ -38,7 +38,7 @@ Change_City_Ownership()
                                         |-> VGA_DrawTexture()
                                         |-> VGA_DrawTexture_R()
 
-(Co-consumer of Draw_Bitmap_Animation_Block outside this chain: UU_VGA_WndDrawTransform, seg030.)
+(Co-consumer of Draw_Bitmap_Animation_Block outside this chain: Draw_Window_Transformed, seg030.)
 
 ---
 

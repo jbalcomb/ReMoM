@@ -3099,7 +3099,8 @@ void Draw_Fields()
     int16_t Half_V_Spacing = 0;
     int16_t Half_Font_Height = 0;
     int16_t itr_fields_count = 0;  // _SI_
-    int16_t itr_help_list_count = 0;  // _SI_
+    // int16_t itr_help_list_count = 0;  // _SI_
+    /* CLAUDE */ /* REBUG */  /* asm: no such local -- the help loop reuses _SI_itr_fields_count and _DI_itr_continuous_string */
     int16_t itr_continuous_string = 0;  // _DI_
     int16_t IDK_InputField_ShadowType = 0;  // _AX_ ... DNE in MoM Dasm, but in MoO2 Dasm
 
@@ -3379,6 +3380,15 @@ void Draw_Fields()
             // TODO  VGA_WndDrawLine()
             // TODO  VGA_WndDrawLine()
             // TODO  VGA_WndDrawLine()
+            /* BEGIN:   REBUG */
+            /* BEGIN:   CLAUDE */
+            /* asm loc_2E534: four push 14 / push y / push x / ... / call Clipped_Line */
+            Clipped_Line(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].x2, p_fields[itr_fields_count].y1, 14);
+            Clipped_Line(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y2, 14);
+            Clipped_Line(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y2, p_fields[itr_fields_count].x2, p_fields[itr_fields_count].y2, 14);
+            Clipped_Line(p_fields[itr_fields_count].x2, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].x2, p_fields[itr_fields_count].y2, 14);
+            /* END:     CLAUDE */
+            /* END:     REBUG */
         }
 
     }
@@ -3405,6 +3415,25 @@ void Draw_Fields()
 // TODO              }
 // TODO          }
 // TODO      }
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm loc_2E67A: the help loop reuses the SI / DI locals and starts at 0; DI = itr * 5 indexes the {help_idx, x1, y1, x2, y2} records */
+    if((help_box_mode != 0) && (help_list_count != 0))
+    {
+        for(itr_fields_count = 0; itr_fields_count < help_list_count; itr_fields_count++)
+        {
+            itr_continuous_string = (itr_fields_count * 5);
+            if(help_struct_pointer[itr_continuous_string] != ST_UNDEFINED)
+            {
+                Clipped_Line(help_struct_pointer[(itr_continuous_string + 1)], help_struct_pointer[(itr_continuous_string + 2)], help_struct_pointer[(itr_continuous_string + 3)], help_struct_pointer[(itr_continuous_string + 2)], 180);
+                Clipped_Line(help_struct_pointer[(itr_continuous_string + 1)], help_struct_pointer[(itr_continuous_string + 2)], help_struct_pointer[(itr_continuous_string + 1)], help_struct_pointer[(itr_continuous_string + 4)], 180);
+                Clipped_Line(help_struct_pointer[(itr_continuous_string + 1)], help_struct_pointer[(itr_continuous_string + 4)], help_struct_pointer[(itr_continuous_string + 3)], help_struct_pointer[(itr_continuous_string + 4)], 180);
+                Clipped_Line(help_struct_pointer[(itr_continuous_string + 3)], help_struct_pointer[(itr_continuous_string + 2)], help_struct_pointer[(itr_continuous_string + 3)], help_struct_pointer[(itr_continuous_string + 4)], 180);
+            }
+        }
+    }
+    /* END:     CLAUDE */
+    /* END:     REBUG */
 
 
     Set_Window(old_windows_x1, old_windows_y1, old_windows_x2, old_windows_y2);

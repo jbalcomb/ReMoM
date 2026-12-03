@@ -634,6 +634,7 @@ int16_t Get_Differential_Spell_List(int16_t player1, int16_t player2, int16_t mi
                 {
 
                     // BUGBUG  dead code  ...or, should get spell_num, not use spell_idx?
+                    /* OGBUG: dead store -- magic_realm and spell_realm_idx are computed here and not read again before the function returns; the spell_idx use itself is right (the remainder REBUG below) */
                     magic_realm = spell_data_table[spell_idx].magic_realm;
 
                     // spell_realm_idx = ((spell_idx - 1) / NUM_SPELLS_PER_MAGIC_REALM);  // ¿ thinks it's getting spell_num, rather than spell_idx ?

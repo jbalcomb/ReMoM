@@ -3676,6 +3676,7 @@ void Tint_Palette(int16_t percent, int16_t red, int16_t grn, int16_t blu)
 //     else if(vpercent >= 100)        /* (percent <= 0) */
 //     {
 
+/* CLAUDE */  // The IDGI is answered by the OGBUG note on the rebuilt percent >= 100 path below: this path uploads the stale CS_red1 / CS_green1 / CS_blue1 tint words left by the previous call.
 // // TODO  IDGI         for(itr = 0; itr < 256; itr++)
 // // TODO  IDGI         {
 // // TODO  IDGI 

@@ -2013,24 +2013,25 @@ int16_t Draw_Bitmap_Animation_Block(int16_t tl_x, int16_t tl_y, int16_t tr_x, in
 // drake178: UU_VGA_WndDrawTransform()
 /*
     Draws the picture as a band of its own height along the line from (lm_x, lm_y) to (rm_x, rm_y).
-    uu_replacement_colors is read and never used; Draw_Bitmap_Animation_Block() reads the remap flag itself.
+    OGBUG: dead code -- no caller
+    OGBUG: dead store -- uu_replacement_colors is read and never used; Draw_Bitmap_Animation_Block() reads the remap flag itself.
     BCC 3.1 codegen test (-mm -a -d): matches the asm (DI = lm_x, SI = height) apart from link-time and -S artifacts
 */
-void UU_VGA_WndDrawTransform(int16_t lm_x, int16_t lm_y, int16_t rm_x, int16_t rm_y, SAMB_ptr pict_seg)
+void Draw_Window_Transformed(int16_t lm_x, int16_t lm_y, int16_t rm_x, int16_t rm_y, SAMB_ptr pict_seg)
 {
-    int16_t br_x;
-    int16_t br_y;
-    int16_t bl_x;
-    int16_t bl_y;
-    int16_t y_dist;
-    int16_t x_dist;
-    int16_t width;
-    int16_t angle;
-    int16_t uu_replacement_colors;
-    int16_t transform_angle;
-    int16_t half_height_cos;
-    int16_t half_height_sin;
-    int16_t height;  // _SI_
+    int16_t br_x = 0;
+    int16_t br_y = 0;
+    int16_t bl_x = 0;
+    int16_t bl_y = 0;
+    int16_t y_dist = 0;
+    int16_t x_dist = 0;
+    int16_t width = 0;
+    int16_t angle = 0;
+    int16_t uu_replacement_colors = 0;
+    int16_t transform_angle = 0;
+    int16_t half_height_cos = 0;
+    int16_t half_height_sin = 0;
+    int16_t height = 0;
 
     width = GET_2B_OFS(pict_seg, FLIC_HDR_POS_WIDTH);
     height = GET_2B_OFS(pict_seg, FLIC_HDR_POS_HEIGHT);
@@ -4149,10 +4150,45 @@ void Replace_Color(SAMB_ptr pict_seg, uint8_t color_to_replace, uint8_t replacem
 
 // WZD s33p10
 // UU_LBX_IMG_GetIntensity()
-void UU_LBX_IMG_GetIntensity(void)
+/*
+    OGBUG: dead code -- no caller
+    For each color the picture uses, its intensity: red + green + (blue / 2), from current_palette (6-bit VGA values, so it fits in a byte).
+    intensities[256]: 255 for a color the picture does not use; color 0 (transparent) is never marked.
+    The pixels are read as width x height raw bytes after the header, as Replace_Color() does: no frame decoding.
+*/
+// void UU_LBX_IMG_GetIntensity(void)
+// {
+//     // TODO
+// }
+/* BEGIN:   REBUG */
+/* BEGIN:   CLAUDE */
+void Get_Picture_Color_Intensities(SAMB_ptr pict_seg, uint8_t * intensities)
 {
-    // TODO
+    uint16_t pixel_count = 0;
+    uint8_t * src = NULL;
+    uint8_t * palette = NULL;
+    uint8_t pixel = 0;
+    int16_t itr = 0;
+
+    for(itr = 0; itr < 256; itr++) { intensities[itr] = 255; }  /* asm: mov al, 0FFh / mov cx, 100h / rep stosb */
+
+    pixel_count = (uint16_t)(FLIC_GET_WIDTH(pict_seg) * FLIC_GET_HEIGHT(pict_seg));  /* asm: mul -- the low word, unsigned */
+    src = pict_seg + SZ_FLIC_HDR;  /* asm: mov si, 10h */
+    while(pixel_count--)
+    {
+        pixel = *src++;
+        if(pixel != 0) { intensities[pixel] = 0; }
+    }
+
+    palette = current_palette;
+    for(itr = 0; itr < 256; itr++)
+    {
+        if(intensities[itr] != 255) { intensities[itr] = (uint8_t)(palette[0] + palette[1] + (palette[2] >> 1)); }  /* asm: lodsb / mov ah, al / lodsb / add ah, al / lodsb / shr al, 1 / add ah, al */
+        palette += 3;
+    }
 }
+/* END:     CLAUDE */
+/* END:     REBUG */
 
 
 // WZD s33p11
@@ -4410,7 +4446,8 @@ void Gray_Scale_Bitmap(SAMB_ptr bitmap, int16_t color_index)
     int16_t value = 0;
     int16_t width = 0;
     int16_t height = 0;
-    int16_t pict_size = 0;
+    // int16_t pict_size = 0;
+    /* CLAUDE */ /* REBUG */ uint16_t pict_size = 0;  /* asm: mul bx / mov cx, ax / loop -- an unsigned count; a 320 x 200 picture is 64000 */
     uint8_t data = 0;
     uint8_t intensity_value = 0;
     src_sgmt = current_palette;
@@ -4437,7 +4474,7 @@ void Gray_Scale_Bitmap(SAMB_ptr bitmap, int16_t color_index)
     dst_sgmt = (uint8_t *)bitmap;
     width = FLIC_GET_WIDTH(bitmap);
     height = FLIC_GET_HEIGHT(bitmap);
-    pict_size = width * height;
+    pict_size = (uint16_t)(width * height);
     if(pict_size == 0) { return; }
     src_ofst = SZ_FLIC_HDR;
     dst_ofst = SZ_FLIC_HDR;

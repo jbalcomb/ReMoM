@@ -433,34 +433,63 @@ void Enemy_City_Screen_Draw(void)
     // TODO  mov     [_help_entries.help_02.entry_idx], HLP_ENCHANTMENTS_City
     // TODO  mov     [_help_entries.help_03.entry_idx], HLP_CITY_SCAPE_2
 
+    // for(itr = 0; itr < city_cityscape_field_count; itr++)
+    // {
+    //     if(city_cityscape_fields[itr] == city_screen_scanned_field)
+    //     {
+    //         if(cityscape_bldg_fields[itr].field_bldg_idx < bt_NUM_BUILDINGS)
+    //         {
+    //             // TODO  mov     [_help_entries.help_03.entry_idx], (HLP_GUISE + cityscape_bldg_fields[itr].bldg_idx)
+    //         }
+    //         else
+    //         {
+    //             // TODO  mov     [_help_entries.help_03.entry_idx], (HLP_LAND_SIZE + cityscape_bldg_fields[itr].bldg_idx)
+    //         }
+    //     }
+    // }
+
+    // for( itr = 0; itr < 6; itr++)
+    // {
+    //     // TODO  mov     [_help_entries[itr].help_05.entry_idx+bx], ST_UNDEFINED
+    // }
+
+    // if(city_enchantment_display_count > 0)
+    // {
+    //     // TODO  mov     [_help_entries.help_02.entry_idx], ST_UNDEFINED
+    //     for(itr = 0; itr < city_enchantment_display_count; itr++)
+    //     {
+    //         // TODO  mov     [_help_entries[itr].help_05.entry_idx+bx], City_Enchantment_HelpIdx(city_enchantment_list[(city_enchantment_display_first + itr)]);
+    //     }
+    // }
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    /* asm: the help entries were not ported; the scanned-building test is bldg_idx >= 100 (LAND_SIZE) first, jl to GUISE, and the loop exits on the match (jmp short loc_4A996) */
+    _help_entries[1].help_idx = (HLP_BARBARIAN_TOWNSFOLK + _CITIES[_city_idx].race);
+    _help_entries[2].help_idx = HLP_ENCHANTMENTS_City;
+    _help_entries[3].help_idx = HLP_CITY_SCAPE_2;
     for(itr = 0; itr < city_cityscape_field_count; itr++)
     {
         if(city_cityscape_fields[itr] == city_screen_scanned_field)
         {
-            if(cityscape_bldg_fields[itr].field_bldg_idx < bt_NUM_BUILDINGS)
-            {
-                // TODO  mov     [_help_entries.help_03.entry_idx], (HLP_GUISE + cityscape_bldg_fields[itr].bldg_idx)
-            }
-            else
-            {
-                // TODO  mov     [_help_entries.help_03.entry_idx], (HLP_LAND_SIZE + cityscape_bldg_fields[itr].bldg_idx)
-            }
+            if(cityscape_bldg_fields[itr].field_bldg_idx >= bt_NUM_BUILDINGS) { _help_entries[3].help_idx = (cityscape_bldg_fields[itr].field_bldg_idx + HLP_LAND_SIZE); }
+            else { _help_entries[3].help_idx = (cityscape_bldg_fields[itr].field_bldg_idx + HLP_GUISE); }
+            break;
         }
     }
-
-    for( itr = 0; itr < 6; itr++)
+    for(itr = 0; itr < 6; itr++)
     {
-        // TODO  mov     [_help_entries[itr].help_05.entry_idx+bx], ST_UNDEFINED
+        _help_entries[(5 + itr)].help_idx = ST_UNDEFINED;
     }
-
     if(city_enchantment_display_count > 0)
     {
-        // TODO  mov     [_help_entries.help_02.entry_idx], ST_UNDEFINED
+        _help_entries[2].help_idx = ST_UNDEFINED;
         for(itr = 0; itr < city_enchantment_display_count; itr++)
         {
-            // TODO  mov     [_help_entries[itr].help_05.entry_idx+bx], City_Enchantment_HelpIdx(city_enchantment_list[(city_enchantment_display_first + itr)]);
+            _help_entries[(5 + itr)].help_idx = City_Enchantment_HelpIdx(city_enchantment_list[(city_enchantment_display_first + itr)]);
         }
     }
+    /* END:     CLAUDE */
+    /* END:     REBUG */
 
 
     Reset_Window();
@@ -489,6 +518,7 @@ void Enemy_City_Screen_Draw(void)
     City_Screen_Draw_Population_Row(_city_idx, (x_start + 4), (y_start + 27));
 
     // TODO  mov     [_help_entries.help_04.entry_idx], HLP_CITY_GARRISONS
+    /* CLAUDE */ /* REBUG */ _help_entries[4].help_idx = HLP_CITY_GARRISONS;  /* asm: mov [_help_entries.help_04.help_idx], HLP_CITY_GARRISONS */
 
     Set_Font_Spacing_Width(1);
 
@@ -517,6 +547,7 @@ void Enemy_City_Screen_Draw(void)
     else
     {
         // TODO  mov     [_help_entries.help_04.entry_idx], HLP_NO_REPORT
+        /* CLAUDE */ /* REBUG */ _help_entries[4].help_idx = HLP_NO_REPORT;  /* asm: mov [_help_entries.help_04.help_idx], HLP_NO_REPORT */
         Print((x_start + 54), (y_start + 64), str_NoReport);  // "No Report"
     }
 
@@ -525,6 +556,7 @@ void Enemy_City_Screen_Draw(void)
     Cityscape_Window(_city_idx, (x_start + 4), (y_start + 101), 0, ST_UNDEFINED);
 
     // BUGBUG  Dasm looks like Cityscape_Draw_Scanned_Building_Name(_CITIES[_city_idx].owner_idx, x_start, city_screen_scanned_field);
+    /* CLAUDE */  // Not a bug: the asm pushes owner_idx, x_start, scanned_field in that order, so the first parameter is scanned_field; the call below matches.
     Cityscape_Draw_Scanned_Building_Name(city_screen_scanned_field, x_start, _CITIES[_city_idx].owner_idx);
 
 }
@@ -1586,12 +1618,13 @@ void City_Screen_Add_Fields_Resource_Window(int16_t city_idx, int16_t xstart, in
 
             if(group_amount > 0)
             {
-                xpos += 5;  // BUGBUG: ¿ should be 6 like food, because (icon space - min icon space) = (8 - 2) = 6 ?
+                xpos += 5;  // BUGBUG: ¿ should be 6 like food, because (icon space - min icon space) = (8 - 2) = 6 ?  /* OGBUG: true -- the asm adds 5 here and 6 for food, so the gold group is one pixel narrower */
             }
 
             city_resources_rows_fields[3] = Add_Hidden_Field(xstart, (ystart + (itr_resource_types * 8)), xpos, (ystart + (itr_resource_types * 8) + 7),  str_empty_string__ovr055, ST_UNDEFINED);
 
             // BUGBUG: recalculates abs_diff_gold as group_amount  probably just shouldn't calculate either in the prep-work and just do this for food as well
+            /* OGBUG: redundant -- this abs() repeats the prep-work one; abs_diff_gold itself is a dead store (written once, never read) */
             group_amount = abs(_CITIES[city_idx].gold_units - _CITIES[city_idx].building_maintenance);
 
             // city_resource_row_field_idx = xpos;
@@ -1724,12 +1757,13 @@ void City_Screen_Draw_Resource_Icons(int16_t city_idx, int16_t xstart, int16_t y
 
             if(group_amount > 0)
             {
-                xpos += 5;  // BUGBUG: ¿ should be 6 like food, because (icon space - min icon space) = (8 - 2) = 6 ?
+                xpos += 5;  // BUGBUG: ¿ should be 6 like food, because (icon space - min icon space) = (8 - 2) = 6 ?  /* OGBUG: true -- the asm adds 5 here and 6 for food, so the gold group is one pixel narrower */
             }
 
             city_resources_rows_fields[3] = Add_Hidden_Field(xstart, (ystart + (itr_resource_types * 8)), xpos, (ystart + (itr_resource_types * 8) + 7),  str_empty_string__ovr055, ST_UNDEFINED);
 
             // BUGBUG: recalculates abs_diff_gold as group_amount  probably just shouldn't calculate either in the prep-work and just do this for food as well
+            /* OGBUG: redundant -- this abs() repeats the prep-work one; abs_diff_gold itself is a dead store (written once, never read) */
             group_amount = abs(_CITIES[city_idx].gold_units - _CITIES[city_idx].building_maintenance);
 
             if(_CITIES[city_idx].gold_units < _CITIES[city_idx].building_maintenance)

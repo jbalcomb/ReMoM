@@ -3070,13 +3070,13 @@ void Outpost_Cityscape_Draw(int16_t city_idx, int16_t x_start, int16_t y_start)
 
     if(_CITIES[city_idx].enchantments[GAIAS_BLESSING] != 0)
     {
-        // ; BUG: this is not an actual image
+        // ; BUG: this is not an actual image  /* OGBUG: true -- CITYSCAP.LBX 87 and 90 are 86-byte 1x1 placeholder pictures, so with Gaia's Blessing or Flying Fortress the outpost shows no ground background */
         Set_Animation_Frame(cityscape_gaiasblessing_mask_seg, 0);
         Clipped_Draw((x_start - 65), y_start, cityscape_gaiasblessing_mask_seg);
     }
     else if(_CITIES[city_idx].enchantments[FLYING_FORTRESS] != 0)
     {
-        // ; BUG: this is not an actual image
+        // ; BUG: this is not an actual image  /* OGBUG: true -- CITYSCAP.LBX 87 and 90 are 86-byte 1x1 placeholder pictures, so with Gaia's Blessing or Flying Fortress the outpost shows no ground background */
         Set_Animation_Frame(cityscape_flyingfortress_mask_seg, 0);
         Clipped_Draw((x_start - 65), y_start, cityscape_flyingfortress_mask_seg);
     }
@@ -3117,7 +3117,7 @@ void Outpost_Cityscape_Draw(int16_t city_idx, int16_t x_start, int16_t y_start)
             (Square_Is_Hills( city_wx     ,  city_wy     , city_wp) == ST_TRUE)
         )
         {
-            Set_Animation_Frame(cityscape_background_arcanus_mountain_seg, 0);  // BUGBUG  c&p error?
+            Set_Animation_Frame(cityscape_background_arcanus_mountain_seg, 0);  // BUGBUG  c&p error?  /* OGBUG: true -- the asm pushes cityscape_background_arcanus_mountain_seg here, so the hills picture is drawn at whatever frame it was left on */
             Clipped_Draw((x_start - 65), y_start, cityscape_background_arcanus_hills_seg);
         }
 

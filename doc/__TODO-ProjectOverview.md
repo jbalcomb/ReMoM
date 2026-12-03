@@ -444,7 +444,7 @@ townsfolk drawing below the bar, maybe just last one or rebels
 
 DIPLOMAC.LBX [entry 52]  was not properly allocated or has been corrupted.
 
-[ ] Clean the hot mess that is Play_Sound ... // DOMSDOS  Play_Sound__STUB(SND_Spell_Music);  Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
+[x] Clean the hot mess that is Play_Sound ... // DOMSDOS  Play_Sound__STUB(SND_Spell_Music);  Play_Sound(SND_Spell_Music, SND_Spell_Music_size);  -- done 2026-12-02: one-argument Play_Sound, as in the asm; the size HACK and Play_Sound__MSDOS are gone
 sdl2_Play_Background_Music__WIP
         // DOMSDOS  Play_Background_Music__STUB();
 [ ] Stop_All_Sounds();

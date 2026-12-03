@@ -944,7 +944,7 @@ void Reset_City_Road_Connection_Bitfields(void)
         city_landmass_idx = _landmasses[((city_wp * WORLD_SIZE) + (city_wy * WORLD_WIDTH) + city_wx)];
 
         // check if city has any road connection - any adjacent square has the road bit set
-        // ¿ BUGBUG:  does not handle world wrapping ?
+        // ¿ BUGBUG:  does not handle world wrapping ?  /* OGBUG: true -- see the x-wrap note in the loop below */
         has_road_connection = ST_FALSE;
         for(Y_Loop_Var = -1; Y_Loop_Var < 2; Y_Loop_Var++)
         {
@@ -987,6 +987,7 @@ void Reset_City_Road_Connection_Bitfields(void)
                 // map squares without a road are set to impassible (-1)
                 // map squares with a road and one the same landmass are set to 1 moves2
                 // ¿ BUGBUG:  map squares with a road but no on the same land mass ?
+                /* CLAUDE */  // harmless: every square without a road, all water included, is set to -1 here, so a road on another landmass is cut off from the city whatever cost it keeps
                 for(Y_Loop_Var = 0; Y_Loop_Var < WORLD_HEIGHT; Y_Loop_Var++)
                 {
                     for(X_Loop_Var = 0; X_Loop_Var < WORLD_WIDTH; X_Loop_Var++)

@@ -756,13 +756,12 @@ int16_t Cast_Change_Terrain(int16_t player_idx)
 
     return_value = ST_TRUE;
 
-    if(player_idx != HUMAN_PLAYER_IDX)
-    {
-
-        return_value = Get_Map_Square_Target_For_Spell(stt_Map_Square, &scsv1, &scsv2, &scsv3, spl_Change_Terrain, player_idx);
-
-    }
-    else
+    // if(player_idx != HUMAN_PLAYER_IDX)
+    // {
+    //     return_value = Get_Map_Square_Target_For_Spell(stt_Map_Square, &scsv1, &scsv2, &scsv3, spl_Change_Terrain, player_idx);
+    // }
+    // else
+    /* CLAUDE */ /* REBUG */ if(player_idx == HUMAN_PLAYER_IDX)  /* asm: cmp [bp+player_idx], e_HUMAN_PLAYER_IDX; jz short loc_AFCCE; jmp loc_AFE43 -- the human branch is laid out first, the AI target pick at loc_AFE43 */
     {
 
         status = ST_FALSE;
@@ -831,6 +830,14 @@ int16_t Cast_Change_Terrain(int16_t player_idx)
         }
 
     }
+    /* BEGIN:   REBUG */
+    /* BEGIN:   CLAUDE */
+    else
+    {
+        return_value = Get_Map_Square_Target_For_Spell(stt_Map_Square, &scsv1, &scsv2, &scsv3, spl_Change_Terrain, player_idx);
+    }
+    /* END:     CLAUDE */
+    /* END:     REBUG */
 
     if(return_value == ST_TRUE)
     {
@@ -895,7 +902,7 @@ int16_t Cast_Change_Terrain(int16_t player_idx)
                     if(Square_Is_Grasslands(scsv1, scsv2, scsv3) != ST_FALSE)
                     {
 
-                        Set_Terrain_Type_Forest(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps
+                        Set_Terrain_Type_Forest(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps  /* OGBUG: see the Set_Terrain_Type_*() note -- movement_mode_cost_maps keeps the old terrain cost */
 
                     }
                     else if(
@@ -909,14 +916,14 @@ int16_t Cast_Change_Terrain(int16_t player_idx)
                     )
                     {
 
-                        Set_Terrain_Type_Grasslands(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps
+                        Set_Terrain_Type_Grasslands(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps  /* OGBUG: see the Set_Terrain_Type_*() note -- movement_mode_cost_maps keeps the old terrain cost */
 
                     }
 
                     if(Square_Is_Volcano(scsv1, scsv2, scsv3) != ST_FALSE)
                     {
 
-                        Set_Terrain_Type_Mountain(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps
+                        Set_Terrain_Type_Mountain(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps  /* OGBUG: see the Set_Terrain_Type_*() note -- movement_mode_cost_maps keeps the old terrain cost */
 
                         Volcano_Counts();
 
@@ -924,7 +931,7 @@ int16_t Cast_Change_Terrain(int16_t player_idx)
                     else if(Square_Is_Mountain(scsv1, scsv2, scsv3) != ST_FALSE)
                     {
 
-                        Set_Terrain_Type_Hills(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps
+                        Set_Terrain_Type_Hills(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps  /* OGBUG: see the Set_Terrain_Type_*() note -- movement_mode_cost_maps keeps the old terrain cost */
 
                     }
 
@@ -959,7 +966,7 @@ int16_t Cast_Change_Terrain(int16_t player_idx)
             if(Square_Is_Grasslands(scsv1, scsv2, scsv3) != ST_FALSE)
             {
 
-                Set_Terrain_Type_Forest(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps
+                Set_Terrain_Type_Forest(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps  /* OGBUG: see the Set_Terrain_Type_*() note -- movement_mode_cost_maps keeps the old terrain cost */
 
             }
             else if(
@@ -973,14 +980,14 @@ int16_t Cast_Change_Terrain(int16_t player_idx)
             )
             {
 
-                Set_Terrain_Type_Grasslands(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps
+                Set_Terrain_Type_Grasslands(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps  /* OGBUG: see the Set_Terrain_Type_*() note -- movement_mode_cost_maps keeps the old terrain cost */
 
             }
 
             if(Square_Is_Volcano(scsv1, scsv2, scsv3) != ST_FALSE)
             {
 
-                Set_Terrain_Type_Mountain(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps
+                Set_Terrain_Type_Mountain(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps  /* OGBUG: see the Set_Terrain_Type_*() note -- movement_mode_cost_maps keeps the old terrain cost */
 
                 Volcano_Counts();
 
@@ -988,7 +995,7 @@ int16_t Cast_Change_Terrain(int16_t player_idx)
             else if(Square_Is_Mountain(scsv1, scsv2, scsv3) != ST_FALSE)
             {
 
-                Set_Terrain_Type_Hills(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps
+                Set_Terrain_Type_Hills(scsv1, scsv2, scsv3);  // BUGBUG  update move cost maps  /* OGBUG: see the Set_Terrain_Type_*() note -- movement_mode_cost_maps keeps the old terrain cost */
 
             }
 

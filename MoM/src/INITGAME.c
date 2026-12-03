@@ -1493,6 +1493,7 @@ void Init_Computer_Players_Spell_Library(void)
                 _players[itr].spells_list[((sbr * 40) + 10)] = sls_Knowable;
                 _players[itr].spells_list[((sbr * 40) + 11)] = sls_Knowable;
                 // WTF. Why not 0x0C?  ¿ spl_Summon_Champion ?  _players[itr].spells_list[((sbr * 40) + 12)] = 1;
+                /* CLAUDE */  // matches the asm: it stores 1 at +0..+0Bh and 2 at +0Dh and skips +0Ch, Summon Champion, so this branch never makes it knowable
                 _players[itr].spells_list[((sbr * 40) + 13)] = sls_Known;  // spl_Spell_Of_Mastery
                 continue;
             }
@@ -1698,6 +1699,7 @@ BEGIN: Knowable - Rare
                         case  8: { Availability_Limit = 7; } break;
                         case  9: { Availability_Limit = 9; } break;
                         // WTF  DNE  case 10: { Availability_Limit = ; } break;
+                        /* CLAUDE */  // right, the asm has no case 10 (dec bx; cmp bx, 8; ja): with 10 books Availability_Limit keeps the value the switch before it left
                     }
                     itr2 = 0;
                     LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @before-rare      p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr, sbr, _players[itr].spellranks[sbr], Availability_Limit, (unsigned long long)g_random_call_count);
@@ -1753,6 +1755,7 @@ BEGIN: Knowable - Very Rare
                         case  8: { Availability_Limit = 6; } break;
                         case  9: { Availability_Limit = 7; } break;
                         // WTF  DNE  case 10: { Availability_Limit = ; } break;
+                        /* CLAUDE */  // right, the asm has no case 10 (dec bx; cmp bx, 8; ja): with 10 books Availability_Limit keeps the value the switch before it left
                     }
                     itr2 = 0;
                     LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @before-very_rare p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr, sbr, _players[itr].spellranks[sbr], Availability_Limit, (unsigned long long)g_random_call_count);

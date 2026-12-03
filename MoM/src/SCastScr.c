@@ -159,14 +159,14 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
 {
     int16_t leave_screen = 0;
     int16_t input_field_idx = 0;
-    int16_t niu_scanned_field = 0;  /* OGBUG  dead store: set from Scan_Input() and never read */
+    int16_t scanned_field = 0;  /* OGBUG  dead store: set from Scan_Input() and never read */
     int16_t x_screen_or_map = 0;  // passed to Unit_List_Window() or Reduced_Map_Coords()
     int16_t y_screen_or_map = 0;  // passed to Unit_List_Window() or Reduced_Map_Coords()
     int16_t screen_changed = 0;
     int16_t didnt_cancel = 0;
-    int16_t niu_field_10 = 0;  /* OGBUG  dead store: set to INVALID_FIELD each loop and never read (asm var_10) */
-    int16_t niu_field_12 = 0;  /* OGBUG  dead store: set to INVALID_FIELD each loop and never read (asm var_12) */
-    int16_t niu_field_14 = 0;  /* OGBUG  dead store: set to INVALID_FIELD each loop and never read (asm var_14) */
+    int16_t field_10 = 0;  /* OGBUG  dead store: set to INVALID_FIELD each loop and never read (asm var_10) */
+    int16_t field_12 = 0;  /* OGBUG  dead store: set to INVALID_FIELD each loop and never read (asm var_12) */
+    int16_t field_14 = 0;  /* OGBUG  dead store: set to INVALID_FIELD each loop and never read (asm var_14) */
     int16_t troop_count = 0;
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t have_valid_target = 0;  // _DI_
@@ -203,11 +203,11 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
         Mark_Time();
         Clear_Fields();
         Spell_Casting_Screen_Add_Fields();
-        niu_field_10 = INVALID_FIELD;  /* OGBUG */  /* dead store, never read */
-        niu_field_12 = INVALID_FIELD;  /* OGBUG */  /* dead store, never read */
-        niu_field_14 = INVALID_FIELD;  /* OGBUG */  /* dead store, never read */
+        field_10 = INVALID_FIELD;  /* OGBUG */  /* dead store, never read */
+        field_12 = INVALID_FIELD;  /* OGBUG */  /* dead store, never read */
+        field_14 = INVALID_FIELD;  /* OGBUG */  /* dead store, never read */
         input_field_idx = Get_Input();
-        niu_scanned_field = Scan_Input();  /* OGBUG */  /* dead store, never read */
+        scanned_field = Scan_Input();  /* OGBUG */  /* dead store, never read */
         if(input_field_idx == _osc_cancel_button_field)
         {
             Play_Left_Click();

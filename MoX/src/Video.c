@@ -340,20 +340,20 @@ int8_t Mosaic_Rnd40_Tbl[40] = {
 */
 void PageFlip_Dissolve(void)
 {
-    int16_t pass;
-    int16_t init64;
-    int16_t col_step;
-    int16_t row_step;
-    int16_t rnd50_row;
-    int16_t rnd40_col;
-    int16_t col_idx;
-    uint8_t bits_index;
-    int16_t x_left;
-    int16_t x_right;
-    int16_t band;
-    int32_t row_offset;
-    uint8_t * src;   /* freshly-drawn off page */
-    uint8_t * dst;   /* visible page           */
+    int16_t pass = 0;
+    int16_t init64 = 0;
+    int16_t col_step = 0;
+    int16_t row_step = 0;
+    int16_t rnd50_row = 0;
+    int16_t rnd40_col = 0;
+    int16_t col_idx = 0;
+    uint8_t bits_index = 0;
+    int16_t x_left = 0;
+    int16_t x_right = 0;
+    int16_t band = 0;
+    int32_t row_offset = 0;
+    uint8_t * src = NULL;   /* freshly-drawn off page */
+    uint8_t * dst = NULL;   /* visible page           */
 
     Toggle_Pages_No_Draw_Fields_Pre();
 
