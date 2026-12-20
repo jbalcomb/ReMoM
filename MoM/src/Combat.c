@@ -10384,7 +10384,7 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
     }
     /* OGBUG  target_idx is not range-checked: it is 99 for tile / battlefield targets and can be negative (a vortex or wall pick), and the OG reads battle_units[target_idx] past the table; ReMoM bounds that read below (enchantments stays 0, the cases that use it take unit targets) */
     /* OGBUG  the battle unit's own and item enchantments are read from battle_units[itr], and itr is not set yet (the OG reads whatever is in its stack slot), so the merged bits that decide Righteousness's protection and the Spell Lock test of Banish / Dispel Evil below come from some other battle unit, not the target */
-    /* HACK */  itr = Stack_Garbage_Range(0, (MAX_BATTLE_UNIT_SLOT_COUNT - 1));  /* CLAUDE */  /* OG: uninitialized [bp+itr]; bounded to the battle unit table */
+    /* HACK */  itr = Stack_Garbage_Range(0, (_combat_total_unit_count - 1));  /* CLAUDE */  /* OG: uninitialized [bp+itr]; bounded to the battle's own units (slots past _combat_total_unit_count hold stale _screen_seg bytes) */
     /* HACK */  if((target_idx >= 0) && (target_idx < MAX_BATTLE_UNIT_SLOT_COUNT))
     /* HACK */  {
         enchantments = (_UNITS[battle_units[target_idx].unit_idx].enchantments | battle_units[itr].enchantments | battle_units[itr].item_enchantments);
