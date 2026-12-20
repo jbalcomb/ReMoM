@@ -1061,8 +1061,9 @@ void Auto_Do_Combat_Turn(int16_t player_idx)
         /* Get stage point based on the median speed melee unit's destination */
         /* OGBUG  with no melee unit (melee_unit_count 0) the index is (0 - 1) / 2 = 0 and the OG passes melee_unit_list[0], which was never written: stack garbage as the battle unit index */
         // AI_Stage_Point_For_Unit(melee_unit_list[(melee_unit_count - 1) / 2], &rally_x, &rally_y);
-        /* HACK */  /* CLAUDE */  /* stand-in for the unwritten slot (ReMoM's 0 initialiser would make it battle unit 0 every time); in range so battle_units[] is not read out of bounds */
-        AI_Stage_Point_For_Unit(((melee_unit_count == 0) ? Stack_Garbage_Range(0, (MAX_BATTLE_UNIT_SLOT_COUNT - 1)) : melee_unit_list[(melee_unit_count - 1) / 2]), &rally_x, &rally_y);
+        /* HACK */  /* CLAUDE */  /* stand-in for the unwritten slot (ReMoM's 0 initialiser would make it battle unit 0 every time); drawn from the battle's own units, not the whole 36-slot table: */
+        /* CLAUDE */  /* slots at or past _combat_total_unit_count were never filled - battle_units[] sits in _screen_seg, so they hold stale screen bytes, and a cgx / cgy of ~0x2321 made Combat_Move_Path_Find() write far outside _cmbt_mvpth_c[] (crash in the PREP step) */
+        AI_Stage_Point_For_Unit(((melee_unit_count == 0) ? Stack_Garbage_Range(0, (_combat_total_unit_count - 1)) : melee_unit_list[(melee_unit_count - 1) / 2]), &rally_x, &rally_y);
     }
     else
     {

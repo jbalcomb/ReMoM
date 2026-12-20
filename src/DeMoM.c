@@ -138,6 +138,9 @@ static char *Trim_Whitespace(char *str)
     return str;
 }
 
+/* --screen-seg-fill: byte value to fill _screen_seg with just before Screen_Control(); -1 = leave it as allocated */
+static int demom_screen_seg_fill = -1;
+
 static int Str_Equal_CI(const char *a, const char *b)
 {
     return (stu_stricmp(a, b) == 0);
@@ -1568,6 +1571,7 @@ static void Print_Usage(const char *program_name)
     LOG_INFO(LOG_CAT_DEMOM, "  --scenario FILE    Run Automation Driver from scenario script (.hms)");
     LOG_INFO(LOG_CAT_DEMOM, "  --alias-points F   Named-action points table for `click Screen.Alias` (alias_points.fwv)");
     LOG_INFO(LOG_CAT_DEMOM, "  --near-buffer-fill N  Fill the near buffer with byte N at startup (stands in for a long session's leftover bytes)");
+    LOG_INFO(LOG_CAT_DEMOM, "  --screen-seg-fill N   Fill _screen_seg with byte N before Screen_Control() (stands in for leftover screen bytes in unused table slots)");
     LOG_INFO(LOG_CAT_DEMOM, "  --replay FILE      Replay recorded input from .RMR file");
     LOG_INFO(LOG_CAT_DEMOM, "  --record FILE      Record input to .RMR file");
     LOG_INFO(LOG_CAT_DEMOM, "  --dump-save FILE   After Screen_Control returns, dump FILE.GAM to FILE.txt");
@@ -1726,6 +1730,15 @@ int main(int argc, char *argv[])
             argi++;
             memset(near_buffer, (int)(stu_atoi(argv[argi]) & 0xFF), NEAR_BUFFER_SIZE);
             LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] CLI: --near-buffer-fill %d", (stu_atoi(argv[argi]) & 0xFF));
+        }
+        else if(stu_strcmp(argv[argi], "--screen-seg-fill") == 0 && (argi + 1) < argc)
+        {
+            /* Test glue: battle_units[] and other per-screen tables are carved out of _screen_seg, so their unused slots hold whatever the
+               screens before left there (picture bytes in a real session).  A fresh DeMoM run has zeros there; this fills the buffer with one
+               byte value just before Screen_Control(), so a test can stand in for those leftovers. */
+            argi++;
+            demom_screen_seg_fill = (stu_atoi(argv[argi]) & 0xFF);
+            LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] CLI: --screen-seg-fill %d", demom_screen_seg_fill);
         }
         else if(strcmp(argv[argi], "--dump-save") == 0 && (argi + 1) < argc)
         {
@@ -2026,6 +2039,11 @@ int main(int argc, char *argv[])
     }
     else
     {
+        if(demom_screen_seg_fill >= 0)
+        {
+            /* after the load, which reuses _screen_seg; the block's data, past its 1-paragraph header */
+            memset((_screen_seg + 16), demom_screen_seg_fill, ((size_t)SA_GET_SIZE(_screen_seg) * 16));
+        }
         LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] Entering Screen_Control()");
         LOG_DEBUG(LOG_CAT_GENERAL, "[DeMoM] Entering Screen_Control()");
         LOG_TRACE(LOG_CAT_GENERAL, "[DeMoM] Entering Screen_Control()");

@@ -1,0 +1,26 @@
+# test_lair_stage_point_empty_slot.hms -- DeMoM_Lair_Stage_Point_Empty_Slot.
+#
+# Auto_Do_Combat_Turn() with no melee unit on the AI side passed a stand-in battle unit index drawn from all 36 slots, not from the
+# battle's own units.  An unused slot holds stale bytes, so AI_Stage_Point_For_Unit() handed Combat_Move_Path_Find() a square far off
+# the 21 x 22 grid and the PREP step wrote outside _cmbt_mvpth_c[] (crash on the first lair fight of a new game).  The test runs DeMoM
+# with --screen-seg-fill 33, so the unused slots hold 0x21 bytes as a real session leaves screen bytes there, and --seed1 1.
+#
+# SAVE_LAIR_STAGE_POINT.GAM: turn 1 of a new game, the human stack (units 0 and 4) at (21,16) on plane 1, lair 38 one square up-left
+# at (20,15) with 8 defenders.
+wait_screen Main_Screen
+wait 1s
+
+# a new game: accept the capital's suggested name
+enter
+wait 1s
+
+# attack the lair: one square up-left, then Yes on "Do you wish to enter?"
+upleft
+wait 2s
+key y
+wait 3s
+
+# Auto Combat: the AI plays both sides, and a side with no melee unit makes Auto_Do_Combat_Turn() take the stand-in path
+key a
+wait 45s
+quit

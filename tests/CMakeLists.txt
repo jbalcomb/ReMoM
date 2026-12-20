@@ -68,6 +68,7 @@ demom_stage_workdir(Cast_Summon      FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${D
 demom_stage_workdir(AI_Dead_Units    FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${DEMOM_TEST_ASSETS}/SAVECMBT.GAM")
 demom_stage_workdir(ProdScr_After_Hero FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${DEMOM_TEST_ASSETS}/SAVECMBT.GAM")
 demom_stage_workdir(Lair_Retry_Attack_Stale_Near FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${DEMOM_TEST_ASSETS}/SAVE_LAIR_ISSUE29.GAM")
+demom_stage_workdir(Lair_Stage_Point_Empty_Slot FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${DEMOM_TEST_ASSETS}/SAVE_LAIR_STAGE_POINT.GAM")
 demom_stage_workdir(ProdScr_Specials_Help FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET" "${DEMOM_TEST_ASSETS}/SAVECMBT.GAM")
 demom_stage_workdir(L61              FILES "${DEMOM_TEST_ASSETS}/MAGIC.SET")
 
@@ -504,6 +505,50 @@ add_test(
 )
 set_tests_properties(DeMoM_Lair_Retry_Attack_Stale_Near_Check PROPERTIES
     FIXTURES_REQUIRED DeMoM_Lair_Retry_Attack_Stale_Near
+    LABELS "demom;integration;combat"
+)
+
+
+
+# =========================================================================
+#  Lair fight on Auto Combat: AI stage point from an empty battle unit slot
+#
+#  Auto_Do_Combat_Turn() with no melee unit on the AI's side drew its stand-in
+#  battle unit index from all 36 slots, not from the battle's units.  An unused
+#  slot holds leftover _screen_seg bytes (--screen-seg-fill 33 stands in for
+#  them), so Combat_Move_Path_Find() got a square far off the grid and wrote
+#  outside its arrays (a crash on the first lair fight of a new game).
+#  The check step forbids the [INTEGRITY] line for an off-grid square and
+#  proves the battle ran to its end: the lair square's terrain seed
+#  (20 * 15 * 6 + 10039 = 11839) and an RNG call from End_Of_Combat.
+# =========================================================================
+add_test(
+    NAME DeMoM_Lair_Stage_Point_Empty_Slot_Run
+    COMMAND $<TARGET_FILE:DeMoM>
+        --load SAVE_LAIR_STAGE_POINT.GAM
+        --scenario "${DEMOM_TEST_ASSETS}/test_lair_stage_point_empty_slot.hms"
+        --seed1 1
+        --screen-seg-fill 33
+    WORKING_DIRECTORY "${DEMOM_WORK_ROOT}/Lair_Stage_Point_Empty_Slot"
+)
+set_tests_properties(DeMoM_Lair_Stage_Point_Empty_Slot_Run PROPERTIES
+    ENVIRONMENT "REMOM_DATA_DIR=${DEMOM_TEST_DATA_DIR}"
+    FIXTURES_REQUIRED DeMoM_Lair_Stage_Point_Empty_Slot_Workdir
+    TIMEOUT 180
+    FIXTURES_SETUP DeMoM_Lair_Stage_Point_Empty_Slot
+    LABELS "demom;integration;combat"
+)
+
+add_test(
+    NAME DeMoM_Lair_Stage_Point_Empty_Slot_Check
+    COMMAND ${CMAKE_COMMAND}
+        -DLOG=${DEMOM_WORK_ROOT}/Lair_Stage_Point_Empty_Slot/remom_log_new.txt
+        "-DREQUIRE=CLI: --screen-seg-fill 33|Set_Random_Seed(0x00002E3F = 11839)|caller=End_Of_Combat|Scenario complete"
+        "-DFORBID=square off the combat grid|TIMEOUT on state-aware wait|[stu-brak]"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/check_log_lines.cmake"
+)
+set_tests_properties(DeMoM_Lair_Stage_Point_Empty_Slot_Check PROPERTIES
+    FIXTURES_REQUIRED DeMoM_Lair_Stage_Point_Empty_Slot
     LABELS "demom;integration;combat"
 )
 
