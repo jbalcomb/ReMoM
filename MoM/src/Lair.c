@@ -1462,7 +1462,7 @@ int16_t Lair_Magic_Realm(int16_t lair_idx)
         case lt_Cave:
         case lt_Monster_Lair:
         {
-            magic_realm = Random(5);
+            magic_realm = Random(5) - 1;
         } break;
         case lt_Dungeon:
         case lt_Keep:
