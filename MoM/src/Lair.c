@@ -1354,6 +1354,7 @@ void EZ_SpecialTreasure(int16_t player_idx, int16_t lair_idx, int16_t points, in
                     WIZ_AddSpellRank(player_idx, EZ_Book_Realm);
                     reward_specials[*reward_special_count] = EZ_Book_Realm;
                     *reward_special_count += 1;
+                    Points_Spent += 1;
                 }
             }
             else
@@ -1420,6 +1421,7 @@ void EZ_SpecialTreasure(int16_t player_idx, int16_t lair_idx, int16_t points, in
                                 wsa_ptr[retort_idx] = 1;
                                 reward_specials[*reward_special_count] = (100 + retort_idx);
                                 *reward_special_count += 1;
+                                Points_Spent += 1;
                                 if(retort_idx == rtt_Famous)
                                 {
                                     _players[player_idx].fame += 10;
