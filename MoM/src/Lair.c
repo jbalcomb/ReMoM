@@ -1355,6 +1355,17 @@ void EZ_SpecialTreasure(int16_t player_idx, int16_t lair_idx, int16_t points, in
                     reward_specials[*reward_special_count] = EZ_Book_Realm;
                     *reward_special_count += 1;
                 }
+                else if(
+                    (Retort_Count > 5)
+                    &&
+                    (_LAIRS[lair_idx].type != lt_Cave)
+                    &&
+                    (_LAIRS[lair_idx].type != lt_Monster_Lair)
+                )
+                {
+                    // only a forbidden book is left, retrying would loop forever
+                    Finished = ST_UNDEFINED;
+                }
             }
             else
             {
