@@ -685,6 +685,7 @@ void Conquest_Animation_Draw_Setup_Zap_Scene(void)
             }
         }
         SND_GAME_Scream = LBX_Reload_Next(soundfx_lbx_file__ovr093, Entry_Index, _screen_seg);
+        SND_GAME_Scream_size = lbxload_entry_length;
     }
     return;
 }
