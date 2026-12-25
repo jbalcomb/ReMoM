@@ -58,7 +58,7 @@ jobs:
           set -euo pipefail
           mkdir -p /c/devellib && cd /c/devellib
           curl -fSL -o SDL2.zip       https://github.com/libsdl-org/SDL/releases/download/release-2.32.2/SDL2-devel-2.32.2-VC.zip
-          unzip -q SDL2.zip
+          7z x -y SDL2.zip > /dev/null   # the windows runner's Git Bash has no unzip (2026-12-25); 7-Zip is on the image
           ls -d SDL2-2.32.2   # fail early if the extracted name differs
 
       - name: Configure (MSVC-release preset)
