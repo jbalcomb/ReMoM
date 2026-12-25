@@ -18,8 +18,8 @@ Called at [ReMoM_Init.c:286](../src/ReMoM_Init.c#L286).
 Internally calls:
 - `EMS_Startup()`
 - `Init_Video_Drivers()`
-- **`Load_Font_File(FONTS.LBX)`** — [Init.c:60](../MoM/src/Init.c#L60)
-  - **FONTS.LBX [0]** — font glyph / style data → `font_style_data`, cast to `font_header` ([Fonts.c:201](../MoX/src/Fonts.c#L201))
+- **`Load_Font_File(FONTS.LBX)`** — [Init.c:59](../MoM/src/Init.c#L59)
+  - **FONTS.LBX [0]** — font glyph / style data → `font_style_data`, cast to `font_header` ([Fonts.c:195](../MoX/src/Fonts.c#L195))
   - **FONTS.LBX [1]** — border / outline data → `border_style_data`
   - Allocates: `palette_block`, `current_palette`, `palette_flags`, `remap_color_palettes`, `palette_intensity_remap_table`
 - `Init_Mouse_Keyboard()`
@@ -52,22 +52,22 @@ Called at [ReMoM_Init.c:296](../src/ReMoM_Init.c#L296).
 - **VORTEX.LBX [5]** → `mainmenu_l`
 - **WIZARDS.LBX [0-13]** → `wizard_portrait_segs[0..13]`
 
-### 7. Load_TERRSTAT() — [LOADER.c:771](../MoM/src/LOADER.c#L771)
+### 7. Load_TERRSTAT() — [LOADER.c:763](../MoM/src/LOADER.c#L763)
 Called at [ReMoM_Init.c:298](../src/ReMoM_Init.c#L298).
 - **TERRSTAT.LBX [0]** → `terrain_stats_table` (770 records x 6 bytes)
 
-### 8. Load_SPELLDAT() — [LOADER.c:778](../MoM/src/LOADER.c#L778)
+### 8. Load_SPELLDAT() — [LOADER.c:770](../MoM/src/LOADER.c#L770)
 Called at [ReMoM_Init.c:299](../src/ReMoM_Init.c#L299).
 - **SPELLDAT.LBX [0]** → `spell_data_table` (215 records x 36 bytes)
 
-### 9. Load_WZD_Resources() — [LOADER.c:174](../MoM/src/LOADER.c#L174)
+### 9. Load_WZD_Resources() — [LOADER.c:172](../MoM/src/LOADER.c#L172)
 Called at [ReMoM_Init.c:301](../src/ReMoM_Init.c#L301).
 Calls the following in order:
 
 #### 9a. Terrain_Init()
 - **TERRAIN.LBX [0]** → `m_terrain_lbx_000`
 - **TERRAIN.LBX [1]** → `m_terrain_lbx_001`
-- **TERRAIN.LBX [2]** → `m_terrain_lbx_002`
+- **TERRAIN.LBX [2]** → `terrain_minimap_colors`
 - **TERRSTAT.LBX [1]** → `TBL_Unrest` (1 record, 196 bytes)
 - **MAPBACK.LBX [0-93]** → unexplored masks, unit backgrounds, city overlays, roads, nodes, mineral sites, etc.
 
@@ -75,21 +75,21 @@ Calls the following in order:
 - **MAIN.LBX [0-64]** → main game screen UI: background, buttons, unit frames, medals, movement icons, event icons
 - **BACKGRND.LBX [4]** → `mirror_screen_background_seg`
 
-#### 9c. Load_Combat_Background_Bottom() — [LOADER.c:798](../MoM/src/LOADER.c#L798)
+#### 9c. Load_Combat_Background_Bottom() — [LOADER.c:790](../MoM/src/LOADER.c#L790)
 - **BACKGRND.LBX [3]** → `combat_background_bottom`
 
-#### 9d. Load_SPELLDAT() — [LOADER.c:216](../MoM/src/LOADER.c#L216)
+#### 9d. Load_SPELLDAT() — [LOADER.c:214](../MoM/src/LOADER.c#L214)
 Called again inside Load_WZD_Resources.  Overwrites the pointer from step 8.
 Noted in source as possible bug (`¿ BUGBUG  overwriting the pointer to a previous allocation (8k wasted) ?`).
 
-#### 9e. Load_BUILDDAT() — [LOADER.c:785](../MoM/src/LOADER.c#L785)
+#### 9e. Load_BUILDDAT() — [LOADER.c:777](../MoM/src/LOADER.c#L777)
 - **BUILDDAT.LBX [0]** → `bldg_data_table` (36 records x 52 bytes)
 
 #### 9f. Load_Button_Sounds() — [LOADER.c](../MoM/src/LOADER.c)
 - **SOUNDFX.LBX [0]** → `snd_standard_button_click`
 - **SOUNDFX.LBX [2]** → `snd_left_button_click`
 
-#### 9g. Units_Upkeeps() — [LOADER.c:242](../MoM/src/LOADER.c#L242)
+#### 9g. Units_Upkeeps() — [LOADER.c:240](../MoM/src/LOADER.c#L240)
 No file I/O.  Computes upkeep values from `_unit_type_table` and `spell_data_table`.
 
 ---
@@ -120,6 +120,6 @@ No file I/O.  Computes upkeep values from `_unit_type_table` and `spell_data_tab
 
 ## Key Cross-References
 
-- Font header struct: [Fonts.h:83](../MoX/src/Fonts.h#L83) (`s_FONT_HEADER`)
+- Font header struct: [Fonts.h:75](../MoX/src/Fonts.h#L75) (`s_FONT_HEADER`)
 - Font/palette notes: [STU-MoM-FON_PAL.md](STU-MoM-FON_PAL.md)
 - Font rendering notes: [MoX-Fonts.md](MoX-Fonts.md)

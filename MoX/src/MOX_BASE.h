@@ -38,12 +38,15 @@
 #define LEN_HOF_NAME          20
 #define LEN_BUILDING_NAME     20
 #define LEN_BUILDING_NAME_26     26  /* WTF, Mate? */
+/* CLAUDE */  /* the asm's local in Draw_Cityscape_Building_Name() is 26 bytes (string at bp-1Ch, x2 at bp-2) */
 #define LEN_SPELL_NAME        20
 #define LEN_SPELLDAT_NAME        19
 #define LEN_SPELL_DESCRIPTION   110
 #define LEN_CITY_NAME         14    /* WTF, Mate? */
+/* CLAUDE */  /* CITYNAME.LBX records are 280 bytes, 20 names of 14 */
 #define SZ_CITY_NAME_RECORD  (20 * LEN_CITY_NAME)
 #define LEN_HERO_NAME         14    /* WTF, Mate? */  /* longest in NAMES is 12 */
+/* CLAUDE */  /* the name field of the hero records is 14 bytes (MOM_DAT.h) */
 #define LEN_SAVE_DESCRIPTION  20
 #define LEN_RACE_NAME         20
 #define LEN_ITEM_NAME         30    /* array is 30, but last 4 are always 0, longest name is 26 characters */

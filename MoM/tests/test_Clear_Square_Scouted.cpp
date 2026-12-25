@@ -66,7 +66,7 @@ TEST_F(Clear_Square_Scouted_test, CheckSquareScoutedReturnsTrueWhenScoutedAndExp
     Set_Square_Scouted(world_x, world_y, 0);
     SET_SQUARE_EXPLORED(world_x, world_y, 0, 0x0F);
 
-    EXPECT_EQ(Check_Square_Scouted(world_x, world_y, 0), ST_TRUE);
+    EXPECT_EQ(Square_Is_Scouted(world_x, world_y, 0), ST_TRUE);
 }
 
 TEST_F(Clear_Square_Scouted_test, CheckSquareScoutedReturnsFalseWhenNotExplored)
@@ -76,7 +76,7 @@ TEST_F(Clear_Square_Scouted_test, CheckSquareScoutedReturnsFalseWhenNotExplored)
 
     Set_Square_Scouted(world_x, world_y, 0);
 
-    EXPECT_EQ(Check_Square_Scouted(world_x, world_y, 0), ST_FALSE);
+    EXPECT_EQ(Square_Is_Scouted(world_x, world_y, 0), ST_FALSE);
 }
 
 TEST_F(Clear_Square_Scouted_test, CheckSquareScoutedReturnsFalseWhenExploredButNotScouted)
@@ -86,7 +86,7 @@ TEST_F(Clear_Square_Scouted_test, CheckSquareScoutedReturnsFalseWhenExploredButN
 
     SET_SQUARE_EXPLORED(world_x, world_y, 1, 0x0F);
 
-    EXPECT_EQ(Check_Square_Scouted(world_x, world_y, 1), ST_FALSE);
+    EXPECT_EQ(Square_Is_Scouted(world_x, world_y, 1), ST_FALSE);
 }
 
 TEST_F(Clear_Square_Scouted_test, SetSquareScoutedSetsRequestedPlaneOnly)

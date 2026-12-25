@@ -14,17 +14,12 @@
     ...
     ovr054
     ovr055
-
-MoO2
-    Module: HOMEGEN
-    Module: INITGAME
-    Module: MAPGEN
 */
 
 #include "../../STU/src/STU_DBG.h"
-#include "../../STU/src/STU_GARB.h"  /* Stack_Garbage_Range() */  /* CLAUDE */
-#include "../../STU/src/STU_CI.h"    /* STU_CI_Get() */  /* CLAUDE */
-#include "../../STU/src/STU_GD_MoM.h"  /* STU_GD_ONCE(), STU_GD_DO(), STU_GD_Dump_*() */  /* CLAUDE */
+#include "../../STU/src/STU_GARB.h"  /* Stack_Garbage_Range() */
+#include "../../STU/src/STU_CI.h"    /* STU_CI_Get() */
+#include "../../STU/src/STU_GD_MoM.h"  /* STU_GD_ONCE(), STU_GD_DO(), STU_GD_Dump_*() */
 #include "../../STU/src/STU_LOG.h"  /* CLAUDE: CALL_TRACE, the [connectivity_grids] dump, the Done_Done: marker */
 #include "../../STU/src/STU_VLD.h"
 
@@ -42,11 +37,13 @@ MoO2
 #include "../../MoX/src/MOX_BITS.h"  /* GET_2B_OFS() */
 #include "../../MoX/src/MOX_DAT.h"  /* _players[]; enum e_SCOUT_BITS{} */
 #include "../../MoX/src/MOX_DEF.h"
+#include "../../MoX/src/Util.h"  /* Copy_Memory() */
 #include "../../MoX/src/MOX_TYPE.h"
 #include "../../MoX/src/random.h"
 #include "../../MoX/src/Video.h"
 #include "../../MoX/src/special.h"
 
+#include "ALLOC.h"  /* Clear_World_Maps_Overrun() */
 #include "INITGAME.h"
 #include "NEXTTURN.h"
 #include "RACETYPE.h"
@@ -61,10 +58,9 @@ MoO2
 #include "MAPGEN.h"
 
 #include "../../MoM/src/MovePath.h"  /* struct s_MOVE_MODE_COST_MAPS */
-#include "../../MoX/src/EMS/EMS.h"   /* CLAUDE  SAMB_ptr EMMDATAH_Map(void) prototype (was implicit -> C4013) */
+#include "../../MoX/src/EMS/EMS.h"   /* CLAUDE  SAMB_ptr Map_EMM_Data(void) prototype (was implicit -> C4013) */
 // MOM_Data.c./h but also MovePath.h
 // WZD dseg:9CAC
-// drake178: TBL_MoveMaps_EMS
 extern struct s_MOVE_MODE_COST_MAPS * movement_mode_cost_maps;
 
 
@@ -101,11 +97,8 @@ Direction arrays (dx, dy): These define movement vectors for South, West, North,
     down, left, up, right, center
     South, West, North, East, None
 NOTE: both are used in Generate_Landmasses()
-
-dir_chg_tbl_wx__1()
 used for Node Auras
 used for River Paths
-
 */
 int16_t dir_chg_step_tbl_wx[5] = { 0, -1, 0, 1, 0 };
 int16_t dir_chg_step_tbl_wy[5] = { 1, 0, -1, 0, 0 };
@@ -115,14 +108,8 @@ int16_t dir_chg_step_tbl_wy[5] = { 1, 0, -1, 0, 0 };
 int16_t upstream[4] = { 2, 3, 0, 1 };  // ¿ N, E, S, W ?
 
 // MGC  dseg:3350
-// int16_t TILE_Cardinal_XMod2[5] = { 0, -1, 0, 1, 0 };
-// int16_t TILE_Cardinal_YMod2[5] = { 1, 0, -1, 0, 0 };
-
 int16_t dir_chg_start_tbl_wx[5] = { 0, -1, 0, 1, 0 };
 int16_t dir_chg_start_tbl_wy[5] = { 1, 0, -1, 0, 0 };
-// TODO  figure out which should be start or step
-int16_t dir_chg_tbl_wx[5] = { 0, -1, 0, 1, 0 };
-int16_t dir_chg_tbl_wy[5] = { 1, 0, -1, 0, 0 };
 
 // MGC  dseg:3364
 struct s_mouse_list mouselist_mapgen[1] =
@@ -130,7 +117,9 @@ struct s_mouse_list mouselist_mapgen[1] =
     { crsr_Hourglass, 0, SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX }
 };
 
-// MGC  dseg:3370 26 34 2C 34 37 34 43 34 50 34 60 34 68 34 77 34+UU_EZ_Names@_Array dw offset UU_cnst_Tower, offset UU_cnst_ChaosNode, offset UU_cnst_NatureNode, offset UU_cnst_SorceryNode, offset UU_cnst_Cave, offset UU_cnst_Dungeon, offset UU_cnst_AncientTmpl, offset UU_cnst_Keep, offset UU_cnst_Lair, offset UU_cnst_Ruins, offset UU_cnst_FallenTmpl ; "tower"
+// MGC  dseg:3370
+// ===  WIZARDS.EXE's TBL_EZ_Names
+// UU_EZ_Names@_Array dw offset UU_cnst_Tower, offset UU_cnst_ChaosNode, offset UU_cnst_NatureNode, offset UU_cnst_SorceryNode, offset UU_cnst_Cave, offset UU_cnst_Dungeon, offset UU_cnst_AncientTmpl, offset UU_cnst_Keep, offset UU_cnst_Lair, offset UU_cnst_Ruins, offset UU_cnst_FallenTmpl ; "tower"
 
 // MGC  dseg:3386
 int16_t TILE_River_Types[16][4] = 
@@ -159,6 +148,7 @@ char builddat_lbx_file__MGC_ovr051[] = "BUILDDAT";
 // MGC  dseg:340F
 char str_BuildingTheWorlds[] = "Building The Worlds...";
 
+// Used in UU_EZ_Names, ...
 // MGC  dseg:3426 74 6F 77 65 72 00                               UU_cnst_Tower db 'tower',0              ; DATA XREF: dseg:UU_EZ_Names@_Array^o
 // MGC  dseg:342C 63 68 61 6F 73 20 6E 6F 64 65 00                UU_cnst_ChaosNode db 'chaos node',0     ; DATA XREF: dseg:UU_EZ_Names@_Array^o
 // MGC  dseg:3437 6E 61 74 75 72 65 20 6E 6F 64 65 00             UU_cnst_NatureNode db 'nature node',0   ; DATA XREF: dseg:UU_EZ_Names@_Array^o
@@ -218,37 +208,51 @@ int16_t m_landmasses_ctr;
 
 // MGC 31D1:9118                                                 BEGIN:  ovr054 - Uninitialized Data
 
+/* BEGIN:   CLAUDE */
+/*
+    The three ovr054 arrays live in one block laid out as in the OG's dseg (9118 .. 9484), so the reads Find_Segment_Route() makes before an array's start
+    (index -12 on segment row 0) are legal C and get the same bytes the OG read: shortest_path_cost_to_reach[-12] is the tail of shortest_path_backtrace,
+    shortest_path_came_from[-12] the tail of shortest_path_cost_to_reach and the align byte.
+*/
+// // MGC 31D1:9118
+// int16_t shortest_path_backtrace[100];
+// // MGC 31D1:91E0
+// uint8_t shortest_path_cost_to_reach[225];           /* 1-byte, unsigned;  read is mov ah, 0 (zero-extend, not cbw), cost comparison is jbe (unsigned) */
+// // MGC 31D1:92C1 00                                              align 2
+// // MGC 31D1:92C2
+// int16_t shortest_path_came_from[225];
+static int16_t ovr054_uninitialized_data[438];  /* 876 bytes: (9484 - 9118) / 2 -- int16_t so the int16_t arrays inside it are aligned */
 // MGC 31D1:9118
-int16_t shortest_path_backtrace[100];
+int16_t * const shortest_path_backtrace = &ovr054_uninitialized_data[0];
 // MGC 31D1:91E0
-uint8_t shortest_path_cost_to_reach[225];           /* 1-byte, unsigned;  read is mov ah, 0 (zero-extend, not cbw), cost comparison is jbe (unsigned) */
+uint8_t * const shortest_path_cost_to_reach = ((uint8_t *)&ovr054_uninitialized_data[0] + 200);  /* 1-byte, unsigned;  read is mov ah, 0 (zero-extend, not cbw), cost comparison is jbe (unsigned) */
 // MGC 31D1:92C1 00                                              align 2
 // MGC 31D1:92C2
-int16_t shortest_path_came_from[225];
+int16_t * const shortest_path_came_from = &ovr054_uninitialized_data[213];  /* 200 + 225 + 1 = 426 bytes in */
+/* END:     CLAUDE */
 
 // MGC 31D1:92C2 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+END:  ovr054 - Uninitialized Data
 
+/* CLAUDE */  /* the 12 x 8 grid of 5 x 5 segments the UU_SPATH (o54p02..05) routines work on */
+#define SEGMENT_GRID_WIDTH   12
+#define SEGMENT_GRID_HEIGHT   8
+
+// MGC dseg  (UU_SPATH_BorderChkOrder, after UU_cnst_HOTKEY_Esc4)
+/* the order Get_Segment_Border_Squares() checks a side's five squares in: the middle first */
+int16_t segment_border_check_order[5] = { 2, 1, 3, 0, 4 };
 
 
 
 
-// MGC o51p01
-// drake178: NEWG_CreateWorld()
+
+// MGC o051p01
 /*
-NEWG_CreateWorld()
-¿ ~ MoO2 Module MAPGEN ?
-¿ MoO2  Module: INITGAME  Init_New_Game_() ?
-¿ MoO2  Module: HOMEGEN  Generate_Home_Worlds_() ?
 creates the basic profiles of the AI wizards, then
 generates the game map for both planes, drawing and
 updating a progress bar in the process
-BUG: may freeze if tower or fortress generation fails
-due to there not being enough valid locations - also
-inherits numerous smaller issues from the subroutines
-and their order of execution
-*/
-/*
-
+OGBUG  map generation can hang when there are not enough sites for the fortresses: Generate_Home_Cities() stops relaxing at a fortress distance of 10 and still needs a site
+       of maximum size 8 - (player_idx / 3) or more, so a map with no such site loops forever (not seen in a run); Generate_Towers() cannot hang this way, its distance has no floor
+the subroutines have OGBUGs of their own
 */
 /**
  * @brief Creates and initializes the new-game world state.
@@ -283,16 +287,16 @@ and their order of execution
  */
 void Init_New_Game(void)
 {
-    int16_t rivers = 0;
+    int16_t itr_rivers = 0;
     int16_t tries = 0;
 
     TRACE_ENTER();
 
-    bldg_data_table = (struct s_BLDG_DATA *)LBX_Load_Data(builddat_lbx_file__MGC_ovr051, 0, 0, 36, 52);
+    bldg_data_table = (struct s_BLDG_DATA *)Farload_Data(builddat_lbx_file__MGC_ovr051, 0, 0, 36, 52);
     
     Set_Mouse_List(1, mouselist_mapgen);
 
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
     
     Set_Page_Off();
     
@@ -308,157 +312,158 @@ void Init_New_Game(void)
     
     Toggle_Pages();
     
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
     
+    /* HACK */ Clear_World_Maps_Overrun();  /* OG starts every game in a fresh process, where the words past _world_maps that Animate_Oceans() reads are 0 */
+
     Init_Computer_Players();
 
-    Draw_Building_The_Worlds(5);
+    Draw_Advancing_Fill_Message(5);
 
     Init_Landmasses(ARCANUS_PLANE);
 
-    Draw_Building_The_Worlds(10);
+    Draw_Advancing_Fill_Message(10);
 
     Init_Landmasses(MYRROR_PLANE);
 
     STU_GD_DO(STU_GD_Dump_Landmasses("102_Init_Landmasses_L"));   /* CLAUDE: _landmasses after Init_Landmasses */
 
-    Draw_Building_The_Worlds(15);
+    Draw_Advancing_Fill_Message(15);
 
     Generate_Landmasses(ARCANUS_PLANE);
 
-    Draw_Building_The_Worlds(20);
+    Draw_Advancing_Fill_Message(20);
 
     Generate_Landmasses(MYRROR_PLANE);
 
     STU_GD_DO(STU_GD_Dump_Landmasses("103_Generate_Landmasses_L"));   /* CLAUDE: _landmasses after Generate_Landmasses */
     STU_GD_DO(STU_GD_Dump_World_Map("104_Landmasses_W"));   /* CLAUDE: bisect map-divergence checkpoint */
 
-    Draw_Building_The_Worlds(25);
+    Draw_Advancing_Fill_Message(25);
 
     Translate_Heightmap_To_Base_Terrain_Types(ARCANUS_PLANE);
 
-    Draw_Building_The_Worlds(30);
+    Draw_Advancing_Fill_Message(30);
 
     Translate_Heightmap_To_Base_Terrain_Types(MYRROR_PLANE);
 
     STU_GD_DO(STU_GD_Dump_World_Map("105_BaseTerrain_W"));   /* CLAUDE: bisect map-divergence checkpoint */
 
-    Draw_Building_The_Worlds(35);
+    Draw_Advancing_Fill_Message(35);
 
     Generate_Climate_Terrain_Types(ARCANUS_PLANE);
 
-    Draw_Building_The_Worlds(40);
+    Draw_Advancing_Fill_Message(40);
 
     Generate_Climate_Terrain_Types(MYRROR_PLANE);
 
     /* CLAUDE: full map now built (both planes climate-terraformed) -- capture
      * for OG byte-compare before Nodes/Towers/Lairs run. */
-    STU_GD_DO(STU_GD_Dump_World_Map("106_ClimateTerrain_W"));  /* CLAUDE */
+    STU_GD_DO(STU_GD_Dump_World_Map("106_ClimateTerrain_W"));
 
-    Draw_Building_The_Worlds(45);
+    Draw_Advancing_Fill_Message(45);
 
     Generate_Nodes();
 
     STU_GD_DO(STU_GD_Dump_Nodes("107_Generate_Nodes_N"));   /* CLAUDE: _NODES at end of Generate_Nodes */
 
-    Draw_Building_The_Worlds(50);
+    Draw_Advancing_Fill_Message(50);
 
     Rebalance_Node_Types(ARCANUS_PLANE);
     Rebalance_Node_Types(MYRROR_PLANE);
 
     STU_GD_DO(STU_GD_Dump_Nodes("108_Rebalance_Node_Types_N"));   /* CLAUDE: _NODES after Rebalance */
 
-    Draw_Building_The_Worlds(55);
+    Draw_Advancing_Fill_Message(55);
 
     /* CLAUDE: map state immediately BEFORE Generate_Towers -- does the tower
      * loop read an identical map (so the divergence is internal to it) or not? */
-    STU_GD_DO(STU_GD_Dump_World_Map("109_PreTowers_W"));  /* CLAUDE */
+    STU_GD_DO(STU_GD_Dump_World_Map("109_PreTowers_W"));
 
     Generate_Towers();
 
     STU_GD_DO(STU_GD_Dump_Towers("110_Generate_Towers_T"));   /* CLAUDE: _TOWERS after Generate_Towers */
 
-    Draw_Building_The_Worlds(60);
+    Draw_Advancing_Fill_Message(60);
 
     Extend_Islands(ARCANUS_PLANE);
     Extend_Islands(MYRROR_PLANE);
 
-    STU_GD_DO(STU_GD_Dump_Landmasses("111_Extend_Islands_L"));  /* CLAUDE */
-    STU_GD_DO(STU_GD_Dump_World_Map("112_Extend_Islands_W"));  /* CLAUDE */
+    STU_GD_DO(STU_GD_Dump_Landmasses("111_Extend_Islands_L"));
+    STU_GD_DO(STU_GD_Dump_World_Map("112_Extend_Islands_W"));
 
     Generate_Lairs();
 
     STU_GD_DO(STU_GD_Dump_Lairs("113_Generate_Lairs_LR"));   /* CLAUDE: _LAIRS after Generate_Lairs */
 
-    Draw_Building_The_Worlds(65);
+    Draw_Advancing_Fill_Message(65);
 
     _units = 0;
 
     Generate_Home_Cities();
 
-    STU_GD_DO(STU_GD_Dump_Cities("114_Generate_Home_Cities_C"));  /* CLAUDE */
-    STU_GD_DO(STU_GD_Dump_Units("115_Generate_Home_Cities_U"));  /* CLAUDE */
-    
+    STU_GD_DO(STU_GD_Dump_Cities("114_Generate_Home_Cities_C"));
+    STU_GD_DO(STU_GD_Dump_Units("115_Generate_Home_Cities_U"));
 
 #ifdef STU_DEBUG
     assert(Validate_All_Cities() == ST_TRUE);
 #endif
 
-    Draw_Building_The_Worlds(70);
+    Draw_Advancing_Fill_Message(70);
 
     Generate_Neutral_Cities(ARCANUS_PLANE);
     Generate_Neutral_Cities(MYRROR_PLANE);
 
-    STU_GD_DO(STU_GD_Dump_Cities("116_Generate_Neutral_Cities_C"));  /* CLAUDE */
-    STU_GD_DO(STU_GD_Dump_Units("117_Generate_Neutral_Cities_U"));  /* CLAUDE */
+    STU_GD_DO(STU_GD_Dump_Cities("116_Generate_Neutral_Cities_C"));
+    STU_GD_DO(STU_GD_Dump_Units("117_Generate_Neutral_Cities_U"));
 
 #ifdef STU_DEBUG
     assert(Validate_All_Neutral_Cities() == ST_TRUE);
 #endif
 
-    Draw_Building_The_Worlds(75);
+    Draw_Advancing_Fill_Message(75);
 
     Generate_Terrain_Specials(ARCANUS_PLANE);
     Generate_Terrain_Specials(MYRROR_PLANE);
-    STU_GD_DO(STU_GD_Dump_Terrain_Specials("118_Generate_Terrain_Specials_TS"));  /* CLAUDE */
-    STU_GD_DO(STU_GD_Dump_World_Map("119_Generate_Terrain_Specials_W"));  /* CLAUDE */
+    STU_GD_DO(STU_GD_Dump_Terrain_Specials("118_Generate_Terrain_Specials_TS"));
+    STU_GD_DO(STU_GD_Dump_World_Map("119_Generate_Terrain_Specials_W"));
 
     Generate_Roads(ARCANUS_PLANE);
     Generate_Roads(MYRROR_PLANE);
-    STU_GD_DO(STU_GD_Dump_Map_Square_Flags("120_Generate_Roads_F"));  /* CLAUDE */
+    STU_GD_DO(STU_GD_Dump_Map_Square_Flags("120_Generate_Roads_F"));
 
-    Draw_Building_The_Worlds(80);
+    Draw_Advancing_Fill_Message(80);
 
-    Simtex_Autotiling();
-    STU_GD_DO(STU_GD_Dump_World_Map("121_Simtex_Autotiling_W"));  /* CLAUDE */
+    Set_Edge_Terrain_Types();
+    STU_GD_DO(STU_GD_Dump_World_Map("121_Simtex_Autotiling_W"));
 
-    Draw_Building_The_Worlds(85);
+    Draw_Advancing_Fill_Message(85);
 
-    for(rivers = 0; rivers < NUM_RIVERS; rivers++)
+    for(itr_rivers = 0; itr_rivers < NUM_RIVERS; itr_rivers++)
     {
-        for(tries = 0; ((tries < 2000) && (Generate_River(ARCANUS_PLANE) == ST_FALSE)); tries++) { }
-        for(tries = 0; ((tries < 2000) && (Generate_River(MYRROR_PLANE)  == ST_FALSE)); tries++) { }
+        for(tries = 0; ((Generate_River(ARCANUS_PLANE) == ST_FALSE) && (tries < 2000)); tries++) { }
+        for(tries = 0; ((Generate_River(MYRROR_PLANE)  == ST_FALSE) && (tries < 2000)); tries++) { }
     }
-    STU_GD_DO(STU_GD_Dump_World_Map("122_Generate_River_W"));  /* CLAUDE */
+    STU_GD_DO(STU_GD_Dump_World_Map("122_Generate_River_W"));
 
-    River_Autotile(ARCANUS_PLANE);
-    River_Autotile(MYRROR_PLANE);
-    STU_GD_DO(STU_GD_Dump_World_Map("123_River_Autotile_W"));  /* CLAUDE */
+    Set_River_Terrain_Types(ARCANUS_PLANE);
+    Set_River_Terrain_Types(MYRROR_PLANE);
+    STU_GD_DO(STU_GD_Dump_World_Map("123_River_Autotile_W"));
 
-    Desert_Autotile();
-    STU_GD_DO(STU_GD_Dump_Landmasses("124_Desert_Autotile_L"));  /* CLAUDE */
-    STU_GD_DO(STU_GD_Dump_World_Map("125_Desert_Autotile_W"));  /* CLAUDE */
+    Set_Desert_Terrain_Types();
+    STU_GD_DO(STU_GD_Dump_Landmasses("124_Desert_Autotile_L"));
+    STU_GD_DO(STU_GD_Dump_World_Map("125_Desert_Autotile_W"));
 
-    Draw_Building_The_Worlds(85);
+    Draw_Advancing_Fill_Message(85);
 
-    Shuffle_Terrains();
-    STU_GD_DO(STU_GD_Dump_World_Map("126_Shuffle_Terrains_W"));  /* CLAUDE */
+    Randomize_Terrain_Types();
+    STU_GD_DO(STU_GD_Dump_World_Map("126_Shuffle_Terrains_W"));
 
-    Movement_Mode_Cost_Maps(ARCANUS_PLANE);
-    Movement_Mode_Cost_Maps(MYRROR_PLANE);
-    STU_GD_DO(STU_GD_Dump_Movement_Mode_Cost_Maps("127_Movement_Mode_Cost_Maps_M"));  /* CLAUDE */
+    Build_Movement_Cost_Maps(ARCANUS_PLANE);
+    Build_Movement_Cost_Maps(MYRROR_PLANE);
+    STU_GD_DO(STU_GD_Dump_Movement_Mode_Cost_Maps("127_Movement_Mode_Cost_Maps_M"));
 
-    Draw_Building_The_Worlds(90);
+    Draw_Advancing_Fill_Message(90);
 
     Build_Connectivity_Graphs(ARCANUS_PLANE);
     Build_Connectivity_Graphs(MYRROR_PLANE);
@@ -483,24 +488,24 @@ void Init_New_Game(void)
             }
         }
     }
-    STU_GD_DO(STU_GD_Dump_Connectivity_Grids("128_CRP_NEWG_CreatePathGrids_U"));  /* CLAUDE */
+    STU_GD_DO(STU_GD_Dump_Connectivity_Grids("128_CRP_NEWG_CreatePathGrids_U"));
 
-    Draw_Building_The_Worlds(95);
+    Draw_Advancing_Fill_Message(95);
 
     Init_Square_Explored();
-    STU_GD_DO(STU_GD_Dump_Square_Explored("129_Init_Square_Explored_E"));  /* CLAUDE */
+    STU_GD_DO(STU_GD_Dump_Square_Explored("129_Init_Square_Explored_E"));
 
     Animate_Oceans();
-    STU_GD_DO(STU_GD_Dump_World_Map("130_Animate_Oceans_W"));  /* CLAUDE */
+    STU_GD_DO(STU_GD_Dump_World_Map("130_Animate_Oceans_W"));
 
     Set_Upper_Lair_Guardian_Count();
-    STU_GD_DO(STU_GD_Dump_Lairs("131_Set_Upper_Lair_Guardian_Count_LR"));  /* CLAUDE */
+    STU_GD_DO(STU_GD_Dump_Lairs("131_Set_Upper_Lair_Guardian_Count_LR"));
 
     TRACE_EXIT();
 
 }
 
-// MGC o51p02
+// MGC o051p02
 /**
  * @brief Mirrors initial lair guardian stack counts into the upper nibble.
  *
@@ -532,7 +537,7 @@ void Set_Upper_Lair_Guardian_Count(void)
 }
 
 
-// MGC o51p03
+// MGC o051p03
 /**
  * @brief Attempts to expand isolated node/tower island map squares into nearby land.
  *
@@ -553,9 +558,9 @@ void Set_Upper_Lair_Guardian_Count(void)
  *          routine that can reduce the expected number of successful adds.
  * @note Uses RNG-driven branching; results vary between runs and map states.
  *
- * @see Square_Is_Ocean_NewGame
- * @see Square_Has_Tower_NewGame
- * @see Square_Is_Node_NewGame
+ * @see Square_Is_Sailable2_MGC
+ * @see Square_Has_Tower
+ * @see Square_Has_Node
  */
 void Extend_Islands(int16_t wp)
 {
@@ -581,33 +586,18 @@ void Extend_Islands(int16_t wp)
             square_has_tower = ST_FALSE;
             for(itr_towers = 0; itr_towers < NUM_TOWERS; itr_towers++)
             {
-                if(
-                    (_TOWERS[itr_towers].wy == itr_wy)
-                    &&
-                    (_TOWERS[itr_towers].wx == itr_wx)
-                )
-                {
-                    square_has_tower = ST_TRUE;
-                }
+                if((_TOWERS[itr_towers].wy == itr_wy) && (_TOWERS[itr_towers].wx == itr_wx)) { square_has_tower = ST_TRUE; }
             }
-            if(
-                (terrain_type == tt_SorceryNode)
-                ||
-                (terrain_type == tt_NatureNode)
-                ||
-                (terrain_type == tt_ChaosNode)
-                ||
-                (square_has_tower == ST_TRUE)
-            )
+            if((terrain_type == tt_SorceryNode) || (terrain_type == tt_NatureNode) || (terrain_type == tt_ChaosNode) || (square_has_tower == ST_TRUE))
             {
                 if(
-                    (Square_Is_Ocean_NewGame(itr_wx, (itr_wy - 1), wp) == ST_TRUE)
+                    (Square_Is_Sailable2_MGC(itr_wx, (itr_wy - 1), wp) == ST_TRUE)
                     &&
-                    (Square_Is_Ocean_NewGame((itr_wx - 1), itr_wy, wp) == ST_TRUE)
+                    (Square_Is_Sailable2_MGC((itr_wx - 1), itr_wy, wp) == ST_TRUE)
                     &&
-                    (Square_Is_Ocean_NewGame((itr_wx + 1), itr_wy, wp) == ST_TRUE)
+                    (Square_Is_Sailable2_MGC((itr_wx + 1), itr_wy, wp) == ST_TRUE)
                     &&
-                    (Square_Is_Ocean_NewGame(itr_wx, (itr_wy + 1), wp) == ST_TRUE)
+                    (Square_Is_Sailable2_MGC(itr_wx, (itr_wy + 1), wp) == ST_TRUE)
                 )
                 {
                     if(Random(3) > 1)  // 66.666% chance to attempt conversion
@@ -617,16 +607,12 @@ void Extend_Islands(int16_t wp)
                         {
                             rnd_wx = (Random(3) - 2); // { -1, 0, 1}
                             rnd_wy = (Random(3) - 2); // { -1, 0, 1}
-                            if(
-                                (rnd_wx != 0)
-                                ||
-                                (rnd_wy != 0)
-                            )
+                            if((rnd_wx != 0) || (rnd_wy != 0))
                             {
                                 if(
-                                    (Square_Has_Tower_NewGame((itr_wx + rnd_wx), (itr_wy + rnd_wy)) == ST_FALSE)
+                                    (Square_Has_Tower((itr_wx + rnd_wx), (itr_wy + rnd_wy)) == ST_FALSE)
                                     &&
-                                    (Square_Is_Node_NewGame((itr_wx + rnd_wx), (itr_wy + rnd_wy), wp) == ST_FALSE)
+                                    (Square_Has_Node((itr_wx + rnd_wx), (itr_wy + rnd_wy), wp) == ST_FALSE)
                                 )
                                 {
                                     /*
@@ -634,7 +620,7 @@ void Extend_Islands(int16_t wp)
                                         Grid_Index was meant to map the 3x3 neighborhood (current + 8 adjacent
                                         squares) to {1,...,9}, which needs ((rnd_wy + 1) * 3) + (rnd_wx + 1) + 1.
                                         The OG instead uses the formula below, whose range is {-3,...,5}, NOT
-                                        {1,...,9}  (BUG observed by drake178).
+                                        {1,...,9}.
 
                                         Effect: only rnd values that land on Grid_Index 2/3/4/5 reach the switch,
                                         so an island extends only toward E (case 2), S (case 4), and conditionally
@@ -743,7 +729,7 @@ void Extend_Islands(int16_t wp)
 }
 
 
-// MGC o51p04
+// MGC o051p04
 /**
  * @brief Places all towers of wizardry and ensures tower squares are land on both planes.
  *
@@ -774,7 +760,7 @@ void Extend_Islands(int16_t wp)
  */
 void Generate_Towers(void)
 {
-    int16_t tries = 0;  /* CI: OG leaves this auto stack local [bp-8] uninitialized; injected from capture below (STU_CI_Get "tries", GD capture builds only). */
+    int16_t tries = 0;  /* OG leaves this auto stack local [bp-8] uninitialized; seeded with OG's leftover value below (HACK), and overridden by the capture in GD capture builds (STU_CI_Get "tries"). */
     int16_t min_distance = 0;
     int16_t wy = 0;
     int16_t wx = 0;
@@ -783,10 +769,11 @@ void Generate_Towers(void)
 
     TRACE_ENTER();
 
-    /* CI: OG leaves `tries` (auto stack local [bp-8]) uninitialized; it comes up
-     * as leftover stack memory (13173 in the captured run) and drives an immediate
-     * min_distance relaxation.  Inject the captured value instead of hardcoding it. */
-#if defined(STU_GD_CAPTURE)  /* CLAUDE */
+    /* OG leaves `tries` (auto stack local [bp-8]) uninitialized; it comes up as leftover stack memory and drives an immediate min_distance relaxation (10 -> 9 on the
+     * first try). All three captured OG runs (seeds 0x000C8FCB, 0x000CD47F, 0x000DFD10) leave 13173, so every build starts from that value; a GD capture build with
+     * an og-game-data-capture.fwv record replaces it with the captured one. Without this, towers are placed at min_distance 10 and the world diverges from OG. */
+    /* HACK */ tries = 13173;
+#if defined(STU_GD_CAPTURE)
     {
         long ci_tries;
         if(STU_CI_Get("tries", "gen_towers", &ci_tries, 1) == 1) {
@@ -801,7 +788,7 @@ void Generate_Towers(void)
     while(itr1 < NUM_TOWERS)
     {
 
-        /* OGBUG  tries ([bp-8]) is never initialised (stack leftover, 13173 in the captured run) and never reset between towers: with a leftover > 500 the very first try already relaxes min_distance 10 -> 9, and min_distance has no lower bound */
+        /* OGBUG  tries ([bp-8]) is never initialised (stack leftover) and never reset between towers: with a leftover > 500 the very first try already relaxes min_distance 10 -> 9, and min_distance has no lower bound */
         tries++;
         if(tries > 500)
         {
@@ -814,11 +801,7 @@ void Generate_Towers(void)
         wy = (2 + Random(34));
 
         /* Check if selected square is Ocean on both planes (Arcanus and Myrror) */
-        if(
-            (p_world_map[ARCANUS_PLANE][wy][wx] == tt_Ocean)
-            &&
-            (p_world_map[MYRROR_PLANE][wy][wx] == tt_Ocean)
-        )
+        if((p_world_map[ARCANUS_PLANE][wy][wx] == tt_Ocean) && (p_world_map[MYRROR_PLANE][wy][wx] == tt_Ocean))
         {
             if(Random(40) > 1)  /* 2.5%  1:40 */
             {
@@ -829,10 +812,7 @@ void Generate_Towers(void)
         /* Distance check against previously placed towers */
         for(itr2 = 0; itr2 < itr1; itr2++)
         {
-            if(Delta_XY_With_Wrap(wx, wy, _TOWERS[itr2].wx, _TOWERS[itr2].wy, WORLD_WIDTH) < min_distance)
-            {
-                break;
-            }
+            if(Delta_XY_With_Wrap(wx, wy, _TOWERS[itr2].wx, _TOWERS[itr2].wy, WORLD_WIDTH) < min_distance) { break; }
         }
         if(itr2 < itr1)
         {
@@ -842,10 +822,7 @@ void Generate_Towers(void)
         /* Distance check against special Nodes */
         for(itr2 = 0; itr2 < NUM_NODES; itr2++)
         {
-            if(Delta_XY_With_Wrap(wx, wy, _NODES[itr2].wx, _NODES[itr2].wy, WORLD_WIDTH) < 4)
-            {
-                break;
-            }
+            if(Delta_XY_With_Wrap(wx, wy, _NODES[itr2].wx, _NODES[itr2].wy, WORLD_WIDTH) < 4) { break; }
         }
         if(itr2 < NUM_NODES)
         {
@@ -874,7 +851,6 @@ void Generate_Towers(void)
 
 
 // MGC o051p05
-// BinAlgo: Place_Fortresses
 /**
  * @brief Places each wizard's starting fortress and capital, then creates starting garrison units.
  *
@@ -894,13 +870,13 @@ void Generate_Towers(void)
  *
  * @note The plane selection is driven by each player's `myrran` flag.
  * @note This routine mutates global fortress, city, and unit state including `_FORTRESSES`,
- * `_CITIES`, `_cities`, and the new-game unit table via `Create_Unit_NewGame()`.
+ * `_CITIES`, `_cities`, and the new-game unit table via `Create_Unit_MGC()`.
  * @warning The placement logic intentionally uses retry loops and distance relaxation; historical
  * behavior notes in the body indicate known quirks and bug-prone edge cases in some checks.
  *
- * @see City_Maximum_Size_NewGame
- * @see Random_City_Name_By_Race_NewGame
- * @see Create_Unit_NewGame
+ * @see City_Max_Population_MGC
+ * @see Random_City_Name_By_Race_MGC
+ * @see Create_Unit_MGC
  */
 void Generate_Home_Cities(void)
 {
@@ -915,8 +891,8 @@ void Generate_Home_Cities(void)
     int16_t wp = 0;
     int16_t niu_plane_fortress_count[NUM_PLANES] = { 0, 0 };  /* OGBUG  dead stores: the fortresses placed on each plane are counted and never read */
     int16_t player_idx = 0;
-    int16_t unit_type = 0;  // _DI_
-    int16_t itr_records = 0;  // _SI_  fortress / node / tower / lair record, then building index
+    int16_t unit_type = 0;
+    int16_t itr_records = 0;  /* fortress / node / tower / lair record, then building index */
 
     TRACE_ENTER();
 
@@ -952,7 +928,7 @@ Loop_Location_1:
                     wp = ARCANUS_PLANE;
                     /* OGBUG  on the High Elf retry below, player_idx is NUM_PLAYERS (6) or more: the OG reads _players[6].myrran, the byte after _players in MAGIC's dseg (_help_entries[10], high byte of y2) */
                     // if(_players[player_idx].myrran != ST_FALSE)
-                    if(((player_idx < NUM_PLAYERS) ? _players[player_idx].myrran : ST_FALSE) != ST_FALSE)  /* HACK */  /* CLAUDE */  /* stand-in ST_FALSE: the high byte of an on-screen y2 */
+                    if(((player_idx < NUM_PLAYERS) ? _players[player_idx].myrran : ST_FALSE) != ST_FALSE)  /* HACK */  /* stand-in ST_FALSE: the high byte of an on-screen y2 */
                     {
                         wp = MYRROR_PLANE;
                     }
@@ -961,10 +937,7 @@ Loop_Location_1:
 
                     invalid_site = ST_FALSE;
 
-                    if(GET_TERRAIN_TYPE(wx, wy, wp) == tt_Ocean)
-                    {
-                        invalid_site = ST_TRUE;
-                    }
+                    if(GET_TERRAIN_TYPE(wx, wy, wp) == tt_Ocean) { invalid_site = ST_TRUE; }
 
                     for(itr_records = 0; itr_records < player_idx; itr_records++)
                     {
@@ -981,7 +954,7 @@ Loop_Location_1:
                     {
                         if(_NODES[itr_records].wp == wp)
                         {
-                            /* OGBUG  (minimum_site_distance / 2) === (1 / 2) = 0 means same map square is never excluded */  /* CLAUDE */  /* once minimum_site_distance has relaxed to 1 (from 7, 6, ... per pass); before that the bound is 3, 3, 2, 2, 1, 1 */
+                            /* OGBUG  (minimum_site_distance / 2) === (1 / 2) = 0 means same map square is never excluded */  /* once minimum_site_distance has relaxed to 1 (from 7, 6, ... per pass); before that the bound is 3, 3, 2, 2, 1, 1 */
                             if(Delta_XY_With_Wrap(wx, wy, _NODES[itr_records].wx, _NODES[itr_records].wy, WORLD_WIDTH) < (minimum_site_distance / 2))
                             {
                                 invalid_site = ST_TRUE;
@@ -991,18 +964,15 @@ Loop_Location_1:
 
                     for(itr_records = 0; itr_records < NUM_TOWERS; itr_records++)
                     {
-                        /* OGBUG  (minimum_site_distance / 2) === (1 / 2) = 0 means same map square is never excluded */  /* CLAUDE */  /* once minimum_site_distance has relaxed to 1 (from 7, 6, ... per pass); before that the bound is 3, 3, 2, 2, 1, 1 */
-                        if(Range(wx, wy, _TOWERS[itr_records].wx, _TOWERS[itr_records].wy) < (minimum_site_distance / 2))
-                        {
-                            invalid_site = ST_TRUE;
-                        }
+                        /* OGBUG  (minimum_site_distance / 2) === (1 / 2) = 0 means same map square is never excluded */  /* once minimum_site_distance has relaxed to 1 (from 7, 6, ... per pass); before that the bound is 3, 3, 2, 2, 1, 1 */
+                        if(Range(wx, wy, _TOWERS[itr_records].wx, _TOWERS[itr_records].wy) < (minimum_site_distance / 2)) { invalid_site = ST_TRUE; }
                     }
 
                     for(itr_records = 0; itr_records < NUM_LAIRS; itr_records++)
                     {
                         if(_LAIRS[itr_records].wp == wp)
                         {
-                            /* OGBUG  (minimum_site_distance / 2) === (1 / 2) = 0 means same map square is never excluded */  /* CLAUDE */  /* once minimum_site_distance has relaxed to 1 (from 7, 6, ... per pass); before that the bound is 3, 3, 2, 2, 1, 1 */
+                            /* OGBUG  (minimum_site_distance / 2) === (1 / 2) = 0 means same map square is never excluded */  /* once minimum_site_distance has relaxed to 1 (from 7, 6, ... per pass); before that the bound is 3, 3, 2, 2, 1, 1 */
                             if(Delta_XY_With_Wrap(wx, wy, _LAIRS[itr_records].wx, _LAIRS[itr_records].wy, WORLD_WIDTH) < (minimum_site_distance / 2))
                             {
                                 invalid_site = ST_TRUE;
@@ -1010,26 +980,13 @@ Loop_Location_1:
                         }
                     }
 
-                    if(
-                        (tries_per_distance < 1000)
-                        &&
-                        (invalid_site == ST_TRUE)
-                    )
-                    {
-                        goto Loop_Location_1;
-                    }
+                    if((tries_per_distance < 1000) && (invalid_site == ST_TRUE)) { goto Loop_Location_1; }
 
-                    if(City_Maximum_Size_NewGame(wx, wy, wp) < (8 - (player_idx / 3)))
+                    if(City_Max_Population_MGC(wx, wy, wp) < (8 - (player_idx / 3)))
                     {
                         max_pop_failures++;
-                        if(max_pop_failures > 500)
-                        {
-                            goto Loop_MaxPopTries;
-                        }
-                        else
-                        {
-                            goto Loop_Location_1;
-                        }
+                        if(max_pop_failures > 500) { goto Loop_MaxPopTries; }
+                        else { goto Loop_Location_1; }
                     }
                     else
                     {
@@ -1046,10 +1003,7 @@ Loop_Location_1:
 
             }
 
-            if(tries_per_distance >= 1000)
-            {
-                goto Loop_Distances;
-            }
+            if(tries_per_distance >= 1000) { goto Loop_Distances; }
 
 // @@Do_The_Cities:
 
@@ -1108,11 +1062,7 @@ Loop_Location_1:
                         }
                     }
                     /* OGBUG  wx / wy / wp here are left over from the last fortress site tried (the 6th, _FORTRESSES[5]), NOT this capital's square (_FORTRESSES[itr]): the High Elf AI capital's forest requirement tests the wrong square. asm loc_44375 pushes [bp+wx] / [bp+wy] / [bp+wp] */
-                    if(
-                        (_CITIES[_cities].race == rt_High_Elf)
-                        &&
-                        (Square_Is_Forest_NewGame(wx, wy, wp) == ST_FALSE)
-                    )
+                    if((_CITIES[_cities].race == rt_High_Elf) && (Square_Is_Forest_MGC(wx, wy, wp) == ST_FALSE))
                     {
                         /* OGBUG  the retry jumps back into the fortress site loop with player_idx still NUM_PLAYERS (6): it reads _players[6].myrran, picks a site and writes it as _FORTRESSES[6] (then [7], ... on later retries; records 6..11 stay inside the 3-paragraph _FORTRESSES block, as in the OG), then rebuilds every capital from _cities = 0 with new races. asm jmp @@Loop_Location */
                         goto Loop_Location_1;
@@ -1131,14 +1081,8 @@ Loop_Location_1:
                 _CITIES[_cities].bldg_cnt = 0;
                 _CITIES[_cities].Prod_Accu = 0;
                 _CITIES[_cities].Pop_10s = 0;
-                if(itr_players == HUMAN_PLAYER_IDX)
-                {
-                    _CITIES[_cities].construction = bt_Housing;
-                }
-                else
-                {
-                    _CITIES[_cities].construction = bt_AUTOBUILD;
-                }
+                if(itr_players == HUMAN_PLAYER_IDX) { _CITIES[_cities].construction = bt_Housing; }
+                else { _CITIES[_cities].construction = bt_AUTOBUILD; }
                 _CITIES[_cities].enchantments[WALL_OF_FIRE] = ST_FALSE;
                 _CITIES[_cities].enchantments[WALL_OF_DARKNESS] = ST_FALSE;  // out of order
                 _CITIES[_cities].enchantments[CHAOS_RIFT] = ST_FALSE;
@@ -1175,7 +1119,7 @@ Loop_Location_1:
                 _CITIES[_cities].bldg_status[bt_Barracks] = bs_Built;
                 _CITIES[_cities].bldg_status[bt_BuildersHall] = bs_Built;
 
-                Random_City_Name_By_Race_NewGame(_CITIES[_cities].race, _CITIES[_cities].name);
+                Random_City_Name_By_Race_MGC(_CITIES[_cities].race, _CITIES[_cities].name);
 
                 _cities++;
 
@@ -1213,7 +1157,7 @@ Done_Done:
         }
         if(_CITIES[itr_players].race != rt_Dwarf)
         {
-            Create_Unit_NewGame(unit_type, itr_players, _CITIES[itr_players].wx, _CITIES[itr_players].wy, _CITIES[itr_players].wp, itr_players);
+            Create_Unit_MGC(unit_type, itr_players, _CITIES[itr_players].wx, _CITIES[itr_players].wy, _CITIES[itr_players].wp, itr_players);
         }
     }
     for(itr_players = 0; itr_players < _num_players; itr_players++)
@@ -1237,9 +1181,9 @@ Done_Done:
         }
         if(_CITIES[itr_players].race == rt_Dwarf)
         {
-            Create_Unit_NewGame(unit_type, itr_players, _CITIES[itr_players].wx, _CITIES[itr_players].wy, _CITIES[itr_players].wp, itr_players);
+            Create_Unit_MGC(unit_type, itr_players, _CITIES[itr_players].wx, _CITIES[itr_players].wy, _CITIES[itr_players].wp, itr_players);
         }
-        Create_Unit_NewGame(unit_type, itr_players, _CITIES[itr_players].wx, _CITIES[itr_players].wy, _CITIES[itr_players].wp, itr_players);
+        Create_Unit_MGC(unit_type, itr_players, _CITIES[itr_players].wx, _CITIES[itr_players].wy, _CITIES[itr_players].wp, itr_players);
     }
 
     // @@Done
@@ -1249,7 +1193,7 @@ Done_Done:
 }
 
 
-// MGC o51p06
+// MGC o051p06
 /**
  * @brief Clears all landmass identifiers for a single world plane.
  *
@@ -1288,7 +1232,7 @@ void Init_Landmasses(int16_t wp)
 }
 
 
-// MGC o51p07
+// MGC o051p07
 /**
  * @brief Rebalances node types on one plane by converting excess Sorcery nodes.
  *
@@ -1355,14 +1299,8 @@ void Rebalance_Node_Types(int16_t wp)
     if(wp == ARCANUS_PLANE)
     {
         /* OGBUG  Excess_Sorcery is tested but never decremented: with any excess (Sorcery_Count > 9) Chaos and Nature are both raised to 6, converting more Sorcery nodes than the excess */
-        if(Sorcery_Count > 9)
-        {
-            Excess_Sorcery = (Sorcery_Count - 9);
-        }
-        else
-        {
-            Excess_Sorcery = 0;
-        }
+        if(Sorcery_Count > 9) { Excess_Sorcery = (Sorcery_Count - 9); }
+        else { Excess_Sorcery = 0; }
         while((Chaos_Count < 6) && (Excess_Sorcery > 0))
         {
             Chaos_Count++;
@@ -1377,14 +1315,8 @@ void Rebalance_Node_Types(int16_t wp)
     else  /* MYRROR_PLANE */
     {
         /* OGBUG  Excess_Sorcery is tested but never decremented: with any excess (Sorcery_Count > 4) Chaos and Nature are both raised to 3, converting more Sorcery nodes than the excess */
-        if(Sorcery_Count > 4)
-        {
-            Excess_Sorcery = (Sorcery_Count - 4);
-        }
-        else
-        {
-            Excess_Sorcery = 0;
-        }
+        if(Sorcery_Count > 4) { Excess_Sorcery = (Sorcery_Count - 4); }
+        else { Excess_Sorcery = 0; }
         while((Chaos_Count < 3) && (Excess_Sorcery > 0))
         {
             Chaos_Count++;
@@ -1436,8 +1368,7 @@ void Rebalance_Node_Types(int16_t wp)
 }
 
 
-// MGC o51p08
-// drake178: NEWG_SetSpecLands()
+// MGC o051p08
 /*
 ; PATCHED / rewritten in the worldgen customizer to
 ; include the inland lake fill inherited from v1.50
@@ -1479,6 +1410,7 @@ sets tt_Tundra1, tt_Desert1, tt_Swamp1
 void Generate_Climate_Terrain_Types(int16_t wp)
 {
     int16_t new_direction = 0;  /* ¿ DEDU  c&p error ? looks like? */
+    /* CLAUDE */  /* yes: here new_direction is only ever set to ST_UNDEFINED, never read (the stores below are tagged OGBUG); Generate_Landmasses() has the same variable and does use it */
     int16_t Steps_To_Take = 0;
     int16_t dir_chg = 0;  /* (Random(4) - 1), used to index dir_chg_tbl_wx/wy */
     int16_t direction = 0;
@@ -1503,27 +1435,16 @@ void Generate_Climate_Terrain_Types(int16_t wp)
     {
         for(itr_wx = 0; itr_wx < WORLD_WIDTH; itr_wx++)
         {
-            if(
-                (p_world_map[wp][itr_wy][itr_wx] == tt_Grasslands1)
-                ||
-                (p_world_map[wp][itr_wy][itr_wx] == tt_Forest1)
-            )
+            if((p_world_map[wp][itr_wy][itr_wx] == tt_Grasslands1) || (p_world_map[wp][itr_wy][itr_wx] == tt_Forest1))
             {
                 if((2 + Random(8)) >= itr_wy)  /* { 3, ..., 10 } >= { 2, ..., 7 } */
                 {
                     p_world_map[wp][itr_wy][itr_wx] = tt_Tundra1;
                 }
             }
-            if(
-                (p_world_map[wp][(WORLD_YMAX - itr_wy)][itr_wx] == tt_Grasslands1)
-                ||
-                (p_world_map[wp][(WORLD_YMAX - itr_wy)][itr_wx] == tt_Forest1)
-            )
+            if((p_world_map[wp][(WORLD_YMAX - itr_wy)][itr_wx] == tt_Grasslands1) || (p_world_map[wp][(WORLD_YMAX - itr_wy)][itr_wx] == tt_Forest1))
             {
-                if((2 + Random(8)) >= itr_wy)
-                {
-                    p_world_map[wp][(WORLD_YMAX - itr_wy)][itr_wx] = tt_Tundra1;
-                }
+                if((2 + Random(8)) >= itr_wy) { p_world_map[wp][(WORLD_YMAX - itr_wy)][itr_wx] = tt_Tundra1; }
             }
         }
     }
@@ -1540,31 +1461,25 @@ void Generate_Climate_Terrain_Types(int16_t wp)
         base_wx = (2 + Random((WORLD_WIDTH  - (3 * 2))));  // {  3, ..., 55 }
         base_wy = (8 + Random((WORLD_HEIGHT - (8 * 2))));  // {  9, ..., 25 }
         // if(p_world_map[wp][base_wy][base_wx] == tt_Forest1)
-        if(p_world_map[wp][base_wy][base_wx] == tt_Forest1)
-        {
-            p_world_map[wp][base_wy][base_wx] = tt_Desert1;
-        }
+        if(p_world_map[wp][base_wy][base_wx] == tt_Forest1) { p_world_map[wp][base_wy][base_wx] = tt_Desert1; }
         for(direction = 0; direction < 5; direction++)
         {
-            curr_wx = (base_wx + dir_chg_tbl_wx[direction]);
-            curr_wy = (base_wy + dir_chg_tbl_wy[direction]);
+            curr_wx = (base_wx + dir_chg_start_tbl_wx[direction]);
+            curr_wy = (base_wy + dir_chg_start_tbl_wy[direction]);
             new_direction = ST_UNDEFINED;  /* OGBUG: not used in this block - c&p error? */
             Steps_To_Take = (4 + Random(6));  // {5, ..., 10}
             for(Steps_Taken = 0; Steps_Taken < Steps_To_Take; Steps_Taken++)
             {
                 dir_chg = (Random(4) - 1);  // ¿ choose next direction with anti-straight-line bias ?
-                next_wx = (curr_wx + dir_chg_tbl_wx[dir_chg]);
-                next_wy = (curr_wy + dir_chg_tbl_wy[dir_chg]);
+                next_wx = (curr_wx + dir_chg_start_tbl_wx[dir_chg]);
+                next_wy = (curr_wy + dir_chg_start_tbl_wy[dir_chg]);
                 if(next_wx >= WORLD_WIDTH)  { next_wx -= WORLD_WIDTH;  }
                 if(next_wy >= WORLD_HEIGHT) { next_wy -= WORLD_HEIGHT; }
                 if(next_wx < 0) { next_wx += WORLD_WIDTH;  }
                 if(next_wy < 0) { next_wy += WORLD_HEIGHT; }
                 curr_wx = next_wx;
                 curr_wy = next_wy;
-                if(p_world_map[wp][curr_wy][curr_wx] != tt_Ocean)
-                {
-                    p_world_map[wp][curr_wy][curr_wx] = tt_Desert1;
-                }
+                if(p_world_map[wp][curr_wy][curr_wx] != tt_Ocean) { p_world_map[wp][curr_wy][curr_wx] = tt_Desert1; }
             }
         }
     }
@@ -1583,31 +1498,25 @@ void Generate_Climate_Terrain_Types(int16_t wp)
             base_wx = ( 1 + Random( (WORLD_WIDTH  - ( 2 * 2)) ) );  /* {  2, ..., 57 } */
             base_wy = (10 + Random( (WORLD_HEIGHT - (10 * 2)) ) );  /* { 11, ..., 30 } */
         } while((base_wy >= 35) && (base_wy <= 45));  /* OGBUG: out of bounds of the world map; was probably meant as a equitorial band? */
-        if(p_world_map[wp][base_wy][base_wx] == tt_Forest1)
-        {
-            p_world_map[wp][base_wy][base_wx] = tt_Swamp1;
-        }
+        if(p_world_map[wp][base_wy][base_wx] == tt_Forest1) { p_world_map[wp][base_wy][base_wx] = tt_Swamp1; }
         for(direction = 0; direction < 5; direction++)
         {
-            curr_wx = (base_wx + dir_chg_tbl_wx[direction]);
-            curr_wy = (base_wy + dir_chg_tbl_wy[direction]);
+            curr_wx = (base_wx + dir_chg_start_tbl_wx[direction]);
+            curr_wy = (base_wy + dir_chg_start_tbl_wy[direction]);
             new_direction = ST_UNDEFINED;  /* OGBUG: not used in this block - c&p error? */
             Steps_To_Take = (2 + Random(3));  /* {3, ..., 5} */
             for(Steps_Taken = 0; Steps_Taken < Steps_To_Take; Steps_Taken++)
             {
                 dir_chg = (Random(4) - 1);  // ¿ choose next direction with anti-straight-line bias ?
-                next_wx = (curr_wx + dir_chg_tbl_wx[dir_chg]);
-                next_wy = (curr_wy + dir_chg_tbl_wy[dir_chg]);
+                next_wx = (curr_wx + dir_chg_start_tbl_wx[dir_chg]);
+                next_wy = (curr_wy + dir_chg_start_tbl_wy[dir_chg]);
                 if(next_wx >= WORLD_WIDTH)  { next_wx -= WORLD_WIDTH;  }
                 if(next_wy >= WORLD_HEIGHT) { next_wy -= WORLD_HEIGHT; }
                 if(next_wx < 0) { next_wx += WORLD_WIDTH;  }
                 if(next_wy < 0) { next_wy += WORLD_HEIGHT; }
                 curr_wx = next_wx;
                 curr_wy = next_wy;
-                if(p_world_map[wp][curr_wy][curr_wx] == tt_Forest1)
-                {
-                    p_world_map[wp][curr_wy][curr_wx] = tt_Swamp1;
-                }
+                if(p_world_map[wp][curr_wy][curr_wx] == tt_Forest1) { p_world_map[wp][curr_wy][curr_wx] = tt_Swamp1; }
             }
         }
     }
@@ -1619,8 +1528,7 @@ void Generate_Climate_Terrain_Types(int16_t wp)
 
 }
 
-// MGC o51p09
-// drake178: NEWG_SetBaseLands()
+// MGC o051p09
 /*
 sets tt_Ocean, tt_Grasslands1, tt_Forest1, tt_Hills1, tt_Mountain1
 */
@@ -1653,7 +1561,7 @@ sets tt_Ocean, tt_Grasslands1, tt_Forest1, tt_Hills1, tt_Mountain1
 void Translate_Heightmap_To_Base_Terrain_Types(int16_t wp)
 {
     int16_t itr_wy = 0;
-    int16_t itr_wx = 0;  // _SI_
+    int16_t itr_wx = 0;
 
     TRACE_ENTER();
 
@@ -1667,26 +1575,11 @@ void Translate_Heightmap_To_Base_Terrain_Types(int16_t wp)
             }
         
             // NOTE(JimBalcomb,20260222): this is not how the branching looks in the Dasm
-            if(p_world_map[wp][itr_wy][itr_wx] >= 6)
-            {
-                p_world_map[wp][itr_wy][itr_wx] = tt_Mountain1;
-            }
-            else if(p_world_map[wp][itr_wy][itr_wx] >= 4)
-            {
-                p_world_map[wp][itr_wy][itr_wx] = tt_Hills1;
-            }
-            else if(p_world_map[wp][itr_wy][itr_wx] >= 2)
-            {
-                p_world_map[wp][itr_wy][itr_wx] = tt_Forest1;
-            }
-            else if(Random(4) == 1)
-            {
-                p_world_map[wp][itr_wy][itr_wx] = tt_Forest1;
-            }
-            else
-            {
-                p_world_map[wp][itr_wy][itr_wx] = tt_Grasslands1;
-            }
+            if(p_world_map[wp][itr_wy][itr_wx] >= 6) { p_world_map[wp][itr_wy][itr_wx] = tt_Mountain1; }
+            else if(p_world_map[wp][itr_wy][itr_wx] >= 4) { p_world_map[wp][itr_wy][itr_wx] = tt_Hills1; }
+            else if(p_world_map[wp][itr_wy][itr_wx] >= 2) { p_world_map[wp][itr_wy][itr_wx] = tt_Forest1; }
+            else if(Random(4) == 1) { p_world_map[wp][itr_wy][itr_wx] = tt_Forest1; }
+            else { p_world_map[wp][itr_wy][itr_wx] = tt_Grasslands1; }
         }
     }
 
@@ -1721,7 +1614,7 @@ void Add_Tundra(int16_t wp)
     int16_t num = 0;
     int16_t itr = 0;
     int16_t itr_wy = 0;
-    int16_t itr_wx = 0;  // _SI_
+    int16_t itr_wx = 0;
 
     TRACE_ENTER();
 
@@ -1751,7 +1644,7 @@ void Add_Tundra(int16_t wp)
 
 }
 
-// MGC o51p10
+// MGC o051p10
 /*
 ¿ populates _landmass[] ?
 per plane
@@ -1837,6 +1730,7 @@ void Generate_Landmasses(int16_t wp)
     n_sections = 8;  /* a spatial-spread quota */
     section_width  = 16;  // DEDU  shouldn't this be WORLD_WIDTH / 5 = 12 ?  alt. world map was 16 * 5 = 80 wide at some point?  or 48 or x / 2,3,4 32,48,64
     section_height = 11;  // DEDU shouldn't this be WORLD_HEIGHT / 5 =  8 ?  alt. world map was 11 * 5 = 55 high at some point?  or 33 or y / 2,3,4 22,33,44
+    /* CLAUDE */  /* the asm sets 8, 16 and 11 (mov [bp+var_18], 8 / 10h / 0Bh); with base_wx 7..52 and base_wy 7..32 the sections form a 4 x 3 grid of the [5][5] array, so the first 8 seeds go to 8 different of those 12 sections; why 16 x 11 is not in the asm */
     n_generated = 0;
     /* Set target land budget based on world settings */
     /* MoO2  ~ galaxy size, _NUM_STARS */
@@ -1860,10 +1754,7 @@ void Generate_Landmasses(int16_t wp)
             base_wy = (6 + Random(26));  // { 7, ..., 32}
             assert(base_wx >= 7);
             assert(base_wy >= 7);
-            if(n_sections <= 0)
-            {
-                break;
-            }
+            if(n_sections <= 0) { break; }
             if(map_sections[(base_wy / section_height)][(base_wx / section_width)] != 1)  // { 7, ..., 32 } / 11 = { 0, ..., 2 }; { 7, ..., 52 } / 16 = { 0, ..., 3 }
             {
                 map_sections[(base_wy / section_height)][(base_wx / section_width)] = 1;  // 8 of 12 sections? with portions unavailable?
@@ -1885,10 +1776,7 @@ void Generate_Landmasses(int16_t wp)
             steps_walked = 0;
             while((steps_walked < segment_length) && (n_generated <= n_needed))
             {
-                if(p_world_map[wp][curr_wy][curr_wx] == tt_Ocean)
-                {
-                    n_generated++;
-                }
+                if(p_world_map[wp][curr_wy][curr_wx] == tt_Ocean) { n_generated++; }
                 p_world_map[wp][curr_wy][curr_wx] = (p_world_map[wp][curr_wy][curr_wx] + 1);
 
                 /* Call procedural expansion logic */
@@ -1903,14 +1791,8 @@ void Generate_Landmasses(int16_t wp)
                     if(dir_chg == new_direction)
                     {
                         /* Probability to keep going in same direction decreases over time */
-                        if(Random((straight_run_length * 2)) != 1)
-                        {
-                            continue;  /* Pick a different direction */
-                        }
-                        else
-                        {
-                            straight_run_length++;
-                        }
+                        if(Random((straight_run_length * 2)) != 1) { continue;  /* Pick a different direction */ }
+                        else { straight_run_length++; }
                     }
                     else
                     {
@@ -1950,7 +1832,7 @@ void Generate_Landmasses(int16_t wp)
 }
 
 
-// MGC o51p11
+// MGC o051p11
 /**
  * @brief Generates all node locations, auras, and node types for both planes.
  *
@@ -2006,19 +1888,10 @@ somehow1:
             if(wy >= WORLD_HEIGHT) { wy -= WORLD_HEIGHT; }
             if(wx <  WORLD_XSTART) { wx += WORLD_WIDTH;  }
             if(wy <  WORLD_YSTART) { wy += WORLD_HEIGHT; }
-            // BUGBUG  should be consistent? 2 or 3 from poles? 2 or 3 from edges?
-            if(
-                (wx < 3)
-                ||
-                (wy < 2)
-                ||
-                (wx >= (WORLD_WIDTH - 3))
-                ||
-                (wy >= (WORLD_HEIGHT - 3))
-            )
-            {
-                continue;
-            }
+            /* OGBUG: uneven margins -- a node is kept 3 squares away from the west, east and south edges of the map, but only 2 from the north edge
+               (asm: x < 3, y < 2, x >= 57, y >= 37, on both planes). The margins were surely meant to be the same, so nodes can sit one row closer to the
+               north pole than to the south pole. */
+            if((wx < 3) || (wy < 2) || (wx >= (WORLD_WIDTH - 3)) || (wy >= (WORLD_HEIGHT - 3))) { continue; }
             if(
                 (p_world_map[ARCANUS_PLANE][wy][wx] != tt_Ocean)
                 ||
@@ -2027,10 +1900,7 @@ somehow1:
             {
                 for(itr2 = 0; itr2 < itr; itr2++)
                 {
-                    if(Delta_XY_With_Wrap(wx, wy, _NODES[itr2].wx, _NODES[itr2].wy, WORLD_WIDTH) < 3)
-                    {
-                        goto somehow1;
-                    }
+                    if(Delta_XY_With_Wrap(wx, wy, _NODES[itr2].wx, _NODES[itr2].wy, WORLD_WIDTH) < 3) { goto somehow1; }
                 }
                 _NODES[itr].wx = (int8_t)wx;
                 _NODES[itr].wy = (int8_t)wy;
@@ -2063,18 +1933,7 @@ Attempt_Myrror:
             if(wx <  WORLD_XSTART) { wx += WORLD_WIDTH;  }
             if(wy <  WORLD_YSTART) { wy += WORLD_HEIGHT; }
             /* OGBUG: north-pole margin is 2 (wy<2) while west/east/south are 3 — asm cmp wy,2 / cmp wy,37; preserved */
-            if(
-                (wx < 3)
-                ||
-                (wy < 2)
-                ||
-                (wx >= (WORLD_WIDTH - 3))
-                ||
-                (wy >= (WORLD_HEIGHT - 3))
-            )
-            {
-                continue;
-            }
+            if((wx < 3) || (wy < 2) || (wx >= (WORLD_WIDTH - 3)) || (wy >= (WORLD_HEIGHT - 3))) { continue; }
             if(
                 (p_world_map[ARCANUS_PLANE][wy][wx] != tt_Ocean)  /* OGBUG: should be MYRROR_PLANE, not ARCANUS_PLANE */
                 ||
@@ -2085,10 +1944,7 @@ Attempt_Myrror:
                 {
                     if(_NODES[itr2].wp == MYRROR_PLANE)
                     {
-                        if(Delta_XY_With_Wrap(wx, wy, _NODES[itr2].wx, _NODES[itr2].wy, WORLD_WIDTH) < 3)
-                        {
-                            goto Attempt_Myrror;
-                        }
+                        if(Delta_XY_With_Wrap(wx, wy, _NODES[itr2].wx, _NODES[itr2].wy, WORLD_WIDTH) < 3) { goto Attempt_Myrror; }
                     }
                 }
                 _NODES[itr].wx = (int8_t)wx;
@@ -2112,7 +1968,7 @@ Attempt_Myrror:
 }
 
 
-// MGC o51p12
+// MGC o051p12
 void Make_Aura(int16_t power, int8_t * wx_array, int8_t * wy_array, int16_t wx, int16_t wy)
 {
     int16_t invalid = 0;
@@ -2122,91 +1978,52 @@ void Make_Aura(int16_t power, int8_t * wx_array, int8_t * wy_array, int16_t wx, 
     int16_t curr_wx = 0;
     int16_t itr = 0;
     int16_t itr2 = 0;
-
     TRACE_ENTER();
-
     wx_array[0] = (int8_t)wx;
     wy_array[0] = (int8_t)wy;
-    /* ¿ 9, because within 1 map square ? */
+    /* the first 9 aura squares (the node and its 8 neighbours) fill the 3x3 block; this loop can reach no other square */
     for(itr = 1; ((itr < power) && (itr < 9)); itr++)
     {
         do
         {
             dir_chg_wx = (Random(4) - 1);
             dir_chg_wy = (Random(4) - 1);
-            curr_wx = (wx + dir_chg_tbl_wx[dir_chg_wx]);
-            curr_wy = (wy + dir_chg_tbl_wy[dir_chg_wy]);
+            curr_wx = (wx + dir_chg_step_tbl_wx[dir_chg_wx]);
+            curr_wy = (wy + dir_chg_step_tbl_wy[dir_chg_wy]);
             invalid = ST_FALSE;
             for(itr2 = 0; itr2 < itr; itr2++)
             {
-                if(
-                    (wx_array[itr2] == curr_wx)
-                    &&
-                    (wy_array[itr2] == curr_wy)
-                )
-                {
-                    invalid = ST_TRUE;
-                }
+                if((wx_array[itr2] == curr_wx) && (wy_array[itr2] == curr_wy)) { invalid = ST_TRUE; }
             }
-            if(
-                (curr_wx <= WORLD_XMIN)
-                ||
-                (curr_wy <= WORLD_YMIN)
-                ||
-                (curr_wx >= WORLD_XMAX)
-                ||
-                (curr_wy >= WORLD_YMAX)
-            )
-            {
-                invalid = ST_TRUE;
-            }
+            if((curr_wx <= WORLD_XMIN) || (curr_wy <= WORLD_YMIN) || (curr_wx >= WORLD_XMAX) || (curr_wy >= WORLD_YMAX)) { invalid = ST_TRUE; }
         } while(invalid == ST_TRUE);
         wx_array[itr] = (int8_t)curr_wx;
         wy_array[itr] = (int8_t)curr_wy;
     }
+    /* aura squares 10 and up spread into the 5x5 block: each offset is doubled half the time (Random(2)) */
     for(itr = 9; itr < power; itr++)
     {
         do
         {
             dir_chg_wx = (Random(4) - 1);
             dir_chg_wy = (Random(4) - 1);
-            curr_wx = (wx + (dir_chg_tbl_wx[dir_chg_wx] * Random(2)));
-            curr_wy = (wy + (dir_chg_tbl_wy[dir_chg_wy] * Random(2)));
+            curr_wx = (wx + (dir_chg_step_tbl_wx[dir_chg_wx] * Random(2)));
+            curr_wy = (wy + (dir_chg_step_tbl_wy[dir_chg_wy] * Random(2)));
             invalid = ST_FALSE;
             for(itr2 = 0; itr2 < itr; itr2++)
             {
-                if(
-                    (wx_array[itr2] == curr_wx)
-                    &&
-                    (wy_array[itr2] == curr_wy)
-                )
-                {
-                    invalid = ST_TRUE;
-                }
+                if((wx_array[itr2] == curr_wx) && (wy_array[itr2] == curr_wy)) { invalid = ST_TRUE; }
             }
-            if(
-                (curr_wx <= WORLD_XMIN)
-                ||
-                (curr_wy <= WORLD_YMIN)
-                ||
-                (curr_wx >= WORLD_XMAX)
-                ||
-                (curr_wy >= WORLD_YMAX)
-            )
-            {
-                invalid = ST_TRUE;
-            }
+            if((curr_wx <= WORLD_XMIN) || (curr_wy <= WORLD_YMIN) || (curr_wx >= WORLD_XMAX) || (curr_wy >= WORLD_YMAX)) { invalid = ST_TRUE; }
         } while(invalid == ST_TRUE);
         wx_array[itr] = (int8_t)curr_wx;
         wy_array[itr] = (int8_t)curr_wy;
     }
-
     TRACE_EXIT();
-
 }
 
 
-// MGC o51p13
+// MGC o051p13
 int16_t Aura_Overlap(int16_t node_idx)
 {
     int16_t wy_array[20] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -2230,11 +2047,7 @@ int16_t Aura_Overlap(int16_t node_idx)
         {
             for(itr3 = 0; itr3 < power; itr3++)
             {
-                if(
-                    (wx_array[itr3] == _NODES[itr1].Aura_Xs[itr2])
-                    &&
-                    (wy_array[itr3] == _NODES[itr1].Aura_Ys[itr2])
-                )
+                if((wx_array[itr3] == _NODES[itr1].Aura_Xs[itr2]) && (wy_array[itr3] == _NODES[itr1].Aura_Ys[itr2]))
                 {
                     TRACE_EXIT();
                     return ST_TRUE;
@@ -2249,7 +2062,7 @@ int16_t Aura_Overlap(int16_t node_idx)
 }
 
 
-// MGC o51p14
+// MGC o051p14
 void Set_Node_Type(int16_t power, int8_t * wx_array, int8_t * wy_array, int16_t wp, int8_t * type)
 {
     int16_t nature_bias = 0;
@@ -2265,37 +2078,21 @@ void Set_Node_Type(int16_t power, int8_t * wx_array, int8_t * wy_array, int16_t 
 
     for(itr = 0; itr < power; itr++)
     {
-        if(p_world_map[wp][wy_array[itr]][wx_array[itr]] == tt_Ocean)
-        {
-            sorcery_bias++;
-        }
-        if(
-            (p_world_map[wp][wy_array[itr]][wx_array[itr]] == tt_Mountain1)
-            ||
-            (p_world_map[wp][wy_array[itr]][wx_array[itr]] == tt_Desert1)
-        )
+        if(p_world_map[wp][wy_array[itr]][wx_array[itr]] == tt_Ocean) { sorcery_bias++; }
+        if((p_world_map[wp][wy_array[itr]][wx_array[itr]] == tt_Mountain1) || (p_world_map[wp][wy_array[itr]][wx_array[itr]] == tt_Desert1))
         {
             chaos_bias++;
         }
-        if(
-            (p_world_map[wp][wy_array[itr]][wx_array[itr]] == tt_Grasslands1)
-            ||
-            (p_world_map[wp][wy_array[itr]][wx_array[itr]] == tt_Forest1)
-        )
+        if((p_world_map[wp][wy_array[itr]][wx_array[itr]] == tt_Grasslands1) || (p_world_map[wp][wy_array[itr]][wx_array[itr]] == tt_Forest1))
         {
             nature_bias++;
         }
     }
-    /* NOTE(drake178): changed in v1.1 */
     /* OGBUG  the aura's ocean / mountain + desert / grassland + forest counts from the loop above are overwritten here by Random(25) / Random(15) / Random(15) and never used, so a node's realm ignores its aura terrain */
     sorcery_bias = Random(25);
     chaos_bias   = Random(15);
     nature_bias  = Random(15);
-    if(
-        (chaos_bias > sorcery_bias)
-        &&
-        (chaos_bias > nature_bias)
-    )
+    if((chaos_bias > sorcery_bias) && (chaos_bias > nature_bias))
     {
         p_world_map[wp][wy_array[0]][wx_array[0]] = tt_ChaosNode;
         *type = nt_Chaos;
@@ -2321,7 +2118,7 @@ void Set_Node_Type(int16_t power, int8_t * wx_array, int8_t * wy_array, int16_t 
 }
 
 
-// MGC o51p15
+// MGC o051p15
 /**
  * @brief Assigns a landmass id to a map square and merges overlapping landmasses.
  *
@@ -2362,7 +2159,7 @@ void Build_Landmass(int16_t wp, int16_t wx, int16_t wy)
     int16_t itr2 = 0;
     int16_t itr = 0;
     int16_t overlap_landmass_first = 0;  /* landmass_idx of the first landmass added to the array */
-    int16_t overlap_ctr = 0;  // _CX_
+    int16_t overlap_ctr = 0;
 
     TRACE_ENTER();
 
@@ -2431,6 +2228,7 @@ void Build_Landmass(int16_t wp, int16_t wx, int16_t wy)
     else
     {
         overlap_landmass_first = overlap_landmasses[0];  /* DEDU  Is there a more sophisticated option for selecting the primary landmass? */
+        /* CLAUDE */  /* the choice only decides which number survives: every other landmass touching the square is renumbered to it, so the merged shape is the same; merged-away numbers are not reused */
         for(itr = 1; itr < overlap_ctr; itr++)
         {
             if(overlap_landmasses[itr] != overlap_landmass_first)
@@ -2438,10 +2236,7 @@ void Build_Landmass(int16_t wp, int16_t wx, int16_t wy)
                 conflict_landmass_idx = overlap_landmasses[itr];
                 for(itr2 = itr; itr2 < overlap_ctr; itr2++)
                 {
-                    if(overlap_landmasses[itr2] == conflict_landmass_idx)
-                    {
-                        overlap_landmasses[itr2] = overlap_landmass_first;
-                    }
+                    if(overlap_landmasses[itr2] == conflict_landmass_idx) { overlap_landmasses[itr2] = overlap_landmass_first; }
                 }
                 for(itr_wy = 0; itr_wy < WORLD_HEIGHT; itr_wy++)
                 {
@@ -2463,7 +2258,7 @@ void Build_Landmass(int16_t wp, int16_t wx, int16_t wy)
 }
 
 
-// MGC o51p16
+// MGC o051p16
 /**
  * @brief Populates the global encounter table with towers, nodes, and random lairs.
  *
@@ -2495,7 +2290,7 @@ void Build_Landmass(int16_t wp, int16_t wx, int16_t wy)
  *       regardless, so realized count can be below attempted count.
  *
  * @see Create_Lair
- * @see Square_Is_Ocean_NewGame
+ * @see Square_Is_Sailable2_MGC
  * @see Delta_XY_With_Wrap
  */
 void Generate_Lairs(void)
@@ -2521,7 +2316,7 @@ void Generate_Lairs(void)
 
     for(itr = NUM_TOWERS; itr < (2 * NUM_TOWERS); itr++)
     {
-        memcpy(&_LAIRS[itr], &_LAIRS[(itr - NUM_TOWERS)], sizeof(struct s_LAIR));
+        Copy_Memory((uint8_t *)&_LAIRS[itr], (uint8_t *)&_LAIRS[(itr - NUM_TOWERS)], sizeof(struct s_LAIR));
         _LAIRS[itr].wp = MYRROR_PLANE;
     }
 
@@ -2544,29 +2339,17 @@ void Generate_Lairs(void)
         wx = (2 + Random((WORLD_WIDTH  - 2 - 2 - 2)));  // 54
         wy = (2 + Random((WORLD_HEIGHT - 2 - 2 - 2)));  // 34
 
-        if(Square_Is_Ocean_NewGame(wx, wy, wp) == ST_TRUE)
-        {
-            continue;
-        }
+        if(Square_Is_Sailable2_MGC(wx, wy, wp) == ST_TRUE) { continue; }
     
         for(itr2 = 0; ((itr + (2 * NUM_TOWERS) + NUM_NODES) > itr2); itr2++)
         {
-            if(Delta_XY_With_Wrap(wx, wy, _LAIRS[itr2].wx, _LAIRS[itr2].wy, WORLD_WIDTH) < 2)
-            {
-                break;
-            }
+            if(Delta_XY_With_Wrap(wx, wy, _LAIRS[itr2].wx, _LAIRS[itr2].wy, WORLD_WIDTH) < 2) { break; }
         }
         
         if(((2 * NUM_TOWERS) + NUM_NODES + itr) <= itr2)
         {
-            if(wp == ARCANUS_PLANE)
-            {
-                generate_lair_budget_value = (50 + (Random(29) * 50));
-            }
-            else
-            {
-                generate_lair_budget_value = (100 + (Random(24) * 100));
-            }
+            if(wp == ARCANUS_PLANE) { generate_lair_budget_value = (50 + (Random(29) * 50)); }
+            else { generate_lair_budget_value = (100 + (Random(24) * 100)); }
             Create_Lair(((2 * NUM_TOWERS) + NUM_NODES + itr), wp, wx, wy, generate_lair_budget_value, 4, generate_lair_budget_value);
             itr++;
         }
@@ -2583,29 +2366,17 @@ void Generate_Lairs(void)
         wx = (2 + Random((WORLD_WIDTH  - 2 - 2 - 2)));  // 54
         wy = (2 + Random((WORLD_HEIGHT - 2 - 2 - 2)));  // 34
 
-        if(Square_Is_Ocean_NewGame(wx, wy, wp) == ST_TRUE)
-        {
-            continue;
-        }
+        if(Square_Is_Sailable2_MGC(wx, wy, wp) == ST_TRUE) { continue; }
 
         for(itr2 = 0; (((2 * NUM_TOWERS) + NUM_NODES + strong_lair_count + itr) > itr2); itr2++)
         {
-            if(Delta_XY_With_Wrap(wx, wy, _LAIRS[itr2].wx, _LAIRS[itr2].wy, WORLD_WIDTH) < 2)
-            {
-                break;
-            }
+            if(Delta_XY_With_Wrap(wx, wy, _LAIRS[itr2].wx, _LAIRS[itr2].wy, WORLD_WIDTH) < 2) { break; }
         }
 
         if(((2 * NUM_TOWERS) + NUM_NODES + strong_lair_count + itr) <= itr2)
         {
-            if(wp == ARCANUS_PLANE)
-            {
-                generate_lair_budget_value = (Random(10) * 10);
-            }
-            else
-            {
-                generate_lair_budget_value = (Random(20) * 10);
-            }
+            if(wp == ARCANUS_PLANE) { generate_lair_budget_value = (Random(10) * 10); }
+            else { generate_lair_budget_value = (Random(20) * 10); }
             Create_Lair(((2 * NUM_TOWERS) + NUM_NODES + strong_lair_count + itr), wp, wx, wy, generate_lair_budget_value, 4, generate_lair_budget_value);
             itr++;
         }
@@ -2628,7 +2399,7 @@ void Generate_Lairs(void)
 }
 
 
-// MGC o51p17
+// MGC o051p17
 /**
  * @brief Initializes one lair/encounter record with guards and treasure.
  *
@@ -2647,8 +2418,8 @@ void Generate_Lairs(void)
  *    budget; then computes count and reduces remaining budget.
  * 6) Optionally picks secondary guardian unit (`guard2_*`) under remaining
  *    budget and 9-unit combined cap.
- * 7) Recomputes an effective treasure budget (`IDK`) from guardian value with
- *    additional scaling by difficulty and plane.
+ * 7) Computes the treasure budget (`loot_budget`) from the guardians' value,
+ *    scaled by difficulty and plane.
  * 8) Applies randomized loot outcomes (gold, mana, items, prisoner, spells,
  *    spellbook/retort special) with per-case qualifiers and budget deductions.
  * 9) If special reward tier exceeds 4, clears other treasure channels.
@@ -2657,7 +2428,7 @@ void Generate_Lairs(void)
  * @param wp World plane index for the lair location.
  * @param wx World X coordinate of lair location.
  * @param wy World Y coordinate of lair location.
- * @param niu_create_lair_parameter unknown parameter (currently unused).
+ * @param niu_create_lair_parameter OGBUG: unused -- never read (the callers pass the budget, 3, or a 1-4 value Generate_Lairs() works out from the node's power).
  * @param lair_type New-game lair type selector used for encounter type/race
  *                  rules (tower/node/random category paths).
  * @param budget Base encounter budget before internal scaling.
@@ -2666,8 +2437,8 @@ void Generate_Lairs(void)
  *
  * @note Mutates `_LAIRS[lair_idx]` in place and depends on global tables such
  *       as `_unit_type_table` and current `_difficulty`/`_magic` settings.
- * @warning Several known quirks/bugs in current logic are preserved (including
- *          assignment-in-condition paths and some fall-through behavior).
+ * @warning The original game's bugs are kept (see the OGBUG notes), including
+ *          the fall-through in the cave / dungeon / keep / monster lair race switch.
  */
 void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t niu_create_lair_parameter, int16_t lair_type, int16_t budget)
 {
@@ -2675,7 +2446,7 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
     int16_t divided_budget = 0;
     int16_t highest_cost = 0;
     int16_t selected_unit_type = 0;
-    int16_t Price = 0;
+    int16_t price = 0;
     int16_t race_type = 0;
     int16_t unit_type = 0;
     int16_t loot_budget = 0;
@@ -2693,7 +2464,7 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
     assert(wp < NUM_PLANES);
 #endif
 
-    budget = ((budget * (_difficulty + 1)) / 4);
+    budget = (int16_t)(((int32_t)budget * (_difficulty + 1)) / 4);
     _LAIRS[lair_idx].wx = (int8_t)wx;
     _LAIRS[lair_idx].wy = (int8_t)wy;
     _LAIRS[lair_idx].wp = (int8_t)wp;
@@ -2701,11 +2472,10 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
     switch(lair_type)
     {
         case 0:                { _LAIRS[lair_idx].type = lt_Tower;                    } break;
-        case (nt_Sorcery + 1): { _LAIRS[lair_idx].type = lt_Sorcery_Node;             } break;
-        case (nt_Nature  + 1): { _LAIRS[lair_idx].type = lt_Nature_Node;              } break;
         case (nt_Chaos   + 1): { _LAIRS[lair_idx].type = lt_Chaos_Node;               } break;
-        // default:               { _LAIRS[lair_idx].type = (lt_Cave + (Random(7) - 1)); } break;
-        /* CLAUDE */  /* REBUG */  case 4:                { _LAIRS[lair_idx].type = (lt_Cave + (Random(7) - 1)); } break;  /* asm: cmp bx, 4 / ja (no store above 4); index 4 -> loc_46881 */
+        case (nt_Nature  + 1): { _LAIRS[lair_idx].type = lt_Nature_Node;              } break;
+        case (nt_Sorcery + 1): { _LAIRS[lair_idx].type = lt_Sorcery_Node;             } break;
+        case 4:                { _LAIRS[lair_idx].type = (lt_Cave + (Random(7) - 1)); } break;
     }
 
     _LAIRS[lair_idx].Loot_Gold = 0;
@@ -2733,7 +2503,7 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
     {
         switch((Random(6) - 1))
         {
-            case 0:
+            case 0: { race_type = rt_Death;   } break;
             case 1: { race_type = rt_Death;   } break;
             case 2: { race_type = rt_Chaos;   } break;
             case 3: { race_type = rt_Life;    } break;
@@ -2741,18 +2511,12 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
             case 5: { race_type = rt_Sorcery; } break;
         }
     }
-    else if(
-        (_LAIRS[lair_idx].type == lt_Ancient_Temple)
-        ||
-        (_LAIRS[lair_idx].type == lt_Ruins)
-        ||
-        (_LAIRS[lair_idx].type == lt_Fallen_Temple)
-    )
+    else if((_LAIRS[lair_idx].type == lt_Ancient_Temple) || (_LAIRS[lair_idx].type == lt_Ruins) || (_LAIRS[lair_idx].type == lt_Fallen_Temple))
     {
         switch((Random(4) - 1))
         {
-            case 0:
-            case 1:
+            case 0: { race_type = rt_Death; } break;
+            case 1: { race_type = rt_Death; } break;
             case 2: { race_type = rt_Death; } break;
             case 3: { race_type = rt_Life; } break;
         }
@@ -2798,33 +2562,14 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
     {
         _LAIRS[lair_idx].guard1_unit_type = (uint8_t)selected_unit_type;
         _LAIRS[lair_idx].guard1_count = (budget / _unit_type_table[_LAIRS[lair_idx].guard1_unit_type].cost);
-        if(
-            (_LAIRS[lair_idx].guard1_count > 1)
-            &&
-            (Random(2) == 1)
-        )
-        {
-            _LAIRS[lair_idx].guard1_count -= 1;
-        }
+        if((_LAIRS[lair_idx].guard1_count > 1) && (Random(2) == 1)) { _LAIRS[lair_idx].guard1_count -= 1; }
         SETMAX(_LAIRS[lair_idx].guard1_count, 8);
         budget -= (_unit_type_table[_LAIRS[lair_idx].guard1_unit_type].cost * _LAIRS[lair_idx].guard1_count);
     }
 
     /* Pick Guard 2 */
-    /* CLAUDE */  /* REBUG */  /* asm: loc_46BF8: mov [bp+Tries], 0 before the guard1_count tests, and no Tries < 200 test (guard1_count is still 0 when Guard 1 was not found) */
     tries = 0;
-    // if(
-    //     (tries < 200)
-    //     &&
-    //     (_LAIRS[lair_idx].guard1_count != 9)  /* OGBUG: not possible, we just set the max to 8 */
-    //     &&
-    //     (_LAIRS[lair_idx].guard1_count != 0)
-    // )
-    if(
-        (_LAIRS[lair_idx].guard1_count != 9)  /* OGBUG: not possible, we just set the max to 8 */
-        &&
-        (_LAIRS[lair_idx].guard1_count != 0)
-    )
+    if((_LAIRS[lair_idx].guard1_count != 9)  /* OGBUG: not possible, we just set the max to 8 */ && (_LAIRS[lair_idx].guard1_count != 0))
     {
         // tries = 0;
         do
@@ -2864,21 +2609,15 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
         }
     }
 
-    if(_LAIRS[lair_idx].guard1_unit_type == 0)
-    {
-        _LAIRS[lair_idx].guard1_count = 0;
-    }
-    if(_LAIRS[lair_idx].guard2_unit_type == 0)
-    {
-        _LAIRS[lair_idx].guard2_count = 0;
-    }
+    if(_LAIRS[lair_idx].guard1_unit_type == 0) { _LAIRS[lair_idx].guard1_count = 0; }
+    if(_LAIRS[lair_idx].guard2_unit_type == 0) { _LAIRS[lair_idx].guard2_count = 0; }
     
     loot_budget = (_unit_type_table[_LAIRS[lair_idx].guard1_unit_type].cost * _LAIRS[lair_idx].guard1_count);
     LOG_INFO(LOG_CAT_GENERAL, "[LAIR_VAL] lair=%d step=init_guard1                          value=%d  (g1_cost=%d * g1_count=%d)",
         (int)lair_idx, (int)loot_budget,
         (int)_unit_type_table[_LAIRS[lair_idx].guard1_unit_type].cost,
         (int)_LAIRS[lair_idx].guard1_count);
-    // KNOWNBUG: this is not always the smaller part of the treasure budget
+    /* the second guard group counts at half its cost, even when it is worth more than the first */
     loot_budget += ((_unit_type_table[_LAIRS[lair_idx].guard2_unit_type].cost * _LAIRS[lair_idx].guard2_count) / 2);
     LOG_INFO(LOG_CAT_GENERAL, "[LAIR_VAL] lair=%d step=add_guard2                           value=%d  (g2_cost=%d * g2_count=%d / 2)",
         (int)lair_idx, (int)loot_budget,
@@ -2886,32 +2625,32 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
         (int)_LAIRS[lair_idx].guard2_count);
     if(_difficulty != god_Impossible)
     {
-        loot_budget = ((loot_budget * 4) / (_difficulty + 1));
+        loot_budget = (int16_t)(((int32_t)loot_budget * 4) / (_difficulty + 1));
         LOG_INFO(LOG_CAT_GENERAL, "[LAIR_VAL] lair=%d step=difficulty_scale                 value=%d  (* 4 / (difficulty+1) where difficulty=%d)",
             (int)lair_idx, (int)loot_budget, (int)_difficulty);
     }
     if(wp == ARCANUS_PLANE)
     {
-        loot_budget = ((loot_budget * (49 + Random(76))) / 100);
+        loot_budget = (int16_t)(((int32_t)loot_budget * (49 + Random(76))) / 100);
         LOG_INFO(LOG_CAT_GENERAL, "[LAIR_VAL] lair=%d step=plane_scale_arcanus              value=%d  (* (49 + Random(76)) / 100)",
             (int)lair_idx, (int)loot_budget);
     }
     else
     {
-        loot_budget = ((loot_budget * (75 + Random(100))) / 100);
+        loot_budget = (int16_t)(((int32_t)loot_budget * (75 + Random(100))) / 100);
         LOG_INFO(LOG_CAT_GENERAL, "[LAIR_VAL] lair=%d step=plane_scale_myrror               value=%d  (* (75 + Random(100)) / 100)",
             (int)lair_idx, (int)loot_budget);
     }
     SETMIN(loot_budget, 50);
     LOG_INFO(LOG_CAT_GENERAL, "[LAIR_VAL] lair=%d step=floor_50                             value=%d  (SETMIN max(value,50))",
         (int)lair_idx, (int)loot_budget);
-    if(lair_type == 0)  // New Game Lair Type - Temple
+    if(lair_type == 0)  /* New Game Lair Type - Tower */
     {
-        Price = Random(4);
-        loot_budget -= (((Price * Price) * 50) - 100);
-        _LAIRS[lair_idx].Spell_n_Special = (int8_t)Price;
+        price = Random(4);
+        loot_budget -= (((price * price) * 50) - 100);
+        _LAIRS[lair_idx].Spell_n_Special = (int8_t)price;
         LOG_INFO(LOG_CAT_GENERAL, "[LAIR_VAL] lair=%d step=temple_subtract                  value=%d  (-= (Price^2 * 50) - 100 where Price=%d)",
-            (int)lair_idx, (int)loot_budget, (int)Price);
+            (int)lair_idx, (int)loot_budget, (int)price);
     }
 
     while(loot_budget >= 50)
@@ -2923,13 +2662,13 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
             {
                 int16_t raw_price = (int16_t)(Random(20) * 10);
                 int16_t budget_at_clamp = loot_budget;
-                Price = raw_price;
-                SETMAX(Price, loot_budget);
-                Price = ((Price / 10) * 10);
+                price = raw_price;
+                SETMAX(price, loot_budget);
+                price = ((price / 10) * 10);
                 loot_budget -= 200;
-                _LAIRS[lair_idx].Loot_Gold += Price;
+                _LAIRS[lair_idx].Loot_Gold += price;
                 LOG_INFO(LOG_CAT_GENERAL, "[LAIR_VAL] lair=%d step=switch_case_0_1_gold              value=%d  (-= 200, Loot_Gold=%d, raw_Random20x10=%d, budget_at_clamp=%d, clamped=%d)",
-                    (int)lair_idx, (int)loot_budget, (int)Price,
+                    (int)lair_idx, (int)loot_budget, (int)price,
                     (int)raw_price, (int)budget_at_clamp, (raw_price > budget_at_clamp) ? 1 : 0);
             } break;
             case 2:
@@ -2937,13 +2676,13 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
             {
                 int16_t raw_price = (int16_t)(Random(20) * 10);
                 int16_t budget_at_clamp = loot_budget;
-                Price = raw_price;
-                SETMAX(Price, loot_budget);
-                Price = ((Price / 10) * 10);
+                price = raw_price;
+                SETMAX(price, loot_budget);
+                price = ((price / 10) * 10);
                 loot_budget -= 200;
-                _LAIRS[lair_idx].Loot_Mana += Price;
+                _LAIRS[lair_idx].Loot_Mana += price;
                 LOG_INFO(LOG_CAT_GENERAL, "[LAIR_VAL] lair=%d step=switch_case_2_3_mana              value=%d  (-= 200, Loot_Mana=%d, raw_Random20x10=%d, budget_at_clamp=%d, clamped=%d)",
-                    (int)lair_idx, (int)loot_budget, (int)Price,
+                    (int)lair_idx, (int)loot_budget, (int)price,
                     (int)raw_price, (int)budget_at_clamp, (raw_price > budget_at_clamp) ? 1 : 0);
             } break;
             case 4:
@@ -2957,22 +2696,18 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
                 // ; value:    400 - 3000
                 // ; max:      3
                 // ; rounded down to the nearest 10 that fits the budget
-                if(
-                    (_LAIRS[lair_idx].Item_Count < 3)
-                    &&
-                    (loot_budget >= 300)
-                )
+                if((_LAIRS[lair_idx].Item_Count < 3) && (loot_budget >= 300))
                 {
                     int16_t raw_price = (int16_t)(300 + (Random(27) * 100));
                     int16_t budget_at_clamp = loot_budget;
-                    Price = raw_price;
-                    SETMAX(Price, loot_budget);
-                    Price = ((Price / 10) * 10);
-                    loot_budget -= Price;
-                    _LAIRS[lair_idx].Item_Values[_LAIRS[lair_idx].Item_Count] = Price;
+                    price = raw_price;
+                    SETMAX(price, loot_budget);
+                    price = ((price / 10) * 10);
+                    loot_budget -= price;
+                    _LAIRS[lair_idx].Item_Values[_LAIRS[lair_idx].Item_Count] = price;
                     _LAIRS[lair_idx].Item_Count += 1;
                     LOG_INFO(LOG_CAT_GENERAL, "[LAIR_VAL] lair=%d step=switch_case_4_5_6_7_8_item       value=%d  (-= Price=%d, Item_Count=%d, raw_300pRandom27x100=%d, budget_at_clamp=%d, clamped=%d)",
-                        (int)lair_idx, (int)loot_budget, (int)Price, (int)_LAIRS[lair_idx].Item_Count,
+                        (int)lair_idx, (int)loot_budget, (int)price, (int)_LAIRS[lair_idx].Item_Count,
                         (int)raw_price, (int)budget_at_clamp, (raw_price > budget_at_clamp) ? 1 : 0);
                 }
                 else
@@ -2988,11 +2723,7 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
                 // ; qualify:  400
                 // ; value:    1000
                 // ; max:      1
-                if(
-                    (loot_budget >= 400)
-                    &&
-                    (_LAIRS[lair_idx].Misc_Flags == 0)  /* Prisoner */
-                )
+                if((loot_budget >= 400) && (_LAIRS[lair_idx].Misc_Flags == 0)  /* Prisoner */)
                 {
                     _LAIRS[lair_idx].Misc_Flags = 1;  /* Prisoner */
                     loot_budget -= 1000;
@@ -3016,23 +2747,19 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
                 // ; if there is already a spell in the hoard, the new
                 // ; rarity is added to the old one, allowing higher
                 // ; rarities to be awarded cheaper than they should be
-                Price = Random(4);
-                if(
-                    (((Price * Price) * 50) <= loot_budget)
-                    &&
-                    (_LAIRS[lair_idx].Spell_n_Special < 4)
-                )
+                price = Random(4);
+                if((((price * price) * 50) <= loot_budget) && (_LAIRS[lair_idx].Spell_n_Special < 4))
                 {
-                    loot_budget -= ((Price * Price) * 50);
-                    _LAIRS[lair_idx].Spell_n_Special += Price;
+                    loot_budget -= ((price * price) * 50);
+                    _LAIRS[lair_idx].Spell_n_Special += price;
                     SETMAX(_LAIRS[lair_idx].Spell_n_Special, 4);
                     LOG_INFO(LOG_CAT_GENERAL, "[LAIR_VAL] lair=%d step=switch_case_10_11_12_spell      value=%d  (-= (Price^2 * 50) where Price=%d, Spell_n_Special=%d)",
-                        (int)lair_idx, (int)loot_budget, (int)Price, (int)_LAIRS[lair_idx].Spell_n_Special);
+                        (int)lair_idx, (int)loot_budget, (int)price, (int)_LAIRS[lair_idx].Spell_n_Special);
                 }
                 else
                 {
                     LOG_INFO(LOG_CAT_GENERAL, "[LAIR_VAL] lair=%d step=switch_case_10_11_12_spell_skip value=%d  (no qualify: Price=%d, Spell_n_Special=%d)",
-                        (int)lair_idx, (int)loot_budget, (int)Price, (int)_LAIRS[lair_idx].Spell_n_Special);
+                        (int)lair_idx, (int)loot_budget, (int)price, (int)_LAIRS[lair_idx].Spell_n_Special);
                 }
             } break;
             case 13:
@@ -3044,12 +2771,8 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
                 // ; max:      2
                 // ; always 2 if there's at least 2k budget remaining
                 // ; (discards all other treasure in the end)
-                Price = Random(4);
-                if(
-                    (Price == 1)
-                    &&
-                    (loot_budget >= 3000)
-                )
+                price = Random(4);
+                if((price == 1) && (loot_budget >= 3000))
                 {
                     _LAIRS[lair_idx].Spell_n_Special = 6;
                     loot_budget -= 3000;
@@ -3099,12 +2822,27 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
 }
 
 
-// MGC o51p18
-// drake178: UU_UNIT_RandomRacial()
-// UU_UNIT_RandomRacial()
+// MGC o051p18
+/*
+    A random unit type (Random(197)) of the race, with upkeep <= max_upkeep and a melee attack; up to 500 tries. After the first 50, every 10th try lowers max_upkeep by 1
+    (not below 0). Returns 0 when nothing fits.
+*/
+/* OGBUG: dead code -- no caller */
+int16_t Random_Racial_Unit_Type(int16_t race_type, int16_t max_upkeep)
+{
+    int16_t random_result = 0;
+    int16_t itr = 0;
+    for(itr = 0; itr < 500; itr++)
+    {
+        random_result = Random(197);
+        if((_unit_type_table[random_result].race_type == race_type) && (_unit_type_table[random_result].Upkeep <= max_upkeep) && (_unit_type_table[random_result].Melee != 0)) { return random_result; }
+        if((itr > 50) && ((itr % 10) == 0) && (max_upkeep > 0)) { max_upkeep--; }
+    }
+    return 0;
+}
 
 
-// MGC o51p19
+// MGC o051p19
 /**
  * @brief Autotiles desert-class squares across both world planes.
  *
@@ -3127,7 +2865,7 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
  * - `128` = W
  *
  * Mask bits are only added when the neighbor is inside map bounds and
- * `Square_Is_Desert_NewGame(...) == ST_FALSE` for that neighbor. A mask of
+ * `Square_Is_Desert_MGC(...) == ST_FALSE` for that neighbor. A mask of
  * zero is normalized to `tt_Desert1`.
  *
  * Write-back behavior:
@@ -3148,7 +2886,7 @@ void Create_Lair(int16_t lair_idx, int16_t wp, int16_t wx, int16_t wy, int16_t n
  * @note Relies on global arrays (`p_world_map`, `_landmasses`) and helper
  *       functions/macros used by map generation.
  */
-void Desert_Autotile(void)
+void Set_Desert_Terrain_Types(void)
 {
     int16_t * terrtype = 0;
     int16_t wy_offset = 0;
@@ -3161,8 +2899,8 @@ void Desert_Autotile(void)
 
     TRACE_ENTER();
 
-    terrtype = (int16_t *)Near_Allocate_First((5 * 512));
-    LBX_Load_Data_Static(terrtype_lbx_file__MGC_ovr051, 0, (SAMB_ptr)terrtype, 0, 5, 512);
+    terrtype = (int16_t *)Allocate_First_Block_Near((5 * 512));
+    Farload_Data_Static(terrtype_lbx_file__MGC_ovr051, 0, terrtype, 0, 5, 512);
 
 
     /* Phase 1: Update landmasses for dry lakes */
@@ -3172,7 +2910,7 @@ void Desert_Autotile(void)
         {
             for(wx = 0; wx < WORLD_WIDTH; wx++)
             {
-                if(p_world_map[wp][wy][wx] == _1Desert)  /* these were created by River_Autotile() */
+                if(p_world_map[wp][wy][wx] == _1Desert)  /* these were created by Set_River_Terrain_Types() */
                 {
                     for(wy_offset = -1; wy_offset < 2; wy_offset++)
                     {
@@ -3211,61 +2949,37 @@ void Desert_Autotile(void)
                 )
                 {
                     mask = 0;
-                    if(Square_Is_Desert_NewGame((wx - 1), (wy - 1), wp) == ST_FALSE)  /* NW */
+                    if(Square_Is_Desert_MGC((wx - 1), (wy - 1), wp) == ST_FALSE)  /* NW */
                     {
-                        if(((wx - 1) >= 0) && ((wy - 1) >= 0))
-                        {
-                            mask += 1;
-                        }
+                        if(((wx - 1) >= 0) && ((wy - 1) >= 0)) { mask += 1; }
                     }
-                    if(Square_Is_Desert_NewGame((wx    ), (wy - 1), wp) == ST_FALSE)  /* N */
+                    if(Square_Is_Desert_MGC((wx    ), (wy - 1), wp) == ST_FALSE)  /* N */
                     {
-                        if((wy - 1) >= 0)
-                        {
-                            mask += 2;
-                        }
+                        if((wy - 1) >= 0) { mask += 2; }
                     }
-                    if(Square_Is_Desert_NewGame((wx + 1), (wy - 1), wp) == ST_FALSE)  /* NE */
+                    if(Square_Is_Desert_MGC((wx + 1), (wy - 1), wp) == ST_FALSE)  /* NE */
                     {
-                        if(((wx + 1) < WORLD_WIDTH) && ((wy - 1) >= 0))
-                        {
-                            mask += 4;
-                        }
+                        if(((wx + 1) < WORLD_WIDTH) && ((wy - 1) >= 0)) { mask += 4; }
                     }
-                    if(Square_Is_Desert_NewGame((wx + 1), (wy    ), wp) == ST_FALSE)  /* E */
+                    if(Square_Is_Desert_MGC((wx + 1), (wy    ), wp) == ST_FALSE)  /* E */
                     {
-                        if((wx + 1) < WORLD_WIDTH)
-                        {
-                            mask += 8;
-                        }
+                        if((wx + 1) < WORLD_WIDTH) { mask += 8; }
                     }
-                    if(Square_Is_Desert_NewGame((wx + 1), (wy + 1), wp) == ST_FALSE)  /* SE */
+                    if(Square_Is_Desert_MGC((wx + 1), (wy + 1), wp) == ST_FALSE)  /* SE */
                     {
-                        if(((wx + 1) < WORLD_WIDTH) && ((wy + 1) < WORLD_HEIGHT))
-                        {
-                            mask += 16;
-                        }
+                        if(((wx + 1) < WORLD_WIDTH) && ((wy + 1) < WORLD_HEIGHT)) { mask += 16; }
                     }
-                    if(Square_Is_Desert_NewGame((wx    ), (wy + 1), wp) == ST_FALSE)  /* S */
+                    if(Square_Is_Desert_MGC((wx    ), (wy + 1), wp) == ST_FALSE)  /* S */
                     {
-                        if((wy + 1) < WORLD_HEIGHT)
-                        {
-                            mask += 32;
-                        }
+                        if((wy + 1) < WORLD_HEIGHT) { mask += 32; }
                     }
-                    if(Square_Is_Desert_NewGame((wx - 1), (wy + 1), wp) == ST_FALSE)  /* SW */
+                    if(Square_Is_Desert_MGC((wx - 1), (wy + 1), wp) == ST_FALSE)  /* SW */
                     {
-                        if(((wx - 1) >= 0) && ((wy + 1) < WORLD_HEIGHT))
-                        {
-                            mask += 64;
-                        }
+                        if(((wx - 1) >= 0) && ((wy + 1) < WORLD_HEIGHT)) { mask += 64; }
                     }
-                    if(Square_Is_Desert_NewGame((wx - 1), (wy    ), wp) == ST_FALSE)  /* W */
+                    if(Square_Is_Desert_MGC((wx - 1), (wy    ), wp) == ST_FALSE)  /* W */
                     {
-                        if((wx - 1) >= 0)
-                        {
-                            mask += 128;
-                        }
+                        if((wx - 1) >= 0) { mask += 128; }
                     }
 
                     if(mask > 0)
@@ -3288,7 +3002,7 @@ void Desert_Autotile(void)
 }
 
 
-// MGC o51p20
+// MGC o051p20
 /*
 Looks to be a form of Bitmask Autotiling.
 This is a popular method of smoothing that assigns binary values to neighboring positions.
@@ -3299,6 +3013,7 @@ The process:
 It looks like SimTex then had tables of specific terrain types maps to those sums, in TERRTYPE.LBX.
 
 TODO  turn TERRTYPE.LBX into C code
+*/  /* CLAUDE */  /* open project task, not a code question: TERRTYPE.LBX record 0 is still loaded at run time (terrtype_lbx_file__MGC_ovr051) */  /*
 sanity check the values, see if you can prove that the data for Hills got mangled
 
 ...Shore...single base terrain type...distinct Shore subtypes
@@ -3336,7 +3051,7 @@ sanity check the values, see if you can prove that the data for Hills got mangle
  * @warning Because passes are sequential and in-place, earlier pass outputs may
  *          influence mask inputs in later passes.
  */
-void Simtex_Autotiling(void)
+void Set_Edge_Terrain_Types(void)
 {
     int16_t * terrtype = 0;
     int16_t adj_wx = 0;
@@ -3348,8 +3063,8 @@ void Simtex_Autotiling(void)
 
     TRACE_ENTER();
 
-    terrtype = (int16_t *)Near_Allocate_First((5 * 512));
-    LBX_Load_Data_Static(terrtype_lbx_file__MGC_ovr051, 0, (SAMB_ptr)terrtype, 0, 5, 512);
+    terrtype = (int16_t *)Allocate_First_Block_Near((5 * 512));
+    Farload_Data_Static(terrtype_lbx_file__MGC_ovr051, 0, terrtype, 0, 5, 512);
 
 /*
     BEGIN:  Ocean
@@ -3366,51 +3081,26 @@ void Simtex_Autotiling(void)
                     // NW: {-1,-1}
                     adj_wx = (wx - 1);
                     if(adj_wx < 0) { adj_wx += WORLD_WIDTH; }
-                    if(
-                        (p_world_map[wp][(wy - 1)][adj_wx] >= tte_Grasslands)
-                        &&
-                        (p_world_map[wp][(wy - 1)][adj_wx] <= tte_Hills)
-                        &&
-                        ((wy - 1) >= 0)
-                    )
+                    if((p_world_map[wp][(wy - 1)][adj_wx] >= tte_Grasslands) && (p_world_map[wp][(wy - 1)][adj_wx] <= tte_Hills) && ((wy - 1) >= 0))
                     {
                         mask += 1;
                     }
                     // N: {0,-1}
-                    if(
-                        (p_world_map[wp][(wy - 1)][wx] >= tte_Grasslands)
-                        &&
-                        (p_world_map[wp][(wy - 1)][wx] <= tte_Hills)
-                        &&
-                        ((wy - 1) >= 0)
-                    )
+                    if((p_world_map[wp][(wy - 1)][wx] >= tte_Grasslands) && (p_world_map[wp][(wy - 1)][wx] <= tte_Hills) && ((wy - 1) >= 0))
                     {
                         mask += 2;
                     }
                     // NE: {+1,-1}
                     adj_wx = (wx + 1);
                     if(adj_wx >= WORLD_WIDTH) { adj_wx -= WORLD_WIDTH; }
-                    if(
-                        (p_world_map[wp][(wy - 1)][adj_wx] >= tte_Grasslands)
-                        &&
-                        (p_world_map[wp][(wy - 1)][adj_wx] <= tte_Hills)
-                        &&
-                        ((wy - 1) >= 0)
-                    )
+                    if((p_world_map[wp][(wy - 1)][adj_wx] >= tte_Grasslands) && (p_world_map[wp][(wy - 1)][adj_wx] <= tte_Hills) && ((wy - 1) >= 0))
                     {
                         mask += 4;
                     }
                     // E: {+1,0}
                     adj_wx = (wx + 1);
                     if(adj_wx >= WORLD_WIDTH) { adj_wx -= WORLD_WIDTH; }
-                    if(
-                        (p_world_map[wp][wy][adj_wx] >= tte_Grasslands)
-                        &&
-                        (p_world_map[wp][wy][adj_wx] <= tte_Hills)
-                    )
-                    {
-                        mask += 8;
-                    }
+                    if((p_world_map[wp][wy][adj_wx] >= tte_Grasslands) && (p_world_map[wp][wy][adj_wx] <= tte_Hills)) { mask += 8; }
                     // SE: {+1,+1}
                     adj_wx = (wx + 1);
                     if(adj_wx >= WORLD_WIDTH) { adj_wx -= WORLD_WIDTH; }
@@ -3451,14 +3141,7 @@ void Simtex_Autotiling(void)
                     // W: {-1,0}
                     adj_wx = (wx - 1);
                     if(adj_wx < 0) { adj_wx += WORLD_WIDTH; }
-                    if(
-                        (p_world_map[wp][wy][adj_wx] >= tte_Grasslands)
-                        &&
-                        (p_world_map[wp][wy][adj_wx] <= tte_Hills)
-                    )
-                    {
-                        mask += 128;
-                    }
+                    if((p_world_map[wp][wy][adj_wx] >= tte_Grasslands) && (p_world_map[wp][wy][adj_wx] <= tte_Hills)) { mask += 128; }
                     if(mask > 0)
                     {
                         terrain_subtype_index = terrtype[mask];
@@ -3481,10 +3164,7 @@ void Simtex_Autotiling(void)
         {
             for(wx = 0; wx < WORLD_WIDTH; wx++)
             {
-                if(p_world_map[wp][wy][wx] != tte_Mountain)
-                {
-                    continue;
-                }
+                if(p_world_map[wp][wy][wx] != tte_Mountain) { continue; }
                 mask = 0;
                 // NW: {-1,-1}
                 if(
@@ -3654,17 +3334,11 @@ void Simtex_Autotiling(void)
         {
             for(wx = 0; wx < WORLD_WIDTH; wx++)
             {
-                if(p_world_map[wp][wy][wx] != tte_Tundra)
-                {
-                    continue;
-                }
+                if(p_world_map[wp][wy][wx] != tte_Tundra) { continue; }
                 mask = 0;
                 // NW: {-1,-1}
                 adj_wx = (wx - 1);
-                if(adj_wx < 0)
-                {
-                    adj_wx += WORLD_WIDTH;
-                }
+                if(adj_wx < 0) { adj_wx += WORLD_WIDTH; }
                 if(
                     (p_world_map[wp][(wy - 1)][adj_wx] != tte_Tundra)
                     &&
@@ -3696,10 +3370,7 @@ void Simtex_Autotiling(void)
                 }
                 // NE: {+1,-1}
                 adj_wx = (wx + 1);
-                if(adj_wx >= WORLD_WIDTH)
-                {
-                    adj_wx -= WORLD_WIDTH;
-                }
+                if(adj_wx >= WORLD_WIDTH) { adj_wx -= WORLD_WIDTH; }
                 if(
                     (p_world_map[wp][(wy - 1)][adj_wx] != tte_Tundra)
                     &&
@@ -3716,10 +3387,7 @@ void Simtex_Autotiling(void)
                 }
                 // E: {+1,0}
                 adj_wx = (wx + 1);
-                if(adj_wx >= WORLD_WIDTH)
-                {
-                    adj_wx -= WORLD_WIDTH;
-                }
+                if(adj_wx >= WORLD_WIDTH) { adj_wx -= WORLD_WIDTH; }
                 if(
                     (p_world_map[wp][wy][adj_wx] != tte_Tundra)
                     &&
@@ -3736,10 +3404,7 @@ void Simtex_Autotiling(void)
                 }
                 // SE: {+1,+1}
                 adj_wx = (wx + 1);
-                if(adj_wx >= WORLD_WIDTH)
-                {
-                    adj_wx -= WORLD_WIDTH;
-                }
+                if(adj_wx >= WORLD_WIDTH) { adj_wx -= WORLD_WIDTH; }
                 /* OGBUG: AVRL  overflows p_world_map, because of wy=39+1 on wp=1 */
                 if(
                     (p_world_map[wp][(wy + 1)][adj_wx] != tte_Tundra)
@@ -3773,10 +3438,7 @@ void Simtex_Autotiling(void)
                 }
                 // SW: {-1,+1}
                 adj_wx = (wx - 1);
-                if(adj_wx < 0)
-                {
-                    adj_wx += WORLD_WIDTH;
-                }
+                if(adj_wx < 0) { adj_wx += WORLD_WIDTH; }
                 /* OGBUG: AVRL  overflows p_world_map, because of wy=39+1 on wp=1 */
                 if(
                     (p_world_map[wp][(wy + 1)][adj_wx] != tte_Tundra)
@@ -3794,10 +3456,7 @@ void Simtex_Autotiling(void)
                 }
                 // W: {-1,0}
                 adj_wx = (wx - 1);
-                if(adj_wx < 0)
-                {
-                    adj_wx += WORLD_WIDTH;
-                }
+                if(adj_wx < 0) { adj_wx += WORLD_WIDTH; }
                 if(
                     (p_world_map[wp][wy][adj_wx] != tte_Tundra)
                     &&
@@ -3810,10 +3469,7 @@ void Simtex_Autotiling(void)
                 {
                     mask += 128;
                 }
-                if(mask > 0)
-                {
-                    p_world_map[wp][wy][wx] = (600 + terrtype[mask]);
-                }
+                if(mask > 0) { p_world_map[wp][wy][wx] = (600 + terrtype[mask]); }
             }
         }
     }
@@ -3830,10 +3486,7 @@ void Simtex_Autotiling(void)
         {
             for(wx = 0; wx < WORLD_WIDTH; wx++)
             {
-                if(p_world_map[wp][wy][wx] != tte_Hills)
-                {
-                    continue;
-                }
+                if(p_world_map[wp][wy][wx] != tte_Hills) { continue; }
                 mask = 0;
                 // NW: {-1,-1}
                 if(
@@ -3983,10 +3636,7 @@ void Simtex_Autotiling(void)
                 // /* OGBUG: no-cardinal conversion causes the square to become Grassland instead e.g., Hills pass writes 16 + terrtype[256+mask] → 0xA4 + 16 = 0xB4 = tt_Grasslands4. The lone hill becomes grassland. */
                 /* CLAUDE */  /* corrected the note above: a lone hill (mask 0) is not rewritten; it is a hill whose hill neighbours are all diagonal that turns to grassland */
                 /* OGBUG  the Hills pass reads the Mountain table (terrtype[256 + mask], asm [si+200h]) + 16: for every mask with no N / E / S / W bit (hill neighbours on the diagonals only) TERRTYPE.LBX holds 0xA4 there, so the hill is written as 0xA4 + 16 = 0xB4 = tt_Grasslands4 */
-                if(mask > 0)
-                {
-                    p_world_map[wp][wy][wx] = (16 + terrtype[(256 + mask)]);
-                }
+                if(mask > 0) { p_world_map[wp][wy][wx] = (16 + terrtype[(256 + mask)]); }
 
             }
         }
@@ -3999,7 +3649,7 @@ void Simtex_Autotiling(void)
 
 }
 
-// MGC o51p21
+// MGC o051p21
 /**
  * @brief Randomizes visual terrain variants for selected base terrain classes.
  *
@@ -4033,7 +3683,7 @@ void Simtex_Autotiling(void)
  *          `1, 2, 3, 4` while `shuffle = Random(3)`; this leaves one intended
  *          tundra variant path unreachable and keeps case-2 as a no-op.
  */
-void Shuffle_Terrains(void)
+void Randomize_Terrain_Types(void)
 {
     int16_t * terrtype = 0;
     int16_t shuffle = 0;
@@ -4044,8 +3694,8 @@ void Shuffle_Terrains(void)
     TRACE_ENTER();
 
     /* OGBUG: this terrtype load is never used (is in Desert_Autile()) */
-    terrtype = (int16_t *)Near_Allocate_First(5 * 512);
-    LBX_Load_Data_Static(terrtype_lbx_file__MGC_ovr051, 0, (SAMB_ptr)terrtype, 0, 5, 512);
+    terrtype = (int16_t *)Allocate_First_Block_Near(5 * 512);
+    Farload_Data_Static(terrtype_lbx_file__MGC_ovr051, 0, terrtype, 0, 5, 512);
 
     for(wp = 0; wp < NUM_PLANES; wp++)
     {
@@ -4169,7 +3819,7 @@ void Shuffle_Terrains(void)
 }
 
 
-// MGC o51p22
+// MGC o051p22
 /**
  * @brief Attempts to generate one valid river path on the specified world plane.
  *
@@ -4202,13 +3852,13 @@ void Shuffle_Terrains(void)
  * 8) On success, writes `1000` river placeholders for each stored path square.
  *
  * Final river graphic selection and shore outlet shaping are deferred to
- * `River_Autotile()`.
+ * `Set_River_Terrain_Types()`.
  *
  * @note
  * This function mutates global map state (`p_world_map`) and relies on multiple
  * global terrain-query helpers and direction tables.
  *
- * @see River_Autotile
+ * @see Set_River_Terrain_Types
  */
 int16_t Generate_River(int16_t wp)
 {
@@ -4241,19 +3891,19 @@ int16_t Generate_River(int16_t wp)
     // _AllDesert1     = 0xA5, /* 165  AKA tt_Desert1     */
     // tte_Grasslands4 = 0xB4, /* 180  AKA tt_Grasslands4 */
     if(_map_square_terrain_specials[((wp * WORLD_SIZE) + (base_wy * WORLD_WIDTH) + base_wx)] != 0) { return ST_FALSE; }
-    if(Square_Is_Ocean_NewGame((base_wx - 1), (base_wy - 1), wp) == ST_TRUE) { return ST_FALSE; } /* NW */
-    if(Square_Is_Ocean_NewGame((base_wx - 1), (base_wy    ), wp) == ST_TRUE) { return ST_FALSE; } /* W  */
-    if(Square_Is_Ocean_NewGame((base_wx - 1), (base_wy + 1), wp) == ST_TRUE) { return ST_FALSE; } /* SW */
-    if(Square_Is_Ocean_NewGame((base_wx    ), (base_wy - 1), wp) == ST_TRUE) { return ST_FALSE; } /* N  */
-    if(Square_Is_Ocean_NewGame((base_wx    ), (base_wy    ), wp) == ST_TRUE) { return ST_FALSE; } /* C  */
-    if(Square_Is_Ocean_NewGame((base_wx    ), (base_wy + 1), wp) == ST_TRUE) { return ST_FALSE; } /* S  */
-    if(Square_Is_Ocean_NewGame((base_wx + 1), (base_wy - 1), wp) == ST_TRUE) { return ST_FALSE; } /* NE */
-    if(Square_Is_Ocean_NewGame((base_wx + 1), (base_wy    ), wp) == ST_TRUE) { return ST_FALSE; } /* W  */
-    if(Square_Is_Ocean_NewGame((base_wx + 1), (base_wy + 1), wp) == ST_TRUE) { return ST_FALSE; } /* SE */
-    if(Square_Is_Mountain_NewGame(base_wx, base_wy, wp) == ST_TRUE) { return ST_FALSE; }
-    if(Square_Is_Hills_NewGame(   base_wx, base_wy, wp) == ST_TRUE) { return ST_FALSE; }
-    if(Square_Is_Node_NewGame(    base_wx, base_wy, wp) == ST_TRUE) { return ST_FALSE; }
-    if(Square_Is_River_NewGame(   base_wx, base_wy, wp) == ST_TRUE) { return ST_FALSE; }
+    if(Square_Is_Sailable2_MGC((base_wx - 1), (base_wy - 1), wp) == ST_TRUE) { return ST_FALSE; } /* NW */
+    if(Square_Is_Sailable2_MGC((base_wx - 1), (base_wy    ), wp) == ST_TRUE) { return ST_FALSE; } /* W  */
+    if(Square_Is_Sailable2_MGC((base_wx - 1), (base_wy + 1), wp) == ST_TRUE) { return ST_FALSE; } /* SW */
+    if(Square_Is_Sailable2_MGC((base_wx    ), (base_wy - 1), wp) == ST_TRUE) { return ST_FALSE; } /* N  */
+    if(Square_Is_Sailable2_MGC((base_wx    ), (base_wy    ), wp) == ST_TRUE) { return ST_FALSE; } /* C  */
+    if(Square_Is_Sailable2_MGC((base_wx    ), (base_wy + 1), wp) == ST_TRUE) { return ST_FALSE; } /* S  */
+    if(Square_Is_Sailable2_MGC((base_wx + 1), (base_wy - 1), wp) == ST_TRUE) { return ST_FALSE; } /* NE */
+    if(Square_Is_Sailable2_MGC((base_wx + 1), (base_wy    ), wp) == ST_TRUE) { return ST_FALSE; } /* W  */
+    if(Square_Is_Sailable2_MGC((base_wx + 1), (base_wy + 1), wp) == ST_TRUE) { return ST_FALSE; } /* SE */
+    if(Square_Is_Mountain_MGC(base_wx, base_wy, wp) == ST_TRUE) { return ST_FALSE; }
+    if(Square_Is_Hills_MGC(   base_wx, base_wy, wp) == ST_TRUE) { return ST_FALSE; }
+    if(Square_Has_Node(    base_wx, base_wy, wp) == ST_TRUE) { return ST_FALSE; }
+    if(Square_Is_River_MGC(   base_wx, base_wy, wp) == ST_TRUE) { return ST_FALSE; }
 
     wx_array[0] = base_wx;
     wy_array[0] = base_wy;
@@ -4268,11 +3918,7 @@ int16_t Generate_River(int16_t wp)
     {
 
         /* Determine next direction */
-        if(
-            (Random(2) > 1)
-            ||
-            (same_dir == ST_UNDEFINED)
-        )
+        if((Random(2) > 1) || (same_dir == ST_UNDEFINED))
         {
             direction = downstream;
         }
@@ -4290,8 +3936,8 @@ int16_t Generate_River(int16_t wp)
         same_dir = direction;
 
         /* Calculate next square coordinates based on direction */
-        next_wx = wx_array[(length - 1)] + dir_chg_tbl_wx[direction];
-        next_wy = wy_array[(length - 1)] + dir_chg_tbl_wy[direction];
+        next_wx = wx_array[(length - 1)] + dir_chg_step_tbl_wx[direction];
+        next_wy = wy_array[(length - 1)] + dir_chg_step_tbl_wy[direction];
 
         niu_prev_dir = direction;
 
@@ -4305,24 +3951,24 @@ int16_t Generate_River(int16_t wp)
         /* Ensure next square is clear of terrain specials */
         if(_map_square_terrain_specials[((wp * WORLD_SIZE) + (next_wy * WORLD_WIDTH) + next_wx)] != 0) { continue; }
         /* Check for invalid terrain on next square */
-        if(Square_Is_Mountain_NewGame(next_wx, next_wy, wp) == ST_TRUE) { continue; }
-        if(Square_Is_Hills_NewGame(   next_wx, next_wy, wp) == ST_TRUE) { continue; }
-        if(Square_Is_Node_NewGame(    next_wx, next_wy, wp) == ST_TRUE) { continue; }
-        if(Square_Is_Desert_NewGame(  next_wx, next_wy, wp) == ST_TRUE) { continue; }
+        if(Square_Is_Mountain_MGC(next_wx, next_wy, wp) == ST_TRUE) { continue; }
+        if(Square_Is_Hills_MGC(   next_wx, next_wy, wp) == ST_TRUE) { continue; }
+        if(Square_Has_Node(    next_wx, next_wy, wp) == ST_TRUE) { continue; }
+        if(Square_Is_Desert_MGC(  next_wx, next_wy, wp) == ST_TRUE) { continue; }
 
         /* If we hit another river, we have an outflow */
-        if(Square_Is_River_NewGame(next_wx, next_wy, wp) == ST_TRUE) { reached_mouth = ST_TRUE; }
+        if(Square_Is_River_MGC(next_wx, next_wy, wp) == ST_TRUE) { reached_mouth = ST_TRUE; }
 
         wx_array[length] = next_wx;
         wy_array[length] = next_wy;
 
         length++;
 
-        if(Square_Is_Ocean_NewGame((next_wx    ), (next_wy - 1), wp) == ST_TRUE) { reached_mouth = ST_TRUE; }
-        if(Square_Is_Ocean_NewGame((next_wx - 1), (next_wy    ), wp) == ST_TRUE) { reached_mouth = ST_TRUE; }
-        if(Square_Is_Ocean_NewGame((next_wx    ), (next_wy    ), wp) == ST_TRUE) { reached_mouth = ST_TRUE; }
-        if(Square_Is_Ocean_NewGame((next_wx + 1), (next_wy    ), wp) == ST_TRUE) { reached_mouth = ST_TRUE; }
-        if(Square_Is_Ocean_NewGame((next_wx    ), (next_wy + 1), wp) == ST_TRUE) { reached_mouth = ST_TRUE; }
+        if(Square_Is_Sailable2_MGC((next_wx    ), (next_wy - 1), wp) == ST_TRUE) { reached_mouth = ST_TRUE; }
+        if(Square_Is_Sailable2_MGC((next_wx - 1), (next_wy    ), wp) == ST_TRUE) { reached_mouth = ST_TRUE; }
+        if(Square_Is_Sailable2_MGC((next_wx    ), (next_wy    ), wp) == ST_TRUE) { reached_mouth = ST_TRUE; }
+        if(Square_Is_Sailable2_MGC((next_wx + 1), (next_wy    ), wp) == ST_TRUE) { reached_mouth = ST_TRUE; }
+        if(Square_Is_Sailable2_MGC((next_wx    ), (next_wy + 1), wp) == ST_TRUE) { reached_mouth = ST_TRUE; }
 
         if(length > 28)
         {
@@ -4382,7 +4028,7 @@ int16_t Generate_River(int16_t wp)
 }
 
 
-// MGC o51p23
+// MGC o051p23
 /**
  * @brief Finalizes river squares and applies river/shore/lake post-processing for one plane.
  *
@@ -4391,7 +4037,7 @@ int16_t Generate_River(int16_t wp)
  * @details
  * Step-by-step behavior:
  * 1) Iterates all squares in the selected plane.
- * 2) Reads `terrain_type` from the current square; if `Square_Is_River_NewGame`
+ * 2) Reads `terrain_type` from the current square; if `Square_Is_River_MGC`
  *    says true, treats it as `TT_RIVER_PLACEHOLDER` for this pass.
  * 3) For placeholder squares, builds a cardinal river mask (N/E/S/W) where each
  *    bit is set when the neighbor is ocean or river.
@@ -4419,7 +4065,7 @@ int16_t Generate_River(int16_t wp)
  *
  * @see Generate_River
  */
-void River_Autotile(int16_t wp)
+void Set_River_Terrain_Types(int16_t wp)
 {
     int16_t terrain_type = 0;
     int16_t river_mask = 0;
@@ -4439,18 +4085,15 @@ void River_Autotile(int16_t wp)
 
             terrain_type = p_world_map[wp][wy][wx];  // NOTE can't used the MOD version here because we have to check for the 1000 river placeholder value
 
-            if(Square_Is_River_NewGame(wx, wy, wp) == ST_TRUE)
-            {
-                terrain_type = TT_RIVER_PLACEHOLDER;
-            }
+            if(Square_Is_River_MGC(wx, wy, wp) == ST_TRUE) { terrain_type = TT_RIVER_PLACEHOLDER; }
 
             if(terrain_type == TT_RIVER_PLACEHOLDER)
             {
                 river_mask = 0;
-                if((Square_Is_Ocean_NewGame((wx    ), (wy - 1), wp) == ST_TRUE) || (Square_Is_River_NewGame((wx    ), (wy - 1), wp) == ST_TRUE)) { river_mask += 1; }  /* N */
-                if((Square_Is_Ocean_NewGame((wx + 1), (wy    ), wp) == ST_TRUE) || (Square_Is_River_NewGame((wx + 1), (wy    ), wp) == ST_TRUE)) { river_mask += 2; }  /* E */
-                if((Square_Is_Ocean_NewGame((wx    ), (wy + 1), wp) == ST_TRUE) || (Square_Is_River_NewGame((wx    ), (wy + 1), wp) == ST_TRUE)) { river_mask += 4; }  /* S */
-                if((Square_Is_Ocean_NewGame((wx - 1), (wy    ), wp) == ST_TRUE) || (Square_Is_River_NewGame((wx - 1), (wy    ), wp) == ST_TRUE)) { river_mask += 8; }  /* W */
+                if((Square_Is_Sailable2_MGC((wx    ), (wy - 1), wp) == ST_TRUE) || (Square_Is_River_MGC((wx    ), (wy - 1), wp) == ST_TRUE)) { river_mask += 1; }  /* N */
+                if((Square_Is_Sailable2_MGC((wx + 1), (wy    ), wp) == ST_TRUE) || (Square_Is_River_MGC((wx + 1), (wy    ), wp) == ST_TRUE)) { river_mask += 2; }  /* E */
+                if((Square_Is_Sailable2_MGC((wx    ), (wy + 1), wp) == ST_TRUE) || (Square_Is_River_MGC((wx    ), (wy + 1), wp) == ST_TRUE)) { river_mask += 4; }  /* S */
+                if((Square_Is_Sailable2_MGC((wx - 1), (wy    ), wp) == ST_TRUE) || (Square_Is_River_MGC((wx - 1), (wy    ), wp) == ST_TRUE)) { river_mask += 8; }  /* W */
                 // p_world_map[wp][wy][wx] = TILE_River_Types[river_mask][(Random(4) - 1)];
                 river_type = TILE_River_Types[river_mask][(Random(4) - 1)];
                 p_world_map[wp][wy][wx] = river_type;
@@ -4458,14 +4101,13 @@ void River_Autotile(int16_t wp)
 
             river_mask = 0;
 
-            if(Square_Is_River_NewGame((wx    ), (wy - 1), wp) == ST_TRUE) { river_mask += 1; }  /* N */
-            if(Square_Is_River_NewGame((wx + 1), (wy    ), wp) == ST_TRUE) { river_mask += 2; }  /* E */
-            if(Square_Is_River_NewGame((wx    ), (wy + 1), wp) == ST_TRUE) { river_mask += 4; }  /* S */
-            if(Square_Is_River_NewGame((wx - 1), (wy    ), wp) == ST_TRUE) { river_mask += 8; }  /* W */
+            if(Square_Is_River_MGC((wx    ), (wy - 1), wp) == ST_TRUE) { river_mask += 1; }  /* N */
+            if(Square_Is_River_MGC((wx + 1), (wy    ), wp) == ST_TRUE) { river_mask += 2; }  /* E */
+            if(Square_Is_River_MGC((wx    ), (wy + 1), wp) == ST_TRUE) { river_mask += 4; }  /* S */
+            if(Square_Is_River_MGC((wx - 1), (wy    ), wp) == ST_TRUE) { river_mask += 8; }  /* W */
 
             if(terrain_type == _1Lake)  /* @@ Block_1 */
             {
-                // NOTE(drake178): if the square has no river flowing into it, turn it into a desert ($134); if it has one, use the corresponding single lake square; but if it has more than one, convert surrounding squares to grasslands until only one river inflow remains, and backtrack the loop variables to compensate since previous river squares may need adjusting
                 switch(river_mask)
                 {
                 case 0:
@@ -4560,7 +4202,7 @@ void River_Autotile(int16_t wp)
             else if(terrain_type < _Shore10000000)  /* @@Block_2 */
             {
                 // ¿ DEDU first Shore block/group except Lake? The game Civilation calls these a "watershed"
-                // NOTE(drake178): if the square has river inflow from its only valid cardinal direction, turn it into the corresponding river outlet shore square
+                /* CLAUDE */  /* yes: Block_1 above is _1Lake; this block is the shore types below _Shore10000000 (0x1F), switched on from 3 (asm: terrain_type - 3) */
                 // Dasm (terrain_type - 3)
                 switch(terrain_type)
                 {
@@ -4616,7 +4258,6 @@ void River_Autotile(int16_t wp)
             }
             else if(terrain_type >= _Shore11000001 && terrain_type <= _Shore11101110)  /* @@Block_3 */
             {
-                // NOTE(drake178): if the square has a river inflow from either or both of its two valid sides, turn it into a corresponding single or double river outlet
                 // Dasm (terrain_type - 34)  ; switch 16 cases
                 switch(terrain_type)
                 {
@@ -4909,7 +4550,7 @@ void River_Autotile(int16_t wp)
 }
 
 
-// MGC o51p24
+// MGC o051p24
 /**
  * @brief Generates up to 15 neutral cities on the selected world plane.
  *
@@ -4941,7 +4582,7 @@ void River_Autotile(int16_t wp)
  *
  * @note Mutates global game state including `_CITIES`, `_cities`,
  *       `m_landmasses_default_race`, and unit stacks created via
- *       `Create_Unit_NewGame(...)`.
+ *       `Create_Unit_MGC(...)`.
  * @note Returns early if placement attempts exceed internal limits.
  * @warning Preserves known legacy quirks documented in-code (for example,
  *          race-table oddities and building-prerequisite edge cases).
@@ -4983,6 +4624,7 @@ void Generate_Neutral_Cities(int16_t wp)
                 case  6: { m_landmasses_default_race[itr1] = rt_Lizardman; } break;
                 case  7: { m_landmasses_default_race[itr1] = rt_Nomad;     } break;
                 case  8: { m_landmasses_default_race[itr1] = rt_Orc;       } break;
+                /* OGBUG: dead code -- the roll is Random(9) - 1 (0..8) but the jump table has 13 entries (asm: cmp bx, 12): cases 9-12 never run */
                 case  9: { m_landmasses_default_race[itr1] = rt_Barbarian; } break;
                 case 10: { m_landmasses_default_race[itr1] = rt_High_Men;  } break;
                 case 11: { m_landmasses_default_race[itr1] = rt_Nomad;     } break;
@@ -5005,12 +4647,8 @@ void Generate_Neutral_Cities(int16_t wp)
 
 
     /* Phase 3: Place 15 Neutral Cities */
-    // for(itr1 = 0; itr1 < 15; itr1++)
-    /* CLAUDE */  /* REBUG */  /* asm: loc_4B8E6: cmp itr1, 15 / jge @@Done / cmp [bp+tries], 1000 / jge @@Done / jmp loc_4AA47 */
     for(itr1 = 0; ((itr1 < 15) && (tries < 1000)); itr1++)
     {
-        // if(tries >= 1000) { goto Done; }
-        /* CLAUDE */  /* REBUG */  /* asm: no test here - the tries test is in the loop condition above */
         do
         {
             tries++;
@@ -5021,10 +4659,7 @@ void Generate_Neutral_Cities(int16_t wp)
             reject = ST_FALSE;
 
             /* Check terrain validity */
-            if(TERRAIN_TYPE(wx, wy, wp) == tt_Ocean)
-            {
-                reject = ST_TRUE;
-            }
+            if(TERRAIN_TYPE(wx, wy, wp) == tt_Ocean) { reject = ST_TRUE; }
             /* OGBUG: there are no such map squares yet at this stage */
             if((TERRAIN_TYPE(wx, wy, wp) >= tt_Shore1_Fst) && (TERRAIN_TYPE(wx, wy, wp) <= tt_Shore1_Lst)
             )
@@ -5035,59 +4670,40 @@ void Generate_Neutral_Cities(int16_t wp)
             /* Distance checks */
             for(itr2 = 0; itr2 < _num_players; itr2++)
             {
-                if(Range(wx, wy, _FORTRESSES[itr2].wx, _FORTRESSES[itr2].wy) < 5)
-                {
-                    reject = ST_TRUE;
-                }
+                if(Range(wx, wy, _FORTRESSES[itr2].wx, _FORTRESSES[itr2].wy) < 5) { reject = ST_TRUE; }
             }
             for(itr2 = 0; itr2 < _cities; itr2++)
             {
                 if(_CITIES[itr2].wp == wp)
                 {
-                    if(Delta_XY_With_Wrap(wx, wy, _CITIES[itr2].wx, _CITIES[itr2].wy, WORLD_WIDTH) < 4)
-                    {
-                        reject = ST_TRUE;
-                    }
+                    if(Delta_XY_With_Wrap(wx, wy, _CITIES[itr2].wx, _CITIES[itr2].wy, WORLD_WIDTH) < 4) { reject = ST_TRUE; }
                 }
             }
             for(itr2 = 0; itr2 < NUM_NODES; itr2++)
             {
                 if(_NODES[itr2].wp == wp)
                 {
-                    if(Range(wx, wy, _NODES[itr2].wx, _NODES[itr2].wy) < 4)
-                    {
-                        reject = ST_TRUE;
-                    }
+                    if(Range(wx, wy, _NODES[itr2].wx, _NODES[itr2].wy) < 4) { reject = ST_TRUE; }
                 }
             }
             for(itr2 = 0; itr2 < NUM_TOWERS; itr2++)
             {
-                if(Range(wx, wy, _TOWERS[itr2].wx, _TOWERS[itr2].wy) < 4)
-                {
-                    reject = ST_TRUE;
-                }
+                if(Range(wx, wy, _TOWERS[itr2].wx, _TOWERS[itr2].wy) < 4) { reject = ST_TRUE; }
             }
             for(itr2 = 0; itr2 < NUM_LAIRS; itr2++)
             {
                 if(_LAIRS[itr2].wp == wp)
                 {
-                    if(Range(wx, wy, _LAIRS[itr2].wx, _LAIRS[itr2].wy) < 4)
-                    {
-                        reject = ST_TRUE;
-                    }
+                    if(Range(wx, wy, _LAIRS[itr2].wx, _LAIRS[itr2].wy) < 4) { reject = ST_TRUE; }
                 }
             }
 
-        // } while(reject == ST_TRUE && tries < 1000);
-        /* CLAUDE */  /* REBUG */  /* asm: cmp [bp+tries], 1000 / jge / cmp [bp+Invalid], e_ST_TRUE / jnz / jmp loc_4AA47 */
         } while((tries < 1000) && (reject == ST_TRUE));
 
-        /* CLAUDE */  /* asm: xor ax, ax / jmp @@Done (returns 0; both callers ignore ax) - ReMoM's Generate_Neutral_Cities() is void */
         if(tries >= 1000) { goto Done; }
 
-
         /* Phase 4: Initialize City Data */
-        location_is_forest_square = Square_Is_Forest_NewGame(wx, wy, wp);
+        location_is_forest_square = Square_Is_Forest_MGC(wx, wy, wp);
         if(wp == ARCANUS_PLANE)
         {
             switch((Random(NUM_RACES_ARCANUS) - 1))
@@ -5097,21 +4713,15 @@ void Generate_Neutral_Cities(int16_t wp)
                 case 2: { _CITIES[_cities].race = rt_Halfling;  } break;
                 // case 3: { _CITIES[_cities].race = rt_High_Elf;  } break;
                 case 3: {
-                    if(location_is_forest_square == ST_TRUE)
-                    {
-                        _CITIES[_cities].race = rt_High_Elf;
-                    }
-                    else
-                    {
-                        _CITIES[_cities].race = rt_High_Men;
-                    }
+                    if(location_is_forest_square == ST_TRUE) { _CITIES[_cities].race = rt_High_Elf; }
+                    else { _CITIES[_cities].race = rt_High_Men; }
                 } break;
                 case 4: { _CITIES[_cities].race = rt_High_Men;  } break;
                 case 5: { _CITIES[_cities].race = rt_Klackon;   } break;
                 case 6: { _CITIES[_cities].race = rt_Lizardman; } break;
                 case 7: { _CITIES[_cities].race = rt_Nomad;     } break;
                 case 8: { _CITIES[_cities].race = rt_Orc;       } break;
-                // WTF?
+                /* OGBUG: dead code -- the roll is Random(9) - 1 (0..8) but the jump table has 13 entries (asm: cmp bx, 12): cases 9-12 never run */
                 case  9: { _CITIES[_cities].race = rt_Barbarian; } break;
                 case 10: { _CITIES[_cities].race = rt_High_Men;  } break;
                 case 11: { _CITIES[_cities].race = rt_Nomad;     } break;
@@ -5132,10 +4742,7 @@ void Generate_Neutral_Cities(int16_t wp)
         }
 
         /* 75% chance of default race */
-        if(Random(4) > 1)
-        {
-            _CITIES[_cities].race = (int8_t)m_landmasses_default_race[GET_LANDMASS(wx, wy, wp)];
-        }
+        if(Random(4) > 1) { _CITIES[_cities].race = (int8_t)m_landmasses_default_race[GET_LANDMASS(wx, wy, wp)]; }
 
         _CITIES[_cities].wx = (int8_t)wx;
         _CITIES[_cities].wy = (int8_t)wy;
@@ -5184,8 +4791,6 @@ void Generate_Neutral_Cities(int16_t wp)
         _CITIES[_cities].bldg_status[bt_NONE] = bs_Replaced;
         switch(_CITIES[_cities].population - 2)
         {
-            // case 24:
-            /* CLAUDE */  /* REBUG */  /* asm: cmp bx, 23 / jbe (jt_sw_ng_np_bt has 24 entries, 0..23); 24 goes to the default (no buildings) */
             case 23:
             case 22:
             case 21:
@@ -5219,16 +4824,17 @@ void Generate_Neutral_Cities(int16_t wp)
         }
 
         /* Enforce building prerequisites */
-        /* OGBUG: buildings with a terrain requirement will be randomly removed through a read out of the structure bounds, whereas if they also have a building req, that will be ignored completely */
+        /* OGBUG: out-of-bounds read -- reqd_bldg_1 and reqd_terrain are one field, and a value above 100 is a terrain type, not a building. The terrain
+           branch still looks it up in bldg_status[], which has 36 entries, so it reads a byte of the next city's record and keeps or drops the building
+           depending on what happens to be stored there. It also never tests reqd_bldg_2, so the Miners Guild's second requirement (Builders Hall) is skipped.
+           Neither shows in a game: none of the buildings a neutral city starts with (the switch above) has a terrain requirement, so this branch is never taken. */
         for(itr2 = 1; itr2 < NUM_BUILDINGS; itr2++)
         {
             if(_CITIES[_cities].bldg_status[itr2] == bs_Built)
             {
-                // /* ¿ BUGBUG  code should not be same on both branches ?  maybe, was two different fields, then got merged into a union? ...or, should just be checking reqd_bldg_2, because the first one is reqd_terrain and not reqd_bldg_1 */
-                /* CLAUDE */  /* asm: both branches index bldg_status[] with the same word, s_BLDG_DATA.reqd_bldg_1__reqd_terrain (one field, hence the union); the > 100 branch tests only it, the other branch also tests reqd_bldg_2 - the branches are not the same */
                 if(bldg_data_table[itr2].reqd_bldg_1 > 100)  // bldg_idx  >= 100 is Terrain Type
                 {
-                    if(_CITIES[_cities].bldg_status[bldg_data_table[itr2].reqd_terrain] == bs_NotBuilt)  /* OGBUG: OOB AVRL */
+                    if(_CITIES[_cities].bldg_status[bldg_data_table[itr2].reqd_terrain] == bs_NotBuilt)
                     {
                         _CITIES[_cities].bldg_status[itr2] = bs_NotBuilt;
                     }
@@ -5351,14 +4957,14 @@ void Generate_Neutral_Cities(int16_t wp)
         /* OGBUG: dark elves will have no such units, resulting in half the intended starting garrison */
         for(itr2 = 0; (((_CITIES[_cities].population / 4) > itr2) && (itr2 < MAX_STACK)); itr2++)
         {
-            Create_Unit_NewGame(Best_Melee_Unit, NEUTRAL_PLAYER_IDX, _CITIES[_cities].wx, _CITIES[_cities].wy, _CITIES[_cities].wp, _cities);
+            Create_Unit_MGC(Best_Melee_Unit, NEUTRAL_PLAYER_IDX, _CITIES[_cities].wx, _CITIES[_cities].wy, _CITIES[_cities].wp, _cities);
         }
         if(Best_Ranged_Unit == 0)
         {
             /* OGBUG: dark elves will have no such units, resulting in half the intended starting garrison */
             for(itr2 = 0; (((_CITIES[_cities].population / 4) > itr2) && (itr2 < MAX_STACK)); itr2++)
             {
-                Create_Unit_NewGame(Best_Melee_Unit, NEUTRAL_PLAYER_IDX, _CITIES[_cities].wx, _CITIES[_cities].wy, _CITIES[_cities].wp, _cities);
+                Create_Unit_MGC(Best_Melee_Unit, NEUTRAL_PLAYER_IDX, _CITIES[_cities].wx, _CITIES[_cities].wy, _CITIES[_cities].wp, _cities);
             }
         }
         else
@@ -5370,7 +4976,7 @@ void Generate_Neutral_Cities(int16_t wp)
             // ;  elves, who only have these and no close combat ones
             for(itr2 = 0; (((_CITIES[_cities].population / 4) > itr2) && (itr2 < MAX_STACK)); itr2++)
             {
-                Create_Unit_NewGame(Best_Ranged_Unit, NEUTRAL_PLAYER_IDX, _CITIES[_cities].wx, _CITIES[_cities].wy, _CITIES[_cities].wp, _cities);
+                Create_Unit_MGC(Best_Ranged_Unit, NEUTRAL_PLAYER_IDX, _CITIES[_cities].wx, _CITIES[_cities].wy, _CITIES[_cities].wp, _cities);
             }
         }
 
@@ -5379,7 +4985,7 @@ void Generate_Neutral_Cities(int16_t wp)
 */
 
         /* Phase 7: Finalize City */
-        Random_City_Name_By_Race_NewGame(_CITIES[_cities].race, _CITIES[_cities].name);
+        Random_City_Name_By_Race_MGC(_CITIES[_cities].race, _CITIES[_cities].name);
         _cities++;
 
     }
@@ -5390,8 +4996,8 @@ Done:
 }
 
 
-// MGC o51p25
-void Random_City_Name_By_Race_NewGame(int16_t race_idx, char * name)
+// MGC o051p25
+void Random_City_Name_By_Race_MGC(int16_t race_idx, char * name)
 {
     char buffer[LEN_TEMP_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t city_name_idx = 0;
@@ -5399,8 +5005,8 @@ void Random_City_Name_By_Race_NewGame(int16_t race_idx, char * name)
     char * city_names_buffer = 0;
     int16_t itr_cities = 0;
     TRACE_ENTER();
-    city_names_buffer = (char *)Near_Allocate_First(SZ_CITY_NAME_RECORD);
-    LBX_Load_Data_Static(cityname_lbx_file__MGC_ovr051, 0, (SAMB_ptr)city_names_buffer, race_idx, 1, SZ_CITY_NAME_RECORD);
+    city_names_buffer = (char *)Allocate_First_Block_Near(SZ_CITY_NAME_RECORD);
+    Farload_Data_Static(cityname_lbx_file__MGC_ovr051, 0, city_names_buffer, race_idx, 1, SZ_CITY_NAME_RECORD);
     attempts = 0;
 attempt:
     attempts++;
@@ -5416,7 +5022,7 @@ attempt:
             }
             else
             {
-                LBX_Load_Data_Static(cityname_lbx_file__MGC_ovr051, 0, (SAMB_ptr)city_names_buffer, (Random(NUM_RACES) - 1), 1, SZ_CITY_NAME_RECORD);
+                Farload_Data_Static(cityname_lbx_file__MGC_ovr051, 0, city_names_buffer, (Random(NUM_RACES) - 1), 1, SZ_CITY_NAME_RECORD);
             }
         }
     }
@@ -5425,7 +5031,7 @@ attempt:
 }
 
 
-// MGC o51p26
+// MGC o051p26
 /**
  * @brief Generates overland road flags between nearby neutral cities on a world plane.
  *
@@ -5498,41 +5104,15 @@ void Generate_Roads(int16_t wp)
             path_length = Path_Wrap(src_wx, src_wy, dst_wx, dst_wy, &path_wx_array[0], &path_wy_array[0], WORLD_WIDTH);
             reject = 0;
             path_idx = 0;
-            // NOTE(drake178): invalidate the road if it would pass through an ocean or shore map square
-            // NOTE(drake178): contains exclusions for map square types that will never be present on the map at this stage of the process
             while(((path_length - 1) > path_idx) && (reject == ST_FALSE))
             {
                 wx = path_wx_array[path_idx];
                 wy = path_wy_array[path_idx];
-                if(
-                    (GET_TERRAIN_TYPE(wx, wy, wp) >= tt_Shore1_Fst)
-                    &&
-                    (GET_TERRAIN_TYPE(wx, wy, wp) <= tt_Shore1_Lst)
-                )
-                {
-                    reject = ST_TRUE;
-                }
-                if(GET_TERRAIN_TYPE(wx, wy, wp) == tt_Ocean)
-                {
-                    reject = ST_TRUE;
-                }
+                if((GET_TERRAIN_TYPE(wx, wy, wp) >= tt_Shore1_Fst) && (GET_TERRAIN_TYPE(wx, wy, wp) <= tt_Shore1_Lst)) { reject = ST_TRUE; }
+                if(GET_TERRAIN_TYPE(wx, wy, wp) == tt_Ocean) { reject = ST_TRUE; }
                 /* OGBUG: this batch should start at $C5 (not that any of these can be present on the map at this stage) */
-                if(
-                    (GET_TERRAIN_TYPE(wx, wy, wp) >= _Shore00001R10)
-                    &&
-                    (GET_TERRAIN_TYPE(wx, wy, wp) <= tt_Shore2F_end)
-                )
-                {
-                    reject = ST_TRUE;
-                }
-                if(
-                    (GET_TERRAIN_TYPE(wx, wy, wp) >= tt_Shore2_1st)
-                    &&
-                    (GET_TERRAIN_TYPE(wx, wy, wp) <= tt_OceanAnim)
-                )
-                {
-                    reject = ST_TRUE;
-                }
+                if((GET_TERRAIN_TYPE(wx, wy, wp) >= _Shore00001R10) && (GET_TERRAIN_TYPE(wx, wy, wp) <= tt_Shore2F_end)) { reject = ST_TRUE; }
+                if((GET_TERRAIN_TYPE(wx, wy, wp) >= tt_Shore2_1st) && (GET_TERRAIN_TYPE(wx, wy, wp) <= tt_OceanAnim)) { reject = ST_TRUE; }
                 path_idx++;
             }
             if(reject == ST_FALSE)
@@ -5542,10 +5122,7 @@ void Generate_Roads(int16_t wp)
                     wx = path_wx_array[path_idx];
                     wy = path_wy_array[path_idx];
                     SET_MAP_SQUARE_FLAG(wx, wy, wp, (GET_MAP_SQUARE_FLAG(wx, wy, wp) | MSF_ROAD));
-                    if(wp == MYRROR_PLANE)
-                    {
-                        SET_MAP_SQUARE_FLAG(wx, wy, wp, (GET_MAP_SQUARE_FLAG(wx, wy, wp) | MSF_EROAD));
-                    }
+                    if(wp == MYRROR_PLANE) { SET_MAP_SQUARE_FLAG(wx, wy, wp, (GET_MAP_SQUARE_FLAG(wx, wy, wp) | MSF_EROAD)); }
                 }
             }
         }
@@ -5603,7 +5180,7 @@ CLAUDE: _map_square_flags is 302 paragraphs (ALLOC.c, STU_WRLD.c; the + WORLD_WI
 }
 
 
-// MGC o51p27
+// MGC o051p27
 /**
  * @brief Builds land and sea connectivity graphs for one world plane.
  *
@@ -5623,23 +5200,23 @@ CLAUDE: _map_square_flags is 302 paragraphs (ALLOC.c, STU_WRLD.c; the + WORLD_WI
  * @return void
  *
  * @note Expects movement-mode cost maps for the selected plane to be already
- *       initialized (for example by `Movement_Mode_Cost_Maps`).
+ *       initialized (for example by `Build_Movement_Cost_Maps`).
  * @note Mutates global connectivity buffers `connectivity_grid_land` and `connectivity_grid_sea`.
  *
- * @see Movement_Mode_Cost_Maps
+ * @see Build_Movement_Cost_Maps
  * @see Build_Connectivity_Graph
  */
 void Build_Connectivity_Graphs(int16_t wp)
 {
     TRACE_ENTER();
-    EMMDATAH_Map();
+    Map_EMM_Data();
     Build_Connectivity_Graph(&movement_mode_cost_maps[wp].walking.moves2[0], (uint8_t *)&connectivity_grid_land[(wp * 96)]);
     Build_Connectivity_Graph(&movement_mode_cost_maps[wp].sailing.moves2[0], (uint8_t *)&connectivity_grid_sea[(wp * 96)]);
     TRACE_EXIT();
 }
 
 
-// MGC o51p28
+// MGC o051p28
 /**
  * @brief Generates terrain specials for one world plane during new game setup.
  *
@@ -5658,10 +5235,10 @@ void Build_Connectivity_Graphs(int16_t wp)
  *
  * Special assignment behavior after any terrain conversion:
  * - Forest -> `TS_WILDGAME`
- * - Mountain -> result of `Mountain_Terrain_Special(wp)`
- * - Hills -> result of `Hills_Terrain_Special(wp)`
+ * - Mountain -> result of `Generate_Mountain_Special(wp)`
+ * - Hills -> result of `Generate_Hills_Special(wp)`
  * - Swamp -> `ts_Nightshade`
- * - Desert -> result of `Desert_Terrain_Special(wp)`
+ * - Desert -> result of `Generate_Desert_Special(wp)`
  *
  * @param wp World plane index to process.
  *
@@ -5669,9 +5246,9 @@ void Build_Connectivity_Graphs(int16_t wp)
  *
  * @note Uses random rolls and is non-deterministic unless RNG state is fixed by caller.
  * @warning Mutates terrain types, terrain specials, and map-square flags in place.
- * @see Mountain_Terrain_Special
- * @see Hills_Terrain_Special
- * @see Desert_Terrain_Special
+ * @see Generate_Mountain_Special
+ * @see Generate_Hills_Special
+ * @see Generate_Desert_Special
  */
 void Generate_Terrain_Specials(int16_t wp)
 {
@@ -5708,14 +5285,8 @@ void Generate_Terrain_Specials(int16_t wp)
     }
 
     /* Set grid scan radius depending on the plane (Arcanus vs Myrror) */
-    if(wp == ARCANUS_PLANE)
-    {
-        radius = 4;
-    }
-    else
-    {
-        radius = 3;
-    }
+    if(wp == ARCANUS_PLANE) { radius = 4; }
+    else { radius = 3; }
 
     /* Grid-based scanning to place terrain specials */
     for(itr_wy = 0; itr_wy < WORLD_HEIGHT; itr_wy += radius)     /* {0,...,36}; {0,...,39} */
@@ -5735,40 +5306,15 @@ void Generate_Terrain_Specials(int16_t wp)
             square_has_site = ST_FALSE;
             for(itr = 0; itr < NUM_LAIRS; itr++)
             {
-                if(
-                    (_LAIRS[itr].wp == wp)
-                    &&
-                    (_LAIRS[itr].wx == wx)
-                    &&
-                    (_LAIRS[itr].wy == wy)
-                )
-                {
-                    square_has_site = ST_TRUE;
-                }
+                if((_LAIRS[itr].wp == wp) && (_LAIRS[itr].wx == wx) && (_LAIRS[itr].wy == wy)) { square_has_site = ST_TRUE; }
             }
             for(itr = 0; itr < NUM_TOWERS; itr++)
             {
-                if(
-                    (_TOWERS[itr].wx == wx)
-                    &&
-                    (_TOWERS[itr].wy == wy)
-                )
-                {
-                    square_has_site = ST_TRUE;
-                }
+                if((_TOWERS[itr].wx == wx) && (_TOWERS[itr].wy == wy)) { square_has_site = ST_TRUE; }
             }
             for(itr = 0; itr < _cities; itr++)
             {
-                if(
-                    (_CITIES[itr].wp == wp)
-                    &&
-                    (_CITIES[itr].wx == wx)
-                    &&
-                    (_CITIES[itr].wy == wy)
-                )
-                {
-                    square_has_city = ST_TRUE;
-                }
+                if((_CITIES[itr].wp == wp) && (_CITIES[itr].wx == wx) && (_CITIES[itr].wy == wy)) { square_has_city = ST_TRUE; }
             }
             /* OGBUG  the edge test is written with && (wy <= 2 AND wy >= 38 AND wx <= 2 AND wx >= 58), never true, so no site is skipped: with Random(2 * radius) = 1..2 * radius a site can be at up to */
             /* OGBUG  wx 64 / wy 44 (Arcanus, radius 4) or wx up to 63 / wy up to 45 (Myrror, radius 3); wx >= 60 wraps onto the start of the NEXT row (the lair / tower / city tests compare */
@@ -5795,10 +5341,10 @@ void Generate_Terrain_Specials(int16_t wp)
             }
             /* Chance to transform Grassland/Forest into Mountains/Hills/Swamp */
             if(
-                (Square_Is_Grassland_NewGame(wx, wy, wp) == ST_TRUE)
+                (Square_Is_Grasslands_MGC(wx, wy, wp) == ST_TRUE)
                 ||
                 (
-                    (Square_Is_Forest_NewGame(wx, wy, wp) == ST_TRUE)
+                    (Square_Is_Forest_MGC(wx, wy, wp) == ST_TRUE)
                     &&
                     (Random(2) == 1)  // 50%
                 )
@@ -5816,11 +5362,11 @@ void Generate_Terrain_Specials(int16_t wp)
                 }
             }
 
-            if(Square_Is_Forest_NewGame(  wx, wy, wp)  == ST_TRUE)  { SET_TERRAIN_SPECIAL(wx, wy, wp, TS_WILDGAME                     ); }
-            if(Square_Is_Mountain_NewGame(wx, wy, wp)  == ST_TRUE)  { SET_TERRAIN_SPECIAL(wx, wy, wp, Mountain_Terrain_Special(wp)    ); }
-            if(Square_Is_Hills_NewGame(   wx, wy, wp)  == ST_TRUE)  { SET_TERRAIN_SPECIAL(wx, wy, wp, Hills_Terrain_Special(wp)       ); }
-            if(Square_Is_Swamp_NewGame(   wx, wy, wp)  == ST_TRUE)  { SET_TERRAIN_SPECIAL(wx, wy, wp, TS_NIGHTSHADE                   ); }
-            if(Square_Is_Desert_NewGame(  wx, wy, wp)  == ST_TRUE)  { SET_TERRAIN_SPECIAL(wx, wy, wp, Desert_Terrain_Special(wp)      ); }
+            if(Square_Is_Forest_MGC(  wx, wy, wp)  == ST_TRUE)  { SET_TERRAIN_SPECIAL(wx, wy, wp, TS_WILDGAME                     ); }
+            if(Square_Is_Mountain_MGC(wx, wy, wp)  == ST_TRUE)  { SET_TERRAIN_SPECIAL(wx, wy, wp, Generate_Mountain_Special(wp)    ); }
+            if(Square_Is_Hills_MGC(   wx, wy, wp)  == ST_TRUE)  { SET_TERRAIN_SPECIAL(wx, wy, wp, Generate_Hills_Special(wp)       ); }
+            if(Square_Is_Swamp_MGC(   wx, wy, wp)  == ST_TRUE)  { SET_TERRAIN_SPECIAL(wx, wy, wp, TS_NIGHTSHADE                   ); }
+            if(Square_Is_Desert_MGC(  wx, wy, wp)  == ST_TRUE)  { SET_TERRAIN_SPECIAL(wx, wy, wp, Generate_Desert_Special(wp)      ); }
         }
     }
 
@@ -5829,8 +5375,7 @@ void Generate_Terrain_Specials(int16_t wp)
 }
 
 
-// MGC o51p29
-// drake178: NEWG_DesertSpecials()
+// MGC o051p29
 /*
 ; returns a random desert map square terrain special based on
 ; the plane
@@ -5842,23 +5387,17 @@ void Generate_Terrain_Specials(int16_t wp)
 /*
 
 */
-int16_t Desert_Terrain_Special(int16_t wp)
+int16_t Generate_Desert_Special(int16_t wp)
 {
-    int16_t _DI_ = 0;  // _DI_
-    int16_t terrain_special = 0;  // _SI_
+    int16_t terrain_roll = 0;
+    int16_t terrain_special = 0;
 
     TRACE_ENTER();
 
-    if(wp == ARCANUS_PLANE)
-    {
-        _DI_ = Random(9);
-    }
-    else
-    {
-        _DI_ = (5 + Random(5));
-    }
+    if(wp == ARCANUS_PLANE) { terrain_roll = Random(9); }
+    else { terrain_roll = (5 + Random(5)); }
 
-    switch((_DI_ - 1))  // - 1;  switch 10 cases
+    switch((terrain_roll - 1))  // - 1;  switch 10 cases
     {
         case  0:
         case  1:
@@ -5880,8 +5419,7 @@ int16_t Desert_Terrain_Special(int16_t wp)
 }
 
 
-// MGC o51p30
-// drake178: NEWG_HillSpecials()
+// MGC o051p30
 /*
 ; returns a random hill map square terrain special based on
 ; the plane
@@ -5923,23 +5461,17 @@ Mithril    = 2:10  20
 Adamantium = 1:10  10
 
 */
-int16_t Hills_Terrain_Special(int16_t wp)
+int16_t Generate_Hills_Special(int16_t wp)
 {
-    int16_t _DI_ = 0;  // _DI_
-    int16_t terrain_special = 0;  // _SI_
+    int16_t terrain_roll = 0;
+    int16_t terrain_special = 0;
 
     TRACE_ENTER();
 
-    if(wp == ARCANUS_PLANE)
-    {
-        _DI_ = Random(18);
-    }
-    else
-    {
-        _DI_ = (10 + Random(10));
-    }
+    if(wp == ARCANUS_PLANE) { terrain_roll = Random(18); }
+    else { terrain_roll = (10 + Random(10)); }
 
-    switch((_DI_ - 1))  // - 1;  switch 20 cases
+    switch((terrain_roll - 1))  // - 1;  switch 20 cases
     {
         case  0:
         case  1:
@@ -5970,8 +5502,7 @@ int16_t Hills_Terrain_Special(int16_t wp)
 }
 
 
-// MGC o51p31
-// drake178: NEWG_MntnSpecials()
+// MGC o051p31
 /*
 ; returns a random mountain map square terrain special based
 ; on the plane
@@ -5986,23 +5517,17 @@ int16_t Hills_Terrain_Special(int16_t wp)
 /*
 
 */
-int16_t Mountain_Terrain_Special(int16_t wp)
+int16_t Generate_Mountain_Special(int16_t wp)
 {
-    int16_t _DI_ = 0;  // _DI_
-    int16_t terrain_special = 0;  // _SI_
+    int16_t terrain_roll = 0;
+    int16_t terrain_special = 0;
 
     TRACE_ENTER();
 
-    if(wp == ARCANUS_PLANE)
-    {
-        _DI_ = Random(18);
-    }
-    else
-    {
-        _DI_ = (10 + Random(10));
-    }
+    if(wp == ARCANUS_PLANE) { terrain_roll = Random(18); }
+    else { terrain_roll = (10 + Random(10)); }
 
-    switch((_DI_ - 1))  // - 1;  switch 20 cases
+    switch((terrain_roll - 1))  // - 1;  switch 20 cases
     {
         case  0:
         case  1:
@@ -6033,7 +5558,7 @@ int16_t Mountain_Terrain_Special(int16_t wp)
 }
 
 
-// MGC o51p32
+// MGC o051p32
 /**
  * @brief Initializes fog-of-war exploration state for a new game.
  *
@@ -6125,8 +5650,7 @@ void Init_Square_Explored(void)
 }
 
 
-// MGC o51p33
-// drake178: TILE_SetScouting()
+// MGC o051p33
 /*
 ; sets the pased scouting flags for the specified map square,
 ; or does nothing if the coordinates are out of range
@@ -6141,15 +5665,7 @@ NOT j_Set_Map_Square_Explored_Flags_XYP()
 void Set_Square_Explored_Bits(int16_t wp, int16_t wx, int16_t wy, int16_t bits)
 {
 
-    if(
-        (wx >= 0)
-        &&
-        (wx < WORLD_WIDTH)
-        &&
-        (wy >= 0)
-        &&
-        (wy < WORLD_HEIGHT)
-    )
+    if((wx >= 0) && (wx < WORLD_WIDTH) && (wy >= 0) && (wy < WORLD_HEIGHT))
     {
 
         SET_SQUARE_EXPLORED(wx,wy,wp,bits);
@@ -6159,7 +5675,7 @@ void Set_Square_Explored_Bits(int16_t wp, int16_t wx, int16_t wy, int16_t bits)
 }
 
 
-// MGC o51p34
+// MGC o051p34
 /*
     populates movement_mode_cost_maps[]
     from terrain_stats_table[], then roads and eroads
@@ -6186,7 +5702,7 @@ SEEALSO:  CITYCALC.c  Make_Road()
  *   (enchanted-road behavior).
  * - `sailing` is forced to `ST_UNDEFINED` on road squares.
  *
- * The routine maps EMM data first via `EMMDATAH_Map()` and mutates global
+ * The routine maps EMM data first via `Map_EMM_Data()` and mutates global
  * movement-cost tables in place.
  *
  * @param wp World plane index whose movement maps are rebuilt.
@@ -6196,13 +5712,13 @@ SEEALSO:  CITYCALC.c  Make_Road()
  * @note Expects terrain and map-flag state to be initialized before call.
  * @note Uses half-move units (`moves2`) in all output maps.
  */
-void Movement_Mode_Cost_Maps(int16_t wp)
+void Build_Movement_Cost_Maps(int16_t wp)
 {
     int16_t terrain_type_idx = 0;
     int16_t itr_wy = 0;
     int16_t itr_wx = 0;
     TRACE_ENTER();
-    EMMDATAH_Map();
+    Map_EMM_Data();
     for(itr_wy = 0; itr_wy < WORLD_HEIGHT; itr_wy++)
     {
         for(itr_wx = 0; itr_wx < WORLD_WIDTH; itr_wx++)
@@ -6244,7 +5760,7 @@ void Movement_Mode_Cost_Maps(int16_t wp)
 }
 
 
-// MGC o51p35
+// MGC o051p35
 /**
  * @brief Checks whether a square is an invalid river-mouth terrain for endpoint validation.
  *
@@ -6277,8 +5793,7 @@ int16_t Square_Is_Bad_River_Mouth(int16_t wx, int16_t wy, int16_t wp)
 }
 
 
-// MGC o51p36
-// drake178: NEWG_UpdateProgress()
+// MGC o051p36
 /*
 PATCHED in the worldgen customizer to use a created
 background image and always redraw, allowing the
@@ -6310,15 +5825,12 @@ WARNING: can't go backwards with this setup
  * @warning This routine is designed for forward-progress updates; visual
  *          behavior for regressions depends on caller sequencing.
  */
-void Draw_Building_The_Worlds(int16_t percent)
+void Draw_Advancing_Fill_Message(int16_t percent)
 {
     int16_t width = 0;
     TRACE_ENTER();
     Set_Page_Off();
-    if(percent == 0)
-    {
-        return;
-    }
+    if(percent == 0) { return; }
     if(percent >= 100)
     {
         Fill(90, 89, 225, 94, 172);
@@ -6332,16 +5844,15 @@ void Draw_Building_The_Worlds(int16_t percent)
     TRACE_EXIT();
 }
 
-// MGC o51p37
-// drake178: UNIT_Create()
+// MGC o051p37
 /*
 */
 /*
 
 */
-void Create_Unit_NewGame(int16_t unit_type, int16_t player_idx, int16_t wx, int16_t wy, int16_t wp, int16_t city_idx)
+void Create_Unit_MGC(int16_t unit_type, int16_t player_idx, int16_t wx, int16_t wy, int16_t wp, int16_t city_idx)
 {
-    int16_t WTF = 0;
+    int16_t stale_city_idx = 0;  /* asm: [bp-2], never written; see the OGBUG below */
 
     TRACE_ENTER();
 
@@ -6377,20 +5888,18 @@ void Create_Unit_NewGame(int16_t unit_type, int16_t player_idx, int16_t wx, int1
     _UNITS[_units].Rd_Constr_Left = ST_UNDEFINED;
     _UNITS[_units].mutations = 0;
 
-    if(_players[player_idx].alchemy != ST_FALSE)
-    {
-        _UNITS[_units].mutations = wq_Magic;                        
-    }
+    if(_players[player_idx].alchemy != ST_FALSE) { _UNITS[_units].mutations = wq_Magic; }
 
-    // WTF?
     if(city_idx >= 0)
     {
 
         // ; ; PATCHED here to prevent units starting with XP
 
-        /* OGBUG  WTF ([bp-2]) is never set: city_idx only gates the test, the Fighters' Guild / War College are read from _CITIES[stack garbage]; a starting unit gets level 1 / 2 only if that index lands on non-zero bytes */
-        /* HACK */  WTF = Stack_Garbage_Range(0, (NUM_CITIES - 1));  /* bounded: the OG's uninitialised index, kept inside _CITIES[] */
-        if(_CITIES[WTF].bldg_status[bt_FightersGuild] > bs_Replaced)
+        /* OGBUG: uninitialised city index -- a unit made in a city was meant to start with the experience of that city's Fighters' Guild or War College,
+           but the index the two tests read, stale_city_idx ([bp-2]), is never set; city_idx only decides whether they are made. The buildings are read
+           from whatever city the stack garbage names, so a starting unit is made Regular or Veteran by chance. */
+        /* HACK */  stale_city_idx = Stack_Garbage_Range(0, (NUM_CITIES - 1));  /* bounded: the OG's uninitialised index, kept inside _CITIES[] */
+        if(_CITIES[stale_city_idx].bldg_status[bt_FightersGuild] > bs_Replaced)
         {
 
             _UNITS[_units].XP = TBL_Experience[UL_REGULAR];
@@ -6399,7 +5908,7 @@ void Create_Unit_NewGame(int16_t unit_type, int16_t player_idx, int16_t wx, int1
 
         }
 
-        if(_CITIES[WTF].bldg_status[bt_WarCollege] > bs_Replaced)
+        if(_CITIES[stale_city_idx].bldg_status[bt_WarCollege] > bs_Replaced)
         {
 
             _UNITS[_units].XP = TBL_Experience[UL_VETERAN];
@@ -6433,7 +5942,7 @@ void Create_Unit_NewGame(int16_t unit_type, int16_t player_idx, int16_t wx, int1
 }
 
 
-// MGC o51p38
+// MGC o051p38
 /**
  * @brief Applies randomized ocean animation square swaps on both world planes.
  *
@@ -6483,6 +5992,7 @@ void Animate_Oceans(void)
     int16_t * flat_map = (int16_t *)_world_maps;
     /* OGBUG  [wy][60] is [wy + 1][0] and Arcanus row 40 is Myrror row 0, so Arcanus column 0 and Myrror's top row and column 0 get two 1-in-5 rolls (36% variant instead of 20%); */
     /* OGBUG  Myrror row 40 (61 squares) is past the end of both maps: the reads / writes land in the next World_Data block, in ReMoM's pool as in the OG (not bounded) */
+    /* the 0s a fresh OG process has there (unused words, unused header words, connectivity_grid_land before Build_Connectivity_Graphs()) are written at the start of each New Game by Clear_World_Maps_Overrun() (ALLOC.c) */
     for(wp = 0; wp < NUM_PLANES; wp++)
     {
         for(wy = 0; wy <= WORLD_HEIGHT; wy++)  /* OGBUG: OOB AVRL; should be <, not <=; overruns by 1 */
@@ -6513,8 +6023,8 @@ void Animate_Oceans(void)
 }
 
 
-// MGC o51p39
-int16_t Square_Is_Ocean_NewGame(int16_t wx, int16_t wy, int16_t wp)
+// MGC o051p39
+int16_t Square_Is_Sailable2_MGC(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type = 0;
     terrain_type = (TERRAIN_TYPE(wx, wy, wp) % NUM_TERRAIN_TYPES);
@@ -6527,74 +6037,45 @@ int16_t Square_Is_Ocean_NewGame(int16_t wx, int16_t wy, int16_t wp)
 }
 
 
-// MGC o51p40
-int16_t Square_Is_Node_NewGame(int16_t wx, int16_t wy, int16_t wp)
+// MGC o051p40
+int16_t Square_Has_Node(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t itr_nodes = 0;
     for(itr_nodes = 0; itr_nodes < NUM_NODES; itr_nodes++)
     {
-        if(
-            (_NODES[itr_nodes].wx == wx)
-            &&
-            (_NODES[itr_nodes].wy == wy)
-            &&
-            (_NODES[itr_nodes].wp == wp)
-        )
-        {
-            return ST_TRUE;
-        }
+        if((_NODES[itr_nodes].wx == wx) && (_NODES[itr_nodes].wy == wy) && (_NODES[itr_nodes].wp == wp)) { return ST_TRUE; }
     }
     return ST_FALSE;
 }
 
 
-// MGC o51p41
-int16_t Square_Has_Tower_NewGame(int16_t wx, int16_t wy)
+// MGC o051p41
+int16_t Square_Has_Tower(int16_t wx, int16_t wy)
 {
     int16_t itr_towers = 0;
     for(itr_towers = 0; itr_towers < NUM_TOWERS; itr_towers++)
     {
-        if(
-            (_TOWERS[itr_towers].wx == wx)
-            &&
-            (_TOWERS[itr_towers].wy == wy)
-        )
-        {
-            return ST_TRUE;
-        }
+        if((_TOWERS[itr_towers].wx == wx) && (_TOWERS[itr_towers].wy == wy)) { return ST_TRUE; }
     }
     return ST_FALSE;
 }
 
 
-// MGC o51p42
-// drake178: Square_Is_Forest_NewGame()
+// MGC o051p42
 /*
 ===  Terrain.c  // WZD o161p24  int16_t Square_Is_Forest(int16_t wx, int16_t wy, int16_t wp)
 */
-int16_t Square_Is_Forest_NewGame(int16_t wx, int16_t wy, int16_t wp)
+int16_t Square_Is_Forest_MGC(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type = 0;
     terrain_type = (TERRAIN_TYPE(wx, wy, wp) % NUM_TERRAIN_TYPES);
-    if(
-        (terrain_type == tt_Forest1)
-        ||
-        (terrain_type == tt_Forest2)
-        ||
-        (terrain_type == tt_Forest3)
-    )
-    {
-        return ST_TRUE;
-    }
-    else
-    {
-        return ST_FALSE;
-    }
+    if((terrain_type == tt_Forest1) || (terrain_type == tt_Forest2) || (terrain_type == tt_Forest3)) { return ST_TRUE; }
+    else { return ST_FALSE; }
 }
 
 
-// MGC o51p43
-int16_t Square_Is_River_NewGame(int16_t wx, int16_t wy, int16_t wp)
+// MGC o051p43
+int16_t Square_Is_River_MGC(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type = 0;
     int16_t is_river = 0;  // DNE in Dasm
@@ -6608,7 +6089,7 @@ int16_t Square_Is_River_NewGame(int16_t wx, int16_t wy, int16_t wp)
 }
 
 
-// MGC o51p44
+// MGC o051p44
 /* 
 Checks if the normalized terrain type matches specific shore or river ranges.
 Returns 1 (TRUE) if in ranges:
@@ -6617,7 +6098,7 @@ Returns 1 (TRUE) if in ranges:
 - (472, 601)    - Anim Ocean / Other Rivers
 ...a "river outlet" is a shore-classified square that is a river square rather than coastline.
 */
-int16_t Square_Is_River_Mouth_NewGame(int16_t wx, int16_t wy, int16_t wp)
+int16_t Square_Is_River_Mouth(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type = 0;
     int16_t is_river_mouth = 0;  // DNE in Dasm
@@ -6629,7 +6110,7 @@ int16_t Square_Is_River_Mouth_NewGame(int16_t wx, int16_t wy, int16_t wp)
 }
 
 
-// MGC o51p45
+// MGC o051p45
 /* 
 Checks if the normalized terrain type matches specific shore or river ranges.
 Returns 1 (TRUE) if in ranges:
@@ -6639,7 +6120,7 @@ Returns 1 (TRUE) if in ranges:
 - (472, 601)    - Anim Ocean / Other Rivers
 ...vs. Square_Is_Shoreline()?
 */
-int16_t Square_Is_Shore_NewGame(int16_t wx, int16_t wy, int16_t wp)
+int16_t Square_Is_Shore(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type = 0;
     int16_t is_shore = 0;  // DNE in Dasm
@@ -6652,76 +6133,36 @@ int16_t Square_Is_Shore_NewGame(int16_t wx, int16_t wy, int16_t wp)
 }
 
 
-// MGC o51p46
-int16_t Square_Is_Mountain_NewGame(int16_t wx, int16_t wy, int16_t wp)
+// MGC o051p46
+int16_t Square_Is_Mountain_MGC(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type = 0;
     terrain_type = (TERRAIN_TYPE(wx, wy, wp) % NUM_TERRAIN_TYPES);
-    if(
-        (terrain_type == tt_Mountain1)
-        ||
-        (
-            (terrain_type >= tt_Mountains_Fst)
-            &&
-            (terrain_type <= tt_Mountains_Lst)
-        )
-    )
-    {
-        return ST_TRUE;
-    }
-    else
-    {
-        return ST_FALSE;
-    }
+    if((terrain_type == tt_Mountain1) || ((terrain_type >= tt_Mountains_Fst) && (terrain_type <= tt_Mountains_Lst))) { return ST_TRUE; }
+    else { return ST_FALSE; }
 }
 
-// MGC o51p47
-int16_t Square_Is_Hills_NewGame(int16_t wx, int16_t wy, int16_t wp)
+// MGC o051p47
+int16_t Square_Is_Hills_MGC(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type = 0;
     terrain_type = (TERRAIN_TYPE(wx, wy, wp) % NUM_TERRAIN_TYPES);
-    if(
-        (terrain_type == tt_Hills1)
-        ||
-        (
-            (terrain_type >= tt_Hills_Fst)
-            &&
-            (terrain_type <= tt_Hills_Lst)
-        )
-    )
-    {
-        return ST_TRUE;
-    }
-    else
-    {
-        return ST_FALSE;
-    }
+    if((terrain_type == tt_Hills1) || ((terrain_type >= tt_Hills_Fst) && (terrain_type <= tt_Hills_Lst))) { return ST_TRUE; }
+    else { return ST_FALSE; }
 }
 
 
-// MGC o51p48
-int16_t Square_Is_Swamp_NewGame(int16_t wx, int16_t wy, int16_t wp)
+// MGC o051p48
+int16_t Square_Is_Swamp_MGC(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type = 0;
     terrain_type = (TERRAIN_TYPE(wx, wy, wp) % NUM_TERRAIN_TYPES);
-    if(
-        (terrain_type == tt_Swamp2)
-        ||
-        (terrain_type == tt_Swamp3)
-        ||
-        (terrain_type == tt_Swamp1)
-    )
-    {
-        return ST_TRUE;
-    }
-    else
-    {
-        return ST_FALSE;
-    }
+    if((terrain_type == tt_Swamp2) || (terrain_type == tt_Swamp3) || (terrain_type == tt_Swamp1)) { return ST_TRUE; }
+    else { return ST_FALSE; }
 }
 
-// MGC o51p49
-int16_t Square_Is_Desert_NewGame(int16_t wx, int16_t wy, int16_t wp)
+// MGC o051p49
+int16_t Square_Is_Desert_MGC(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type = 0;
     terrain_type = (TERRAIN_TYPE(wx, wy, wp) % NUM_TERRAIN_TYPES);
@@ -6750,8 +6191,8 @@ int16_t Square_Is_Desert_NewGame(int16_t wx, int16_t wy, int16_t wp)
 }
 
 
-// MGC o51p50
-int16_t Square_Is_Grassland_NewGame(int16_t wx, int16_t wy, int16_t wp)
+// MGC o051p50
+int16_t Square_Is_Grasslands_MGC(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type = 0;
     terrain_type = (TERRAIN_TYPE(wx, wy, wp) % NUM_TERRAIN_TYPES);
@@ -6776,84 +6217,35 @@ int16_t Square_Is_Grassland_NewGame(int16_t wx, int16_t wy, int16_t wp)
 }
 
 
-// MGC o51p51
-// drake178: TILE_GetFood()
+// MGC o051p51
 /*
 ; returns the amount of food provided by the map square based on its type, in units of 1/2
-; BUG: swamps do not yield the described amount of 1/2, while nature nodes yield less than in WIZARDS.EXE
 */
 /*
 returns food, not food2
-=== Terrain.c  // WZD o161p03  int16_t Square_Food_x2(int16_t wx, int16_t wy, int16_t wp)
+=== Terrain.c  // WZD o161p03  int16_t Square_Food2(int16_t wx, int16_t wy, int16_t wp)
 traced with terrain_type == tt_Grasslands1
 */
-int16_t Square_Food2_NewGame(int16_t wx, int16_t wy, int16_t wp)
+int16_t Square_Base_Food2(int16_t wx, int16_t wy, int16_t wp)
 {
-    int16_t terrain_type = 0;  // _SI_
-    int16_t food_units = 0;  // _CX_
+    int16_t terrain_type = 0;
+    int16_t food_units = 0;
 
     terrain_type = p_world_map[wp][wy][wx];
 
-    if(
-        (terrain_type == tt_Ocean)
-        ||
-        (terrain_type >= tt_OceanAnim)
-    )
-    {
-        return 0;
-    }
-    else if(terrain_type == tt_BugGrass)  // NOTE: sames {tt_Grasslands1, ..., tt_Grasslands3}
-    {
-        return 3;
-    }
-    else if(terrain_type < tt_Grasslands1)  // >= tt_Shore1_Fst  <= tt_Shore1_Lst
-    {
-        return 1;
-    }
-    else if(terrain_type > tt_4WRiver5)  // >= tt_Shore3_1st
-    {
-        return 1;
-    }
-    else if(terrain_type > tt_Shore2_end)  // >= tt_4WRiver1
-    {
-        return 4;
-    }
-    else if(terrain_type > tt_Desert_Lst)  // >= tt_Shore2_1st
-    {
-        return 1;
-    }
-    else if(terrain_type > tt_Hills_Lst)  // >= tt_Desert_Fst
-    {
-        return 0;
-    }
-    else if(terrain_type > tt_Mountains_Lst)  // >= tt_Hills_Fst
-    {
-        return 1;
-    }
-    else if(terrain_type > tt_Rivers_end)  // >= tt_Mountains_Fst
-    {
-        return 0;
-    }
-    else if(terrain_type > tt_Forest3)  // >= tt_RiverM_1st
-    {
-        return 4;
-    }
+    if(terrain_type == tt_Ocean) { return 0; }
+    if(terrain_type >= tt_OceanAnim) { return 0; }
+    else if(terrain_type == tt_BugGrass) { food_units = 3; }
+    else if(terrain_type < tt_Grasslands1) { food_units = 1; }
+    else if(terrain_type > tt_4WRiver5) { food_units = 1; }
+    else if(terrain_type > tt_Shore2_end) { food_units = 4; }
+    else if(terrain_type > tt_Desert_Lst) { food_units = 1; }
+    else if(terrain_type > tt_Hills_Lst) { return 0; }
+    else if(terrain_type > tt_Mountains_Lst) { food_units = 1; }
+    else if(terrain_type > tt_Rivers_end) { return 0; }
+    else if(terrain_type > tt_Forest3) { food_units = 4; }
     else
     {
-
-// switch(terrain_type - tt_Grasslands1)
-// ; switch 23 cases
-// jt_sq_ng_tt_fd_00_10_11_18
-// jt_sq_ng_tt_fd_01_21_22
-// jt_sq_ng_tt_fd_02
-// jt_sq_ng_tt_fd_03_12_13_14
-// jt_sq_ng_tt_fd_04_15_16
-// jt_sq_ng_tt_fd_05_19_20
-// jt_sq_ng_tt_fd_06
-// jt_sq_ng_tt_fd_07
-// jt_sq_ng_tt_fd_08
-// jt_sq_ng_tt_fd_09
-// jt_sq_ng_tt_fd_17
         switch(terrain_type)
         {
 
@@ -6885,9 +6277,12 @@ int16_t Square_Food2_NewGame(int16_t wx, int16_t wy, int16_t wp)
                 food_units = 0;
             } break;
 
-            case tt_Swamp1:  // BUGBUG: manual says 1/2 food
-            case tt_Swamp2:  // BUGBUG: manual says 1/2 food
-            case tt_Swamp3:  // BUGBUG: manual says 1/2 food
+            /* OGBUG: swamps give no food, but the manual says a swamp gives 1/2 (asm: jump-table entries 4, 15 and 16 go to xor food_units, food_units).
+               WIZARDS.EXE's Square_Food2() also gives 0, so the game agrees with itself and only the manual differs; either way, a swamp adds nothing to
+               the maximum size of a neutral city placed beside it. */
+            case tt_Swamp1:
+            case tt_Swamp2:
+            case tt_Swamp3:
             {
                 food_units = 0;
             } break;
@@ -6906,7 +6301,10 @@ int16_t Square_Food2_NewGame(int16_t wx, int16_t wy, int16_t wp)
 
             case tt_NatureNode:
             {
-                food_units = 4;  // BUGBUG  is 5 in Terrain.c // WZD o161p03  int16_t Square_Food_x2(int16_t wx, int16_t wy, int16_t wp)
+                /* OGBUG: the two copies of the food table disagree -- here a Nature Node gives 4 half-food units (2 food), while WIZARDS.EXE's
+                   Square_Food2() gives it 5 (2 1/2 food). MAGIC.EXE uses this copy to size neutral cities at the start of a game, so a neutral city
+                   beside a Nature Node may start one size smaller than WIZARDS.EXE would figure it. */
+                food_units = 4;
             } break;
 
             case tt_ChaosNode:
@@ -6933,11 +6331,11 @@ int16_t Square_Food2_NewGame(int16_t wx, int16_t wy, int16_t wp)
 }
 
 
-// MGC o51p52
+// MGC o051p52
 /*
-vs. CITYCALC  City_Maximum_Size()?
+vs. CITYCALC  City_Max_Population()?
 */
-int16_t City_Maximum_Size_NewGame(int16_t wx, int16_t wy, int16_t wp)
+int16_t City_Max_Population_MGC(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t wy_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t wx_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -6945,20 +6343,20 @@ int16_t City_Maximum_Size_NewGame(int16_t wx, int16_t wy, int16_t wp)
     int16_t city_area_food_units = 0;
     int16_t itr = 0;
     int16_t maximum_size = 0;
-    city_area_squares = Get_Useable_City_Area_NewGame(wx, wy, wp, &wx_array[0], &wy_array[0]);
+    city_area_squares = Get_Useable_City_Area_MGC(wx, wy, wp, &wx_array[0], &wy_array[0]);
     city_area_food_units = 0;
     for(itr = 0; itr < city_area_squares; itr++)
     {
-        city_area_food_units += Square_Food2_NewGame(wx_array[itr], wy_array[itr], wp);
+        city_area_food_units += Square_Base_Food2(wx_array[itr], wy_array[itr], wp);
     }
     /* N/A - Granary, Farmer's Market, Forester's Guild */
-    /* OGBUG: missing City_Food_WildGame() (but no TS's yet) */
+    /* OGBUG: missing City_Wild_Game_Food() (but no TS's yet) */
     maximum_size = (city_area_food_units / 2);
     return maximum_size;  /* 2 food units ("food2") === 1 population unit */
 }
 
 
-// MGC o51p53
+// MGC o051p53
 /*
 ~==  WZD o142p08  CITYCALC.c  int16_t Get_Useable_City_Area(int16_t city_wx, int16_t city_wy, int16_t city_wp, int16_t *wx_array, int16_t *wy_array)
 */
@@ -6987,16 +6385,16 @@ int16_t City_Maximum_Size_NewGame(int16_t wx, int16_t wy, int16_t wp)
  * @warning Caller must provide arrays large enough to hold all emitted squares
  *          (typically `CITY_AREA_SIZE`).
  */
-int16_t Get_Useable_City_Area_NewGame(int16_t city_wx, int16_t city_wy, int16_t city_wp, int16_t * wx_array, int16_t * wy_array)
+int16_t Get_Useable_City_Area_MGC(int16_t city_wx, int16_t city_wy, int16_t city_wp, int16_t * wx_array, int16_t * wy_array)
 {
     // DNE  uint8_t * terrain_flags_table_row = 0;
     int16_t square_y = 0;
     int16_t square_x_max = 0;
     int16_t square_x_min = 0;
-    int16_t map_square_count = 0;  // _SI_
-    int16_t itr_city_area_squares = 0;  // _CX_
-    int16_t itr_world_x = 0;  // _DI_
-    int16_t square_x = 0;  // _DX_
+    int16_t map_square_count = 0;
+    int16_t itr_city_area_squares = 0;
+    int16_t itr_world_x = 0;
+    int16_t square_x = 0;
 
     map_square_count = 0;
 
@@ -7014,11 +6412,7 @@ int16_t Get_Useable_City_Area_NewGame(int16_t city_wx, int16_t city_wy, int16_t 
             square_x_min = -2;
             square_x_max =  2;
 
-            if(
-                (itr_city_area_squares == -2)
-                ||
-                (itr_city_area_squares ==  2)
-            )
+            if((itr_city_area_squares == -2) || (itr_city_area_squares ==  2))
             {
 
                 square_x_min = -1;
@@ -7035,12 +6429,9 @@ int16_t Get_Useable_City_Area_NewGame(int16_t city_wx, int16_t city_wy, int16_t 
 
                 square_x = city_wx + itr_world_x;
 
-                if(square_x < 0)
-                {
-                    square_x += WORLD_WIDTH;
-                }
+                if(square_x < 0) { square_x += WORLD_WIDTH; }
 
-                if(square_x > WORLD_WIDTH)  // BUGBUG should be >= ?
+                if(square_x >= WORLD_WIDTH)
                 {
                     square_x -= WORLD_WIDTH;
                 }
@@ -7065,9 +6456,8 @@ int16_t Get_Useable_City_Area_NewGame(int16_t city_wx, int16_t city_wy, int16_t 
 }
 
 
-// MGC o51p54
-// drake178: UU_Empty_Tile_Fn()
-void o51p54_empty_function(void)
+// MGC o051p54
+void o051p54_empty_function(void)
 {
 // push    bp
 // mov     bp, sp
@@ -7083,8 +6473,8 @@ void o51p54_empty_function(void)
 
 */
 
-// MGC o54p01
-// drake178: Find_Shortest_Path()
+// MGC o054p01
+// WZD o151p01
 /*
 ; the arrays created by this function are never used
 ; by the game, and can be repurposed even though they
@@ -7194,16 +6584,10 @@ int16_t Find_Shortest_Path(int16_t src_x, int16_t src_y, int16_t dst_x, int16_t 
 
     /* [Skeleton step 2]  Bail if the target or source square is impassable (MoM-MovePath-Compare.md, "The shared skeleton"). */
     /* Verify target square is passable */
-    if(movepath_cost_map[dst_y * Wdt + dst_x] == INF)
-    {
-        return 0;
-    }
+    if(movepath_cost_map[dst_y * Wdt + dst_x] == INF) { return 0; }
 
     /* Verify source square is passable */
-    if(movepath_cost_map[src_y * Wdt + src_x] == INF)
-    {
-        return 0;
-    }
+    if(movepath_cost_map[src_y * Wdt + src_x] == INF) { return 0; }
 
     /* [Skeleton step 1]  Two parallel arrays: predecessor shortest_path_came_from[] init to self; cost shortest_path_cost_to_reach[] init INF, source = 0 (MoM-MovePath-Compare.md, "The shared skeleton"). */
     grid_cell_count = Wdt * Hgt;
@@ -7246,10 +6630,7 @@ int16_t Find_Shortest_Path(int16_t src_x, int16_t src_y, int16_t dst_x, int16_t 
                     {
                         shortest_path_came_from[ctr] = Adjacent_Tile_Offset;
                         shortest_path_cost_to_reach[ctr] = new_cost_to_reach;
-                        if(shortest_path_came_from[ctr] != Current_Source)
-                        {
-                            a_cost_was_updated = 1;
-                        }
+                        if(shortest_path_came_from[ctr] != Current_Source) { a_cost_was_updated = 1; }
                     }
                 }
             }
@@ -7445,10 +6826,7 @@ int16_t Find_Shortest_Path(int16_t src_x, int16_t src_y, int16_t dst_x, int16_t 
         path_length++;
     }
 
-    if(ctr != src_y * Wdt + src_x)
-    {
-        return 0;
-    }
+    if(ctr != src_y * Wdt + src_x) { return 0; }
 
     /* [Skeleton step 5]  Reverse the collected indices and convert each 1-D square index back to (x, y) (MoM-MovePath-Compare.md, "The shared skeleton"). */
     for(itr = 0; itr < path_length; itr++) {
@@ -7461,18 +6839,557 @@ int16_t Find_Shortest_Path(int16_t src_x, int16_t src_y, int16_t dst_x, int16_t 
 }
 
 
-// MGC o54p02
-// drake178: UU_SPATH_Segmented()
-// UU_SPATH_Segmented()
-// MGC o54p03
-// drake178: UU_SPATH_15by15()
-// UU_SPATH_15by15()
-// MGC o54p04
-// drake178: UU_SPATH_Segments()
-// UU_SPATH_Segments()
-// MGC o54p05
-// drake178: UU_SPATH_GetBorderTiles()
-// UU_SPATH_GetBorderTiles()
+// MGC o054p02
+// WZD o151p02
+/* CLAUDE */
+/*
+    A path from (src_x, src_y) to (tgt_x, tgt_y) for a unit with `moves` move points, built 5 x 5 segment by segment so that Find_Shortest_Path() only ever searches a
+    15 x 15 window. Within one segment it is Find_Shortest_Path_In_Window() directly. Otherwise it takes the segment route (Find_Segment_Route(), or Path_Wrap()'s straight line
+    when use_straight_line is 1) and, for each segment, paths to the first reachable square on the border with the next one (the target itself for the last two), until
+    the move points run out or the target is reached. Writes the squares to path_xs[] / path_ys[] and each square's cost to path_costs[]; returns the number of steps,
+    0 when the target is impassable or cannot be reached.
+*/
+/* OGBUG: dead code -- no caller */
+int16_t Find_Path_By_Segments(int16_t src_x, int16_t src_y, int16_t tgt_x, int16_t tgt_y, uint8_t * cost_map, uint8_t * segment_map, uint8_t * path_xs, uint8_t * path_ys, int8_t * path_costs, int16_t moves, int16_t use_straight_line)
+{
+    uint8_t seg_ys[36] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    uint8_t seg_xs[36] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t border_square_count = 0;
+    int16_t border_ys[5] = { 0, 0, 0, 0, 0 };
+    int16_t border_xs[5] = { 0, 0, 0, 0, 0 };
+    int16_t grid_path_index = 0;
+    int16_t path_length = 0;
+    int16_t steps_taken = 0;
+    int16_t current_y = 0;
+    int16_t current_x = 0;
+    int16_t tgt_y_grid_index = 0;
+    int16_t tgt_x_grid_index = 0;
+    int16_t src_y_grid_index = 0;
+    int16_t src_x_grid_index = 0;
+    int16_t grid_distance = 0;
+    int16_t itr = 0;
+
+    moves += 6;
+
+    if(cost_map[((tgt_y * WORLD_WIDTH) + tgt_x)] == 255) { return 0; }
+
+    src_x_grid_index = (src_x / 5);
+    src_y_grid_index = (src_y / 5);
+    tgt_x_grid_index = (tgt_x / 5);
+    tgt_y_grid_index = (tgt_y / 5);
+
+    if((src_x_grid_index == tgt_x_grid_index) && (src_y_grid_index == tgt_y_grid_index))
+    {
+        path_length = Find_Shortest_Path_In_Window(src_x, src_y, tgt_x, tgt_y, path_xs, path_ys, cost_map);
+        if(path_length != 0)
+        {
+            for(itr = 0; itr < path_length; itr++)
+            {
+                path_costs[itr] = (int8_t)cost_map[(((int8_t)path_ys[itr] * WORLD_WIDTH) + (int8_t)path_xs[itr])];
+                moves -= path_costs[itr];
+            }
+            return path_length;
+        }
+    }
+
+    /* OGBUG: Path_Wrap() writes the steps without the source, Find_Segment_Route() with it first; the loop below reads seg_xs[] / seg_ys[] as the latter, so the
+       straight-line route is read one segment ahead */
+    if(use_straight_line == 1) { grid_distance = Path_Wrap(src_x_grid_index, src_y_grid_index, tgt_x_grid_index, tgt_y_grid_index, (int8_t *)&seg_xs[0], (int8_t *)&seg_ys[0], SEGMENT_GRID_WIDTH); }
+    else { grid_distance = Find_Segment_Route(src_x_grid_index, src_y_grid_index, tgt_x_grid_index, tgt_y_grid_index, &seg_xs[0], &seg_ys[0], segment_map); }
+
+    if(grid_distance == 0) { return 0; }
+
+    current_x = src_x;
+    current_y = src_y;
+    steps_taken = 0;
+    for(grid_path_index = 0; ((moves > 0) && (grid_path_index <= grid_distance) && ((current_x != tgt_x) || (current_y != tgt_y))); grid_path_index++)
+    {
+        if((grid_distance - 2) <= grid_path_index)
+        {
+            border_xs[0] = tgt_x;
+            border_ys[0] = tgt_y;
+            border_square_count = 1;
+        }
+        else
+        {
+            border_square_count = Get_Segment_Border_Squares(seg_xs[(grid_path_index + 1)], seg_ys[(grid_path_index + 1)], seg_xs[(grid_path_index + 2)], seg_ys[(grid_path_index + 2)], &border_xs[0], &border_ys[0], cost_map);
+        }
+
+        if(border_square_count == 0) { return 0; }
+
+        path_length = 0;
+        for(itr = 0; ((itr < border_square_count) && (path_length == 0)); itr++)
+        {
+            path_length = Find_Shortest_Path_In_Window(current_x, current_y, border_xs[itr], border_ys[itr], &path_xs[steps_taken], &path_ys[steps_taken], cost_map);
+        }
+
+        if(path_length == 0) { return 0; }
+
+        for(itr = 0; itr < path_length; itr++)
+        {
+            path_costs[(steps_taken + itr)] = (int8_t)cost_map[(((int8_t)path_ys[(steps_taken + itr)] * WORLD_WIDTH) + (int8_t)path_xs[(steps_taken + itr)])];
+            moves -= path_costs[(steps_taken + itr)];
+        }
+
+        if((grid_distance - 2) <= grid_path_index)
+        {
+            current_x = (int8_t)path_xs[((steps_taken + path_length) - 1)];
+            current_y = (int8_t)path_ys[((steps_taken + path_length) - 1)];
+            steps_taken += path_length;
+        }
+        else
+        {
+            /* keep the steps up to the first square in the next segment */
+            current_x = (int8_t)path_xs[steps_taken];
+            current_y = (int8_t)path_ys[steps_taken];
+            steps_taken++;
+            for(itr = 0; itr < path_length; itr++)
+            {
+                if((seg_xs[(grid_path_index + 1)] == (current_x / 5)) && (seg_ys[(grid_path_index + 1)] == (current_y / 5))) { break; }
+                current_x = (int8_t)path_xs[steps_taken];
+                current_y = (int8_t)path_ys[steps_taken];
+                steps_taken++;
+            }
+        }
+    }
+
+    return steps_taken;
+}
+
+// MGC o054p03
+// WZD o151p03
+/* CLAUDE */
+/*
+    Find_Shortest_Path() inside the 15 x 15 window made of the source's 5 x 5 segment and the eight around it. The window's columns wrap at the world's edge; at the top and
+    bottom segment rows the rows outside the world are impassable (255). Target coordinates are wrapped into the window. Writes the path (world squares) to xs[] / ys[] and
+    returns its length; 0 when there is none.
+*/
+/* OGBUG: dead code -- its only caller, Find_Path_By_Segments(), has no caller */
+int16_t Find_Shortest_Path_In_Window(int16_t src_x, int16_t src_y, int16_t tgt_x, int16_t tgt_y, uint8_t * xs, uint8_t * ys, uint8_t * cost_map)
+{
+    uint8_t segment_map[225] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t tgt_in_grid_y = 0;
+    int16_t src_in_grid_y = 0;
+    int16_t tgt_in_grid_x = 0;
+    int16_t src_in_grid_x = 0;
+    int16_t itr = 0;
+    int16_t path_length = 0;
+    int16_t prev_y_grid_base = 0;
+    int16_t prev_x_grid_base = 0;
+    int16_t y_grid_index = 0;
+    int16_t x_grid_index = 0;
+    int16_t segment_size = 0;
+    int16_t row = 0;
+    int16_t column = 0;
+    int16_t map_offset = 0;
+
+    x_grid_index = (src_x / 5);
+    y_grid_index = (src_y / 5);
+    prev_x_grid_base = ((x_grid_index - 1) * 5);
+    prev_y_grid_base = ((y_grid_index - 1) * 5);
+    src_in_grid_x = (src_x - prev_x_grid_base);
+    src_in_grid_y = (src_y - prev_y_grid_base);
+    tgt_in_grid_x = (tgt_x - prev_x_grid_base);
+    tgt_in_grid_y = (tgt_y - prev_y_grid_base);
+    /* OGBUG: `> 15`, not `> 14`: a target at window column 15, one past the window, is not wrapped */
+    if(src_in_grid_x > 15) { src_in_grid_x = (src_x - WORLD_WIDTH - prev_x_grid_base); }
+    if(tgt_in_grid_x > 15) { tgt_in_grid_x = (tgt_x - WORLD_WIDTH - prev_x_grid_base); }
+    if(src_in_grid_x < 0) { src_in_grid_x = (src_x + WORLD_WIDTH - prev_x_grid_base); }
+    if(tgt_in_grid_x < 0) { tgt_in_grid_x = (tgt_x + WORLD_WIDTH - prev_x_grid_base); }
+
+    segment_size = 15;
+    for(row = 0; row < segment_size; row++)
+    {
+        for(column = 0; column < segment_size; column++)
+        {
+            map_offset = (((row + prev_y_grid_base) * WORLD_WIDTH) + column + prev_x_grid_base);
+            /* HACK */ if((map_offset >= 0) && (map_offset < WORLD_SIZE)) { segment_map[((row * 15) + column)] = cost_map[map_offset]; }  /* the asm reads outside the map here; those cells are overwritten below */
+        }
+    }
+
+    if(x_grid_index == 0)
+    {
+        for(row = 0; row < segment_size; row++)
+        {
+            for(column = 0; column < 5; column++)
+            {
+                map_offset = (((row + prev_y_grid_base) * WORLD_WIDTH) + column + 55);
+                /* HACK */ if((map_offset >= 0) && (map_offset < WORLD_SIZE)) { segment_map[((row * 15) + column)] = cost_map[map_offset]; }
+            }
+        }
+    }
+
+    if(x_grid_index == 11)
+    {
+        for(row = 0; row < segment_size; row++)
+        {
+            for(column = 0; column < 5; column++)
+            {
+                map_offset = (((row + prev_y_grid_base) * WORLD_WIDTH) + column);
+                /* HACK */ if((map_offset >= 0) && (map_offset < WORLD_SIZE)) { segment_map[((row * 15) + column + 10)] = cost_map[map_offset]; }
+            }
+        }
+    }
+
+    if(y_grid_index == 0)
+    {
+        for(row = 0; row < 5; row++)
+        {
+            for(column = 0; column < segment_size; column++) { segment_map[((row * 15) + column)] = 255; }
+        }
+    }
+
+    if(y_grid_index == 7)
+    {
+        for(row = 0; row < 5; row++)
+        {
+            for(column = 0; column < segment_size; column++) { segment_map[(150 + (row * 15) + column)] = 255; }
+        }
+    }
+
+    path_length = Find_Shortest_Path(src_in_grid_x, src_in_grid_y, tgt_in_grid_x, tgt_in_grid_y, segment_size, segment_size, &segment_map[0], xs, ys);
+
+    for(itr = 0; itr < path_length; itr++)
+    {
+        xs[itr] = (uint8_t)(xs[itr] + prev_x_grid_base);
+        if((int8_t)xs[itr] < 0) { xs[itr] = (uint8_t)(xs[itr] + WORLD_WIDTH); }
+        if((int8_t)xs[itr] >= WORLD_WIDTH) { xs[itr] = (uint8_t)(xs[itr] - WORLD_WIDTH); }
+        ys[itr] = (uint8_t)(ys[itr] + prev_y_grid_base);
+        if((int8_t)ys[itr] < 0) { ys[itr] = (uint8_t)(ys[itr] + WORLD_HEIGHT); }
+        if((int8_t)ys[itr] >= WORLD_HEIGHT) { ys[itr] = (uint8_t)(ys[itr] - WORLD_HEIGHT); }
+    }
+
+    return path_length;
+}
+
+// MGC o054p04
+// WZD o151p04
+/* CLAUDE */
+/*
+    The route, segment by segment, from segment (src_x, src_y) to (tgt_x, tgt_y) on the 12 x 8 grid of 5 x 5 segments. segment_map[] holds each segment's connections:
+    1 up, 2 right, 4 down, 8 left; the high nibble (10h up, 20h right, 40h down, 80h left) marks the sides the target may be entered from, which are added to the
+    target's connections while the route is built and then taken off again. Costs are relaxed (each step 1) until nothing changes; columns 0 and 11 wrap.
+    Writes the segments, the source first, to xs[] / ys[] and returns their count; 0 when there is no route.
+*/
+/* OGBUG: dead code -- its only caller, Find_Path_By_Segments(), has no caller */
+int16_t Find_Segment_Route(int16_t src_x, int16_t src_y, int16_t tgt_x, int16_t tgt_y, uint8_t * xs, uint8_t * ys, uint8_t * segment_map)
+{
+    int16_t * reverse_path = 0;  /* asm: Reverse_Path_Offset, offset shortest_path_backtrace */
+    int16_t target_connection_flags = 0;
+    int16_t current_source = 0;
+    int16_t map_changed = 0;
+    int16_t row_itr = 0;
+    int16_t row_count = 0;
+    int16_t inner_row_length = 0;
+    int16_t inner_row_itr = 0;
+    int16_t itr = 0;
+    int16_t segment_connections = 0;
+    int16_t conn_left = 0;
+    int16_t conn_right = 0;
+    int16_t conn_down = 0;
+    int16_t conn_up = 0;
+    int16_t adjacent_offset = 0;
+    int16_t target_linear_offset = 0;
+    int16_t cost_from_direction = 0;
+    int16_t path_length = 0;
+    int16_t segment_idx = 0;
+
+    path_length = 0;
+    reverse_path = &shortest_path_backtrace[0];
+
+    if((src_x == tgt_x) && (src_y == tgt_y))
+    {
+        xs[0] = (uint8_t)src_x;
+        ys[0] = (uint8_t)src_y;
+        return 1;
+    }
+
+    for(itr = 0; itr < (SEGMENT_GRID_WIDTH * SEGMENT_GRID_HEIGHT); itr++) { shortest_path_came_from[itr] = itr; }
+    for(itr = 0; itr < (SEGMENT_GRID_WIDTH * SEGMENT_GRID_HEIGHT); itr++) { shortest_path_cost_to_reach[itr] = 255; }
+    shortest_path_cost_to_reach[((src_y * SEGMENT_GRID_WIDTH) + src_x)] = 0;
+
+    target_linear_offset = ((tgt_y * SEGMENT_GRID_WIDTH) + tgt_x);
+    target_connection_flags = segment_map[target_linear_offset];
+    conn_up = (target_connection_flags & 1);
+    conn_down = (target_connection_flags & 4);
+    conn_right = (target_connection_flags & 2);
+    conn_left = (target_connection_flags & 8);
+    if((target_connection_flags & 16) != 0) { target_connection_flags |= 1; }
+    if((target_connection_flags & 64) != 0) { target_connection_flags |= 4; }
+    if((target_connection_flags & 128) != 0) { target_connection_flags |= 8; }
+    if((target_connection_flags & 32) != 0) { target_connection_flags |= 2; }
+    segment_map[target_linear_offset] = (uint8_t)target_connection_flags;
+
+    map_changed = 1;
+    while(map_changed == 1)
+    {
+        map_changed = 0;
+        inner_row_length = 10;
+        row_count = 8;
+        segment_idx = 0;
+        for(row_itr = 0; row_itr < row_count; row_itr++)
+        {
+            /* first column: left wraps to column 11 */
+            segment_connections = segment_map[segment_idx];
+            if((segment_connections & 1) != 0)
+            {
+                adjacent_offset = (segment_idx + (-12));
+                cost_from_direction = (shortest_path_cost_to_reach[adjacent_offset] + 1);
+                if(shortest_path_cost_to_reach[segment_idx] > cost_from_direction)
+                {
+                    current_source = shortest_path_came_from[segment_idx];
+                    shortest_path_came_from[segment_idx] = adjacent_offset;
+                    shortest_path_cost_to_reach[segment_idx] = (uint8_t)cost_from_direction;
+                    if(shortest_path_came_from[segment_idx] != current_source) { map_changed = 1; }
+                }
+            }
+            if((segment_connections & 4) != 0)
+            {
+                adjacent_offset = (segment_idx + (12));
+                cost_from_direction = (shortest_path_cost_to_reach[adjacent_offset] + 1);
+                if(shortest_path_cost_to_reach[segment_idx] > cost_from_direction)
+                {
+                    current_source = shortest_path_came_from[segment_idx];
+                    shortest_path_came_from[segment_idx] = adjacent_offset;
+                    shortest_path_cost_to_reach[segment_idx] = (uint8_t)cost_from_direction;
+                    if(shortest_path_came_from[segment_idx] != current_source) { map_changed = 1; }
+                }
+            }
+            if((segment_connections & 8) != 0)
+            {
+                adjacent_offset = (segment_idx + (11));
+                cost_from_direction = (shortest_path_cost_to_reach[adjacent_offset] + 1);
+                if(shortest_path_cost_to_reach[segment_idx] > cost_from_direction)
+                {
+                    current_source = shortest_path_came_from[segment_idx];
+                    shortest_path_came_from[segment_idx] = adjacent_offset;
+                    shortest_path_cost_to_reach[segment_idx] = (uint8_t)cost_from_direction;
+                    if(shortest_path_came_from[segment_idx] != current_source) { map_changed = 1; }
+                }
+            }
+            if((segment_connections & 2) != 0)
+            {
+                adjacent_offset = (segment_idx + (1));
+                cost_from_direction = (shortest_path_cost_to_reach[adjacent_offset] + 1);
+                if(shortest_path_cost_to_reach[segment_idx] > cost_from_direction)
+                {
+                    current_source = shortest_path_came_from[segment_idx];
+                    shortest_path_came_from[segment_idx] = adjacent_offset;
+                    shortest_path_cost_to_reach[segment_idx] = (uint8_t)cost_from_direction;
+                    if(shortest_path_came_from[segment_idx] != current_source) { map_changed = 1; }
+                }
+            }
+            segment_idx++;
+            for(inner_row_itr = 0; inner_row_itr < inner_row_length; inner_row_itr++)
+            {
+                segment_connections = segment_map[segment_idx];
+                if((segment_connections & 1) != 0)
+                {
+                    adjacent_offset = (segment_idx + (-12));
+                    cost_from_direction = (shortest_path_cost_to_reach[adjacent_offset] + 1);
+                    if(shortest_path_cost_to_reach[segment_idx] > cost_from_direction)
+                    {
+                        current_source = shortest_path_came_from[segment_idx];
+                        shortest_path_came_from[segment_idx] = adjacent_offset;
+                        shortest_path_cost_to_reach[segment_idx] = (uint8_t)cost_from_direction;
+                        if(shortest_path_came_from[segment_idx] != current_source) { map_changed = 1; }
+                    }
+                }
+                if((segment_connections & 4) != 0)
+                {
+                    adjacent_offset = (segment_idx + (12));
+                    cost_from_direction = (shortest_path_cost_to_reach[adjacent_offset] + 1);
+                    if(shortest_path_cost_to_reach[segment_idx] > cost_from_direction)
+                    {
+                        current_source = shortest_path_came_from[segment_idx];
+                        shortest_path_came_from[segment_idx] = adjacent_offset;
+                        shortest_path_cost_to_reach[segment_idx] = (uint8_t)cost_from_direction;
+                        if(shortest_path_came_from[segment_idx] != current_source) { map_changed = 1; }
+                    }
+                }
+                if((segment_connections & 8) != 0)
+                {
+                    adjacent_offset = (segment_idx + (-1));
+                    cost_from_direction = (shortest_path_cost_to_reach[adjacent_offset] + 1);
+                    if(shortest_path_cost_to_reach[segment_idx] > cost_from_direction)
+                    {
+                        current_source = shortest_path_came_from[segment_idx];
+                        shortest_path_came_from[segment_idx] = adjacent_offset;
+                        shortest_path_cost_to_reach[segment_idx] = (uint8_t)cost_from_direction;
+                        if(shortest_path_came_from[segment_idx] != current_source) { map_changed = 1; }
+                    }
+                }
+                if((segment_connections & 2) != 0)
+                {
+                    adjacent_offset = (segment_idx + (1));
+                    cost_from_direction = (shortest_path_cost_to_reach[adjacent_offset] + 1);
+                    if(shortest_path_cost_to_reach[segment_idx] > cost_from_direction)
+                    {
+                        current_source = shortest_path_came_from[segment_idx];
+                        shortest_path_came_from[segment_idx] = adjacent_offset;
+                        shortest_path_cost_to_reach[segment_idx] = (uint8_t)cost_from_direction;
+                        if(shortest_path_came_from[segment_idx] != current_source) { map_changed = 1; }
+                    }
+                }
+                segment_idx++;
+            }
+            /* last column: right wraps to column 0 */
+            segment_connections = segment_map[segment_idx];
+            if((segment_connections & 1) != 0)
+            {
+                adjacent_offset = (segment_idx + (-12));
+                cost_from_direction = (shortest_path_cost_to_reach[adjacent_offset] + 1);
+                if(shortest_path_cost_to_reach[segment_idx] > cost_from_direction)
+                {
+                    current_source = shortest_path_came_from[segment_idx];
+                    shortest_path_came_from[segment_idx] = adjacent_offset;
+                    shortest_path_cost_to_reach[segment_idx] = (uint8_t)cost_from_direction;
+                    if(shortest_path_came_from[segment_idx] != current_source) { map_changed = 1; }
+                }
+            }
+            if((segment_connections & 4) != 0)
+            {
+                adjacent_offset = (segment_idx + (12));
+                cost_from_direction = (shortest_path_cost_to_reach[adjacent_offset] + 1);
+                if(shortest_path_cost_to_reach[segment_idx] > cost_from_direction)
+                {
+                    current_source = shortest_path_came_from[segment_idx];
+                    shortest_path_came_from[segment_idx] = adjacent_offset;
+                    shortest_path_cost_to_reach[segment_idx] = (uint8_t)cost_from_direction;
+                    if(shortest_path_came_from[segment_idx] != current_source) { map_changed = 1; }
+                }
+            }
+            if((segment_connections & 8) != 0)
+            {
+                adjacent_offset = (segment_idx + (-1));
+                cost_from_direction = (shortest_path_cost_to_reach[adjacent_offset] + 1);
+                if(shortest_path_cost_to_reach[segment_idx] > cost_from_direction)
+                {
+                    current_source = shortest_path_came_from[segment_idx];
+                    shortest_path_came_from[segment_idx] = adjacent_offset;
+                    shortest_path_cost_to_reach[segment_idx] = (uint8_t)cost_from_direction;
+                    if(shortest_path_came_from[segment_idx] != current_source) { map_changed = 1; }
+                }
+            }
+            if((segment_connections & 2) != 0)
+            {
+                adjacent_offset = (segment_idx + (-11));
+                cost_from_direction = (shortest_path_cost_to_reach[adjacent_offset] + 1);
+                if(shortest_path_cost_to_reach[segment_idx] > cost_from_direction)
+                {
+                    current_source = shortest_path_came_from[segment_idx];
+                    shortest_path_came_from[segment_idx] = adjacent_offset;
+                    shortest_path_cost_to_reach[segment_idx] = (uint8_t)cost_from_direction;
+                    if(shortest_path_came_from[segment_idx] != current_source) { map_changed = 1; }
+                }
+            }
+            segment_idx++;
+        }
+    }
+
+    segment_map[target_linear_offset] = (uint8_t)((segment_map[target_linear_offset] & ~1) + conn_up);
+    segment_map[target_linear_offset] = (uint8_t)((segment_map[target_linear_offset] & ~4) + conn_down);
+    segment_map[target_linear_offset] = (uint8_t)((segment_map[target_linear_offset] & ~2) + conn_right);
+    segment_map[target_linear_offset] = (uint8_t)((segment_map[target_linear_offset] & ~8) + conn_left);
+
+    path_length = 0;
+    segment_idx = ((tgt_y * SEGMENT_GRID_WIDTH) + tgt_x);
+    while(shortest_path_came_from[segment_idx] != segment_idx)
+    {
+        reverse_path[path_length] = segment_idx;
+        segment_idx = shortest_path_came_from[segment_idx];
+        path_length++;
+    }
+
+    if(path_length == 0) { return 0; }
+
+    xs[0] = (uint8_t)src_x;
+    ys[0] = (uint8_t)src_y;
+    for(itr = 0; itr < path_length; itr++)
+    {
+        xs[(itr + 1)] = (uint8_t)(reverse_path[((path_length - 1) - itr)] % SEGMENT_GRID_WIDTH);
+        if((int8_t)xs[(itr + 1)] < 0) { xs[(itr + 1)] += SEGMENT_GRID_WIDTH; }
+        ys[(itr + 1)] = (uint8_t)(reverse_path[((path_length - 1) - itr)] / SEGMENT_GRID_WIDTH);
+    }
+
+    return (path_length + 1);
+}
+
+// MGC o054p05
+// WZD o151p05
+/* CLAUDE */
+/*
+    The passable squares (cost != 255) on the side of segment (src_seg_x, src_seg_y) that faces the next segment (tgt_seg_x, tgt_seg_y), middle first
+    (segment_border_check_order: 2, 1, 3, 0, 4). Same row: the left column when the target is to the left (or the source is column 0 and the target column 11), else
+    the right column; target below: the bottom row; else the top row. Writes them to xs[] / ys[] and returns their count.
+*/
+/* OGBUG: dead code -- its only caller, Find_Path_By_Segments(), has no caller */
+/* OGBUG: only the 0 -> 11 wrap is handled; from column 11 to column 0 the target is "to the left", so the left column is used */
+int16_t Get_Segment_Border_Squares(int16_t src_seg_x, int16_t src_seg_y, int16_t tgt_seg_x, int16_t tgt_seg_y, int16_t * xs, int16_t * ys, uint8_t * cost_map)
+{
+    int16_t source_segment_base_y = 0;
+    int16_t source_segment_base_x = 0;
+    int16_t count = 0;
+    int16_t itr = 0;
+
+    source_segment_base_x = (src_seg_x * 5);
+    source_segment_base_y = (src_seg_y * 5);
+    count = 0;
+
+    if(tgt_seg_y == src_seg_y)
+    {
+        if((tgt_seg_x < src_seg_x) || ((src_seg_x == 0) && (tgt_seg_x == 11)))
+        {
+            for(itr = 0; itr < 5; itr++)
+            {
+                if(cost_map[(((segment_border_check_order[itr] + source_segment_base_y) * WORLD_WIDTH) + source_segment_base_x)] != 255)
+                {
+                    xs[count] = source_segment_base_x;
+                    ys[count] = (source_segment_base_y + segment_border_check_order[itr]);
+                    count++;
+                }
+            }
+        }
+        else
+        {
+            for(itr = 0; itr < 5; itr++)
+            {
+                if(cost_map[(((segment_border_check_order[itr] + source_segment_base_y) * WORLD_WIDTH) + source_segment_base_x + 4)] != 255)
+                {
+                    xs[count] = (source_segment_base_x + 4);
+                    ys[count] = (segment_border_check_order[itr] + source_segment_base_y);
+                    count++;
+                }
+            }
+        }
+    }
+    else if(tgt_seg_y > src_seg_y)
+    {
+        for(itr = 0; itr < 5; itr++)
+        {
+            if(cost_map[(((source_segment_base_y + 4) * WORLD_WIDTH) + segment_border_check_order[itr] + source_segment_base_x)] != 255)
+            {
+                xs[count] = (segment_border_check_order[itr] + source_segment_base_x);
+                ys[count] = (source_segment_base_y + 4);
+                count++;
+            }
+        }
+    }
+    else
+    {
+        for(itr = 0; itr < 5; itr++)
+        {
+            if(cost_map[((source_segment_base_y * WORLD_WIDTH) + segment_border_check_order[itr] + source_segment_base_x)] != 255)
+            {
+                xs[count] = (segment_border_check_order[itr] + source_segment_base_x);
+                ys[count] = source_segment_base_y;
+                count++;
+            }
+        }
+    }
+
+    return count;
+}
 
 
 
@@ -7482,7 +7399,7 @@ int16_t Find_Shortest_Path(int16_t src_x, int16_t src_y, int16_t dst_x, int16_t 
 
 */
 
-// MGC o55p01
+// MGC o055p01
 /*
 12x8 of 5x5 = 60x40
 */
@@ -7534,316 +7451,274 @@ void Build_Connectivity_Graph(int8_t * move_map, uint8_t * result_map)
     */
     uint8_t mvpth_y[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     uint8_t mvpth_x[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    uint8_t LeftRight_Section_Map[35] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    uint8_t TopBottom_Section_Map[35] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    uint8_t Passable_Direction_Flags = 0;   /* per-section result byte */
+    uint8_t left_right_section_map[35] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    uint8_t top_bottom_section_map[35] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    uint8_t passable_direction_flags = 0;   /* per-section result byte */
     int16_t dst_y = 0;
     int16_t dst_x = 0;
-    int16_t Adjacent_Section_X = 0; /* wrapped neighbour column */
+    int16_t adjacent_section_x = 0; /* wrapped neighbour column */
     int16_t path_length = 0;
-    int16_t Y_Modifier = 0;     /* section-build offsets */
+    int16_t section_row = 0;     /* section-build offsets */
     int16_t src_y = 0;
     int16_t src_x = 0;
-    int16_t X_LoopVar = 0;      /* edge-scan iterators */
-    int16_t Y_LoopVar = 0;      /* edge-scan iterators */
-    int16_t Y_GridIndex_2 = 0;  /* reciprocal-pass iterators */
-    int16_t X_GridIndex_2 = 0;  /* reciprocal-pass iterators */
-    int16_t X_GridBase = 0;     /* section pixel-base (× 5) (col) */
-    int16_t X_GridIndex = 0;    /* section-grid iterators (12×8) */
-    int16_t Y_GridIndex = 0;    /* section-grid iterators (12×8) */
-    int16_t itr1 = 0;           /* section pixel-base (× 5) (row) */
+    int16_t itr_x = 0;      /* edge-scan iterators */
+    int16_t itr_y = 0;      /* edge-scan iterators */
+    int16_t grid_y2 = 0;  /* reciprocal-pass iterators */
+    int16_t grid_x2 = 0;  /* reciprocal-pass iterators */
+    int16_t grid_base_x = 0;     /* section pixel-base (× 5) (col) */
+    int16_t grid_x = 0;    /* section-grid iterators (12×8) */
+    int16_t grid_y = 0;    /* section-grid iterators (12×8) */
+    int16_t grid_base_y = 0;           /* section pixel-base (× 5) (row) */
     int16_t itr2 = 0;           /* section-build offsets */
 
-    itr1 = 0;
+    grid_base_y = 0;
 
     /* 12x8 * 5x5 */
-    for(Y_GridIndex = 0; Y_GridIndex < 8; Y_GridIndex++)
+    for(grid_y = 0; grid_y < 8; grid_y++)
     {
-        X_GridBase = 0;
-        for(X_GridIndex = 0; X_GridIndex < 12; X_GridIndex++)
+        grid_base_x = 0;
+        for(grid_x = 0; grid_x < 12; grid_x++)
         {
-            Passable_Direction_Flags = 0;
-            if(Y_GridIndex != 0)
+            passable_direction_flags = 0;
+            if(grid_y != 0)
             {
-                if(move_map[itr1 * WORLD_WIDTH + X_GridBase] != (char)-1)
+                if(move_map[grid_base_y * WORLD_WIDTH + grid_base_x] != (char)-1)
                 {
-                    if(move_map[(itr1 - 1) * WORLD_WIDTH + X_GridBase] != (char)-1 ||
-                        move_map[(itr1 - 1) * WORLD_WIDTH + X_GridBase + 1] != (char)-1)
+                    if(move_map[(grid_base_y - 1) * WORLD_WIDTH + grid_base_x] != (char)-1 ||
+                        move_map[(grid_base_y - 1) * WORLD_WIDTH + grid_base_x + 1] != (char)-1)
                     {
-                        Passable_Direction_Flags |= 1;
+                        passable_direction_flags |= 1;
                     }
                 }
-                for(X_LoopVar = X_GridBase + 1; X_LoopVar < X_GridBase + 4 && !(Passable_Direction_Flags & 1); X_LoopVar++)
+                for(itr_x = grid_base_x + 1; itr_x < grid_base_x + 4 && !(passable_direction_flags & 1); itr_x++)
                 {
-                    if(move_map[itr1 * WORLD_WIDTH + X_LoopVar] != (char)-1)
+                    if(move_map[grid_base_y * WORLD_WIDTH + itr_x] != (char)-1)
                     {
-                        if(move_map[(itr1 - 1) * WORLD_WIDTH + X_LoopVar - 1] != (char)-1 ||
-                            move_map[(itr1 - 1) * WORLD_WIDTH + X_LoopVar] != (char)-1 ||
-                            move_map[(itr1 - 1) * WORLD_WIDTH + X_LoopVar + 1] != (char)-1)
+                        if(move_map[(grid_base_y - 1) * WORLD_WIDTH + itr_x - 1] != (char)-1 ||
+                            move_map[(grid_base_y - 1) * WORLD_WIDTH + itr_x] != (char)-1 ||
+                            move_map[(grid_base_y - 1) * WORLD_WIDTH + itr_x + 1] != (char)-1)
                         {
-                            Passable_Direction_Flags |= 1;
+                            passable_direction_flags |= 1;
                         }
                     }
                 }
-                if(move_map[itr1 * WORLD_WIDTH + X_GridBase + 4] != (char)-1 && !(Passable_Direction_Flags & 1))
+                if(move_map[grid_base_y * WORLD_WIDTH + grid_base_x + 4] != (char)-1 && !(passable_direction_flags & 1))
                 {
-                    if(move_map[(itr1 - 1) * WORLD_WIDTH + X_GridBase + 4] != (char)-1 ||
-                        move_map[(itr1 - 1) * WORLD_WIDTH + X_GridBase + 3] != (char)-1)
+                    if(move_map[(grid_base_y - 1) * WORLD_WIDTH + grid_base_x + 4] != (char)-1 ||
+                        move_map[(grid_base_y - 1) * WORLD_WIDTH + grid_base_x + 3] != (char)-1)
                     {
-                        Passable_Direction_Flags |= 1;
+                        passable_direction_flags |= 1;
                     }
                 }
-                if(Passable_Direction_Flags & 1)
-                {
-                    Passable_Direction_Flags |= 0x10;
-                }
+                if(passable_direction_flags & 1) { passable_direction_flags |= 0x10; }
                 path_length = 0;
-                for(Y_Modifier = 0; Y_Modifier < 7; Y_Modifier++)
+                for(section_row = 0; section_row < 7; section_row++)
                 {
                     for(itr2 = 0; itr2 < 5; itr2++)
                     {
-                        TopBottom_Section_Map[Y_Modifier * 5 + itr2] = move_map[(itr1 + Y_Modifier - 1) * WORLD_WIDTH + X_GridBase + itr2];
+                        top_bottom_section_map[section_row * 5 + itr2] = move_map[(grid_base_y + section_row - 1) * WORLD_WIDTH + grid_base_x + itr2];
                     }
                 }
-                if(Y_GridIndex == 7)
+                if(grid_y == 7)
                 {
                     for(itr2 = 0; itr2 < 5; itr2++)
                     {
-                        TopBottom_Section_Map[30 + itr2] = (char)-1;
+                        top_bottom_section_map[30 + itr2] = (char)-1;
                     }
                 }
                 for(src_x = 0; src_x < 5 && path_length == 0; src_x++)
                 {
                     for(dst_x = 0; dst_x < 5 && path_length == 0; dst_x++)
                     {
-                        path_length += Find_Shortest_Path(src_x, 4, dst_x, 0, 5, 7, TopBottom_Section_Map, mvpth_x, mvpth_y);
+                        path_length += Find_Shortest_Path(src_x, 4, dst_x, 0, 5, 7, top_bottom_section_map, mvpth_x, mvpth_y);
                     }
                 }
-                if(path_length == 0)
-                {
-                    Passable_Direction_Flags &= ~1;
-                }
+                if(path_length == 0) { passable_direction_flags &= ~1; }
             }
 
-            if(Y_GridIndex != 7)
+            if(grid_y != 7)
             {
-                if(move_map[(itr1 + 4) * WORLD_WIDTH + X_GridBase] != (char)-1)
+                if(move_map[(grid_base_y + 4) * WORLD_WIDTH + grid_base_x] != (char)-1)
                 {
-                    if(move_map[(itr1 + 5) * WORLD_WIDTH + X_GridBase] != (char)-1 ||
-                        move_map[(itr1 + 5) * WORLD_WIDTH + X_GridBase + 1] != (char)-1)
+                    if(move_map[(grid_base_y + 5) * WORLD_WIDTH + grid_base_x] != (char)-1 ||
+                        move_map[(grid_base_y + 5) * WORLD_WIDTH + grid_base_x + 1] != (char)-1)
                     {
-                        Passable_Direction_Flags |= 4;
+                        passable_direction_flags |= 4;
                     }
                 }
-                for(X_LoopVar = X_GridBase + 1; X_LoopVar < X_GridBase + 4 && !(Passable_Direction_Flags & 4); X_LoopVar++)
+                for(itr_x = grid_base_x + 1; itr_x < grid_base_x + 4 && !(passable_direction_flags & 4); itr_x++)
                 {
-                    if(move_map[(itr1 + 4) * WORLD_WIDTH + X_LoopVar] != (char)-1)
+                    if(move_map[(grid_base_y + 4) * WORLD_WIDTH + itr_x] != (char)-1)
                     {
-                        if(move_map[(itr1 + 5) * WORLD_WIDTH + X_LoopVar - 1] != (char)-1 ||
-                            move_map[(itr1 + 5) * WORLD_WIDTH + X_LoopVar] != (char)-1 ||
-                            move_map[(itr1 + 5) * WORLD_WIDTH + X_LoopVar + 1] != (char)-1)
+                        if(move_map[(grid_base_y + 5) * WORLD_WIDTH + itr_x - 1] != (char)-1 ||
+                            move_map[(grid_base_y + 5) * WORLD_WIDTH + itr_x] != (char)-1 ||
+                            move_map[(grid_base_y + 5) * WORLD_WIDTH + itr_x + 1] != (char)-1)
                         {
-                            Passable_Direction_Flags |= 4;
+                            passable_direction_flags |= 4;
                         }
                     }
                 }
-                if(move_map[(itr1 + 4) * WORLD_WIDTH + X_GridBase + 4] != (char)-1 && !(Passable_Direction_Flags & 4))
+                if(move_map[(grid_base_y + 4) * WORLD_WIDTH + grid_base_x + 4] != (char)-1 && !(passable_direction_flags & 4))
                 {
-                    if(move_map[(itr1 + 5) * WORLD_WIDTH + X_GridBase + 4] != (char)-1 ||
-                        move_map[(itr1 + 5) * WORLD_WIDTH + X_GridBase + 3] != (char)-1)
+                    if(move_map[(grid_base_y + 5) * WORLD_WIDTH + grid_base_x + 4] != (char)-1 ||
+                        move_map[(grid_base_y + 5) * WORLD_WIDTH + grid_base_x + 3] != (char)-1)
                     {
-                        Passable_Direction_Flags |= 4;
+                        passable_direction_flags |= 4;
                     }
                 }
-                if(Passable_Direction_Flags & 4)
-                {
-                    Passable_Direction_Flags |= 0x40;
-                }
+                if(passable_direction_flags & 4) { passable_direction_flags |= 0x40; }
                 path_length = 0;
-                for(Y_Modifier = 0; Y_Modifier < 7; Y_Modifier++)
+                for(section_row = 0; section_row < 7; section_row++)
                 {
                     for(itr2 = 0; itr2 < 5; itr2++)
                     {
-                        TopBottom_Section_Map[Y_Modifier * 5 + itr2] = move_map[(itr1 + Y_Modifier - 1) * WORLD_WIDTH + X_GridBase + itr2];
+                        top_bottom_section_map[section_row * 5 + itr2] = move_map[(grid_base_y + section_row - 1) * WORLD_WIDTH + grid_base_x + itr2];
                     }
                 }
-                if(Y_GridIndex == 0)
+                if(grid_y == 0)
                 {
                     for(itr2 = 0; itr2 < 5; itr2++)
                     {
-                        TopBottom_Section_Map[itr2] = (char)-1;
+                        top_bottom_section_map[itr2] = (char)-1;
                     }
                 }
                 for(src_x = 0; src_x < 5 && path_length == 0; src_x++)
                 {
                     for(dst_x = 0; dst_x < 5 && path_length == 0; dst_x++)
                     {
-                        path_length += Find_Shortest_Path(src_x, 2, dst_x, 6, 5, 7, TopBottom_Section_Map, mvpth_x, mvpth_y);
+                        path_length += Find_Shortest_Path(src_x, 2, dst_x, 6, 5, 7, top_bottom_section_map, mvpth_x, mvpth_y);
                     }
                 }
-                if(path_length == 0)
-                {
-                    Passable_Direction_Flags &= ~4;
-                }
+                if(path_length == 0) { passable_direction_flags &= ~4; }
             }
 
-            Adjacent_Section_X = X_GridBase - 1;
-            if(Adjacent_Section_X < 0)
+            adjacent_section_x = grid_base_x - 1;
+            if(adjacent_section_x < 0) { adjacent_section_x += WORLD_WIDTH; }
+            if(move_map[grid_base_y * WORLD_WIDTH + grid_base_x] != (char)-1)
             {
-                Adjacent_Section_X += WORLD_WIDTH;
-            }
-            if(move_map[itr1 * WORLD_WIDTH + X_GridBase] != (char)-1)
-            {
-                if(move_map[itr1 * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                    move_map[(itr1 + 1) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1)
+                if(move_map[grid_base_y * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                    move_map[(grid_base_y + 1) * WORLD_WIDTH + adjacent_section_x] != (char)-1)
                 {
-                    Passable_Direction_Flags |= 8;
+                    passable_direction_flags |= 8;
                 }
             }
-            for(Y_LoopVar = itr1 + 1; Y_LoopVar < itr1 + 4 && !(Passable_Direction_Flags & 8); Y_LoopVar++)
+            for(itr_y = grid_base_y + 1; itr_y < grid_base_y + 4 && !(passable_direction_flags & 8); itr_y++)
             {
-                if(move_map[Y_LoopVar * WORLD_WIDTH + X_GridBase] != (char)-1)
+                if(move_map[itr_y * WORLD_WIDTH + grid_base_x] != (char)-1)
                 {
-                    if(move_map[(Y_LoopVar - 1) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                        move_map[Y_LoopVar * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                        move_map[(Y_LoopVar + 1) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1)
+                    if(move_map[(itr_y - 1) * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                        move_map[itr_y * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                        move_map[(itr_y + 1) * WORLD_WIDTH + adjacent_section_x] != (char)-1)
                     {
-                        Passable_Direction_Flags |= 8;
+                        passable_direction_flags |= 8;
                     }
                 }
             }
-            if(move_map[(itr1 + 4) * WORLD_WIDTH + X_GridBase] != (char)-1 && !(Passable_Direction_Flags & 8))
+            if(move_map[(grid_base_y + 4) * WORLD_WIDTH + grid_base_x] != (char)-1 && !(passable_direction_flags & 8))
             {
-                if(move_map[(itr1 + 4) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                    move_map[(itr1 + 3) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1)
+                if(move_map[(grid_base_y + 4) * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                    move_map[(grid_base_y + 3) * WORLD_WIDTH + adjacent_section_x] != (char)-1)
                 {
-                    Passable_Direction_Flags |= 8;
+                    passable_direction_flags |= 8;
                 }
             }
-            if(Passable_Direction_Flags & 8)
-            {
-                Passable_Direction_Flags |= 0x80;
-            }
+            if(passable_direction_flags & 8) { passable_direction_flags |= 0x80; }
             path_length = 0;
-            for(Y_Modifier = 0; Y_Modifier < 5; Y_Modifier++)
+            for(section_row = 0; section_row < 5; section_row++)
             {
                 for(itr2 = 0; itr2 < 7; itr2++)
                 {
-                    LeftRight_Section_Map[Y_Modifier * 7 + itr2] = move_map[(itr1 + Y_Modifier) * WORLD_WIDTH + X_GridBase + itr2 - 1];
+                    left_right_section_map[section_row * 7 + itr2] = move_map[(grid_base_y + section_row) * WORLD_WIDTH + grid_base_x + itr2 - 1];
                 }
             }
-            if(X_GridIndex == 0)
+            if(grid_x == 0)
             {
-                for(Y_Modifier = 0; Y_Modifier < 5; Y_Modifier++)
+                for(section_row = 0; section_row < 5; section_row++)
                 {
-                    LeftRight_Section_Map[Y_Modifier * 7] = move_map[(itr1 + Y_Modifier) * WORLD_WIDTH + X_GridBase + 59];
+                    left_right_section_map[section_row * 7] = move_map[(grid_base_y + section_row) * WORLD_WIDTH + grid_base_x + 59];
                 }
             }
             for(src_y = 0; src_y < 5 && path_length == 0; src_y++)
             {
                 for(dst_y = 0; dst_y < 5 && path_length == 0; dst_y++)
                 {
-                    path_length += Find_Shortest_Path(4, src_y, 0, dst_y, 7, 5, LeftRight_Section_Map, mvpth_x, mvpth_y);
+                    path_length += Find_Shortest_Path(4, src_y, 0, dst_y, 7, 5, left_right_section_map, mvpth_x, mvpth_y);
                 }
             }
-            if(path_length == 0)
-            {
-                Passable_Direction_Flags &= ~8;
-            }
+            if(path_length == 0) { passable_direction_flags &= ~8; }
 
             /* OGBUG  the East pre-check is a copy of the West one with -1 -> +1: it compares columns x0 / x0 + 1 (the wrap at 60 never applies), not the east edge x0 + 4 / x0 + 5; the East path search uses the right window */
             /* OGBUG  and the reciprocal pass restores bit 2 from the east neighbour's West bit, so only the kept 0x20 flag is wrong */
-            Adjacent_Section_X = X_GridBase + 1;
-            if(Adjacent_Section_X >= WORLD_WIDTH)
+            adjacent_section_x = grid_base_x + 1;
+            if(adjacent_section_x >= WORLD_WIDTH) { adjacent_section_x -= WORLD_WIDTH; }
+            if(move_map[grid_base_y * WORLD_WIDTH + grid_base_x] != (char)-1)
             {
-                Adjacent_Section_X -= WORLD_WIDTH;
-            }
-            if(move_map[itr1 * WORLD_WIDTH + X_GridBase] != (char)-1)
-            {
-                if(move_map[itr1 * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                    move_map[(itr1 + 1) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1)
+                if(move_map[grid_base_y * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                    move_map[(grid_base_y + 1) * WORLD_WIDTH + adjacent_section_x] != (char)-1)
                 {
-                    Passable_Direction_Flags |= 2;
+                    passable_direction_flags |= 2;
                 }
             }
-            for(Y_LoopVar = itr1 + 1; Y_LoopVar < itr1 + 4 && !(Passable_Direction_Flags & 2); Y_LoopVar++)
+            for(itr_y = grid_base_y + 1; itr_y < grid_base_y + 4 && !(passable_direction_flags & 2); itr_y++)
             {
-                if(move_map[Y_LoopVar * WORLD_WIDTH + X_GridBase] != (char)-1)
+                if(move_map[itr_y * WORLD_WIDTH + grid_base_x] != (char)-1)
                 {
-                    if(move_map[(Y_LoopVar - 1) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                        move_map[Y_LoopVar * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                        move_map[(Y_LoopVar + 1) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1)
+                    if(move_map[(itr_y - 1) * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                        move_map[itr_y * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                        move_map[(itr_y + 1) * WORLD_WIDTH + adjacent_section_x] != (char)-1)
                     {
-                        Passable_Direction_Flags |= 2;
+                        passable_direction_flags |= 2;
                     }
                 }
             }
-            if(move_map[(itr1 + 4) * WORLD_WIDTH + X_GridBase] != (char)-1 && !(Passable_Direction_Flags & 2))
+            if(move_map[(grid_base_y + 4) * WORLD_WIDTH + grid_base_x] != (char)-1 && !(passable_direction_flags & 2))
             {
-                if(move_map[(itr1 + 4) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1 ||
-                    move_map[(itr1 + 3) * WORLD_WIDTH + Adjacent_Section_X] != (char)-1)
+                if(move_map[(grid_base_y + 4) * WORLD_WIDTH + adjacent_section_x] != (char)-1 ||
+                    move_map[(grid_base_y + 3) * WORLD_WIDTH + adjacent_section_x] != (char)-1)
                 {
-                    Passable_Direction_Flags |= 2;
+                    passable_direction_flags |= 2;
                 }
             }
-            if(Passable_Direction_Flags & 2)
-            {
-                Passable_Direction_Flags |= 0x20;
-            }
+            if(passable_direction_flags & 2) { passable_direction_flags |= 0x20; }
             path_length = 0;
-            for(Y_Modifier = 0; Y_Modifier < 5; Y_Modifier++)
+            for(section_row = 0; section_row < 5; section_row++)
             {
                 for(itr2 = 0; itr2 < 7; itr2++)
                 {
-                    LeftRight_Section_Map[Y_Modifier * 7 + itr2] = move_map[(itr1 + Y_Modifier) * WORLD_WIDTH + X_GridBase + itr2 - 1];
+                    left_right_section_map[section_row * 7 + itr2] = move_map[(grid_base_y + section_row) * WORLD_WIDTH + grid_base_x + itr2 - 1];
                 }
             }
-            if(X_GridIndex == 11)
+            if(grid_x == 11)
             {
-                for(Y_Modifier = 0; Y_Modifier < 5; Y_Modifier++)
+                for(section_row = 0; section_row < 5; section_row++)
                 {
-                    LeftRight_Section_Map[Y_Modifier * 7 + 6] = move_map[(itr1 + Y_Modifier) * WORLD_WIDTH];
+                    left_right_section_map[section_row * 7 + 6] = move_map[(grid_base_y + section_row) * WORLD_WIDTH];
                 }
             }
             for(src_y = 0; src_y < 5 && path_length == 0; src_y++)
             {
                 for(dst_y = 0; dst_y < 5 && path_length == 0; dst_y++)
                 {
-                    path_length += Find_Shortest_Path(2, src_y, 6, dst_y, 7, 5, LeftRight_Section_Map, mvpth_x, mvpth_y);
+                    path_length += Find_Shortest_Path(2, src_y, 6, dst_y, 7, 5, left_right_section_map, mvpth_x, mvpth_y);
                 }
             }
-            if(path_length == 0)
-            {
-                Passable_Direction_Flags &= ~2;
-            }
+            if(path_length == 0) { passable_direction_flags &= ~2; }
 
-            result_map[Y_GridIndex * 12 + X_GridIndex] = (char)Passable_Direction_Flags;
-            X_GridBase += 5;
+            result_map[grid_y * 12 + grid_x] = (char)passable_direction_flags;
+            grid_base_x += 5;
         }
-        itr1 += 5;
+        grid_base_y += 5;
     }
 
-    for(Y_GridIndex_2 = 0; Y_GridIndex_2 < 8; Y_GridIndex_2++)
+    for(grid_y2 = 0; grid_y2 < 8; grid_y2++)
     {
-        for(X_GridIndex_2 = 0; X_GridIndex_2 < 12; X_GridIndex_2++)
+        for(grid_x2 = 0; grid_x2 < 12; grid_x2++)
         {
-            if((result_map[Y_GridIndex_2 * 12 + X_GridIndex_2] & 1) && Y_GridIndex_2 != 0)
-            {
-                result_map[(Y_GridIndex_2 - 1) * 12 + X_GridIndex_2] |= 4;
-            }
-            if((result_map[Y_GridIndex_2 * 12 + X_GridIndex_2] & 4) && Y_GridIndex_2 < 7)
-            {
-                result_map[(Y_GridIndex_2 + 1) * 12 + X_GridIndex_2] |= 1;
-            }
-            if((result_map[Y_GridIndex_2 * 12 + X_GridIndex_2] & 8) && X_GridIndex_2 != 0)
-            {
-                result_map[Y_GridIndex_2 * 12 + X_GridIndex_2 - 1] |= 2;
-            }
-            /* OGBUG: East column bound tests the wrong loop variable: the asm (ovr055, loc_5227A) does `cmp [bp+Y_GridIndex_2], 0Bh; jge` -- it compares the ROW index Y_GridIndex_2 to 11, not the COLUMN index X_GridIndex_2. Since Y_GridIndex_2 is in [0,7], `< 11` is always true, so the East->West reciprocal bit is written even for the rightmost column (X_GridIndex_2 == 11), where the target index Y*12+12 == (Y+1)*12+0 leaks a West bit into column 0 of the next row down. Faithful to the OG; harmless because connectivity_grid_land/connectivity_grid_sea are NIU (never read for gameplay). Do not "fix". */
-            if((result_map[Y_GridIndex_2 * 12 + X_GridIndex_2] & 2) && Y_GridIndex_2 < 11)
-            {
-                result_map[Y_GridIndex_2 * 12 + X_GridIndex_2 + 1] |= 8;
-            }
+            if((result_map[grid_y2 * 12 + grid_x2] & 1) && grid_y2 != 0) { result_map[(grid_y2 - 1) * 12 + grid_x2] |= 4; }
+            if((result_map[grid_y2 * 12 + grid_x2] & 4) && grid_y2 < 7) { result_map[(grid_y2 + 1) * 12 + grid_x2] |= 1; }
+            if((result_map[grid_y2 * 12 + grid_x2] & 8) && grid_x2 != 0) { result_map[grid_y2 * 12 + grid_x2 - 1] |= 2; }
+            /* OGBUG: East column bound tests the wrong loop variable: the asm (ovr055, loc_5227A) does `cmp [bp+grid_y2], 0Bh; jge` -- it compares the ROW index grid_y2 to 11, not the COLUMN index grid_x2. Since grid_y2 is in [0,7], `< 11` is always true, so the East->West reciprocal bit is written even for the rightmost column (grid_x2 == 11), where the target index Y*12+12 == (Y+1)*12+0 leaks a West bit into column 0 of the next row down. Faithful to the OG; harmless because connectivity_grid_land/connectivity_grid_sea are NIU (never read for gameplay). Do not "fix". */
+            if((result_map[grid_y2 * 12 + grid_x2] & 2) && grid_y2 < 11) { result_map[grid_y2 * 12 + grid_x2 + 1] |= 8; }
         }
     }
 

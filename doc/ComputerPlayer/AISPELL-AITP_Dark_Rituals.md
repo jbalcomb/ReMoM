@@ -78,10 +78,10 @@ Four nested gates, then a strict max. **Faithful 1:1** — the enchantment-absen
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3039](../../MoX/src/MOM_DAT.h#L3039)); word-indexed (`cx*2`). |
-| `_CITIES[i].enchantments[DARK_RITUALS]` | `s_CITY.enchantments.DARK_RITUALS` | per-city `uint8_t enchantments[NUM_CITY_ENCHANTMENTS]` ([MOM_DAT.h:1749](../../MoX/src/MOM_DAT.h#L1749)); `DARK_RITUALS = 0x02` ([MOM_DEF.h:1391](../../MoX/src/MOM_DEF.h#L1391)). |
-| `_CITIES[i].bldg_status[bt_Temple]` | `s_CITY.bldg_status + 17h` | `bt_Temple = 23 = 0x17` ([MOM_DAT.h:618](../../MoX/src/MOM_DAT.h#L618)). |
-| `bs_Built` / `bs_Replaced` | `bs_Built` / `bs_Replaced` | `1` / `0` ([MOM_DAT.h:686-687](../../MoX/src/MOM_DAT.h#L686-L687)). |
+| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3022](../../MoX/src/MOM_DAT.h#L3022)); word-indexed (`cx*2`). |
+| `_CITIES[i].enchantments[DARK_RITUALS]` | `s_CITY.enchantments.DARK_RITUALS` | per-city `uint8_t enchantments[NUM_CITY_ENCHANTMENTS]` ([MOM_DAT.h:1739](../../MoX/src/MOM_DAT.h#L1739)); `DARK_RITUALS = 0x02` ([MOM_DEF.h:1388](../../MoX/src/MOM_DEF.h#L1388)). |
+| `_CITIES[i].bldg_status[bt_Temple]` | `s_CITY.bldg_status + 17h` | `bt_Temple = 23 = 0x17` ([MOM_DAT.h:617](../../MoX/src/MOM_DAT.h#L617)). |
+| `bs_Built` / `bs_Replaced` | `bs_Built` / `bs_Replaced` | `1` / `0` ([MOM_DAT.h:677-678](../../MoX/src/MOM_DAT.h#L677-L678)). |
 | `_CITIES[i]` stride | `imul 72h` | `sizeof(s_CITY) = 0x72 = 114`. |
 | `ST_FALSE` | `0` | "enchantment not present" — `0` means the slot is clear. |
 

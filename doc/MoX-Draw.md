@@ -28,7 +28,7 @@ AKA FLIC_Draw_XY_Wnd()
 AKA FLIC_Draw_Windowed()
     |-> VGA_DrawPartialImage()
     |-> VGA_DrawPartImage_R()
-    |-> VGA_DrawPartEmsImg()
+    |-> Clipped_Draw_EMM()
 
 // WZD s31p01
 void Clipped_Draw_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, SAMB_ptr frame_data);

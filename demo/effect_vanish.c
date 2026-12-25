@@ -69,8 +69,8 @@ static void Effect_Vanish_Run(void)
     }
 
     Load_Palette(0, -1, 0);
-    Calculate_Remap_Colors();
-    Apply_Palette();
+    Update_Glass_Remap_Colors();
+    Refresh_Palette();
 
     printf("[vanish] %s entry %d -- materialize/dematerialize; close to exit\n", lbx, entry);
 
@@ -94,12 +94,12 @@ static void Effect_Vanish_Run(void)
         Set_Animation_Frame(src, 0);
         Draw_Picture_To_Bitmap(src, (SAMB_ptr)work);
         Vanish_Bitmap((SAMB_ptr)work, (int16_t)percent);
-        FLIC_Set_LoopFrame_1((SAMB_ptr)work);
+        Set_Picture_Glassed((SAMB_ptr)work);
 
         /* Center the sprite by its center (not its top-left). */
         w = FLIC_GET_WIDTH((SAMB_ptr)work);
         h = FLIC_GET_HEIGHT((SAMB_ptr)work);
-        Draw_Picture(160 - (w / 2), 100 - (h / 2), (SAMB_ptr)work);
+        Draw_Bitmap_Sprite(160 - (w / 2), 100 - (h / 2), (SAMB_ptr)work);
 
         Demo_Present();
 

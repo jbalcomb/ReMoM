@@ -129,7 +129,7 @@ j_UV_Build_Effect_List()
 
 
 USW_MemAlloc()
-    GUI_String_1@ = Near_Allocate_First(100);
+    temp_string1@ = Near_Allocate_First(100);
     USW_List_Structure@ = Near_Allocate_Next(1520);
     USW_ItemDraw_Seg = Allocate_Next_Block(_screen_seg, 30);
 

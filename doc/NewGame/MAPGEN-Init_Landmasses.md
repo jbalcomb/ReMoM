@@ -40,10 +40,10 @@ Per-plane only — `Init_New_Game` invokes it twice, once per plane, before eith
 
 | Symbol | Definition | Effect |
 |---|---|---|
-| `m_landmasses_ctr` | [MAPGEN.c:201](../../MoM/src/MAPGEN.c#L201) (`dseg:9040`) | Written: `= 1`. Read/incremented later by `Build_Landmass` ([MAPGEN.c:2460-2461](../../MoM/src/MAPGEN.c#L2460-L2461)) when a new landmass id is handed out. |
-| `_landmasses[]` | declared [MOM_DAT.h:4091](../../MoX/src/MOM_DAT.h#L4091) as `uint8_t *`; one byte per `(wp, wy, wx)` | Each `(wx, wy)` slot on `wp` written to `0` via `SET_LANDMASS` ([MOX_DEF.h:594](../../MoX/src/MOX_DEF.h#L594)). |
+| `m_landmasses_ctr` | [MAPGEN.c:201](../../MoM/src/MAPGEN.c#L201) (`dseg:9040`) | Written: `= 1`. Read/incremented later by `Build_Landmass` ([MAPGEN.c:2459-2460](../../MoM/src/MAPGEN.c#L2459-L2460)) when a new landmass id is handed out. |
+| `_landmasses[]` | declared [MOM_DAT.h:4056](../../MoX/src/MOM_DAT.h#L4056) as `uint8_t *`; one byte per `(wp, wy, wx)` | Each `(wx, wy)` slot on `wp` written to `0` via `SET_LANDMASS` ([MOX_DEF.h:586](../../MoX/src/MOX_DEF.h#L586)). |
 
-`SET_LANDMASS(wx, wy, wp, 0)` indexes as `_landmasses[(wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx]` — `WORLD_SIZE = 2400 = 60 * 40` ([MOM_DEF.h:267-273](../../MoX/src/MOM_DEF.h#L267-L273)), so each plane occupies a contiguous 2400-byte slab and a call with a given `wp` touches exactly that slab.
+`SET_LANDMASS(wx, wy, wp, 0)` indexes as `_landmasses[(wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx]` — `WORLD_SIZE = 2400 = 60 * 40` ([MOM_DEF.h:266-272](../../MoX/src/MOM_DEF.h#L266-L272)), so each plane occupies a contiguous 2400-byte slab and a call with a given `wp` touches exactly that slab.
 
 ## Structure
 
@@ -67,7 +67,7 @@ Line refs are production [MAPGEN.c](../../MoM/src/MAPGEN.c); cross-checked again
 m_landmasses_ctr = 1;
 ```
 
-Maps 1:1 onto asm `mov [m_landmasses_ctr], 1` (line 10 of the .asm). The value `1` is the **next** landmass id `Build_Landmass` will hand out, leaving `0` reserved as `NO_LANDMASS` for the clear pass below and for every subsequent "is this tile part of any landmass?" check ([MAPGEN.c:1698](../../MoM/src/MAPGEN.c#L1698), [MAPGEN.c:3150](../../MoM/src/MAPGEN.c#L3150)).
+Maps 1:1 onto asm `mov [m_landmasses_ctr], 1` (line 10 of the .asm). The value `1` is the **next** landmass id `Build_Landmass` will hand out, leaving `0` reserved as `NO_LANDMASS` for the clear pass below and for every subsequent "is this tile part of any landmass?" check ([MAPGEN.c:1698](../../MoM/src/MAPGEN.c#L1698), [MAPGEN.c:3149](../../MoM/src/MAPGEN.c#L3149)).
 
 ### Phase 2 — Clear the plane's slab ([1315-1321](../../MoM/src/MAPGEN.c#L1315-L1321))
 
@@ -90,7 +90,7 @@ Maps 1:1 onto asm `loc_449DE`/`loc_44A06` outer-`wy` and `loc_449E2`/`loc_44A00`
 
 ## Sub-functions / external calls
 
-- **`SET_LANDMASS(wx, wy, wp, idx)`** ([MOX_DEF.h:594](../../MoX/src/MOX_DEF.h#L594)) — macro; expands to a single byte write into `_landmasses[]` at the `(wp, wy, wx)` offset.
+- **`SET_LANDMASS(wx, wy, wp, idx)`** ([MOX_DEF.h:586](../../MoX/src/MOX_DEF.h#L586)) — macro; expands to a single byte write into `_landmasses[]` at the `(wp, wy, wx)` offset.
 
 No function calls, no RNG, no I/O.
 

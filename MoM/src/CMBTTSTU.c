@@ -1,6 +1,6 @@
 /*
     Allocate_Combat_Base_Blocks();
-    Combat_Screen_Load_Resources();
+    Load_Combat_Screen();
         |-> Allocate_Combat_Near_Buffers();
 
     _combat_wx = wx;
@@ -14,17 +14,17 @@
     Build_Battlefield(wx, wy, wp);
 
 
-    Defending_Unit_Count = Prepare_All_Battle_Units(troop_count, troops);
+    Defending_Unit_Count = Prepare_All_Combat_Units(troop_count, troops);
     if(_combat_attacker_player == _current_player_idx)
-        Switch_Active_Battle_Unit(0);
+        Set_Cur_Unit_To(0);
     else
-        Switch_Active_Battle_Unit((_combat_total_unit_count - Defending_Unit_Count));
+        Set_Cur_Unit_To((_combat_total_unit_count - Defending_Unit_Count));
 
     Begin_Combat_Turn();
 
     Assign_Combat_Grids();
 
-Prepare_Battle_Unit()
+Prepare_Combat_Unit()
 */
 
 #include "../../MoX/src/Allocate.h"
@@ -60,7 +60,7 @@ Depends on:
     _combat_wp
     _combat_defender_player
 
-~ Prepare_All_Battle_Units()
+~ Prepare_All_Combat_Units()
 
 start from attacker unit stack
 find defender units
@@ -74,8 +74,8 @@ int16_t TST_Prepare_All_Battle_Units(int16_t attacker_troop_count, int16_t attac
     _combat_total_unit_count = 0;
     for(itr = 0; itr < attacker_troop_count; itr++)
     {
-        Load_Battle_Unit(attacker_troops[itr], &battle_units[_combat_total_unit_count]);
-        battle_units[_combat_total_unit_count].bufpi = Combat_Figure_Load(_UNITS[attacker_troops[itr]].type, itr);
+        Load_Combat_Unit(attacker_troops[itr], &battle_units[_combat_total_unit_count]);
+        battle_units[_combat_total_unit_count].bufpi = Load_Combat_Figure(_UNITS[attacker_troops[itr]].type, itr);
         _combat_total_unit_count++;
     }
 
@@ -91,21 +91,21 @@ int16_t TST_Prepare_All_Battle_Units(int16_t attacker_troop_count, int16_t attac
             (_UNITS[itr].owner_idx == _combat_defender_player)
         )
         {
-            Load_Battle_Unit(itr, &battle_units[_combat_total_unit_count]);
-            battle_units[_combat_total_unit_count].bufpi = Combat_Figure_Load(_UNITS[itr].type, _combat_total_unit_count);
+            Load_Combat_Unit(itr, &battle_units[_combat_total_unit_count]);
+            battle_units[_combat_total_unit_count].bufpi = Load_Combat_Figure(_UNITS[itr].type, _combat_total_unit_count);
             defender_troop_count++;
             _combat_total_unit_count++;
         }
     }
 
-    Deploy_Battle_Units(_combat_attacker_player);
-    Deploy_Battle_Units(_combat_defender_player);
+    Deploy_Combat_Units(_combat_attacker_player);
+    Deploy_Combat_Units(_combat_defender_player);
 
     return defender_troop_count;
 }
 
 /*
-~ Combat_Grid_Entity_Create()
+~ Add_Combat_Entity()
 */
 void Create_Entity(int16_t draw_x, int16_t draw_y, int64_t pict, int16_t draw_x_shift, int16_t draw_y_shift, int16_t frame_num, int16_t entity_type, int16_t owner_idx)
 {
@@ -126,8 +126,8 @@ void Create_Entity(int16_t draw_x, int16_t draw_y, int64_t pict, int16_t draw_x_
     entt->entity_type = entity_type;
     entt->owner_idx = owner_idx;
 
-    Screen_To_Combat_Grid_Cell_X_And_Offset(draw_x, draw_y, &cgx, &cgx_ofst);
-    Screen_To_Combat_Grid_Cell_Y_And_Offset(draw_x, draw_y, &cgy, &cgy_ofst);
+    Get_Combat_Grid_Cell_X_And_Offset(draw_x, draw_y, &cgx, &cgx_ofst);
+    Get_Combat_Grid_Cell_Y_And_Offset(draw_x, draw_y, &cgy, &cgy_ofst);
     entt->draw_order_value = (((int32_t)cgy * 8000) + ((int32_t)cgx * 320) + ((int32_t)cgy_ofst * 16) + cgx_ofst);
     Set_Entity_Draw_Order();
 
@@ -137,8 +137,8 @@ void Create_Entity(int16_t draw_x, int16_t draw_y, int64_t pict, int16_t draw_x_
 
 /*
     battle unit specific wrapper for Create_Entity()
-~ Spawn_Figure_Entity()
-Spawn_Figure_Entity(battle_units[itr].bufpi, battle_units[itr].cgx, battle_units[itr].cgy, battle_units[itr].target_cgx, battle_units[itr].target_cgy, battle_units[itr].move_anim_ctr, itr_figures, unit_figure_maximum, battle_units[itr].controller_idx, battle_units[itr].outline_magic_realm, battle_units[itr].gibs, battle_units[itr].mid_move, battle_units[itr].Atk_FigLoss, 0);
+~ Add_Figure_Entity()
+Add_Figure_Entity(battle_units[itr].bufpi, battle_units[itr].cgx, battle_units[itr].cgy, battle_units[itr].target_cgx, battle_units[itr].target_cgy, battle_units[itr].move_anim_ctr, itr_figures, unit_figure_maximum, battle_units[itr].controller_idx, battle_units[itr].outline_magic_realm, battle_units[itr].gibs, battle_units[itr].mid_move, battle_units[itr].Atk_FigLoss, 0);
 */
 void Create_Battle_Unit_Entity(int64_t bufpi, int16_t cgx, int16_t cgy, int16_t target_cgx, int16_t target_cgy, int16_t MoveStage, int16_t current_figure, int16_t figure_count, int16_t controller_idx)
 {
@@ -151,8 +151,8 @@ void Create_Battle_Unit_Entity(int64_t bufpi, int16_t cgx, int16_t cgy, int16_t 
     int16_t draw_x = 0;
     int16_t draw_y = 0;
 
-    Combat_Grid_Screen_Coordinates(cgx, cgy, 0, 0, &position_screen_x, &position_screen_y);
-    Combat_Grid_Screen_Coordinates(target_cgx, target_cgy, 0, 0, &target_screen_x, &target_screen_y);
+    Get_Combat_Grid_Screen_XY(cgx, cgy, 0, 0, &position_screen_x, &position_screen_y);
+    Get_Combat_Grid_Screen_XY(target_cgx, target_cgy, 0, 0, &target_screen_x, &target_screen_y);
 
     BATTLE_UNIT_FIGURE_POSITION
 
@@ -174,7 +174,7 @@ void Create_Battle_Unit_Entity(int64_t bufpi, int16_t cgx, int16_t cgy, int16_t 
 
 /*
     create combat grid entity, per battle unit figure
-~ Combat_Grid_Entities()
+~ Set_Combat_Grid_Entities()
 */
 void Make_Combat_Grid_Battle_Unit_Entities(void)
 {
@@ -182,7 +182,7 @@ void Make_Combat_Grid_Battle_Unit_Entities(void)
     int16_t fig_cnt = 0;
     int16_t fig_max = 0;
     int16_t cur_fig = 0;
-    Clear_Combat_Grid_Entities();
+    Clear_Combat_Entities();
     /*
         BEGIN:  Battle Unit Figure Entities
     */
@@ -211,7 +211,7 @@ void Make_Combat_Grid_Battle_Unit_Entities(void)
 }
 
 /*
-~ Combat_Screen_Map_Compose_Figures()
+~ Compose_Combat_Figures()
 */
 void Compose_Battle_Unit_Pictures(void)
 {
@@ -256,7 +256,7 @@ void Compose_Battle_Unit_Pictures(void)
 }
 
 /*
-~ Combat_Screen_Map_Draw() |->
+~ Draw_Combat_Map() |->
 */
 void Draw_Combat_Grid_Battle_Unit_Entities(void)
 {
@@ -264,23 +264,23 @@ void Draw_Combat_Grid_Battle_Unit_Entities(void)
     int16_t combat_grid_entity_idx = 0;
     struct s_COMBAT_ENTITY * entt;
 
-    // BEGIN:  Combat_Screen_Map_Draw()
+    // BEGIN:  Draw_Combat_Map()
     Copy_Back_To_Off();  // 'combat background' from Combat_Screen_Compose_Background()
     Compose_Battle_Unit_Pictures();
     Set_Page_Off();
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, 163);
-    // END:  Combat_Screen_Map_Draw()
+    // END:  Draw_Combat_Map()
 
-    // BEGIN:  Combat_Screen_Map_Draw_Entities()
+    // BEGIN:  Draw_Combat_Entities()
     for(itr = 0; itr < combat_grid_entity_count; itr++)
     {
         combat_grid_entity_idx = combat_grid_entities_draw_order[itr];
         entt = &combat_grid_entities[combat_grid_entity_idx];
-        Draw_Picture_Windowed((entt->draw_x - entt->draw_x_shift), (entt->draw_y - entt->draw_y_shift), battle_unit_picts_seg[entt->index]);
+        Clipped_Draw_Bitmap_Sprite((entt->draw_x - entt->draw_x_shift), (entt->draw_y - entt->draw_y_shift), battle_unit_picts_seg[entt->index]);
     }
-    // END:  Combat_Screen_Map_Draw_Entities()
+    // END:  Draw_Combat_Entities()
 
-    // BEGIN:  Combat_Screen_Map_Draw()
+    // BEGIN:  Draw_Combat_Map()
     Reset_Window();
-    // END:  Combat_Screen_Map_Draw()
+    // END:  Draw_Combat_Map()
 }

@@ -43,61 +43,61 @@ extern "C" {
     WIZARDS.EXE  ovr084
 */
 
-// WZD o84p01
+// WZD o084p01
 int16_t Diplomacy_Screen(void);
 
-// WZD o84p02
-// static void Diplomacy_Screen_Draw__WIP(void);
+// WZD o084p02
+// static void Draw_Diplomacy_Statement(void);
 
-// WZD o84p01
-// int16_t Diplomacy_Add_Incentive_To_Message(int16_t spell_idx, int16_t gold);
+// WZD o084p01
+// int16_t Add_Statement_Incentive(int16_t spell_idx, int16_t gold);
 
-// WZD o84p02
+// WZD o084p02
 // sub_6ED5D()
 
-// WZD o84p03
+// WZD o084p03
 // static void IDK_Diplo_Scrn(void);
 
-// WZD o84p04
-// static void Diplomacy_Propose_Treaty__STUB(void);
+// WZD o084p04
+// static void Diplomacy_Propose_Treaty(void);
 
-// WZD o84p05
+// WZD o084p05
 // static int16_t Diplomacy_Choose_Other_Wizard(int16_t break_alliance);
 
-// WZD o84p06
+// WZD o084p06
 // static void IDK_Diplo_Response(int16_t diplomatic_order, int16_t IDK2);
 
-// WZD o84p07
-// static int16_t Diplomacy_Ask_For_Sweetener(int16_t diplomacy_test_result);
+// WZD o084p07
+// static int16_t Diplomacy_Need_Better_Offer(int16_t diplomacy_test_result);
 
-// WZD o84p08
+// WZD o084p08
 // static void _sub_6F90E_Draw(void);
 
-// WZD o84p09
-// static void Diplomacy_Break_Treaty__STUB(void);
+// WZD o084p09
+// static void Diplomacy_Break_Treaty(void);
 
-// WZD o84p10
+// WZD o084p10
 // static void Start_Diplomacy_Music(int16_t IDK);
 
-// WZD o84p11
+// WZD o084p11
 // static void IDK_DiplAnim_s6FDA1(void);
 
-// WZD o84p12
-// static void Diplomacy_Screen_Load__WIP(void);
+// WZD o084p12
+// static void Load_Diplomacy_Screen(void);
 
-// WZD o84p13
-// static void DIPL_LoadTalkGFX(void);
+// WZD o084p13
+// static void Load_Diplomacy_Pictures(void);
 
-// WZD o84p14
+// WZD o084p14
 // static void IDK_DiplEyes_s7028D(void);
 
-// WZD o84p15
+// WZD o084p15
 // static void IDK_Dipl_Draw_s702E6(void);
 
-// WZD o84p16
+// WZD o084p16
 // sub_7038D()
 
-// WZD o84p17
+// WZD o084p17
 // static int16_t DIPL_GetInvasionStr(int16_t player1, int16_t player2, int32_t * value1, int32_t * value2);
 
 
@@ -106,58 +106,58 @@ int16_t Diplomacy_Screen(void);
     WIZARDS.EXE  ovr085
 */
 
-// WZD o85p01
-static void Diplomacy_Greeting(void);
+// WZD o085p01
+static void Get_Diplomacy_Greeting(void);
 
-// WZD o85p02
+// WZD o085p02
 void Diplomacy_Growth(void);
 
-// WZD o85p03
-// static int16_t Npc_Proposal__WIP(void);
+// WZD o085p03
+// static int16_t Check_Alliance_Conflict(void);
 
-// WZD o85p04
+// WZD o085p04
 // static int16_t Diplomacy_Test(int16_t type_modifier, int16_t type);
 
-// WZD o85p05
+// WZD o085p05
 // static int16_t DIPL_LowestInterest(void);
 
-// WZD o85p06
+// WZD o085p06
 // static void Limit_Treaty_Modifiers(void);
 
-// WZD o85p07
+// WZD o085p07
 // static void WIZ_DIPL_TeachSpell(int16_t player_idx, int16_t spell_idx);
 
-// WZD o85p08
-void G_DIPL_PickSides(void);
+// WZD o085p08
+void Eliminate_NPC_Treaty_Conflicts(void);
 
-// WZD o85p09
+// WZD o085p09
 // static void Start_Treaty(int16_t player1, int16_t player2, int16_t type);;
 
-// WZD o85p10
-// static void DIPL_SignPeaceTreaty__STUB(int16_t player1, int16_t player2);
+// WZD o085p10
+// static void Declare_Peace(int16_t player1, int16_t player2);
 
-// WZD o85p11
+// WZD o085p11
 // static void Adjust_Diplomat_Modifiers(int16_t player1, int16_t player2);
 
-// WZD o85p12
+// WZD o085p12
 void Change_Relations(int16_t value, int16_t attacker_idx, int16_t defender_idx, int16_t type, int16_t city_idx, int16_t spell_idx);
 
-// WZD o85p13
+// WZD o085p13
 void Declare_War(int16_t attacker_idx, int16_t defender_idx);
 
-// WZD o85p14
+// WZD o085p14
 void Break_Treaties(int16_t attacker_idx, int16_t defender_idx);
 
-// WZD o85p15
+// WZD o085p15
 // static int16_t Get_Exchange_Spell_List(int16_t player1, int16_t player2, int16_t min_value);
 
-// WZD o85p16
-// static void Diplomacy_Offer_Tribute__STUB(void)
+// WZD o085p16
+// static void Diplomacy_Offer_Gift(void)
 
-// WZD o85p17
-// static void Diplomacy_Exchange_Spell__STUB(void);
+// WZD o085p17
+// static void Diplomacy_Exchange_Technology(void);
 
-// WZD o85p18
+// WZD o085p18
 // static int16_t Diplomacy_Choose_Other_Wizard(int16_t break_alliance);
 
 
@@ -166,19 +166,19 @@ void Break_Treaties(int16_t attacker_idx, int16_t defender_idx);
     WIZARDS.EXE  ovr086
 */
 
-// WZD o86p01
+// WZD o086p01
 // static void Npc_Diplomacy_Screen(void);
 
-// WZD o86p02
+// WZD o086p02
 int16_t NPC_To_NPC_Treaty_Negotiations(void);
 
-// WZD o86p03
-// static int16_t DIPL_sub_72DB6__STUB(void);
+// WZD o086p03
+// static int16_t Get_Human_Treaty_Choice(void);
 
-// WZD o86p04
+// WZD o086p04
 // DIPL_sub_72DB6_Draw()
 
-// WZD o86p05
+// WZD o086p05
 // static void IDK_DIPLOMSG_s732D9(int16_t IDK, int16_t player_idx);
 
 
@@ -187,31 +187,31 @@ int16_t NPC_To_NPC_Treaty_Negotiations(void);
     WIZARDS.EXE  ovr087
 */
 
-// WZD o87p01
+// WZD o087p01
 void Determine_First_Contacts(void);
 
-// WZD o87p02
-void NPC_To_Human_Diplomacy(void);
+// WZD o087p02
+void Determine_Diplomacy_Messages(void);
 
-// WZD o87p03
-void G_DIPL_NeedForWar(int16_t Player_1, int16_t Player_2);
+// WZD o087p03
+void NPC_Declarations_Of_War(int16_t Player_1, int16_t Player_2);
 
-// WZD o87p04
-void G_DIPL_SuperiorityWar(int16_t Player_1, int16_t Player_2);
+// WZD o087p04
+void Break_Treaty_Or_Declare_War(int16_t Player_1, int16_t Player_2);
 
-// WZD o87p05
-void NPC_Required_Alliances(int16_t target_player_idx);
+// WZD o087p05
+void Required_Alliances(int16_t target_player_idx);
 
-// WZD o87p06
+// WZD o087p06
 void Resolve_Delayed_Diplomacy_Orders(void);
 
-// WZD o87p07
-void DIPL_GetOffMyLawn(int16_t player1, int16_t player2);
+// WZD o087p07
+void NPC_Border_Warnings(int16_t player1, int16_t player2);
 
-// WZD o87p08
+// WZD o087p08
 void Decrease_Peace_Duration(void);
 
-// WZD o87p09
+// WZD o087p09
 void End_Of_Turn_Diplomacy_Adjustments(void);
 
 
@@ -221,23 +221,23 @@ void End_Of_Turn_Diplomacy_Adjustments(void);
     WIZARDS.EXE  ovr088
 */
 
-// WZD o88p01
-void NPC_Diplo_s74420(int16_t player1_idx, int16_t player2_idx);
+// WZD o088p01
+void Determine_Good_Message(int16_t player1_idx, int16_t player2_idx);
 
-// WZD o88p02
-void DIPL_HumanWarOrPeace(int16_t player_idx);
+// WZD o088p02
+void Determine_Bad_Message(int16_t player_idx);
 
-// WZD o88p03
+// WZD o088p03
 void Modifier_Diplomacy_Adjustments(void);
 
-// WZD o88p04
-int16_t s88p04_empty_function(int16_t player);
+// WZD o088p04
+int16_t o088p04_empty_function(int16_t player);
 
-// /* CLAUDE */  WZD o88p05  (not an id tag: defined and declared file-local in DIPLOMAC.c, NIU)
-// sub_74E38()  Army_Strength_Random_Difference__NIU()
+// /* CLAUDE */  WZD o088p05  (not an id tag: defined and declared file-local in DIPLOMAC.c, no caller)
+// sub_74E38()  Fleet_Comparison()
 
-// /* CLAUDE */  WZD o88p06  (not an id tag: defined and declared file-local in DIPLOMAC.c, NIU)
-// sub_74F4A()  Population_Random_Difference__NIU()
+// /* CLAUDE */  WZD o088p06  (not an id tag: defined and declared file-local in DIPLOMAC.c, no caller)
+// sub_74F4A()  Population_Comparison()
 
 
 

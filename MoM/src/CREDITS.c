@@ -191,12 +191,6 @@ static char * credit_strings[CREDITS_COUNT][2] = {
     { "", "" }
 };
 
-// IDGI  struct s_CREDIT_PAIR TBL_Credits_Texts[] = {
-// IDGI      {"Game Designer", "Steve Barcia"},
-// IDGI      {"", ""},
-// IDGI      {"Programmers", "Jim Cowlishaw"}
-// IDGI  };
-
 // static char *emm_error_strings[] = {
 //     "no error",
 //     "EMM software malfunction",
@@ -226,7 +220,6 @@ static char * credit_strings[CREDITS_COUNT][2] = {
 // MGC dseg:948C                                                 BEGIN:  MGC seg060 - Uninitialized Data  (Credits)
 
 // MGC dseg:948C
-// ¿ MoO2  Module: MAINMENU  data (0 bytes) _credits  Address: 02:0019406C ?
 SAMB_ptr _credits_pict_seg;
 
 // MGC dseg:948C                                                 END:  MGC seg060 - Uninitialized Data  (Credits)
@@ -234,18 +227,7 @@ SAMB_ptr _credits_pict_seg;
 
 
 
-// MGC o60p1
-// drake178: ¿ ?
-// 1oom: DNE
-/*
-increases the credit roll timer and, if it is above
-70, composes and overlays a corresponding credits
-text image into the current draw frame
-MGC_DEF.H
-*/
-/*
-
-*/
+// MGC o060p01
 void Draw_Credits(void)
 {
     int16_t string_width = 0;
@@ -253,20 +235,14 @@ void Draw_Credits(void)
     uint8_t _fade_in_colors[10] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     uint8_t _fade_out_colors[10] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     uint8_t colors[4] = {0, 0, 0, 0};
-    int16_t line_top = 0;  // _SI_
-    int16_t itr_string_width = 0;  // _DI_
+    int16_t line_top = 0;
+    int16_t itr_string_width = 0;
 
     _credits_timer++;
 
-    if(_credits_timer > 30000)
-    {
-        _credits_timer = 70;
-    }
+    if(_credits_timer > 30000) { _credits_timer = 70; }
 
-    if(_credits_timer < 70)
-    {
-        return;
-    }
+    if(_credits_timer < 70) { return; }
 
     colors[0] = 68;
 
@@ -282,7 +258,7 @@ void Draw_Credits(void)
 
     _fade_in_colors[0] = 232;
 
-    Create_Picture(280, 122, _credits_pict_seg);
+    Create_Blank_Bitmap(280, 122, _credits_pict_seg);
 
     Set_Window(0, 40, 319, 137);
 
@@ -291,14 +267,7 @@ void Draw_Credits(void)
     for(itr = 0; itr < CREDITS_LINE_COUNT; itr++)
     {
 
-        if(
-            (line_top >= 99)
-            ||
-            ((_credit_num + itr) >= CREDITS_COUNT)
-        )
-        {
-             continue;
-        }
+        if((line_top >= 99) || ((_credit_num + itr) >= CREDITS_COUNT)) { continue; }
 
         colors[1] = 224;
 
@@ -316,7 +285,7 @@ void Draw_Credits(void)
 
         }
 
-        Set_Font_Colors_15(2, &colors[0]);
+        Set_Remap_Font_Style(2, &colors[0]);
 
         Print_To_Bitmap(CREDITS_COLUMN_1_X, line_top, credit_strings[(_credit_num + itr)][0], _credits_pict_seg);
 
@@ -354,29 +323,18 @@ void Draw_Credits(void)
         
     }
 
-    Draw_Picture_Windowed(85, 35, _credits_pict_seg);
+    Clipped_Draw_Bitmap_Sprite(85, 35, _credits_pict_seg);
 
     Reset_Window();
 
 }
 
 
-// MGC o60p2
-// drake178: ¿ ?
-// 1oom: DNE
-/*
-allocates and prepares an image segment for composing
-the rolling credits text (size 280x122) as the first
-allocation in the sandbox, and resets the drawing
-control values
-*/
-/*
-
-*/
+// MGC o060p02
 void Init_Credits(void)
 {
     _credit_num = 0;
     _credits_y = 95;
     _credits_pict_seg = Allocate_First_Block(_screen_seg, 3125);  // 3125 PR, 50000 B
-    Create_Picture(280, 122, _credits_pict_seg);
+    Create_Blank_Bitmap(280, 122, _credits_pict_seg);
 }

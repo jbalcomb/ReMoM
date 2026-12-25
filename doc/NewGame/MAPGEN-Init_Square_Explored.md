@@ -12,14 +12,14 @@ Init_New_Game()
 
 | Function | Location | Role |
 |---|---|---|
-| `Init_Square_Explored` | [MAPGEN.c:6687-6755](../../MoM/src/MAPGEN.c#L6687-L6755) | Sets the starting fog-of-war: clears the whole explored map (both planes), then reveals a rounded vision area around the **human** player's capital. |
-| `Set_Square_Explored_Bits` | [MAPGEN.c:6771](../../MoM/src/MAPGEN.c#L6771) | Bounds-checked helper: `SET_SQUARE_EXPLORED(wx,wy,wp,bits)` — **overwrites** one tile's 4-corner explored byte. |
+| `Init_Square_Explored` | [MAPGEN.c:6681-6749](../../MoM/src/MAPGEN.c#L6681-L6749) | Sets the starting fog-of-war: clears the whole explored map (both planes), then reveals a rounded vision area around the **human** player's capital. |
+| `Set_Square_Explored_Bits` | [MAPGEN.c:6765](../../MoM/src/MAPGEN.c#L6765) | Bounds-checked helper: `SET_SQUARE_EXPLORED(wx,wy,wp,bits)` — **overwrites** one tile's 4-corner explored byte. |
 
 ## Purpose
 
 Each map tile carries a 4-bit "explored" byte — one bit per **sub-tile corner** (`SCT_BottomLeft / SCT_TopLeft / SCT_TopRight / SCT_BottomRight`), so fog-of-war can be revealed at corner granularity and rendered as a smooth circle. `Init_Square_Explored` blanks that byte for every tile on both planes, then lights up a roughly circular patch around the human capital so the player starts seeing their immediate surroundings.
 
-**RNG-neutral: zero `Random()` calls** ([6687-6755](../../MoM/src/MAPGEN.c#L6687-L6755)) — it does not affect new-game `Random()` alignment.
+**RNG-neutral: zero `Random()` calls** ([6681-6749](../../MoM/src/MAPGEN.c#L6681-L6749)) — it does not affect new-game `Random()` alignment.
 
 ## How it's reached
 
@@ -29,12 +29,12 @@ Each map tile carries a 4-bit "explored" byte — one bit per **sub-tile corner*
 
 ## How it works
 
-1. **Clear** ([6695-6707](../../MoM/src/MAPGEN.c#L6695-L6707)) — triple loop over both planes × 40 × 60, `SET_SQUARE_EXPLORED(wx,wy,wp,ST_FALSE)`.
-2. **Anchor on the human capital** ([6712-6714](../../MoM/src/MAPGEN.c#L6712-L6714)) — `wp/wx/wy = _FORTRESSES[HUMAN_PLAYER_IDX]`.
-3. **3×3 full reveal** ([6718-6728](../../MoM/src/MAPGEN.c#L6718-L6728)) — the capital and its 8 neighbors get all four corners set (three `wx_offset` loops over rows `wy-1`, `wy`, `wy+1`).
-4. **Distance-2 fringe + rounded diagonals** ([6731-6751](../../MoM/src/MAPGEN.c#L6731-L6751)) — the outer ring of the 5×5 area (the four edge runs at `±2`, omitting the far `±2,±2` corners) gets only the corners facing the capital, and the four `±1,±1` diagonal tiles are **re-written** with three corners (dropping the far corner) to round the circle.
+1. **Clear** ([6689-6701](../../MoM/src/MAPGEN.c#L6689-L6701)) — triple loop over both planes × 40 × 60, `SET_SQUARE_EXPLORED(wx,wy,wp,ST_FALSE)`.
+2. **Anchor on the human capital** ([6706-6708](../../MoM/src/MAPGEN.c#L6706-L6708)) — `wp/wx/wy = _FORTRESSES[HUMAN_PLAYER_IDX]`.
+3. **3×3 full reveal** ([6712-6722](../../MoM/src/MAPGEN.c#L6712-L6722)) — the capital and its 8 neighbors get all four corners set (three `wx_offset` loops over rows `wy-1`, `wy`, `wy+1`).
+4. **Distance-2 fringe + rounded diagonals** ([6725-6745](../../MoM/src/MAPGEN.c#L6725-L6745)) — the outer ring of the 5×5 area (the four edge runs at `±2`, omitting the far `±2,±2` corners) gets only the corners facing the capital, and the four `±1,±1` diagonal tiles are **re-written** with three corners (dropping the far corner) to round the circle.
 
-`Set_Square_Explored_Bits` **assigns** (`SET_SQUARE_EXPLORED` is `= bits`, [MOX_DEF.h:473](../../MoX/src/MOX_DEF.h#L473)), so step 4's writes *overwrite* the full corners step 3 placed on the diagonal tiles — the OG comment ("the corners will be overwritten below too", [6717](../../MoM/src/MAPGEN.c#L6717)) refers to exactly this. The helper silently drops out-of-bounds tiles (no wrap), so a capital near an edge just reveals less.
+`Set_Square_Explored_Bits` **assigns** (`SET_SQUARE_EXPLORED` is `= bits`, [MOX_DEF.h:467](../../MoX/src/MOX_DEF.h#L467)), so step 4's writes *overwrite* the full corners step 3 placed on the diagonal tiles — the OG comment ("the corners will be overwritten below too", [6711](../../MoM/src/MAPGEN.c#L6711)) refers to exactly this. The helper silently drops out-of-bounds tiles (no wrap), so a capital near an edge just reveals less.
 
 The net reveal is a radius-2 vision circle: the 3×3 core fully lit, the four cardinal `±2` edge tiles lit on their near corners, the eight "knight" tiles lit on one corner, and the four diagonal tiles rounded to three corners each.
 
@@ -47,8 +47,8 @@ The net reveal is a radius-2 vision circle: the 3×3 core fully lit, the four ca
 
 ## Sub-functions / external calls
 
-- **`Set_Square_Explored_Bits`** ([MAPGEN.c:6771](../../MoM/src/MAPGEN.c#L6771)) — bounds-checked single-tile corner-bit write (assign).
-- **`SET_SQUARE_EXPLORED`** ([MOX_DEF.h:473](../../MoX/src/MOX_DEF.h#L473)) — `_square_explored[wp*WORLD_SIZE + wy*WORLD_WIDTH + wx] = bits`.
+- **`Set_Square_Explored_Bits`** ([MAPGEN.c:6765](../../MoM/src/MAPGEN.c#L6765)) — bounds-checked single-tile corner-bit write (assign).
+- **`SET_SQUARE_EXPLORED`** ([MOX_DEF.h:467](../../MoX/src/MOX_DEF.h#L467)) — `_square_explored[wp*WORLD_SIZE + wy*WORLD_WIDTH + wx] = bits`.
 - **`_FORTRESSES[HUMAN_PLAYER_IDX]`** — the human capital location (anchor for the reveal).
 - **`SCT_*`** corner-bit constants; `_square_explored` fog-of-war byte array.
 

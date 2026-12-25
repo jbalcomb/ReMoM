@@ -15,7 +15,7 @@ extern int16_t m_landmasses_ctr;
 #include <cstdlib>
 #include <cstring>
 
-class TILE_SetLandMass__WIP_test : public ::testing::Test
+class Build_Landmass_test : public ::testing::Test
 {
 protected:
     void SetUp() override
@@ -32,7 +32,7 @@ protected:
     }
 };
 
-TEST_F(TILE_SetLandMass__WIP_test, NoAdjacentLandmass_WritesZeroToLeftTile_AndDoesNotIncrementCounter)
+TEST_F(Build_Landmass_test, NoAdjacentLandmass_WritesZeroToLeftTile_AndDoesNotIncrementCounter)
 {
     const int16_t wp = ARCANUS_PLANE;
     const int16_t wx = 10;
@@ -48,7 +48,7 @@ TEST_F(TILE_SetLandMass__WIP_test, NoAdjacentLandmass_WritesZeroToLeftTile_AndDo
     EXPECT_EQ(m_landmasses_ctr, 7);
 }
 
-TEST_F(TILE_SetLandMass__WIP_test, AdjacentLandmass_WritesCurrentCounterToLeftTile_AndIncrementsCounter)
+TEST_F(Build_Landmass_test, AdjacentLandmass_WritesCurrentCounterToLeftTile_AndIncrementsCounter)
 {
     const int16_t wp = ARCANUS_PLANE;
     const int16_t wx = 10;

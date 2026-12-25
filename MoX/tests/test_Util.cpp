@@ -81,7 +81,7 @@ TEST(String_To_Lower_test, EmptyString)
 
 
 // ============================================================================
-// Copy_Memory_Near
+// Copy_Structure
 // ============================================================================
 
 TEST(Copy_Memory_Near_test, BasicCopy)
@@ -89,7 +89,7 @@ TEST(Copy_Memory_Near_test, BasicCopy)
     uint8_t src[4] = { 0xAA, 0xBB, 0xCC, 0xDD };
     uint8_t dst[4] = { 0 };
 
-    Copy_Memory_Near(dst, src, 4);
+    Copy_Structure(dst, src, 4);
 
     EXPECT_EQ(dst[0], 0xAA);
     EXPECT_EQ(dst[1], 0xBB);
@@ -102,7 +102,7 @@ TEST(Copy_Memory_Near_test, ZeroCount)
     uint8_t src[4] = { 0xAA, 0xBB, 0xCC, 0xDD };
     uint8_t dst[4] = { 0 };
 
-    Copy_Memory_Near(dst, src, 0);
+    Copy_Structure(dst, src, 0);
 
     EXPECT_EQ(dst[0], 0x00);
     EXPECT_EQ(dst[1], 0x00);
@@ -113,7 +113,7 @@ TEST(Copy_Memory_Near_test, PartialCopy)
     uint8_t src[4] = { 0x11, 0x22, 0x33, 0x44 };
     uint8_t dst[4] = { 0 };
 
-    Copy_Memory_Near(dst, src, 2);
+    Copy_Structure(dst, src, 2);
 
     EXPECT_EQ(dst[0], 0x11);
     EXPECT_EQ(dst[1], 0x22);
@@ -484,7 +484,7 @@ TEST(Copy_Memory_Less_Than_test, CopiesSmallerValues)
     int8_t dst[4] = { 5, 5, 5, 5 };
 
     // Act
-    Copy_Memory_Less_Than(src, dst, 4);
+    Copy_Memory_Less_Than(dst, src, 4);
 
     // Assert - all src values are less than dst, so all should be copied
     EXPECT_EQ(dst[0], 1);
@@ -500,7 +500,7 @@ TEST(Copy_Memory_Less_Than_test, DoesNotCopyLargerValues)
     int8_t dst[4] = { 1, 2, 3, 4 };
 
     // Act
-    Copy_Memory_Less_Than(src, dst, 4);
+    Copy_Memory_Less_Than(dst, src, 4);
 
     // Assert - src values are larger, dst should be unchanged
     EXPECT_EQ(dst[0], 1);
@@ -516,15 +516,29 @@ TEST(Copy_Memory_Less_Than_test, ZeroCount)
     int8_t dst[4] = { 5, 5, 5, 5 };
 
     // Act
-    Copy_Memory_Less_Than(src, dst, 0);
+    Copy_Memory_Less_Than(dst, src, 0);
 
     // Assert
     EXPECT_EQ(dst[0], 5);
 }
 
+TEST(Copy_Memory_Less_Than_test, ComparesUnsigned)
+{
+    // Arrange - the asm compares with jb (unsigned): -1 is 0xFF, larger than any of 0..127
+    int8_t src[2] = { -1, 3 };
+    int8_t dst[2] = { 3, -1 };
+
+    // Act
+    Copy_Memory_Less_Than(dst, src, 2);
+
+    // Assert
+    EXPECT_EQ(dst[0], 3);
+    EXPECT_EQ(dst[1], 3);
+}
+
 
 // ============================================================================
-// Clear_Structure
+// Delete_Structure_Near
 // ============================================================================
 
 TEST(Clear_Structure_test, RemoveLastRecord)
@@ -537,7 +551,7 @@ TEST(Clear_Structure_test, RemoveLastRecord)
     };
 
     // Act - remove last record (index 2)
-    Clear_Structure(2, records, 4, 3);
+    Delete_Structure_Near(2, records, 4, 3);
 
     // Assert - last record should be zeroed
     EXPECT_EQ(records[0], 0x11);
@@ -558,7 +572,7 @@ TEST(Clear_Structure_test, RemoveFirstRecord)
     };
 
     // Act - remove first record (index 0)
-    Clear_Structure(0, records, 4, 3);
+    Delete_Structure_Near(0, records, 4, 3);
 
     // Assert - records shifted down, last record zeroed
     EXPECT_EQ(records[0], 0x55);
@@ -585,7 +599,7 @@ TEST(Clear_Structure_test, RemoveMiddleRecord)
     };
 
     // Act - remove middle record (index 1)
-    Clear_Structure(1, records, 4, 3);
+    Delete_Structure_Near(1, records, 4, 3);
 
     // Assert - record 2 shifted down to record 1, last record zeroed
     EXPECT_EQ(records[0], 0x11);
@@ -619,7 +633,7 @@ TEST(Delete_Structure_test, RemoveFirstRecord)
     // Act - remove first record (index 0)
     Delete_Structure(0, records, 4, 3);
 
-    // Assert - records shifted down (last record NOT zeroed, unlike Clear_Structure)
+    // Assert - records shifted down (last record NOT zeroed, unlike Delete_Structure_Near)
     EXPECT_EQ(records[0], 0x55);
     EXPECT_EQ(records[1], 0x66);
     EXPECT_EQ(records[2], 0x77);
@@ -690,7 +704,7 @@ TEST(Delete_Structure_test, RemoveLastRecord_NoShift)
 
 
 // ============================================================================
-// Copy_Screen_To_Bitmap
+// Full_Screen_Capture
 // ============================================================================
 
 TEST(Copy_Screen_To_Bitmap_test, CopiesExpectedStridePattern)
@@ -709,7 +723,7 @@ TEST(Copy_Screen_To_Bitmap_test, CopiesExpectedStridePattern)
     }
 
     current_video_page = source.data();
-    Copy_Screen_To_Bitmap(destination.data());
+    Full_Screen_Capture(destination.data());
 
     for (size_t i = 0; i < destination_size; i++)
     {
@@ -731,7 +745,7 @@ TEST(Copy_Screen_To_Bitmap_test, WritesExactlyOneScreenToDestination)
     std::vector<uint8_t> destination(destination_size + 16U, 0xCC);
 
     current_video_page = source.data();
-    Copy_Screen_To_Bitmap(destination.data());
+    Full_Screen_Capture(destination.data());
 
     for (size_t i = destination_size; i < destination.size(); i++)
     {
@@ -743,7 +757,7 @@ TEST(Copy_Screen_To_Bitmap_test, WritesExactlyOneScreenToDestination)
 
 
 // ============================================================================
-// Draw_Expanding_Bitmap
+// Zoom_Fade
 // ============================================================================
 
 TEST(Draw_Expanding_Bitmap_test, CounterZeroCopiesScreenAndCopiesOnToOffPage)
@@ -779,7 +793,7 @@ TEST(Draw_Expanding_Bitmap_test, CounterZeroCopiesScreenAndCopiesOnToOffPage)
     video_page_buffer[1] = off_page.data();
     current_video_page = nullptr;
 
-    Draw_Expanding_Bitmap(50, 40, 0, picture.data());
+    Zoom_Fade(50, 40, 0, picture.data());
 
     const uint8_t * flic_header = picture.data() + 16U;
     const uint16_t width = static_cast<uint16_t>(flic_header[0] | (flic_header[1] << 8));

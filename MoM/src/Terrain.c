@@ -26,7 +26,7 @@
 /*
     ~ "Purify"
 */
-void Square_Clear_Corruption(int16_t wx, int16_t wy, int16_t wp)
+void Clear_Square_Corruption(int16_t wx, int16_t wy, int16_t wp)
 {
     _map_square_flags[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] &= ~MSF_CORRUPTION;
 }
@@ -41,20 +41,8 @@ int16_t Square_Is_Node(int16_t wx, int16_t wy, int16_t wp)
     is_node = ST_FALSE;  // DNE on Dasm
     niu_variable = 0;
     terrain_type = (p_world_map[wp][wy][wx] % NUM_TERRAIN_TYPES);
-    if(
-        (terrain_type != tt_SorceryNode )
-        &&
-        (terrain_type != tt_SorceryNode )
-        &&
-        (terrain_type != tt_SorceryNode )
-    )
-    {
-        is_node = ST_FALSE;
-    }
-    else
-    {
-        is_node = ST_TRUE;
-    }
+    if((terrain_type != tt_SorceryNode ) && (terrain_type != tt_SorceryNode ) && (terrain_type != tt_SorceryNode )) { is_node = ST_FALSE; }
+    else { is_node = ST_TRUE; }
     return is_node;
 }
 
@@ -92,22 +80,16 @@ int16_t Square_Is_Node(int16_t wx, int16_t wy, int16_t wp)
  * @note The historical comment questioning @c food_units *= 2 is retained as-is;
  *       this documentation describes current behavior only.
  *
- * @see City_Area_Square_Is_Shared(), City_Food_Terrain(), City_Maximum_Size()
+ * @see City_Area_Square_Is_Shared(), City_Terrain_Food(), City_Max_Population()
  */
-int16_t Square_Food_x2(int16_t wx, int16_t wy, int16_t wp)
+int16_t Square_Food2(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type;
     int16_t food_units;
-    food_units = 0;  /* CLAUDE */  /* REBUG */  /* asm: xor si, si */
+    food_units = 0;
     terrain_type = (p_world_map[wp][wy][wx] % NUM_TERRAIN_TYPES);
-    if(terrain_type == tt_Ocean)
-    {
-        return 0;
-    }
-    if(terrain_type >= tt_OceanAnim)
-    {
-        return 0;
-    }
+    if(terrain_type == tt_Ocean) { return 0; }
+    if(terrain_type >= tt_OceanAnim) { return 0; }
     if(terrain_type == tt_BugGrass)
     {
         food_units = 3;
@@ -205,17 +187,12 @@ int16_t Square_Food_x2(int16_t wx, int16_t wy, int16_t wp)
             {
                 food_units = 0;
             } break;
-            default:
-            {
-                // food_units = 0;  /* CLAUDE */  /* REBUG */  /* asm: 'ja IDK_switch_deault' keeps the 0 from the entry */
-            } break;
         }
     }
 
-    food_units *= 2;  /* ¿ OGBUG: should be /= 2, not *= 2 ? everywhere else is food2, not foodx2 */
+    food_units *= 2;  /* half-food units to quarter-food units, so the halving for a shared square below is exact */
 
-    // if(City_Area_Square_Is_Shared(wx, wy, wp) == ST_TRUE)
-    if(City_Area_Square_Is_Shared(wx, wy, wp) != ST_FALSE)  /* CLAUDE */  /* REBUG */  /* asm: or ax, ax / jz */
+    if(City_Area_Square_Is_Shared(wx, wy, wp) != ST_FALSE)
     {
         food_units /= 2;
     }
@@ -224,7 +201,6 @@ int16_t Square_Food_x2(int16_t wx, int16_t wy, int16_t wp)
 }
 
 // WZD o161p04
-// drake178: TILE_GetProd()
 /*
     Chaos Node ~== Mountain
     ¿ Volcano ?
@@ -330,44 +306,18 @@ int16_t Square_Production_Bonus(int16_t wx, int16_t wy, int16_t wp, int16_t have
         // HERE:  'Mountain Range'
         production_bonus = 5;
     }
-    else if(
-        (terrain_type == tt_Mountain1)
-        ||
-        (terrain_type == tt_ChaosNode)
-    )
+    else if((terrain_type == tt_Mountain1) || (terrain_type == tt_ChaosNode))
     {
         // HERE:  base/super-type 'Moutain' or 'Chaos Node'
         production_bonus = 5;
     }
-    else if(
-        (terrain_type == tt_Forest1)
-        ||
-        (terrain_type == tt_Forest2)
-        ||
-        (terrain_type == tt_Forest3)
-        ||
-        (terrain_type == tt_NatureNode)
-    )
+    else if((terrain_type == tt_Forest1) || (terrain_type == tt_Forest2) || (terrain_type == tt_Forest3) || (terrain_type == tt_NatureNode))
     {
-        if(have_gaias_blessing == ST_TRUE)
-        {
-            production_bonus = 6;
-        }
-        else
-        {
-            production_bonus = 3;
-        }
+        if(have_gaias_blessing == ST_TRUE) { production_bonus = 6; }
+        else { production_bonus = 3; }
     }
     /* OGBUG  tt_Desert1 (0xA5, the single plain desert square) is not in this list, so it gives 0% production where tt_Desert2 / 3 / 4 and the desert range (tt_Desert_Fst..tt_Desert_Lst) give 3% */
-    else if(
-        (terrain_type == tt_Hills1)
-        ||
-        (terrain_type == tt_Desert2)
-        ||
-        (terrain_type == tt_Desert3)
-        ||
-        (terrain_type == tt_Desert4)
-    )
+    else if((terrain_type == tt_Hills1) || (terrain_type == tt_Desert2) || (terrain_type == tt_Desert3) || (terrain_type == tt_Desert4))
     {
         production_bonus = 3;
     }
@@ -377,10 +327,7 @@ int16_t Square_Production_Bonus(int16_t wx, int16_t wy, int16_t wp, int16_t have
         return 0;
     }
 
-    if(City_Area_Square_Is_Shared(wx, wy, wp) != ST_FALSE)
-    {
-        production_bonus = (production_bonus / 2);
-    }
+    if(City_Area_Square_Is_Shared(wx, wy, wp) != ST_FALSE) { production_bonus = (production_bonus / 2); }
 
     TRACE_EXIT();
 
@@ -388,14 +335,13 @@ int16_t Square_Production_Bonus(int16_t wx, int16_t wy, int16_t wp, int16_t have
 }
 
 // WZD o161p05
-// drake178: TILE_GetWaterGold()
 int16_t Square_Gold_Bonus(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t on_coast;
     int16_t on_river;
     int16_t gold_bonus;
-    int16_t itr_wy;  // _SI_
-    int16_t itr_wx;  // _DI_
+    int16_t itr_wy;
+    int16_t itr_wx;
 
     on_river = ST_FALSE;
     on_coast = ST_FALSE;
@@ -410,18 +356,12 @@ int16_t Square_Gold_Bonus(int16_t wx, int16_t wy, int16_t wp)
             {
                 if( (wy + itr_wy >= 0) && (wy + itr_wy < WORLD_HEIGHT) )
                 {
-                    if(Square_Is_Sailable((wx + itr_wx), (wy + itr_wy), wp) != ST_FALSE)
-                    {
-                        on_coast = ST_TRUE;
-                    }
+                    if(Square_Is_Sailable((wx + itr_wx), (wy + itr_wy), wp) != ST_FALSE) { on_coast = ST_TRUE; }
                 }
             }
             else
             {
-                if(Square_Is_River(wx, wy, wp) != ST_FALSE)
-                {
-                    on_river = ST_TRUE;
-                }
+                if(Square_Is_River(wx, wy, wp) != ST_FALSE) { on_river = ST_TRUE; }
             }
         }
     }
@@ -459,13 +399,12 @@ int16_t Square_Gold_Bonus(int16_t wx, int16_t wy, int16_t wp)
 
 
 // WZD o161p06
-// drake178: CTY_GetRoadGold()
 int16_t City_Road_Trade_Bonus(int16_t city_idx)
 {
     int16_t bit_index = 0;
     int16_t itr_bit_index = 0;
     int16_t itr_roadconn = 0;
-    int16_t trade_bonus = 0;  // _SI_
+    int16_t trade_bonus = 0;
 
 
     trade_bonus = 0;  // DNE in Dasm;  RTC used, but uninitialized
@@ -481,14 +420,8 @@ int16_t City_Road_Trade_Bonus(int16_t city_idx)
                 {
                     if(Test_Bit_Field(bit_index, (uint8_t *)&_CITIES[city_idx].road_connections[0]) != ST_FALSE)
                     {
-                        if(_CITIES[city_idx].race != _CITIES[bit_index].race)
-                        {
-                            trade_bonus += _CITIES[bit_index].population;
-                        }
-                        else
-                        {
-                            trade_bonus += (_CITIES[bit_index].population / 2);
-                        }
+                        if(_CITIES[city_idx].race != _CITIES[bit_index].race) { trade_bonus += _CITIES[bit_index].population; }
+                        else { trade_bonus += (_CITIES[bit_index].population / 2); }
                     }
                 }
             }
@@ -497,10 +430,7 @@ int16_t City_Road_Trade_Bonus(int16_t city_idx)
 
     // Maximum Road Connection Trade Bonus
     // Run-Time Check Failure #3 - The variable 'trade_bonus' is being used without being initialized.
-    if( (_CITIES[city_idx].population * 3) < trade_bonus)
-    {
-        trade_bonus = (_CITIES[city_idx].population * 3);
-    }
+    if( (_CITIES[city_idx].population * 3) < trade_bonus) { trade_bonus = (_CITIES[city_idx].population * 3); }
 
     return trade_bonus;
 }
@@ -530,14 +460,8 @@ int16_t Square_Is_River(int16_t wx, int16_t wy, int16_t wp)
                     {
                         if(terrain_type <= tt_RiverM_end)
                         {
-                            if(terrain_type <= tt_Forest3)
-                            {
-                                is_river = ST_FALSE;
-                            }
-                            else
-                            {
-                                is_river = ST_TRUE;
-                            }
+                            if(terrain_type <= tt_Forest3) { is_river = ST_FALSE; }
+                            else { is_river = ST_TRUE; }
                         }
                         else
                         {
@@ -577,18 +501,9 @@ int16_t Square_Gold_Income(int16_t wx, int16_t wy, int16_t wp, int16_t have_mine
     int16_t gold_units = 0;
     terrain_special = GET_TERRAIN_SPECIAL(wx, wy, wp);
     gold_units = 0;
-    if(terrain_special == TS_SILVER)
-    {
-        gold_units = 2;
-    }
-    if(terrain_special == TS_GOLD)
-    {
-        gold_units = 3;
-    }
-    if(terrain_special == TS_GEMS)
-    {
-        gold_units = 5;
-    }
+    if(terrain_special == TS_SILVER) { gold_units = 2; }
+    if(terrain_special == TS_GOLD) { gold_units = 3; }
+    if(terrain_special == TS_GEMS) { gold_units = 5; }
     if(are_dwarf != ST_FALSE)
     {
         gold_units = (gold_units * 2);  // +100%
@@ -597,16 +512,12 @@ int16_t Square_Gold_Income(int16_t wx, int16_t wy, int16_t wp, int16_t have_mine
     {
         gold_units = ((gold_units * 3) / 2);  // +50%
     }
-    if(City_Area_Square_Is_Shared(wx, wy, wp) != ST_FALSE)
-    {
-        gold_units = (gold_units / 2);
-    }
+    if(City_Area_Square_Is_Shared(wx, wy, wp) != ST_FALSE) { gold_units = (gold_units / 2); }
     return gold_units;
 }
 
 
 // WZD o161p09
-// drake178: TILE_GetSilverGold()
 /*
     Terrain Special
     Gold
@@ -614,7 +525,7 @@ int16_t Square_Gold_Income(int16_t wx, int16_t wy, int16_t wp, int16_t have_mine
 int16_t Square_Silver_Gold_Income(int16_t wx, int16_t wy, int16_t wp, int16_t have_miners_guild, int16_t are_dwarves)
 {
     int16_t terrain_special = 0;
-    int16_t gold_units = 0;  // _SI_
+    int16_t gold_units = 0;
 
     terrain_special = GET_TERRAIN_SPECIAL(wx, wy, wp);
 
@@ -654,7 +565,6 @@ int16_t Square_Silver_Gold_Income(int16_t wx, int16_t wy, int16_t wp, int16_t ha
 
 
 // WZD o161p10
-// drake178: TILE_GetGoldOreGold()
 /*
     Terrain Special
     Gold
@@ -662,7 +572,7 @@ int16_t Square_Silver_Gold_Income(int16_t wx, int16_t wy, int16_t wp, int16_t ha
 int16_t Square_Gold_Ore_Gold_Income(int16_t wx, int16_t wy, int16_t wp, int16_t have_miners_guild, int16_t are_dwarves)
 {
     int16_t terrain_special = 0;
-    int16_t gold_units = 0;  // _SI_
+    int16_t gold_units = 0;
 
     terrain_special = GET_TERRAIN_SPECIAL(wx, wy, wp);
 
@@ -702,7 +612,6 @@ int16_t Square_Gold_Ore_Gold_Income(int16_t wx, int16_t wy, int16_t wp, int16_t 
 
 
 // WZD o161p11
-// drake178: TILE_GetGemGold()
 /*
     Terrain Special
     Gold
@@ -710,7 +619,7 @@ int16_t Square_Gold_Ore_Gold_Income(int16_t wx, int16_t wy, int16_t wp, int16_t 
 int16_t Square_Gems_Gold_Income(int16_t wx, int16_t wy, int16_t wp, int16_t have_miners_guild, int16_t are_dwarves)
 {
     int16_t terrain_special = 0;
-    int16_t gold_units = 0;  // _SI_
+    int16_t gold_units = 0;
 
     terrain_special = GET_TERRAIN_SPECIAL(wx, wy, wp);
 
@@ -750,7 +659,6 @@ int16_t Square_Gems_Gold_Income(int16_t wx, int16_t wy, int16_t wp, int16_t have
 
 
 // WZD o161p12
-// drake178: TILE_GetSpecialPower()
 int16_t Square_Magic_Power(int16_t wx, int16_t wy, int16_t wp, int16_t have_miners_guild, int16_t are_dwarf)
 {
     int16_t terrain_special = 0;
@@ -760,46 +668,24 @@ int16_t Square_Magic_Power(int16_t wx, int16_t wy, int16_t wp, int16_t have_mine
 
     mana_units = 0;
 
-    if(terrain_special == TS_MITHRIL)
-    {
-        mana_units = 1;
-    }
+    if(terrain_special == TS_MITHRIL) { mana_units = 1; }
 
-    if(terrain_special == TS_ADAMANTIUM)
-    {
-        mana_units = 2;
-    }
+    if(terrain_special == TS_ADAMANTIUM) { mana_units = 2; }
 
-    if(terrain_special == TS_QUORK)
-    {
-        mana_units = 3;
-    }
+    if(terrain_special == TS_QUORK) { mana_units = 3; }
 
-    if(terrain_special == TS_CRYSX)
-    {
-        mana_units = 5;
-    }
+    if(terrain_special == TS_CRYSX) { mana_units = 5; }
 
-    if(are_dwarf != ST_FALSE)
-    {
-        mana_units = (mana_units * 2);
-    }
+    if(are_dwarf != ST_FALSE) { mana_units = (mana_units * 2); }
 
-    if(have_miners_guild != ST_FALSE)
-    {
-        mana_units = ((mana_units * 3) / 2);
-    }
+    if(have_miners_guild != ST_FALSE) { mana_units = ((mana_units * 3) / 2); }
 
-    if(City_Area_Square_Is_Shared(wx, wy, wp) != ST_FALSE)
-    {
-        mana_units = (mana_units / 2);
-    }
+    if(City_Area_Square_Is_Shared(wx, wy, wp) != ST_FALSE) { mana_units = (mana_units / 2); }
 
     return mana_units;
 }
 
 // WZD o161p13
-// drake178: TILE_GetMithrilPower()
 /*
     Terrain Special
     Magic Power
@@ -807,32 +693,22 @@ int16_t Square_Magic_Power(int16_t wx, int16_t wy, int16_t wp, int16_t have_mine
 int16_t Square_Mithril_Power(int16_t wx, int16_t wy, int16_t wp, int16_t have_minersguild, int16_t are_dwarves)
 {
     int16_t terrain_special;
-    int16_t power;  // _SI_
+    int16_t power;
 
     terrain_special = GET_TERRAIN_SPECIAL(wx, wy, wp);
 
     power = 0;
 
-    if(terrain_special == TS_MITHRIL)
-    {
-        power = 1;
-    }
+    if(terrain_special == TS_MITHRIL) { power = 1; }
 
-    if(are_dwarves != ST_FALSE)
-    {
-        power = (power * 2);
-    }
+    if(are_dwarves != ST_FALSE) { power = (power * 2); }
 
-    if(City_Area_Square_Is_Shared(wx, wy, wp) == ST_TRUE)
-    {
-        power = (power / 2);
-    }
+    if(City_Area_Square_Is_Shared(wx, wy, wp) == ST_TRUE) { power = (power / 2); }
 
     return power;
 }
 
 // WZD o161p14
-// drake178: TILE_GetAdamntmPower()
 /*
     Terrain Special
     Magic Power
@@ -840,32 +716,22 @@ int16_t Square_Mithril_Power(int16_t wx, int16_t wy, int16_t wp, int16_t have_mi
 int16_t Square_Adamantium_Power(int16_t wx, int16_t wy, int16_t wp, int16_t have_minersguild, int16_t are_dwarves)
 {
     int16_t terrain_special;
-    int16_t power;  // _SI_
+    int16_t power;
 
     terrain_special = GET_TERRAIN_SPECIAL(wx, wy, wp);
 
     power = 0;
 
-    if(terrain_special == TS_ADAMANTIUM)
-    {
-        power = 2;
-    }
+    if(terrain_special == TS_ADAMANTIUM) { power = 2; }
 
-    if(are_dwarves != ST_FALSE)
-    {
-        power = (power * 2);
-    }
+    if(are_dwarves != ST_FALSE) { power = (power * 2); }
 
-    if(City_Area_Square_Is_Shared(wx, wy, wp) == ST_TRUE)
-    {
-        power = (power / 2);
-    }
+    if(City_Area_Square_Is_Shared(wx, wy, wp) == ST_TRUE) { power = (power / 2); }
 
     return power;
 }
 
 // WZD o161p15
-// drake178: TILE_GetQuorkPower()
 /*
     Terrain Special
     Magic Power
@@ -874,7 +740,7 @@ int16_t Square_Adamantium_Power(int16_t wx, int16_t wy, int16_t wp, int16_t have
 int16_t Square_Quork_Power(int16_t wx, int16_t wy, int16_t wp, int16_t have_miners_guild, int16_t are_dwarves)
 {
     int16_t terrain_special = 0;
-    int16_t power = 0;  // _SI_
+    int16_t power = 0;
 
     terrain_special = GET_TERRAIN_SPECIAL(wx, wy, wp);
 
@@ -907,7 +773,6 @@ int16_t Square_Quork_Power(int16_t wx, int16_t wy, int16_t wp, int16_t have_mine
 
 
 // WZD o161p16
-// drake178: TILE_GetCrysxPower()
 /*
     Terrain Special
     Magic Power
@@ -916,7 +781,7 @@ int16_t Square_Quork_Power(int16_t wx, int16_t wy, int16_t wp, int16_t have_mine
 int16_t Square_Crysx_Power(int16_t wx, int16_t wy, int16_t wp, int16_t have_miners_guild, int16_t are_dwarves)
 {
     int16_t terrain_special = 0;
-    int16_t power = 0;  // _SI_
+    int16_t power = 0;
 
     terrain_special = GET_TERRAIN_SPECIAL(wx, wy, wp);
 
@@ -949,13 +814,12 @@ int16_t Square_Crysx_Power(int16_t wx, int16_t wy, int16_t wp, int16_t have_mine
 
 
 // WZD o161p17
-// drake178: TILE_HasMithril()
 /*
 ; returns 1 if the square has Mithril Ore terrain special
 ; on it, or 0 otherwise
 */
 /*
-Compute_Base_Values_For_Map_Square()
+Compute_Base_Square_Values()
     if(Square_Has_Mithril(curr_wx, itr_wy, wp) == ST_TRUE)
 */
 int16_t Square_Has_Mithril(int16_t wx, int16_t wy, int16_t wp)
@@ -964,20 +828,13 @@ int16_t Square_Has_Mithril(int16_t wx, int16_t wy, int16_t wp)
 
     terrain_special = GET_TERRAIN_SPECIAL(wx, wy, wp);
 
-    if(terrain_special == TS_MITHRIL)
-    {
-        return ST_TRUE;
-    }
-    else
-    {
-        return ST_FALSE;
-    }
+    if(terrain_special == TS_MITHRIL) { return ST_TRUE; }
+    else { return ST_FALSE; }
 
 }
 
 
 // WZD o161p18
-// drake178: TILE_HasAdamantium()
 /*
 
 */
@@ -987,20 +844,13 @@ int16_t Square_Has_Adamantium(int16_t wx, int16_t wy, int16_t wp)
 
     terrain_special = GET_TERRAIN_SPECIAL(wx, wy, wp);
 
-    if(terrain_special == TS_ADAMANTIUM)
-    {
-        return ST_TRUE;
-    }
-    else
-    {
-        return ST_FALSE;
-    }
+    if(terrain_special == TS_ADAMANTIUM) { return ST_TRUE; }
+    else { return ST_FALSE; }
 
 }
 
 
 // WZD o161p19
-// drake178: TILE_GetNUCostReduce()
 /*
     
     TERRAIN SPECIAL MILITARY UNIT COSTS
@@ -1013,73 +863,27 @@ int16_t Square_Has_Adamantium(int16_t wx, int16_t wy, int16_t wp)
 int16_t Square_Unit_Cost_Reduction(int16_t wx, int16_t wy, int16_t wp, int16_t have_minersguild, int16_t are_dwarves)
 {
     int16_t terrain_special;
-
-    int16_t cost_reduction;  // _SI_
-
+    int16_t cost_reduction;
     cost_reduction = 0;
-
-    // terrain_special = GET_TERRAIN_SPECIAL(wx, wy, wp);
-    terrain_special = (GET_TERRAIN_SPECIAL(wx, wy, wp) & 0x0F);  /* CLAUDE */  /* REBUG */  /* asm: mov ah, 0 / and ax, 0Fh (the mineral nibble) */
-
+    terrain_special = (GET_TERRAIN_SPECIAL(wx, wy, wp) & 0x0F);
     /* OGBUG  a Miners' Guild DOUBLES the Iron / Coal cut (10 / 20 instead of 5 / 10, x2 again for Dwarves) where it should add 50% */
     if(terrain_special == TS_IRON)
     {
-        // if(have_minersguild != ST_TRUE)
-        // {
-        //     cost_reduction = 5;
-        // }
-        // else
-        // {
-        //     cost_reduction = 10;
-        // }
-        /* CLAUDE */  /* REBUG */  /* asm: cmp have_minersguild, e_ST_TRUE / jnz -> 5, else 10 */
-        if(have_minersguild == ST_TRUE)
-        {
-            cost_reduction = 10;
-        }
-        else
-        {
-            cost_reduction = 5;
-        }
+        if(have_minersguild == ST_TRUE) { cost_reduction = 10; }
+        else { cost_reduction = 5; }
     }
-    
     if(terrain_special == TS_COAL)
     {
-        // if(have_minersguild != ST_TRUE)
-        // {
-        //     cost_reduction = 10;
-        // }
-        // else
-        // {
-        //     cost_reduction = 20;
-        // }
-        /* CLAUDE */  /* REBUG */  /* asm: cmp have_minersguild, e_ST_TRUE / jnz -> 10, else 20 */
-        if(have_minersguild == ST_TRUE)
-        {
-            cost_reduction = 20;
-        }
-        else
-        {
-            cost_reduction = 10;
-        }
+        if(have_minersguild == ST_TRUE) { cost_reduction = 20; }
+        else { cost_reduction = 10; }
     }
-
-    if(are_dwarves == ST_TRUE)
-    {
-        cost_reduction = (cost_reduction * 2);
-    }
-
-    if(City_Area_Square_Is_Shared(wx, wy, wp) != ST_FALSE)
-    {
-        cost_reduction = (cost_reduction / 2);
-    }
-
+    if(are_dwarves == ST_TRUE) { cost_reduction = (cost_reduction * 2); }
+    if(City_Area_Square_Is_Shared(wx, wy, wp) != ST_FALSE) { cost_reduction = (cost_reduction / 2); }
     return cost_reduction;
 }
 
 
 // WZD o161p20
-// drake178: CTY_GetWeaponQuality()
 int16_t City_Best_Weapon(int16_t city_idx)
 {
     int16_t wy_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -1088,15 +892,11 @@ int16_t City_Best_Weapon(int16_t city_idx)
     int16_t city_wp = 0;
     int16_t useable_map_squares = 0;
     int16_t terrain_special = 0;
-    int16_t itr = 0;  // _DI_
+    int16_t itr = 0;
 
     weapon_quality = wq_Normal;
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_AlchemistsGuild] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_AlchemistsGuild] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_AlchemistsGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_AlchemistsGuild] == bs_Replaced))
     {
         weapon_quality = wq_Magic;
 
@@ -1108,19 +908,9 @@ int16_t City_Best_Weapon(int16_t city_idx)
         {
             terrain_special = GET_TERRAIN_SPECIAL(wx_array[itr], wy_array[itr], city_wp);
 
-            if(terrain_special == TS_ADAMANTIUM)
-            {
-                weapon_quality = wq_Adamantium;
-            }
+            if(terrain_special == TS_ADAMANTIUM) { weapon_quality = wq_Adamantium; }
 
-            if(
-                (terrain_special == TS_MITHRIL)
-                &&
-                (weapon_quality != wq_Adamantium)
-            )
-            {
-                weapon_quality = wq_Mithril;
-            }
+            if((terrain_special == TS_MITHRIL) && (weapon_quality != wq_Adamantium)) { weapon_quality = wq_Mithril; }
 
         }
 
@@ -1211,9 +1001,54 @@ int16_t Turns_To_Build_Road(int16_t wx, int16_t wy, int16_t wp)
 
 
 // WZD o161p22
-void UU_TILE_GetUnsdMPCost(void)
+/*
+DEDU  what the values measure:
+    they read as a move-point cost, but they do not match the 1.31 move costs
+    (grasslands and sorcery nodes 0, desert and rivers 2, forest / swamp / tundra / nature nodes 4, hills 6, mountains / volcanoes / chaos nodes 12)
+*/
+/* CLAUDE */  /* still open; the function has no caller, so nothing in the game depends on the answer */
+/* OGBUG: dead code -- no caller */
+int16_t Square_Terrain_Cost(int16_t wx, int16_t wy, int16_t wp)
 {
-    // TODO
+    int16_t terrain_type = 0;
+    terrain_type = (p_world_map[wp][wy][wx] % NUM_TERRAIN_TYPES);
+    if(terrain_type >= tt_Tundra_1st)   { return  4; }
+    if(terrain_type == tt_BugGrass)     { return  0; }
+    if(terrain_type < tt_Grasslands1)   { return  0; }
+    if(terrain_type > tt_4WRiver5)      { return  0; }
+    if(terrain_type > tt_Shore2_end)    { return  2; }
+    if(terrain_type > tt_Desert_Lst)    { return  0; }
+    if(terrain_type > tt_Hills_Lst)     { return  2; }
+    if(terrain_type > tt_Mountains_Lst) { return  6; }
+    if(terrain_type > tt_Rivers_end)    { return 12; }
+    if(terrain_type > tt_Forest3)       { return  2; }
+    switch(terrain_type)
+    {
+        case tt_Grasslands1: { return  0; }
+        case tt_Forest1:     { return  4; }
+        case tt_Mountain1:   { return 12; }
+        case tt_Desert1:     { return  2; }
+        case tt_Swamp1:      { return  4; }
+        case tt_Tundra1:     { return  4; }
+        case tt_SorceryNode: { return  0; }
+        case tt_NatureNode:  { return  4; }
+        case tt_ChaosNode:   { return 12; }
+        case tt_Hills1:      { return  6; }
+        case tt_Grasslands2: { return  0; }
+        case tt_Grasslands3: { return  0; }
+        case tt_Desert2:     { return  2; }
+        case tt_Desert3:     { return  2; }
+        case tt_Desert4:     { return  2; }
+        case tt_Swamp2:      { return  4; }
+        case tt_Swamp3:      { return  4; }
+        case tt_Volcano:     { return 12; }
+        case tt_Grasslands4: { return  0; }
+        case tt_Tundra2:     { return  4; }
+        case tt_Tundra3:     { return  4; }
+        case tt_Forest2:     { return  4; }
+        case tt_Forest3:     { return  4; }
+    }
+    return 0;
 }
 
 
@@ -1224,7 +1059,7 @@ INCONSISTENT: returns 0 for the single square no-river lake, which means it shou
 /*
 WZD o161p22 TILE_IsAISailable()
 WZD o161p25 TILE_IsSailable()
-WZD o161p39 Square_Is_OceanLike()
+WZD o161p39 Square_Is_Water()
 */
 int16_t Square_Is_Shoreline(int16_t wx, int16_t wy, int16_t wp)
 {
@@ -1246,8 +1081,6 @@ int16_t Square_Is_Shoreline(int16_t wx, int16_t wy, int16_t wp)
 
 
 // WZD o161p24
-// drake178: TILE_IsVisibleForest()
-// AKA Square_Is_Explored_Forest()
 /*
 INCONSISTENT: unlike all other square type check functions, this only returns 1 for squares visible to the human player (explored)
 */
@@ -1281,7 +1114,6 @@ int16_t Square_Is_Forest(int16_t wx, int16_t wy, int16_t wp)
 
 
 // WZD o161p25
-// drake178: TILE_IsSailable()
 /*
     regularly used as 'Square is Ocean-Terrain'
     also used as 'Square is Shore'
@@ -1291,53 +1123,30 @@ TILE_IsAISailable()
 WZD o161p24
 TILE_IsSailable()
 WZD o161p39
-Square_Is_OceanLike()
-BUGBUG  only checks tt_AnimOcean?
-TODO  DEDU  what 'water' squares not sailable?
+Square_Is_Water()
+Tests ranges, not only tt_OceanAnim (that is Square_Is_Ocean()): sailable are 0, 2-161, 197-232, 452-467 and 473-601 (ocean, lakes, shores); every other type,
+the river squares and tt_BugGrass (1) included, is land, so no water square is unsailable.
 */
 int16_t Square_Is_Sailable(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t return_value = 0;
     uint16_t terrain_type = 0;
     terrain_type = (p_world_map[wp][wy][wx] % NUM_TERRAIN_TYPES);
-    if(terrain_type >= _Tundra00001000)
-    {
-        return ST_FALSE;
-    }
-    if(terrain_type > _River1111_5)
-    {
-        return ST_TRUE;
-    }
-    if(terrain_type > _Shore111R1110)
-    {
-        return ST_FALSE;
-    }
-    if(terrain_type > _Desert10101111)
-    {
-        return ST_TRUE;
-    }
-    if(terrain_type > _Shore000R0000)
-    {
-        return ST_FALSE;
-    }
-    if(terrain_type > _River1001_2)
-    {
-        return ST_TRUE;
-    }
-    if(terrain_type > _Shore10101111)
-    {
-        return ST_FALSE;
-    }
-    if(terrain_type != tt_BugGrass)
-    {
-        return ST_TRUE;
-    }
+    if(terrain_type >= _Tundra00001000) { return ST_FALSE; }
+    if(terrain_type > _River1111_5) { return ST_TRUE; }
+    if(terrain_type > _Shore111R1110) { return ST_FALSE; }
+    if(terrain_type > _Desert10101111) { return ST_TRUE; }
+    if(terrain_type > _Shore000R0000) { return ST_FALSE; }
+    if(terrain_type > _River1001_2) { return ST_TRUE; }
+    if(terrain_type > _Shore10101111) { return ST_FALSE; }
+    if(terrain_type != tt_BugGrass) { return ST_TRUE; }
     return ST_FALSE;
 }
 
 // WZD o161p26
 /*
     DEDU  Why only tt_OceanAnim?
+*/  /* CLAUDE */  /* it asks a narrower question: the one deep-ocean type (0x259), not "water"; Square_Is_Sailable() is the water test */  /*
 */
 int16_t Square_Is_Ocean(int16_t wx, int16_t wy, int16_t wp)
 {
@@ -1345,14 +1154,8 @@ int16_t Square_Is_Ocean(int16_t wx, int16_t wy, int16_t wp)
     int16_t is_ocean = 0;  // DNE in Dasm
     is_ocean = ST_FALSE;  // DNE in Dasm
     terrain_type = (p_world_map[wp][wy][wx] % NUM_TERRAIN_TYPES);
-    if(terrain_type == tt_OceanAnim)
-    {
-        is_ocean = ST_TRUE;
-    }
-    else
-    {
-        is_ocean = ST_FALSE;
-    }
+    if(terrain_type == tt_OceanAnim) { is_ocean = ST_TRUE; }
+    else { is_ocean = ST_FALSE; }
     return is_ocean;
 }
 
@@ -1360,7 +1163,7 @@ int16_t Square_Is_Ocean(int16_t wx, int16_t wy, int16_t wp)
 // WZD o161p27
 /*
 vs. Square_Is_Sailable()?
-vs. Square_Is_OceanLike()?
+vs. Square_Is_Water()?
 */
 /**
  * @brief Tests whether a map square may be used as an embarkation square.
@@ -1385,7 +1188,7 @@ int16_t Square_Is_Embarkable(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type = 0;
     terrain_type = (p_world_map[wp][wy][wx] % NUM_TERRAIN_TYPES);
-    /* OGBUG  only tt_Ocean, 0x02..0x31 (not tt_Lake 0x12), 0x62..0xA1, 0xD9..0xE8 and 0x1D9..0x1F7 are embarkable: tt_Lake, 0x32..0x61, tt_Shore2_1st..tt_Shore2_end, 0x1F8..tt_Shore3_end and tt_OceanAnim (0x259) are not, though Square_Is_OceanLike() accepts tt_OceanAnim and 0x1F8..tt_Shore3_end; AI_Stacks_Reorder_Settle_Elsewhere() finds no boarding square on them */
+    /* OGBUG  only tt_Ocean, 0x02..0x31 (not tt_Lake 0x12), 0x62..0xA1, 0xD9..0xE8 and 0x1D9..0x1F7 are embarkable: tt_Lake, 0x32..0x61, tt_Shore2_1st..tt_Shore2_end, 0x1F8..tt_Shore3_end and tt_OceanAnim (0x259) are not, though Square_Is_Water() accepts tt_OceanAnim and 0x1F8..tt_Shore3_end; AI_Reorder_Settle_Elsewhere() finds no boarding square on them */
     if(terrain_type == tt_BugGrass)   { return ST_FALSE; }
     if(terrain_type == tt_Lake)       { return ST_FALSE; }
     if(terrain_type < _Shore11101110) { return ST_TRUE;  }
@@ -1423,26 +1226,15 @@ int16_t Square_Is_Embarkable(int16_t wx, int16_t wy, int16_t wp)
  * @note Used by city terrain prerequisite evaluation to compare a worked square's
  *       effective prerequisite category against a required terrain ID.
  */
-int16_t Building_Terrain_Type_Prerequisite(int16_t wx, int16_t wy, int16_t wp)
+int16_t Square_Building_Terrain_Type(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type = 0;
 
     terrain_type = p_world_map[wp][wy][wx];
 
-    if(Square_Is_OceanLike(wx, wy, wp) == ST_TRUE)
-    {
-        return btp_BREQ_Water;
-    }
+    if(Square_Is_Water(wx, wy, wp) == ST_TRUE) { return btp_BREQ_Water; }
 
-    if(
-        (terrain_type == tt_Forest1)
-        ||
-        (terrain_type == tt_Forest2)
-        ||
-        (terrain_type == tt_Forest3)
-        ||
-        (terrain_type == tt_NatureNode)
-    )
+    if((terrain_type == tt_Forest1) || (terrain_type == tt_Forest2) || (terrain_type == tt_Forest3) || (terrain_type == tt_NatureNode))
     {
         return btp_BREQ_Forest;
     }
@@ -1462,14 +1254,7 @@ int16_t Building_Terrain_Type_Prerequisite(int16_t wx, int16_t wy, int16_t wp)
         return btp_BREQ_Grass;
     }
 
-    if(
-        (terrain_type == tt_Hills1)
-        ||
-        ((terrain_type > tt_Mountains_Lst) && (terrain_type < tt_Desert_Fst))
-    )
-    {
-        return btp_BREQ_Hill;
-    }
+    if((terrain_type == tt_Hills1) || ((terrain_type > tt_Mountains_Lst) && (terrain_type < tt_Desert_Fst))) { return btp_BREQ_Hill; }
 
     return terrain_type;
 }
@@ -1589,15 +1374,7 @@ int16_t Square_Is_Tundra(int16_t wx, int16_t wy, int16_t wp)
     terrain_type = TERRAIN_TYPE(wx, wy, wp);
 
     /* OGBUG  '> tt_Tundra_1st', not '>=': terrain 0x25A (602, _Tundra00001000, the first tundra autotile) is not tundra */
-    if(
-        (terrain_type == tt_Tundra1)
-        ||
-        (terrain_type == tt_Tundra2)
-        ||
-        (terrain_type == tt_Tundra3)
-        ||
-        (terrain_type > tt_Tundra_1st)
-    )
+    if((terrain_type == tt_Tundra1) || (terrain_type == tt_Tundra2) || (terrain_type == tt_Tundra3) || (terrain_type > tt_Tundra_1st))
     {
         is_tundra = ST_TRUE;
     }
@@ -1620,20 +1397,8 @@ int16_t Square_Is_Swamp(int16_t wx, int16_t wy, int16_t wp)
 
     terrain_type = TERRAIN_TYPE(wx, wy, wp);
 
-    if(
-        (terrain_type == tt_Swamp1)
-        ||
-        (terrain_type == tt_Swamp2)
-        ||
-        (terrain_type == tt_Swamp3)
-    )
-    {
-        is_swamp = ST_TRUE;
-    }
-    else
-    {
-        is_swamp = ST_FALSE;
-    }
+    if((terrain_type == tt_Swamp1) || (terrain_type == tt_Swamp2) || (terrain_type == tt_Swamp3)) { is_swamp = ST_TRUE; }
+    else { is_swamp = ST_FALSE; }
 
     return is_swamp;
 }
@@ -1679,18 +1444,8 @@ int16_t Square_Is_Volcano(int16_t wx, int16_t wy, int16_t wp)
     int16_t is_volcano;  // DNE in Dasm
     is_volcano = ST_FALSE;  // DNE in Dasm
     terrain_type = (p_world_map[wp][wy][wx] % NUM_TERRAIN_TYPES);
-    if(
-        (terrain_type == tt_ChaosNode)
-        ||
-        (terrain_type == tt_Volcano)
-    )
-    {
-        is_volcano = ST_TRUE;
-    }
-    else
-    {
-        is_volcano = ST_FALSE;
-    }
+    if((terrain_type == tt_ChaosNode) || (terrain_type == tt_Volcano)) { is_volcano = ST_TRUE; }
+    else { is_volcano = ST_FALSE; }
     return is_volcano;
 }
 
@@ -1702,24 +1457,18 @@ int16_t Square_Has_Corruption(int16_t wx, int16_t wy, int16_t wp)
     int16_t has_corruption = 0;  // DNE in Dasm
     has_corruption = ST_FALSE;  // DNE in Dasm
     map_square_flag = GET_MAP_SQUARE_FLAG(wx, wy, wp);
-    if((map_square_flag & MSF_CORRUPTION) != 0)
-    {
-        has_corruption = ST_TRUE;
-    }
-    else
-    {
-        has_corruption = ST_FALSE;
-    }
+    if((map_square_flag & MSF_CORRUPTION) != 0) { has_corruption = ST_TRUE; }
+    else { has_corruption = ST_FALSE; }
     return has_corruption;
 }
 
 
 // WZD o161p37
-// drake178: UU_TILE_IsRes_40h()
 /*
 wild game?
 */
-int16_t UU_Square_Has_MSF_UNKNOWN_40H(int16_t wx, int16_t wy, int16_t wp)
+/* OGBUG: dead code -- no caller */
+int16_t o161p37_dead_function(int16_t wx, int16_t wy, int16_t wp)
 {
     uint8_t map_square_flag = 0;  // DNE in Dasm
     int16_t has_unknown40h = 0;  // DNE in Dasm
@@ -1728,21 +1477,14 @@ int16_t UU_Square_Has_MSF_UNKNOWN_40H(int16_t wx, int16_t wy, int16_t wp)
 
     map_square_flag = GET_MAP_SQUARE_FLAG(wx, wy, wp);
     
-    if((map_square_flag & MSF_UNKNOWN_40H) != 0)
-    {
-        has_unknown40h = ST_TRUE;
-    }
-    else
-    {
-        has_unknown40h = ST_FALSE;
-    }
+    if((map_square_flag & MSF_UNKNOWN_40H) != 0) { has_unknown40h = ST_TRUE; }
+    else { has_unknown40h = ST_FALSE; }
 
     return has_unknown40h;
 }
 
 
 // WZD o161p38
-// drake178: CTY_CountNightshades()
 /*
 // ; counts and sets the amount of Nightshades affecting
 // ; every city (returns the last count)
@@ -1754,7 +1496,7 @@ XREF:
         Next_Turn_Calc()
 
 */
-void All_City_Nightshade_Count(void)
+void Update_City_Nightshades(void)
 {
     int16_t wy_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t wx_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -1766,8 +1508,8 @@ void All_City_Nightshade_Count(void)
     int16_t nightshade_count = 0;
     int16_t city_wy = 0;
     int16_t city_wx = 0;
-    int16_t itr_cities = 0;  // _SI_
-    int16_t itr = 0;  // _DI_
+    int16_t itr_cities = 0;
+    int16_t itr = 0;
 
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
@@ -1781,14 +1523,12 @@ void All_City_Nightshade_Count(void)
 
         nightshade_count = 0;
 
-        if(city_population == 0)
-        {
-            continue;
-        }
+        if(city_population == 0) { continue; }
 
         /* OGBUG  SHRINE is tested twice, the second test is redundant; LIBRARY and UNIVERSITY are not in the list */
         if(
             #pragma warning(suppress : 6287)  // TODO  Redundant code
+            /* CLAUDE */  /* tagged OGBUG above; the pragma only silences the analyzer */
             (_CITIES[itr_cities].bldg_status[ SHRINE           ] != bs_NotBuilt)
             ||
             (_CITIES[itr_cities].bldg_status[ SHRINE           ] != bs_NotBuilt)  /* NOTE: actually, definitely duplicated */
@@ -1807,7 +1547,7 @@ void All_City_Nightshade_Count(void)
             ||
             (_CITIES[itr_cities].bldg_status[ WIZARDS_GUILD    ] != bs_NotBuilt)
             ||
-            (_CITIES[itr_cities].bldg_status[ ANIMISTS_GUILD   ] != bs_NotBuilt)  /* CLAUDE */  /* REBUG */  /* asm: cmp [es:bx+(s_CITY.bldg_status+0Ah)], bs_NotBuilt */
+            (_CITIES[itr_cities].bldg_status[ ANIMISTS_GUILD   ] != bs_NotBuilt)
         )
         {
 
@@ -1818,10 +1558,7 @@ void All_City_Nightshade_Count(void)
             for(itr = 0; itr < useable_map_squares; itr++)
             {
 
-                if((GET_TERRAIN_SPECIAL(wx_array[itr], wy_array[itr], city_wp__2) & TS_NIGHTSHADE) != 0)
-                {
-                    nightshade_count++;
-                }
+                if((GET_TERRAIN_SPECIAL(wx_array[itr], wy_array[itr], city_wp__2) & TS_NIGHTSHADE) != 0) { nightshade_count++; }
 
             }
 
@@ -1842,26 +1579,11 @@ int16_t Square_Is_Land(int16_t wx, int16_t wy, int16_t wp)
     int16_t is_land = 0;  // DNE in Dasm
     is_land = ST_FALSE;
     terrain_type = (p_world_map[wp][wy][wx] % NUM_TERRAIN_TYPES);
-    if(terrain_type >= tt_Tundra_1st)
-    {
-        is_land = ST_TRUE;
-    }
-    else if(terrain_type == tt_BugGrass)
-    {
-        is_land = ST_TRUE;
-    }
-    else if(terrain_type >= tt_Rivers_1st && terrain_type <= tt_Desert_Lst)
-    {
-        is_land = ST_TRUE;
-    }
-    else if(terrain_type >= tt_4WRiver1 && terrain_type <= tt_4WRiver5)
-    {
-        is_land = ST_TRUE;
-    }
-    else if(terrain_type >= tt_Grasslands1 && terrain_type <= tt_RiverM_end)
-    {
-        is_land = ST_TRUE;
-    }
+    if(terrain_type >= tt_Tundra_1st) { is_land = ST_TRUE; }
+    else if(terrain_type == tt_BugGrass) { is_land = ST_TRUE; }
+    else if(terrain_type >= tt_Rivers_1st && terrain_type <= tt_Desert_Lst) { is_land = ST_TRUE; }
+    else if(terrain_type >= tt_4WRiver1 && terrain_type <= tt_4WRiver5) { is_land = ST_TRUE; }
+    else if(terrain_type >= tt_Grasslands1 && terrain_type <= tt_RiverM_end) { is_land = ST_TRUE; }
     return is_land;
 }
 
@@ -1886,25 +1608,19 @@ WZD o161p22
 WZD o161p24
     TILE_IsSailable()
 WZD o161p39
-    Square_Is_OceanLike() AKA TILE_IsAISailable2()
+    Square_Is_Water() AKA TILE_IsAISailable2()
 
 */
-int16_t Square_Is_OceanLike(int16_t wx, int16_t wy, int16_t wp)
+int16_t Square_Is_Water(int16_t wx, int16_t wy, int16_t wp)
 {
-    int16_t terrain_type;  // _CX_
+    int16_t terrain_type;
     int16_t is_ocean;  // DNE in Dasm
 
     is_ocean = ST_FALSE;
 
-    if(wx < 0)
-    {
-        wx += WORLD_WIDTH;
-    }
+    if(wx < 0) { wx += WORLD_WIDTH; }
 
-    if(wx > WORLD_WIDTH)
-    {
-        wx -= WORLD_WIDTH;
-    }
+    if(wx > WORLD_WIDTH) { wx -= WORLD_WIDTH; }
 
     if( (wy >= 0) && (wy < WORLD_HEIGHT) )
     {
@@ -1927,14 +1643,8 @@ int16_t Square_Is_OceanLike(int16_t wx, int16_t wy, int16_t wp)
                                 {
                                     if(terrain_type != tt_BugGrass)
                                     {
-                                        if(terrain_type != _1Lake)
-                                        {
-                                            is_ocean = ST_TRUE;
-                                        }
-                                        else
-                                        {
-                                            is_ocean = ST_FALSE;
-                                        }
+                                        if(terrain_type != _1Lake) { is_ocean = ST_TRUE; }
+                                        else { is_ocean = ST_FALSE; }
                                     }
                                     else
                                     {
@@ -1983,7 +1693,6 @@ int16_t Square_Is_OceanLike(int16_t wx, int16_t wy, int16_t wp)
 
 
 // WZD o161p41
-// drake178: UU_TILE_BotchedResFn()
 /*
 ; Unused in MoM, no wonder since its totally botched
 ;
@@ -1998,10 +1707,11 @@ int16_t Square_Is_OceanLike(int16_t wx, int16_t wy, int16_t wp)
 looks like it's checking for shore, river, and/or river mouth?
 
 */
-int16_t UU_Square_Provides_Some_Amount(int16_t wx, int16_t wy, int16_t wp)
+/* OGBUG: dead code -- no caller */
+int16_t Square_Gold_Bonus2(int16_t wx, int16_t wy, int16_t wp)
 {
-    int16_t terrain_type;  // _DI_
-    int16_t amount = 0;  // _SI_
+    int16_t terrain_type = 0;
+    int16_t amount = 0;
 
     amount = 0;
 
@@ -2050,10 +1760,7 @@ int16_t UU_Square_Provides_Some_Amount(int16_t wx, int16_t wy, int16_t wp)
         }
     }
 
-    if(City_Area_Square_Is_Shared(wx, wy, wp) != ST_FALSE)
-    {
-        amount /= 2;
-    }
+    if(City_Area_Square_Is_Shared(wx, wy, wp) != ST_FALSE) { amount /= 2; }
 
     return amount;
 

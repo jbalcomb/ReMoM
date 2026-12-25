@@ -9,7 +9,7 @@ Specific places in the current tree that either **cost frame time**, **can pertu
 
 ---
 
-## DZ-1 — `Release_Time` busy-ish wait ([`MoX/src/Timer.c:76`](../../MoX/src/Timer.c#L76))
+## DZ-1 — `Release_Time` busy-ish wait ([`MoX/src/Timer.c:75`](../../MoX/src/Timer.c#L75))
 
 The frame-pacing wait spins `while (Platform_Get_Millies() < tick_end) { Platform_Pump_Events(); Platform_Sleep_Millies(1); }`. ~110 call sites.
 

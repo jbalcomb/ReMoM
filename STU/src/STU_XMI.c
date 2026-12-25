@@ -1,12 +1,12 @@
 /*
-    STU_XMI_To_MID -- XMIDI to Standard MIDI File.  See STU_XMI_To_MID.h.
+    STU_XMI -- XMIDI to Standard MIDI File.  See STU_XMI.h.
 
     The event conversion is 1oom's (src/fmt_mus.c: xmid_convert_evnt and its helpers, GPLv2+), as ReMoM carried it in sdl2_Audio.c.
     Changed in the move: the header is found by walking the IFF chunks instead of at fixed offsets; every read is checked against the
     end of the data; the output buffer is sized for the worst case instead of 1oom's "about 1.8x" estimate; the failed-realloc check
     tests the realloc result (it tested the old pointer); errors are returned as codes instead of logged.
 */
-#include "STU_XMI_To_MID.h"
+#include "STU_XMI.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -357,7 +357,7 @@ static int Find_Event_Chunk(const uint8_t * data, uint32_t length, const uint8_t
     return 0;
 }
 
-int STU_XMI_To_MID(const uint8_t * xmi, uint32_t xmi_len, uint8_t ** mid_out, uint32_t * mid_len_out, int * loops_out)
+int STU_XMI(const uint8_t * xmi, uint32_t xmi_len, uint8_t ** mid_out, uint32_t * mid_len_out, int * loops_out)
 {
     const uint8_t * events = NULL;
     uint32_t events_length = 0;

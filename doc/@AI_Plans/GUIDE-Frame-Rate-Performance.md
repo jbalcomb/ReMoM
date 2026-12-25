@@ -76,27 +76,27 @@ Instead of the current every-60-frames TRACE line, emit a **time-based** summary
 
 ## 3. Localize it — sub-frame breakdown (the PHASE idea)  ✅ yes, generalize it
 
-Your instinct to reuse the `PHASE` pattern is exactly right. The macro already exists in [`NEXTTURN.c:681`](../../MoM/src/NEXTTURN.c#L681):
+Your instinct to reuse the `PHASE` pattern is exactly right. `PHASE` has since become `PERF_CALL`, in [`Platform_Perf.h:207`](../../platform/include/Platform_Perf.h#L207):
 
 ```c
-#define PHASE(CALL) do { uint64_t _ps = Platform_Get_Millies(); CALL; \
-    uint64_t _pe = Platform_Get_Millies(); \
-    LOG_INFO(LOG_CAT_NEXTTURN, "[NEXTTURN] phase %-48s = %llu ms", #CALL, (unsigned long long)(_pe - _ps)); } while(0)
-// ...toggled to a pass-through when off:
-#define PHASE(CALL) CALL
+#ifdef PERF_INSTRUMENT
+#define PERF_CALL(CALL)   do { Perf_Zone_Begin(#CALL); CALL; Perf_Zone_End(); } while(0)
+#else
+#define PERF_CALL(CALL)   CALL
+#endif
 ```
 
-It's a **compile-time toggle** — instrumented or a bare pass-through — so it costs **nothing** in a normal build. `Next_Turn_Proc` is already carved into `PHASE(All_City_Calculations())`, `PHASE(AI_Next_Turn())`, etc., so a slow turn already attributes itself to a stage.
+It's a **compile-time toggle** — instrumented under the `PERF_INSTRUMENT` build option, a bare pass-through otherwise — so it costs **nothing** in a normal build. [`Next_Turn_Calc()`](../../MoM/src/NEXTTURN.c#L552) is already carved into `PERF_CALL(All_City_Calculations())`, `PERF_CALL(AI_Next_Turn())`, etc., so a slow turn already attributes itself to a stage.
 
 **Generalize the same pattern to the per-frame path.** Wrap the main loop's stages so a slow *frame* attributes itself:
 - input pump (`Platform_Event_Handler` / `Platform_Pump_Events`),
 - the active screen's update/handler (main-map, city, combat, spellbook…),
 - render + present (`Page_Flip` → `Platform_Video_Update` → blit).
 
-When one stage dominates, PHASE *its* sub-calls to drill in (a slow city screen → which draw; a slow combat frame → which animation). This is the localization layer — the frame-time analogue of what Layer 1 does for input.
+When one stage dominates, wrap *its* sub-calls to drill in (a slow city screen → which draw; a slow combat frame → which animation). This is the localization layer — the frame-time analogue of what Layer 1 does for input.
 
 **Known suspects to instrument first** (where MoM historically spends frame time):
-- **`Next_Turn_Proc` / AI turn** — the classic late-game sink; already `PHASE`-wrapped, so start here.
+- **`Next_Turn_Calc()` / AI turn** — the classic late-game sink; already `PERF_CALL`-wrapped, so start here.
 - **Combat** — move/attack animations, per-figure redraws.
 - **City screen** — full redraws on interaction.
 - **Spellbook / research animations** ([`Spellbook.c`](../../MoM/src/Spellbook.c), the file you're in).
@@ -144,7 +144,7 @@ Steps 1–4 are hours-to-days and mostly wiring existing pieces; step 5 is the d
 | Thing | Where |
 |---|---|
 | Frame budget (55 ms / ~18 fps) | [`Platform.h:84`](../../platform/include/Platform.h#L84) |
-| `PHASE` timing macro (the template) | [`NEXTTURN.c:681`](../../MoM/src/NEXTTURN.c#L681) |
+| `PERF_CALL` timing macro (the template, formerly `PHASE`) | [`Platform_Perf.h:207`](../../platform/include/Platform_Perf.h#L207); used in [`Next_Turn_Calc()`](../../MoM/src/NEXTTURN.c#L552) |
 | Per-frame frame-time recorder (`.fwv`) | [`PFL_Input_Metrics.c`](../../platform/metrics/PFL_Input_Metrics.c), gate `REMOM_INPUT_METRICS=1` |
 | Existing per-frame counter/summary | `DBG_Frame_Reset`, [`sdl2_PFL.c`](../../platform/sdl2/sdl2_PFL.c) |
 | Debug summary window | `DBG_Main_Screen_Draw_Summary_Window` [`STU_DBG.h:114`](../../STU/src/STU_DBG.h#L114) |

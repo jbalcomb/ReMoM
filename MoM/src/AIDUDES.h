@@ -29,7 +29,7 @@ int16_t AI_Accept_Mercenaries(int16_t player_idx, int16_t cost);
 void AI_Next_Turn(void);
 
 // WZD o145p03
-void AI_Landmass_Values_And_Strengths(int16_t player_idx);
+void AI_Compute_Landmass_Values(int16_t player_idx);
 
 // WZD o145p04
 void AI_Update_Magic_Power(int16_t player);
@@ -38,19 +38,19 @@ void AI_Update_Magic_Power(int16_t player);
 int16_t Player_Knows_Spell(int16_t player_idx, int16_t spell_idx);
 
 // WZD o145p06
-int16_t Player_Known_Spell_Count(int16_t player_idx);
+int16_t Player_N_Known_Spells(int16_t player_idx);
 
 // WZD o145p07
-void AI_Player_Calculate_Target_Values(int16_t player_idx);
+void AI_Compute_Target_Values(int16_t player_idx);
 
 // WZD o145p08
-void Player_Hostile_Opponents(int16_t player_idx);
+void Build_Hostile_Opponent_List(int16_t player_idx);
 
 // WZD o145p09
-// sub_D405F()
+int16_t AI_Weakest_Own_Landmass(int16_t * landmass_idx, int16_t * wp);
 
 // WZD o145p10
-int16_t Map_Square_Unit_Count(int16_t wx, int16_t wy, int16_t wp);
+int16_t N_Units_At_Square(int16_t wx, int16_t wy, int16_t wp);
 
 // WZD o145p11
 void AI_Update_Gold_And_Mana_Reserves(int16_t player_idx);
@@ -59,16 +59,16 @@ void AI_Update_Gold_And_Mana_Reserves(int16_t player_idx);
 void AI_Update_Gold_Income_And_Food_Income(int16_t player_idx);
 
 // WZD o145p13
-void NPC_Farmers(void);
+void Assign_NPC_Farmers(void);
 
 // WZD o145p14
 void AI_Kill_Excess_Settlers_And_Engineers(int16_t player_idx);
 
 // WZD o145p15
-void AI_Hopeless_Stasis(void);
+void AI_Kill_Units_In_Stasis(void);
 
 // WZD o145p16
-void CONTXXX_Map(void);
+void Map_Landmass_Data(void);
 
 // WZD o145p17
 void Build_Land_Linked_List(void);

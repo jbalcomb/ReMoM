@@ -1,0 +1,12 @@
+# poison_diffs_og_continue_next_turn.txt -- the fields that differ between the WIZARDS-only run, Continue
+# from assets/SAVE_OG_STAGE0.GAM then one Next Turn, with poison mode off (DeMoM_OG_Continue_Run) and on
+# (DeMoM_Pool_Poison_Continue_Run, REMOM_POOL_POISON=1).  Read by check_dump_differences; see
+# MoX/src/Allocate_Pool.h and doc/@AI_Plans/PLAN-Static-Pool-Allocator.md, Phase 7.
+#
+# None.  Loading the save writes every field the dump has, and nothing the Next Turn does reads memory
+# nothing wrote in a way that reaches the save: the two saves are the same, byte for byte, and so are
+# the two runs' random number streams.
+#
+# A field that differs is a read of never-written memory nobody has looked at.  Once it is understood,
+# list it here, with
+#   python3 tools/dump_differences.py ZERO/SAVE1.txt POISON/SAVE1.txt --header tests/poison_diffs_og_continue_next_turn.txt

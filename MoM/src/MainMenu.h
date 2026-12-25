@@ -29,34 +29,27 @@ extern "C" {
     MGC  seg001
 */
 
-// MGC s01p01
-// _main
-
-// MGC s01p02
-// Play_Standard_Click_MGC
-
-// MGC s01p03
+// MGC s001p03
 void Main_Menu_Screen_Control(void);
 
-// ~== MGC s01p04  Load_MGC_Resources()
-// MoO2: Reload_Main_Menu_Screen()
+// ~== MGC s001p04  Load_Magic_Pictures()
 /* HACK */  void Main_Menu_Load_Pictures(void);
 
-// MGC s01p05
+// MGC s001p05
 int16_t Main_Menu_Screen(void);
 
 void Main_Menu_Add_Fields(void);
 
-// MGC s01p06
-void Main_Menu_Screen_Draw(void);
+// MGC s001p06
+void Draw_Main_Menu_Screen(void);
 
 void Main_Menu_Screen_Draw_Debug();
 
-// /* CLAUDE */  MGC s01p07  (not an id tag: Load_TERRSTAT() is defined in LOADER.c, declared in LOADER.h)
-// Load_TERRSTAT
+// /* CLAUDE */  MGC s001p07  (not an id tag: Load_Terrain_Stats() is defined in LOADER.c, declared in LOADER.h)
+// Load_Terrain_Stats
 
-// /* CLAUDE */  MGC s01p08  (not an id tag: Load_SPELLDAT() is defined in LOADER.c, declared in LOADER.h)
-// Load_SPELLDAT
+// /* CLAUDE */  MGC s001p08  (not an id tag: Load_Spell_Data() is defined in LOADER.c, declared in LOADER.h)
+// Load_Spell_Data
 
 
 #ifdef __cplusplus

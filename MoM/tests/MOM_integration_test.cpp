@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 #include "../../MoX/src/Allocate.h" /* _cities[], _UNITS[] */
-#include "../../MoX/src/LBX_Load.h" /* LBX_Load_Data_Static() */
+#include "../../MoX/src/LBX_Load.h" /* Farload_Data_Static() */
 #include "../../MoX/src/LOADSAVE.h"
 #include "../../MoX/src/MOM_DAT.h" /* _cities[], _UNITS[] */
 #include "../../MoX/src/MOX_DAT.h"  /* _players[] */
@@ -29,7 +29,7 @@ extern "C" {
 #include "../src/MOM_SCR.h"
 #include "../src/NEXTTURN.h"
 #include "../src/Settings.h"
-#include "../src/Spells130.h"       /* Hero_Slot_Types () */
+#include "../src/Spells130.h"       /* Get_Hero_Slot_Types () */
 #include "../src/Spells132.h"       /* WIZ_HireHero() */
 #include "../src/UNITTYPE.h"
 
@@ -118,22 +118,22 @@ namespace
 
         Allocate_Data_Space(6100);
         Log_Real_Save_Test_Step("Allocate_Data_Space ok");
-        Load_MGC_Resources();
-        Log_Real_Save_Test_Step("Load_MGC_Resources ok");
-        Load_TERRSTAT();
-        Log_Real_Save_Test_Step("Load_TERRSTAT ok");
-        Load_SPELLDAT();
-        Log_Real_Save_Test_Step("Load_SPELLDAT ok");
-        Load_WZD_Resources();
-        Log_Real_Save_Test_Step("Load_WZD_Resources ok");
+        Load_Magic_Pictures();
+        Log_Real_Save_Test_Step("Load_Magic_Pictures ok");
+        Load_Terrain_Stats();
+        Log_Real_Save_Test_Step("Load_Terrain_Stats ok");
+        Load_Spell_Data();
+        Log_Real_Save_Test_Step("Load_Spell_Data ok");
+        Load_WZD_Resources_Once();
+        Log_Real_Save_Test_Step("Load_Pictures ok");
 
         current_screen = scr_Main_Screen;
         g_bldg_msg_ctr = 0;
 
-        Load_SAVE_GAM(ST_UNDEFINED);
-        Log_Real_Save_Test_Step("Load_SAVE_GAM ok");
-        Loaded_Game_Update();
-        Log_Real_Save_Test_Step("Loaded_Game_Update ok");
+        Load_Game(ST_UNDEFINED);
+        Log_Real_Save_Test_Step("Load_Game ok");
+        Update_Loaded_Game();
+        Log_Real_Save_Test_Step("Update_Loaded_Game ok");
 
         magic_set.background_music = ST_FALSE;
         magic_set.sound_effects = ST_FALSE;
@@ -157,7 +157,7 @@ namespace
         initial_units = _units;
         if(initial_units < 2)
         {
-            Fail_Real_Save_Test("SAVETEST.GAM did not load enough units for the Next_Turn_Proc regression test.");
+            Fail_Real_Save_Test("SAVETEST.GAM did not load enough units for the Next_Turn regression test.");
         }
 
         first_dead_unit_idx = ST_UNDEFINED;
@@ -206,11 +206,11 @@ namespace
         _players[HUMAN_PLAYER_IDX].researching_spell_idx = 0;
         magic_set.random_events = ST_FALSE;
         g_timestop_player_num = 0;
-        Log_Real_Save_Test_Step("Constrained loaded state for focused Next_Turn_Proc coverage");
+        Log_Real_Save_Test_Step("Constrained loaded state for focused Next_Turn coverage");
 
         g_bldg_msg_ctr = 0;
-        Next_Turn_Proc();
-        Log_Real_Save_Test_Step("Next_Turn_Proc ok");
+        Next_Turn();
+        Log_Real_Save_Test_Step("Next_Turn ok");
 
         if(_units != (initial_units - 2))
         {
@@ -226,7 +226,7 @@ namespace
             {
                 char failure_message[160];
 
-                std::snprintf(failure_message, sizeof(failure_message), "Dead unit survived compaction at index %d after Next_Turn_Proc.", itr_units);
+                std::snprintf(failure_message, sizeof(failure_message), "Dead unit survived compaction at index %d after Next_Turn.", itr_units);
                 Fail_Real_Save_Test(failure_message);
             }
         }

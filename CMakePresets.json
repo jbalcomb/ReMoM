@@ -200,6 +200,40 @@
             }
         },
         {
+            "name": "MSVC-ninja-debug",
+            "displayName": "Ninja + cl Debug (compile_commands.json)",
+            "description": "Same settings as MSVC-debug, but generated with Ninja so CMake writes compile_commands.json for clangd. Configure only; build with MSVC-debug.",
+            "generator": "Ninja",
+            "toolset": {
+                "value": "host=x64",
+                "strategy": "external"
+            },
+            "architecture": {
+                "value": "x64",
+                "strategy": "external"
+            },
+            "binaryDir": "${sourceDir}/out/build/${presetName}",
+            "installDir": "${sourceDir}/out/build/${presetName}",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": {
+                    "type": "BOOL",
+                    "value": "TRUE"
+                },
+                "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/install/${presetName}",
+                "CMAKE_C_COMPILER": "cl.exe",
+                "CMAKE_CXX_COMPILER": "cl.exe",
+                "USE_WIN32": {
+                    "type": "BOOL",
+                    "value": "FALSE"
+                },
+                "USE_SDL3": {
+                    "type": "BOOL",
+                    "value": "FALSE"
+                }
+            }
+        },
+        {
             "name": "Clang-Ninja-debug",
             "displayName": "Clang+Ninja Debug",
             "description": "Ninja Multi-Config, Clang (GNU-style)",

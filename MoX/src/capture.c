@@ -26,11 +26,17 @@ MoO2
 
 #include "capture.h"
 
-/* COPILOT */ extern uint8_t * current_palette;
-/* COPILOT */ extern void Create_Picture(int16_t width, int16_t height, byte_ptr pict_seg);
+/* CLAUDE */ char cnst_Scrdmp00_Full[] = "SCRDMP00.FLI";
+/* CLAUDE */ char cnst_Scrdmp_0[] = "0";
+/* CLAUDE */ char cnst_Scrdmp_Base[] = "SCRDMP";
+/* CLAUDE */ char cnst_Scrdmp_Ext[] = ".FLI";
+/* CLAUDE */ char cnst_WB7[] = "wb";
 
-static void VGA_GetDACBlock(int dac_block, uint8_t *buffer);
-static void VGA_ReadScreenLine(int line, char *scanline_buffer);
+/* COPILOT */ extern uint8_t * current_palette;
+/* COPILOT */ extern void Create_Blank_Bitmap(int16_t width, int16_t height, byte_ptr pict_seg);
+
+static void Get_Palette_Block(int dac_block, uint8_t *buffer);
+static void Get_Screen_Row(int line, char *scanline_buffer);
 
 
 
@@ -56,102 +62,43 @@ int16_t release_flag = ST_FALSE;
     WIZARDS.EXE  seg024
 */
 
-// WZD s24p01
+// WZD s024p01
 void F11_Key(void)
 {
-    if(release_flag == ST_TRUE)
-    {
-        return;
-    }
+    if(release_flag == ST_TRUE) { return; }
     Exit_With_Size();
 }
 
-// WZD s24p02
-// drake178: DBG_ScreenDump()
+// WZD s024p02
+/* CLAUDE */
 /*
-MoO2
-Module: capture
-    function (0 bytes) Screen_Flic_Capture
-    Address: 01:001101F0
-        Num params: 0
-        Return type: void (1 bytes)
-        Locals:
-            pointer (4 bytes) ronnie
-            struct (28 bytes) inregs
-            struct (28 bytes) outregs
-            signed integer (4 bytes) mode
-            char (1 bytes) color
-            char (1 bytes) old_bank
-            signed integer (4 bytes) start_x
-            signed integer (4 bytes) start_y
-            unsigned integer (4 bytes) dumb_number
-            unsigned integer (4 bytes) offset
-            signed integer (4 bytes) i
-            signed integer (4 bytes) new_bank
-            char (1 bytes) flag
-            struct (128 bytes) header
-                    char (1 bytes) id
-                    char (1 bytes) version
-                    char (1 bytes) format
-                    char (1 bytes) bitspixelplane
-                    signed integer (2 bytes) xmin
-                    signed integer (2 bytes) ymin
-                    signed integer (2 bytes) xmax
-                    signed integer (2 bytes) ymax
-                    signed integer (2 bytes) hdpi
-                    signed integer (2 bytes) vdpi
-                    array (48 bytes) egapalette
-                    Num elements:   48, Type:                        unsigned integer (4 bytes)
-                    char (1 bytes) reserved
-                    char (1 bytes) numberofplanes
-                    signed integer (2 bytes) charslineplane
-                    signed integer (2 bytes) paletteinfo
-                    signed integer (2 bytes) hscreensize
-                    signed integer (2 bytes) vscreensize
-                    array (54 bytes) filler
-                    Num elements:   54, Type:                        unsigned integer (4 bytes)
-            char (1 bytes) count
-            array (768 bytes) palette
-            Num elements:  768, Type:                unsigned integer (4 bytes)
-            array (30 bytes) file_name
-            Num elements:   30, Type:                unsigned integer (4 bytes)
-            array (15 bytes) file_buffer2
-            Num elements:   15, Type:                unsigned integer (4 bytes)
-            signed integer (4 bytes) file_num
-
+    Writes the screen to the first free SCRDMP00.FLI .. SCRDMPnn.FLI as a one-frame FLI: the 128-byte header, a frame chunk with a COLOR (11) palette chunk and a COPY (16)
+    pixel chunk, then an empty frame chunk. Does nothing in a release build (release_flag).
 */
-/* GEMINI */
 void Screen_Flic_Capture(void)
 {
-    // char buffer[16];    /* [bp-186h] */
-    // char file_name[16];         /* [bp-176h] */
-    // char scanline_buffer[320];  /* [bp-166h] */
-    // int file_number;            /* [bp-08h] */
-    // unsigned int word_field;    /* [bp-06h] */
-    // unsigned long dword_field;  /* [bp-04h] */
-    // FILE *fp;                   /* _SI_file_pointer */
-    // int i;                      /* di */
     char buffer[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     char file_name[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    char scanline_buffer[SCREEN_WIDTH];
-    char var_26[30] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    char scanline_buffer[SCREEN_WIDTH] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    char var_26[30] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };  /* OGBUG: unused -- asm: [bp+var_26], never read or written */
     int16_t file_number = 0;
     uint16_t word_field = 0;
     uint32_t dword_field = 0;
-    // int16_t file_handle;  // _SI_
     FILE * file_pointer = NULL;
     int16_t itr = 0;
 
     if(release_flag == ST_TRUE)
     {
-        return;
+        // return 0;
+        /* HACK */ return;  /* asm: xor ax, ax / jmp @@Done -- `return 0;` in a void function */
     }
 
     Set_Page_On();
     Save_Mouse_State();
 
     file_number = 0;
-    stu_strcpy(file_name, "SCRDMP00");  /* cnst_Scrdmp00_Full */
+    // stu_strcpy(file_name, "SCRDMP00.FLI");  /* cnst_Scrdmp00_Full: 'SCRDMP00' has no terminator in the dseg and runs on into cnst_Scrdmp_Ext '.FLI',0 */
+    /* CLAUDE */ stu_strcpy(file_name, cnst_Scrdmp00_Full);
 
     /* Loop to find an unused filename SCRDMPxx.FLI */
     while(DIR(file_name, scanline_buffer) != 0)
@@ -159,7 +106,8 @@ void Screen_Flic_Capture(void)
         file_number++;
         if(file_number < 10)
         {
-            stu_strcpy(scanline_buffer, "");  /* cnst_Scrdmp_0 */
+            // stu_strcpy(scanline_buffer, "0");  /* cnst_Scrdmp_0 */
+            /* CLAUDE */ stu_strcpy(scanline_buffer, cnst_Scrdmp_0);
             stu_itoa(file_number, buffer, 10);
             stu_strcat(scanline_buffer, buffer);
         }
@@ -168,12 +116,15 @@ void Screen_Flic_Capture(void)
             stu_itoa(file_number, scanline_buffer, 10);
         }
 
-        stu_strcpy(file_name, "SCRDMP"); /* cnst_Scrdmp_Base */
+        // stu_strcpy(file_name, "SCRDMP"); /* cnst_Scrdmp_Base */
+        /* CLAUDE */ stu_strcpy(file_name, cnst_Scrdmp_Base);
         stu_strcat(file_name, scanline_buffer);
-        stu_strcat(file_name, ".FLI"); /* cnst_Scrdmp_Ext */
+        // stu_strcat(file_name, ".FLI"); /* cnst_Scrdmp_Ext */
+        /* CLAUDE */ stu_strcat(file_name, cnst_Scrdmp_Ext);
     }
 
-    file_pointer = stu_fopen(file_name, "wb"); /* cnst_WB7 */
+    // file_pointer = stu_fopen(file_name, "wb"); /* cnst_WB7 */
+    /* CLAUDE */ file_pointer = stu_fopen(file_name, cnst_WB7);
 
     /* --- FLI MAIN HEADER --- */
     dword_field = 64944L; /* Total file size: 128 (head) + 64816 (frame) */
@@ -236,7 +187,7 @@ void Screen_Flic_Capture(void)
     /* Get all 256 colors in 4 blocks of 64 */
     for (itr = 0; itr < 4; itr++)
     {
-        VGA_GetDACBlock(itr, (uint8_t *)scanline_buffer);
+        Get_Palette_Block(itr, (uint8_t *)scanline_buffer);
         stu_fwrite(scanline_buffer, 192, 1, file_pointer); /* 64 colors * 3 bytes (R,G,B) */
     }
 
@@ -249,7 +200,7 @@ void Screen_Flic_Capture(void)
 
     for (itr = 0; itr < 200; itr++)
     {
-        VGA_ReadScreenLine(itr, (char *)scanline_buffer);
+        Get_Screen_Row(itr, (char *)scanline_buffer);
         stu_fwrite(scanline_buffer, 320, 1, file_pointer);
     }
 
@@ -275,42 +226,27 @@ void Screen_Flic_Capture(void)
 }
 
 
-// WZD s24p03
-static void VGA_GetDACBlock(int dac_block, uint8_t *buffer)
+// WZD s024p03
+static void Get_Palette_Block(int dac_block, uint8_t *buffer)
 {
     int start_color;
     int offset;
-    if(buffer == NULL)
-    {
-        return;
-    }
-    if(dac_block < 0)
-    {
-        dac_block = 0;
-    }
-    if(dac_block > 3)
-    {
-        dac_block = 3;
-    }
+    if(buffer == NULL) { return; }
+    if(dac_block < 0) { dac_block = 0; }
+    if(dac_block > 3) { dac_block = 3; }
     start_color = (dac_block << 6);
     offset = (start_color * 3);
     memcpy(buffer, current_palette + offset, (64 * 3));
 }
 
 
-// WZD s24p04
-static void VGA_ReadScreenLine(int line, char *scanline_buffer)
+// WZD s024p04
+static void Get_Screen_Row(int line, char *scanline_buffer)
 {
     int x;
     uint8_t *src;
-    if(scanline_buffer == NULL)
-    {
-        return;
-    }
-    if((line < 0) || (line >= SCREEN_HEIGHT))
-    {
-        return;
-    }
+    if(scanline_buffer == NULL) { return; }
+    if((line < 0) || (line >= SCREEN_HEIGHT)) { return; }
     src = current_video_page + (line * SCREEN_WIDTH);
     for(x = 0; x < SCREEN_WIDTH; x++)
     {
@@ -318,7 +254,7 @@ static void VGA_ReadScreenLine(int line, char *scanline_buffer)
     }
 }
 
-// WZD s24p05
+// WZD s024p05
 void Release_Version(void)
 {
     TRACE_ENTER();
@@ -326,33 +262,27 @@ void Release_Version(void)
     TRACE_EXIT();
 }
 
-// WZD s24p06
+// WZD s024p06
 int Check_Release_Version(void)
 {
     return release_flag;
 }
 
-// WZD s24p07
-void Screen_Picture_Capture(int16_t x1, int16_t y1, int16_t x2, int16_t y2, byte_ptr pict_seg)
+// WZD s024p07
+void Screen_Bitmap_Capture(int16_t x1, int16_t y1, int16_t x2, int16_t y2, byte_ptr pict_seg)
 {
     int16_t width;
     int16_t height;
     Set_Page_Off();
     width = x2 - x1 + 1;
     height = y2 - y1 + 1;
-    if(width < 0)
-    {
-        width = -width;
-    }
-    if(height < 0)
-    {
-        height = -height;
-    }
-    Create_Picture(width, height, pict_seg);
+    if(width < 0) { width = -width; }
+    if(height < 0) { height = -height; }
+    Create_Blank_Bitmap(width, height, pict_seg);
     Capture_Screen_Block((pict_seg + SZ_PARAGRAPH_B), x1, y1, x2, y2);
 }
 
-// WZD s24p08
+// WZD s024p08
 void Capture_Screen_Block(byte_ptr frame_data, int16_t x1, int16_t y1, int16_t x2, int16_t y2)
 {
     byte_ptr buffer;

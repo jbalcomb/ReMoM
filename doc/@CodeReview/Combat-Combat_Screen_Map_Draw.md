@@ -18,7 +18,7 @@ Combat_Grid_Entity_Create__WIP()        ==>  Combat_Grid_Entity_Create()
 CMB_SpawnStructures__WIP()              ==>  Spawn_Structure_Entities()
 Combat_Grid_Entity_Create_Vortexes()    ==>  Spawn_Vortex_Entities()
 BU_GetCombatEffect__WIP()               ==>  Battle_Unit_Curse_Effects()
-NX_IDK_CMB_BloodFrames()                ==>  NIU_Gibs_Frames()
+NX_IDK_CMB_BloodFrames()                ==>  Randomize_Gibs_Frames()
 CMB_SpawnTrees()                        ==>  Spawn_Tree_Entities()
 CMB_SpawnRocks()                        ==>  Spawn_Rock_Entities()
 CMB_SpawnStoneWall__WIP()               ==>  Spawn_Stone_Wall_Entities()
@@ -128,39 +128,39 @@ The Production column carries the current name and line; the ASM column keeps th
 | --- | --- | --- | --- |
 | `Screen_To_Combat_Grid_Cell_X_And_Offset` | [Combat.c:21940](../../MoM/src/Combat.c#L21940) | `ovr154/Screen_To_Combat_Grid_Cell_X_And_Offset.asm` | 38 |
 | `Screen_To_Combat_Grid_Cell_Y_And_Offset` | [Combat.c:21974](../../MoM/src/Combat.c#L21974) | `ovr154/Screen_To_Combat_Grid_Cell_Y_And_Offset.asm` | 39 |
-| `Spawn_Stone_Wall_Entities` | [Combat.c:18691](../../MoM/src/Combat.c#L18691) | `ovr153/CMB_SpawnStoneWall.asm` | 775 |
-| `Combat_Screen_Map_Draw` | [Combat.c:18197](../../MoM/src/Combat.c#L18197) | `ovr153/Combat_Screen_Map_Draw__WIP.asm` | 695 |
-| `Spawn_Dark_Wall_Entities` | [Combat.c:18810](../../MoM/src/Combat.c#L18810) | `ovr153/CMB_SpawnDarkWall.asm` | 617 |
-| `Spawn_Fire_Wall_Entities` | [Combat.c:18951](../../MoM/src/Combat.c#L18951) | `ovr153/CMB_SpawnFireWall.asm` | 617 |
-| `Combat_Screen_Map_Draw_Entities` | [Combat.c:18503](../../MoM/src/Combat.c#L18503) | `ovr153/Combat_Screen_Map_Draw_Entities__WIP.asm` | 467 |
-| `Spawn_Figure_Entity` | [Combat.c:19132](../../MoM/src/Combat.c#L19132) | `ovr153/CMB_SpawnFigure__WIP.asm` | 423 |
-| `Set_Combat_Enchantment_Outline` | [Combat.c:7027](../../MoM/src/Combat.c#L7027) | `ovr105/Set_Combat_Enchantment_Outline.asm` | 366 |
-| `Combat_Screen_Map_Compose_Figures` | [Combat.c:19616](../../MoM/src/Combat.c#L19616) | `ovr153/Combat_Figure_Compose_USEFULL.asm` | 284 |
-| `Spawn_Structure_Entities` | [Combat.c:18633](../../MoM/src/Combat.c#L18633) | `ovr153/CMB_SpawnStructures.asm` | 282 |
-| `Unit_Figure_Position` | [UnitView.c:2717](../../MoM/src/UnitView.c#L2717) | `ovr089/Unit_Figure_Position.asm` | 242 |
-| `Battle_Unit_Figure_Position` | [Combat.c:19340](../../MoM/src/Combat.c#L19340) | `ovr153/Battle_Unit_Figure_Position.asm` | 236 |
-| `Combat_Grid_Entities` | [Combat.c:5658](../../MoM/src/Combat.c#L5658) | `ovr099/Combat_Grid_Entities__WIP.asm` | 216 |
-| `Spawn_Missile_Entities` | [Combat.c:19283](../../MoM/src/Combat.c#L19283) | `ovr153/CMB_SpawnProjectiles.asm` | 204 |
-| `Combat_Grid_Entity_Create` | [Combat.c:19516](../../MoM/src/Combat.c#L19516) | `ovr153/Combat_Grid_Entity_Create__WIP.asm` | 195 |
-| `Draw_Unit_Figure` | [UnitView.c:2640](../../MoM/src/UnitView.c#L2640) | `ovr089/Unit_Figure_Draw.asm` | 181 |
+| `Spawn_Stone_Wall_Entities` | [Combat.c:18671](../../MoM/src/Combat.c#L18671) | `ovr153/CMB_SpawnStoneWall.asm` | 775 |
+| `Combat_Screen_Map_Draw` | [Combat.c:18177](../../MoM/src/Combat.c#L18177) | `ovr153/Combat_Screen_Map_Draw__WIP.asm` | 695 |
+| `Spawn_Dark_Wall_Entities` | [Combat.c:18790](../../MoM/src/Combat.c#L18790) | `ovr153/CMB_SpawnDarkWall.asm` | 617 |
+| `Spawn_Fire_Wall_Entities` | [Combat.c:18931](../../MoM/src/Combat.c#L18931) | `ovr153/CMB_SpawnFireWall.asm` | 617 |
+| `Combat_Screen_Map_Draw_Entities` | [Combat.c:18483](../../MoM/src/Combat.c#L18483) | `ovr153/Combat_Screen_Map_Draw_Entities__WIP.asm` | 467 |
+| `Spawn_Figure_Entity` | [Combat.c:19112](../../MoM/src/Combat.c#L19112) | `ovr153/CMB_SpawnFigure__WIP.asm` | 423 |
+| `Set_Combat_Enchantment_Outline` | [Combat.c:7009](../../MoM/src/Combat.c#L7009) | `ovr105/Set_Combat_Enchantment_Outline.asm` | 366 |
+| `Combat_Screen_Map_Compose_Figures` | [Combat.c:19596](../../MoM/src/Combat.c#L19596) | `ovr153/Combat_Figure_Compose_USEFULL.asm` | 284 |
+| `Spawn_Structure_Entities` | [Combat.c:18613](../../MoM/src/Combat.c#L18613) | `ovr153/CMB_SpawnStructures.asm` | 282 |
+| `Unit_Figure_Position` | [UnitView.c:2711](../../MoM/src/UnitView.c#L2711) | `ovr089/Unit_Figure_Position.asm` | 242 |
+| `Battle_Unit_Figure_Position` | [Combat.c:19320](../../MoM/src/Combat.c#L19320) | `ovr153/Battle_Unit_Figure_Position.asm` | 236 |
+| `Combat_Grid_Entities` | [Combat.c:5643](../../MoM/src/Combat.c#L5643) | `ovr099/Combat_Grid_Entities__WIP.asm` | 216 |
+| `Spawn_Missile_Entities` | [Combat.c:19263](../../MoM/src/Combat.c#L19263) | `ovr153/CMB_SpawnProjectiles.asm` | 204 |
+| `Combat_Grid_Entity_Create` | [Combat.c:19496](../../MoM/src/Combat.c#L19496) | `ovr153/Combat_Grid_Entity_Create__WIP.asm` | 195 |
+| `Draw_Unit_Figure` | [UnitView.c:2634](../../MoM/src/UnitView.c#L2634) | `ovr089/Unit_Figure_Draw.asm` | 181 |
 | `Battle_Unit_Set_Invisibility_Effect` | — | `ovr105/BU_SetVisibility__WIP.asm` | 156 |
-| `Battle_Unit_Curse_Effects` | [Combat.c:7333](../../MoM/src/Combat.c#L7333) | `ovr105/BU_GetCombatEffect__WIP.asm` | 144 |
-| `Spawn_Vortex_Entities` | [Combat.c:19091](../../MoM/src/Combat.c#L19091) | `ovr153/Combat_Grid_Entity_Create_Vortexes.asm` | 137 |
-| `Spawn_Curse_Entity` | [Combat.c:19222](../../MoM/src/Combat.c#L19222) | `ovr153/CMB_SpawnUnitCurse.asm` | 92 |
-| `Combat_Figure_Effect` | [Combat.c:6989](../../MoM/src/Combat.c#L6989) | `ovr105/Combat_Figure_Effect__WIP.asm` | 90 |
-| `Battle_Unit_Set_Animation_Flags` | [Combat.c:7365](../../MoM/src/Combat.c#L7365) | `ovr105/BU_SetBaseAnims__WIP.asm` | 82 |
-| `Combat_Figure_Compose` | [Combat.c:19268](../../MoM/src/Combat.c#L19268) | `ovr153/USELESS_Combat_Figure_Load_Compose.asm` | 77 |
-| `Set_Entity_Draw_Order` | [Combat.c:19548](../../MoM/src/Combat.c#L19548) | `ovr153/Set_Entity_Draw_Order.asm` | 71 |
-| `Update_Sees_Illusions` | [Combat.c:7225](../../MoM/src/Combat.c#L7225) | `ovr105/Update_Sees_Illusions.asm` | 67 |
-| `Spawn_Tree_Entities` | [Combat.c:18584](../../MoM/src/Combat.c#L18584) | `ovr153/CMB_SpawnTrees.asm` | 58 |
-| `Spawn_Rock_Entities` | [Combat.c:18608](../../MoM/src/Combat.c#L18608) | `ovr153/CMB_SpawnRocks.asm` | 58 |
-| `Combat_Figure_Banner_Color` | [Combat.c:6962](../../MoM/src/Combat.c#L6962) | `ovr105/Combat_Figure_Banner_Color.asm` | 45 |
-| `Battle_Unit_Is_Airborne` | [Combat.c:4964](../../MoM/src/Combat.c#L4964) | `ovr098/BU_CheckFlight__WIP.asm` | 43 |
-| `Draw_Combat_Enchantment_Outline` | [Combat.c:7187](../../MoM/src/Combat.c#L7187) | `ovr105/Draw_Combat_Enchantment_Outline.asm` | 36 |
-| `NIU_Gibs_Frames` | [Combat.c:18574](../../MoM/src/Combat.c#L18574) | `ovr153/NX_IDK_CMB_BloodFrames.asm` | 25 |
-| `Combat_Figure_Active_Red_Outline` | [Combat.c:6979](../../MoM/src/Combat.c#L6979) | `ovr105/Combat_Figure_Active_Red_Outline.asm` | 23 |
-| `Cycle_Unit_Enchantment_Animation` | [MainScr.c:3744](../../MoM/src/MainScr.c#L3744) | `ovr063/Cycle_Unit_Enchantment_Animation.asm` | 23 |
-| `Clear_Combat_Grid_Entities` | [Combat.c:19253](../../MoM/src/Combat.c#L19253) | `ovr153/Clear_Combat_Grid_Entities.asm` | 19 |
+| `Battle_Unit_Curse_Effects` | [Combat.c:7315](../../MoM/src/Combat.c#L7315) | `ovr105/BU_GetCombatEffect__WIP.asm` | 144 |
+| `Spawn_Vortex_Entities` | [Combat.c:19071](../../MoM/src/Combat.c#L19071) | `ovr153/Combat_Grid_Entity_Create_Vortexes.asm` | 137 |
+| `Spawn_Curse_Entity` | [Combat.c:19202](../../MoM/src/Combat.c#L19202) | `ovr153/CMB_SpawnUnitCurse.asm` | 92 |
+| `Combat_Figure_Effect` | [Combat.c:6971](../../MoM/src/Combat.c#L6971) | `ovr105/Combat_Figure_Effect__WIP.asm` | 90 |
+| `Battle_Unit_Set_Animation_Flags` | [Combat.c:7347](../../MoM/src/Combat.c#L7347) | `ovr105/BU_SetBaseAnims__WIP.asm` | 82 |
+| `Combat_Figure_Compose` | [Combat.c:19248](../../MoM/src/Combat.c#L19248) | `ovr153/USELESS_Combat_Figure_Load_Compose.asm` | 77 |
+| `Set_Entity_Draw_Order` | [Combat.c:19528](../../MoM/src/Combat.c#L19528) | `ovr153/Set_Entity_Draw_Order.asm` | 71 |
+| `Update_Sees_Illusions` | [Combat.c:7207](../../MoM/src/Combat.c#L7207) | `ovr105/Update_Sees_Illusions.asm` | 67 |
+| `Spawn_Tree_Entities` | [Combat.c:18564](../../MoM/src/Combat.c#L18564) | `ovr153/CMB_SpawnTrees.asm` | 58 |
+| `Spawn_Rock_Entities` | [Combat.c:18588](../../MoM/src/Combat.c#L18588) | `ovr153/CMB_SpawnRocks.asm` | 58 |
+| `Combat_Figure_Banner_Color` | [Combat.c:6944](../../MoM/src/Combat.c#L6944) | `ovr105/Combat_Figure_Banner_Color.asm` | 45 |
+| `Battle_Unit_Is_Airborne` | [Combat.c:4950](../../MoM/src/Combat.c#L4950) | `ovr098/BU_CheckFlight__WIP.asm` | 43 |
+| `Draw_Combat_Enchantment_Outline` | [Combat.c:7169](../../MoM/src/Combat.c#L7169) | `ovr105/Draw_Combat_Enchantment_Outline.asm` | 36 |
+| `Randomize_Gibs_Frames` | [Combat.c:18554](../../MoM/src/Combat.c#L18554) | `ovr153/NX_IDK_CMB_BloodFrames.asm` | 25 |
+| `Combat_Figure_Active_Red_Outline` | [Combat.c:6961](../../MoM/src/Combat.c#L6961) | `ovr105/Combat_Figure_Active_Red_Outline.asm` | 23 |
+| `Cycle_Unit_Enchantment_Animation` | [MainScr.c:3723](../../MoM/src/MainScr.c#L3723) | `ovr063/Cycle_Unit_Enchantment_Animation.asm` | 23 |
+| `Clear_Combat_Grid_Entities` | [Combat.c:19233](../../MoM/src/Combat.c#L19233) | `ovr153/Clear_Combat_Grid_Entities.asm` | 19 |
 
 `Battle_Unit_Set_Invisibility_Effect` was already DONE-DONE via [Combat-Move_Battle_Unit.md](Combat-Move_Battle_Unit.md) and was not re-reviewed.
 
@@ -180,7 +180,7 @@ BU_GetCombatEffect__WIP        ==>  Battle_Unit_Curse_Effects()
 BU_SetBaseAnims__WIP           ==>  Battle_Unit_Set_Animation_Flags()
 BU_CheckFlight__WIP            ==>  Battle_Unit_Is_Airborne()
 Unit_Figure_Draw               ==>  Draw_Unit_Figure()
-NX_IDK_CMB_BloodFrames         ==>  NIU_Gibs_Frames()
+NX_IDK_CMB_BloodFrames         ==>  Randomize_Gibs_Frames()
 EMM_TILEX_Init__HACK           ==>  Map_Tile_EMS_Page_As_Sandbox()
 EMM_FIGUREX_Init__HACK         ==>  Claim_EMS_Page_For_Figure_Set()
 CMB_BloodFrames + IDK_CMB_BloodFrames ==> m_gibs_frames[20]
@@ -219,7 +219,7 @@ None open.
 
 ## D1 — the cell-effect frame divisor
 
-[Combat.c:19806](../../MoM/src/Combat.c#L19806) divides by `CELL_EFFECT_ANIM_HOLD`; `Combat_Screen_Map_Draw__WIP.asm:502` passes `CMB_ChasmAnimStage` raw. Paired with the rescaled counter in `Combat_Screen_Draw`, which wraps at `7 * CELL_EFFECT_ANIM_HOLD` where `Combat_Screen_Draw.asm:621` wraps at 7.
+[Combat.c:19786](../../MoM/src/Combat.c#L19786) divides by `CELL_EFFECT_ANIM_HOLD`; `Combat_Screen_Map_Draw__WIP.asm:502` passes `CMB_ChasmAnimStage` raw. Paired with the rescaled counter in `Combat_Screen_Draw`, which wraps at `7 * CELL_EFFECT_ANIM_HOLD` where `Combat_Screen_Draw.asm:621` wraps at 7.
 
 Deliberate, marked `HACK`, and now self-consistent: with `HOLD` = 7 the counter runs 0..49 and the reader yields 0..7, exactly the original's frame range with each frame held seven redraws. [Spells133.c:681](../../MoM/src/Spells133.c#L681) writes on the same scale.
 
@@ -239,7 +239,7 @@ The comment at [CMBTDEF.h:301-306](../../MoM/src/CMBTDEF.h#L301-L306) — "`Spaw
 | `Battle_Unit_Figure_Position` | 8, 8 | 10, 8 |
 | `Unit_Figure_Position` | −9, 8 | 4, 7 |
 
-`Battle_Unit_Figure_Position` has two callers: `Make_Missiles` for the volley spread, and `Battle_Unit_Compose_Bitmap` ([Combat.c:6836](../../MoM/src/Combat.c#L6836)), reached from [Spells133.c:979](../../MoM/src/Spells133.c#L979) for combat teleport, tunnel and summon.
+`Battle_Unit_Figure_Position` has two callers: `Make_Missiles` for the volley spread, and `Battle_Unit_Compose_Bitmap` ([Combat.c:6818](../../MoM/src/Combat.c#L6818)), reached from [Spells133.c:979](../../MoM/src/Spells133.c#L979) for combat teleport, tunnel and summon.
 
 ## The three FIGUREX macros really do differ in order
 
@@ -281,16 +281,16 @@ Only block 1 uses `FLIC_Get_Width`; every other block uses literals.
 - **`Set_Entity_Draw_Order` copies one element too many.** asm:60-61 is `jge`, so the shift loop reads `combat_grid_entities_draw_order[entity_idx - 1]`, which underflows when `entity_idx` is 0.
 - **`Combat_Grid_Entity_Create`'s overflow guard is `>` not `>=`** (asm:28-29 `jle`), so index `MAX_ENTITIES` is reachable on a 256-element array.
 - **`Combat_Grid_Entity_Create`'s parameter map.** The listing's names are IDA's and several are misleading, so the correspondence is worth having in one place. `ovr153/Combat_Grid_Entity_Create__WIP.asm` declares, in push order: `draw_x`(6), `draw_y`(8), `pict_seg_or_idx`(0Ah), `draw_x_shift`(0Ch), `draw_y_shift`(0Eh), `Frame`(10h), `entity_type`(12h), `Owner`(14h), `UU_10h`(16h), `outline_magic_realm`(18h), `BldAmt`(1Ah), `UU_14h`(1Ch), `BldFrm`(1Eh). Production carries these as `frame_num`, `controller_idx`, `niu_figure_set_idx`, `gibs`, `niu_14h` and `blood_frame` respectively. Note the argument order and the **struct** field order differ — the struct is outline(0x12), Unused(0x14), Blood_Frame(0x16), Blood_Amt(0x18), so `BldAmt`/`BldFrm` swap places between the two.
-- **`blood_frame` is live; `niu_14h` is not.** `Blood_Frame` is read at [Combat.c:18526-18531](../../MoM/src/Combat.c#L18526-L18531), where `!= 3` gates it, `>= 0` guards it, and it indexes `Set_Animation_Frame(cmbtcity_blood_segs[gibs - 1], ...)` — so it is the blood animation's frame, paired with `gibs` selecting the sprite bank. `Unused_14h` is written at [Combat.c:19536](../../MoM/src/Combat.c#L19536) and **read nowhere in the tree**. Twelve of the thirteen call sites pass `0` for it; the one that does not, `Spawn_Figure_Entity` at [Combat.c:19215](../../MoM/src/Combat.c#L19215), passes `frame_num` — the same value it already passed as argument 6. A dead duplicate rather than a lost feature, but one caller is not enough to name it, so it stays `niu_14h`.
-- **`outline_magic_realm` and `Unused_14h` are not halves of a 32-bit enchantment field**, despite sitting adjacent at 0x12/0x14 and despite this codebase genuinely splitting `uint32_t` enchantment masks into word pairs elsewhere. Four things rule it out: the two parameters are not adjacent (`BldAmt` sits between them at `bp+1Ah`); each store recomputes the element address from scratch (asm:102-103 then asm:104-110) where a 32-bit member would use one computation and `[x]`/`[x+2]`; the struct and parameter orders disagree, which a split variable could not do; and `outline_magic_realm` holds a small magic-realm enum used as an array subscript into `enchantment_outline_colors[][]` ([Combat.c:7192](../../MoM/src/Combat.c#L7192)), assigned `mr_Life`/`mr_Death`/`mr_Nature`/`mr_Chaos` by the priority chain ending at [Combat.c:7179](../../MoM/src/Combat.c#L7179), with `ST_UNDEFINED` as its none-value. It is the *result* of testing the enchantment mask, not part of one.
+- **`blood_frame` is live; `niu_14h` is not.** `Blood_Frame` is read at [Combat.c:18506-18511](../../MoM/src/Combat.c#L18506-L18511), where `!= 3` gates it, `>= 0` guards it, and it indexes `Set_Animation_Frame(cmbtcity_blood_segs[gibs - 1], ...)` — so it is the blood animation's frame, paired with `gibs` selecting the sprite bank. `Unused_14h` is written at [Combat.c:19516](../../MoM/src/Combat.c#L19516) and **read nowhere in the tree**. Twelve of the thirteen call sites pass `0` for it; the one that does not, `Spawn_Figure_Entity` at [Combat.c:19195](../../MoM/src/Combat.c#L19195), passes `frame_num` — the same value it already passed as argument 6. A dead duplicate rather than a lost feature, but one caller is not enough to name it, so it stays `niu_14h`.
+- **`outline_magic_realm` and `Unused_14h` are not halves of a 32-bit enchantment field**, despite sitting adjacent at 0x12/0x14 and despite this codebase genuinely splitting `uint32_t` enchantment masks into word pairs elsewhere. Four things rule it out: the two parameters are not adjacent (`BldAmt` sits between them at `bp+1Ah`); each store recomputes the element address from scratch (asm:102-103 then asm:104-110) where a 32-bit member would use one computation and `[x]`/`[x+2]`; the struct and parameter orders disagree, which a split variable could not do; and `outline_magic_realm` holds a small magic-realm enum used as an array subscript into `enchantment_outline_colors[][]` ([Combat.c:7174](../../MoM/src/Combat.c#L7174)), assigned `mr_Life`/`mr_Death`/`mr_Nature`/`mr_Chaos` by the priority chain ending at [Combat.c:7161](../../MoM/src/Combat.c#L7161), with `ST_UNDEFINED` as its none-value. It is the *result* of testing the enchantment mask, not part of one.
 - **`Battle_Unit_Set_Animation_Flags` calls `Battle_Unit_Is_Airborne` with two arguments** — asm:23-26 pushes a literal `0` and the index with two `pop cx`, while the callee's frame declares only `battle_unit_idx`.
 - **`Spawn_Figure_Entity`'s gib bank is never selected.** Every caller passes `0` for `gibs_bank`, so the upper ten `m_gibs_frames` slots are seeded by `Set_Gibs` and never read. IDA's name for that array is `IDK_CMB_BloodFrames`.
-- **`NIU_Gibs_Frames` is dead in the original too.** `WIZARDS.asm:79353-79355` is a thunk that jumps to it and nothing calls the thunk; `Set_Gibs` carries its own inlined copy.
+- **`Randomize_Gibs_Frames` is dead in the original too.** `WIZARDS.asm:79353-79355` is a thunk that jumps to it and nothing calls the thunk; `Set_Gibs` carries its own inlined copy.
 - **Two write-only fields in `s_COMBAT_ENTITY`.** `niu_figure_set_idx` receives the computed 0-7 facing and is never read; `Unused_14h` receives `mid_move` a second time and is never read.
 
 ## Added defensive code
 
-`Unit_Figure_Position` carries four `assert()` calls at [UnitView.c:2722-2725](../../MoM/src/UnitView.c#L2722-L2725) with no asm counterpart. They matter because production spells each table's last arm as an explicit `case N:` where the original uses a fall-through default — so an out-of-range `current_figure` leaves both outputs at their initializers in production, while the original would assign the default pair.
+`Unit_Figure_Position` carries four `assert()` calls at [UnitView.c:2716-2719](../../MoM/src/UnitView.c#L2716-L2719) with no asm counterpart. They matter because production spells each table's last arm as an explicit `case N:` where the original uses a fall-through default — so an out-of-range `current_figure` leaves both outputs at their initializers in production, while the original would assign the default pair.
 
 ## Build state
 
@@ -300,7 +300,7 @@ Only block 1 uses `FLIC_Get_Width`; every other block uses literals.
 
 # What is not covered
 
-`Battle_Unit_Compose_Bitmap` ([Combat.c:6836](../../MoM/src/Combat.c#L6836)) shares `Battle_Unit_Figure_Position` with `Make_Missiles` and was not reviewed. `Draw_Unit_Enchantment_Outline` and `Unit_Has_Invisibility` are called from `Draw_Unit_Figure`, which sits outside both entry points' call trees and was reviewed only because it shares the figure-position tables.
+`Battle_Unit_Compose_Bitmap` ([Combat.c:6818](../../MoM/src/Combat.c#L6818)) shares `Battle_Unit_Figure_Position` with `Make_Missiles` and was not reviewed. `Draw_Unit_Enchantment_Outline` and `Unit_Has_Invisibility` are called from `Draw_Unit_Figure`, which sits outside both entry points' call trees and was reviewed only because it shares the figure-position tables.
 
 ---
 

@@ -64,10 +64,10 @@ The goal is therefore threefold, mirroring the combat decision:
 | `_FORTRESSES[loser].active = ST_FALSE` on banishment | [CONQUEST.c:267](../../MoM/src/CONQUEST.c#L267) | the concrete "wizard out" mutation |
 | `Defeated_Wizards` bit set when **human** conquers | [CONQUEST.c:497](../../MoM/src/CONQUEST.c#L497) | AI-conqueror path does NOT set it — see §7 |
 | "banishes" vs "defeats" message by city count | [CONQUEST.c:551](../../MoM/src/CONQUEST.c#L551) / [:555](../../MoM/src/CONQUEST.c#L555) | `cnst_Conquest_Msg3` / `_Msg4` |
-| `Cast_Spell_Of_Return` relocates fortress + capital | [Spells132.c:1697](../../MoM/src/Spells132.c#L1697) | dispatched from [OverSpel.c:1423](../../MoM/src/OverSpel.c#L1423) |
-| `Spell_Of_Mastery` sets `GAME_SoM_Cast_By`, branches | [SPLMASTR.c:2202](../../MoM/src/SPLMASTR.c#L2202) / [:2209](../../MoM/src/SPLMASTR.c#L2209) | dispatched from [OverSpel.c:811](../../MoM/src/OverSpel.c#L811) |
+| `Cast_Spell_Of_Return` relocates fortress + capital | [Spells132.c:1688](../../MoM/src/Spells132.c#L1688) | dispatched from [OverSpel.c:1419](../../MoM/src/OverSpel.c#L1419) |
+| `Spell_Of_Mastery` sets `GAME_SoM_Cast_By`, branches | [SPLMASTR.c:2202](../../MoM/src/SPLMASTR.c#L2202) / [:2209](../../MoM/src/SPLMASTR.c#L2209) | dispatched from [OverSpel.c:807](../../MoM/src/OverSpel.c#L807) |
 | `Spell_Of_Mastery_Lose` (AI cast SoM → human loses) | [SPLMASTR.c:1887](../../MoM/src/SPLMASTR.c#L1887) | entered at [SPLMASTR.c:2217](../../MoM/src/SPLMASTR.c#L2217) |
-| `Eliminated_Opponent` (per-battle wipe check) | [Combat.c:17074](../../MoM/src/Combat.c#L17074) | feeds `_combat_winner` |
+| `Eliminated_Opponent` (per-battle wipe check) | [Combat.c:17054](../../MoM/src/Combat.c#L17054) | feeds `_combat_winner` |
 | Battle scroll "defeated" / "triumphant" | [Combat.c:22452](../../MoM/src/Combat.c#L22452) / [:22446](../../MoM/src/Combat.c#L22446) | presentation |
 
 ### Stubbed / commented (blocked — cannot assert a terminal ending yet)
@@ -247,7 +247,7 @@ produced a confirmed defect:
   `End_Of_Game_Score`. Fixed by restoring one-way-door semantics: `return;` at
   [SPLMASTR.c:2029](../../MoM/src/SPLMASTR.c#L2029). (The asm proves the never-return: IDA renders
   `Spell_Of_Mastery`'s whole epilogue as unreachable raw bytes, `Spell_Of_Mastery.asm:239-247`.) Same root
-  cause as the `¿ OGBUG unreachable code ?` note at [OverSpel.c:812](../../MoM/src/OverSpel.c#L812), which
+  cause as the `¿ OGBUG unreachable code ?` note at [OverSpel.c:808](../../MoM/src/OverSpel.c#L808), which
   `EOG_HACK` made reachable.
 - **State teardown — NO CONFIRMED INSTANCE.** The theory is sound but has not produced a real defect, and
   the one case that looked like it did was a mis-diagnosis (see §10.3). The endgame presenters clean up
@@ -273,8 +273,8 @@ item at :149, not a defect of this class.
 
 - [LoadScr.c:463](../../MoM/src/LoadScr.c#L463) — the load-screen **Quit** button, not an ending. Its
   replacement sits directly below it (`current_screen = scr_Main_Menu_Screen; leave_screen_flag = ST_TRUE;`).
-- [NewGame.c:1619](../../MoM/src/NewGame.c#L1619) — `GAME_WizardsLaunch` is reachable only under
-  `#if (PLATFORM == DOS16)` ([NewGame.c:1576](../../MoM/src/NewGame.c#L1576)); the SDL2/LIN64 branches set
+- [NewGame.c:1617](../../MoM/src/NewGame.c#L1617) — `GAME_WizardsLaunch` is reachable only under
+  `#if (PLATFORM == DOS16)` ([NewGame.c:1574](../../MoM/src/NewGame.c#L1574)); the SDL2/LIN64 branches set
   `current_screen = scr_Main_Screen` instead, and a `/* HACK */ return ST_TRUE;` at :1573 short-circuits the
   block regardless. Dead on this platform.
 
@@ -289,7 +289,7 @@ checking reachability, which produced one dead guard:
 | Guard | Verdict |
 |---|---|
 | [AIDUDES.c:218](../../MoM/src/AIDUDES.c#L218), [:339](../../MoM/src/AIDUDES.c#L339), [:381](../../MoM/src/AIDUDES.c#L381), [SETTLE.c:165](../../MoM/src/SETTLE.c#L165) | **Load-bearing.** Loop-level; stop the *next player's turn* before it can start. |
-| [CONQUEST.c:206](../../MoM/src/CONQUEST.c#L206) | **Required — re-verified 2026-07-20.** `AI_Next_Turn()` ([NEXTTURN.c:698](../../MoM/src/NEXTTURN.c#L698)) and `Event_Twiddle()` ([:772](../../MoM/src/NEXTTURN.c#L772)) sit in the same function with **no `magic_master_idx` check between them** — the AIDUDES guards are *inside* `AI_Next_Turn` and only stop remaining AI players. The rebellion path then calls `Change_City_Ownership` ([EVENTS.c:995](../../MoM/src/EVENTS.c#L995)) *before* its own SET at :996, so it reaches `Resolve_Wizard_Conquest` regardless. This guard is the only thing preventing a second Win/Lose animation. |
+| [CONQUEST.c:206](../../MoM/src/CONQUEST.c#L206) | **Required — re-verified 2026-07-20.** `AI_Next_Turn()` ([NEXTTURN.c:698](../../MoM/src/NEXTTURN.c#L698)) and `Event_Twiddle()` ([:772](../../MoM/src/NEXTTURN.c#L772)) sit in the same function with **no `magic_master_idx` check between them** — the AIDUDES guards are *inside* `AI_Next_Turn` and only stop remaining AI players. The rebellion path then calls `Change_City_Ownership` ([EVENTS.c:993](../../MoM/src/EVENTS.c#L993)) *before* its own SET at :996, so it reaches `Resolve_Wizard_Conquest` regardless. This guard is the only thing preventing a second Win/Lose animation. |
 | [SPLMASTR.c:2022](../../MoM/src/SPLMASTR.c#L2022) | **Unreachable.** AIDUDES:218 breaks the AI loop before a second player reaches `Cast_Spell_Overland`, and the human casts once per turn. Harmless dead branch; left in place. |
 
 Decision: **leave SPLMASTR:2022 alone.** It costs nothing and churn risks more than it fixes. If a tripwire
@@ -322,7 +322,7 @@ Salvage — one sub-conclusion survives independently and is worth keeping:
 
 - **If a defeat exit ever does need audio teardown, restore only `Stop_All_Sounds()`, never
   `Play_Background_Music()`.** The latter loads *in-game* music (`Get_Background_Music()` →
-  `LBX_Reload(music_lbx_file__ovr058, …)`, [MainScr.c:2557-2561](../../MoM/src/MainScr.c#L2557-L2561)) and
+  `LBX_Reload(music_lbx_file__ovr058, …)`, [MainScr.c:2545-2549](../../MoM/src/MainScr.c#L2545-L2549)) and
   would put overland music over the Main Menu; `Respawn` left the reloaded process silent, so silence is
   the faithful outcome. `MainMenu.c` never touches audio, so nothing downstream would correct it. Note also
   that the win-path pair runs *before* `Win_Animation`/`End_Of_Game_Score` — it scores those screens —
@@ -358,7 +358,7 @@ Salvage — one sub-conclusion survives independently and is worth keeping:
 **Defect.** On the rebellion path OG *did* terminate: `Event_Twiddle` → `Change_City_Ownership` →
 `Resolve_Wizard_Conquest` → `Respawn` ([CONQUEST.c:335](../../MoM/src/CONQUEST.c#L335)/[:344](../../MoM/src/CONQUEST.c#L344)).
 `Get_Winner()` returns a winner in exactly those two conditions (human lost, or all AIs dead), so **whenever
-`magic_master_idx` is set at [EVENTS.c:996](../../MoM/src/EVENTS.c#L996), OG's process was already dead** and
+`magic_master_idx` is set at [EVENTS.c:994](../../MoM/src/EVENTS.c#L994), OG's process was already dead** and
 none of the ~25 remaining phases of `Next_Turn_Calc` ran.
 
 `EOG_HACK` ran all of them. The damaging one is `Do_Autosave()` ([NEXTTURN.c:4729](../../MoM/src/NEXTTURN.c#L4729)):
@@ -437,17 +437,17 @@ graph TD
 | `Change_City_Ownership` | function | [City_ovr55.c:730](../../MoM/src/City_ovr55.c#L730) | impl |
 | `Resolve_Wizard_Conquest` | function | [CONQUEST.c:207](../../MoM/src/CONQUEST.c#L207) | WIP (functional for state) |
 | `WIZ_Conquest__WIP` | function | [CONQUEST.c:471](../../MoM/src/CONQUEST.c#L471) | WIP |
-| `_FORTRESSES[].active` | field (`s_FORTRESS` +0x03) | [MOM_DAT.h:2062](../../MoX/src/MOM_DAT.h#L2062) | impl (alive/in-game flag) |
-| `Defeated_Wizards` | field (`s_WIZARD` +0x354) | [MOM_DAT.h:1522](../../MoX/src/MOM_DAT.h#L1522) | impl (elimination bitfield) |
-| `casting_spell_idx` | field (`s_WIZARD` +0x52) | [MOM_DAT.h:1477](../../MoX/src/MOM_DAT.h#L1477) | impl (banished/returning proxy) |
+| `_FORTRESSES[].active` | field (`s_FORTRESS` +0x03) | [MOM_DAT.h:2052](../../MoX/src/MOM_DAT.h#L2052) | impl (alive/in-game flag) |
+| `Defeated_Wizards` | field (`s_WIZARD` +0x354) | [MOM_DAT.h:1513](../../MoX/src/MOM_DAT.h#L1513) | impl (elimination bitfield) |
+| `casting_spell_idx` | field (`s_WIZARD` +0x52) | [MOM_DAT.h:1468](../../MoX/src/MOM_DAT.h#L1468) | impl (banished/returning proxy) |
 | `WIZ_Banishment__STUB` | function | [CONQUEST.c:1003](../../MoM/src/CONQUEST.c#L1003) | stub (`return ST_FALSE`) |
 | `GAME_IsWon__STUB` | function | [CONQUEST.c:942](../../MoM/src/CONQUEST.c#L942) | stub (`return ST_FALSE`) |
 | `GAME_PlayVictoryAnim__STUB` | function | [CONQUEST.c:957](../../MoM/src/CONQUEST.c#L957) | stub (empty) |
 | `GAME_LimboFallAnim__STUB` | function | [CONQUEST.c:976](../../MoM/src/CONQUEST.c#L976) | stub (empty) |
 | `End_Of_Game_Score()` | function | CONQUEST.c:430/445, SPLMASTR.c:1946/2340 | commented at all call sites |
-| `Eliminated_Opponent` | function | [Combat.c:17074](../../MoM/src/Combat.c#L17074) | impl |
-| `OverSpel` dispatch | function | [OverSpel.c:811](../../MoM/src/OverSpel.c#L811) / [:1423](../../MoM/src/OverSpel.c#L1423) | impl |
-| `Cast_Spell_Of_Return` | function | [Spells132.c:1697](../../MoM/src/Spells132.c#L1697) | impl (active-reset gap) |
+| `Eliminated_Opponent` | function | [Combat.c:17054](../../MoM/src/Combat.c#L17054) | impl |
+| `OverSpel` dispatch | function | [OverSpel.c:807](../../MoM/src/OverSpel.c#L807) / [:1419](../../MoM/src/OverSpel.c#L1419) | impl |
+| `Cast_Spell_Of_Return` | function | [Spells132.c:1688](../../MoM/src/Spells132.c#L1688) | impl (active-reset gap) |
 | `Spell_Of_Mastery` | function | [SPLMASTR.c:2202](../../MoM/src/SPLMASTR.c#L2202) | impl (cutscene); finalize commented |
 | `Spell_Of_Mastery_Lose` | function | [SPLMASTR.c:1887](../../MoM/src/SPLMASTR.c#L1887) | impl; finalize commented |
 | `SoM_Started__STUB` | function | [SPLMASTR.c:1987](../../MoM/src/SPLMASTR.c#L1987) | stub (partial) |

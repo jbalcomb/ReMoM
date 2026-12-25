@@ -9,18 +9,6 @@
 
 
 
-/*
-MoO2
-Module: init
-    unsigned integer (4 bytes) io_buffer_seg
-    Address: 02:001A86F8
-
-    pointer (4 bytes) io_buffer
-    Address: 02:001A86FC
-
-    signed integer (2 bytes) io_buffer_selector
-    Address: 02:001A8700
-*/
 SAMB_ptr io_buffer_seg;
 void * io_buffer;
 int16_t io_buffer_selector;
@@ -28,14 +16,8 @@ int16_t io_buffer_selector;
 
 
 /*
-MoO2
-Module: init
-    function (0 bytes) Create_IO_Buffer
-    Address: 01:00113E08
-        Num params: 0
-        Return type: void (1 bytes) 
-        Locals:
-            signed integer (4 bytes) seg_start
+    MoO2's I/O buffer, brought over for ReMoO2; MoM v1.31 has no counterpart and nothing calls this yet.
+    Its _VGAFILEH_seg store stands in for MoM's Init_EMS() and is to be settled when the MoM v1.31 frozen copy is made.
 */
 void Create_IO_Buffer(void)
 {
@@ -52,8 +34,8 @@ void Create_IO_Buffer(void)
 
     /*
         MoM
-            EMM_Startup()
-                _VGAFILEH_seg = EMM_GetHandle(5, cnst_EMM_VGAH_Name, 1);
+            Init_EMS()
+                _VGAFILEH_seg = Open_EMM_Handle(5, cnst_EMM_VGAH_Name, 1);
     */
 
     _VGAFILEH_seg = (byte_ptr)io_buffer;

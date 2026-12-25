@@ -160,7 +160,7 @@ extern SAMB_ptr DBG_figure_pict_base_seg;
 #define COMBAT_GRID_CITY_AREA_HEIGHT    4
 /*
 
-Combat_Screen_Map_Draw()
+Draw_Combat_Map()
     if
         (battlefield->center_square_structure == CS_SorceryNode)
         (battlefield->center_square_structure == CS_ChaosNode)
@@ -220,13 +220,13 @@ Generate_Combat_Map()
 
 Combat Battle Unit Figure Picture Cache
 
-Claim_EMS_Page_For_Figure_Set()
-Combat_Figure_Compose()
-Combat_Screen_Map_Compose_Figures()
-Combat_Figure_Load()
+Reset_Figure_EMM_Block()
+Draw_Combat_Figure_To_Bitmap()
+Compose_Combat_Figures()
+Load_Combat_Figure()
 
 
-Claim_EMS_Page_For_Figure_Set()
+Reset_Figure_EMM_Block()
     logical_page = ((bufpi * 3) / 2);
     if((bufpi & 0x1) == 0)
     {
@@ -239,7 +239,7 @@ Claim_EMS_Page_For_Figure_Set()
     offset += (bufpi * (56 * SZ_PARAGRAPH_B));  // 28 * 30 = 840 / 16 = 52.5 PR per figure picture
     EMS_PFBA = (EmmHndl_FIGUREX + (logical_page * SZ_EMM_LOGICAL_PAGE));
 
-Combat_Figure_Compose()
+Draw_Combat_Figure_To_Bitmap()
     if((bufpi & 0x1) == 0)
     {
         offset = 0;
@@ -249,12 +249,12 @@ Combat_Figure_Compose()
         offset = (512 * SZ_PARAGRAPH_B);  // 512 PR, 8192 B; 512 / 56 = 9.14 ... ¿ 2 sets of 9 figure pictures ?
     }
     offset += (bufpi * (56 * SZ_PARAGRAPH_B));
-    Claim_EMS_Page_For_Figure_Set(bufpi);
+    Reset_Figure_EMM_Block(bufpi);
     figure_pointer_seg = Allocate_First_Block((EMS_PFBA + offset), 33);
     ptr_figure_pointer_seg = (SAMB_ptr *)figure_pointer_seg;
 
-Combat_Screen_Map_Compose_Figures()
-        Claim_EMS_Page_For_Figure_Set(bufpi);
+Compose_Combat_Figures()
+        Reset_Figure_EMM_Block(bufpi);
         if((bufpi & 1) == 0)
         {
             offset = 0;
@@ -267,8 +267,8 @@ Combat_Screen_Map_Compose_Figures()
         figure_pointer_seg = Allocate_First_Block((EMS_PFBA + offset), 33);
         ptr_figure_pointer_seg = (SAMB_ptr *)figure_pointer_seg;
 
-Combat_Figure_Load()
-    Claim_EMS_Page_For_Figure_Set(bufpi);
+Load_Combat_Figure()
+    Reset_Figure_EMM_Block(bufpi);
     if((bufpi & 0x1) == 0)
     {
         offset = 0;
@@ -283,7 +283,7 @@ Combat_Figure_Load()
 
 Pieces & Parts
 
-    1)  Claim_EMS_Page_For_Figure_Set(bufpi);
+    1)  Reset_Figure_EMM_Block(bufpi);
 
     2)  if((bufpi & 0x1) == 0)
         {
@@ -298,20 +298,20 @@ Pieces & Parts
     3)  figure_pointer_seg = Allocate_First_Block((EMS_PFBA + offset), 33);
         ptr_figure_pointer_seg = (SAMB_ptr *)figure_pointer_seg;
 
-Claim_EMS_Page_For_Figure_Set()
+Reset_Figure_EMM_Block()
     2
-Combat_Figure_Compose()
+Draw_Combat_Figure_To_Bitmap()
     2, 1, 3
-Combat_Screen_Map_Compose_Figures()
+Compose_Combat_Figures()
     1, 2, 3
-Combat_Figure_Load()
+Load_Combat_Figure()
     1, 2, 3
 
 */
 // 28 * 30 = 840 * 9 = 7560 / 16 = 472.5
 // offsets 56 paragraphs for each figure picture; 56 * = 896 - 840 = 56 / 3.5
 // 
-// segrax:  offset = (bufpi & 1) ? 512 : 0;
+// offset = (bufpi & 1) ? 512 : 0;
 /*
 bufpi
 ¿ three different macros for a (real) reason ?
@@ -322,7 +322,7 @@ bufpi
     offset
 
 */
-#define FIGUREX_MAP         Claim_EMS_Page_For_Figure_Set(bufpi);
+#define FIGUREX_MAP         Reset_Figure_EMM_Block(bufpi);
 #define FIGUREX_OFFSET      {                                               \
     offset = (bufpi & 0x1) ? (512 * SZ_PARAGRAPH_B) : (0 * SZ_PARAGRAPH_B); \
     offset += (bufpi * (56 * SZ_PARAGRAPH_B));                              \
@@ -380,7 +380,7 @@ battle_units[].Attribs_1
 
 /*
 combat_results_scroll_message
-~== Combat_Screen()  end_of_combat_message_type ... passed to End_Of_Combat()
+~== Tactical_Combat()  end_of_combat_message_type ... passed to End_Of_Combat()
 ~== Strategic_Combat()  end_of_combat_message_type ... passed to End_Of_Combat()
 */
 enum e_COMBAT_SCROLL_MESSAGE_TYPE
@@ -501,7 +501,7 @@ convert overland map terrain into combat map terrain
 enum e_COMBAT_TERRAIN_SET
 {
     cts_Water      = 0, 
-    cts_Plains     = 1, /* only one that gets Carve_River_Terrain() */
+    cts_Plains     = 1, /* only one that gets Generate_Combat_River() */
     cts_Hills      = 2, 
     cts_Desert     = 3, 
     cts_Mountains  = 4, 
@@ -721,7 +721,7 @@ enum e_BATTLE_UNIT_EFFECT
 if(combat_enchantments[CALL_LIGHTNING_DFNDR] != 0)
 
 
-like with Update_Combat_Enchantments_Icon_And_Help()
+like with Update_Combat_Enchantment_Icons()
 // even/odd - attacker/defender
 if((itr % 2) == 0)
     _combat_enchantments_attacker[attacker_enchantment_count].icon_seg = combat_enchantment_icon_segs[combat_enchantment_icon_data[idx].icon_idx];
@@ -798,7 +798,7 @@ struct s_COMBAT_ENCHANTMENTS
 // CLAUDE  ...
 // CLAUDE  "the flat view"
 // CLAUDE      e.g.,
-// CLAUDE          AITP_Combat_Spell()
+// CLAUDE          AI_Select_Combat_Spell_Target()
 // CLAUDE              if(combat_enchantments[*(int16_t *)&spell_data_table[spell_idx].Param0 + Unit_Resist] > 0)
 // CLAUDE  
 // CLAUDE  */
@@ -843,11 +843,11 @@ struct s_COMBAT_ENCHANTMENTS
 struct s_CTY_ENCH
 {
     /* 0x00 */ int8_t Wall_of_Fire;
-    /* 0x01 */ int8_t Chaos_Rift;     // ¿ why'd drake178 start the name with an underscore ?
+    /* 0x01 */ int8_t Chaos_Rift;
     /* 0x02 */ int8_t Dark_Rituals;
-    /* 0x03 */ int8_t Evil_Presence;  // ¿ why'd drake178 start the name with an underscore ?
-    /* 0x04 */ int8_t Cursed_Lands;   // ¿ why'd drake178 start the name with an underscore ?
-    /* 0x05 */ int8_t Pestilence;     // ¿ why'd drake178 start the name with an underscore ?
+    /* 0x03 */ int8_t Evil_Presence;
+    /* 0x04 */ int8_t Cursed_Lands;
+    /* 0x05 */ int8_t Pestilence;
     /* 0x06 */ int8_t Cloud_of_Shadow;
     /* 0x07 */ int8_t Famine;
     /* 0x08 */ int8_t Flying_Fortress;
@@ -913,8 +913,8 @@ struct s_BATTLEFIELD
 // sizeof 40, due to union / pointer size ... in-mem, union looks to be 12 bytes
 struct s_COMBAT_ENTITY
 {
-    /* 0x00 */ int16_t draw_x;  /* only used by Combat_Screen_Map_Draw_Entities();  e.g., battle unit figure screen x;  screen x for Draw_Picture_Windowed() */
-    /* 0x02 */ int16_t draw_y;  /* only used by Combat_Screen_Map_Draw_Entities();  e.g., battle unit figure screen y;  screen y for Draw_Picture_Windowed() */
+    /* 0x00 */ int16_t draw_x;  /* only used by Draw_Combat_Entities();  e.g., battle unit figure screen x;  screen x for Clipped_Draw_Bitmap_Sprite() */
+    /* 0x02 */ int16_t draw_y;  /* only used by Draw_Combat_Entities();  e.g., battle unit figure screen y;  screen y for Clipped_Draw_Bitmap_Sprite() */
     /* 0x04 */ // int16_t IMG_Seg_or_Id;
     union {
         int64_t seg_or_idx;
@@ -922,8 +922,8 @@ struct s_COMBAT_ENTITY
         SAMB_ptr pict_seg;
     };
     /* 0x06 */ int16_t frame_num;
-    /* 0x08 */ int16_t draw_y_shift;  /* only used by Combat_Screen_Map_Draw_Entities(), only subtracted, never added;  curiously hard-coded value, per entity type;  screen y offset for Draw_Picture_Windowed() */
-    /* 0x0A */ int16_t draw_x_shift;  /* only used by Combat_Screen_Map_Draw_Entities(), only subtracted, never added;  curiously hard-coded value, per entity type;  screen x offset for Draw_Picture_Windowed() */
+    /* 0x08 */ int16_t draw_y_shift;  /* only used by Draw_Combat_Entities(), only subtracted, never added;  curiously hard-coded value, per entity type;  screen y offset for Clipped_Draw_Bitmap_Sprite() */
+    /* 0x0A */ int16_t draw_x_shift;  /* only used by Draw_Combat_Entities(), only subtracted, never added;  curiously hard-coded value, per entity type;  screen x offset for Clipped_Draw_Bitmap_Sprite() */
     /* 0x0C */ int16_t entity_type;  /* enum E_COMBAT_ENTITY_TYPE  ¿ entity type ?  1 is battle unit figure */
     /* 0x0E */ int16_t owner_idx;  /* battle_unit[].controller_idx */
     /* 0x10 */ int16_t niu_figure_set_idx;
@@ -1010,7 +1010,6 @@ struct CSCAN_ICONS
 };
 
 // ; (sizeof = 0xC)
-// segrax did this? before/after I did struct s_MAGIC_VORTEX?
 struct s_CMB_Vortex
 {
     /* 00 */ int16_t cgx;
@@ -1063,27 +1062,21 @@ extern int16_t ai_human_hostility;
 extern int16_t _combat_city_damage;
 
 // WZD dseg:9294
-// drake178: RP_AI_UnsetRealmVar1
 extern int16_t g_ai_combat_unset_realm_flags;
 
 // WZD dseg:9296
-// drake178: RP_AI_UnsetRealmVar2
 extern int16_t g_ai_combat_unset_realm_flags_2;
 
 // WZD dseg:9298
-// drake178: AI_DEFR_UnitRealms
 extern int16_t g_ai_combat_defender_unit_realms[5];
 
 // WZD dseg:92A2
-// drake178: AI_ATKR_UnitRealms
 extern int16_t g_ai_combat_attacker_unit_realms[5];
 
 // WZD dseg:92AC
-// drake178: AI_DEFR_RealmFlags
 extern int16_t g_ai_combat_defender_realm_flags;
 
 // WZD dseg:92AE
-// drake178: AI_ATKR_RealmFlags
 extern int16_t g_ai_combat_attacker_realm_flags;
 
 // WZD dseg:C41A
@@ -1092,7 +1085,7 @@ extern SAMB_ptr sound_silent_seg;
 // WZD dseg:C432
 extern int16_t _auto_combat_flag;
 
-/* CLAUDE: test-support -- forces _auto_combat_flag back on after Combat_Screen()'s entry reset; see Combat.c. */
+/* CLAUDE: test-support -- forces _auto_combat_flag back on after Tactical_Combat()'s entry reset; see Combat.c. */
 extern int16_t g_cmbt_force_auto_combat;
 
 // WZD dseg:C47C
@@ -1325,7 +1318,7 @@ extern "C" {
 */
 
 // WZD o090p01
-int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defender_player_idx, int16_t troops[], int16_t troop_count, int16_t wx, int16_t wy, int16_t wp, int16_t * item_count, int16_t item_list[]);
+int16_t Tactical_Combat(int16_t combat_attacker_player_idx, int16_t combat_defender_player_idx, int16_t troops[], int16_t troop_count, int16_t wx, int16_t wy, int16_t wp, int16_t * item_count, int16_t item_list[]);
 
 
 
@@ -1334,7 +1327,7 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
 */
 
 // WZD o091p01
-void NIU_Battle_Unit_Load_Figure_Pictures(int16_t battle_unit_idx);
+void Load_Combat_Unit_Figures(int16_t battle_unit_idx);
 
 // WZD o091p02
 void Begin_Combat_Turn(void);
@@ -1343,13 +1336,13 @@ void Begin_Combat_Turn(void);
 void Set_Movement_Cost_Map(int16_t battle_unit_idx);
 
 // WZD o091p04
-void Move_Battle_Unit(int16_t battle_unit_idx, int16_t target_cgx, int16_t target_cgy);
+void Move_Combat_Unit(int16_t battle_unit_idx, int16_t target_cgx, int16_t target_cgy);
 
 // WZD o091p05
-void Switch_Active_Battle_Unit(int16_t battle_unit_idx);
+void Set_Cur_Unit_To(int16_t battle_unit_idx);
 
 // WZD o091p06
-void Battle_Unit_Action(int16_t acting_battle_unit_idx, int16_t cgx, int16_t cgy);
+void Combat_Unit_Action(int16_t acting_battle_unit_idx, int16_t cgx, int16_t cgy);
 
 // WZD o091p07
 void Assign_Combat_Grids(void);
@@ -1358,10 +1351,10 @@ void Assign_Combat_Grids(void);
 int16_t Target_Is_Visible(int16_t battle_unit_idx);
 
 // WZD o091p09
-void Add_City_Damage_From_Battle_Units_Within(void);
+void Add_City_Damage_From_Combat_Units_Within(void);
 
 // WZD o091p10
-int16_t Battle_Unit_Instant_Movement_Mode(int16_t battle_unit_idx);
+int16_t Combat_Unit_Instant_Movement_Mode(int16_t battle_unit_idx);
 
 
 
@@ -1373,19 +1366,19 @@ int16_t Battle_Unit_Instant_Movement_Mode(int16_t battle_unit_idx);
 int16_t Combat(int16_t attacker_player_idx, int16_t defender_player_idx, int16_t troop_count, int16_t troops[]);
 
 // WZD o096p02
-void Lair_Make_Guardians(int16_t lair_idx);
+void Make_Lair_Guardians(int16_t lair_idx);
 
 // WZD o096p03
-int16_t Lair_Combat_Do(int16_t lair_idx, int16_t player_idx);
+int16_t Do_Lair_Combat(int16_t lair_idx, int16_t player_idx);
 
 // WZD o096p04
-void NIU_Enemy_Stack_Combat(int16_t defender_unit_idx, int16_t attacker_unit_idx, int16_t plane);
+void Do_Enemy_Stack_Combat(int16_t defender_unit_idx, int16_t attacker_unit_idx, int16_t plane);
 
 // WZD o096p05
 void Update_Defender_Hostility(int16_t attacker_player_idx, int16_t defender_player_idx);
 
 // WZD o096p06
-void NIU_Combat_Redraw_Main_Screen(void);
+void Redraw_Main_Screen_After_Combat(void);
 
 
 
@@ -1394,70 +1387,70 @@ void NIU_Combat_Redraw_Main_Screen(void);
     WIZARDS.EXE  ovr098
 */
 
-// WZD o98p01
-void Update_Combat_Enchantments_Icon_And_Help(void);
+// WZD o098p01
+void Update_Combat_Enchantment_Icons(void);
 
-// WZD o98p02
-int16_t Battle_Unit_Has_Spell_Ability(int16_t battle_unit_idx);
+// WZD o098p02
+int16_t Combat_Unit_Has_Spell_Ability(int16_t battle_unit_idx);
 
-// WZD o98p03
-// NIU  int16_t NIU_Who_Has_More_Leadership(void);
+// WZD o098p03
+// NIU  int16_t Who_Has_More_Leadership(void);
 
-// WZD o98p04
+// WZD o098p04
 void Auto_Cast_Spell_And_Do_Combat_Turn(int16_t player_idx);
 
-// WZD o98p05
+// WZD o098p05
 void Combat_Next_Turn(void);
 
-// WZD o98p06
+// WZD o098p06
 int16_t Retreat_From_Combat(int16_t player_idx);
 
-// WZD o98p07
+// WZD o098p07
 int16_t Player_City_At_Square(int16_t wx, int16_t wy, int16_t wp, int16_t player_idx);
 
-// WZD o98p08
+// WZD o098p08
 int16_t Process_Retreating_Units(int16_t wx, int16_t wy, int16_t wp, int16_t player_idx);
 
-// WZD o98p09
-int16_t Unit_Try_To_Move(int16_t wx, int16_t wy, int16_t wp, int16_t unit_idx, int16_t troop_count);
+// WZD o098p09
+int16_t Try_To_Move_Unit(int16_t wx, int16_t wy, int16_t wp, int16_t unit_idx, int16_t troop_count);
 
-// WZD o98p10
+// WZD o098p10
 void Assign_Mouse_Images(void);
 
-// WZD o98p11
-int16_t Ranged_Mouse_Image(int16_t attacker_idx, int16_t defender_idx);
+// WZD o098p11
+int16_t Get_Ranged_Mouse_Image(int16_t attacker_idx, int16_t defender_idx);
 
-// WZD o98p12
+// WZD o098p12
 void Add_Combat_Enchantment_Fields(void);
 
-// WZD o98p13
-int16_t Battle_Unit_Movement_Mode(int16_t battle_unit_idx);
+// WZD o098p13
+int16_t Combat_Unit_Movement_Mode(int16_t battle_unit_idx);
 
-// WZD o98p14
-// static void Prepare_Battle_Unit_Summons(int16_t player_idx, int16_t unit_idx, int16_t cgx, int16_t cgy);
+// WZD o098p14
+// static void Prepare_Combat_Unit_Summons(int16_t player_idx, int16_t unit_idx, int16_t cgx, int16_t cgy);
 
-// WZD o98p15
-void Prepare_Battle_Unit(int16_t battle_unit_idx, int16_t player_idx, int16_t unit_idx, int16_t cgx, int16_t cgy);
+// WZD o098p15
+void Prepare_Combat_Unit(int16_t battle_unit_idx, int16_t player_idx, int16_t unit_idx, int16_t cgx, int16_t cgy);
 
-// WZD o98p16
-int16_t Prepare_All_Battle_Units(int16_t troop_count, int16_t troops[]);
+// WZD o098p16
+int16_t Prepare_All_Combat_Units(int16_t troop_count, int16_t troops[]);
 
-// WZD o98p17
-int16_t Battle_Unit_Is_Airborne(int16_t battle_unit_idx);
+// WZD o098p17
+int16_t Combat_Unit_Is_Airborne(int16_t battle_unit_idx);
 
-// WZD o98p18
-int16_t Battle_Unit_Has_Flight(int16_t battle_unit_idx);
+// WZD o098p18
+int16_t Combat_Unit_Has_Flight(int16_t battle_unit_idx);
 
-// WZD o98p19
-int16_t Check_Attack_Melee(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx);
+// WZD o098p19
+int16_t Combat_Unit_Can_Melee(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx);
 
-// WZD o98p20
-SAMB_ptr Get_Battle_Unit_Move_Sound_Buffer(int16_t battle_unit_idx);
+// WZD o098p20
+SAMB_ptr Get_Combat_Unit_Move_Sound_Buffer(int16_t battle_unit_idx);
 
-// WZD o98p21
+// WZD o098p21
 void Turn_Off_Auto_Combat(void);
 
-// WZD o98p22
+// WZD o098p22
 void Build_Flee_Loss_Message(int16_t troop_count, int16_t troop_list[]);
 
 
@@ -1466,25 +1459,25 @@ void Build_Flee_Loss_Message(int16_t troop_count, int16_t troop_list[]);
     WIZARDS.EXE  ovr099
 */
 
-// WZD o99p01
-void Combat_Screen_Draw(void);
+// WZD o099p01
+void Draw_Main_Combat_Screen(void);
 
-// WZD o99p02
+// WZD o099p02
 void Draw_Active_Unit_Window(void);
 
-// WZD o99p03
-void Tactical_Combat_Draw_Buttons(void);
+// WZD o099p03
+void Draw_Combat_Buttons(void);
 
-// WZD o99p04
+// WZD o099p04
 void Draw_Spell_Information_Window(void);
 
-// WZD o99p05
-void Draw_Active_Unit_Stats_And_Icons(void);
+// WZD o099p05
+void Draw_Active_Unit_Stats(void);
 
-// WZD o99p06
-void Combat_Grid_Entities(void);
+// WZD o099p06
+void Set_Combat_Grid_Entities(void);
 
-// WZD o99p07
+// WZD o099p07
 void Draw_Active_Unit_Damage_Bar(int16_t battle_unit_idx, int16_t x, int16_t y);
 
 
@@ -1494,46 +1487,46 @@ void Draw_Active_Unit_Damage_Bar(int16_t battle_unit_idx, int16_t x, int16_t y);
 */
 
 // WZD o103p01
-void Combat_Information_Window(void);
+void Combat_Info_Popup(void);
 
 // WZD o103p02
-void Combat_Information_Window_Draw(void);
+void Draw_Combat_Info_Popup(void);
 
 // WZD o103p03
-void Combat_Info_Effects(void);
+void Build_Combat_Info_Effects(void);
 
 // WZD o103p04
-void Combat_Info_Effects_Base(void);
+void Build_Combat_Info_Base_Effects(void);
 
 // WZD o103p05
-int16_t Combat_Info_Effects_Count(void);
+int16_t N_Combat_Info_Effects(void);
 
 // WZD o103p06
-void Combat_Node_Type(void);
+void Set_Combat_Node_Type(void);
 
 // WZD o103p07
-void Battle_Unit_Compose_Bitmap(int16_t battle_unit_idx);
+void Draw_Combat_Unit_To_Bitmap(int16_t battle_unit_idx);
 
 // WZD o103p08
-void Next_Battle_Unit(int16_t player_idx);
+void Next_Combat_Unit(int16_t player_idx);
 
 // WZD o103p09
-int16_t Next_Battle_Unit_Nearest_Available(int16_t player_idx);
+int16_t Nearest_Available_Combat_Unit(int16_t player_idx);
 
 // WZD o103p10
 void Combat_Cast_Spell_Error(int16_t type);
 
 // WZD o103p11
-void Move_Confused(int16_t battle_unit_idx);
+void Move_Confused_Unit(int16_t battle_unit_idx);
 
 // WZD o103p12
-void Combat_Screen_Load_Resources(void);
+void Load_Combat_Screen(void);
 
 // WZD o103p13
 void Allocate_Combat_Near_Buffers(void);
 
 // WZD o103p14
-void Combat_Cast_Spell_With_Caster(int16_t caster_id);
+void Choose_Combat_Spell_Caster(int16_t caster_id);
 
 
 
@@ -1545,13 +1538,13 @@ void Combat_Cast_Spell_With_Caster(int16_t caster_id);
 int16_t Check_For_Winner(void);
 
 // WZD o105p02
-void Combat_Figure_Banner_Color(int16_t player_idx);
+void Remap_Figure_Banner_Colors(int16_t player_idx);
 
 // WZD o105p03
-void Combat_Figure_Active_Red_Outline(int16_t battle_unit_idx);
+void Remap_Active_Figure_Outline(int16_t battle_unit_idx);
 
 // WZD o105p04
-void Combat_Figure_Effect(int16_t figure_effect);
+void Apply_Figure_Effect(int16_t figure_effect);
 
 // WZD o105p05
 void Set_Combat_Enchantment_Outline(int16_t battle_unit_idx);
@@ -1563,19 +1556,19 @@ void Draw_Combat_Enchantment_Outline(int16_t enchantment_magic_realm);
 void Update_Sees_Illusions(void);
 
 // WZD o105p08
-void Battle_Unit_Set_Invisibility_Effect(int16_t battle_unit_idx);
+void Set_Combat_Unit_Invisibility(int16_t battle_unit_idx);
 
 // WZD o105p09
-int16_t Battle_Unit_Curse_Effects(int16_t battle_unit_idx);
+int16_t Get_Combat_Unit_Curse(int16_t battle_unit_idx);
 
 // WZD o105p10
-void Battle_Unit_Set_Animation_Flags(int16_t battle_unit_idx);
+void Set_Combat_Unit_Animation_Flags(int16_t battle_unit_idx);
 
 // WZD o105p11
-int16_t Battle_Unit_Melee_Attack_Icon(int16_t battle_unit_idx);
+int16_t Get_Combat_Unit_Melee_Icon(int16_t battle_unit_idx);
 
 // WZD o105p12
-int16_t Battle_Unit_Ranged_Attack_Icon(int16_t battle_unit_idx);
+int16_t Get_Combat_Unit_Ranged_Icon(int16_t battle_unit_idx);
 
 // WZD o105p13
 void Draw_Combat_Unit_Display(void);
@@ -1587,13 +1580,13 @@ void Draw_Combat_Unit_Display(void);
 */
 
 // WZD o110p01
-void Strategic_Combat_Allocate(void);
+void Allocate_Strategic_Combat(void);
 
 // WZD o110p02
 int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int16_t wy, int16_t wp, int16_t * item_count, int16_t item_list[]);
 
 // WZD o110p03
-void Battle_Unit_Heal(int16_t battle_unit_idx, int16_t healing_amount, int16_t overheal_flag);
+void Heal_Combat_Unit(int16_t battle_unit_idx, int16_t healing_amount, int16_t overheal_flag);
 
 // WZD o110p04
 int16_t Get_Effective_Hits(int16_t hits, int16_t defense);
@@ -1611,31 +1604,31 @@ int16_t Get_Effective_Melee_Strength(int16_t melee, int16_t thrown, int16_t figu
 */
 
 // WZD o111p01
-int16_t AITP_Combat_Spell(int16_t spell_idx, int16_t player_idx, int16_t * target_wx, int16_t * target_wy);
+int16_t AI_Select_Combat_Spell_Target(int16_t spell_idx, int16_t player_idx, int16_t * target_wx, int16_t * target_wy);
 
 // WZD o111p02
-int16_t AITP_DarknessLight(int16_t spell_idx);
+int16_t AI_Select_Darkness_Light_Target(int16_t spell_idx);
 
 // WZD o111p03
-int16_t AITP_Healing(int16_t player_idx);
+int16_t AI_Select_Healing_Target(int16_t player_idx);
 
 // WZD o111p04
-int16_t AITP_WarpWood(int16_t player_idx);
+int16_t AI_Select_Warp_Wood_Target(int16_t player_idx);
 
 // WZD o111p05
-int16_t AITP_WarpCreature(int16_t player_idx);
+int16_t AI_Select_Warp_Creature_Target(int16_t player_idx);
 
 // WZD o111p06
-int16_t AITP_Disintegrate(int16_t player_idx);
+int16_t AI_Select_Disintegrate_Target(int16_t player_idx);
 
 // WZD o111p07
-int16_t AITP_DispelMagic(int16_t player_idx);
+int16_t AI_Select_Dispel_Magic_Target(int16_t player_idx);
 
 // WZD o111p08
-void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16_t caster_idx, int16_t target_cgx, int16_t target_cgy, int16_t tscc, int16_t anims_on, int16_t unused1, int16_t unused2);
+void Apply_Combat_Spell(int16_t spell_idx, int16_t target_idx, int16_t caster_idx, int16_t target_cgx, int16_t target_cgy, int16_t tscc, int16_t anims_on, int16_t unused1, int16_t unused2);
 
 // WZD o111p09
-int16_t AITP_HolyWord(int16_t player_idx);
+int16_t AI_Select_Holy_Word_Target(int16_t player_idx);
 
 
 
@@ -1644,53 +1637,52 @@ int16_t AITP_HolyWord(int16_t player_idx);
 */
 
 // WZD o113p01
-void Combat_Screen_Assign_Mouse_Images(void);
+void Assign_Spell_Target_Mouse_Images(void);
 
 // WZD o113p02
-// drake178: CMB_DrawTargetScreen()
-void Combat_Spell_Target_Screen_Draw(void);
+void Draw_Combat_Spell_Target_Screen(void);
 
 // WZD o113p03
 int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int16_t * target_cgy);
 
 // WZD o113p04
-void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t target_damage_sum, int16_t cgx, int16_t cgy);
+void Ranged_Attack_Anim(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t target_damage_sum, int16_t cgx, int16_t cgy);
 
 // WZD o113p05
-void Melee_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t attacker_damage, int16_t defender_damage, int16_t cgx, int16_t cgy);
+void Melee_Attack_Anim(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t attacker_damage, int16_t defender_damage, int16_t cgx, int16_t cgy);
 
 // WZD o113p06
-void Compute_Battle_Unit_Damage_From_Spell(uint16_t spell_idx, uint16_t battle_unit_idx, int16_t damage_types[], int16_t attack_strength_override);
+void Calc_Spell_Damage(uint16_t spell_idx, uint16_t battle_unit_idx, int16_t damage_types[], int16_t attack_strength_override);
 
 // WZD o113p07
-void Battle_Unit_Commit_Damage(int16_t battle_unit_idx, int16_t damage_types[]);
+void Apply_Damage_To_Combat_Unit(int16_t battle_unit_idx, int16_t damage_types[]);
 
 // WZD o113p08
-int16_t Check_Attack_Ranged(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx);
+int16_t Ranged_Attack_Check(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx);
 
 // WZD o113p09
-void Deploy_Battle_Units(int16_t player_idx);
+void Deploy_Combat_Units(int16_t player_idx);
 
 // WZD o113p10
 void Summon_Demon(int16_t caster_idx);
 
 // WZD o113p11
-int16_t Check_Attack_Melee_City_Wall(int16_t src_battle_unit_idx, int16_t dst_battle_unit_idx);
+int16_t Melee_Wall_Check(int16_t src_battle_unit_idx, int16_t dst_battle_unit_idx);
 
 // WZD o113p12
 void Apply_Mana_Leak(void);
 
 // WZD o113p13
-void Combat_Spell_Counter_Message_Box_Draw(void);
+void Draw_Spell_Counter_Message(void);
 
 // WZD o113p14
-void Combat_Cast_Spell_Message(int16_t caster_idx, int16_t spell_idx);
+void Draw_Combat_Cast_Message(int16_t caster_idx, int16_t spell_idx);
 
 // WZD o113p15
-int16_t Battle_Unit_Pict_Open(void);
+int16_t Find_Open_Figure_Slot(void);
 
 // WZD o113p16
-int16_t Eliminated_Opponent(void);
+int16_t Check_For_Elimination(void);
 
 
 
@@ -1711,34 +1703,34 @@ int16_t Combat_Resistance_Check(struct s_BATTLE_UNIT battle_unit, int16_t resist
 int16_t Combat_Effective_Resistance(struct s_BATTLE_UNIT battle_unit, int16_t magic_realm);
 
 // WZD o122p05
-// static int16_t Battle_Unit_Attack_Immunities(int16_t battle_unit_idx, int16_t attack_mode);
+// static int16_t Combat_Unit_Attack_Immunities(int16_t battle_unit_idx, int16_t attack_mode);
 
 // WZD o122p06
-void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t defender_damage_types[], int16_t attacker_damage_types[], int16_t ranged_attack_flag, int16_t resolve_for_real);
+void Combat_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t defender_damage_types[], int16_t attacker_damage_types[], int16_t ranged_attack_flag, int16_t resolve_for_real);
 
 // WZD o122p07
-void Battle_Unit_Process_Attack(int16_t attacker_battle_unit_idx, int16_t figure_count, int16_t defender_battle_unit_idx, int16_t attack_mode, int16_t damage_types[], int16_t is_counter_attack, int16_t resolve_for_real);
+void Combat_Unit_Process_Attack(int16_t attacker_battle_unit_idx, int16_t figure_count, int16_t defender_battle_unit_idx, int16_t attack_mode, int16_t damage_types[], int16_t is_counter_attack, int16_t resolve_for_real);
 
 // WZD o122p08
-int16_t Battle_Unit_Defense_Special(int16_t battle_unit_idx, int16_t attack_type, int16_t attack_immunities, int16_t attack_attributes, int16_t magic_realm);
+int16_t Combat_Unit_Defense_Special(int16_t battle_unit_idx, int16_t attack_type, int16_t attack_immunities, int16_t attack_attributes, int16_t magic_realm);
 
 // WZD o122p09
-int16_t Battle_Unit_Attack_Magic_Realm(int16_t attack_type, int16_t battle_unit_idx);
+int16_t Combat_Unit_Attack_Magic_Realm(int16_t attack_type, int16_t battle_unit_idx);
 
 // WZD o122p10
 void Calc_Battlefield_Bonuses(int16_t combat_structure);
 
 // WZD o122p11
-void Battle_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t cgx, int16_t cgy);
+void Combat_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t cgx, int16_t cgy);
 
 // WZD o122p12
-int16_t Range_To_Battle_Unit(int16_t battle_unit_idx_a, int16_t battle_unit_idx_b);
+int16_t Range_To_Unit(int16_t battle_unit_idx_a, int16_t battle_unit_idx_b);
 
 // WZD o122p13
 int16_t Target_Unit_Value(int16_t attacker_idx, int16_t target_idx, int16_t has_ranged_attack);
 
 // WZD o122p14
-int16_t Battle_Unit_Has_Ranged_Attack(int16_t battle_unit_idx);
+int16_t Combat_Unit_Has_Ranged_Attack(int16_t battle_unit_idx);
 
 // WZD o122p15
 int16_t Apply_Fear_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx);
@@ -1757,19 +1749,19 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
 int16_t Find_Undead_Creator_Type(int16_t player_idx);
 
 // WZD o123p04
-void Combat_Results_Scroll(void);
+void Strategic_Results_Popup(void);
 
 // WZD o123p03
-void Combat_Results_Scroll_Draw(void);
+void Draw_Combat_Results_Popup(void);
 
 // WZD o123p05
-int16_t Combat_Results_Scroll_Text(void);
+int16_t Print_Combat_Results(void);
 
 // WZD o123p06
-int16_t City_Gold(int16_t city_idx);
+int16_t City_Plunder_Gold(int16_t city_idx);
 
 // WZD o123p07
-int16_t Rampage_Combat_City(void);
+int16_t Rampage_City(void);
 
 
 
@@ -1790,19 +1782,19 @@ void Update_Move_Map_City_Perimeter_Restrictions(void);
 int16_t Combat_Structure(int16_t wx, int16_t wy, int16_t wp, int16_t set_city_flag);
 
 // WZD o124p05
-int16_t Undeployable_Battle_Units_On_Water(int16_t player_idx);
+int16_t N_Undeployable_Combat_Units(int16_t player_idx);
 
 // WZD o124p06
-int16_t AI_Player_Mode(int16_t player_idx);
+int16_t Combat_Strength_Comparison(int16_t player_idx);
 
 // WZD o124p07
-SAMB_ptr Reload_Battle_Unit_Move_Sound(int16_t battle_unit_idx);
+SAMB_ptr Reload_Combat_Unit_Move_Sound(int16_t battle_unit_idx);
 
 // WZD o124p08
 SAMB_ptr Reload_Melee_Sound(int16_t battle_unit_idx);
 
 // WZD o124p09
-void Combat_Load_Spell_Sound_Effect(int16_t spell_idx);
+void Load_Combat_Spell_Sound(int16_t spell_idx);
 
 // WZD o124p10
 void Check_Wall_Of_Fire_Attack(int16_t battle_unit_idx);
@@ -1814,31 +1806,31 @@ void Set_Gibs(int16_t battle_unit_idx, int16_t damage);
 void Clear_Gibs(int16_t battle_unit_idx);
 
 // WZD o124p13
-int16_t Battle_Unit_Is_Within_City(int16_t battle_unit_idx);
+int16_t Combat_Unit_Is_Within_City(int16_t battle_unit_idx);
 
 // WZD o124p14
 int16_t Combat_Grid_Cell_Has_City_Wall(int16_t cgx, int16_t cgy);
 
 // WZD o124p15
-int16_t Battle_Unit_Is_Summoned_Creature(int16_t battle_unit_idx);
+int16_t Combat_Unit_Is_Summoned_Creature(int16_t battle_unit_idx);
 
 // WZD o124p16
-int16_t Battle_Unit_Moves2(int16_t battle_unit_idx);
+int16_t Combat_Unit_Moves2(int16_t battle_unit_idx);
 
 // WZD o124p17
-void Combat_City_Capture(int16_t troop_count, int16_t * troops);
+void Resolve_Capture(int16_t troop_count, int16_t * troops);
 
 // WZD o124p18
-int16_t AI_Retreat_Check(int16_t player_idx);
+int16_t Retreat_Check(int16_t player_idx);
 
 // WZD o124p19
 int16_t Raze_Check(int16_t player_idx, int16_t city_idx);
 
 // WZD o124p20
-int16_t Raze_City_Prompt(char * message);
+int16_t Raze_City_Popup(char * message);
 
 // WZD o124p21
-void Raze_City_Prompt_Draw(void);
+void Draw_Raze_City_Popup(void);
 
 
 
@@ -1846,22 +1838,22 @@ void Raze_City_Prompt_Draw(void);
     WIZARDS.EXE  ovr139
 */
 
-// WZD ovr139p01
+// WZD o139p01
 int16_t AI_Select_Combat_Spell(int16_t caster_idx);
 
-// WZD ovr139p02
+// WZD o139p02
 int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t player_mode_level);
 
-// WZD ovr139p03
-int16_t Effective_Battle_Unit_Strength(int16_t battle_unit_idx);
+// WZD o139p03
+int16_t Get_Effective_Combat_Unit_Strength(int16_t battle_unit_idx);
 
-// WZD ovr139p04
+// WZD o139p04
 void AI_Prepare_Combat_Realm_Threats(void);
 
-// WZD ovr139p05
+// WZD o139p05
 void AI_Build_Unit_Realm_Threat_Percentages(int16_t player_idx, int16_t * realm_array);
 
-// WZD ovr139p06
+// WZD o139p06
 void AI_Build_Castable_Combat_Spell_List(int16_t caster_idx, int16_t * spell_list, int16_t range_mod);
 
 
@@ -1870,76 +1862,76 @@ void AI_Build_Castable_Combat_Spell_List(int16_t caster_idx, int16_t * spell_lis
     WIZARDS.EXE  ovr153
 */
 
-// WZD ovr153p01
-void NIU_Allocate_And_Build_Battlefield(int16_t wx, int16_t wy, int16_t wp);
+// WZD o153p01
+void Allocate_And_Build_Battlefield(int16_t wx, int16_t wy, int16_t wp);
 
-// WZD ovr153p02
-void Combat_Screen_Map_Draw(void);
+// WZD o153p02
+void Draw_Combat_Map(void);
 
-// WZD ovr153p03
-void Combat_Screen_Map_Draw_Entities(void);
+// WZD o153p03
+void Draw_Combat_Entities(void);
 
-// WZD ovr153p04
-void NIU_Gibs_Frames(void);
+// WZD o153p04
+void Randomize_Blood_Frames(void);
 
-// WZD ovr153p05
-void Spawn_Tree_Entities(void);
+// WZD o153p05
+void Add_Tree_Entities(void);
 
-// WZD ovr153p06
-void Spawn_Rock_Entities(void);
+// WZD o153p06
+void Add_Rock_Entities(void);
 
-// WZD ovr153p07
-void Spawn_Structure_Entities(void);
+// WZD o153p07
+void Add_Structure_Entities(void);
 
-// WZD ovr153p08
-void Spawn_Stone_Wall_Entities(int16_t flag);
+// WZD o153p08
+void Add_Stone_Wall_Entities(int16_t flag);
 
-// WZD ovr153p09
-void Spawn_Dark_Wall_Entities(int16_t flag);
+// WZD o153p09
+void Add_Dark_Wall_Entities(int16_t flag);
 
-// WZD ovr153p10
-void Spawn_Fire_Wall_Entities(int16_t flag);
+// WZD o153p10
+void Add_Fire_Wall_Entities(int16_t flag);
 
-// WZD ovr153p11
-void Spawn_Vortex_Entities(void);
+// WZD o153p11
+void Add_Vortex_Entities(void);
 
-// WZD ovr153p12
-void Spawn_Figure_Entity(int64_t bufpi, int16_t cgx, int16_t cgy, int16_t target_cgx, int16_t target_cgy, int16_t move_anim_ctr, int16_t current_figure, int16_t figure_count, int16_t controller_idx, int16_t outline_magic_realm, int16_t gibs, int16_t frame_num, int16_t figures_lost, int16_t gibs_bank);
+// WZD o153p12
+void Add_Figure_Entity(int64_t bufpi, int16_t cgx, int16_t cgy, int16_t target_cgx, int16_t target_cgy, int16_t move_anim_ctr, int16_t current_figure, int16_t figure_count, int16_t controller_idx, int16_t outline_magic_realm, int16_t gibs, int16_t frame_num, int16_t figures_lost, int16_t gibs_bank);
 
-// WZD ovr153p13
-void Spawn_Curse_Entity(int16_t cgx, int16_t cgy, int16_t target_cgx, int16_t target_cgy, int16_t move_anim_ctr, int16_t combat_curse_entity_idx);
+// WZD o153p13
+void Add_Curse_Entity(int16_t cgx, int16_t cgy, int16_t target_cgx, int16_t target_cgy, int16_t move_anim_ctr, int16_t combat_curse_entity_idx);
 
-// WZD ovr153p14
-void Clear_Combat_Grid_Entities(void);
+// WZD o153p14
+void Clear_Combat_Entities(void);
 
-// WZD ovr153p15
-void Combat_Figure_Compose(int16_t bufpi, int16_t figure_set_idx, int16_t player_idx, int16_t enchantment_magic_realm, int16_t frame_num);
+// WZD o153p15
+void Draw_Combat_Figure_To_Bitmap(int16_t bufpi, int16_t figure_set_idx, int16_t player_idx, int16_t enchantment_magic_realm, int16_t frame_num);
 
-// WZD ovr153p16
-void Spawn_Missile_Entities(void);
+// WZD o153p16
+void Add_Missile_Entities(void);
 
-// WZD ovr153p17
-void Battle_Unit_Figure_Position(int16_t figure_count, int16_t current_figure, int16_t * figure_x, int16_t * figure_y);
+// WZD o153p17
+void Get_Combat_Unit_Figure_Position(int16_t figure_count, int16_t current_figure, int16_t * figure_x, int16_t * figure_y);
 
-// WZD ovr153p18
-void Combat_Grid_Entity_Create(int16_t draw_x, int16_t draw_y, int64_t seg_or_idx, int16_t draw_x_shift, int16_t draw_y_shift, int16_t frame_num, int16_t entity_type, int16_t controller_idx, int16_t niu_figure_set_idx, int16_t outline_magic_realm, int16_t gibs, int16_t niu_14h, int16_t blood_frame);
+// WZD o153p18
+void Add_Combat_Entity(int16_t draw_x, int16_t draw_y, int64_t seg_or_idx, int16_t draw_x_shift, int16_t draw_y_shift, int16_t frame_num, int16_t entity_type, int16_t controller_idx, int16_t niu_figure_set_idx, int16_t outline_magic_realm, int16_t gibs, int16_t niu_14h, int16_t blood_frame);
 
-// WZD ovr153p19
+// WZD o153p19
 void Set_Entity_Draw_Order(void);
 
-// WZD ovr153p20
-void Claim_EMS_Page_For_Figure_Set(int16_t bufpi);
+// WZD o153p20
+void Reset_Figure_EMM_Block(int16_t bufpi);
 
-// WZD ovr153p21
-void Map_Tile_EMS_Page_As_Sandbox(void);
+// WZD o153p21
+void Reset_Tile_EMM_Block(void);
 
-// WZD ovr153p22
+// WZD o153p22
 void o153p22_empty_function(void);
 
-// WZD ovr153p23
-void Combat_Screen_Map_Compose_Figures(void);
+// WZD o153p23
+void Compose_Combat_Figures(void);
 
-// WZD ovr153p24
+// WZD o153p24
 void o153p24_empty_function(void);
 
 
@@ -1948,10 +1940,10 @@ void o153p24_empty_function(void);
     WIZARDS.EXE  ovr154
 */
 
-// WZD ovr154p01
+// WZD o154p01
 void Build_Battlefield(int16_t wx, int16_t wy, int16_t wp);
 
-// WZD ovr154p02
+// WZD o154p02
 void Generate_Combat_Map(
     int16_t location_type, 
     int16_t house_type, 
@@ -1967,58 +1959,56 @@ void Generate_Combat_Map(
     int16_t magic_walls
 );
 
-// WZD ovr154p03
-void Scatter_Tree_Scenery(int16_t combat_terrain_set, int16_t combat_location_type);
+// WZD o154p03
+void Generate_Combat_Trees(int16_t combat_terrain_set, int16_t combat_location_type);
 
-// WZD ovr154p04
-void Scatter_Rock_Scenery(int16_t combat_terrain_set, int16_t combat_location_type);
+// WZD o154p04
+void Generate_Combat_Rocks(int16_t combat_terrain_set, int16_t combat_location_type);
 
-// WZD ovr154p05
-void Build_Road_Network(int16_t location_type, int16_t * roads_array);
+// WZD o154p05
+void Generate_Combat_Roads(int16_t location_type, int16_t * roads_array);
 
-// WZD ovr154p06
-void Carve_River_Terrain(int16_t * rivers_array);
+// WZD o154p06
+void Generate_Combat_River(int16_t * rivers_array);
 
-// WZD ovr154p07
+// WZD o154p07
 void Merge_Dirt_Patches(void);
 
-// WZD ovr154p08
+// WZD o154p08
 void Remove_Rough_Terrain(int16_t combat_location_type);
 
-// WZD ovr154p09
-// void Set_Terrain_Tile_Types(void);
-/* CLAUDE */  /* REBUG */  /* asm: the caller pushes the terrain set */
-void Set_Terrain_Tile_Types(int16_t niu_combat_terrain_set);
+// WZD o154p09
+void Set_Combat_Terrain_Tiles(int16_t niu_combat_terrain_set);
 
-// WZD ovr154p10
+// WZD o154p10
 void Set_Movement_Cost_Maps(int16_t location_type, int16_t city_walls);
 
-// WZD ovr154p11
+// WZD o154p11
 void Scatter_Terrain_Patches(int16_t ctg, int16_t patch_count, int16_t length_span, int16_t length_base);
 
-// WZD ovr154p12
-void Combat_Grid_Screen_Coordinates(int16_t cgx, int16_t cgy, int16_t cgx_subcell_offset, int16_t cgy_subcell_offset, int16_t * screen_x, int16_t * screen_y);
+// WZD o154p12
+void Get_Combat_Grid_Screen_XY(int16_t cgx, int16_t cgy, int16_t cgx_subcell_offset, int16_t cgy_subcell_offset, int16_t * screen_x, int16_t * screen_y);
 
-// WZD ovr154p13
+// WZD o154p13
 void Apply_Earth_To_Mud(int16_t cgx, int16_t cgy);
 
-// WZD ovr154p14
+// WZD o154p14
 int16_t Get_Combat_Grid_Cell_X(int16_t screen_x, int16_t screen_y);
 
-// WZD ovr154p15
+// WZD o154p15
 int16_t Get_Combat_Grid_Cell_Y(int16_t screen_x, int16_t screen_y);
 
-// WZD ovr154p16
-void Screen_To_Combat_Grid_Cell_X_And_Offset(int16_t screen_x, int16_t screen_y, int16_t * combat_grid_cell_x, int16_t * combat_grid_cell_x_offset);
+// WZD o154p16
+void Get_Combat_Grid_Cell_X_And_Offset(int16_t screen_x, int16_t screen_y, int16_t * combat_grid_cell_x, int16_t * combat_grid_cell_x_offset);
 
-// WZD ovr154p17
-void Screen_To_Combat_Grid_Cell_Y_And_Offset(int16_t screen_x, int16_t screen_y, int16_t * combat_grid_cell_y, int16_t * combat_grid_cell_y_offset);
+// WZD o154p17
+void Get_Combat_Grid_Cell_Y_And_Offset(int16_t screen_x, int16_t screen_y, int16_t * combat_grid_cell_y, int16_t * combat_grid_cell_y_offset);
 
-// WZD ovr154p18
-void Combat_Cache_Read(void);
+// WZD o154p18
+void Restore_World_Data(void);
 
-// WZD ovr154p19
-void Combat_Cache_Write(void);
+// WZD o154p19
+void Save_World_Data(void);
 
 
 
@@ -2026,23 +2016,23 @@ void Combat_Cache_Write(void);
     WIZARDS.EXE  ovr163
 */
 
-// WZD ovr163p01
+// WZD o163p01
 void Load_Combat_Terrain_Pictures(int16_t combat_terrain_set, int16_t wp);
 
-// WZD ovr163p02
-void Combat_Compose_Background(void);
+// WZD o163p02
+void Draw_Combat_Background(void);
 
-// WZD ovr163p03
-void Wall_Rise_Load(int16_t wall_type);
+// WZD o163p03
+void Load_Wall_Rise_Anims(int16_t wall_type);
 
-// WZD ovr163p04
+// WZD o163p04
 void Allocate_Combat_Base_Blocks(void);
 
-// WZD ovr163p05
+// WZD o163p05
 void Make_Missiles(int16_t missile_count, int16_t target_figure_count, int16_t src_wx, int16_t src_wy, int16_t dst_wx, int16_t dst_wy, int16_t type);
 
-// WZD ovr163p06
-int16_t Combat_Figure_Load(int16_t unit_type, int16_t bufpi);
+// WZD o163p06
+int16_t Load_Combat_Figure(int16_t unit_type, int16_t bufpi);
 
 
 

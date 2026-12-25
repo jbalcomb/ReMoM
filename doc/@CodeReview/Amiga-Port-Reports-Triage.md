@@ -66,14 +66,14 @@ Not in the reporter's list. Each was noticed while checking the item named in th
 
 | ToDo | Item | Where | Verdict | Status | Found under |
 |---|---|---|---|---|---|
-[x] | AF1 | `Update_MovePathMap` — `_landmasses` read without the plane offset | [MainScr.c:6112](../../MoM/src/MainScr.c#L6112), [6168](../../MoM/src/MainScr.c#L6168) | ReMoM | fixed | L10 |
-[x] | AF2 | `Update_MovePathMap` — `Player_Army_At_Square` on the destination instead of the unit's square | [MainScr.c:6123](../../MoM/src/MainScr.c#L6123) | ReMoM | fixed | L10 |
-[x] | AF3 | `Update_MovePathMap` — capacity test inside the loop instead of after it | [MainScr.c:6140](../../MoM/src/MainScr.c#L6140), [6194](../../MoM/src/MainScr.c#L6194) | ReMoM | fixed | L10 |
+[x] | AF1 | `Update_MovePathMap` — `_landmasses` read without the plane offset | [MainScr.c:6085](../../MoM/src/MainScr.c#L6085), [6141](../../MoM/src/MainScr.c#L6141) | ReMoM | fixed | L10 |
+[x] | AF2 | `Update_MovePathMap` — `Player_Army_At_Square` on the destination instead of the unit's square | [MainScr.c:6096](../../MoM/src/MainScr.c#L6096) | ReMoM | fixed | L10 |
+[x] | AF3 | `Update_MovePathMap` — capacity test inside the loop instead of after it | [MainScr.c:6113](../../MoM/src/MainScr.c#L6113), [6167](../../MoM/src/MainScr.c#L6167) | ReMoM | fixed | L10 |
 [x] | AF4 | `Build_RoadBuilder_Stack` — capacity test `<` instead of `<=` | [UNITSTK.c:1309](../../MoM/src/UNITSTK.c#L1309) | ReMoM | fixed (L15b) | L15 |
-[x] | AF5 | XREF note lists `Move_Stack` as a caller of `j_Stack_Moves_Active` | [MainScr.c:4358](../../MoM/src/MainScr.c#L4358) | wrong note | fixed | L16 |
+[x] | AF5 | XREF note lists `Move_Stack` as a caller of `j_Stack_Moves_Active` | [MainScr.c:4334](../../MoM/src/MainScr.c#L4334) | wrong note | fixed | L16 |
 [x] | AF6 | `Cast_Spell_Overland_Do` AI branch reads `var_8`, never written | [SBookScr.c:450](../../MoM/src/SBookScr.c#L450) | OGBUG | `OGBUG` notes in place (renamed `cost_reduction`) | L32 |
-[x] | AF7 | `Notify2` calls `Notify1_Draw` | [GENDRAW.c:1627](../../MoX/src/GENDRAW.c#L1627) | OGBUG | `OGBUG` note in place | L54 |
-[x] | AF8 | `_ai_landmass_war_targets` not reset by New Game | [MOM_DAT.c:906](../../MoX/src/MOM_DAT.c#L906) | Architecture | fixed (L61 reset) | L24 |
+[x] | AF7 | `Notify2` calls `Notify1_Draw` | [GENDRAW.c:1624](../../MoX/src/GENDRAW.c#L1624) | OGBUG | `OGBUG` note in place | L54 |
+[x] | AF8 | `_ai_landmass_war_targets` not reset by New Game | [MOM_DAT.c:904](../../MoX/src/MOM_DAT.c#L904) | Architecture | fixed (L61 reset) | L24 |
 [x] | AF9 | `Cast_Spell_Overland_Do` AI crafting cost: `remaining * cost_reduction / 100` instead of `remaining - (remaining * cost_reduction / 100)` — every AI Enchant Item / Create Artifact ends at cost 0 and is cancelled | [SBookScr.c:485](../../MoM/src/SBookScr.c#L485), [503](../../MoM/src/SBookScr.c#L503) | ReMoM | fixed | L32 |
 [x] | AF10 | `Conquest_Animation` early-return guard tests `loser != NEUTRAL` instead of `loser == NEUTRAL` — no wizard-on-wizard conquest animation ever plays | [CONQUEST.c:370-378](../../MoM/src/CONQUEST.c#L370-L378) | ReMoM | fixed | L58 |
 [x] | AF11 | `_given_chance_to_rename_home_city` not reset by New Game — the second game in a process never offers the home-city rename | [MainScr.c:88](../../MoM/src/MainScr.c#L88) | Architecture | fixed (L61 reset) | L61 |
@@ -88,22 +88,22 @@ The passenger count is decremented for units that do not need a seat. ReMoM decr
 
 | | Function | Loop | ReMoM | Asm |
 |---|---|---|---|---|
-| a | `Update_MovePathMap` | first block (stack on the source square) | [MainScr.c:6132](../../MoM/src/MainScr.c#L6132) | `ovr095/Update_MovePathMap.asm`: `cmp [es:bx+s_UNIT.type], ut_Chosen` / `jbe short loc_7CE1C` |
-| b | `Update_MovePathMap` | second block | [MainScr.c:6185](../../MoM/src/MainScr.c#L6185) | `ovr095/Update_MovePathMap.asm`: `cmp [es:bx+s_UNIT.type], ut_Chosen` / `jbe short loc_7CFD1` |
-| c | `Eval_Move_Path` | units already on the destination | [MainScr.c:6555](../../MoM/src/MainScr.c#L6555) | `ovr097/Eval_Move_Path__WIP.asm`: `cmp [es:bx+s_UNIT.type], ut_Chosen` / `jbe short loc_7E3D6` |
-| d | `Eval_Move_Path` | units moving | [MainScr.c:6570](../../MoM/src/MainScr.c#L6570) | `ovr097/Eval_Move_Path__WIP.asm`: `cmp [es:bx+s_UNIT.type], ut_Chosen` / `jbe short loc_7E477` |
+| a | `Update_MovePathMap` | first block (stack on the source square) | [MainScr.c:6105](../../MoM/src/MainScr.c#L6105) | `ovr095/Update_MovePathMap.asm`: `cmp [es:bx+s_UNIT.type], ut_Chosen` / `jbe short loc_7CE1C` |
+| b | `Update_MovePathMap` | second block | [MainScr.c:6158](../../MoM/src/MainScr.c#L6158) | `ovr095/Update_MovePathMap.asm`: `cmp [es:bx+s_UNIT.type], ut_Chosen` / `jbe short loc_7CFD1` |
+| c | `Eval_Move_Path` | units already on the destination | [MainScr.c:6528](../../MoM/src/MainScr.c#L6528) | `ovr097/Eval_Move_Path__WIP.asm`: `cmp [es:bx+s_UNIT.type], ut_Chosen` / `jbe short loc_7E3D6` |
+| d | `Eval_Move_Path` | units moving | [MainScr.c:6543](../../MoM/src/MainScr.c#L6543) | `ovr097/Eval_Move_Path__WIP.asm`: `cmp [es:bx+s_UNIT.type], ut_Chosen` / `jbe short loc_7E477` |
 
 All four now read `type <= ut_Chosen`.
 
 **Also found** in `Update_MovePathMap`:
 
-- [MainScr.c:6116](../../MoM/src/MainScr.c#L6116) and [6171](../../MoM/src/MainScr.c#L6171) index `_landmasses` without the plane: `_landmasses[(dst_wy * WORLD_WIDTH) + dst_wx]`. The asm adds `wp * e_WORLD_SIZE` both times (`mov ax, [bp+wp]` / `mov dx, e_WORLD_SIZE` / `imul dx`). On Myrror the ocean test reads Arcanus. These are the only two `_landmasses` reads in the tree without the plane offset. **ReMoM.**
-- [MainScr.c:6127](../../MoM/src/MainScr.c#L6127) calls `Player_Army_At_Square(dst_wx, dst_wy, ...)` for the units being checked; the asm pushes `[bp+unit_wy]`, `[bp+unit_wx]` (`loc_7CD62`). **ReMoM.**
+- [MainScr.c:6089](../../MoM/src/MainScr.c#L6089) and [6144](../../MoM/src/MainScr.c#L6144) index `_landmasses` without the plane: `_landmasses[(dst_wy * WORLD_WIDTH) + dst_wx]`. The asm adds `wp * e_WORLD_SIZE` both times (`mov ax, [bp+wp]` / `mov dx, e_WORLD_SIZE` / `imul dx`). On Myrror the ocean test reads Arcanus. These are the only two `_landmasses` reads in the tree without the plane offset. **ReMoM.**
+- [MainScr.c:6100](../../MoM/src/MainScr.c#L6100) calls `Player_Army_At_Square(dst_wx, dst_wy, ...)` for the units being checked; the asm pushes `[bp+unit_wy]`, `[bp+unit_wx]` (`loc_7CD62`). **ReMoM.**
 - In both blocks the capacity test (`(count - 1) <= capacity && count <= 9` -> cost 2) is inside the `for` loop in ReMoM; in the asm it runs once, after the loop (`loc_7CE2D`, `loc_7CFE2`). Same result whenever the loop runs, but with zero units the asm still sets cost 2 and ReMoM does not. **ReMoM** (structural).
 
 ### L11 — `Eval_Move_Path` second loop reads `Units[]` — **ReMoM**
 
-[MainScr.c:6567-6580](../../MoM/src/MainScr.c#L6567-L6580)
+[MainScr.c:6540-6553](../../MoM/src/MainScr.c#L6540-L6553)
 
 The loop that counts the *moving* units' seats iterates `troop_count` but indexes `Units[]` (the units already on the destination). The asm indexes the `troops` parameter:
 
@@ -122,15 +122,15 @@ The asm subtracts one before comparing to the transport capacity:
 
 | | Function | Test | ReMoM | Asm |
 |---|---|---|---|---|
-| a | `Update_MovePathMap` | first block | [MainScr.c:6144](../../MoM/src/MainScr.c#L6144) | `ovr095/Update_MovePathMap.asm`: `mov ax, [bp+checked_troops_boatriders_count]` / `dec ax` / `cmp ax, [bp+dst_troops_carry_capacity]` (`loc_7CE2D`) |
-| b | `Update_MovePathMap` | second block | [MainScr.c:6198](../../MoM/src/MainScr.c#L6198) | same sequence at `loc_7CFE2` |
-| c | `Eval_Move_Path` | destination + moving units | [MainScr.c:6585](../../MoM/src/MainScr.c#L6585) | `ovr097/Eval_Move_Path__WIP.asm`: `mov ax, [bp+dst_boatriders_count]` / `add ax, [bp+src_boatriders_count]` / `dec ax` / `cmp ax, [bp+Transport_Capacity]` |
+| a | `Update_MovePathMap` | first block | [MainScr.c:6117](../../MoM/src/MainScr.c#L6117) | `ovr095/Update_MovePathMap.asm`: `mov ax, [bp+checked_troops_boatriders_count]` / `dec ax` / `cmp ax, [bp+dst_troops_carry_capacity]` (`loc_7CE2D`) |
+| b | `Update_MovePathMap` | second block | [MainScr.c:6171](../../MoM/src/MainScr.c#L6171) | same sequence at `loc_7CFE2` |
+| c | `Eval_Move_Path` | destination + moving units | [MainScr.c:6558](../../MoM/src/MainScr.c#L6558) | `ovr097/Eval_Move_Path__WIP.asm`: `mov ax, [bp+dst_boatriders_count]` / `add ax, [bp+src_boatriders_count]` / `dec ax` / `cmp ax, [bp+Transport_Capacity]` |
 
-ReMoM matches the asm at all three, and the reporter cites the MoM wiki "Transport" page for this behaviour, so the code stays. Each site has an `OGBUG` note on the line above ([6142](../../MoM/src/MainScr.c#L6142), [6196](../../MoM/src/MainScr.c#L6196), [6584](../../MoM/src/MainScr.c#L6584)).
+ReMoM matches the asm at all three, and the reporter cites the MoM wiki "Transport" page for this behaviour, so the code stays. Each site has an `OGBUG` note on the line above ([6115](../../MoM/src/MainScr.c#L6115), [6169](../../MoM/src/MainScr.c#L6169), [6557](../../MoM/src/MainScr.c#L6557)).
 
 ### L13 — `Square_Has_City` skips city 0 and reads one past the end — **ReMoM**
 
-[MainScr.c:6662](../../MoM/src/MainScr.c#L6662)
+[MainScr.c:6635](../../MoM/src/MainScr.c#L6635)
 
 `while((itr_cities++ < _cities) && ...)` increments before the body, so the body sees cities `1.._cities`: city 0 (usually the human's capital) is never found, and `_CITIES[_cities]` is read. The asm is a plain `for` from 0, incrementing at the bottom:
 
@@ -144,7 +144,7 @@ ovr097/Square_Has_City.asm   xor     _CX_itr, _CX_itr
                              jge     short @@Done
 ```
 
-Now `for(itr_cities = 0; (itr_cities < _cities) && (square_has_city == ST_UNDEFINED); itr_cities++)`, the same shape as `Square_Has_City_Dupe` ([MainScr.c:4508](../../MoM/src/MainScr.c#L4508)).
+Now `for(itr_cities = 0; (itr_cities < _cities) && (square_has_city == ST_UNDEFINED); itr_cities++)`, the same shape as `Square_Has_City_Dupe` ([MainScr.c:4483](../../MoM/src/MainScr.c#L4483)).
 
 ### L14 — `Build_Moveable_Stack` — **ReMoM** (a, b; c is the reporter's guard, not needed)
 
@@ -195,7 +195,7 @@ Every call in the full listing (`in/WIZARDS.asm`):
 
 ReMoM's `Stack_Moves` / `Stack_Moves_Active` bodies match the asm functions of the same names (only `Stack_Moves_Active` tests `_unit_stack.active`). If fast units stop with the slow ones, the original does it too.
 
-The reporter was misled by ReMoM's own note at [MainScr.c:4355-4358](../../MoM/src/MainScr.c#L4355-L4358), which lists `Move_Stack` as a caller of `j_Stack_Moves_Active`. That note was wrong — the third caller is `Update_Stack_Active` (`in/WIZARDS.asm` line 110610, inside `proc Update_Stack_Active`). The note now says so.
+The reporter was misled by ReMoM's own note at [MainScr.c:4331-4334](../../MoM/src/MainScr.c#L4331-L4334), which lists `Move_Stack` as a caller of `j_Stack_Moves_Active`. That note was wrong — the third caller is `Update_Stack_Active` (`in/WIZARDS.asm` line 110610, inside `proc Update_Stack_Active`). The note now says so.
 
 ### L17 — leaving a Tower while viewing Myrror lands the stack on Arcanus — **ReMoM, in `Units_In_Tower`**
 
@@ -238,17 +238,17 @@ Now `Turns_To_Build_Road(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _map_plane)` 
 
 ### L20 — unselected engineers count toward road building — **OGBUG**
 
-[Roads.c:148-161](../../MoM/src/Roads.c#L148-L161)
+[Roads.c:147-160](../../MoM/src/Roads.c#L147-L160)
 
-`Road_Build_Screen` sums `Construction` over the whole `_unit_stack` with no `active` test (`ovr069/Road_Build_Screen.asm`, `loc_5B932`). On OK, only the selected builders get the order (`Active_Stack_Roadbuilders`, [Roads.c:206](../../MoM/src/Roads.c#L206)), but `Set_Army_Road_Building` divides each one's `Rd_Constr_Left` by that same whole-stack `m_construction_points` — the asm only reads it (`cmp [m_construction_points], 0` / `idiv [m_construction_points]`), never re-sums it. The estimate matches what happens, but engineers left behind speed up the road. ReMoM is faithful.
+`Road_Build_Screen` sums `Construction` over the whole `_unit_stack` with no `active` test (`ovr069/Road_Build_Screen.asm`, `loc_5B932`). On OK, only the selected builders get the order (`Active_Stack_Roadbuilders`, [Roads.c:205](../../MoM/src/Roads.c#L205)), but `Set_Army_Road_Building` divides each one's `Rd_Constr_Left` by that same whole-stack `m_construction_points` — the asm only reads it (`cmp [m_construction_points], 0` / `idiv [m_construction_points]`), never re-sums it. The estimate matches what happens, but engineers left behind speed up the road. ReMoM is faithful.
 
-Not the reporter's fix (switching the sum to `Active_Stack_Roadbuilders` changes OG behaviour). `OGBUG` note at [Roads.c:147](../../MoM/src/Roads.c#L147).
+Not the reporter's fix (switching the sum to `Active_Stack_Roadbuilders` changes OG behaviour). `OGBUG` note at [Roads.c:146](../../MoM/src/Roads.c#L146).
 
 ## Combat, lairs, AI
 
 ### L23 — `Combat` never sets the defender player for a city or a lair — **ReMoM**
 
-[Combat.c:3094](../../MoM/src/Combat.c#L3094), [3143-3180](../../MoM/src/Combat.c#L3143-L3180)
+[Combat.c:3081](../../MoM/src/Combat.c#L3081), [3130-3167](../../MoM/src/Combat.c#L3130-L3167)
 
 ReMoM's `combat_defender_player_idx` starts at 0 and is set only in `case 0` (stack). For `case 1` (city) and `case 5` (lair) it stays 0 — the human — so the treaty check, the garrison count and everything after them treat the human as the defender.
 
@@ -265,9 +265,9 @@ ovr096/Combat__WIP.asm   loc_7D599:                                ; case 0
                          cmp     _DI_defender_idx, e_NEUTRAL_PLAYER_IDX
 ```
 
-So for a city or lair the original sees the parameter. Callers pass the city owner (`Move_Units` -> `attackee_idx`, see [MainScr.c:5351](../../MoM/src/MainScr.c#L5351)) or `e_NEUTRAL_PLAYER_IDX` (`Lair_Combat_Do`). This is about the value the reads observe, not about how many locals the source declared.
+So for a city or lair the original sees the parameter. Callers pass the city owner (`Move_Units` -> `attackee_idx`, see [MainScr.c:5325](../../MoM/src/MainScr.c#L5325)) or `e_NEUTRAL_PLAYER_IDX` (`Lair_Combat_Do`). This is about the value the reads observe, not about how many locals the source declared.
 
-Now `combat_defender_player_idx = defender_player_idx;` at [Combat.c:3101](../../MoM/src/Combat.c#L3101), next to `defender_idx = defender_player_idx;` — together they hold what `DI` holds after `mov _DI_defender_idx, [bp+defender_player_idx]`. `defender_idx` is used only while `DI` is a unit index (the neutral test and `case 0` `wx`/`wy`/`wp`); `combat_defender_player_idx` only once it is a player index.
+Now `combat_defender_player_idx = defender_player_idx;` at [Combat.c:3088](../../MoM/src/Combat.c#L3088), next to `defender_idx = defender_player_idx;` — together they hold what `DI` holds after `mov _DI_defender_idx, [bp+defender_player_idx]`. `defender_idx` is used only while `DI` is a unit index (the neutral test and `case 0` `wx`/`wy`/`wp`); `combat_defender_player_idx` only once it is a player index.
 
 ### L24 — centroid divide by zero (a, b, c) — **OGBUG**
 
@@ -293,7 +293,7 @@ The missing owner test is not a separate bug: Phase 4 matches units on the squar
 
 ### L26 — unit enchantment applied when no target was chosen — **ReMoM**
 
-[OverSpel.c:1127-1146](../../MoM/src/OverSpel.c#L1127-L1146)
+[OverSpel.c:1123-1142](../../MoM/src/OverSpel.c#L1123-L1142)
 
 After the target is chosen (AI: `AITP_Unit_Enchantment`; human: `Spell_Casting_Screen`), ReMoM always runs the animation and `_UNITS[spell_target_idx].enchantments |= ...`. The asm checks first:
 
@@ -308,7 +308,7 @@ So with no AI target — or a human cancel — the original casts nothing; ReMoM
 
 ### L27 — Nature's Wrath test runs after a failed cast — **ReMoM**
 
-[OverSpel.c:1898-1940](../../MoM/src/OverSpel.c#L1898-L1940)
+[OverSpel.c:1894-1936](../../MoM/src/OverSpel.c#L1894-L1936)
 
 ReMoM's `if(cast_can_continue == ST_TRUE)` covers only the owner loop; the Nature's Wrath test after it runs on every cast, reading whatever `MultiPurpose_Local_Var` last held. In the asm one branch skips both:
 
@@ -339,7 +339,7 @@ ReMoM matches at all three, each with a definite `OGBUG` note directly above. (`
 
 ### L31 — `WIZ_HireHero` clears the human's hero items — **ReMoM**
 
-[Spells132.c:513](../../MoM/src/Spells132.c#L513)
+[Spells132.c:511](../../MoM/src/Spells132.c#L511)
 
 `_players[HUMAN_PLAYER_IDX].Heroes[hero_slot_idx].Items[itr] = ST_UNDEFINED;` — the asm indexes `_players` with `_SI_player_idx` (`ovr132/WIZ_HireHero.asm`, `loc_B4BF6`). When an AI hires into slot N, the human's hero in slot N lost its items. Now `_players[player_idx]`.
 
@@ -387,9 +387,9 @@ The asm clears it at the end of every loop pass; ReMoM never did, so after one m
 
 ### L35 — learn-spell animation reads the wrong row — **ReMoM**
 
-[Spellbook.c:2187](../../MoM/src/Spellbook.c#L2187), [2216](../../MoM/src/Spellbook.c#L2216), [2361](../../MoM/src/Spellbook.c#L2361)
+[Spellbook.c:2170](../../MoM/src/Spellbook.c#L2170), [2199](../../MoM/src/Spellbook.c#L2199), [2344](../../MoM/src/Spellbook.c#L2344)
 
-The original uses one global for the row: `Learn_Spell_Animation` writes `[GUI_Multipurpose_Int]` (`ovr118/Learn_Spell_Animation.asm` lines 211, 301) and the decode draw reads it. ReMoM writes `m_spell_list_count` — a variable it introduced ("DNE in Dasm; uses GUI_Multipurpose_Int", [Spellbook.c:360](../../MoM/src/Spellbook.c#L360)) — while `Learn_Spell_Animation_Decode_Draw` reads `GUI_Multipurpose_Int`. Now both writes (2187, 2216) go to `GUI_Multipurpose_Int`, with a `TODO` to move the pair to `m_spell_list_count` together.
+The original uses one global for the row: `Learn_Spell_Animation` writes `[GUI_Multipurpose_Int]` (`ovr118/Learn_Spell_Animation.asm` lines 211, 301) and the decode draw reads it. ReMoM writes `m_spell_list_count` — a variable it introduced ("DNE in Dasm; uses GUI_Multipurpose_Int", [Spellbook.c:344](../../MoM/src/Spellbook.c#L344)) — while `Learn_Spell_Animation_Decode_Draw` reads `GUI_Multipurpose_Int`. Now both writes (2187, 2216) go to `GUI_Multipurpose_Int`, with a `TODO` to move the pair to `m_spell_list_count` together.
 
 ### L36 — summon map focus — **fixed in v0.0.9**
 
@@ -417,13 +417,13 @@ ovr102/Hero_LevelUp_Popup_Draw.asm   sar     ax, 1
 |---|---|---|
 | a | [LVLMAKE.c:228](../../MoM/src/LVLMAKE.c#L228) | fixed (`sizeof`, original kept under `/*HACK */`) |
 | b | [ProdScr.c:411](../../MoM/src/ProdScr.c#L411) | fixed — the reported one (`product_fields[]` was overwritten) |
-| c | [UnitView.c:2538](../../MoM/src/UnitView.c#L2538) | fixed |
+| c | [UnitView.c:2532](../../MoM/src/UnitView.c#L2532) | fixed |
 
 The original is an array of 40 records of 38 bytes = 1520. ReMoM reshaped it into a struct of arrays whose `picts[]` is `SAMB_INT` (pointer-sized), so on 64-bit it is 1760 bytes, but the `Near_Allocate_Next(1520)` constant was kept. The tail overruns the next near allocation (`product_fields[]` on the production screen). The constant is faithful; the struct is not. Fix: `Near_Allocate_Next(sizeof(struct s_UV_List))`.
 
 ### L41 — selling a building removes the wrong building in the wrong city — **ReMoM, in the prototype** (same as #19)
 
-[City_ovr55.c:1064](../../MoM/src/City_ovr55.c#L1064), [CityScr.c:808](../../MoM/src/CityScr.c#L808)
+[City_ovr55.c:1063](../../MoM/src/City_ovr55.c#L1063), [CityScr.c:808](../../MoM/src/CityScr.c#L808)
 
 The asm frame puts the building first:
 
@@ -493,16 +493,16 @@ ovr144/Outpost_Cityscape_Draw.asm   mov     ax, [bp+race_house_type]
                                     push    [cityscape_houses_seg+bx]      ; byte offset into 2-byte entries
 ```
 
-`* 10` is a byte offset into an array of segment words, i.e. element `* 5` — as ReMoM already does at [CITYSCAP.c:1379](../../MoM/src/CITYSCAP.c#L1379). Now `cityscape_houses_seg[(race_house_type * 5)]` at both lines.
+`* 10` is a byte offset into an array of segment words, i.e. element `* 5` — as ReMoM already does at [CITYSCAP.c:1376](../../MoM/src/CITYSCAP.c#L1376). Now `cityscape_houses_seg[(race_house_type * 5)]` at both lines.
 
 ### L44 — `Building_Allows_List` (a, b) — **ReMoM**
 
 | | Problem | ReMoM | Asm (`ovr056/Building_Allows_List__WIP.asm`) | Status |
 |---|---|---|---|---|
 | a | `reqd_bldg_1 == bldg_idx && reqd_bldg_2 == bldg_idx` | [ProdScr.c:672-676](../../MoM/src/ProdScr.c#L672-L676) | `jz loc_4F00E` after each compare — either matches | fixed: `\|\|` |
-| b | unit half was `// TODO` | [ProdScr.c:717-747](../../MoM/src/ProdScr.c#L717-L747) | `loc_4F101`–`loc_4F1B4`: race is the city's or `rt_Standard`; unit requires `bldg_idx`; either prerequisite `!= bs_NotBuilt`; add `100 + itr` | fixed, reconstructed from the asm (not the reporter's version, which used `0` for `rt_Standard` and `bs_NotBuilt`) |
+| b | unit half was `// TODO` | [ProdScr.c:717-744](../../MoM/src/ProdScr.c#L717-L744) | `loc_4F101`–`loc_4F1B4`: race is the city's or `rt_Standard`; unit requires `bldg_idx`; either prerequisite `!= bs_NotBuilt`; add `100 + itr` | fixed, reconstructed from the asm (not the reporter's version, which used `0` for `rt_Standard` and `bs_NotBuilt`) |
 
-Also: the helper `BLD_AllowedByRace__WIP_TRUE` was a stub (`return Building`); now `City_Race_Can_Unlock_Building` ([ProdScr.c:1216](../../MoM/src/ProdScr.c#L1216)), reconstructed from `ovr056/BLD_AllowedByRace__WIP_TRUE.asm` — returns the building only if a prerequisite is unbuilt and the race's `cant_build` list, propagated 50 passes through the prerequisite tree, does not exclude it. The first parameter is never read (`uu_allowed_by_bldg_idx`).
+Also: the helper `BLD_AllowedByRace__WIP_TRUE` was a stub (`return Building`); now `City_Race_Can_Unlock_Building` ([ProdScr.c:1213](../../MoM/src/ProdScr.c#L1213)), reconstructed from `ovr056/BLD_AllowedByRace__WIP_TRUE.asm` — returns the building only if a prerequisite is unbuilt and the race's `cant_build` list, propagated 50 passes through the prerequisite tree, does not exclude it. The first parameter is never read (`uu_allowed_by_bldg_idx`).
 
 `reqd_terrain` is a union alias of `reqd_bldg_1`, so the terrain branch matches.
 
@@ -528,13 +528,13 @@ In the original, Continue launches a fresh `WIZARDS.EXE` (`GAME_WizardsLaunch(e_
 
 ### L47 — minimap shows unexplored enemy cities — **ReMoM**
 
-[MainScr_Maps.c:3224](../../MoM/src/MainScr_Maps.c#L3224)
+[MainScr_Maps.c:3210](../../MoM/src/MainScr_Maps.c#L3210)
 
-The `// DELETEME` line just above used the city's square; the macro replacement switched to `minimap_square_x/y` — leftovers from the terrain loop. The asm tests the city square (`ovr150/Create_Reduced_Map_Picture.asm`: `explore_data_ptr[(_DI_city_world_y * e_WORLD_WIDTH) + _SI_city_world_x]`). Now `GET_SQUARE_EXPLORED(city_world_x, city_world_y, wp)` ([MainScr_Maps.c:3223](../../MoM/src/MainScr_Maps.c#L3223)).
+The `// DELETEME` line just above used the city's square; the macro replacement switched to `minimap_square_x/y` — leftovers from the terrain loop. The asm tests the city square (`ovr150/Create_Reduced_Map_Picture.asm`: `explore_data_ptr[(_DI_city_world_y * e_WORLD_WIDTH) + _SI_city_world_x]`). Now `GET_SQUARE_EXPLORED(city_world_x, city_world_y, wp)` ([MainScr_Maps.c:3209](../../MoM/src/MainScr_Maps.c#L3209)).
 
 ### L48 — `Create_Blank_Picture` fills pixels 1..length — **ReMoM**
 
-[FLIC_Draw.c:881-901](../../MoX/src/FLIC_Draw.c#L881-L901)
+[FLIC_Draw.c:848-868](../../MoX/src/FLIC_Draw.c#L848-L868)
 
 ```
 seg030/Create_Blank_Picture.asm   mov     di, 16                       ; SZ_FLIC_HDR
@@ -543,11 +543,11 @@ seg030/Create_Blank_Picture.asm   mov     di, 16                       ; SZ_FLIC
                                   rep stosb
 ```
 
-The original fills `length` bytes from the first pixel. `while(itr_length++ < length)` writes pixels 1..length: pixel 0 is left as-is and one byte past the picture is written. Now a `for` from 0 to `length - 1` ([FLIC_Draw.c:897](../../MoX/src/FLIC_Draw.c#L897)).
+The original fills `length` bytes from the first pixel. `while(itr_length++ < length)` writes pixels 1..length: pixel 0 is left as-is and one byte past the picture is written. Now a `for` from 0 to `length - 1` ([FLIC_Draw.c:864](../../MoX/src/FLIC_Draw.c#L864)).
 
 ### L49 — BUILD/PURIFY button stays after the stack is gone — **ReMoM**
 
-[MainScr.c:2037-2060](../../MoM/src/MainScr.c#L2037-L2060)
+[MainScr.c:2028-2051](../../MoM/src/MainScr.c#L2028-L2051)
 
 ```
 ovr057/Add_Unit_Action_Fields.asm   cmp     [_unit_stack_count], 0
@@ -562,7 +562,7 @@ In the asm the special-button test is nested inside `_unit_stack_count > 0`; ReM
 | | Problem | Status |
 |---|---|---|
 | a | `y = m_cartograph_x + wy * 4 ...` for units and cities; the asm adds `[m_cartograph_y]` | fixed: [AdvsrScr.c:1549](../../MoM/src/AdvsrScr.c#L1549), [1584](../../MoM/src/AdvsrScr.c#L1584) |
-| b | terrain map was a `/* HACK */` empty picture; `Cartograph_Screen_Draw_Map_Terrain__NOWORKIE` unfinished | reconstructed from `ovr150/Cartograph_Screen_Draw_Map_Terrain__NOWORKIE.asm` as [Cartograph_Screen_Draw_Map_Terrain](../../MoM/src/MainScr_Maps.c#L3282) (color LUT at `cartograph_seg[0]`, picture at +16 paragraphs, 4x4 samples of each terrain picture, partial-explore edges via `off_DAFD8[flag - 1]`); caller draws `cartograph_seg + 16 paragraphs` |
+| b | terrain map was a `/* HACK */` empty picture; `Cartograph_Screen_Draw_Map_Terrain__NOWORKIE` unfinished | reconstructed from `ovr150/Cartograph_Screen_Draw_Map_Terrain__NOWORKIE.asm` as [Cartograph_Screen_Draw_Map_Terrain](../../MoM/src/MainScr_Maps.c#L3268) (color LUT at `cartograph_seg[0]`, picture at +16 paragraphs, 4x4 samples of each terrain picture, partial-explore edges via `off_DAFD8[flag - 1]`); caller draws `cartograph_seg + 16 paragraphs` |
 
 Not the reporter's version (explored squares in minimap colours). Also fixed in the caller while matching it to the asm: tower dot colour 140 (`ST_GREEN`, was 7), unit owner test against `_current_player_idx` (`[_human_player_idx]` in the Dasm), and `var_8` split into `legend_row` / `uu_drew_neutral_city`.
 
@@ -590,7 +590,7 @@ Builds and passes DeMoM; screen confirmed in game. All four Cartographer functio
 
 ### L52 — banner screen covers the wizard name's shadow — **ReMoM**
 
-[NewGame.c:3084](../../MoM/src/NewGame.c#L3084)
+[NewGame.c:3082](../../MoM/src/NewGame.c#L3082)
 
 `MAGIC/ovr050/Newgame_Screen_7_Draw__WIP.asm` makes four `Print_Centered` calls: the title, then the name at x = 78, 77, 77 (shadow, shadow, light). ReMoM has a fifth — `Print_Centered(77, 120, ...)` after the light text — with no asm counterpart. Now removed; the three name prints are (78,120), (77,120), (77,119) as in the asm.
 
@@ -602,7 +602,7 @@ Builds and passes DeMoM; screen confirmed in game. All four Cartographer functio
 
 ### L54 — `Notify2` box runs past x = 319 with the Chaos mascot — **OGBUG**
 
-[GENDRAW.c:1596-1604](../../MoX/src/GENDRAW.c#L1596-L1604)
+[GENDRAW.c:1593-1601](../../MoX/src/GENDRAW.c#L1593-L1601)
 
 ```
 ovr149/Notify2.asm   cmp     [notify2_mascot_x1+bx], 0
@@ -612,7 +612,7 @@ ovr149/Notify2.asm   cmp     [notify2_mascot_x1+bx], 0
                      mov     [message_box_x], ax
 ```
 
-ReMoM matches. With the Chaos mascot (`x1 = -22`) and a full-width paragraph the original's box also runs off the right edge; on DOS it wraps into the next scanline the same way. `OGBUG` note at [GENDRAW.c:1596](../../MoX/src/GENDRAW.c#L1596); the reporter's shift-left fix is not taken.
+ReMoM matches. With the Chaos mascot (`x1 = -22`) and a full-width paragraph the original's box also runs off the right edge; on DOS it wraps into the next scanline the same way. `OGBUG` note at [GENDRAW.c:1593](../../MoX/src/GENDRAW.c#L1593); the reporter's shift-left fix is not taken.
 
 Also checked: `Notify2` calling `Notify1_Draw()` (marked `BUGBUG` in ReMoM) — the asm does it too (`call near ptr Notify1_Draw`). **OGBUG**, correctly left.
 
@@ -622,17 +622,17 @@ Also checked: `Notify2` calling `Notify1_Draw()` (marked `BUGBUG` in ReMoM) — 
 
 [MOM_SCR.c:147](../../MoM/src/MOM_SCR.c#L147), [189](../../MoM/src/MOM_SCR.c#L189)
 
-Both calls are ReMoM `/* HACK */` lines with no asm counterpart: in the original, WIZARDS.EXE loaded these resources once at start-up. Each visit carves new arenas from the never-freed static pool. Decided: load once. `Load_WZD_Resources_Once()` ([LOADER.c:238](../../MoM/src/LOADER.c#L238)) guards with `g_wzd_resources_loaded`; both `MOM_SCR.c` sites ([148](../../MoM/src/MOM_SCR.c#L148), [198](../../MoM/src/MOM_SCR.c#L198)) call it.
+Both calls are ReMoM `/* HACK */` lines with no asm counterpart: in the original, WIZARDS.EXE loaded these resources once at start-up. Each visit carves new arenas from the never-freed static pool. Decided: load once. `Load_WZD_Resources_Once()` ([LOADER.c:236](../../MoM/src/LOADER.c#L236)) guards with `g_wzd_resources_loaded`; both `MOM_SCR.c` sites ([148](../../MoM/src/MOM_SCR.c#L148), [198](../../MoM/src/MOM_SCR.c#L198)) call it.
 
 ### L58 — `Open_File_Animation__HACK` leaks a pool arena per call — **Architecture**
 
-[FLIC_Draw.c:2243](../../MoX/src/FLIC_Draw.c#L2243)
+[FLIC_Draw.c:2203](../../MoX/src/FLIC_Draw.c#L2203)
 
 The original streams the animation: `Open_File_Animation` loads up to 16300 bytes of the entry into logical page 0 of the `VGAFILEH` EMM handle, and `Draw_File_Animation` loads one frame at a time into page 1 and draws it from there. ReMoM's `__HACK` replacements called `LBX_Load` (a new `sa_Single` arena) on every open. Decided: the faithful module, with `_VGAFILEH_seg` (the platform's EMM page stand-in) as the one reusable buffer.
 
-- seg030: `Open_File_Animation`, `Draw_File_Animation`, `Load_File_Animation_Frame`, `Get_File_Animation_Frame`, `Set_File_Animation_Frame` in [FLIC_Draw.c](../../MoX/src/FLIC_Draw.c#L2250); seg010 `LBX_Get_Entry_Data` in [LBX_Load.c:870](../../MoX/src/LBX_Load.c#L870).
+- seg030: `Open_File_Animation`, `Draw_File_Animation`, `Load_File_Animation_Frame`, `Get_File_Animation_Frame`, `Set_File_Animation_Frame` in [FLIC_Draw.c](../../MoX/src/FLIC_Draw.c#L2210); seg010 `LBX_Get_Entry_Data` in [LBX_Load.c:852](../../MoX/src/LBX_Load.c#L852).
 - seg025: `Draw_File_Animation_Frame_ASM`, `Map_File_Animation_Frame_ASM` and `Remap_Draw_File_Animation_Frame_ASM`, translated to C in [file_ani.c](../../MoX/src/file_ani.c); linear screen buffer instead of planar VGA, and the frame-data offset passed as a parameter instead of in SI.
-- The seg009 DOS wrappers (`lbx_seek`, `lbx_read_sgmt`) are direct `fseek`/`fread`, as everywhere else in `LBX_Load.c`.
+- The seg009 DOS wrappers (`LBX_Seek`, `LBX_Read_Segment`) are direct `fseek`/`fread`, as everywhere else in `LBX_Load.c`.
 - The size check is `>= 65536` (the asm errors once the high word is 1).
 
 Exercised by `demo_vga conquest <winner> <loser>` ([effect_conquest.c](../../demo/effect_conquest.c)), whose stages 11-18 stream and draw the ZAP file animation (CONQUEST.LBX 17); windowless runs reach stage 31 without error. Building it found AF10. The drawn zap was checked in the game and works.
@@ -641,17 +641,17 @@ Exercised by `demo_vga conquest <winner> <loser>` ([effect_conquest.c](../../dem
 
 The original reached a new game through a fresh `MAGIC.EXE` / `WIZARDS.EXE`, so every data segment started clean: the in-game Quit respawned `MAGIC.EXE` (the commented-out `Respawn` at [LoadScr.c:463](../../MoM/src/LoadScr.c#L463)). ReMoM runs everything in one process, so anything a new game does not write itself kept the previous game's value. This is the root of AF8 and AF11.
 
-**Fix:** `Reset_Game_State()` ([MOM_SCR.c:73-111](../../MoM/src/MOM_SCR.c#L73-L111)) puts the data a new game relies on back to what a fresh process has. It runs on the way back into the Main Menu from a game ([MOM_SCR.c:166-171](../../MoM/src/MOM_SCR.c#L166-L171)) — the point where the original respawned — guarded by `dirty_game_state`, which the Main Screen case sets ([MOM_SCR.c:400](../../MoM/src/MOM_SCR.c#L400)). Every way into a game (New Game, Continue, the menu's Load) reaches the Main Screen; the first Main Menu entry at start-up does not reset, so the first game is unchanged, and the in-game Load never passes through the menu, as in the original.
+**Fix:** `Reset_Game_State()` ([MOM_SCR.c:73-111](../../MoM/src/MOM_SCR.c#L73-L111)) puts the data a new game relies on back to what a fresh process has. It runs on the way back into the Main Menu from a game ([MOM_SCR.c:166-171](../../MoM/src/MOM_SCR.c#L166-L171)) — the point where the original respawned — guarded by `dirty_game_state`, which the Main Screen case sets ([MOM_SCR.c:398](../../MoM/src/MOM_SCR.c#L398)). Every way into a game (New Game, Continue, the menu's Load) reaches the Main Screen; the first Main Menu entry at start-up does not reset, so the first game is unchanged, and the in-game Load never passes through the menu, as in the original.
 
 | Reset | Fresh-process value | Why |
 |---|---|---|
-| re-seed as start-up ([Init.c:75-83](../../MoM/src/Init.c#L75-L83)) | `Set_Random_Seed(_cmd_line_seed)` / `Randomize()` | world generation otherwise starts from game 1's random state |
+| re-seed as start-up ([Init.c:74-82](../../MoM/src/Init.c#L74-L82)) | `Set_Random_Seed(_cmd_line_seed)` / `Randomize()` | world generation otherwise starts from game 1's random state |
 | `_turn` | 0 | nothing in the game writes 0; with it stale the turn-0 rename popup (AF11) is skipped too |
 | `_given_chance_to_rename_home_city` | `ST_FALSE` | AF11 |
 | `magic_master_idx`, `m_magic_winner_idx` | `ST_UNDEFINED` | end-of-game winner |
 | `_players[]` (whole array, includes AF8's `_ai_landmass_war_targets` and `research_spells`) | 0 (static) | New Game leaves diplomacy, historian, research progress, ratios, `magic_strategy` etc. alone; stale `research_spells` blocked `Player_Research_Spells` from marking any spell researchable |
-| `_CITIES`, `_LAIRS`, `_UNITS`, `_ITEMS` | `POOL_SENTINEL_BYTE` (0xCC) | neutral-city creation ([MAPGEN.c:5693-5734](../../MoM/src/MAPGEN.c#L5693-L5734)) never writes `farmer_count` / `food_units` / `production_units`, which the first city calculation reads; lairs 99-101 are never generated but `Set_Upper_Lair_Guardian_Count` rescales all `NUM_LAIRS`; units and items past this game's count kept game 1's |
-| first 16 bytes of `_UNITS`, `_ITEMS`, `_LAIRS` | the `Allocate_Space` block header | those pointers *are* the block header ([Allocate.c:349-370](../../MoX/src/Allocate.c#L349-L370)), so element 0 starts on it; saved at the first Main Menu entry ([MOM_SCR.c:172-178](../../MoM/src/MOM_SCR.c#L172-L178)) and copied back after the fill |
+| `_CITIES`, `_LAIRS`, `_UNITS`, `_ITEMS` | `POOL_SENTINEL_BYTE` (0xCC) | neutral-city creation ([MAPGEN.c:5687-5728](../../MoM/src/MAPGEN.c#L5687-L5728)) never writes `farmer_count` / `food_units` / `production_units`, which the first city calculation reads; lairs 99-101 are never generated but `Set_Upper_Lair_Guardian_Count` rescales all `NUM_LAIRS`; units and items past this game's count kept game 1's |
+| first 16 bytes of `_UNITS`, `_ITEMS`, `_LAIRS` | the `Allocate_Space` block header | those pointers *are* the block header ([Allocate.c:330-351](../../MoX/src/Allocate.c#L330-L351)), so element 0 starts on it; saved at the first Main Menu entry ([MOM_SCR.c:172-178](../../MoM/src/MOM_SCR.c#L172-L178)) and copied back after the fill |
 
 **Test:** `DeMoM_L61_*` ([tests/CMakeLists.txt](../../tests/CMakeLists.txt)). Two runs, both `DeMoM --menu --seed1 12345`, both creating their games through the New Game screens:
 
@@ -662,9 +662,9 @@ The original reached a new game through a fresh `MAGIC.EXE` / `WIZARDS.EXE`, so 
 
 ### AF8 — `_ai_landmass_war_targets` survives into the next game — **Architecture**
 
-[MOM_DAT.c:906](../../MoX/src/MOM_DAT.c#L906)
+[MOM_DAT.c:904](../../MoX/src/MOM_DAT.c#L904)
 
-Split out of L24. The original ran `MAGIC.EXE` (new game) and then a fresh `WIZARDS.EXE`, so this WIZARDS.EXE data started from its load image every game. ReMoM is one process, and nothing resets the array between games, so an AI war target from the previous map can name a landmass that does not exist on the new one — which is how the reporter reached the zero dock-square count in L24. One instance of L61. Fixed by L61's per-game reset: the array lives inside `_players[5].spells_list` ([ALLOC.c:300-301](../../MoM/src/ALLOC.c#L300-L301)), which the reset zeroes with the rest of `_players`. `DeMoM_L61_Compare` covers it — game 1 plays 3 turns, after which players 1-4 have non-zero targets on both planes.
+Split out of L24. The original ran `MAGIC.EXE` (new game) and then a fresh `WIZARDS.EXE`, so this WIZARDS.EXE data started from its load image every game. ReMoM is one process, and nothing resets the array between games, so an AI war target from the previous map can name a landmass that does not exist on the new one — which is how the reporter reached the zero dock-square count in L24. One instance of L61. Fixed by L61's per-game reset: the array lives inside `_players[5].spells_list` ([ALLOC.c:297-298](../../MoM/src/ALLOC.c#L297-L298)), which the reset zeroes with the rest of `_players`. `DeMoM_L61_Compare` covers it — game 1 plays 3 turns, after which players 1-4 have non-zero targets on both planes.
 
 ### AF9 — AI crafting cost formula drops `remaining -` — **ReMoM**
 
@@ -711,6 +711,6 @@ The asm returns only when the winner is a wizard and the loser is neutral. ReMoM
 
 ### AF11 — `_given_chance_to_rename_home_city` survives into the next game — **Architecture**
 
-[MainScr.c:88](../../MoM/src/MainScr.c#L88), [1934-1951](../../MoM/src/MainScr.c#L1934-L1951)
+[MainScr.c:88](../../MoM/src/MainScr.c#L88), [1925-1942](../../MoM/src/MainScr.c#L1925-L1942)
 
 Found by the L61 feasibility run (game 1 → Quit → Main Menu → New Game through the UI, windowless). `Main_Screen` offers the rename popup when `_turn == 0` and this flag is `ST_FALSE`, then sets it `ST_TRUE`. It starts `ST_FALSE` only from the load image, and nothing clears it, so in the second game the popup never appears. One instance of L61. Fixed by L61's per-game reset, which sets it back to `ST_FALSE` (and `_turn` back to 0, which the popup also needs).

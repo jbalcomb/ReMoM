@@ -22,7 +22,7 @@ Status legend: **[done-done]** reviewed 1:1 + doc + builds · **[impl]** substan
 | Function | Loc | Status | What it does |
 |---|---|---|---|
 | `Combat_Cast_Spell` | [CMBMAGIC.c:218](../MoM/src/CMBMAGIC.c#L218) | **done-done** | AI-branch cast dispatcher; [walkthrough](@CodeReview/Combat-Spell_Cast.md) |
-| `AITP_Combat_Spell` | [Combat.c:11650](../MoM/src/Combat.c#L11650) | **done-done** | combined combat target picker; [walkthrough](ComputerPlayer/Combat-AITP_Combat_Spell.md) |
+| `AITP_Combat_Spell` | [Combat.c:11631](../MoM/src/Combat.c#L11631) | **done-done** | combined combat target picker; [walkthrough](ComputerPlayer/Combat-AITP_Combat_Spell.md) |
 | `Combat_Spell_Dispel_Attempt` | [Spells133.c:653](../MoM/src/Spells133.c#L653) | **impl** (builds clean) | counter/node dispel roll; was `Combat_Spell_Dispel_Attempt`; arg order verified vs asm |
 | `Combat_Spell_Counter_Message` | [Spells133.c:532](../MoM/src/Spells133.c#L532) | **impl** (builds clean) | "Counter Magic" popup; was `Combat_Spell_Counter_Message`; arg order verified vs asm |
 | `AI_Select_Combat_Spell` | [Combat.c:24565](../MoM/src/Combat.c#L24565) | **impl** | builds castable list, scores via `AI_Score_Combat_Spell`, returns best |
@@ -30,17 +30,17 @@ Status legend: **[done-done]** reviewed 1:1 + doc + builds · **[impl]** substan
 | `AI_Build_Castable_Combat_Spell_List` | [Combat.c:25959](../MoM/src/Combat.c#L25959) | **impl** | affordable-spell list (wizard vs unit vs creature realm sets); count → `GUI_Multipurpose_Int` |
 | `AI_Prepare_Combat_Realm_Threats` | [Combat.c:25792](../MoM/src/Combat.c#L25792) | **impl** | sets attacker/defender realm bitmasks; calls `AI_Build_Unit_Realm_Threat_Percentages` ×2 |
 | `AI_Build_Unit_Realm_Threat_Percentages` | [Combat.c:25860](../MoM/src/Combat.c#L25860) | **impl** | per-realm attack tally → percentages |
-| `AITP_DarknessLight` | [Combat.c:12065](../MoM/src/Combat.c#L12065) | **impl** | active Life/Death-race unit → 99 |
-| `AITP_Healing` | [Combat.c:12099](../MoM/src/Combat.c#L12099) | **impl** | own unit missing most HP, weighted by attack |
-| `AITP_WarpWood` | [Combat.c:12144](../MoM/src/Combat.c#L12144) | **impl** | enemy missile unit by ammo value |
-| `AITP_WarpCreature` | [Combat.c:12196](../MoM/src/Combat.c#L12196) | **impl** | enemy normal unit by attack × resist-fail |
-| `AITP_DispelMagic` | [Combat.c:12260](../MoM/src/Combat.c#L12260) | **impl** | two-phase: own debuffs vs enemy enchantments |
-| `AITP_HolyWord` | [Combat.c:13068](../MoM/src/Combat.c#L13068) | **impl** | eligible enemy fantastic unit → 99 |
-| `AITP_EarthToMud` | [Combat.c:14588](../MoM/src/Combat.c#L14588) | **impl** | grid scan, mud near enemies vs own units |
-| `AITP_Disrupt` | [Combat.c:14708](../MoM/src/Combat.c#L14708) | **impl** | five wall-square probes (attacker vs walled city) |
-| `AITP_CracksCall` | [Combat.c:14763](../MoM/src/Combat.c#L14763) | **impl** | strongest visible enemy ground unit + wall fallback |
-| `AITP_RecallHero` | [Combat.c:14876](../MoM/src/Combat.c#L14876) | **impl** | own hero in most danger (excludes own-fortress battle) |
-| `AITP_Disintegrate` | [Combat.c:12245](../MoM/src/Combat.c#L12245) | **missing** | comment-only; likely not needed (see notes) |
+| `AITP_DarknessLight` | [Combat.c:12046](../MoM/src/Combat.c#L12046) | **impl** | active Life/Death-race unit → 99 |
+| `AITP_Healing` | [Combat.c:12080](../MoM/src/Combat.c#L12080) | **impl** | own unit missing most HP, weighted by attack |
+| `AITP_WarpWood` | [Combat.c:12125](../MoM/src/Combat.c#L12125) | **impl** | enemy missile unit by ammo value |
+| `AITP_WarpCreature` | [Combat.c:12177](../MoM/src/Combat.c#L12177) | **impl** | enemy normal unit by attack × resist-fail |
+| `AITP_DispelMagic` | [Combat.c:12241](../MoM/src/Combat.c#L12241) | **impl** | two-phase: own debuffs vs enemy enchantments |
+| `AITP_HolyWord` | [Combat.c:13049](../MoM/src/Combat.c#L13049) | **impl** | eligible enemy fantastic unit → 99 |
+| `AITP_EarthToMud` | [Combat.c:14569](../MoM/src/Combat.c#L14569) | **impl** | grid scan, mud near enemies vs own units |
+| `AITP_Disrupt` | [Combat.c:14689](../MoM/src/Combat.c#L14689) | **impl** | five wall-square probes (attacker vs walled city) |
+| `AITP_CracksCall` | [Combat.c:14744](../MoM/src/Combat.c#L14744) | **impl** | strongest visible enemy ground unit + wall fallback |
+| `AITP_RecallHero` | [Combat.c:14857](../MoM/src/Combat.c#L14857) | **impl** | own hero in most danger (excludes own-fortress battle) |
+| `AITP_Disintegrate` | [Combat.c:12226](../MoM/src/Combat.c#L12226) | **missing** | comment-only; likely not needed (see notes) |
 
 # To-Do List
 

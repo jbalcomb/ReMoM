@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <cstring>
 
 #include "../src/MOX_BASE.h"
 #include "../src/Fonts.h"
@@ -337,4 +338,26 @@ TEST_F(Cycle_Palette_Color_test, SecondCall_RedPrimary_InterpolatesSecondaries)
     EXPECT_EQ(r, Scale(20));
     EXPECT_EQ(g, Scale(15));
     EXPECT_EQ(b, Scale(5));
+}
+
+// ============================================================================
+// Get_Font_Height — reads the height word at FONT_HDR_POS_HEIGHT in the font style data
+// ============================================================================
+TEST(Get_Font_Height_test, ReadsHeightWordFromFontStyleData)
+{
+    uint8_t style_data[32];
+    SAMB_ptr saved_font_style_data = font_style_data;
+
+    memset(style_data, 0xFF, sizeof(style_data));
+    style_data[FONT_HDR_POS_HEIGHT] = 0x0B;
+    style_data[FONT_HDR_POS_HEIGHT + 1] = 0x00;
+    font_style_data = style_data;
+
+    EXPECT_EQ(Get_Font_Height(), 11);
+
+    style_data[FONT_HDR_POS_HEIGHT] = 0x34;
+    style_data[FONT_HDR_POS_HEIGHT + 1] = 0x12;
+    EXPECT_EQ(Get_Font_Height(), 0x1234);
+
+    font_style_data = saved_font_style_data;
 }

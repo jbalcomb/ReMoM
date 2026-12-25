@@ -21,7 +21,7 @@ extern "C" {
 */
 
 // WZD o164p01
-void NPC_Excess_Garrison(void);
+void Remove_Excess_NPC_Garrison(void);
 
 // WZD o164p02
 void Make_Monsters(void);
@@ -30,7 +30,7 @@ void Make_Monsters(void);
 void Make_Raiders(void);
 
 // WZD o164p04
-int16_t NPC_Destinations(void);
+int16_t Move_NPCs(void);
 
 // WZD o164p05
 void Allocate_AI_Data(void);

@@ -16,10 +16,10 @@ SAMB_ptr Reload_Melee_Sound(int16_t battle_unit_idx);
 #endif
 
 /*
-    Both cases leave through the LBX error path: Error_Handler() -> Exit_With_Message() -> Quit_With_Message() -> exit(EXIT_FAILURE).
+    Both cases leave through the LBX error path: Error_Handler() -> Exit_With_Message() -> Dos_Exit_With_Message() -> exit(EXIT_FAILURE).
     Outside bin/Debug the .LBX file is not found; in bin/Debug it opens and the load fails later.  The message goes to the log, not stderr,
     so the check is the exit code: a crash (access violation) or any other exit status fails the test.
-    Quit_With_Message() waits for a key when stdin is a console, so run MOM_tests.exe with stdin redirected (ctest does).
+    Dos_Exit_With_Message() waits for a key when stdin is a console, so run MOM_tests.exe with stdin redirected (ctest does).
 */
 class Reload_Melee_Sound_test : public ::testing::Test
 {

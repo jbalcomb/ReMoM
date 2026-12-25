@@ -14,7 +14,7 @@ C:\STU\devel\ReMoM\doc\@TODO\BUGS_AND_QUIRKS.txt  (from binaryalgorithm)
 
 ## New Code
 Cartographer_Screen() |-> Cartograph_Screen_Draw_Map() |-> Cartograph_Screen_Draw_Map_Terrain()
-// WZD o150p18  // sub_DAFF4()  int16_t Square_Is_Sailable__NIU(int16_t wx, int16_t wy, int16_t wp)
+// WZD o150p18  // sub_DAFF4()  int16_t Square_Is_Sailable2(int16_t wx, int16_t wy, int16_t wp)
 // WZD s161p24  int16_t Square_Is_Sailable(int16_t wx, int16_t wy, int16_t wp)
 Powergraph_Screen() |-> Powergraph_Screen_Draw() |-> Powergraph_Draw_Wizard_History()
 TaxCollector_Window()

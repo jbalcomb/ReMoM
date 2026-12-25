@@ -227,7 +227,7 @@ void DBG_Count_Battle_Units(void)
 void DBG_Snapshot_Battle_Units(void)
 {
     int16_t count = _combat_total_unit_count;
-    LOG_DEBUG(LOG_CAT_COMBAT, "[Combat_Screen] snapshot: _units=%d  _combat_total_unit_count=%d", _units, _combat_total_unit_count);
+    LOG_DEBUG(LOG_CAT_COMBAT, "[Tactical_Combat] snapshot: _units=%d  _combat_total_unit_count=%d", _units, _combat_total_unit_count);
     if(count < 0)
     {
         LOG_DEBUG(LOG_CAT_COMBAT, "[DBG_Snapshot_Battle_Units] BOGUS _combat_total_unit_count=%d, nothing copied", _combat_total_unit_count);

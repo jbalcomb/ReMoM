@@ -43,10 +43,10 @@ A global **Mana Short** conjunction (`Mana_Short_Status == 2`) short-circuits th
 
 | Caller | Site | Notes |
 |---|---|---|
-| `PreInit_Overland` (Load Game) | [LoadScr.c:1026](../../MoM/src/LoadScr.c#L1026) | First-ever set of `_players[].Power_Base`, after `Do_City_Calculations` runs over every city. |
+| `PreInit_Overland` (Load Game) | [LoadScr.c:1012](../../MoM/src/LoadScr.c#L1012) | First-ever set of `_players[].Power_Base`, after `Do_City_Calculations` runs over every city. |
 | `Next_Turn_Calc` (per-turn) | [NEXTTURN.c:690](../../MoM/src/NEXTTURN.c#L690) | Wrapped in `PHASE()`; immediately precedes `Players_Apply_Magic_Power` which consumes `Power_Base`. |
 | Magic screen | [MagicScr.c:518](../../MoM/src/MagicScr.c#L518) | Recompute on the magic/power-distribution UI. |
-| Spellbook | [Spellbook.c:694](../../MoM/src/Spellbook.c#L694) | Recompute after a spellbook action. |
+| Spellbook | [Spellbook.c:678](../../MoM/src/Spellbook.c#L678) | Recompute after a spellbook action. |
 | Spells128 | [Spells128.c:917](../../MoM/src/Spells128.c#L917) | Recompute after a spell effect that changes node/city ownership. |
 | Wizard view | [WIZVIEW.c:189](../../MoM/src/WIZVIEW.c#L189) | Recompute for the wizard-status display. |
 
@@ -195,26 +195,26 @@ else
 
 Full structural pass against `ovr120` [Players_Update_Magic_Power.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr120/Players_Update_Magic_Power.asm) — every branch, loop bound, compare polarity, sign/zero extension, and operation order matched to an instruction. **Control flow is 1:1.** The items below were investigated and are all **resolved**; they're recorded because each was a real reconstruction trap.
 
-- **Node-type enum — root cause was a bad disassembly enum, not the C.** The OG `s_NODE.type` encoding is the `nt_` enum (`nt_Sorcery=0, nt_Nature=1, nt_Chaos=2`, [MOM_DAT.h:823-825](../../MoX/src/MOM_DAT.h#L823)). Production reads it with `nt_` here and writes it with `nt_` in `MAPGEN` ([MAPGEN.c:2333-2346](../../MoM/src/MAPGEN.c#L2333)) — reader and writer agree. The apparent `{Chaos=1, Sorcery=2, Nature=3}` reading (note the impossible `== 3`) seen in the exported Hex-Rays `.c` came from the disassembly's **combat**-node-type enum (`cnt_`) having Nature/Chaos swapped *and* being mis-applied to `s_NODE.type`. With the dasm enum corrected, production matches the OG 1:1. The exported Piethawn `.asm`/`.c` node-type immediates for this function were unreliable on this point — the live IDA Pro 5.5 reading is authoritative.
+- **Node-type enum — root cause was a bad disassembly enum, not the C.** The OG `s_NODE.type` encoding is the `nt_` enum (`nt_Sorcery=0, nt_Nature=1, nt_Chaos=2`, [MOM_DAT.h:814](../../MoX/src/MOM_DAT.h#L814)). Production reads it with `nt_` here and writes it with `nt_` in `MAPGEN` ([MAPGEN.c:2332](../../MoM/src/MAPGEN.c#L2332)) — reader and writer agree. The apparent `{Chaos=1, Sorcery=2, Nature=3}` reading (note the impossible `== 3`) seen in the exported Hex-Rays `.c` came from the disassembly's **combat**-node-type enum (`cnt_`) having Nature/Chaos swapped *and* being mis-applied to `s_NODE.type`. With the dasm enum corrected, production matches the OG 1:1. The exported Piethawn `.asm`/`.c` node-type immediates for this function were unreliable on this point — the live IDA Pro 5.5 reading is authoritative.
 
 - **Mastery test polarity — matches the OG.** Each mastery is tested `> ST_FALSE` ([CITYCALC.c:189-193](../../MoM/src/CITYCALC.c#L189-L193)), mirroring the OG's `cmp ...,ST_FALSE; jle` (signed `> 0`). (Bare truthiness `!= 0` would have diverged on negative values.)
 
-- **`mana_units` zero-extension — matches the OG.** `s_CITY.mana_units` is `uint8_t` ([MOM_DAT.h:1754](../../MoX/src/MOM_DAT.h#L1754)); the OG zero-extends it (`mov al,…; mov ah,0`). A signed `int8_t` would have sign-extended and diverged for values > 127.
+- **`mana_units` zero-extension — matches the OG.** `s_CITY.mana_units` is `uint8_t` ([MOM_DAT.h:1744](../../MoX/src/MOM_DAT.h#L1744)); the OG zero-extends it (`mov al,…; mov ah,0`). A signed `int8_t` would have sign-extended and diverged for values > 127.
 
-- **`Power_Base` is signed — matches the OG.** The OG uses signed compares (`jg owner_idx,-1`; `jge` for the final `Power_Base >= 0` floor at [asm:409](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr120/Players_Update_Magic_Power.asm#L409)). The field is `int16_t Power_Base` ([MOM_DAT.h:1447](../../MoX/src/MOM_DAT.h#L1447)), so `SETMIN(Power_Base, 0)` fires correctly when warped-node `-= 5` drains push a subtotal below zero. (A `uint16_t` typing would have made that floor dead code.)
+- **`Power_Base` is signed — matches the OG.** The OG uses signed compares (`jg owner_idx,-1`; `jge` for the final `Power_Base >= 0` floor at [asm:409](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr120/Players_Update_Magic_Power.asm#L409)). The field is `int16_t Power_Base` ([MOM_DAT.h:1438](../../MoX/src/MOM_DAT.h#L1438)), so `SETMIN(Power_Base, 0)` fires correctly when warped-node `-= 5` drains push a subtotal below zero. (A `uint16_t` typing would have made that floor dead code.)
 
 - **AI difficulty math — production matches the OG.** Production computes `(Power_Base * mana_mod) / 100` ([CITYCALC.c:206](../../MoM/src/CITYCALC.c#L206)). The disassembly ([asm:294-325](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr120/Players_Update_Magic_Power.asm#L294-L325)) confirms it: `100` is the `LDIV@` **divisor** and the `LXMUL@` operands are `Power_Base` and `mana_mod`, giving `(Power_Base * mana_mod) / 100`. Consistent with the same table in `Do_City_Calculations` ([CITYCALC.c:78](../../MoM/src/CITYCALC.c#L78)).
 
 ## Sub-functions / external calls
 
 - **`difficulty_modifiers_table[_difficulty].mana`** — per-difficulty mana scaling percentage (e.g. `150` → +50% for AI). Same table drives `Do_City_Calculations`.
-- **`events_table`** ([MOM_DAT.h:2236](../../MoX/src/MOM_DAT.h#L2236)) — global conjunction/event status block. `Mana_Short_Status`, `Conjunction_Chaos_Status`, `Conjunction_Sorcery_Status`, `Conjunction_Nature_Status`; `Status == 2` means the event is active.
-- **`SETMIN`** ([MOX_DEF.h:90](../../MoX/src/MOX_DEF.h#L90)) — `if ((b) > (a)) (a) = (b)`; sets `a` to `max(a, b)`, clamping `a` to a minimum of `b`.
+- **`events_table`** ([MOM_DAT.h:2222](../../MoX/src/MOM_DAT.h#L2222)) — global conjunction/event status block. `Mana_Short_Status`, `Conjunction_Chaos_Status`, `Conjunction_Sorcery_Status`, `Conjunction_Nature_Status`; `Status == 2` means the event is active.
+- **`SETMIN`** ([MOX_DEF.h:84](../../MoX/src/MOX_DEF.h#L84)) — `if ((b) > (a)) (a) = (b)`; sets `a` to `max(a, b)`, clamping `a` to a minimum of `b`.
 - **`_NODES[]` / `_CITIES[]` / `_players[]`** — node, city, and wizard tables.
 - **`_magic`** — world magic-strength setting (drives node base output).
 
 ## Related references
 
-- [NEXTTURN.c:2451 — `Players_Apply_Magic_Power`](../../MoM/src/NEXTTURN.c#L2451) — the immediate consumer: splits `Power_Base` into research / mana / skill income.
+- [NEXTTURN.c:2449 — `Players_Apply_Magic_Power`](../../MoM/src/NEXTTURN.c#L2449) — the immediate consumer: splits `Power_Base` into research / mana / skill income.
 - [AIDUDES.c:560 — `AI_Power_Distrib`](../../MoM/src/AIDUDES.c#L560) — AI side that allocates the resulting power across wand/research/skill (OSG p.406).
 - [CITYCALC.c:58 — `Do_City_Calculations`](../../MoM/src/CITYCALC.c#L58) — sets each city's `mana_units` (Phase 4 input) and uses the same difficulty mana modifier.

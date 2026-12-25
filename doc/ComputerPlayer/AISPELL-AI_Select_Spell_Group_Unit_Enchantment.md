@@ -74,10 +74,10 @@ Clear slots 0..49, then for each known unit-buff spell set its slot to a fixed w
 
 ### Realm-suppression scaling ([1491-1557](../../MoM/src/AISPELL.c#L1491-L1557))
 
-- `SPL_IsLifeSupressed()`: slots 13–20, 29, 30, 31 → `*2/3` (asm 199-239).
-- `CRP_SPL_IsNatSuppressed()`: slots 1–5, 24, 25, 26, 32 → `*2/3`; slot 40 → `/2` (asm 240-292).
-- `SPL_IsDthSuppressed()`: slots 21–23, 37, 38 → `<20 → 0`, `<50 → /3`, else `/2` (asm 293-412).
-- `SPL_IsChsSuppressed()`: slots 10–12, 36 → same banding (asm 413-497).
+- `Is_Life_Suppressed()`: slots 13–20, 29, 30, 31 → `*2/3` (asm 199-239).
+- `Is_Nature_Suppressed()`: slots 1–5, 24, 25, 26, 32 → `*2/3`; slot 40 → `/2` (asm 240-292).
+- `Is_Death_Suppressed()`: slots 21–23, 37, 38 → `<20 → 0`, `<50 → /3`, else `/2` (asm 293-412).
+- `Is_Chaos_Suppressed()`: slots 10–12, 36 → same banding (asm 413-497).
 
 All index ranges, thresholds, and factors match the asm.
 
@@ -87,7 +87,7 @@ All index ranges, thresholds, and factors match the asm.
 
 ## Build status
 
-`cmake --build --preset MSVC-debug` builds clean (0 errors, 0 warnings in this function; `momlib.lib` and `DeMoM.exe` link). The `Globals[...]` accesses use the production array form (`Globals[PLANAR_SEAL]` / `[DOOM_MASTERY]` / `[ZOMBIE_MASTERY]`) matching the sibling pickers and the `uint8_t Globals[NUM_OVERLAND_ENCHANTMENTS]` type ([MOM_DAT.h:1515](../../MoX/src/MOM_DAT.h#L1515)).
+`cmake --build --preset MSVC-debug` builds clean (0 errors, 0 warnings in this function; `momlib.lib` and `DeMoM.exe` link). The `Globals[...]` accesses use the production array form (`Globals[PLANAR_SEAL]` / `[DOOM_MASTERY]` / `[ZOMBIE_MASTERY]`) matching the sibling pickers and the `uint8_t Globals[NUM_OVERLAND_ENCHANTMENTS]` type ([MOM_DAT.h:1506](../../MoX/src/MOM_DAT.h#L1506)).
 
 ## OG quirks (preserve when reconstructing)
 
@@ -98,7 +98,7 @@ All index ranges, thresholds, and factors match the asm.
 ## Sub-functions / external calls
 
 - **`Get_Weighted_Choice(int16_t *, int16_t)`** ([random.h:31](../../MoX/src/random.h#L31)) — weighted pick over the 50-slot array.
-- **`SPL_IsLifeSupressed` / `CRP_SPL_IsNatSuppressed` / `SPL_IsDthSuppressed` / `SPL_IsChsSuppressed`** ([AISPELL.c:1673+](../../MoM/src/AISPELL.c#L1673)) — realm-suppression predicates (implemented).
+- **`Is_Life_Suppressed` / `Is_Nature_Suppressed` / `Is_Death_Suppressed` / `Is_Chaos_Suppressed`** ([AISPELL.c:1673+](../../MoM/src/AISPELL.c#L1673)) — realm-suppression predicates (implemented).
 - **Globals:** `AI_OVL_SplPriorities[50]`, `_players[]` (`spells_list`, `Globals[]`), `spell_data_table[]` (none read here — weights are constant).
 
 ## Related references

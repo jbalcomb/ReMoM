@@ -41,7 +41,7 @@ extern "C" {
 #endif
 #include "../../MoX/src/Allocate.h" /* _cities[], _UNITS[] */
 #include "../../MoX/src/Allocate_Pool.h" /* Pool_Init() - static pool reset between tests */
-#include "../../MoX/src/LBX_Load.h" /* LBX_Load_Data_Static() */
+#include "../../MoX/src/LBX_Load.h" /* Farload_Data_Static() */
 #include "../../MoX/src/LOADSAVE.h"
 #include "../../MoX/src/MOM_DAT.h" /* _cities[], _UNITS[] */
 #include "../../MoX/src/MOX_DAT.h"  /* _players[] */
@@ -60,7 +60,7 @@ extern "C" {
 #include "../src/MOM_SCR.h"
 #include "../src/NEXTTURN.h"
 #include "../src/Settings.h"
-#include "../src/Spells130.h"       /* Hero_Slot_Types () */
+#include "../src/Spells130.h"       /* Get_Hero_Slot_Types () */
 #include "../src/Spells132.h"       /* WIZ_HireHero() */
 #include "../src/UNITTYPE.h"
 

@@ -3,7 +3,7 @@
 #  demo_vga — stand-alone VGA / video-effect demo harness.
 #
 #  A separate executable that links the engine libraries and drives real MoX
-#  video effects (PageFlip_Dissolve, VGA_PartCopyFromF3, ...) through the
+#  video effects (PageFlip_Dissolve, Copy_Back_To_Off_Shifted_Clear_Edges, ...) through the
 #  platform layer.  It does not modify or depend on any game entry point
 #  (ReMoM.c / MOM_main).  Add effects by dropping in effect_<name>.c and
 #  registering them in demo_main.c (see demo_effects.h).

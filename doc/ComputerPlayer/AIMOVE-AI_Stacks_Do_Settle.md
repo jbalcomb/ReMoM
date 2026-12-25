@@ -307,7 +307,7 @@ int16_t Active_Army_Do_Settle(void)
 }
 ```
 
-Human-side wrapper. `Active_Unit_Stack` pulls the currently UI-selected stack out of `_unit_stack[]` (different source from the AI's `Player_Army_At_Square`-based gathering — see the parallel Meld doc for that distinction). Called only from [MainScr.c:1315](../../MoM/src/MainScr.c#L1315) when the user clicks the Outpost special-action.
+Human-side wrapper. `Active_Unit_Stack` pulls the currently UI-selected stack out of `_unit_stack[]` (different source from the AI's `Player_Army_At_Square`-based gathering — see the parallel Meld doc for that distinction). Called only from [MainScr.c:1306](../../MoM/src/MainScr.c#L1306) when the user clicks the Outpost special-action.
 
 ## Code walk — `Army_Do_Settle` ([lines 301-351](../../MoM/src/SETTLE.c#L301-L351))
 

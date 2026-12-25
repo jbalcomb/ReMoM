@@ -56,10 +56,10 @@ static void Effect_Lose_Run(void)
     /* _players is zeroed by the harness; pick which wizard's defeat image plays (LOSE.LBX 1 + id). */
     _players[0].wizard_id = (uint8_t)wizard_id;
 
-    printf("[lose] wizard %d -- playing Lose_Animation\n", wizard_id);
+    printf("[lose] wizard %d -- playing Play_Loose_Flic\n", wizard_id);
 
     /* The real animation runs its own self-terminating loop (ends at stage 46) and presents itself. */
-    Lose_Animation(0);
+    Play_Loose_Flic(0);
 
     /* Hold until the user closes the window. */
     while(Demo_Quit() == 0)
@@ -72,6 +72,6 @@ static void Effect_Lose_Run(void)
 const Demo_Effect effect_lose =
 {
     "lose",
-    "Defeat animation (Lose_Animation) -- wizard falls into limbo; wizard arg 0-13",
+    "Defeat animation (Play_Loose_Flic) -- wizard falls into limbo; wizard arg 0-13",
     Effect_Lose_Run
 };

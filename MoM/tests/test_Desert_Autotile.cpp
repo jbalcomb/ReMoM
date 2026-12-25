@@ -77,7 +77,7 @@ TEST_F(Desert_Autotile_test, DesertSquareWithOnlyDesertNeighbors_NormalizesToDes
     p_world_map[wp][(wy + 1)][(wx - 1)] = tt_Desert3;
     p_world_map[wp][(wy    )][(wx - 1)] = tt_Desert3;
 
-    Desert_Autotile();
+    Set_Desert_Terrain_Types();
 
     EXPECT_EQ(p_world_map[wp][wy][wx], tt_Desert1);
 }
@@ -98,7 +98,7 @@ TEST_F(Desert_Autotile_test, NonDesertNeighborOfDesert_RemainsUnchanged)
     p_world_map[wp][(wy + 1)][(wx - 1)] = tt_Desert3;
     p_world_map[wp][(wy    )][(wx - 1)] = tt_Grasslands1;
 
-    Desert_Autotile();
+    Set_Desert_Terrain_Types();
 
     EXPECT_EQ(p_world_map[wp][wy][(wx - 1)], tt_Grasslands1);
 }

@@ -63,7 +63,7 @@ if(best_unit_idx == ST_UNDEFINED) return ST_FALSE;                     // asm  c
 | Production | asm | Value / note |
 |---|---|---|
 | `_UNITS[i]` stride | `shl ,5` | `sizeof(s_UNIT) = 0x20 = 32`. |
-| `_UNITS[i].Damage` | `s_UNIT.Damage` (cbw) | `int8_t` at offset `0x11` ([MOM_DAT.h:1843](../../MoX/src/MOM_DAT.h#L1843)). |
+| `_UNITS[i].Damage` | `s_UNIT.Damage` (cbw) | `int8_t` at offset `0x11` ([MOM_DAT.h:1833](../../MoX/src/MOM_DAT.h#L1833)). |
 | `ST_UNDEFINED` | `-1` (`0FFFFh`) | the no-target sentinel in `best_unit_idx`. |
 
 ## OG quirks

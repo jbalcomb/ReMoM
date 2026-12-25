@@ -103,10 +103,10 @@ Anchors are function **start** lines.
 
 | Function | Production | ASM (ground truth) | Result |
 | --- | --- | --- | --- |
-| `Battle_Unit_Pict_Open` | [Combat.c:11960](../../MoM/src/Combat.c#L11960) | `ovr113/Battle_Unit_Pict_Open.asm` | 72 |
-| `Summon_Demon` | [Combat.c:11675](../../MoM/src/Combat.c#L11675) | [ovr113/BU_SummonDemon__SEGRAX.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr113/BU_SummonDemon__SEGRAX.asm) (172 lines) | faithful |
-| `Prepare_Battle_Unit_Summons` | [Combat.c:4747](../../MoM/src/Combat.c#L4747) | [ovr098/UNIT_SummonToBattle__SEGRAX.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr098/UNIT_SummonToBattle__SEGRAX.asm) (70 lines) | faithful |
-| `Prepare_Battle_Unit` | [Combat.c:4774](../../MoM/src/Combat.c#L4774) | [ovr098/BU_UnitLoadToBattle__SEGRAX.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr098/BU_UnitLoadToBattle__SEGRAX.asm) (121 lines) | faithful |
+| `Battle_Unit_Pict_Open` | [Combat.c:11941](../../MoM/src/Combat.c#L11941) | `ovr113/Battle_Unit_Pict_Open.asm` | 72 |
+| `Summon_Demon` | [Combat.c:11656](../../MoM/src/Combat.c#L11656) | [ovr113/BU_SummonDemon__SEGRAX.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr113/BU_SummonDemon__SEGRAX.asm) (172 lines) | faithful |
+| `Prepare_Battle_Unit_Summons` | [Combat.c:4733](../../MoM/src/Combat.c#L4733) | [ovr098/UNIT_SummonToBattle__SEGRAX.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr098/UNIT_SummonToBattle__SEGRAX.asm) (70 lines) | faithful |
+| `Prepare_Battle_Unit` | [Combat.c:4760](../../MoM/src/Combat.c#L4760) | [ovr098/BU_UnitLoadToBattle__SEGRAX.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr098/BU_UnitLoadToBattle__SEGRAX.asm) (121 lines) | faithful |
 | `Battle_Unit_Summon_Animation` | [Spells133.c:889](../../MoM/src/Spells133.c#L889) | [ovr133/BU_CombatSummon__SEGRAX.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr133/BU_CombatSummon__SEGRAX.asm) (229 lines) | faithful (R1 fixed) |
 
 **Already reviewed elsewhere:** `Battle_Unit_Compose_Bitmap` (`BU_CreateImage__SEGRAX`) in [Combat-Move_Battle_Unit.md](Combat-Move_Battle_Unit.md).
@@ -131,7 +131,7 @@ None open.
 
 ## D1 — two `assert`s with no asm counterpart
 
-`assert(bufpi >= 0)` and `assert(bufpi < MAX_BATTLE_UNIT_COUNT)` at [Combat.c:5581-5582](../../MoM/src/Combat.c#L5581-L5582), guarding exactly the failure the original's own header warned about — see the OGBUGs under `Prepare_Battle_Unit`. Debug-only; Release behaviour is unchanged.
+`assert(bufpi >= 0)` and `assert(bufpi < MAX_BATTLE_UNIT_COUNT)` at [Combat.c:5567-5568](../../MoM/src/Combat.c#L5567-L5568), guarding exactly the failure the original's own header warned about — see the OGBUGs under `Prepare_Battle_Unit`. Debug-only; Release behaviour is unchanged.
 
 ## D2 — `SND_SpellCast_size` is the two-value-return HACK
 
@@ -139,7 +139,7 @@ None open.
 
 ## D3 — `Prepare_Battle_Unit_Summons` is `static` in production
 
-The original is a `far proc` reached through a cross-overlay thunk — `j_UNIT_SummonToBattle__SEGRAX` from `ovr113` and `ovr111`. Production declares it `static` ([Combat.c:5548](../../MoM/src/Combat.c#L5548)), which links only because both callers now live in `Combat.c` ([11923](../../MoM/src/Combat.c#L11923) and [14035](../../MoM/src/Combat.c#L14035)). A linkage narrowing with no asm counterpart; harmless today, but it comes off if either caller moves to its own translation unit.
+The original is a `far proc` reached through a cross-overlay thunk — `j_UNIT_SummonToBattle__SEGRAX` from `ovr113` and `ovr111`. Production declares it `static` ([Combat.c:5534](../../MoM/src/Combat.c#L5534)), which links only because both callers now live in `Combat.c` ([11904](../../MoM/src/Combat.c#L11904) and [14016](../../MoM/src/Combat.c#L14016)). A linkage narrowing with no asm counterpart; harmless today, but it comes off if either caller moves to its own translation unit.
 
 ---
 
@@ -159,17 +159,17 @@ The original is a `far proc` reached through a cross-overlay thunk — `j_UNIT_S
 
 ## Faithful — verified, leave alone
 
-- **The charge counter is two USA bits used as a 2-bit count**, decremented by an unusual three-armed dance (asm:22-82). `USA_SUMMON_DEMON_1` alone → clear it. `USA_SUMMON_DEMON_2` alone → clear it *and* set `_1`. Anything else — including both bits set, and including neither — → clear `_1`. Production [14003-14016](../../MoM/src/Combat.c#L14003-L14016) reproduces all three arms including the `else`, which fires on a state the caller should never produce.
-- **`Create_Unit` argument order** — pushes are `2000`, `9`, `0`, `0`, `controller_idx`, `ut_Demon`; right-to-left that is `(ut_Demon, controller_idx, 0, 0, 9, 2000)` (asm:84-103), matching the six-parameter signature at [NEXTTURN.c:1023](../../MoM/src/NEXTTURN.c#L1023). Production [14023](../../MoM/src/Combat.c#L14023). `wp = 9` is what marks the unit as combat-summoned, and `Prepare_Battle_Unit_Summons` looks for exactly that value when recycling a slot (asm:48).
-- **The placement retry is a `do`/`while`, not a `while`** — `loc_918F4` (asm:104) is reached by falling out of the `Create_Unit` call, so the body always runs once before the test at asm:140-141. Production [14024-14034](../../MoM/src/Combat.c#L14024-L14034).
+- **The charge counter is two USA bits used as a 2-bit count**, decremented by an unusual three-armed dance (asm:22-82). `USA_SUMMON_DEMON_1` alone → clear it. `USA_SUMMON_DEMON_2` alone → clear it *and* set `_1`. Anything else — including both bits set, and including neither — → clear `_1`. Production [13984-13997](../../MoM/src/Combat.c#L13984-L13997) reproduces all three arms including the `else`, which fires on a state the caller should never produce.
+- **`Create_Unit` argument order** — pushes are `2000`, `9`, `0`, `0`, `controller_idx`, `ut_Demon`; right-to-left that is `(ut_Demon, controller_idx, 0, 0, 9, 2000)` (asm:84-103), matching the six-parameter signature at [NEXTTURN.c:1023](../../MoM/src/NEXTTURN.c#L1023). Production [14004](../../MoM/src/Combat.c#L14004). `wp = 9` is what marks the unit as combat-summoned, and `Prepare_Battle_Unit_Summons` looks for exactly that value when recycling a slot (asm:48).
+- **The placement retry is a `do`/`while`, not a `while`** — `loc_918F4` (asm:104) is reached by falling out of the `Create_Unit` call, so the body always runs once before the test at asm:140-141. Production [14005-14015](../../MoM/src/Combat.c#L14005-L14015).
 - **The two sides get disjoint 3×3 boxes.** Attacker `cgx = 14 - Random(3)` (asm:114-120); defender `cgx = 7 + Random(3)` (asm:123-128); both `cgy = 8 + Random(3)` (asm:130-135). `Random(n)` is 1-based, so the attacker draws x ∈ {11,12,13} and the defender x ∈ {8,9,10}, both over y ∈ {9,10,11} — nine cells each, exactly the count in the original's own infinite-loop warning.
 - **The occupancy test is a signed byte compare** — `cmp [byte ptr bx], 0` / `jge` retries while the cell is `>= 0`, i.e. holds a unit index (asm:140-141). Only the negative "empty" marker ends the loop.
-- **The two calls are handed different index bases** — `_units - 1` (the new *unit* record) and `_combat_total_unit_count - 1` (the new *battle unit* slot), asm:144-146 and asm:162-164. Production [14035-14051](../../MoM/src/Combat.c#L14035-L14036). The second reads the counter *after* `Prepare_Battle_Unit_Summons` has incremented it.
-- **`spell_idx` is passed as literal `0`** to `Battle_Unit_Summon_Animation` (asm:158-159), not a real spell id — this is a unit ability, not a spell. Production [14036](../../MoM/src/Combat.c#L14036).
+- **The two calls are handed different index bases** — `_units - 1` (the new *unit* record) and `_combat_total_unit_count - 1` (the new *battle unit* slot), asm:144-146 and asm:162-164. Production [14035-14051](../../MoM/src/Combat.c#L14016-L14017). The second reads the counter *after* `Prepare_Battle_Unit_Summons` has incremented it.
+- **`spell_idx` is passed as literal `0`** to `Battle_Unit_Summon_Animation` (asm:158-159), not a real spell id — this is a unit ability, not a spell. Production [14017](../../MoM/src/Combat.c#L14017).
 
 ## OGBUGs — faithful, do not fix
 
-- **Infinite loop when all nine target cells are occupied.** The retry loop at asm:104-141 has no bail-out and no attempt counter; if every cell in the caster's 3×3 box holds a unit it spins forever drawing new coordinates. Annotated at [13992](../../MoM/src/Combat.c#L13992).
+- **Infinite loop when all nine target cells are occupied.** The retry loop at asm:104-141 has no bail-out and no attempt counter; if every cell in the caster's 3×3 box holds a unit it spins forever drawing new coordinates. Annotated at [13973](../../MoM/src/Combat.c#L13973).
 
 # Prepare_Battle_Unit_Summons
 
@@ -177,8 +177,8 @@ Faithful.
 
 Two paths, and the distinction matters:
 
-- **Room available** — `_combat_total_unit_count < MAX_BATTLE_UNIT_SLOT_COUNT` (36, matching `e_MAX_BATTLE_UNIT_SLOTS` at `WIZARDS.inc:9224`): load into the next free slot, then increment the counter (asm:14-26). Production [5551-5554](../../MoM/src/Combat.c#L5551-L5554).
-- **Slots exhausted** — scan for a battle unit with `status > bus_Active` *and* `_UNITS[].wp == 9`, i.e. a dead unit that was itself combat-summoned, and reuse its slot (asm:27-64). The counter is **not** incremented on this path, correctly, since no new slot is consumed. Production [5551-5579](../../MoM/src/Combat.c#L5551-L5579).
+- **Room available** — `_combat_total_unit_count < MAX_BATTLE_UNIT_SLOT_COUNT` (36, matching `e_MAX_BATTLE_UNIT_SLOTS` at `WIZARDS.inc:9224`): load into the next free slot, then increment the counter (asm:14-26). Production [5537-5540](../../MoM/src/Combat.c#L5537-L5540).
+- **Slots exhausted** — scan for a battle unit with `status > bus_Active` *and* `_UNITS[].wp == 9`, i.e. a dead unit that was itself combat-summoned, and reuse its slot (asm:27-64). The counter is **not** incremented on this path, correctly, since no new slot is consumed. Production [5537-5565](../../MoM/src/Combat.c#L5537-L5565).
 
 If the scan finds nothing the function returns having done nothing, and `Summon_Demon` then calls `Battle_Unit_Summon_Animation(_combat_total_unit_count - 1, …)` against a stale slot. The original has no guard; production adds only the `STU_DEBUG_BREAK()` of D1, which does not change behaviour.
 
@@ -186,9 +186,9 @@ If the scan finds nothing the function returns having done nothing, and `Summon_
 
 Faithful.
 
-`Load_Battle_Unit` is called with `&battle_units[battle_unit_idx]` built explicitly as a far pointer — the listing pushes the segment then the offset — then `Battle_Unit_Pict_Open` supplies a figure-buffer index that is passed to `Combat_Figure_Load` alongside `_UNITS[unit_idx].type` and finally stored into `bufpi`. Production [5578-5602](../../MoM/src/Combat.c#L5578-L5602).
+`Load_Battle_Unit` is called with `&battle_units[battle_unit_idx]` built explicitly as a far pointer — the listing pushes the segment then the offset — then `Battle_Unit_Pict_Open` supplies a figure-buffer index that is passed to `Combat_Figure_Load` alongside `_UNITS[unit_idx].type` and finally stored into `bufpi`. Production [5564-5587](../../MoM/src/Combat.c#L5564-L5587).
 
-The remaining stores — `controller_idx`, `cgx`, `cgy`, `target_cgx`, `target_cgy`, `move_anim_ctr`, `outline_magic_realm`, `Atk_FigLoss`, `Moving`, `action` — are written one at a time in listing order, each recomputing the base address. Production [5585-5596](../../MoM/src/Combat.c#L5585-L5596) keeps the order. `controller_idx` is stored as a **byte** from `[bp+player_idx]`, which the listing declares `byte ptr 8` even though the caller pushes a word; production's `(int8_t)` cast at [5585](../../MoM/src/Combat.c#L5585) is right.
+The remaining stores — `controller_idx`, `cgx`, `cgy`, `target_cgx`, `target_cgy`, `move_anim_ctr`, `outline_magic_realm`, `Atk_FigLoss`, `Moving`, `action` — are written one at a time in listing order, each recomputing the base address. Production [5571-5581](../../MoM/src/Combat.c#L5571-L5581) keeps the order. `controller_idx` is stored as a **byte** from `[bp+player_idx]`, which the listing declares `byte ptr 8` even though the caller pushes a word; production's `(int8_t)` cast at [5571](../../MoM/src/Combat.c#L5571) is right.
 
 ## OGBUGs — faithful, do not fix
 
@@ -198,9 +198,9 @@ The remaining stores — `controller_idx`, `cgx`, `cgy`, `target_cgx`, `target_c
 
   `ovr131/Cast_Animate_Dead.asm:367` and `ovr131/Cast_Raise_Dead.asm:398` *do* apply effects before their summon, and an earlier draft of this review cited them as proof. That was the wrong comparison: neither calls `Create_Unit` or `Prepare_Battle_Unit_Summons` — they reanimate a battle unit that already exists on the field, which is a different situation.
 
-  So the `¿ … ?` at [Combat.c:5578](../../MoM/src/Combat.c#L5578) is correctly hedged and should stay hedged. Settling it needs MoM's intended rule for whether battlefield enchantments reach newly summoned units, which is not in the disassembly. Faithful either way — do not add the call.
+  So the `¿ … ?` at [Combat.c:5564](../../MoM/src/Combat.c#L5564) is correctly hedged and should stay hedged. Settling it needs MoM's intended rule for whether battlefield enchantments reach newly summoned units, which is not in the disassembly. Faithful either way — do not add the call.
 
-- **No guard on an invalid `bufpi`.** `Battle_Unit_Pict_Open` is called without checking its result. That function returns the first free figure-buffer index, but when all 18 are held by `bus_Active` units its final loop falls through without setting `AX` — so the caller receives whatever was last in the register, a stack offset, and hands it straight to `Combat_Figure_Load`. Annotated at [5580](../../MoM/src/Combat.c#L5580); production's two `assert`s (D1) surface it in Debug, and `Battle_Unit_Pict_Open` itself carries a `/* HACK */ return ST_UNDEFINED;` so the bad value is at least detectable.
+- **No guard on an invalid `bufpi`.** `Battle_Unit_Pict_Open` is called without checking its result. That function returns the first free figure-buffer index, but when all 18 are held by `bus_Active` units its final loop falls through without setting `AX` — so the caller receives whatever was last in the register, a stack offset, and hands it straight to `Combat_Figure_Load`. Annotated at [5566](../../MoM/src/Combat.c#L5566); production's two `assert`s (D1) surface it in Debug, and `Battle_Unit_Pict_Open` itself carries a `/* HACK */ return ST_UNDEFINED;` so the bad value is at least detectable.
 
 # Battle_Unit_Summon_Animation
 
@@ -222,7 +222,7 @@ A 16-frame summon animation wrapped around the moment the unit becomes real.
 
 **Clean.** `cmake --build --preset MSVC-debug` run 2026-08-05, after the R1 fix and the seven renames in the ledger at the top of this file. No warnings, no errors.
 
-**Header prototypes checked.** [Combat.h:1760](../../MoM/src/Combat.h#L1760) (`Summon_Demon`), [Combat.h:1525](../../MoM/src/Combat.h#L1525) (`Prepare_Battle_Unit`) and [Spells133.h:60](../../MoM/src/Spells133.h#L60) (`Battle_Unit_Summon_Animation`) all match their definitions. `Prepare_Battle_Unit_Summons` is `static` and correctly has no prototype — see D3.
+**Header prototypes checked.** [Combat.h:1753](../../MoM/src/Combat.h#L1753) (`Summon_Demon`), [Combat.h:1519](../../MoM/src/Combat.h#L1519) (`Prepare_Battle_Unit`) and [Spells133.h:60](../../MoM/src/Spells133.h#L60) (`Battle_Unit_Summon_Animation`) all match their definitions. `Prepare_Battle_Unit_Summons` is `static` and correctly has no prototype — see D3.
 
 **Anchors.** Scope-table anchors and every `Combat.c#L…` / `Spells133.c#L…` reference were read on 2026-08-04. Both files shift under every edit, so re-verify before acting on a line number; the `asm:N` references are stable.
 
@@ -240,7 +240,7 @@ A 16-frame summon animation wrapped around the moment the unit becomes real.
 `o113p15`, walked 2026-08-27, 72 asm lines. Faithful, with a genuine OG defect that production
 documents and works around in place.
 
-## `Battle_Unit_Pict_Open` ([Combat.c:11960](../../MoM/src/Combat.c#L11960), asm 72)
+## `Battle_Unit_Pict_Open` ([Combat.c:11941](../../MoM/src/Combat.c#L11941), asm 72)
 
 Finds a free picture-buffer slot: mark every slot referenced by a live battle unit, then return the
 first unmarked index.
@@ -268,6 +268,6 @@ retf
 
 When every slot is taken the third loop simply ends and control reaches `@@Done` with **no `mov ax,
 ...` on that path** — AX holds whatever the loop left in it. Production records this at
-[Combat.c:11992](../../MoM/src/Combat.c#L11992) and adds `/* HACK */ return ST_UNDEFINED; // DNE in
+[Combat.c:11973](../../MoM/src/Combat.c#L11973) and adds `/* HACK */ return ST_UNDEFINED; // DNE in
 Dasm`. That is the right call: an undefined return cannot be expressed in C, the addition is marked,
 and the note points at `Hero_Slot_Open()` for the same shape done correctly elsewhere.

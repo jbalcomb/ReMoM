@@ -28,7 +28,7 @@ Next_Turn_Proc()
 
 | Caller | Site | Notes |
 |---|---|---|
-| `Cast_Spell_Overland` | [OverSpel.c:1459](../MoM/src/OverSpel.c#L1459) | `case scc_Target_Wizard` (6), AI branch only (`player_idx != HUMAN_PLAYER_IDX`). Passes `&spell_target_idx`; on `ST_TRUE` it reads that back as the target wizard and applies the effect (e.g. Spell Blast drains that wizard's mana). |
+| `Cast_Spell_Overland` | [OverSpel.c:1455](../MoM/src/OverSpel.c#L1455) | `case scc_Target_Wizard` (6), AI branch only (`player_idx != HUMAN_PLAYER_IDX`). Passes `&spell_target_idx`; on `ST_TRUE` it reads that back as the target wizard and applies the effect (e.g. Spell Blast drains that wizard's mana). |
 
 ## Code walk
 
@@ -67,7 +67,7 @@ When `Random(2) == 1`, the target is `_cp_hostile_opponents[0]` — the **first*
 | Production | asm | Value / note |
 |---|---|---|
 | `_cp_hostile_opponents[]` / `_cp_hostile_opponent_count` | `_cp_hostile_opponents` / `_cp_hostile_opponent_count` | built by `Player_Hostile_Opponents` ([AIDUDES.c:1678](../MoM/src/AIDUDES.c#L1678)). |
-| `_cp_hostile_opponents[Random(n)-1]` | `[AI_Own_Stack_Count + Random(n)*2]` | faithful: `_cp_hostile_opponents` directly follows `AI_Own_Stack_Count` in DSEG, and `Random(n) ∈ 1..n` ([random.c:296](../MoX/src/random.c#L296)). |
+| `_cp_hostile_opponents[Random(n)-1]` | `[AI_Own_Stack_Count + Random(n)*2]` | faithful: `_cp_hostile_opponents` directly follows `AI_Own_Stack_Count` in DSEG, and `Random(n) ∈ 1..n` ([random.c:295](../MoX/src/random.c#L295)). |
 | `spl_NONE` | `0` | "not casting" sentinel ([Spellbook.h:26](../MoM/src/Spellbook.h#L26)). |
 | `_players[w].casting_spell_idx` / `.casting_cost_remaining` / `.mana_reserve` | `s_WIZARD` fields | `imul size s_WIZARD`. |
 | `spell_data_table[s].casting_cost` | `s_SPELL_DATA.casting_cost` | `imul size s_SPELL_DATA`. |

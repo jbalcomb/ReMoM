@@ -17,6 +17,7 @@
 #include "../platform/include/Platform.h"
 #include "../platform/include/Platform_Keys.h"
 #include "../MoX/src/Mouse.h"  /* Set_Pointer_Position — warps the SDL cursor so HMS clicks survive the next SDL_GetMouseState poll */
+#include "../MoX/src/MOX_BASE.h"  /* SCREEN_WIDTH / SCREEN_HEIGHT -- the snapshot's size */
 #include "../MoX/src/MOX_T4.h"  /* current_screen — so we can log WHICH screen each injected input lands on */
 #include "../MoX/src/Fields.h"  /* p_fields / fields_count — which field a click hits */
 #include "../MoM/src/MOM_SCR.h" /* scr_* screen enum */
@@ -54,6 +55,9 @@ enum e_DeMoM_Action_Type
     act_WAIT_SCREEN,    /* block until current_screen == x (else timeout wait_ms) */
     act_WAIT_TURN,      /* block until _turn >= x (else timeout wait_ms) */
     act_WAIT_FIELD,     /* block until a field covers (x, y) (else timeout wait_ms) */
+    act_SNAPSHOT_AT_STAGE, /* block until m_conquest_anim_stage >= x, then write the screen to snapshot_name.bmp (else timeout wait_ms) */
+    act_WAIT_STAGE_BELOW,  /* block until m_conquest_anim_stage < x: the next ovr093 animation has reset the counter (else timeout wait_ms) */
+    act_SNAPSHOT,       /* write the screen to snapshot_name.bmp now */
     act_QUIT,           /* press Escape to quit */
     act_END             /* stop the Automation Driver */
 };
@@ -66,6 +70,7 @@ struct s_DeMoM_Action
     int16_t y;
     char character;     /* for act_KEY */
     uint32_t packed_key;/* pre-packed key value for keyboard buffer */
+    char snapshot_name[48]; /* for act_SNAPSHOT_AT_STAGE and act_SNAPSHOT — the .bmp file's stem */
 };
 
 #define DRIVER_MAX_ACTIONS 4096
@@ -88,6 +93,8 @@ static uint64_t driver_poll_deadline_ms = 0; /* Platform_Get_Millies() deadline 
 
 /* Game-state globals polled by state-aware waits. */
 extern int16_t _turn;  /* MoX/src/MOM_DAT.h — current strategic turn */
+extern int16_t m_conquest_anim_stage;  /* MoM/src/CONQUEST.c — frame counter of the conquest, win, lose and return animations */
+extern uint8_t * current_palette;      /* MoX/src/Fonts.c — the VGA palette, 256 x 3 bytes of 6-bit values */
 
 /* Cap for a state-aware wait with no explicit timeout — so a never-satisfied
    condition advances (logged) instead of hanging a CI run. */
@@ -524,6 +531,86 @@ static int First_Token(const char *src, char *dst, int dst_size)
     return ni;
 }
 
+/*
+    Writes the page on screen (video_page_buffer[draw_page_num]) and the current palette to NAME.bmp in the working directory: an 8-bit indexed,
+    bottom-up Windows bitmap, 320 x 200, with the 6-bit VGA palette widened to 8 bits.  Byte-for-byte the same for the same picture, so a test can
+    compare it with a checked-in golden file.  Returns 0 on success.
+*/
+static int Write_Screen_Snapshot(const char * name)
+{
+    char path[64];
+    FILE * fp = NULL;
+    uint8_t header[54];
+    uint8_t palette_entry[4];
+    const uint8_t * page = NULL;
+    uint32_t pixel_bytes = (uint32_t)(SCREEN_WIDTH * SCREEN_HEIGHT);
+    uint32_t data_offset = (54 + (256 * 4));
+    uint32_t file_size = (data_offset + pixel_bytes);
+    int itr = 0;
+    int row = 0;
+
+    snprintf(path, sizeof(path), "%s.bmp", name);
+    page = video_page_buffer[draw_page_num];
+    if((page == NULL) || (current_palette == NULL))
+    {
+        LOG_ERROR(LOG_CAT_AUTOMATION_DRIVER, "[Automation Driver] snapshot '%s': no screen page (%p) or palette (%p) to write", path, (const void *)page, (const void *)current_palette);
+        return 1;
+    }
+    fp = fopen(path, "wb");
+    if(fp == NULL)
+    {
+        LOG_ERROR(LOG_CAT_AUTOMATION_DRIVER, "[Automation Driver] snapshot: cannot open '%s' for writing", path);
+        return 1;
+    }
+
+    memset(header, 0, sizeof(header));
+    header[0] = 'B';
+    header[1] = 'M';
+    header[2] = (uint8_t)(file_size & 0xFF);
+    header[3] = (uint8_t)((file_size >> 8) & 0xFF);
+    header[4] = (uint8_t)((file_size >> 16) & 0xFF);
+    header[5] = (uint8_t)((file_size >> 24) & 0xFF);
+    header[10] = (uint8_t)(data_offset & 0xFF);
+    header[11] = (uint8_t)((data_offset >> 8) & 0xFF);
+    header[14] = 40;                                   /* BITMAPINFOHEADER */
+    header[18] = (uint8_t)(SCREEN_WIDTH & 0xFF);
+    header[19] = (uint8_t)((SCREEN_WIDTH >> 8) & 0xFF);
+    header[22] = (uint8_t)(SCREEN_HEIGHT & 0xFF);
+    header[23] = (uint8_t)((SCREEN_HEIGHT >> 8) & 0xFF);
+    header[26] = 1;                                    /* planes */
+    header[28] = 8;                                    /* bits per pixel */
+    header[34] = (uint8_t)(pixel_bytes & 0xFF);
+    header[35] = (uint8_t)((pixel_bytes >> 8) & 0xFF);
+    header[36] = (uint8_t)((pixel_bytes >> 16) & 0xFF);
+    header[47] = 1;                                    /* 256 palette entries (0x100) */
+    fwrite(header, 1, sizeof(header), fp);
+
+    for(itr = 0; itr < 256; itr++)
+    {
+        uint8_t red = current_palette[(itr * 3) + 0];
+        uint8_t green = current_palette[(itr * 3) + 1];
+        uint8_t blue = current_palette[(itr * 3) + 2];
+        palette_entry[0] = (uint8_t)((blue << 2) | (blue >> 4));
+        palette_entry[1] = (uint8_t)((green << 2) | (green >> 4));
+        palette_entry[2] = (uint8_t)((red << 2) | (red >> 4));
+        palette_entry[3] = 0;
+        fwrite(palette_entry, 1, sizeof(palette_entry), fp);
+    }
+
+    /* 320 is a multiple of 4, so the rows need no padding; a BMP stores the bottom row first */
+    for(row = (SCREEN_HEIGHT - 1); row >= 0; row--)
+    {
+        fwrite(&page[row * SCREEN_WIDTH], 1, SCREEN_WIDTH, fp);
+    }
+
+    if(fclose(fp) != 0)
+    {
+        LOG_ERROR(LOG_CAT_AUTOMATION_DRIVER, "[Automation Driver] snapshot: error closing '%s'", path);
+        return 1;
+    }
+    return 0;
+}
+
 static int Point_In_Any_Field(int16_t px, int16_t py)
 {
     int16_t fi;
@@ -723,14 +810,38 @@ static int Parse_Scenario_File(const char *filepath, int depth)
             driver_action_count++;
         }
         /* Direction / numpad keys — move unit stack one square. */
-        else if(stu_stricmp(p, "left") == 0)      { act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_LEFT);      driver_action_count++; }
-        else if(stu_stricmp(p, "right") == 0)     { act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_RIGHT);     driver_action_count++; }
-        else if(stu_stricmp(p, "up") == 0)        { act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_UP);        driver_action_count++; }
-        else if(stu_stricmp(p, "down") == 0)      { act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_DOWN);      driver_action_count++; }
-        else if(stu_stricmp(p, "upright") == 0)   { act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_RIGHTUP);   driver_action_count++; }
-        else if(stu_stricmp(p, "downright") == 0) { act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_RIGHTDOWN); driver_action_count++; }
-        else if(stu_stricmp(p, "upleft") == 0)    { act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_LEFTUP);    driver_action_count++; }
-        else if(stu_stricmp(p, "downleft") == 0)  { act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_LEFTDOWN);  driver_action_count++; }
+        else if(stu_stricmp(p, "left") == 0)
+        {
+            act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_LEFT);      driver_action_count++;
+        }
+        else if(stu_stricmp(p, "right") == 0)
+        {
+            act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_RIGHT);     driver_action_count++;
+        }
+        else if(stu_stricmp(p, "up") == 0)
+        {
+            act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_UP);        driver_action_count++;
+        }
+        else if(stu_stricmp(p, "down") == 0)
+        {
+            act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_DOWN);      driver_action_count++;
+        }
+        else if(stu_stricmp(p, "upright") == 0)
+        {
+            act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_RIGHTUP);   driver_action_count++;
+        }
+        else if(stu_stricmp(p, "downright") == 0)
+        {
+            act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_RIGHTDOWN); driver_action_count++;
+        }
+        else if(stu_stricmp(p, "upleft") == 0)
+        {
+            act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_LEFTUP);    driver_action_count++;
+        }
+        else if(stu_stricmp(p, "downleft") == 0)
+        {
+            act->type = act_KEY; act->packed_key = Pack_Key_Direction(MOX_KEY_LEFTDOWN);  driver_action_count++;
+        }
         else if(stu_strnicmp(p, "click ", 6) == 0)
         {
             act->type = act_CLICK;
@@ -807,6 +918,59 @@ static int Parse_Scenario_File(const char *filepath, int depth)
             act->x = px;
             act->y = py;
             act->wait_ms = Parse_State_Wait_Timeout(rest + tlen);
+            driver_action_count++;
+        }
+        else if(stu_strnicmp(p, "snapshot_at_stage ", 18) == 0)
+        {
+            char *rest = Trim(p + 18);
+            char *endp = NULL;
+            long  target_stage = strtol(rest, &endp, 10);
+            char  name[48];
+            int   nlen = 0;
+            if((endp == rest) || (target_stage < 0))
+            {
+                LOG_INFO(LOG_CAT_AUTOMATION_DRIVER, "[Automation Driver] %s:%d: snapshot_at_stage bad number: %s", filepath, line_num, rest);
+                continue;
+            }
+            endp = Trim(endp);
+            nlen = First_Token(endp, name, sizeof(name));
+            if(nlen == 0)
+            {
+                LOG_INFO(LOG_CAT_AUTOMATION_DRIVER, "[Automation Driver] %s:%d: snapshot_at_stage needs a NAME: %s", filepath, line_num, rest);
+                continue;
+            }
+            act->type = act_SNAPSHOT_AT_STAGE;
+            act->x = (int16_t)target_stage;
+            stu_strcpy(act->snapshot_name, name);
+            act->wait_ms = Parse_State_Wait_Timeout(endp + nlen);
+            driver_action_count++;
+        }
+        else if(stu_strnicmp(p, "snapshot ", 9) == 0)
+        {
+            char *rest = Trim(p + 9);
+            char  name[48];
+            if(First_Token(rest, name, sizeof(name)) == 0)
+            {
+                LOG_INFO(LOG_CAT_AUTOMATION_DRIVER, "[Automation Driver] %s:%d: snapshot needs a NAME: %s", filepath, line_num, rest);
+                continue;
+            }
+            act->type = act_SNAPSHOT;
+            stu_strcpy(act->snapshot_name, name);
+            driver_action_count++;
+        }
+        else if(stu_strnicmp(p, "wait_stage_below ", 17) == 0)
+        {
+            char *rest = Trim(p + 17);
+            char *endp = NULL;
+            long  target_stage = strtol(rest, &endp, 10);
+            if((endp == rest) || (target_stage < 1))
+            {
+                LOG_INFO(LOG_CAT_AUTOMATION_DRIVER, "[Automation Driver] %s:%d: wait_stage_below bad number: %s", filepath, line_num, rest);
+                continue;
+            }
+            act->type = act_WAIT_STAGE_BELOW;
+            act->x = (int16_t)target_stage;
+            act->wait_ms = Parse_State_Wait_Timeout(endp);
             driver_action_count++;
         }
         else if(stu_stricmp(p, "next_turn") == 0)
@@ -1001,6 +1165,62 @@ void Automation_Driver_Frame(void)
                     LOG_WARN(LOG_CAT_AUTOMATION_DRIVER, "[Automation Driver] t=%llu ms TIMEOUT on state-aware wait (type=%d target=%d/%d) — advancing; current_screen=%d %s turn=%d", t_now, act->type, act->x, act->y, current_screen, Driver_Screen_Name(current_screen), _turn);
                 }
                 /* else: not yet — remain on this action and poll again next frame. */
+            } break;
+
+            case act_SNAPSHOT_AT_STAGE:
+            {
+                /* The wait and the write happen on the same tick: the first tick that sees the stage reached comes after that stage's
+                   Draw and page flip and before the next Draw, so the picture is the same on every run however often the platform ticks. */
+                if(!driver_poll_active)
+                {
+                    driver_poll_active = 1;
+                    driver_poll_deadline_ms = Platform_Get_Millies() + act->wait_ms;
+                }
+                if(m_conquest_anim_stage >= act->x)
+                {
+                    driver_poll_active = 0;
+                    driver_action_index++;
+                    if(Write_Screen_Snapshot(act->snapshot_name) == 0)
+                    {
+                        LOG_INFO(LOG_CAT_AUTOMATION_DRIVER, "[Automation Driver] t=%llu ms snapshot '%s.bmp' at stage %d (target %d)", t_now, act->snapshot_name, m_conquest_anim_stage, act->x);
+                    }
+                }
+                else if(Platform_Get_Millies() >= driver_poll_deadline_ms)
+                {
+                    driver_poll_active = 0;
+                    driver_action_index++;
+                    LOG_WARN(LOG_CAT_AUTOMATION_DRIVER, "[Automation Driver] t=%llu ms TIMEOUT on snapshot_at_stage %d '%s' (stage=%d) — no snapshot written; current_screen=%d %s", t_now, act->x, act->snapshot_name, m_conquest_anim_stage, current_screen, Driver_Screen_Name(current_screen));
+                }
+            } break;
+
+            case act_SNAPSHOT:
+            {
+                driver_action_index++;
+                if(Write_Screen_Snapshot(act->snapshot_name) == 0)
+                {
+                    LOG_INFO(LOG_CAT_AUTOMATION_DRIVER, "[Automation Driver] t=%llu ms snapshot '%s.bmp' (current_screen=%d %s)", t_now, act->snapshot_name, current_screen, Driver_Screen_Name(current_screen));
+                }
+            } break;
+
+            case act_WAIT_STAGE_BELOW:
+            {
+                if(!driver_poll_active)
+                {
+                    driver_poll_active = 1;
+                    driver_poll_deadline_ms = Platform_Get_Millies() + act->wait_ms;
+                }
+                if(m_conquest_anim_stage < act->x)
+                {
+                    driver_poll_active = 0;
+                    driver_action_index++;
+                    LOG_INFO(LOG_CAT_AUTOMATION_DRIVER, "[Automation Driver] t=%llu ms stage %d is below %d", t_now, m_conquest_anim_stage, act->x);
+                }
+                else if(Platform_Get_Millies() >= driver_poll_deadline_ms)
+                {
+                    driver_poll_active = 0;
+                    driver_action_index++;
+                    LOG_WARN(LOG_CAT_AUTOMATION_DRIVER, "[Automation Driver] t=%llu ms TIMEOUT on wait_stage_below %d (stage=%d); current_screen=%d %s", t_now, act->x, m_conquest_anim_stage, current_screen, Driver_Screen_Name(current_screen));
+                }
             } break;
 
             case act_KEY:

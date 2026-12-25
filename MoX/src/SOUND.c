@@ -44,8 +44,6 @@ int16_t AIL_mdi_driver = 0;
 int16_t AIL_dig_driver = 0;
 
 // WZD dseg:82AC
-// MoO2  Module: sound  signed integer (4 bytes) soundOn  Address: 02:0017C380
-// MoO2  Module: sound  signed integer (4 bytes) audioInitialized  Address: 02:0017C39C
 int16_t audio_initialized = ST_FALSE;
 
 // WZD dseg:82AE
@@ -73,29 +71,28 @@ char * state_table_pointer = ST_NULL;
 int16_t sound_driver_count = 0;
 
 // WZD dseg:82C0                                                 tokens db 'AIDT',0
-// BLASTER__board_ID()'s `static char tokens[]` (declared in the function; AIL BLASTER.C board_ID())
+// AIL_board_ID()'s `static char tokens[]` (declared in the function; AIL BLASTER.C AIL_board_ID())
 
 // WZD dseg:82C5 00                                              align 2
 
 // WZD dseg:82C6                                                 base dw 16,10,10,10
-// BLASTER__board_ID()'s `static int base[]` (declared in the function)
+// AIL_board_ID()'s `static int base[]` (declared in the function)
 
 // WZD dseg:82CE                                                 targets dw offset t.default_IO, offset t.default_IRQ, offset t.default_DMA, offset type
-// BLASTER__board_ID()'s `static int * targets[]` (declared in the function)
+// AIL_board_ID()'s `static int * targets[]` (declared in the function)
 
 // WZD dseg:82D6
-// char snddrv_lbx_file__seg038[] = "SNDDRV.LBX";
+/* the loader upper-cases the name and cuts it at the '.' in place (Strip_File_Extension()), so the name has to be writable: a literal at the call sites is read-only in a Release build and crashes there */
+char snddrv_lbx_file__seg038[] = "SNDDRV.LBX";
 
 // WZD dseg:82E0
-/*
-BCPP string optimizer - null terminator for snddrv_lbx_file__seg038[]
-*/
-// char str_empty_string__seg038[] = "";
+char str_empty_string__seg038[] = "";
 
 // WZD dseg:82E1
-// char str_prefix_GTL_filename[] = "FAT.";
+char str_prefix_GTL_filename[] = "FAT.";
 
-// WZD dseg:82E6 72 62 00                                        'rb',0  -- literal: the mode of Play_Sound()'s timbre-file open (DATA XREF: Play_Sound:loc_31D5F)
+// WZD dseg:82E6
+char str_rb__seg038[] = "rb";
 
 // WZD dseg:82E9
 // char BLASTER__env_name[] = "BLASTER";
@@ -105,26 +102,39 @@ BCPP string optimizer - null terminator for snddrv_lbx_file__seg038[]
 // char BLASTER__env_string[] = "0123456789ABCDEF";
 
 // WZD dseg:8302
-static char * audio_error_messages[] =
-{
-    "You selected an invalid sound driver, ",
-    "reconfigure hardware options",
-    "You selected an invalid digi driver, ",
-    "Sound driver is not a valid XMIDI driver, ",
-    "Digi driver is not a valid DSP driver, ",
-    "Music ",
-    "I/O parameters are incorrect, ",
-    "Music I/O parameters are incorrect, ",
-    "Digi Driver ",
-    "Not a valid sound file",
-    " sound file",
-    "Couldn't load XMIDI file",
-    "Sequence did not register",
-    "Timbre not found",
-    "Could not load",
-    "Not a valid",
-    "Could not load sound file"
-};
+char str_You_selected_an_invalid_sound_driver_[] = "You selected an invalid sound driver, ";
+// WZD dseg:8329
+char str_reconfigure_hardware_options[] = "reconfigure hardware options";
+// WZD dseg:8346
+char str_You_selected_an_invalid_digi_driver_[] = "You selected an invalid digi driver, ";
+// WZD dseg:836C
+char str_Sound_driver_is_not_a_valid_XMIDI_driver_[] = "Sound driver is not a valid XMIDI driver, ";
+// WZD dseg:8397
+char str_Digi_driver_is_not_a_valid_DSP_driver_[] = "Digi driver is not a valid DSP driver, ";
+// WZD dseg:83BF
+char str_Music_[] = "Music ";
+// WZD dseg:83C6
+char str_IO_parameters_are_incorrect_[] = "I/O parameters are incorrect, ";
+// WZD dseg:83E5
+char str_Music_IO_parameters_are_incorrect_[] = "Music I/O parameters are incorrect, ";
+// WZD dseg:840A
+char str_Digi_Driver_[] = "Digi Driver ";
+// WZD dseg:8417
+char str_Not_a_valid_sound_file[] = "Not a valid sound file";
+// WZD dseg:8422
+/* dseg:8422 " sound file" is the tail of the string at dseg:8417: Audio_Error() passes (str_Not_a_valid_sound_file + 11) */
+// WZD dseg:842E
+char str_Couldnt_load_XMIDI_file[] = "Couldn't load XMIDI file";
+// WZD dseg:8447
+char str_Sequence_did_not_register[] = "Sequence did not register";
+// WZD dseg:8461
+char str_Timbre_not_found[] = "Timbre not found";
+// WZD dseg:8472
+char str_Could_not_load[] = "Could not load";
+// WZD dseg:8481
+char str_Not_a_valid[] = "Not a valid";
+// WZD dseg:848D
+char str_Could_not_load_sound_file[] = "Could not load sound file";
 
 // WZD dseg:84A7 00                                              align 2
 
@@ -138,10 +148,10 @@ static char * audio_error_messages[] =
 // load_global_timbre()'s `static len` (declared in the function)
 
 // WZD dseg:E8B2                                                 t AIL_drvr_desc <0>
-// BLASTER__board_ID()'s `static drvr_desc t` (declared in the function)
+// AIL_board_ID()'s `static drvr_desc t` (declared in the function)
 
 // WZD dseg:E8CA                                                 type dw 0
-// BLASTER__board_ID()'s `static int type` (declared in the function)
+// AIL_board_ID()'s `static int type` (declared in the function)
 
 // WZD dseg:E8CC 00 00 00 00 00 00                               STATIC__GTL_hdr GTL_Header_Record <0>
 // load_global_timbre()'s `static GTL_hdr`, 6 bytes (declared in the function)
@@ -185,7 +195,7 @@ FILE * GTL;
     WIZARDS.EXE  seg038
 */
 
-// WZD s38p01
+// WZD s038p01
 /*
 NOT an AIL library function
 loads a timbre into a global buffer so it can be installed to an XMIDI device (non-stdio static memory modification of a function from the AIL examples)
@@ -207,20 +217,20 @@ static void * load_global_timbre(FILE * GTL, uint16_t bank, uint16_t patch)
     } GTL_hdr;
     static uint8_t GTL_hdr_bytes[6];
     if(GTL == NULL) { return NULL; }
-    gfseek(GTL, 0L, SEEK_SET);
+    fseek_global_file(GTL, 0L, SEEK_SET);
     do
     {
-        gfread(GTL_hdr_bytes, 6, 1, GTL);
+        fread_global_file(GTL_hdr_bytes, 6, 1, GTL);
         GTL_hdr.patch = GTL_hdr_bytes[0];
         GTL_hdr.bank = GTL_hdr_bytes[1];
         GTL_hdr.offset = (unsigned long)GTL_hdr_bytes[2] | ((unsigned long)GTL_hdr_bytes[3] << 8) | ((unsigned long)GTL_hdr_bytes[4] << 16) | ((unsigned long)GTL_hdr_bytes[5] << 24);
         if(GTL_hdr.bank == -1) { return NULL; }
     }
     while((GTL_hdr.bank != bank) || (GTL_hdr.patch != patch));
-    gfseek(GTL, GTL_hdr.offset, SEEK_SET);
-    gfread(&len, 2, 1, GTL);
+    fseek_global_file(GTL, GTL_hdr.offset, SEEK_SET);
+    fread_global_file(&len, 2, 1, GTL);
     *timb_ptr = len;
-    gfread((timb_ptr + 1), (len - 2), 1, GTL);
+    fread_global_file((timb_ptr + 1), (len - 2), 1, GTL);
     return timb_ptr;
 }
 
@@ -252,7 +262,7 @@ static int16_t Timbre_File_Missing(SAMB_ptr sound_buffer)
 }
 
 
-// WZD s38p02
+// WZD s038p02
 int16_t Audio_Init(int16_t midi_driver, int16_t sound_channels, int16_t midi_io, int16_t midi_irq, int16_t midi_dma, int16_t digi_driver, int16_t digi_io, int16_t digi_irq, int16_t digi_dma)
 {
     int16_t use_digi_dma = 0;
@@ -302,7 +312,10 @@ int16_t Audio_Init(int16_t midi_driver, int16_t sound_channels, int16_t midi_io,
         sound_driver_count = 0;
         return ST_TRUE;
     }
-    if(midi_driver == SND_Speaker) { sound_driver_count = 1; }
+    if(midi_driver == SND_Speaker)
+    {
+        sound_driver_count = 1;
+    }
     else
     {
         if((sound_channels == 1) && (digi_driver == SND_NONE))
@@ -311,7 +324,10 @@ int16_t Audio_Init(int16_t midi_driver, int16_t sound_channels, int16_t midi_io,
             return ST_TRUE;
         }
         sound_driver_count = 1;
-        if((sound_channels == 2) && (AIL_mdi_driver > SND_Speaker)) { sound_driver_count = 2; }
+        if((sound_channels == 2) && (AIL_mdi_driver > SND_Speaker))
+        {
+            sound_driver_count = 2;
+        }
         else
         {
             if(digi_driver == SND_NONE)
@@ -324,7 +340,7 @@ int16_t Audio_Init(int16_t midi_driver, int16_t sound_channels, int16_t midi_io,
     }
     if((AIL_mdi_driver == SND_SBPro) || (AIL_mdi_driver == SND_SBPro2))
     {
-        sound_blaster_type = BLASTER__board_ID();
+        sound_blaster_type = AIL_board_ID();
         if(sound_blaster_type == 0) { Audio_Error(SND_bad_driver); }
         switch(sound_blaster_type - 1)
         {
@@ -350,8 +366,12 @@ int16_t Audio_Init(int16_t midi_driver, int16_t sound_channels, int16_t midi_io,
             } break;
         }
     }
-    if(AIL_mdi_driver > SND_Speaker) { midi_driver_file = LBX_Load("SNDDRV.LBX", ((midi_driver - 1) * 2)); }
-    if(AIL_dig_driver > SND_NONE) { digi_driver_file = LBX_Load("SNDDRV.LBX", (((AIL_dig_driver - 1) * 2) + 1)); }
+/* BEGIN:   CLAUDE */
+    // if(AIL_mdi_driver > SND_Speaker) { midi_driver_file = Farload("SNDDRV.LBX", ((midi_driver - 1) * 2)); }
+    // if(AIL_dig_driver > SND_NONE) { digi_driver_file = Farload("SNDDRV.LBX", (((AIL_dig_driver - 1) * 2) + 1)); }
+    if(AIL_mdi_driver > SND_Speaker) { midi_driver_file = Farload(snddrv_lbx_file__seg038, ((midi_driver - 1) * 2)); }
+    if(AIL_dig_driver > SND_NONE) { digi_driver_file = Farload(snddrv_lbx_file__seg038, (((AIL_dig_driver - 1) * 2) + 1)); }
+/* END:     CLAUDE */
     AIL_startup();
     if(AIL_mdi_driver > SND_Speaker) { midi_driver_handle = AIL_register_driver(midi_driver_file); }
     if(AIL_dig_driver > SND_NONE) { digi_driver_handle = AIL_register_driver(digi_driver_file); }
@@ -488,8 +508,9 @@ int16_t Audio_Init(int16_t midi_driver, int16_t sound_channels, int16_t midi_io,
     state_table_size = AIL_state_table_size(midi_driver_handle);
     state_table = (char *)Allocate_Space(((state_table_size / SZ_PARAGRAPH_B) + 1));
     state_table_pointer = state_table;
-    stu_strcpy(GTL_filename, "FAT.");
-    if(midi_driver_desc != NULL) { String_Copy_Far(timbre_file_suffix, midi_driver_desc->data_suffix); }
+    // stu_strcpy(GTL_filename, "FAT.");
+    stu_strcpy(GTL_filename, str_prefix_GTL_filename);
+    if(midi_driver_desc != NULL) { far_strcpy(timbre_file_suffix, midi_driver_desc->data_suffix); }
     stu_strcat(GTL_filename, timbre_file_suffix);
     timbre_cache_size = AIL_default_timbre_cache_size(midi_driver_handle);
     if(timbre_cache_size > 2000) { timbre_cache_size = 2000; }
@@ -504,35 +525,34 @@ int16_t Audio_Init(int16_t midi_driver, int16_t sound_channels, int16_t midi_io,
     timb_ptr = (uint16_t *)timb_seg;
     if(AIL_mdi_driver == SND_Roland)
     {
-        roland_timbre_init = LBX_Load("SNDDRV.LBX", 20);
+        roland_timbre_init = Farload(snddrv_lbx_file__seg038, 20);
         if(Timbre_File_Missing(roland_timbre_init) == ST_TRUE)
         {
             AIL_shutdown(NULL);
             Audio_Error(SND_Timbre_Missing);
         }
         Play_Sound(roland_timbre_init);
-        while(Midi_Sequence_Status() != SEQ_DONE) { }
+        while(Is_Music_Playing() != SEQ_DONE) { }
     }
     if(AIL_mdi_driver == SND_GMIDI)
     {
-        gmidi_timbre_init = LBX_Load("SNDDRV.LBX", 21);
+        gmidi_timbre_init = Farload(snddrv_lbx_file__seg038, 21);
         Play_Sound(gmidi_timbre_init);
-        while(Midi_Sequence_Status() != SEQ_DONE) { }
+        while(Is_Music_Playing() != SEQ_DONE) { }
     }
     return ST_TRUE;
 }
 
 
-// WZD s38p03
+// WZD s038p03
 int16_t Play_Sound(SAMB_ptr sound_buffer)
 {
     int16_t timbre_required = 0;
     int16_t sound_type = 0;
     uint16_t bank = 0;
     uint16_t patch = 0;
-    /* BEGIN:   CLAUDE */
     static int16_t warned_no_timbre_file = ST_FALSE;
-    if(sound_buffer == NULL) { return 1; }  /* the asm would read 0:0, find no DEAFh and stop the game with "Not a valid sound file" */
+    if(sound_buffer == NULL) { return 1; }
     if(Timbre_File_Missing(sound_buffer) == ST_TRUE)
     {
         if(warned_no_timbre_file == ST_FALSE)
@@ -542,16 +562,15 @@ int16_t Play_Sound(SAMB_ptr sound_buffer)
         }
         return 1;
     }
-    /* END:     CLAUDE */
     if((audio_initialized == ST_FALSE) || (sound_driver_count == 0)) { return 1; }
     if(sound_driver_count == 2)
     {
-        if(GET_2B_OFS(sound_buffer, 0) != SNDMAGSIG)
+        if(Far_Peek_Word(sound_buffer, 0) != SNDMAGSIG)
         {
             AIL_shutdown(NULL);
             Audio_Error(SND_Not_SFX_File);
         }
-        sound_type = GET_2B_OFS(sound_buffer, 2);
+        sound_type = Far_Peek_Word(sound_buffer, 2);
         sound_buffer = (sound_buffer + SZ_PARAGRAPH_B);
         switch(sound_type)
         {
@@ -571,21 +590,24 @@ int16_t Play_Sound(SAMB_ptr sound_buffer)
                 }
                 if(AIL_mdi_driver != SND_GMIDI)
                 {
-                    GTL = STU_GRAF_Open_Asset(GTL_filename, "rb");
+                    GTL = STU_GRAF_Open_Asset(GTL_filename, str_rb__seg038);
                     _gf_fhandle = GTL;
                     while((timbre_required = AIL_timbre_request(midi_driver_handle, sequence_handle)) != -1)
                     {
                         bank = timbre_required / 256;
                         patch = timbre_required % 256;
                         timb = load_global_timbre(GTL, bank, patch);
-                        if(timb != NULL) { AIL_install_timbre(midi_driver_handle, bank, patch, timb); }
+                        if(timb != NULL)
+                        {
+                            AIL_install_timbre(midi_driver_handle, bank, patch, timb);
+                        }
                         else
                         {
                             AIL_shutdown(NULL);
                             Audio_Error(SND_Timbre_Missing);
                         }
                     }
-                    if(GTL != NULL) { gfclose(GTL); }
+                    if(GTL != NULL) { fclose_global_file(GTL); }
                 }
                 AIL_start_sequence(midi_driver_handle, sequence_handle);
             } break;
@@ -598,10 +620,10 @@ int16_t Play_Sound(SAMB_ptr sound_buffer)
                     AIL_shutdown(NULL);
                     Audio_Error(SND_Couldnt_Load_File);
                 }
-                if(GET_2B_OFS((sound_buffer - SZ_PARAGRAPH_B), 4) != SNDVOCMAGSIG)
+                if(Far_Peek_Word((sound_buffer - SZ_PARAGRAPH_B), 4) != SNDVOCMAGSIG)
                 {
                     if((digi_driver_handle != ST_UNDEFINED) && (AIL_dig_driver > SND_NONE)) { AIL_stop_digital_playback(digi_driver_handle); }
-                    SET_2B_OFS((sound_buffer - SZ_PARAGRAPH_B), 4, SNDVOCMAGSIG);
+                    Far_Poke_Word((sound_buffer - SZ_PARAGRAPH_B), 4, SNDVOCMAGSIG);
                     AIL_format_VOC_file(digi_driver_handle, digi_sound_buffer, -1);
                 }
                 AIL_play_VOC_file(digi_driver_handle, digi_sound_buffer, -1);
@@ -616,12 +638,12 @@ int16_t Play_Sound(SAMB_ptr sound_buffer)
     if(sound_driver_count == 1)
     {
         if(AIL_dig_driver == SND_NONE) { return 1; }
-        if(GET_2B_OFS(sound_buffer, 0) != SNDMAGSIG)
+        if(Far_Peek_Word(sound_buffer, 0) != SNDMAGSIG)
         {
             AIL_shutdown(NULL);
             Audio_Error(SND_Not_Sound_File);
         }
-        sound_type = GET_2B_OFS(sound_buffer, 2);
+        sound_type = Far_Peek_Word(sound_buffer, 2);
         sound_buffer = (sound_buffer + SZ_PARAGRAPH_B);
         if(sound_type == 2)
         {
@@ -631,11 +653,11 @@ int16_t Play_Sound(SAMB_ptr sound_buffer)
                 AIL_shutdown(NULL);
                 Audio_Error(SND_Couldnt_Load_SND_File);
             }
-            if(GET_2B_OFS((sound_buffer - SZ_PARAGRAPH_B), 4) != SNDVOCMAGSIG)
+            if(Far_Peek_Word((sound_buffer - SZ_PARAGRAPH_B), 4) != SNDVOCMAGSIG)
             {
                 if((digi_driver_handle != ST_UNDEFINED) && (AIL_dig_driver > SND_NONE)) { AIL_stop_digital_playback(digi_driver_handle); }
                 AIL_format_VOC_file(digi_driver_handle, digi_sound_buffer, -1);
-                SET_2B_OFS((sound_buffer - SZ_PARAGRAPH_B), 4, SNDVOCMAGSIG);
+                Far_Poke_Word((sound_buffer - SZ_PARAGRAPH_B), 4, SNDVOCMAGSIG);
             }
             AIL_play_VOC_file(digi_driver_handle, digi_sound_buffer, -1);
             AIL_start_digital_playback(digi_driver_handle);
@@ -646,7 +668,7 @@ int16_t Play_Sound(SAMB_ptr sound_buffer)
 }
 
 
-// WZD s38p04
+// WZD s038p04
 /* OGBUG: dead code -- no caller in MoM 1.31 */
 void Set_Music_Volume(int16_t volume)
 {
@@ -660,7 +682,7 @@ void Set_Music_Volume(int16_t volume)
 }
 
 
-// WZD s38p05
+// WZD s038p05
 /* OGBUG: dead code -- no caller in MoM 1.31 */
 int16_t Get_Music_Volume(void)
 {
@@ -672,7 +694,7 @@ int16_t Get_Music_Volume(void)
 }
 
 
-// WZD s38p06
+// WZD s038p06
 void Stop_All_Sounds(void)
 {
     int16_t percent = 0;
@@ -689,8 +711,8 @@ void Stop_All_Sounds(void)
 }
 
 
-// WZD s38p07
-int16_t Midi_Sequence_Status(void)
+// WZD s038p07
+int16_t Is_Music_Playing(void)
 {
     int16_t sequence_status = 0;
     if((audio_initialized == ST_FALSE) || (sound_driver_count < 2)) { return SEQ_DONE; }
@@ -699,7 +721,7 @@ int16_t Midi_Sequence_Status(void)
 }
 
 
-// WZD s38p08
+// WZD s038p08
 void Stop_Music(void)
 {
     if((audio_initialized == ST_FALSE) || (AIL_mdi_driver == SND_NONE) || (sound_driver_count == 0)) { return; }
@@ -726,19 +748,19 @@ void Stop_Music(void)
 }
 
 
-// WZD s38p09
+// WZD s038p09
 void Audio_Uninit(void)
 {
-    if(((AIL_mdi_driver != SND_NONE) || (AIL_dig_driver != SND_NONE)) && (audio_initialized != ST_FALSE)) { AIL_shutdown(""); }
+    if(((AIL_mdi_driver != SND_NONE) || (AIL_dig_driver != SND_NONE)) && (audio_initialized != ST_FALSE)) { AIL_shutdown(str_empty_string__seg038); }
     midi_driver_handle = ST_UNDEFINED;
     digi_driver_handle = ST_UNDEFINED;
     audio_initialized = ST_FALSE;
 }
 
 
-// WZD s38p10
+// WZD s038p10
 /* OGBUG: dead code -- no caller in MoM 1.31 */
-void Set_Sound_Channels(int16_t sound_channels)
+void Set_Sound_Mode(int16_t sound_channels)
 {
     switch(sound_channels)
     {
@@ -772,12 +794,12 @@ void Set_Sound_Channels(int16_t sound_channels)
     }
 }
 
-// WZD s38p11
+// WZD s038p11
 /*
 C:\STU\devel\Audio Interface Library (AIL)\AIL2\A214_D3\READ.ME
 C:\STU\devel\Audio Interface Library (AIL)\AIL2\A214_D3\BLASTER.C
 */
-int16_t BLASTER__board_ID(void)
+int16_t AIL_board_ID(void)
 {
     char string[128] = "";
     char * env = 0;
@@ -838,7 +860,7 @@ int16_t BLASTER__board_ID(void)
 }
 
 
-// WZD s38p12
+// WZD s038p12
 void Audio_Error(int16_t error)
 {
     char string[120] = "";
@@ -847,78 +869,78 @@ void Audio_Error(int16_t error)
         case SND_bad_driver:
         case SND_driver_error:
         {
-            stu_strcpy(string, audio_error_messages[0]);    /* OGBUG: dead store -- overwritten by the next strcpy */
-            stu_strcpy(string, audio_error_messages[1]);
+            stu_strcpy(string, str_You_selected_an_invalid_sound_driver_);    /* OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, str_reconfigure_hardware_options);
         } break;
         case SND_invalid_Digi_driver:
         {
-            stu_strcpy(string, audio_error_messages[2]);    /* OGBUG: dead store -- overwritten by the next strcpy */
-            stu_strcpy(string, audio_error_messages[1]);
+            stu_strcpy(string, str_You_selected_an_invalid_digi_driver_);    /* OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, str_reconfigure_hardware_options);
         } break;
         case SND_Invalid_XMIDI_driver:
         {
-            stu_strcpy(string, audio_error_messages[3]);    /* OGBUG: dead store -- overwritten by the next strcpy */
-            stu_strcpy(string, audio_error_messages[1]);
+            stu_strcpy(string, str_Sound_driver_is_not_a_valid_XMIDI_driver_);    /* OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, str_reconfigure_hardware_options);
         } break;
         case SND_not_DSP_driver:
         {
-            stu_strcpy(string, audio_error_messages[4]);    /* OGBUG: dead store -- overwritten by the next strcpy */
-            stu_strcpy(string, audio_error_messages[1]);
+            stu_strcpy(string, str_Digi_driver_is_not_a_valid_DSP_driver_);    /* OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, str_reconfigure_hardware_options);
         } break;
         case SND_Invalid_Music_IO:
         {
-            stu_strcpy(string, audio_error_messages[5]);    /* OGBUG: dead store -- overwritten by the next strcpy */
-            stu_strcpy(string, audio_error_messages[6]);    /* OGBUG: dead store -- overwritten by the next strcpy */
-            stu_strcpy(string, audio_error_messages[1]);
+            stu_strcpy(string, str_Music_);    /* OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, str_IO_parameters_are_incorrect_);    /* OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, str_reconfigure_hardware_options);
         } break;
         case SND_Bad_Music_IO:
         {
-            stu_strcpy(string, audio_error_messages[7]);    /* OGBUG: dead store -- overwritten by the next strcpy */
-            stu_strcpy(string, audio_error_messages[1]);
+            stu_strcpy(string, str_Music_IO_parameters_are_incorrect_);    /* OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, str_reconfigure_hardware_options);
         } break;
         case SND_Invalid_Digi_IO:
         case SND_Bad_Digi_IO:
         {
-            stu_strcpy(string, audio_error_messages[8]);    /* OGBUG: dead store -- overwritten by the next strcpy */
-            stu_strcpy(string, audio_error_messages[6]);    /* OGBUG: dead store -- overwritten by the next strcpy */
-            stu_strcpy(string, audio_error_messages[1]);
+            stu_strcpy(string, str_Digi_Driver_);    /* OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, str_IO_parameters_are_incorrect_);    /* OGBUG: dead store -- overwritten by the next strcpy */
+            stu_strcpy(string, str_reconfigure_hardware_options);
         } break;
         case SND_Not_SFX_File:
         {
-            stu_strcpy(string, audio_error_messages[9]);
+            stu_strcpy(string, str_Not_a_valid_sound_file);
         } break;
         case SND_Not_XMIDI_File:
         {
-            stu_strcpy(string, audio_error_messages[11]);
+            stu_strcpy(string, str_Couldnt_load_XMIDI_file);
         } break;
         case SND_Sequence_Failure:
         {
-            stu_strcpy(string, audio_error_messages[12]);
+            stu_strcpy(string, str_Sequence_did_not_register);
         } break;
         case SND_Timbre_Missing:
         {
-            stu_strcpy(string, audio_error_messages[13]);
+            stu_strcpy(string, str_Timbre_not_found);
         } break;
         case SND_Couldnt_Load_File:
         {
-            stu_strcpy(string, audio_error_messages[14]);
-            stu_strcat(string, audio_error_messages[10]);
+            stu_strcpy(string, str_Could_not_load);
+            stu_strcat(string, (str_Not_a_valid_sound_file + 11));  /* asm: 8422h, inside "Not a valid sound file" */
         } break;
         case SND_Invalid_File:
         case SND_Not_Sound_File:
         {
-            stu_strcpy(string, audio_error_messages[15]);
-            stu_strcat(string, audio_error_messages[10]);
+            stu_strcpy(string, str_Not_a_valid);
+            stu_strcat(string, (str_Not_a_valid_sound_file + 11));  /* asm: 8422h, inside "Not a valid sound file" */
         } break;
         case SND_Couldnt_Load_SND_File:
         {
-            stu_strcpy(string, audio_error_messages[16]);
+            stu_strcpy(string, str_Could_not_load_sound_file);
         } break;
         /* OGBUG: cmp bx,16 / ja @@Done -- an error above 16 quits with the stack buffer as it was, never written (here: empty) */
         /* BEGIN:   HACK */
         default:
         {
-            stu_strcpy(string, "");
+            stu_strcpy(string, str_empty_string__seg038);
         } break;
         /* END:     HACK */
     }

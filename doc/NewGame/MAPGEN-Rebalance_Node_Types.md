@@ -60,7 +60,7 @@ flowchart TD
 
 ## Code walk
 
-Line refs are production [MAPGEN.c](../../MoM/src/MAPGEN.c); cross-checked against `Rebalance_Node_Types.asm` (the authority). `Random(n)` returns `1..n` ([random.c:263](../../MoX/src/random.c#L263)). `s_NODE` is `0x30` (48) bytes.
+Line refs are production [MAPGEN.c](../../MoM/src/MAPGEN.c); cross-checked against `Rebalance_Node_Types.asm` (the authority). `Random(n)` returns `1..n` ([random.c:262](../../MoX/src/random.c#L262)). `s_NODE` is `0x30` (48) bytes.
 
 ### Count node types ([1331-1345](../../MoM/src/MAPGEN.c#L1331-L1345))
 
@@ -107,7 +107,7 @@ The `__GEMINI` translation matches the asm — same counts, thresholds (9/6 Arca
 
 ## Sub-functions / external calls
 
-- **`Random`** ([random.c:263](../../MoX/src/random.c#L263)) — returns `1..n`; `Random(30) - 1` picks a node index 0-29.
+- **`Random`** ([random.c:262](../../MoX/src/random.c#L262)) — returns `1..n`; `Random(30) - 1` picks a node index 0-29.
 - **`Build_Landmass(wp, wx, wy)`** — re-stamps the node tile (the source notes it's redundant here — "already done before").
 - **`_NODES[]`**, **`p_world_map`** — globals read/written.
 

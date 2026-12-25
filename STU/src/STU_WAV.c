@@ -3,7 +3,7 @@ should be something like
 LBX File Name
 VOC LBX Entry
 Microsoft WAVE Audio File Name
-¿ after LBX_Load() ?
+¿ after Farload() ?
 ¿ after Convert_VOC_To_WAV() ?
 
 

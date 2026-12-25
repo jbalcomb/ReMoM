@@ -33,6 +33,7 @@
 #include "../STU/src/AI_METRICS.h"
 #include "../STU/src/STU_DBG.h"
 #include "../STU/src/STU_BRAK.h"
+#include "../STU/src/STU_TST.h"   /* g_tst_patch_scenario, for --patch */
 #include "../STU/src/STU_LOG.h"
 #include "../STU/src/STU_GRAF.h"
 
@@ -55,14 +56,14 @@
 #include "../MoX/src/random.h"
 #include "../MoX/src/MOX2.h"  /* CLAUDE: Check_Command_Line_Parameters_() */
 #include "../MoX/src/MOX_SET.h"   /* magic_set.Save_Names[] */
-#include "../MoX/src/Fonts.h"     /* Load_Palette(), Apply_Palette() -- --menu */
+#include "../MoX/src/Fonts.h"     /* Load_Palette(), Refresh_Palette() -- --menu */
 
 #include "../MoM/src/SPLMASTR.h"  /* CLAUDE: m_magic_winner_idx -- reset on the --load path */
 #include "../MoM/src/NewGame.h"
 #include "../MoM/src/MAPGEN.h"
 #include "../MoM/src/INITGAME.h"
 #include "../MoM/src/LoadScr.h"
-#include "../MoM/src/LOADER.h"   /* Load_WZD_Resources */
+#include "../MoM/src/LOADER.h"   /* Load_Pictures */
 #include "../MoM/src/CREDITS.h"  /* Init_Credits() */
 #include "../MoM/src/MOM_SCR.h"
 #include "../MoM/src/Settings.h"
@@ -78,9 +79,12 @@
 #include "../MoM/src/Integrity_Check.h"  /* CLAUDE: Integrity_Checkpoint() at shutdown */
 #include "../MoM/src/WZD_o143.h"  /* Random_City_Name_By_Race */
 #include "../MoM/src/AIDATA.h"   /* CLAUDE: Allocate_AI_Data() for --ai-dead-units test mode */
-#include "../MoM/src/AIDUDES.h"  /* CLAUDE: AI_Next_Turn(), AI_Player_Calculate_Target_Values() for --ai-dead-units test mode */
+#include "../MoM/src/AIDUDES.h"  /* CLAUDE: AI_Next_Turn(), AI_Compute_Target_Values() for --ai-dead-units test mode */
 #include "../STU/src/STU_GARB.h"  /* CLAUDE: Get/Set_Stack_Garbage_Seed() for --ai-dead-units test mode */
-#include "../MoX/src/EMS/EMS.h"  /* CLAUDE: EMMDATAH_Map() for --ai-dead-units test mode */
+#include "../MoX/src/EMS/EMS.h"  /* CLAUDE: Map_EMM_Data() for --ai-dead-units test mode */
+#include "../MoX/src/FLIC_Draw.h"  /* CLAUDE: Draw() for --draw-ems test mode */
+#include "../MoX/src/MOX_BITS.h"  /* CLAUDE: GET_4B_OFS() for --draw-ems test mode */
+#include "../MoX/src/Video.h"  /* CLAUDE: current_video_page for --draw-ems test mode */
 
 #include "ReMoM_Init.h"
 #include "Automation_Driver.h"
@@ -138,13 +142,16 @@ static char *Trim_Whitespace(char *str)
     return str;
 }
 
+/* --screen-seg-fill: byte value to fill _screen_seg with just before Screen_Control(); -1 = leave it as allocated */
+static int demom_screen_seg_fill = -1;
+
 static int Str_Equal_CI(const char *a, const char *b)
 {
     return (stu_stricmp(a, b) == 0);
 }
 
 /* --load FILE: the save slot (0..8) when FILE is exactly SAVE1.GAM .. SAVE9.GAM (any case, no
-   directory part) -- the name Load_SAVE_GAM() builds from that slot.  Any other name or path
+   directory part) -- the name Load_Game() builds from that slot.  Any other name or path
    returns ST_UNDEFINED, and the caller loads that exact file through
    g_load_save_gam_name_override.  (It used to read the slot from the characters after the first
    four, so "dir/SAVE1.GAM" or "SAVE_FIXTURE.GAM" became slot -1 and silently loaded SAVETEST.GAM.) */
@@ -186,12 +193,12 @@ static int Lookup_Race_By_Name(const char *name)
 
 static int Lookup_Banner_By_Name(const char *name)
 {
-    if(Str_Equal_CI(name, "Blue"))   { return BNR_Blue; }
-    if(Str_Equal_CI(name, "Green"))  { return BNR_Green; }
-    if(Str_Equal_CI(name, "Purple")) { return BNR_Purple; }
-    if(Str_Equal_CI(name, "Red"))    { return BNR_Red; }
-    if(Str_Equal_CI(name, "Yellow")) { return BNR_Yellow; }
-    if(Str_Equal_CI(name, "Brown"))  { return BNR_Brown; }
+    if(Str_Equal_CI(name, "Blue"))   { return bc_Blue; }
+    if(Str_Equal_CI(name, "Green"))  { return bc_Green; }
+    if(Str_Equal_CI(name, "Purple")) { return bc_Purple; }
+    if(Str_Equal_CI(name, "Red"))    { return bc_Red; }
+    if(Str_Equal_CI(name, "Yellow")) { return bc_Yellow; }
+    if(Str_Equal_CI(name, "Brown"))  { return bc_Brown; }
     return -1;
 }
 
@@ -259,7 +266,7 @@ static void Config_Init(struct s_DeMoM_Config *cfg)
     cfg->opponents = goo_One;
     cfg->wizard_id = 0;
     cfg->race = R_High_Man;
-    cfg->banner = BNR_Blue;
+    cfg->banner = bc_Blue;
     stu_strcpy(cfg->wizard_name, "Merlin");
     cfg->books_nature = -1;
     cfg->books_sorcery = -1;
@@ -393,11 +400,26 @@ static int Config_Parse(const char *filepath, struct s_DeMoM_Config *cfg)
             }
             cfg->has_banner = 1;
         }
-        else if(Str_Equal_CI(key, "books_nature"))  { cfg->books_nature = (int16_t)stu_atoi(value); cfg->has_books = 1; }
-        else if(Str_Equal_CI(key, "books_sorcery")) { cfg->books_sorcery = (int16_t)stu_atoi(value); cfg->has_books = 1; }
-        else if(Str_Equal_CI(key, "books_chaos"))   { cfg->books_chaos = (int16_t)stu_atoi(value); cfg->has_books = 1; }
-        else if(Str_Equal_CI(key, "books_life"))    { cfg->books_life = (int16_t)stu_atoi(value); cfg->has_books = 1; }
-        else if(Str_Equal_CI(key, "books_death"))   { cfg->books_death = (int16_t)stu_atoi(value); cfg->has_books = 1; }
+        else if(Str_Equal_CI(key, "books_nature"))
+        {
+            cfg->books_nature = (int16_t)stu_atoi(value); cfg->has_books = 1;
+        }
+        else if(Str_Equal_CI(key, "books_sorcery"))
+        {
+            cfg->books_sorcery = (int16_t)stu_atoi(value); cfg->has_books = 1;
+        }
+        else if(Str_Equal_CI(key, "books_chaos"))
+        {
+            cfg->books_chaos = (int16_t)stu_atoi(value); cfg->has_books = 1;
+        }
+        else if(Str_Equal_CI(key, "books_life"))
+        {
+            cfg->books_life = (int16_t)stu_atoi(value); cfg->has_books = 1;
+        }
+        else if(Str_Equal_CI(key, "books_death"))
+        {
+            cfg->books_death = (int16_t)stu_atoi(value); cfg->has_books = 1;
+        }
         else if(Str_Equal_CI(key, "home_city_name"))
         {
             stu_strncpy(cfg->home_city_name, value, LEN_CITY_NAME - 1);
@@ -415,24 +437,78 @@ static int Config_Parse(const char *filepath, struct s_DeMoM_Config *cfg)
             cfg->save_name[LEN_SAVE_DESCRIPTION - 1] = '\0';
             cfg->has_save_name = 1;
         }
-        else if(Str_Equal_CI(key, "Alchemy"))          { cfg->retorts[wsa_Alchemy] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Warlord"))          { cfg->retorts[wsa_Warlord] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Chaos Mastery"))    { cfg->retorts[wsa_Chaos_Mastery] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Nature Mastery"))   { cfg->retorts[wsa_Nature_Mastery] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Sorcery Mastery"))  { cfg->retorts[wsa_Sorcery_Mastery] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Infernal Power"))   { cfg->retorts[wsa_Infernal_Power] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Divine Power"))     { cfg->retorts[wsa_Divine_Power] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Sage Master"))      { cfg->retorts[wsa_Sage_Master] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Channeler"))        { cfg->retorts[wsa_Channeller] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Myrran"))           { cfg->retorts[wsa_Myrran] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Archmage"))         { cfg->retorts[wsa_Archmage] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Mana Focusing"))    { cfg->retorts[wsa_Mana_Focusing] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Node Mastery"))     { cfg->retorts[wsa_Node_Mastery] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Famous"))           { cfg->retorts[wsa_Famous] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Runemaster"))       { cfg->retorts[wsa_Runemaster] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Conjurer"))         { cfg->retorts[wsa_Conjurer] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Charismatic"))      { cfg->retorts[wsa_Charismatic] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
-        else if(Str_Equal_CI(key, "Artificer"))        { cfg->retorts[wsa_Artificer] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1; }
+        else if(Str_Equal_CI(key, "Alchemy"))
+        {
+            cfg->retorts[wsa_Alchemy] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Warlord"))
+        {
+            cfg->retorts[wsa_Warlord] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Chaos Mastery"))
+        {
+            cfg->retorts[wsa_Chaos_Mastery] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Nature Mastery"))
+        {
+            cfg->retorts[wsa_Nature_Mastery] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Sorcery Mastery"))
+        {
+            cfg->retorts[wsa_Sorcery_Mastery] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Infernal Power"))
+        {
+            cfg->retorts[wsa_Infernal_Power] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Divine Power"))
+        {
+            cfg->retorts[wsa_Divine_Power] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Sage Master"))
+        {
+            cfg->retorts[wsa_Sage_Master] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Channeler"))
+        {
+            cfg->retorts[wsa_Channeller] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Myrran"))
+        {
+            cfg->retorts[wsa_Myrran] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Archmage"))
+        {
+            cfg->retorts[wsa_Archmage] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Mana Focusing"))
+        {
+            cfg->retorts[wsa_Mana_Focusing] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Node Mastery"))
+        {
+            cfg->retorts[wsa_Node_Mastery] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Famous"))
+        {
+            cfg->retorts[wsa_Famous] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Runemaster"))
+        {
+            cfg->retorts[wsa_Runemaster] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Conjurer"))
+        {
+            cfg->retorts[wsa_Conjurer] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Charismatic"))
+        {
+            cfg->retorts[wsa_Charismatic] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
+        else if(Str_Equal_CI(key, "Artificer"))
+        {
+            cfg->retorts[wsa_Artificer] = (int8_t)Parse_Bool_TF(value); cfg->has_retorts = 1;
+        }
         else
         {
             LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] %s:%d: unknown key '%s'", filepath, line_num, key);
@@ -459,18 +535,18 @@ extern struct s_DEFAULT_SPELLS _default_spells[5];
 extern struct s_Init_Base_Realms _player_start_spells[PLAYER_COUNT_MAX];
 
 /* Verbatim local copy of the per-realm start-spell fill block from
-   Human_Player_Wizard_Profile (NewGame.c).  Read the human player's
+   Copy_Preset_Wizard (NewGame.c).  Read the human player's
    current spellranks[] and rewrite _player_start_spells[0] from
    _default_spells[] accordingly.
 
    Reason for the local copy: DeMoM overrides spellranks[] AFTER
-   Human_Player_Wizard_Profile has already run, so the original inline
+   Copy_Preset_Wizard has already run, so the original inline
    fill becomes stale.  Re-running this against the post-override
    spellranks brings _player_start_spells[0] back in sync with the
-   configured books — without that, Init_Computer_Players_Spell_Library
+   configured books — without that, Init_Spell_Libraries
    sees a stale start-spell pool and produces a different spells_list[]
    than ReMoM's menu path, which surfaces as a Layer-A divergence inside
-   Player_Research_Spells (Spells128.c:121).
+   Update_Research_List (Spells128.c:121).
 
    See doc/Devel-DeMoM-Newgame-Path-Alignment.md gap #2.
 
@@ -585,9 +661,9 @@ Effectively, after a 'New Game', you fall into the 'Continue' program-flow.
 */
 static void New_Game_Continue(void)
 {
-    /* HACK */  Load_WZD_Resources();
-    Load_SAVE_GAM(8);
-    Loaded_Game_Update();
+    /* HACK */  Load_WZD_Resources_Once();
+    Load_Game(8);
+    Update_Loaded_Game2();  /* CLAUDE */  /* WIZARDS.EXE _main's seg001 copy, not Load_Screen's ovr160 copy */
     current_screen = scr_Main_Screen;
 }
 static void New_Game_Settings(struct s_DeMoM_Config *cfg)
@@ -628,7 +704,7 @@ static void New_Game_Settings(struct s_DeMoM_Config *cfg)
         magic_set.MagicPower = 0;
     }
 #ifdef STU_DEBUG
-    DBG_Print_MAGIC_SET("Newgame_Screen_0 after load");
+    DBG_Print_MAGIC_SET("Newgame_Screen after load");
     memcpy(&magic_set_snapshot, &magic_set, sizeof(struct s_MAGIC_SET));
 #endif
 /*
@@ -646,7 +722,7 @@ static void New_Game_Settings(struct s_DeMoM_Config *cfg)
     if(magic_set.MagicPower > gom_Powerful  ) { magic_set.MagicPower = gom_Weak;  }
     /* if(input_field_idx == _ok_button) */
 #ifdef STU_DEBUG
-    DBG_Compare_MAGIC_SET(&magic_set_snapshot, &magic_set, "Newgame_Screen_0 before save");
+    DBG_Compare_MAGIC_SET(&magic_set_snapshot, &magic_set, "Newgame_Screen before save");
 #endif
     file_pointer = STU_GRAF_Open_User(str_MAGIC_SET__ovr050, str_wb__ovr050);  /* CLAUDE: -> user-data */
     stu_fwrite(&magic_set, sizeof(struct s_MAGIC_SET), 1, file_pointer);
@@ -664,11 +740,11 @@ static void Config_Apply_And_Create_New_Game(struct s_DeMoM_Config *cfg)
 
     wsa_ptr = &_players[0].alchemy;
 
-    Human_Player_Wizard_Profile(cfg->wizard_id);  /* ~== Newgame_Screen_1() */
+    Copy_Preset_Wizard(cfg->wizard_id);  /* ~== Wizard_Select_Screen() */
 
     /*
         "Wizard Creation"  (Custom Wizard)
-        Newgame_Screen_4()
+        Wizard_Creation_Screen()
     */
     for(itr = 0; itr < NUM_WIZARD_SPECIAL_ABILITIES; itr++)
     {
@@ -690,9 +766,9 @@ static void Config_Apply_And_Create_New_Game(struct s_DeMoM_Config *cfg)
         if(cfg->books_death >= 0)   { _players[0].spellranks[sbr_Death]   = cfg->books_death; }
 
         /* Re-fill _player_start_spells[0] from the updated spellranks.
-           Human_Player_Wizard_Profile() above already filled it once for
+           Copy_Preset_Wizard() above already filled it once for
            Rjak's prefab; if we override the books, the start-spells must
-           be refreshed to match — otherwise Init_Computer_Players_Spell_Library
+           be refreshed to match — otherwise Init_Spell_Libraries
            (called from Init_New_Game) ends up with a stale start-spell pool
            and produces a different spells_list[] than ReMoM's menu path.
            See doc/Devel-DeMoM-Newgame-Path-Alignment.md gap #2. */
@@ -735,7 +811,7 @@ static void Config_Apply_And_Create_New_Game(struct s_DeMoM_Config *cfg)
         This includes the first call to Random().
         This is the entirety of the code from the 'New Game Screen Functions'
     */
-    /* Newgame_Screen_0 */
+    /* Newgame_Screen */
     New_Game_Settings(cfg);
     Randomize_Book_Heights();
 
@@ -743,17 +819,17 @@ static void Config_Apply_And_Create_New_Game(struct s_DeMoM_Config *cfg)
     LOG_DEBUG(LOG_CAT_GENERAL, "[DeMoM] Creating new game: difficulty=%d magic=%d landsize=%d opponents=%d wizard=%s race=%d banner=%d seed=%u", cfg->difficulty, cfg->magic, cfg->landsize, cfg->opponents, cfg->wizard_name, cfg->race, cfg->banner, Get_Random_Seed());
     LOG_TRACE(LOG_CAT_GENERAL, "[DeMoM] Creating new game: difficulty=%d magic=%d landsize=%d opponents=%d wizard=%s race=%d banner=%d seed=%u", cfg->difficulty, cfg->magic, cfg->landsize, cfg->opponents, cfg->wizard_name, cfg->race, cfg->banner, Get_Random_Seed());
 
-    // Newgame_Screen_7()
+    // Flag_Screen()
     // NEWGAME.LBX, 053  BUILDWOR   map build bar
-    // newgame_BUILDWOR_map_build_bar_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 53, _screen_seg);
-    newgame_BUILDWOR_map_build_bar_seg = LBX_Load(newgame_lbx_file__ovr050, 53);
+    // newgame_BUILDWOR_map_build_bar_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 53, _screen_seg);
+    newgame_BUILDWOR_map_build_bar_seg = Farload(newgame_lbx_file__ovr050, 53);
 
-    /* Newgame_Control() |-> Init_New_Game() */
+    /* Start_New_Game() |-> Init_New_Game() */
     Init_New_Game();
     Initialize_Events();
-    Init_Runtime();
+    Init_New_Game_Data();
 
-    Save_SAVE_GAM(8);
+    Save_Game(8);
 
 /*
     END: MAGIC.EXE
@@ -763,7 +839,7 @@ static void Config_Apply_And_Create_New_Game(struct s_DeMoM_Config *cfg)
     BEGIN: WIZARDS.EXE
 */
 
-    /* Loaded_Game_Update(), etc. */
+    /* Update_Loaded_Game(), etc. */
     New_Game_Continue();
 
     /*
@@ -790,7 +866,7 @@ static void Config_Apply_And_Create_New_Game(struct s_DeMoM_Config *cfg)
     }
     _given_chance_to_rename_home_city = ST_TRUE;
 
-    /* Optional named-slot save.  Save_SAVE_GAM (LOADSAVE.c:197-201) writes
+    /* Optional named-slot save.  Save_Game (LOADSAVE.c:197-201) writes
        MAGIC.SET internally for slots 0..7, so we only need to set the slot
        name first. */
     if(cfg->has_save_slot && cfg->save_slot >= 0 && cfg->save_slot < NUM_SAVES)
@@ -809,7 +885,7 @@ static void Config_Apply_And_Create_New_Game(struct s_DeMoM_Config *cfg)
             }
             magic_set.Save_Names[cfg->save_slot][i] = '\0';
         }
-        Save_SAVE_GAM(cfg->save_slot);
+        Save_Game(cfg->save_slot);
     }
 
     
@@ -1182,7 +1258,7 @@ static int DeMoM_Summon_Run(int16_t spell_idx)
 /* ========================================================================= */
 /*  AI-turn dead-unit test mode (--ai-dead-units)                            */
 /*                                                                           */
-/*  BUGS_AND_QUIRKS #137: AI_Player_Calculate_Target_Values() processes      */
+/*  BUGS_AND_QUIRKS #137: AI_Compute_Target_Values() processes      */
 /*  every record in _UNITS[0.._units), dead ones (owner_idx -1) included,    */
 /*  exactly like the OG; a dead unit counts as an enemy stack at its last    */
 /*  square.  Its Effective_Unit_Strength() reads _players[-1] / _HEROES2[-1],*/
@@ -1193,11 +1269,11 @@ static int DeMoM_Summon_Run(int16_t spell_idx)
 /*  Then:                                                                    */
 /*    1. probe (b): Kill_Unit() left owner -1, wp -1 -- the state of a unit  */
 /*       killed by an earlier AI player inside the same AI_Next_Turn().      */
-/*       Runs the real AI_Player_Calculate_Target_Values() for the first     */
+/*       Runs the real AI_Compute_Target_Values() for the first     */
 /*       active AI player and records the enemy stacks on plane -1.          */
 /*    2. the real AI_Next_Turn() (its sanity loop turns the dead records     */
 /*       into state (a): wp 0, owner -1), RNG pinned to --seed1.             */
-/*    3. probe (a): the real AI_Player_Calculate_Target_Values() again, now  */
+/*    3. probe (a): the real AI_Compute_Target_Values() again, now  */
 /*       on the state-(a) records, and records the enemy stacks at the dead  */
 /*       units' Arcanus squares.                                             */
 /*  The probes save/restore random_seed and the stack-garbage seed, so the   */
@@ -1237,7 +1313,7 @@ static int16_t DeMoM_AI_Dead_First_Active_AI_Player(void)
     return ST_UNDEFINED;
 }
 
-/* Runs the real AI_Player_Calculate_Target_Values() for player_idx on the current _UNITS[] and records what it built for the dead units' squares. */
+/* Runs the real AI_Compute_Target_Values() for player_idx on the current _UNITS[] and records what it built for the dead units' squares. */
 static void DeMoM_AI_Dead_Probe(struct s_DEMOM_AI_DEAD_PROBE * probe, int16_t player_idx, int16_t dead_count, int16_t dead_units[])
 {
     uint32_t saved_random_seed = 0;
@@ -1276,12 +1352,12 @@ static void DeMoM_AI_Dead_Probe(struct s_DEMOM_AI_DEAD_PROBE * probe, int16_t pl
     saved_garbage_seed = Get_Stack_Garbage_Seed();
     saved_random_call_count = g_random_call_count;
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
     Allocate_AI_Data();
-    Player_Hostile_Opponents(player_idx);
-    AI_Player_Calculate_Target_Values(player_idx);
+    Build_Hostile_Opponent_List(player_idx);
+    AI_Compute_Target_Values(player_idx);
 
-    LOG_INFO(LOG_CAT_DEMOM, "[DeMoM AI Dead] probe player=%d: AI_Player_Calculate_Target_Values() visited %d records, %d dead (wp -1: %d, wp 0: %d); enemy_stacks=%d own_stacks=%d; Random() calls during probe=%llu", player_idx, probe->units_visited, probe->dead_units_visited, probe->dead_units_visited_wp_undefined, probe->dead_units_visited_wp_zero, _ai_all_enemy_stack_count, _ai_all_own_stack_count, (unsigned long long)(g_random_call_count - saved_random_call_count));
+    LOG_INFO(LOG_CAT_DEMOM, "[DeMoM AI Dead] probe player=%d: AI_Compute_Target_Values() visited %d records, %d dead (wp -1: %d, wp 0: %d); enemy_stacks=%d own_stacks=%d; Random() calls during probe=%llu", player_idx, probe->units_visited, probe->dead_units_visited, probe->dead_units_visited_wp_undefined, probe->dead_units_visited_wp_zero, _ai_all_enemy_stack_count, _ai_all_own_stack_count, (unsigned long long)(g_random_call_count - saved_random_call_count));
 
     Set_Random_Seed(saved_random_seed);
     Set_Stack_Garbage_Seed(saved_garbage_seed);
@@ -1457,7 +1533,7 @@ static int DeMoM_AI_Dead_Units_Run(int16_t dead_count, int16_t dead_units[])
     /* An AI stack attacking a human stack would otherwise open the tactical battle screen, which needs input. */
     magic_set.strategic_combat_only = ST_TRUE;
 
-    /* scr_Continue clears m_magic_winner_idx after Loaded_Game_Update(); this mode skips Screen_Control(), so do the same.  Left at its zero-initialized value, Get_Winner() reports player 0 and AI_Next_Turn()'s EOG_HACK stops after the first AI overland cast. */
+    /* scr_Continue clears m_magic_winner_idx after Update_Loaded_Game(); this mode skips Screen_Control(), so do the same.  Left at its zero-initialized value, Get_Winner() reports player 0 and AI_Next_Turn()'s EOG_HACK stops after the first AI overland cast. */
     m_magic_winner_idx = ST_UNDEFINED;
     magic_master_idx = ST_UNDEFINED;
     g_conquest_winner_idx = ST_UNDEFINED;
@@ -1550,6 +1626,101 @@ static int DeMoM_AI_Dead_Units_Run(int16_t dead_count, int16_t dead_units[])
 
 
 
+/* CLAUDE */
+/*
+    --draw-ems LBX ENTRY PAGE OFFSET X Y
+    Draws every frame of an LBX picture at (X, Y) through Draw() twice: once from conventional memory, and once from a copy of the whole entry in EMS (the VGAFILEH
+    handle, at logical page PAGE, offset OFFSET) through a 16-byte header copy that points at it, the way the original's EMS LBX loader leaves a picture. The second
+    goes to Draw_EMM_Animated_Sprite(). Both draw over the same byte pattern, so glass pixels remap varied colors. Every frame's two screens must match byte for byte, and
+    some frame must draw something.
+    Returns 0 on a match, 1 otherwise.
+*/
+static int DeMoM_Draw_EMS_Run(char * lbx_name, int16_t entry_num, int16_t logical_page, uint16_t page_offset, int16_t x, int16_t y)
+{
+    static uint8_t reference_screen[SCREEN_WIDTH * SCREEN_HEIGHT];
+    static uint8_t background_screen[SCREEN_WIDTH * SCREEN_HEIGHT];
+    uint8_t ems_header[SZ_FLIC_HDR] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    SAMB_ptr picture = 0;
+    uint32_t picture_size = 0;
+    uint32_t copied = 0;
+    uint32_t chunk = 0;
+    uint32_t ems_start = 0;
+    int16_t frame_count = 0;
+    int16_t itr_frames = 0;
+    size_t itr_pixels = 0;
+    size_t diff_bytes = 0;
+    size_t drawn_bytes = 0;
+    size_t total_drawn_bytes = 0;
+    int bad_frames = 0;
+
+    /* the glass colors remap through glass_remap_colors[], which is all zeros until Update_Glass_Remap_Colors() fills it from a palette */
+    Load_Palette(0, ST_UNDEFINED, 0);
+    Update_Glass_Remap_Colors();
+
+    picture = Farload(lbx_name, entry_num);
+    if(picture == NULL)
+    {
+        LOG_ERROR(LOG_CAT_DEMOM, "[DeMoM] draw-ems: Farload(%s, %d) failed", lbx_name, entry_num);
+        return 1;
+    }
+    frame_count = FLIC_GET_FRAME_COUNT(picture);
+    picture_size = (uint32_t)GET_4B_OFS(picture, (FLIC_HDR_POS_FRAME_OFFSET_TABLE + (frame_count * 4)));
+    ems_start = ((uint32_t)logical_page * SZ_EMM_LOGICAL_PAGE) + page_offset;
+    if((ems_start + picture_size) > (uint32_t)(SZ_EMM_LOGICAL_PAGE * 5))
+    {
+        LOG_ERROR(LOG_CAT_DEMOM, "[DeMoM] draw-ems: %s %d is %u bytes; from EMS byte %u it does not fit VGAFILEH's 5 pages", lbx_name, entry_num, (unsigned)picture_size, (unsigned)ems_start);
+        return 1;
+    }
+
+    /* through the page frame, not into the handle's buffer: a page of it that is mapped would be written back over this */
+    for(copied = 0; copied < picture_size; copied += chunk)
+    {
+        chunk = (((picture_size - copied) < SZ_EMM_LOGICAL_PAGE) ? (picture_size - copied) : SZ_EMM_LOGICAL_PAGE);
+        Copy_Far_To_EMM(0, (picture + copied), (ems_start + copied), (uint16_t)chunk, _VGAFILEH_seg);
+    }
+    memcpy(ems_header, picture, SZ_FLIC_HDR);
+    SET_1B_OFS(ems_header, FLIC_HDR_POS_EMM_HANDLE_NUMBER, (uint8_t)Platform_EMM_Handle_Number(_VGAFILEH_seg));
+    SET_1B_OFS(ems_header, FLIC_HDR_POS_EMM_LOGICAL_PAGE_NUMBER, logical_page);
+    FLIC_SET_EMM_LOGICAL_PAGE_OFFSET(ems_header, page_offset);
+    FLIC_SET_CURRENT_FRAME(picture, 0);
+    FLIC_SET_CURRENT_FRAME(ems_header, 0);
+
+    LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] draw-ems %s %d: %d frames, %u bytes, glass %d, EMS page %d offset %u, at (%d, %d)", lbx_name, entry_num, frame_count, (unsigned)picture_size, FLIC_GET_GLASS_FLAG(picture), logical_page, (unsigned)page_offset, x, y);
+
+    for(itr_pixels = 0; itr_pixels < sizeof(background_screen); itr_pixels++) { background_screen[itr_pixels] = (uint8_t)((itr_pixels * 7) + (itr_pixels / SCREEN_WIDTH)); }
+
+    for(itr_frames = 0; itr_frames < frame_count; itr_frames++)
+    {
+        memcpy(current_video_page, background_screen, sizeof(background_screen));
+        Draw(x, y, picture);
+        memcpy(reference_screen, current_video_page, sizeof(reference_screen));
+
+        memcpy(current_video_page, background_screen, sizeof(background_screen));
+        Draw(x, y, ems_header);
+
+        diff_bytes = 0;
+        drawn_bytes = 0;
+        for(itr_pixels = 0; itr_pixels < sizeof(reference_screen); itr_pixels++)
+        {
+            if(reference_screen[itr_pixels] != current_video_page[itr_pixels]) { diff_bytes++; }
+            if(reference_screen[itr_pixels] != background_screen[itr_pixels]) { drawn_bytes++; }
+        }
+        LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] draw-ems frame %d: %u pixels drawn, %u differ", itr_frames, (unsigned)drawn_bytes, (unsigned)diff_bytes);
+        if(diff_bytes != 0) { bad_frames++; }
+        total_drawn_bytes += drawn_bytes;
+    }
+    if(total_drawn_bytes == 0)
+    {
+        LOG_ERROR(LOG_CAT_DEMOM, "[DeMoM] draw-ems: no frame of %s %d drew anything", lbx_name, entry_num);
+        bad_frames = frame_count;
+    }
+
+    LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] draw-ems %s: %s %d: %d of %d frames bad", ((bad_frames == 0) ? "PASS" : "FAIL"), lbx_name, entry_num, bad_frames, frame_count);
+    return ((bad_frames == 0) ? 0 : 1);
+}
+
+
+
 static void Print_Usage(const char *program_name)
 {
     LOG_INFO(LOG_CAT_DEMOM, "DeMoM — Driven Master of Magic\n");
@@ -1564,10 +1735,12 @@ static void Print_Usage(const char *program_name)
     LOG_INFO(LOG_CAT_DEMOM, "  --newgame [FILE]   Create new game from config (default: ReMoM.ini)");
     LOG_INFO(LOG_CAT_DEMOM, "  --continue         Load SAVE9.GAM (continue from previous --newgame)");
     LOG_INFO(LOG_CAT_DEMOM, "  --load FILE        Load a save file: SAVE1.GAM .. SAVE9.GAM (that slot), or any other file name or path");
+    LOG_INFO(LOG_CAT_DEMOM, "  --patch NAME       After the save loads, apply TST_Patch_Game_Data() scenario NAME (doc/@Devel/Scenario-Patching.md)");
     LOG_INFO(LOG_CAT_DEMOM, "  --menu             Start at the Main Menu with no game loaded (requires --scenario)");
     LOG_INFO(LOG_CAT_DEMOM, "  --scenario FILE    Run Automation Driver from scenario script (.hms)");
     LOG_INFO(LOG_CAT_DEMOM, "  --alias-points F   Named-action points table for `click Screen.Alias` (alias_points.fwv)");
     LOG_INFO(LOG_CAT_DEMOM, "  --near-buffer-fill N  Fill the near buffer with byte N at startup (stands in for a long session's leftover bytes)");
+    LOG_INFO(LOG_CAT_DEMOM, "  --screen-seg-fill N   Fill _screen_seg with byte N before Screen_Control() (stands in for leftover screen bytes in unused table slots)");
     LOG_INFO(LOG_CAT_DEMOM, "  --replay FILE      Replay recorded input from .RMR file");
     LOG_INFO(LOG_CAT_DEMOM, "  --record FILE      Record input to .RMR file");
     LOG_INFO(LOG_CAT_DEMOM, "  --dump-save FILE   After Screen_Control returns, dump FILE.GAM to FILE.txt");
@@ -1575,6 +1748,7 @@ static void Print_Usage(const char *program_name)
     LOG_INFO(LOG_CAT_DEMOM, "  --combat-tactical D A,B,..  Same, but run the tactical battle screen with forced auto-combat (one side must be the human player)");
     LOG_INFO(LOG_CAT_DEMOM, "  --cast-summon S    Load SAVECMBT.GAM, leave a dead record past the last unit, cast creature-summon spell S for the human player; dump map focus to %s", DEMOM_SUMMON_DUMP_FILE);
     LOG_INFO(LOG_CAT_DEMOM, "  --ai-dead-units A,B,..  Load SAVECMBT.GAM, Kill_Unit() units A,B,.. without compacting, run AI_Next_Turn(); dump AI target-value probes to %s", DEMOM_AI_DEAD_DUMP_FILE);
+    LOG_INFO(LOG_CAT_DEMOM, "  --draw-ems L E P O X Y  Draw every frame of LBX L entry E through Draw(), from memory and from an EMS copy at page P offset O; the screens must match");
     LOG_INFO(LOG_CAT_DEMOM, "  --help             Show this help");
 }
 
@@ -1586,7 +1760,9 @@ static void Print_Usage(const char *program_name)
 
 int main(int argc, char *argv[])
 {
-    int demom_mode = 0;  /* 0=none, 1=newgame, 2=load, 3=combat, 4=cast-summon, 5=menu, 6=ai-dead-units */
+    int demom_mode = 0;  /* 0=none, 1=newgame, 2=load, 3=combat, 4=cast-summon, 5=menu, 6=ai-dead-units, 7=draw-ems */
+    char draw_ems_lbx_name[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t draw_ems_args[5] = { 0, 0, 0, 0, 0 };  /* entry, page, offset, x, y */
     char demom_file[260] = { 0 };
     char demom_scenario[260] = { 0 };
     char demom_dump_save[260] = { 0 };
@@ -1598,6 +1774,8 @@ int main(int argc, char *argv[])
     int16_t ai_dead_units[DEMOM_AI_DEAD_MAX_UNITS] = { 0 };
     int16_t ai_dead_count = 0;
     int argi;
+
+    EMM_Pages_Reserved = 158;
 
     STU_Log_Startup("ReMoM.ini");
 
@@ -1682,6 +1860,13 @@ int main(int argc, char *argv[])
             LOG_DEBUG(LOG_CAT_GENERAL, "[DeMoM] CLI: --load \"%s\"", demom_file);
             LOG_TRACE(LOG_CAT_GENERAL, "[DeMoM] CLI: --load \"%s\"", demom_file);
         }
+        else if(stu_strcmp(argv[argi], "--patch") == 0 && (argi + 1) < argc)
+        {
+            /* the same as ReMoM's --patch: a TST_Patch_Game_Data() scenario, applied after the save loads (doc/@Devel/Scenario-Patching.md) */
+            argi++;
+            g_tst_patch_scenario = argv[argi];
+            LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] CLI: --patch \"%s\"", g_tst_patch_scenario);
+        }
         else if(stu_strcmp(argv[argi], "--continue") == 0)
         {
             demom_mode = 2;
@@ -1726,6 +1911,15 @@ int main(int argc, char *argv[])
             argi++;
             memset(near_buffer, (int)(stu_atoi(argv[argi]) & 0xFF), NEAR_BUFFER_SIZE);
             LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] CLI: --near-buffer-fill %d", (stu_atoi(argv[argi]) & 0xFF));
+        }
+        else if(stu_strcmp(argv[argi], "--screen-seg-fill") == 0 && (argi + 1) < argc)
+        {
+            /* Test glue: battle_units[] and other per-screen tables are carved out of _screen_seg, so their unused slots hold whatever the
+               screens before left there (picture bytes in a real session).  A fresh DeMoM run has zeros there; this fills the buffer with one
+               byte value just before Screen_Control(), so a test can stand in for those leftovers. */
+            argi++;
+            demom_screen_seg_fill = (stu_atoi(argv[argi]) & 0xFF);
+            LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] CLI: --screen-seg-fill %d", demom_screen_seg_fill);
         }
         else if(strcmp(argv[argi], "--dump-save") == 0 && (argi + 1) < argc)
         {
@@ -1773,6 +1967,19 @@ int main(int argc, char *argv[])
             argi++;
             summon_spell_idx = (int16_t)stu_atoi(argv[argi]);
             LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] CLI: --cast-summon spell_idx=%d", summon_spell_idx);
+        }
+        else if(stu_strcmp(argv[argi], "--draw-ems") == 0 && (argi + 6) < argc)
+        {
+            int itr_args;
+            demom_mode = 7;
+            argi++;
+            strncpy(draw_ems_lbx_name, argv[argi], (sizeof(draw_ems_lbx_name) - 1));
+            for(itr_args = 0; itr_args < 5; itr_args++)
+            {
+                argi++;
+                draw_ems_args[itr_args] = (int16_t)strtol(argv[argi], NULL, 0);
+            }
+            LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] CLI: --draw-ems %s entry=%d page=%d offset=%u x=%d y=%d", draw_ems_lbx_name, draw_ems_args[0], draw_ems_args[1], (unsigned)(uint16_t)draw_ems_args[2], draw_ems_args[3], draw_ems_args[4]);
         }
         else if(stu_strcmp(argv[argi], "--ai-dead-units") == 0 && (argi + 1) < argc)
         {
@@ -1858,7 +2065,7 @@ int main(int argc, char *argv[])
     /* The Main Menu draws its credits scroll into _credits_pict_seg (Draw_Credits), which only Init_Credits() allocates;
        ReMoM.c calls it at startup, after ReMoM_Init_Engine().  DeMoM reaches the Main Menu in --menu mode and whenever a
        game ends or is quit to the menu, and without this Draw_Credits() wrote through the never-allocated picture
-       (Create_Picture crash) once the menu had been up for 70 frames. */
+       (Create_Blank_Bitmap crash) once the menu had been up for 70 frames. */
     Init_Credits();
 
     /* Create or load game */
@@ -1882,17 +2089,17 @@ int main(int argc, char *argv[])
         save_slot = Save_Slot_From_File_Name(demom_file);
 
         LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] Loading save: %s (slot %d)", demom_file, save_slot);
-        /* WIZARDS.EXE-path startup: load WZD resources before Load_SAVE_GAM,
-           mirroring WIZARDS.EXE _main's `Load_WZD_Resources` -> `Load_SAVE_GAM`
-           -> `Loaded_Game_Update` sequence. */
-        Load_WZD_Resources();
+        /* WIZARDS.EXE-path startup: load WZD resources before Load_Game,
+           mirroring WIZARDS.EXE _main's `Load_Pictures` -> `Load_Game`
+           -> `Update_Loaded_Game` sequence. */
+        Load_WZD_Resources_Once();
         if(save_slot == ST_UNDEFINED)
         {
             /* Not SAVEn.GAM (SAVETEST.GAM, a fixture name, a path): load exactly that file, the way the fixture modes below do. */
             g_load_save_gam_name_override = demom_file;
         }
-        Load_SAVE_GAM(save_slot);
-        Loaded_Game_Update();
+        Load_Game(save_slot);
+        Update_Loaded_Game2();  /* CLAUDE */  /* WIZARDS.EXE _main's seg001 copy, not Load_Screen's ovr160 copy */
         /* CLAUDE: mirror the reset that Screen_Control's scr_Continue / scr_Load_Screen cases do
            (MoM/src/MOM_SCR.c:176 and :207).  m_magic_winner_idx is defined without an initializer
            (MoM/src/SPLMASTR.c:286), so it starts at 0 -- which reads as "player 0 has already won
@@ -1918,16 +2125,22 @@ int main(int argc, char *argv[])
            (Load_WZD_Resources_Once) when the scenario starts or continues a game. */
         LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] Starting at the Main Menu (no game)");
         Load_Palette(0, ST_UNDEFINED, 0);
-        Apply_Palette();
+        Refresh_Palette();
         current_screen = scr_Main_Menu_Screen;
+    }
+    else if(demom_mode == 7)
+    {
+        int draw_ems_result = DeMoM_Draw_EMS_Run(draw_ems_lbx_name, draw_ems_args[0], draw_ems_args[1], (uint16_t)draw_ems_args[2], draw_ems_args[3], draw_ems_args[4]);
+        Shutdown_Platform();
+        return draw_ems_result;
     }
     else if(demom_mode == 4)
     {
         LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] Loading summon fixture save: %s", demom_file);
-        Load_WZD_Resources();
+        Load_WZD_Resources_Once();
         g_load_save_gam_name_override = demom_file;
-        Load_SAVE_GAM(ST_UNDEFINED);
-        Loaded_Game_Update();
+        Load_Game(ST_UNDEFINED);
+        Update_Loaded_Game2();  /* CLAUDE */  /* WIZARDS.EXE _main's seg001 copy, not Load_Screen's ovr160 copy */
         /* CLAUDE: same reset as the --load path and scr_Continue (MoM/src/MOM_SCR.c:258); m_magic_winner_idx has no initializer, so 0 would read as "player 0 has won" and stop AI_Next_Turn() at the EOG_HACK. */
         m_magic_winner_idx = ST_UNDEFINED;
         g_conquest_winner_idx = ST_UNDEFINED;
@@ -1942,10 +2155,10 @@ int main(int argc, char *argv[])
     else if(demom_mode == 6)
     {
         LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] Loading AI dead-units fixture save: %s", demom_file);
-        Load_WZD_Resources();
+        Load_WZD_Resources_Once();
         g_load_save_gam_name_override = demom_file;
-        Load_SAVE_GAM(ST_UNDEFINED);
-        Loaded_Game_Update();
+        Load_Game(ST_UNDEFINED);
+        Update_Loaded_Game2();  /* CLAUDE */  /* WIZARDS.EXE _main's seg001 copy, not Load_Screen's ovr160 copy */
         current_screen = scr_Main_Screen;
         if(DeMoM_AI_Dead_Units_Run(ai_dead_count, ai_dead_units) != 0)
         {
@@ -1957,17 +2170,29 @@ int main(int argc, char *argv[])
     else if(demom_mode == 3)
     {
         LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] Loading combat fixture save: %s", demom_file);
-        Load_WZD_Resources();
+        Load_WZD_Resources_Once();
         g_load_save_gam_name_override = demom_file;
         /* CLAUDE: --load trace -- mirrors the ReMoM.c --load trace points so the two paths can be
            compared.  NOTE this path passes ST_UNDEFINED, not a slot index. */
-        LOG_INFO(LOG_CAT_LOADSAVE, "[--load] ASSIGN g_load_save_gam_name_override=%p \"%s\" (DeMoM combat-fixture path) -> Load_SAVE_GAM(ST_UNDEFINED)", (void *)g_load_save_gam_name_override, (g_load_save_gam_name_override != NULL) ? g_load_save_gam_name_override : "(null)");
-        Load_SAVE_GAM(ST_UNDEFINED);
-        Loaded_Game_Update();
+        LOG_INFO(LOG_CAT_LOADSAVE, "[--load] ASSIGN g_load_save_gam_name_override=%p \"%s\" (DeMoM combat-fixture path) -> Load_Game(ST_UNDEFINED)", (void *)g_load_save_gam_name_override, (g_load_save_gam_name_override != NULL) ? g_load_save_gam_name_override : "(null)");
+        Load_Game(ST_UNDEFINED);
+        Update_Loaded_Game2();  /* CLAUDE */  /* WIZARDS.EXE _main's seg001 copy, not Load_Screen's ovr160 copy */
         /* CLAUDE: same reset as the --load path and scr_Continue (MoM/src/MOM_SCR.c:258); m_magic_winner_idx has no initializer, so 0 would read as "player 0 has won" and stop AI_Next_Turn() at the EOG_HACK. */
         m_magic_winner_idx = ST_UNDEFINED;
         g_conquest_winner_idx = ST_UNDEFINED;
         current_screen = scr_Main_Screen;
+        /* CLAUDE */  /* --combat / --combat-tactical don't enter Screen_Control(), so a --scenario has to be running before the battle starts (e.g. to snapshot the tactical combat screen) */
+        if(demom_scenario[0] != '\0')
+        {
+            if(Automation_Driver_Load_Scenario(demom_scenario) != 0)
+            {
+                LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] Failed to load scenario: %s", demom_scenario);
+                Shutdown_Platform();
+                return 1;
+            }
+            Platform_Register_Frame_Callback(Automation_Driver_Frame);
+            LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] Registered Automation Driver callback for the combat run");
+        }
         if(DeMoM_Combat_Run(combat_defender_unit_idx, combat_troop_count, combat_troops, combat_tactical) != 0)
         {
             LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] Combat run failed");
@@ -1977,7 +2202,7 @@ int main(int argc, char *argv[])
     }
 
     /* Load and register Automation Driver scenario */
-    if(demom_scenario[0] != '\0')
+    if((demom_scenario[0] != '\0') && (demom_mode != 3))  /* CLAUDE */  /* mode 3 registered it before the battle, above */
     {
         LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] Loading scenario: %s", demom_scenario);
         LOG_DEBUG(LOG_CAT_GENERAL, "[DeMoM] Loading scenario: %s", demom_scenario);
@@ -2026,6 +2251,11 @@ int main(int argc, char *argv[])
     }
     else
     {
+        if(demom_screen_seg_fill >= 0)
+        {
+            /* after the load, which reuses _screen_seg; the block's data, past its 1-paragraph header */
+            memset((_screen_seg + 16), demom_screen_seg_fill, ((size_t)SA_GET_SIZE(_screen_seg) * 16));
+        }
         LOG_INFO(LOG_CAT_DEMOM, "[DeMoM] Entering Screen_Control()");
         LOG_DEBUG(LOG_CAT_GENERAL, "[DeMoM] Entering Screen_Control()");
         LOG_TRACE(LOG_CAT_GENERAL, "[DeMoM] Entering Screen_Control()");
@@ -2034,7 +2264,7 @@ int main(int argc, char *argv[])
            already (mode 1 + --scenario, or no-flag interactive). */
         if((demom_mode != 2) && (demom_mode != 5))
         {
-            Load_WZD_Resources();
+            Load_WZD_Resources_Once();
         }
         Screen_Control();
 
@@ -2090,7 +2320,7 @@ int main(int argc, char *argv[])
 
     LOG_INFO(LOG_CAT_GENERAL, "[POOL] peak bytes used = %u  (vs POOL_ARENA_CAPACITY)", Pool_Bytes_Peak());  /* CLAUDE: static-pool high-water mark; informs POOL_ARENA_CAPACITY sizing (PLAN-Static-Pool-Allocator Phase 2b) */
     LOG_INFO(LOG_CAT_INTEGRITY, "[POOL] guard mode = %d, arenas carved = %u, tracked = %u", Pool_Guards_Enabled(), Pool_Arena_Count(), Pool_Tracked_Arena_Count());  /* CLAUDE: proves whether the guard check below had anything to check */
-    /* CLAUDE: final integrity checkpoint -- windowless runs (next-turn, AI, world-gen) may never reach Main_Screen_Draw(), so check once here; with REMOM_POOL_GUARDS=1 this catches any overrun the run caused */
+    /* CLAUDE: final integrity checkpoint -- windowless runs (next-turn, AI, world-gen) may never reach Draw_Main_Screen(), so check once here; with REMOM_POOL_GUARDS=1 this catches any overrun the run caused */
     LOG_INFO(LOG_CAT_INTEGRITY, "[INTEGRITY] DeMoM shutdown: %d checks failing", Integrity_Checkpoint("DeMoM shutdown"));
 
     LOG_TRACE(LOG_CAT_GENERAL, "TRACE: [%s, %d]: END: DeMoM  main()", __FILE__, __LINE__);

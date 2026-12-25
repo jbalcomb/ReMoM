@@ -24,6 +24,8 @@ SAMB_ptr combat_background_bottom;
 // WZD dseg:C550
 SAMB_ptr battle_unit_picts_seg[(2 * MAX_STACK)];
 
+/* CLAUDE */ char str_empty_string__CMBTTST[] = "";
+
 
 void Make_Combat_Grid_Battle_Unit_Entities(void);
 void Draw_Combat_Grid_Battle_Unit_Entities(void);
@@ -37,7 +39,7 @@ void Combat_Screen_TST_004_Draw(void);
 
 
 /*
-    ¿ No-Op Combat_Screen()  |-> Combat_Screen_Draw() ?
+    ¿ No-Op Tactical_Combat()  |-> Draw_Main_Combat_Screen() ?
 */
 int16_t Combat_Screen_TST_001(int16_t combat_attacker_player_idx, int16_t combat_defender_player_idx, int16_t troops[], int16_t troop_count, int16_t wx, int16_t wy, int16_t wp, int16_t * item_count, int16_t item_list[])
 {
@@ -76,7 +78,8 @@ int16_t Combat_Screen_TST_001(int16_t combat_attacker_player_idx, int16_t combat
 
         Clear_Fields();
 
-        hotkey_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "", ST_UNDEFINED);
+        // hotkey_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "", ST_UNDEFINED);
+        /* CLAUDE */ hotkey_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_empty_string__CMBTTST, ST_UNDEFINED);
 
         input_field_idx = Get_Input();
 
@@ -88,7 +91,7 @@ int16_t Combat_Screen_TST_001(int16_t combat_attacker_player_idx, int16_t combat
         if(leave_screen == ST_FALSE)
         {
             Combat_Screen_TST_001_Draw();
-            PageFlip_FX();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
 
@@ -110,7 +113,7 @@ void Combat_Screen_TST_001_Draw(void)
     // Tactical_Combat_Draw()
     Set_Page_Off();
 
-    // Combat_Screen_Map_Draw
+    // Draw_Combat_Map
     Copy_Back_To_Off();
     Set_Page_Off();
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, 163);
@@ -164,7 +167,8 @@ int16_t Combat_Screen_TST_002(int16_t combat_attacker_player_idx, int16_t combat
 
         Clear_Fields();
 
-        hotkey_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "", ST_UNDEFINED);
+        // hotkey_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "", ST_UNDEFINED);
+        /* CLAUDE */ hotkey_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_empty_string__CMBTTST, ST_UNDEFINED);
 
         input_field_idx = Get_Input();
 
@@ -178,7 +182,7 @@ int16_t Combat_Screen_TST_002(int16_t combat_attacker_player_idx, int16_t combat
 
             Combat_Screen_TST_002_Draw();
 
-            PageFlip_FX();
+            Toggle_Pages_Effect();
 
             Release_Time(1);
 
@@ -202,7 +206,7 @@ void Combat_Screen_TST_002_Draw(void)
     // Tactical_Combat_Draw()
     Set_Page_Off();
 
-    // Combat_Screen_Map_Draw
+    // Draw_Combat_Map
     Copy_Back_To_Off();
     Set_Page_Off();
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, 163);
@@ -255,7 +259,8 @@ int16_t Combat_Screen_TST_003(int16_t combat_attacker_player_idx, int16_t combat
 
         Clear_Fields();
 
-        hotkey_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "", ST_UNDEFINED);
+        // hotkey_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "", ST_UNDEFINED);
+        /* CLAUDE */ hotkey_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_empty_string__CMBTTST, ST_UNDEFINED);
 
         input_field_idx = Get_Input();
 
@@ -267,7 +272,7 @@ int16_t Combat_Screen_TST_003(int16_t combat_attacker_player_idx, int16_t combat
         if(leave_screen == ST_FALSE)
         {
             Combat_Screen_TST_003_Draw();
-            PageFlip_FX();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
 
@@ -289,7 +294,7 @@ void Combat_Screen_TST_003_Draw(void)
     // Tactical_Combat_Draw()
     Set_Page_Off();
 
-    // Combat_Screen_Map_Draw
+    // Draw_Combat_Map
     Copy_Back_To_Off();
     Set_Page_Off();
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, 163);
@@ -325,7 +330,7 @@ int16_t Combat_Screen_TST_004(int16_t combat_attacker_player_idx, int16_t combat
     /*
         BEGIN:  
     */
-    Clear_Fields();  // if not here, Toggle_Pages() does Draw_Fields() over the Fill()
+    Clear_Fields();  // if not here, Toggle_Pages() does Draw_Visible_Fields() over the Fill()
     Set_Page_Off();
     Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_TRANSPARENT);
     Toggle_Pages();
@@ -340,7 +345,7 @@ int16_t Combat_Screen_TST_004(int16_t combat_attacker_player_idx, int16_t combat
     /* HACK */  /* CLAUDE */  /* 482 paragraphs hold the OG's 257 30-byte entities (count > MAX_ENTITIES stops at 257); ReMoM's s_COMBAT_ENTITY is 40 bytes (int64_t union), so size the block for 257 of them */
     combat_grid_entities = (struct s_COMBAT_ENTITY *)Allocate_Next_Block(_screen_seg, ((((MAX_ENTITIES + 1) * sizeof(struct s_COMBAT_ENTITY)) / SZ_PARAGRAPH_B) + 1));
 
-    // Combat_Screen_Load_Resources()
+    // Load_Combat_Screen()
 
     battle_units = (struct s_BATTLE_UNIT *)Allocate_Next_Block(_screen_seg, 249);
 
@@ -361,7 +366,7 @@ int16_t Combat_Screen_TST_004(int16_t combat_attacker_player_idx, int16_t combat
     _combat_attacker_player = combat_attacker_player_idx;
     _combat_defender_player = combat_defender_player_idx;
 
-    // Build_Battlefield() |-> Combat_Compose_Background()
+    // Build_Battlefield() |-> Draw_Combat_Background()
     /*
         BEGIN:  Combat Screen Compose Background
     */
@@ -377,21 +382,21 @@ int16_t Combat_Screen_TST_004(int16_t combat_attacker_player_idx, int16_t combat
     defender_unit_count = TST_Prepare_All_Battle_Units(troop_count, troops);
 
 //     if(_combat_attacker_player == _current_player_idx)
-//         Switch_Active_Battle_Unit(0);  /* first attacker battle_unit_idx */
+//         Set_Cur_Unit_To(0);  /* first attacker battle_unit_idx */
 //     else
-//         Switch_Active_Battle_Unit((_combat_total_unit_count - defender_unit_count));  /* first defender battle_unit_idx */
+//         Set_Cur_Unit_To((_combat_total_unit_count - defender_unit_count));  /* first defender battle_unit_idx */
     _active_battle_unit = ST_UNDEFINED;
 
     // Reset_Cycle_Palette_Color();
-    // Load_Palette_From_Animation(combat_background_bottom);
-    // Apply_Palette();
+    // Draw_Palette(combat_background_bottom);
+    // Refresh_Palette();
     // Cycle_Palette_Color(198, 0, 0, 0, 55, 0, 0, 8);
     // Set_Palette_Changes(0, 243);
-    // Calculate_Remap_Colors();
+    // Update_Glass_Remap_Colors();
 
     // Tactical_Combat_Draw();
     Combat_Screen_TST_004_Draw();
-    PageFlip_FX();
+    Toggle_Pages_Effect();
 
     Assign_Auto_Function(Combat_Screen_TST_004_Draw, 1);
 
@@ -403,7 +408,8 @@ int16_t Combat_Screen_TST_004(int16_t combat_attacker_player_idx, int16_t combat
 
         Clear_Fields();
 
-        hotkey_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "", ST_UNDEFINED);
+        // hotkey_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "", ST_UNDEFINED);
+        /* CLAUDE */ hotkey_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_empty_string__CMBTTST, ST_UNDEFINED);
 
         input_field_idx = Get_Input();
 
@@ -415,7 +421,7 @@ int16_t Combat_Screen_TST_004(int16_t combat_attacker_player_idx, int16_t combat
         if(leave_screen == ST_FALSE)
         {
             Combat_Screen_TST_004_Draw();
-            PageFlip_FX();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
 
@@ -437,7 +443,7 @@ void Combat_Screen_TST_004_Draw(void)
     // Tactical_Combat_Draw()
     Set_Page_Off();
 
-    // Combat_Screen_Map_Draw
+    // Draw_Combat_Map
     Copy_Back_To_Off();
     Set_Page_Off();
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, 163);

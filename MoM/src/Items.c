@@ -12,9 +12,9 @@
 #include "../../MoX/src/MOX_DEF.h"
 #include "../../MoX/src/MOX_T4.h"
 #include "../../MoX/src/MOX_TYPE.h"
-#include "../../MoX/src/Util.h"  /* Clear_Structure(); Swap_Short() */
+#include "../../MoX/src/Util.h"  /* Delete_Structure_Near(); Swap_Short() */
 
-#include "City_ovr55.h"  /* Player_Add_Mana() */
+#include "City_ovr55.h"  /* Add_Player_Mana() */
 #include "Items.h"
 #include "ItemScrn.h"
 #include "MainScr.h"
@@ -27,7 +27,7 @@
 // WZD dseg:5AEA                                                 BEGIN:  ovr109
 
 // WZD dseg:5AEA
-char cnst_MESSAGE_File[] = "message";
+char str_message__ovr109[] = "message";
 
 // WZD dseg:5AEA                                                 END:  ovr109
 
@@ -40,12 +40,15 @@ char cnst_MESSAGE_File[] = "message";
 ; processes the passed list of items being awarded to
 ; the selected wizard - either through the items screen
 ; if it's the human player, or AI_Process_Item_Pool otherwise
-; has some BUGs in both branches
+the OGBUGs of both branches are in the callees: Process_Item_Pool() queues only the first 6 items, and AI_Equip_Hero_Best_Items() lets the Staff slot fall into the Armor case
 
-hard-coded to 'Main Screen'
+the human player's branch draws the Main Screen and returns to it
 
-Combat()
-    |-> Player_Process_Item_Pool(combat_attacker_player_idx, Item_Count, &Item_List[0])
+XREF:
+    Combat()
+    Event_Twiddle()
+    Cast_Spell_Overland()
+    Cast_Attack_Spell_On_Enemy_Stack()
 
 */
 void Player_Process_Item_Pool(int16_t player_idx, int16_t item_count, int16_t item_list[])
@@ -55,13 +58,13 @@ void Player_Process_Item_Pool(int16_t player_idx, int16_t item_count, int16_t it
         if(player_idx == HUMAN_PLAYER_IDX)
         {
 
-            Allocate_Reduced_Map();
+            Allocate_Reduced_Map_2();
 
             Full_Draw_Main_Screen();
 
-            LBX_Load_Data_Static(cnst_MESSAGE_File, 0, (SAMB_ptr)GUI_NearMsgString, 67, 1, 150);
+            Farload_Data_Static(str_message__ovr109, 0, GUI_NearMsgString, 67, 1, 150);
 
-            Warn0(GUI_NearMsgString);
+            Warning_Box0(GUI_NearMsgString);
             
             Dissolve_Main_Screen();
 
@@ -73,7 +76,7 @@ void Player_Process_Item_Pool(int16_t player_idx, int16_t item_count, int16_t it
         }
         else
         {
-            AI_Process_Item_Pool(player_idx, item_count, item_list);  /* CLAUDE */  /* asm: push [bp+item_list] / push _SI_item_count / push _DI_player_idx / call AI_Process_Item_Pool - was a TODO */
+            AI_Process_Item_Pool(player_idx, item_count, item_list);
         }
     }
 }
@@ -94,7 +97,6 @@ void Remove_Item(int16_t item_idx)
 
 
 // WZD o109p03
-// drake178: AI_ProcessItems()
 /*
 AI (and neutral) share of an item pool, from Player_Process_Item_Pool()
     neutral player: every item is removed
@@ -109,7 +111,7 @@ void AI_Process_Item_Pool(int16_t player_idx, int16_t item_count, int16_t item_l
     int16_t hero_count = 0;
     int16_t pool_list[40] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t hero_list[NUM_HEROES] = { 0, 0, 0, 0, 0, 0 };
-    int16_t itr = 0;  // _DI_
+    int16_t itr = 0;
 
     if(player_idx == NEUTRAL_PLAYER_IDX)
     {
@@ -208,7 +210,7 @@ void AI_Process_Item_Pool(int16_t player_idx, int16_t item_count, int16_t item_l
     for(itr = 0; itr < pool_count; itr++)
     {
 
-        Player_Add_Mana(player_idx, (_ITEMS[pool_list[itr]].cost / 2));
+        Add_Player_Mana(player_idx, (_ITEMS[pool_list[itr]].cost / 2));
 
         Remove_Item(pool_list[itr]);
 
@@ -218,7 +220,6 @@ void AI_Process_Item_Pool(int16_t player_idx, int16_t item_count, int16_t item_l
 
 
 // WZD o109p04
-// drake178: AI_EquipHeroFirst()
 /*
 first equipment pass for an AI hero: for each of its 3 slots, takes the costliest item in the pool that fits the slot type
     an axe is worth 0 unless the hero's unit type has a thrown ranged attack
@@ -235,7 +236,7 @@ void AI_Equip_Hero_Best_Items(int16_t player_idx, int16_t hero_slot_idx, int16_t
     int16_t pool_count = 0;
     int16_t item_value = 0;
     int16_t unit_type = 0;
-    int16_t itr_items = 0;  // _DI_
+    int16_t itr_items = 0;
 
     pool_count = *item_count;
 
@@ -268,11 +269,7 @@ void AI_Equip_Hero_Best_Items(int16_t player_idx, int16_t hero_slot_idx, int16_t
 
                         item_value = _ITEMS[item_list[itr_items]].cost;
 
-                        if(
-                            (_ITEMS[item_list[itr_items]].type == it_Axe)
-                            &&
-                            (_unit_type_table[unit_type].Ranged_Type != srat_Thrown)
-                        )
+                        if((_ITEMS[item_list[itr_items]].type == it_Axe) && (_unit_type_table[unit_type].Ranged_Type != srat_Thrown))
                         {
 
                             item_value = 0;
@@ -339,11 +336,7 @@ void AI_Equip_Hero_Best_Items(int16_t player_idx, int16_t hero_slot_idx, int16_t
 
                         }
 
-                        if(
-                            (_ITEMS[item_list[itr_items]].type == it_Axe)
-                            &&
-                            (_unit_type_table[unit_type].Ranged_Type != srat_Thrown)
-                        )
+                        if((_ITEMS[item_list[itr_items]].type == it_Axe) && (_unit_type_table[unit_type].Ranged_Type != srat_Thrown))
                         {
 
                             item_value = 0;
@@ -405,11 +398,7 @@ void AI_Equip_Hero_Best_Items(int16_t player_idx, int16_t hero_slot_idx, int16_t
 
                         item_value = _ITEMS[item_list[itr_items]].cost;
 
-                        if(
-                            (_ITEMS[item_list[itr_items]].type == it_Axe)
-                            &&
-                            (_unit_type_table[unit_type].Ranged_Type != srat_Thrown)
-                        )
+                        if((_ITEMS[item_list[itr_items]].type == it_Axe) && (_unit_type_table[unit_type].Ranged_Type != srat_Thrown))
                         {
 
                             item_value = 0;
@@ -441,11 +430,7 @@ void AI_Equip_Hero_Best_Items(int16_t player_idx, int16_t hero_slot_idx, int16_t
                 for(itr_items = 0; itr_items < pool_count; itr_items++)
                 {
 
-                    if(
-                        (_ITEMS[item_list[itr_items]].type == it_Staff)
-                        ||
-                        (_ITEMS[item_list[itr_items]].type == it_Wand)
-                    )
+                    if((_ITEMS[item_list[itr_items]].type == it_Staff) || (_ITEMS[item_list[itr_items]].type == it_Wand))
                     {
 
                         item_value = _ITEMS[item_list[itr_items]].cost;
@@ -553,7 +538,7 @@ void AI_Equip_Hero_Best_Items(int16_t player_idx, int16_t hero_slot_idx, int16_t
 
             _players[player_idx].Heroes[hero_slot_idx].Items[itr_hero_items] = item_list[list_idx];
 
-            Clear_Structure(list_idx, (uint8_t *)item_list, sizeof(item_list[0]), pool_count);
+            Delete_Structure_Near(list_idx, (uint8_t *)item_list, sizeof(item_list[0]), pool_count);
 
             pool_count--;
 
@@ -567,7 +552,6 @@ void AI_Equip_Hero_Best_Items(int16_t player_idx, int16_t hero_slot_idx, int16_t
 
 
 // WZD o109p05
-// drake178: AI_EquipRemainder()
 /*
 second equipment pass for an AI hero: each slot still empty (Items[] < 0) gets the costliest item left in the pool that fits the slot type - no value adjustments
 the item goes into the slot and is removed from the pool (item_list[], *item_count)
@@ -580,7 +564,7 @@ void AI_Equip_Hero_Empty_Slots(int16_t player_idx, int16_t hero_slot_idx, int16_
     int16_t pool_count = 0;
     int16_t item_value = 0;
     int16_t unit_type = 0;
-    int16_t itr_items = 0;  // _DI_
+    int16_t itr_items = 0;
 
     pool_count = *item_count;
 
@@ -719,11 +703,7 @@ void AI_Equip_Hero_Empty_Slots(int16_t player_idx, int16_t hero_slot_idx, int16_
                     for(itr_items = 0; itr_items < pool_count; itr_items++)
                     {
 
-                        if(
-                            (_ITEMS[item_list[itr_items]].type == it_Staff)
-                            ||
-                            (_ITEMS[item_list[itr_items]].type == it_Wand)
-                        )
+                        if((_ITEMS[item_list[itr_items]].type == it_Staff) || (_ITEMS[item_list[itr_items]].type == it_Wand))
                         {
 
                             item_value = _ITEMS[item_list[itr_items]].cost;
@@ -816,7 +796,7 @@ void AI_Equip_Hero_Empty_Slots(int16_t player_idx, int16_t hero_slot_idx, int16_
 
                 _players[player_idx].Heroes[hero_slot_idx].Items[itr_hero_items] = item_list[list_idx];
 
-                Clear_Structure(list_idx, (uint8_t *)item_list, sizeof(item_list[0]), pool_count);
+                Delete_Structure_Near(list_idx, (uint8_t *)item_list, sizeof(item_list[0]), pool_count);
 
                 pool_count--;
 

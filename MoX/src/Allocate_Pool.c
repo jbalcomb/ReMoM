@@ -37,6 +37,10 @@ struct s_POOL_ARENA
 };
 
 static int pool_guard_mode = 0;
+
+/* Poison mode - see Allocate_Pool.h. */
+static int pool_poison_mode = 0;
+static uint8_t pool_fill_byte = POOL_ZERO_BYTE;
 static struct s_POOL_ARENA pool_arenas[POOL_MAX_TRACKED_ARENAS];
 static uint32_t pool_arena_count = 0;
 
@@ -56,9 +60,19 @@ static void Pool_Clear_Pending_Site(void)
 }
 
 
-void Pool_Init_Guard_Mode(int guard_mode)
+/* Non-zero when the environment variable is set to something other than "" or a leading '0'. */
+static int Pool_Env_Flag(const char * name)
 {
-    memset(pool_storage, POOL_SENTINEL_BYTE, POOL_SIZE);
+    const char * value = getenv(name);
+    return ((value != NULL) && (value[0] != '\0') && (value[0] != '0')) ? 1 : 0;
+}
+
+
+void Pool_Init_Modes(int guard_mode, int poison_mode)
+{
+    pool_poison_mode = (poison_mode != 0) ? 1 : 0;
+    pool_fill_byte = (pool_poison_mode != 0) ? POOL_SENTINEL_BYTE : POOL_ZERO_BYTE;
+    memset(pool_storage, pool_fill_byte, POOL_SIZE);
     pool_next_offset = POOL_LEADING_GUARD;
     pool_peak_offset = POOL_LEADING_GUARD;
     pool_guard_mode = (guard_mode != 0) ? 1 : 0;
@@ -68,10 +82,29 @@ void Pool_Init_Guard_Mode(int guard_mode)
 }
 
 
+void Pool_Init_Guard_Mode(int guard_mode)
+{
+    Pool_Init_Modes(guard_mode, Pool_Env_Flag("REMOM_POOL_POISON"));
+}
+
+
 void Pool_Init(void)
 {
-    const char * env_guards = getenv("REMOM_POOL_GUARDS");
-    Pool_Init_Guard_Mode(((env_guards != NULL) && (env_guards[0] != '\0') && (env_guards[0] != '0')) ? 1 : 0);
+    Pool_Init_Modes(Pool_Env_Flag("REMOM_POOL_GUARDS"), Pool_Env_Flag("REMOM_POOL_POISON"));
+}
+
+
+int Pool_Poison_Enabled(void)
+{
+    if(pool_initialized == 0) { Pool_Init(); }
+    return pool_poison_mode;
+}
+
+
+uint8_t Pool_Fill_Byte(void)
+{
+    if(pool_initialized == 0) { Pool_Init(); }
+    return pool_fill_byte;
 }
 
 
@@ -197,7 +230,7 @@ int Pool_Check_Guards(struct s_POOL_GUARD_DAMAGE * damage, int max_damage)
     if((pool_initialized == 0) || (pool_guard_mode == 0)) { return 0; }
 
     /* Leading guard: an underrun off the first arena. */
-    bad_count = Pool_Scan_Guard(0, POOL_LEADING_GUARD, POOL_SENTINEL_BYTE, &first_bad);
+    bad_count = Pool_Scan_Guard(0, POOL_LEADING_GUARD, pool_fill_byte, &first_bad);
     if(bad_count > 0)
     {
         Pool_Record_Damage(damage, max_damage, damage_count, POOL_GUARD_REGION_LEADING, NULL, first_bad, bad_count);
@@ -217,7 +250,7 @@ int Pool_Check_Guards(struct s_POOL_GUARD_DAMAGE * damage, int max_damage)
     }
 
     /* Trailing margin: an overrun off the last arena. */
-    bad_count = Pool_Scan_Guard((POOL_SIZE - POOL_FIXED_MARGIN), POOL_FIXED_MARGIN, POOL_SENTINEL_BYTE, &first_bad);
+    bad_count = Pool_Scan_Guard((POOL_SIZE - POOL_FIXED_MARGIN), POOL_FIXED_MARGIN, pool_fill_byte, &first_bad);
     if(bad_count > 0)
     {
         Pool_Record_Damage(damage, max_damage, damage_count, POOL_GUARD_REGION_TRAILING, NULL, first_bad, bad_count);
@@ -235,13 +268,13 @@ void Pool_Reset_Guards(void)
 
     if((pool_initialized == 0) || (pool_guard_mode == 0)) { return; }
 
-    memset(&pool_storage[0], POOL_SENTINEL_BYTE, POOL_LEADING_GUARD);
+    memset(&pool_storage[0], pool_fill_byte, POOL_LEADING_GUARD);
     tracked = (pool_arena_count < POOL_MAX_TRACKED_ARENAS) ? pool_arena_count : POOL_MAX_TRACKED_ARENAS;
     for(itr = 0; itr < tracked; itr++)
     {
         memset(&pool_storage[(pool_arenas[itr].offset + pool_arenas[itr].bytes)], POOL_GUARD_BYTE, POOL_GUARD_BYTES);
     }
-    memset(&pool_storage[(POOL_SIZE - POOL_FIXED_MARGIN)], POOL_SENTINEL_BYTE, POOL_FIXED_MARGIN);
+    memset(&pool_storage[(POOL_SIZE - POOL_FIXED_MARGIN)], pool_fill_byte, POOL_FIXED_MARGIN);
 }
 
 

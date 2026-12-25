@@ -72,7 +72,7 @@ protected:
         EmmHndl_CONTXXX = Allocate_Space(4096);
         ASSERT_NE(EmmHndl_CONTXXX, nullptr);
         memset(EmmHndl_CONTXXX, 0, (4096 * SZ_PARAGRAPH_B));
-        CONTXXX_Map();
+        Map_Landmass_Data();
 
         _ai_own_stack_count = 0;
         cp_drafted_unit_count = 0;
@@ -127,7 +127,7 @@ protected:
         _UNITS[unit_idx].type = unit_type;
         _UNITS[unit_idx].enchantments = 0;
         _UNITS[unit_idx].mutations = 0;
-        _UNITS[unit_idx].Hero_Slot = -1;  /* not a hero; otherwise calloc's 0 triggers Battle_Unit_Hero_Skill_Stats() and an AV */
+        _UNITS[unit_idx].Hero_Slot = -1;  /* not a hero; otherwise calloc's 0 triggers Apply_Hero_Skill_Stats() and an AV */
         _units++;
 
         return unit_idx;

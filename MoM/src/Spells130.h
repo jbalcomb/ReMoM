@@ -21,7 +21,7 @@ extern "C" {
 */
 
 // WZD o130p01
-void Hero_Slot_Types(int16_t unit_type_idx, int16_t item_slots[]);
+void Get_Hero_Slot_Types(int16_t unit_type_idx, int16_t item_slots[]);
 
 // WZD o130p02
 int16_t Cast_Death_Wish(int16_t player_idx);

@@ -97,14 +97,14 @@ MGC Audio_Init()
 XREF:
     Init_Drivers+4F
     Init_Drivers+81
-    UU_Legacy_Startup+28
-    UU_Legacy_Startup+44
+    Legacy_Startup+28
+    Legacy_Startup+44
 
 WZD Audio_Init()
     Init_Drivers+4F
     Init_Drivers+81
-    UU_Legacy_Startup:loc_18756
-    UU_Legacy_Startup+44
+    Legacy_Startup:loc_18756
+    Legacy_Startup+44
 
 MoO1 ORION
 

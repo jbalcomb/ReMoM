@@ -17,13 +17,13 @@ extern "C" {
 */
 
 // WZD o108p01
-void o108p1_empty_function(void);
+void o108p01_empty_function(void);
 
 // WZD o108p02
-void o108p2_empty_function(void);
+void o108p02_empty_function(void);
 
 // WZD o108p03
-void o108p3_empty_function(void);
+void o108p03_empty_function(void);
 
 
 

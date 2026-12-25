@@ -16,7 +16,7 @@ Order mobile (air- or water-traveling) non-melder units to head to the **main wa
 
 The "main war landmass" is `_ai_landmass_war_targets[wp][player_idx]` — a single per-(plane, player) value chosen earlier in the turn by [`AI_Choose_War_Landmass`](AIMOVE-AI_Choose_War_Landmass.md). The stage point is the dock/embark coordinate stored in `_ai_continents.plane[wp].player[player_idx].wx_array[war_landmass] / .wy_array[...]`.
 
-Runs as dispatch slot 10 of [`AI_Set_Unit_Orders`](AIMOVE-AI_Set_Unit_Orders.md), immediately after slot 9 [`AI_Stacks_Roamers_Target_Or_Deploy`](AIMOVE-AI_Stacks_Roamers_Target_Or_Deploy.md). The slot-9 function sets `lmt_Leaveable` on landmasses that the AI wants to evacuate toward the war target — and the comment at [MOM_DAT.h:167](../../MoX/src/MOM_DAT.h#L167) explicitly notes that `lmt_Leaveable` "seems made specifically for AI_Stacks_Order_To_War_Landmass, which runs next."
+Runs as dispatch slot 10 of [`AI_Set_Unit_Orders`](AIMOVE-AI_Set_Unit_Orders.md), immediately after slot 9 [`AI_Stacks_Roamers_Target_Or_Deploy`](AIMOVE-AI_Stacks_Roamers_Target_Or_Deploy.md). The slot-9 function sets `lmt_Leaveable` on landmasses that the AI wants to evacuate toward the war target — and the comment at [MOM_DAT.h:166](../../MoX/src/MOM_DAT.h#L166) explicitly notes that `lmt_Leaveable` "seems made specifically for AI_Stacks_Order_To_War_Landmass, which runs next."
 
 ## Signature
 
@@ -124,7 +124,7 @@ Two early-continue filters:
 1. **Type filter** — only `AISTK_Roamer` (1) and `AISTK_Unknown` (0) stacks are candidates. Garrison stacks (`AISTK_Garrison`, `AISTK_FortressGarrison`) are skipped because they're meant to stay parked on their site/city.
 2. **Position filter** — only stacks NOT already on the war target landmass are candidates. Stacks already on the war landmass need no pulling.
 
-The combined effect: this function pulls mobile units from landmasses other than the war target. The dispatcher's gate ([line 187-199](../../MoM/src/AIMOVE.c#L187-L199)) typically calls this function for `lmt_Leaveable`, `lmt_NoTargets`, `lmt_Own`, `lmt_NoOwnCityAndAllyHasCity`, and `lmt_NoOwnCity` landmasses — the `lmt_Leaveable` case being the explicit "evacuate to war target" path per the [MOM_DAT.h:158-170](../../MoX/src/MOM_DAT.h#L158-L170) annotation.
+The combined effect: this function pulls mobile units from landmasses other than the war target. The dispatcher's gate ([line 187-199](../../MoM/src/AIMOVE.c#L187-L199)) typically calls this function for `lmt_Leaveable`, `lmt_NoTargets`, `lmt_Own`, `lmt_NoOwnCityAndAllyHasCity`, and `lmt_NoOwnCity` landmasses — the `lmt_Leaveable` case being the explicit "evacuate to war target" path per the [MOM_DAT.h:157-169](../../MoX/src/MOM_DAT.h#L157-L169) annotation.
 
 ### Phase 3 — Per-unit filter and order ([lines 1962-1986](../../MoM/src/AIMOVE.c#L1962-L1986))
 
@@ -199,6 +199,6 @@ The slot-9 → slot-10 sequencing matters: slot 9's `AI_Stacks_Roamers_Target_Or
 - [AIMOVE-AI_Stacks_Roamers_Target_Or_Deploy.md](AIMOVE-AI_Stacks_Roamers_Target_Or_Deploy.md) — sole writer of `lmt_Leaveable` (the tag that drives most calls into this function)
 - [AIMOVE-AI_Stacks_Init_Build_Target_Order.md](AIMOVE-AI_Stacks_Init_Build_Target_Order.md) — producer of the `_ai_own_stack_*` arrays
 - [MoX/src/MOM_DAT.h:102-107](../../MoX/src/MOM_DAT.h#L102-L107) — `AISTK_*` enum values
-- [MoX/src/MOM_DAT.h:158-170](../../MoX/src/MOM_DAT.h#L158-L170) — `lmt_Leaveable` setting conditions, including the "made specifically for AI_Stacks_Order_To_War_Landmass" annotation
-- [MoX/src/MOM_DEF.h:698](../../MoX/src/MOM_DEF.h#L698) — `UA_MELD` flag bit
+- [MoX/src/MOM_DAT.h:157-169](../../MoX/src/MOM_DAT.h#L157-L169) — `lmt_Leaveable` setting conditions, including the "made specifically for AI_Stacks_Order_To_War_Landmass" annotation
+- [MoX/src/MOM_DEF.h:695](../../MoX/src/MOM_DEF.h#L695) — `UA_MELD` flag bit
 - [MoM-AI-AIMOVE-Index.md](MoM-AI-AIMOVE-Index.md) — function index

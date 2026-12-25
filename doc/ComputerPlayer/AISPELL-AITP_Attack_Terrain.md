@@ -88,8 +88,8 @@ if(target_city_idx == ST_UNDEFINED) return ST_FALSE;                   // asm  c
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_enemy_city_values[]` | `AI_Enemy_City_Values` | `int16_t *` ([MOM_DAT.h:3037](../../MoX/src/MOM_DAT.h#L3037)). |
-| `NEUTRAL_PLAYER_IDX` | `5` | the skipped owner ([MOM_DEF.h:393](../../MoX/src/MOM_DEF.h#L393)). |
+| `_ai_all_enemy_city_values[]` | `AI_Enemy_City_Values` | `int16_t *` ([MOM_DAT.h:3020](../../MoX/src/MOM_DAT.h#L3020)). |
+| `NEUTRAL_PLAYER_IDX` | `5` | the skipped owner ([MOM_DEF.h:392](../../MoX/src/MOM_DEF.h#L392)). |
 | bounds `WORLD_WIDTH` / `WORLD_HEIGHT` | `60` / `40` | upper exclusive (asm `cmp …,60/40 / jl`); `WORLD_XMIN`/`WORLD_YMIN = 0` lower exclusive. |
 | `Square_Is_Land / _Volcano / Has_Corruption / _Mountain / _Hills / _River / _Node` | `j_Map_Square_Is_Land / …Volcano / …Corrruption / …Mountain / …Hills / …River / j_TILE_IsNode` | production names per [Terrain.h](../../MoM/src/Terrain.h). |
 | `Test_Bit_Field(player_idx, &city.contacts)` | `Test_Bit_Field` | contact-bitfield membership test. |
@@ -102,7 +102,7 @@ On success the asm writes `RetP = Plane` (the wp of the **last contacted enemy c
 ## OG quirks (preserve when reconstructing)
 
 - **B1** — returns the last-iterated contacted city's plane (`city_wp`), not the target square's plane.
-- **Catchment offset is symmetric (not a bug).** `Random(5)` returns **1..5** ([random.c:296](../../MoX/src/random.c#L296)), so `Random(5) - 3` is **-2..+2** — the standard 5×5 grid; all four `±2` corners are reachable and explicitly rejected, leaving the 21-tile catchment. (An earlier revision wrongly flagged this as an asymmetric-offset bug, assuming `Random` was 0-based.)
+- **Catchment offset is symmetric (not a bug).** `Random(5)` returns **1..5** ([random.c:295](../../MoX/src/random.c#L295)), so `Random(5) - 3` is **-2..+2** — the standard 5×5 grid; all four `±2` corners are reachable and explicitly rejected, leaving the 21-tile catchment. (An earlier revision wrongly flagged this as an asymmetric-offset bug, assuming `Random` was 0-based.)
 
 ## Sub-functions / external calls
 

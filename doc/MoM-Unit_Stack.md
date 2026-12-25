@@ -8,7 +8,7 @@ MoO2  Module: SHIPMOVE
 
 
 
-WIZ_NextIdleStack()
+Next_Idle_Stack()
     |-> WIZ_NextUnit()
     |-> Select_Unit_Stack()
         |-> Build_Unit_Stack()
@@ -20,7 +20,7 @@ Sort_Unit_Stack() updates `_unit`
 
 
 
-## WIZ_NextIdleStack()
+## Next_Idle_Stack()
 
 
 
@@ -67,7 +67,7 @@ XREF:
     sub_51AA0()
     IDK_MaybeSwitchStackPlane_s52514()
     IDK_DoMoveStack_s5336C()
-    WIZ_NextIdleStack()
+    Next_Idle_Stack()
     Armies_Screen()
     UnitStatPup_Draw()
     Outpost_Screen()

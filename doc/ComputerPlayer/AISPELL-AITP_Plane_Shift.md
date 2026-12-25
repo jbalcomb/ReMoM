@@ -78,10 +78,10 @@ if(best_stack_idx == ST_UNDEFINED) return ST_FALSE;                    // asm  c
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_own_stacks[]` | `AI_Own_Stacks` | `struct s_AI_STACK_DATA *` ([MOM_DAT.h:3010](../../MoX/src/MOM_DAT.h#L3010)); stride `imul 0Ah` = `sizeof(s_AI_STACK_DATA) = 10`. |
-| `_ai_all_own_stack_count` | `AI_Own_Stack_Count` | `int16_t` ([MOM_DAT.h:3016](../../MoX/src/MOM_DAT.h#L3016)). |
+| `_ai_all_own_stacks[]` | `AI_Own_Stacks` | `struct s_AI_STACK_DATA *` ([MOM_DAT.h:2993](../../MoX/src/MOM_DAT.h#L2993)); stride `imul 0Ah` = `sizeof(s_AI_STACK_DATA) = 10`. |
+| `_ai_all_own_stack_count` | `AI_Own_Stack_Count` | `int16_t` ([MOM_DAT.h:2999](../../MoX/src/MOM_DAT.h#L2999)). |
 | `AICAP_Settler` / `AICAP_Transport` | same | `0x80` / `0x01` ([MOM_DAT.h:64](../../MoX/src/MOM_DAT.h#L64), [57](../../MoX/src/MOM_DAT.h#L57)). |
-| `Square_Is_Sailable(wx,wy,1)` / `Square_Is_OceanLike(wx,wy,1)` | `j_Square_Is_Sailable` / `j_Square_Is_OceanLike` | [Terrain.h:155](../../MoM/src/Terrain.h#L155), [200](../../MoM/src/Terrain.h#L200); plane arg `1` = Myrror (the destination). |
+| `Square_Is_Sailable(wx,wy,1)` / `Square_Is_OceanLike(wx,wy,1)` | `j_Square_Is_Sailable` / `j_Square_Is_OceanLike` | [Terrain.h:154](../../MoM/src/Terrain.h#L154), [199](../../MoM/src/Terrain.h#L199); plane arg `1` = Myrror (the destination). |
 | `_CITIES[i]` stride | `imul 72h` | `sizeof(s_CITY) = 114`. |
 
 ## B1 (OGBUG) — settlers, Arcanus→Myrror only

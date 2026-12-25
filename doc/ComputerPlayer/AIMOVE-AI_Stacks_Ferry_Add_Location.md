@@ -35,7 +35,7 @@ void AI_Stacks_Ferry_Add_Location(int16_t wx, int16_t wy, int16_t wp)
 | `_ai_ferry_count` | Current list length (loop bound for the dedup scan) |
 | `_ai_ferry_wx_array[i]`, `_ai_ferry_wy_array[i]`, `_ai_ferry_wp_array[i]` | Existing entries to compare against (dedup) |
 
-Array capacity: all three are `int16_t [15]` per [MoX/src/MOM_DAT.h:2922-2928](../../MoX/src/MOM_DAT.h#L2922-L2928) and [MoX/src/MOM_DAT.c:965-971](../../MoX/src/MOM_DAT.c#L965-L971). The same bound is also exposed as `MAX_AI_FERRIES` (= 15) per [MoX/src/MOM_DEF.h:161](../../MoX/src/MOM_DEF.h#L161).
+Array capacity: all three are `int16_t [15]` per [MoX/src/MOM_DAT.h:2905-2911](../../MoX/src/MOM_DAT.h#L2905-L2911) and [MoX/src/MOM_DAT.c:963-969](../../MoX/src/MOM_DAT.c#L963-L969). The same bound is also exposed as `MAX_AI_FERRIES` (= 15) per [MoX/src/MOM_DEF.h:160](../../MoX/src/MOM_DEF.h#L160).
 
 ## Outputs (side effects)
 
@@ -114,6 +114,6 @@ AI_Stacks_Ferry_Add_Location(wx, wy, wp)
 - [AIMOVE-AI_Stacks_Relocate_Roamers.md](AIMOVE-AI_Stacks_Relocate_Roamers.md) — entry-point that drives this chain
 - [AIMOVE-AI_Stacks_Setup_Ferry.md](AIMOVE-AI_Stacks_Setup_Ferry.md) — sole caller of this function
 - [AIMOVE-AI_Stacks_Ocean_Landmass_Orders.md](AIMOVE-AI_Stacks_Ocean_Landmass_Orders.md) — consumer of the seek-transport list on the next turn
-- [MoX/src/MOM_DAT.h:2922-2928](../../MoX/src/MOM_DAT.h#L2922-L2928) — declarations for `_ai_ferry_count` and the three parallel arrays
-- [MoX/src/MOM_DEF.h:161](../../MoX/src/MOM_DEF.h#L161) — `MAX_AI_FERRIES` constant
+- [MoX/src/MOM_DAT.h:2905-2911](../../MoX/src/MOM_DAT.h#L2905-L2911) — declarations for `_ai_ferry_count` and the three parallel arrays
+- [MoX/src/MOM_DEF.h:160](../../MoX/src/MOM_DEF.h#L160) — `MAX_AI_FERRIES` constant
 - [MoM-AI-AIMOVE-Index.md](MoM-AI-AIMOVE-Index.md) — function index

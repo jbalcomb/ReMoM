@@ -19,14 +19,14 @@ Two screen sequences exist:
 
 | Screen | Function | Writes |
 |---|---|---|
-| 0 Options    | [Newgame_Screen_0](../MoM/src/NewGame.c#L1801-L1828)        | `magic_set` → MAGIC.SET file; `Randomize_Book_Heights()`; copies `magic_set.{LandSize, MagicPower, Opponents+1, Difficulty}` into `_landsize`, `_magic`, `_num_players`, `_difficulty` |
-| 1 Wizard     | [Newgame_Screen_1](../MoM/src/NewGame.c#L2287-L2303)        | Preset path: `Human_Player_Wizard_Profile(itr)`. Custom path: nothing |
-| 2 Portrait   | [Newgame_Screen_2](../MoM/src/NewGame.c#L2634-L2644)        | `_players[0].wizard_id = itr`; `_players[0].name = preset[itr].name` (overwrites Screen 1's name) |
-| 3 Name       | [Newgame_Screen_3](../MoM/src/NewGame.c#L2722-L2733)        | `_players[0].name` (trimmed) |
-| 4 Creation   | [Newgame_Screen_4](../MoM/src/NewGame.c#L3963-L3967)        | Zeroes `_players[0].spellranks[0..4]` at entry; click loop drives `_players[0].alchemy[]` (retorts) and `m_bookshelf_*` scroll vars that the draw step copies into `_players[0].spellranks[]` |
-| 5 Spells     | [Newgame_Screen_5](../MoM/src/NewGame.c#L4832-L4839)        | Zeroes `_player_start_spells[0].realms[].spells[]`, pre-fills each realm from `_default_spells` per book count, then user click loop overrides individual spell slots |
-| 6 Race       | [Newgame_Screen_6](../MoM/src/NewGame.c#L3254-L3268)        | `NEWG_Clicked_Race` (no `_players[]` write — that happens during `Generate_Home_Cities`) |
-| 7 Banner     | [Newgame_Screen_7](../MoM/src/NewGame.c#L2935-L2954)        | `_players[0].banner_id` |
+| 0 Options    | [Newgame_Screen_0](../MoM/src/NewGame.c#L1799-L1826)        | `magic_set` → MAGIC.SET file; `Randomize_Book_Heights()`; copies `magic_set.{LandSize, MagicPower, Opponents+1, Difficulty}` into `_landsize`, `_magic`, `_num_players`, `_difficulty` |
+| 1 Wizard     | [Newgame_Screen_1](../MoM/src/NewGame.c#L2285-L2301)        | Preset path: `Human_Player_Wizard_Profile(itr)`. Custom path: nothing |
+| 2 Portrait   | [Newgame_Screen_2](../MoM/src/NewGame.c#L2632-L2642)        | `_players[0].wizard_id = itr`; `_players[0].name = preset[itr].name` (overwrites Screen 1's name) |
+| 3 Name       | [Newgame_Screen_3](../MoM/src/NewGame.c#L2720-L2731)        | `_players[0].name` (trimmed) |
+| 4 Creation   | [Newgame_Screen_4](../MoM/src/NewGame.c#L3961-L3965)        | Zeroes `_players[0].spellranks[0..4]` at entry; click loop drives `_players[0].alchemy[]` (retorts) and `m_bookshelf_*` scroll vars that the draw step copies into `_players[0].spellranks[]` |
+| 5 Spells     | [Newgame_Screen_5](../MoM/src/NewGame.c#L4830-L4837)        | Zeroes `_player_start_spells[0].realms[].spells[]`, pre-fills each realm from `_default_spells` per book count, then user click loop overrides individual spell slots |
+| 6 Race       | [Newgame_Screen_6](../MoM/src/NewGame.c#L3252-L3266)        | `NEWG_Clicked_Race` (no `_players[]` write — that happens during `Generate_Home_Cities`) |
+| 7 Banner     | [Newgame_Screen_7](../MoM/src/NewGame.c#L2933-L2952)        | `_players[0].banner_id` |
 
 Then [Init_New_Game()](../MoM/src/MAPGEN.c#L261) builds the world; [Init_Computer_Players()](../MoM/src/INITGAME.c#L73) auto-fills `_player_start_spells[1..N]` from `_default_spells` for AI players only.
 
@@ -52,7 +52,7 @@ Grep of `Random(` across the menu-path call graph turned up **exactly one** cons
 
 | Call site | Location | Draws |
 |---|---|---|
-| `Randomize_Book_Heights()` from Screen 0 OK path | [NewGame.c:2100-2105](../MoM/src/NewGame.c#L2100-L2105) | 66 (= 6 × 11) |
+| `Randomize_Book_Heights()` from Screen 0 OK path | [NewGame.c:2098-2103](../MoM/src/NewGame.c#L2098-L2103) | 66 (= 6 × 11) |
 
 What was checked:
 - All `Newgame_Screen_*` OK-path return tails — no other `Random()` calls (`grep "Random(" NewGame.c`)
@@ -60,11 +60,11 @@ What was checked:
 - Adjacent menu-path modules (`Settings.c`, `RACETYPE.c`, `Spellbook.c`, `Fields.c`, `LBX_Load`) — no `Random()` calls
 - `Human_Player_Wizard_Profile` itself ([NewGame.c:5799-5925](../MoM/src/NewGame.c#L5799-L5925)) — no `Random()` calls
 
-`Randomize_Book_Heights` also computes a `niu` value from `magic_set.*` ([NewGame.c:2096](../MoM/src/NewGame.c#L2096)) but **`niu` is never read** ("Not In Use" — see the project glossary), so `magic_set` content does *not* affect the draws.
+`Randomize_Book_Heights` also computes a `niu` value from `magic_set.*` ([NewGame.c:2094](../MoM/src/NewGame.c#L2094)) but **`niu` is never read** ("Not In Use" — see the project glossary), so `magic_set` content does *not* affect the draws.
 
 ### Seeding sequence
 
-[Init.c:87-90](../MoM/src/Init.c#L87-L90) calls `Set_Random_Seed(_cmd_line_seed)` early in `Init_Drivers`, before any menu code runs. So the RNG baseline for *both* ReMoM and DeMoM is set once at process startup. From that point to `Init_New_Game()` entry:
+[Init.c:86-89](../MoM/src/Init.c#L86-L89) calls `Set_Random_Seed(_cmd_line_seed)` early in `Init_Drivers`, before any menu code runs. So the RNG baseline for *both* ReMoM and DeMoM is set once at process startup. From that point to `Init_New_Game()` entry:
 
 - **ReMoM (via menus):**  `Set_Random_Seed(S)` → 66 draws in `Randomize_Book_Heights` → `Init_New_Game`
 - **DeMoM today:**  `Set_Random_Seed(S)` → 0 draws → `Init_New_Game`
@@ -81,13 +81,13 @@ DeMoM's own `Set_Random_Seed(cfg->seed)` at [DeMoM.c:426](../src/DeMoM.c#L426) r
 
 ### Game-state-affecting
 
-2. **`_player_start_spells[0]` goes stale when books are overridden.** `Human_Player_Wizard_Profile` populates the human player's starting spells from the *prefab's* book counts. If `has_books` later rewrites `_players[0].spellranks[]`, the start-spells still reflect the prefab — wrong realm, wrong rarity counts. [Newgame_Screen_5](../MoM/src/NewGame.c#L4755) is the function that does this re-fill correctly; DeMoM bypasses it entirely.
+2. **`_player_start_spells[0]` goes stale when books are overridden.** `Human_Player_Wizard_Profile` populates the human player's starting spells from the *prefab's* book counts. If `has_books` later rewrites `_players[0].spellranks[]`, the start-spells still reflect the prefab — wrong realm, wrong rarity counts. [Newgame_Screen_5](../MoM/src/NewGame.c#L4753) is the function that does this re-fill correctly; DeMoM bypasses it entirely.
 
 3. **Retort zero is unconditional.** Step 3 always clobbers the preset's single retort. So if a user picks a prefab wizard in the config (`has_retorts == 0`), they lose Merlin's Sage Master, Tauron's Chaos Mastery, etc. Should only zero when `has_retorts != 0`.
 
 4. **`_players[0].wizard_id` cannot be split from "preset to clone".** ReMoM's Screen 1 selects a *preset* (drives books/retorts/spells); Screen 2 then selects a *portrait* which also overwrites `wizard_id` and `name`. DeMoM conflates them. Probably fine for current usage but worth a config note (`wizard_id` = "preset to clone *and* portrait to use").
 
-5. **Pre-existing off-by-one in `Human_Player_Wizard_Profile` itself.** [NewGame.c:5841](../MoM/src/NewGame.c#L5841) uses `m_select_count_common[spellranks] - 2` (where `spellranks` is the raw book count), while [Newgame_Screen_5:4907-4909](../MoM/src/NewGame.c#L4907-L4909) uses `m_select_count_common[spellranks - 2]`. Different indexing schemes — looks like a pre-existing bug where the prefab path under-fills the starting spell pool. Out of scope for DeMoM alignment but DeMoM inherits whatever this produces.
+5. **Pre-existing off-by-one in `Human_Player_Wizard_Profile` itself.** [NewGame.c:5841](../MoM/src/NewGame.c#L5841) uses `m_select_count_common[spellranks] - 2` (where `spellranks` is the raw book count), while [Newgame_Screen_5:4905-4907](../MoM/src/NewGame.c#L4905-L4907) uses `m_select_count_common[spellranks - 2]`. Different indexing schemes — looks like a pre-existing bug where the prefab path under-fills the starting spell pool. Out of scope for DeMoM alignment but DeMoM inherits whatever this produces.
 
 ### Safe to skip
 
@@ -118,7 +118,7 @@ The non-negotiable bit. DeMoM must perform the same Random()-consuming operation
 
 ### P3 — Verification protocol (how we prove it works)
 
-The codebase already has the proof mechanism wired up: [Random_at()](../MoX/src/random.c#L318-L341) emits `[RNG-CALL] call=N n=K before=0xX after=0xY result=R at=FILE:LINE` to stderr whenever `_cmd_line_seed != 0`. Both ReMoM (`--seed S`) and DeMoM (`--newgame ... --seed S`) honour it, so we can compare call-streams byte-for-byte.
+The codebase already has the proof mechanism wired up: [Random_At()](../MoX/src/random.c#L317-L340) emits `[RNG-CALL] call=N n=K before=0xX after=0xY result=R at=FILE:LINE` to stderr whenever `_cmd_line_seed != 0`. Both ReMoM (`--seed S`) and DeMoM (`--newgame ... --seed S`) honour it, so we can compare call-streams byte-for-byte.
 
 Two layers of evidence — pass both or it isn't working:
 
@@ -157,13 +157,13 @@ If a recorded menu sequence isn't available yet, a *self-consistency* check is s
 
 ## Trouble flags
 
-- **The "user picks specific spells" UI is unreachable from a config file.** Screen 5 lets the user pick *which* common/uncommon spells go into start. `ReMoM.ini` has no equivalent today. If exact-spell control matters for tests, you would need new `start_spells_nature=...` keys plus a fill helper. Otherwise DeMoM gets the same defaults as a player who clicked OK without touching the lists. *Critically: Screen 5's user-click loop doesn't call `Random()`, but its default-spell pre-fill at [NewGame.c:4909-4920](../MoM/src/NewGame.c#L4909-L4920) doesn't either — it just copies from `_default_spells`. So this gap is game-state-only, not RNG-cursor.*
+- **The "user picks specific spells" UI is unreachable from a config file.** Screen 5 lets the user pick *which* common/uncommon spells go into start. `ReMoM.ini` has no equivalent today. If exact-spell control matters for tests, you would need new `start_spells_nature=...` keys plus a fill helper. Otherwise DeMoM gets the same defaults as a player who clicked OK without touching the lists. *Critically: Screen 5's user-click loop doesn't call `Random()`, but its default-spell pre-fill at [NewGame.c:4907-4918](../MoM/src/NewGame.c#L4907-L4918) doesn't either — it just copies from `_default_spells`. So this gap is game-state-only, not RNG-cursor.*
 
 - **The `Human_Player_Wizard_Profile` indexing oddity (gap 5 above)** means even "perfectly aligned" DeMoM and ReMoM will both be wrong in the same way. Fine for parity testing; file separately as a known bug.
 
 - **Screen 2 overwrites Screen 1's name; Screen 3 overwrites both.** The current DeMoM order (HumanProfile → maybe-override-name) matches the *end* state ReMoM reaches, so this is correct — just non-obvious. None of these writes touch `Random()`.
 
-- **`screen_changed` global** in [Newgame_Screen_0](../MoM/src/NewGame.c#L1886) is set elsewhere; DeMoM doesn't touch it. The state-machine driver wouldn't fire anyway because DeMoM bypasses the loop.
+- **`screen_changed` global** in [Newgame_Screen_0](../MoM/src/NewGame.c#L1884) is set elsewhere; DeMoM doesn't touch it. The state-machine driver wouldn't fire anyway because DeMoM bypasses the loop.
 
 - **Re-baselining when ReMoM's menu code changes.** Any future edit to the new-game screens that adds or removes a `Random()` call (or changes the order) silently invalidates the recorded OG trace. The verification harness should re-capture the OG trace whenever NewGame.c is touched, and CI should compare both `[RNG-CALL]` count and the SAVE9.GAM bytes — not just one.
 
@@ -186,7 +186,7 @@ Reference walk-through of the ReMoM new-game path from `main()` to written `SAVE
 | 1.5 | `--record` / `--replay` / `--scenario` / `--demo` flag loop | 0 | Starts a recording or attaches a replay/scenario if requested. Does not touch RNG. |
 | 1.6 | [MOM_main()](../src/ReMoM.c#L449) | (delegates) | Main MoM-side entry point. Composition: engine init → optional logos → main-menu music load → `Screen_Control()` loop. |
 | 1.7 | [ReMoM_Init_Engine()](../src/ReMoM_Init.c#L47) | seed-set | Core engine init (shared with DeMoM). Loads CONFIG.MOM/MAGIC.SET, allocates data space, then at [ReMoM_Init.c:288](../src/ReMoM_Init.c#L288) calls `Init_Drivers(...)`. |
-| 1.8 | [Init_Drivers()](../MoM/src/Init.c#L87-L90) | **seed-set** | If `_cmd_line_seed != 0`: `Set_Random_Seed((uint32_t)_cmd_line_seed)`; else `Randomize()` (time-based). **This is the canonical RNG baseline for both ReMoM and DeMoM.** |
+| 1.8 | [Init_Drivers()](../MoM/src/Init.c#L86-L89) | **seed-set** | If `_cmd_line_seed != 0`: `Set_Random_Seed((uint32_t)_cmd_line_seed)`; else `Randomize()` (time-based). **This is the canonical RNG baseline for both ReMoM and DeMoM.** |
 | 1.9 | `Draw_Logos()` / `Init_Credits()` / `LBX_Load(music_lbx__main)` / `Play_Sound(...)` / `Load_Palette(...)` | 0 | Intro chrome + main menu music. None touches `Random()`. (Asset loads and audio init are RNG-clean.) |
 | 1.10 | `Screen_Control()` → `Main_Menu_Screen` → user clicks "New Game" → `Newgame_Control()` | 0 | Drives the menu state machine; no `Random()` draws until the user reaches Screen 0's OK button. |
 
@@ -202,17 +202,17 @@ After Stage 1 the RNG cursor sits at the seed Init_Drivers established. Any subs
 
 | # | Function | Random | Writes |
 |---|---|---|---|
-| 2a.1 | [Newgame_Screen_0()](../MoM/src/NewGame.c#L1643) entry | 0 | Loads `MAGIC.SET` from disk (or calls `Set_Default_Game_Settings()`). Mutates `magic_set`. |
+| 2a.1 | [Newgame_Screen_0()](../MoM/src/NewGame.c#L1641) entry | 0 | Loads `MAGIC.SET` from disk (or calls `Set_Default_Game_Settings()`). Mutates `magic_set`. |
 | 2a.2 | …click loop | 0 | Mutates `magic_set.Difficulty / Opponents / LandSize / MagicPower` until OK. |
 | 2a.3 | …on OK: `fwrite(magic_set)` | 0 | Persists settings to `MAGIC.SET`. *Not needed by DeMoM.* |
-| 2a.4 | **[Randomize_Book_Heights()](../MoM/src/NewGame.c#L2088)** | **66** | 11 iterations × 6 `Random(3)` draws. Writes `TBL_Realm{0..4}_Books[]` and `TBL_Bookshelf_Books[]` — used only by `NEWG_DrawDefShelf__WIP` *but* burns RNG ticks that downstream world-gen depends on. **This is the dominant determinism gap.** |
+| 2a.4 | **[Randomize_Book_Heights()](../MoM/src/NewGame.c#L2086)** | **66** | 11 iterations × 6 `Random(3)` draws. Writes `TBL_Realm{0..4}_Books[]` and `TBL_Bookshelf_Books[]` — used only by `NEWG_DrawDefShelf__WIP` *but* burns RNG ticks that downstream world-gen depends on. **This is the dominant determinism gap.** |
 | 2a.5 | …on OK: copy to runtime | 0 | `_landsize`/`_magic`/`_num_players`/`_difficulty` ← `magic_set.*`. DeMoM does this directly from cfg at step 1 of `Config_Apply_And_Create_New_Game`. |
 
 #### Stage 2b — Screen 1 (Select Wizard)
 
 | # | Function | Random | Writes |
 |---|---|---|---|
-| 2b.1 | [Newgame_Screen_1__WIP()](../MoM/src/NewGame.c#L2155) preset OK | 0 | Calls `Human_Player_Wizard_Profile(itr)`. |
+| 2b.1 | [Newgame_Screen_1__WIP()](../MoM/src/NewGame.c#L2153) preset OK | 0 | Calls `Human_Player_Wizard_Profile(itr)`. |
 | 2b.2 | …Custom OK | 0 | Returns `2`; no state writes. |
 | 2b.3 | [Human_Player_Wizard_Profile()](../MoM/src/NewGame.c#L5799) | 0 | Writes `_players[0].wizard_id`, `_players[0].spellranks[0..4]`, `_players[0].alchemy[]` (one retort from preset), `_player_start_spells[0]` (per-realm default fill, with the off-by-one bug — gap 5), `_players[0].name`. |
 
@@ -220,27 +220,27 @@ After Stage 1 the RNG cursor sits at the seed Init_Drivers established. Any subs
 
 | # | Function | Random | Writes |
 |---|---|---|---|
-| 2c.1 | [Newgame_Screen_2__WIP()](../MoM/src/NewGame.c#L2557) OK | 0 | `_players[0].wizard_id = itr`; `_players[0].name = preset[itr].name`. **Overwrites Screen 1's name/wizard_id.** |
+| 2c.1 | [Newgame_Screen_2__WIP()](../MoM/src/NewGame.c#L2555) OK | 0 | `_players[0].wizard_id = itr`; `_players[0].name = preset[itr].name`. **Overwrites Screen 1's name/wizard_id.** |
 
 #### Stage 2d — Screen 3 (Name)
 
 | # | Function | Random | Writes |
 |---|---|---|---|
-| 2d.1 | [Newgame_Screen_3__WIP()](../MoM/src/NewGame.c#L2697) | 0 | `Setup_Input_Box_Popup` for text entry → `_players[0].name` (trimmed; falls back to prior value if empty). |
+| 2d.1 | [Newgame_Screen_3__WIP()](../MoM/src/NewGame.c#L2695) | 0 | `Setup_Input_Box_Popup` for text entry → `_players[0].name` (trimmed; falls back to prior value if empty). |
 
 #### Stage 2e — Screen 4 (Custom Books + Retorts) — *custom path only*
 
 | # | Function | Random | Writes |
 |---|---|---|---|
-| 2e.1 | [Newgame_Screen_4__WIP()](../MoM/src/NewGame.c#L3857) entry | 0 | Zeros `_players[0].spellranks[0..4]` and `_players[0].alchemy[]`. |
+| 2e.1 | [Newgame_Screen_4__WIP()](../MoM/src/NewGame.c#L3855) entry | 0 | Zeros `_players[0].spellranks[0..4]` and `_players[0].alchemy[]`. |
 | 2e.2 | …click loop | 0 | Mutates `m_bookshelf_*` scroll vars (copied into `spellranks` by the draw step) and toggles `_players[0].alchemy[]`. |
-| 2e.3 | [Newgame_Screen_4_Draw__WIP()](../MoM/src/NewGame.c#L4235) | 0 | Each frame: copies scroll vars to `_players[0].spellranks[]`, re-validates retort prereqs, updates `NEWG_ProfileComplete`. |
+| 2e.3 | [Newgame_Screen_4_Draw__WIP()](../MoM/src/NewGame.c#L4233) | 0 | Each frame: copies scroll vars to `_players[0].spellranks[]`, re-validates retort prereqs, updates `NEWG_ProfileComplete`. |
 
 #### Stage 2f — Screen 5 (Custom Start Spells) — *custom path only*
 
 | # | Function | Random | Writes |
 |---|---|---|---|
-| 2f.1 | [Newgame_Screen_5()](../MoM/src/NewGame.c#L4755) entry | 0 | Zeros `_player_start_spells[0].realms[].spells[]` for all 5 realms. |
+| 2f.1 | [Newgame_Screen_5()](../MoM/src/NewGame.c#L4753) entry | 0 | Zeros `_player_start_spells[0].realms[].spells[]` for all 5 realms. |
 | 2f.2 | …per-realm default fill | 0 | For each realm with `>1` book: pre-fills from `_default_spells[realm]` per book count. *Uses the correct `m_select_count_common[spellrank_cnt - 1]` indexing, unlike `Human_Player_Wizard_Profile`.* |
 | 2f.3 | …click loop | 0 | User picks override individual `p_start_spells[]` slots. |
 
@@ -248,13 +248,13 @@ After Stage 1 the RNG cursor sits at the seed Init_Drivers established. Any subs
 
 | # | Function | Random | Writes |
 |---|---|---|---|
-| 2g.1 | [Newgame_Screen_6__WIP()](../MoM/src/NewGame.c#L3166) OK | 0 | `NEWG_Clicked_Race` (the actual `_CITIES[].race` write happens later, inside `Generate_Home_Cities`). |
+| 2g.1 | [Newgame_Screen_6__WIP()](../MoM/src/NewGame.c#L3164) OK | 0 | `NEWG_Clicked_Race` (the actual `_CITIES[].race` write happens later, inside `Generate_Home_Cities`). |
 
 #### Stage 2h — Screen 7 (Banner)
 
 | # | Function | Random | Writes |
 |---|---|---|---|
-| 2h.1 | [Newgame_Screen_7__WIP()](../MoM/src/NewGame.c#L2841) OK | 0 | `_players[0].banner_id` ∈ {Green, Blue, Red, Purple, Yellow}. |
+| 2h.1 | [Newgame_Screen_7__WIP()](../MoM/src/NewGame.c#L2839) OK | 0 | `_players[0].banner_id` ∈ {Green, Blue, Red, Purple, Yellow}. |
 
 **Stage 2 total Random() draws: 66 (prefab) or 66 (custom) — all in `Randomize_Book_Heights`.**
 
@@ -277,14 +277,14 @@ After Stage 1 the RNG cursor sits at the seed Init_Drivers established. Any subs
 | 3.11 | `Generate_Lairs()` | **many** | Lair placement + difficulty seeding. |
 | 3.12 | `Generate_Home_Cities()` | **many** | Places each player's starting fortress; consumes `NEWG_Clicked_Race` for human, prefabs for AI. *Writes `_CITIES[].race`.* |
 | 3.13 | `Generate_Neutral_Cities(wp)` × 2 | **many** | Neutral city placement + race assignment. |
-| 3.14 | `Generate_Terrain_Specials(wp)` × 2 | **many** | Mineral specials per terrain type (Random rolls per square). Also **zeros `_map_square_flags[]` per plane** at [MAPGEN.c:5610-5620](../MoM/src/MAPGEN.c#L5610-L5620). |
+| 3.14 | `Generate_Terrain_Specials(wp)` × 2 | **many** | Mineral specials per terrain type (Random rolls per square). Also **zeros `_map_square_flags[]` per plane** at [MAPGEN.c:5604-5614](../MoM/src/MAPGEN.c#L5604-L5614). |
 | 3.15 | `Generate_Roads(wp)` × 2 | 0 | Pathfinding-based road placement between neutral cities. *Re-zeros the flag plane it just landed on.* |
 | 3.16 | `Simex_Autotiling()` | 0 | Tile-type cleanup. |
 | 3.17 | `Generate_River(wp)` (looped) | **many** | Random walker, up to 2000 tries per river. |
 | 3.18 | `River_Autotile(wp)` × 2 | 0 (terrain rewrite) | Converts walker output to river tiles. |
 | 3.19 | `Desert_Autotile()` | 0 | Sand/desert tile cleanup. |
 | 3.20 | `Shuffle_Terrains()` | **many** | Per-square variant index randomization. |
-| 3.21 | [Movement_Mode_Cost_Maps(wp)](../MoM/src/MAPGEN.c#L6073) × 2 | 0 | Builds `movement_mode_cost_maps[]` from `terrain_stats_table` + `MSF_ROAD` overlay. |
+| 3.21 | [Movement_Mode_Cost_Maps(wp)](../MoM/src/MAPGEN.c#L6067) × 2 | 0 | Builds `movement_mode_cost_maps[]` from `terrain_stats_table` + `MSF_ROAD` overlay. |
 | 3.22 | `Build_Connectivity_Graphs(wp)` × 2 | 0 | Builds AI path grids from the cost maps. |
 | 3.23 | `Init_Square_Explored()` | 0 | Sets explored bits around each fortress (writes the low 3 bits of `_map_square_flags`). |
 | 3.24 | `Animate_Oceans()` | 0 | Ocean tile animation frames. |

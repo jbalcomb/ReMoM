@@ -190,9 +190,9 @@ int16_t lair_confirm_buttons_flag;
 
 
 
-// WZD o83p01
-// drake178: TILE_HasEncounter()
+// WZD o083p01
 // DEDU  ¿ ~Lair_At_Square() ? ¿ ever tested for anything but !-1 ?
+/* CLAUDE */  /* yes: the move path keeps the index (MainScr.c, _combat_environ_idx = lair_idx); the other callers only compare it with -1 */
 int16_t Square_Has_Lair(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t square_has_lair;
@@ -202,15 +202,7 @@ int16_t Square_Has_Lair(int16_t wx, int16_t wy, int16_t wp)
 
     for(itr_lairs = 0; ((itr_lairs < NUM_LAIRS) && (square_has_lair == ST_UNDEFINED)); itr_lairs++)
     {
-        if(
-            (_LAIRS[itr_lairs].wp == wp)
-            &&
-            (_LAIRS[itr_lairs].intact == ST_TRUE)
-            &&
-            (_LAIRS[itr_lairs].wy == wy)
-            &&
-            (_LAIRS[itr_lairs].wx == wx)
-        )
+        if((_LAIRS[itr_lairs].wp == wp) && (_LAIRS[itr_lairs].intact == ST_TRUE) && (_LAIRS[itr_lairs].wy == wy) && (_LAIRS[itr_lairs].wx == wx))
         {
             square_has_lair = itr_lairs;
         }
@@ -219,11 +211,11 @@ int16_t Square_Has_Lair(int16_t wx, int16_t wy, int16_t wp)
     return square_has_lair;
 }
 
-// drake178: EZ_Clear();
-void Lair_Clear(int16_t lair_idx)
+// WZD o083p02
+void Clear_Lair(int16_t lair_idx)
 {
-    int16_t status;  // _DI_
-    int16_t itr_lairs;  // _CX_
+    int16_t status;
+    int16_t itr_lairs;
 
     _LAIRS[lair_idx].intact = ST_FALSE;
 
@@ -235,11 +227,7 @@ void Lair_Clear(int16_t lair_idx)
         {
             if(_LAIRS[itr_lairs].intact == ST_TRUE)
             {
-                if(
-                    (_LAIRS[itr_lairs].wy == _LAIRS[lair_idx].wy)
-                    &&
-                    (_LAIRS[itr_lairs].wx == _LAIRS[lair_idx].wx)
-                )
+                if((_LAIRS[itr_lairs].wy == _LAIRS[lair_idx].wy) && (_LAIRS[itr_lairs].wx == _LAIRS[lair_idx].wx))
                 {
                     _LAIRS[itr_lairs].intact = ST_FALSE;
                     status = ST_FALSE;
@@ -251,26 +239,23 @@ void Lair_Clear(int16_t lair_idx)
 }
 
 
-// WZD o83p03
-// drake178: sub_6D490();
-int16_t UU_Player_Maybe_Lair_Combat(int16_t player_idx, int16_t wx, int16_t wy, int16_t wp)
+// WZD o083p03
+/* OGBUG: dead code -- no caller */
+int16_t Lair_Combat_At_Square(int16_t player_idx, int16_t wx, int16_t wy, int16_t wp)
 {
-    int16_t lair_idx;  // _SI_
-    int16_t status;  // _DI_
+    int16_t lair_idx = 0;
+    int16_t status = 0;
 
     lair_idx = Square_Has_Lair(wx, wy, wp);
 
     status = ST_TRUE;
 
-    if(lair_idx != -1)
-    {
-        status = Lair_Combat(lair_idx, player_idx);
-    }
+    if(lair_idx != -1) { status = Lair_Combat(lair_idx, player_idx); }
 
     return status;
 }
 
-// WZD o83p04
+// WZD o083p04
 /*
 returns 1 if cleared, 0 if not, 99 if cancelled
 */
@@ -290,16 +275,15 @@ int16_t Lair_Combat(int16_t lair_idx, int16_t player_idx)
 
     Clear_Fields();
 
-    notify_draw_offscr = ST_FALSE;  // ¿ ALWAYS 0 ?  /* CLAUDE: yes -- every store to notify_draw_offscr in WIZARDS.EXE and MAGIC.EXE is a 0, and all of them are in this function, so GENDRAW's modes 1 and 2 are never used */
+    notify_draw_offscr = ST_FALSE;  /* OGBUG: every store to notify_draw_offscr in WIZARDS.EXE and MAGIC.EXE is a 0, and all of them are in this function, so GENDRAW's modes 1 and 2 are never used */
 
     encounter_outcome = ST_TRUE;
-
 
     if(player_idx == _current_player_idx)
     {
         if(magic_set.event_music == ST_TRUE)
         {
-            sound_seg = LBX_Reload(music_lbx_file__ovr083, MUSIC_Site_Discovery, SND_Music_Segment);
+            sound_seg = Far_Reload(music_lbx_file__ovr083, MUSIC_Site_Discovery, SND_Music_Segment);
             Play_Sound(sound_seg);
         }
 
@@ -307,10 +291,8 @@ int16_t Lair_Combat(int16_t lair_idx, int16_t player_idx)
 
         Set_Bit_Field(1, &_LAIRS[lair_idx].Misc_Flags);
 
-        // DOMSDOS  Play_Background_Music();
         Play_Background_Music();
 
-        /* CLAUDE */  /* REBUG */  // asm: the cancel test is inside the human block; mov ax, 99; jmp @@Done
         if(encounter_outcome == ST_FALSE)
         {
             return 99;  // ~ LAIR_CONFIRM_CANCEL
@@ -318,57 +300,46 @@ int16_t Lair_Combat(int16_t lair_idx, int16_t player_idx)
 
     }
 
-    // if(encounter_outcome == ST_FALSE)
-    // {
-    //     goto Done_Cancel;
-    // }
+    treasure_window_y = 100;  /* OGBUG: unused and changed to 60 below; only used for Lair_Treasure_Popup() */
 
-    treasure_window_y = 100;  // unused and changed to 60 below; only used for Lair_Treasure_Popup()
+    notify_draw_offscr = ST_FALSE;  /* OGBUG: redundant -- already 0 */
 
-    notify_draw_offscr = ST_FALSE;  // ¿ ALWAYS 0 ?  /* OGBUG: redundant -- already 0 */
-
-    // DEDU: Why _combat_environ_idx here instead of passed in lair_idx? Macro? API Boundary?  /* CLAUDE: asm: mov ax, [_combat_environ_idx] -- the asm reads the global; Eval_Move_Path() set it to the lair on the path */
+    /* reads the global, not lair_idx: the only live caller (Move_Units()) passes _combat_environ_idx as lair_idx, so the two are equal; these three lines are the same as Combat()'s lair setup. Lair_Combat_At_Square() would leave the global stale, but it has no caller */
     _combat_wx = _LAIRS[_combat_environ_idx].wx;
     _combat_wy = _LAIRS[_combat_environ_idx].wy;
     _combat_wp = _LAIRS[_combat_environ_idx].wp;
 
     if(
-        (encounter_outcome == ST_TRUE)  // drake178: ; conflicting condition, will never jump  /* OGBUG: redundant -- for the human a FALSE from Do_Lair_Confirm() has already returned 99, and for the AI it is still the ST_TRUE set above */
+        (encounter_outcome == ST_TRUE)  /* OGBUG: redundant -- for the human a FALSE from Do_Lair_Confirm() has already returned 99, and for the AI it is still the ST_TRUE set above */
         &&
         ((_LAIRS[lair_idx].guard1_count & 0x0F) > 0)
     )
     {
-        notify_draw_offscr = ST_FALSE;  // drake178: ; already 0  /* OGBUG: redundant */
+        notify_draw_offscr = ST_FALSE;  /* OGBUG: redundant */
 
-
-
-        encounter_outcome = Lair_Combat_Do(lair_idx, player_idx);
-
-
-
+        encounter_outcome = Do_Lair_Combat(lair_idx, player_idx);
+        
         if(player_idx == _current_player_idx)
         {
-            Set_Bit_Field(2, &_LAIRS[lair_idx].Misc_Flags);  // DEDU: ¿ bit 2 is ~ did_attack ? ¿ ever tested ? ¿ how diff from explored/visited ?  /* CLAUDE: set once the human has fought the guards; the Surveyor tests it to name the second guard type, where bit 1 (set above, once the human has seen the lair) only names the first */
+            // DEDU: ¿ bit 2 is ~ did_attack ? ¿ ever tested ? ¿ how diff from explored/visited ?
+            /* CLAUDE */  /* set once the human has fought the guards; the Surveyor tests it to name the second guard type, where bit 1 (set above, once the human has seen the lair) only names the first */
+            Set_Bit_Field(2, &_LAIRS[lair_idx].Misc_Flags);
         }
 
     }
 
-    if(
-        (encounter_outcome == ST_TRUE)
-        &&
-        (player_idx == _current_player_idx)
-    )
+    if((encounter_outcome == ST_TRUE) && (player_idx == _current_player_idx))
     {
         treasure_window_y = 60;
         Clear_Fields();
-        Allocate_Reduced_Map();
+        Allocate_Reduced_Map_2();
         Clear_Palette_Changes(0, 255);
         Set_Palette_Changes(0, 223);
-        Update_Remap_Gray_Palette();
+        Update_Glass_Remap_Darken_Block();
         Set_Page_Off();
-        Main_Screen_Draw();
-        PageFlip_FX();
-        Copy_On_To_Off_Page();
+        Draw_Main_Screen();
+        Toggle_Pages_Effect();
+        Copy_On_To_Off();
     }
 
     /*
@@ -378,25 +349,21 @@ int16_t Lair_Combat(int16_t lair_idx, int16_t player_idx)
     {
         reward_special_count = 0;
 
-        Lair_Generate_Treasure(player_idx, lair_idx, &reward_items[0], &reward_spell, &reward_hero, &hero_slot, &total_rewards, &reward_special_count, &reward_specials[0]);
+        Generate_Lair_Treasure(player_idx, lair_idx, &reward_items[0], &reward_spell, &reward_hero, &hero_slot, &total_rewards, &reward_special_count, &reward_specials[0]);
 
         if(player_idx == _current_player_idx)
         {
             Lair_Treasure_Popup(lair_idx, treasure_window_y, &reward_items[0], reward_spell, hero_slot, total_rewards, reward_special_count, &reward_specials[0]);
         }
 
-        Lair_Loot_Gold_And_Mana(lair_idx, player_idx);
+        Give_Lair_Gold_And_Mana(lair_idx, player_idx);
 
         notify_draw_offscr = ST_FALSE;  // ¿ ALWAYS 0 ?  /* OGBUG: redundant -- already 0 */
 
         /*
             BEGIN:  Hero Treasure (Prisoner)
         */
-        if(
-            (hero_slot != ST_UNDEFINED)
-            &&
-            (player_idx == _current_player_idx)
-        )
+        if((hero_slot != ST_UNDEFINED) && (player_idx == _current_player_idx))
         {
             Set_Draw_Active_Stack_Always();
             // int16_t Hire_Hero_Popup(int16_t hero_slot_idx, int16_t unit_type_idx, int16_t hire_type)
@@ -417,23 +384,19 @@ int16_t Lair_Combat(int16_t lair_idx, int16_t player_idx)
         /*
             BEGIN:  Item Treasure
         */
-        /* OGBUG  only the human gets the item pool: for an AI, Lair_Generate_Treasure() has already created the items (and flagged their prefabs as used), but nothing here gives them to anyone, so the item records leak */
-        if(
-            (_LAIRS[lair_idx].Item_Count > 0)
-            &&
-            (player_idx == _current_player_idx)
-        )
+        /* OGBUG  only the human gets the item pool: for an AI, Generate_Lair_Treasure() has already created the items (and flagged their prefabs as used), but nothing here gives them to anyone, so the item records leak */
+        if((_LAIRS[lair_idx].Item_Count > 0) && (player_idx == _current_player_idx))
         {
             previous_screen = current_screen;
             Clear_Fields();
-            Allocate_Reduced_Map();
+            Allocate_Reduced_Map_2();
             Clear_Palette_Changes(0, 255);
             Set_Palette_Changes(0, 223);
-            Update_Remap_Gray_Palette();
+            Update_Glass_Remap_Darken_Block();
             Set_Page_Off();
-            Main_Screen_Draw();
-            PageFlip_FX();
-            Copy_On_To_Off_Page();
+            Draw_Main_Screen();
+            Toggle_Pages_Effect();
+            Copy_On_To_Off();
 
             item_pool_in_process = ST_TRUE;
             m_item_wx = _LAIRS[lair_idx].wx;
@@ -453,31 +416,25 @@ int16_t Lair_Combat(int16_t lair_idx, int16_t player_idx)
             BEGIN:  Spell Treasure
         */
 
-        if(reward_spell > -1)
-        {
-            Player_Gets_Spell(player_idx, reward_spell, 1);
-        }
+        if(reward_spell > -1) { Player_Gets_Spell(player_idx, reward_spell, 1); }
         /*
             END:  Spell Treasure
         */
 
 
-        Lair_Clear(lair_idx);
+        Clear_Lair(lair_idx);
 
     }
     /*
         END: Fought & Won
     */
 
-    // DEDU: ¿ ~generic* reset message box ? ¿ Macro ?  /* CLAUDE: asm: mov [confirmation_box_x_offset], 0 / mov [confirmation_box_y_offset], 0 -- two plain stores; OGBUG: redundant -- these are the only stores to either offset in WIZARDS.EXE or MAGIC.EXE, and both are 0, so the offsets are always 0 */
+    // DEDU: ¿ ~generic* reset message box ? ¿ Macro ?  /* CLAUDE */  /* asm: mov [confirmation_box_x_offset], 0 / mov [confirmation_box_y_offset], 0 -- two plain stores; OGBUG: redundant -- these are the only stores to either offset in WIZARDS.EXE or MAGIC.EXE, and both are 0, so the offsets are always 0 */
     confirmation_box_x_offset = 0;
     confirmation_box_y_offset = 0;
     notify_draw_offscr = ST_FALSE;  // ¿ ALWAYS 0 ?  /* OGBUG: redundant -- already 0 */
 
-    if(player_idx == _current_player_idx)
-    {
-        Check_Research_Spell_Is_Known(0);
-    }
+    if(player_idx == _current_player_idx) { Check_Research_Spell(0); }
 
     // goto Done;
 //
@@ -489,24 +446,23 @@ int16_t Lair_Combat(int16_t lair_idx, int16_t player_idx)
 }
 
 
-// WZD o83p05
-// drake178: OVL_EZ_Confirm_Entry()
+// WZD o083p05
 int16_t Do_Lair_Confirm(int16_t lair_idx)
 {
     int16_t choice;
     int16_t lair_is_node;
     int16_t lair_has_guardians;
-    char * UU_temp_string;
+    char * temp_string;
     SAMB_ptr lair_confirm_pict;
-    int16_t lair_type;  // _SI_
+    int16_t lair_type;
 
     Set_Mouse_List(1, mouse_list_default);
 
     lair_type = _LAIRS[lair_idx].type;
 
-    lair_message_box_text = (char *)Near_Allocate_First(500);
+    lair_message_box_text = (char *)Allocate_First_Block_Near(500);
 
-    UU_temp_string = (char *)Near_Allocate_Next(100);
+    temp_string = (char *)Allocate_Next_Block_Near(100);  /* OGBUG: dead store -- allocated, never used */
 
     stu_strcpy(lair_message_box_text, cnst_EZ_Msg_1);  // "You have found"
 
@@ -546,155 +502,135 @@ int16_t Do_Lair_Confirm(int16_t lair_idx)
 
     // {chaos node, nature node, sorcery node}
     lair_is_node = ST_FALSE;
-    if(
-        (lair_type > lt_Tower)
-        &&
-        (lair_type < lt_Cave)
-    )
-    {
-        lair_is_node = ST_TRUE;
-    }
+    if((lair_type > lt_Tower) && (lair_type < lt_Cave)) { lair_is_node = ST_TRUE; }
 
-    Save_ScreenSeg();
+    Save_Screen_Seg();
 
-    lair_confirm_pict = LBX_Reload(reload_lbx_file__ovr083, (9 + lair_type), _screen_seg);    // "RELOAD" ... {LAIR, CHAOS, NATURE, WATER, LAIR, LAIR, LAIR, LAIR, LAIR, LAIR, LAIR}
+    lair_confirm_pict = Far_Reload(reload_lbx_file__ovr083, (9 + lair_type), _screen_seg);    // "RELOAD" ... {LAIR, CHAOS, NATURE, WATER, LAIR, LAIR, LAIR, LAIR, LAIR, LAIR, LAIR}
 
-    confirmation_button_yes_seg = LBX_Reload_Next(cnst_RESOURCE_File, 3, _screen_seg);  // "RESOURCE" ... CONFMBUT yes
+    confirmation_button_yes_seg = Far_Reload_Next(cnst_RESOURCE_File, 3, _screen_seg);  // "RESOURCE" ... CONFMBUT yes
 
-    confirmation_button_no_seg = LBX_Reload_Next(cnst_RESOURCE_File, 4, _screen_seg);   // "RESOURCE" ... CONFMBUT no
+    confirmation_button_no_seg = Far_Reload_Next(cnst_RESOURCE_File, 4, _screen_seg);   // "RESOURCE" ... CONFMBUT no
 
-    choice = Lair_Confirm(160, 60, lair_message_box_text, lair_confirm_pict, 0, 0, lair_has_guardians, lair_is_node);
+    choice = Lair_Confirm_Popup(160, 60, lair_message_box_text, lair_confirm_pict, 0, 0, lair_has_guardians, lair_is_node);
 
-    Restore_ScreenSeg();
+    Restore_Screen_Seg();
 
-    if(lair_has_guardians == ST_FALSE)
-    {
-        choice = ST_TRUE;
-    }
+    if(lair_has_guardians == ST_FALSE) { choice = ST_TRUE; }
 
     return choice;
 }
 
-// WZD o83p06
+// WZD o083p06
 /*
+; composes and displays the treasure notification dialog from the passed parameters
+a gold or mana reward of exactly 1 is not listed (the OGBUGs in the body)
 
+XREF:  Lair_Combat()
 */
-void Lair_Treasure_Popup(int16_t lair_idx, int16_t window_y, int16_t item_list[], int16_t spell, int16_t hero_slot, int16_t Total_Rewards, int16_t Reward_Special_Count, int16_t Reward_Specials[])
+void Lair_Treasure_Popup(int16_t lair_idx, int16_t window_y, int16_t item_list[], int16_t spell, int16_t hero_slot, int16_t total_rewards, int16_t reward_special_count, int16_t reward_specials[])
 {
 
-    char Spell_Name[30] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t List_Count = 0;
+    char spell_name[30] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t list_count = 0;
     int16_t lair_item_count = 0;
     SAMB_ptr lair_treasure_notify_pict_seg = 0;
     int16_t amount[3] = { 0, 0, 0 };
-    char * Item_Type_Names[3] = { 0, 0, 0 };
+    char * item_type_names[3] = { 0, 0, 0 };
     char * temp_string = 0;
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
 
-    lair_message_box_text = (char *)Near_Allocate_First(500);  // ¿ same size asMoO2  Rescued_Loknar_Popup_() ?
+    lair_message_box_text = (char *)Allocate_First_Block_Near(500);
 
-    temp_string = (char *)Near_Allocate_Next(100);
+    temp_string = (char *)Allocate_Next_Block_Near(100);
 
     for(itr = 0; itr < 3; itr++)
     {
-        Item_Type_Names[itr] = (char *)Near_Allocate_Next(20);
+        item_type_names[itr] = (char *)Allocate_Next_Block_Near(20);
     }
 
-    // RELOAD.LBX, 20  020  TREASUR2������������������������
-    lair_treasure_notify_pict_seg = LBX_Reload(reload_lbx_file__ovr083, 20, _screen_seg);
+    // RELOAD.LBX, 20  020  TREASUR2
+    lair_treasure_notify_pict_seg = Far_Reload(reload_lbx_file__ovr083, 20, _screen_seg);
 
     stu_strcpy(lair_message_box_text, cnst_Reward_Msg_1);  // "Inside you find "
 
-    // BUG:  ¿ should be if nothing else something ?
-    if(Total_Rewards < 1)
+    /* total_rewards counts gold, mana, spell or special, prisoner, items and specials (Generate_Lair_Treasure()), so 0 is a lair with nothing in it; a reward of exactly 1 gold or mana counts but is not listed (the OGBUGs below) */
+    if(total_rewards < 1)
     {
         stu_strcat(lair_message_box_text, cnst_Reward_Msg_2);  // "absolutely nothing"
     }
 
-    List_Count = 0;
+    list_count = 0;
 
-    /* OGBUG  '> 1': a treasure of exactly 1 gold is granted (Lair_Loot_Gold_And_Mana()) but not listed */
+    /* OGBUG  '> 1': a treasure of exactly 1 gold is granted (Give_Lair_Gold_And_Mana()) but not listed */
     if(_LAIRS[lair_idx].Loot_Gold > 1)
     {
-        Add_Comma_Or_And(&List_Count, Total_Rewards, lair_message_box_text);
+        Add_Comma_Or_And(&list_count, total_rewards, lair_message_box_text);
         stu_itoa(_LAIRS[lair_idx].Loot_Gold, temp_string, 10);
         stu_strcat(lair_message_box_text, temp_string);
         stu_strcat(lair_message_box_text, cnst_Reward_Msg_3);  // " gold"
     }
 
-    /* OGBUG  '> 1': a treasure of exactly 1 mana is granted (Lair_Loot_Gold_And_Mana()) but not listed */
+    /* OGBUG  '> 1': a treasure of exactly 1 mana is granted (Give_Lair_Gold_And_Mana()) but not listed */
     if(_LAIRS[lair_idx].Loot_Mana > 1)
     {
-        Add_Comma_Or_And(&List_Count, Total_Rewards, lair_message_box_text);
+        Add_Comma_Or_And(&list_count, total_rewards, lair_message_box_text);
         stu_itoa(_LAIRS[lair_idx].Loot_Mana, temp_string, 10);
         stu_strcat(lair_message_box_text, temp_string);
         stu_strcat(lair_message_box_text, cnst_Reward_Msg_4);  // " mana crystals"
     }
 
-    if(hero_slot != -1)
+    if(hero_slot != ST_UNDEFINED)
     {
-        Add_Comma_Or_And(&List_Count, Total_Rewards, lair_message_box_text);
+        Add_Comma_Or_And(&list_count, total_rewards, lair_message_box_text);
         stu_strcat(lair_message_box_text, cnst_Reward_Msg_5);  // "a prisoner"
     }
 
-    if(spell > -1)
+    if(spell > ST_UNDEFINED)
     {
-        Add_Comma_Or_And(&List_Count, Total_Rewards, lair_message_box_text);
-        stu_strcpy(Spell_Name, spell_data_table[spell].name);
-        stu_strcat(lair_message_box_text, An(Spell_Name));
+        Add_Comma_Or_And(&list_count, total_rewards, lair_message_box_text);
+        stu_strcpy(spell_name, spell_data_table[spell].name);
+        stu_strcat(lair_message_box_text, An(spell_name));
         stu_strcat(lair_message_box_text, cnst_EZ_Msg_2);  // " "
-        stu_strcat(lair_message_box_text, Spell_Name);
+        stu_strcat(lair_message_box_text, spell_name);
         stu_strcat(lair_message_box_text, cnst_Reward_Msg_6);  // " spell"
     }
 
-    if(Reward_Special_Count > 0)
+    if(reward_special_count > 0)
     {
         amount[0] = 1;
         amount[1] = 1;
-        if(Reward_Special_Count > 1)
+        if(reward_special_count > 1)
         {
-            if(Reward_Specials[0] == Reward_Specials[1])
+            if(reward_specials[0] == reward_specials[1])
             {
                 amount[0] = 2;
                 amount[1] = -1;
-                Reward_Special_Count--;
-                Total_Rewards--;
+                reward_special_count--;
+                total_rewards--;
             }
         }
 
-        for(itr = 0; itr < Reward_Special_Count; itr++)
+        for(itr = 0; itr < reward_special_count; itr++)
         {
-            Add_Comma_Or_And(&List_Count, Total_Rewards, lair_message_box_text);
-            if(Reward_Specials[itr] < 100)
+            Add_Comma_Or_And(&list_count, total_rewards, lair_message_box_text);
+            if(reward_specials[itr] < 100)
             {
                 stu_itoa(amount[itr], temp_string, 10);
                 stu_strcat(lair_message_box_text, temp_string);
                 stu_strcat(lair_message_box_text, cnst_EZ_Msg_2);
-                /*
-                            Severity	Code	Description	Project	File	Line	Suppression State
-                    TODO    Warning	C6385	Reading invalid data from 'rtn16':  the readable size is '40' bytes, but 'Reward_Specials[itr]' bytes may be read.	ReMoM	C:\STU\devel\ReMoM\src\Lair.C	634	
-                */
-                stu_strcat(lair_message_box_text, rtn16[Reward_Specials[itr]]);
+                /* CLAUDE */ /* values below 100 are book realms from Get_Lair_Magic_Realm() (Give_Special_Treasure()), 0..4, inside rtn16[5]; MSVC's C6385 warning here cannot see that */
+                stu_strcat(lair_message_box_text, rtn16[reward_specials[itr]]);
                 stu_strcat(lair_message_box_text, cnst_Reward_Msg_7);  // " spell book"
-                if(amount[itr] > 1)
-                {
-                    stu_strcat(lair_message_box_text, cnst_Reward_Msg_9);
-                }
+                if(amount[itr] > 1) { stu_strcat(lair_message_box_text, cnst_Reward_Msg_9); }
             }
             else
             {
                 stu_strcat(lair_message_box_text, cnst_Reward_Msg_8);  // "a retort of "
-                // push    _wizard_abilities_names[bx-(2*64h)]
-                /*
-                            Severity	Code	Description	Project	File	Line	Suppression State
-                    TODO    Warning	C6385	Reading invalid data from '_wizard_abilities_names':  the readable size is '144' bytes, but 'Reward_Specials[itr]' bytes may be read.	ReMoM	C:\STU\devel\ReMoM\src\Lair.C	645
-                */
-                // stu_strcat(lair_message_box_text, _wizard_abilities_names[Reward_Specials[itr]]);
-                stu_strcat(lair_message_box_text, _wizard_abilities_names[(Reward_Specials[itr] - 100)]);  /* CLAUDE */  /* REBUG */  /* asm: _wizard_abilities_names[bx-(2*64h)], the retort is stored as (100 + retort_idx) */
+                stu_strcat(lair_message_box_text, _wizard_abilities_names[(reward_specials[itr] - 100)]);
             }
         }
     }
-
 
     lair_item_count = _LAIRS[lair_idx].Item_Count;
 
@@ -707,13 +643,13 @@ void Lair_Treasure_Popup(int16_t lair_idx, int16_t window_y, int16_t item_list[]
         for(itr = 0; itr < lair_item_count; itr++)
         {
             amount[itr] = 1;
-            stu_strcpy(Item_Type_Names[itr], Get_Item_Type_Name(item_list[itr]));
+            stu_strcpy(item_type_names[itr], Get_Item_Type_Name(item_list[itr]));
         }
 
-        /* CLAUDE */  /* asm loc_6DDB8 .. loc_6DE34: same-type items are merged into one entry, and each merged-away entry takes one off Total_Rewards */
+        /* CLAUDE */ /* items of the same type are merged into one entry, and each merged-away entry takes one off total_rewards */
         if(amount[1] != -1)
         {
-            if(stu_stricmp(Item_Type_Names[0], Item_Type_Names[1]) == 0)
+            if(stu_stricmp(item_type_names[0], item_type_names[1]) == 0)
             {
                 amount[0]++;
                 amount[1] = -1;
@@ -721,19 +657,15 @@ void Lair_Treasure_Popup(int16_t lair_idx, int16_t window_y, int16_t item_list[]
         }
         if(amount[2] != -1)
         {
-            if(stu_stricmp(Item_Type_Names[0], Item_Type_Names[2]) == 0)
+            if(stu_stricmp(item_type_names[0], item_type_names[2]) == 0)
             {
                 amount[0]++;
                 amount[2] = -1;
             }
         }
-        if(
-            (amount[1] != -1)
-            &&
-            (amount[2] != -1)
-        )
+        if((amount[1] != -1) && (amount[2] != -1))
         {
-            if(stu_stricmp(Item_Type_Names[1], Item_Type_Names[2]) == 0)
+            if(stu_stricmp(item_type_names[1], item_type_names[2]) == 0)
             {
                 amount[1]++;
                 amount[2] = -1;
@@ -741,28 +673,25 @@ void Lair_Treasure_Popup(int16_t lair_idx, int16_t window_y, int16_t item_list[]
         }
         for(itr = 0; itr < lair_item_count; itr++)
         {
-            if(amount[itr] == -1)
-            {
-                Total_Rewards--;
-            }
+            if(amount[itr] == -1) { total_rewards--; }
         }
 
         for(itr = 0; itr < lair_item_count; itr++)
         {
             if(amount[itr] != -1)
             {
-                Add_Comma_Or_And(&List_Count, Total_Rewards, lair_message_box_text);
+                Add_Comma_Or_And(&list_count, total_rewards, lair_message_box_text);
                 if(amount[itr] > 1)
                 {
                     stu_itoa(amount[itr], temp_string, 10);
                     stu_strcat(lair_message_box_text, temp_string);
                     stu_strcat(lair_message_box_text, cnst_EZ_Msg_2);  // " "
-                    stu_strcat(lair_message_box_text, Item_Type_Names[itr]);
+                    stu_strcat(lair_message_box_text, item_type_names[itr]);
                     stu_strcat(lair_message_box_text, cnst_Reward_Msg_9);
                 }
                 else
                 {
-                    stu_strcpy(temp_string, Item_Type_Names[itr]);
+                    stu_strcpy(temp_string, item_type_names[itr]);
                     stu_strcat(lair_message_box_text, An(temp_string));
                     stu_strcat(lair_message_box_text, cnst_EZ_Msg_2);  // " "
                     stu_strcat(lair_message_box_text, temp_string);
@@ -774,41 +703,35 @@ void Lair_Treasure_Popup(int16_t lair_idx, int16_t window_y, int16_t item_list[]
 
     stu_strcat(lair_message_box_text, cnst_Dot6);
 
-    Notify1(190, window_y, 3, lair_message_box_text, 0, lair_treasure_notify_pict_seg, 2, 8, 0, 0, 0, 2, 0); 
+    Notify1(190, window_y, 3, lair_message_box_text, 0, lair_treasure_notify_pict_seg, 2, 8, 0, 0, 0, 2, 0);
 
 }
 
 
-// WZD o83p07
-void Lair_Loot_Gold_And_Mana(int16_t lair_idx, int16_t player_idx)
+// WZD o083p07
+void Give_Lair_Gold_And_Mana(int16_t lair_idx, int16_t player_idx)
 {
-    Player_Add_Gold(player_idx, _LAIRS[lair_idx].Loot_Gold);
-    Player_Add_Mana(player_idx, _LAIRS[lair_idx].Loot_Mana);
+    Add_Player_Gold(player_idx, _LAIRS[lair_idx].Loot_Gold);
+    Add_Player_Mana(player_idx, _LAIRS[lair_idx].Loot_Mana);
 }
 
 
-// WZD o83p08
+// WZD o083p08
 void Add_Comma_Or_And(int16_t * size, int16_t count, char * list)
 {
     *size = (*size + 1);
     if(*size == count)
     {
-        if(*size > 1)
-        {
-            stu_strcat(list, " and ");
-        }
+        /* CLAUDE */ if(*size > 1) { stu_strcat(list, cnst_And); }
     }
     else
     {
-        if(*size > 1)
-        {
-            stu_strcat(list, ", ");
-        }
+        /* CLAUDE */ if(*size > 1) { stu_strcat(list, cnst_Comma); }
     }
 }
 
 
-// WZD o83p09
+// WZD o083p09
 /*
     https://owl.purdue.edu/owl/general_writing/grammar/articles_a_versus_an.html
 
@@ -854,11 +777,11 @@ char * An(char * word)
 }
 
 
-// WZD o83p10
+// WZD o083p10
 /*
 
 */
-void Lair_Generate_Treasure(int16_t player_idx, int16_t lair_idx, int16_t items[], int16_t * spell, int16_t * hero, int16_t * hero_slot, int16_t * total_rewards, int16_t * reward_special_count, int16_t reward_specials[])
+void Generate_Lair_Treasure(int16_t player_idx, int16_t lair_idx, int16_t items[], int16_t * spell, int16_t * hero, int16_t * hero_slot, int16_t * total_rewards, int16_t * reward_special_count, int16_t reward_specials[])
 {
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t troop_count = 0;
@@ -900,7 +823,7 @@ void Lair_Generate_Treasure(int16_t player_idx, int16_t lair_idx, int16_t items[
             case 3:
             case 4:
             {
-                *spell = WIZ_RollSpellReward(player_idx, Spell_Or_Special);
+                *spell = Pick_Random_Treasure_Spell(player_idx, Spell_Or_Special);
                 if(*spell < spl_Earth_To_Mud)  /* First Spell Index (Earth_to_Mud) */
                 {
                     Spell_Or_Special = 0;
@@ -909,46 +832,40 @@ void Lair_Generate_Treasure(int16_t player_idx, int16_t lair_idx, int16_t items[
             } break;
             case 5:
             {
-                EZ_SpecialTreasure(player_idx, lair_idx, 1, reward_special_count, reward_specials);
+                Give_Special_Treasure(player_idx, lair_idx, 1, reward_special_count, reward_specials);
                 if(*reward_special_count < 1)
                 {
                     if(_LAIRS[lair_idx].Item_Count < 3)
                     {
                         _LAIRS[lair_idx].Item_Count += 1;
                         lair_item_count = _LAIRS[lair_idx].Item_Count;
-                        // items[lair_item_count] = Make_Item(0, &_players[player_idx].spellranks[0], 1200);
-                        items[(lair_item_count - 1)] = Make_Item(0, &_players[player_idx].spellranks[0], 1200);  /* CLAUDE */  /* REBUG */  // asm: mov dx, [bp+lair_item_count]; dec dx
+                        items[(lair_item_count - 1)] = Make_Item(0, &_players[player_idx].spellranks[0], 1200);
                     }
                     else
                     {
-                        // _LAIRS[lair_idx].Loot_Mana = 1000;
-                        _LAIRS[lair_idx].Loot_Mana += 1000;  /* CLAUDE */  /* REBUG */  // asm: add [es:bx+s_LAIR.mana], 1000
+                        _LAIRS[lair_idx].Loot_Mana += 1000;
                     }
                 }
             } break;
             case 6:
             {
-                EZ_SpecialTreasure(player_idx, lair_idx, 2, reward_special_count, reward_specials);
+                Give_Special_Treasure(player_idx, lair_idx, 2, reward_special_count, reward_specials);
                 if(*reward_special_count < 1)
                 {
                     if(_LAIRS[lair_idx].Item_Count < 3)
                     {
                         _LAIRS[lair_idx].Item_Count += 1;
                         lair_item_count = _LAIRS[lair_idx].Item_Count;
-                        // items[lair_item_count] = Make_Item(0, &_players[player_idx].spellranks[0], 1200);
-                        items[(lair_item_count - 1)] = Make_Item(0, &_players[player_idx].spellranks[0], 1200);  /* CLAUDE */  /* REBUG */  // asm: mov dx, [bp+lair_item_count]; dec dx
+                        items[(lair_item_count - 1)] = Make_Item(0, &_players[player_idx].spellranks[0], 1200);
                     }
                     else
                     {
-                        // _LAIRS[lair_idx].Loot_Mana = 1000;
-                        _LAIRS[lair_idx].Loot_Mana += 1000;  /* CLAUDE */  /* REBUG */  // asm: add [es:bx+s_LAIR.mana], 1000
+                        _LAIRS[lair_idx].Loot_Mana += 1000;
                     }
                 }
             } break;
         }
     }
-
-
 
     *hero = -1;
     *hero_slot = -1;
@@ -968,10 +885,7 @@ void Lair_Generate_Treasure(int16_t player_idx, int16_t lair_idx, int16_t items[
             {
                 // ; returns the index of the first empty hero slot that the player has, or -1 if they have 6 heroes
                 *hero_slot = Hero_Slot_Open(player_idx);
-                if(*hero_slot == -1)
-                {
-                    Prisoner_Reward = 0;
-                }
+                if(*hero_slot == -1) { Prisoner_Reward = 0; }
             }
             else
             {
@@ -980,44 +894,15 @@ void Lair_Generate_Treasure(int16_t player_idx, int16_t lair_idx, int16_t items[
         }
     }
 
-
-    // *total_rewards = 0;
-    // if(Gold_Reward > 0)  // DEDU  ¿ this is SimTex for (!INVALID && !FALSE) ?  ...positive,non-zero
-    // {
-    //     *total_rewards += 1;
-    // }
-    // if(Mana_Reward > 0)
-    // {
-    //     *total_rewards += 1;
-    // }
-    // if(Spell_Or_Special > 0)
-    // {
-    //     *total_rewards += 1;
-    // }
-    // if(Prisoner_Reward > 0)
-    // {
-    //     *total_rewards += 1;
-    // }
-    // *total_rewards += lair_item_count;
-    // *total_rewards += *reward_special_count;
-    /* CLAUDE */  /* REBUG */  // asm: counted in DI, one store through total_rewards at the end
     rewards_count = 0;
-    if(Gold_Reward > 0)  // DEDU  ¿ this is SimTex for (!INVALID && !FALSE) ?  ...positive,non-zero
+    /* '> 0' is the habit: gold and mana are amounts, Spell_Or_Special is 0 for none, Prisoner_Reward is a boolean -- none is ever negative */
+    if(Gold_Reward > 0)
     {
         rewards_count++;
     }
-    if(Mana_Reward > 0)
-    {
-        rewards_count++;
-    }
-    if(Spell_Or_Special > 0)
-    {
-        rewards_count++;
-    }
-    if(Prisoner_Reward > 0)
-    {
-        rewards_count++;
-    }
+    if(Mana_Reward > 0) { rewards_count++; }
+    if(Spell_Or_Special > 0) { rewards_count++; }
+    if(Prisoner_Reward > 0) { rewards_count++; }
     rewards_count += lair_item_count;
     rewards_count += *reward_special_count;
     *total_rewards = rewards_count;
@@ -1025,35 +910,33 @@ void Lair_Generate_Treasure(int16_t player_idx, int16_t lair_idx, int16_t items[
 }
 
 
-// WZD o83p11
-// drake178: OVL_EZ_Confirm_Dlg();
-// OON XREF: Lair_Confirm()
+// WZD o083p11
 /*
-
-sets notify_pict1_x,y but then sets and uses message_box_x,y
+    only caller: Do_Lair_Confirm()
 */
-int16_t Lair_Confirm(int16_t UU_lair_confirm_start_x, int16_t UU_lair_confirm_start_y, char * lair_message_box_text, SAMB_ptr lair_confirm_pict, int16_t UU_lair_confirm_pict_x, int16_t UU_lair_confirm_pict_y, int16_t lair_has_guardians, int16_t lair_is_node)
+/* OGBUG: unused -- lair_confirm_start_x / lair_confirm_start_y are never read; lair_confirm_pict_x / y only go to notify_pict1_x / y, which this dialog does not draw with */
+int16_t Lair_Confirm_Popup(int16_t lair_confirm_start_x, int16_t lair_confirm_start_y, char * lair_message_box_text, SAMB_ptr lair_confirm_pict, int16_t lair_confirm_pict_x, int16_t lair_confirm_pict_y, int16_t lair_has_guardians, int16_t lair_is_node)
 {
-    int16_t choice;
-    int16_t Label_Ctrl_Index;  // TODO  rename  ¿ other generic mouse click cancel fields ?
-    int16_t hotkey_ESC;
-    int16_t no_button;
-    int16_t yes_button;
-    int16_t leave_screen;
-    int16_t Box_Height;  // TODO  rename
-    int16_t max_para_height;
-    int16_t tmp_text_y2;  // _SI_
-    int16_t input_field_idx;  // _DI_
+    int16_t choice = 0;
+    int16_t message_box_field = 0;
+    int16_t hotkey_ESC = 0;
+    int16_t no_button = 0;
+    int16_t yes_button = 0;
+    int16_t leave_screen = 0;
+    int16_t message_box_height = 0;
+    int16_t max_para_height = 0;
+    int16_t tmp_text_y2 = 0;
+    int16_t input_field_idx = 0;
 
     Save_Alias_Colors();
 
-    Set_Font_Colors_15(0, COL_Dialog_Text);
+    Set_Remap_Font_Style(0, COL_Dialog_Text);
 
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
 
-    Load_Palette_From_Animation(lair_confirm_pict);
+    Draw_Palette(lair_confirm_pict);
 
-    Apply_Palette();
+    Refresh_Palette();
 
     message_box_text = lair_message_box_text;
 
@@ -1061,61 +944,51 @@ int16_t Lair_Confirm(int16_t UU_lair_confirm_start_x, int16_t UU_lair_confirm_st
 
     notify_pict1 = lair_confirm_pict;
 
-    notify_pict1_x = UU_lair_confirm_pict_x;
+    notify_pict1_x = lair_confirm_pict_x;
 
-    notify_pict1_y = UU_lair_confirm_pict_y;
+    notify_pict1_y = lair_confirm_pict_y;
 
     notify_color_slide = lair_is_node;
 
-    /* OGBUG  the asm pushes only 15, 4, 4 (`add sp, 6`): Set_Font_Style()'s color3 is the caller's stack word, not 0 */
+    /* OGBUG  Set_Font_Style() is called with three arguments, so its fourth, color3, is whatever word is on the stack, not 0 */
     Set_Font_Style(4, 4, 15, ST_NULL);
 
     Set_Paragraph_Exclusion_Area(0, 0, 57, 45);
 
     max_para_height = Get_Paragraph_Max_Height(166, message_box_text);
 
-    Box_Height = (34 + max_para_height);
+    message_box_height = (34 + max_para_height);
 
     message_box_x = 68;
 
-    message_box_y = ((SCREEN_HEIGHT - Box_Height) / 2);
+    message_box_y = ((SCREEN_HEIGHT - message_box_height) / 2);
 
     tmp_text_y2 = max_para_height;
-    if(tmp_text_y2 < 70)
-    {
-        tmp_text_y2 = 75;
-    }
+    if(tmp_text_y2 < 70) { tmp_text_y2 = 75; }
 
-    // tmp_text_y2 = tmp_text_y2 + (message_box_y + 6);
-    // HACK: tmp_text_y2 is coming up short; not sure where; ¿ miscalc in Get_Paragraph_Max_Height() ?
-    tmp_text_y2 = tmp_text_y2 + (message_box_y + 6) + 6;
-
+    /* OGBUG  max_para_height is measured with font 4's own line pitch, 11 (height 10 + vertical spacing 1), but Draw_Lair_Confirm_Popup() prints the text with Set_Font_LF(2), a 12-pixel pitch: each line after the first is 1 pixel lower than measured, and from 7 lines on, the text runs down into the bottom piece of the box */
+    tmp_text_y2 = (tmp_text_y2 + (message_box_y + 6));
 
     Clear_Fields();
 
-    yes_button = -1000;
-    no_button = -1000;
-    Label_Ctrl_Index = -1000;
+    yes_button = INVALID_FIELD;
+    no_button = INVALID_FIELD;
+    message_box_field = INVALID_FIELD;
 
     if(lair_confirm_buttons_flag == ST_TRUE)
     {
 
-        // yes_button = Add_Button_Field((message_box_x + 100), (tmp_text_y2 + 5), cnst_ZeroString_0, confirmation_button_yes_seg, cnst_HOTKEY_Y_2, -1);
-        yes_button = Add_Button_Field((message_box_x + 100), (tmp_text_y2 + 5), cnst_ZeroString_0, confirmation_button_yes_seg, "Y", -1);
+        yes_button = Add_Button_Field((message_box_x + 100), (tmp_text_y2 + 5), cnst_ZeroString_0, confirmation_button_yes_seg, cnst_HOTKEY_Y_2, ST_UNDEFINED);
 
-        // no_buttom = Add_Button_Field((message_box_x + 17), (tmp_text_y2 + 5), cnst_ZeroString_0, confirmation_button_no_seg, cnst_HOTKEY_N_3, -1);
-        no_button = Add_Button_Field((message_box_x + 17), (tmp_text_y2 + 5), cnst_ZeroString_0, confirmation_button_no_seg, "N", -1);
+        no_button = Add_Button_Field((message_box_x + 17), (tmp_text_y2 + 5), cnst_ZeroString_0, confirmation_button_no_seg, cnst_HOTKEY_N_3, ST_UNDEFINED);
 
-        // Label_Ctrl_Index = Add_Hidden_Field(message_box_x, message_box_y, (message_box_x + 184), (tmp_text_y2 + 28), cnst_ZeroString_0, -1);
-        Label_Ctrl_Index = Add_Hidden_Field(message_box_x, message_box_y, (message_box_x + 184), (tmp_text_y2 + 28), "", -1);
+        message_box_field = Add_Hidden_Field(message_box_x, message_box_y, (message_box_x + 184), (tmp_text_y2 + 28), cnst_ZeroString_0, ST_UNDEFINED);
 
     }
 
-    // hotkey_ESC = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, cnst_HOTKEY_EscE, -1);
-    hotkey_ESC = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "\x1B", -1);
+    hotkey_ESC = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, cnst_HOTKEY_EscE, ST_UNDEFINED);
 
-    Assign_Auto_Function(Lair_Confirm_Draw, 1);
-
+    Assign_Auto_Function(Draw_Lair_Confirm_Popup, 1);
 
     choice = ST_TRUE;
 
@@ -1126,11 +999,8 @@ int16_t Lair_Confirm(int16_t UU_lair_confirm_start_x, int16_t UU_lair_confirm_st
 
         input_field_idx = abs(Get_Input());
 
-        if(
-            (input_field_idx == -1) ||
-            (input_field_idx == no_button) ||
-            (input_field_idx == hotkey_ESC)
-        )
+        /* OGBUG: dead code -- input_field_idx is an abs(), so it is never -1 */
+        if((input_field_idx == -1) || (input_field_idx == no_button) || (input_field_idx == hotkey_ESC))
         {
             leave_screen = ST_TRUE;
             choice = ST_FALSE;
@@ -1142,8 +1012,8 @@ int16_t Lair_Confirm(int16_t UU_lair_confirm_start_x, int16_t UU_lair_confirm_st
             choice = ST_TRUE;
         }
 
-        Lair_Confirm_Draw();
-        PageFlip_FX();
+        Draw_Lair_Confirm_Popup();
+        Toggle_Pages_Effect();
     }
 
     Deactivate_Auto_Function();
@@ -1155,13 +1025,11 @@ int16_t Lair_Confirm(int16_t UU_lair_confirm_start_x, int16_t UU_lair_confirm_st
     return choice;
 }
 
-// WZD o83p12
-// drake178: OVL_DrawEZConfirm();
-// OON XREF: Lair_Confirm()
-void Lair_Confirm_Draw(void)
+// WZD o083p12
+void Draw_Lair_Confirm_Popup(void)
 {
     int16_t max_para_height;
-    int16_t tmp_text_y2; // _SI_
+    int16_t tmp_text_y2;
 
     Set_Font_Style(4, 4, 15, ST_NULL);
 
@@ -1175,14 +1043,10 @@ void Lair_Confirm_Draw(void)
 
     tmp_text_y2 = max_para_height;
 
-    if(tmp_text_y2 < 70)
-    {
-        tmp_text_y2 = 75;
-    }
+    if(tmp_text_y2 < 70) { tmp_text_y2 = 75; }
 
-    // tmp_text_y2 = tmp_text_y2 + (message_box_y + 6);
-    // HACK: tmp_text_y2 is coming up short; not sure where; ¿ miscalc in Get_Paragraph_Max_Height() ?
-    tmp_text_y2 = tmp_text_y2 + (message_box_y + 6) + 6;
+    /* OGBUG  max_para_height is measured with font 4's own line pitch, 11 (height 10 + vertical spacing 1), but Draw_Lair_Confirm_Popup() prints the text with Set_Font_LF(2), a 12-pixel pitch: each line after the first is 1 pixel lower than measured, and from 7 lines on, the text runs down into the bottom piece of the box */
+    tmp_text_y2 = (tmp_text_y2 + (message_box_y + 6));
 
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, tmp_text_y2);
 
@@ -1192,16 +1056,10 @@ void Lair_Confirm_Draw(void)
 
     Draw((message_box_x + 7), (message_box_y + 7), notify_pict1);
 
-    if(lair_confirm_buttons_flag != ST_FALSE)
-    {
-        Draw(message_box_x, tmp_text_y2, lair_bottom_with_button_seg);
-    }
-    else
-    {
-        Draw(message_box_x, tmp_text_y2, lair_bottom_without_button_seg);
-    }
+    if(lair_confirm_buttons_flag != ST_FALSE) { Draw(message_box_x, tmp_text_y2, lair_bottom_with_button_seg); }
+    else { Draw(message_box_x, tmp_text_y2, lair_bottom_without_button_seg); }
 
-    Set_Font_Colors_15(4, COL_ConfirmShadows);
+    Set_Remap_Font_Style(4, COL_ConfirmShadows);
 
     Set_Font_Style(4, 15, 15, ST_NULL);
 
@@ -1217,7 +1075,7 @@ void Lair_Confirm_Draw(void)
 
     Set_Alias_Color(18);
 
-    Set_Font_Colors_15(4, COL_Dialog_Text);
+    Set_Remap_Font_Style(4, COL_Dialog_Text);
 
     Set_Font_Style(4, 4, 15, ST_NULL);
 
@@ -1229,221 +1087,146 @@ void Lair_Confirm_Draw(void)
 
     if(notify_color_slide == ST_TRUE)
     {
-        // TODO  VGA_SlideColors(247, 8, notify_color_slide_cycle);
-        Rotate_Palette_Colors(247, 8, notify_color_slide_cycle);
+        Cycle_Palette(247, 8, notify_color_slide_cycle);
         notify_color_slide_cycle = ((notify_color_slide_cycle + 1) % 8);
     }
 
 }
 
 
-// WZD o83p13
+// WZD o083p13
 /*
-~ Spell-Picks Treasure
-
-; generates and awards the specified amount of points'
-; worth of profile traits for the selected wizard,
-; logging them into the return pointers
-; contains a number of BUGs for both books and retorts
+gives the wizard 'points' spell picks' worth of spellbooks and retorts and lists them in reward_specials[]: a book realm (0..4), or 100 + the retort index
 
 XREF:
-    Lair_Generate_Treasure()
-    NX_j_EZ_SpecialTreasure()
-
-e.g.,
-    EZ_SpecialTreasure(player_idx, lair_idx, 1, reward_special_count, reward_specials)
-    EZ_SpecialTreasure(player_idx, lair_idx, 2, reward_special_count, reward_specials)
-
-Wizard Special Abilities
-
+    Generate_Lair_Treasure()
 */
-void EZ_SpecialTreasure(int16_t player_idx, int16_t lair_idx, int16_t points, int16_t * reward_special_count, int16_t reward_specials[])
+void Give_Special_Treasure(int16_t player_idx, int16_t lair_idx, int16_t points, int16_t * reward_special_count, int16_t reward_specials[])
 {
-    int16_t EZ_Book_Realm = 0;
-    int16_t Tries = 0;
-    int16_t Valid_Reward = 0;
-    int16_t Finished = 0;
-    int16_t DoublePick_Retorts[5] = { 0, 0, 0, 0, 0 };
-    int16_t Book_Count = 0;
-    int16_t Random_Result = 0;
-    int16_t Retort_Count = 0;
-    int8_t * wsa_ptr = NULL;
-    int16_t Points_Spent = 0;
+    int16_t book_realm = 0;
+    int16_t tries = 0;
+    int16_t valid_reward = 0;
+    int16_t finished = 0;
+    int16_t double_pick_retorts[5] = { 0, 0, 0, 0, 0 };
+    int16_t book_count = 0;
+    int16_t random_result = 0;
+    int16_t retort_count = 0;
+    int8_t * retorts = NULL;
+    int16_t points_spent = 0;
     int16_t retort_idx = 0;
-    int16_t itr = 0;  // _DI_
+    int16_t itr = 0;
 
     // all 5 retorts that cost 2 spell-picks
-    DoublePick_Retorts[0] = rtt_Warlord;
-    DoublePick_Retorts[1] = rtt_Channeller;
-    DoublePick_Retorts[2] = rtt_Divine_Power;
-    DoublePick_Retorts[3] = rtt_Famous;
-    DoublePick_Retorts[4] = rtt_Infernal_Power;
-
+    double_pick_retorts[0] = rtt_Warlord;
+    double_pick_retorts[1] = rtt_Channeller;
+    double_pick_retorts[2] = rtt_Divine_Power;
+    double_pick_retorts[3] = rtt_Famous;
+    double_pick_retorts[4] = rtt_Infernal_Power;
 
     *reward_special_count = 0;
 
-    Finished = ST_FALSE;
+    finished = ST_FALSE;
 
-    Points_Spent = 0;
-    while((Points_Spent < points) && (Finished == ST_FALSE))
+    points_spent = 0;
+    while((points_spent < points) && (finished == ST_FALSE))
     {
-        Retort_Count = 0;
-        wsa_ptr = &_players[player_idx].alchemy;  // DEDU  ¿ taking a pointer *means* it is not array in the struct ?
+        retort_count = 0;
+        /* the retorts are separate int8_t fields from alchemy on (s_WIZARD +064), walked as an array */
+        retorts = &_players[player_idx].alchemy;
         for(itr = 0; itr < NUM_WIZARD_SPECIAL_ABILITIES; itr++)
         {
-            if(wsa_ptr[itr] == 1)
-            {
-                Retort_Count++;
-            }
+            if(retorts[itr] == 1) { retort_count++; }
         }
 
+        random_result = Random(100);
 
-        Random_Result = Random(100);
-
-
-        Book_Count = 0;
-        for(itr = 0; itr < 5; itr++)
+        book_count = 0;
+        for(itr = 0; itr < NUM_MAGIC_TYPES; itr++)
         {
-            Book_Count += _players[player_idx].spellranks[itr];
+            book_count += _players[player_idx].spellranks[itr];
         }
 
-        // if(
-        //     (Retort_Count > 5)
-        //     ||
-        //     (Book_Count > 12)
-        // )
-        /* CLAUDE */  /* REBUG */  // asm: cmp Retort_Count, 5; jle -> skip; cmp Book_Count, 12; jle -> skip
-        if(
-            (Retort_Count > 5)
-            &&
-            (Book_Count > 12)
-        )
+        if((retort_count > 5) && (book_count > 12)) { finished = ST_UNDEFINED; }
+
+
+        if(finished == ST_FALSE)
         {
-            Finished = ST_UNDEFINED;
-        }
+            if(retort_count > 5) { random_result = 0; }
+            if(book_count > 12) { random_result = 100; }
 
-
-        if(Finished == ST_FALSE)
-        {
-            if(Retort_Count > 5)
+            if(random_result < 75)
             {
-                Random_Result = 0;
-            }
-            if(Book_Count > 12)
-            {
-                Random_Result = 100;
-            }
-
-            if(Random_Result < 75)
-            {
-                EZ_Book_Realm = Lair_Magic_Realm(lair_idx);
-                Valid_Reward = ST_TRUE;
-                if((EZ_Book_Realm == sbr_Life) && (_players[player_idx].spellranks[sbr_Death] > 0))
+                book_realm = Get_Lair_Magic_Realm(lair_idx);
+                valid_reward = ST_TRUE;
+                if((book_realm == sbr_Life) && (_players[player_idx].spellranks[sbr_Death] > 0)) { valid_reward = ST_FALSE; }
+                if((book_realm == sbr_Death) && (_players[player_idx].spellranks[sbr_Life] > 0)) { valid_reward = ST_FALSE; }
+                if(valid_reward == ST_TRUE)
                 {
-                    Valid_Reward = ST_FALSE;
-                }
-                if((EZ_Book_Realm == sbr_Death) && (_players[player_idx].spellranks[sbr_Life] > 0))
-                {
-                    Valid_Reward = ST_FALSE;
-                }
-                if(Valid_Reward == ST_TRUE)
-                {
-                    WIZ_AddSpellRank(player_idx, EZ_Book_Realm);
-                    reward_specials[*reward_special_count] = EZ_Book_Realm;
+                    Give_Player_Spellbook(player_idx, book_realm);
+                    reward_specials[*reward_special_count] = book_realm;
                     *reward_special_count += 1;
                 }
             }
             else
             {
-                for(Tries = 0; Tries < 100; Tries++)
+                for(tries = 0; tries < 100; tries++)
                 {
                     retort_idx = (Random(NUM_WIZARD_SPECIAL_ABILITIES) - 1);
-                    if(wsa_ptr[retort_idx] == 0)
+                    if(retorts[retort_idx] == 0)
                     {
-                        Valid_Reward = ST_FALSE;
-                        for(itr = 0; ((itr < 5) && (Valid_Reward == ST_FALSE)); itr++)
+                        valid_reward = ST_FALSE;
+                        for(itr = 0; ((itr < 5) && (valid_reward == ST_FALSE)); itr++)
                         {
-                            if(DoublePick_Retorts[itr]  == retort_idx)
-                            {
-                                Valid_Reward = ST_TRUE;
-                            }
+                            if(double_pick_retorts[itr]  == retort_idx) { valid_reward = ST_TRUE; }
                         }
-                        if(retort_idx == rtt_Myrran)
+                        if(retort_idx == rtt_Myrran) { valid_reward = ST_FALSE; }
+                        /* OGBUG  Infernal Power, Divine Power and Famous are in double_pick_retorts[], so they always take this branch, which has no Life / Death book check and no +10 fame; those checks sit in the single-pick branch below and never fire */
+                        if(valid_reward == ST_TRUE)
                         {
-                            Valid_Reward = ST_FALSE;
-                        }
-                        /* OGBUG  Infernal Power, Divine Power and Famous are in DoublePick_Retorts[], so they always take this branch, which has no Life / Death book check and no +10 fame; those checks sit in the single-pick branch below and never fire */
-                        if(Valid_Reward == ST_TRUE)
-                        {
-                            if(
-                                (Points_Spent == 0)
-                                &&
-                                (points == 2)
-                            )
+                            if((points_spent == 0) && (points == 2))
                             {
-                                wsa_ptr[retort_idx] = 1;
-                                Tries = 1000;
+                                retorts[retort_idx] = 1;
+                                tries = 1000;
                                 reward_specials[*reward_special_count] = (100 + retort_idx);
                                 *reward_special_count = 1;
-                                Finished = -1;
+                                finished = ST_UNDEFINED;
                             }
                         }
                         else
                         {
-                            // BUG  ¿ test is wrong or this is macro ?
-                            Valid_Reward = ST_TRUE;
-                            if(retort_idx == rtt_Myrran)
+                            /* valid_reward said "is a double-pick retort"; this single-pick branch reuses it for its own checks */
+                            valid_reward = ST_TRUE;
+                            if(retort_idx == rtt_Myrran) { valid_reward = ST_FALSE; }
+                            if((retort_idx == rtt_Infernal_Power) && (_players[player_idx].spellranks[sbr_Life] > 0)) { valid_reward = ST_FALSE; }
+                            if((retort_idx == rtt_Divine_Power) && (_players[player_idx].spellranks[sbr_Death] > 0)) { valid_reward = ST_FALSE; }
+                            if(valid_reward == ST_TRUE)
                             {
-                                Valid_Reward = ST_FALSE;
-                            }
-                            if(
-                                (retort_idx == rtt_Infernal_Power)
-                                &&
-                                (_players[player_idx].spellranks[sbr_Life] > 0)
-                            )
-                            {
-                                Valid_Reward = ST_FALSE;
-                            }
-                            if(
-                                (retort_idx == rtt_Divine_Power)
-                                &&
-                                (_players[player_idx].spellranks[sbr_Death] > 0)
-                            )
-                            {
-                                Valid_Reward = ST_FALSE;
-                            }
-                            if(Valid_Reward == ST_TRUE)
-                            {
-                                wsa_ptr[retort_idx] = 1;
+                                retorts[retort_idx] = 1;
                                 reward_specials[*reward_special_count] = (100 + retort_idx);
                                 *reward_special_count += 1;
-                                if(retort_idx == rtt_Famous)
-                                {
-                                    _players[player_idx].fame += 10;
-                                }
-                                Tries = 1000;
+                                if(retort_idx == rtt_Famous) { _players[player_idx].fame += 10; }
+                                tries = 1000;
                             }
-                        }  /* if(Valid_Reward == ST_TRUE) {} else {} */
-                    }  /* if(wsa_ptr[retort_idx] == 0) */
-                }  /* for(Tries = 0; Tries < 100; Tries++) */
-            }  /* if(Random_Result < 75) {} else {} */
-        }  /* if(Finished == ST_FALSE) */
+                        }  /* if(valid_reward == ST_TRUE) {} else {} */
+                    }  /* if(retorts[retort_idx] == 0) */
+                }  /* for(tries = 0; tries < 100; tries++) */
+            }  /* if(random_result < 75) {} else {} */
+        }  /* if(finished == ST_FALSE) */
 
-    }  /* while((Points_Spent < points) && (Finished == ST_FALSE)) */
+        /* every pass spends a point, also one that gave nothing: a forbidden book, a double-pick retort on a 1-point treasure, or 100 tries without a retort */
+        points_spent++;
+
+    }  /* while((points_spent < points) && (finished == ST_FALSE)) */
 
 }
 
-// WZD o83p14
-int16_t Lair_Magic_Realm(int16_t lair_idx)
+// WZD o083p14
+int16_t Get_Lair_Magic_Realm(int16_t lair_idx)
 {
-    int16_t magic_realm = 0;  // _SI_
+    int16_t magic_realm = 0;
 
     switch(_LAIRS[lair_idx].type)
     {
-        case lt_Tower:
-        {
-            // DNE
-        } break;
         case lt_Chaos_Node:
         {
             magic_realm = sbr_Chaos;
@@ -1456,10 +1239,10 @@ int16_t Lair_Magic_Realm(int16_t lair_idx)
         {
             magic_realm = sbr_Sorcery;
         } break;
-        case lt_Cave:
-        case lt_Monster_Lair:
+        case lt_Ancient_Temple:
+        case lt_Fallen_Temple:
         {
-            magic_realm = Random(5);
+            magic_realm = sbr_Life;
         } break;
         case lt_Dungeon:
         case lt_Keep:
@@ -1467,12 +1250,12 @@ int16_t Lair_Magic_Realm(int16_t lair_idx)
         {
             magic_realm = sbr_Death;
         } break;
-        case lt_Ancient_Temple:
-        case lt_Fallen_Temple:
+        case lt_Cave:
+        case lt_Monster_Lair:
+        default:
         {
-            magic_realm = sbr_Life;
+            magic_realm = (Random(5) - 1);
         } break;
-
     }
 
     return magic_realm;

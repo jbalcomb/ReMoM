@@ -16,7 +16,7 @@ Init_Runtime()
 
 `MGC` overlay 56 (asm `proc Init_Heroes far`).
 
-`Random(n)` returns `1..n` ([random.c:263](../../MoX/src/random.c#L263)).
+`Random(n)` returns `1..n` ([random.c:262](../../MoX/src/random.c#L262)).
 
 ## Purpose
 
@@ -85,7 +85,7 @@ splits it into `HSA_LO_*` / `HSA_HI_*` 16-bit halves (representational).
 
 ## Sub-functions / external calls
 
-- **`Random`** ([random.c:263](../../MoX/src/random.c#L263)) — `1..14` per pick-loop iteration.
+- **`Random`** ([random.c:262](../../MoX/src/random.c#L262)) — `1..14` per pick-loop iteration.
 
 ## Related references
 

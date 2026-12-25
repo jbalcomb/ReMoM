@@ -43,7 +43,7 @@ void Resolve_Wizard_Conquest(int16_t city_owner_idx, int16_t player_idx, int16_t
 The original ends each terminal branch with `GAME_EXE_Swap(cnst_MAGIC_EXE_File, cnst_MAGICEXE_arg0, cnst_ZeroString_7, cnst_ZeroString_7)` (asm lines 457 and 486) — an `execl` to MAGIC.EXE that never returns, discarding the stack. ReMoM can't relaunch an EXE, so the endgame is state-based (`magic_master_idx = Get_Winner()` set at the capture sites, reacted-to at the `Main_Screen` / `Next_Turn_Proc` boundaries). See the PRD.
 
 - **D1 — re-entry GUARD** ([CONQUEST.c:206](../../MoM/src/CONQUEST.c#L206)) — `if(magic_master_idx != ST_UNDEFINED) { return; }`. **No asm counterpart** (the asm falls straight into the city-count loop at `loc_78BAB`). This is the endgame "no second presentation" guard: once a winner exists, a later capture the same turn (e.g. an `Event_Twiddle` rebellion after an AI already won) must not replay `Lose_/Win_Animation`. Required — the AI-conquest-then-rebellion path double-presents without it.
-- **D2 — `Respawn` commented out** ([CONQUEST.c:335](../../MoM/src/CONQUEST.c#L335) human loss, [CONQUEST.c:344](../../MoM/src/CONQUEST.c#L344) last-AI win) — the asm `GAME_EXE_Swap` is preserved in source as `/* EOG_HACK */ // DONT Respawn(magic_exe_file__ovr093, str_JENNY__ovr093, str_empty_string__ovr093, str_empty_string__ovr093);`. The presentation calls above each (`Lose_/Win_Animation`, `End_Of_Game_Score`, `s01p16_empty_function`) stay and remain faithful; only the process-swap is replaced by returning and letting the boundary route to the menu.
+- **D2 — `Respawn` commented out** ([CONQUEST.c:335](../../MoM/src/CONQUEST.c#L335) human loss, [CONQUEST.c:344](../../MoM/src/CONQUEST.c#L344) last-AI win) — the asm `GAME_EXE_Swap` is preserved in source as `/* EOG_HACK */ // DONT Respawn(magic_exe_file__ovr093, str_JENNY__ovr093, str_empty_string__ovr093, str_empty_string__ovr093);`. The presentation calls above each (`Lose_/Win_Animation`, `End_Of_Game_Score`, `s001p16_empty_function`) stay and remain faithful; only the process-swap is replaced by returning and letting the boundary route to the menu.
 
 ## Phase map (asm ↔ production)
 
@@ -63,8 +63,8 @@ The original ends each terminal branch with `GAME_EXE_Swap(cnst_MAGIC_EXE_File, 
 | Conquest animation, guarded by `resign != ST_TRUE` (`Conquest_Animation`, asm `WIZ_Conquest__WIP`) | `loc_78E80`-`loc_78E96` | [308-311](../../MoM/src/CONQUEST.c#L308-L311) | faithful |
 | Diplomacy: zero both directions, `Change_Relations(-40, player_idx, itr_players, 7, 0, 0)` | `loc_78E9A`-`loc_78EFE` | [313-328](../../MoM/src/CONQUEST.c#L313-L328) | faithful |
 | `Conquest_Spells(player_idx, city_owner_idx)` (asm `WIZ_ConquestSpells`) | `loc_78EFE` tail | [329](../../MoM/src/CONQUEST.c#L329) | faithful |
-| Human defeated → `Lose_Animation` + `End_Of_Game_Score` + `s01p16_empty_function` + ~~`Respawn`~~ | `cmp di,_current_player_idx` / `GAME_LimboFallAnim` / `GAME_OVER` / `GAME_EXE_Swap` | [330-336](../../MoM/src/CONQUEST.c#L330-L336) | faithful + **D2** |
-| Else `CP_Is_Dead()` (asm `GAME_IsWon__STUB`) → `Win_Animation` + `End_Of_Game_Score` + `s01p16_empty_function` + ~~`Respawn`~~ | `loc_78F40`-`@@Done` / `GAME_PlayVictoryAnim` / `GAME_OVER` / `GAME_EXE_Swap` | [337-346](../../MoM/src/CONQUEST.c#L337-L346) | faithful + **D2** |
+| Human defeated → `Lose_Animation` + `End_Of_Game_Score` + `s001p16_empty_function` + ~~`Respawn`~~ | `cmp di,_current_player_idx` / `GAME_LimboFallAnim` / `GAME_OVER` / `GAME_EXE_Swap` | [330-336](../../MoM/src/CONQUEST.c#L330-L336) | faithful + **D2** |
+| Else `CP_Is_Dead()` (asm `GAME_IsWon__STUB`) → `Win_Animation` + `End_Of_Game_Score` + `s001p16_empty_function` + ~~`Respawn`~~ | `loc_78F40`-`@@Done` / `GAME_PlayVictoryAnim` / `GAME_OVER` / `GAME_EXE_Swap` | [337-346](../../MoM/src/CONQUEST.c#L337-L346) | faithful + **D2** |
 
 ## Verified faithful (spot notes)
 

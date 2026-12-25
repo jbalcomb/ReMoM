@@ -15,7 +15,7 @@ extern int16_t m_landmasses_ctr;
 #include <cstring>
 #include <cstdlib>
 
-class NEWG_ClearLandmasses__WIP_test : public ::testing::Test
+class Init_Landmasses_test : public ::testing::Test
 {
 protected:
     void SetUp() override
@@ -33,7 +33,7 @@ protected:
     }
 };
 
-TEST_F(NEWG_ClearLandmasses__WIP_test, ClearsOnlyArcanusAndResetsCounter)
+TEST_F(Init_Landmasses_test, ClearsOnlyArcanusAndResetsCounter)
 {
     Init_Landmasses(ARCANUS_PLANE);
 
@@ -49,7 +49,7 @@ TEST_F(NEWG_ClearLandmasses__WIP_test, ClearsOnlyArcanusAndResetsCounter)
     }
 }
 
-TEST_F(NEWG_ClearLandmasses__WIP_test, ClearsOnlyMyrrorAndResetsCounter)
+TEST_F(Init_Landmasses_test, ClearsOnlyMyrrorAndResetsCounter)
 {
     Init_Landmasses(MYRROR_PLANE);
 

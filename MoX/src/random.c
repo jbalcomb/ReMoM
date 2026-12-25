@@ -17,8 +17,8 @@ MoO2
 
 #include "EXIT.h"
 /* CLAUDE 2026-06-01: tell random.h NOT to macro-expand `Random(n)` to
- * `Random_at(...)` inside this translation unit -- we need to define
- * Random() and Random_at() here as actual functions.  The macro will
+ * `Random_At(...)` inside this translation unit -- we need to define
+ * Random() and Random_At() here as actual functions.  The macro will
  * be re-introduced below, AFTER the function definitions, so that
  * helper functions in this file (Get_Weighted_Choice etc) still get
  * call-site tracing when they invoke Random(). */
@@ -34,7 +34,7 @@ uint32_t random_seed = 0x35683568;  /* 896021864d  00110101011010000011010101101
 /* CLAUDE: g_random_call_count -- counts every call to Random() since process
    start.  Definition moved to STU/src/STU_LOG.c so libSTU is self-contained
    (stu_compat.h's CALL_TRACE wrappers reference the counter, and stu_compat.c
-   is part of libSTU).  Random_at() in this TU still increments the counter
+   is part of libSTU).  Random_At() in this TU still increments the counter
    via the extern declaration in random.h. */
 
 /* CLAUDE: _cmd_line_seed moved to MoX/src/MOX2.c.  In MoO2 SimTex declared it
@@ -43,12 +43,14 @@ uint32_t random_seed = 0x35683568;  /* 896021864d  00110101011010000011010101101
 
 /* CLAUDE: RNG segment tracking, mirroring the OG STU probe (og_rng_segment /
    og_rng_seg_idx in og_sort_trace.h).  Every Set_Random_Seed()/Randomize()
-   reseed begins a new segment; Random_at() counts draws within it.  The OG
+   reseed begins a new segment; Random_At() counts draws within it.  The OG
    side and this side delimit the SAME segments (OG's Randomize() points vs
    our matching Set_Random_Seed() injections), so the streams align per
    (segment, seg_idx) for the comparator -- robust to global-count drift. */
 unsigned long g_rng_segment = 0;   /* which reseed we are in (1 after first) */
 unsigned long g_rng_seg_idx = 0;   /* Random() draws since that reseed       */
+
+/* CLAUDE */ char cnst_RND_Error[] = "RND no 0's";
 
 
 
@@ -56,12 +58,12 @@ unsigned long g_rng_seg_idx = 0;   /* Random() draws since that reseed       */
     WZD  seg001
 */
 
-// WZD s01p07
-// drake178: RNG_WeightedPick16()
+// MGC o056p17
+// WZD s001p07
 // MGC  int16_t Get_Weighted_Choice_MGC(int16_t * weight_array, int16_t weight_count)
 int16_t Get_Weighted_Choice(int16_t * weight_array, int16_t weight_count)
 {
-    uint16_t weight_total = 0;  // _DI_
+    uint16_t weight_total = 0;
     int16_t itr_weights = 0;
     int16_t weight_remainder = 0;
     int16_t choice = 0;
@@ -99,7 +101,7 @@ restart_sum:
 
     /* 4. Roll the dice and 5. take the first weight off */
     // weight_remainder = Random(weight_total) - weight_array[0];
-    /* CLAUDE */ weight_remainder = Random_at(weight_total, __FILE__, __LINE__, __func__) - weight_array[0];
+    /* CLAUDE */ weight_remainder = Random_At(weight_total, __FILE__, __LINE__, __func__) - weight_array[0];
     choice = 0;
 
     /* Subtract weights until the random value dips below zero */
@@ -115,7 +117,7 @@ restart_sum:
 }
 
 
-// WZD s01p08
+// WZD s001p08
 /* only difference is the type for the weights and the sum */
 int16_t Get_Weighted_Choice_Long(int32_t * weight_array, int16_t weight_count)
 {
@@ -157,7 +159,7 @@ restart_sum:
 
     /* 4. Roll the dice and 5. take the first weight off */
     // weight_remainder = Random(weight_total) - weight_array[0];
-    /* CLAUDE */ weight_remainder = Random_at(weight_total, __FILE__, __LINE__, __func__) - weight_array[0];  // asm: push the low word of the sum / call Random / sub ax, [di] (the low word of weight_array[0]) / mov [rem], ax
+    /* CLAUDE */ weight_remainder = Random_At(weight_total, __FILE__, __LINE__, __func__) - weight_array[0];  // asm: push the low word of the sum / call Random / sub ax, [di] (the low word of weight_array[0]) / mov [rem], ax
     choice = 0;
 
     /* Subtract weights until the random value dips below zero */
@@ -174,7 +176,7 @@ restart_sum:
 }
 
 
-// WZD s01p09
+// WZD s001p09
 /*
 OON XREF:  none - no caller in WIZARDS.EXE
 
@@ -185,14 +187,11 @@ int16_t Get_Weighted_Best_Choice(uint16_t * weight_array, int16_t weight_count, 
 {
     int16_t choice = 0;
     uint16_t highest_weight = 0;  // asm: cmp ax, [bp+Highest_Value] / jbe  ...unsigned compare
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
 
     for(itr = 0; itr < weight_count; itr++)
     {
-        if(weight_array[itr] != 0)
-        {
-            weight_array[itr] += Random(random_range);
-        }
+        if(weight_array[itr] != 0) { weight_array[itr] += Random(random_range); }
     }
 
     highest_weight = weight_array[0];
@@ -213,7 +212,7 @@ int16_t Get_Weighted_Best_Choice(uint16_t * weight_array, int16_t weight_count, 
 }
 
 
-// WZD s01p10
+// WZD s001p10
 /*
 OON XREF:  none - no caller in WIZARDS.EXE
 
@@ -223,7 +222,7 @@ int16_t Get_Weighted_Choice_Best_Long(int32_t * weight_array, int16_t weight_cou
 {
     int16_t choice = 0;
     int32_t highest_weight = 0;  // asm: cmp hi / jl / jg / cmp lo / jbe  ...signed long compare
-    int16_t itr = 0;  // _DI_
+    int16_t itr = 0;
 
     for(itr = 0; itr < weight_count; itr++)
     {
@@ -256,7 +255,7 @@ int16_t Get_Weighted_Choice_Best_Long(int32_t * weight_array, int16_t weight_cou
     WZD  seg022
 */
 
-// WZD s22p05
+// WZD s022p05
 void Set_Random_Seed(uint32_t n)
 {
     /* CLAUDE: log every explicit seed assignment so we can see WHO sets it
@@ -271,14 +270,14 @@ void Set_Random_Seed(uint32_t n)
 }
 
 
-// WZD s22p06
+// WZD s022p06
 uint32_t Get_Random_Seed(void)
 {
     return random_seed;
 }
 
 
-// WZD s22p07
+// WZD s022p07
 void Randomize(void)
 {
     uint32_t timer_value;
@@ -296,7 +295,7 @@ void Randomize(void)
 }
 
 
-// WZD s22p08
+// WZD s022p08
 /*
 NOTE(JimBalcomb+CLAUDE,20260527):
 This is the answer to your "lingering question" and I think we just stumbled onto a real bug. Look at what's in random.c:196-215:
@@ -357,7 +356,7 @@ int16_t Random(int16_t n)
  *   - return value is (result % n) + 1, range 1..n
  */
 /*
-SEEALSO:  Vanish_Bitmap_Dither_Seed()
+SEEALSO:  Vanish_Random()
 */
 int16_t Random(int16_t n)
 {
@@ -369,10 +368,8 @@ int16_t Random(int16_t n)
     uint16_t carry_bit = 0;
     int16_t  bounded_seed = 0;
 
-    if(n == 0)
-    {
-        Exit_With_Message("RND no 0's");
-    }
+    // if(n == 0) { Exit_With_Message("RND no 0's"); }
+    /* CLAUDE */ if(n == 0) { Exit_With_Message(cnst_RND_Error); }
 
     seed_lo  = (uint16_t)(random_seed & 0xFFFF);
     seed_hi = (uint16_t)(random_seed >> 16);
@@ -393,10 +390,7 @@ int16_t Random(int16_t n)
         seed_hi = (uint16_t)((seed_hi >> 1) | (new_bit   << 15));
     } while(--step != 0);
 
-    if(seed_lo == 0 && seed_hi == 0)
-    {
-        seed_lo = 12478;
-    }
+    if(seed_lo == 0 && seed_hi == 0) { seed_lo = 12478; }
 
     random_seed = ((uint32_t)seed_hi << 16) | (uint32_t)seed_lo;
 
@@ -410,7 +404,7 @@ int16_t Random(int16_t n)
 /* CLAUDE 2026-06-01: call-site-traced wrapper around Random().
  *
  * Every Random(n) call site in the codebase is macro-expanded (via
- * random.h) to Random_at(n, __FILE__, __LINE__).  Random_at:
+ * random.h) to Random_At(n, __FILE__, __LINE__).  Random_At:
  *   - bumps the global call counter
  *   - captures the seed before the LFSR step
  *   - calls the raw Random() above (which does ONLY the LFSR + return-value math)
@@ -421,7 +415,7 @@ int16_t Random(int16_t n)
  * The `at=` field is what makes call-by-call comparison with the OG
  * trace useful: when ReMoM and OG diverge in call ordinality, this
  * tells us which ReMoM source line is responsible for the extra call. */
-int16_t Random_at(int16_t n, const char *file, int line, const char *func)
+int16_t Random_At(int16_t n, const char *file, int line, const char *func)
 {
     uint32_t seed_before;
     int16_t  ret;
@@ -465,67 +459,10 @@ int16_t Random_at(int16_t n, const char *file, int line, const char *func)
 }
 
 /* From here on, even within random.c, Random(n) is rewritten by the
- * preprocessor to Random_at((n), __FILE__, __LINE__), so the
+ * preprocessor to Random_At((n), __FILE__, __LINE__), so the
  * weighted-random helpers in this file (Get_Weighted_Choice etc.) get
  * call-site tracing too -- their internal Random() calls will be
  * tagged with random.c:NNN. */
 #undef RANDOM_C_NO_AUTOTRACE
-#define Random(n) Random_at((n), __FILE__, __LINE__)
+#define Random(n) Random_At((n), __FILE__, __LINE__)
 
-// GEMINI
-// int16_t Random(int n) {
-//     int16_t i = 0;
-//     uint16_t result = 0;
-//     uint16_t seed_lo = 0;
-//     uint16_t seed_hi = 0;
-//     uint16_t new_bit = 0;
-//     uint16_t carry_bit = 0;
-// 
-//     seed_lo = (uint16_t)(random_seed & 0xFFFF);
-//     seed_hi = (uint16_t)(random_seed >> 16);
-// 
-//     if(n == 0) Exit_With_Message("RND no 0's");
-// 
-//     /* 9-bit LFSR bit-shifting loop */
-//     for (i = 0; i < 9; i++) {
-//         /* 1. Calculate the Feedback Bit
-//          * We XOR the specific tapped bits together. 
-//          * By shifting them all down, the feedback result ends up in bit 0.
-//          * We use '& 1' at the end to mask off everything except that final bit.
-//          */
-//         new_bit = (seed_lo ^ 
-//                   (seed_lo >> 1) ^ 
-//                   (seed_lo >> 2) ^ 
-//                   (seed_lo >> 4) ^ 
-//                   (seed_lo >> 6) ^ 
-//                   (seed_hi >> 15)) & 1;
-// 
-//         /* 2. Push the generated bit into the 9-bit result queue */
-//         /* Assembly: rcl [bp+result], 1 */
-//         result = (result << 1) | new_bit;
-//         
-//         /* 3. The 32-bit Shift Right
-//          * Because C89 in DOS uses 16-bit integers, we have to manually 
-//          * carry the bit that falls off the bottom of seed_hi into 
-//          * the top of seed_lo, just like the assembly's RCR instructions.
-//          */
-//         
-//         /* Grab the lowest bit of seed_hi before we shift it */
-//         carry_bit = seed_hi & 1; 
-//         
-//         /* Shift seed_lo right, and drop the carry_bit into its 16th slot (bit 15) */
-//         seed_lo = (seed_lo >> 1) | (carry_bit << 15);
-//         
-//         /* Shift seed_hi right, and drop our calculated new_bit into ITS top slot */
-//         seed_hi = (seed_hi >> 1) | (new_bit << 15);
-//     }
-// 
-//     if(seed_lo == 0 && seed_hi == 0) {
-//         seed_lo = 12478; /* Prevent the LFSR from getting stuck at 0 */
-//     }
-// 
-//     random_seed = ((uint32_t)seed_hi << 16) | seed_lo;
-// 
-//     /* Modulo division to fit the requested range, returns 1 to N */
-//     return (result % n) + 1;
-// }

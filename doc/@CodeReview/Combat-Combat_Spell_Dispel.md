@@ -32,7 +32,7 @@ Two reconstruction errors were raised and both are fixed, along with one structu
 | function | production | listing | asm | state |
 | --- | --- | --- | --- | --- |
 | `Combat_Spell_Counter_Message` | [Spells133.c:380](../../MoM/src/Spells133.c#L380) | `ovr133/Combat_Spell_Dispel_Attempt.asm` | 375 | **full body walk — faithful** |
-| `Combat_Spell_Counter_Message_Box_Draw` | [Combat.c:11863](../../MoM/src/Combat.c#L11863) | `ovr113/Combat_Spell_Dispel_Attempt.asm` | 142 | **full body walk — faithful; D1** |
+| `Combat_Spell_Counter_Message_Box_Draw` | [Combat.c:11844](../../MoM/src/Combat.c#L11844) | `ovr113/Combat_Spell_Dispel_Attempt.asm` | 142 | **full body walk — faithful; D1** |
 | `Combat_Spell_Dispel_Attempt` | [Spells133.c:499](../../MoM/src/Spells133.c#L499) | `ovr133/Combat_Spell_Dispel_Attempt.asm` | 58 | **full body walk — faithful** |
 
 **Why these three are one bundle.** `Combat_Spell_Dispel_Attempt` and `Combat_Spell_Counter_Message` are each reached only from `Combat_Cast_Spell` — the dispel roll at [CMBMAGIC.c:523](../../MoM/src/CMBMAGIC.c#L523) and [623](../../MoM/src/CMBMAGIC.c#L623), the message at [CMBMAGIC.c:529](../../MoM/src/CMBMAGIC.c#L529) and [630](../../MoM/src/CMBMAGIC.c#L630) — so a caller-based attribution hands both to the cast path even though they are counter-magic code by subject. `Combat_Spell_Counter_Message_Box_Draw` has exactly one caller in the tree, `Combat_Spell_Counter_Message`, so it comes with them rather than staying loose in `ovr113`.
@@ -63,9 +63,9 @@ add     sp, 6
 
 `ovr113/Combat_Spell_Dispel_Attempt.asm:51-58` — byte-for-byte the same shape as the `Get_Paragraph_Max_Width` call eight lines above it at asm:42-49, which pushes the same `2`.
 
-The value is the paragraph print type: 0 left, 1 right, 2 centre, 3 full width, per the `switch` in `Get_Paragraph_Max_Width` ([paragrph.c:515-538](../../MoX/src/paragrph.c#L515-L538)). The height function cannot use it — `ymax` is `paragraph_line_y_start[max_lines - 1] + font_height` and the line breaking is done by `Mark_Paragraph`, which takes no alignment argument. Passing it is nonetheless deliberate rather than accidental: across all five call sites in the game the third argument tracks the print type of the adjacent `Print_Paragraph`, including a `0` where that call passes `0`.
+The value is the paragraph print type: 0 left, 1 right, 2 centre, 3 full width, per the `switch` in `Get_Paragraph_Max_Width` ([paragrph.c:486-509](../../MoX/src/paragrph.c#L486-L509)). The height function cannot use it — `ymax` is `paragraph_line_y_start[max_lines - 1] + font_height` and the line breaking is done by `Mark_Paragraph`, which takes no alignment argument. Passing it is nonetheless deliberate rather than accidental: across all five call sites in the game the third argument tracks the print type of the adjacent `Print_Paragraph`, including a `0` where that call passes `0`.
 
-**Not reproducible in C99** — a long-argument call is a constraint violation, the mirror of the short-argument `Gradient_Fill` calls recorded in [Combat-Combat_Screen.md](Combat-Combat_Screen.md). Production passes two arguments, which is behaviourally identical because the callee ignores the third. The comment at [Combat.c:12380](../../MoM/src/Combat.c#L12380) records the original form; it is a deviation note, not pending work.
+**Not reproducible in C99** — a long-argument call is a constraint violation, the mirror of the short-argument `Gradient_Fill` calls recorded in [Combat-Combat_Screen.md](Combat-Combat_Screen.md). Production passes two arguments, which is behaviourally identical because the callee ignores the third. The comment at [Combat.c:12361](../../MoM/src/Combat.c#L12361) records the original form; it is a deviation note, not pending work.
 
 The other four call sites are in `Combat_Results_Scroll_Text` and are recorded as D5 in [Combat-End_Of_Combat.md](Combat-End_Of_Combat.md), which owns that function.
 
@@ -99,9 +99,9 @@ None open.
 
 Two notes. The quotient lands in an `int16_t` by implicit narrowing rather than an explicit cast — behaviourally the same low word the asm keeps, but it is an `int32_t` to `int16_t` assignment and Release builds with `/WX`, so it is the same C4244 exposure the mana-adder sites were given explicit casts for. And asm:48-49 are raw bytes, `db 0EBh` / `db 4` — an unreferenced `jmp short +4` stranded by the return-value pattern, with no production counterpart and none wanted.
 
-### `Combat_Spell_Counter_Message_Box_Draw` ([Combat.c:11863](../../MoM/src/Combat.c#L11863), asm 142)
+### `Combat_Spell_Counter_Message_Box_Draw` ([Combat.c:11844](../../MoM/src/Combat.c#L11844), asm 142)
 
-**The frame confirms the declaration order exactly** — `height` at `bp-0Ah`, `width` at `bp-8`, `colors[2]` at `bp-6`, `y2` at `bp-4`, `x2` at `bp-2`, with `x1` in SI and `y1` in DI, matching [Combat.c:12366-12372](../../MoM/src/Combat.c#L12366-L12372) line for line.
+**The frame confirms the declaration order exactly** — `height` at `bp-0Ah`, `width` at `bp-8`, `colors[2]` at `bp-6`, `y2` at `bp-4`, `x2` at `bp-2`, with `x1` in SI and `y1` in DI, matching [Combat.c:12347-12353](../../MoM/src/Combat.c#L12347-L12353) line for line.
 
 `colors[0] = 182`, `colors[1] = 177`, then `Set_Font_Colors_15(0, &colors[0])`, `Set_Font_Style_Shadow_Down(1, 15, 0, 0)`, `Set_Alias_Color(182)` and `Set_Outline_Color(2)` in that order. Both measurements wrap at 150 and both use the signed-halve idiom `cwd` / `sub ax, dx` / `sar ax, 1` for the centring arithmetic. `y1 = 5` is a literal and `y2 = height + 8`.
 

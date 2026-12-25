@@ -20,7 +20,7 @@ extern "C" {
 
 
 /*
-    Square_Food2_NewGame(int16_t wx, int16_t wy, int16_t wp)
+    Square_Base_Food2(int16_t wx, int16_t wy, int16_t wp)
 
     Returns the food2 value (in half-food units) for the terrain type
     at map square (wx, wy, wp), based on the TERRAIN_TYPE macro applied
@@ -39,7 +39,7 @@ extern "C" {
         Swamp1..3:        0  (BUG: manual says 1/2)
         Tundra1..3:       0
         SorceryNode:      4
-        NatureNode:       4  (BUG: is 5 in WZD Square_Food_x2)
+        NatureNode:       4  (BUG: is 5 in WZD Square_Food2)
         ChaosNode:        0
         Hills1:           1
         Volcano:          0
@@ -71,7 +71,7 @@ protected:
         // Allocate _world_maps: 2 planes * 2400 squares * 2 bytes = 9600 bytes = 600 paragraphs
         _world_maps = (uint8_t *)Allocate_Space(602);
 
-        // CLAUDE  Wire the int16_t (word-strided) view that Square_Food2_NewGame actually reads
+        // CLAUDE  Wire the int16_t (word-strided) view that Square_Base_Food2 actually reads
         // (p_world_map[wp][wy][wx]).  Without this p_world_map is NULL -> SEH 0xc0000005 on every test.
         p_world_map = (int16_t (*)[WORLD_HEIGHT][WORLD_WIDTH])_world_maps;
 
@@ -108,7 +108,7 @@ TEST_F(Square_Food2_NewGame_test, Grasslands1_Returns3)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Grasslands1);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 3);
@@ -122,7 +122,7 @@ TEST_F(Square_Food2_NewGame_test, Grasslands2_Returns3)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Grasslands2);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 3);
@@ -136,7 +136,7 @@ TEST_F(Square_Food2_NewGame_test, Grasslands3_Returns3)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Grasslands3);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 3);
@@ -150,7 +150,7 @@ TEST_F(Square_Food2_NewGame_test, Grasslands4_Returns3)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Grasslands4);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 3);
@@ -164,7 +164,7 @@ TEST_F(Square_Food2_NewGame_test, Forest1_Returns1)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Forest1);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 1);
@@ -178,7 +178,7 @@ TEST_F(Square_Food2_NewGame_test, Forest2_Returns1)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Forest2);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 1);
@@ -192,7 +192,7 @@ TEST_F(Square_Food2_NewGame_test, Forest3_Returns1)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Forest3);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 1);
@@ -206,7 +206,7 @@ TEST_F(Square_Food2_NewGame_test, Mountain1_Returns0)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Mountain1);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -220,7 +220,7 @@ TEST_F(Square_Food2_NewGame_test, Desert1_Returns0)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Desert1);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -234,7 +234,7 @@ TEST_F(Square_Food2_NewGame_test, Desert2_Returns0)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Desert2);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -248,7 +248,7 @@ TEST_F(Square_Food2_NewGame_test, Swamp1_Returns0)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Swamp1);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -262,7 +262,7 @@ TEST_F(Square_Food2_NewGame_test, Swamp2_Returns0)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Swamp2);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -276,7 +276,7 @@ TEST_F(Square_Food2_NewGame_test, Tundra1_Returns0)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Tundra1);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -290,21 +290,21 @@ TEST_F(Square_Food2_NewGame_test, SorceryNode_Returns4)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_SorceryNode);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 4);
 }
 
 
-// NatureNode: food2 = 4 (BUG: is 5 in WZD Square_Food_x2)
+// NatureNode: food2 = 4 (BUG: is 5 in WZD Square_Food2)
 TEST_F(Square_Food2_NewGame_test, NatureNode_Returns4)
 {
     // Arrange
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_NatureNode);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 4);
@@ -318,7 +318,7 @@ TEST_F(Square_Food2_NewGame_test, ChaosNode_Returns0)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_ChaosNode);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -332,7 +332,7 @@ TEST_F(Square_Food2_NewGame_test, Hills1_Returns1)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Hills1);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 1);
@@ -346,7 +346,7 @@ TEST_F(Square_Food2_NewGame_test, Volcano_Returns0)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Volcano);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -365,7 +365,7 @@ TEST_F(Square_Food2_NewGame_test, Ocean1_Returns0)
     // _world_maps already zeroed to tt_Ocean
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -379,7 +379,7 @@ TEST_F(Square_Food2_NewGame_test, Ocean2_Returns0)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_OceanAnim);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -393,7 +393,7 @@ TEST_F(Square_Food2_NewGame_test, BugGrass_Returns3)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_BugGrass);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 3);
@@ -412,7 +412,7 @@ TEST_F(Square_Food2_NewGame_test, Shore1_Returns1)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Shore1_Fst);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 1);
@@ -426,7 +426,7 @@ TEST_F(Square_Food2_NewGame_test, RiverM_Returns4)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_RiverM_1st);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 4);
@@ -440,7 +440,7 @@ TEST_F(Square_Food2_NewGame_test, MountainRange_Returns0)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Mountains_Fst);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -454,7 +454,7 @@ TEST_F(Square_Food2_NewGame_test, HillsRange_Returns1)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Hills_Fst);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 1);
@@ -468,7 +468,7 @@ TEST_F(Square_Food2_NewGame_test, DesertRange_Returns0)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Desert_Fst);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -482,7 +482,7 @@ TEST_F(Square_Food2_NewGame_test, Shore2_Returns1)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Shore2_1st);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 1);
@@ -496,7 +496,7 @@ TEST_F(Square_Food2_NewGame_test, FourWayRiver_Returns4)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_4WRiver1);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 4);
@@ -510,7 +510,7 @@ TEST_F(Square_Food2_NewGame_test, Shore3_Returns1)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Shore3_1st);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 1);
@@ -524,7 +524,7 @@ TEST_F(Square_Food2_NewGame_test, TundraRange_Returns0)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Tundra_1st);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -543,7 +543,7 @@ TEST_F(Square_Food2_NewGame_test, MyrrorPlane_Grasslands_Returns3)
     Set_Terrain(30, 20, MYRROR_PLANE, tt_Grasslands1);
 
     // Act
-    int16_t result = Square_Food2_NewGame(30, 20, MYRROR_PLANE);
+    int16_t result = Square_Base_Food2(30, 20, MYRROR_PLANE);
 
     // Assert
     EXPECT_EQ(result, 3);

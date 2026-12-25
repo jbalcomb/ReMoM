@@ -70,10 +70,10 @@ enum e_DIPLOMATIC_ORDERS
     // do_first_contact_  18,  /* 15 + 0 personality1 */
     // do_first_contact_  19,  /* 15 + 0 personality1 */
 
-    do_30                       = 30,   /* //NPC_To_Human_Diplomacy() */
-    do_39                       = 39,   /* //NPC_To_Human_Diplomacy() */
-    do_40                       = 40,   /* //NPC_To_Human_Diplomacy() */
-    do_41                       = 41,   /* //NPC_To_Human_Diplomacy() */
+    do_30                       = 30,   /* //Determine_Diplomacy_Messages() */
+    do_39                       = 39,   /* //Determine_Diplomacy_Messages() */
+    do_40                       = 40,   /* //Determine_Diplomacy_Messages() */
+    do_41                       = 41,   /* //Determine_Diplomacy_Messages() */
 
     do_IDK_greeting_positive    = 42,
     do_IDK_greeting_neutral     = 43,

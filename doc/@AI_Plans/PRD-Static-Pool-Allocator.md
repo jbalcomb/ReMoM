@@ -45,7 +45,10 @@ just moved from a malloc block into the pool). Once the pool is in place, that
 injection, together with the `WORLD_OVERFLOW` over-allocation padding it wrote
 into, is redundant scaffolding: **Phase 5 retires both** and lets the pool's own
 deterministic content back the OOB reads, trading OG-value fidelity in those
-regions for a smaller, self-contained system.
+regions for a smaller, self-contained system. (That trade did change the game:
+the bytes past `_world_maps` now get OG's zeros at every New Game; see the
+plan's Phase 6, 2026-12-23.  Phase 7, the same day, makes the pool's default fill 0 and keeps the 0xCC
+sentinel as poison mode, `REMOM_POOL_POISON=1`.)
 
 Video and hardware/expanded-memory buffers are not System RAM: they model
 VGA hardware (the framebuffer and page buffers) and EMS/expanded-memory banks.

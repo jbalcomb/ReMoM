@@ -1,4 +1,4 @@
-Terrain-Square_Food_x2.md
+Terrain-Square_Food_X2.md
 
 C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\WIZARDS\ovr161\Map_Square_Food2.asm   (ground truth — IDA Pro 5.5 disassembly)
 C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\WIZARDS\ovr161\Map_Square_Food2.c     (Gemini translation of the .asm — second opinion)
@@ -7,11 +7,11 @@ Next_Turn_Proc()
     |-> Next_Turn_Calc()
         |-> All_Outpost_Population_Growth()
             |-> City_Food_Terrain()
-                |-> Square_Food_x2()
+                |-> Square_Food_X2()
 
 ---
 
-# `Square_Food_x2` — Walkthrough
+# `Square_Food_X2` — Walkthrough
 
 **Location:** [Terrain.c:70-194](../../MoM/src/Terrain.c#L70-L194) (~124 lines after flattening, ends [line 194](../../MoM/src/Terrain.c#L194)).
 **WZD overlay:** ovr161, p03 (drake178 IDA label: `TILE_GetFood`).
@@ -36,7 +36,7 @@ Its caller `City_Food_Terrain` sums these and divides by 4, recovering **real fo
 ## Signature
 
 ```c
-int16_t Square_Food_x2(int16_t wx, int16_t wy, int16_t wp)
+int16_t Square_Food_X2(int16_t wx, int16_t wy, int16_t wp)
 ```
 
 ## Per-terrain food table (half-food base → ×2 → return)
@@ -75,7 +75,7 @@ Line refs are production [Terrain.c](../../MoM/src/Terrain.c); cross-checked aga
 
 ## Two paths to zero (both match the asm)
 
-`Square_Food_x2` returns 0 by two different routes, and production reproduces each faithfully after the flatten:
+`Square_Food_X2` returns 0 by two different routes, and production reproduces each faithfully after the flatten:
 
 - **Range-0** (ocean, `>= tt_OceanAnim`, `> _1Hills2`, `> tt_Rivers_end`) — `return 0` **directly** ([77](../../MoM/src/Terrain.c#L77)/[81](../../MoM/src/Terrain.c#L81)/[105](../../MoM/src/Terrain.c#L105)/[113](../../MoM/src/Terrain.c#L113)), skipping `× 2` and the shared check. Matches the asm's `jmp @@JmpJmpDone_Return_Zero` (asm:42/82/96). *(Before the flatten these fell through to the shared call — the flatten corrected that.)*
 - **Switch-0** (Mountain, Desert, Swamp, Tundra, Chaos Node, Volcano, `default`) — set `food_units = 0` and **fall through** to `× 2` (0) and the `City_Area_Square_Is_Shared` call (0 either way). Matches the asm's `sw_17 → IDK_switch_deault` path (asm:144-169), which likewise runs the shared check.
@@ -85,5 +85,5 @@ Line refs are production [Terrain.c](../../MoM/src/Terrain.c); cross-checked aga
 - `…\ovr161\Map_Square_Food2.asm` — IDA Pro 5.5 disassembly (ground truth, 183 lines). On-disk name `Map_Square_Food2`.
 - `…\ovr161\Map_Square_Food2.c` — Gemini translation of the asm (matches production).
 - `MAGIC/ovr051/Square_Food2_NewGame.asm` — the new-game-setup variant (Nature Node = 4, not 5).
-- [`CITYCALC-City_Food_Terrain.md`](CITYCALC-City_Food_Terrain.md) — the caller; sums `Square_Food_x2` and `/ 4` to recover real catchment food. `City_Area_Square_Is_Shared` — separate review.
+- [`CITYCALC-City_Food_Terrain.md`](CITYCALC-City_Food_Terrain.md) — the caller; sums `Square_Food_X2` and `/ 4` to recover real catchment food. `City_Area_Square_Is_Shared` — separate review.
 - Constants: `NUM_TERRAIN_TYPES`, terrain-type ids (`tt_Ocean`, `tt_OceanAnim`, `tt_Grasslands1..4`, `tt_Forest1..3`, `tt_SorceryNode`, `tt_NatureNode`, `tt_Hills1`, etc.), `ST_TRUE`.

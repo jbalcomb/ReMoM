@@ -35,12 +35,12 @@ static void Effect_Mastery_Run(void)
     printf("[mastery] full engine boot; loading SAVETEST.GAM ...\n");
 
     ReMoM_Init_Engine();
-    Load_WZD_Resources();
-    Load_SAVE_GAM(ST_UNDEFINED);   /* -1 -> SAVETEST.GAM */
-    Loaded_Game_Update();
+    Load_WZD_Resources_Once();
+    Load_Game(ST_UNDEFINED);   /* -1 -> SAVETEST.GAM */
+    Update_Loaded_Game();
 
     printf("[mastery] save loaded; casting Spell of Mastery (ESC to skip)\n");
-    Cast_Spell_Of_Mastery(HUMAN_PLAYER_IDX);   /* self-terminating; returns to the overland */
+    Play_Mastery_Start_Flic(HUMAN_PLAYER_IDX);   /* self-terminating; returns to the overland */
 
     /* Hold the final frame until the user closes the window. */
     while(Demo_Quit() == 0)

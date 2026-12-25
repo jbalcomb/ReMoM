@@ -25,15 +25,9 @@
 
 
 
-/*
-MoO2
-_TOGGLE_PAGES_
-...
-Eh?
-*/
-// // #define _TOGGLE_PAGES_  PageFlip_FX
-// // #define _TOGGLE_PAGES  PageFlip_FX_MGC
-// #define TOGGLE_PAGES  PageFlip_FX
+// // #define _TOGGLE_PAGES_  Toggle_Pages_Effect
+// // #define _TOGGLE_PAGES  Toggle_Pages2
+// #define TOGGLE_PAGES  Toggle_Pages_Effect
 
 
 
@@ -141,9 +135,10 @@ https://wiki.sei.cmu.edu/confluence/display/c/PRE12-C.+Do+not+define+unsafe+macr
 
 #define CLIPPED()  (x2 < screen_window_x1 || x1 > screen_window_x2 || y2 < screen_window_y1 || y1 > screen_window_y2)
 
+/* CLAUDE */  /* the four TODO lines below: ABS() is defined above; nothing needs sgn() so far */
 // TODO  // ¿ Fastest Possible Intel-CPU Absolute Value *Function* ?
 // TODO  #define ABS(x)  ( x = (x >= 0) ? x : -x );
-// TODO  
+// TODO  /* CLAUDE */  /* see above */
 // TODO  #define sgn(x)  ( (x < 0) ? -1 : ((x > 0) ? 1 : 0) )    /* macro to return the sign of a number */
 
 
@@ -463,6 +458,7 @@ use
 /* DELETEME */  #define TERRAIN_TYPE_INDEX(_wx_, _wy_, _wp_)  ( (int16_t)GET_2B_OFS(_world_maps, (((_wp_) * WORLD_SIZE * 2) + ((_wy_) * WORLD_WIDTH * 2) + ((_wx_) * 2)))                     )
 /* DELETEME */  #define TERRAIN_TYPE(_wx_, _wy_, _wp_)        ( (int16_t)GET_2B_OFS(_world_maps, (((_wp_) * WORLD_SIZE * 2) + ((_wy_) * WORLD_WIDTH * 2) + ((_wx_) * 2))) % NUM_TERRAIN_TYPES )
 // ¿ TODO  #define TERRAIN_TYPE(_wx_, _wy_, _wp_)        ( p_world_map[(_wp_)][(_wy_)][(_wx_)] % NUM_TERRAIN_TYPES ) ?
+/* CLAUDE */  /* not adopted: TERRAIN_TYPE() above is the one in use */
 
 // #define SET_TERRAIN_TYPE(_terrain_type_) do { SET_2B_OFS(_world_maps, ((wp * WORLD_SIZE * 2) + (wy * WORLD_WIDTH * 2) + (wx * 2)), (_terrain_type_)) } while(0)
 /*
@@ -497,8 +493,6 @@ use
 
 //            _square_explored[((0 * WORLD_SIZE) + (itr_y * WORLD_WIDTH) + itr_x)] = 0xF;  /* 0b11111111 */
 //            _square_explored[((1 * WORLD_SIZE) + (itr_y * WORLD_WIDTH) + itr_x)] = 0xF;  /* 0b11111111 */
-// MoO2  Clear_Planet_Explored_Flags_()
-// MoO2  Set_Planet_Explored_Flags_()
 #define GET_SQUARE_EXPLORED(_wx_, _wy_, _wp_)           ( _square_explored[ ( ( (_wp_) * WORLD_SIZE ) + ( (_wy_) * WORLD_WIDTH ) + (_wx_) ) ]              )
 #define SET_SQUARE_EXPLORED(_wx_, _wy_, _wp_, _value_) (_square_explored[(((_wp_) * WORLD_SIZE) + ((_wy_) * WORLD_WIDTH) + (_wx_))] = (uint8_t)(_value_))
 
@@ -631,7 +625,7 @@ World Map - Landmass
 
 
 
-// something or other for color difference/distance
+// Find_Closest_Color() rejects a color when any of its red, green or blue differs by this much or more
 #define REMAP_THRESHOLD  21
 
 
@@ -643,88 +637,30 @@ World Map - Landmass
 #define NUM_BANNER_SELECTIONS              5  // Newgame
 #define NUM_BANNER_COLORS                  6
 #define NEUTRAL_PLAYER_BANNER_COLOR_IDX    5
-#define NEUTRAL_PLAYER_BANNER_COLOR       50
-#define BANNER_REMAP_COLOR_BASE          214  // first of the 5 palette indices a unit / city picture uses for its owner's banner shades (Replace_Color())
-#define NUM_BANNER_REMAP_COLORS            5  // banner shades per banner: COL_Banners[] / COL_City_Banner[] hold 5 per banner
-#define NEUTRAL_CITY_REMAP_COLOR_BASE     51  // first of the 5 palette indices a neutral city's banner shades are remapped to
+#define NEUTRAL_PLAYER_BANNER_COLOR       (PAL_TAN + 2)  // 50
+#define BANNER_REMAP_COLOR_BASE          PAL_BRIGHT_GREEN  // 214; first of the 5 palette indices a unit / city picture uses for its owner's banner shades (Replace_Color())
+#define NUM_BANNER_REMAP_COLORS            5  // banner shades per banner: banner_remap_colors[] / city_banner_remap_colors[] hold 5 per banner
+#define NEUTRAL_CITY_REMAP_COLOR_BASE     (PAL_TAN + 3)  // 51; first of the 5 palette indices a neutral city's banner shades are remapped to
 #define CITY_PICTURE_OVERHANG              6  // a city picture starts this many pixels up and left of its map square
 #define CITY_PICTURE_POPULATION_STEP       4  // population per city-picture frame: frame = (population - 1) / 4
 #define MAX_CITY_PICTURE_FRAME             4  // the largest city-picture frame
 
-/*
-WZD dseg:7011
-
-uint8_t COL_City_Banner[] = { ... };
-
-COL_City_Banner0    db  96,  97,  98,  99, 100  ¿ ~ blue ?
-COL_City_Banner1    db  72,  73,  74,  75,  76  ¿ ~ green ?
-COL_City_Banner2    db 205, 206, 207, 208, 209  ~ purple
-COL_City_Banner3    db 201, 165, 203, 166,  45  ~ red
-COL_City_Banner4    db 209, 210, 211, 212, 213  ~ yellow
-UU_COL_City_Banner5 db  29,  29,  28,  28,  27  ¿ ?
-UU_COL_City_Banner6 db  29,  29,  28,  28,  27  ¿ ?
 
 
-// ¿ MoO2: ~ remap_picture_colors ?
-// WZD dseg:00AA 69 6A 6B 6C 6D                                  COL_Banners_P0 db 105, 106, 107, 108, 109
-// WZD dseg:00AF 49 4A 4B 4C 4D                                  COL_Banners_P1 db 73, 74, 75, 76, 77
-// WZD dseg:00B4 79 7A 7B 7C 7D                                  COL_Banners_P2 db 121, 122, 123, 124, 125
-// WZD dseg:00B9 C9 A5 CB A6 2D                                  COL_Banners_P3 db 201, 165, 203, 166, 45
-// WZD dseg:00BE A0 A1 A2 B2 B4                                  COL_Banners_P4 db 160, 161, 162, 178, 180
-// WZD dseg:00C3 30 31 32 33 34                                  COL_Banners_P5 db 48, 49, 50, 51, 52
-uint8_t COL_Banners[] = {
-    0x69, 0x6A, 0x6B, 0x6C, 0x6D,
-    0x49, 0x4A, 0x4B, 0x4C, 0x4D,
-    0x79, 0x7A, 0x7B, 0x7C, 0x7D,
-    0xC9, 0xA5, 0xCB, 0xA6, 0x2D,
-    0xA0, 0xA1, 0xA2, 0xB2, 0xB4,
-    0x30, 0x31, 0x32, 0x33, 0x34
-};
-
-// WZD dseg:00C8
-uint8_t COL_Banners2[36] = {
-    98, 216, 123, 43, 179, 50,
-    201,  0, 165,  0, 203,  0,
-    121,  0, 122,  0, 123,  0,
-     13,  0,  14,  0,  15,  0,
-     73,  0,  74,  0,  75,  0,
-    105,  0, 106,  0, 107,  0
-};
-
-
-void Alchemy_Popup_Draw(void)
-    colors[0] = 192;
-    colors[1] = 179;
-which palette?
-
-*/
 // MGC; 1-byte, signed;
-enum enum_BANNER_COLOR_ID
+enum e_BANNER_COLOR_ID
 {
-    BNR_Blue  = 0,
-    BNR_Green  = 1,
-    BNR_Purple  = 2,
-    BNR_Red  = 3,
-    BNR_Yellow  = 4,
-    BNR_Brown  = 5
+    bc_Blue  = 0,
+    bc_Green  = 1,
+    bc_Purple  = 2,
+    bc_Red  = 3,
+    bc_Yellow  = 4,
+    bc_Brown  = 5
 };
 
-// uint8_t COL_City_Banner_7x5[7][5] = 
-// {
-//     {  96,  97,  98,  99, 100 },
-//     {  72,  73,  74,  75,  76 },
-//     { 205, 206, 207, 208, 209 },
-//     { 201, 165, 203, 166,  45 },
-//     { 209, 210, 211, 212, 213 },
-//     {  13,  13,  12,  12,  11 },
-//     {  13,  13,  12,  12,  11 }
-// };
 
 
-
-
-
-#define MAX_UNIT_COUNT                  1000    /* AKA MAX_UNITS  used by Create_Unit(); City_Apply_Production(); Determine_Offer(); */
+#define MAX_UNIT_COUNT                  1000    /* AKA MAX_UNITS  used by Create_Unit(); Apply_Production(); Check_For_Offers(); */
 /* vs. whatever uses 1009? */
 #define MAX_CITY_COUNT                   100
 #define MAX_WHAT_COUNT  (MAX_UNIT_COUNT + MAX_CITY_COUNT)  // no idea what to call this ... entity_idx above this is Nodes
@@ -808,133 +744,191 @@ enum enum_BANNER_COLOR_ID
 
 
 /*
-    SimTex Colors
-
-
-
-Combat_Figure_Effect(int16_t figure_effect)
-    switch(figure_effect)
-        case bufe_Black_Sleep:
-            Transparent_Color_Range(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
-            Gray_Scale_Bitmap(scratch_bitmap_seg, ST_BLACK);
-        case bufe_2:  / * Blue, for Guise spell? * /
-            Transparent_Color_Range(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
-            Inverse_Gray_Scale_Bitmap(scratch_bitmap_seg, 104);
-        case bufe_Warp_Creature:
-            Transparent_Color_Range(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
-            Inverse_Gray_Scale_Bitmap(scratch_bitmap_seg, 40);
-        case bufe_Invisible_Revealed:
-            Transparent_Color_Range(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
-            Replace_Color_All(scratch_bitmap_seg, 233);
-        case bufe_Invisible_Hidden:
-            Transparent_Color_Range(scratch_bitmap_seg,   1, 228);
-            Transparent_Color_Range(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
-
+    Colors
+    A color is an index into the current 256-color palette.  doc/MoX-Colors.md has the palettes, the ramps color by color, and what each range is used for.
 */
-
-#define MINIMAP_MARK_COLOR      15
-#define REDUCED_MAP_BOX_COLOR   13
-
-// Unit_Window_Draw_Unit_Attributes()
-#define DAMAGE_BAR_GREEN        0xD9  // 217
-#define DAMAGE_BAR_YELLOW       0xD3  // 211
-#define DAMAGE_BAR_RED          0xCA  // 202
-
-/* ¿ Normal vs. Hero ? */
-#define EXPERIENCE_LEVEL_SILVER     
-#define EXPERIENCE_LEVEL_GOLD       
-#define EXPERIENCE_LEVEL_RED        
-
-
 
 /*
-    MoM / MoX Palette / Color-Map (CMAP) / Color-Table (CTBL)
-    7?
+    Palettes in FONTS.LBX, by the number Load_Palette() takes (it reads LBX entry number + 2)
 */
-#define PALETTE_EMPERATO      0  /* Main Screen;  ¿ "EMPERATO - main game palette" ? */
-#define PALETTE_LOADSAVE      1  /* Load/Save Screen;  ¿ "LOADSAVE - load save palette" ? */
-#define PALETTE_ARCANUS       2  /* Main Menu Screen;  ¿ "ARCANUS - Magic Castle View" ? */
+#define PALETTE_EMPERATO      0  /* main game palette: every in-game screen */
+#define PALETTE_LOADSAVE      1  /* Load/Save Screen */
+#define PALETTE_ARCANUS       2  /* Main Menu Screen */
+#define PALETTE_WIZLAB        3  /* Conquest animation */
+#define PALETTE_TEST          4  /* Spell of Mastery */
+#define PALETTE_BACKGRND      5  /* Win animation */
+#define PALETTE_LOSE          6  /* Lose animation */
 
+/*
+    Engine colors and ranges, in any palette
+*/
+#define ST_TRANSPARENT        0  /* skipped when a picture or bitmap is drawn */
+#define ST_BLACK              1
+#define LAST_SHARED_COLOR   223  /* 0-223 come from the loaded palette and are the same on every screen that uses it */
+#define FIRST_SCREEN_COLOR  224  /* 224-255 are set by each screen's background picture (Draw_Palette()) */
+#define NUM_SCREEN_COLORS    32
+#define ST_REMAP_COLOR      232  /* first glass color: in a picture with its glass flag set, pixel ST_REMAP_COLOR + block draws the pixel underneath through that glass block */
+#define NUM_GLASS_BLOCKS     24  /* 232-255; block recipes are remap_colors[] in the palette, built by Update_Glass_Remap_Colors() */
+#define CYCLING_COLOR       198  /* the one color Cycle_Palette_Color() pulses; kept out of glass rebuilds */
+#define NOTIFY_COLOR_SLIDE_1_FIRST  244  /* notify_color_slide 1: Cycle_Palette() over 244-254 */
+#define NOTIFY_COLOR_SLIDE_1_COUNT   11
+#define NOTIFY_COLOR_SLIDE_2_FIRST  247  /* notify_color_slide 2: Cycle_Palette() over 247-254 */
+#define NOTIFY_COLOR_SLIDE_2_COUNT    8
 
+/*
+    Glass blocks, named by their recipe in FONTS.LBX: <blend color>_<percent of it>
+    The pixel value is ST_REMAP_COLOR + block; Tint_Fill() and Gradient_Fill() take the block number.
+    Block 0 is built in code, not from its recipe. 2 and 19, and 3 and 17, have the same recipe.
+*/
+enum e_GLASS_BLOCK
+{
+    gb_Black_50   =  0,
+    gb_White_25   =  1,
+    gb_White_40   =  2,
+    gb_White_60   =  3,
+    gb_White_80   =  4,
+    gb_Black_80   =  5,
+    gb_Black_60   =  6,
+    gb_Black_40   =  7,
+    gb_Black_20   =  8,
+    gb_Blue_30    =  9,
+    gb_Blue_70    = 10,
+    gb_Black_15   = 11,
+    gb_Black_25   = 12,
+    gb_Azure_70   = 13,
+    gb_Azure_30   = 14,
+    gb_Azure_5    = 15,
+    gb_White_70   = 16,
+    gb_White_60_2 = 17,
+    gb_White_50   = 18,
+    gb_White_40_2 = 19,
+    gb_White_30   = 20,
+    gb_White_20   = 21,
+    gb_Red_50     = 22,
+    gb_None       = 23
+};
 
-#define ST_REMAP_COLOR     232
-#define ST_TRANSPARENT       0  /*  */
-#define ST_BLACK             1  /*  */
+/*
+    EMPERATO ramps
+    A color is written as ramp + step: PAL_RED + 5 is 45, the sixth red.
+    The step is the shade's place in the ramp, not a percent.  Most ramps run light to dark, so a bigger step is a darker shade.
+    The gray and brown ramps run the other way.
+*/
+#define PAL_GRAY             1  /*  1- 15  15 shades, near black (+0) to white (+14), about 7% brighter per step */
+#define PAL_BROWN           16  /* 16- 31  16 shades, dark (+0) to light (+15) */
+#define PAL_ROSE            32  /* 32- 39   8 shades, light (+0) to dark (+7), about 10-15% darker per step; this applies to every 8-shade ramp below */
+#define PAL_RED             40  /* 40- 47 */
+#define PAL_TAN             48  /* 48- 55 */
+#define PAL_OLIVE           56  /* 56- 63 */
+#define PAL_LIME            64  /* 64- 71 */
+#define PAL_GREEN           72  /* 72- 79 */
+#define PAL_SEA_GREEN       80  /* 80- 87 */
+#define PAL_FLESH           88  /* 88- 95 */
+#define PAL_SKY_BLUE        96  /* 96-103 */
+#define PAL_BLUE           104  /* 104-111 */
+#define PAL_VIOLET         112  /* 112-119 */
+#define PAL_PURPLE         120  /* 120-127 */
+#define PAL_ROSE_GRAY      128  /* 128-135 */
+#define PAL_GREEN_GRAY     136  /* 136-143 */
+#define PAL_BLUE_GRAY      144  /* 144-151 */
+#define PAL_STEEL_BLUE     152  /* 152-159 */
+#define PAL_FIRE           160  /* 160-167  pale yellow, yellow, amber, orange, orange red, red, dark red, maroon */
+#define PAL_ICE            168  /* 168-175  pale cyan, cyan, sky, azure, blue, royal blue, navy, dark navy */
+#define PAL_GOLD           176  /* 176-187  12 shades, light gold (+0) to dark brown (+11) */
+#define PAL_WOOD           188  /* 188-196  9 browns, not in order */
+#define PAL_TEAL           197
+#define PAL_CYCLING_RED    198  /* CYCLING_COLOR; dark red until it is cycled */
+#define PAL_PINK           199
+#define PAL_BRIGHT_RED     200  /* 200-203  4 shades, light (+0) to dark (+3) */
+#define PAL_BRIGHT_VIOLET  204  /* 204-208  5 shades, light (+0) to dark (+4); this applies to every 5-shade ramp below */
+#define PAL_BRIGHT_YELLOW  209  /* 209-213 */
+#define PAL_BRIGHT_GREEN   214  /* 214-218  also the banner shades in unit and city pictures (BANNER_REMAP_COLOR_BASE) */
+#define PAL_BRIGHT_BLUE    219  /* 219-223 */
 
-#define ST_DARK              3  /* DARKEN_SCREEN() */
+/*
+    EMPERATO font color sets, the set numbers Set_Font_Style() takes
+    Other palettes have their own sets.
+*/
+enum e_FONT_COLOR_SET
+{
+    fcs_White       =  0,
+    fcs_Black       =  1,
+    fcs_Red         =  2,
+    fcs_Blue_Gray   =  3,
+    fcs_Gold        =  4,
+    fcs_Gold_Tan    =  5,
+    fcs_Dark_Red    =  6,
+    fcs_Light_Brown =  8,
+    fcs_Steel_Blue  =  9,
+    fcs_Blue_Violet = 10,
+    fcs_Teal        = 11,
+    fcs_Custom      = 15   /* filled by Set_Remap_Font_Style() */
+};
 
-#define ST_LIGHT_GRAY 7  /* used for Nodes and Lairs on the Cartographer Screen */
-#define ST_GREEN 140  /* used for Towers on the Cartographer Screen */
+/*
+    EMPERATO colors by use
+*/
+#define ST_LIGHT_GRAY          (PAL_GRAY + 6)          /*   7  Nodes and Lairs on the Cartographer Screen */
+#define ST_GRAY                (PAL_GRAY + 7)          /*   8 */
+#define ST_WHITE               (PAL_GRAY + 14)         /*  15 */
+#define ST_BROWN               (PAL_BROWN + 0)         /*  16  the Neutral Player's cities on the Cartographer Screen */
+#define ST_GREEN               (PAL_GREEN_GRAY + 4)    /* 140  Towers on the Cartographer Screen */
 
-#define ST_GRAY              8
+#define MINIMAP_MARK_COLOR     (PAL_GRAY + 14)         /*  15 */
+#define REDUCED_MAP_BOX_COLOR  (PAL_GRAY + 12)         /*  13 */
 
-#define ST_LIGHT_MAGENTA    13
+// Draw_Unit_Attributes()
+#define DAMAGE_BAR_GREEN       (PAL_BRIGHT_GREEN + 3)   /* 217 */
+#define DAMAGE_BAR_YELLOW      (PAL_BRIGHT_YELLOW + 2)  /* 211 */
+#define DAMAGE_BAR_RED         (PAL_BRIGHT_RED + 2)     /* 202 */
 
-#define ST_WHITE            15
-// "silver" used for experience level rings/circles?
-// same as reduced map box?
-// white/bright white for reduced map mark, and GP/MP font color, and outline/aura color for unit enchantment outline?
+/* ¿ Normal vs. Hero ? */
+#define EXPERIENCE_LEVEL_SILVER
+#define EXPERIENCE_LEVEL_GOLD
+#define EXPERIENCE_LEVEL_RED
 
-#define ST_BROWN            16  /* used for the Neutral Player's cities on the 'Cartographer Screen' */
+// Draw_Road_Build_Path_Line(): the first of 4 colors
+#define ROAD_BUILD_BLUE        (PAL_BLUE + 4)           /* 108-111 */
+#define ROAD_BUILD_RED         (PAL_BRIGHT_RED + 0)     /* 200-203 */
 
-// main palette  EMPERATO
-#define ROAD_BUILD_BLUE     108  /* {108, 109, 110, 111} */
-#define ROAD_BUILD_RED      200  /* {200, 201, 202, 203} */
+// Draw_Spell_Select_List()
+#define SORCERY_BLUE           (PAL_ICE + 4)            /* 172 */
+#define NATURE_GREEN           (PAL_BRIGHT_GREEN + 2)   /* 216 */
+#define CHAOS_RED              (PAL_BRIGHT_RED + 1)     /* 201 */
+#define LIFE_WHITE             (PAL_GRAY + 12)          /*  13 */
+#define DEATH_PURPLE           (PAL_VIOLET + 2)         /* 114 */
 
-// Newgame_Screen_5_Draw_Spells()
-#define SORCERY_BLUE                172
-#define NATURE_GREEN                216
-#define CHAOS_RED                   201
-#define LIFE_WHITE                   13
-#define DEATH_PURPLE                114
+// a banner's color on the Powergraph, Status, Magic and Cartographer screens; banner_flat_colors[] and minimap_banner_colors[] use other shades
+#define BANNER_COLOR_BLUE      (PAL_ICE + 4)            /* 172 */
+#define BANNER_COLOR_GREEN     (PAL_BRIGHT_GREEN + 2)   /* 216 */
+#define BANNER_COLOR_PURPLE    (PAL_PURPLE + 4)         /* 124 */
+#define BANNER_COLOR_RED       (PAL_BRIGHT_RED + 1)     /* 201 */
+#define BANNER_COLOR_YELLOW    (PAL_BRIGHT_YELLOW + 2)  /* 211 */
 
-#define BANNER_COLOR_BLUE                172  // AKA  SORCERY_BLUE
-#define BANNER_COLOR_GREEN               216  // AKA  NATURE_GREEN
-#define BANNER_COLOR_PURPLE              124
-#define BANNER_COLOR_RED                 201  // AKA  CHAOS_RED
-#define BANNER_COLOR_YELLOW              211
-#define BANNER_COLOR_BROWN                50
-#define BANNER_COLOR_BLUE_171            171
-#define BANNER_COLOR_BLUE_172            172
-#define BANNER_COLOR_PURPLE_123          123
-#define BANNER_COLOR_PURPLE_124          124
-#define BANNER_COLOR_PURPLE_205          205
-#define BANNER_COLOR_YELLOW_209          209
-#define BANNER_COLOR_YELLOW_210          210
-#define BANNER_COLOR_YELLOW_211          211
-#define BANNER_COLOR_YELLOW_212          212
-#define BANNER_COLOR_YELLOW_213          213
+// value-suffixed banner names, still used by minimap_banner_colors[], city_banner_remap_colors[] (comments) and Draw_Magic_Screen()
+#define BANNER_COLOR_GREEN_072   (PAL_GREEN + 0)
+#define BANNER_COLOR_BLUE_096    (PAL_SKY_BLUE + 0)
+#define BANNER_COLOR_PURPLE_123  (PAL_PURPLE + 3)
+#define BANNER_COLOR_BLUE_171    (PAL_ICE + 3)
+#define BANNER_COLOR_RED_201     (PAL_BRIGHT_RED + 1)
+#define BANNER_COLOR_PURPLE_205  (PAL_BRIGHT_VIOLET + 1)
+#define BANNER_COLOR_YELLOW_209  (PAL_BRIGHT_YELLOW + 0)
+#define BANNER_COLOR_YELLOW_210  (PAL_BRIGHT_YELLOW + 1)
+#define BANNER_COLOR_GREEN_216   (PAL_BRIGHT_GREEN + 2)
+#define BANNER_COLOR_BROWN_050   (PAL_TAN + 2)
 
-// ¿ which palette ?
-// Production Screen / Build Table
-#define PAL_GREY_DARK  4  // ¿ font color ?
-#define PAL_GREY_LIGHT 5  // ¿ font color ?
+// Draw_Production_Screen2()
+#define PAL_GREY_DARK          (PAL_GRAY + 3)           /*   4 */
+#define PAL_GREY_LIGHT         (PAL_GRAY + 4)           /*   5 */
 
+/*
+    Screen colors: Unit View palette (UNITVIEW.LBX 0, 1, 28 set 244-255: 244-254 turquoise, light to dark, 255 pale turquoise)
+    Draw_Production_Screen2() draws on it.
+*/
 #define PAL_TURQUOISE_LIGHT  244
 #define PAL_TURQUOISE_DARK   248
 #define PAL_TURQUOISE_DIM    251
 #define PAL_TURQUOISE_BRIGHT 255
-
-
-/*
-    EGA / VGA Colors
-        $00 Black
-        $01 Blue
-        $02 Green
-        $03 Cyan
-        $04 Red
-        $05 Magenta
-        $06 Brown
-        $07 White
-        $08 Gray
-        $09 Light Blue
-        $0A Light Green
-        $0B Light Cyan
-        $0C Light Red
-        $0D Light Magenta
-        $0E Yellow
-        $0F Bright White
-*/
 
 
 
@@ -956,13 +950,13 @@ Combat_Figure_Effect(int16_t figure_effect)
 #define CLROFF() { Set_Page_Off();  Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_TRANSPARENT);                  }
 #define CLRON()  { Set_Page_On();   Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_TRANSPARENT);                  }
 
-// MoO2  Darken_Fill()
-// MoO2  Darken_Main_Screen_Background_()
+#define ST_DARK  3  /* Gradient_Fill() fill type: darken through glass block gb_Black_50 (not a color) */
 #define DARKEN_SCREEN()  { Gradient_Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_DARK, ST_NULL, ST_NULL, ST_NULL, ST_NULL); }
 
-// TODO  GUI_String_1 = (char *)Near_Allocate_First(100);
-// TODO  GUI_String_2 = (char *)Near_Allocate_Next(100);
-
+/* CLAUDE */  /* the TODO lines below: the screens write these set-up lines out themselves (e.g. AdvsrScr.c, Allocate_First_Block_Near(100)); no macro needed */
+// TODO  temp_string1 = (char *)Allocate_First_Block_Near(100);
+// TODO  temp_string2 = (char *)Allocate_Next_Block_Near(100);
+/* CLAUDE */  /* see above */
 // TODO  full_screen_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, hotkey_ESC, ST_UNDEFINED);
 // char hotkey_ESC[] = "\x1B";
 

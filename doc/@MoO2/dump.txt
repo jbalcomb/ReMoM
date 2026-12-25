@@ -28936,7 +28936,7 @@ Module: animate
         Locals:
             pointer (4 bytes) picture
 
-    function (0 bytes) Remap_Draw
+    function (0 bytes) Draw_Glassed_Animated_Sprite
     Address: 01:0012B7E1
         Num params: 3
         Return type: void (1 bytes) 

@@ -19,7 +19,7 @@
 #include "../../MoX/src/MOX_UPD.h"
 #include "../../MoX/src/random.h"
 #include "../../MoX/src/Util.h"
-#include "../../MoX/src/EMS/EMS.h"  /* EMMDATAH_Map() used in Do_City_Calculations */
+#include "../../MoX/src/EMS/EMS.h"  /* Map_EMM_Data() used in City_Calculation() */
 
 #include "AIDUDES.h"
 #include "Items.h"
@@ -57,33 +57,22 @@
     _CITIES[].Research
     _CITIES[].Power
 */
-void Do_City_Calculations(int16_t city_idx)
+void City_Calculation(int16_t city_idx)
 {
 
     TRACE_ENTER();
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
     /* OGBUG  every value is stored as a byte: anything of 256+ wraps mod 256 (e.g. production 280 is stored as 24) */
     CITIES_FOOD_UNITS(city_idx, (int8_t)City_Food_Production(city_idx));
     CITIES_PRODUCTION_UNITS(city_idx, (int8_t)City_Production_Production(city_idx));
     CITIES_GOLD_UNITS(city_idx, (uint8_t)City_Gold_Production(city_idx));
-    CITIES_BUILDING_MAINTENANCE(city_idx, (int8_t)City_Gold_Mainanence(city_idx));
+    CITIES_BUILDING_MAINTENANCE(city_idx, (int8_t)City_Gold_Maintenance(city_idx));
     CITIES_RESEARCH_UNITS(city_idx, (int8_t)City_Research_Production(city_idx));
     CITIES_MANA_UNITS(city_idx, (int8_t)City_Mana_Production(city_idx));
-    if(
-        (_CITIES[city_idx].owner_idx != HUMAN_PLAYER_IDX)
-        &&
-        (_CITIES[city_idx].owner_idx != NEUTRAL_PLAYER_IDX)
-    )
+    if((_CITIES[city_idx].owner_idx != HUMAN_PLAYER_IDX) && (_CITIES[city_idx].owner_idx != NEUTRAL_PLAYER_IDX))
     {
         /* OGBUG  the AI difficulty scaling is applied to the stored byte and stored back as a byte: a scaled value of 256+ wraps mod 256 (Impossible x400%: base 64+; Hard x200%: base 128+), e.g. production 70 -> 280 -> 24 */
-        // CITIES_FOOD_UNITS(city_idx,           ( ( _CITIES[city_idx].food_units           * difficulty_modifiers_table[_difficulty].food                 ) / 100 ) );
-        // CITIES_PRODUCTION_UNITS(city_idx,     ( ( _CITIES[city_idx].production_units     * difficulty_modifiers_table[_difficulty].production           ) / 100 ) );
-        // CITIES_MANA_UNITS(city_idx,           ( ( _CITIES[city_idx].mana_units           * difficulty_modifiers_table[_difficulty].mana                 ) / 100 ) );
-        // CITIES_GOLD_UNITS(city_idx,           ( ( _CITIES[city_idx].gold_units           * difficulty_modifiers_table[_difficulty].gold                 ) / 100 ) );
-        // CITIES_RESEARCH_UNITS(city_idx,       ( ( _CITIES[city_idx].research_units       * difficulty_modifiers_table[_difficulty].research             ) / 100 ) );
-        // CITIES_BUILDING_MAINTENANCE(city_idx, ( ( _CITIES[city_idx].building_maintenance * difficulty_modifiers_table[_difficulty].maintenance          ) / 100 ) );
-        /* CLAUDE */  /* REBUG */  /* asm: each byte is read zero-extended (mov al, [es:bx+...] / mov ah, 0), not sign-extended */
         CITIES_FOOD_UNITS(city_idx,           ( ( _CITIES[city_idx].food_units           * difficulty_modifiers_table[_difficulty].food                 ) / 100 ) );
         CITIES_PRODUCTION_UNITS(city_idx,     ( ( _CITIES[city_idx].production_units     * difficulty_modifiers_table[_difficulty].production           ) / 100 ) );
         CITIES_MANA_UNITS(city_idx,           ( ( (uint8_t)_CITIES[city_idx].mana_units           * difficulty_modifiers_table[_difficulty].mana                 ) / 100 ) );
@@ -124,7 +113,7 @@ void Do_City_Calculations(int16_t city_idx)
  * @warning This function mutates global player state in `_players[]` and relies
  *          on globally shared world/event tables.
  */
-void Players_Update_Magic_Power(void)
+void Update_Players_Magic_Power(void)
 {
     int16_t niu_players_power_base_array[NUM_PLAYERS] = { 0, 0, 0, 0, 0, 0 };
     int16_t node_owner_idx = 0;
@@ -157,10 +146,7 @@ void Players_Update_Magic_Power(void)
     {
 
         /* Phase 3a */
-        if(_NODES[itr].owner_idx <= ST_UNDEFINED)
-        {
-            continue;
-        }
+        if(_NODES[itr].owner_idx <= ST_UNDEFINED) { continue; }
     
         /* Phase 3b */
         node_owner_idx = _NODES[itr].owner_idx;
@@ -278,20 +264,11 @@ int16_t Unit_Gold_Upkeep(int16_t unit_idx)
             }
         }
     }
-    if((_UNITS[unit_idx].mutations & UM_UNDEAD) != 0)
-    {
-        unit_gold_upkeep = 0;
-    }
+    if((_UNITS[unit_idx].mutations & UM_UNDEAD) != 0) { unit_gold_upkeep = 0; }
     if(_UNITS[unit_idx].owner_idx != HUMAN_PLAYER_IDX)
     {
-        if(_difficulty == god_Impossible)
-        {
-            unit_gold_upkeep = (unit_gold_upkeep / 2);  /* -50% */
-        }
-        if(_difficulty == god_Hard)
-        {
-            unit_gold_upkeep = ((unit_gold_upkeep * 3) / 4);  /* -25% */
-        }
+        if(_difficulty == god_Impossible) { unit_gold_upkeep = (unit_gold_upkeep / 2);  /* -50% */ }
+        if(_difficulty == god_Hard) { unit_gold_upkeep = ((unit_gold_upkeep * 3) / 4);  /* -25% */ }
     }
     return unit_gold_upkeep;
 }
@@ -317,10 +294,7 @@ int16_t Player_Armies_Gold_Upkeep(int16_t player_idx)
 
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
-        if(_UNITS[itr_units].owner_idx == player_idx)
-        {
-            gold_upkeep_cost += Unit_Gold_Upkeep(itr_units);
-        }
+        if(_UNITS[itr_units].owner_idx == player_idx) { gold_upkeep_cost += Unit_Gold_Upkeep(itr_units); }
     }
 
     gold_upkeep_cost -= fame_points;
@@ -331,7 +305,6 @@ int16_t Player_Armies_Gold_Upkeep(int16_t player_idx)
 }
 
 // WZD o120p05
-// drake178: WIZ_ArmyUpkeep_Food()
 /*
     Calculate Normal Units Food Maintenance
     Normal Units
@@ -366,16 +339,15 @@ int16_t Player_Armies_Food_Upkeep(int16_t player_idx)
 
 
 // WZD o120p06
-// drake178: WIZ_GetNUCounts()
 /*
 */
 /*
 
 */
-void Players_Normal_Units(int16_t normal_units[])
+void N_Player_Normal_Units(int16_t normal_units[])
 {
-    int16_t itr_players = 0;  // _SI_
-    int16_t itr_units = 0;  // _SI_
+    int16_t itr_players = 0;
+    int16_t itr_units = 0;
 
     for(itr_players = 0; itr_players < NUM_PLAYERS; itr_players++)
     {
@@ -387,15 +359,6 @@ void Players_Normal_Units(int16_t normal_units[])
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
 
-        /* CLAUDE */  /* REBUG */  /* asm: no skip for dead units (owner_idx -1 / wp -1); the normal_units[-1] write it hid is bounded below */
-        // /* HACK */  if(
-        // /* HACK */      (_UNITS[itr_units].owner_idx == ST_UNDEFINED)
-        // /* HACK */      ||
-        // /* HACK */      (_UNITS[itr_units].wp == ST_UNDEFINED)
-        // /* HACK */  )
-        // /* HACK */  {
-        // /* HACK */      continue;
-        // /* HACK */  }
 
         if(
             ((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_FANTASTIC) == 0)
@@ -403,7 +366,7 @@ void Players_Normal_Units(int16_t normal_units[])
             (_UNITS[itr_units].type > ut_Chosen)
             &&
             // (_UNITS[itr_units].owner_idx < _num_players)
-            (_UNITS[itr_units].owner_idx <= _num_players)  /* CLAUDE */  /* REBUG */  /* asm: cmp ax, [_num_players] / jg @@NextUnit */
+            (_UNITS[itr_units].owner_idx <= _num_players)
             &&
             ((_UNITS[itr_units].mutations & UM_UNDEAD) == 0)
         )
@@ -469,7 +432,7 @@ void Player_Resource_Income_Total(int16_t player_idx, int16_t * gold_total, int1
         return;
     }
 
-    mana_expense = Player_Armies_And_Enchantments_Mana_Upkeep(player_idx);
+    mana_expense = Player_Mana_Upkeep(player_idx);
 
     gold_expense = Player_Armies_Gold_Upkeep(player_idx);
 
@@ -538,7 +501,7 @@ void Player_Resource_Income_Total(int16_t player_idx, int16_t * gold_total, int1
         Overland Enchantments
         -50% for Channeler
 */
-int16_t Player_Armies_And_Enchantments_Mana_Upkeep(int16_t player_idx)
+int16_t Player_Mana_Upkeep(int16_t player_idx)
 {
     int16_t mana_upkeep_cost = 0;
     int16_t itr_units = 0;
@@ -579,7 +542,6 @@ int16_t Player_Armies_And_Enchantments_Mana_Upkeep(int16_t player_idx)
 }
 
 // WZD o120p09
-// drake178: UNIT_GetManaUpkeep()
 /*
 
     +50% Undead Fantastic Unit
@@ -597,26 +559,16 @@ int16_t Unit_Mana_Upkeep(int16_t unit_idx)
 
     if((_unit_type_table[_UNITS[unit_idx].type].Abilities & UA_FANTASTIC) != 0)
     {
-        if((_UNITS[unit_idx].mutations & UM_UNDEAD) != 0)
-        {
-            mana_upkeep += ((_unit_type_table[_UNITS[unit_idx].type].Upkeep * 3) / 2);  /* + 50% */
-        }
-        else
-        {
-            mana_upkeep += _unit_type_table[_UNITS[unit_idx].type].Upkeep;
-        }
+        if((_UNITS[unit_idx].mutations & UM_UNDEAD) != 0) { mana_upkeep += ((_unit_type_table[_UNITS[unit_idx].type].Upkeep * 3) / 2);  /* + 50% */ }
+        else { mana_upkeep += _unit_type_table[_UNITS[unit_idx].type].Upkeep; }
     }
 
-    // TODO  ¿ Torin The Chosen has no mana upkeep ?  ¿ why not just get it from the table ?
-    if((_UNITS[unit_idx].type & 0x22) == 0)  /* _Chosen */
+    if(_UNITS[unit_idx].type == ut_Chosen)
     {
         mana_upkeep += _unit_type_table[_UNITS[unit_idx].type].Upkeep;
     }
 
-    if(
-        (_UNITS[unit_idx].owner_idx < _num_players) &&
-        (_players[_UNITS[unit_idx].owner_idx].conjurer > 0)
-    )
+    if((_UNITS[unit_idx].owner_idx < _num_players) && (_players[_UNITS[unit_idx].owner_idx].conjurer > 0))
     {
         mana_upkeep = (((mana_upkeep * 3) + 3) / 4);
     }
@@ -627,19 +579,11 @@ int16_t Unit_Mana_Upkeep(int16_t unit_idx)
 
         if(Enchant_Bit == 1)
         {
+
             mana_upkeep += unit_enchantment_upkeep_table[itr_unit_enchantments];
 
-            // TODO  sup? different than the logic elsewhere of iterating over the bit placement?
-// mov     ax, [bp+Enchants_HI]
-// mov     dx, [bp+Enchants_LO]
-// sar     ax, 1
-// rcr     dx, 1
-// mov     [bp+Enchants_HI], ax
-// mov     [bp+Enchants_LO], dx
-            // Enchants_LO >>= Enchants_LO;
-            unit_enchantments = (unit_enchantments >> 1);
-
         }
+        unit_enchantments = (unit_enchantments >> 1);
 
     }
 
@@ -647,7 +591,6 @@ int16_t Unit_Mana_Upkeep(int16_t unit_idx)
 }
 
 // WZD o120p10
-// drake178: CTY_EnchantsUpkeep()
 int16_t Player_City_Enchantments_Upkeep(int16_t city_idx, int16_t player_idx)
 {
     int16_t mana_upkeep;
@@ -661,17 +604,13 @@ int16_t Player_City_Enchantments_Upkeep(int16_t city_idx, int16_t player_idx)
     // NOTE: the city_enchantment_upkeep_table has the 25 enchantments plus Nightshade
     for(itr_city_enchantments = 0; itr_city_enchantments < NUM_CITY_ENCHANTMENTS; itr_city_enchantments++)
     {
-        if(city_enchantments[itr_city_enchantments] == (player_idx + 1))
-        {
-            mana_upkeep += city_enchantment_upkeep_table[itr_city_enchantments];
-        }
+        if(city_enchantments[itr_city_enchantments] == (player_idx + 1)) { mana_upkeep += city_enchantment_upkeep_table[itr_city_enchantments]; }
     }
 
     return mana_upkeep;
 }
 
 // WZD o120p11
-// drake178: WIZ_GlobalsUpkeep()
 int16_t Player_Overland_Enchantments_Upkeep(int16_t player_idx)
 {
     int16_t mana_upkeep;
@@ -684,10 +623,7 @@ int16_t Player_Overland_Enchantments_Upkeep(int16_t player_idx)
 
     for(itr_overland_enchantments = 0; itr_overland_enchantments < NUM_OVERLAND_ENCHANTMENTS; itr_overland_enchantments++)
     {
-        if(overland_enchantments[itr_overland_enchantments] > 0)
-        {
-            mana_upkeep += overland_enchantment_upkeep_table[itr_overland_enchantments];
-        }
+        if(overland_enchantments[itr_overland_enchantments] > 0) { mana_upkeep += overland_enchantment_upkeep_table[itr_overland_enchantments]; }
     }
 
     return mana_upkeep;
@@ -695,21 +631,15 @@ int16_t Player_Overland_Enchantments_Upkeep(int16_t player_idx)
 
 
 // WZD o120p12
-// drake178: UU_UNIT_OnSameTile()
-// UU_UNIT_OnSameTile()
+/* ST_TRUE when the two units are on the same square (wx, wy and wp), else ST_FALSE. */
+/* OGBUG: dead code -- no caller */
+int16_t Units_In_Same_Place(int16_t unit_idx_1, int16_t unit_idx_2)
+{
+    if((_UNITS[unit_idx_1].wx == _UNITS[unit_idx_2].wx) && (_UNITS[unit_idx_1].wy == _UNITS[unit_idx_2].wy) && (_UNITS[unit_idx_1].wp == _UNITS[unit_idx_2].wp)) { return ST_TRUE; } else { return ST_FALSE; }
+}
 
 // WZD o120p13
-// drake178: UNIT_MarkRemoved()
-/*
-; marks a unit as dead or dismissed in the unit table
-; (owner -1, plane -1), to be cleared up at the end of
-; the turn - type 1 is dismissal, 2 is irreversible
-;
-; BUG: does not set the hero index in the unit table
-; to -1, which is used by this same function to
-; determine if the unit is an active hero; if called
-; again by accident this will likely corrupt memory
-*/
+/* OGBUG: the asm reads s_UNIT.Hero_Slot ten times and never writes it, so a second call for the same unit clears that hero slot again (items, unit_idx, saved level) */
 /*
     undefines owner and plane, resets level, sets finished
 Kill Type:
@@ -746,7 +676,7 @@ e.g.,
         AI_Kill_Lame_Units()
             |-> Kill_Unit(troops[itr_troops], 0);
 
-    Combat_City_Capture()
+    Resolve_Capture()
         |-> Kill_Unit(unit_idx, 0)
 
     Evict_Weakest_Unit()
@@ -833,7 +763,7 @@ void Kill_Unit(int16_t unit_idx, int16_t kill_type)
 
                 }
 
-                _HEROES2[_UNITS[unit_idx].owner_idx]->heroes[_UNITS[unit_idx].type].Level = _UNITS[unit_idx].Level;
+                _HEROES2[_UNITS[unit_idx].owner_idx]->heroes[_UNITS[unit_idx].type].Level = -(_UNITS[unit_idx].Level + 1);
 
             }
             else  /* type 2 */
@@ -855,20 +785,41 @@ void Kill_Unit(int16_t unit_idx, int16_t kill_type)
 
 
 // WZD o120p14
-// drake178: UU_BYTE_SortDescnd()
-// UU_BYTE_SortDescnd()
+/* Insertion sort of a signed byte array, largest first. */
+/* OGBUG: dead code -- no caller */
+void Sort_Bytes_Descending(int8_t * byte_array, int16_t array_length)
+{
+    int8_t comparison_value = 0;
+    int8_t prev_byte_value = 0;
+    int16_t byte_index = 0;
+    int8_t byte_value = 0;
+    int8_t prev_index = 0;  /* OGBUG: a signed byte, so an array longer than 128 is sorted wrong */
+    for(byte_index = 1; byte_index < array_length; byte_index++)
+    {
+        byte_value = byte_array[byte_index];
+        prev_index = (int8_t)(byte_index - 1);
+        prev_byte_value = byte_array[prev_index];
+        comparison_value = byte_value;
+        while((prev_index > -1) && (prev_byte_value < comparison_value))
+        {
+            byte_array[prev_index + 1] = byte_array[prev_index];
+            prev_index--;
+            if(prev_index > -1) { prev_byte_value = byte_array[prev_index]; }
+        }
+        byte_array[prev_index + 1] = byte_value;
+    }
+}
 
 // WZD o120p15
-// drake178: TILE_GetUnits()
 /*
     in_out of count and array of units
     same wx, wy, wp
     no Towers
     not Disbanded/Dead
 */
-void Army_At_Square_1(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count, int16_t troops[])
+void Army_At_Square(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count, int16_t troops[])
 {
-    int16_t itr_units = 0;  // _DX_
+    int16_t itr_units = 0;
 
     *troop_count = 0;
 
@@ -898,8 +849,27 @@ void Army_At_Square_1(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count,
 
 
 // WZD o120p16
-// drake178: UU_WIZ_GetReligion()
-// UU_WIZ_GetReligion()
+/* The sum, over the player's cities and their first 36 buildings, of each building's AIVal_Religion times its bldg_status. */
+/* OGBUG: dead code -- no caller */
+int16_t Player_Religion_Value(int16_t player_idx)
+{
+    int16_t religion_value = 0;
+    int16_t itr_cities = 0;
+    int16_t itr_buildings = 0;
+    religion_value = 0;
+    for(itr_cities = 0; itr_cities < _cities; itr_cities++)
+    {
+        if(_CITIES[itr_cities].owner_idx == player_idx)
+        {
+            for(itr_buildings = 0; itr_buildings < 36; itr_buildings++)
+            {
+                /* OGBUG: multiplies by the status value, so a removed building (bs_Removed, 2) counts twice and a replaced one (bs_Replaced, 0) not at all */
+                if(_CITIES[itr_cities].bldg_status[itr_buildings] >= bs_Built) { religion_value += (_CITIES[itr_cities].bldg_status[itr_buildings] * bldg_data_table[itr_buildings].AIVal_Religion); }
+            }
+        }
+    }
+    return religion_value;
+}
 
 
 // WZD o120p17
@@ -937,30 +907,18 @@ void Player_Magic_Power_Distribution(int16_t * mana_points, int16_t * skill_poin
 
     if( (_players[player_idx].research_ratio == 0) && (research_portion > 0) )
     {
-        if(_players[player_idx].skill_ratio == 0)
-        {
-            mana_portion += research_portion;
-        }
-        else
-        {
-            skill_portion += research_portion;
-        }
+        if(_players[player_idx].skill_ratio == 0) { mana_portion += research_portion; }
+        else { skill_portion += research_portion; }
         research_portion = 0;
     }
 
-    if(_players[player_idx].mana_focusing > 0)
-    {
-        mana_portion += (mana_portion / 4);  /* +25% */
-    }
+    if(_players[player_idx].mana_focusing > 0) { mana_portion += (mana_portion / 4);  /* +25% */ }
 
     city_research_points = 0;
 
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
-        if(_CITIES[itr_cities].owner_idx == player_idx)
-        {
-            city_research_points += _CITIES[itr_cities].research_units;
-        }
+        if(_CITIES[itr_cities].owner_idx == player_idx) { city_research_points += _CITIES[itr_cities].research_units; }
     }
 
     research_portion += city_research_points;
@@ -987,7 +945,6 @@ void Player_Magic_Power_Distribution(int16_t * mana_points, int16_t * skill_poin
 }
 
 // WZD o120p18
-// drake178: WIZ_GetPwrIncomes()
 /*
 Get_Power_Incomes()
 XREF:
@@ -996,14 +953,14 @@ Player_Resource_Income_Total()
 
 j_Get_Power_Incomes()
 XREF:
-    Magic_Screen_Draw()
+    Draw_Magic_Screen()
     WIZ_PowerIncomes()
     AI_Research_Picker()
 
 Player_Resource_Income_Total()
 XREF:
     Main_Screen()
-    Main_Screen_Draw_Summary_Window()
+    Draw_Summary_Window()
     AI_Tax_And_Farmers()
     AI_Spell_Select()
     AI_Balance_Upkeep()
@@ -1055,24 +1012,15 @@ int16_t Player_Spell_Research_Bonus(int16_t player_idx, int16_t spell_idx)
 
     magic_realm = spell_data_table[spell_idx].magic_realm;
 
-    if(_players[player_idx].sage_master > 0)
-    {
-        research_bonus_percentage += 25;
-    }
+    if(_players[player_idx].sage_master > 0) { research_bonus_percentage += 25; }
 
-    if((_players[player_idx].conjurer > 0) && (spell_data_table[spell_idx].type == scc_Summoning))
-    {
-        research_bonus_percentage += 25;
-    }
+    if((_players[player_idx].conjurer > 0) && (spell_data_table[spell_idx].type == scc_Summoning)) { research_bonus_percentage += 25; }
 
     switch(magic_realm)
     {
         case 0:  /* Nature */
         {
-            if(_players[player_idx].nature_mastery > 0)
-            {
-                research_bonus_percentage += 15;
-            }
+            if(_players[player_idx].nature_mastery > 0) { research_bonus_percentage += 15; }
             if(_players[player_idx].spellranks[sbr_Nature] > 7)
             {
                 research_bonus_percentage += ((_players[player_idx].spellranks[sbr_Nature] - 7) * 10);
@@ -1080,10 +1028,7 @@ int16_t Player_Spell_Research_Bonus(int16_t player_idx, int16_t spell_idx)
         } break;
         case 1:  /* Sorcery */
         {
-            if(_players[player_idx].sorcery_mastery > 0)
-            {
-                research_bonus_percentage += 15;
-            }
+            if(_players[player_idx].sorcery_mastery > 0) { research_bonus_percentage += 15; }
             if(_players[player_idx].spellranks[sbr_Sorcery] > 7)
             {
                 research_bonus_percentage += ((_players[player_idx].spellranks[sbr_Sorcery] - 7) * 10);
@@ -1091,10 +1036,7 @@ int16_t Player_Spell_Research_Bonus(int16_t player_idx, int16_t spell_idx)
         } break;
         case 2:  /* Chaos */
         {
-            if(_players[player_idx].chaos_mastery > 0)
-            {
-                research_bonus_percentage += 15;
-            }
+            if(_players[player_idx].chaos_mastery > 0) { research_bonus_percentage += 15; }
             if(_players[player_idx].spellranks[sbr_Chaos] > 7)
             {
                 research_bonus_percentage += ((_players[player_idx].spellranks[sbr_Chaos] - 7) * 10);
@@ -1102,10 +1044,7 @@ int16_t Player_Spell_Research_Bonus(int16_t player_idx, int16_t spell_idx)
         } break;
         case 3:  /* Life */
         {
-            if(_players[player_idx].spellranks[sbr_Life] > 7)
-            {
-                research_bonus_percentage += ((_players[player_idx].spellranks[sbr_Life] - 7) * 10);
-            }
+            if(_players[player_idx].spellranks[sbr_Life] > 7) { research_bonus_percentage += ((_players[player_idx].spellranks[sbr_Life] - 7) * 10); }
         } break;
         case 4:  /* Death */
         {
@@ -1116,10 +1055,7 @@ int16_t Player_Spell_Research_Bonus(int16_t player_idx, int16_t spell_idx)
         } break;
         case 5:  /* Arcane */
         {
-            if(_players[player_idx].runemaster > 0)
-            {
-                research_bonus_percentage += 25;
-            }
+            if(_players[player_idx].runemaster > 0) { research_bonus_percentage += 25; }
         } break;
     }
 
@@ -1127,7 +1063,6 @@ int16_t Player_Spell_Research_Bonus(int16_t player_idx, int16_t spell_idx)
 }
 
 // WZD o120p20
-// drake178: WIZ_GetFame()
 /*
     Calculate Fame Points
         Hero - Legendary
@@ -1138,11 +1073,9 @@ int16_t Player_Spell_Research_Bonus(int16_t player_idx, int16_t spell_idx)
 */
 int16_t Player_Fame(int16_t player_idx)
 {
-    int16_t hero_unit_idx;
-    int16_t fame_points;
-    int16_t itr_heroes;
-
-    int16_t hero_unit_type;  // DNE in Dasm
+    int16_t hero_unit_idx = 0;
+    int16_t fame_points = 0;
+    int16_t itr_heroes = 0;
 
     fame_points = 0;
 
@@ -1151,30 +1084,17 @@ int16_t Player_Fame(int16_t player_idx)
         if(_players[player_idx].Heroes[itr_heroes].unit_idx > -1)
         {
             hero_unit_idx = _players[player_idx].Heroes[itr_heroes].unit_idx;
-            hero_unit_type = _UNITS[hero_unit_idx].type;
-// TODO              // p_heroes + (player_idx * 35 hero structs) + (type * sizeof s_HERO) + offset in struct to Abilities_LO
-// TODO              if( ((((struct s_HERO *)( (p0_heroes + (player_idx * sizeof(p0_heroes))) + (_UNITS[_players[player_idx].Heroes[itr_heroes].unit_idx].type * sizeof(struct s_HERO)) ))->Abilities_LO) & 0x08) != 0 )  /* Ab_Legendary */
-// TODO              {
-// TODO                  fame_points += ((_UNITS[hero_unit_idx].Level + 1) * 3);
-// TODO              }
-// TODO              if( ((((struct s_HERO *)( (p0_heroes + (player_idx * sizeof(p0_heroes))) + (_UNITS[_players[player_idx].Heroes[itr_heroes].unit_idx].type * sizeof(struct s_HERO)) ))->Abilities_LO) & 0x10) != 0 )  /* Ab_Legendary2 */
-// TODO              {
-// TODO                  fame_points += (((_UNITS[hero_unit_idx].Level + 1) * 9) / 2);
-// TODO              }
+            if((_HEROES2[player_idx]->heroes[_UNITS[hero_unit_idx].type].abilities & HSA_LEGENDARY) != 0)
+            {
+                fame_points += ((_UNITS[hero_unit_idx].Level + 1) * 3);
+            }
+            if((_HEROES2[player_idx]->heroes[_UNITS[hero_unit_idx].type].abilities & HSA_LEGENDARY2) != 0)
+            {
+                fame_points += (((_UNITS[hero_unit_idx].Level + 1) * 9) / 2);
+            }
         }
     }
 
-// mov     ax, _DI_player_idx
-// mov     dx, 4C8h
-// imul    dx
-// mov     bx, ax
-// cmp     [_players.Globals.Just_Cause+bx], 0
-// ...
-// cmp     [byte ptr bx-5CA2h], 0
-// ...
-// ~== ((address of _players + (offset to .Globals.Just_Cause)) + (player_idx * sizeof(s_WIZARD)
-    // if(_players[player_idx].Globals.Just_Cause > 0)
-    // if(_players[player_idx].Globals[0x12] > 0)  /* Just_Cause */
     if(_players[player_idx].Globals[JUST_CAUSE] > 0)  /* Just_Cause */
     {
         fame_points += 10;
@@ -1187,13 +1107,10 @@ int16_t Player_Fame(int16_t player_idx)
 
 
 // WZD o120p21
-/*
-
-*/
 int16_t Hero_Slot_Open(int16_t player_idx)
 {
-    int16_t hero_slot_idx;  // _SI_
-    int16_t itr;  // _CX_
+    int16_t hero_slot_idx;
+    int16_t itr;
 
     hero_slot_idx = ST_UNDEFINED;
 
@@ -1211,8 +1128,7 @@ int16_t Hero_Slot_Open(int16_t player_idx)
 
 
 // WZD o120p22
-// drake178: CTY_GetGoldUpkeep()
-int16_t City_Gold_Mainanence(int16_t city_idx)
+int16_t City_Gold_Maintenance(int16_t city_idx)
 {
     int16_t gold_units = 0;
     int16_t itr = 0;
@@ -1223,15 +1139,9 @@ int16_t City_Gold_Mainanence(int16_t city_idx)
 
     for(itr = 0; itr < NUM_BUILDINGS; itr++)
     {
-        if(
-            (_CITIES[city_idx].bldg_status[itr] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[itr] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[itr] == bs_Built) || (_CITIES[city_idx].bldg_status[itr] == bs_Replaced))
         {
-            if(bldg_data_table[itr].maintenance_cost != 0)
-            {
-                gold_units += abs(bldg_data_table[itr].maintenance_cost);
-            }
+            if(bldg_data_table[itr].maintenance_cost != 0) { gold_units += abs(bldg_data_table[itr].maintenance_cost); }
         }
     }
 
@@ -1252,19 +1162,13 @@ int16_t Calc_Unit_Level(int16_t unit_idx)
     {
         for(itr = 0; itr < 4; itr++)
         {
-            if(_UNITS[unit_idx].XP >= TBL_Experience[itr])
-            {
-                level = itr;
-            }
+            if(_UNITS[unit_idx].XP >= TBL_Experience[itr]) { level = itr; }
         }
         if(_UNITS[unit_idx].Hero_Slot > -1)
         {
             for(itr = 4; itr < 9; itr++)
             {
-                if(_UNITS[unit_idx].XP >= TBL_Experience[itr])
-                {
-                    level = itr;
-                }
+                if(_UNITS[unit_idx].XP >= TBL_Experience[itr]) { level = itr; }
             }
             SETMAX(_UNITS[unit_idx].XP, TBL_Experience[HL_DEMIGOD]);
         }
@@ -1273,27 +1177,13 @@ int16_t Calc_Unit_Level(int16_t unit_idx)
             SETMAX(_UNITS[unit_idx].XP, TBL_Experience[UL_ELITE]);
         }
         // ¿ cancel 'Heroism' 'Unit Enchantment' if the Unit has naturally attained the 'Elite Experience Level' ?
-        if(
-            (level >= UL_ELITE)
-            &&
-            ((_UNITS[unit_idx].enchantments & UE_HEROISM) != 0)
-        )
+        if((level >= UL_ELITE) && ((_UNITS[unit_idx].enchantments & UE_HEROISM) != 0))
         {
             _UNITS[unit_idx].enchantments = (_UNITS[unit_idx].enchantments ^ UE_HEROISM);
         }
         // apply 'Heroism' 'Unit Enchantment'
-        if(
-            ((_UNITS[unit_idx].enchantments & UE_HEROISM) != 0)
-            &&
-            (level < UL_ELITE)
-        )
-        {
-            level = UL_ELITE;
-        }
-        if(_players[_UNITS[unit_idx].owner_idx].warlord > 0)
-        {
-            level += 1;
-        }
+        if(((_UNITS[unit_idx].enchantments & UE_HEROISM) != 0) && (level < UL_ELITE)) { level = UL_ELITE; }
+        if(_players[_UNITS[unit_idx].owner_idx].warlord > 0) { level += 1; }
         if(
             (_players[_UNITS[unit_idx].owner_idx].Globals[CRUSADE] > 0)
             &&
@@ -1319,37 +1209,22 @@ int16_t Unit_Base_Level(int16_t unit_idx)
     {
         for(itr = 0; itr < 4; itr++)
         {
-            if(_UNITS[unit_idx].XP >= TBL_Experience[itr])
-            {
-                level = itr;
-            }
+            if(_UNITS[unit_idx].XP >= TBL_Experience[itr]) { level = itr; }
         }
         if(_UNITS[unit_idx].Hero_Slot <= -1)
         {
-            if(_UNITS[unit_idx].XP >= TBL_Experience[UL_ELITE])
-            {
-                _UNITS[unit_idx].XP = TBL_Experience[UL_ELITE];
-            }
+            if(_UNITS[unit_idx].XP >= TBL_Experience[UL_ELITE]) { _UNITS[unit_idx].XP = TBL_Experience[UL_ELITE]; }
         }
         else
         {
             for(itr = 4; itr < 9; itr++)
             {
-                if(_UNITS[unit_idx].XP >= TBL_Experience[itr])
-                {
-                    level = itr;
-                }
+                if(_UNITS[unit_idx].XP >= TBL_Experience[itr]) { level = itr; }
             }
-            if(_UNITS[unit_idx].XP >= TBL_Experience[HL_DEMIGOD])
-            {
-                _UNITS[unit_idx].XP = TBL_Experience[HL_DEMIGOD];
-            }
+            if(_UNITS[unit_idx].XP >= TBL_Experience[HL_DEMIGOD]) { _UNITS[unit_idx].XP = TBL_Experience[HL_DEMIGOD]; }
         }
     }
-    if(level > UNIT_LEVEL_MAX)
-    {
-        level = UNIT_LEVEL_MAX;
-    }
+    if(level > UNIT_LEVEL_MAX) { level = UNIT_LEVEL_MAX; }
     return level;
 }
 
@@ -1358,22 +1233,10 @@ int16_t Unit_Base_Level(int16_t unit_idx)
 void Evict_Unit_With_Message(int16_t unit_idx)
 {
     int16_t owner_was_human_player = 0;
-    if(_UNITS[unit_idx].owner_idx != HUMAN_PLAYER_IDX)
-    {
-        owner_was_human_player = ST_FALSE;
-    }
-    else
-    {
-        owner_was_human_player = ST_TRUE;
-    }
+    if(_UNITS[unit_idx].owner_idx != HUMAN_PLAYER_IDX) { owner_was_human_player = ST_FALSE; }
+    else { owner_was_human_player = ST_TRUE; }
     Evict_Unit(unit_idx);
-    if(
-        (_UNITS[unit_idx].owner_idx == ST_UNDEFINED)
-        &&
-        (owner_was_human_player == ST_TRUE)
-        &&
-        (msg_unit_lost_ctr < 20)
-    )
+    if((_UNITS[unit_idx].owner_idx == ST_UNDEFINED) && (owner_was_human_player == ST_TRUE) && (msg_unit_lost_ctr < 20))
     {
         msg_unit_lost[msg_unit_lost_ctr].Unit_Type = _UNITS[unit_idx].type;
         msg_unit_lost[msg_unit_lost_ctr].Cause = 3;
@@ -1394,7 +1257,7 @@ void Evict_Unit_With_Message(int16_t unit_idx)
  *
  * Selection algorithm:
  * 1. Read the acting unit's coordinates (@c wx/@c wy/@c wp).
- * 2. Gather all units on that square via @c Army_At_Square_1().
+ * 2. Gather all units on that square via @c Army_At_Square().
  * 3. If troop count exceeds @c MAX_STACK, compute score per unit as:
  *    @code
  *    Unit_Gold_Upkeep(unit) + Unit_Mana_Upkeep(unit) + unit_level
@@ -1418,7 +1281,7 @@ void Evict_Unit_With_Message(int16_t unit_idx)
  * @note Neutral and non-neutral removals use different paths, which affects
  *       downstream reporting/logging behavior.
  *
- * @see Army_At_Square_1(), Evict_Unit_With_Message(), Kill_Unit(), Unit_Gold_Upkeep(), Unit_Mana_Upkeep()
+ * @see Army_At_Square(), Evict_Unit_With_Message(), Kill_Unit(), Unit_Gold_Upkeep(), Unit_Mana_Upkeep()
  */
 void Evict_Weakest_Unit(int16_t unit_idx)
 {
@@ -1436,7 +1299,7 @@ void Evict_Weakest_Unit(int16_t unit_idx)
     unit_wx = _UNITS[unit_idx].wx;
     unit_wy = _UNITS[unit_idx].wy;
     unit_wp = _UNITS[unit_idx].wp;
-    Army_At_Square_1(UNITX(), UNITY(), UNITP(), &troop_count, &troops[0]);
+    Army_At_Square(UNITX(), UNITY(), UNITP(), &troop_count, &troops[0]);
     if(troop_count > MAX_STACK)
     {
         for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
@@ -1449,14 +1312,8 @@ void Evict_Weakest_Unit(int16_t unit_idx)
                 lowest_trooper_idx = troops[itr_troops];
             }
         }
-        if(_UNITS[lowest_trooper_idx].owner_idx != NEUTRAL_PLAYER_IDX)
-        {
-            Evict_Unit_With_Message(lowest_trooper_idx);
-        }
-        else
-        {
-            Kill_Unit(lowest_trooper_idx, kt_Dismissed);
-        }
+        if(_UNITS[lowest_trooper_idx].owner_idx != NEUTRAL_PLAYER_IDX) { Evict_Unit_With_Message(lowest_trooper_idx); }
+        else { Kill_Unit(lowest_trooper_idx, kt_Dismissed); }
     }
 }
 
@@ -1467,42 +1324,21 @@ void Evict_Weakest_Unit(int16_t unit_idx)
 */
 
 // WZD o142p01
-// drake178: TILE_CreateRoad()
-/*
-; creates a road on the square, setting the corresponding
-; movement allowances, and removing the enchanted road
-; flag if set, but then also enchanting the road if the
-; square is on Myrror
-*/
 void Make_Road(int16_t wx, int16_t wy, int16_t wp)
 {
-
-    EMMDATAH_Map();  // ; maps the EMM Data block into the page frame
-
+    Map_EMM_Data();
     movement_mode_cost_maps[wp].UU_MvMd.moves2[((wy * WORLD_WIDTH) + wx)] = 1;
     movement_mode_cost_maps[wp].walking.moves2[((wy * WORLD_WIDTH) + wx)] = 1;
     movement_mode_cost_maps[wp].forester.moves2[((wy * WORLD_WIDTH) + wx)] = 1;
     movement_mode_cost_maps[wp].mountaineer.moves2[((wy * WORLD_WIDTH) + wx)] = 1;
     movement_mode_cost_maps[wp].swimming.moves2[((wy * WORLD_WIDTH) + wx)] = 1;
-
     _map_square_flags[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] |= MSF_ROAD;
-
     _map_square_flags[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] &= ~(MSF_EROAD);
-
-    if(wp == MYRROR_PLANE)
-    {
-        Make_Road_Enchanted(wx, wy, wp);
-    }
-
+    if(wp == MYRROR_PLANE) { Make_Road_Enchanted(wx, wy, wp); }
 }
 
 
 // WZD o142p02
-// drake178: TILE_EnchantRoad()
-/*
-; changes a regular road on a square to an enchanted one,
-; or does nothing if there is no road on the square
-*/
 /*
     changes a normal road to an enchant road
 
@@ -1513,33 +1349,20 @@ XREF:
 */
 void Make_Road_Enchanted(int16_t wx, int16_t wy, int16_t wp)
 {
-
-    EMMDATAH_Map();
-
+    Map_EMM_Data();
     if((_map_square_flags[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] & MSF_ROAD) != 0)
     {
-
         _map_square_flags[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] |= MSF_EROAD;
-
         movement_mode_cost_maps[wp].UU_MvMd.moves2[((wy * WORLD_WIDTH) + wx)] = 0;
-
         movement_mode_cost_maps[wp].walking.moves2[((wy * WORLD_WIDTH) + wx)] = 0;
-
         movement_mode_cost_maps[wp].forester.moves2[((wy * WORLD_WIDTH) + wx)] = 0;
-
         movement_mode_cost_maps[wp].mountaineer.moves2[((wy * WORLD_WIDTH) + wx)] = 0;
-
         movement_mode_cost_maps[wp].swimming.moves2[((wy * WORLD_WIDTH) + wx)] = 0;
-        
-        // NOT  movement_mode_cost_maps[wp].swimming.moves2[((wy * WORLD_WIDTH) + wx)] = 0;
-        
     }
-
 }
 
 
 // WZD o142p03
-// drake178: LD_TILE_ResUpdate()
 /*
 ; Legacy Development function, can be removed
 ;
@@ -1551,14 +1374,11 @@ void o142p03_empty_function(int16_t wx, int16_t wy, int16_t wp)
 }
 
 // WZD o142p04
-// LD_CTY_ResRefresh()
 /*
-; Legacy Development function, can be removed
-;
-; would update some aspect of some resource on every
-; square of every catchment area (including corners)
+Legacy Development function, can be removed
+would update some aspect of some resource on every square of every catchment area (including corners)
 */
-void NOOP_Current_Player_All_City_Areas(void)
+void Update_Human_City_Areas(void)
 {
     int16_t Max_Distance;
     int16_t city_area_square_wy;
@@ -1566,8 +1386,8 @@ void NOOP_Current_Player_All_City_Areas(void)
     int16_t city_wp;
     int16_t city_wy;
     int16_t city_wx;
-    int16_t itr_cities;  // _SI_
-    int16_t city_area_square_wx;  // _DI_
+    int16_t itr_cities;
+    int16_t city_area_square_wx;
 
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
@@ -1584,23 +1404,13 @@ void NOOP_Current_Player_All_City_Areas(void)
             
             for((city_area_square_wy = (city_wy - Max_Distance)); ((city_wy + Max_Distance + 1) > city_area_square_wy); city_area_square_wy++)
             {
-                if(
-                    (city_area_square_wy >= 0)
-                    &&
-                    (city_area_square_wy < WORLD_HEIGHT)
-                )
+                if((city_area_square_wy >= 0) && (city_area_square_wy < WORLD_HEIGHT))
                 {
                     for((city_area_x = (city_wx - Max_Distance));  ((city_wx + Max_Distance + 1) > city_area_x); city_area_x++)
                     {
                         city_area_square_wx = city_area_x;
-                        if(city_area_square_wx < 0)
-                        {
-                            city_area_square_wx += WORLD_WIDTH;
-                        }
-                        if(city_area_square_wx >= WORLD_WIDTH)
-                        {
-                            city_area_square_wx = WORLD_WIDTH;
-                        }
+                        if(city_area_square_wx < 0) { city_area_square_wx += WORLD_WIDTH; }
+                        if(city_area_square_wx >= WORLD_WIDTH) { city_area_square_wx -= WORLD_WIDTH; }
                         o142p03_empty_function(city_area_square_wx, city_area_square_wy, city_wp);
                     }
                 }
@@ -1610,13 +1420,13 @@ void NOOP_Current_Player_All_City_Areas(void)
 }
 
 // WZD o142p05
-int16_t City_House_Count(int16_t city_idx)
+int16_t City_N_Houses(int16_t city_idx)
 {
     return _CITIES[city_idx].Pop_10s;
 }
 
 // WZD o142p06
-int16_t City_Food_Terrain(int16_t city_idx)
+int16_t City_Terrain_Food(int16_t city_idx)
 {
     int16_t wy_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t wx_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -1630,13 +1440,10 @@ int16_t City_Food_Terrain(int16_t city_idx)
     food_units_x2 = 0;
     for(itr = 0; itr < useable_map_squares; itr++)
     {
-        food_units_x2 += Square_Food_x2(wx_array[itr], wy_array[itr], city_wp);  /* returns ('food units' * 2) */
+        food_units_x2 += Square_Food2(wx_array[itr], wy_array[itr], city_wp);  /* returns ('food units' * 2) */
     }
-    if(_CITIES[city_idx].enchantments[GAIAS_BLESSING] > ST_FALSE)
-    {
-        food_units_x2 = ((food_units_x2 * 3) / 2);  /* +50% */
-    }
-    return (food_units_x2 / 2 / 2);  /* food_units_x2 -> food_units -> food2_units */
+    if(_CITIES[city_idx].enchantments[GAIAS_BLESSING] > ST_FALSE) { food_units_x2 = ((food_units_x2 * 3) / 2);  /* +50% */ }
+    return (food_units_x2 / 4);  /* quarter-food units to food */
 }
 
 
@@ -1672,9 +1479,9 @@ int16_t City_Food_Terrain(int16_t city_idx)
  *       calculations as an additive bonus.
  *
  * @see Get_Useable_City_Area(), City_Area_Square_Is_Shared(), City_Food_Production(),
- *      City_Maximum_Size()
+ *      City_Max_Population()
  */
-int16_t City_Food_WildGame(int16_t city_idx)
+int16_t City_Wild_Game_Food(int16_t city_idx)
 {
     int16_t wy_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t wx_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -1694,14 +1501,8 @@ int16_t City_Food_WildGame(int16_t city_idx)
             bit_index = ((wy_array[itr] * WORLD_WIDTH) + wx_array[itr]);
             bit_field = (city_area_shared_bits + (city_wp * WORLD_SIZE) );
             /* ~== City_Area_Square_Is_Shared() */
-            if(Test_Bit_Field(bit_index, bit_field) == ST_FALSE)
-            {
-                food_units += 2;
-            }
-            else
-            {
-                food_units += 1;
-            }
+            if(Test_Bit_Field(bit_index, bit_field) == ST_FALSE) { food_units += 2; }
+            else { food_units += 1; }
         }
     }
     return food_units;
@@ -1750,19 +1551,11 @@ int16_t Get_Useable_City_Area(int16_t city_wx, int16_t city_wy, int16_t city_wp,
     for(itr_city_area_squares = -2; itr_city_area_squares <= 2; itr_city_area_squares++)
     {
         square_y = (city_wy + itr_city_area_squares);
-        if(
-            (square_y >= 0)
-            &&
-            (square_y < WORLD_HEIGHT)
-        )
+        if((square_y >= 0) && (square_y < WORLD_HEIGHT))
         {
             square_x_min = -2;
             square_x_max =  2;
-            if(
-                (itr_city_area_squares == -2)
-                ||
-                (itr_city_area_squares ==  2)
-            )
+            if((itr_city_area_squares == -2) || (itr_city_area_squares ==  2))
             {
                 square_x_min = -1;
                 square_x_max =  1;
@@ -1772,14 +1565,8 @@ int16_t Get_Useable_City_Area(int16_t city_wx, int16_t city_wy, int16_t city_wp,
             while(itr_world_x <= square_x_max)
             {
                 square_x = city_wx + itr_world_x;
-                if(square_x < 0)
-                {
-                    square_x += WORLD_WIDTH;
-                }
-                if(square_x >= WORLD_WIDTH)
-                {
-                    square_x -= WORLD_WIDTH;
-                }
+                if(square_x < 0) { square_x += WORLD_WIDTH; }
+                if(square_x >= WORLD_WIDTH) { square_x -= WORLD_WIDTH; }
                 if((*(terrain_flags_table_row + square_x) & MSF_CORRUPTION) == 0)
                 {
                     wx_array[map_square_count] = square_x;
@@ -1812,7 +1599,7 @@ int16_t City_Food_Production(int16_t city_idx)
     else
     {
 
-        city_area_food_units = City_Food_Terrain(city_idx);
+        city_area_food_units = City_Terrain_Food(city_idx);
 
         // ¿ someone died ?
         if(_CITIES[city_idx].farmer_count > _CITIES[city_idx].population)
@@ -1850,19 +1637,14 @@ int16_t City_Food_Production(int16_t city_idx)
             Wild Game
         */
 
-        if(
-            (_CITIES[city_idx].bldg_status[FORESTERS_GUILD] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[FORESTERS_GUILD] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[FORESTERS_GUILD] == bs_Built) || (_CITIES[city_idx].bldg_status[FORESTERS_GUILD] == bs_Replaced))
         {
 
             food_units += 2;
 
         }
 
-        // if(_CITIES[city_idx].enchantments[FAMINE] != ST_FALSE)
-        if(_CITIES[city_idx].enchantments[FAMINE] > ST_FALSE)  /* CLAUDE */  /* REBUG */  /* asm: cmp FAMINE, e_ST_FALSE / jle */
+        if(_CITIES[city_idx].enchantments[FAMINE] > ST_FALSE)
         {
 
             food_units = food_units / 2;
@@ -1877,29 +1659,21 @@ int16_t City_Food_Production(int16_t city_idx)
 
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[GRANARY] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[GRANARY] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[GRANARY] == bs_Built) || (_CITIES[city_idx].bldg_status[GRANARY] == bs_Replaced))
         {
 
             food_units += 2;
 
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Built) || (_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Replaced))
         {
 
             food_units += 3;
 
         }
 
-        food_units += City_Food_WildGame(city_idx);
+        food_units += City_Wild_Game_Food(city_idx);
 
     }
 
@@ -1911,7 +1685,7 @@ int16_t City_Food_Production(int16_t city_idx)
 
 // WZD o142p10
 /*
-vs. MAPGEN  City_Maximum_Size_NewGame()?
+vs. MAPGEN  City_Max_Population_MGC()?
 */
 /**
  * @brief Calculates the city's maximum sustainable population from food sources.
@@ -1922,11 +1696,11 @@ vs. MAPGEN  City_Maximum_Size_NewGame()?
  * further expansion.
  *
  * Calculation steps:
- * 1. Begin with @c City_Food_Terrain(city_idx).
+ * 1. Begin with @c City_Terrain_Food(city_idx).
  * 2. Halve the value if the city is under @c FAMINE.
  * 3. Add +2 if @c GRANARY is built or replaced.
  * 4. Add +3 if @c FARMERS_MARKET is built or replaced.
- * 5. Add Wild Game bonus from @c City_Food_WildGame(city_idx).
+ * 5. Add Wild Game bonus from @c City_Wild_Game_Food(city_idx).
  *
  * @param city_idx Index of the city whose maximum size is being evaluated.
  *
@@ -1938,41 +1712,26 @@ vs. MAPGEN  City_Maximum_Size_NewGame()?
  * @note (OGBUG) The final value is returned directly; the in-code note indicates
  *       it may historically have intended an additional division by 2.
  *
- * @see City_Food_Terrain(), City_Food_WildGame(), City_Growth_Rate(),
- *      Compute_Base_Values_For_Map_Square(), City_Maximum_Size_NewGame()
+ * @see City_Terrain_Food(), City_Wild_Game_Food(), City_Growth_Rate(),
+ *      Compute_Base_Square_Values(), City_Max_Population_MGC()
  */
-int16_t City_Maximum_Size(int16_t city_idx)
+int16_t City_Max_Population(int16_t city_idx)
 {
     int16_t maximum_size = 0;
-    maximum_size = City_Food_Terrain(city_idx);
-    if(_CITIES[city_idx].enchantments[FAMINE] > 0)
-    {
-        maximum_size = (maximum_size / 2);
-    }
-    if(
-        (_CITIES[city_idx].bldg_status[GRANARY] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[GRANARY] == bs_Replaced)
-    )
-    {
-        maximum_size += 2;
-    }
-    if(
-        (_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Replaced)
-    )
+    maximum_size = City_Terrain_Food(city_idx);
+    if(_CITIES[city_idx].enchantments[FAMINE] > 0) { maximum_size = (maximum_size / 2); }
+    if((_CITIES[city_idx].bldg_status[GRANARY] == bs_Built) || (_CITIES[city_idx].bldg_status[GRANARY] == bs_Replaced)) { maximum_size += 2; }
+    if((_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Built) || (_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Replaced))
     {
         maximum_size += 3;
     }
     /* OGBUG: ¿ no FORESTERS_GUILD ? */
-    maximum_size += City_Food_WildGame(city_idx);
+    maximum_size += City_Wild_Game_Food(city_idx);
     return maximum_size;  /* OGBUG: be `/ 2` - 2 food === 1 pop */
 }
 
 
 // WZD o142p11
-// drake178: CTY_GetProd()
 int16_t City_Production_Production(int16_t city_idx)
 {
     int16_t wy_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -2007,13 +1766,9 @@ int16_t City_Production_Production(int16_t city_idx)
 
         }
 
-        worker_count = (_CITIES[city_idx].population - _CITIES[city_idx].farmer_count - City_Rebel_Count(city_idx));
+        worker_count = (_CITIES[city_idx].population - _CITIES[city_idx].farmer_count - City_N_Rebels(city_idx));
 
-        if(
-            (_CITIES[city_idx].race == rt_Dwarf)
-            ||
-            (_CITIES[city_idx].race == rt_Klackon)
-        )
+        if((_CITIES[city_idx].race == rt_Dwarf) || (_CITIES[city_idx].race == rt_Klackon))
         {
 
             production2_per_worker = 6;
@@ -2028,14 +1783,8 @@ int16_t City_Production_Production(int16_t city_idx)
 
         production_units = ((((worker_count * production2_per_worker) + _CITIES[city_idx].farmer_count) + 1) / 2);
 
-        if(_CITIES[city_idx].enchantments[GAIAS_BLESSING] != ST_FALSE)
-        {
-            have_gaias_blessing = ST_TRUE;
-        }
-        else
-        {
-            have_gaias_blessing = ST_FALSE;
-        }
+        if(_CITIES[city_idx].enchantments[GAIAS_BLESSING] != ST_FALSE) { have_gaias_blessing = ST_TRUE; }
+        else { have_gaias_blessing = ST_FALSE; }
 
         production_modifier = 100;
 
@@ -2044,49 +1793,31 @@ int16_t City_Production_Production(int16_t city_idx)
             production_modifier += Square_Production_Bonus(wx_array[itr], wy_array[itr], city_wp, have_gaias_blessing);
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[FORESTERS_GUILD] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[FORESTERS_GUILD] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[FORESTERS_GUILD] == bs_Built) || (_CITIES[city_idx].bldg_status[FORESTERS_GUILD] == bs_Replaced))
         {
             production_modifier += 25;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[SAWMILL] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[SAWMILL] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[SAWMILL] == bs_Built) || (_CITIES[city_idx].bldg_status[SAWMILL] == bs_Replaced))
         {
             production_modifier += 25;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[MINERS_GUILD] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[MINERS_GUILD] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[MINERS_GUILD] == bs_Built) || (_CITIES[city_idx].bldg_status[MINERS_GUILD] == bs_Replaced))
         {
             production_modifier += 50;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[MECHANICIANS_GUILD] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[MECHANICIANS_GUILD] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[MECHANICIANS_GUILD] == bs_Built) || (_CITIES[city_idx].bldg_status[MECHANICIANS_GUILD] == bs_Replaced))
         {
             production_modifier += 50;
         }
 
-        if(_CITIES[city_idx].enchantments[INSPIRATIONS] != ST_FALSE)
-        {
-            production_modifier += 100;
-        }
+        if(_CITIES[city_idx].enchantments[INSPIRATIONS] != ST_FALSE) { production_modifier += 100; }
 
         production_units = ((production_units * production_modifier) / 100);
 
-        if(_CITIES[city_idx].enchantments[CURSED_LANDS] > 0)
-        {
-            production_units = ((production_units + 1) / 2);
-        }
+        if(_CITIES[city_idx].enchantments[CURSED_LANDS] > 0) { production_units = ((production_units + 1) / 2); }
 
     }
 
@@ -2127,29 +1858,17 @@ int16_t City_Gold_Production(int16_t city_idx)
 
         gold_modifier = Square_Gold_Bonus(CITYX(), CITYY(), CITYP()) + City_Road_Trade_Bonus(city_idx);
 
-        if(_CITIES[city_idx].race == 0x0B /* R_Nomad */)
-        {
-            gold_modifier += 50;
-        }
+        if(_CITIES[city_idx].race == 0x0B /* R_Nomad */) { gold_modifier += 50; }
 
         // Maximum Trade Bonus  (Shore/River/River-Mouth + Road Connection + Nomad Race)
-        if( (_CITIES[city_idx].population * 3) < gold_modifier)
-        {
-            gold_modifier = (_CITIES[city_idx].population * 3);
-        }
+        if( (_CITIES[city_idx].population * 3) < gold_modifier) { gold_modifier = (_CITIES[city_idx].population * 3); }
 
-        if(
-            (_CITIES[city_idx].bldg_status[MERCHANTS_GUILD] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[MERCHANTS_GUILD] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[MERCHANTS_GUILD] == bs_Built) || (_CITIES[city_idx].bldg_status[MERCHANTS_GUILD] == bs_Replaced))
         {
             gold_modifier += 100;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[MINERS_GUILD] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[MINERS_GUILD] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[MINERS_GUILD] == bs_Built) || (_CITIES[city_idx].bldg_status[MINERS_GUILD] == bs_Replaced))
         {
             have_miners_guild = ST_TRUE;
         }
@@ -2158,37 +1877,25 @@ int16_t City_Gold_Production(int16_t city_idx)
             have_miners_guild = ST_FALSE;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[BANK] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[BANK] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[BANK] == bs_Built) || (_CITIES[city_idx].bldg_status[BANK] == bs_Replaced)) { gold_modifier += 50; }
+
+        if((_CITIES[city_idx].bldg_status[MARKETPLACE] == bs_Built) || (_CITIES[city_idx].bldg_status[MARKETPLACE] == bs_Replaced))
         {
             gold_modifier += 50;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[MARKETPLACE] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[MARKETPLACE] == bs_Replaced)
-        )
-        {
-            gold_modifier += 50;
-        }
-
-        if(_CITIES[city_idx].enchantments[PROSPERITY] != ST_FALSE)
-        {
-            gold_modifier += 100;
-        }
+        if(_CITIES[city_idx].enchantments[PROSPERITY] != ST_FALSE) { gold_modifier += 100; }
 
         if(city_owner_idx != NEUTRAL_PLAYER_IDX)
         {
 
-            gold_units = (((_CITIES[city_idx].population - City_Rebel_Count(city_idx)) * _players[city_owner_idx].tax_rate) / 2);
+            gold_units = (((_CITIES[city_idx].population - City_N_Rebels(city_idx)) * _players[city_owner_idx].tax_rate) / 2);
 
         }
         else
         {
 
-            gold_units = (_CITIES[city_idx].population - City_Rebel_Count(city_idx));
+            gold_units = (_CITIES[city_idx].population - City_N_Rebels(city_idx));
 
         }
         
@@ -2212,15 +1919,9 @@ int16_t City_Gold_Production(int16_t city_idx)
         // not sure why this is adding 100 to the modifier, instead of just doing +=
         gold_units = ((gold_units * (gold_modifier + 100)) / 100);
 
-        if(_CITIES[city_idx].construction == bt_TradeGoods)
-        {
-            gold_units += (_CITIES[city_idx].production_units / 2);
-        }
+        if(_CITIES[city_idx].construction == bt_TradeGoods) { gold_units += (_CITIES[city_idx].production_units / 2); }
 
-        if(gold_units > 255)
-        {
-            gold_units = 255;
-        }
+        if(gold_units > 255) { gold_units = 255; }
 
     }
 
@@ -2231,7 +1932,6 @@ int16_t City_Gold_Production(int16_t city_idx)
 
 
 // WZD o142p13
-// drake178: CTY_GetResearch()
 int16_t City_Research_Production(int16_t city_idx)
 {
     int16_t city_owner_idx = 0;
@@ -2241,34 +1941,19 @@ int16_t City_Research_Production(int16_t city_idx)
 
     city_owner_idx = _CITIES[city_idx].owner_idx;
 
-    if(
-        (_CITIES[city_idx].population != 0) &&
-        (city_owner_idx != NEUTRAL_PLAYER_IDX)
-    )
+    if((_CITIES[city_idx].population != 0) && (city_owner_idx != NEUTRAL_PLAYER_IDX))
     {
 
         research_units = 0;
 
-        if(
-            (_CITIES[city_idx].bldg_status[LIBRARY] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[LIBRARY] == bs_Replaced)
-        )
-        {
-            research_units += 2;
-        }
+        if((_CITIES[city_idx].bldg_status[LIBRARY] == bs_Built) || (_CITIES[city_idx].bldg_status[LIBRARY] == bs_Replaced)) { research_units += 2; }
 
-        if(
-            (_CITIES[city_idx].bldg_status[SAGES_GUILD] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[SAGES_GUILD] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[SAGES_GUILD] == bs_Built) || (_CITIES[city_idx].bldg_status[SAGES_GUILD] == bs_Replaced))
         {
             research_units += 3;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[UNIVERSITY] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[UNIVERSITY] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[UNIVERSITY] == bs_Built) || (_CITIES[city_idx].bldg_status[UNIVERSITY] == bs_Replaced))
         {
             research_units += 5;
         }
@@ -2294,7 +1979,6 @@ int16_t City_Research_Production(int16_t city_idx)
 
 
 // WZD o142p14
-// drake178: CTY_GetPower()
 int16_t City_Mana_Production(int16_t city_idx)
 {
     int16_t wy_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -2314,57 +1998,34 @@ int16_t City_Mana_Production(int16_t city_idx)
 
     city_owner_idx = _CITIES[city_idx].owner_idx;
 
-    if(
-        (events_table->Mana_Short_Status != 2) &&
-        (_CITIES[city_idx].population != 0) &&
-        (city_owner_idx != NEUTRAL_PLAYER_IDX)
-    )
+    if((events_table->Mana_Short_Status != 2) && (_CITIES[city_idx].population != 0) && (city_owner_idx != NEUTRAL_PLAYER_IDX))
     {
         building_magic_power = 0;
         building_magic_power_modifier = 100;
 
-        if(
-            (_players[city_owner_idx].divine_power != ST_FALSE)
-            ||
-            (_players[city_owner_idx].infernal_power != ST_FALSE)
-        )
+        if((_players[city_owner_idx].divine_power != ST_FALSE) || (_players[city_owner_idx].infernal_power != ST_FALSE))
         {
             building_magic_power_modifier = 150;
         }
 
-        if(_CITIES[city_idx].enchantments[DARK_RITUALS] != ST_FALSE)
-        {
-            building_magic_power_modifier = (building_magic_power_modifier * 2);
-        }
+        if(_CITIES[city_idx].enchantments[DARK_RITUALS] != ST_FALSE) { building_magic_power_modifier = (building_magic_power_modifier * 2); }
 
-        if(
-            (_CITIES[city_idx].bldg_status[SHRINE] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[SHRINE] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[SHRINE] == bs_Built) || (_CITIES[city_idx].bldg_status[SHRINE] == bs_Replaced))
         {
             building_magic_power += 1;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[TEMPLE] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[TEMPLE] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[TEMPLE] == bs_Built) || (_CITIES[city_idx].bldg_status[TEMPLE] == bs_Replaced))
         {
             building_magic_power += 2;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[PARTHENON] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[PARTHENON] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[PARTHENON] == bs_Built) || (_CITIES[city_idx].bldg_status[PARTHENON] == bs_Replaced))
         {
             building_magic_power += 3;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[CATHEDRAL] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[CATHEDRAL] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[CATHEDRAL] == bs_Built) || (_CITIES[city_idx].bldg_status[CATHEDRAL] == bs_Replaced))
         {
             building_magic_power += 4;
         }
@@ -2373,34 +2034,21 @@ int16_t City_Mana_Production(int16_t city_idx)
 
         mana_units = building_magic_power;
 
-        if(
-            (_CITIES[city_idx].bldg_status[ANIMISTS_GUILD] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[ANIMISTS_GUILD] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[ANIMISTS_GUILD] == bs_Built) || (_CITIES[city_idx].bldg_status[ANIMISTS_GUILD] == bs_Replaced))
         {
             mana_units += 3;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[WIZARDS_GUILD] == bs_Built) ||
-            (_CITIES[city_idx].bldg_status[WIZARDS_GUILD] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[WIZARDS_GUILD] == bs_Built) || (_CITIES[city_idx].bldg_status[WIZARDS_GUILD] == bs_Replaced))
         {
             mana_units += 3;
         }
 
         city_wp = _CITIES[city_idx].wp;
 
-        if(_CITIES[city_idx].race == rt_Dark_Elf)
-        {
-            mana_units += _CITIES[city_idx].population;
-        }
+        if(_CITIES[city_idx].race == rt_Dark_Elf) { mana_units += _CITIES[city_idx].population; }
 
-        if(
-            (_CITIES[city_idx].race == rt_High_Elf) ||
-            (_CITIES[city_idx].race == rt_Beastmen) ||
-            (_CITIES[city_idx].race == rt_Draconian)
-        )
+        if((_CITIES[city_idx].race == rt_High_Elf) || (_CITIES[city_idx].race == rt_Beastmen) || (_CITIES[city_idx].race == rt_Draconian))
         {
             mana_units += (_CITIES[city_idx].population / 2);
         }
@@ -2419,29 +2067,14 @@ int16_t City_Mana_Production(int16_t city_idx)
                 _players[city_owner_idx].spellranks[4]
             );
 
-            if(city_wp != 0)
-            {
-                mana_units += spell_ranks + 5;
-            }
-            else
-            {
-                mana_units += spell_ranks;
-            }
+            if(city_wp != 0) { mana_units += spell_ranks + 5; }
+            else { mana_units += spell_ranks; }
         }
 
-        if(_CITIES[city_idx].race != rt_Dwarf)
-        {
-            are_dwarf = ST_FALSE;
-        }
-        else
-        {
-            are_dwarf = ST_TRUE;
-        }
+        if(_CITIES[city_idx].race != rt_Dwarf) { are_dwarf = ST_FALSE; }
+        else { are_dwarf = ST_TRUE; }
 
-        if(
-            (_CITIES[city_idx].bldg_status[MINERS_GUILD] != bs_Built) &&
-            (_CITIES[city_idx].bldg_status[MINERS_GUILD] != bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[MINERS_GUILD] != bs_Built) && (_CITIES[city_idx].bldg_status[MINERS_GUILD] != bs_Replaced))
         {
             have_miners_guild = ST_FALSE;
         }
@@ -2457,42 +2090,21 @@ int16_t City_Mana_Production(int16_t city_idx)
             mana_units += Square_Magic_Power(wx_array[itr], wy_array[itr], city_wp, have_miners_guild, are_dwarf);
         }
 
-        if(
-            (_players[city_owner_idx].spellranks[sbr_Death] != 0) &&
-            (events_table->Good_Moon_Status == 2)
-        )
+        if((_players[city_owner_idx].spellranks[sbr_Death] != 0) && (events_table->Good_Moon_Status == 2))
         {
             mana_units = (mana_units - (building_magic_power / 2));
         }
 
-        if(
-            (_players[city_owner_idx].spellranks[sbr_Life] != 0) &&
-            (events_table->Bad_Moon_Status == 2)
-        )
+        if((_players[city_owner_idx].spellranks[sbr_Life] != 0) && (events_table->Bad_Moon_Status == 2))
         {
             mana_units = (mana_units - (building_magic_power / 2));
         }
 
-        if(mana_units < 0)
-        {
-            mana_units = 0;
-        }
+        if(mana_units < 0) { mana_units = 0; }
 
-        if(
-            (_players[city_owner_idx].spellranks[sbr_Life] != 0) &&
-            (events_table->Good_Moon_Status == 2)
-        )
-        {
-            mana_units += building_magic_power;
-        }
+        if((_players[city_owner_idx].spellranks[sbr_Life] != 0) && (events_table->Good_Moon_Status == 2)) { mana_units += building_magic_power; }
 
-        if(
-            (_players[city_owner_idx].spellranks[sbr_Death] != 0) &&
-            (events_table->Bad_Moon_Status == 2)
-        )
-        {
-            mana_units += building_magic_power;
-        }
+        if((_players[city_owner_idx].spellranks[sbr_Death] != 0) && (events_table->Bad_Moon_Status == 2)) { mana_units += building_magic_power; }
 
     }
     else
@@ -2518,7 +2130,7 @@ int16_t City_Mana_Production(int16_t city_idx)
  *
  * Base growth path:
  * - Returns 0 for outposts (@c population == 0).
- * - Uses @c City_Maximum_Size() as the food-capacity anchor.
+ * - Uses @c City_Max_Population() as the food-capacity anchor.
  * - Applies immediate decay when food is below population.
  * - Applies race growth modifier and fixed building bonuses
  *   (@c GRANARY, @c FARMERS_MARKET).
@@ -2549,7 +2161,7 @@ int16_t City_Mana_Production(int16_t city_idx)
  *       and early exits that can suppress expected negative growth in some
  *       edge cases.
  *
- * @see City_Maximum_Size(), City_Rebel_Count(), difficulty_modifiers_table
+ * @see City_Max_Population(), City_N_Rebels(), difficulty_modifiers_table
  */
 int16_t City_Growth_Rate(int16_t city_idx)
 {
@@ -2564,7 +2176,7 @@ int16_t City_Growth_Rate(int16_t city_idx)
         population_growth_rate = 0;
         goto Done;
     }
-    maximum_size = City_Maximum_Size(city_idx);
+    maximum_size = City_Max_Population(city_idx);
     /* If population matches maximum size, growth is 0 */
     /* OGBUG  growth stops only when population EQUALS the maximum: a city above its maximum (its food area shrunk) still gets (max - pop + 1) / 2 + race + Granary / Farmers' Market and Housing bonuses and can keep growing; */
     /* OGBUG  and a starving city AT its maximum returns 0 here, before the food < population test, so it does not shrink */
@@ -2580,46 +2192,33 @@ int16_t City_Growth_Rate(int16_t city_idx)
         goto Done;
     }
     /* Check for starvation (insufficient food) */
-    // if(_CITIES[city_idx].food_units < _CITIES[city_idx].population)
-    if(_CITIES[city_idx].food_units < (uint8_t)_CITIES[city_idx].population)  /* CLAUDE */  /* REBUG */  /* asm: cmp al, [es:bx+s_CITY.population] / jnb (unsigned byte compare) */
+    if(_CITIES[city_idx].food_units < (uint8_t)_CITIES[city_idx].population)
     {
-        // population_growth_rate = ((_CITIES[city_idx].food_units - _CITIES[city_idx].population) * 5);
-        population_growth_rate = ((_CITIES[city_idx].food_units - _CITIES[city_idx].population) * 5);  /* CLAUDE */  /* REBUG */  /* asm: food_units zero-extended (mov ah, 0), population cbw */
+        population_growth_rate = ((_CITIES[city_idx].food_units - _CITIES[city_idx].population) * 5);
         goto Done;
     }
     /* Normal population growth calculation */
     // e.g., 20 - 10 = 10 + 1 = 11 / 2 = 5 + {2, 1, 0, -1, -2} = {7, 6, 5, 4, 3}
     population_growth_rate = ((((maximum_size - _CITIES[city_idx].population) + 1) / 2) + _race_type_table[_CITIES[city_idx].race].Growth_Mod);
     /* Granary increases growth by 2 */
-    if(
-        (_CITIES[city_idx].bldg_status[GRANARY] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[GRANARY] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[GRANARY] == bs_Built) || (_CITIES[city_idx].bldg_status[GRANARY] == bs_Replaced))
     {
         population_growth_rate += 2;
     }
     /* Farmer's Market increases growth by 3 */
-    if(
-        (_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Built) || (_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Replaced))
     {
         population_growth_rate += 3;
     }
     /* Max population limit for growth is 25 (25,000) */
-    /* OGBUG: drake178: BUG #2: prevents negative growth at 25 pop */
+    /* OGBUG: prevents negative growth at 25 pop */
     if(_CITIES[city_idx].population >= MAX_CITY_POPULATION)
     {
         population_growth_rate = 0;
         goto Done;
     }
     /* Stream of Life doubles population growth */
-    if(_CITIES[city_idx].enchantments[STREAM_OF_LIFE] > 0)
-    {
-        population_growth_rate = (population_growth_rate * 2);
-    }
+    if(_CITIES[city_idx].enchantments[STREAM_OF_LIFE] > 0) { population_growth_rate = (population_growth_rate * 2); }
     /* Population Boom event doubles population growth */
     if( (events_table->Population_Boom_Status != 0) && (events_table->Population_Boom_Data == city_idx) )
     {
@@ -2633,10 +2232,7 @@ int16_t City_Growth_Rate(int16_t city_idx)
 */
     population_growth_modifier = 0;
     /* Dark Rituals reduces growth by 25% */
-    if(_CITIES[city_idx].enchantments[DARK_RITUALS] > 0)
-    {
-        population_growth_modifier -= 25;
-    }
+    if(_CITIES[city_idx].enchantments[DARK_RITUALS] > 0) { population_growth_modifier -= 25; }
     /* Housing production bonus */
     if(_CITIES[city_idx].construction == bt_Housing)
     {
@@ -2647,32 +2243,24 @@ int16_t City_Growth_Rate(int16_t city_idx)
         else
         {
             /* Add percentage of workers (non-rebels, non-farmers) */
-            population_growth_modifier += ((((_CITIES[city_idx].population - City_Rebel_Count(city_idx)) - _CITIES[city_idx].farmer_count) * 100) / _CITIES[city_idx].population);
+            population_growth_modifier += ((((_CITIES[city_idx].population - City_N_Rebels(city_idx)) - _CITIES[city_idx].farmer_count) * 100) / _CITIES[city_idx].population);
         }
         /* Sawmill increases housing growth modifier by 10% */
-        if(
-            (_CITIES[city_idx].bldg_status[SAWMILL] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[SAWMILL] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[SAWMILL] == bs_Built) || (_CITIES[city_idx].bldg_status[SAWMILL] == bs_Replaced))
         {
             population_growth_modifier += 10;
         }
         /* Builders Hall increases housing growth modifier by 15% */
-        if(
-            (_CITIES[city_idx].bldg_status[BUILDERS_HALL] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[BUILDERS_HALL] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[BUILDERS_HALL] == bs_Built) || (_CITIES[city_idx].bldg_status[BUILDERS_HALL] == bs_Replaced))
         {
             population_growth_modifier += 15;
         }
         /* Recheck population limit */
-        /* OGBUG: drake178: BUG #3: prevents negative growth at 25 pop if housing is selected as the build project, even with zero workers and no buildings */
+        /* OGBUG: prevents negative growth at 25 pop if housing is selected as the build project, even with zero workers and no buildings */
         if(_CITIES[city_idx].population >= MAX_CITY_POPULATION)
         {
             population_growth_rate = 0;
-            goto Done;  /* CLAUDE */  /* REBUG */  /* asm: jmp @@JmpJmpDone_Return_ZERO */
+            goto Done;
         }
     }
 /*
@@ -2685,10 +2273,7 @@ int16_t City_Growth_Rate(int16_t city_idx)
     {
         population_growth_rate /= 2;
         /* Neutral cities stop growing at difficulty-based population size */
-        if(_CITIES[city_idx].population >= ((_difficulty + 1) * 2))
-        {
-            population_growth_rate = 0;
-        }
+        if(_CITIES[city_idx].population >= ((_difficulty + 1) * 2)) { population_growth_rate = 0; }
     }
     else if(_CITIES[city_idx].owner_idx != HUMAN_PLAYER_IDX)
     {
@@ -2703,7 +2288,6 @@ Done:
 
 
 // WZD o142p16
-// drake178: CTY_GetProdCost()
 int16_t City_Current_Product_Cost(int16_t city_idx)
 {
     int16_t wy_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -2716,31 +2300,16 @@ int16_t City_Current_Product_Cost(int16_t city_idx)
     int16_t city_wp = 0;
     int16_t useable_map_squares = 0;
     int16_t product_cost = 0;
-    int16_t product_idx = 0;  // _DI_
+    int16_t product_idx = 0;
 
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
 
     product_idx = _CITIES[city_idx].construction;
 
-    // if(_CITIES[city_idx].race != 4)  /* R_Dwarf */
-    // {
-    //     are_dwarf = ST_FALSE;
-    // }
-    // else
-    // {
-    //     are_dwarf = ST_TRUE;
-    // }
-    /* CLAUDE */  /* REBUG */  /* asm: cmp race, rt_Dwarf / jnz -> FALSE, else TRUE */
-    if(_CITIES[city_idx].race == rt_Dwarf)
-    {
-        are_dwarf = ST_TRUE;
-    }
-    else
-    {
-        are_dwarf = ST_FALSE;
-    }
+    if(_CITIES[city_idx].race == rt_Dwarf) { are_dwarf = ST_TRUE; }
+    else { are_dwarf = ST_FALSE; }
 
     if(product_idx >= 100)
     {
@@ -2759,25 +2328,13 @@ int16_t City_Current_Product_Cost(int16_t city_idx)
         */
         unit_cost_reduction_applies = ST_TRUE;
 
-        if((_unit_type_table[(product_idx - 100)].Abilities & UA_PURIFY) != 0)
-        {
-            unit_cost_reduction_applies = ST_FALSE;
-        }
+        if((_unit_type_table[(product_idx - 100)].Abilities & UA_PURIFY) != 0) { unit_cost_reduction_applies = ST_FALSE; }
 
-        if(_unit_type_table[(product_idx - 100)].Transport != 0)
-        {
-            unit_cost_reduction_applies = ST_FALSE;
-        }
+        if(_unit_type_table[(product_idx - 100)].Transport != 0) { unit_cost_reduction_applies = ST_FALSE; }
 
-        if((_unit_type_table[(product_idx - 100)].Attribs_2 & USA_FIREBALL) != 0)
-        {
-            unit_cost_reduction_applies = ST_FALSE;
-        }
+        if((_unit_type_table[(product_idx - 100)].Attribs_2 & USA_FIREBALL) != 0) { unit_cost_reduction_applies = ST_FALSE; }
 
-        if((_unit_type_table[(product_idx - 100)].Attribs_2 & USA_DOOMBOLT) != 0)
-        {
-            unit_cost_reduction_applies = ST_FALSE;
-        }
+        if((_unit_type_table[(product_idx - 100)].Attribs_2 & USA_DOOMBOLT) != 0) { unit_cost_reduction_applies = ST_FALSE; }
 
         if( (_CITIES[city_idx].bldg_status[MINERS_GUILD] == bs_Built) || (_CITIES[city_idx].bldg_status[MINERS_GUILD] == bs_Replaced) )
         {
@@ -2788,24 +2345,6 @@ int16_t City_Current_Product_Cost(int16_t city_idx)
             have_miners_guild = ST_FALSE;
         }
 
-        // if(unit_cost_reduction_applies == ST_TRUE)
-        // {
-        //     for(itr = 0; itr < useable_map_squares; itr++)
-        //     {
-        //         unit_cost_percent -= Square_Unit_Cost_Reduction(wx_array[itr], wy_array[itr], city_wp, have_miners_guild, are_dwarf);
-        //     }
-        // }
-        // 
-        // if(unit_cost_percent < 50)
-        // {
-        //     unit_cost_percent = 50;
-        // }
-        // 
-        // if(unit_cost_percent != 100)
-        // {
-        //     product_cost = ((product_cost * unit_cost_percent) / 100);
-        // }
-        /* CLAUDE */  /* REBUG */  /* asm: cmp unit_cost_reduction_applies, e_ST_TRUE / jnz @@Done - the 50% floor and the percentage are inside this test */
         if(unit_cost_reduction_applies == ST_TRUE)
         {
 
@@ -2815,15 +2354,9 @@ int16_t City_Current_Product_Cost(int16_t city_idx)
                 unit_cost_percent -= Square_Unit_Cost_Reduction(wx_array[itr], wy_array[itr], city_wp, have_miners_guild, are_dwarf);
             }
 
-            if(unit_cost_percent < 50)
-            {
-                unit_cost_percent = 50;
-            }
+            if(unit_cost_percent < 50) { unit_cost_percent = 50; }
 
-            if(unit_cost_percent != 100)
-            {
-                product_cost = ((product_cost * unit_cost_percent) / 100);
-            }
+            if(unit_cost_percent != 100) { product_cost = ((product_cost * unit_cost_percent) / 100); }
 
         }
 
@@ -2838,22 +2371,104 @@ int16_t City_Current_Product_Cost(int16_t city_idx)
 
 
 // WZD o142p17
-// UU_AI_Fort_Defense()
+/*
+    Picks a square for a unit defending the player's fortress city. Counts the units on the 3 x 3 squares around the fortress city (on its plane, neutral units ignored):
+    the player's own units add 1, any other player's unit marks the square 1000. If the city square has fewer than 9, it is the answer (*wx, *wy, *wp) and the function
+    returns 1. Otherwise each square of the 3 x 3 (row by row, top left first) with fewer than 9 that is land, or any such square when unit_type can cross water
+    (flying / swimming / sailing), is written to *wx, *wy, *wp, so the last one wins. Returns 0 when the player has no fortress or no city on its square.
+*/
+/* OGBUG: dead code -- no caller */
+int16_t AI_Fortress_Defense_Square(int16_t player_idx, int16_t unit_type, int16_t * wx, int16_t * wy, int16_t * wp)
+{
+    int16_t square_unit_counts[3][3] = { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } };  /* asm: Tile_Unit_Counts, [row][column], the city square at [1][1] */
+    int16_t can_cross_water = 0;
+    int16_t y_distance = 0;
+    int16_t x_distance = 0;
+    int16_t city_wp = 0;
+    int16_t city_wy = 0;
+    int16_t city_wx = 0;
+    int16_t fortress_city_idx = 0;
+    int16_t itr_row = 0;     /* asm: Loop_Var */
+    int16_t itr_units = 0;   /* also the city loop */
+    int16_t itr_column = 0;
+
+    if(_FORTRESSES[player_idx].active == 0) { return 0; }
+
+    for(itr_row = 0; itr_row < 3; itr_row++)
+    {
+        for(itr_column = 0; itr_column < 3; itr_column++) { square_unit_counts[itr_row][itr_column] = 0; }
+    }
+
+    fortress_city_idx = ST_UNDEFINED;
+    for(itr_units = 0; itr_units < _cities; itr_units++)
+    {
+        /* OGBUG: no plane test -- a city at the same wx, wy on the other plane matches too, and the last match wins */
+        if((_FORTRESSES[player_idx].wx == _CITIES[itr_units].wx) && (_FORTRESSES[player_idx].wy == _CITIES[itr_units].wy)) { fortress_city_idx = itr_units; }
+    }
+
+    if(fortress_city_idx == ST_UNDEFINED) { return 0; }
+
+    city_wx = _CITIES[fortress_city_idx].wx;
+    city_wy = _CITIES[fortress_city_idx].wy;
+    city_wp = _CITIES[fortress_city_idx].wp;
+
+    for(itr_units = 0; itr_units < _units; itr_units++)
+    {
+        if(_UNITS[itr_units].wp != city_wp) { continue; }
+        if(_UNITS[itr_units].owner_idx == NEUTRAL_PLAYER_IDX) { continue; }
+        x_distance = (_UNITS[itr_units].wx - city_wx);
+        y_distance = (_UNITS[itr_units].wy - city_wy);
+        if(x_distance < 0) { x_distance = -x_distance; }
+        if(y_distance < 0) { y_distance = -y_distance; }
+        if(x_distance > 1) { continue; }
+        if(y_distance > 1) { continue; }
+        if(_UNITS[itr_units].owner_idx != player_idx)
+        {
+            square_unit_counts[1 + (_UNITS[itr_units].wy - city_wy)][1 + (_UNITS[itr_units].wx - city_wx)] = 1000;
+        }
+        else
+        {
+            square_unit_counts[1 + (_UNITS[itr_units].wy - city_wy)][1 + (_UNITS[itr_units].wx - city_wx)]++;
+        }
+    }
+
+    if(square_unit_counts[1][1] < 9)
+    {
+        *wx = city_wx;
+        *wy = city_wy;
+        *wp = city_wp;
+        return 1;
+    }
+
+    can_cross_water = 0;
+    /* OGBUG: compares Move_Flags for equality, not as bits, so a unit with a second movement flag set does not count as crossing water */
+    if((_unit_type_table[unit_type].Move_Flags == MV_FLYING) || (_unit_type_table[unit_type].Move_Flags == MV_SWIMMING) || (_unit_type_table[unit_type].Move_Flags == MV_SAILING)) { can_cross_water = 1; }
+
+    for(itr_row = -1; itr_row <= 1; itr_row++)
+    {
+        for(itr_column = -1; itr_column <= 1; itr_column++)
+        {
+            if(square_unit_counts[1 + itr_row][1 + itr_column] < 9)
+            {
+                if((Square_Is_Sailable((city_wx + itr_column), (city_wy + itr_row), city_wp) == ST_FALSE) || (can_cross_water == 1))
+                {
+                    *wx = (city_wx + itr_column);
+                    *wy = (city_wy + itr_row);
+                    *wp = city_wp;
+                }
+            }
+        }
+    }
+
+    /* OGBUG: returns 0 even when the loop above wrote a square, so a caller could not tell that it found one */
+    return 0;
+}
 
 
 // WZD o142p18
-// drake178: EVNT_GenerateMercs()
+/* OGBUG: the asm compares gold_reserve with Total_Cost before it halves Total_Cost for charismatic (OGBUG at the test) */
 /*
-; attempts to generate mercenaries that can offer
-; themselves up for hire, filling out all but the
-; location from the return fields
-; returns the level of units offered (won't be used)
-; BUG: checks for charismatic only after discarding for not enough gold
-*/
-/*
-
     `*amount = 0;` indicates failure
-
 */
 void Generate_Mercenaries(int16_t player_idx, int16_t * wx, int16_t * wy, int16_t * wp, int16_t * amount, int16_t * type, int16_t * cost, int16_t * level)
 {
@@ -2865,11 +2480,11 @@ void Generate_Mercenaries(int16_t player_idx, int16_t * wx, int16_t * wy, int16_
     int16_t Roll_Total = 0;
     int16_t Merc_Level = 0;
     int16_t player_fame = 0;
-    int16_t itr_units = 0;  // _SI_
-    int16_t itr_cities = 0;  // _SI_
-    int16_t itr_towers = 0;  // _SI_
-    int16_t unit_type = 0;  // _DI_
-    int16_t return_value = 0;  // _AX_
+    int16_t itr_units = 0;
+    int16_t itr_cities = 0;
+    int16_t itr_towers = 0;
+    int16_t unit_type = 0;
+    int16_t return_value = 0;
 
     /* HACK */  Total_Cost = Stack_Garbage();  /* OGBUG: Total_Cost is uninitialized */
 
@@ -2879,38 +2494,20 @@ void Generate_Mercenaries(int16_t player_idx, int16_t * wx, int16_t * wy, int16_
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
 
-        if(_UNITS[itr_units].owner_idx != player_idx)
-        {
-            continue;
-        }
+        if(_UNITS[itr_units].owner_idx != player_idx) { continue; }
 
-        if(_UNITS[itr_units].wp == 0)
-        {
-            Arcanus_Available = ST_TRUE;
-        }
-        else
-        {
-            Myrror_Available = ST_TRUE;
-        }
+        if(_UNITS[itr_units].wp == 0) { Arcanus_Available = ST_TRUE; }
+        else { Myrror_Available = ST_TRUE; }
 
     }
 
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
 
-        if(_CITIES[itr_cities].owner_idx != player_idx)
-        {
-            continue;
-        }
+        if(_CITIES[itr_cities].owner_idx != player_idx) { continue; }
 
-        if(_CITIES[itr_cities].wp == 0)
-        {
-            Arcanus_Available = ST_TRUE;
-        }
-        else
-        {
-            Myrror_Available = ST_TRUE;
-        }
+        if(_CITIES[itr_cities].wp == 0) { Arcanus_Available = ST_TRUE; }
+        else { Myrror_Available = ST_TRUE; }
 
     }
 
@@ -2930,29 +2527,16 @@ void Generate_Mercenaries(int16_t player_idx, int16_t * wx, int16_t * wy, int16_
 
     Roll_Total = (Random(100) + player_fame);
 
-    if(Roll_Total > 90)
-    {
-        Merc_Level = 3;
-    }
-    else if(Roll_Total > 60)
-    {
-        Merc_Level = 2;
-    }
-    else
-    {
-        Merc_Level = 1;
-    }
+    if(Roll_Total > 90) { Merc_Level = 3; }
+    else if(Roll_Total > 60) { Merc_Level = 2; }
+    else { Merc_Level = 1; }
 
     G_Tries = 0;
     while(1)
     {
         G_Tries++;
 
-        if(
-            (G_Tries >= 20)
-            ||
-            (_turn < 30)
-        )
+        if((G_Tries >= 20) || (_turn < 30))
         {
             *amount = 0;
             return;
@@ -2960,39 +2544,17 @@ void Generate_Mercenaries(int16_t player_idx, int16_t * wx, int16_t * wy, int16_
 
         unit_type = (Random(198) - 1);
 
-        if((_unit_type_table[unit_type].Abilities & UA_FANTASTIC) != 0)
-        {
-            continue;
-        }
+        if((_unit_type_table[unit_type].Abilities & UA_FANTASTIC) != 0) { continue; }
 
-        if((_unit_type_table[unit_type].Abilities & UA_CREATEOUTPOST) != 0)
-        {
-            continue;
-        }
+        if((_unit_type_table[unit_type].Abilities & UA_CREATEOUTPOST) != 0) { continue; }
 
-        if((_unit_type_table[unit_type].Move_Flags & MV_SAILING) != 0)
-        {
-            continue;
-        }
+        if((_unit_type_table[unit_type].Move_Flags & MV_SAILING) != 0) { continue; }
 
-        if(unit_type < ut_Trireme)
-        {
-            continue;
-        }
+        if(unit_type < ut_Trireme) { continue; }
 
-        if(unit_type == ut_NmdMagicians)
-        {
-            continue;
-        }
+        if(unit_type == ut_NmdMagicians) { continue; }
 
-        if(
-            (_unit_type_table[unit_type].race_type == rt_Draconian)
-            &&
-            (_unit_type_table[unit_type].Construction > 0)
-        )
-        {
-            continue;
-        }
+        if((_unit_type_table[unit_type].race_type == rt_Draconian) && (_unit_type_table[unit_type].Construction > 0)) { continue; }
 
         if(
             (_unit_type_table[unit_type].race_type == rt_Beastmen)
@@ -3006,49 +2568,28 @@ void Generate_Mercenaries(int16_t player_idx, int16_t * wx, int16_t * wy, int16_
             (_unit_type_table[unit_type].race_type == rt_Troll)
         )
         {
-            if(Myrror_Available == ST_FALSE)
-            {
-                continue;
-            }
+            if(Myrror_Available == ST_FALSE) { continue; }
         }
         else
         {
-            if(Arcanus_Available == ST_FALSE)
-            {
-                continue;
-            }
+            if(Arcanus_Available == ST_FALSE) { continue; }
         }
 
         /* OGBUG  Total_Cost is first set below; the first try compares against an uninitialised value, later tries against the previous try's cost */
-        if((_turn / 2) < Total_Cost)
-        {
-            continue;
-        }
+        if((_turn / 2) < Total_Cost) { continue; }
 
         Total_Cost = ((_unit_type_table[unit_type].cost * (3 + Merc_Level)) / 2);
 
         Roll_Total = (Random(100) + player_fame);
 
-        if(Roll_Total > 90)
-        {
-            Unit_Count = 3;
-        }
-        else if(Roll_Total > 60)
-        {
-            Unit_Count = 2;
-        }
-        else
-        {
-            Unit_Count = 1;
-        }
+        if(Roll_Total > 90) { Unit_Count = 3; }
+        else if(Roll_Total > 60) { Unit_Count = 2; }
+        else { Unit_Count = 1; }
 
         Total_Cost *= Unit_Count;
 
-        // drake178: ; BUG: wrong order of operations
-        if(_players[player_idx].gold_reserve < Total_Cost)
-        {
-            Unit_Count = 0;
-        }
+        /* OGBUG  the gold test comes before the charismatic half price, so a charismatic wizard with gold for half the cost is refused */
+        if(_players[player_idx].gold_reserve < Total_Cost) { Unit_Count = 0; }
 
         if(_players[player_idx].charismatic != 0)
         {
@@ -3057,10 +2598,7 @@ void Generate_Mercenaries(int16_t player_idx, int16_t * wx, int16_t * wy, int16_
 
         if(player_idx != HUMAN_PLAYER_IDX)
         {
-            if(AI_Accept_Mercenaries(player_idx, Total_Cost) == ST_FALSE)
-            {
-                Unit_Count = 0;
-            }
+            if(AI_Accept_Mercenaries(player_idx, Total_Cost) == ST_FALSE) { Unit_Count = 0; }
         }
 
         *amount = Unit_Count;
@@ -3075,16 +2613,15 @@ void Generate_Mercenaries(int16_t player_idx, int16_t * wx, int16_t * wy, int16_
 
 
 // WZD o142p19
-// drake178: LD_MAP_TFUnk40_Eval()
 /*
-Loaded_Game_Update(): records the first MAX_UNKNOWN_40H_SQUARES squares, Arcanus then Myrror, row by row, that have MSF_UNKNOWN_40H set
+Update_Loaded_Game(): records the first MAX_UNKNOWN_40H_SQUARES squares, Arcanus then Myrror, row by row, that have MSF_UNKNOWN_40H set
     nothing in WIZARDS.EXE reads the recorded squares back
 */
-void Record_Unknown_40H_Squares(void)
+void o142p19_dead_function(void)
 {
     int16_t itr_wx = 0;
     int16_t itr_wy = 0;
-    int16_t itr_wp = 0;  // _CX_
+    int16_t itr_wp = 0;
 
     unknown_40h_square_count = 0;
 
@@ -3126,7 +2663,6 @@ void Record_Unknown_40H_Squares(void)
 
 
 // WZD o142p20
-// drake178: CTY_GetMinFarmers()
 /*
 calculates and returns the minimum amount of farmers
 that the city needs to sustain its population
@@ -3137,37 +2673,29 @@ that the city needs to sustain its population
 Nope.
 
 */
-int16_t City_Minimum_Farmers(int16_t city_idx)
+int16_t City_Min_Farmers(int16_t city_idx)
 {
     int16_t food_per_farmer = 0;
     int16_t Farming_Threshold = 0;
     int16_t city_population = 0;
     int16_t required_farmer_food = 0;
     int16_t minimum_farmer_count = 0;
-    int16_t farmer_food = 0;  // _DI_
+    int16_t farmer_food = 0;
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     city_population = _CITIES[city_idx].population;
 
-    required_farmer_food = (city_population - City_Food_WildGame(city_idx));
+    required_farmer_food = (city_population - City_Wild_Game_Food(city_idx));
 
-    if(
-        (_CITIES[city_idx].bldg_status[GRANARY] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[GRANARY] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[GRANARY] == bs_Built) || (_CITIES[city_idx].bldg_status[GRANARY] == bs_Replaced))
     {
 
         required_farmer_food -= 2;
         
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Built) || (_CITIES[city_idx].bldg_status[FARMERS_MARKET] == bs_Replaced))
     {
 
         required_farmer_food -= 3;
@@ -3177,7 +2705,7 @@ int16_t City_Minimum_Farmers(int16_t city_idx)
     if(required_farmer_food > 0)
     {
 
-        Farming_Threshold = City_Food_Terrain(city_idx);
+        Farming_Threshold = City_Terrain_Food(city_idx);
 
         if(
             (_CITIES[city_idx].bldg_status[ANIMISTS_GUILD] == bs_Built)
@@ -3209,11 +2737,7 @@ int16_t City_Minimum_Farmers(int16_t city_idx)
 
             farmer_food = minimum_farmer_count * food_per_farmer;
 
-            if(
-                (_CITIES[city_idx].bldg_status[FORESTERS_GUILD] == bs_Built)
-                ||
-                (_CITIES[city_idx].bldg_status[FORESTERS_GUILD] == bs_Replaced)
-            )
+            if((_CITIES[city_idx].bldg_status[FORESTERS_GUILD] == bs_Built) || (_CITIES[city_idx].bldg_status[FORESTERS_GUILD] == bs_Replaced))
             {
 
                 farmer_food += 2;
@@ -3266,7 +2790,7 @@ OGBUG: difficulty-based outpost growth modifiers are applied to both AI and huma
  * shrink chance from harmful enchantments.
  *
  * Processing flow per outpost:
- * 1. Start growth from @c City_Food_Terrain(city_idx).
+ * 1. Start growth from @c City_Terrain_Food(city_idx).
  * 2. Add race outpost-growth bonus
  *    (@c _race_type_table[race].outpost_growth_rate).
  * 3. Add enchantment growth bonuses:
@@ -3299,9 +2823,9 @@ OGBUG: difficulty-based outpost growth modifiers are applied to both AI and huma
  * @note (OGBUG) Difficulty outpost-growth modifiers are applied regardless of
  *       whether the outpost belongs to AI or human.
  *
- * @see City_Food_Terrain(), Get_Useable_City_Area(), GET_TERRAIN_SPECIAL(), Random()
+ * @see City_Terrain_Food(), Get_Useable_City_Area(), GET_TERRAIN_SPECIAL(), Random()
  */
-void All_Outpost_Population_Growth(void)
+void Apply_All_Outpost_Growth(void)
 {
     int16_t wy_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t wx_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -3312,24 +2836,15 @@ void All_Outpost_Population_Growth(void)
     int16_t shrink = 0;
     int16_t itr_cities = 0;
     int16_t grow = 0;
-    EMMDATAH_Map();
+    Map_EMM_Data();
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
         /* Only process Outposts, not Cities */
-        if(_CITIES[itr_cities].population != 0)
-        {
-            continue;
-        }
-        grow = City_Food_Terrain(itr_cities);
+        if(_CITIES[itr_cities].population != 0) { continue; }
+        grow = City_Terrain_Food(itr_cities);
         grow += _race_type_table[_CITIES[itr_cities].race].outpost_growth_rate;
-        if(_CITIES[itr_cities].enchantments[GAIAS_BLESSING] != 0)
-        {
-            grow += 20;
-        }
-        if(_CITIES[itr_cities].enchantments[STREAM_OF_LIFE] != 0)
-        {
-            grow += 10;
-        }
+        if(_CITIES[itr_cities].enchantments[GAIAS_BLESSING] != 0) { grow += 20; }
+        if(_CITIES[itr_cities].enchantments[STREAM_OF_LIFE] != 0) { grow += 10; }
         city_wp = CITIESP();
         useable_map_squares = Get_Useable_City_Area(CITIESX(), CITIESY(), city_wp, &wx_array[0], &wy_array[0]);
         for(itr = 0; itr < useable_map_squares; itr++)
@@ -3339,15 +2854,11 @@ void All_Outpost_Population_Growth(void)
             /* OGBUG  for itr_cities >= 25 the OG reads past the 25-entry arrays: wy_array[25 + k] is wx_array[k], wx_array[25..29] are itr / city_wp / terrain_special / useable_map_squares / shrink, then saved bp / return address and beyond */
             // terrain_special = GET_TERRAIN_SPECIAL(wx_array[itr_cities], wy_array[itr_cities], city_wp);
             /* HACK */  /* bounded: for itr_cities >= CITY_AREA_SIZE the stack words the OG reads are replaced by in-range stand-ins */
-            /* HACK */  terrain_special = (GET_TERRAIN_SPECIAL(((itr_cities < CITY_AREA_SIZE) ? wx_array[itr_cities] : Stack_Garbage_Range(0, (WORLD_WIDTH - 1))), ((itr_cities < CITY_AREA_SIZE) ? wy_array[itr_cities] : Stack_Garbage_Range(0, (WORLD_HEIGHT - 1))), city_wp) & 0x0F);  /* CLAUDE */  /* asm: mov ah, 0 / and ax, 0Fh (the mineral nibble) */
+            /* HACK */  terrain_special = (GET_TERRAIN_SPECIAL(((itr_cities < CITY_AREA_SIZE) ? wx_array[itr_cities] : Stack_Garbage_Range(0, (WORLD_WIDTH - 1))), ((itr_cities < CITY_AREA_SIZE) ? wy_array[itr_cities] : Stack_Garbage_Range(0, (WORLD_HEIGHT - 1))), city_wp) & 0x0F);
             /* OGBUG  only the mineral nibble (& 0x0F) is kept, so Wild Game (TS_WILDGAME, 0x40) gives no outpost growth; any other mineral gives +10, iron / silver +5 */
             if(terrain_special != 0)
             {
-                if(
-                    (terrain_special == TS_IRON)
-                    ||
-                    (terrain_special == TS_SILVER)
-                )
+                if((terrain_special == TS_IRON) || (terrain_special == TS_SILVER))
                 {
                     grow += 5;
 
@@ -3377,14 +2888,8 @@ void All_Outpost_Population_Growth(void)
         }
         /* OGBUG  the difficulty table's outpost growth (Intro / Easy 100, Normal 150, Hard 200, Impossible 400 %) is applied to EVERY outpost, the human's too: on harder levels the human's outposts grow up to 4x faster */
         grow = (((int32_t)difficulty_modifiers_table[_difficulty].outpost_growth * grow) / 100);
-        if(Random(100) <= grow)
-        {
-            _CITIES[itr_cities].Pop_10s = (_CITIES[itr_cities].Pop_10s + Random(3));
-        }
-        if(Random(100) <= shrink)
-        {
-            _CITIES[itr_cities].Pop_10s = (_CITIES[itr_cities].Pop_10s - Random(2));
-        }
+        if(Random(100) <= grow) { _CITIES[itr_cities].Pop_10s = (_CITIES[itr_cities].Pop_10s + Random(3)); }
+        if(Random(100) <= shrink) { _CITIES[itr_cities].Pop_10s = (_CITIES[itr_cities].Pop_10s - Random(2)); }
     }
 }
 
@@ -3412,7 +2917,7 @@ void Record_History(void)
         _players[itr_players].astrologer.magic_power     = Astrologer_Power(itr_players);
         _players[itr_players].astrologer.army_strength   = Astrologer_Strength(itr_players);
         _players[itr_players].astrologer.spell_research  = Astrologer_Research(itr_players);
-        _players[itr_players].empire_mini_pops           = Empire_Population_Points(itr_players);
+        _players[itr_players].empire_mini_pops           = City_N_Pops_Of_Empire(itr_players);
 
         power_of_a_wizard[itr_players] = (
             _players[itr_players].astrologer.magic_power
@@ -3432,30 +2937,18 @@ void Record_History(void)
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
 
-        if(_players[itr_players].astrologer.magic_power > max_curr_magic)
-        {
-            max_curr_magic = _players[itr_players].astrologer.magic_power;
-        }
+        if(_players[itr_players].astrologer.magic_power > max_curr_magic) { max_curr_magic = _players[itr_players].astrologer.magic_power; }
         
-        if(_players[itr_players].astrologer.army_strength > max_curr_military)
-        {
-            max_curr_military = _players[itr_players].astrologer.army_strength;
-        }
+        if(_players[itr_players].astrologer.army_strength > max_curr_military) { max_curr_military = _players[itr_players].astrologer.army_strength; }
         
         if(_players[itr_players].astrologer.spell_research > max_curr_research)
         {
             max_curr_research = _players[itr_players].astrologer.spell_research;
         }
         
-        if(_players[itr_players].empire_mini_pops > max_curr_population)
-        {
-            max_curr_population = _players[itr_players].empire_mini_pops;
-        }
+        if(_players[itr_players].empire_mini_pops > max_curr_population) { max_curr_population = _players[itr_players].empire_mini_pops; }
 
-        if(power_of_a_wizard[itr_players] > max_curr_wiz_pwr)
-        {
-            max_curr_wiz_pwr = power_of_a_wizard[itr_players];
-        }
+        if(power_of_a_wizard[itr_players] > max_curr_wiz_pwr) { max_curr_wiz_pwr = power_of_a_wizard[itr_players]; }
         
     }
 
@@ -3532,7 +3025,7 @@ void Record_History(void)
 // WZD o142p23
 int16_t Astrologer_Power(int16_t player_idx)
 {
-    int16_t power;
+    int16_t power = 0;
     power = _players[player_idx].Power_Base - 10;
     SETMIN(power, 0);
     return power;
@@ -3546,10 +3039,7 @@ int16_t Astrologer_Strength(int16_t player_idx)
     total_unit_upkeep = 0;
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
-        if(_UNITS[itr_units].owner_idx == player_idx)
-        {
-            total_unit_upkeep += (Unit_Gold_Upkeep(itr_units) + (2 * Unit_Mana_Upkeep(itr_units)));
-        }
+        if(_UNITS[itr_units].owner_idx == player_idx) { total_unit_upkeep += (Unit_Gold_Upkeep(itr_units) + (2 * Unit_Mana_Upkeep(itr_units))); }
     }
     return (total_unit_upkeep / 5);
 }
@@ -3576,25 +3066,21 @@ int16_t Astrologer_Research(int16_t player_idx)
 
 // WZD o142p26
 /* MoO2  Module: COLCALC  Colony_N_Pops_Of_Empire_() */
-int16_t Empire_Population_Points(int16_t player_idx)
+int16_t City_N_Pops_Of_Empire(int16_t player_idx)
 {
     int16_t itr_cities = 0;
     int16_t empire_population = 0;
     empire_population = 0;
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
-        if(_CITIES[itr_cities].owner_idx == player_idx)
-        {
-            empire_population += _CITIES[itr_cities].population;
-        }
+        if(_CITIES[itr_cities].owner_idx == player_idx) { empire_population += _CITIES[itr_cities].population; }
     }
     return (empire_population / 10);  // ~ "mini population units"
 }
 
 
 // WZD o142p27
-// drake178: CTY_GetRebelCount()
-int16_t City_Rebel_Count(int16_t city_idx)
+int16_t City_N_Rebels(int16_t city_idx)
 {
     int16_t Pacify_Police = 0;
     int16_t city_wp = 0;
@@ -3638,64 +3124,40 @@ int16_t City_Rebel_Count(int16_t city_idx)
 
     Pacify = 0;
 
-    if(
-        (_CITIES[city_idx].enchantments[EVIL_PRESENCE] == ST_FALSE)
-        ||
-        (_players[city_owner_idx].spellranks[sbr_Death] != 0)
-    )
+    if((_CITIES[city_idx].enchantments[EVIL_PRESENCE] == ST_FALSE) || (_players[city_owner_idx].spellranks[sbr_Death] != 0))
     {
 
         Pacify_Religion = 0;
 
-        if(
-            (_CITIES[city_idx].bldg_status[SHRINE] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[SHRINE] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[SHRINE] == bs_Built) || (_CITIES[city_idx].bldg_status[SHRINE] == bs_Replaced))
         {
 
             Pacify_Religion += 1;
 
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[TEMPLE] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[TEMPLE] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[TEMPLE] == bs_Built) || (_CITIES[city_idx].bldg_status[TEMPLE] == bs_Replaced))
         {
 
             Pacify_Religion += 1;
 
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[PARTHENON] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[PARTHENON] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[PARTHENON] == bs_Built) || (_CITIES[city_idx].bldg_status[PARTHENON] == bs_Replaced))
         {
             
             Pacify_Religion += 1;
 
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[CATHEDRAL] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[CATHEDRAL] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[CATHEDRAL] == bs_Built) || (_CITIES[city_idx].bldg_status[CATHEDRAL] == bs_Replaced))
         {
 
             Pacify_Religion += 1;
 
         }
 
-        if(
-            (_players[city_owner_idx].infernal_power != ST_FALSE)
-            ||
-            (_players[city_owner_idx].divine_power != ST_FALSE)
-        )
+        if((_players[city_owner_idx].infernal_power != ST_FALSE) || (_players[city_owner_idx].divine_power != ST_FALSE))
         {
             Pacify_Religion += (Pacify_Religion / 2);
         }
@@ -3727,7 +3189,7 @@ int16_t City_Rebel_Count(int16_t city_idx)
             if(_players[itr_num_players].Globals[GREAT_WASTING] != ST_FALSE)
             {
 
-                // BUG: ¿ 'Great Wasting' was only supposed to do -1, not be -1 ?
+                /* OGBUG: 'Great Wasting' was only supposed to do -1, not be -1 */
                 Pacify = -1;
 
             }
@@ -3745,7 +3207,7 @@ int16_t City_Rebel_Count(int16_t city_idx)
             if(_players[itr_num_players].Globals[ARMAGEDDON] != ST_FALSE)
             {
 
-                // BUG: ¿ 'Great Wasting' was only supposed to do -2, not be -2 ?
+                /* OGBUG: 'Armageddon' was only supposed to do -2, not be -2 */
                 Pacify = -2;
 
             }
@@ -3888,7 +3350,7 @@ int16_t City_Rebel_Count(int16_t city_idx)
  * - Converts accumulated food-quarter units into population units and clamps
  *   `*MaxPop` to at most 25.
  * - If a city is present at (wx, wy), overrides `*MaxPop` with
- *   `City_Maximum_Size(city_idx)` and applies city building/enchantment modifiers
+ *   `City_Max_Population(city_idx)` and applies city building/enchantment modifiers
  *   to production and gold bonuses.
  * - Scans the surrounding 3x3 explored neighborhood to set `*have_shore` when
  *   at least one adjacent explored square is sailable.
@@ -3914,7 +3376,7 @@ int16_t City_Rebel_Count(int16_t city_idx)
  * @note This function mutates only the output pointers and does not return a value.
  * @warning Preserves historical behavior and OGBUG-marked logic in the original routine.
  */
-void Compute_Base_Values_For_Map_Square(int16_t wx, int16_t wy, int16_t wp, int16_t *MaxPop, int16_t *production_bonus, int16_t *gold_bonus, int16_t *unit_cost_reduction, int16_t *gold_units, int16_t *magic_units, int16_t *have_nightshade, int16_t *have_mithril, int16_t *have_adamantium, int16_t *have_shore, int16_t *is_unexplored)
+void Compute_Base_Square_Values(int16_t wx, int16_t wy, int16_t wp, int16_t *MaxPop, int16_t *production_bonus, int16_t *gold_bonus, int16_t *unit_cost_reduction, int16_t *gold_units, int16_t *magic_units, int16_t *have_nightshade, int16_t *have_mithril, int16_t *have_adamantium, int16_t *have_shore, int16_t *is_unexplored)
 {
     int16_t city_idx = 0;
     int16_t itr = 0;
@@ -3926,36 +3388,22 @@ void Compute_Base_Values_For_Map_Square(int16_t wx, int16_t wy, int16_t wp, int1
     int16_t itr_wy = 0;
     int16_t curr_wx = 0;
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     map_square_has_city = ST_FALSE;
 
     // look for a city at the provided coordinates, and save its index if there is one
     for(itr = 0; itr < _cities; itr++)
     {
-        if(
-            (_CITIES[itr].wx == wx)
-            &&
-            (_CITIES[itr].wy == wy)
-            &&
-            (_CITIES[itr].wp == wp)
-        )
+        if((_CITIES[itr].wx == wx) && (_CITIES[itr].wy == wy) && (_CITIES[itr].wp == wp))
         {
             map_square_has_city = ST_TRUE;
             city_idx = itr;
         }
     }
 
-    /* HACK */  /* CLAUDE */  /* An out-of-range wp (AI_Stacks_Do_Settle() passes an uninitialised one, BQ #150) matches no city above, as in the OG. Every later use is a map-table read, which the OG makes at wp * WORLD_SIZE far outside the tables (garbage values); ReMoM reads a stand-in plane instead. */
-    if(
-        (wp < ARCANUS_PLANE)
-        ||
-        (wp > MYRROR_PLANE)
-    )
-    {
-        wp = Stack_Garbage_Range(ARCANUS_PLANE, MYRROR_PLANE);
-    }
-
+    /* HACK */  /* An out-of-range wp (AI_Do_Settle() passes an uninitialised one, BQ #150) matches no city above, as in the OG. Every later use is a map-table read, which the OG makes at wp * WORLD_SIZE far outside the tables (garbage values); ReMoM reads a stand-in plane instead. */
+    if((wp < ARCANUS_PLANE) || (wp > MYRROR_PLANE)) { wp = Stack_Garbage_Range(ARCANUS_PLANE, MYRROR_PLANE); }
 
     /* Initialize output values */
     *MaxPop = 0;
@@ -3980,8 +3428,7 @@ void Compute_Base_Values_For_Map_Square(int16_t wx, int16_t wy, int16_t wp, int1
     {
         /* OGBUG  skips map row 0 (itr_wy <= 0), where every other city-area loop accepts itr_wy >= 0: for a site at wy <= 2 the top-row squares are left out of the estimate */
         if(
-            // (itr_wy < 0)
-            (itr_wy <= 0)  /* CLAUDE */  /* REBUG */  /* asm: or di, di / jg (else skip) */
+            (itr_wy <= 0)
             ||
             (itr_wy >= WORLD_HEIGHT)
         )
@@ -4019,17 +3466,11 @@ void Compute_Base_Values_For_Map_Square(int16_t wx, int16_t wy, int16_t wp, int1
 
             curr_wx = itr_wx;
 
-            if(curr_wx < 0)
-            {
-                curr_wx += WORLD_WIDTH;
-            }
+            if(curr_wx < 0) { curr_wx += WORLD_WIDTH; }
 
-            if(curr_wx >= WORLD_WIDTH)
-            {
-                curr_wx -= WORLD_WIDTH;
-            }
+            if(curr_wx >= WORLD_WIDTH) { curr_wx -= WORLD_WIDTH; }
 
-            /* OGBUG  _square_explored is the human's map; for an AI caller (AI_Stacks_Do_Settle), squares the human hasn't explored contribute nothing */
+            /* OGBUG  _square_explored is the human's map; for an AI caller (AI_Do_Settle), squares the human hasn't explored contribute nothing */
             if(SQUARE_UNEXPLORED(curr_wx, itr_wy, wp))
             {
                 *is_unexplored = ST_TRUE;
@@ -4038,19 +3479,14 @@ void Compute_Base_Values_For_Map_Square(int16_t wx, int16_t wy, int16_t wp, int1
 
             Bit_Index = ((itr_wy * WORLD_WIDTH) + curr_wx);
 
-            if(
-                (map_square_has_city != ST_FALSE)
-                ||
-                (Test_Bit_Field(Bit_Index, &city_area_bits[(wp * WORLD_SIZE)]) == 0)
-            )
+            if((map_square_has_city != ST_FALSE) || (Test_Bit_Field(Bit_Index, &city_area_bits[(wp * WORLD_SIZE)]) == 0))
             {
 
-                // *MaxPop = Square_Food_x2(curr_wx, itr_wy, wp);
-                *MaxPop += Square_Food_x2(curr_wx, itr_wy, wp);  /* CLAUDE */  /* REBUG */  /* asm: add [bx], ax */
+                *MaxPop += Square_Food2(curr_wx, itr_wy, wp);
 
                 if((GET_TERRAIN_SPECIAL(curr_wx, itr_wy, wp) & ts_Wild_Game) != 0)
                 {
-                    /* OGBUG  Wild Game adds 2 to a sum kept in quarter-food units (Square_Food_x2; *MaxPop / 4 below): +0.5 food where City_Food_WildGame gives +2, so the Surveyor / AI site value undervalues Wild Game 4x */
+                    /* OGBUG  Wild Game adds 2 to a sum kept in quarter-food units (Square_Food2; *MaxPop / 4 below): +0.5 food where City_Wild_Game_Food gives +2, so the Surveyor / AI site value undervalues Wild Game 4x */
                     *MaxPop += 2;
                 }
 
@@ -4068,11 +3504,11 @@ void Compute_Base_Values_For_Map_Square(int16_t wx, int16_t wy, int16_t wp, int1
             else
             {
 
-                food2_units = Square_Food_x2(curr_wx, itr_wy, wp);
+                food2_units = Square_Food2(curr_wx, itr_wy, wp);
 
                 if((GET_TERRAIN_SPECIAL(curr_wx, itr_wy, wp) & ts_Wild_Game) != 0)
                 {
-                    /* OGBUG  Wild Game adds 2 to a sum kept in quarter-food units: +0.5 food where City_Food_WildGame gives +2 */
+                    /* OGBUG  Wild Game adds 2 to a sum kept in quarter-food units: +0.5 food where City_Wild_Game_Food gives +2 */
                     food2_units += 2;
                 }
 
@@ -4080,35 +3516,26 @@ void Compute_Base_Values_For_Map_Square(int16_t wx, int16_t wy, int16_t wp, int1
 
                 food2_remainder = ((food2_units + food2_remainder) % 2);
 
-                // *production_bonus = (Square_Production_Bonus(curr_wx, itr_wy, wp, ST_FALSE) / 2);
-                *production_bonus += (Square_Production_Bonus(curr_wx, itr_wy, wp, ST_FALSE) / 2);  /* CLAUDE */  /* REBUG */  /* asm: add [bx], ax */
+                *production_bonus += (Square_Production_Bonus(curr_wx, itr_wy, wp, ST_FALSE) / 2);
 
-                // *unit_cost_reduction = (Square_Unit_Cost_Reduction(curr_wx, itr_wy, wp, ST_FALSE, ST_FALSE) / 2);
-                *unit_cost_reduction += (Square_Unit_Cost_Reduction(curr_wx, itr_wy, wp, ST_FALSE, ST_FALSE) / 2);  /* CLAUDE */  /* REBUG */  /* asm: add [bx], ax */
+                *unit_cost_reduction += (Square_Unit_Cost_Reduction(curr_wx, itr_wy, wp, ST_FALSE, ST_FALSE) / 2);
 
                 SETMAX(*unit_cost_reduction, 50);  // The bonus is cumulative ... up to a maximum reduction in cost of 50%.
 
-                // *gold_units = (Square_Gold_Income(curr_wx, itr_wy, wp, ST_FALSE, ST_FALSE) / 2);
-                *gold_units += (Square_Gold_Income(curr_wx, itr_wy, wp, ST_FALSE, ST_FALSE) / 2);  /* CLAUDE */  /* REBUG */  /* asm: add [bx], ax */
+                *gold_units += (Square_Gold_Income(curr_wx, itr_wy, wp, ST_FALSE, ST_FALSE) / 2);
 
-                // *magic_units = (Square_Magic_Power(curr_wx, itr_wy, wp, ST_FALSE, ST_FALSE) / 2);
-                *magic_units += (Square_Magic_Power(curr_wx, itr_wy, wp, ST_FALSE, ST_FALSE) / 2);  /* CLAUDE */  /* REBUG */  /* asm: loc_CA3EB add [bx], ax */
+                *magic_units += (Square_Magic_Power(curr_wx, itr_wy, wp, ST_FALSE, ST_FALSE) / 2);
 
             }
 
-            if((GET_TERRAIN_SPECIAL(curr_wx, itr_wy, wp) & ts_Nightshade) != 0)
-            {
-                *have_nightshade = ST_TRUE;
-            }
+            if((GET_TERRAIN_SPECIAL(curr_wx, itr_wy, wp) & ts_Nightshade) != 0) { *have_nightshade = ST_TRUE; }
 
-            if(Square_Has_Mithril(curr_wx, itr_wy, wp) == ST_TRUE)
-            {
-                *have_mithril = ST_TRUE;
-            }
+            if(Square_Has_Mithril(curr_wx, itr_wy, wp) == ST_TRUE) { *have_mithril = ST_TRUE; }
 
             if(Square_Has_Adamantium(curr_wx, itr_wy, wp) == ST_TRUE)
             {
-                /* ¿ OGBUG: Why does this unset have_mithril here ? */
+                /* Adamantium supersedes Mithril, as in City_Best_Weapon() */
+                /* OGBUG  order-dependent: unlike City_Best_Weapon(), a Mithril square scanned after the Adamantium square sets have_mithril again, so the AI's site score in AI_Do_Settle() counts +70 for both ores or +50 for Adamantium alone depending on which square comes last */
                 *have_adamantium = ST_TRUE;
                 *have_mithril = ST_FALSE;
             }
@@ -4118,7 +3545,7 @@ void Compute_Base_Values_For_Map_Square(int16_t wx, int16_t wy, int16_t wp, int1
     }
 
     // HERE: *MaxPop is ...
-    // *MaxPop = Square_Food_x2(curr_wx, itr_wy, wp);
+    // *MaxPop = Square_Food2(curr_wx, itr_wy, wp);
     // *MaxPop += ((food2_units + food2_remainder) / 2);
     *MaxPop = (*MaxPop / 4);  // ¿ 2 food2 per population unit ?
     // HERE: *MaxPop is population
@@ -4126,95 +3553,53 @@ void Compute_Base_Values_For_Map_Square(int16_t wx, int16_t wy, int16_t wp, int1
     if(map_square_has_city == ST_TRUE)
     {
 
-        *MaxPop = City_Maximum_Size(city_idx);
+        *MaxPop = City_Max_Population(city_idx);
 
-        if(
-            (_CITIES[city_idx].bldg_status[bt_ForestersGuild] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[bt_ForestersGuild] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[bt_ForestersGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_ForestersGuild] == bs_Replaced))
         {
             *production_bonus += 25;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[bt_Sawmill] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[bt_Sawmill] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[bt_Sawmill] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_Sawmill] == bs_Replaced))
         {
             *production_bonus += 25;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Replaced))
         {
             *production_bonus += 50;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[bt_MechaniciansGuild] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[bt_MechaniciansGuild] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[bt_MechaniciansGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_MechaniciansGuild] == bs_Replaced))
         {
             *production_bonus += 50;
         }
 
-        if(_CITIES[city_idx].enchantments[INSPIRATIONS] > 0)
-        {
-            *production_bonus += 100;
-        }
+        if(_CITIES[city_idx].enchantments[INSPIRATIONS] > 0) { *production_bonus += 100; }
 
-        if(_CITIES[city_idx].race == rt_Nomad)
-        {
-            *gold_bonus += 50;
-        }
+        if(_CITIES[city_idx].race == rt_Nomad) { *gold_bonus += 50; }
 
         *gold_bonus += City_Road_Trade_Bonus(city_idx);
 
-        // if((_CITIES[city_idx].population / 3) < *gold_bonus)
-        if((_CITIES[city_idx].population * 3) < *gold_bonus)  /* CLAUDE */  /* REBUG */  /* asm: mov dx, 3 / imul dx */
+        if((_CITIES[city_idx].population * 3) < *gold_bonus)
         {
-            // *gold_bonus = (_CITIES[city_idx].population / 3);
-            *gold_bonus = (_CITIES[city_idx].population * 3);  /* CLAUDE */  /* REBUG */  /* asm: mov dx, 3 / imul dx */
+            *gold_bonus = (_CITIES[city_idx].population * 3);
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[bt_MerchantsGuild] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[bt_MerchantsGuild] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[bt_MerchantsGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_MerchantsGuild] == bs_Replaced))
         {
             *gold_bonus += 100;
         }
 
-        if(
-            (_CITIES[city_idx].bldg_status[bt_Bank] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[bt_Bank] == bs_Replaced)
-        )
-        {
-            *gold_bonus += 50;
-        }
+        if((_CITIES[city_idx].bldg_status[bt_Bank] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_Bank] == bs_Replaced)) { *gold_bonus += 50; }
 
-        if(
-            (_CITIES[city_idx].bldg_status[bt_Marketplace] == bs_Built)
-            ||
-            (_CITIES[city_idx].bldg_status[bt_Marketplace] == bs_Replaced)
-        )
+        if((_CITIES[city_idx].bldg_status[bt_Marketplace] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_Marketplace] == bs_Replaced))
         {
             *gold_bonus += 50;
         }
 
 
-        if(_CITIES[city_idx].enchantments[PROSPERITY] > 0)
-        {
-            *gold_bonus += 100;
-        }
+        if(_CITIES[city_idx].enchantments[PROSPERITY] > 0) { *gold_bonus += 100; }
 
     }
 
@@ -4225,8 +3610,7 @@ void Compute_Base_Values_For_Map_Square(int16_t wx, int16_t wy, int16_t wp, int1
 
         /* OGBUG  skips map row 0 here too: a site at wy = 1 does not see a shore square in the top row */
         if(
-            // (itr_wy < 0)
-            (itr_wy <= 0)  /* CLAUDE */  /* REBUG */  /* asm: or di, di / jle (skip) */
+            (itr_wy <= 0)
             ||
             (itr_wy >= WORLD_HEIGHT)
         )
@@ -4239,23 +3623,14 @@ void Compute_Base_Values_For_Map_Square(int16_t wx, int16_t wy, int16_t wp, int1
 
             curr_wx = itr_wx;
 
-            if(curr_wx < 0)
-            {
-                curr_wx += WORLD_WIDTH;
-            }
+            if(curr_wx < 0) { curr_wx += WORLD_WIDTH; }
 
-            if(curr_wx >= WORLD_WIDTH)
-            {
-                curr_wx -= WORLD_WIDTH;
-            }
+            if(curr_wx >= WORLD_WIDTH) { curr_wx -= WORLD_WIDTH; }
 
             if(SQUARE_EXPLORED(curr_wx, itr_wy, wp) != ST_FALSE)
             {
 
-                if(Square_Is_Sailable(curr_wx, itr_wy, wp) != ST_FALSE)
-                {
-                    *have_shore = ST_TRUE;
-                }
+                if(Square_Is_Sailable(curr_wx, itr_wy, wp) != ST_FALSE) { *have_shore = ST_TRUE; }
 
             }
 
@@ -4267,7 +3642,6 @@ void Compute_Base_Values_For_Map_Square(int16_t wx, int16_t wy, int16_t wp, int1
 
 
 // WZD o142p29
-// drake178: CTY_CatchmentRefresh()
 /*
 loops over 300, as if to clear 300 bytes worth of bits?
 but, does it per plane
@@ -4285,11 +3659,11 @@ void Reset_City_Area_Bitfields(void)
     int16_t city_wp;
     int16_t city_area_y;
     int16_t itr_wp;
-    int16_t itr_bits_bytes;  // _SI_  DNE in Dasm
-    int16_t itr_cities;  // _SI_
-    int16_t city_area_x;  // _DI_
+    int16_t itr_bits_bytes;  // DNE in Dasm
+    int16_t itr_cities;
+    int16_t city_area_x;
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     // IDA Dasm - Grey-Dark
     for(itr_wp = 0; itr_wp < NUM_PLANES; itr_wp++)
@@ -4309,25 +3683,18 @@ void Reset_City_Area_Bitfields(void)
         city_wy = CITIESY();
         city_wp = CITIESP();
 
-        // TODO  There's a loop-around like this elsewhere? Macro? Notes? ¿ MoM-CityArea ?
         for(city_area_y = -2; city_area_y < 3; city_area_y++)
         {
             city_area_square_wy = (city_wy + city_area_y);
 
-            if(
-                (city_area_square_wy >= 0) &&
-                (city_area_square_wy < WORLD_HEIGHT)
-            )
+            if((city_area_square_wy >= 0) && (city_area_square_wy < WORLD_HEIGHT))
             {
                 for(city_area_x = -2; city_area_x < 3; city_area_x++)
                 {
                     /* OGBUG  x is clipped, not wrapped: squares across the x=0/59 seam are never marked in city_area_bits / city_area_shared_bits */
                     city_area_square_wx = (city_wx+ city_area_x);
 
-                    if(
-                        (city_area_square_wx >= 0) &&
-                        (city_area_square_wx < WORLD_WIDTH)
-                    )
+                    if((city_area_square_wx >= 0) && (city_area_square_wx < WORLD_WIDTH))
                     {
                         if(
                             (
@@ -4411,14 +3778,8 @@ int16_t City_Area_Square_Is_Shared(int16_t city_area_square_wx, int16_t city_are
     int16_t city_area_bit_index = 0;
     int16_t is_shared = 0;
     city_area_bit_index = ((city_area_square_wy * WORLD_WIDTH) + city_area_square_wx);
-    if(Test_Bit_Field(city_area_bit_index, &city_area_shared_bits[(city_wp * WORLD_SIZE)]) == ST_FALSE)
-    {
-        is_shared = ST_FALSE;
-    }
-    else
-    {
-        is_shared = ST_TRUE;
-    }
+    if(Test_Bit_Field(city_area_bit_index, &city_area_shared_bits[(city_wp * WORLD_SIZE)]) == ST_FALSE) { is_shared = ST_FALSE; }
+    else { is_shared = ST_TRUE; }
     return is_shared;
 }
 
@@ -4431,10 +3792,10 @@ int16_t City_Area_Square_Is_Shared(int16_t city_area_square_wx, int16_t city_are
 
 OON XREF: CTY_Remove()
 */
-void City_Remove_Road(int16_t wx, int16_t wy, int16_t wp)
+void Remove_City_Road(int16_t wx, int16_t wy, int16_t wp)
 {
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     // movement_mode_cost_maps + (wp * sizeof(struct s_MOVE_MODE_COST_MAPS)) + (wy * WORLD_WIDTH) + wx
     /* OGBUG  sets the square's cost on movement maps 0-4 to 2 (1 move point) whatever its terrain: a city removed on hills / mountains / forest / swamp leaves a square that costs 1 MP for good (the cost maps are saved with the game) */
@@ -4452,7 +3813,6 @@ void City_Remove_Road(int16_t wx, int16_t wy, int16_t wp)
 
 
 // WZD o142p32
-// drake178: CTY_Food_Breakdown()
 /*
 ; fills the passed return structure with the food
 ; income breakdown values of the city
@@ -4461,7 +3821,7 @@ void City_Remove_Road(int16_t wx, int16_t wy, int16_t wp)
 City Screen
 Resource Window
 Food Breakdown
-returns 0 for a city with no population; otherwise the OG returns whatever AX holds (City_Food_WildGame()'s result; no return value)
+returns 0 for a city with no population; otherwise the OG returns whatever AX holds (City_Wild_Game_Food()'s result; no return value)
 */
 int16_t City_Food_Breakdown(int16_t city_idx, struct s_FOOD_BREAKDOWN * breakdown)
 {
@@ -4470,7 +3830,7 @@ int16_t City_Food_Breakdown(int16_t city_idx, struct s_FOOD_BREAKDOWN * breakdow
     int16_t itr = 0;
     int16_t food_subtotal = 0;
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     for(itr = 0; itr < RESOURCE_BREAKDOWN_LINES; itr++)
     {
@@ -4486,7 +3846,7 @@ int16_t City_Food_Breakdown(int16_t city_idx, struct s_FOOD_BREAKDOWN * breakdow
 
     }
 
-    terrain_food = City_Food_Terrain(city_idx);
+    terrain_food = City_Terrain_Food(city_idx);
 
     if(_CITIES[city_idx].farmer_count > _CITIES[city_idx].population)
     {
@@ -4526,8 +3886,7 @@ int16_t City_Food_Breakdown(int16_t city_idx, struct s_FOOD_BREAKDOWN * breakdow
     if(food_subtotal > terrain_food)
     {
 
-        // Food_Sub_Sum = (Tile_Food + (Food_Sub_Sum - Tile_Food));
-        food_subtotal = (terrain_food + ((food_subtotal - terrain_food) / 2));  /* CLAUDE */  /* REBUG */  /* asm: sub ax, Tile_Food / cwd / sub ax, dx / sar ax, 1 */
+        food_subtotal = (terrain_food + ((food_subtotal - terrain_food) / 2));
 
     }
 
@@ -4537,15 +3896,13 @@ int16_t City_Food_Breakdown(int16_t city_idx, struct s_FOOD_BREAKDOWN * breakdow
     if(_CITIES[city_idx].race == rt_Halfling)
     {
 
-        // Food_Sub_Sum = (_CITIES[city_idx].farmer_count / 3);
-        food_subtotal = (_CITIES[city_idx].farmer_count * 3);  /* CLAUDE */  /* REBUG */  /* asm: cbw / mov dx, 3 / imul dx */
+        food_subtotal = (_CITIES[city_idx].farmer_count * 3);
 
     }
     else
     {
 
-        // Food_Sub_Sum = (_CITIES[city_idx].farmer_count / 2);
-        food_subtotal = (_CITIES[city_idx].farmer_count * 2);  /* CLAUDE */  /* REBUG */  /* asm: cbw / shl ax, 1 */
+        food_subtotal = (_CITIES[city_idx].farmer_count * 2);
 
     }
 
@@ -4553,8 +3910,7 @@ int16_t City_Food_Breakdown(int16_t city_idx, struct s_FOOD_BREAKDOWN * breakdow
     if(food_subtotal > terrain_food)
     {
 
-        // Food_Sub_Sum = (Tile_Food + (Food_Sub_Sum - Tile_Food));
-        food_subtotal = (terrain_food + ((food_subtotal - terrain_food) / 2));  /* CLAUDE */  /* REBUG */  /* asm: sub ax, Tile_Food / cwd / sub ax, dx / sar ax, 1 */
+        food_subtotal = (terrain_food + ((food_subtotal - terrain_food) / 2));
 
     }
 
@@ -4562,11 +3918,7 @@ int16_t City_Food_Breakdown(int16_t city_idx, struct s_FOOD_BREAKDOWN * breakdow
 
     breakdown->Animists_Guild = (farmed_food_total - food_subtotal);
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_ForestersGuild] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_ForestersGuild] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_ForestersGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_ForestersGuild] == bs_Replaced))
     {
 
         /* OGBUG  shows Foresters' Guild as 1 when the Farmers line is over Tile_Food; City_Food_Production always adds 2 */
@@ -4590,7 +3942,7 @@ int16_t City_Food_Breakdown(int16_t city_idx, struct s_FOOD_BREAKDOWN * breakdow
     if(_CITIES[city_idx].enchantments[GAIAS_BLESSING] != 0)
     {
 
-        terrain_food = City_Food_Terrain(city_idx);
+        terrain_food = City_Terrain_Food(city_idx);
 
         if(
             (_CITIES[city_idx].race == rt_Halfling)
@@ -4603,9 +3955,7 @@ int16_t City_Food_Breakdown(int16_t city_idx, struct s_FOOD_BREAKDOWN * breakdow
         )
         {
 
-            // Food_Sub_Sum = (_CITIES[city_idx].farmer_count * 3);
-            /* OGBUG  Halflings / Animists' Guild: ADDS farmer_count * 3 on top of the running Farmers (+ Foresters' Guild 2) total instead of setting it, so the Gaia's Blessing line double-counts the farmers */
-            food_subtotal += (_CITIES[city_idx].farmer_count * 3);  /* CLAUDE */  /* REBUG */  /* asm: imul dx / add [bp+Food_Sub_Sum], ax */
+            food_subtotal += (_CITIES[city_idx].farmer_count * 3);
 
         }
         else
@@ -4618,8 +3968,7 @@ int16_t City_Food_Breakdown(int16_t city_idx, struct s_FOOD_BREAKDOWN * breakdow
         if(food_subtotal > terrain_food)
         {
 
-            // Food_Sub_Sum = (Tile_Food + (Food_Sub_Sum - Tile_Food));
-            food_subtotal = (terrain_food + ((food_subtotal - terrain_food) / 2));  /* CLAUDE */  /* REBUG */  /* asm: sub ax, Tile_Food / cwd / sub ax, dx / sar ax, 1 */
+            food_subtotal = (terrain_food + ((food_subtotal - terrain_food) / 2));
 
         }
 
@@ -4635,12 +3984,7 @@ int16_t City_Food_Breakdown(int16_t city_idx, struct s_FOOD_BREAKDOWN * breakdow
 
     }
 
-    /* CLAUDE */  /* asm: bldg_status+1Dh (Granary) -> Granary = 2; was missing */
-    if(
-        (_CITIES[city_idx].bldg_status[bt_Granary] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_Granary] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_Granary] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_Granary] == bs_Replaced))
     {
 
         breakdown->Granary = 2;
@@ -4648,11 +3992,9 @@ int16_t City_Food_Breakdown(int16_t city_idx, struct s_FOOD_BREAKDOWN * breakdow
     }
 
     if(
-        // (_CITIES[city_idx].bldg_status[bt_ForestersGuild] == bs_Built)
-        (_CITIES[city_idx].bldg_status[bt_FarmersMarket] == bs_Built)  /* CLAUDE */  /* REBUG */  /* asm: bldg_status+1Eh */
+        (_CITIES[city_idx].bldg_status[bt_FarmersMarket] == bs_Built)
         ||
-        // (_CITIES[city_idx].bldg_status[bt_ForestersGuild] == bs_Replaced)
-        (_CITIES[city_idx].bldg_status[bt_FarmersMarket] == bs_Replaced)  /* CLAUDE */  /* REBUG */  /* asm: bldg_status+1Eh */
+        (_CITIES[city_idx].bldg_status[bt_FarmersMarket] == bs_Replaced)
     )
     {
 
@@ -4660,15 +4002,14 @@ int16_t City_Food_Breakdown(int16_t city_idx, struct s_FOOD_BREAKDOWN * breakdow
 
     }
 
-    breakdown->Wild_Game = City_Food_WildGame(city_idx);
+    breakdown->Wild_Game = City_Wild_Game_Food(city_idx);
 
-    /* HACK */  return 0;  /* OG: no return value - falls off the end with City_Food_WildGame()'s AX */
+    /* HACK */  return 0;  /* OG: no return value - falls off the end with City_Wild_Game_Food()'s AX */
 
 }
 
 
 // WZD o142p33
-// drake178: CTY_Gold_Breakdown()
 /*
 City Screen
 Resource Window
@@ -4687,9 +4028,9 @@ int16_t City_Gold_Breakdown(int16_t city_idx, struct s_GOLD_BREAKDOWN * breakdow
     int16_t city_owner_idx = 0;
     int16_t gold_income = 0;
     int16_t useable_map_squares = 0;
-    int16_t itr = 0;  // _DI_
+    int16_t itr = 0;
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     for(itr = 0; itr < RESOURCE_BREAKDOWN_LINES; itr++)
     {
@@ -4714,13 +4055,13 @@ int16_t City_Gold_Breakdown(int16_t city_idx, struct s_GOLD_BREAKDOWN * breakdow
     if(city_owner_idx == NEUTRAL_PLAYER_IDX)
     {
 
-        gold_income = (_CITIES[city_idx].population - City_Rebel_Count(city_idx));
+        gold_income = (_CITIES[city_idx].population - City_N_Rebels(city_idx));
 
     }
     else
     {
 
-        gold_income = (((_CITIES[city_idx].population - City_Rebel_Count(city_idx)) * _players[city_owner_idx].tax_rate) / 2);
+        gold_income = (((_CITIES[city_idx].population - City_N_Rebels(city_idx)) * _players[city_owner_idx].tax_rate) / 2);
 
     }
 
@@ -4772,11 +4113,7 @@ int16_t City_Gold_Breakdown(int16_t city_idx, struct s_GOLD_BREAKDOWN * breakdow
 
     breakdown->Gems = mineral_gold;
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Replaced))
     {
 
         have_miners_guild = ST_TRUE;
@@ -4836,22 +4173,14 @@ int16_t City_Gold_Breakdown(int16_t city_idx, struct s_GOLD_BREAKDOWN * breakdow
 
     trade_percent = 0;  /* OGBUG  dead store - trade_percent is not read again */
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_Marketplace] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_Marketplace] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_Marketplace] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_Marketplace] == bs_Replaced))
     {
 
         breakdown->Marketplace = ((50 * gold_income) / 100);
 
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_Bank] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_Bank] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_Bank] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_Bank] == bs_Replaced))
     {
 
         breakdown->Bank = ((50 * gold_income) / 100);
@@ -4900,7 +4229,6 @@ int16_t City_Gold_Breakdown(int16_t city_idx, struct s_GOLD_BREAKDOWN * breakdow
 
 
 // WZD o142p34
-// drake178: CTY_Prod_Breakdown()
 /*
 City Screen
 Resource Window
@@ -4923,7 +4251,7 @@ int16_t City_Production_Breakdown(int16_t city_idx, struct s_PRODUCTION_BREAKDOW
     int16_t terrain_percent = 0;
     int16_t useable_map_squares = 0;
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     for(itr = 0; itr < RESOURCE_BREAKDOWN_LINES; itr++)
     {
@@ -4952,13 +4280,9 @@ int16_t City_Production_Breakdown(int16_t city_idx, struct s_PRODUCTION_BREAKDOW
 
     }
 
-    worker_count = ((_CITIES[city_idx].population - _CITIES[city_idx].farmer_count) - City_Rebel_Count(city_idx));
+    worker_count = ((_CITIES[city_idx].population - _CITIES[city_idx].farmer_count) - City_N_Rebels(city_idx));
 
-    if(
-        (_CITIES[city_idx].race == rt_Dwarf)
-        ||
-        (_CITIES[city_idx].race == rt_Klackon)
-    )
+    if((_CITIES[city_idx].race == rt_Dwarf) || (_CITIES[city_idx].race == rt_Klackon))
     {
 
         worker_production_x2 = 6;
@@ -5015,44 +4339,28 @@ int16_t City_Production_Breakdown(int16_t city_idx, struct s_PRODUCTION_BREAKDOW
 
     breakdown->Gaias_Blessing = (((gaias_terrain_percent * base_production) / 100) - breakdown->Terrain);
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_ForestersGuild] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_ForestersGuild] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_ForestersGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_ForestersGuild] == bs_Replaced))
     {
 
         breakdown->Foresters_Guild = ((25 * base_production) / 100);
 
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_Sawmill] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_Sawmill] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_Sawmill] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_Sawmill] == bs_Replaced))
     {
 
         breakdown->Sawmill = ((25 * base_production) / 100);
 
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Replaced))
     {
 
         breakdown->Miners_Guild = ((50 * base_production) / 100);
 
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_MechaniciansGuild] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_MechaniciansGuild] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_MechaniciansGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_MechaniciansGuild] == bs_Replaced))
     {
 
         breakdown->Mechanicians_Guild = ((50 * base_production) / 100);
@@ -5085,7 +4393,6 @@ int16_t City_Production_Breakdown(int16_t city_idx, struct s_PRODUCTION_BREAKDOW
 
 
 // WZD o142p35
-// drake178: CTY_Rsrc_Breakdown()
 /*
 City Screen
 Resource Window
@@ -5098,7 +4405,7 @@ int16_t City_Research_Breakdown(int16_t city_idx, int16_t * breakdown)
     int16_t city_owner_idx = 0;
     int16_t itr = 0;
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     for(itr = 0; itr < RESOURCE_BREAKDOWN_LINES; itr++)
     {
@@ -5109,55 +4416,35 @@ int16_t City_Research_Breakdown(int16_t city_idx, int16_t * breakdown)
 
     city_owner_idx = _CITIES[city_idx].owner_idx;
 
-    if(
-        (_CITIES[city_idx].population == 0)
-        ||
-        (city_owner_idx == NEUTRAL_PLAYER_IDX)
-    )
+    if((_CITIES[city_idx].population == 0) || (city_owner_idx == NEUTRAL_PLAYER_IDX))
     {
 
         return 0;
 
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_Library] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_Library] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_Library] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_Library] == bs_Replaced))
     {
 
         breakdown[0] = 2;
 
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_SagesGuild] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_SagesGuild] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_SagesGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_SagesGuild] == bs_Replaced))
     {
 
         breakdown[1] = 3;
 
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_University] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_University] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_University] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_University] == bs_Replaced))
     {
 
         breakdown[2] = 5;
 
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_WizardsGuild] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_WizardsGuild] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_WizardsGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_WizardsGuild] == bs_Replaced))
     {
 
         breakdown[3] = 8;
@@ -5170,7 +4457,6 @@ int16_t City_Research_Breakdown(int16_t city_idx, int16_t * breakdown)
 
 
 // WZD o142p36
-// drake178: CTY_Pwr_Breakdown()
 /*
 City Screen
 Resource Window
@@ -5194,7 +4480,7 @@ int16_t City_Power_Breakdown(int16_t city_idx, struct s_POWER_BREAKDOWN * breakd
     int16_t city_owner_idx = 0;
     int16_t itr = 0;
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     for(itr = 0; itr < RESOURCE_BREAKDOWN_LINES; itr++)
     {
@@ -5212,11 +4498,7 @@ int16_t City_Power_Breakdown(int16_t city_idx, struct s_POWER_BREAKDOWN * breakd
 
     }
 
-    if(
-        (_CITIES[city_idx].population == 0)
-        ||
-        (city_owner_idx == NEUTRAL_PLAYER_IDX)
-    )
+    if((_CITIES[city_idx].population == 0) || (city_owner_idx == NEUTRAL_PLAYER_IDX))
     {
 
         return 0;
@@ -5227,11 +4509,7 @@ int16_t City_Power_Breakdown(int16_t city_idx, struct s_POWER_BREAKDOWN * breakd
 
     religion_percent = 100;
 
-    if(
-        (_players[city_owner_idx].divine_power != 0)
-        ||
-        (_players[city_owner_idx].infernal_power != 0)
-    )
+    if((_players[city_owner_idx].divine_power != 0) || (_players[city_owner_idx].infernal_power != 0))
     {
 
         religion_percent = 150;
@@ -5240,11 +4518,7 @@ int16_t City_Power_Breakdown(int16_t city_idx, struct s_POWER_BREAKDOWN * breakd
 
     // /* NOTE  the Shrine line is a flat 1, while Temple / Parthenon / Cathedral are scaled by Divine / Infernal Power; the religious_power total below scales the Shrine too */
     /* OGBUG  (#43) the Shrine line is a flat 1, not x1.5 for Divine / Infernal Power, and the Temple / Parthenon / Cathedral lines are each truncated on their own; the religious_power total below (and City_Mana_Production()) scales the summed buildings once */
-    if(
-        (_CITIES[city_idx].bldg_status[bt_Shrine] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_Shrine] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_Shrine] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_Shrine] == bs_Replaced))
     {
 
         breakdown->Shrine = 1;
@@ -5253,11 +4527,7 @@ int16_t City_Power_Breakdown(int16_t city_idx, struct s_POWER_BREAKDOWN * breakd
 
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_Temple] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_Temple] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_Temple] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_Temple] == bs_Replaced))
     {
 
         breakdown->Temple = ((religion_percent * 2) / 100);
@@ -5266,11 +4536,7 @@ int16_t City_Power_Breakdown(int16_t city_idx, struct s_POWER_BREAKDOWN * breakd
 
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_Parthenon] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_Parthenon] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_Parthenon] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_Parthenon] == bs_Replaced))
     {
 
         breakdown->Parthenon = ((religion_percent * 3) / 100);
@@ -5279,11 +4545,7 @@ int16_t City_Power_Breakdown(int16_t city_idx, struct s_POWER_BREAKDOWN * breakd
 
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_Cathedral] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_Cathedral] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_Cathedral] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_Cathedral] == bs_Replaced))
     {
 
         breakdown->Cathedral = ((religion_percent * 4) / 100);
@@ -5358,34 +4620,22 @@ int16_t City_Power_Breakdown(int16_t city_idx, struct s_POWER_BREAKDOWN * breakd
     }
 
     // /* OGBUG  inverted: the Evil Presence line is filled only when the owner HAS Death books, the one case where Evil Presence takes nothing away; the real religious-power calculation removes religion when the owner has NO Death books */
-    /* OGBUG  (#43) a display-only line: City_Mana_Production() has no Evil Presence term (in the asm only City_Rebel_Count() tests it among the turn calculations); and the line is filled only when the owner HAS Death books, the inverse of the spell's rule */
-    if(
-        (_CITIES[city_idx].enchantments[EVIL_PRESENCE] != 0)
-        &&
-        (_players[city_owner_idx].spellranks[sbr_Death] != 0)
-    )
+    /* OGBUG  (#43) a display-only line: City_Mana_Production() has no Evil Presence term (in the asm only City_N_Rebels() tests it among the turn calculations); and the line is filled only when the owner HAS Death books, the inverse of the spell's rule */
+    if((_CITIES[city_idx].enchantments[EVIL_PRESENCE] != 0) && (_players[city_owner_idx].spellranks[sbr_Death] != 0))
     {
 
         breakdown->Evil_Presence = (breakdown->Shrine + breakdown->Temple + breakdown->Parthenon + breakdown->Cathedral + breakdown->Dark_Rituals);
 
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_AlchemistsGuild] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_AlchemistsGuild] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_AlchemistsGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_AlchemistsGuild] == bs_Replaced))
     {
 
         breakdown->Alchemists_Guild = 3;
 
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_WizardsGuild] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_WizardsGuild] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_WizardsGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_WizardsGuild] == bs_Replaced))
     {
 
         breakdown->Wizards_Guild = 3;
@@ -5403,13 +4653,7 @@ int16_t City_Power_Breakdown(int16_t city_idx, struct s_POWER_BREAKDOWN * breakd
 
     }
 
-    if(
-        (_CITIES[city_idx].race == rt_High_Elf)
-        ||
-        (_CITIES[city_idx].race == rt_Beastmen)
-        ||
-        (_CITIES[city_idx].race == rt_Draconian)
-    )
+    if((_CITIES[city_idx].race == rt_High_Elf) || (_CITIES[city_idx].race == rt_Beastmen) || (_CITIES[city_idx].race == rt_Draconian))
     {
 
         racial_power += (_CITIES[city_idx].population / 2);
@@ -5470,11 +4714,7 @@ int16_t City_Power_Breakdown(int16_t city_idx, struct s_POWER_BREAKDOWN * breakd
 
     }
 
-    if(
-        (_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Built)
-        ||
-        (_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Replaced)
-    )
+    if((_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Built) || (_CITIES[city_idx].bldg_status[bt_MinersGuild] == bs_Replaced))
     {
 
         have_miners_guild = ST_TRUE;

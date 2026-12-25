@@ -40,15 +40,15 @@ extern int16_t _osc_anim_ctr;
 ¿ _osc_spell_idx ? NOT _temp_sint?
 
 XREF:
-    Learn_Spell_Animation()
+    Show_Off_Learned_Spell()
     Cast_Spell_Overland()
     SBK_SliderRedraw()
     SBK_SpellSlider()
-    Combat_Spellbook_Mana_Adder_Draw()
-    Combat_Spellbook_Mana_Adder_Screen()
+    Draw_Combat_Extra_Mana_Popup()
+    Combat_Extra_Mana_Popup()
     Draw_Global_Enchantment_Screen()
-    OVL_DrawGlobalAnim()
-    WIZ_GlobalSpellAnim()
+    Draw_Global_Spell_Flic()
+    Play_Global_Spell_Flic()
     Spell_Target_Wizard_Screen_Draw()
     Spell_Target_Wizard_Screen()
 
@@ -103,7 +103,6 @@ extern SAMB_ptr g_gui_scratch_bitmap;
 // WZD dseg:CA56                                                 BEGIN: ovr138 - Uninitialized Data
 
 // WZD dseg:CA56
-// drake178: m_magic_winner_idx
 /*
 ; HoF will skip turn count points if this is not -1 or
 ; the index of the human player, and SoM if it is not
@@ -124,25 +123,25 @@ extern int16_t m_magic_winner_idx;
 */
 
 // WZD o136p01
-int16_t Select_Hero_To_Ressurect(int16_t hero_count, int16_t hero_list[]);
+int16_t Select_Hero_To_Resurrect(int16_t hero_count, int16_t hero_list[]);
 
 // WZD o136p02
-void Spellbook_Mana_Adder_Load(void);
+void Load_Extra_Mana_Popup(void);
 
 // WZD o136p03
-void Spellbook_Mana_Adder_Draw(void);
+void Draw_Extra_Mana_Popup(void);
 
 // WZD o136p04
-void Spellbook_Mana_Adder_Screen(int16_t spell_idx, int16_t spellbook_field_idx);
+void Extra_Mana_Popup(int16_t spell_idx, int16_t spellbook_field_idx);
 
 // WZD o136p05
-void Combat_Spellbook_Mana_Adder_Load(void);
+void Load_Combat_Extra_Mana_Popup(void);
 
 // WZD o136p06
-void Combat_Spellbook_Mana_Adder_Draw(void);
+void Draw_Combat_Extra_Mana_Popup(void);
 
 // WZD o136p07
-int16_t Combat_Spellbook_Mana_Adder_Screen(int16_t spell_idx, int16_t spellbook_field_idx, int16_t caster_idx);
+int16_t Combat_Extra_Mana_Popup(int16_t spell_idx, int16_t spellbook_field_idx, int16_t caster_idx);
 
 // WZD o136p08
 void Load_Global_Enchantment_Screen(int16_t spell_idx);
@@ -154,10 +153,10 @@ void Draw_Global_Enchantment_Screen(void);
 int16_t Global_Enchantment_Screen(int16_t spell_idx, int16_t player_idx);
 
 // WZD o136p11
-void Global_Enchantment_Bind(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx);
+void Bind_Global_Enchantment(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx);
 
 // WZD o136p12
-void Global_Enchantment_Disjunct(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx);
+void Dispel_Global_Enchantment(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx);
 
 
 
@@ -167,37 +166,37 @@ void Global_Enchantment_Disjunct(int16_t field_idx, int16_t player_idx, int16_t 
 
 
 // WZD o138p01
-// static void Spell_Of_Mastery_Lose_Load(int16_t wizard_id);
+// static void Load_Mastery_Loose_Flic(int16_t wizard_id);
 
 // WZD o138p02
-// static void Spell_Of_Mastery_Lose_Draw(void);
+// static void Draw_Mastery_Loose_Flic(void);
 
 // WZD o138p03
-void Spell_Of_Mastery_Lose(void);
+void Play_Mastery_Loose_Flic(void);
 
 // WZD o138p04
-// static void Cast_Spell_Of_Mastery_Draw(void);
+// static void Draw_Mastery_Start_Flic(void);
 
 // WZD o138p05
-void Cast_Spell_Of_Mastery(int16_t player_idx);
+void Play_Mastery_Start_Flic(int16_t player_idx);
 
 // WZD o138p06
-// static void Spell_Of_Mastery_Load(void);
+// static void Load_Mastery_Win_Flic(void);
 
 // WZD o138p07
-// static void Spell_Of_Mastery_Draw(void);
+// static void Draw_Mastery_Win_Flic(void);
 
 // WZD o138p08
-void Spell_Of_Mastery(int16_t player_idx);
+void Play_Mastery_Win_Flic(int16_t player_idx);
 
 // WZD o138p09
-void Undead_Animation_Load(int16_t unit_type);
+void Load_Undead_Flic(int16_t unit_type);
 
 // WZD o138p10
-void Undead_Animation_Draw(void);
+void Draw_Undead_Flic(void);
 
 // WZD o138p11
-void Undead_Animation(int16_t unit_type);
+void Play_Undead_Flic(int16_t unit_type);
 
 
 

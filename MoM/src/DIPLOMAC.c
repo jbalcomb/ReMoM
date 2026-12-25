@@ -69,135 +69,135 @@ MoO2
 /*
     WIZARDS.EXE  ovr084
 */
-// WZD o84p01
+// WZD o084p01
 int16_t Diplomacy_Screen(void);
-// WZD o84p02
-static void Diplomacy_Screen_Draw(void);
-// WZD o84p03
-int16_t Diplomacy_Add_Incentive_To_Message(int16_t spell_idx, int16_t gold);
-// WZD o84p04
+// WZD o084p02
+static void Draw_Diplomacy_Statement(void);
+// WZD o084p03
+int16_t Add_Statement_Incentive(int16_t spell_idx, int16_t gold);
+// WZD o084p04
 // sub_6ED5D()
-// WZD o84p05
+// WZD o084p05
 static void Get_Main_Diplomacy_Choices(void);
-// WZD o84p06
+// WZD o084p06
 static void Diplomacy_Propose_Treaty(void);
-// WZD o84p07
+// WZD o084p07
 static int16_t Diplomacy_Choose_Other_Wizard(int16_t break_alliance);
-// WZD o84p08
+// WZD o084p08
 static void Diplomacy_Display_Response(int16_t diplomatic_order, int16_t IDK2);
-// WZD o84p09
-static int16_t Diplomacy_Ask_For_Sweetener(int16_t diplomacy_test_result);
-// WZD o84p10
-static void Diplomacy_Display_Response_Draw(void);
-// WZD o84p11
+// WZD o084p09
+static int16_t Diplomacy_Need_Better_Offer(int16_t diplomacy_test_result);
+// WZD o084p10
+static void Draw_Diplomacy_Response(void);
+// WZD o084p11
 static void Diplomacy_Break_Treaty(void);
-// WZD o84p12
+// WZD o084p12
 static void Start_Diplomacy_Music(int16_t IDK);
-// WZD o84p13
-static void Diplomacy_Screen_Draw_Portrait_Mouth_Animation(void);
-// WZD o84p14
-static void Diplomacy_Screen_Load(void);
-// WZD o84p15
-static void DIPL_LoadTalkGFX(void);
-// WZD o84p16
-static void Diplomacy_Screen_Draw_Gargoyle_Eyes(void);
-// WZD o84p17
-static void Diplomacy_Screen_Fade_In(void);
-// WZD o84p18
-// sub_7038D()
-// WZD o84p19
-static int16_t Invader_Army_Strength_Comparison(int16_t player1, int16_t player2, int32_t * value1, int32_t * value2);
+// WZD o084p13
+static void Draw_Diplomacy_Portrait(void);
+// WZD o084p14
+static void Load_Diplomacy_Screen(void);
+// WZD o084p15
+static void Load_Diplomacy_Pictures(void);
+// WZD o084p16
+static void Draw_Gargoyle_Eyes(void);
+// WZD o084p17
+static void Diplomacy_Fade_In(void);
+// WZD o084p18
+void o084p18_empty_function(void);
+// WZD o084p19
+static int16_t Army_Strength_Comparison(int16_t player1, int16_t player2, int32_t * value1, int32_t * value2);
 /*
     WIZARDS.EXE  ovr085
 */
-// WZD o85p01
-static void Diplomacy_Greeting(void);
-// WZD o85p02
+// WZD o085p01
+static void Get_Diplomacy_Greeting(void);
+// WZD o085p02
 void Diplomacy_Growth(void);
-// WZD o85p03
-static int16_t Npc_Proposal(void);
-// WZD o85p04
+// WZD o085p03
+static int16_t Check_Alliance_Conflict(void);
+// WZD o085p04
 static int16_t Diplomacy_Test(int16_t type_modifier, int16_t type);
-// WZD o85p05
+// WZD o085p05
 static int16_t Find_Worst_Modifier(void);
-// WZD o85p06
+// WZD o085p06
 static void Limit_Treaty_Modifiers(void);
-// WZD o85p07
+// WZD o085p07
 static void Diplomacy_Player_Gets_Spell(int16_t player_idx, int16_t spell_idx);
-// WZD o85p08
-void G_DIPL_PickSides(void);
-// WZD o85p09
+// WZD o085p08
+void Eliminate_NPC_Treaty_Conflicts(void);
+// WZD o085p09
 static void Start_Treaty(int16_t player1, int16_t player2, int16_t type);
-// WZD o85p10
+// WZD o085p10
 static void Declare_Peace(int16_t player1, int16_t player2);
-// WZD o85p11
+// WZD o085p11
 static void Adjust_Diplomat_Modifiers(int16_t player1, int16_t player2);
-// WZD o85p12
+// WZD o085p12
 void Change_Relations(int16_t value, int16_t attacker_idx, int16_t defender_idx, int16_t type, int16_t city_idx, int16_t spell_idx);
-// WZD o85p13
+// WZD o085p13
 void Declare_War(int16_t attacker_idx, int16_t defender_idx);
-// WZD o85p14
+// WZD o085p14
 void Break_Treaties(int16_t attacker_idx, int16_t defender_idx);
-// WZD o85p15
+// WZD o085p15
 static int16_t Get_Exchange_Spell_List(int16_t player1, int16_t player2, int16_t min_value);
-// WZD o85p16
-static void Diplomacy_Offer_Tribute(void);
-// WZD o85p17
-static void Diplomacy_Exchange_Spell(void);
-// WZD o85p18
+// WZD o085p16
+static void Diplomacy_Offer_Gift(void);
+// WZD o085p17
+static void Diplomacy_Exchange_Technology(void);
+// WZD o085p18
 static void Cancel_Players_City_Enchantments(int16_t player1, int16_t player2);
 /*
     WIZARDS.EXE  ovr086
 */
-// WZD o86p01
+// WZD o086p01
 static void Npc_Diplomacy_Screen(void);
-// WZD o86p02
+// WZD o086p02
 // void NPC_To_NPC_Treaty_Negotiations(void);
 int16_t NPC_To_NPC_Treaty_Negotiations(void);
-// WZD o86p03
-static int16_t Diplomacy_Proposal_Response(void);
+// WZD o086p03
+static int16_t Get_Human_Treaty_Choice(void);
 // DIPL_sub_72DB6()
-// WZD o86p04
+// WZD o086p04
 // DIPL_sub_72DB6_Draw()
-static void Diplomacy_Proposal_Response_Draw(void);  /* CLAUDE */
-// WZD o86p05
+static void Draw_Human_Proposal_Choice(void);  /* CLAUDE */
+// WZD o086p05
 static void Get_Diplomacy_Statement(int16_t IDK, int16_t player_idx);
 /*
     WIZARDS.EXE  ovr087
 */
-// WZD o87p01
+// WZD o087p01
 void Determine_First_Contacts(void);
-// WZD o87p02
-void NPC_To_Human_Diplomacy(void);
-// WZD o87p03
-void G_DIPL_NeedForWar(int16_t Player_1, int16_t Player_2);
-// WZD o87p04
-void G_DIPL_SuperiorityWar(int16_t Player_1, int16_t Player_2);
-// WZD o87p05
-void NPC_Required_Alliances(int16_t target_player_idx);
-// WZD o87p06
+// WZD o087p02
+void Determine_Diplomacy_Messages(void);
+// WZD o087p03
+void NPC_Declarations_Of_War(int16_t Player_1, int16_t Player_2);
+// WZD o087p04
+void Break_Treaty_Or_Declare_War(int16_t Player_1, int16_t Player_2);
+// WZD o087p05
+void Required_Alliances(int16_t target_player_idx);
+// WZD o087p06
 void Resolve_Delayed_Diplomacy_Orders(void);
-// WZD o87p07
-void DIPL_GetOffMyLawn(int16_t player1, int16_t player2);
-// WZD o87p08
+// WZD o087p07
+void NPC_Border_Warnings(int16_t player1, int16_t player2);
+// WZD o087p08
 void Decrease_Peace_Duration(void);
-// WZD o87p09
+// WZD o087p09
 void End_Of_Turn_Diplomacy_Adjustments(void);
 /*
     WIZARDS.EXE  ovr088
 */
-// WZD o88p01
-void NPC_Diplo_s74420(int16_t player1_idx, int16_t player2_idx);
-// WZD o88p02
-void DIPL_HumanWarOrPeace(int16_t player_idx);
-// WZD o88p03
+// WZD o088p01
+void Determine_Good_Message(int16_t player1_idx, int16_t player2_idx);
+// WZD o088p02
+void Determine_Bad_Message(int16_t player_idx);
+// WZD o088p03
 void Modifier_Diplomacy_Adjustments(void);
-// WZD o88p04
-int16_t s88p04_empty_function(int16_t player);
-// WZD o88p05
-int16_t Army_Strength_Random_Difference__NIU(int16_t player1_idx, int16_t player2_idx);
-// WZD o88p06
-int16_t Population_Random_Difference__NIU(int16_t player1_idx, int16_t player2_idx);
+// WZD o088p04
+int16_t o088p04_empty_function(int16_t player);
+// WZD o088p05
+int16_t Fleet_Comparison(int16_t player1_idx, int16_t player2_idx);
+// WZD o088p06
+int16_t Population_Comparison(int16_t player1_idx, int16_t player2_idx);
 
 
 
@@ -206,7 +206,16 @@ int16_t Population_Random_Difference__NIU(int16_t player1_idx, int16_t player2_i
 // WZD dseg:4C44                                                 BEGIN: ovr084 - Initialized Data
 
 // WZD dseg:4C44
-int16_t AI_Dipl_Unset_0;
+/*
+Initialized to 0; never set; only tested for 3;
+used with action 39 - 'war declared on you, for cause'
+That calls Get_Diplomacy_Statement (DIPLOMAC.c:5335), which picks a random line from records 39 × 15 onward in DIPLOMSG.LBX entry 1. 
+0: "War has begun. The time for talk has passed."
+1: "Your interference has been tolerated long enough. Of course, you know this means war!"
+...
+14: "Your reckless hostilities can no longer be tolerated. Prepare to perish in the wake of <1>'s storm."
+*/
+int16_t g_ai_united_mode = 0;
 
 // WZD dseg:4C46
 /*
@@ -428,7 +437,7 @@ byte_ptr m_other_wizard_list_break_alliance;
 /*
 player_idx list of players for 'Propose Treaty'
 count is in word_3B6E6
-allocated in DIPL_LoadTalkGFX(); 10 2-byte values
+allocated in Load_Diplomacy_Pictures(); 10 2-byte values
 */
 byte_ptr m_other_wizard_list_declare_war;
 // WZD dseg:C30E
@@ -460,22 +469,13 @@ uint8_t byte_42E43[10];
 // WZD dseg:C3AD
 uint8_t byte_42E4D;
 
-/*
-    MoO2
-        Module: DIP-SCRN
-            data (0 bytes) _target_tech_list
-                Address: 02:001922DC
-            data (0 bytes) _exchange_tech_list
-                Address: 02:001923B0
-*/
 // WZD dseg:C3AE
-// ; BUG: these don't fit into a byte variable!
+/* OGBUG  10 one-byte values (dseg:C3AE..C3B7), but Get_Exchange_Spell_List() stores Calc_Spell_Value() in them: a research cost (often over 255) or -1, so the value is cut to its low byte */
 uint8_t m_exchange_spell_values[10];
 // WZD dseg:C3B8
 uint8_t m_exchange_spell_list[10];
 
 // WZD dseg:C3C2
-// MoO2  Module: DIP-SCRN  _exchange_tech_count
 /*
 1-byte, unsigned
 */
@@ -541,7 +541,7 @@ int16_t m_diplomsg_1_record_sub_number;
 IDK_DiplSts_s70570()
     sets 42,43,44
 
-Diplomacy_Screen_Draw()
+Draw_Diplomacy_Statement()
     short-circuits if 54 or 1
 
 */
@@ -549,12 +549,12 @@ int16_t m_IDK_diplomatic_order;
 // WZD dseg:C3EE
 /*
 only two usages
-Diplomacy_Screen_Load()
-    if not 1, calls Diplomacy_Screen_Fade_In()
-Diplomacy_Screen_Draw()
-    if not 1, calls Diplomacy_Screen_Draw_Portrait_Mouth_Animation()
+Load_Diplomacy_Screen()
+    if not 1, calls Diplomacy_Fade_In()
+Draw_Diplomacy_Statement()
+    if not 1, calls Draw_Diplomacy_Portrait()
     if 0,1,2, sets font/colors, gets a message, prints the message
-Diplomacy_Screen_Draw()
+Draw_Diplomacy_Statement()
     initialized to 6
     depending on m_IDK_diplomatic_order, reset to 0,2
 
@@ -591,15 +591,12 @@ struct s_DIPLOMSG_RECORD m_diplomacy_message_record_data = { 0, 0, 0 };
 
 
 
-// WZD o84p01
-/*
-*/
-// void Diplomacy_Screen__WIP(void)
-/* CLAUDE */ /* REBUG */ int16_t Diplomacy_Screen(void)  /* asm: the early exit is xor ax, ax / jmp @@Done -- the function returns a value; its only caller, Screen_Control(), ignores it */
+// WZD o084p01
+int16_t Diplomacy_Screen(void)
 {
     int16_t full_screen_field = 0;
-    int16_t input_field_idx = 0;  // _DI_
-    int16_t leave_screen = 0;  // _SI_
+    int16_t input_field_idx = 0;
+    int16_t leave_screen = 0;
 
     Limit_Treaty_Modifiers();
 
@@ -609,11 +606,11 @@ struct s_DIPLOMSG_RECORD m_diplomacy_message_record_data = { 0, 0, 0 };
 
     m_diplomacy_message_IDK_group = 0;
 
-    Apply_Palette();
+    Refresh_Palette();
 
     leave_screen = ST_FALSE;
 
-    Assign_Auto_Function(Diplomacy_Screen_Draw, 3);
+    Assign_Auto_Function(Draw_Diplomacy_Statement, 3);
 
     Set_Input_Delay(1);
 
@@ -626,15 +623,10 @@ struct s_DIPLOMSG_RECORD m_diplomacy_message_record_data = { 0, 0, 0 };
 
     _page_flip_effect = pfe_Default;
 
-    if(
-        (m_IDK_diplomatic_order == do_IDK_gift_spell)
-        ||
-        (m_IDK_diplomatic_order == 1)
-    )
+    if((m_IDK_diplomatic_order == do_IDK_gift_spell) || (m_IDK_diplomatic_order == 1))
     {
 
-        // return;
-        /* CLAUDE */ /* REBUG */ return ST_FALSE;  /* asm: @@JmpDone_Return_FALSE: xor ax, ax / jmp @@Done */
+        return ST_FALSE;
 
     }
 
@@ -643,11 +635,11 @@ struct s_DIPLOMSG_RECORD m_diplomacy_message_record_data = { 0, 0, 0 };
 
         m_IDK_diplomatic_flag = 0;
 
-        Diplomacy_Greeting();
+        Get_Diplomacy_Greeting();
 
     }
 
-    Diplomacy_Screen_Load();
+    Load_Diplomacy_Screen();
 
     m_diplomsg_1_record_sub_number = ST_UNDEFINED;
 
@@ -685,51 +677,6 @@ struct s_DIPLOMSG_RECORD m_diplomacy_message_record_data = { 0, 0, 0 };
 
         input_field_idx = Get_Input();
 
-        // if(m_IDK_diplomatic_flag == 0)
-        // {
-        //
-        //     if(input_field_idx == ST_UNDEFINED)
-        //     {
-        //
-        //         leave_screen = ST_TRUE;
-        //
-        //     }
-        //
-        //     if(input_field_idx == full_screen_field)
-        //     {
-        //
-        //         Get_Main_Diplomacy_Choices();
-        //
-        //         leave_screen = ST_TRUE;
-        //
-        //     }
-        //
-        // }
-        // else if(m_IDK_diplomatic_flag == 1)
-        // {
-        //
-        //     if(
-        //         (input_field_idx == ST_UNDEFINED)
-        //         ||
-        //         (input_field_idx == full_screen_field)
-        //     )
-        //     {
-        //
-        //         leave_screen = ST_TRUE;
-        //
-        //     }
-        //
-        // }
-        // else if(m_IDK_diplomatic_flag == 6)
-        // {
-        //
-        //     Diplomacy_Display_Response(m_IDK_diplomatic_order, 3);
-        //
-        //     leave_screen = ST_TRUE;
-        //
-        // }
-/* BEGIN:   REBUG */
-        /* CLAUDE */ /* REBUG */  /* asm: mov ax, [m_IDK_diplomatic_flag] / or ax, ax / jz loc_6EB76 / cmp ax, 1 / jz loc_6EB8D / cmp ax, 6 / jz loc_6EB62 / jmp loc_6EB9C -- a switch, not an if-else chain; the case bodies are laid out 6, 0, 1, and only the last ends in jmp short $+2 */
         switch(m_IDK_diplomatic_flag)
         {
 
@@ -766,11 +713,7 @@ struct s_DIPLOMSG_RECORD m_diplomacy_message_record_data = { 0, 0, 0 };
             case 1:
             {
 
-                if(
-                    (input_field_idx == ST_UNDEFINED)
-                    ||
-                    (input_field_idx == full_screen_field)
-                )
+                if((input_field_idx == ST_UNDEFINED) || (input_field_idx == full_screen_field))
                 {
 
                     leave_screen = ST_TRUE;
@@ -780,26 +723,11 @@ struct s_DIPLOMSG_RECORD m_diplomacy_message_record_data = { 0, 0, 0 };
             } break;
 
         }
-/* END:     REBUG */
 
         Clear_Fields();
 
         full_screen_field = INVALID_FIELD;
 
-        // if(
-        //     (m_IDK_diplomatic_flag == 0)
-        //     ||
-        //     (m_IDK_diplomatic_flag == 1)
-        //     ||
-        //     (m_IDK_diplomatic_flag == 2)
-        // )
-        // {
-        //
-        //     full_screen_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_empty_string__ovr084, ST_UNDEFINED);
-        //
-        // }
-/* BEGIN:   REBUG */
-        /* CLAUDE */ /* REBUG */  /* asm: mov ax, [m_IDK_diplomatic_flag] / or ax, ax / jz / cmp ax, 1 / jz / cmp ax, 2 / jz / jmp loc_6EBDC -- a switch with cases 0, 1, 2 sharing one body; the jmp short $+2 after Add_Hidden_Field is its break */
         switch(m_IDK_diplomatic_flag)
         {
 
@@ -813,14 +741,13 @@ struct s_DIPLOMSG_RECORD m_diplomacy_message_record_data = { 0, 0, 0 };
             } break;
 
         }
-/* END:     REBUG */
 
         if(leave_screen == ST_FALSE)
         {
 
-            Diplomacy_Screen_Draw();
+            Draw_Diplomacy_Statement();
 
-            PageFlip_FX();
+            Toggle_Pages_Effect();
 
             Release_Time(3);
 
@@ -840,23 +767,22 @@ struct s_DIPLOMSG_RECORD m_diplomacy_message_record_data = { 0, 0, 0 };
 
     _page_flip_effect = pfe_TogglePagesFadeIn;
 
-    Combat_Cache_Read();
+    Restore_World_Data();
 
-    Check_Research_Spell_Is_Known(ST_TRUE);
+    Check_Research_Spell(ST_TRUE);
 
     Cache_Graphics_Overland();
 
-    // DOMSDOS  Play_Background_Music();
     Play_Background_Music();
 
-    /* HACK */  /* CLAUDE */  /* no return value in the asm here (AX is whatever Play_Background_Music() left); the only caller ignores it */
+    /* HACK */  /* no return value in the asm here (AX is whatever Play_Background_Music() left); the only caller ignores it */
     return ST_FALSE;
 
 }
 
 
-// WZD o84p02
-void Diplomacy_Screen_Draw(void)
+// WZD o084p02
+void Draw_Diplomacy_Statement(void)
 {
 
     Set_Page_Off();
@@ -866,38 +792,14 @@ void Diplomacy_Screen_Draw(void)
     if(m_IDK_diplomatic_flag != 1)  /* refuse audience/negative greeting */
     {
 
-        Diplomacy_Screen_Draw_Portrait_Mouth_Animation();
+        Draw_Diplomacy_Portrait();
 
     }
 
     Draw(95, 1, diplomacy_mirror_seg);
 
-    Diplomacy_Screen_Draw_Gargoyle_Eyes();
+    Draw_Gargoyle_Eyes();
 
-    // if(
-    //     (m_IDK_diplomatic_flag == 0)
-    //     ||
-    //     (m_IDK_diplomatic_flag == 1)
-    //     ||
-    //     (m_IDK_diplomatic_flag == 2)
-    // )
-    // {
-    //
-    //     Set_Font_Style_Shadow_Down(4, 4, ST_NULL, ST_NULL);
-    //
-    //     Set_Outline_Color(ST_TRANSPARENT);
-    //
-    //     Set_Alias_Color(187);
-    //
-    //     Set_Font_LF(1);
-    //
-    //     Get_Diplomacy_Statement(m_IDK_diplomatic_order, m_diplomac_player_idx);
-    //
-    //     Print_Paragraph(38, 140, 245, m_diplomacy_message, 0);
-    //
-    // }
-/* BEGIN:   REBUG */
-    /* CLAUDE */ /* REBUG */  /* asm: mov ax, [m_IDK_diplomatic_flag] / or ax, ax / jz / cmp ax, 1 / jz / cmp ax, 2 / jz / jmp short @@Done -- a switch with cases 0, 1, 2 sharing one body, not an if-chain; the jmp short $+2 after Print_Paragraph is its break */
     switch(m_IDK_diplomatic_flag)
     {
         case 0:
@@ -919,17 +821,16 @@ void Diplomacy_Screen_Draw(void)
 
         } break;
     }
-/* END:     REBUG */
 
 }
 
 
-// WZD o84p03
+// WZD o084p03
 /*
 appends the AI's incentive to m_diplomacy_message: '<spell name> spell' if spell_idx is set, else '<gold> gold'
-called by Diplomacy_Proposal_Response() ('What if we were to also offer ...' / 'Perhaps you would reconsider if we also provided ...') with offer_spell / offer_gold
+called by Get_Human_Treaty_Choice() ('What if we were to also offer ...' / 'Perhaps you would reconsider if we also provided ...') with offer_spell / offer_gold
 */
-int16_t Diplomacy_Add_Incentive_To_Message(int16_t spell_idx, int16_t gold)
+int16_t Add_Statement_Incentive(int16_t spell_idx, int16_t gold)
 {
     char string[LEN_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 
@@ -944,7 +845,7 @@ int16_t Diplomacy_Add_Incentive_To_Message(int16_t spell_idx, int16_t gold)
     if(spell_idx != spl_NONE)
     {
 
-        stu_strcpy(string, spell_data_table[spell_idx].name);  /* asm: String_Copy_Far(0000:string, name) - segment 0, which String_Copy_Far takes as DS */
+        stu_strcpy(string, spell_data_table[spell_idx].name);
 
         stu_strcat(m_diplomacy_message, string);
 
@@ -967,21 +868,20 @@ int16_t Diplomacy_Add_Incentive_To_Message(int16_t spell_idx, int16_t gold)
 }
 
 
-// WZD o84p04
-// TODO  Message	VCR003	Function '_sub_6ED5D_Draw' can be made static		C:\STU\devel\ReMoM\MoM\src\DIPLOMAC.c	811		
-static void _sub_6ED5D_Draw(void)
+// WZD o084p04
+static void Draw_Diplomacy_Message(void)
 {
-    int16_t player2_idx = 0;  // _SI_
+    int16_t paragraph_height = 0;
 
     Set_Page_Off();
 
     Copy_Back_To_Off();
 
-    Diplomacy_Screen_Draw_Portrait_Mouth_Animation();
-
-    Diplomacy_Screen_Draw_Gargoyle_Eyes();
+    Draw_Diplomacy_Portrait();
 
     Draw(95, 1, diplomacy_mirror_seg);
+
+    Draw_Gargoyle_Eyes();
 
     Set_Font_Style_Shadow_Down(4, 4, ST_NULL, ST_NULL);
 
@@ -991,24 +891,23 @@ static void _sub_6ED5D_Draw(void)
 
     Set_Font_LF(1);
 
-    player2_idx = Get_Paragraph_Max_Height(245, m_diplomacy_message);
+    paragraph_height = Get_Paragraph_Max_Height(245, m_diplomacy_message);
 
-    if(player2_idx > 39)
+    if(paragraph_height > 39)
     {
 
         Set_Font_LF(0);
 
-        player2_idx = Get_Paragraph_Max_Height(245, m_diplomacy_message);
+        paragraph_height = Get_Paragraph_Max_Height(245, m_diplomacy_message);  /* OGBUG: dead store -- paragraph_height is not read again; Print_Paragraph() measures for itself */
 
     }
 
     Print_Paragraph(38, 138, 245, m_diplomacy_message, 0);
 
-
 }
 
 
-// WZD o84p05
+// WZD o084p05
 /*
 
 XREF:
@@ -1023,8 +922,8 @@ static void Get_Main_Diplomacy_Choices(void)
     int16_t var_12 = 0;
     int16_t var_10 = 0;
     int16_t _variable = 0;
-    int16_t leave_screen = 0;  // _DI_
-    int16_t itr = 0;  // _SI_
+    int16_t leave_screen = 0;
+    int16_t itr = 0;
 
     leave_screen = ST_FALSE;
 
@@ -1051,26 +950,16 @@ static void Get_Main_Diplomacy_Choices(void)
 
         Get_Exchange_Spell_List(_current_player_idx, m_diplomac_player_idx, 0);
 
-        if(
-            (_players[HUMAN_PLAYER_IDX].gold_reserve < 25)
-            &&
-            (m_exchange_spell_count == 0)
-        )
+        if((_players[HUMAN_PLAYER_IDX].gold_reserve < 25) && (m_exchange_spell_count == 0))
         {
 
             list_item_active_flags[2] = ST_FALSE;  // deactive "Offer Tribute"
 
         }
 
-        /* OGBUG  ends the audience ('tired of talks', 71) on the lowest interest alone (< -100), before the first menu; Diplomacy_Greeting() refuses only when Hidden_Rel + lowest interest + personality mod <= -100, so with a positive hidden relation or a friendly personality the wizard greets normally and then at once says he is out of time */
+        /* OGBUG  ends the audience ('tired of talks', 71) on the lowest interest alone (< -100), before the first menu; Get_Diplomacy_Greeting() refuses only when Hidden_Rel + lowest interest + personality mod <= -100, so with a positive hidden relation or a friendly personality the wizard greets normally and then at once says he is out of time */
         if(Find_Worst_Modifier() < -100)
         {
-
-            // MoO2
-            // if(_response_message != _old_response_message)
-            //     Diplomacy_Display_Response_();
-            // _response_message = 130;
-            // leave_screen = ST_TRUE
 
             Diplomacy_Display_Response(do_IDK_exchange_spell_goodbye, 3);  // IDK2 == 3 means some spell specific, 25% chance something
 
@@ -1080,7 +969,7 @@ static void Get_Main_Diplomacy_Choices(void)
         else
         {
 
-            Assign_Auto_Function(_sub_6ED5D_Draw, 3);
+            Assign_Auto_Function(Draw_Diplomacy_Message, 3);
 
             Set_Input_Delay(1);
 
@@ -1127,7 +1016,7 @@ static void Get_Main_Diplomacy_Choices(void)
                 case 2:
                 {
 
-                    Diplomacy_Offer_Tribute();
+                    Diplomacy_Offer_Gift();
 
                     if(m_IDK_diplomatic_order == do_IDK_exchange_spell_goodbye)
                     {
@@ -1141,7 +1030,7 @@ static void Get_Main_Diplomacy_Choices(void)
                 case 3:
                 {
 
-                    Diplomacy_Exchange_Spell();
+                    Diplomacy_Exchange_Technology();
 
                 } break;
 
@@ -1151,29 +1040,29 @@ static void Get_Main_Diplomacy_Choices(void)
 
     }
 
-    Assign_Auto_Function(Diplomacy_Screen_Draw, 3);
+    Assign_Auto_Function(Draw_Diplomacy_Statement, 3);
 
     Set_Input_Delay(1);
 
 }
 
 
-// WZD o84p06
+// WZD o084p06
 /*
 
 */
 static void Diplomacy_Propose_Treaty(void)
 {
     int16_t active_flag[6] = { 0, 0, 0, 0, 0, 0 };
-    int16_t var_E = 0;  /* asm: var_E [bp-0Eh] */  /* OGBUG: unused -- declared, never written or read; the frame keeps its slot */
-    int16_t var_C = 0;  /* asm: var_C [bp-0Ch] */  /* OGBUG: unused -- declared, never written or read; the frame keeps its slot */
-    int16_t var_A = 0;  /* asm: var_A [bp-0Ah] */  /* OGBUG: unused -- declared, never written or read; the frame keeps its slot */
-    int16_t var_8 = 0;  /* asm: var_8 [bp-8] */  /* OGBUG: unused -- declared, never written or read; the frame keeps its slot */
-    int16_t status_difficulty = 0;  /* asm: var_6 [bp-6] */  /* OGBUG: dead store -- set, never read */
+    int16_t var_E = 0;  /* OGBUG: unused -- declared, never written or read; the frame keeps its slot */
+    int16_t var_C = 0;  /* OGBUG: unused -- declared, never written or read; the frame keeps its slot */
+    int16_t var_A = 0;  /* OGBUG: unused -- declared, never written or read; the frame keeps its slot */
+    int16_t var_8 = 0;  /* OGBUG: unused -- declared, never written or read; the frame keeps its slot */
+    int16_t status_difficulty = 0;  /* OGBUG: dead store -- set, never read */
     int16_t diplomacy_message_id = 0;
-    int16_t list_choice = 0;  /* asm: _variable [bp-2] */
-    int16_t itr = 0;  // _DI_
-    int16_t diplomacy_test_result = 0;  // _SI_
+    int16_t list_choice = 0;
+    int16_t itr = 0;
+    int16_t diplomacy_test_result = 0;
 
     list_choice = 0;
 
@@ -1309,14 +1198,10 @@ static void Diplomacy_Propose_Treaty(void)
 
             }
 
-            if(
-                (diplomacy_test_result == 1)
-                ||
-                (diplomacy_test_result == 2)
-            )
+            if((diplomacy_test_result == 1) || (diplomacy_test_result == 2))
             {
 
-                diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call Diplomacy_Ask_For_Sweetener / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
+                diplomacy_test_result = Diplomacy_Need_Better_Offer(diplomacy_test_result);
 
             }
 
@@ -1347,14 +1232,10 @@ static void Diplomacy_Propose_Treaty(void)
 
             }
 
-            if(
-                (diplomacy_test_result == 1)
-                ||
-                (diplomacy_test_result == 2)
-            )
+            if((diplomacy_test_result == 1) || (diplomacy_test_result == 2))
             {
 
-                diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call Diplomacy_Ask_For_Sweetener / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
+                diplomacy_test_result = Diplomacy_Need_Better_Offer(diplomacy_test_result);
 
             }
 
@@ -1375,14 +1256,10 @@ static void Diplomacy_Propose_Treaty(void)
             /* OGBUG  the human's peace proposal is scored on the TREATY interest: type 0 (treaty_modifier); Diplomacy_Test's peace type (2) is not used */
             diplomacy_test_result = Diplomacy_Test(60, 0);
 
-            if(
-                (diplomacy_test_result == 1)
-                ||
-                (diplomacy_test_result == 2)
-            )
+            if((diplomacy_test_result == 1) || (diplomacy_test_result == 2))
             {
 
-                diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call Diplomacy_Ask_For_Sweetener / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
+                diplomacy_test_result = Diplomacy_Need_Better_Offer(diplomacy_test_result);
 
             }
 
@@ -1404,23 +1281,12 @@ static void Diplomacy_Propose_Treaty(void)
         case 3:  /* Declaration of War on Another Wizard */
         {
 
-            // Target_Player = IDK_Npc_Target_Player__STUB(HUMAN_PLAYER_IDX, 0);
-            /* CLAUDE */  /* REBUG */  /* asm: xor ax, ax / push ax / call Diplomacy_Choose_Other_Wizard / pop cx - one argument, the list selector 0 */
             Target_Player = Diplomacy_Choose_Other_Wizard(ST_FALSE);
 
             diplomacy_test_result = 2;
 
             diplomacy_message_id = 56;
 
-            // if(Target_Player == HUMAN_PLAYER_IDX)
-            // {
-            //
-            //     _variable = ST_UNDEFINED;
-            //
-            // }
-            // else
-            // {
-            /* CLAUDE */ /* REBUG */  /* asm: cmp [Target_Player], e_HUMAN_PLAYER_IDX / jnz loc_6F28C / jmp loc_6F32A -- the body comes first and _variable = ST_UNDEFINED (loc_6F32A) after it: the test is != with the ST_UNDEFINED in the else */
             if(Target_Player != HUMAN_PLAYER_IDX)
             {
 
@@ -1455,14 +1321,10 @@ static void Diplomacy_Propose_Treaty(void)
 
                 }
 
-                if(
-                    (diplomacy_test_result == 1)
-                    ||
-                    (diplomacy_test_result == 2)
-                )
+                if((diplomacy_test_result == 1) || (diplomacy_test_result == 2))
                 {
 
-                    diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call Diplomacy_Ask_For_Sweetener / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
+                    diplomacy_test_result = Diplomacy_Need_Better_Offer(diplomacy_test_result);
 
                 }
 
@@ -1476,10 +1338,10 @@ static void Diplomacy_Propose_Treaty(void)
                 diplomacy_message_id = 56;
 
             }
-            /* CLAUDE */ /* REBUG */ else
+            else
             {
 
-                /* CLAUDE */ /* REBUG */ list_choice = ST_UNDEFINED;  /* asm: loc_6F32A: mov [bp+_variable], e_ST_UNDEFINED */
+                list_choice = ST_UNDEFINED;
 
             }
 
@@ -1488,55 +1350,8 @@ static void Diplomacy_Propose_Treaty(void)
         case 4:  /* Break Alliance with Another Wizard */
         {
 
-            // m_break_treaty_player3 = IDK_Npc_Target_Player__STUB(1, 0);
-            /* CLAUDE */  /* REBUG */  /* asm: mov ax, 1 / push ax / call Diplomacy_Choose_Other_Wizard / pop cx - one argument, the list selector 1 */
             m_break_treaty_player3 = Diplomacy_Choose_Other_Wizard(ST_TRUE);
 
-            // if(m_break_treaty_player3 == HUMAN_PLAYER_IDX)
-            // {
-            //
-            //     _variable = ST_UNDEFINED;
-            //
-            // }
-            // else
-            // {
-            //
-            //     if(_players[m_diplomac_player_idx].Dipl.Visible_Rel[HUMAN_PLAYER_IDX] > 24)
-            //     {
-            //
-            //         diplomacy_test_result = Diplomacy_Test((175 + _players[m_diplomac_player_idx].Dipl.Visible_Rel[m_break_treaty_player3]), 0);
-            //
-            //     }
-            //     else
-            //     {
-            //
-            //         diplomacy_test_result = 2;
-            //
-            //     }
-            //
-            //     if(
-            //         (diplomacy_test_result == 1)
-            //         ||
-            //         (diplomacy_test_result == 2)
-            //     )
-            //     {
-            //
-            //         diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* CLAUDE */  /* asm: push diplomacy_test_result / call Diplomacy_Ask_For_Sweetener / mov diplomacy_test_result, ax - replaces the non-asm Random(2) placeholder */
-            //
-            //     }
-            //
-            //     if(diplomacy_test_result == 3)
-            //     {
-            //
-            //         Break_Treaties(m_diplomac_player_idx, m_break_treaty_player3);
-            //
-            //     }
-            //
-            //     diplomacy_message_id = 55;
-            //
-            // }
-/* BEGIN:   REBUG */
-            /* CLAUDE */ /* REBUG */  /* asm: cmp [m_IDK_break_alliance_player3], 0 / jz loc_6F3AD -- the body comes first and _variable = ST_UNDEFINED (loc_6F3AD) after it; and the sweetener and Break_Treaties sit inside the Visible_Rel > 24 branch (its end, jmp loc_6F3A6, skips the else), so a partner at 24 or less answers 2 with no sweetener */
             if(m_break_treaty_player3 != HUMAN_PLAYER_IDX)
             {
 
@@ -1545,14 +1360,10 @@ static void Diplomacy_Propose_Treaty(void)
 
                     diplomacy_test_result = Diplomacy_Test((175 + _players[m_diplomac_player_idx].Dipl.Visible_Rel[m_break_treaty_player3]), 0);
 
-                    if(
-                        (diplomacy_test_result == 1)
-                        ||
-                        (diplomacy_test_result == 2)
-                    )
+                    if((diplomacy_test_result == 1) || (diplomacy_test_result == 2))
                     {
 
-                        diplomacy_test_result = Diplomacy_Ask_For_Sweetener(diplomacy_test_result);  /* asm: push diplomacy_test_result / call Diplomacy_Ask_For_Sweetener / mov diplomacy_test_result, ax */
+                        diplomacy_test_result = Diplomacy_Need_Better_Offer(diplomacy_test_result);
 
                     }
 
@@ -1580,7 +1391,6 @@ static void Diplomacy_Propose_Treaty(void)
                 list_choice = ST_UNDEFINED;
 
             }
-/* END:     REBUG */
 
         } break;
 
@@ -1600,11 +1410,7 @@ static void Diplomacy_Propose_Treaty(void)
         
     }
 
-    if(
-        (list_choice != ST_UNDEFINED)
-        &&
-        (diplomacy_test_result != 1)
-    )
+    if((list_choice != ST_UNDEFINED) && (diplomacy_test_result != 1))
     {
 
         Diplomacy_Display_Response(diplomacy_message_id, diplomacy_test_result);
@@ -1614,19 +1420,17 @@ static void Diplomacy_Propose_Treaty(void)
 }
 
 
-// WZD o84p07
-// sub_6F3E4()
+// WZD o084p07
 /*
 the human names the wizard the diplomacy partner should declare war on (break_alliance == ST_FALSE) or break its alliance with (ST_TRUE)
 the choices are m_other_wizard_list_declare_war[] / m_other_wizard_list_break_alliance[], built by Diplomacy_Propose_Treaty(), then '[ Forget It'
-
 returns  the chosen wizard's player_idx;  0 for Forget It or Esc (both lists start at player 1)
 */
 static int16_t Diplomacy_Choose_Other_Wizard(int16_t break_alliance)
 {
     int16_t list_choice = 0;
     int16_t other_wizard_count = 0;
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
 
     if(break_alliance == ST_FALSE)
     {
@@ -1678,12 +1482,10 @@ static int16_t Diplomacy_Choose_Other_Wizard(int16_t break_alliance)
 
     }
 
-    /* asm pushes only 1, 4, 3: color3 is the caller's stack (BQ #371); ST_NULL marks it missing */
     Set_Font_Style(1, 4, 3, ST_NULL);
 
     Set_Alias_Color(187);
 
-    /* DNE  list_choice = 0;  - Diplomacy_Ask_For_Sweetener() stores its list_choice before its Get_List_Field(); here the asm passes lea ax, [bp+_variable] with nothing stored, and Get_List_Field() reads *variable */
     list_choice = Get_List_Field(38, 142, 245, str_empty_string__ovr084, G_Some_DIPL_Allocs_7, 100, &list_choice, ST_NULL, 15, 11, 0, 0, 0, ST_UNDEFINED);
 
     if(list_choice == ST_UNDEFINED)
@@ -1693,7 +1495,7 @@ static int16_t Diplomacy_Choose_Other_Wizard(int16_t break_alliance)
 
     }
 
-    if(list_choice == other_wizard_count)  /* '[ Forget It' */
+    if(list_choice == other_wizard_count)
     {
 
         return 0;
@@ -1716,7 +1518,7 @@ static int16_t Diplomacy_Choose_Other_Wizard(int16_t break_alliance)
 }
 
 
-// WZD o84p08
+// WZD o084p08
 /*
 
 IDK_Diplo_Response(71, 3);
@@ -1735,7 +1537,7 @@ static void Diplomacy_Display_Response(int16_t diplomatic_order, int16_t IDK2)
 {
     int16_t full_screen_field = 0;
     int16_t leave_screen = 0;
-    int16_t itr_players = 0;  // _DI_
+    int16_t itr_players = 0;
 
     itr_players = 0;
 
@@ -1746,22 +1548,14 @@ static void Diplomacy_Display_Response(int16_t diplomatic_order, int16_t IDK2)
 
     }
 
-    if(
-        (diplomatic_order >= 58)
-        &&
-        (diplomatic_order <= 66)
-    )
+    if((diplomatic_order >= 58) && (diplomatic_order <= 66))
     {
 
         itr_players = 1;
 
     }
 
-    if(
-        (diplomatic_order >= 51)
-        &&
-        (diplomatic_order <= 56)
-    )
+    if((diplomatic_order >= 51) && (diplomatic_order <= 56))
     {
 
         itr_players = 1;
@@ -1781,13 +1575,8 @@ static void Diplomacy_Display_Response(int16_t diplomatic_order, int16_t IDK2)
             case 1:
             case 2:
             {
-                // mov     bx, [m_diplomac_player_idx]
-                // cmp     [(_players.Dipl.Unknown_1A6h+6)+bx], 0
-                if(
-                    (_players[HUMAN_PLAYER_IDX].Dipl.field_84[m_diplomac_player_idx] != 0)
-                    &&
-                    (Random(2)  == 1)
-                )
+
+                if((_players[HUMAN_PLAYER_IDX].Dipl.field_84[m_diplomac_player_idx] != 0) && (Random(2)  == 1))
                 {
 
                     m_IDK_diplomatic_order = _players[HUMAN_PLAYER_IDX].Dipl.field_84[m_diplomac_player_idx];
@@ -1798,11 +1587,7 @@ static void Diplomacy_Display_Response(int16_t diplomatic_order, int16_t IDK2)
                 else
                 {
 
-                    if(
-                        (_players[HUMAN_PLAYER_IDX].Dipl.Broken_Treaty[m_diplomac_player_idx] != 0)
-                        &&
-                        (Random(4) == 1)
-                    )
+                    if((_players[HUMAN_PLAYER_IDX].Dipl.Broken_Treaty[m_diplomac_player_idx] != 0) && (Random(4) == 1))
                     {
 
                         _players[HUMAN_PLAYER_IDX].Dipl.Broken_Treaty[m_diplomac_player_idx] = 0;
@@ -1824,11 +1609,7 @@ static void Diplomacy_Display_Response(int16_t diplomatic_order, int16_t IDK2)
             case 3:
             {
 
-                if(
-                    (Random(4) == 1)
-                    &&
-                    (_players[HUMAN_PLAYER_IDX].Dipl.field_8A[m_diplomac_player_idx] != 0)
-                )
+                if((Random(4) == 1) && (_players[HUMAN_PLAYER_IDX].Dipl.field_8A[m_diplomac_player_idx] != 0))
                 {
 
                     /* spell_idx selected for 'Offer Tribute' - 'Spell' */
@@ -1867,7 +1648,7 @@ static void Diplomacy_Display_Response(int16_t diplomatic_order, int16_t IDK2)
 
     }
 
-    Assign_Auto_Function(Diplomacy_Display_Response_Draw, 3);
+    Assign_Auto_Function(Draw_Diplomacy_Response, 3);
 
     Set_Input_Delay(1);
 
@@ -1896,9 +1677,9 @@ static void Diplomacy_Display_Response(int16_t diplomatic_order, int16_t IDK2)
         if(leave_screen == ST_FALSE)
         {
 
-            Diplomacy_Display_Response_Draw();
+            Draw_Diplomacy_Response();
 
-            PageFlip_FX();
+            Toggle_Pages_Effect();
 
             Release_Time(3);
 
@@ -1909,15 +1690,14 @@ static void Diplomacy_Display_Response(int16_t diplomatic_order, int16_t IDK2)
 }
 
 
-// WZD o84p09
-// drake178: N/A  sub_6F6BB()
+// WZD o084p09
 /*
 AI counter-offer: the AI asks the human to add gold ((Random(8) + Random(8)) x _turn, rounded down to 25s, if the human can pay it) or the first of the human's exchange spells
 the human picks Agree / Forget It from a list
 
 returns  0 nothing to ask for;  1 refused (or Esc);  3 accepted (the gold or the spell is handed over)
 */
-static int16_t Diplomacy_Ask_For_Sweetener(int16_t diplomacy_test_result)
+static int16_t Diplomacy_Need_Better_Offer(int16_t diplomacy_test_result)
 {
     char spell_name[LEN_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     char sweetener_text[80] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -1926,14 +1706,14 @@ static int16_t Diplomacy_Ask_For_Sweetener(int16_t diplomacy_test_result)
     int16_t niu_var_6 = 0;
     int16_t list_choice = 0;
     int16_t spell_idx = 0;
-    int16_t has_exchange_spell = 0;  // _DI_
-    int16_t gold_amount = 0;  // _SI_
+    int16_t has_exchange_spell = 0;
+    int16_t gold_amount = 0;
 
     /* OGBUG  has_exchange_spell is register DI, and the only store is the 0 when there is NO exchange spell: with a spell it keeps the caller's DI, which is
        Diplomacy_Propose_Treaty()'s itr - its last loop (cmp itr, 6 / jl) leaves it at 6 before all five calls - so it reads as TRUE only by that accident */
     /* HACK */  has_exchange_spell = NUM_PLAYERS;  /* stand-in for the caller's DI (6) */
 
-    niu_var_6 = 0;  /* asm: stored, never read */
+    niu_var_6 = 0;  /* OGBUG: dead store -- asm: mov [bp+var_6], 0, never read */
 
     gold_amount = ((((Random(8) + Random(8)) * _turn) / 25) * 25);
 
@@ -1959,29 +1739,17 @@ static int16_t Diplomacy_Ask_For_Sweetener(int16_t diplomacy_test_result)
 
     }
 
-    if(
-        (gold_amount == 0)
-        &&
-        (has_exchange_spell == ST_FALSE)
-    )
+    if((gold_amount == 0) && (has_exchange_spell == ST_FALSE))
     {
 
         return 0;
 
     }
 
-    if(
-        (
-            (has_exchange_spell != ST_FALSE)
-            &&
-            (diplomacy_test_result == 1)
-        )
-        ||
-        (gold_amount == 0)
-    )
+    if(((has_exchange_spell != ST_FALSE) && (diplomacy_test_result == 1)) || (gold_amount == 0))
     {
 
-        stu_strcpy(spell_name, spell_data_table[spell_idx].name);  /* asm: String_Copy_Far(0000:spell_name, name) - segment 0, which String_Copy_Far takes as DS */
+        stu_strcpy(spell_name, spell_data_table[spell_idx].name);
 
         stu_strcpy(sweetener_text, spell_name);
 
@@ -2022,13 +1790,12 @@ static int16_t Diplomacy_Ask_For_Sweetener(int16_t diplomacy_test_result)
 
     }
 
-    Assign_Auto_Function(Diplomacy_Display_Response_Draw, 3);
+    Assign_Auto_Function(Draw_Diplomacy_Response, 3);
 
     Set_Input_Delay(1);
 
     list_choice = 0;
 
-    /* asm pushes only 4, 4: color2 and color3 are the caller's stack (BQ #371); ST_NULL marks them missing */
     Set_Font_Style(4, 4, ST_NULL, ST_NULL);
 
     Set_Outline_Color(ST_TRANSPARENT);
@@ -2037,20 +1804,15 @@ static int16_t Diplomacy_Ask_For_Sweetener(int16_t diplomacy_test_result)
 
     Set_Font_LF(1);
 
-    message_height = Get_Paragraph_Max_Height(245, m_diplomacy_message);  /* asm pushes a third word (0) that Get_Paragraph_Max_Height() never reads */
+    message_height = Get_Paragraph_Max_Height(245, m_diplomacy_message);
 
-    /* asm pushes 1, 4, 3: color3 is the caller's stack (BQ #371); ST_NULL marks it missing */
     Set_Font_Style(1, 4, 3, ST_NULL);
 
     Set_Alias_Color(187);
 
     list_choice = Get_List_Field(38, (message_height + 142), 245, str_empty_string__ovr084, &LBuff_list[0], 12, &list_choice, ST_NULL, 15, 11, 0, 0, 0, ST_UNDEFINED);
 
-    if(
-        (list_choice == ST_UNDEFINED)
-        ||
-        (list_choice == 1)
-    )
+    if((list_choice == ST_UNDEFINED) || (list_choice == 1))
     {
 
         return 1;
@@ -2068,7 +1830,7 @@ static int16_t Diplomacy_Ask_For_Sweetener(int16_t diplomacy_test_result)
 
         _players[HUMAN_PLAYER_IDX].gold_reserve -= gold_amount;
 
-        Player_Add_Gold(m_diplomac_player_idx, gold_amount);
+        Add_Player_Gold(m_diplomac_player_idx, gold_amount);
 
     }
 
@@ -2077,23 +1839,23 @@ static int16_t Diplomacy_Ask_For_Sweetener(int16_t diplomacy_test_result)
 }
 
 
-// WZD o84p10
+// WZD o084p10
 /*
-vs. Diplomacy_Screen_Draw()
+vs. Draw_Diplomacy_Statement()
 doesn't check flag for call to IDK_DiplAnim_s6FDA1()
 doesn't call get message
 otherwise, all the same calls with all the same parameters
 */
-static void Diplomacy_Display_Response_Draw(void)
+static void Draw_Diplomacy_Response(void)
 {
 
     Set_Page_Off();
 
     Copy_Back_To_Off();
 
-    Diplomacy_Screen_Draw_Portrait_Mouth_Animation();
+    Draw_Diplomacy_Portrait();
 
-    Diplomacy_Screen_Draw_Gargoyle_Eyes();
+    Draw_Gargoyle_Eyes();
 
     Draw(95, 1, diplomacy_mirror_seg);
 
@@ -2110,10 +1872,7 @@ static void Diplomacy_Display_Response_Draw(void)
 }
 
 
-// WZD o84p11
-/*
-
-*/
+// WZD o084p11
 static void Diplomacy_Break_Treaty(void)
 {
     int16_t active_flag[6] = {0, 0, 0, 0, 0, 0 };
@@ -2125,8 +1884,8 @@ static void Diplomacy_Break_Treaty(void)
     int16_t relations = 0;
     int16_t diplomacy_test_result;
     int16_t _variable = 0;
-    int16_t itr = 0;  // _SI_
-    int16_t diplomacy_message_id = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t diplomacy_message_id = 0;
 
     _variable = 0;
 
@@ -2153,8 +1912,6 @@ static void Diplomacy_Break_Treaty(void)
 
     }
 
-    // DNE  var_24 = 0;  /* asm: [bp+var_24] is active_flag[1] (-24h = -26h + 2), written only by the Alliance test above */
-
     for(itr = 0; itr < 5; itr++)
     {
 
@@ -2167,8 +1924,6 @@ static void Diplomacy_Break_Treaty(void)
     Set_Font_Style(1, 4, 3, ST_NULL);
 
     Set_Alias_Color(187);
-
-    // DNE Set_Font_LF(2);
 
     _variable = Get_List_Field(38, 142, 245, str_empty_string__ovr084, G_Some_DIPL_Allocs_7, 100, &_variable, &active_flag[0], 15, 11, 0, 0, 0, ST_UNDEFINED);
 
@@ -2194,7 +1949,7 @@ static void Diplomacy_Break_Treaty(void)
 
             _variable = 0;
 
-            if(Invader_Army_Strength_Comparison(_current_player_idx, m_diplomac_player_idx, &value1, &value2) != 0)
+            if(Army_Strength_Comparison(_current_player_idx, m_diplomac_player_idx, &value1, &value2) != 0)
             {
 
                 if(value1 < value2)  /* invader is stronger */
@@ -2324,7 +2079,7 @@ static void Diplomacy_Break_Treaty(void)
                                 _players[HUMAN_PLAYER_IDX].peace_duration[m_diplomac_player_idx] = (uint8_t)(Random(15) + 5);
 
                                 /* OGBUG  the reparations are created from nothing: his gold_reserve is only read to cap Amount, it is never reduced */
-                                Player_Add_Gold(_current_player_idx, Amount);
+                                Add_Player_Gold(_current_player_idx, Amount);
 
                                 diplomacy_message_id = 69;
 
@@ -2359,13 +2114,7 @@ static void Diplomacy_Break_Treaty(void)
 
     }
 
-    if(
-        (_variable != ST_UNDEFINED)
-        &&
-        (diplomacy_test_result != 1)
-        &&
-        (_variable != 3)
-    )
+    if((_variable != ST_UNDEFINED) && (diplomacy_test_result != 1) && (_variable != 3))
     {
 
         Diplomacy_Display_Response(diplomacy_message_id, diplomacy_test_result);
@@ -2375,10 +2124,9 @@ static void Diplomacy_Break_Treaty(void)
 }
 
 
-// WZD o84p12
+// WZD o084p12
 /*
 Maybe, good,bad,neutral music
-
 */
 static void Start_Diplomacy_Music(int16_t diplomacy_music)
 {
@@ -2416,22 +2164,22 @@ static void Start_Diplomacy_Music(int16_t diplomacy_music)
 
 }
 
-// WZD o84p13
+// WZD o084p13
 /*
 draws m_diplomac_talk_portrait_seg or m_diplomac_mood_portrait_seg
 checks and updates m_diplomacy_message_IDK_group
 
 XREF:
-    Diplomacy_Screen_Draw()
+    Draw_Diplomacy_Statement()
     sub_6ED5D()
     _sub_6F90E_Draw()
     j_IDK_DiplAnim_s6FDA1()
-        Diplomacy_Proposal_Response_Draw()
-            Diplomacy_Proposal_Response()
-            j_Diplomacy_Proposal_Response_Draw()
+        Draw_Human_Proposal_Choice()
+            Get_Human_Treaty_Choice()
+            j_Draw_Human_Proposal_Choice()
 
 */
-static void Diplomacy_Screen_Draw_Portrait_Mouth_Animation(void)
+static void Draw_Diplomacy_Portrait(void)
 {
     int16_t var_4 = 0;
     int16_t current_frame_num = 0;
@@ -2490,7 +2238,7 @@ static void Diplomacy_Screen_Draw_Portrait_Mouth_Animation(void)
 
     }
 
-    current_frame_num = FLIC_Get_CurrentFrame(m_diplomac_talk_portrait_seg);
+    current_frame_num = Get_Animation_Frame(m_diplomac_talk_portrait_seg);
 
     Set_Page_Off();
 
@@ -2616,35 +2364,34 @@ static void Diplomacy_Screen_Draw_Portrait_Mouth_Animation(void)
 }
 
 
-// WZD o84p14
-static void Diplomacy_Screen_Load(void)
+// WZD o084p14
+static void Load_Diplomacy_Screen(void)
 {
-    int16_t niu_relation_band = 0;  /* asm: var_2 [bp-2] */
-    int16_t itr = 0;  // _SI_
+    int16_t niu_relation_band = 0;
+    int16_t itr = 0;
 
     Stop_All_Sounds();
 
     Cache_Graphics_Diplomacy();
 
-    Combat_Cache_Write();
+    Save_World_Data();
 
-    // DOMSDOS  _CITIES = SA_MK_FP0(Allocate_First_Block(World_Data, 714));
     _CITIES = (struct s_CITY *)Allocate_First_Block(World_Data, 714);
 
-    /* OGBUG  the partner's Good / Bad music is loaded into World_Data right after the 714-paragraph _CITIES block - over the map layers (Combat_Cache_Write() saved them; Combat_Cache_Read() restores them when the audience ends); in between, Invader_Army_Strength_Comparison() reads _landmasses and sees music bytes, so the threat / proposal army terms count units by an arbitrary byte, fixed per portrait */
-    sound_buffer1 = LBX_Reload_Next(music_lbx_file__ovr084, (MUSIC_Merlin_Good + (_players[m_diplomac_player_idx].wizard_id * 2)), World_Data);
+    /* OGBUG  the partner's Good / Bad music is loaded into World_Data right after the 714-paragraph _CITIES block - over the map layers (Save_World_Data() saved them; Restore_World_Data() restores them when the audience ends); in between, Army_Strength_Comparison() reads _landmasses and sees music bytes, so the threat / proposal army terms count units by an arbitrary byte, fixed per portrait */
+    sound_buffer1 = Far_Reload_Next(music_lbx_file__ovr084, (MUSIC_Merlin_Good + (_players[m_diplomac_player_idx].wizard_id * 2)), World_Data);
 
-    sound_buffer2 = LBX_Reload_Next(music_lbx_file__ovr084, (MUSIC_Merlin_Bad + (_players[m_diplomac_player_idx].wizard_id * 2)), World_Data);
+    sound_buffer2 = Far_Reload_Next(music_lbx_file__ovr084, (MUSIC_Merlin_Bad + (_players[m_diplomac_player_idx].wizard_id * 2)), World_Data);
 
     /* OGBUG: dead store -- asm: add ax, 100 / idiv 20 / mov [bp+var_2], ax; nothing reads var_2 */
     niu_relation_band = ((100 + _players[HUMAN_PLAYER_IDX].Dipl.Visible_Rel[m_diplomac_player_idx]) / 20);
 
-    m_diplomac_left_eyes_segs = (SAMB_ptr *)Near_Allocate_First((11 * sizeof(SAMB_ptr)));  // was 11 * 2, now 11 * 8
+    m_diplomac_left_eyes_segs = (SAMB_ptr *)Allocate_First_Block_Near((11 * sizeof(SAMB_ptr)));
 
-    m_diplomac_right_eyes_segs = (SAMB_ptr *)Near_Allocate_Next((11 * sizeof(SAMB_ptr)));  // was 11 * 2, now 11 * 8
+    m_diplomac_right_eyes_segs = (SAMB_ptr *)Allocate_Next_Block_Near((11 * sizeof(SAMB_ptr)));
 
     // DIPLOMAC.LBX, 000    "DIPLGAR2"  "diplomacy back"
-    diplomacy_background_seg = LBX_Reload(diplomac_lbx_file__ovr084, 0, _screen_seg);
+    diplomacy_background_seg = Far_Reload(diplomac_lbx_file__ovr084, 0, _screen_seg);
 
     for(itr = 0; itr < 11; itr++)
     {
@@ -2660,7 +2407,7 @@ static void Diplomacy_Screen_Load(void)
         // DIPLOMAC.LBX, 010    "EYES9"     "left eyes"
         // DIPLOMAC.LBX, 011    "EYES10"    "left eyes"
         // DIPLOMAC.LBX, 012    "EYES11"    "left eyes"
-        m_diplomac_left_eyes_segs[itr] = LBX_Reload_Next(diplomac_lbx_file__ovr084, (2 + itr), _screen_seg);
+        m_diplomac_left_eyes_segs[itr] = Far_Reload_Next(diplomac_lbx_file__ovr084, (2 + itr), _screen_seg);
 
     }
 
@@ -2678,7 +2425,7 @@ static void Diplomacy_Screen_Load(void)
         // DIPLOMAC.LBX, 021    "EYES9"     "right eyes"
         // DIPLOMAC.LBX, 022    "EYES10"    "right eyes"
         // DIPLOMAC.LBX, 023    "EYES11"    "right eyes"
-        m_diplomac_right_eyes_segs[itr] = LBX_Reload_Next(diplomac_lbx_file__ovr084, (13 + itr), _screen_seg);
+        m_diplomac_right_eyes_segs[itr] = Far_Reload_Next(diplomac_lbx_file__ovr084, (13 + itr), _screen_seg);
 
     }
 
@@ -2686,11 +2433,11 @@ static void Diplomacy_Screen_Load(void)
 
     Draw(0, 0, diplomacy_background_seg);
 
-    Diplomacy_Screen_Draw_Gargoyle_Eyes();
+    Draw_Gargoyle_Eyes();
 
     Clear_Fields();
 
-    Apply_Palette();
+    Refresh_Palette();
 
     Toggle_Pages();
 
@@ -2698,62 +2445,63 @@ static void Diplomacy_Screen_Load(void)
 
     Draw(0, 0, diplomacy_background_seg);
 
-    Diplomacy_Screen_Draw_Gargoyle_Eyes();
+    Draw_Gargoyle_Eyes();
 
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
 
     Copy_Off_To_Back();
 
     if(m_IDK_diplomatic_flag != 1)
     {
 
-        Diplomacy_Screen_Fade_In();
+        Diplomacy_Fade_In();
 
     }
 
-    DIPL_LoadTalkGFX();
+    Load_Diplomacy_Pictures();
 
 }
 
 
-// WZD o84p15
-static void DIPL_LoadTalkGFX(void)
+// WZD o084p15
+static void Load_Diplomacy_Pictures(void)
 {
     int16_t niu_relationship_level = 0;
     int16_t DIPLOMAC_Portrait_Index = 0;
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
 
     DIPLOMAC_Portrait_Index = (24 + _players[m_diplomac_player_idx].wizard_id);
 
+    /* OGBUG: dead store -- niu_relationship_level is never read */
     niu_relationship_level = ((100 + _players[HUMAN_PLAYER_IDX].Dipl.Visible_Rel[m_diplomac_player_idx]) / 20);
 
-    m_diplomacy_message = (char * )Near_Allocate_First(220);
+    m_diplomacy_message = (char * )Allocate_First_Block_Near(220);
 
-    G_DIPL_ComposedMessage = (char * )Near_Allocate_Next(220);
+    G_DIPL_ComposedMessage = (char * )Allocate_Next_Block_Near(220);
 
     for(itr = 0; itr < 7; itr++)
     {
 
-        G_Some_DIPL_Allocs_7[itr] = (char *)Near_Allocate_Next(100);
+        G_Some_DIPL_Allocs_7[itr] = (char *)Allocate_Next_Block_Near(100);
 
     }
 
     for(itr = 0; itr < 6; itr++)
     {
 
-        G_Some_DIPL_Allocs_6[itr] = Near_Allocate_Next(50);
+        G_Some_DIPL_Allocs_6[itr] = Allocate_Next_Block_Near(50);
 
     }
 
-    G_Some_DIPL_Alloc_3 = Near_Allocate_Next(20);
+    G_Some_DIPL_Alloc_3 = Allocate_Next_Block_Near(20);
 
-    m_other_wizard_list_declare_war = Near_Allocate_Next(20);
+    m_other_wizard_list_declare_war = Allocate_Next_Block_Near(20);
 
-    m_other_wizard_list_break_alliance = Near_Allocate_Next(20);
+    m_other_wizard_list_break_alliance = Allocate_Next_Block_Near(20);
 
-    m_diplomac_left_eyes_segs = (SAMB_ptr * )Near_Allocate_Next((11 * sizeof(SAMB_ptr)));
+    m_diplomac_left_eyes_segs = (SAMB_ptr * )Allocate_Next_Block_Near((11 * sizeof(SAMB_ptr)));
 
-    m_diplomac_right_eyes_segs = (SAMB_ptr *)Near_Allocate_Next((11 * sizeof(SAMB_ptr)));
+    m_diplomac_right_eyes_segs = (SAMB_ptr *)Allocate_Next_Block_Near((11 * sizeof(SAMB_ptr)));
 
     // MOODWIZ.LBX, 000  "MERLFACE"  "g,b,n merlin"
     // MOODWIZ.LBX, 001  "SHAMFACE"  "g,b,n raven"
@@ -2769,10 +2517,10 @@ static void DIPL_LoadTalkGFX(void)
     // MOODWIZ.LBX, 011  "ARIELFAC"  "g,b,n ariel"
     // MOODWIZ.LBX, 012  "AZTEFACE"  "g,b,n tlaloc"
     // MOODWIZ.LBX, 013  "KARLFACE"  "g,b,n kali        "
-    m_diplomac_mood_portrait_seg = LBX_Reload(moodwiz_lbx_file__ovr084, _players[m_diplomac_player_idx].wizard_id, _screen_seg);
+    m_diplomac_mood_portrait_seg = Far_Reload(moodwiz_lbx_file__ovr084, _players[m_diplomac_player_idx].wizard_id, _screen_seg);
 
     // BACKGRND.LBX, 018  "MIRROR"    "diplomacy mirror"
-    diplomacy_mirror_seg = LBX_Reload_Next(backgrnd_lbx_file__ovr084, 18, _screen_seg);
+    diplomacy_mirror_seg = Far_Reload_Next(backgrnd_lbx_file__ovr084, 18, _screen_seg);
 
     // DIPLOMAC.LBX, 024    "MERLTALK"  "blab"
     // DIPLOMAC.LBX, 025    "SHAMAN"    "blab"
@@ -2788,7 +2536,7 @@ static void DIPL_LoadTalkGFX(void)
     // DIPLOMAC.LBX, 035    "ARIELTAL"  "blab"
     // DIPLOMAC.LBX, 036    "AZTETALK"  "blab"
     // DIPLOMAC.LBX, 037    "KARLTALK"  "blab"
-    m_diplomac_talk_portrait_seg = LBX_Reload_Next(diplomac_lbx_file__ovr084, DIPLOMAC_Portrait_Index, _screen_seg);
+    m_diplomac_talk_portrait_seg = Far_Reload_Next(diplomac_lbx_file__ovr084, DIPLOMAC_Portrait_Index, _screen_seg);
 
     for(itr = 0; itr < 11; itr++)
     {
@@ -2804,7 +2552,7 @@ static void DIPL_LoadTalkGFX(void)
         // DIPLOMAC.LBX, 010    "EYES9"     "left eyes"
         // DIPLOMAC.LBX, 011    "EYES10"    "left eyes"
         // DIPLOMAC.LBX, 012    "EYES11"    "left eyes"
-        m_diplomac_left_eyes_segs[itr] = LBX_Reload_Next(diplomac_lbx_file__ovr084, (2 + itr), _screen_seg);
+        m_diplomac_left_eyes_segs[itr] = Far_Reload_Next(diplomac_lbx_file__ovr084, (2 + itr), _screen_seg);
         
     }
 
@@ -2822,14 +2570,14 @@ static void DIPL_LoadTalkGFX(void)
         // DIPLOMAC.LBX, 021    "EYES9"     "right eyes"
         // DIPLOMAC.LBX, 022    "EYES10"    "right eyes"
         // DIPLOMAC.LBX, 023    "EYES11"    "right eyes"
-        m_diplomac_right_eyes_segs[itr] = LBX_Reload_Next(diplomac_lbx_file__ovr084, (13 + itr), _screen_seg);
+        m_diplomac_right_eyes_segs[itr] = Far_Reload_Next(diplomac_lbx_file__ovr084, (13 + itr), _screen_seg);
         
     }
 
 }
 
 
-// WZD o84p16
+// WZD o084p16
 /*
 
 11 pictures
@@ -2848,7 +2596,7 @@ Relationship Level (Name)
 Diplomacy Point (DP)
 
 */
-static void Diplomacy_Screen_Draw_Gargoyle_Eyes(void)
+static void Draw_Gargoyle_Eyes(void)
 {
     int16_t relationship_level = 0;
 
@@ -2861,11 +2609,11 @@ static void Diplomacy_Screen_Draw_Gargoyle_Eyes(void)
 }
 
 
-// WZD o84p17
+// WZD o084p17
 /*
 OON XREF
 */
-static void Diplomacy_Screen_Fade_In(void)
+static void Diplomacy_Fade_In(void)
 {
     SAMB_ptr picture = 0;
     int16_t entry_num = 0;
@@ -2887,9 +2635,9 @@ static void Diplomacy_Screen_Fade_In(void)
     // DIPLOMAC.LBX, 049    "ARIEFADE"  "fade"
     // DIPLOMAC.LBX, 050    "AZTEFADE"  "fade"
     // DIPLOMAC.LBX, 051    "KARLFADE"  "fade"
-    picture = LBX_Reload(diplomac_lbx_file__ovr084, entry_num, _screen_seg);
+    picture = Far_Reload(diplomac_lbx_file__ovr084, entry_num, _screen_seg);
 
-    diplomacy_mirror_seg = LBX_Reload_Next(backgrnd_lbx_file__ovr084, 18, _screen_seg);
+    diplomacy_mirror_seg = Far_Reload_Next(backgrnd_lbx_file__ovr084, 18, _screen_seg);
 
     Mark_Time();
 
@@ -2906,7 +2654,7 @@ static void Diplomacy_Screen_Fade_In(void)
 
         Draw(95, 1, diplomacy_mirror_seg);
 
-        PageFlip_FX();
+        Toggle_Pages_Effect();
 
         Release_Time(3);
 
@@ -2915,43 +2663,42 @@ static void Diplomacy_Screen_Fade_In(void)
 }
 
 
-// WZD o84p18
-// sub_7038D()
-
-
-// WZD o84p19
-// drake178: DIPL_GetInvasionStr()
+// WZD o084p18
+/* OGBUG: dead code -- no caller */
+void o084p18_empty_function(void)
+{
 /*
-; sets into the return locations the value (cost) sum
-; of the two players' units on the second player's
-; fortress continent
+push bp
+mov bp, sp
+pop bp
+retf
 */
+}
+
+
+// WZD o084p19
 /*
 accumulates the unit type cost for both players
 if they are on player2's fortress landmass  (AKA home continent)
 
 */
-static int16_t Invader_Army_Strength_Comparison(int16_t player1, int16_t player2, int32_t * value1, int32_t * value2)
+static int16_t Army_Strength_Comparison(int16_t player1, int16_t player2, int32_t * value1, int32_t * value2)
 {
     int16_t plane = 0;
     int16_t landmass = 0;
-    int16_t itr = 0;  // _DI_
+    int16_t itr = 0;
 
     *value1 = 0;
     *value2 = 0;
 
-    if(
-        (player1 == NEUTRAL_PLAYER_IDX)
-        ||
-        (player2 == NEUTRAL_PLAYER_IDX)
-    )
+    if((player1 == NEUTRAL_PLAYER_IDX) || (player2 == NEUTRAL_PLAYER_IDX))
     {
 
         return ST_FALSE;
 
     }
 
-    /* OGBUG  inside a diplomacy audience _landmasses holds the partner's music (see Diplomacy_Screen_Load()): the fortress 'landmass' and every unit's are music bytes, so value1 / value2 sum the units whose square holds the same byte, not the units on the partner's continent */
+    /* OGBUG  inside a diplomacy audience _landmasses holds the partner's music (see Load_Diplomacy_Screen()): the fortress 'landmass' and every unit's are music bytes, so value1 / value2 sum the units whose square holds the same byte, not the units on the partner's continent */
     landmass = GET_LANDMASS(_FORTRESSES[player2].wx, _FORTRESSES[player2].wy, _FORTRESSES[player2].wp);
 
     plane = _FORTRESSES[player2].wp;
@@ -3001,18 +2748,18 @@ static int16_t Invader_Army_Strength_Comparison(int16_t player1, int16_t player2
     WIZARDS.EXE  ovr085
 */
 
-// WZD o85p01
+// WZD o085p01
 /*
     sets m_IDK_diplomatic_order and m_IDK_diplomatic_flag
 
 ¿ computer player's Core Reaction ?
 ¿ Diplomatic Relations Scale ?
 */
-static void Diplomacy_Greeting(void)
+static void Get_Diplomacy_Greeting(void)
 {
     int16_t worst_modifier_value = 0;
-    int16_t relationship_level = 0;  // _SI_
-    int16_t IDK_nonvisible_relationship_level = 0;  // _DX_
+    int16_t relationship_level = 0;
+    int16_t IDK_nonvisible_relationship_level = 0;
 
     worst_modifier_value = Find_Worst_Modifier();
 
@@ -3031,8 +2778,9 @@ static void Diplomacy_Greeting(void)
     if(IDK_nonvisible_relationship_level <= -100)  /* //OSG 50% chance of War */
     {
 
-        // ¿ BUGBUG  shoulda been <= -100 || >= DIPL_War ?
-        // looks similarly odd in MoO2
+        
+        /* OGBUG: dead code -- the asm's test has an empty body (jmp short $+2), so Dipl_Status >= DIPL_War changes nothing here; what it was meant to do cannot be told */
+        // ¿ shoulda been <= -100 || >= DIPL_War ? looks similarly odd in MoO2
         if(_players[HUMAN_PLAYER_IDX].Dipl.Dipl_Status[m_diplomac_player_idx] >= DIPL_War)
         {
 
@@ -3068,7 +2816,7 @@ static void Diplomacy_Greeting(void)
 }
 
 
-// WZD o85p02
+// WZD o085p02
 /**
  * @brief Applies periodic diplomacy drift and relation adjustments between wizards.
  *
@@ -3118,9 +2866,9 @@ void Diplomacy_Growth(void)
 
     TRACE_ENTER();
 
-    /* CLAUDE: GD point 628 -- _players BEFORE Diplomacy_Growth (the diplomacy-phase
+    /* CLAUDE */  /* GD point 628 -- _players BEFORE Diplomacy_Growth (the diplomacy-phase
      * pass that updates treaty/peace/exchange modifiers, downstream of the
-     * All_Outpost_Population_Growth RNG desync).  Fire once. */
+     * Apply_All_Outpost_Growth RNG desync).  Fire once. */
     STU_GD_ONCE("628_Diplomacy_Growth_Entry_P", STU_GD_Dump_Players("628_Diplomacy_Growth_Entry_P"));  /* CLAUDE */
 
     for(itr1 = 0; itr1 < _num_players; itr1++)
@@ -3129,14 +2877,8 @@ void Diplomacy_Growth(void)
         {
             if(Random(2) == 1)
             {
-                if(_players[itr1].Dipl.Dipl_Status[itr2] == DIPL_WizardPact)
-                {
-                    Change_Relations(Random(3), itr1, itr2, 0, ST_NULL, ST_NULL);
-                }
-                if(_players[itr1].Dipl.Dipl_Status[itr2] == DIPL_Alliance)
-                {
-                    Change_Relations(Random(6), itr1, itr2, 0, ST_NULL, ST_NULL);
-                }
+                if(_players[itr1].Dipl.Dipl_Status[itr2] == DIPL_WizardPact) { Change_Relations(Random(3), itr1, itr2, 0, ST_NULL, ST_NULL); }
+                if(_players[itr1].Dipl.Dipl_Status[itr2] == DIPL_Alliance) { Change_Relations(Random(6), itr1, itr2, 0, ST_NULL, ST_NULL); }
             }
         }
     }
@@ -3156,19 +2898,11 @@ void Diplomacy_Growth(void)
     {
         for(itr1 = 0; itr1 < _num_players; itr1++)
         {
-            if(
-                (_players[itr1].astrologer.army_strength < human_army_strength)
-                &&
-                (_players[itr1].astrologer.army_strength > 0)
-            )
+            if((_players[itr1].astrologer.army_strength < human_army_strength) && (_players[itr1].astrologer.army_strength > 0))
             {
                 /* OGBUG  only a wizard WEAKER than the human can be upset, and the weaker he is the less likely: t = 50 x human / his, hit when Random(100) >= t and Random(20) == 1 - about 2.5% a turn at near-equal armies, 0.05% at 2:1, never beyond - the reverse of the strategy guide's rule */
                 too_strong_treshold = (((int32_t)human_army_strength * 50) / _players[itr1].astrologer.army_strength);
-                if(
-                    (Random(100) >= too_strong_treshold)
-                    &&
-                    (Random(20) == 1)  /* 5% chance */
-                )
+                if((Random(100) >= too_strong_treshold) && (Random(20) == 1)  /* 5% chance */)
                 {
                     Change_Relations(-10, HUMAN_PLAYER_IDX, itr1, 7, ST_NULL, ST_NULL);
                 }
@@ -3183,31 +2917,17 @@ void Diplomacy_Growth(void)
             /* OGBUG  counts the HUMAN's cities inside the per-wizard loop: every wizard itr1 (half the penalty for an AI) loses relation with everyone it has met by the human's city count; an AI's own city count never matters */
             for(itr2 = 0; itr2 < _cities; itr2++)
             {
-                if(_CITIES[itr2].owner_idx == HUMAN_PLAYER_IDX)
-                {
-                    human_player_city_count++;
-                }
+                if(_CITIES[itr2].owner_idx == HUMAN_PLAYER_IDX) { human_player_city_count++; }
             }
-            if(
-                (((_landsize + 1) * 3) < human_player_city_count)
-                &&
-                (Random(4) == 1)
-            )
+            if((((_landsize + 1) * 3) < human_player_city_count) && (Random(4) == 1))
             {
                 reaction_value = (((-(human_player_city_count - ((_landsize + 1) * 3)) / ((_landsize + 6) - _difficulty)) * Random(4)) / 3);
                 reaction_value *= 4;
-                if(itr1 != HUMAN_PLAYER_IDX)
-                {
-                    reaction_value /= 2;
-                }
+                if(itr1 != HUMAN_PLAYER_IDX) { reaction_value /= 2; }
                 SETMIN(reaction_value, -15);
                 for(itr2 = 1; itr2 < _num_players; itr2++)
                 {
-                    if(
-                        (_players[itr1].Dipl.Contacted[itr2] == ST_TRUE)
-                        &&
-                        (_players[itr1].Dipl.Dipl_Status[itr2] != DIPL_Alliance)
-                    )
+                    if((_players[itr1].Dipl.Contacted[itr2] == ST_TRUE) && (_players[itr1].Dipl.Dipl_Status[itr2] != DIPL_Alliance))
                     {
                         Change_Relations(reaction_value, itr1, itr2, 14, ST_NULL, ST_NULL);
                     }
@@ -3219,19 +2939,9 @@ void Diplomacy_Growth(void)
     {
         for(itr2 = 0; itr2 < _num_players; itr2++)
         {
-            if(Random(105) > abs(_players[itr1].Dipl.Visible_Rel[itr2]))
-            {
-                gravitation = Random(2);
-            }
-            else
-            {
-                gravitation = 0;
-            }
-            if(
-                (itr2 != itr1)
-                &&
-                (_players[itr1].Dipl.DA_Strength[itr2] == 0)
-            )
+            if(Random(105) > abs(_players[itr1].Dipl.Visible_Rel[itr2])) { gravitation = Random(2); }
+            else { gravitation = 0; }
+            if((itr2 != itr1) && (_players[itr1].Dipl.DA_Strength[itr2] == 0))
             {
                 default_relations = _players[itr1].Dipl.Default_Rel[itr2];
                 if(_players[itr1].Dipl.Visible_Rel[itr2] < default_relations)
@@ -3256,39 +2966,31 @@ void Diplomacy_Growth(void)
     {
         for(itr2 = 0; itr2 < _num_players; itr2++)
         {
-            if(itr2 == itr1)
-            {
-                _players[itr1].Dipl.Visible_Rel[itr2] = 0;
-            }
-            else
-            {
-                _players[itr1].Dipl.Visible_Rel[itr2] = _players[itr2].Dipl.Visible_Rel[itr1];
-            }
+            if(itr2 == itr1) { _players[itr1].Dipl.Visible_Rel[itr2] = 0; }
+            else { _players[itr1].Dipl.Visible_Rel[itr2] = _players[itr2].Dipl.Visible_Rel[itr1]; }
         }
     }
 
-    /* CLAUDE: GD point 629 -- _players AFTER Diplomacy_Growth.  Pairs with 628 to show
+    /* CLAUDE */  /* GD point 629 -- _players AFTER Diplomacy_Growth.  Pairs with 628 to show
      * whether the treaty/peace/exchange modifier divergence is introduced by this pass
      * (drawing from the desynced RNG stream) or already present on entry.  Fire once. */
     STU_GD_ONCE("629_Diplomacy_Growth_Return_P", STU_GD_Dump_Players("629_Diplomacy_Growth_Return_P"));  /* CLAUDE */
 }
 
 
-// WZD o85p03
+// WZD o085p03
 /*
 NPC:    find a player we are at war with and the human is allied with
         request them to break their alliance
 
 MoO2  Break_Treaties_(_PLAYER_NUM, _player[_PLAYER_NUM].diplomacy_proposal_war_player[_current_ambassador])
 */
-static int16_t Npc_Proposal(void)
+static int16_t Check_Alliance_Conflict(void)
 {
-    int16_t human_choice = 0;  /* asm: var_6 [bp-6]; Diplomacy_Proposal_Response()'s pick: 0 "Agree", 1 "Forget It" */
+    int16_t human_choice = 0;
     int16_t other_player = 0;
-    // int16_t return_value = 0;
-    /* CLAUDE */ /* REBUG */  /* asm: no result variable - every path is mov ax, <constant> / jmp @@Done */
     int16_t itr_players = 0;
-    int16_t itr_other_players = 0;  // _SI_
+    int16_t itr_other_players = 0;
 
     for(itr_players = 1; itr_players < _num_players; itr_players++)
     {
@@ -3313,13 +3015,10 @@ static int16_t Npc_Proposal(void)
 
     other_player = itr_other_players;
 
-    // BUGBUG  probably just 0, not HUMAN_PLAYER_IDX, but should be -1 / ST_UNDEFINED
-    /* CLAUDE: not a bug -- the search loop starts at 1, so 0 is never a found index and works as "none found"; the asm compares with e_HUMAN_PLAYER_IDX (0) */
     if(other_player == HUMAN_PLAYER_IDX)
     {
 
-        // return_value = 1;
-        /* CLAUDE */ /* REBUG */ return 1;  /* asm: mov ax, 1 / jmp @@Done */
+        return 1;
 
     }
     else
@@ -3332,7 +3031,7 @@ static int16_t Npc_Proposal(void)
 
         m_diplomsg_1_record_sub_number = ST_UNDEFINED;
 
-        human_choice = Diplomacy_Proposal_Response();
+        human_choice = Get_Human_Treaty_Choice();
 
         if(human_choice != 0)
         {
@@ -3344,44 +3043,32 @@ static int16_t Npc_Proposal(void)
 
             SETMIN(_players[HUMAN_PLAYER_IDX].Dipl.Visible_Rel[m_diplomac_player_idx], -100);
 
-            // _players[HUMAN_PLAYER_IDX].Dipl.Visible_Rel[m_diplomac_player_idx] = -100;
-            //
-            // // DEDU  right? ...double-check Dasm, do some test code in BCPP30
-            // _players[m_diplomac_player_idx].Dipl.Visible_Rel[HUMAN_PLAYER_IDX] = -100;
-            /* CLAUDE: answers the DEDU -- yes, both relations go to -100, in one chained assignment */
-            /* CLAUDE */ /* REBUG */  /* asm: ax = m_diplomac_player_idx * size s_WIZARD / mov dl, -100 / mov [_players.Dipl.Visible_Rel+m_diplomac_player_idx], dl / mov bx, ax / mov [_players.Dipl.Visible_Rel+bx], dl -- one -100 in DL stored twice */
             _players[m_diplomac_player_idx].Dipl.Visible_Rel[HUMAN_PLAYER_IDX] = _players[HUMAN_PLAYER_IDX].Dipl.Visible_Rel[m_diplomac_player_idx] = -100;
 
-            // return_value = 0;
-            /* CLAUDE */ /* REBUG */ return 0;  /* asm: xor ax, ax / jmp @@Done; the db 0EBh, 0Dh after it is the compiler's unreachable jmp over the else */
+            return 0;
 
         }
         else
         {
 
-            // MoO2  Break_Treaties_(_PLAYER_NUM, _player[_PLAYER_NUM].diplomacy_proposal_war_player[_current_ambassador])
             Break_Treaties(HUMAN_PLAYER_IDX, other_player);
 
-            // return_value = 1;
-            /* CLAUDE */ /* REBUG */ return 1;  /* asm: jmp loc_70A69 -- shares the mov ax, 1 / jmp @@Done above */
+            return 1;
 
         }
 
     }
 
-    // return return_value;
-    /* CLAUDE */ /* REBUG */  /* asm: no counterpart - every path has already returned */
+    /* asm: no counterpart - every path has already returned */
 
 }
 
 
-// WZD o85p04
-// sub_70AFE()
+// WZD o085p04
 /*
 type indicates which temporary modifier to use
 type modifier is ?
 75 for Wizard Pact
-
 */
 static int16_t Diplomacy_Test(int16_t type_modifier, int16_t type)
 {
@@ -3391,7 +3078,7 @@ static int16_t Diplomacy_Test(int16_t type_modifier, int16_t type)
     int16_t temporary_modifier = 0;
     int16_t relations = 0;
     int16_t niu_var_2 = 0;
-    int16_t final_value = 0;  // _SI_
+    int16_t final_value = 0;
     int16_t return_value = 0;  // DNE in Dasm
 
     niu_var_2 = 0;
@@ -3441,7 +3128,7 @@ static int16_t Diplomacy_Test(int16_t type_modifier, int16_t type)
     value1 = 0;
     value2 = 0;
 
-    Invader_Army_Strength_Comparison(_current_player_idx, m_diplomac_player_idx, &value1, &value2);
+    Army_Strength_Comparison(_current_player_idx, m_diplomac_player_idx, &value1, &value2);
 
     if(value2 > value1)
     {
@@ -3541,65 +3228,41 @@ static int16_t Diplomacy_Test(int16_t type_modifier, int16_t type)
 
 }
 
-// WZD o85p05
-// drake178: DIPL_LowestInterest()
+// WZD o085p05
 /*
-; returns the lowest out the target's treaty, trade,
-; and peace interests towards the human player
-; BUG: checks an unset variable to return -1000 instead
-; but it can't (intended to be dipl status maybe?)
-*/
-/*
-
 `if(Find_Worst_Modifier() < -100)` ~== 'Cold Shoulder'
-
 XREF:
     IDK_Diplo_Scrn()
     IDK_Dipl_s7373B()
-
 */
 static int16_t Find_Worst_Modifier(void)
 {
-    int16_t interest = 0;  // _DX_
-    int16_t return_value = 0;  // _AX_
-
-    if(AI_Dipl_Unset_0 == 3)
+    int16_t interest;
+    int16_t return_value;
+    /* OGBUG  dead code -- g_ai_united_mode is never written (WIZARDS.EXE reads it three times and never stores to it), so this branch never runs; had it run, the -1000 is left in DX and 0 is returned in AX (asm: mov dx, 0FC18h / xor ax, ax), so it would return 0, not -1000 */
+    if(g_ai_united_mode == 3)
     {
-
         interest = -1000;
-
         return_value = 0;
-
     }
     else
     {
-
         interest = _players[HUMAN_PLAYER_IDX].Dipl.treaty_modifier[m_diplomac_player_idx];
-
         if(_players[HUMAN_PLAYER_IDX].Dipl.exchange_modifier[m_diplomac_player_idx] < interest)
         {
-
             interest = _players[HUMAN_PLAYER_IDX].Dipl.exchange_modifier[m_diplomac_player_idx];
-
         }
-
         if(_players[HUMAN_PLAYER_IDX].Dipl.peace_modifier[m_diplomac_player_idx] < interest)
         {
-
             interest = _players[HUMAN_PLAYER_IDX].Dipl.peace_modifier[m_diplomac_player_idx];
-
         }
-
         return_value = interest;
-    
     }
-
     return return_value;
-
 }
 
 
-// WZD o85p06
+// WZD o085p06
 static void Limit_Treaty_Modifiers(void)
 {
     int16_t itr2 = 0;
@@ -3618,11 +3281,10 @@ static void Limit_Treaty_Modifiers(void)
 }
 
 
-// WZD o85p07
-// drake178: WIZ_DIPL_TeachSpell()
+// WZD o085p07
 /*
 ; a wrapper for WIZ_LearnSpell that, if called for the
-; human player, will also execute DIPL_LoadTalkGFX
+; human player, will also execute Load_Diplomacy_Pictures
 ; afterward to (re)load the diplomacy talk graphics
 */
 /*
@@ -3636,15 +3298,15 @@ static void Diplomacy_Player_Gets_Spell(int16_t player_idx, int16_t spell_idx)
     if(player_idx == _current_player_idx)
     {
 
-        DIPL_LoadTalkGFX();
+        Load_Diplomacy_Pictures();
 
     }
 
 }
 
 
-// WZD o85p08
-void G_DIPL_PickSides(void)
+// WZD o085p08
+void Eliminate_NPC_Treaty_Conflicts(void)
 {
     int _SI_i;
     int _DI_j;
@@ -3670,8 +3332,7 @@ void G_DIPL_PickSides(void)
 }
 
 
-// WZD o85p09
-// drake178: DIPL_SignTreaty()
+// WZD o085p09
 /*
 ; sets the selected treaty symmetrically between the
 ; two players, reduces their hostility to zero, and
@@ -3690,11 +3351,7 @@ static void Start_Treaty(int16_t player1, int16_t player2, int16_t type)
     _players[player1].Hostility[player2] = 0;
     _players[player2].Hostility[player1] = 0;
 
-    if(
-        (player1 == _current_player_idx)
-        ||
-        (player2 == _current_player_idx)
-    )
+    if((player1 == _current_player_idx) || (player2 == _current_player_idx))
     {
 
         Player_Clear_All_Unit_Orders(player1);
@@ -3706,8 +3363,7 @@ static void Start_Treaty(int16_t player1, int16_t player2, int16_t type)
 }
 
 
-// WZD o85p10
-// drake178: DIPL_SignPeaceTreaty()
+// WZD o085p10
 /*
 ; creates a peace treaty between the selected players,
 ; improving relations, dropping city curses, setting
@@ -3755,11 +3411,7 @@ static void Declare_Peace(int16_t player1, int16_t player2)
     _players[player1].reevaluate_hostility_countdown = (15 + Random(10));
     _players[player2].reevaluate_hostility_countdown = (15 + Random(10));
 
-    if(
-        (player1 == _current_player_idx)
-        ||
-        (player2 == _current_player_idx)
-    )
+    if((player1 == _current_player_idx) || (player2 == _current_player_idx))
     {
 
         Player_Clear_All_Unit_Orders(player1);
@@ -3771,7 +3423,7 @@ static void Declare_Peace(int16_t player1, int16_t player2)
 }
 
 
-// WZD o85p11
+// WZD o085p11
 /**
  * @brief Applies a small uniform decay to bilateral diplomatic modifiers.
  *
@@ -3803,7 +3455,7 @@ static void Adjust_Diplomat_Modifiers(int16_t player1, int16_t player2)
 }
 
 
-// WZD o85p12
+// WZD o085p12
 /**
  * @brief Applies a diplomatic relation delta between two contacted players.
  *
@@ -3816,7 +3468,7 @@ static void Adjust_Diplomat_Modifiers(int16_t player1, int16_t player2)
  *
  * High-level flow:
  * 1. Require attacker/defender contact.
- * 2. In special mode (@c AI_Dipl_Unset_0 == 3), only record a potential human
+ * 2. In special mode (@c g_ai_united_mode == 3), only record a potential human
  *    diplomatic action for certain negative AI->human events.
  * 3. Otherwise, for non-monster participants and valid pair/state:
  *    - Handle sentinel value @c -10000 as a direct diplomatic-action memory case.
@@ -3861,21 +3513,15 @@ void Change_Relations(int16_t value, int16_t attacker_idx, int16_t defender_idx,
     relation_value = value;  // DNE in Dasm
     if(_players[attacker_idx].Dipl.Contacted[defender_idx] != ST_FALSE)
     {
-        if(AI_Dipl_Unset_0 == 3)
+        /* OGBUG  dead code -- g_ai_united_mode is never written (WIZARDS.EXE reads it three times and never stores to it), so this branch never runs; */
+        if(g_ai_united_mode == 3)
         {
-            if(
-                (attacker_idx != HUMAN_PLAYER_IDX)
-                &&
-                (relation_value < 0)
-                &&
-                (defender_idx == HUMAN_PLAYER_IDX)
-            )
+            if((attacker_idx != HUMAN_PLAYER_IDX) && (relation_value < 0) && (defender_idx == HUMAN_PLAYER_IDX))
             {
                 if(Random(100) <= (abs(relation_value) / 10))
                 {
-
                     _players[HUMAN_PLAYER_IDX].Dipl.DA_Strength[HUMAN_PLAYER_IDX] = 100;
-                    _players[HUMAN_PLAYER_IDX].Dipl.Dipl_Action[HUMAN_PLAYER_IDX] = 39;
+                    _players[HUMAN_PLAYER_IDX].Dipl.Dipl_Action[HUMAN_PLAYER_IDX] = 39;  /* 'war declared on you, for cause' */
                     _players[HUMAN_PLAYER_IDX].Dipl.DA_Spell[HUMAN_PLAYER_IDX] = spell_idx;
                     _players[HUMAN_PLAYER_IDX].Dipl.DA_City[HUMAN_PLAYER_IDX] = (int8_t)city_idx;
                 }
@@ -3883,11 +3529,7 @@ void Change_Relations(int16_t value, int16_t attacker_idx, int16_t defender_idx,
         }
         else
         {
-            if(
-                (attacker_idx < MOO_MONSTER_PLAYER_IDX)
-                &&
-                (defender_idx < MOO_MONSTER_PLAYER_IDX)
-            )
+            if((attacker_idx < MOO_MONSTER_PLAYER_IDX) && (defender_idx < MOO_MONSTER_PLAYER_IDX))
             {
                 if(
                     (attacker_idx != defender_idx)
@@ -3905,11 +3547,7 @@ void Change_Relations(int16_t value, int16_t attacker_idx, int16_t defender_idx,
                 {
                     if(relation_value == -10000)
                     {
-                        if(
-                            (attacker_idx == HUMAN_PLAYER_IDX)
-                            &&
-                            (type != dipact_AuraOfMajesty)
-                        )
+                        if((attacker_idx == HUMAN_PLAYER_IDX) && (type != dipact_AuraOfMajesty))
                         {
                             _players[HUMAN_PLAYER_IDX].Dipl.DA_Strength[defender_idx] = 10000;
                             _players[HUMAN_PLAYER_IDX].Dipl.Dipl_Action[defender_idx] = (int8_t)type;
@@ -3935,10 +3573,7 @@ void Change_Relations(int16_t value, int16_t attacker_idx, int16_t defender_idx,
                             {
                                 diminishing_returns_divisor = ((_players[defender_idx].Dipl.Visible_Rel[attacker_idx] / 25) + 1);
 
-                                if(diminishing_returns_divisor == 0)
-                                {
-                                    diminishing_returns_divisor = 1;
-                                }
+                                if(diminishing_returns_divisor == 0) { diminishing_returns_divisor = 1; }
                                 relation_value = (relation_value / diminishing_returns_divisor);
                             }
                         }
@@ -3952,70 +3587,22 @@ void Change_Relations(int16_t value, int16_t attacker_idx, int16_t defender_idx,
                             {
                                 diminishing_returns_divisor = ((_players[defender_idx].Dipl.Visible_Rel[attacker_idx] / -25) + 1);
 
-                                if(diminishing_returns_divisor == 0)
-                                {
-                                    diminishing_returns_divisor = 1;
-                                }
+                                if(diminishing_returns_divisor == 0) { diminishing_returns_divisor = 1; }
                                 relation_value = (relation_value / diminishing_returns_divisor);
                             }
                         }
                     }
-                    if(
-                        (_players[defender_idx].Personality == PRS_Lawful)
-                        &&
-                        (relation_value < 0)
-                    )
-                    {
-                        relation_value = (relation_value * 2);
-                    }
-                    if(
-                        (_players[defender_idx].Personality == PRS_Maniacal)
-                        &&
-                        (relation_value < 0)
-                    )
-                    {
-                        relation_value = ((relation_value * 3) / 2);
-                    }
-                    if(
-                        (_players[defender_idx].Personality == PRS_Maniacal)
-                        &&
-                        (relation_value > 0)
-                    )
-                    {
-                        relation_value = ((relation_value * 3) / 4);
-                    }
+                    if((_players[defender_idx].Personality == PRS_Lawful) && (relation_value < 0)) { relation_value = (relation_value * 2); }
+                    if((_players[defender_idx].Personality == PRS_Maniacal) && (relation_value < 0)) { relation_value = ((relation_value * 3) / 2); }
+                    if((_players[defender_idx].Personality == PRS_Maniacal) && (relation_value > 0)) { relation_value = ((relation_value * 3) / 4); }
                     relation_value_pre_charisma = relation_value;
                     // "... special ability (Charismatic) doubles the effectiveness of any positive diplomatic actions she takes and halves the negative impact ..."
                     // "... Charismatic wizard obtains twice the normal effect from positive diplomatic actions he or she initiates and suffers only half the normal penalty for negative diplomatic actions."
-                    if(
-                        (_players[attacker_idx].charismatic == ST_TRUE)
-                        &&
-                        (relation_value > 0)
-                    )
+                    if((_players[attacker_idx].charismatic == ST_TRUE) && (relation_value > 0)) { relation_value = (relation_value * 2); }
+                    if((_players[attacker_idx].charismatic == ST_TRUE) && (relation_value < 0)) { relation_value = (relation_value / 2); }
+                    if((_players[defender_idx].Dipl.Dipl_Status[attacker_idx] == DIPL_War) && (type <= dipact_Overextension) && (relation_value < 0))
                     {
-                        relation_value = (relation_value * 2);
-                    }
-                    if(
-                        (_players[attacker_idx].charismatic == ST_TRUE)
-                        &&
-                        (relation_value < 0)
-                    )
-                    {
-                        relation_value = (relation_value / 2);
-                    }
-                    if(
-                        (_players[defender_idx].Dipl.Dipl_Status[attacker_idx] == DIPL_War)
-                        &&
-                        (type <= dipact_Overextension)
-                        &&
-                        (relation_value < 0)
-                    )
-                    {
-                        if(
-                            (_players[defender_idx].Dipl.Dipl_Status[attacker_idx] == DIPL_War)
-                            &&
-                            (attacker_idx == HUMAN_PLAYER_IDX)
-                        )
+                        if((_players[defender_idx].Dipl.Dipl_Status[attacker_idx] == DIPL_War) && (attacker_idx == HUMAN_PLAYER_IDX))
                         {
                             _players[defender_idx].Dipl.peace_modifier[attacker_idx] += (relation_value / 4);
                             _players[attacker_idx].Dipl.peace_modifier[defender_idx] -= (relation_value / 4);
@@ -4025,15 +3612,7 @@ void Change_Relations(int16_t value, int16_t attacker_idx, int16_t defender_idx,
                     /*
                         BEGIN:  
                     */
-                    if(
-                        (attacker_idx != HUMAN_PLAYER_IDX)
-                        &&
-                        (defender_idx != HUMAN_PLAYER_IDX)
-                        &&
-                        (relation_value > 0)
-                        &&
-                        (_turn > 200)
-                    )
+                    if((attacker_idx != HUMAN_PLAYER_IDX) && (defender_idx != HUMAN_PLAYER_IDX) && (relation_value > 0) && (_turn > 200))
                     {
                         relation_value = (relation_value * 2);
                     }
@@ -4043,15 +3622,7 @@ void Change_Relations(int16_t value, int16_t attacker_idx, int16_t defender_idx,
                     /*
                         BEGIN:  
                     */
-                    if(
-                        (attacker_idx != HUMAN_PLAYER_IDX)
-                        &&
-                        (defender_idx != HUMAN_PLAYER_IDX)
-                        &&
-                        (relation_value < 0)
-                        &&
-                        (_turn > 200)
-                    )
+                    if((attacker_idx != HUMAN_PLAYER_IDX) && (defender_idx != HUMAN_PLAYER_IDX) && (relation_value < 0) && (_turn > 200))
                     {
                         relation_value = (relation_value / ((_difficulty / 2) + 1));  // {0,1,2,3,4} / 2 = {0,0,1,1,2} + 1 = {1,1,2,2,3} = {100%,100%,50%,50%,33%}
                     }
@@ -4079,19 +3650,11 @@ void Change_Relations(int16_t value, int16_t attacker_idx, int16_t defender_idx,
                             _players[defender_idx].Dipl.peace_modifier[attacker_idx] += relation_value_pre_charisma;
                         }
                         /* OGBUG  the 10% war roll tests the last argument against spl_Earth_Lore (10): Change_Relations_For_Enchantments passes type 10 with spell_idx = spl_Spell_Of_Mastery, so it never fires there; it fires instead when the last argument happens to be 10 - Cast_Spell_Overland's hostile unit spells pass the target unit index, so a curse on unit #10 gives its caster a 10% chance to declare war on the owner */
-                        if(
-                            (spell_idx == spl_Earth_Lore)  /* OGBUG: should be spl_Spell_Of_Mastery, not spl_Earth_Lore */
-                            &&
-                            (Random(100) < 11)
-                        )
+                        if((spell_idx == spl_Earth_Lore)  /* OGBUG: should be spl_Spell_Of_Mastery, not spl_Earth_Lore */ && (Random(100) < 11))
                         {
                             Declare_War(attacker_idx, defender_idx);
                         }
-                        if(
-                            (attacker_idx == HUMAN_PLAYER_IDX)
-                            &&
-                            (type != dipact_AuraOfMajesty)
-                        )
+                        if((attacker_idx == HUMAN_PLAYER_IDX) && (type != dipact_AuraOfMajesty))
                         {
                             if(abs(relation_value) > abs(_players[HUMAN_PLAYER_IDX].Dipl.DA_Strength[defender_idx]))
                             {
@@ -4111,14 +3674,8 @@ void Change_Relations(int16_t value, int16_t attacker_idx, int16_t defender_idx,
                         SETMAX(_players[defender_idx].Dipl.Visible_Rel[attacker_idx], 65);
                     }
                     _players[attacker_idx].Dipl.Visible_Rel[defender_idx] = _players[defender_idx].Dipl.Visible_Rel[attacker_idx];
-                    if(_players[defender_idx].Dipl.Dipl_Status[attacker_idx] >= DIPL_War)
-                    {
-                        _players[defender_idx].Hostility[attacker_idx] = 3;
-                    }
-                    if(_players[defender_idx].Dipl.Dipl_Status[attacker_idx] == DIPL_Alliance)
-                    {
-                        _players[defender_idx].Hostility[attacker_idx] = 0;
-                    }
+                    if(_players[defender_idx].Dipl.Dipl_Status[attacker_idx] >= DIPL_War) { _players[defender_idx].Hostility[attacker_idx] = 3; }
+                    if(_players[defender_idx].Dipl.Dipl_Status[attacker_idx] == DIPL_Alliance) { _players[defender_idx].Hostility[attacker_idx] = 0; }
                     _players[defender_idx].reevaluate_hostility_countdown = (15 + Random(10));
                 }  /* ¿ Normal / Everything ? */
             }
@@ -4127,33 +3684,22 @@ void Change_Relations(int16_t value, int16_t attacker_idx, int16_t defender_idx,
 }
 
 
-// WZD o85p13
-// 1oom  game\game_diplo.c  game_diplo_start_war()
+// WZD o085p13
 /*
-; this starts the actual war, after calling the war
-; prepare function that does things like handle broken treaties
-; uses at least one unknown variable, and has a
-; possible parameter passing BUG, needs further study!
-*/
-/*
+Starts a war: Break_Treaties() first, then the base relation, visible relation, treaty status, treaty / exchange / peace modifiers, hostility and hostility countdown on both sides.
+The human player meets the other wizard (Unmet -> Greeted) even when the war does not start.
+Does nothing more if either index is past the neutral player or the two are already at war; the asm returns 0 there and no value on the normal path, and no caller reads it.
+Break_Treaties() gets (attacker_idx, defender_idx) in that order, and every store pairs the two the same way.
 */
 void Declare_War(int16_t attacker_idx, int16_t defender_idx)
 {
 
-    if(
-        (attacker_idx == HUMAN_PLAYER_IDX)
-        &&
-        (_players[attacker_idx].Dipl.contact_stage[defender_idx] == pcs_Unmet)
-    )
+    if((attacker_idx == HUMAN_PLAYER_IDX) && (_players[attacker_idx].Dipl.contact_stage[defender_idx] == pcs_Unmet))
     {
         _players[attacker_idx].Dipl.contact_stage[defender_idx] = pcs_Greeted;
     }
 
-    if(
-        (defender_idx == HUMAN_PLAYER_IDX)
-        &&
-        (_players[defender_idx].Dipl.contact_stage[attacker_idx] == pcs_Unmet)
-    )
+    if((defender_idx == HUMAN_PLAYER_IDX) && (_players[defender_idx].Dipl.contact_stage[attacker_idx] == pcs_Unmet))
     {
         _players[defender_idx].Dipl.contact_stage[attacker_idx] = pcs_Greeted;
     }
@@ -4182,8 +3728,6 @@ void Declare_War(int16_t attacker_idx, int16_t defender_idx)
     _players[attacker_idx].Dipl.Dipl_Status[defender_idx] = DIPL_War;
     _players[defender_idx].Dipl.Dipl_Status[attacker_idx] = DIPL_War;
 
-    /* 1oom: treaty, trade, tech, peace */
-
     _players[attacker_idx].Dipl.treaty_modifier[defender_idx] = -200;
     _players[defender_idx].Dipl.treaty_modifier[attacker_idx] = -200;
 
@@ -4203,32 +3747,23 @@ void Declare_War(int16_t attacker_idx, int16_t defender_idx)
 }
 
 
-// WZD o85p14
-// 1oom  game\game_diplo.c  game_diplo_break_treaty()
+// WZD o085p14
 /*
 
 Oath Breaker
 -5 permanent, cumulative modifier to victim's Core Reaction
 
-; multiple BUGs and unknown variables, needs further study
-; returns 0 if either player is out of bounds or the players are already at war
+does nothing if either index is past the neutral player or the two are already at war (the asm returns 0 there and no value on the normal path; no caller reads it)
 */
 void Break_Treaties(int16_t attacker_idx, int16_t defender_idx)
 {
-    int16_t itr_players;
-    int16_t Rel_Modifier;
+    int16_t itr_players = 0;
+    int16_t rel_modifier = 0;
 
-    if(
-        (attacker_idx > NEUTRAL_PLAYER_IDX)
-        ||
-        (defender_idx > NEUTRAL_PLAYER_IDX)
-        ||
-        (_players[attacker_idx].Dipl.Dipl_Status[defender_idx] >= DIPL_War)
-    )
+    if((defender_idx > NEUTRAL_PLAYER_IDX) || (attacker_idx > NEUTRAL_PLAYER_IDX) || (_players[defender_idx].Dipl.Dipl_Status[attacker_idx] >= DIPL_War))
     {
         return;
     }
-
 
     /*
         OSG: "Oath Breaker"
@@ -4239,61 +3774,45 @@ void Break_Treaties(int16_t attacker_idx, int16_t defender_idx)
         applied to Hidden_Rel[]
         applied to Default_Rel[], if Treaty was Alliance
     */
-    Rel_Modifier = 0;
+    rel_modifier = 0;
 
-    if(_players[attacker_idx].Dipl.Dipl_Status[defender_idx] == DIPL_WizardPact)
-    {
-        Rel_Modifier = -10;
-    }
+    if(_players[attacker_idx].Dipl.Dipl_Status[defender_idx] == DIPL_WizardPact) { rel_modifier = -10; }
 
-    if(_players[attacker_idx].Dipl.Dipl_Status[defender_idx] == DIPL_Alliance)
-    {
-        Rel_Modifier = -20;
-    }
+    if(_players[attacker_idx].Dipl.Dipl_Status[defender_idx] == DIPL_Alliance) { rel_modifier = -20; }
 
     if(_players[attacker_idx].Personality == PRS_Lawful)
     {
-        Rel_Modifier = (Rel_Modifier * 2);  // could be 0 * 2 = 0
+        rel_modifier = (rel_modifier * 2);  // could be 0 * 2 = 0
     }
 
     /* OGBUG  the penalty is negative (-10 pact / -20 alliance, doubled when the BREAKER is Lawful) and is SUBTRACTED: the breaker's hidden relation toward the victim goes UP by 10..40 (a byte, no clamp), and for an alliance so does the base relation below (clamped only below -100, so a base above 87 can wrap and land on -100) */
-    _players[attacker_idx].Dipl.Hidden_Rel[defender_idx] -= Rel_Modifier;
-
+    _players[attacker_idx].Dipl.Hidden_Rel[defender_idx] -= rel_modifier;
 
     // decrease the hidden relation of all other wizards towards the target by 5
-    // BUG: the target?
+    /* OGBUG  the -5 goes on every other wizard's hidden relation toward the defender, the victim, not toward the treaty breaker, so breaking a treaty costs the victim standing with the rest of the world, not the breaker (doc/MoM-Diplomacy.md quotes the game's documentation, p. 68: breaking a treaty "permanently worsens your relations with all wizards"); it is applied even when there was no treaty to break, so every declaration of war costs the defender it too */
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
-        if(
-            (itr_players != attacker_idx)
-            &&
-            (itr_players != defender_idx)
-        )
+        if((itr_players != attacker_idx) && (itr_players != defender_idx))
         {
-            _players[itr_players].Dipl.Hidden_Rel[defender_idx] += -5;  // ¿ -5 permanent, cumulative modifier to victim's Core Reaction ?
+            _players[itr_players].Dipl.Hidden_Rel[defender_idx] += -5;
         }
     }
 
-
-    // 1oom:  relation2 === Default_Rel
     if(_players[attacker_idx].Dipl.Dipl_Status[defender_idx] == DIPL_Alliance)
     {
-        _players[attacker_idx].Dipl.Default_Rel[defender_idx] -= Rel_Modifier;
+        _players[attacker_idx].Dipl.Default_Rel[defender_idx] -= rel_modifier;
         SETMIN(_players[attacker_idx].Dipl.Default_Rel[defender_idx], -100);
         _players[defender_idx].Dipl.Default_Rel[attacker_idx] = _players[attacker_idx].Dipl.Default_Rel[defender_idx];
     }
 
-
-    // What does it mean for Rel_Modifier to not be zero?
-    // ...a treaty was violated...
-    if(Rel_Modifier != 0)
+    // rel_modifier is not zero only when a Wizard Pact or an Alliance was broken
+    if(rel_modifier != 0)
     {
         _players[attacker_idx].Dipl.Broken_Treaty[defender_idx] = _players[attacker_idx].Dipl.Dipl_Status[defender_idx];
-        /* WASBUG MOO1 blames both parties for breaking treaties */
+        /* OGBUG  the broken treaty is recorded on the victim's side too, as in MoO1, so both players are marked as having broken it; Diplomacy_Display_Response() and Get_Diplomacy_Statement() read the human's side (_players[HUMAN_PLAYER_IDX].Dipl.Broken_Treaty[]), which shows a broken treaty with a wizard whichever of the two broke it */
         _players[defender_idx].Dipl.Broken_Treaty[attacker_idx] = _players[attacker_idx].Dipl.Dipl_Status[defender_idx];
         _players[attacker_idx].Dipl.Visible_Rel[defender_idx] -= Random(20);
     }
-
 
     _players[attacker_idx].Dipl.Dipl_Status[defender_idx] = DIPL_NoTreaty;
     _players[defender_idx].Dipl.Dipl_Status[attacker_idx] = DIPL_NoTreaty;
@@ -4317,7 +3836,7 @@ void Break_Treaties(int16_t attacker_idx, int16_t defender_idx)
 
 }
 
-// WZD o85p15
+// WZD o085p15
 /*
 ; fills the corresponding global variables with up to
 ; 10 spells and their values that the first player
@@ -4327,14 +3846,14 @@ void Break_Treaties(int16_t attacker_idx, int16_t defender_idx)
 
 Get_Main_Diplomacy_Choices()
     Get_Exchange_Spell_List(_current_player_idx, m_diplomac_player_idx, 0);
-Diplomacy_Offer_Tribute()
+Diplomacy_Offer_Gift()
     Get_Exchange_Spell_List(HUMAN_PLAYER_IDX, m_diplomac_player_idx, byte_42E39[itr]);
 
 */
 static int16_t Get_Exchange_Spell_List(int16_t player1, int16_t player2, int16_t min_value)
 {
     int16_t spell_count = 0;
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
 
     m_exchange_spell_count = 0;
 
@@ -4368,7 +3887,7 @@ static int16_t Get_Exchange_Spell_List(int16_t player1, int16_t player2, int16_t
 }
 
 
-// WZD o85p16
+// WZD o085p16
 /*
 
 clear active flags
@@ -4376,11 +3895,11 @@ set count and list for gold
 build string list
 
 XREF:
-    j_Diplomacy_Offer_Tribute()
+    j_Diplomacy_Offer_Gift()
         Get_Main_Diplomacy_Choices_()
 
 */
-static void Diplomacy_Offer_Tribute(void)
+static void Diplomacy_Offer_Gift(void)
 {
     char string[LEN_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t gold_amounts[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -4390,8 +3909,8 @@ static void Diplomacy_Offer_Tribute(void)
     int16_t var_6 = 0;
     int16_t list_count = 0;
     int16_t _variable = 0;
-    int16_t itr = 0;  // _SI_
-    int16_t gold_cap = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t gold_cap = 0;
     
     for(itr = 0; itr < 10; itr++)
     {
@@ -4484,11 +4003,7 @@ static void Diplomacy_Offer_Tribute(void)
 
     _variable = Get_List_Field(38, 142, 245, &aWhatDoYouOffer[29], G_Some_DIPL_Allocs_7, 100, &_variable, &list_item_active_flags[0], 15, 11, 0, 0, 0, ST_UNDEFINED);
 
-    if(
-        (_variable != ST_UNDEFINED)
-        &&
-        ((list_count + 1) != _variable)  /* ¿ ? */
-    )
+    if((_variable != ST_UNDEFINED) && ((list_count + 1) != _variable)  /* ¿ ? */)
     {
 
         if(_variable < list_count)
@@ -4513,7 +4028,7 @@ static void Diplomacy_Offer_Tribute(void)
 
             _players[HUMAN_PLAYER_IDX].gold_reserve -= gold_amounts[_variable];
 
-            Player_Add_Gold(m_diplomac_player_idx, gold_amounts[_variable]);
+            Add_Player_Gold(m_diplomac_player_idx, gold_amounts[_variable]);
 
             SETMAX(var_8, 100);
 
@@ -4556,7 +4071,7 @@ static void Diplomacy_Offer_Tribute(void)
 
                     stu_strcpy(G_Some_DIPL_Allocs_7[itr], lstr_gold);
 
-                    String_Copy_Far(string, spell_data_table[m_exchange_spell_list[itr]].name);
+                    far_strcpy(string, spell_data_table[m_exchange_spell_list[itr]].name);
 
                     stu_strcat(G_Some_DIPL_Allocs_7[itr], string);
 
@@ -4577,11 +4092,7 @@ static void Diplomacy_Offer_Tribute(void)
                 if(_variable != ST_UNDEFINED)
                 {
                             
-                    if(
-                        (m_exchange_spell_count > _variable)
-                        &&
-                        (_variable < 4)
-                    )
+                    if((m_exchange_spell_count > _variable) && (_variable < 4))
                     {
 
                         Diplomacy_Player_Gets_Spell(m_diplomac_player_idx, m_exchange_spell_list[_variable]);
@@ -4611,7 +4122,7 @@ static void Diplomacy_Offer_Tribute(void)
 
                         SETMAX(_players[HUMAN_PLAYER_IDX].Dipl.peace_modifier[m_diplomac_player_idx], 200);
 
-                        /* OGBUG  the tribute raises _players[0].Hidden_Rel[m], which the diplomacy screen reads (Diplomacy_Greeting, Diplomacy_Test, NPC_To_Human_Diplomacy, DIPL_HumanWarOrPeace), but not _players[m].Hidden_Rel[0], which AI_Evaluate_Hostility() and AI_Select_Spell_Group() read; nothing copies one to the other, so a tribute makes the AI friendlier in talks but does not lower its war hostility toward the human */
+                        /* OGBUG  the tribute raises _players[0].Hidden_Rel[m], which the diplomacy screen reads (Get_Diplomacy_Greeting, Diplomacy_Test, Determine_Diplomacy_Messages, Determine_Bad_Message), but not _players[m].Hidden_Rel[0], which AI_Evaluate_Hostility() and AI_Pick_Spell_Group() read; nothing copies one to the other, so a tribute makes the AI friendlier in talks but does not lower its war hostility toward the human */
                         _players[HUMAN_PLAYER_IDX].Dipl.Hidden_Rel[m_diplomac_player_idx] += (2 + Random(8));
 
                         SETMAX(_players[HUMAN_PLAYER_IDX].Dipl.Hidden_Rel[m_diplomac_player_idx], 30);
@@ -4640,11 +4151,11 @@ static void Diplomacy_Offer_Tribute(void)
 }
 
 
-// WZD o85p17
+// WZD o085p17
 /*
 
 */
-static void Diplomacy_Exchange_Spell(void)
+static void Diplomacy_Exchange_Technology(void)
 {
     char string[LEN_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t final_value = 0;
@@ -4657,8 +4168,8 @@ static void Diplomacy_Exchange_Spell(void)
     int16_t forget_it_idx = 0;  /* asm: var_6 [bp-6] */
     int16_t itr_counter_offers = 0;  /* asm: var_4 [bp-4] */
     int16_t list_choice = 0;  /* asm: _variable [bp-2] */
-    int16_t temporary_modifier = 0;  // _DI_
-    int16_t itr = 0;  // _SI_
+    int16_t temporary_modifier = 0;
+    int16_t itr = 0;
 
     /* OGBUG: redundant -- relation_bonus is never set to anything but 0, so adding it into relations below does nothing */
     relation_bonus = 0;
@@ -4730,7 +4241,7 @@ static void Diplomacy_Exchange_Spell(void)
 
         }
 
-        Assign_Auto_Function(_sub_6ED5D_Draw, 3);
+        Assign_Auto_Function(Draw_Diplomacy_Message, 3);
 
         if(byte_42E38 > 0)
         {
@@ -4746,7 +4257,7 @@ static void Diplomacy_Exchange_Spell(void)
 
                 stu_strcpy(G_Some_DIPL_Allocs_7[itr], lstr_gold);
 
-                String_Copy_Far(string, spell_data_table[byte_42E2E[itr]].name);
+                far_strcpy(string, spell_data_table[byte_42E2E[itr]].name);
 
                 stu_strcat(G_Some_DIPL_Allocs_7[itr], string);
 
@@ -4778,7 +4289,7 @@ static void Diplomacy_Exchange_Spell(void)
 
                     stu_strcpy(G_Some_DIPL_Allocs_7[itr], lstr_gold);
 
-                    String_Copy_Far(string, spell_data_table[IDK_DIPLO_NIU[((chosen_offer_idx * 10) + itr)]].name);
+                    far_strcpy(string, spell_data_table[IDK_DIPLO_NIU[((chosen_offer_idx * 10) + itr)]].name);
 
                     stu_strcat(G_Some_DIPL_Allocs_7[itr], string);
 
@@ -4802,11 +4313,7 @@ static void Diplomacy_Exchange_Spell(void)
 
                 list_choice = Get_List_Field(38, 142, 245, &aWhatDoYouOffer[29], G_Some_DIPL_Allocs_7, 100, &list_choice, ST_NULL, 15, 11, 0, 0, 0, ST_UNDEFINED);
 
-                if(
-                    (list_choice != ST_UNDEFINED)
-                    &&
-                    (list_choice != forget_it_idx)
-                )
+                if((list_choice != ST_UNDEFINED) && (list_choice != forget_it_idx))
                 {
 
                     human_spell_idx = IDK_DIPLO_NIU[((chosen_offer_idx * 10) + list_choice)];
@@ -4854,9 +4361,7 @@ static void Diplomacy_Exchange_Spell(void)
 }
 
 
-// WZD o85p18
-// drake178: DIPL_DropCityCurses()
-// MoO2  DNE
+// WZD o085p18
 /*
 ; removes any city spells that the selected players
 ; have on each other's cities
@@ -4867,17 +4372,13 @@ static void Diplomacy_Exchange_Spell(void)
 static void Cancel_Players_City_Enchantments(int16_t player1, int16_t player2)
 {
     int8_t * enchantments = 0;
-    int16_t city_idx = 0;  // _SI_
-    int16_t ench_idx = 0;  // _CX_
+    int16_t city_idx = 0;
+    int16_t ench_idx = 0;
 
     for(city_idx = 0; city_idx < _cities; city_idx++)
     {
 
-        if(
-            (_CITIES[city_idx].owner_idx == player1)
-            ||
-            (_CITIES[city_idx].owner_idx == player2)
-        )
+        if((_CITIES[city_idx].owner_idx == player1) || (_CITIES[city_idx].owner_idx == player2))
         {
 
             enchantments = &_CITIES[city_idx].enchantments[0];
@@ -4928,7 +4429,7 @@ static void Cancel_Players_City_Enchantments(int16_t player1, int16_t player2)
     WIZARDS.EXE  ovr086
 */
 
-// WZD o86p01
+// WZD o086p01
 static void Npc_Diplomacy_Screen(void)
 {
     int16_t full_screen_field = 0;
@@ -4944,11 +4445,11 @@ static void Npc_Diplomacy_Screen(void)
 
     m_diplomacy_message_IDK_group = 0;
 
-    Apply_Palette();
+    Refresh_Palette();
 
     leave_screen = ST_FALSE;
 
-    Assign_Auto_Function(Diplomacy_Screen_Draw, 3);
+    Assign_Auto_Function(Draw_Diplomacy_Statement, 3);
 
     Set_Input_Delay(1);
 
@@ -4960,28 +4461,25 @@ static void Npc_Diplomacy_Screen(void)
 
     _page_flip_effect = pfe_Default;
 
-    if(
-        (m_IDK_diplomatic_order == 54)
-        ||
-        (m_IDK_diplomatic_order == 1)
-    )
+    if((m_IDK_diplomatic_order == 54) || (m_IDK_diplomatic_order == 1))
     {
 
         return;
 
     }
 
-    // BUGBUG  impossible condition - this was excluded in the calling code
+    /* OGBUG: dead code -- this can never be true. The only caller, Resolve_Delayed_Diplomacy_Orders(), opens this screen only for a wizard whose Dipl_Action is not
+       do_None, and m_IDK_diplomatic_order was just set from that Dipl_Action, so the greeting below is never shown from here. */
     if(m_IDK_diplomatic_order == do_None)
     {
 
         m_IDK_diplomatic_flag = 0;
 
-        Diplomacy_Greeting();  // does this change m_IDK_diplomatic_flag or m_IDK_diplomatic_order?
+        Get_Diplomacy_Greeting();  // does this change m_IDK_diplomatic_flag or m_IDK_diplomatic_order?
 
     }
 
-    Diplomacy_Screen_Load();
+    Load_Diplomacy_Screen();
 
     m_diplomsg_1_record_sub_number = ST_UNDEFINED;
 
@@ -5042,14 +4540,10 @@ static void Npc_Diplomacy_Screen(void)
         else if(m_IDK_diplomatic_flag == 2)
         {
 
-            if(
-                (input_field_idx == ST_UNDEFINED)
-                ||
-                (input_field_idx == full_screen_field)
-            )
+            if((input_field_idx == ST_UNDEFINED) || (input_field_idx == full_screen_field))
             {
 
-                var_4 = Npc_Proposal();
+                var_4 = Check_Alliance_Conflict();
 
                 if(var_4 != 0)
                 {
@@ -5058,7 +4552,7 @@ static void Npc_Diplomacy_Screen(void)
 
                     m_diplomsg_1_record_sub_number = ST_UNDEFINED;
 
-                    input_field_idx = Diplomacy_Proposal_Response();
+                    input_field_idx = Get_Human_Treaty_Choice();
 
                     if(input_field_idx != 0)
                     {
@@ -5126,7 +4620,7 @@ static void Npc_Diplomacy_Screen(void)
                         )
                         {
 
-                            Player_Add_Gold(_current_player_idx, _players[HUMAN_PLAYER_IDX].Dipl.offer_gold[m_diplomac_player_idx]);
+                            Add_Player_Gold(_current_player_idx, _players[HUMAN_PLAYER_IDX].Dipl.offer_gold[m_diplomac_player_idx]);
 
                             if(_players[HUMAN_PLAYER_IDX].Dipl.offer_spell[m_diplomac_player_idx] != spl_NONE)
                             {
@@ -5139,11 +4633,7 @@ static void Npc_Diplomacy_Screen(void)
 
                     }
 
-                    if(
-                        (input_field_idx > ST_UNDEFINED)
-                        &&
-                        (m_IDK_diplomatic_order == do_IDK_exchange)
-                    )
+                    if((input_field_idx > ST_UNDEFINED) && (m_IDK_diplomatic_order == do_IDK_exchange))
                     {
 
                         /* OGBUG  only the human receives the chosen spell; the AI never receives the spell it asked for */
@@ -5155,11 +4645,7 @@ static void Npc_Diplomacy_Screen(void)
 
                 Adjust_Diplomat_Modifiers(HUMAN_PLAYER_IDX, m_diplomac_player_idx);
 
-                if(
-                    (m_IDK_diplomatic_order == do_IDK_treaty1)
-                    ||
-                    (m_IDK_diplomatic_order == do_IDK_treaty2)
-                )
+                if((m_IDK_diplomatic_order == do_IDK_treaty1) || (m_IDK_diplomatic_order == do_IDK_treaty2))
                 {
 
                     _players[HUMAN_PLAYER_IDX].Dipl.treaty_modifier[m_diplomac_player_idx] -= (20 + Random(30));
@@ -5198,13 +4684,7 @@ static void Npc_Diplomacy_Screen(void)
 
         full_screen_field = INVALID_FIELD;
 
-        if(
-            (m_IDK_diplomatic_flag == 0)
-            ||
-            (m_IDK_diplomatic_flag == 1)
-            ||
-            (m_IDK_diplomatic_flag == 2)
-        )
+        if((m_IDK_diplomatic_flag == 0) || (m_IDK_diplomatic_flag == 1) || (m_IDK_diplomatic_flag == 2))
         {
 
             full_screen_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_empty_string__ovr086, ST_UNDEFINED);
@@ -5214,9 +4694,9 @@ static void Npc_Diplomacy_Screen(void)
         if(leave_screen == ST_FALSE)
         {
 
-            Diplomacy_Screen_Draw();
+            Draw_Diplomacy_Statement();
 
-            PageFlip_FX();
+            Toggle_Pages_Effect();
 
             Release_Time(3);
 
@@ -5230,10 +4710,12 @@ static void Npc_Diplomacy_Screen(void)
 
     Clear_Fields();
 
-    // BUGBUG  c&p error?  doesn't make sense here, will get overridden anyway
+    /* OGBUG  a copy-and-paste leftover from Diplomacy_Screen(), which is opened from the Magic Screen and goes back to it (asm: mov [current_screen], 6). This
+       conversation is started by a computer wizard during the next turn, not from the Magic Screen, so going back there makes no sense. It does no harm:
+       after the turn, Next_Turn() sets current_screen to the Main Screen (or the City Screen), overwriting this. */
     current_screen = scr_Magic_Screen;
 
-    Combat_Cache_Read();
+    Restore_World_Data();
 
     Cache_Graphics_Overland();
 
@@ -5243,7 +4725,7 @@ static void Npc_Diplomacy_Screen(void)
 }
 
 
-// WZD o86p02
+// WZD o086p02
 /**
  * @brief Runs AI-to-AI diplomacy negotiations for treaties, spell trades, peace, and alliance war propagation.
  *
@@ -5270,8 +4752,8 @@ static void Npc_Diplomacy_Screen(void)
  *    - Apply a small positive relation gain.
  *    - Convert an active war into peace if the peace modifier threshold is met.
  *    - Decay diplomat modifiers.
- *    - Invoke downstream strategic helpers (@c G_DIPL_PickSides(),
- *      @c G_DIPL_NeedForWar(), @c DIPL_GetOffMyLawn()).
+ *    - Invoke downstream strategic helpers (@c Eliminate_NPC_Treaty_Conflicts(),
+ *      @c NPC_Declarations_Of_War(), @c NPC_Border_Warnings()).
  *
  * Alliance propagation pass:
  * After the main pair loop, allied AIs may automatically join wars against a
@@ -5290,21 +4772,19 @@ static void Npc_Diplomacy_Screen(void)
  * @note (OGBUG) The early return on the human player's @c spl_Spell_Of_Return
  *       is unrelated to AI-AI diplomacy but preserved as-is.
  *
- * @see Start_Treaty(), Declare_Peace(), Change_Relations(), G_DIPL_PickSides(),
- *      G_DIPL_NeedForWar(), DIPL_GetOffMyLawn(), Get_Differential_Spell_List(),
+ * @see Start_Treaty(), Declare_Peace(), Change_Relations(), Eliminate_NPC_Treaty_Conflicts(),
+ *      NPC_Declarations_Of_War(), NPC_Border_Warnings(), Get_Differential_Spell_List(),
  *      Diplomacy_Player_Gets_Spell(), Declare_War()
  */
-// void NPC_To_NPC_Treaty_Negotiations(void)
-/* CLAUDE */  /* REBUG */  /* asm: the early exit is xor ax, ax / jmp @@Done (a return 0 in an int function); the other path falls into @@Done without a return value; no caller reads AX */
 int16_t NPC_To_NPC_Treaty_Negotiations(void)
 {
-    int16_t Total_Score = 0;
-    int16_t Other_Players_Count = 0;
-    int16_t Trade_Spell_Count = 0;
-    int16_t Trade_For_Spell = 0;
-    int16_t First_Trade_Spell = 0;
-    int16_t Player_Loop_Var = 0;
-    int16_t Base_Score = 0;
+    int16_t total_score = 0;
+    int16_t other_trade_spell_count = 0;
+    int16_t trade_spell_count = 0;
+    int16_t trade_for_spell = 0;
+    int16_t first_trade_spell = 0;
+    int16_t third_player_idx = 0;
+    int16_t base_score = 0;
     int16_t itr_players1 = 0;
     int16_t itr_players2 = 0;
 
@@ -5312,34 +4792,21 @@ int16_t NPC_To_NPC_Treaty_Negotiations(void)
     if(_players[_current_player_idx].casting_spell_idx == spl_Spell_Of_Return)
 
     {
-        // return;
-        return 0;  /* CLAUDE */  /* REBUG */  /* asm: xor ax, ax / jmp @@Done */
+        return 0;
     }
 
     for(itr_players1 = 1; itr_players1 < _num_players; itr_players1++)
     {
         for(itr_players2 = 1; itr_players2 < _num_players; itr_players2++)
         {
-            if(_FORTRESSES[itr_players1].active != ST_TRUE)
-            {
-                continue;
-            }
+            if(_FORTRESSES[itr_players1].active != ST_TRUE) { continue; }
 
-            if(_FORTRESSES[itr_players2].active != ST_TRUE)
-            {
-                continue;
-            }
+            if(_FORTRESSES[itr_players2].active != ST_TRUE) { continue; }
 
-            if(itr_players1 == itr_players2)
-            {
-                continue;
-            }
+            if(itr_players1 == itr_players2) { continue; }
 
-            /* OGBUG  this rare roll (1 in 15 - 2 x difficulty per ordered pair) gates the whole body, so G_DIPL_PickSides(), G_DIPL_NeedForWar() and DIPL_GetOffMyLawn() at its end run only on the same roll as the friendly treaty / trade tests: AIs seldom break treaties with or declare war on each other */
-            if(Random(15 - _difficulty * 2) != 1)
-            {
-                continue;
-            }
+            /* OGBUG  this rare roll (1 in 15 - 2 x difficulty per ordered pair) gates the whole body, so Eliminate_NPC_Treaty_Conflicts(), NPC_Declarations_Of_War() and NPC_Border_Warnings() at its end run only on the same roll as the friendly treaty / trade tests: AIs seldom break treaties with or declare war on each other */
+            if(Random(15 - _difficulty * 2) != 1) { continue; }
 
             if(_players[itr_players1].Dipl.Contacted[itr_players2] != ST_TRUE)
 
@@ -5347,25 +4814,19 @@ int16_t NPC_To_NPC_Treaty_Negotiations(void)
                 continue;
             }
 
-            Base_Score = _players[itr_players1].Dipl.Hidden_Rel[itr_players2] +
+            base_score = _players[itr_players1].Dipl.Hidden_Rel[itr_players2] +
                          _players[itr_players1].Dipl.Visible_Rel[itr_players2] +
                          TBL_AI_PRS_IDK_Mod[_players[itr_players2].Personality];
 
-            Total_Score = Base_Score + Random(100);
-            Total_Score += (Random(5) + 3) * _difficulty;
+            total_score = base_score + Random(100);
+            total_score += (Random(5) + 3) * _difficulty;
 
-            if(_players[itr_players1].Dipl.Dipl_Status[itr_players2] == DIPL_WizardPact)
-            {
-                Total_Score += 10;
-            }
+            if(_players[itr_players1].Dipl.Dipl_Status[itr_players2] == DIPL_WizardPact) { total_score += 10; }
 
-            if(_players[itr_players1].Dipl.Dipl_Status[itr_players2] == DIPL_Alliance)
-            {
-                Total_Score += 20;
-            }
+            if(_players[itr_players1].Dipl.Dipl_Status[itr_players2] == DIPL_Alliance) { total_score += 20; }
 
             /* OGBUG  alliance straight from no treaty or war (no Declare_Peace, pact skipped); with the identical test below, an existing alliance is turned back into a pact */
-            if((Total_Score + _players[itr_players1].Dipl.treaty_modifier[itr_players2]) > 150)
+            if((total_score + _players[itr_players1].Dipl.treaty_modifier[itr_players2]) > 150)
             {
                 if(_players[itr_players1].Dipl.Dipl_Status[itr_players2] != DIPL_Alliance)
                 {
@@ -5374,7 +4835,7 @@ int16_t NPC_To_NPC_Treaty_Negotiations(void)
                 }
             }
 
-            if((Total_Score + _players[itr_players1].Dipl.treaty_modifier[itr_players2]) > 150)
+            if((total_score + _players[itr_players1].Dipl.treaty_modifier[itr_players2]) > 150)
             {
                 if(_players[itr_players1].Dipl.Dipl_Status[itr_players2] != DIPL_WizardPact)
                 {
@@ -5384,27 +4845,24 @@ int16_t NPC_To_NPC_Treaty_Negotiations(void)
             }
 
             /* OGBUG  inverted: a higher exchange_modifier makes a trade less likely */
-            if((_players[itr_players1].Dipl.exchange_modifier[itr_players2] + 80) < Total_Score)
+            if((_players[itr_players1].Dipl.exchange_modifier[itr_players2] + 80) < total_score)
             {
-                Trade_Spell_Count = Get_Differential_Spell_List(itr_players1, itr_players2, 1, m_exchange_spell_list);
-                First_Trade_Spell = m_exchange_spell_list[0];
+                trade_spell_count = Get_Differential_Spell_List(itr_players1, itr_players2, 1, m_exchange_spell_list);
+                first_trade_spell = m_exchange_spell_list[0];
 
-                Other_Players_Count = Get_Differential_Spell_List(itr_players2, itr_players1, 1, m_exchange_spell_list);
-                Trade_For_Spell = m_exchange_spell_list[0];
+                other_trade_spell_count = Get_Differential_Spell_List(itr_players2, itr_players1, 1, m_exchange_spell_list);
+                trade_for_spell = m_exchange_spell_list[0];
 
-                if(Trade_Spell_Count > 0 && Other_Players_Count > 0)
+                if(trade_spell_count > 0 && other_trade_spell_count > 0)
                 {
                     /* OGBUG  crossed: each wizard is given a spell it already knows; nothing is traded, but Player_Gets_Spell() still lowers som_research_cost */
-                    Diplomacy_Player_Gets_Spell(itr_players2, First_Trade_Spell);
-                    Diplomacy_Player_Gets_Spell(itr_players1, Trade_For_Spell);
+                    Diplomacy_Player_Gets_Spell(itr_players2, first_trade_spell);
+                    Diplomacy_Player_Gets_Spell(itr_players1, trade_for_spell);
                 }
             }
 
         loc_72C33:
-            if(Random(20) == 1)
-            {
-                Change_Relations(Random(5) + 5, itr_players1, itr_players2, 1, 0, 0);
-            }
+            if(Random(20) == 1) { Change_Relations(Random(5) + 5, itr_players1, itr_players2, 1, 0, 0); }
 
             if(_players[itr_players1].Dipl.Dipl_Status[itr_players2] == DIPL_War)
             {
@@ -5419,13 +4877,10 @@ int16_t NPC_To_NPC_Treaty_Negotiations(void)
             Adjust_Diplomat_Modifiers(itr_players1, itr_players2);
             Adjust_Diplomat_Modifiers(itr_players1, itr_players2);
 
-            G_DIPL_PickSides();
-            G_DIPL_NeedForWar(itr_players1, itr_players2);
+            Eliminate_NPC_Treaty_Conflicts();
+            NPC_Declarations_Of_War(itr_players1, itr_players2);
 
-            if(_players[itr_players1].Dipl.Dipl_Action[itr_players2] == 0)
-            {
-                DIPL_GetOffMyLawn(itr_players2, itr_players1);
-            }
+            if(_players[itr_players1].Dipl.Dipl_Action[itr_players2] == 0) { NPC_Border_Warnings(itr_players2, itr_players1); }
         }
     }
 
@@ -5433,41 +4888,23 @@ int16_t NPC_To_NPC_Treaty_Negotiations(void)
     {
         for(itr_players2 = 1; itr_players2 < _num_players; itr_players2++)
         {
-            if(_FORTRESSES[itr_players1].active != ST_TRUE)
-            {
-                continue;
-            }
+            if(_FORTRESSES[itr_players1].active != ST_TRUE) { continue; }
 
-            if(_FORTRESSES[itr_players2].active != ST_TRUE)
-            {
-                continue;
-            }
+            if(_FORTRESSES[itr_players2].active != ST_TRUE) { continue; }
 
             if(_players[itr_players1].Dipl.Dipl_Status[itr_players2] == DIPL_Alliance)
             {
-                for(Player_Loop_Var = 1; Player_Loop_Var < _num_players; Player_Loop_Var++)
+                for(third_player_idx = 1; third_player_idx < _num_players; third_player_idx++)
                 {
-                    if(_FORTRESSES[Player_Loop_Var].active != ST_TRUE)
-                    {
-                        continue;
-                    }
+                    if(_FORTRESSES[third_player_idx].active != ST_TRUE) { continue; }
 
-                    if(Player_Loop_Var == itr_players1)
-                    {
-                        continue;
-                    }
+                    if(third_player_idx == itr_players1) { continue; }
 
-                    if(Player_Loop_Var == itr_players2)
-                    {
-                        continue;
-                    }
+                    if(third_player_idx == itr_players2) { continue; }
 
-                    if(_players[Player_Loop_Var].Dipl.Dipl_Status[itr_players1] == DIPL_War)
+                    if(_players[third_player_idx].Dipl.Dipl_Status[itr_players1] == DIPL_War)
                     {
-                        if(_players[Player_Loop_Var].Dipl.Dipl_Status[itr_players2] != DIPL_War)
-                        {
-                            Declare_War(itr_players2, Player_Loop_Var);
-                        }
+                        if(_players[third_player_idx].Dipl.Dipl_Status[itr_players2] != DIPL_War) { Declare_War(itr_players2, third_player_idx); }
                     }
                 }
             }
@@ -5479,7 +4916,7 @@ int16_t NPC_To_NPC_Treaty_Negotiations(void)
 }
 
 
-// WZD o86p03
+// WZD o086p03
 /*
 handles {45,46,47,48,49}
 
@@ -5492,7 +4929,7 @@ handles {45,46,47,48,49}
 //     int16_t full_screen_field = 0;
 //     int16_t var_4 = 0;
 //     int16_t _variable = 0;
-//     int16_t itr = 0;  // _SI_
+//     int16_t itr = 0;
 //
 //     Get_Diplomacy_Statement(m_IDK_diplomatic_order, m_diplomac_player_idx);
 //
@@ -5567,7 +5004,7 @@ handles {45,46,47,48,49}
 //
 //     }
 //
-//     Assign_Auto_Function(Diplomacy_Screen_Draw, 3);
+//     Assign_Auto_Function(Draw_Diplomacy_Statement, 3);
 //
 //     Set_Input_Delay(1);
 //
@@ -5584,7 +5021,7 @@ handles {45,46,47,48,49}
     A refusal (pick 1, or ST_UNDEFINED) of a treaty, peace or war proposal is offered once more with the AI's incentive (offer_spell / offer_gold) added to the message.
     Returns the pick; ST_UNDEFINED becomes the default pick (1, or "Forget It" for an exchange), and "Forget It" in an exchange list comes back as ST_UNDEFINED.
 */
-static int16_t Diplomacy_Proposal_Response(void)
+static int16_t Get_Human_Treaty_Choice(void)
 {
     char string[80] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };  /* asm: string [bp-5Ah] */
     int16_t incentive_phrase = 0;  /* asm: var_A [bp-0Ah]; Random(2): 1 "What if we were to also offer ... as an incentive?", 2 "Perhaps you would reconsider if we also provided ...?" */
@@ -5592,8 +5029,8 @@ static int16_t Diplomacy_Proposal_Response(void)
     int16_t full_screen_field = 0;  /* asm: full_screen_field [bp-6] */
     int16_t default_choice = 0;  /* asm: var_4 [bp-4] */
     int16_t list_choice = 0;  /* asm: _variable [bp-2] */
-    int16_t itr = 0;  // _SI_
-    int16_t paragraph_height = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t paragraph_height = 0;
 
     Get_Diplomacy_Statement(m_IDK_diplomatic_order, m_diplomac_player_idx);
 
@@ -5618,7 +5055,7 @@ static int16_t Diplomacy_Proposal_Response(void)
 
             stu_strcat(G_Some_DIPL_Allocs_7[1], aReject_0);
 
-            /* CLAUDE */ /* REBUG */ *G_Some_DIPL_Allocs_7[2] = '\0';  /* asm: mov bx, [G_Some_DIPL_Allocs_7+4] / mov [byte ptr bx], 0 -- the stub's G_Some_DIPL_Allocs_7[2] = 0 NULLed the pointer */
+            *G_Some_DIPL_Allocs_7[2] = '\0';
 
             default_choice = 1;
 
@@ -5631,7 +5068,7 @@ static int16_t Diplomacy_Proposal_Response(void)
 
             stu_strcat(G_Some_DIPL_Allocs_7[1], aForgetIt_1);
 
-            /* CLAUDE */ /* REBUG */ *G_Some_DIPL_Allocs_7[2] = '\0';  /* asm: shares loc_72E17 with the case above */
+            *G_Some_DIPL_Allocs_7[2] = '\0';
 
             default_choice = 1;
 
@@ -5646,7 +5083,7 @@ static int16_t Diplomacy_Proposal_Response(void)
             for(itr = 0; ((itr < _players[HUMAN_PLAYER_IDX].Dipl.niu_au_tech_trade_num[m_diplomac_player_idx]) && (itr < 4)); itr++)
             {
 
-                stu_strcpy(string, spell_data_table[_players[HUMAN_PLAYER_IDX].Dipl.field_A8[((m_diplomac_player_idx * 6) + itr)]].name);  /* asm: String_Copy_Far(0000:string, name) - segment 0, which String_Copy_Far takes as DS */
+                stu_strcpy(string, spell_data_table[_players[HUMAN_PLAYER_IDX].Dipl.field_A8[((m_diplomac_player_idx * 6) + itr)]].name);  /* asm: far_strcpy(0000:string, name) - segment 0, which far_strcpy takes as DS */
 
                 stu_strcat(G_Some_DIPL_Allocs_7[itr], string);
 
@@ -5666,7 +5103,7 @@ static int16_t Diplomacy_Proposal_Response(void)
 
     }
 
-    Assign_Auto_Function(Diplomacy_Proposal_Response_Draw, 3);
+    Assign_Auto_Function(Draw_Human_Proposal_Choice, 3);
 
     Set_Input_Delay(1);
 
@@ -5691,11 +5128,7 @@ static int16_t Diplomacy_Proposal_Response(void)
 
     }
 
-    if(
-        (m_IDK_diplomatic_order == do_2)
-        ||
-        (m_IDK_diplomatic_order == do_IDK_exchange)
-    )
+    if((m_IDK_diplomatic_order == do_2) || (m_IDK_diplomatic_order == do_IDK_exchange))
     {
 
         Clear_Fields();
@@ -5707,9 +5140,9 @@ static int16_t Diplomacy_Proposal_Response(void)
 
             Mark_Time();
 
-            Diplomacy_Proposal_Response_Draw();
+            Draw_Human_Proposal_Choice();
 
-            PageFlip_FX();
+            Toggle_Pages_Effect();
 
             Release_Time(3);
 
@@ -5740,11 +5173,7 @@ static int16_t Diplomacy_Proposal_Response(void)
 
         list_choice = Get_List_Field(38, (paragraph_height + 133), 245, str_empty_string__ovr086, G_Some_DIPL_Allocs_7, 100, &list_choice, ST_NULL, 15, 11, 0, 0, 0, ST_UNDEFINED);
 
-        if(
-            (list_choice == 1)
-            ||
-            (list_choice == ST_UNDEFINED)
-        )
+        if((list_choice == 1) || (list_choice == ST_UNDEFINED))
         {
 
             if(
@@ -5758,7 +5187,7 @@ static int16_t Diplomacy_Proposal_Response(void)
 
                 stu_strcpy(m_diplomacy_message, ((incentive_phrase == 1) ? aWhatIfWeWereToAlsoO : aPerhapsYouWouldReco));
 
-                Diplomacy_Add_Incentive_To_Message(_players[HUMAN_PLAYER_IDX].Dipl.offer_spell[m_diplomac_player_idx], _players[HUMAN_PLAYER_IDX].Dipl.offer_gold[m_diplomac_player_idx]);
+                Add_Statement_Incentive(_players[HUMAN_PLAYER_IDX].Dipl.offer_spell[m_diplomac_player_idx], _players[HUMAN_PLAYER_IDX].Dipl.offer_gold[m_diplomac_player_idx]);
 
                 if(incentive_phrase == 1)
                 {
@@ -5827,7 +5256,7 @@ static int16_t Diplomacy_Proposal_Response(void)
 
     }
 
-    Assign_Auto_Function(Diplomacy_Screen_Draw, 3);
+    Assign_Auto_Function(Draw_Diplomacy_Statement, 3);
 
     Set_Input_Delay(1);
 
@@ -5836,14 +5265,14 @@ static int16_t Diplomacy_Proposal_Response(void)
 }
 /* END:     CLAUDE */
 
-// WZD o86p04
+// WZD o086p04
 // DIPL_sub_72DB6_Draw()
 /* BEGIN:   CLAUDE */
 /*
-    CLAUDE: reconstructed from ovr086/DIPL_sub_72DB6_Draw.asm (2026-11-28); Diplomacy_Proposal_Response()'s auto function.
-    Diplomacy_Screen_Draw() for a proposal: the mouth is always animated, and the line feed drops to 0 when the statement is taller than 39.
+    CLAUDE: reconstructed from ovr086/DIPL_sub_72DB6_Draw.asm (2026-11-28); Get_Human_Treaty_Choice()'s auto function.
+    Draw_Diplomacy_Statement() for a proposal: the mouth is always animated, and the line feed drops to 0 when the statement is taller than 39.
 */
-static void Diplomacy_Proposal_Response_Draw(void)
+static void Draw_Human_Proposal_Choice(void)
 {
     int16_t paragraph_height = 0;
 
@@ -5851,11 +5280,11 @@ static void Diplomacy_Proposal_Response_Draw(void)
 
     Copy_Back_To_Off();
 
-    Diplomacy_Screen_Draw_Portrait_Mouth_Animation();
+    Draw_Diplomacy_Portrait();
 
     Draw(95, 1, diplomacy_mirror_seg);
 
-    Diplomacy_Screen_Draw_Gargoyle_Eyes();
+    Draw_Gargoyle_Eyes();
 
     Set_Font_Style_Shadow_Down(4, 4, ST_NULL, ST_NULL);
 
@@ -5880,7 +5309,7 @@ static void Diplomacy_Proposal_Response_Draw(void)
 /* END:     CLAUDE */
 
 
-// WZD o86p05
+// WZD o086p05
 /*
 ...loads DIPLOMSG data and message...
 
@@ -5892,7 +5321,7 @@ void Get_Diplomacy_Statement(int16_t diplomsg_0_record_number, int16_t player_id
     int16_t var_4 = 0;
     int16_t itr = 0;
     int16_t pos = 0;
-    int16_t code = 0;  // _BX_
+    int16_t code = 0;
 
     pos = 0;
 
@@ -5909,10 +5338,10 @@ void Get_Diplomacy_Statement(int16_t diplomsg_0_record_number, int16_t player_id
     else
     {
 
-        LBX_Load_Data_Static(
+        Farload_Data_Static(
             diplomsg_lbx_file__ovr86,
             0,
-            (SAMB_ptr)&m_diplomacy_message_record_data,
+            &m_diplomacy_message_record_data,
             diplomsg_0_record_number,
             1,
             6
@@ -5934,10 +5363,10 @@ void Get_Diplomacy_Statement(int16_t diplomsg_0_record_number, int16_t player_id
 
         SETMIN(m_diplomsg_1_record_sub_number, 0);
     
-        LBX_Load_Data_Static(
+        Farload_Data_Static(
             diplomsg_lbx_file__ovr86,
             1,
-            (SAMB_ptr)G_DIPL_ComposedMessage,
+            G_DIPL_ComposedMessage,
             m_diplomsg_1_record_sub_number + (diplomsg_1_record_number * 15),
             1,
             200
@@ -5996,7 +5425,7 @@ void Get_Diplomacy_Statement(int16_t diplomsg_0_record_number, int16_t player_id
                     case 3:
                     {
 
-                        String_Copy_Far(&m_diplomacy_message[pos], _CITIES[_players[HUMAN_PLAYER_IDX].Dipl.DA_City[player_idx]].name);
+                        far_strcpy(&m_diplomacy_message[pos], _CITIES[_players[HUMAN_PLAYER_IDX].Dipl.DA_City[player_idx]].name);
 
                         pos = (int16_t)strlen(m_diplomacy_message);
 
@@ -6059,7 +5488,7 @@ void Get_Diplomacy_Statement(int16_t diplomsg_0_record_number, int16_t player_id
 
                         m_diplomacy_message[pos] = 0;
 
-                        String_Copy_Far(string, spell_data_table[(int16_t)GET_2B_OFS(_players[HUMAN_PLAYER_IDX].Dipl.niu_au_want_tech, (player_idx * 2))].name);
+                        far_strcpy(string, spell_data_table[(int16_t)GET_2B_OFS(_players[HUMAN_PLAYER_IDX].Dipl.niu_au_want_tech, (player_idx * 2))].name);
                         assert(string[30] == 0);
 
                         stu_strcat(m_diplomacy_message, string);
@@ -6117,7 +5546,7 @@ void Get_Diplomacy_Statement(int16_t diplomsg_0_record_number, int16_t player_id
 
                         m_diplomacy_message[pos] = 0;
 
-                        String_Copy_Far(string, spell_data_table[_players[HUMAN_PLAYER_IDX].Dipl.DA_Spell[player_idx]].name);
+                        far_strcpy(string, spell_data_table[_players[HUMAN_PLAYER_IDX].Dipl.DA_Spell[player_idx]].name);
                         assert(string[30] == 0);
 
                         stu_strcat(m_diplomacy_message, string);
@@ -6195,7 +5624,7 @@ void Get_Diplomacy_Statement(int16_t diplomsg_0_record_number, int16_t player_id
 
                         m_diplomacy_message[pos] = 0;
 
-                        String_Copy_Far(string, spell_data_table[Spell_Index].name);
+                        far_strcpy(string, spell_data_table[Spell_Index].name);
                         assert(string[30] == 0);
 
                         stu_strcat(m_diplomacy_message, string);
@@ -6265,7 +5694,7 @@ void Get_Diplomacy_Statement(int16_t diplomsg_0_record_number, int16_t player_id
     WIZARDS.EXE  ovr087
 */
 
-// WZD o87p01
+// WZD o087p01
 /**
  * @brief Finalizes newly discovered wizard contacts for the human player.
  *
@@ -6286,11 +5715,7 @@ void Determine_First_Contacts(void)
     int16_t itr = 0;
     for(itr = 1; itr < _num_players; itr++)
     {
-        if(
-            (_players[_current_player_idx].Dipl.contact_stage[itr] == pcs_Unmet)
-            &&
-            (_players[_current_player_idx].Dipl.Contacted[itr] == ST_TRUE)
-        )
+        if((_players[_current_player_idx].Dipl.contact_stage[itr] == pcs_Unmet) && (_players[_current_player_idx].Dipl.Contacted[itr] == ST_TRUE))
         {
             _players[_current_player_idx].Dipl.contact_stage[itr] = pcs_Greeted;
             /* OGBUG  contact is made mid-turn (Contacted[] set both ways in Update_Scouted_And_Contacted() / Contact_Other_Player()), but contact_stage stays pcs_Unmet until here: any Dipl_Status set in the turn of first contact (e.g. a treaty) is reset to DIPL_NoTreaty both ways */
@@ -6301,17 +5726,14 @@ void Determine_First_Contacts(void)
 }
 
 
-// WZD o87p02
-void NPC_To_Human_Diplomacy(void)
+// WZD o087p02
+void Determine_Diplomacy_Messages(void)
 {
-    int16_t Total_Score = 0;
-    int16_t Lowest_Interest = 0;
+    int16_t total_score = 0;
+    int16_t lowest_interest = 0;
     int16_t player_idx = 0;
     int16_t da_strength = 0;
-    if(_players[_current_player_idx].casting_spell_idx == spl_Spell_Of_Return)
-    {
-        return;
-    }
+    if(_players[_current_player_idx].casting_spell_idx == spl_Spell_Of_Return) { return; }
     Limit_Treaty_Modifiers();  // MoO2  OON XREF: Determine_Diplomacy_Messages_()
     for(player_idx = 1; player_idx < _num_players; player_idx++)
     {
@@ -6346,15 +5768,15 @@ void NPC_To_Human_Diplomacy(void)
             )
             {
                 m_diplomac_player_idx = player_idx;
-                Lowest_Interest = Find_Worst_Modifier();
-                Total_Score = (
+                lowest_interest = Find_Worst_Modifier();
+                total_score = (
                     _players[HUMAN_PLAYER_IDX].Dipl.Hidden_Rel[m_diplomac_player_idx]
                     + _players[HUMAN_PLAYER_IDX].Dipl.Visible_Rel[m_diplomac_player_idx]
-                    + Lowest_Interest
+                    + lowest_interest
                     + TBL_AI_PRS_IDK_Mod[_players[m_diplomac_player_idx].Personality]
                 );
                 /* OGBUG  inverted: the offense / peace / proposal logic below runs only when bias + 2 x relation + lowest interest + personality mod is BELOW -100; for every friendlier AI the pending message is just cleared to do_None */
-                if((Total_Score + _players[HUMAN_PLAYER_IDX].Dipl.Visible_Rel[m_diplomac_player_idx]) >= -100)
+                if((total_score + _players[HUMAN_PLAYER_IDX].Dipl.Visible_Rel[m_diplomac_player_idx]) >= -100)
                 {
                     _players[HUMAN_PLAYER_IDX].Dipl.Dipl_Action[player_idx] = do_None;
                 }
@@ -6363,13 +5785,9 @@ void NPC_To_Human_Diplomacy(void)
                     da_strength = (_players[HUMAN_PLAYER_IDX].Dipl.DA_Strength[player_idx] * 2);
                     if(_players[HUMAN_PLAYER_IDX].Dipl.DA_Strength[player_idx] < 0)
                     {
-                        if(
-                            (_players[HUMAN_PLAYER_IDX].Dipl.field_126[player_idx] > 0)
-                            ||
-                            (Random(75) < abs(da_strength))
-                        )
+                        if((_players[HUMAN_PLAYER_IDX].Dipl.field_126[player_idx] > 0) || (Random(75) < abs(da_strength)))
                         {
-                            DIPL_HumanWarOrPeace(player_idx);
+                            Determine_Bad_Message(player_idx);
                         }
                         else
                         {
@@ -6384,19 +5802,12 @@ void NPC_To_Human_Diplomacy(void)
                             ((30 + Random(100)) < _players[HUMAN_PLAYER_IDX].Dipl.peace_modifier[player_idx])
                         )
                         {
-                            DIPL_HumanWarOrPeace(player_idx);
+                            Determine_Bad_Message(player_idx);
                         }
                         else
                         {
-                            if(_players[HUMAN_PLAYER_IDX].Dipl.field_126[player_idx] == 0)
-                            {
-                                da_strength += 3;
-                            }
-                            if(
-                                (Random(100) < da_strength)
-                                &&
-                                (Random(4) == 1)
-                            )
+                            if(_players[HUMAN_PLAYER_IDX].Dipl.field_126[player_idx] == 0) { da_strength += 3; }
+                            if((Random(100) < da_strength) && (Random(4) == 1))
                             {
                                 if(_players[HUMAN_PLAYER_IDX].Dipl.field_126[player_idx] > 0)
                                 {
@@ -6405,32 +5816,26 @@ void NPC_To_Human_Diplomacy(void)
                                 }
                                 else
                                 {
-                                    NPC_Diplo_s74420(HUMAN_PLAYER_IDX, player_idx);
+                                    Determine_Good_Message(HUMAN_PLAYER_IDX, player_idx);
                                 }
                             }
                             else
                             {
-                                NPC_Required_Alliances(player_idx);
+                                Required_Alliances(player_idx);
                             }
                         }
                     }
                 }
             }
         }
-        if(_players[HUMAN_PLAYER_IDX].Dipl.Dipl_Action[player_idx] == do_None)
-        {
-            G_DIPL_NeedForWar(HUMAN_PLAYER_IDX, player_idx);
-        }
-        if(_players[HUMAN_PLAYER_IDX].Dipl.Dipl_Action[player_idx] == do_None)
-        {
-            DIPL_GetOffMyLawn(player_idx, HUMAN_PLAYER_IDX);
-        }
+        if(_players[HUMAN_PLAYER_IDX].Dipl.Dipl_Action[player_idx] == do_None) { NPC_Declarations_Of_War(HUMAN_PLAYER_IDX, player_idx); }
+        if(_players[HUMAN_PLAYER_IDX].Dipl.Dipl_Action[player_idx] == do_None) { NPC_Border_Warnings(player_idx, HUMAN_PLAYER_IDX); }
     }
 }
 
 
-// WZD o87p03
-void G_DIPL_NeedForWar(int16_t Player_1, int16_t Player_2)
+// WZD o087p03
+void NPC_Declarations_Of_War(int16_t Player_1, int16_t Player_2)
 {
     int32_t Defense_Strength;
     int32_t Invasion_Strength;
@@ -6440,7 +5845,7 @@ void G_DIPL_NeedForWar(int16_t Player_1, int16_t Player_2)
     int16_t Human_Wars;
     int16_t Comparison_Score;
 
-    if(AI_Dipl_Unset_0) {
+    if(g_ai_united_mode) {
         for(LoopVar_1 = 1; LoopVar_1 < _num_players; LoopVar_1++) {
             for(LoopVar_2 = 1; LoopVar_2 < _num_players; LoopVar_2++) {
                 if(LoopVar_1 != LoopVar_2) {
@@ -6451,20 +5856,11 @@ void G_DIPL_NeedForWar(int16_t Player_1, int16_t Player_2)
         return;
     }
 
-    if(Player_1 == _current_player_idx && _turn < 100)
-    {
-        return;
-    }
+    if(Player_1 == _current_player_idx && _turn < 100) { return; }
 
-    if(_players[Player_1].Dipl.Dipl_Status[Player_2] >= DIPL_War || _players[Player_1].Dipl.Contacted[Player_2] != 1)
-    {
-        return;
-    }
+    if(_players[Player_1].Dipl.Dipl_Status[Player_2] >= DIPL_War || _players[Player_1].Dipl.Contacted[Player_2] != 1) { return; }
 
-    if(_FORTRESSES[Player_1].active == 0)
-    {
-        return;
-    }
+    if(_FORTRESSES[Player_1].active == 0) { return; }
 
     if(_players[Player_2].Personality == PRS_Chaotic)
     {
@@ -6486,7 +5882,7 @@ void G_DIPL_NeedForWar(int16_t Player_1, int16_t Player_2)
             if(_players[Player_2].Personality != PRS_Lawful) {
                 if(Player_1 != 0 || _players[Player_1].peace_duration[Player_2] < 1) {
                     Invasion_Strength = 0L;
-                    Invader_Army_Strength_Comparison(Player_1, Player_2, &Invasion_Strength, &Defense_Strength);
+                    Army_Strength_Comparison(Player_1, Player_2, &Invasion_Strength, &Defense_Strength);
 
                     if(Defense_Strength > Invasion_Strength) {
                         if(Invasion_Strength <= 0L) {
@@ -6507,10 +5903,7 @@ void G_DIPL_NeedForWar(int16_t Player_1, int16_t Player_2)
                                      + TBL_AI_PRS_IDK_Mod[_players[Player_2].Personality]
                                      + _players[Player_1].Dipl.Hidden_Rel[Player_2];
 
-                    if(Comparison_Score <= -150)
-                    {
-                        G_DIPL_SuperiorityWar(Player_1, Player_2);
-                    }
+                    if(Comparison_Score <= -150) { Break_Treaty_Or_Declare_War(Player_1, Player_2); }
                 }
             }
         }
@@ -6519,7 +5912,7 @@ void G_DIPL_NeedForWar(int16_t Player_1, int16_t Player_2)
     if(Random(20) == 1) {
         if(Player_1 != 0 || _players[Player_1].peace_duration[Player_2] < 1) {
             Invasion_Strength = 0L;
-            Invader_Army_Strength_Comparison(Player_1, Player_2, &Invasion_Strength, &Defense_Strength);
+            Army_Strength_Comparison(Player_1, Player_2, &Invasion_Strength, &Defense_Strength);
 
             if(Defense_Strength > Invasion_Strength) {
                 if(Invasion_Strength <= 0L) {
@@ -6541,7 +5934,7 @@ void G_DIPL_NeedForWar(int16_t Player_1, int16_t Player_2)
                              + _players[Player_1].Dipl.Hidden_Rel[Player_2];
 
             if(Comparison_Score <= -150) {
-                /* CLAUDE */  /* REBUG */  G_DIPL_SuperiorityWar(Player_1, Player_2);  /* asm: push player2_idx / push player1_idx - (Player_1, Player_2); was (Player_2, Player_1) */
+                Break_Treaty_Or_Declare_War(Player_1, Player_2);
             }
         }
     }
@@ -6554,7 +5947,7 @@ loc_73CC0:
                 if(_players[Player_1].peace_duration[Player_2] < 1) {
                     if(Random(10) == 1) {
                         if(_players[Player_2].Dipl.Dipl_Status[Player_1] != DIPL_Alliance) {
-                            /* CLAUDE */  /* REBUG */  G_DIPL_SuperiorityWar(Player_1, Player_2);  /* asm: push player2_idx / push player1_idx - (Player_1, Player_2); was (Player_2, Player_1) */
+                            Break_Treaty_Or_Declare_War(Player_1, Player_2);
                         }
                     }
                 }
@@ -6576,7 +5969,7 @@ loc_73CC0:
                 if(_players[Player_1].peace_duration[Player_2] < 1) {
                     Comparison_Score = -(_players[Player_1].Dipl.Visible_Rel[Player_2]) / 10;
                     if(Random(15) <= Comparison_Score) {
-                        /* CLAUDE */  /* REBUG */  G_DIPL_SuperiorityWar(Player_1, Player_2);  /* asm: push player2_idx / push player1_idx - (Player_1, Player_2); was (Player_2, Player_1) */
+                        Break_Treaty_Or_Declare_War(Player_1, Player_2);
                     }
                 }
             }
@@ -6586,16 +5979,13 @@ loc_73CC0:
 }
 
 
-// WZD o87p04
-void G_DIPL_SuperiorityWar(int16_t Player_1, int16_t Player_2)
+// WZD o087p04
+void Break_Treaty_Or_Declare_War(int16_t Player_1, int16_t Player_2)
 {
     if(_players[Player_1].Dipl.Dipl_Status[Player_2] == DIPL_Alliance ||
         _players[Player_1].Dipl.Dipl_Status[Player_2] == DIPL_WizardPact)
     {
-        if(_difficulty < 2)
-        {
-            return;
-        }
+        if(_difficulty < 2) { return; }
 
         if(_players[Player_1].Dipl.Dipl_Status[Player_2] == DIPL_Alliance)
         {
@@ -6628,22 +6018,16 @@ void G_DIPL_SuperiorityWar(int16_t Player_1, int16_t Player_2)
     {
         if(_players[Player_1].peace_duration[Player_2] < 1)
         {
-            if(_players[Player_1].Dipl.Visible_Rel[Player_2] < 0)
-            {
-                Change_Relations(-10000, Player_1, Player_2, 39, 0, 0);
-            }
-            else
-            {
-                Change_Relations(-10000, Player_1, Player_2, 41, 0, 0);
-            }
+            if(_players[Player_1].Dipl.Visible_Rel[Player_2] < 0) { Change_Relations(-10000, Player_1, Player_2, 39, 0, 0); }
+            else { Change_Relations(-10000, Player_1, Player_2, 41, 0, 0); }
             Declare_War(Player_2, Player_1);
         }
     }
 }
 
 
-// WZD o87p05
-void NPC_Required_Alliances(int16_t target_player_idx)
+// WZD o087p05
+void Required_Alliances(int16_t target_player_idx)
 {
     int16_t player1_idx = 0;
     int16_t player2_idx = 0;
@@ -6664,10 +6048,7 @@ void NPC_Required_Alliances(int16_t target_player_idx)
                     {
                         if(_players[player1_idx].Dipl.Contacted[itr_players] == ST_TRUE)
                         {
-                            if(_players[player1_idx].Dipl.Dipl_Status[itr_players] != DIPL_War)
-                            {
-                                matched_player_idx = itr_players;
-                            }
+                            if(_players[player1_idx].Dipl.Dipl_Status[itr_players] != DIPL_War) { matched_player_idx = itr_players; }
                         }
                     }
                 }
@@ -6680,14 +6061,11 @@ void NPC_Required_Alliances(int16_t target_player_idx)
 }
 
 
-// WZD o87p06
+// WZD o087p06
 void Resolve_Delayed_Diplomacy_Orders(void)
 {
     int16_t itr = 0;
-    if(_players[_current_player_idx].casting_spell_idx == spl_Spell_Of_Return)
-    {
-        return;
-    }
+    if(_players[_current_player_idx].casting_spell_idx == spl_Spell_Of_Return) { return; }
     for(itr = 1; itr < _num_players; itr++)
     {
         if(_players[HUMAN_PLAYER_IDX].Dipl.Dipl_Action[itr] != do_None)
@@ -6700,98 +6078,108 @@ void Resolve_Delayed_Diplomacy_Orders(void)
 }
 
 
-// WZD o87p07
-void DIPL_GetOffMyLawn(int16_t player1, int16_t player2)
+// WZD o087p07
+/*
+    player2's units (not outpost or road builders) within 2 squares of one of player1's cities: an allied or pact partner warns, then breaks the treaties on the third turn;
+    anyone else has a 5 in 100 chance of losing some relations. No units near: the warning count resets.
+*/
+void NPC_Border_Warnings(int16_t player1, int16_t player2)
 {
-    int16_t Random_DA_Value;
-    int16_t Violated_City_Index;
-    int16_t Have_Violation;
-    int16_t Unit_City_Distance;
-    int16_t City_LoopVar;
-    int16_t Unit_LoopVar;
+    int16_t random_relation_change = 0;
+    int16_t violated_city_idx = 0;
+    int16_t have_violation = 0;
+    int16_t unit_city_distance = 0;
+    int16_t itr_cities = 0;
+    int16_t itr_units = 0;
+    int16_t relations_type = 0;
 
-    if(_players[player2].Dipl.Dipl_Status[player1] == DIPL_War) {
-        return;
+    if(_players[player2].Dipl.Dipl_Status[player1] == DIPL_War)
+    {
+        // return 0;
+        /* HACK */ return;  /* asm: xor ax, ax / jmp @@Done -- `return 0;` in a void function */
     }
 
-    Violated_City_Index = ST_UNDEFINED;
-    Have_Violation = 0;
-    Unit_LoopVar = 0;
+    violated_city_idx = ST_UNDEFINED;
+    have_violation = 0;
+    itr_units = 0;
 
-    for(Unit_LoopVar = 0; Unit_LoopVar < _units; Unit_LoopVar++) {
-        if(_UNITS[Unit_LoopVar].owner_idx == player2) {
-            if(_UNITS[Unit_LoopVar].owner_idx != ST_UNDEFINED) {
-                if(_UNITS[Unit_LoopVar].owner_idx != NEUTRAL_PLAYER_IDX) {
-                    if((_unit_type_table[_UNITS[Unit_LoopVar].type].Abilities & UA_CREATEOUTPOST) == 0) {
-                        if(_unit_type_table[_UNITS[Unit_LoopVar].type].Construction < 1) {
-                            for(City_LoopVar = 0; City_LoopVar < _cities; City_LoopVar++) {
-                                if(_CITIES[City_LoopVar].owner_idx == player1) {
-                                    if(_UNITS[Unit_LoopVar].wp == _CITIES[City_LoopVar].wp || _UNITS[Unit_LoopVar].in_tower == ST_TRUE) {
-                                        Unit_City_Distance = Delta_XY_With_Wrap(
-                                            (int16_t)_UNITS[Unit_LoopVar].wx,
-                                            (int16_t)_UNITS[Unit_LoopVar].wy,
-                                            (int16_t)_CITIES[City_LoopVar].wx,
-                                            (int16_t)_CITIES[City_LoopVar].wy,
-                                            WORLD_WIDTH
-                                        );
-                                        if(Unit_City_Distance < 3) {
-                                            Violated_City_Index = City_LoopVar;
-                                            Have_Violation = ST_TRUE;
+    for(itr_units = 0; itr_units < _units; itr_units++)
+    {
+        if(_UNITS[itr_units].owner_idx == player2)
+        {
+            if(_UNITS[itr_units].owner_idx != ST_UNDEFINED)
+            {
+                if(_UNITS[itr_units].owner_idx != NEUTRAL_PLAYER_IDX)
+                {
+                    if((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_CREATEOUTPOST) == 0)
+                    {
+                        if(_unit_type_table[_UNITS[itr_units].type].Construction < 1)
+                        {
+                            for(itr_cities = 0; itr_cities < _cities; itr_cities++)
+                            {
+                                if(_CITIES[itr_cities].owner_idx == player1)
+                                {
+                                    if((_UNITS[itr_units].wp == _CITIES[itr_cities].wp) || (_UNITS[itr_units].in_tower == ST_TRUE))
+                                    {
+                                        unit_city_distance = Delta_XY_With_Wrap(_UNITS[itr_units].wx, _UNITS[itr_units].wy, _CITIES[itr_cities].wx, _CITIES[itr_cities].wy, WORLD_WIDTH);
+                                        if(unit_city_distance < 3)
+                                        {
+                                            violated_city_idx = itr_cities;
+                                            have_violation = ST_TRUE;
                                         }
                                     }
                                 }
-                                if(Have_Violation != 0) {
-                                    break;
-                                }
+                                if(have_violation != 0) { break; }  /* asm: the loop test cmp [bp+Have_Violation], 0 / jnz */
                             }
                         }
                     }
                 }
             }
         }
-        if(Have_Violation != 0) {
-            break;
-        }
+        if(have_violation != 0) { break; }  /* asm: the loop test cmp [bp+Have_Violation], 0 / jnz */
     }
 
-    if(Violated_City_Index == ST_UNDEFINED) {
+    if(violated_city_idx == ST_UNDEFINED)
+    {
         _players[player2].Dipl.G_Warning_Progress[player1] = 0;
         return;
     }
 
-    if(_players[player2].Dipl.Dipl_Status[player1] == DIPL_Alliance ||
-        _players[player2].Dipl.Dipl_Status[player1] == DIPL_WizardPact) 
+    if((_players[player2].Dipl.Dipl_Status[player1] == DIPL_Alliance) || (_players[player2].Dipl.Dipl_Status[player1] == DIPL_WizardPact))
     {
-        if(_players[player2].Dipl.G_Warning_Progress[player1] == 0) {
-            Random_DA_Value = Random(5);
-            Change_Relations(-Random_DA_Value, player2, player1, 73, Violated_City_Index, 0);
+        if(_players[player2].Dipl.G_Warning_Progress[player1] == 0)
+        {
+            random_relation_change = Random(5);
+            Change_Relations(-random_relation_change, player2, player1, 73, violated_city_idx, 0);
             _players[player2].Dipl.G_Warning_Progress[player1] = 1;
-        } else if(_players[player2].Dipl.G_Warning_Progress[player1] == 1) {
+        }
+        else if(_players[player2].Dipl.G_Warning_Progress[player1] == 1)
+        {
             _players[player2].Dipl.G_Warning_Progress[player1] = 2;
-        } else {
+        }
+        else
+        {
             _players[player2].Dipl.G_Warning_Progress[player1] = 0;
-            Change_Relations(-5, player2, player1, 5, Violated_City_Index, 0);
+            Change_Relations(-5, player2, player1, 5, violated_city_idx, 0);
             Break_Treaties(player1, player2);
             Break_Treaties(player2, player1);
         }
-    } else {
+    }
+    else
+    {
         _players[player2].Dipl.G_Warning_Progress[player1] = 0;
-        if(Random(100) < 6) {
-            int relations_type;
-            Random_DA_Value = Random(5);
-            if(Random(5) == 1) {
-                relations_type = 73;
-            } else {
-                relations_type = 0;
-            }
-            Change_Relations(-Random_DA_Value, player2, player1, relations_type, Violated_City_Index, 0);
+        if(Random(100) < 6)
+        {
+            random_relation_change = Random(5);
+            if(Random(5) == 1) { relations_type = 73; } else { relations_type = 0; }
+            Change_Relations(-random_relation_change, player2, player1, relations_type, violated_city_idx, 0);
         }
     }
 
 }
 
 
-// WZD o87p08
+// WZD o087p08
 /*
 ¿ "Once a peace treaty is in place, the opposing wizard will not attack you for about the next dozen turns." ?
 */
@@ -6803,22 +6191,16 @@ void Decrease_Peace_Duration(void)
     {
         for(itr_players2 = 0; itr_players2 < _num_players; itr_players2++)
         {
-            if(itr_players1 == itr_players2)
-            {
-                continue;
-            }
+            if(itr_players1 == itr_players2) { continue; }
             /* OGBUG  AI_Next_Turn() also decrements the AI's own row (_players[player_idx].peace_duration[], when != 0), so an AI's Random(6) + 7 turn no-attack truce runs at double speed; only the human's row ticks once a turn */
             _players[itr_players1].peace_duration[itr_players2] -= 1;
-            if(_players[itr_players1].peace_duration[itr_players2] < 0)
-            {
-                _players[itr_players1].peace_duration[itr_players2] = 0;
-            }
+            if(_players[itr_players1].peace_duration[itr_players2] < 0) { _players[itr_players1].peace_duration[itr_players2] = 0; }
         }
     }
 }
 
 
-// WZD o87p09
+// WZD o087p09
 /**
  * @brief Performs end-of-turn recovery for per-opponent diplomacy modifiers.
  *
@@ -6852,18 +6234,9 @@ void End_Of_Turn_Diplomacy_Adjustments(void)
         {
             if(itr1 != itr2)
             {
-                if(_players[itr1].Dipl.treaty_modifier[itr2] < 100)
-                {
-                    _players[itr1].Dipl.treaty_modifier[itr2] += 10;
-                }
-                if(_players[itr1].Dipl.exchange_modifier[itr2] < 100)
-                {
-                    _players[itr1].Dipl.exchange_modifier[itr2] += 10;
-                }
-                if(_players[itr1].Dipl.peace_modifier[itr2] < 100)
-                {
-                    _players[itr1].Dipl.peace_modifier[itr2] += 10;
-                }
+                if(_players[itr1].Dipl.treaty_modifier[itr2] < 100) { _players[itr1].Dipl.treaty_modifier[itr2] += 10; }
+                if(_players[itr1].Dipl.exchange_modifier[itr2] < 100) { _players[itr1].Dipl.exchange_modifier[itr2] += 10; }
+                if(_players[itr1].Dipl.peace_modifier[itr2] < 100) { _players[itr1].Dipl.peace_modifier[itr2] += 10; }
             }
         }
     }
@@ -6875,30 +6248,29 @@ void End_Of_Turn_Diplomacy_Adjustments(void)
     WIZARDS.EXE  ovr088
 */
 
-// WZD o88p01
-// IDK_Dipl_Npc_Demand__STUB()
-void NPC_Diplo_s74420(int16_t player1_idx, int16_t player2_idx)
+// WZD o088p01
+void Determine_Good_Message(int16_t player1_idx, int16_t player2_idx)
 {
 /*
-IDK_modifier= word ptr -14h
-var_12= word ptr -12h
-min_value= word ptr -10h
-var_E= word ptr -0Eh
+exchange_bonus= word ptr -14h
+relations_bonus= word ptr -12h
+wanted_spell_value= word ptr -10h
+has_affordable_spell= word ptr -0Eh
 divisor= dword ptr -0Ch
-var_8= word ptr -8
-input= word ptr -6
-IDK_relations= word ptr -4
-IDK_message= word ptr -2
+at_war_player_idx= word ptr -8
+roll= word ptr -6
+relations_score= word ptr -4
+proposal= word ptr -2
 */
-    int16_t IDK_message = 0;
-    int16_t IDK_relations = 0;
-    int16_t input = 0;
-    int16_t var_8 = 0;
+    int16_t proposal = 0;
+    int16_t relations_score = 0;
+    int16_t roll = 0;
+    int16_t at_war_player_idx = 0;
     int32_t divisor = 0;
-    int16_t var_E = 0;
-    int16_t min_value = 0;
-    int16_t var_12 = 0;
-    int16_t IDK_modifier = 0;
+    int16_t has_affordable_spell = 0;
+    int16_t wanted_spell_value = 0;
+    int16_t relations_bonus = 0;
+    int16_t exchange_bonus = 0;
     int16_t itr_players = 0;
 
     if(_players[_current_player_idx].Dipl.Contacted[player2_idx] == 0 ||
@@ -6906,10 +6278,10 @@ IDK_message= word ptr -2
     {
         if(_players[0].Dipl.DA_Strength[0] == 0 ||
             _players[0].Dipl.Dipl_Status[player2_idx] >= DIPL_War ||
-            s88p04_empty_function(player2_idx) == ST_TRUE)
+            o088p04_empty_function(player2_idx) == ST_TRUE)
         {
             _players[0].Dipl.Dipl_Action[player2_idx] = do_None;
-            return;
+            return;  /* asm: xor ax, ax -- this exit alone leaves 0 in AX; the function returns nothing */
         }
     }
 
@@ -6923,167 +6295,122 @@ IDK_message= word ptr -2
     }
 
     /* loc_7449A */
-    IDK_message = 0;
-    var_12 = 0;
+    proposal = 0;
+    relations_bonus = 0;  /* OGBUG: redundant -- relations_bonus is always 0, so adding it to relations_score changes nothing */
 
-    IDK_relations = _players[player1_idx].Dipl.Hidden_Rel[player2_idx] +
+    relations_score = _players[player1_idx].Dipl.Hidden_Rel[player2_idx] +
             _players[player1_idx].Dipl.Visible_Rel[player2_idx] +
-            var_12 +
+            relations_bonus +
             TBL_AI_PRS_IDK_Mod[_players[player2_idx].Personality];
 
     if(_players[player1_idx].Dipl.Dipl_Status[player2_idx] == DIPL_NoTreaty &&
         _players[player1_idx].Dipl.Visible_Rel[player2_idx] > 15)
     {
-        input = IDK_relations + Random(100) + _players[player1_idx].Dipl.treaty_modifier[player2_idx];
-        if(input >= 50)
-        {
-            IDK_message = 1;
-        }
+        roll = relations_score + Random(100) + _players[player1_idx].Dipl.treaty_modifier[player2_idx];
+        if(roll >= 50) { proposal = 1; }
     }
 
-    if((_players[player1_idx].Dipl.Dipl_Status[player2_idx] == DIPL_WizardPact || IDK_message == 1) &&
+    if((_players[player1_idx].Dipl.Dipl_Status[player2_idx] == DIPL_WizardPact || proposal == 1) &&
         _players[player1_idx].Dipl.Visible_Rel[player2_idx] > 50)
     {
-        input = IDK_relations + Random(100) + _players[player1_idx].Dipl.treaty_modifier[player2_idx];
-        if(input >= 100)
-        {
-            IDK_message = 2;
-        }
+        roll = relations_score + Random(100) + _players[player1_idx].Dipl.treaty_modifier[player2_idx];
+        if(roll >= 100) { proposal = 2; }
     }
 
-    if(IDK_message == 0)
+    if(proposal == 0)
     {
         /* loc_745A6 */
-        var_8 = 0;
+        at_war_player_idx = 0;
         for(itr_players = 1; itr_players < _num_players; itr_players++)
         {
-            if(itr_players == player2_idx)
-            {
-                continue;
-            }
-            // if(_players[player2_idx].Dipl.Dipl_Status[itr_players] >= DIPL_War &&
-            //     _players[_current_player_idx].Dipl.Contacted[itr_players] != ST_TRUE)
-            /* CLAUDE */  /* REBUG */  /* asm: mov ax, [_human_player_idx] */
+            if(itr_players == player2_idx) { continue; }
             if(_players[player2_idx].Dipl.Dipl_Status[itr_players] >= DIPL_War &&
                 _players[_current_player_idx].Dipl.Contacted[itr_players] != ST_TRUE)
             {
-                var_8 = itr_players;
+                at_war_player_idx = itr_players;
             }
         }
 
-        if(
-            var_8 != 0
-            &&
-            Random(10) == 1
-        )
+        if(at_war_player_idx != 0 && Random(10) == 1)
         {
             if(_players[player1_idx].Dipl.niu_attack_bounty[player2_idx] == HUMAN_PLAYER_IDX)
             {
                 Get_Exchange_Spell_List(player2_idx, 0, 0);
-                // *( (int *)&divisor + 1 ) = 0;
-                /* CLAUDE */  /* REBUG */  /* asm: mov [word ptr bp+divisor+2], 0 - the high WORD of the dword; (int *) + 1 wrote 4 bytes past divisor */
-                *( (int16_t *)&divisor + 1 ) = 0;
+                *( (int16_t *)&divisor + 1 ) = 0;  /* OGBUG: dead store -- the high word of divisor is never read: the divisor below is written as a word and divided with as cwd of that word */
                 if(m_exchange_spell_count == 0)
                 {
-                    int temp = (Random(3) + 1) * _turn;
-                    // *( (int *)&divisor + 1 ) = (temp / 50) * 50;
-                    /* CLAUDE */  /* REBUG */
-                    *( (int16_t *)&divisor + 1 ) = (int16_t)((temp / 50) * 50);
+                    int16_t turn_multiple = (Random(3) + 1) * _turn;
+                    *( (int16_t *)&divisor + 1 ) = (int16_t)((turn_multiple / 50) * 50);  /* OGBUG: dead store -- as above */
                 }
             }
         }
     }
 
-    if(IDK_message == 0)
+    if(proposal == 0)
     {
         /* loc_74650 */
-        input = IDK_relations + Random(100);
-        if(input >= 25)
+        roll = relations_score + Random(100);
+        if(roll >= 25)
         {
-            var_12 = 0;
-            IDK_modifier = _players[player1_idx].Dipl.exchange_modifier[player2_idx];
-            if(IDK_modifier > 0)
-            {
-                IDK_modifier = IDK_modifier / 5;
-            }
-            if(IDK_modifier > 30)
-            {
-                IDK_modifier = 30;
-            }
-            if(_players[player2_idx].Dipl.Dipl_Status[player1_idx] == DIPL_Alliance)
-            {
-                IDK_modifier += 25;
-            }
+            relations_bonus = 0;
+            exchange_bonus = _players[player1_idx].Dipl.exchange_modifier[player2_idx];
+            if(exchange_bonus > 0) { exchange_bonus = exchange_bonus / 5; }
+            if(exchange_bonus > 30) { exchange_bonus = 30; }
+            if(_players[player2_idx].Dipl.Dipl_Status[player1_idx] == DIPL_Alliance) { exchange_bonus += 25; }
 
             /* Note: Visble_Rel division by 2 is signed division rounding to 0, matching the cwd/sub ax,dx/sar ax,1 sequence */
-            IDK_relations = _players[player1_idx].Dipl.Hidden_Rel[player2_idx] +
+            relations_score = _players[player1_idx].Dipl.Hidden_Rel[player2_idx] +
                     (_players[player1_idx].Dipl.Visible_Rel[player2_idx] / 2) +
-                    var_12 +
+                    relations_bonus +
                     TBL_AI_PRS_IDK_Mod[_players[player2_idx].Personality] +
-                    IDK_modifier - 125;
+                    exchange_bonus - 125;
 
-            input = IDK_relations + Random(100) + IDK_modifier - 125;
-            if(input < 0)
-            {
-                divisor = abs(input) + 100;
-            }
-            else
-            {
-                divisor = 20000 / (input + 200);
-            }
+            /* OGBUG: exchange_bonus and the -125 are already in relations_score; the roll adds them again, so the bonus counts twice and the roll sits 250 lower, not 125 (asm: add dx, [exchange_bonus] / add dx, -125) */
+            roll = relations_score + Random(100) + exchange_bonus - 125;
+            if(roll < 0) { divisor = abs(roll) + 100; }
+            else { divisor = 20000 / (roll + 200); }
 
-            if(divisor < 50)
-            {
-                divisor = 50;
-            }
+            if(divisor < 50) { divisor = 50; }
 
-            // Get_Exchange_Spell_List(player2_idx, 0, 0);
-            /* CLAUDE */  /* REBUG */  /* asm loc_7474E: push 0 / push player2_idx / push 0 - (0, player2_idx, 0) */
             Get_Exchange_Spell_List(0, player2_idx, 0);
             if(m_exchange_spell_count > 0)
             {
                 byte_42E43[0] = m_exchange_spell_list[0];
                 byte_42E39[0] = (uint8_t)((100 * (int32_t)m_exchange_spell_values[0]) / (int32_t)divisor);
-                min_value = byte_42E39[0];
+                wanted_spell_value = byte_42E39[0];
 
-                Get_Exchange_Spell_List(player2_idx, 0, min_value);
-                var_E = ST_FALSE;
+                Get_Exchange_Spell_List(player2_idx, 0, wanted_spell_value);
+                has_affordable_spell = ST_FALSE;
                 for(itr_players = 0; itr_players < m_exchange_spell_count; itr_players++)
                 {
-                    if(m_exchange_spell_values[itr_players] <= byte_42E39[0])
-                    {
-                        var_E = ST_TRUE;
-                    }
+                    if(m_exchange_spell_values[itr_players] <= byte_42E39[0]) { has_affordable_spell = ST_TRUE; }
                 }
 
-                if(var_E != ST_FALSE)
-                {
-                    IDK_message = 5;  /* ¿ MoO2  Get_Main_Diplomacy_Choices_()  case 5: Diplomacy_Exchange_Technology_() */
-                }
+                if(has_affordable_spell != ST_FALSE) { proposal = 5;  /* ¿ MoO2  Get_Main_Diplomacy_Choices_()  case 5: Diplomacy_Exchange_Technology_() */  /* CLAUDE */  /* 5 = propose a spell exchange: below it becomes do_IDK_exchange with the spells valued at or under byte_42E39[0] */ }
             }
         }
     }
 
     /* loc_747D1 */
-    if(IDK_message == 0)
+    if(proposal == 0)
     {
         if(_players[0].Dipl.Visible_Rel[player2_idx] > 0 &&
             _players[player2_idx].empire_mini_pops < _players[0].empire_mini_pops &&
             _players[0].Dipl.Dipl_Status[player2_idx] == DIPL_NoTreaty)
         {
-            IDK_message = 1;
+            proposal = 1;
         }
     }
 
-    if(IDK_message == 1)
+    if(proposal == 1)
     {
         _players[0].Dipl.Dipl_Action[player2_idx] = do_IDK_treaty1;
     }
-    else if(IDK_message == 2)
+    else if(proposal == 2)
     {
         _players[0].Dipl.Dipl_Action[player2_idx] = do_IDK_treaty2;
     }
-    else if(IDK_message == 5)  /* MoO2  Get_Main_Diplomacy_Choices_()  case 5: Diplomacy_Exchange_Technology_() */
+    else if(proposal == 5)  /* MoO2  Get_Main_Diplomacy_Choices_()  case 5: Diplomacy_Exchange_Technology_() */
     {
         if(m_exchange_spell_count > 0)
         {
@@ -7092,11 +6419,9 @@ IDK_message= word ptr -2
             {
                 if(m_exchange_spell_values[itr_players] <= byte_42E39[0])
                 {
-                    int field_F0_val = _players[0].Dipl.niu_au_tech_trade_num[player2_idx];
-                    int offset_A8 = player2_idx * 6 + field_F0_val;
-                    // ((int *)_players[0].Dipl.field_A8)[offset_A8] = m_exchange_spell_list[itr_players];
-                    /* CLAUDE */  /* REBUG */  /* asm: mov [word ptr _players.Dipl.field_A8+bx], ax with bx = player2_idx * 12 + num * 2 - a word store; (int *) wrote 4-byte ints at twice the offset */
-                    _players[0].Dipl.field_A8[offset_A8] = m_exchange_spell_list[itr_players];
+                    int16_t trade_count = _players[0].Dipl.niu_au_tech_trade_num[player2_idx];
+                    int16_t trade_slot = player2_idx * 6 + trade_count;
+                    _players[0].Dipl.field_A8[trade_slot] = m_exchange_spell_list[itr_players];
                     _players[0].Dipl.niu_au_tech_trade_num[player2_idx]++;
                 }
             }
@@ -7104,8 +6429,6 @@ IDK_message= word ptr -2
             if(_players[0].Dipl.niu_au_tech_trade_num[player2_idx] > 0)
             {
                 _players[0].Dipl.Dipl_Action[player2_idx] = do_IDK_exchange;
-                // _players[0].Dipl.niu_au_want_tech[player2_idx] = byte_42E43[0];
-                /* CLAUDE */  /* REBUG */  /* asm: mov [word ptr _players.Dipl.niu_au_want_tech+bx], ax with bx = player2_idx shl 1 */
                 SET_2B_OFS(_players[0].Dipl.niu_au_want_tech, (player2_idx * 2), (uint16_t)byte_42E43[0]);
             }
 
@@ -7116,7 +6439,7 @@ IDK_message= word ptr -2
 
     if(_players[player2_idx].empire_mini_pops != 0)
     {
-        if(IDK_message == 1 || IDK_message == 2)
+        if(proposal == 1 || proposal == 2)
         {
             if(_players[player2_idx].Personality > PRS_Ruthless)
             {
@@ -7124,31 +6447,17 @@ IDK_message= word ptr -2
                 {
                     if(Random(8) == 1)  /* 12.5% */
                     {
-                        // if(Random(4) <= 1)  /* 1:4 */
-                        // {
-                        //     Get_Exchange_Spell_List(player2_idx, 0, 0);
-                        //     if(m_exchange_spell_count > 0)
-                        //     {
-                        //         _players[0].Dipl.offer_spell[player2_idx] = m_exchange_spell_list[0];
-                        //     }
-                        // }
-                        // else  /* 3:4 */
-                        /* CLAUDE */  /* REBUG */  /* asm: cmp ax, 1 / jle loc_7495A - the gold block falls through first, the spell block is the jump target */
                         if(Random(4) > 1)  /* 3:4 */
                         {
-                            int rnd_div = Random(3) + 1;
+                            int16_t gold_divisor = Random(3) + 1;
                             /* OGBUG  the incentive gold is sized by the AI's population stat (empire_mini_pops), not its treasury: (pop / (Random(3) + 1) + _turn) / 25 x 25 - about the turn rounded down to 25, and 0 before turn ~25; Npc_Diplomacy_Screen pays it to the human and never takes it from the AI */
-                            int temp_gold = (_players[player2_idx].empire_mini_pops / rnd_div) + _turn;
-                            _players[0].Dipl.offer_gold[player2_idx] = (temp_gold / 25) * 25;
+                            int16_t incentive_gold = (_players[player2_idx].empire_mini_pops / gold_divisor) + _turn;
+                            _players[0].Dipl.offer_gold[player2_idx] = (incentive_gold / 25) * 25;
                         }
-                        /* CLAUDE */
                         else  /* 1:4 */
                         {
                             Get_Exchange_Spell_List(player2_idx, 0, 0);
-                            if(m_exchange_spell_count > 0)
-                            {
-                                _players[0].Dipl.offer_spell[player2_idx] = m_exchange_spell_list[0];
-                            }
+                            if(m_exchange_spell_count > 0) { _players[0].Dipl.offer_spell[player2_idx] = m_exchange_spell_list[0]; }
                         }
                     }
                 }
@@ -7159,8 +6468,8 @@ IDK_message= word ptr -2
 }
 
 
-// WZD o88p02
-void DIPL_HumanWarOrPeace(int16_t player_idx)
+// WZD o088p02
+void Determine_Bad_Message(int16_t player_idx)
 {
     int16_t base_score = 0;
     int16_t niu_npc_war_bonus = 0;
@@ -7169,6 +6478,7 @@ void DIPL_HumanWarOrPeace(int16_t player_idx)
     int16_t divisor = 0;
 
     niu_npc_war_bonus = 0;  /* ¿ Debug Override ? */
+    /* CLAUDE */  /* always 0: the asm stores 0 (mov [bp+CRP_NoModifier], 0) and adds it into base_score, so it changes nothing */
 
     if(
         _players[_current_player_idx].Dipl.Contacted[player_idx] != ST_TRUE
@@ -7176,7 +6486,8 @@ void DIPL_HumanWarOrPeace(int16_t player_idx)
         _players[0].Dipl.DA_Strength[player_idx] == 0)
     {
         _players[0].Dipl.Dipl_Action[player_idx] = 0;
-        return;
+        // return 0;
+        /* HACK */ return;  /* asm: xor ax, ax / jmp -- `return 0;` in a void function */
     }
 
     base_score = (
@@ -7207,20 +6518,10 @@ void DIPL_HumanWarOrPeace(int16_t player_idx)
             );
             if(modded_score <= -100)
             {
-                // if(_players[0].Dipl.field_126[player_idx] <= 0)
-                // {
-                //     _players[0].Dipl.field_126[player_idx] = 1;
-                // }
-                // else
-                /* CLAUDE */  /* REBUG */  /* asm: cmp field_126, 0 / jle loc_74A99 - the > 0 block falls through first, = 1 is the jump target */
                 if(_players[0].Dipl.field_126[player_idx] > 0)
                 {
                     _players[0].Dipl.field_126[player_idx]++;
-                    if(
-                        _players[0].Dipl.field_126[player_idx] > 2
-                        ||
-                        _players[0].Dipl.Dipl_Status[player_idx] == DIPL_NoTreaty
-                    )
+                    if(_players[0].Dipl.field_126[player_idx] > 2 || _players[0].Dipl.Dipl_Status[player_idx] == DIPL_NoTreaty)
                     {
                         limit = -(_players[0].Dipl.DA_Strength[player_idx] + TBL_AI_PRS_IDK_Mod[_players[player_idx].Personality] / 2);
                         if(Random(100) < limit)
@@ -7236,10 +6537,7 @@ void DIPL_HumanWarOrPeace(int16_t player_idx)
                     }
                 }
                 /* CLAUDE */
-                else
-                {
-                    _players[0].Dipl.field_126[player_idx] = 1;
-                }
+                else { _players[0].Dipl.field_126[player_idx] = 1; }
             }
         }
     }
@@ -7262,10 +6560,7 @@ void DIPL_HumanWarOrPeace(int16_t player_idx)
                     else  /* 1:4 */
                     {
                         Get_Exchange_Spell_List(player_idx, 0, 0);
-                        if(m_exchange_spell_count > 0)
-                        {
-                            _players[0].Dipl.offer_spell[player_idx] = m_exchange_spell_list[0];
-                        }
+                        if(m_exchange_spell_count > 0) { _players[0].Dipl.offer_spell[player_idx] = m_exchange_spell_list[0]; }
                     }
                 }
             }
@@ -7275,8 +6570,7 @@ void DIPL_HumanWarOrPeace(int16_t player_idx)
 }
 
 
-// WZD o88p03
-// 1oom  game_turn.c  game_turn_update_mood_blunder()
+// WZD o088p03
 void Modifier_Diplomacy_Adjustments(void)
 {
     int16_t itr3 = 0;
@@ -7292,30 +6586,12 @@ void Modifier_Diplomacy_Adjustments(void)
                 niu_dipl_action = _players[itr1].Dipl.Dipl_Action[itr2];
                 if(_players[itr1].Dipl.Dipl_Status[itr2] != DIPL_Crusade)
                 {
-                    if(_players[itr1].Dipl.treaty_modifier[itr2] < 0)
-                    {
-                        _players[itr1].Dipl.treaty_modifier[itr2] += Random(5);
-                    }
-                    if(_players[itr1].Dipl.treaty_modifier[itr2] < 50)
-                    {
-                        _players[itr1].Dipl.treaty_modifier[itr2] += Random(5);
-                    }
-                    if(_players[itr1].Dipl.exchange_modifier[itr2] < 0)
-                    {
-                        _players[itr1].Dipl.exchange_modifier[itr2] += Random(5);
-                    }
-                    if(_players[itr1].Dipl.exchange_modifier[itr2] < 50)
-                    {
-                        _players[itr1].Dipl.exchange_modifier[itr2] += Random(5);
-                    }
-                    if(_players[itr1].Dipl.peace_modifier[itr2] < 0)
-                    {
-                        _players[itr1].Dipl.peace_modifier[itr2] += Random(5);
-                    }
-                    if(_players[itr1].Dipl.peace_modifier[itr2] < 50)
-                    {
-                        _players[itr1].Dipl.peace_modifier[itr2] += Random(5);
-                    }
+                    if(_players[itr1].Dipl.treaty_modifier[itr2] < 0) { _players[itr1].Dipl.treaty_modifier[itr2] += Random(5); }
+                    if(_players[itr1].Dipl.treaty_modifier[itr2] < 50) { _players[itr1].Dipl.treaty_modifier[itr2] += Random(5); }
+                    if(_players[itr1].Dipl.exchange_modifier[itr2] < 0) { _players[itr1].Dipl.exchange_modifier[itr2] += Random(5); }
+                    if(_players[itr1].Dipl.exchange_modifier[itr2] < 50) { _players[itr1].Dipl.exchange_modifier[itr2] += Random(5); }
+                    if(_players[itr1].Dipl.peace_modifier[itr2] < 0) { _players[itr1].Dipl.peace_modifier[itr2] += Random(5); }
+                    if(_players[itr1].Dipl.peace_modifier[itr2] < 50) { _players[itr1].Dipl.peace_modifier[itr2] += Random(5); }
                     SETMIN(_players[itr1].Dipl.peace_modifier[itr2], -200);
                     SETMAX(_players[itr1].Dipl.peace_modifier[itr2], 200);
                 }
@@ -7343,8 +6619,8 @@ void Modifier_Diplomacy_Adjustments(void)
 }
 
 
-// WZD o88p04
-int16_t s88p04_empty_function(int16_t player_idx)
+// WZD o088p04
+int16_t o088p04_empty_function(int16_t player_idx)
 {
 // push    bp
 // mov     bp, sp
@@ -7356,19 +6632,19 @@ return ST_FALSE;
 }
 
 
-// WZD o88p05
+// WZD o088p05
 // sub_74E38()
 /*
-NIU  nothing in WIZARDS.EXE calls it (its thunk, sub_34C24, has no callers)
+OGBUG: dead code -- nothing in WIZARDS.EXE calls it (its thunk, sub_34C24, has no callers)
 how far player1's army strength (astrologer.army_strength) is above or below player2's, in percent, clamped to -300 .. 300,
 returned as a random value of the same sign: Random(percent), -Random(-percent), or 0
 */
-int16_t Army_Strength_Random_Difference__NIU(int16_t player1_idx, int16_t player2_idx)
+int16_t Fleet_Comparison(int16_t player1_idx, int16_t player2_idx)
 {
     int32_t percent_difference = 0;
     int32_t player2_value = 0;
     int32_t player1_value = 0;
-    int16_t random_range = 0;  // _SI_
+    int16_t random_range = 0;
 
     player1_value = _players[player1_idx].astrologer.army_strength;
 
@@ -7443,18 +6719,18 @@ int16_t Army_Strength_Random_Difference__NIU(int16_t player1_idx, int16_t player
 }
 
 
-// WZD o88p06
+// WZD o088p06
 // sub_74F4A()
 /*
-NIU  nothing in WIZARDS.EXE calls it (its thunk, sub_34C29, has no callers)
-the same as Army_Strength_Random_Difference__NIU(), on empire_mini_pops - except that only player2's value is capped and kept from 0
+OGBUG: dead code -- nothing in WIZARDS.EXE calls it (its thunk, sub_34C29, has no callers)
+the same as Fleet_Comparison(), on empire_mini_pops - except that only player2's value is capped and kept from 0
 */
-int16_t Population_Random_Difference__NIU(int16_t player1_idx, int16_t player2_idx)
+int16_t Population_Comparison(int16_t player1_idx, int16_t player2_idx)
 {
     int32_t percent_difference = 0;
     int32_t player2_value = 0;
     int32_t player1_value = 0;
-    int16_t random_range = 0;  // _SI_
+    int16_t random_range = 0;
 
     player1_value = _players[player1_idx].empire_mini_pops;  /* asm: cwd - read as signed */
 

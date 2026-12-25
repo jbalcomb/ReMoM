@@ -6,7 +6,7 @@
 - the `__WIP` / `__STUB` name suffixes;
 - open entries in [stub_wip_todo.md](../@TODO/stub_wip_todo.md) that no longer match the code.
 
-It measures progress on [PLAN-Marker-Cleanup.md](../@AI_Plans/PLAN-Marker-Cleanup.md). Each function on that plan's ToDo list gets one run of [Standard-Cleanup.md](Standard-Cleanup.md).
+It measured progress on [PLAN-Marker-Cleanup.md](../@AI_Plans/PLAN-Marker-Cleanup.md), which is complete; run it after a function's [Standard-Cleanup.md](Standard-Cleanup.md) pass to check that no new open marker was left behind.
 
 ```bash
 cd /c/STU/devel/ReMoM
@@ -32,3 +32,9 @@ python3 tools/marker_scan.py --out DIR    # somewhere else
 | `todo_status.tsv` | each open `stub_wip_todo.md` entry, marked `open`, `renamed-unticked` or `not-found` |
 
 The categories are heuristics: they sort the work, they don't do it. "Untagged BUG" means nobody has checked that note against the asm yet. It does not mean the original game has a bug there.
+
+A marker counts as dealt with in these cases:
+- a BUG / BUGBUG note with `OGBUG` or `REBUG` within three lines is "tagged";
+- a BUG / DEDU / WTF note with a `/* CLAUDE */` note within three lines is "answered by CLAUDE note" (Standard-Cleanup.md step 8); for a TODO the CLAUDE note must be on the same or the next line;
+- a commented-out `// TODO` original is "ported (REBUG below)" when a REBUG within 60 lines below it names an identifier from the TODO line;
+- a run of commented-out `// ... TODO` lines headed by a `/* CLAUDE */` line is "commented-out scratch, answered by CLAUDE note above".

@@ -70,6 +70,9 @@ branch (line numbers are intentionally omitted; they drift with every edit).
 | `wait_screen` | `wait_screen NAME [timeout]` | block until `current_screen == scr_NAME`; times out (default 30s) and advances with a `WARN` |
 | `wait_turn` | `wait_turn N [timeout]` | block until the strategic turn `_turn >= N`; same timeout behavior |
 | `wait_field` | `wait_field Screen.Alias [timeout]` | block until a field covers that named point; same timeout behavior |
+| `snapshot_at_stage` | `snapshot_at_stage N NAME [timeout]` | block until the conquest/win/lose/return animation stage `m_conquest_anim_stage >= N`, then write the displayed screen to `NAME.bmp` (8-bit, 320×200, current palette) in the working directory on the same tick; same timeout behavior |
+| `wait_stage_below` | `wait_stage_below N [timeout]` | block until `m_conquest_anim_stage < N`: the next ovr093 animation has reset the shared counter (e.g. Return after Conquest), so a following `snapshot_at_stage` can't fire on the previous animation's count; same timeout behavior |
+| `snapshot` | `snapshot NAME` | write the page on screen to `NAME.bmp` (8-bit, 320×200, current palette) in the working directory, now |
 | `key` | `key K` | press one key (single char) |
 | `escape` | `escape` | press Escape |
 | `enter` | `enter` | press Enter |
@@ -182,7 +185,7 @@ The field-catalog instrumentation is live in an `STU_CLOG` build (Debug, or `-DR
 `REMOM_CLOG_FIELDS=1` and `Clog_Field_Added` / `Dump_Fields_CSV` in [Fields.c](../../MoX/src/Fields.c) write
 `FIELDADD` / `FIELDSNAPSHOT` rows to `remom_clog_fields.tsv`. The interception macros that capture each call site's
 `__FILE__:__LINE__` are in [Fields.h](../../MoX/src/Fields.h), and `s_Field` is
-byte-offset-faithful to the disassembly ([Fields.h:90-154](../../MoX/src/Fields.h#L90-L154)) — so the
+byte-offset-faithful to the disassembly ([Fields.h:87-151](../../MoX/src/Fields.h#L87-L151)) — so the
 name association must live in a **debug-only shadow array keyed by field index**, never a new field in
 `s_Field`. The rows also let the catalog be regenerated for screens not yet captured.
 
@@ -195,8 +198,10 @@ scene breaks when timing drifts. Replace them with waits that block on real game
 | Verb | Syntax | Blocks until | Backing global |
 |---|---|---|---|
 | `wait_screen` | `wait_screen NAME` | `current_screen == scr_NAME` | [`current_screen`, MOX_T4.h:61](../../MoX/src/MOX_T4.h#L61) |
-| `wait_turn` | `wait_turn N` | `_turn >= N` | [`_turn`, MOM_DAT.h:4235](../../MoX/src/MOM_DAT.h#L4235) |
+| `wait_turn` | `wait_turn N` | `_turn >= N` | [`_turn`, MOM_DAT.h:4200](../../MoX/src/MOM_DAT.h#L4200) |
 | `wait_field` | `wait_field SCREEN.ALIAS` | that field is registered and hittable | `p_fields[]` scan |
+| `snapshot_at_stage` | `snapshot_at_stage N NAME` | `m_conquest_anim_stage >= N`, then writes `NAME.bmp` | [`m_conquest_anim_stage`, CONQUEST.c:169](../../MoM/src/CONQUEST.c#L169) |
+| `wait_stage_below` | `wait_stage_below N` | `m_conquest_anim_stage < N` | [`m_conquest_anim_stage`, CONQUEST.c:169](../../MoM/src/CONQUEST.c#L169) |
 
 `NAME` maps to `e_SCREENS` in [MoM/src/MOM_SCR.h](../../MoM/src/MOM_SCR.h) (`scr_Main_Menu_Screen`,
 `scr_Main_Screen`, `scr_Magic_Screen`, …). Each state-aware wait needs a **timeout** so a script that

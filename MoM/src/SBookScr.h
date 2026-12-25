@@ -25,19 +25,19 @@ extern "C" {
 */
 
 // WZD o134p01
-// PRIVATE  void Spell_Screen_Load(void);
+// PRIVATE  void Load_Spellbook_Screen(void);
 
 // WZD o134p02
-void Spellbook_Screen_Draw(void);
+void Draw_Spellbook_Screen(void);
 
 // WZD o134p03
 void Spellbook_Screen(void);
 
 // WZD o134p04
-int16_t Cast_Spell_Overland_Do(int16_t player_idx, int16_t spell_idx, int16_t spellbook_page_spell_index);
+int16_t Start_Overland_Spell(int16_t player_idx, int16_t spell_idx, int16_t spellbook_page_spell_index);
 
 // WZD o134p05
-void Questionable_Spell_Cast(int16_t spell_idx, int16_t * confirm_result);
+void Confirm_Spell_Cast(int16_t spell_idx, int16_t * confirm_result);
 
 // WZD o134p06
 void Full_Draw_Main_Screen(void);
@@ -46,20 +46,20 @@ void Full_Draw_Main_Screen(void);
 void Dissolve_Main_Screen(void);
 
 // WZD o134p08
-void Fizzle_Notification(int16_t player_idx, int16_t counter_player_idx, int16_t spell_idx, char * counter_spell_name);
+void Fizzle_Spell_Popup(int16_t player_idx, int16_t counter_player_idx, int16_t spell_idx, char * counter_spell_name);
 
 // WZD o134p09
 // sub_B9D14()
-void Load_City_Enchantment_Music(int16_t spell_idx, int16_t good_bad);
+void Load_City_Spell_Music(int16_t spell_idx, int16_t good_bad);
 
 // WZD o134p10
-int16_t Spell_Animation_Load_Graphics(int16_t spell_idx);
+int16_t Load_Spell_Anim(int16_t spell_idx);
 
 // WZD o134p11
-void Spell_Animation_Load_Sound_Effect(int16_t spell_idx);
+void Load_Spell_Sound(int16_t spell_idx);
 
 // WZD o134p12
-void Spell_Animation_Screen(int16_t wx, int16_t wy, int16_t wp);
+void Play_Spell_Anim(int16_t wx, int16_t wy, int16_t wp);
 
 
 

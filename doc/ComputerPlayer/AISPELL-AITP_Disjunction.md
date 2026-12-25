@@ -59,7 +59,7 @@ int16_t AITP_Disjunction(int16_t * targeted_player_idx, int16_t * targeted_spell
 
 ### The score matrix
 
-`int8_t target_spell_scores[6][25]` — one row per player (0..5), one column per overland enchantment. The enchantment constants (`ETERNAL_NIGHT=0`, `EVIL_OMENS=1`, …, `AWARENESS=0x17`) **are** the column indices `0..23` ([MOM_DEF.h:1361-1384](../../MoX/src/MOM_DEF.h#L1361-L1384)) — the same enum that indexes `_players[].Globals[]` — so `target_spell_scores[wiz][ENCHANT]` lines up 1:1 with the asm's `var_9E + wiz*25 + slot` (the asm stores to sequential slots `0..23` in check order, which equals the enum value). A score is written only if that opponent has the enchantment active.
+`int8_t target_spell_scores[6][25]` — one row per player (0..5), one column per overland enchantment. The enchantment constants (`ETERNAL_NIGHT=0`, `EVIL_OMENS=1`, …, `AWARENESS=0x17`) **are** the column indices `0..23` ([MOM_DEF.h:1358-1381](../../MoX/src/MOM_DEF.h#L1358-L1381)) — the same enum that indexes `_players[].Globals[]` — so `target_spell_scores[wiz][ENCHANT]` lines up 1:1 with the asm's `var_9E + wiz*25 + slot` (the asm stores to sequential slots `0..23` in check order, which equals the enum value). A score is written only if that opponent has the enchantment active.
 
 ## How it's reached
 
@@ -70,7 +70,7 @@ int16_t AITP_Disjunction(int16_t * targeted_player_idx, int16_t * targeted_spell
 
 ## Code walk
 
-Line refs are production [AISPELL.c](../../MoM/src/AISPELL.c); the authority is `IDK_AITP_Disjunction__STUB.asm`. Realm codes: `sbr_Nature=0, sbr_Sorcery=1, sbr_Chaos=2, sbr_Life=3, sbr_Death=4` ([MOM_DAT.h:732-736](../../MoX/src/MOM_DAT.h#L732-L736)).
+Line refs are production [AISPELL.c](../../MoM/src/AISPELL.c); the authority is `IDK_AITP_Disjunction__STUB.asm`. Realm codes: `sbr_Nature=0, sbr_Sorcery=1, sbr_Chaos=2, sbr_Life=3, sbr_Death=4` ([MOM_DAT.h:723-727](../../MoX/src/MOM_DAT.h#L723-L727)).
 
 ### Clear the matrix ([3350-3356](../../MoM/src/AISPELL.c#L3350-L3356))
 
@@ -175,7 +175,7 @@ The nominal weights include several `≥128` values (`200`, `250`); as signed by
 
 ## Companion — `Overland_Enchantment_Spell_Index` (slot → spell ID)
 
-`AITP_Disjunction` returns an enchantment **slot** (`*targeted_spell_idx`, 0..23); the caller must turn that back into a `spl_*` **spell ID** to look up the full `spell_data_table[]` record (for dispel difficulty and the fizzle notification). That inverse map is `Overland_Enchantment_Spell_Index` ([OverSpel.c:1988-2022](../../MoM/src/OverSpel.c#L1988-L2022), renamed from `IDK_Get_Global_Enchant_Index__STUB`; authority `…\ovr135\IDK_Get_Global_Enchant_Index__STUB.asm`). It is called by `Cast_Spell_Overland` immediately after the AI picker returns ([OverSpel.c:1862](../../MoM/src/OverSpel.c#L1862)) — not by `AITP_Disjunction` itself.
+`AITP_Disjunction` returns an enchantment **slot** (`*targeted_spell_idx`, 0..23); the caller must turn that back into a `spl_*` **spell ID** to look up the full `spell_data_table[]` record (for dispel difficulty and the fizzle notification). That inverse map is `Overland_Enchantment_Spell_Index` ([OverSpel.c:1988-2022](../../MoM/src/OverSpel.c#L1988-L2022), renamed from `IDK_Get_Global_Enchant_Index__STUB`; authority `…\ovr135\IDK_Get_Global_Enchant_Index__STUB.asm`). It is called by `Cast_Spell_Overland` immediately after the AI picker returns ([OverSpel.c:1858](../../MoM/src/OverSpel.c#L1858)) — not by `AITP_Disjunction` itself.
 
 It is a flat 24-case `switch` (slot constant → `spl_*`), **1:1 with the asm jump table** `off_BCC31`, which lists the 24 targets in case order `0..23` with no gaps or reordering:
 

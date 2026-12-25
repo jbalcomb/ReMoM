@@ -92,14 +92,14 @@ is not a boat
 ### HELP
 
 // _help_entries[(11 + (display_index + itr))]
-// &_help_entries.help_11 + ((display_index + itr) * sizeof(struct s_HELP_FIELD)))
-*((int16_t *)&_help_entries.help_11 + ((display_index + itr) * sizeof(struct s_HELP_FIELD))) = ST_UNDEFINED;
+// &_help_entries.help_11 + ((display_index + itr) * sizeof(struct s_HELP_ENTRY)))
+*((int16_t *)&_help_entries.help_11 + ((display_index + itr) * sizeof(struct s_HELP_ENTRY))) = ST_UNDEFINED;
 
 mov     [bx-4418h], ax
 mov     _help_entries.entry_idx+6Eh)+bx], ax
 dseg:BB7A 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+_help_entries s_HELP_ENTRY 32h dup(<0>)
-(_help_entries[0x6E] + ( (uv_specials_list_index + itr) * (sizeof(struct s_HELP_FIELD)) )) = ...
-*((int16_t *)&_help_entries.help_11 + ((display_index + itr) * sizeof(struct s_HELP_FIELD))) = ...
+(_help_entries[0x6E] + ( (uv_specials_list_index + itr) * (sizeof(struct s_HELP_ENTRY)) )) = ...
+*((int16_t *)&_help_entries.help_11 + ((display_index + itr) * sizeof(struct s_HELP_ENTRY))) = ...
 
 
 

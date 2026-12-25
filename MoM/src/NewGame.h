@@ -46,14 +46,14 @@ enum e_Newgame_Screens
 #define NATURE_BOOK_PICTS            6
 #define DEATH_BOOK_PICTS             9
 #define CHAOS_BOOK_PICTS            12
-/* Select Wizard / Select Picture (Newgame_Screen_1() / _2()): two columns of wizard buttons, 7 rows each; the right column adds Custom on Select Wizard */
+/* Select Wizard / Select Picture (Wizard_Select_Screen() / _2()): two columns of wizard buttons, 7 rows each; the right column adds Custom on Select Wizard */
 #define NUM_WIZARD_PRESETS          15  /* _wizard_presets_table[] and the wizard buttons: 14 wizards + Custom */
 #define NUM_PRESET_WIZARDS          14
 #define CUSTOM_WIZARD_IDX           14
 #define WIZARD_COLUMN_ROWS           7
 #define RIGHT_COLUMN_ROWS_CUSTOM     8
-#define WIZARD_NAME_INPUT_MAX       10  /* characters typed on Newgame_Screen_3() */
-/* Custom wizard creation (Newgame_Screen_4()) */
+#define WIZARD_NAME_INPUT_MAX       10  /* characters typed on Wizard_Name_Screen() */
+/* Custom wizard creation (Wizard_Creation_Screen()) */
 #define CUSTOM_WIZARD_PICKS         11
 #define MAX_SPECIAL_ABILITIES        6  /* "You may not select more than 6 special abilities" */
 #define NUM_TWO_PICK_ABILITIES       5  /* the picklist slots of the abilities that cost 2 picks */
@@ -61,7 +61,7 @@ enum e_Newgame_Screens
 #define MYRRAN_PICK_COST             3
 #define MYRRAN_PICKLIST_SLOT         7  /* wsa_picklist_order[7] == wsa_Myrran */
 #define NUM_NEWGAME_SCREEN_4_HELP_ENTRIES  25
-/* NEWG_PickError: which warning Newgame_Screen_4() shows */
+/* NEWG_PickError: which warning Wizard_Creation_Screen() shows */
 #define PICK_ERROR_NONE                0
 #define PICK_ERROR_PICKS_LEFT          1  /* "You need to make all your picks before you can continue" */
 #define PICK_ERROR_TOO_MANY_ABILITIES  2  /* "You may not select more than 6 special abilities" */
@@ -69,7 +69,7 @@ enum e_Newgame_Screens
 #define PICK_ERROR_LIFE_AND_DEATH      4  /* "You can not select both Life and Death magic" */
 #define PICK_ERROR_NO_PICKS_LEFT       5  /* "You have already made all your picks" */
 #define PICK_ERROR_NOT_ENOUGH_PICKS    6  /* "You don't have enough picks left to make this selection. You need 2 picks" */
-/* NEWG_PickError on Select Spells (Newgame_Screen_5()) - its own two codes */
+/* NEWG_PickError on Select Spells (Spell_Select_Screen()) - its own two codes */
 #define SPELL_PICK_ERROR_PICKS_LEFT    1  /* "You need to make all your picks before you can continue" */
 #define SPELL_PICK_ERROR_SECTION_FULL  2  /* "You have no picks left in this area, to deselect click on a selected item" */
 /* Select Spells: s_Init_Base_Spells.spells[] holds 10 common, 2 uncommon and 1 rare pick; each rarity is a 2 x 5 grid of spell labels */
@@ -212,6 +212,8 @@ extern "C" {
 
 // MGC  dseg:8EA4
 extern int16_t NEWG_Clicked_Race;
+// MGC dseg:52FC
+extern int16_t main_menu_forced_selection;
 
 
 /*
@@ -219,131 +221,121 @@ extern int16_t NEWG_Clicked_Race;
     ovr050
 */
 
-// MGC  o50p01
-// void Newgame_Control(void);
-/* HACK */  int16_t Newgame_Control(void);
+// MGC o050p01
+// void Start_New_Game(void);
+/* HACK */  int16_t Start_New_Game(void);
 
-// MGC o50p02
-void GAME_WizardsLaunch(int16_t save_gam_idx);
+// MGC o050p02
+void Run_Game_Program(int16_t save_gam_idx);
 
-// MGC  o50p03
-// Load_Screen()
+// MGC o050p03
+void Mainmenu_Load_Screen(void);
 
-// MGC  o50p04
-// Load_Screen_Draw()
+// MGC o050p04
+void Draw_Mainmenu_Load_Screen(void);
 
-// MGC  o50p05
-int16_t Newgame_Screen_0(void);
+// MGC o050p05
+int16_t Newgame_Screen(void);
 
-// MGC  o50p06
-void Newgame_Screen_0_Draw(void);
+// MGC o050p06
+void Draw_Newgame_Screen(void);
 
-// MGC  o50p07
+// MGC o050p07
 void Randomize_Book_Heights(void);
 
-// MGC  o50p08
-// int16_t Newgame_Screen_1__WIP(void);
-int16_t Newgame_Screen_1(void);
+// MGC o050p08
+int16_t Wizard_Select_Screen(void);
 
-// MGC  o50p09
-void Newgame_Screen_1_2_Draw(void);
+// MGC o050p09
+void Draw_Wizard_Select_Screen(void);
 
-// MGC  o50p10
-// int16_t Newgame_Screen_2__WIP(void);
-int16_t Newgame_Screen_2(void);
+// MGC o050p10
+int16_t Picture_Select_Screen(void);
 
-// MGC  o50p11
-// int16_t Newgame_Screen_3__WIP(void);
-int16_t Newgame_Screen_3(void);
+// MGC o050p11
+int16_t Wizard_Name_Screen(void);
 
-// MGC  o50p12
-// void Newgame_Screen_3_Draw__WIP(void);
-void Newgame_Screen_3_Draw(void);
+// MGC o050p12
+void Draw_Wizard_Name_Screen(void);
 
-// MGC  o50p13
-// int16_t Newgame_Screen_7__WIP(void);
-int16_t Newgame_Screen_7(void);
+// MGC o050p13
+int16_t Flag_Screen(void);
 
-// MGC  o50p14
-// void Newgame_Screen_7_Draw__WIP(void);
-void Newgame_Screen_7_Draw(void);
+// MGC o050p14
+void Draw_Flag_Screen(void);
 
-// MGC  o50p15
-// int16_t Newgame_Screen_6__WIP(void);
-int16_t Newgame_Screen_6(void);
+// MGC o050p15
+int16_t Race_Selection_Screen(void);
 
-// MGC  o50p16
-void Newgame_Screen_6_Draw(void);
+// MGC o050p16
+void Draw_Race_Select_Screen(void);
 
-// MGC  o50p17
+// MGC o050p17
 void Draw_Special_Abilities_String(void);
 
-// MGC  o50p18
-// void NEWG_DrawDefShelf__WIP(int16_t wizard_id);
+// MGC o050p18
 void Draw_Default_Bookshelf(int16_t wizard_id);
 
-// MGC  o50p19
-// int16_t Newgame_Screen_4__WIP(void);
-int16_t Newgame_Screen_4(void);
+// MGC o050p19
+int16_t Wizard_Creation_Screen(void);
 
-// MGC  o50p20
-// void Newgame_Screen_4_Draw__WIP(void);
-void Newgame_Screen_4_Draw(void);
+// MGC o050p20
+void Draw_Wizard_Creation_Screen(void);
 
-// MGC  o50p21
-int16_t Newgame_Screen_5(void);
+// MGC o050p21
+int16_t Spell_Select_Screen(void);
 
-// MGC  o50p22
-void Newgame_Screen_5_Spell_Fields(void);
+// MGC o050p22
+void Add_Spell_Select_Fields(void);
 
-// MGC  o50p23
-void Newgame_Screen_5_Draw(void);
+// MGC o050p23
+void Draw_Spell_Select_Screen(void);
 
-// MGC  o50p24
-void Newgame_Screen_5_Draw_Spells(void);
+// MGC o050p24
+void Draw_Spell_Select_List(void);
 
-// MGC  o50p25
-void Human_Player_Wizard_Profile(int16_t wizard_id);
+// MGC o050p25
+void Copy_Preset_Wizard(int16_t wizard_id);
 
-// MGC  o50p26
+// MGC o050p26
 // Fade_Out()
 
-// MGC  o50p27
+// MGC o050p27
 // VGA_Fade_In()
 
-// MGC  o50p28
-// Set_Load_Screen_Help_List_MGC()
+// MGC o050p28
+void Set_Mainmenu_Load_Screen_Help_List(void);
 
-// MGC  o50p29
-void Set_Newgame_Screen_0_Help_List(void);
+// MGC o050p29
+void Set_Newgame_Options_Screen_Help_List(void);
 
-// MGC  o50p30
-void Set_Newgame_Screen_7_Help_List(void);
+// MGC o050p30
+void Set_Flag_Screen_Help(void);
 
-// MGC  o50p31
-void Set_Newgame_Screen_2_Help_List(void);
+// MGC o050p31
+void Set_Picture_Select_Screen_Help_List(void);
 
-// MGC  o50p32
-void Set_Newgame_Screen_1_Help_List(int16_t has_custom);
+// MGC o050p32
+void Set_Wizard_Select_Screen_Help_List(int16_t has_custom);
 
-// MGC  o50p33
-void Set_Newgame_Screen_4_Help_List(void);
+// MGC o050p33
+void Set_Wizard_Creation_Screen_Help_List(void);
 
-// MGC  o50p34
-void Set_Newgame_Screen_6_Help_List(void);
+// MGC o050p34
+void Set_Race_Select_Screen_Help_List(void);
 
-// MGC  o50p35
+// MGC o050p35
 // void String_List_Builer(int16_t * List_Size, int16_t Total, char * Dest);
 void Add_Comma_Or_And_MGC(int16_t * size, int16_t count, char * list);
 
-// MGC o50p36
-void s01p12_empty_function_MGC(void);
+// MGC o050p36
+void s001p12_empty_function_MGC(void);
 
-// MGC o50p37
-void s01p11_empty_function_MGC(void);
+// MGC o050p37
+void s001p11_empty_function_MGC(void);
 
-// MGC o50p38
-void PageFlip_FX_MGC(void);
+// MGC o050p38
+void Toggle_Pages_Effect_MGC(void);
 
 
 

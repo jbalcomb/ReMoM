@@ -1,4 +1,5 @@
 
+#include "Keyboard.h"  /* Keyboard_Status() */  /* CLAUDE */
 #include "Mouse.h"
 #include "MOX_DEF.h"
 #include "MOX_TYPE.h"
@@ -7,7 +8,7 @@
 #include "random.h"  /* g_random_call_count for CALL_TRACE */
 
 #include "../../platform/include/Platform.h"
-#include "../../platform/include/Platform_Perf.h"  /* CLAUDE: FR5a tick-aware accounting hook */
+#include "../../platform/include/Platform_Perf.h"
 #include "../../STU/src/STU_LOG.h"  /* CALL_TRACE */
 
 #include <stdbool.h>
@@ -22,7 +23,6 @@ void Release_Time_Seconds(uint32_t delay);
 #define DELAY_EVENT_HANDLE_LIMIT    12500
 #define DELAY_MOUSE_UPDATE_LIMIT    20000
 
-/* CLAUDE */  /* asm Release_Time: cmp ax, 4 / jns @@Done1 - the OG ends every wait after at most 4 BIOS ticks (OGBUG #333) */
 #define RELEASE_TIME_MAX_TICKS      4
 
 static uint64_t delay_start;
@@ -30,79 +30,56 @@ static uint64_t delay_start;
 static uint64_t timer_ticks_mark_time;
 static uint64_t timer_frame_count;
 
+// WZD dseg:71E4
+/* OGBUG: nothing writes it -- always 1 */
+int16_t wait_ticks_or_input_enabled = 1;
+
 /* -------------------------------------------------------------------------- */
 
 
-// WZD s02p01
-// ui_delay_prepare()
+// WZD s002p01
 void Mark_Time(void)
 {
     TRACE_ENTER();
     timer_ticks_mark_time = Platform_Get_Millies();
-
     delay_start = Read_System_Clock_Timer();
     TRACE_EXIT();
 }
 
-// WZD s02p02
-// uint32_t Time_Passed(void);
-// ; Unused in MoM
-// ; returns the amount of counter increments since
-// ; the last call to CLK_SaveCounter
-// ; int __far Time_Passed_(void)
-// proc Time_Passed_ far
-// push    es
-// mov     ax, 0
-// mov     es, ax
-// assume es:nothing
-// mov     ax, [es:46Ch]
-// sub     ax, [word ptr CLK_BIOS_Counter]
-// pop     es
-// assume es:nothing
-// retf
-// endp Time_Passed_
-// MoO2
-// Time_Passed_ proc near
-// push    esi
-// mov     esi, 46Ch
-// lodsd
-// sub     eax, timerticks_dw17C5DC        ; SAR: file_animation_opened_flag
-// pop     esi
-// retn
-// Time_Passed_ endp
+// WZD s002p02
+/*
+returns the BIOS timer ticks (18.2 Hz) passed since the last Mark_Time(), low word only
+OGBUG: dead code -- no caller
+*/
+int16_t Time_Passed(void)
+{
+    /* HACK */  /* the BIOS tick count at 0000:046Ch, counted from Platform_Get_Millies() in 55 ms ticks; timer_ticks_mark_time is Mark_Time()'s copy of it */
+    return (int16_t)((uint16_t)(Platform_Get_Millies() / PLATFORM_MILLISECONDS_PER_FRAME) - (uint16_t)(timer_ticks_mark_time / PLATFORM_MILLISECONDS_PER_FRAME));
+}
 
 
-// WZD s02p03
-// ui_delay_ticks_or_click()
-// 110 calls-sites, return-value never used?  bool Release_Time(int ticks)
+// WZD s002p03
+/* Original had two loops: a bare busy-wait (no event processing, ~55ms dead time) followed by a frame-cap loop that only ran once. */
+/* Replaced with a single loop that processes events and updates the cursor during the wait, so the mouse stays responsive. */
 void Release_Time(int ticks)
 {
-    /* CLAUDE */  /* Original had two loops: a bare busy-wait (no event processing, ~55ms dead time) followed by a frame-cap loop that only ran once. */
-    /* CLAUDE */  /* Replaced with a single loop that processes events and updates the cursor during the wait, so the mouse stays responsive. */
-
     uint64_t tick_end;
-
     TRACE_ENTER();
-
     tick_end = timer_ticks_mark_time + (ticks * PLATFORM_MILLISECONDS_PER_FRAME);  /* ~ IBM-PC - 55 ms per BIOS timer tick */
 
-    /* OGBUG  #333  asm: sub ax, [CLK_BIOS_Counter] / js @@Done1 / cmp ax, 4 / jns @@Done1 / sub ax, [bp+ticks] / js loc_14881 - the wait also ends once 4 ticks have passed since Mark_Time(), so
-              any wait longer than 4 ticks (~0.22 s) is cut to 4: Call_Lightning_Turn's 12, the diplomacy portrait fade's 30, Screen_Conquest's 6 */
-    /* CLAUDE */  /* replicates the OG cap */
+    /* OGBUG:   the wait also ends once 4 ticks have passed since Mark_Time(), so any wait longer than 4 ticks (~0.22 s) is cut to 4: Call_Lightning_Turn's 12, the diplomacy portrait fade's 30, Screen_Conquest's 6 */
+    /* HACK */  /* replicates the OG cap */
     if(tick_end > (timer_ticks_mark_time + (RELEASE_TIME_MAX_TICKS * PLATFORM_MILLISECONDS_PER_FRAME)))
     {
         tick_end = (timer_ticks_mark_time + (RELEASE_TIME_MAX_TICKS * PLATFORM_MILLISECONDS_PER_FRAME));
     }
-
-/* CLAUDE */  { uint64_t perf_wait_begin_ms = Platform_Get_Millies();
-
+    { uint64_t perf_wait_begin_ms = Platform_Get_Millies();
     while(Platform_Get_Millies() < tick_end)
     {
-        /* CLAUDE */  Platform_Pump_Events();  /* pumps events AND refreshes cursor (polls OS position, redraws only if moved) */
+        Platform_Pump_Events();  /* pumps events AND refreshes cursor (polls OS position, redraws only if moved) */
         Platform_Sleep_Millies(1);
     }
-
-    /* CLAUDE: FR5a tick-aware accounting (doc/@AI_Plans/PRD-Performance-Management.md).
+    /* FR5a tick-aware accounting (doc/@AI_Plans/PRD-Performance-Management.md).
      *
      * MEASUREMENT ONLY -- this reports, it does not change pacing.  The wait above is untouched:
      * same condition, same loop body, same exit.  Two clock reads and one call are added around it.
@@ -117,14 +94,63 @@ void Release_Time(int ticks)
      * unchanged.  Subtracting a nominal ticks * 55 ms there would invent a hold that never
      * happened and relabel a real overrun as idle.  Measured elapsed is ~0 in that case, which is
      * the truth. */
-/* CLAUDE */  Perf_Note_Release_Time(ticks, Platform_Get_Millies() - perf_wait_begin_ms); }
-
+    Perf_Note_Release_Time(ticks, Platform_Get_Millies() - perf_wait_begin_ms); }
     timer_frame_count += ticks;
-
     TRACE_EXIT();
 }
 
-// ui_delay_us_or_click()
+
+// WZD s002p04
+/*
+waits until 'ticks' BIOS timer ticks have passed since Mark_Time(), or a key is pressed, or a mouse button is pressed or was clicked
+gives up when the count reads out of range (negative, or 400 ticks / ~22 s or more)
+OGBUG: dead code -- no caller
+OGBUG: reads the BIOS tick count from segment BX (whatever Mouse_Buffer2() left there) instead of segment 0, so on DOS the count it compares is not the timer
+*/
+void Release_Time_Or_Input(int16_t ticks)
+{
+    int32_t ticks_passed = 0;
+
+    if(wait_ticks_or_input_enabled == 0) { return; }
+
+    do
+    {
+        if(Keyboard_Status() != 0) { return; }
+
+        if((Mouse_Button() != 0) || (Mouse_Buffer2() != 0)) { return; }
+
+        /* HACK */  /* the BIOS tick count at 0000:046Ch, counted from Platform_Get_Millies() in 55 ms ticks; timer_ticks_mark_time is Mark_Time()'s copy of it */
+        ticks_passed = (int32_t)((Platform_Get_Millies() / PLATFORM_MILLISECONDS_PER_FRAME) - (timer_ticks_mark_time / PLATFORM_MILLISECONDS_PER_FRAME));
+
+        if(ticks_passed < 0) { return; }
+
+        if((ticks_passed >> 16) != 0) { return; }
+
+        if((int16_t)ticks_passed < 0) { return; }
+
+        if((int16_t)ticks_passed >= 400) { return; }
+
+    } while((int16_t)ticks_passed < ticks);
+
+}
+
+
+// WZD s002p05
+/*
+waits out the vertical retrace in progress, if any, then waits for the next one to begin
+*/
+void Wait_For_Vsync(void)
+{
+    /* HACK */  /* asm: in al, 3DAh / and al, 8 -- two polls of the VGA input status register (bit 3 = in vertical retrace); stands in as a wait for the start of the next 70.086 Hz retrace period, 14268 microseconds */
+    uint64_t next_retrace_micros = 0;
+
+    next_retrace_micros = (((Platform_Get_Micros() / 14268) + 1) * 14268);
+
+    while(Platform_Get_Micros() < next_retrace_micros) { }
+
+}
+
+
 void Release_Time_Seconds(uint32_t delay)
 {
     bool pressed;
@@ -134,92 +160,60 @@ void Release_Time_Seconds(uint32_t delay)
     uint32_t mouse_time;
     int32_t diff;
     uint32_t now;
-
     pressed = false;
     handled = false;
     mx = pointer_x;
     my = pointer_y;
-
     mouse_time = (uint32_t)Read_System_Clock_Timer();
-
     while(1)
     {
-
         now = (uint32_t)Read_System_Clock_Timer();
-
-        diff = (int32_t)(now - delay_start);  // TODO  DEDU  why/how diff data type of mouse_time, now, diff, delay, Read_System_Clock_Timer()
-
+        diff = (int32_t)(now - delay_start);
         if(
             (diff < 0)
             ||
-#pragma warning(suppress : 4018)  // TODO  signed/unsigned mismatch
+#pragma warning(suppress : 4018)  // TODO  signed/unsigned mismatch  /* CLAUDE */  /* diff is >= 0 here (the test above), so comparing it with the uint32_t delay is safe */
             (diff >= delay)
         )
         {
-
-            if(!handled)
-            {
-                Platform_Event_Handler();
-            }
-
+            if(!handled) { Platform_Event_Handler(); }
             return;
-
         }
-
-        if(diff < DELAY_EVENT_HANDLE_LIMIT)
-        {
-            continue;
-        }
-
+        if(diff < DELAY_EVENT_HANDLE_LIMIT) { continue; }
         Platform_Event_Handler();
         handled = true;
-
         if(!pressed)
         {
-            // ITRY  if(platform_mouse_button_status)
-            if(Mouse_Button())
-            {
-                pressed = true;
-            }
+            if(Mouse_Button()) { pressed = true; }
         }
         else
         {
-            // ITRY  if(!platform_mouse_button_status)
-            if(Mouse_Button())
-            {
-                return;
-            }
+            if(Mouse_Button()) { return; }
         }
-
         if(
             ((mx != pointer_x) || (my != pointer_y))  /* mouse moved? pointer_x,y got updated in Platform_Event_Handler() */
             &&
-            ((now - mouse_time) > DELAY_MOUSE_UPDATE_LIMIT)  /* 20,000 whats? */
+            ((now - mouse_time) > DELAY_MOUSE_UPDATE_LIMIT)
             )
         {
-
             mouse_time = now;
-
-            Toggle_Pages_No_Draw_Fields();
-
+            End_Fade();
         }
-
     }
-
 }
 
 
 /*
     CLAUDE  HACK  GitHub issue #33.  Not in the asm.
 
-    Learn_Spell_Animation()'s 45-stage new-spell decode (WZD o118p06) and BigBook_PageTurn()'s 4 stages (WZD o118p11) have no Mark_Time() /
-    Release_Time() pair.  On the original each of their frames was paced by the VGA retrace waits in the display path: PageFlip_FX() (pfe_Default) calls
-    Apply_Palette() (WZD s21p01), which waits for a retrace before it looks at any color (cx starts at 0), then Toggle_Pages() |-> Page_Flip() (WZD
-    s28p04), which calls Wait_For_Vsync_ (WZD s02p05).  At least two 70.086 Hz retraces per frame.  ReMoM has neither wait, so these loops ran at the
+    Show_Off_Learned_Spell()'s 45-stage new-spell decode (WZD o118p06) and Turn_Big_Book_Page()'s 4 stages (WZD o118p11) have no Mark_Time() /
+    Release_Time() pair.  On the original each of their frames was paced by the VGA retrace waits in the display path: Toggle_Pages_Effect() (pfe_Default) calls
+    Refresh_Palette() (WZD s021p01), which waits for a retrace before it looks at any color (cx starts at 0), then Toggle_Pages() |-> Page_Flip() (WZD
+    s28p04), which calls Wait_For_Vsync_ (WZD s002p05).  At least two 70.086 Hz retraces per frame.  ReMoM has neither wait, so these loops ran at the
     host's present rate (none at all on Win32 GDI and windowless).
 
-    Putting the waits back in Page_Flip() and Apply_Palette() paces every screen, not just these two, so for now only these two loops are paced, here:
-    Mark_Retrace_Time() at the top of the frame, Release_Retrace_Time(2) after its PageFlip_FX().  The frame then lasts at least 2 retraces from the
+    Putting the waits back in Page_Flip() and Refresh_Palette() paces every screen, not just these two, so for now only these two loops are paced, here:
+    Mark_Retrace_Time() at the top of the frame, Release_Retrace_Time(2) after its Toggle_Pages_Effect().  The frame then lasts at least 2 retraces from the
     mark, whatever the host's present took.  The global change is kept as an experiment: doc/@AI_Plans/EXPERIMENT-Wait-For-Vsync.md.
 */
 /* VGA 320x200 (Mode Y) refreshes at 25.175 MHz / (800 * 449) = 70.086 Hz, one vertical retrace every 14268 microseconds */
@@ -251,10 +245,7 @@ void Release_Retrace_Time(int retraces)
             sleep_start = Platform_Get_Micros();
             Platform_Sleep_Millies(1);
             now = Platform_Get_Micros();
-            if((now - sleep_start) > longest_sleep_micros)
-            {
-                longest_sleep_micros = (now - sleep_start);
-            }
+            if((now - sleep_start) > longest_sleep_micros) { longest_sleep_micros = (now - sleep_start); }
         }
         else
         {

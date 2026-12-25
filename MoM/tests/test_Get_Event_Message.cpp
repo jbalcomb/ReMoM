@@ -42,7 +42,6 @@ extern char * m_event_message;
 
 extern int16_t lbxload_lbx_header_flag;
 extern FILE * lbxload_fptr;
-extern int64_t DBG_lbxload_fptr;
 #ifdef __cplusplus
 }
 #endif
@@ -70,7 +69,6 @@ protected:
             fclose(lbxload_fptr);
         }
         lbxload_fptr = NULL;
-        DBG_lbxload_fptr = 0;
         lbxload_lbx_header_flag = ST_FALSE;
     }
 

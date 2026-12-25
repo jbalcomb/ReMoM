@@ -1,4 +1,4 @@
-// STU_VOC_To_WAV: synthetic Creative Voice Files, converted and compared byte for byte with the WAVE file expected.
+// STU_VOC: synthetic Creative Voice Files, converted and compared byte for byte with the WAVE file expected.
 
 #include <gtest/gtest.h>
 
@@ -7,7 +7,7 @@
 #include <vector>
 
 extern "C" {
-#include "../src/STU_VOC_To_WAV.h"
+#include "../src/STU_VOC.h"
 }
 
 namespace {
@@ -35,7 +35,7 @@ uint32_t LE_32(const uint8_t * p)
 
 }  // namespace
 
-TEST(STU_VOC_To_WAV, SoundSilenceAndContinuationBlocks)
+TEST(STU_VOC, SoundSilenceAndContinuationBlocks)
 {
     const std::vector<uint8_t> blocks = {
         0x01, 0x05, 0x00, 0x00, 0x9C, 0x00, 0x80, 0x90, 0xA0,  // sound: time constant 156 (10000 Hz), 3 samples
@@ -48,7 +48,7 @@ TEST(STU_VOC_To_WAV, SoundSilenceAndContinuationBlocks)
     uint8_t * wav = nullptr;
     uint32_t wav_len = 0;
 
-    ASSERT_EQ(STU_VOC_To_WAV(voc.data(), (uint32_t)voc.size(), &wav, &wav_len), STU_VOC_TO_WAV_OK);
+    ASSERT_EQ(STU_VOC(voc.data(), (uint32_t)voc.size(), &wav, &wav_len), STU_VOC_TO_WAV_OK);
     ASSERT_EQ(wav_len, 44u + 8u);                              // 7 samples, padded to even
 
     EXPECT_EQ(0, memcmp(&wav[0], "RIFF", 4));
@@ -69,7 +69,7 @@ TEST(STU_VOC_To_WAV, SoundSilenceAndContinuationBlocks)
     free(wav);
 }
 
-TEST(STU_VOC_To_WAV, Signed16StereoRemovesTheBias)
+TEST(STU_VOC, Signed16StereoRemovesTheBias)
 {
     const std::vector<uint8_t> blocks = {
         0x01, 0x05, 0x00, 0x00, 0x9C, 0x00, 0x80, 0xFF, 0x00,  // silence level, top, bottom
@@ -101,7 +101,7 @@ TEST(STU_VOC_To_WAV, Signed16StereoRemovesTheBias)
     EXPECT_EQ(STU_VOC_To_WAV_Format(voc.data(), (uint32_t)voc.size(), 7, &wav, &wav_len), STU_VOC_TO_WAV_BAD_FORMAT);
 }
 
-TEST(STU_VOC_To_WAV, InfoDescribesTheFile)
+TEST(STU_VOC, InfoDescribesTheFile)
 {
     const std::vector<uint8_t> blocks = {
         0x01, 0x05, 0x00, 0x00, 0xA6, 0x00, 0x80, 0x90, 0xA0,  // time constant 166: 11111 Hz
@@ -123,26 +123,26 @@ TEST(STU_VOC_To_WAV, InfoDescribesTheFile)
     EXPECT_EQ(info.block_count, 3u);
 }
 
-TEST(STU_VOC_To_WAV, BadInputIsRejected)
+TEST(STU_VOC, BadInputIsRejected)
 {
     uint8_t * wav = (uint8_t *)1;
     uint32_t wav_len = 1;
     const uint8_t not_voc[40] = { 'R', 'I', 'F', 'F' };
 
-    EXPECT_EQ(STU_VOC_To_WAV(not_voc, sizeof(not_voc), &wav, &wav_len), STU_VOC_TO_WAV_BAD_HEADER);
+    EXPECT_EQ(STU_VOC(not_voc, sizeof(not_voc), &wav, &wav_len), STU_VOC_TO_WAV_BAD_HEADER);
     EXPECT_EQ(wav, nullptr);
     EXPECT_EQ(wav_len, 0u);
 
     std::vector<uint8_t> bad_check = Make_VOC({ 0x01, 0x03, 0x00, 0x00, 0x9C, 0x00, 0x80, 0x00 }, false);
     bad_check[24] ^= 0x01;
-    EXPECT_EQ(STU_VOC_To_WAV(bad_check.data(), (uint32_t)bad_check.size(), &wav, &wav_len), STU_VOC_TO_WAV_BAD_HEADER);
+    EXPECT_EQ(STU_VOC(bad_check.data(), (uint32_t)bad_check.size(), &wav, &wav_len), STU_VOC_TO_WAV_BAD_HEADER);
 
     std::vector<uint8_t> packed =Make_VOC({ 0x01, 0x03, 0x00, 0x00, 0x9C, 0x01, 0x80, 0x00 }, false);
-    EXPECT_EQ(STU_VOC_To_WAV(packed.data(), (uint32_t)packed.size(), &wav, &wav_len), STU_VOC_TO_WAV_UNSUPPORTED);
+    EXPECT_EQ(STU_VOC(packed.data(), (uint32_t)packed.size(), &wav, &wav_len), STU_VOC_TO_WAV_UNSUPPORTED);
 
     std::vector<uint8_t> overrun = Make_VOC({ 0x01, 0x40, 0x00, 0x00, 0x9C, 0x00, 0x80 }, false);
-    EXPECT_EQ(STU_VOC_To_WAV(overrun.data(), (uint32_t)overrun.size(), &wav, &wav_len), STU_VOC_TO_WAV_BAD_BLOCK);
+    EXPECT_EQ(STU_VOC(overrun.data(), (uint32_t)overrun.size(), &wav, &wav_len), STU_VOC_TO_WAV_BAD_BLOCK);
 
     std::vector<uint8_t> empty = Make_VOC({ 0x00 }, false);
-    EXPECT_EQ(STU_VOC_To_WAV(empty.data(), (uint32_t)empty.size(), &wav, &wav_len), STU_VOC_TO_WAV_NO_SOUND);
+    EXPECT_EQ(STU_VOC(empty.data(), (uint32_t)empty.size(), &wav, &wav_len), STU_VOC_TO_WAV_NO_SOUND);
 }

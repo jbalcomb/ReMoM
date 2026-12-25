@@ -25,6 +25,9 @@
 #
 # Re-captured after BQ wave 2 (AIMOVE.c 1:1 fixes, bq-M): probe_a.enemy_stack_count 95 -> 93; the other 58 fields and turn.rng_calls are unchanged.
 # Re-captured after Make_Move_Path 1:1 (AI move-path cache read + boxed search, 2026-11-10): probe_a.enemy_stack_count 93 -> 96; the other 58 fields are unchanged.
+# Re-captured when the pool's never-written memory became 0, as the OG's is (2026-12-23, PLAN-Static-Pool-Allocator.md, Phase 7): turn.rng_calls 1600 -> 1596,
+# probe_a.enemy_stack_count 97 -> 96.  The turn's AI_Evaluate_Continents() reads city_area_bits as a word map (its OGBUG in AIMOVE.c), mostly memory nothing
+# wrote, and cancels a unit's orders where the word is 0: with 0 there, as in the OG, more orders are cancelled than with the old 0xCC fill.
 
 # --- precondition: four kills, two heroes, records in the middle of _UNITS[] ---
 ai_dead.units_before = 842
@@ -86,15 +89,16 @@ dead[3].owner_after_turn = -1
 dead[3].wp_after_turn = 0
 
 # --- deaths inside the turn (characterization for seed 12345) ---
-turn.rng_calls = 1579
+# re-baselined 2026-12-05 after the Unit_Mana_Upkeep() REBUGs (CITYCALC.c): normal units no longer pay mana upkeep, so fewer AI units are disbanded
+turn.rng_calls = 1596
 turn.units_after = 843
-turn.dead_records_after = 18
-turn.killed_in_turn_wp_undefined = 4
+turn.dead_records_after = 9
+turn.killed_in_turn_wp_undefined = 5
 
 # --- probe (a): the Myrror kill counts as an enemy stack on Arcanus at its last square, with nothing else there ---
 probe_a.units_visited = 843
-probe_a.dead_units_visited = 18
-probe_a.dead_units_visited_wp_zero = 14
+probe_a.dead_units_visited = 9
+probe_a.dead_units_visited_wp_zero = 4
 probe_a.dead[3].has_enemy_stack = 1
 probe_a.dead[3].live_others_on_square = 0
 probe_a.dead[3].city_on_square = 0

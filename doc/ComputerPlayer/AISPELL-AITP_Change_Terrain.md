@@ -45,7 +45,7 @@ Restricting targets to desert/swamp is the spell's **intended** behavior (Change
 
 ## Code walk
 
-Line refs are production [AISPELL.c](../../MoM/src/AISPELL.c); the authority is `AITP_ChangeTerrain__WIP.asm`. World dims: `WORLD_WIDTH=60`, `WORLD_HEIGHT=40`, `WORLD_YMIN=0` ([MOM_DEF.h:271-272](../../MoX/src/MOM_DEF.h#L271-L272), [320](../../MoX/src/MOM_DEF.h#L320)).
+Line refs are production [AISPELL.c](../../MoM/src/AISPELL.c); the authority is `AITP_ChangeTerrain__WIP.asm`. World dims: `WORLD_WIDTH=60`, `WORLD_HEIGHT=40`, `WORLD_YMIN=0` ([MOM_DEF.h:270-271](../../MoX/src/MOM_DEF.h#L270-L271), [319](../../MoX/src/MOM_DEF.h#L319)).
 
 ```c
 target_city_idx = ST_UNDEFINED;                                       // asm  Target_City = -1
@@ -96,9 +96,9 @@ if(target_city_idx == ST_UNDEFINED)  return ST_FALSE;                           
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3039](../../MoX/src/MOM_DAT.h#L3039)); word-indexed (`si*2`). |
-| `Square_Is_Desert` / `Square_Is_Swamp` | `j_Square_Is_Desert` / `j_Square_Is_Swamp` | `(wx, wy, wp)` ([Terrain.h:173](../../MoM/src/Terrain.h#L173), [179](../../MoM/src/Terrain.h#L179)); compared `== ST_TRUE`. |
-| `WORLD_YMIN` | `e_WORLD_YMIN` | `0` ([MOM_DEF.h:320](../../MoX/src/MOM_DEF.h#L320)). Note the asm spells the Y-min as a named constant here, vs the literal `>= 0` (`or di,di`) in `AITP_Transmute`. |
+| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3022](../../MoX/src/MOM_DAT.h#L3022)); word-indexed (`si*2`). |
+| `Square_Is_Desert` / `Square_Is_Swamp` | `j_Square_Is_Desert` / `j_Square_Is_Swamp` | `(wx, wy, wp)` ([Terrain.h:172](../../MoM/src/Terrain.h#L172), [178](../../MoM/src/Terrain.h#L178)); compared `== ST_TRUE`. |
+| `WORLD_YMIN` | `e_WORLD_YMIN` | `0` ([MOM_DEF.h:319](../../MoX/src/MOM_DEF.h#L319)). Note the asm spells the Y-min as a named constant here, vs the literal `>= 0` (`or di,di`) in `AITP_Transmute`. |
 | `_CITIES[i]` stride | `imul size s_CITY` | `sizeof(s_CITY) = 114`. |
 
 ## B1 (OGQUIRK) — 5×5 catchment includes corners

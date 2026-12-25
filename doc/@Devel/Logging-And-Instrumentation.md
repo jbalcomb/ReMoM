@@ -55,7 +55,7 @@ build, Debug included. The OG debug features it guards are therefore off everywh
 
 - the Main_Screen debug hot-keys Alt-K, Alt-A, Alt-N, Alt-T and Shift-3 ([MainScr.c](../../MoM/src/MainScr.c)); Alt-P has no release test in the
   original, so it stays live;
-- the fixed debug seed (`Set_Random_Seed(10039)`) at the end of `Init_Overland` ([LoadScr.c:994](../../MoM/src/LoadScr.c#L994)), and the fixed seed
+- the fixed debug seed (`Set_Random_Seed(10039)`) at the end of `Init_Overland` ([LoadScr.c:987](../../MoM/src/LoadScr.c#L987)), and the fixed seed
   1000 in `PreInit_Overland` ([LoadScr.c](../../MoM/src/LoadScr.c)), whose `--seed1` / `--seed2` override now runs after the original check;
 - `Cast_Spell_Target_Error` ([AISPELL.c](../../MoM/src/AISPELL.c)) and the F11 key in [capture.c](../../MoX/src/capture.c), which return at once.
 

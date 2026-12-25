@@ -162,8 +162,8 @@ XREF: (OON)
 
 
 USW_MemAlloc()
-    GUI_String_1, UV_specials_list, UV_item_icon_pict_seg
-    NOTE: Hero_LevelUp_Popup() also allocates GUI_String_1 and UV_specials_list.
+    temp_string1, UV_specials_list, UV_item_icon_pict_seg
+    NOTE: Hero_LevelUp_Popup() also allocates temp_string1 and UV_specials_list.
 
 UV_specials_list
 XREF:

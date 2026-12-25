@@ -42,10 +42,10 @@ void Write_MAGIC_SET(void);
 void Settings_Screen(void);
 
 // WZD o125p02
-void Settings_Screen_Draw(void);
+void Draw_Settings_Screen(void);
 
 // WZD o125p03
-void Load_MAGIC_SET(void);
+void Load_Game_Settings(void);
 
 // WZD o125p04
 void Set_Default_Game_Settings(void);

@@ -45,7 +45,7 @@ OON XREF:  Change_City_Ownership() |-> j_Resolve_Wizard_Conquest() |-> Resolve_W
 [x]             |-> Lose_Animation()
 [x]             |-> Win_Animation()
 [x]             |-> End_Of_Game_Score();
-[x]             |-> s01p16_empty_function();
+[x]             |-> s001p16_empty_function();
 [❌]             |-> Respawn()
 
 ¿ should be Banish_Animation() ? ¿ Conquest is unclear relative to Lose/Win ?

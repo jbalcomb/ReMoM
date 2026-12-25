@@ -21,7 +21,7 @@
 #include "../../MoX/src/Timer.h"
 
 #include "Combat.h"
-#include "COMBINIT.h"   /* Load_Battle_Unit */
+#include "COMBINIT.h"   /* Load_Combat_Unit */
 #include "LOADER.h"
 #include "UNITTYPE.h"
 #include "UnitMove.h"
@@ -114,7 +114,7 @@ int16_t m_ulw_start_x;
     WIZARDS.EXE  ovr079
 */
 
-// WZD o79p01
+// WZD o079p01
 /*
 x,y only used for the expanding box/grow-out effect
 
@@ -136,17 +136,17 @@ int16_t Unit_List_Window(int16_t unit_idx, int16_t flag, int16_t x, int16_t y)
     int16_t screen_changed;
     int16_t scanned_field;
     int16_t input_field_idx;
-    int16_t itr_units;  // _SI_
-    int16_t itr_troops;  // _SI_
-    int16_t leave_screen;  // _DI_
+    int16_t itr_units;
+    int16_t itr_troops;
+    int16_t leave_screen;
 
     Cache_Graphics_Unit_List_Window();
 
-    Load_Palette_From_Animation(_unitlist_background_seg);
-    Apply_Palette();
+    Draw_Palette(_unitlist_background_seg);
+    Refresh_Palette();
 
     Set_Page_Off();
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
     Copy_Off_To_Back();
 
     selected_unit_idx = ST_UNDEFINED;
@@ -155,12 +155,12 @@ int16_t Unit_List_Window(int16_t unit_idx, int16_t flag, int16_t x, int16_t y)
 
     Set_Mouse_List(1, mouse_list_default);
 
-    GUI_String_1 = (char *)Near_Allocate_First(100);
-    GUI_String_2 = (char *)Near_Allocate_Next(100);
+    temp_string1 = (char *)Allocate_First_Block_Near(100);
+    temp_string2 = (char *)Allocate_Next_Block_Near(100);
 
-    m_ulw_troops = (int16_t *)Near_Allocate_Next(18);
+    m_ulw_troops = (int16_t *)Allocate_Next_Block_Near(18);
 
-    ULW_stack_fields = (int16_t *)Near_Allocate_Next(18);
+    ULW_stack_fields = (int16_t *)Allocate_Next_Block_Near(18);
 
     m_ulw_unit_owner_idx = _UNITS[m_ulw_unit_idx].owner_idx;
 
@@ -217,20 +217,21 @@ int16_t Unit_List_Window(int16_t unit_idx, int16_t flag, int16_t x, int16_t y)
 
     Set_Page_Off();
 
-    Unit_List_Window_Draw();
+    Draw_Unit_List_Window();
 
     // TODO  HLP_NoResizeExpand__TODO(m_ulw_start_x, m_ulw_start_y, (m_ulw_start_x + 238), (m_ulw_height + 5), x, y, (x + 19), (y + 16), 1);
-    Draw_Expanding_Box(m_ulw_start_x, m_ulw_start_y, (m_ulw_start_x + 238), (m_ulw_height + 5), x, y, (x + 19), (y + 16), ST_TRUE);  /* CLAUDE */  /* asm: call j_HLP_NoResizeExpand__TODO - was a TODO comment */
+    Draw_Expanding_Box(m_ulw_start_x, m_ulw_start_y, (m_ulw_start_x + 238), (m_ulw_height + 5), x, y, (x + 19), (y + 16), ST_TRUE);  /* CLAUDE */  /* asm: call j_Draw_Expanding_Box - was a TODO comment */
 
     Deactivate_Auto_Function();
 
-    Assign_Auto_Function(Unit_List_Window_Draw, 1);
+    Assign_Auto_Function(Draw_Unit_List_Window, 1);
 
     Set_Input_Delay(1);
 
     Deactivate_Help_List();
 
-    GUI_SetFullHelp();  // DEDU  what does this accomplish?
+    Set_Full_Help_List();  // DEDU  what does this accomplish?
+    /* CLAUDE */  /* it points the help list at all 50 _help_entries without loading any, so the screen's help uses whatever entries the previous screen loaded */
 
     leave_screen = ST_FALSE;
 
@@ -245,7 +246,7 @@ int16_t Unit_List_Window(int16_t unit_idx, int16_t flag, int16_t x, int16_t y)
 
         Clear_Fields();
 
-        Unit_List_Window_Add_Fields(flag);
+        Add_Unit_List_Window_Fields(flag);
 
         hotkey_X = Add_Hot_Key(str_hotkey_X__ovr079);
 
@@ -253,10 +254,7 @@ int16_t Unit_List_Window(int16_t unit_idx, int16_t flag, int16_t x, int16_t y)
 
         scanned_field = Scan_Input();
 
-        if(input_field_idx == _ulw_full_screen_ESC_field)
-        {
-            leave_screen = ST_TRUE;
-        }
+        if(input_field_idx == _ulw_full_screen_ESC_field) { leave_screen = ST_TRUE; }
 
         for(itr_troops = 0; itr_troops < m_ulw_troop_count; itr_troops++)
         {
@@ -270,8 +268,8 @@ int16_t Unit_List_Window(int16_t unit_idx, int16_t flag, int16_t x, int16_t y)
         if((leave_screen == ST_FALSE) && (screen_changed == ST_FALSE) )
         {
             Copy_Back_To_Off();
-            Unit_List_Window_Draw();
-            PageFlip_FX();
+            Draw_Unit_List_Window();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
         screen_changed = ST_FALSE;
@@ -290,16 +288,14 @@ int16_t Unit_List_Window(int16_t unit_idx, int16_t flag, int16_t x, int16_t y)
 }
 
 
-// WZD o79p02
+// WZD o079p02
 /*
-
-
 UNITVIEW.LBX, 028  UNITLIST    unitlist backgrnd
 UNITVIEW.LBX, 029  UNITLIST    unitlist bottom
-_unitlist_background_seg = LBX_Reload_Next(unitview_lbx_file, 28, GFX_Swap_Seg);
-_unitlist_bottom_seg = LBX_Reload_Next(unitview_lbx_file, 29, GFX_Swap_Seg);
+_unitlist_background_seg = Far_Reload_Next(unitview_lbx_file, 28, GFX_Swap_Seg);
+_unitlist_bottom_seg = Far_Reload_Next(unitview_lbx_file, 29, GFX_Swap_Seg);
 */
-void Unit_List_Window_Draw(void)
+void Draw_Unit_List_Window(void)
 {
     int16_t temp_unit_type = 0;
     int16_t stats[5] = { 0, 0, 0, 0, 0 };
@@ -315,19 +311,16 @@ void Unit_List_Window_Draw(void)
     int16_t itr = 0;
     int16_t itr_stats = 0;
 
-    if(m_ulw_unit_owner_idx == NEUTRAL_PLAYER_IDX)
-    {
-        _players[m_ulw_unit_owner_idx].banner_id = NEUTRAL_PLAYER_BANNER_COLOR_IDX;
-    }
+    if(m_ulw_unit_owner_idx == NEUTRAL_PLAYER_IDX) { _players[m_ulw_unit_owner_idx].banner_id = NEUTRAL_PLAYER_BANNER_COLOR_IDX; }
 
-    colors[0] = COL_Banners2[_players[m_ulw_unit_owner_idx].banner_id];
-    colors[1] = COL_Banners2[_players[m_ulw_unit_owner_idx].banner_id];
-    colors[2] = COL_Banners2[_players[m_ulw_unit_owner_idx].banner_id];
-    colors[3] = COL_Banners2[_players[m_ulw_unit_owner_idx].banner_id];
-    colors[4] = COL_Banners2[_players[m_ulw_unit_owner_idx].banner_id];
-    colors[5] = COL_Banners2[_players[m_ulw_unit_owner_idx].banner_id];
+    colors[0] = banner_flat_colors[_players[m_ulw_unit_owner_idx].banner_id];
+    colors[1] = banner_flat_colors[_players[m_ulw_unit_owner_idx].banner_id];
+    colors[2] = banner_flat_colors[_players[m_ulw_unit_owner_idx].banner_id];
+    colors[3] = banner_flat_colors[_players[m_ulw_unit_owner_idx].banner_id];
+    colors[4] = banner_flat_colors[_players[m_ulw_unit_owner_idx].banner_id];
+    colors[5] = banner_flat_colors[_players[m_ulw_unit_owner_idx].banner_id];
 
-    Set_Font_Colors_15(4, &colors[0]);
+    Set_Remap_Font_Style(4, &colors[0]);
 
     Set_Font_Style_Shadow_Down(4, 15, 0, 0);
 
@@ -340,8 +333,7 @@ void Unit_List_Window_Draw(void)
 
     Set_Page_Off();
 
-    // TODO  G_USW_DrawEHLines();
-    Redraw_Expanding_Box_Lines();  /* CLAUDE */  /* asm: call j_G_USW_DrawEHLines - was a TODO comment */
+    Redraw_Expanding_Box_Lines();
 
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, m_ulw_height);
 
@@ -355,85 +347,68 @@ void Unit_List_Window_Draw(void)
     {
         if((_unit_type_table[_UNITS[m_ulw_troops[0]].type].Abilities & UA_FANTASTIC) == 0)
         {
-            stu_strcpy(GUI_String_1, str_Raiders);  // "Raiders"
+            stu_strcpy(temp_string1, str_Raiders);  // "Raiders"
         }
         else
         {
-            stu_strcpy(GUI_String_1, str_RampagingMonsters);  // "Rampaging Monsters"
+            stu_strcpy(temp_string1, str_RampagingMonsters);  // "Rampaging Monsters"
         }
     }
     else
     {
-        stu_strcpy(GUI_String_1, _players[m_ulw_unit_owner_idx].name);
-        stu_strcat(GUI_String_1, str_Units);  // " Units"
+        stu_strcpy(temp_string1, _players[m_ulw_unit_owner_idx].name);
+        stu_strcat(temp_string1, str_Units);  // " Units"
     }
 
     Set_Font_Style_Outline(4, 15, 0, 0);
 
     Set_Outline_Color(252);
 
-    Print_Centered((m_ulw_start_x + 118), (m_ulw_start_y + 7), GUI_String_1);
-
+    Print_Centered((m_ulw_start_x + 118), (m_ulw_start_y + 7), temp_string1);
 
     x_start = (m_ulw_start_x + ULW_IDK_dim1);
 
     y_start = (m_ulw_start_y + ULW_IDK_dim2);
 
-
     for(itr = 0; itr < m_ulw_troop_count; itr++)
     {
         unit_type = _UNITS[m_ulw_troops[itr]].type;
 
-        if(_UNITS[m_ulw_troops[itr]].owner_idx == _current_player_idx)
-        {
-            Draw_Unit_Picture(x_start, y_start, m_ulw_troops[itr], 1);
-        }
-        else
-        {
-            Draw_Unit_Picture(x_start, y_start, m_ulw_troops[itr], 3);
-        }
+        if(_UNITS[m_ulw_troops[itr]].owner_idx == _current_player_idx) { Draw_Unit_Picture(x_start, y_start, m_ulw_troops[itr], 1); }
+        else { Draw_Unit_Picture(x_start, y_start, m_ulw_troops[itr], 3); }
 
         hero_unit_idx = _UNITS[m_ulw_troops[itr]].Hero_Slot;
 
-        if(hero_unit_idx == ST_UNDEFINED)
-        {
-            stu_strcpy(GUI_String_1, *_unit_type_table[unit_type].name);
-        }
-        else
-        {
-            stu_strcpy(GUI_String_1, _players[_UNITS[m_ulw_troops[itr]].owner_idx].Heroes[hero_unit_idx].name);
-        }
+        if(hero_unit_idx == ST_UNDEFINED) { stu_strcpy(temp_string1, *_unit_type_table[unit_type].name); }
+        else { stu_strcpy(temp_string1, _players[_UNITS[m_ulw_troops[itr]].owner_idx].Heroes[hero_unit_idx].name); }
 
         colors[0] = 197;
         colors[1] = 255;
         colors[2] = 80;
         colors[3] = 255;
-        Set_Font_Colors_15(2, &colors[0]);
+        Set_Remap_Font_Style(2, &colors[0]);
         Set_Font_Style_Outline(2, 15, 0, 0);
         Set_Outline_Color(251);
 
-        Print((x_start + 24), (y_start + 5), GUI_String_1);
-
+        Print((x_start + 24), (y_start + 5), temp_string1);
 
         temp_unit_type = _UNITS[m_ulw_troops[itr]].type;
 
-        Load_Battle_Unit(m_ulw_troops[itr], global_battle_unit);
+        Load_Combat_Unit(m_ulw_troops[itr], global_battle_unit);
 
         _UNITS[m_ulw_troops[itr]].type = (uint8_t)temp_unit_type;
 
         colors[0] = 250;
         colors[1] = 252;
-        Set_Font_Colors_15(1, &colors[0]);
+        Set_Remap_Font_Style(1, &colors[0]);
         Set_Font_Style(1, 15, 0, 0);
         Set_Outline_Color(252);
-
 
         stat_x = (m_ulw_start_x + 140);
 
         stat_y = (y_start + 7);
 
         stats[0] = global_battle_unit->melee;
-
 
         if(
             (global_battle_unit->ranged_type != ST_UNDEFINED)
@@ -460,7 +435,6 @@ void Unit_List_Window_Draw(void)
 
         stats[4] = (global_battle_unit->movement_points / 2);
 
-
         for(itr_stats = 0; itr_stats < 5; itr_stats++)
         {
 
@@ -468,76 +442,39 @@ void Unit_List_Window_Draw(void)
             {
                 Print_Integer_Right(stat_x, stat_y, stats[itr_stats]);
 
-// TODO  _help_entries
-// mov     ax, _SI_itr
-// mov     dx, 5
-// imul    dx
-// add     ax, _DI_itr_stats
-// mov     dx, 10
-// imul    dx
-// mov     dx, [bp+y]
-// add     dx, -9
-// mov     bx, ax
-// mov     [_help_entries.help_00.x1+bx], dx
-// mov     ax, _SI_itr
-// mov     dx, 5
-// imul    dx
-// add     ax, _DI_itr_stats
-// mov     dx, 10
-// imul    dx
-// mov     dx, [bp+x]
-// add     dx, 0FFFEh
-// mov     bx, ax
-// mov     [_help_entries.help_00.y1+bx], dx
-// mov     ax, _SI_itr
-// mov     dx, 5
-// imul    dx
-// add     ax, _DI_itr_stats
-// mov     dx, 10
-// imul    dx
-// mov     dx, [bp+y]
-// add     dx, 9
-// mov     bx, ax
-// mov     [_help_entries.help_00.x2+bx], dx
-// mov     ax, _SI_itr
-// mov     dx, 5
-// imul    dx
-// add     ax, _DI_itr_stats
-// mov     dx, 10
-// imul    dx
-// mov     dx, [bp+x]
-// add     dx, 5
-// mov     bx, ax
-// mov     [_help_entries.help_00.y2+bx], dx
+                _help_entries[((itr * 5) + itr_stats)].x1 = (stat_x - 9);
+                _help_entries[((itr * 5) + itr_stats)].y1 = (stat_y - 2);
+                _help_entries[((itr * 5) + itr_stats)].x2 = (stat_x + 9);
+                _help_entries[((itr * 5) + itr_stats)].y2 = (stat_y + 5);
 
                 switch(itr_stats)
                 {
                     case 0:
                     {
-                        // TODO  mov     [word ptr _help_entries.help_00.entry_idx+bx], HLP_MELEE
-                        Melee_Type_Icon(global_battle_unit->Weapon_Plus1, &attack_type_icon);
+                        _help_entries[((itr * 5) + itr_stats)].help_idx = HLP_MELEE;
+                        Get_Melee_Type_Icon(global_battle_unit->Weapon_Plus1, &attack_type_icon);
                         stat_icon_pict = unitview_stat_icons_seg[attack_type_icon];
                     } break;
                     case 1:
                     {
-                        // TODO  mov     [word ptr _help_entries.help_00.entry_idx+bx], HLP_RANGE
-                        Ranged_Type_Icon(global_battle_unit->ranged_type, &attack_type_icon);
+                        _help_entries[((itr * 5) + itr_stats)].help_idx = HLP_RANGE;
+                        Get_Ranged_Type_Icon(global_battle_unit->ranged_type, &attack_type_icon);
                         stat_icon_pict = unitview_stat_icons_seg[attack_type_icon];
                     } break;
                     case 2:
                     {
-                        // TODO  mov     [word ptr _help_entries.help_00.entry_idx+bx], HLP_ARMOR
+                        _help_entries[((itr * 5) + itr_stats)].help_idx = HLP_ARMOR;
                         stat_icon_pict = unitview_stat_icons_seg[9];
                     } break;
                     case 3:
                     {
-                        // TODO  mov     [word ptr _help_entries.help_00.entry_idx+bx], HLP_HITS
+                        _help_entries[((itr * 5) + itr_stats)].help_idx = HLP_HITS;
                         stat_icon_pict = unitview_stat_icons_seg[10];
                     } break;
                     case 4:
                     {
-                        // TODO  mov     [word ptr _help_entries.help_00.entry_idx+bx], HLP_UNIT_MOVES
-                        Moves_Type_Icon(global_battle_unit->ranged_type, &attack_type_icon);
+                        _help_entries[((itr * 5) + itr_stats)].help_idx = HLP_UNIT_MOVES;
+                        Get_Moves_Type_Icon(global_battle_unit->ranged_type, &attack_type_icon);
                         stat_icon_pict = unitview_stat_icons_seg[attack_type_icon];
                     } break;
                     // Error	C4703	potentially uninitialized local pointer variable 'stat_icon_pict' used	003_MoM	C:\STU\devel\ReMoM\MoM\src\UnitList.c	536		
@@ -563,78 +500,39 @@ void Unit_List_Window_Draw(void)
         y_start += 19;
     }
 
-
-// DEDU What's with the sizeof(50)?
-// TODO  _help_entries
-// mov     ax, [m_ulw_troop_count]
-// mov     dx, 50
-// imul    dx
-// mov     dx, [m_ulw_start_x]
-// mov     bx, ax
-// mov     [_help_entries.help_00.x1+bx], dx
-// mov     ax, [m_ulw_troop_count]
-// mov     dx, 50
-// imul    dx
-// mov     dx, [m_ulw_start_y]
-// mov     bx, ax
-// mov     [_help_entries.help_00.y1+bx], dx
-// mov     ax, [m_ulw_troop_count]
-// mov     dx, 50
-// imul    dx
-// mov     dx, [m_ulw_start_x]
-// add     dx, 237
-// mov     bx, ax
-// mov     [_help_entries.help_00.x2+bx], dx
-// mov     ax, [m_ulw_troop_count]
-// mov     dx, 50
-// imul    dx
-// mov     dx, [m_ulw_height]
-// add     dx, 4
-// mov     bx, ax
-// mov     [_help_entries.help_00.y2+bx], dx
-// mov     ax, [m_ulw_troop_count]
-// mov     dx, 50
-// imul    dx
-// mov     bx, ax
-// mov     [word ptr _help_entries.help_00.entry_idx+bx], HLP_UNIT_LIST
-
+    _help_entries[(m_ulw_troop_count * 5)].x1 = m_ulw_start_x;
+    _help_entries[(m_ulw_troop_count * 5)].y1 = m_ulw_start_y;
+    _help_entries[(m_ulw_troop_count * 5)].x2 = (m_ulw_start_x + 237);
+    _help_entries[(m_ulw_troop_count * 5)].y2 = (m_ulw_height + 4);
+    _help_entries[(m_ulw_troop_count * 5)].help_idx = HLP_UNIT_LIST;
 
     Cycle_Unit_Enchantment_Animation();
-
 
 }
 
 
-// WZD o79p03
-void Unit_List_Window_Add_Fields(int16_t flag)
+// WZD o079p03
+void Add_Unit_List_Window_Fields(int16_t flag)
 {
     int16_t x1 = 0;
-    // TODO  int16_t ULW_fields_flag = 0;
     int16_t itr_max_stack = 0;
     int16_t itr_troops = 0;
     int16_t y1 = 0;
-
     for(itr_max_stack = 0; itr_max_stack < MAX_STACK; itr_max_stack++)
     {
         ULW_stack_fields[itr_max_stack] = INVALID_FIELD;
     }
-
     _ulw_window_field = INVALID_FIELD;
-
     if(flag == ST_TRUE)
     {
         x1 = (m_ulw_start_x + ULW_IDK_dim1);
         y1 = (m_ulw_start_y + ULW_IDK_dim2);
-
         for(itr_troops = 0; itr_troops < m_ulw_troop_count; itr_troops++)
         {
             ULW_stack_fields[itr_troops] = Add_Hidden_Field(x1, y1, (x1 + 222), (y1 + 18), str_emptystring__ovr079, ST_UNDEFINED);
             y1 += 19;
         }
-
         _ulw_window_field = Add_Hidden_Field(m_ulw_start_x, m_ulw_start_y, (m_ulw_start_x + 237), (m_ulw_height + 4), str_emptystring__ovr079, ST_UNDEFINED);
     }
-
     _ulw_full_screen_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_hotkey_ESC__ovr079, ST_UNDEFINED);
-
 }

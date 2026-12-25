@@ -58,7 +58,6 @@ extern char lbxload_lbx_file_extension[];
 extern int16_t lbxload_num_entries;
 extern SAMB_ptr lbxload_lbx_header;
 extern char lbxload_file_name[];
-/* HACK */  extern uint32_t lbxload_entry_length;  /* because. SDL Mixed needs the sound buffer size */
 
 
 
@@ -73,61 +72,56 @@ extern "C" {
     MGC  seg010
 */
 
-// WZD s10p01
-// MoO2: Farload()
-SAMB_ptr LBX_Load(char * lbx_name, int16_t entry_num);
-// WZD s10p02
-// MoO2: Far_Reload()
-SAMB_ptr LBX_Reload(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head);
-// WZD s10p03
-// MoO2: Far_Reload_Next()
-SAMB_ptr LBX_Reload_Next(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head);
+// WZD s010p01
+SAMB_ptr Farload(char * lbx_name, int16_t entry_num);
 
-// WZD s10p04
-// MoO2: Farload_Data()
-SAMB_ptr LBX_Load_Data(char * lbx_name, int16_t entry_num, int16_t start_rec, int16_t num_recs, int16_t record_size);
-// WZD s10p05
-// MoO2: Far_Reload_Data()
-SAMB_ptr LBX_Reload_Data(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t start_rec, int16_t num_recs, int16_t record_size);
-// WZD s10p06
-// MoO2: Far_Reload_Next_Data()
-SAMB_ptr LBX_Reload_Next_Data(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t start_rec, int16_t num_recs, int16_t record_size);
+// WZD s010p02
+SAMB_ptr Far_Reload(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head);
 
+// WZD s010p03
+SAMB_ptr Far_Reload_Next(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head);
 
-// WZD s10p10
-// ¿ MoO2: Farload_Library() ?
-SAMB_ptr LBX_Load_Entry(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t allocation_type);
+// WZD s010p04
+SAMB_ptr Farload_Data(char * lbx_name, int16_t entry_num, int16_t start_rec, int16_t num_recs, int16_t record_size);
 
-// WZD s10p11
-// MoO2: Farload_Library_Data()
-SAMB_ptr LBX_Load_Library_Data(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t allocation_type, uint16_t start_rec, uint16_t num_recs, uint16_t record_size);
+// WZD s010p05
+SAMB_ptr Far_Reload_Data(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t start_rec, int16_t num_recs, int16_t record_size);
 
-// WZD s10p12
-    // LBXR_DirectLoader( LBX_FileName@, Entry_Index, LoadTo@, FirstRec, RecCount, RecSize )
-    // Main_Screen_Help() LBXR_DirectLoader("helpentry", 1, &_help_entries, 0, 25, 10);
-// MoO2: Farload_Data_Static() ?  |-> Farload_Library_Data() ... in MoO2, they just added Allocation Type: 3 - No Allocation / Pre-Allocated
-// TODO  void LBX_Load_Data_Static(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, uint16_t start_rec, uint16_t num_recs, uint16_t record_size);
-void LBX_Load_Data_Static(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, uint16_t start_rec, uint16_t num_recs, uint16_t record_size);
+// WZD s010p06
+SAMB_ptr Far_Reload_Next_Data(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t start_rec, int16_t num_recs, int16_t record_size);
 
-// WZD s10p13
-// ¿ MoO2: Get_Farload_Data_Record_Count() ?
-// WZD s10p13
-// MoO2: DNE -- no farload counterpart; MoO2's file_ani Open_File_Animation() does the entry lookup inline (entry_start / entry_end / entry_length locals)
-// LBX_GetEntryData()
-FILE * LBX_Get_Entry_Data(char * lbx_name, int16_t entry_num, int32_t * entry_start, int32_t * entry_length, int16_t format);
+// WZD s010p07
+SAMB_ptr Farload_Alternate_Header(char * lbx_name, int16_t entry_num);
 
-// WZD s10p14
-/* CLAUDE */  /* static function — declaration belongs in LBX_Load.c, not the header */
-/* static void Set_Alternate_Path(char * alternate); */
+// WZD s010p08
+SAMB_ptr Far_Reload_Alternate_Header(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head);
 
-// WZD s10p15
+// WZD s010p09
+SAMB_ptr Far_Reload_Next_Alternate_Header(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head);
+
+// WZD s010p10
+SAMB_ptr Farload_Library(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t allocation_type, int16_t format);
+
+// WZD s010p11
+SAMB_ptr Farload_Library_Data(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t allocation_type, uint16_t start_rec, uint16_t num_recs, uint16_t record_size);
+
+// WZD s010p12
+void Farload_Data_Static(char * lbx_name, int16_t entry_num, void * buffer, int16_t start_rec, int16_t num_recs, uint16_t record_size);
+
+// WZD s010p13
+FILE * Open_Farload_Entry(char * lbx_name, int16_t entry_num, int32_t * entry_start, int32_t * entry_length, int16_t format);
+
+// WZD s010p14
+// static void Set_Alternate_Path(char * alternate);
+
+// WZD s010p15
 void Error_Handler(char * file_name, int16_t error_num, int16_t entry_num, int16_t pages);
 
-// WZD s10p16
-void File_Name_Base(char * file_name);
+// WZD s010p16
+void Strip_File_Extension(char * file_name);
 
-// WZD s10p17
-void RAM_Set_Minimum(int16_t amount);
+// WZD s010p17
+void Set_RAM_Minimum(int16_t amount);
 
 
 #ifdef __cplusplus

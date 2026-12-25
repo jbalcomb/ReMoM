@@ -7,8 +7,8 @@
  *   - Configure sound driver IDs
  *   - Validate save files
  *   - Init_Drivers(), Allocate_Data_Space()
- *   - Load_MGC_Resources(), Load_TERRSTAT(), Load_SPELLDAT()
- *   - Load_WZD_Resources()
+ *   - Load_Magic_Pictures(), Load_Terrain_Stats(), Load_Spell_Data()
+ *   - Load_Pictures()
  */
 
 #ifndef REMOM_INIT_H

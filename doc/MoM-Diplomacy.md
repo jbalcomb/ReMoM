@@ -71,13 +71,13 @@ G_DIPL_TempMessage
 
 Get_Diplomacy_Statement()
 ...load
-DIPL_LoadTalkGFX()
+Load_Diplomacy_Pictures()
 ...allocate
 
 ¿ MoO2  Module: MSG  _native_msg ?
 
 XREF:
-    DIPL_LoadTalkGFX+48           mov     [G_DIPL_ComposedMessage], ax
+    Load_Diplomacy_Pictures+48           mov     [G_DIPL_ComposedMessage], ax
     Get_Diplomacy_Statement+88        push    [G_DIPL_ComposedMessage]    
     Get_Diplomacy_Statement:loc_7337D mov     bx, [G_DIPL_ComposedMessage]
     Get_Diplomacy_Statement+373       mov     bx, [G_DIPL_ComposedMessage]
@@ -105,7 +105,7 @@ XREF:
     sub_6F6BB+19E                  push    [G_DIPL_TempMessage]
     _sub_6F90E_Draw+5A             push    [G_DIPL_TempMessage]
     sub_6F982+28                   push    [G_DIPL_TempMessage]
-    DIPL_LoadTalkGFX+3B            mov     [G_DIPL_TempMessage], ax
+    Load_Diplomacy_Pictures+3B            mov     [G_DIPL_TempMessage], ax
     sub_71B90+F9                   push    [G_DIPL_TempMessage]
     sub_71B90+3E8                  push    [G_DIPL_TempMessage]
     sub_72131+201                  push    [G_DIPL_TempMessage]

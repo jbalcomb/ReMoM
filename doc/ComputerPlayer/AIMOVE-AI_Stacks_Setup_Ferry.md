@@ -394,5 +394,5 @@ The buggy bits (Phase 2's `else if`-vs-`else`, Phase 5's dead writes, Phase 6's 
 - [AIMOVE-AI_Stacks_Order_Ferry.md](AIMOVE-AI_Stacks_Order_Ferry.md) — referenced from Phase 7b (unreachable from this caller)
 - [AIMOVE-AI_Stacks_Order_To_War_Landmass.md](AIMOVE-AI_Stacks_Order_To_War_Landmass.md) — shares the `Unit_Has_AirTravel` / `Unit_Has_WaterTravel` B8-equivalent caveat
 - `AI_Stacks_Reorder_Settle_Elsewhere` (in AIMOVE.c, not yet walked through) — contains the same Phase 5 block, used properly there per the inline NOTE
-- [MoX/src/MOM_DAT.h:524](../../MoX/src/MOM_DAT.h#L524) — `us_GOTO` enum value (used by Phase 6 stay-put writes)
+- [MoX/src/MOM_DAT.h:523](../../MoX/src/MOM_DAT.h#L523) — `us_GOTO` enum value (used by Phase 6 stay-put writes)
 - [MoM-AI-AIMOVE-Index.md](MoM-AI-AIMOVE-Index.md) — function index

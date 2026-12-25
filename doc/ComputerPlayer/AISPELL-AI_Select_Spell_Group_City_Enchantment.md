@@ -70,10 +70,10 @@ Clear slots 0..49, then per spell: `if (known && AITP_xxx(player_idx, &Target...
 
 ### Realm-suppression scaling ([1800-1843](../../MoM/src/AISPELL.c#L1800-L1843))
 
-- `SPL_IsLifeSupressed()`: slots 10–14, 18, 20 → `*2/3` (asm 341-380).
-- `CRP_SPL_IsNatSuppressed()`: slots 1–7 → `*2/3` (asm 381-404).
-- `SPL_IsDthSuppressed()`: slots 15–16, 19 → `<20 → 0`, `<50 → /3`, else `/2` (asm 405-489).
-- `SPL_IsChsSuppressed()`: slot 9 → same banding (asm 490-529).
+- `Is_Life_Suppressed()`: slots 10–14, 18, 20 → `*2/3` (asm 341-380).
+- `Is_Nature_Suppressed()`: slots 1–7 → `*2/3` (asm 381-404).
+- `Is_Death_Suppressed()`: slots 15–16, 19 → `<20 → 0`, `<50 → /3`, else `/2` (asm 405-489).
+- `Is_Chaos_Suppressed()`: slot 9 → same banding (asm 490-529).
 
 All index ranges, thresholds, and factors match the asm.
 
@@ -97,7 +97,7 @@ The `AITP_*` are stubs that return 0, so the picker's per-spell gates currently 
 
 - **`Get_Weighted_Choice(int16_t *, int16_t)`** ([random.h:31](../../MoX/src/random.h#L31)) — weighted pick over the 50-slot array.
 - **`AITP_*` (19 target-pickers)** — one per city spell; return `1` if a valid target exists and write it back through the pointer args. Only `AITP_Change_Terrain` and `AITP_Spell_Ward` are reconstructed so far.
-- **`SPL_IsLifeSupressed` / `CRP_SPL_IsNatSuppressed` / `SPL_IsDthSuppressed` / `SPL_IsChsSuppressed`** ([AISPELL.c:1894+](../../MoM/src/AISPELL.c#L1894)) — realm-suppression predicates (implemented).
+- **`Is_Life_Suppressed` / `Is_Nature_Suppressed` / `Is_Death_Suppressed` / `Is_Chaos_Suppressed`** ([AISPELL.c:1894+](../../MoM/src/AISPELL.c#L1894)) — realm-suppression predicates (implemented).
 - **Globals:** `AI_OVL_SplPriorities[50]`, `_players[].spells_list`, `_turn`.
 
 ## Related references

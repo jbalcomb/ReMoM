@@ -95,7 +95,7 @@ XREF:
     City_Screen()
     Main_Screen()
     IDK_EoT_s52B09()
-    WIZ_NextIdleStack()
+    Next_Idle_Stack()
     IDK_Spell_Casting_Screen()
     IDK_Cartographer_Screen()
     EVNT_ShowMessage()
@@ -105,7 +105,7 @@ XREF:
 
 G_WLD_StaticAssetRfrsh()
     sets all_units_moved = ST_FALSE
-WIZ_NextIdleStack()
+Next_Idle_Stack()
     tests all_units_moved
         sets _unit_stack_count = 0
         calls Set_Draw_Active_Stack_Always()

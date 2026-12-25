@@ -17,7 +17,7 @@ extern "C" {
 #include <cstring>
 #include <vector>
 
-class NEWG_TileIsleExtend__WIP_test : public ::testing::Test
+class Extend_Islands_test : public ::testing::Test
 {
 protected:
     void SetUp() override
@@ -45,7 +45,7 @@ protected:
     }
 };
 
-TEST_F(NEWG_TileIsleExtend__WIP_test, AllOcean_NoCandidates_LeavesMapUnchanged)
+TEST_F(Extend_Islands_test, AllOcean_NoCandidates_LeavesMapUnchanged)
 {
     std::vector<uint8_t> before(WORLD_SIZE * NUM_PLANES * sizeof(uint16_t));
     memcpy(before.data(), _world_maps, before.size());
@@ -55,7 +55,7 @@ TEST_F(NEWG_TileIsleExtend__WIP_test, AllOcean_NoCandidates_LeavesMapUnchanged)
     EXPECT_EQ(memcmp(before.data(), _world_maps, before.size()), 0);
 }
 
-TEST_F(NEWG_TileIsleExtend__WIP_test, NodeWithNonOceanCardinalNeighbor_DoesNotAlterMap)
+TEST_F(Extend_Islands_test, NodeWithNonOceanCardinalNeighbor_DoesNotAlterMap)
 {
     const int16_t wx = 20;
     const int16_t wy = 20;

@@ -19,7 +19,7 @@ Next_Turn_Proc()
 
 **Location:** [CITYCALC.c:1663-1710](../../MoM/src/CITYCALC.c#L1663-L1710) (~48 lines, ends [line 1710](../../MoM/src/CITYCALC.c#L1710)).
 **WZD overlay:** ovr142, p07 (drake178 IDA label: `CTY_GetWildGameFood`).
-**Called from:** [`City_Maximum_Size`](../../MoM/src/CITYCALC.c#L1960) (max-size food), the max-city-size food accumulation at [1904](../../MoM/src/CITYCALC.c#L1904), the required-farmer-food calc at [3077](../../MoM/src/CITYCALC.c#L3077), and the city-stat struct fill at [4535](../../MoM/src/CITYCALC.c#L4535) (`Wild_Games`).
+**Called from:** [`City_Maximum_Size`](../../MoM/src/CITYCALC.c#L1960) (max-size food), the max-city-size food accumulation at [1904](../../MoM/src/CITYCALC.c#L1904), the required-farmer-food calc at [3076](../../MoM/src/CITYCALC.c#L3076), and the city-stat struct fill at [4534](../../MoM/src/CITYCALC.c#L4534) (`Wild_Games`).
 
 > Verified against the **`.asm`** (128 lines). No Gemini `.c` exists for this function, so the asm bytes are the sole reference. **Production is 1:1 with the asm — no divergences.**
 
@@ -57,5 +57,5 @@ Line refs are production [CITYCALC.c](../../MoM/src/CITYCALC.c); cross-checked a
 
 - `…\ovr142\City_Food_WildGame.asm` — IDA Pro 5.5 disassembly (ground truth, 128 lines). No Gemini `.c` counterpart.
 - Callees: [`Get_Useable_City_Area`](../../MoM/src/CITYCALC.c) (corruption-excluded catchment), `GET_TERRAIN_SPECIAL` (macro), `Test_Bit_Field`.
-- Sibling food functions in ovr142: [`City_Food_Terrain`](../../MoM/src/CITYCALC.c#L1638) (o142p06), `Square_Food_x2`, `Map_Square_Food2`.
+- Sibling food functions in ovr142: [`City_Food_Terrain`](../../MoM/src/CITYCALC.c#L1638) (o142p06), `Square_Food_X2`, `Map_Square_Food2`.
 - Constants/fields: `CITY_AREA_SIZE`, `TS_WILDGAME`, `WORLD_WIDTH`, `WORLD_SIZE`, `city_area_shared_bits`, `ST_FALSE`, `_CITIES[].wp/wx/wy`, `GAIAS_BLESSING` (not used here).

@@ -20,56 +20,56 @@ extern "C" {
 */
 
 
-// MGC o56p1
+// MGC o056p01
 void Init_Computer_Players(void);
 
-// MGC o56p2
-void Init_Runtime(void);
+// MGC o056p02
+void Init_New_Game_Data(void);
 
-// MGC o56p3
+// MGC o056p03
 void Init_Diplomatic_Relations(void);
 
-// MGC o56p4
+// MGC o056p04
 void Initialize_Items(void);
 
-// MGC o56p5
+// MGC o056p05
 void Init_Summoning_Circle_And_Spell_Of_Mastery(void);
 
-// MGC o56p6
-void Init_Magic_Personalities_Objectives(void);
+// MGC o056p06
+void Init_NPC_Personalities_Objectives(void);
 
-// MGC o56p7
-void Init_CP_Strategy(void);
+// MGC o056p07
+void Init_AI_Strategy(void);
 
-// MGC o56p8
+// MGC o056p08
 void Init_Players(void);
 
-// MGC o56p9
-void Init_Computer_Players_Wizard_Profile(void);
+// MGC o056p09
+void Init_Computer_Player_Profiles(void);
 
-// MGC o56p10
-void Init_Computer_Players_Spell_Library(void);
+// MGC o056p10
+void Init_Spell_Libraries(void);
 
-// MGC o56p11
+// MGC o056p11
 void Initialize_Events(void);
 
-// MGC o56p12
+// MGC o056p12
 void Init_Heroes(void);
 
-// MGC o56p13
-void Initialize_Messages(void);
+// MGC o056p13
+void Initialize_Reports_MGC(void);
 
-// MGC o56p14
-void Hero_Slot_Types_MGC(int16_t unit_type_idx, int16_t item_slots[]);
+// MGC o056p14
+void Get_Hero_Slot_Types_MGC(int16_t unit_type_idx, int16_t item_slots[]);
 
-// MGC o56p15
+// MGC o056p15
 // WIZ_ConsolidateBooks()
 void Consolidate_Spell_Book_Realms(int16_t player_idx);
 
-// MGC o56p16
+// MGC o056p16
 int16_t Player_Base_Casting_Skill(int16_t player_idx);
 
-// MGC o56p17
+// MGC o056p17
 // RNG_WeightedPick16()
 
 

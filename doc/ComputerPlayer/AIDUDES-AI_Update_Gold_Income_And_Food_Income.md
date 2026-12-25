@@ -43,7 +43,7 @@ The threshold in step 1 grows over time: turns 0-49 → threshold 0 (no up-nudge
 | `Random(n)` | RNG | `Random(_cities)` called up to 50 times per food-deficit remediation. Critical for PRNG parity. |
 | `Player_Resource_Income_Total(player_idx, &gold, &food, &mana)` | income helper | Called **twice** — once before the up-nudge, once after (to see the updated income for the down-nudge check). |
 | `CITIES_FARMER_COUNT(city_idx, value)` | farmer-count store macro | Writes `_CITIES[city_idx].farmer_count = value`. Modder-API wrapper around the direct store. |
-| `SETABS(x)` | absolute-value macro at [MOX_DEF.h:92](../../MoX/src/MOX_DEF.h#L92) | `if((x) < 0) { (x) = -(x); }`. Used inside the food-deficit guard to make the deficit magnitude positive for the loop counter. |
+| `SETABS(x)` | absolute-value macro at [MOX_DEF.h:86](../../MoX/src/MOX_DEF.h#L86) | `if((x) < 0) { (x) = -(x); }`. Used inside the food-deficit guard to make the deficit magnitude positive for the loop counter. |
 
 ## Signature and locals
 
@@ -251,7 +251,7 @@ OG tests food first, then tries. Production `while (tries < 50 && food_income > 
 - **`Player_Resource_Income_Total(player_idx, &gold, &food, &mana)`** — populates the three out-params with the player's current-turn resource incomes. Called twice: once at function entry (line 1824) and once after the up-nudge (line 1833).
 - **`Random(n)`** — RNG, returns `1..n`. Called up to 50 times per invocation, gated by `tries < 50`. Critical for PRNG parity.
 - **`CITIES_FARMER_COUNT(city_idx, value)`** — modder-API macro that stores `value` into `_CITIES[city_idx].farmer_count`. The OG asm does the same store directly (asm:142).
-- **`SETABS(x)`** — absolute-value macro at [MOX_DEF.h:92](../../MoX/src/MOX_DEF.h#L92), expands to `if((x) < 0) { (x) = -(x); }`.
+- **`SETABS(x)`** — absolute-value macro at [MOX_DEF.h:86](../../MoX/src/MOX_DEF.h#L86), expands to `if((x) < 0) { (x) = -(x); }`.
 
 No I/O. No `CONTXXX_Map`. No PHASE wrapper at the call site (typically).
 

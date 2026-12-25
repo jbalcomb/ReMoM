@@ -130,7 +130,7 @@ char str_hotkey_C[] = "C";
 // WZD dseg:2C54
 char str_hotkey_O[] = "O";
 // WZD dseg:2C56
-char str_hotkey_ESC[] = "\x0B";
+char str_hotkey_ESC[] = "\x1B";
 // WZD dseg:2C58
 char aThe_2[] = "The ";
 // WZD dseg:2C5D
@@ -139,7 +139,8 @@ char aHasCompletedTheCons[] = " has completed the construction of ";
 char music_lbx_file__ovr054[] = "MUSIC";
 // WZD dseg:2C87
 char cstr_NameStartingCity[] = "Name Starting City";
-
+char str_0__ovr054[] = "0";
+char str_rparen__ovr054[] = ")";
 
 // WZD dseg:2C87                                                 END:  ovr054 - Strings  (City Screen)
 
@@ -173,11 +174,10 @@ SAMB_ptr city_change_button_seg;
 
 
 
-// WZD o54p01
-/* was City_Screen__WIP() */
+// WZD o054p01
 void City_Screen(void)
 {
-    int16_t entered_without_stack = 0;  /* asm: zz_active_stack_flag */
+    int16_t entered_without_stack = 0;
     int16_t city_rebel_count = 0;
     int16_t required_farmer_count = 0;
     int16_t uv_y2 = 0;
@@ -189,49 +189,44 @@ void City_Screen(void)
     int16_t hotkey_x_field_idx = 0;
     int16_t city_wy = 0;
     int16_t city_wx = 0;
-    // IDK_Row__prod_idx
     int16_t product_unit_type = 0;
     int16_t unit_type = 0;
-    int16_t reqd_bldg_idx = 0;  // IDK_Row__prod_idx
+    int16_t reqd_bldg_idx = 0;
     // int16_t itr = 0;
-    int16_t itr_stack = 0;  // itr
-    int16_t itr_cityscape = 0;  // itr
-    int16_t itr_job_fields = 0;  // itr
-    int16_t itr_ench_fields = 0;  // itr
-    int16_t itr_entity_row = 0;  // IDK_Row__prod_idx
-    int16_t itr_entity_col = 0;  // itr
+    int16_t itr_stack = 0;
+    int16_t itr_cityscape = 0;
+    int16_t itr_job_fields = 0;
+    int16_t itr_ench_fields = 0;
+    int16_t itr_entity_row = 0;
+    int16_t itr_entity_col = 0;
     int16_t screen_changed = 0;
     int16_t leave_screen = 0;
-    int16_t input_field_idx = 0;  // _DI_
-    int16_t debug_print_row = 0;  // _SI_
-    // int16_t itr;  // DNE in Dasm
+    int16_t input_field_idx = 0;
+    int16_t debug_print_row = 0;
     int16_t itr = 0;  /* CLAUDE */  /* asm: itr [bp-6] */
 
 
     Set_City_Screen_Help_List();
 
 
-    if((_page_flip_effect != pfe_Default) && (_page_flip_effect != pfe_Dissolve))
-    {
-        _page_flip_effect = pfe_Default;
-    }
+    if((_page_flip_effect != pfe_Default) && (_page_flip_effect != pfe_Dissolve)) { _page_flip_effect = pfe_Default; }
 
 
     _active_stack_has_path = ST_FALSE;
 
 
     Deactivate_Auto_Function();
-    
-    Assign_Auto_Function(City_Screen_Draw, 1);
+
+    Assign_Auto_Function(Draw_City_Screen, 1);
 
 
-    City_Screen_Load();
+    Load_City_Screen();
 
 
     city_map_wx = 0;
     city_map_wy = 0;
 
-    City_Center_Map(&city_map_wx, &city_map_wy, _CITIES[_city_idx].wx, _CITIES[_city_idx].wy, _map_plane);
+    Center_City_Map(&city_map_wx, &city_map_wy, _CITIES[_city_idx].wx, _CITIES[_city_idx].wy, _map_plane);
 
 
     _garrison_window_start_x = 215;
@@ -239,11 +234,7 @@ void City_Screen(void)
 
 
     entered_without_stack = ST_FALSE;
-    // if(_unit_stack_count != 0)
-    if(_unit_stack_count == 0)  /* CLAUDE */  /* REBUG */  /* asm: cmp [_unit_stack_count], 0 / jnz skip */
-    {
-        entered_without_stack = ST_TRUE;
-    }
+    if(_unit_stack_count == 0) { entered_without_stack = ST_TRUE; }
 
 
     city_wx = _CITIES[_city_idx].wx;
@@ -253,17 +244,17 @@ void City_Screen(void)
 
     Set_Draw_Active_Stack_Always();
 
-    Set_Entities_On_Map_Window(city_map_wx, city_map_wy, _map_plane);
+    Build_Map_Entities(city_map_wx, city_map_wy, _map_plane);
 
     Reset_Map_Draw();
 
 
-    City_Screen_Required_Buildings_List(_city_idx);
+    Build_Required_Buildings_List(_city_idx);
 
     Do_Build_City_Enchantment_List();
 
 
-    required_farmer_count = City_Minimum_Farmers(_city_idx);
+    required_farmer_count = City_Min_Farmers(_city_idx);
 
     if(_CITIES[_city_idx].farmer_count < required_farmer_count)
     {
@@ -272,7 +263,7 @@ void City_Screen(void)
 
     }
 
-    city_rebel_count = City_Rebel_Count(_city_idx);
+    city_rebel_count = City_N_Rebels(_city_idx);
 
     if(_CITIES[_city_idx].farmer_count > (_CITIES[_city_idx].population - city_rebel_count))
     {
@@ -289,24 +280,13 @@ void City_Screen(void)
     }
 
 
-    Do_City_Calculations(_city_idx);
+    City_Calculation(_city_idx);
 
 
     m_city_production_cost = City_Production_Cost(_CITIES[_city_idx].construction, _city_idx);
 
     m_city_n_turns_to_produce = City_N_Turns_To_Produce(m_city_production_cost, _city_idx);
 
-
-    // if(_CITIES[_city_idx].construction < 100)
-    // {
-    //     String_Copy_Far(m_city_screen_product_name, bldg_data_table[_CITIES[_city_idx].construction].name);
-    // }
-    // else
-    // {
-    //     Row = (_CITIES[_city_idx].construction - 100);
-    //     stu_strcpy(m_city_screen_product_name, *_unit_type_table[Row].name);
-    // }
-    /* CLAUDE */  /* REBUG */  /* asm: cmp construction, 100 / jl - the unit name is the fall-through branch */
     if(_CITIES[_city_idx].construction >= bt_NUM_BUILDINGS)
     {
 
@@ -318,7 +298,7 @@ void City_Screen(void)
     else
     {
 
-        String_Copy_Far(m_city_screen_product_name, bldg_data_table[_CITIES[_city_idx].construction].name);
+        far_strcpy(m_city_screen_product_name, bldg_data_table[_CITIES[_city_idx].construction].name);
 
     }
 
@@ -329,10 +309,10 @@ void City_Screen(void)
     city_screen_scanned_field = ST_UNDEFINED;
 
 
-    City_Screen_Allocate_First_Block();
+    Allocate_City_Screen_Block();
 
 
-    Do_City_Calculations(_city_idx);
+    City_Calculation(_city_idx);
 
     m_city_production_cost = City_Production_Cost(_CITIES[_city_idx].construction, _city_idx);
 
@@ -354,10 +334,10 @@ void City_Screen(void)
 
         Mark_Time();
 
-        City_Screen_Add_Fields();
+        Add_City_Screen_Fields();
 
         // hotkey_x_field_idx = Add_Hot_Key(cnst_HOTKEY_X);
-        hotkey_x_field_idx = Add_Hot_Key("X");
+        /* CLAUDE */ hotkey_x_field_idx = Add_Hot_Key(str_hotkey_X);
 
         input_field_idx = Get_Input();
 
@@ -372,30 +352,30 @@ void City_Screen(void)
         {
             if(city_resources_rows_fields[itr] == input_field_idx)
             {
-                Resource_Breakdown(itr);
+                Resource_Breakdown_Popup(itr);
                 screen_changed = ST_TRUE;
-                City_Screen_Load();
+                Load_City_Screen();
                 Deactivate_Help_List();
                 Set_City_Screen_Help_List();
-                Assign_Auto_Function(City_Screen_Draw, 1);
+                Assign_Auto_Function(Draw_City_Screen, 1);
                 City_Can_Buy_Product();
-                if(_CITIES[_city_idx].construction >= bt_NUM_BUILDINGS)  // bt_MAX_BLDG_IDX
+                if(_CITIES[_city_idx].construction >= bt_NUM_BUILDINGS)
                 {
                     unit_type = (_CITIES[_city_idx].construction - bt_NUM_BUILDINGS);
                     stu_strcpy(m_city_screen_product_name, *_unit_type_table[unit_type].name);
                 }
                 else
                 {
-                    String_Copy_Far(m_city_screen_product_name, bldg_data_table[_CITIES[_city_idx].construction].name);
+                    far_strcpy(m_city_screen_product_name, bldg_data_table[_CITIES[_city_idx].construction].name);
                 }
-                City_Screen_Allocate_First_Block();
+                Allocate_City_Screen_Block();
                 Do_Build_City_Enchantment_List();
                 city_screen_scanned_field = ST_UNDEFINED;
                 screen_changed = ST_TRUE;
                 Clear_Fields();
                 cityscape_bldg_count = 0;
                 Set_Input_Delay(2);
-                break;  /* CLAUDE */  /* REBUG */  /* asm: jmp short loc_47FF5 - leaves the loop after the match */
+                break;
             }
         }
         /*
@@ -409,11 +389,11 @@ void City_Screen(void)
         if(input_field_idx == hotkey_x_field_idx)
         {
 
-            Clear_Screens();
+            Cls_Both();
 
             debug_print_row = 5;
 
-            debug_print_row ++;
+            debug_print_row++;
 
             PSTRM(0, debug_print_row, _CITIES[_city_idx].population, aPopulation);  // "population"
 
@@ -445,7 +425,7 @@ void City_Screen(void)
 
             ST_PSTR(5, debug_print_row, _CITIES[_city_idx].wy);
 
-            ST_PSTR(10, debug_print_row , _CITIES[_city_idx].wp);
+            ST_PSTR(10, debug_print_row, _CITIES[_city_idx].wp);
 
             debug_print_row++;
 
@@ -467,10 +447,9 @@ void City_Screen(void)
 
             }
 
-            // TODO  DOMSDOS  getch();  BCPP30 library function
-            Wait_For_Input();
-            Reset_Map_Draw();
+            /* HACK */ Wait_For_Input();  /* asm: call getch -- Borland's console getch() */
 
+            Reset_Map_Draw();
 
         }
         /*
@@ -491,8 +470,7 @@ void City_Screen(void)
             if(city_enchantment_display_first < 0)
             {
 
-                // city_enchantment_display_first = ((city_enchantment_list_count * 6) / 6);
-                city_enchantment_display_first = ((city_enchantment_list_count / 6) * 6);  /* CLAUDE */  /* REBUG */  /* asm: idiv bx (6) / mov dx, 6 / imul dx */
+                city_enchantment_display_first = ((city_enchantment_list_count / 6) * 6);
 
             }
 
@@ -545,24 +523,14 @@ void City_Screen(void)
                 Play_Left_Click();
                 production_screen_return_screen = 2;  // {1: CityList Screen, 2: City Screen}
                 Production_Screen();
-                City_Screen_Load();
+                Load_City_Screen();
                 Deactivate_Help_List();
                 Set_City_Screen_Help_List();
-                Assign_Auto_Function(City_Screen_Draw, 1);
-                Do_City_Calculations(_city_idx);
+                Assign_Auto_Function(Draw_City_Screen, 1);
+                City_Calculation(_city_idx);
                 m_city_production_cost = City_Production_Cost(_CITIES[_city_idx].construction, _city_idx);
                 m_city_n_turns_to_produce = City_N_Turns_To_Produce(m_city_production_cost, _city_idx);
                 City_Can_Buy_Product();
-                // if(_CITIES[_city_idx].construction < 100)
-                // {
-                //     String_Copy_Far(m_city_screen_product_name, bldg_data_table[_CITIES[_city_idx].construction].name);
-                // }
-                // else
-                // {
-                //     Row = (_CITIES[_city_idx].construction - 100);
-                //     stu_strcpy(m_city_screen_product_name, *_unit_type_table[Row].name);
-                // }
-                /* CLAUDE */  /* REBUG */  /* asm: cmp construction, 100 / jl - the unit name is the fall-through branch */
                 if(_CITIES[_city_idx].construction >= bt_NUM_BUILDINGS)
                 {
                     product_unit_type = (_CITIES[_city_idx].construction - bt_NUM_BUILDINGS);
@@ -570,9 +538,9 @@ void City_Screen(void)
                 }
                 else
                 {
-                    String_Copy_Far(m_city_screen_product_name, bldg_data_table[_CITIES[_city_idx].construction].name);
+                    far_strcpy(m_city_screen_product_name, bldg_data_table[_CITIES[_city_idx].construction].name);
                 }
-                City_Screen_Allocate_First_Block();
+                Allocate_City_Screen_Block();
                 production_screen_return_screen = 2;
                 screen_changed = ST_TRUE;
             }
@@ -596,7 +564,9 @@ void City_Screen(void)
                 Deactivate_Help_List();
                 if(entered_without_stack == ST_TRUE)
                 {
-                    _unit_stack_count = 0;  // BUGBUG  does this always above - what is controlled by _unit_stack_count?
+                    /* OGBUG: redundant -- _unit_stack_count was already set to 0 at the top of this branch, so this second store changes nothing; the test suggests the
+                       stack was meant to be cleared only when the City Screen was entered without one, but it is cleared every time */
+                    _unit_stack_count = 0;
                     // jmp     short $+2
                 }
                 leave_screen = ST_TRUE;
@@ -616,38 +586,31 @@ void City_Screen(void)
             {
                 Play_Left_Click();
                 building_value = _players[_current_player_idx].gold_reserve;
-                if(
-                    (m_city_n_turns_to_produce > 1)
-                    &&
-                    (City_Cost_To_Buy_Product(_city_idx) <= building_value)
-                )
+                if((m_city_n_turns_to_produce > 1) && (City_Cost_To_Buy_Product(_city_idx) <= building_value))
                 {
                     Deactivate_Help_List();
                     Set_Mouse_List(1, mouse_list_default);
-                    stu_strcpy(GUI_String_1, aDoYouWishToSpend);  // "Do you wish to spend \x02"
-                    stu_itoa(City_Cost_To_Buy_Product(_city_idx), GUI_String_2, 10);
-                    stu_strcat(GUI_String_1, GUI_String_2);
-                    stu_strcat(GUI_String_1, aGold_3);  // " Gold"
-                    stu_strcat(GUI_String_1, aByPurchasing);  // "\x01 by purchasing"
-                    stu_strcat(GUI_String_1, An(m_city_screen_product_name));
-                    stu_strcat(GUI_String_1, cnst_Space);  // " "
-                    stu_strcat(GUI_String_1, m_city_screen_product_name);
-                    stu_strcat(GUI_String_1, cnst_QuestionMark);  // "?"
-                    if(Confirmation_Box(GUI_String_1) == ST_TRUE)
-                    {
-                        Player_City_Buy_Production(_current_player_idx, _city_idx);
-                    }
+                    stu_strcpy(temp_string1, aDoYouWishToSpend);  // "Do you wish to spend \x02"
+                    stu_itoa(City_Cost_To_Buy_Product(_city_idx), temp_string2, 10);
+                    stu_strcat(temp_string1, temp_string2);
+                    stu_strcat(temp_string1, aGold_3);  // " Gold"
+                    stu_strcat(temp_string1, aByPurchasing);  // "\x01 by purchasing"
+                    stu_strcat(temp_string1, An(m_city_screen_product_name));
+                    stu_strcat(temp_string1, cnst_Space);  // " "
+                    stu_strcat(temp_string1, m_city_screen_product_name);
+                    stu_strcat(temp_string1, cnst_QuestionMark);  // "?"
+                    if(Confirmation_Box(temp_string1) == ST_TRUE) { City_Buy_Outright(_current_player_idx, _city_idx); }
                     Deactivate_Auto_Function();
-                    Assign_Auto_Function(City_Screen_Draw, 1);
-                    Do_City_Calculations(_city_idx);
+                    Assign_Auto_Function(Draw_City_Screen, 1);
+                    City_Calculation(_city_idx);
                     m_city_production_cost = City_Production_Cost(_CITIES[_city_idx].construction, _city_idx);
                     m_city_n_turns_to_produce = City_N_Turns_To_Produce(m_city_production_cost, _city_idx);
                     City_Can_Buy_Product();
-                    // ¿ BUG ? jmp     short $+2
+                    // asm: jmp short $+2 -- a jump to the next instruction (@@WrapUp_BuyButton), so it does nothing
                 }
                 // @@WrapUp_BuyButton:
                 Deactivate_Auto_Function();
-                Assign_Auto_Function(City_Screen_Draw, 1);
+                Assign_Auto_Function(Draw_City_Screen, 1);
                 screen_changed = ST_TRUE;
                 Reset_Map_Draw();
                 Deactivate_Help_List();
@@ -680,13 +643,13 @@ void City_Screen(void)
 
                 Deactivate_Help_List();
 
-                stu_strcpy(GUI_String_1, cnst_SpellCancel_Msg);  // "Do you wish to turn off the \x02"
+                stu_strcpy(temp_string1, cnst_SpellCancel_Msg);  // "Do you wish to turn off the \x02"
 
-                stu_strcat(GUI_String_1, _city_enchantment_names[city_enchantment_list[(city_enchantment_display_first + itr_ench_fields)]]);
+                stu_strcat(temp_string1, _city_enchantment_names[city_enchantment_list[(city_enchantment_display_first + itr_ench_fields)]]);
 
-                stu_strcat(GUI_String_1, cnst_SpellCnclMsg_12);
+                stu_strcat(temp_string1, cnst_SpellCnclMsg_12);
 
-                if(Confirmation_Box(GUI_String_1) == ST_TRUE)
+                if(Confirmation_Box(temp_string1) == ST_TRUE)
                 {
 
                     Turn_Off_City_Enchantment(_city_idx, city_enchantment_list[(city_enchantment_display_first + itr_ench_fields)]);
@@ -704,12 +667,12 @@ void City_Screen(void)
                     else
                     {
 
-                        // city_enchantment_display_scroll_flag = ST_FALSE;
-                        city_enchantment_display_first = ST_FALSE;  /* CLAUDE */  /* REBUG */  /* asm: mov [city_enchantment_display_first], e_ST_FALSE */
+                        // city_enchantment_display_first = ST_FALSE;
+                        /* CLAUDE */ city_enchantment_display_first = 0;
 
                     }
 
-                    Do_City_Calculations(_city_idx);
+                    City_Calculation(_city_idx);
 
                     m_city_production_cost = City_Production_Cost(_CITIES[_city_idx].construction, _city_idx);
 
@@ -719,7 +682,7 @@ void City_Screen(void)
 
                 Deactivate_Auto_Function();
 
-                Assign_Auto_Function(City_Screen_Draw, 1);
+                Assign_Auto_Function(Draw_City_Screen, 1);
 
                 screen_changed = ST_TRUE;
 
@@ -729,7 +692,7 @@ void City_Screen(void)
 
                 Set_City_Screen_Help_List();
 
-                break;  /* CLAUDE */  /* REBUG */  /* asm: jmp short loc_4863B - leaves the loop after the match */
+                break;
 
             }
 
@@ -759,15 +722,13 @@ void City_Screen(void)
                 if(cityscape_bldg_idx <= NUM_BUILDINGS)
                 {
 
-                    if(_CITIES[_city_idx].sold_building == ST_TRUE)
+                    if(_CITIES[_city_idx].just_sold_building == ST_TRUE)
                     {
-                        Warn0(aYouCanOnlySellBackO);  // "You can only sell back one building each turn."
+                        Warning_Box0(aYouCanOnlySellBackO);  // "You can only sell back one building each turn."
                     }
                     else
                     {
-                        // BUGBUG  return boolean is backwards
-                        // TODO  rename to ¿ ? ~ NOT required / can sell
-                        if(City_Building_Has_Requirement(cityscape_bldg_idx, _city_idx, &reqd_bldg_idx) == ST_TRUE)
+                        if(City_Building_Can_Be_Sold(cityscape_bldg_idx, _city_idx, &reqd_bldg_idx) == ST_TRUE)
                         {
                             Deactivate_Help_List();
 
@@ -775,47 +736,44 @@ void City_Screen(void)
 
                             if(City_Building_Not_Needed_For_Product(_city_idx, cityscape_bldg_idx) == ST_FALSE)
                             {
-                                stu_strcpy(GUI_String_1, aSellingBackYour);  // "Selling back your \x02"
-                                stu_strcpy(GUI_String_2, bldg_data_table[cityscape_bldg_idx].name);
-                                stu_strcat(GUI_String_1, GUI_String_2);
-                                stu_strcat(GUI_String_1, aWillCeaseProductionOfYour1);  // "\x01 will cease production of your \x02"
+                                stu_strcpy(temp_string1, aSellingBackYour);  // "Selling back your \x02"
+                                stu_strcpy(temp_string2, bldg_data_table[cityscape_bldg_idx].name);
+                                stu_strcat(temp_string1, temp_string2);
+                                stu_strcat(temp_string1, aWillCeaseProductionOfYour1);  // "\x01 will cease production of your \x02"
                                 if(_CITIES[_city_idx].construction >= bt_NUM_BUILDINGS)
                                 {
-                                    stu_strcat(GUI_String_1, *_unit_type_table[(_CITIES[_city_idx].construction - bt_NUM_BUILDINGS)].name);
+                                    stu_strcat(temp_string1, *_unit_type_table[(_CITIES[_city_idx].construction - bt_NUM_BUILDINGS)].name);
                                 }
                                 else
                                 {
-                                    stu_strcpy(GUI_String_2, bldg_data_table[_CITIES[_city_idx].construction].name);
-                                    stu_strcat(GUI_String_1, GUI_String_2);
+                                    stu_strcpy(temp_string2, bldg_data_table[_CITIES[_city_idx].construction].name);
+                                    stu_strcat(temp_string1, temp_string2);
                                 }
-                                stu_strcat(GUI_String_1, aWillCeaseProductionOfYour2);
-                                Warn0(GUI_String_1);
+                                stu_strcat(temp_string1, aWillCeaseProductionOfYour2);
+                                Warning_Box0(temp_string1);
                                 reqd_bldg_idx = ST_TRUE;
                             }
 
                             Deactivate_Help_List();
 
-                            building_value = City_Sell_Building_Value(cityscape_bldg_idx, _city_idx);
+                            building_value = Building_Worth(cityscape_bldg_idx, _city_idx);
 
-                            stu_strcpy(GUI_String_1, str_sell_back_1);  // "Do you wish to sell back the \x02"
-                            stu_strcpy(GUI_String_2, bldg_data_table[cityscape_bldg_idx].name);
-                            stu_strcat(GUI_String_1, GUI_String_2);
-                            stu_strcat(GUI_String_1, str_sell_back_2);  // "\x01 for "
-                            stu_itoa(building_value, GUI_String_2, 10);
-                            stu_strcat(GUI_String_1, GUI_String_2);
-                            stu_strcat(GUI_String_1, str_sell_back_3);  // " gold?"
+                            stu_strcpy(temp_string1, str_sell_back_1);  // "Do you wish to sell back the \x02"
+                            stu_strcpy(temp_string2, bldg_data_table[cityscape_bldg_idx].name);
+                            stu_strcat(temp_string1, temp_string2);
+                            stu_strcat(temp_string1, str_sell_back_2);  // "\x01 for "
+                            stu_itoa(building_value, temp_string2, 10);
+                            stu_strcat(temp_string1, temp_string2);
+                            stu_strcat(temp_string1, str_sell_back_3);  // " gold?"
 
-                            if(Confirmation_Box(GUI_String_1) == ST_TRUE)
+                            if(Confirmation_Box(temp_string1) == ST_TRUE)
                             {
-                                City_Sell_Building(cityscape_bldg_idx, _city_idx, building_value);
+                                Sell_City_Building(cityscape_bldg_idx, _city_idx, building_value);
 
-                                if(reqd_bldg_idx == ST_TRUE)
-                                {
-                                    _CITIES[_city_idx].construction = bt_Housing;
-                                }
+                                if(reqd_bldg_idx == ST_TRUE) { _CITIES[_city_idx].construction = bt_Housing; }
 
-                                City_Screen_Required_Buildings_List(_city_idx);
-                                Do_City_Calculations(_city_idx);
+                                Build_Required_Buildings_List(_city_idx);
+                                City_Calculation(_city_idx);
                                 m_city_production_cost = City_Production_Cost(_CITIES[_city_idx].construction, _city_idx);
                                 m_city_n_turns_to_produce = City_N_Turns_To_Produce(m_city_production_cost, _city_idx);
                                 City_Can_Buy_Product();
@@ -840,16 +798,16 @@ void City_Screen(void)
 
                             if(reqd_bldg_idx > ST_UNDEFINED)
                             {
-                                stu_strcpy(GUI_String_1, str_cannot_sell_back_1);  // "You cannot sell back the "
-                                stu_strcpy(GUI_String_2, bldg_data_table[cityscape_bldg_idx].name);
-                                stu_strcat(GUI_String_1, GUI_String_2);
-                                stu_strcat(GUI_String_1, str_cannot_sell_back_2);  // " because it is required by the "
-                                stu_strcpy(GUI_String_2, bldg_data_table[reqd_bldg_idx].name);
-                                stu_strcat(GUI_String_1, GUI_String_2);
-                                stu_strcat(GUI_String_1, cnst_Dot);  // "."
-                                Copy_On_To_Off_Page();
+                                stu_strcpy(temp_string1, str_cannot_sell_back_1);  // "You cannot sell back the "
+                                stu_strcpy(temp_string2, bldg_data_table[cityscape_bldg_idx].name);
+                                stu_strcat(temp_string1, temp_string2);
+                                stu_strcat(temp_string1, str_cannot_sell_back_2);  // " because it is required by the "
+                                stu_strcpy(temp_string2, bldg_data_table[reqd_bldg_idx].name);
+                                stu_strcat(temp_string1, temp_string2);
+                                stu_strcat(temp_string1, cnst_Dot);  // "."
+                                Copy_On_To_Off();
                                 Clear_Fields();
-                                Warn0(GUI_String_1);
+                                Warning_Box0(temp_string1);
                             }
 
                         }
@@ -859,7 +817,7 @@ void City_Screen(void)
                 }
 
                 Deactivate_Auto_Function();
-                Assign_Auto_Function(City_Screen_Draw, 1);
+                Assign_Auto_Function(Draw_City_Screen, 1);
                 screen_changed = ST_TRUE;
                 Reset_Map_Draw();
                 Deactivate_Help_List();
@@ -875,7 +833,6 @@ void City_Screen(void)
             BEGIN:  Left-Click Unit Window
         */
         {
-            // itr
             for(itr_stack = 0; itr_stack < _unit_stack_count; itr_stack++)
             {
                 if(g_unit_window_fields[itr_stack] == input_field_idx)
@@ -885,10 +842,7 @@ void City_Screen(void)
                     _prev_world_y = _map_y;
                     leave_screen = ST_TRUE;
                     current_screen = scr_Main_Screen;
-                    if(all_units_moved == ST_TRUE)
-                    {
-                        all_units_moved = ST_FALSE;
-                    }
+                    if(all_units_moved == ST_TRUE) { all_units_moved = ST_FALSE; }
                     break;
                 }
             }
@@ -901,16 +855,15 @@ void City_Screen(void)
             BEGIN:  Right-Click Unit Window
         */
         {
-            // itr
             for(itr_stack = 0; itr_stack < _unit_stack_count; itr_stack++)
             {
                 if(-(g_unit_window_fields[itr_stack]) == input_field_idx)
                 {
-                    City_Screen_Garrison_Window_Picture_Coords(itr_stack, &uv_x1, &uv_y1, &uv_x2, &uv_y2);
-                    Main_Unit_Statistics_Window(_unit_stack[itr_stack].unit_idx, (uv_x1 + 1), (uv_y1 + 1), (uv_x2 + 1), (uv_y2 + 1));
-                    Assign_Auto_Function(City_Screen_Draw, 1);
-                    City_Screen_Load();
-                    City_Screen_Required_Buildings_List(_city_idx);
+                    Get_City_Garrison_Picture_Coords(itr_stack, &uv_x1, &uv_y1, &uv_x2, &uv_y2);
+                    Map_Unit_Statistics_Popup(_unit_stack[itr_stack].unit_idx, (uv_x1 + 1), (uv_y1 + 1), (uv_x2 + 1), (uv_y2 + 1));
+                    Assign_Auto_Function(Draw_City_Screen, 1);
+                    Load_City_Screen();
+                    Build_Required_Buildings_List(_city_idx);
                     if(_CITIES[_city_idx].construction >= bt_NUM_BUILDINGS)
                     {
                         unit_type = (_CITIES[_city_idx].construction - bt_NUM_BUILDINGS);
@@ -921,7 +874,7 @@ void City_Screen(void)
                         stu_strcpy(m_city_screen_product_name, bldg_data_table[_CITIES[_city_idx].construction].name);
                     }
                     screen_changed = ST_TRUE;
-                    City_Screen_Allocate_First_Block();
+                    Allocate_City_Screen_Block();
                     city_wx = _CITIES[_city_idx].wx;
                     city_wy = _CITIES[_city_idx].wy;
                     Select_Unit_Stack(_current_player_idx, &city_map_wx, &city_map_wy, _map_plane, city_wx, city_wy);
@@ -940,13 +893,13 @@ void City_Screen(void)
         /*
             BEGIN:  Left-Click Population Row
         */
-        for(itr_job_fields = 0; ((_CITIES[_city_idx].population - City_Rebel_Count(_city_idx)) > itr_job_fields); itr_job_fields++)
+        for(itr_job_fields = 0; ((_CITIES[_city_idx].population - City_N_Rebels(_city_idx)) > itr_job_fields); itr_job_fields++)
         {
             if(city_population_row_fields[itr_job_fields] == input_field_idx)
             {
                 Play_Left_Click();
-                required_farmer_count = City_Minimum_Farmers(_city_idx);
-                city_rebel_count = City_Rebel_Count(_city_idx);  /* OGBUG  this city_rebel_count is never used */
+                required_farmer_count = City_Min_Farmers(_city_idx);
+                city_rebel_count = City_N_Rebels(_city_idx);  /* OGBUG: dead store -- city_rebel_count is never read */
                 if(required_farmer_count == 0)
                 {
                     if(_CITIES[_city_idx].farmer_count == 0)
@@ -955,31 +908,19 @@ void City_Screen(void)
                     }
                     else
                     {
-                        if(itr_job_fields == 0)
-                        {
-                            CITIES_FARMER_COUNT(_city_idx, 0);
-                        }
-                        else
-                        {
-                            CITIES_FARMER_COUNT(_city_idx, (itr_job_fields + 1));
-                        }
+                        if(itr_job_fields == 0) { CITIES_FARMER_COUNT(_city_idx, 0); }
+                        else { CITIES_FARMER_COUNT(_city_idx, (itr_job_fields + 1)); }
                     }
                 }
                 else
                 {
-                    if(itr_job_fields < required_farmer_count)
-                    {
-                        CITIES_FARMER_COUNT(_city_idx, required_farmer_count);
-                    }
-                    else
-                    {
-                        CITIES_FARMER_COUNT(_city_idx, (itr_job_fields + 1));
-                    }
+                    if(itr_job_fields < required_farmer_count) { CITIES_FARMER_COUNT(_city_idx, required_farmer_count); }
+                    else { CITIES_FARMER_COUNT(_city_idx, (itr_job_fields + 1)); }
                 }
-                Do_City_Calculations(_city_idx);
+                City_Calculation(_city_idx);
                 m_city_production_cost = City_Production_Cost(_CITIES[_city_idx].construction, _city_idx);
                 m_city_n_turns_to_produce = City_N_Turns_To_Produce(m_city_production_cost, _city_idx);
-                Do_City_Calculations(_city_idx);
+                City_Calculation(_city_idx);
                 City_Can_Buy_Product();
                 break;
             }
@@ -993,11 +934,11 @@ void City_Screen(void)
         if((leave_screen == ST_FALSE) && (screen_changed == ST_FALSE))
         {
 
-            City_Screen_Draw();
+            Draw_City_Screen();
 
-            s146p5_empty_function();
+            o146p05_empty_function();
 
-            PageFlip_FX();
+            Toggle_Pages_Effect();
 
             Release_Time(1);
 
@@ -1018,11 +959,10 @@ void City_Screen(void)
 }
 
 
-// WZD o54p02
-/* was City_Screen_Draw__WIP() */
-void City_Screen_Draw(void)
+// WZD o054p02
+void Draw_City_Screen(void)
 {
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
 
     /*
         BEGIN:  Help Entries
@@ -1032,8 +972,7 @@ void City_Screen_Draw(void)
 
     _help_entries[2].help_idx = ST_UNDEFINED;
 
-    // if(_CITIES[_city_idx].food_units > 0)
-    if(_CITIES[_city_idx].food_units > 0)  /* CLAUDE */  /* REBUG */  /* asm: cmp [byte], 0 / jbe - an unsigned byte compare */
+    if(_CITIES[_city_idx].food_units > 0)
     {
 
         _help_entries[2].help_idx = HLP_FOOD;
@@ -1042,8 +981,7 @@ void City_Screen_Draw(void)
 
     _help_entries[3].help_idx = ST_UNDEFINED;
 
-    // if(_CITIES[_city_idx].production_units > 0)
-    if(_CITIES[_city_idx].production_units > 0)  /* CLAUDE */  /* REBUG */  /* asm: cmp [byte], 0 / jbe - an unsigned byte compare */
+    if(_CITIES[_city_idx].production_units > 0)
     {
 
         _help_entries[3].help_idx = HLP_PRODUCTION;
@@ -1052,13 +990,7 @@ void City_Screen_Draw(void)
 
     _help_entries[4].help_idx = ST_UNDEFINED;
 
-    // if(_CITIES[_city_idx].gold_units > 0)
-    /* CLAUDE */  /* REBUG */  /* asm: cmp gold_units, 0 / ja set / cmp building_maintenance, 0 / jbe skip - the building maintenance test was missing */
-    if(
-        (_CITIES[_city_idx].gold_units > 0)
-        ||
-        (_CITIES[_city_idx].building_maintenance > 0)
-    )
+    if((_CITIES[_city_idx].gold_units > 0) || (_CITIES[_city_idx].building_maintenance > 0))
     {
 
         _help_entries[4].help_idx = HLP_GOLD_City;
@@ -1076,8 +1008,7 @@ void City_Screen_Draw(void)
 
     _help_entries[6].help_idx = ST_UNDEFINED;
 
-    // if(_CITIES[_city_idx].research_units > 0)
-    if(_CITIES[_city_idx].research_units > 0)  /* CLAUDE */  /* REBUG */  /* asm: cmp [byte], 0 / jbe - an unsigned byte compare */
+    if(_CITIES[_city_idx].research_units > 0)
     {
 
         _help_entries[6].help_idx = HLP_SPELL_RESEARCH_City;
@@ -1101,7 +1032,7 @@ void City_Screen_Draw(void)
         for(itr = 0; itr < city_enchantment_display_count; itr++)
         {
 
-            _help_entries[(16 + itr)].help_idx = City_Enchantment_HelpIdx(city_enchantment_list[(city_enchantment_display_first + itr)]);
+            _help_entries[(16 + itr)].help_idx = Get_City_Enchantment_Help(city_enchantment_list[(city_enchantment_display_first + itr)]);
 
         }
 
@@ -1128,7 +1059,7 @@ void City_Screen_Draw(void)
 
             }
 
-            break;  /* CLAUDE */  /* REBUG */  /* asm: jmp short loc_48F44 - leaves the loop after the match */
+            break;
 
         }
 
@@ -1145,33 +1076,30 @@ void City_Screen_Draw(void)
     Reset_Window();
     Set_Page_Off();
     Reset_Map_Draw();
-    Reduced_Map_Set_Dims(58, 30);
+    Set_Reduced_Map_Size(58, 30);
     Draw_Maps(215, 4, 5, 5, &city_map_wx, &city_map_wy, _map_plane, _prev_world_x, _prev_world_y, _current_player_idx);
-    City_Screen_Draw_Map();
+    Draw_City_Screen_Map();
     Reset_Window();
 
     Draw(0, 0, city_background_seg);
 
-    City_Screen_Draw2();
+    Draw_City_Screen2();
 
-    City_Screen_Draw_Buttons();
+    Draw_City_Screen_Buttons();
 
     Reset_Window();
 
     if(cityscreen_city_built_bldg_idx != ST_UNDEFINED)
     {
+        /* ¿ OGBUG ? */
         /* jmp  short $+2 */
     }
 
     Cityscape_Window(_city_idx, 4, 101, cityscreen_city_built_bldg_idx, cityscreen_city_built_bldg_idx);
 
-    Cityscape_Draw_Scanned_Building_Name(city_screen_scanned_field, 1, _CITIES[_city_idx].owner_idx);
+    Draw_Cityscape_Building_Name(city_screen_scanned_field, 1, _CITIES[_city_idx].owner_idx);
 
-    if(
-        (_CITIES[_city_idx].construction == bt_TradeGoods)
-        ||
-        (_CITIES[_city_idx].construction == bt_Housing)
-    )
+    if((_CITIES[_city_idx].construction == bt_TradeGoods) || (_CITIES[_city_idx].construction == bt_Housing))
     {
         Draw(260, 149, city_block_out_seg);
         Set_Font_Style_Shadow_Up(0, 0, 0, 0);
@@ -1179,26 +1107,20 @@ void City_Screen_Draw(void)
         Set_Alias_Color(26);
         Set_Font_LF(0);
 
-        if(_CITIES[_city_idx].construction == bt_TradeGoods)
-        {
-            Print_Paragraph(262, 159, 50, proddescr_tradegoods, 2);
-        }
-        else
-        {
-            Print_Paragraph(262, 159, 50, proddescr_housing, 2);
-        }
+        if(_CITIES[_city_idx].construction == bt_TradeGoods) { Print_Paragraph(262, 159, 50, proddescr_tradegoods, 2); }
+        else { Print_Paragraph(262, 159, 50, proddescr_housing, 2); }
 
     }
     else
     {
-        City_Screen_Draw_Production_Coins(_city_idx);
+        Draw_City_Production_Coins(_city_idx);
     }
 
 }
 
 
-// WZD o54p03
-void City_Screen_Draw2(void)
+// WZD o054p03
+void Draw_City_Screen2(void)
 {
     uint8_t colors[6] = { 0, 0, 0, 0, 0, 0 };
     int16_t y = 0;
@@ -1209,40 +1131,39 @@ void City_Screen_Draw2(void)
     int16_t bitm_x = 0;
     SAMB_ptr bitmap = 0;
     int16_t product_idx = 0;
-    int16_t pops = 0;  // _SI_
-    int16_t unit_type = 0;  // _DI_
-    int16_t para_width = 0;  // _DI_
-    int16_t para_height = 0;  // _DI_
-    int16_t print_y = 0;  // _DI_
+    int16_t pops = 0;
+    int16_t unit_type = 0;
+    int16_t para_width = 0;
+    int16_t para_height = 0;
+    int16_t print_y = 0;
 
-    stu_strcpy(GUI_String_1, _city_size_names[_CITIES[_city_idx].size]);
-    stu_strcat(GUI_String_1, " of ");
-    stu_strcpy(GUI_String_2, _CITIES[_city_idx].name);
-    stu_strcat(GUI_String_1, GUI_String_2);
+    stu_strcpy(temp_string1, _city_size_names[_CITIES[_city_idx].size]);
+    /* CLAUDE */ stu_strcat(temp_string1, cnst_Sp_Of_Sp);
+    stu_strcpy(temp_string2, _CITIES[_city_idx].name);
+    stu_strcat(temp_string1, temp_string2);
 
     Set_Font_Style_Shadow_Down(5, 5, 0, 0);
     Set_Alias_Color(26);
     Set_Outline_Color(0);
 
-    Print_Centered(105, 3, GUI_String_1);
+    Print_Centered(105, 3, temp_string1);
 
     colors[0] = 190;
     colors[1] = 179;
-    Set_Font_Colors_15(0, &colors[0]);
+    Set_Remap_Font_Style(0, &colors[0]);
     Set_Outline_Color(19);
     Set_Font_Style_Shadow_Down(1, 15, 0, 0);
 
-    stu_strcpy(GUI_String_1, *_race_type_table[_CITIES[_city_idx].race].name);
+    stu_strcpy(temp_string1, *_race_type_table[_CITIES[_city_idx].race].name);
 
     /*
         Plague
     */
     if((events_table->Plague_Status == 2) && (events_table->Plague_Data == _city_idx))
     {
-        // TODO  [_help_entries.help_idx+8Ch], HLP_PLAGUE
-        /* CLAUDE */ _help_entries[14].help_idx = HLP_PLAGUE;  /* asm: mov [_help_entries.help_14.help_idx], HLP_PLAGUE -- was a TODO */
+        _help_entries[14].help_idx = HLP_PLAGUE;
 
-        stu_strcat(GUI_String_1, " (Plague)");
+        /* CLAUDE */ stu_strcat(temp_string1, aPlague);
     }
 
     /*
@@ -1250,98 +1171,83 @@ void City_Screen_Draw2(void)
     */
     if((events_table->Population_Boom_Status == 2) && (events_table->Population_Boom_Data == _city_idx))
     {
-        // TODO  [_help_entries.help_idx+8Ch], HLP_POPULATION_BOOM
-        /* CLAUDE */ _help_entries[14].help_idx = HLP_POPULATION_BOOM;  /* asm: mov [_help_entries.help_14.help_idx], HLP_POPULATION_BOOM -- was a TODO */
+        _help_entries[14].help_idx = HLP_POPULATION_BOOM;
 
-        stu_strcat(GUI_String_1, " (Pop. Boom)");
+        /* CLAUDE */ stu_strcat(temp_string1, aPop_Boom);
     }
 
-    Print(6, 19, GUI_String_1);
+    Print(6, 19, temp_string1);
 
     pops = (_CITIES[_city_idx].population * 1000) + (_CITIES[_city_idx].Pop_10s * 10);
 
-    stu_strcpy(GUI_String_1, "Population: ");
+    /* CLAUDE */ stu_strcpy(temp_string1, aPopulation_0);
 
     if(pops > 999)
     {
-        stu_itoa((pops / 1000), GUI_String_2, 10);
-        stu_strcat(GUI_String_1, GUI_String_2);
-        stu_strcat(GUI_String_1, ",");
+        stu_itoa((pops / 1000), temp_string2, 10);
+        stu_strcat(temp_string1, temp_string2);
+        /* CLAUDE */ stu_strcat(temp_string1, cnst_Comma_0);
         pops = (pops - ((pops / 1000) * 1000));
-        stu_itoa(pops, GUI_String_2, 10);
+        stu_itoa(pops, temp_string2, 10);
         if(pops < 10)
         {
-            stu_strcat(GUI_String_1, "00");
+            /* CLAUDE */ stu_strcat(temp_string1, a00);
         }
         else
         {
-            if(pops < 100)
-            {
-                stu_strcat(GUI_String_1, "0");
-            }
+            // if(pops < 100) { stu_strcat(temp_string1, "0"); }
+            /* CLAUDE */ if(pops < 100) { stu_strcat(temp_string1, str_0__ovr054); }
         }
     }
     else
     {
-        stu_itoa(pops, GUI_String_2, 10);
+        stu_itoa(pops, temp_string2, 10);
     }
 
-    stu_strcat(GUI_String_1, GUI_String_2);
+    stu_strcat(temp_string1, temp_string2);
 
-    stu_strcat(GUI_String_1, " (");
+    /* CLAUDE */ stu_strcat(temp_string1, cnst_SpaceOpenBrace);
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     pops = (City_Growth_Rate(_city_idx) * 10);
 
-    stu_itoa(pops, GUI_String_2, 10);
+    stu_itoa(pops, temp_string2, 10);
 
-    if(pops > -1)
-    {
-        stu_strcat(GUI_String_1, "+");
-    }
+    /* CLAUDE */ if(pops > -1) { stu_strcat(temp_string1, cnst_Plus); }
 
-    stu_strcat(GUI_String_1, GUI_String_2);
+    stu_strcat(temp_string1, temp_string2);
 
-    stu_strcat(GUI_String_1, ")");
+    // stu_strcat(temp_string1, ")");
+    /* CLAUDE */ stu_strcat(temp_string1, str_rparen__ovr054);
 
     Set_Font_Spacing_Width(1);
 
-    Print_Right(208, 19, GUI_String_1);
+    Print_Right(208, 19, temp_string1);
 
-    City_Screen_Draw_Population_Row(_city_idx, 4, 27);
+    Draw_City_Population_Row(_city_idx, 4, 27);
 
-    City_Screen_Draw_Resource_Icons(_city_idx, 6, 52);
+    Draw_City_Resource_Icons(_city_idx, 6, 52);
 
-    City_Screen_Draw_City_Enchantments(139, 51);
+    Draw_City_Enchantments(139, 51);
 
-    City_Screen_Draw_Garrison_Window();  /* OGBUG: redundant -- asm: push [_garrison_window_start_y] / push [_garrison_window_start_x]; the callee takes no arguments */
+    Draw_City_Garrison_Window();  /* OGBUG: redundant -- the call passes the garrison window's start x and y to a function that takes no arguments */
 
     colors[0] = 190;
     colors[1] = 179;
 
-    Set_Font_Colors_15(0, &colors[0]);
+    Set_Remap_Font_Style(0, &colors[0]);
     Set_Outline_Color(19);
     Set_Font_Style_Shadow_Down(1, 15, 0, 0);
 
-    if(
-        (m_city_n_turns_to_produce > 0) &&
-        (_CITIES[_city_idx].construction != bt_Housing) &&
-        (_CITIES[_city_idx].construction != bt_TradeGoods)
-    )
+    if((m_city_n_turns_to_produce > 0) && (_CITIES[_city_idx].construction != bt_Housing) && (_CITIES[_city_idx].construction != bt_TradeGoods))
     {
         Print_Integer_Right(286, 140, m_city_n_turns_to_produce);
 
-        if(m_city_n_turns_to_produce > 1)
-        {
-            stu_strcpy(GUI_String_1, "Turns");
-        }
-        else
-        {
-            stu_strcpy(GUI_String_1, "Turn");
-        }
+        /* CLAUDE */ if(m_city_n_turns_to_produce > 1) { stu_strcpy(temp_string1, aTurns_0); }
+        /* CLAUDE */ else { stu_strcpy(temp_string1, aTurn_0); }
 
-        Print(291, 140, GUI_String_1);
+        Print(291, 140, temp_string1);
     }
 
     product_idx = _CITIES[_city_idx].construction;
@@ -1370,7 +1276,7 @@ void City_Screen_Draw2(void)
 
         Mark_Block(_screen_seg);
 
-        bitmap = Allocate_Next_Block(_screen_seg, 500);  // ¿ sizeof(header) + 22 x 22 ?  /* CLAUDE: no -- the size is in paragraphs: 500 x 16 = 8000 bytes, as for bldg_pict_seg in UnitStat.c */
+        bitmap = Allocate_Next_Block(_screen_seg, 500);  /* 500 paragraphs, 8000 bytes, as for bldg_pict_seg in UnitStat.c */
 
         Release_Block(_screen_seg);
 
@@ -1381,13 +1287,13 @@ void City_Screen_Draw2(void)
         // 44 is width of building picture space
         // (44 - bitm_w) is how much of the space the picture will take up
         // ... / 2) is half of the balance, so the picture will be centered horizontally
-        // ¿ ... - bitm_x) ?   /* CLAUDE: bitm_x / bitm_y are where the picture's opaque pixels start in the bitmap, so subtracting them centres the picture, not the bitmap */
+        /* bitm_x and bitm_y are where the picture's opaque pixels start in the bitmap, so subtracting them centres the picture, not the bitmap */
         x += (((44 - bitm_w) / 2) - bitm_x);
-        y += (((31 - bitm_h) / 2) - bitm_y );
+        y += (((31 - bitm_h) / 2) - bitm_y);
 
-        FLIC_Set_LoopFrame_1(bitmap);
+        Set_Picture_Glassed(bitmap);
 
-        Draw_Picture(x, y, bitmap);
+        Draw_Bitmap_Sprite(x, y, bitmap);
 
     }
 
@@ -1417,17 +1323,6 @@ void City_Screen_Draw2(void)
 
     para_height = Get_Paragraph_Max_Height(44, m_city_screen_product_name);
 
-/* BEGIN:   REBUG */
-//     if(para_height > 0)
-//     {
-//         print_y = (179 - (para_height - 6));
-//         Print_Paragraph(216, print_y, 44, m_city_screen_product_name, 2);
-//     }
-//     else
-//     {
-//         Print(216, 179, m_city_screen_product_name);
-//     }
-/* asm: or di, di / jg loc_496AD -- Print() is laid out first, so the test is <= 0 */
     if(para_height <= 0)
     {
         Print(216, 179, m_city_screen_product_name);
@@ -1437,22 +1332,21 @@ void City_Screen_Draw2(void)
         print_y = (179 - (para_height - 6));
         Print_Paragraph(216, print_y, 44, m_city_screen_product_name, 2);
     }
-/* END:     REBUG */
 
     Set_Outline_Color(0);
 
 }
 
 
-// WZD o54p04
-void City_Screen_Add_Fields(void)
+// WZD o054p04
+void Add_City_Screen_Fields(void)
 {
     int16_t y2 = 0;
     int16_t x2 = 0;
     int16_t y1 = 0;
     int16_t x1 = 0;
-    int16_t itr = 0;  // _SI_
-    int16_t itr_stack = 0;  // _SI_
+    int16_t itr = 0;
+    int16_t itr_stack = 0;
 
     Clear_Fields();
 
@@ -1465,7 +1359,10 @@ void City_Screen_Add_Fields(void)
 
     for(itr = 0; itr < MAX_STACK; itr++)
     {
-        g_unit_window_fields[itr] = -100;  // ¿ BUGBUG  should be -1000 ?  /* CLAUDE: no -- asm: mov [g_unit_window_fields+bx], -100; no field index is negative, so -100 never matches one, the same as INVALID_FIELD would */
+        /* OGBUG  -100 looks like a slip for INVALID_FIELD (-1000), the "no field" value used everywhere else (Add_Main_Map_Fields() clears these same fields to
+           -1000); Outpost_Screen() has the same -100. It changes nothing: both loops in City_Screen() that read these fields stop at _unit_stack_count, and
+           Add_Hidden_Field() below fills every slot up to that count, so a -100 is never compared with an input. */
+        g_unit_window_fields[itr] = -100;
     }
 
     city_screen_buy_button = INVALID_FIELD;
@@ -1476,79 +1373,59 @@ void City_Screen_Add_Fields(void)
     // ~== Main Screen Add_Unit_Window_Fields()
     for(itr_stack = 0; itr_stack < _unit_stack_count; itr_stack++)
     {
-        City_Screen_Garrison_Window_Picture_Coords(itr_stack, &x1, &y1, &x2, &y2);
-        // g_unit_window_fields[itr_stack] = Add_Hidden_Field((x1 - 1), (y1 - 1), (x2 - 2), (y2 - 2), emptystring__ovr054, ST_UNDEFINED);
-        /* CLAUDE */ /* REBUG */ g_unit_window_fields[itr_stack] = Add_Hidden_Field((x1 + 1), (y1 + 1), (x2 + 1), (y2 + 1), emptystring__ovr054, ST_UNDEFINED);  /* asm: inc ax on each of x1, y1, x2, y2 -- the - 1 / - 2 were copied from Add_Unit_Window_Fields() (ovr057), which does use them */
+        Get_City_Garrison_Picture_Coords(itr_stack, &x1, &y1, &x2, &y2);
+        g_unit_window_fields[itr_stack] = Add_Hidden_Field((x1 + 1), (y1 + 1), (x2 + 1), (y2 + 1), emptystring__ovr054, ST_UNDEFINED);
     }
 
-    City_Add_Fields_City_Enchantments(139, 51);
+    Add_City_Enchantment_Fields(139, 51);
 
-    Cityscape_Add_Fields();
+    Add_Cityscape_Fields();
     assert(city_cityscape_field_count == cityscape_bldg_count);  // DNE in Dasm
 
-    City_Screen_Add_Fields_Production_Window();
+    Add_City_Production_Window_Fields();
 
-    City_Screen_Add_Fields_Population_Row(_city_idx, 4, 27);
+    Add_Job_Fields(_city_idx, 4, 27);
 
-    City_Screen_Add_Fields_Resource_Window(_city_idx, 6, 52);
+    Add_City_Resource_Window_Fields(_city_idx, 6, 52);
 
 }
 
 
-// WZD o54p05
-// 000BE486 cmp     _colony_bldgs[eax], 0
-// 000BE4EF mov     _colony_bldg_fields[ebx], -1000
-void Cityscape_Add_Fields(void)
+// WZD o054p05
+void Add_Cityscape_Fields(void)
 {
     int16_t y2;
     int16_t x2;
     int16_t y1;
     int16_t x1;
-    int16_t itr;  // _SI_
-
+    int16_t itr;
     city_cityscape_field_count = 0;
-
     for(itr = 0; itr < cityscape_bldg_count; itr++)
     {
-
         x1 = cityscape_bldg_fields[itr].field_x1;
         y1 = cityscape_bldg_fields[itr].field_y1;
         x2 = cityscape_bldg_fields[itr].field_x2;
         y2 = cityscape_bldg_fields[itr].field_y2;
-
         city_cityscape_fields[city_cityscape_field_count] = (unsigned char)Add_Hidden_Field(x1, y1, x2, y2, emptystring__ovr054, ST_UNDEFINED);
-
         city_cityscape_field_count++;
     }
 
 }
 
 
-// WZD o54p06
-void City_Screen_Add_Fields_Production_Window(void)
+// WZD o054p06
+void Add_City_Production_Window_Fields(void)
 {
     city_screen_buy_button = INVALID_FIELD;
-
-    if(m_city_no_buy == ST_FALSE)
-    {
-        // city_screen_buy_button = Add_Button_Field(214, 188, cnst_ZeroString_25, IMG_CTY_BUY_Btn, cnst_HOTKEY_B, 0xFFFF);
-        city_screen_buy_button = Add_Button_Field(214, 188, "", city_buy_button_seg, "B", ST_UNDEFINED);
-    }
-
-    // city_sceen_change_button = Add_Button_Field(214, 188, cnst_ZeroString_25, IMG_CTY_BUY_Btn, cnst_HOTKEY_C, 0xFFFF);
-    city_screen_change_button = Add_Button_Field(247, 188, "", city_change_button_seg, "C", ST_UNDEFINED);
-
-    // city_screen_ok_button = Add_Button_Field(214, 188, cnst_ZeroString_25, IMG_CTY_BUY_Btn, cnst_HOTKEY_O, 0xFFFF);
-    city_screen_ok_button = Add_Button_Field(286, 188, "", city_ok_button_seg, "O", ST_UNDEFINED);
-
-    // city_screen_esc_hotkey = Add_Hot_Key(cnst_HOTKEY_Esc);
-    city_screen_esc_hotkey = Add_Hot_Key("\x1B");
-
+    /* CLAUDE */ if(m_city_no_buy == ST_FALSE) { city_screen_buy_button = Add_Button_Field(214, 188, emptystring__ovr054, city_buy_button_seg, str_hotkey_B, ST_UNDEFINED); }
+    /* CLAUDE */ city_screen_change_button = Add_Button_Field(247, 188, emptystring__ovr054, city_change_button_seg, str_hotkey_C, ST_UNDEFINED);
+    /* CLAUDE */ city_screen_ok_button = Add_Button_Field(286, 188, emptystring__ovr054, city_ok_button_seg, str_hotkey_O, ST_UNDEFINED);
+    /* CLAUDE */ city_screen_esc_hotkey = Add_Hot_Key(str_hotkey_ESC);
 }
 
 
-// WZD o54p07
-void City_Screen_Draw_Buttons(void)
+// WZD o054p07
+void Draw_City_Screen_Buttons(void)
 {
 
     if(m_city_no_buy != ST_FALSE)
@@ -1580,91 +1457,84 @@ void City_Screen_Draw_Buttons(void)
 
 }
 
-// WZD o54p08
+// WZD o054p08
 /*
-    ignored params: x, y, city_idx
-    bldg_bitm_seg is only used to get the x,y,w,h of the bldg pict
-
+    shows "The <size> of <city> has completed the construction of a <building>." with the building's picture, over the main screen
+    the message text and the City Walls test use city_built_bldg_idx and _city_idx; the picture uses bldg_idx
+    bldg_bitm_seg is only drawn into to find where the building's picture has pixels, to centre it in the box's picture frame
+    OGBUG: unused -- x, y and city_idx are never read
 */
 void City_Built_Building_Message(int16_t x, int16_t y, int16_t city_idx, int16_t bldg_idx)
 {
-    SAMB_ptr bldg_bitm_seg;
-    int16_t tmp_strlen;
-    SAMB_ptr sound_seg;
-    int16_t width;
-    int16_t height;
-    int16_t ystart;
-    int16_t xstart;
-    int16_t bitm_x;  // _SI_
-    int16_t bitm_y;  // _DI_
-
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: City_Built_Building_Message()", __FILE__, __LINE__);
+    SAMB_ptr bldg_bitm_seg = 0;
+    int16_t tmp_strlen = 0;
+    SAMB_ptr sound_seg = 0;
+    int16_t width = 0;
+    int16_t height = 0;
+    int16_t ystart = 0;
+    int16_t xstart = 0;
+    int16_t bitm_x = 0;
+    int16_t bitm_y = 0;
 
     Stop_All_Sounds();
 
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
 
-    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+    Build_Map_Entities(_map_x, _map_y, _map_plane);
 
     Full_Draw_Main_Screen();
 
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
 
-    GUI_String_1 = (char *)Near_Allocate_First(100);
-    GUI_String_2 = (char *)Near_Allocate_Next(100);
+    temp_string1 = (char *)Allocate_First_Block_Near(100);
+    temp_string2 = (char *)Allocate_Next_Block_Near(100);
 
     bldg_bitm_seg = Allocate_First_Block(_screen_seg, 500);
 
-    stu_strcpy(GUI_String_1, "The ");
-    stu_strcat(GUI_String_1, _city_size_names[_CITIES[_city_idx].size]);
-    stu_strcat(GUI_String_1, " of ");
-    stu_strcpy(GUI_String_2, _CITIES[_city_idx].name);
-    stu_strcat(GUI_String_1, GUI_String_2);
-    stu_strcat(GUI_String_1, " has completed the construction of ");
-    stu_strcpy(GUI_String_2, bldg_data_table[city_built_bldg_idx].name);
-    stu_strcat(GUI_String_1, An(&GUI_String_2[0]));
-    stu_strcat(GUI_String_1, " ");
+    /* CLAUDE */ stu_strcpy(temp_string1, aThe_2);
+    stu_strcat(temp_string1, _city_size_names[_CITIES[_city_idx].size]);
+    /* CLAUDE */ stu_strcat(temp_string1, cnst_Sp_Of_Sp);
+    stu_strcpy(temp_string2, _CITIES[_city_idx].name);
+    stu_strcat(temp_string1, temp_string2);
+    /* CLAUDE */ stu_strcat(temp_string1, aHasCompletedTheCons);
+    stu_strcpy(temp_string2, bldg_data_table[city_built_bldg_idx].name);
+    stu_strcat(temp_string1, An(&temp_string2[0]));
+    /* CLAUDE */ stu_strcat(temp_string1, cnst_Space);
     if(city_built_bldg_idx == bt_CityWalls)
     {
-        tmp_strlen = (int16_t)strlen(GUI_String_2);
-        GUI_String_2[(tmp_strlen - 1)] = 0;
+        tmp_strlen = (int16_t)strlen(temp_string2);
+        temp_string2[(tmp_strlen - 1)] = 0;
     }
-    stu_strcat(GUI_String_1, GUI_String_2);
-    stu_strcat(GUI_String_1, ".");
+    stu_strcat(temp_string1, temp_string2);
+    /* CLAUDE */ stu_strcat(temp_string1, cnst_Dot);
 
     if(magic_set.event_music == ST_TRUE)
     {
-        sound_seg = LBX_Reload(music_lbx_file__ovr054, MUSIC_Bldng_Finished, SND_Music_Segment);
+        sound_seg = Far_Reload(music_lbx_file__ovr054, MUSIC_Bldng_Finished, SND_Music_Segment);
         Play_Sound(sound_seg);
     }
 
     bitm_x = 0;
     bitm_y = 8;
-    if(city_built_bldg_idx == bt_CityWalls)
-    {
-        Draw_Picture_To_Bitmap(cityscape_big_city_wall_seg, bldg_bitm_seg);
-    }
-    else
-    {
-        Draw_Picture_To_Bitmap(bldg_picts_seg[bldg_idx], bldg_bitm_seg);
-    }
+    if(city_built_bldg_idx == bt_CityWalls) { Draw_Picture_To_Bitmap(cityscape_big_city_wall_seg, bldg_bitm_seg); }
+    else { Draw_Picture_To_Bitmap(bldg_picts_seg[bldg_idx], bldg_bitm_seg); }
     Get_Bitmap_Actual_Size(bldg_bitm_seg, &xstart, &ystart, &width, &height);  // 0, 7, 23, 25
     bitm_x += (((41 -  width) / 2) - xstart);  // (0 + (((41 - 23) / 2) - 0)) = (0 + ((18 / 2) - 0)( = (0 + (9 - 0)) = (0 + 9) =  9
     bitm_y += (((43 - height) / 2) - ystart);  // (8 + (((43 - 25) / 2) - 7)) = (8 + ((18 / 2) - 7)) = (8 + (9 - 7)) = (8 + 2) = 10
-    
-    Copy_On_To_Off_Page();
+
+    Copy_On_To_Off();
 
     if(city_built_bldg_idx == bt_CityWalls)
     {
-        Notify2(160, 60, tb_Green, GUI_String_1, 0, city_new_build_notify_grass_seg, 0, 8, cityscape_big_city_wall_seg, bitm_x, bitm_y, 0, 0);
+        Notify2(160, 60, tb_Green, temp_string1, 0, city_new_build_notify_grass_seg, 0, 8, cityscape_big_city_wall_seg, bitm_x, bitm_y, 0, 0);
     }
     else
     {
         Notify2(
-            160,                              /* UU x ¿ (320 / 2) ?        */
-            60,                               /* UU y ¿ ((200 - 20) / 3) ? */
+            160,                              /* box x: ignored, Notify2() centres the box itself */
+            60,                               /* box top y */
             tb_Green,                         /* notify color/type   */
-            GUI_String_1,                     /* notify message text */
+            temp_string1,                     /* notify message text */
             0,                                /* pict border {pict box, gem box} */
             city_new_build_notify_grass_seg,  /* pict1   */
             0,                                /* pict1 x */
@@ -1673,23 +1543,20 @@ void City_Built_Building_Message(int16_t x, int16_t y, int16_t city_idx, int16_t
             bitm_x,                           /* pict2 x */
             bitm_y,                           /* pict2 y */
             0,                                /* CSlide {none, mod 8, mod 11} */
-            0                                 /* UU BGShade <NO> */
+            0                                 /* dim the background: Notify2() ignores it */
         );
     }
 
-    // DOMSDOS  Play_Background_Music();
     Play_Background_Music();
 
-    Cityscape_Build_Anim_Reset();
+    Reset_Cityscape_Build_Anim();
 
     cityscreen_city_built_bldg_idx = bldg_idx;
-
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: END: City_Built_Building_Message()", __FILE__, __LINE__);
 
 }
 
 
-// WZD o54p09
+// WZD o054p09
 void Change_Home_City_Name_Popup(int16_t city_idx)
 {
     uint8_t color_array[14] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -1723,7 +1590,7 @@ void Change_Home_City_Name_Popup(int16_t city_idx)
 
     Deactivate_Auto_Function();
 
-    Assign_Auto_Function(Draw_NameStartingCity_Background, 1);
+    Assign_Auto_Function(Draw_Change_Home_City_Name_Popup, 1);
 
     Copy_Off_To_Back();
 
@@ -1741,14 +1608,11 @@ void Change_Home_City_Name_Popup(int16_t city_idx)
 
     Set_Alias_Color(103);
 
-    UU_RetVal_TextEditDialog = Setup_Input_Box_Popup((start_x + 16), (start_y + 21), 75, Text, 12, 0, 0, 0, &color_array[0], ST_UNDEFINED);
+    UU_RetVal_TextEditDialog = Get_Input_String((start_x + 16), (start_y + 21), 75, Text, 12, 0, 0, 0, &color_array[0], ST_UNDEFINED);
 
     Trim(Text);
 
-    if(strlen(Text) < 1)
-    {
-        stu_strcpy(Text, default_cityname);
-    }
+    if(strlen(Text) < 1) { stu_strcpy(Text, default_cityname); }
 
     stu_strcpy(_CITIES[city_idx].name, Text);
 
@@ -1757,11 +1621,11 @@ void Change_Home_City_Name_Popup(int16_t city_idx)
 }
 
 
-// WZD o54p10
-void Draw_NameStartingCity_Background(void)
+// WZD o054p10
+void Draw_Change_Home_City_Name_Popup(void)
 {
-    int16_t start_x = 0;  // _SI_
-    int16_t start_y = 0;  // _DI_
+    int16_t start_x = 0;
+    int16_t start_y = 0;
 
     start_x = 60;
     start_y = 30;
@@ -1779,7 +1643,7 @@ void Draw_NameStartingCity_Background(void)
 }
 
 
-// WZD o54p11
+// WZD o054p11
 /*
     loops 1 to 36
     default: ST_TRUE
@@ -1803,10 +1667,10 @@ PoI?
         and,
             you can't sell it
 */
-void City_Screen_Required_Buildings_List(int16_t city_idx)
+void Build_Required_Buildings_List(int16_t city_idx)
 {
     int16_t reqd_bldg_idx = 0;
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
 
     for(itr = 1; itr < NUM_BUILDINGS; itr++)
     {
@@ -1816,7 +1680,7 @@ void City_Screen_Required_Buildings_List(int16_t city_idx)
         if(_CITIES[city_idx].bldg_status[itr] >= 1)  // ¿ testing for Built and Removed, but not Replaced ?
         {
 
-            if(City_Building_Has_Requirement(itr, city_idx, &reqd_bldg_idx) == ST_FALSE)
+            if(City_Building_Can_Be_Sold(itr, city_idx, &reqd_bldg_idx) == ST_FALSE)
             {
 
                 city_screen_required_buildings_list[itr] = ST_FALSE;
@@ -1830,8 +1694,8 @@ void City_Screen_Required_Buildings_List(int16_t city_idx)
 }
 
 
-// WZD o54p12
-void City_Screen_Draw_Garrison_Window(void)
+// WZD o054p12
+void Draw_City_Garrison_Window(void)
 {
     int16_t itr_stack = 0;
     int16_t unit_idx = 0;
@@ -1845,7 +1709,7 @@ void City_Screen_Draw_Garrison_Window(void)
         for(itr_stack = 0; itr_stack < _unit_stack_count; itr_stack++)
         {
             unit_idx = _unit_stack[itr_stack].unit_idx;
-            City_Screen_Garrison_Window_Picture_Coords(itr_stack, &x1, &y1, &x2, &y2);
+            Get_City_Garrison_Picture_Coords(itr_stack, &x1, &y1, &x2, &y2);
             Draw_Unit_Picture(x1, y1, unit_idx, ST_TRUE);
         }
         Cycle_Unit_Enchantment_Animation();
@@ -1853,38 +1717,38 @@ void City_Screen_Draw_Garrison_Window(void)
 }
 
 
-// WZD o54p13
-void City_Screen_Load(void)
+// WZD o054p13
+void Load_City_Screen(void)
 {
     int16_t IDK_size_city_cityscape_fields = 0;
 
-    GUI_String_1 = (char *)Near_Allocate_First(100);
-    GUI_String_2 = (char *)Near_Allocate_Next(100);
+    temp_string1 = (char *)Allocate_First_Block_Near(100);
+    temp_string2 = (char *)Allocate_Next_Block_Near(100);
 
-    m_city_screen_product_name = (char *)Near_Allocate_Next(40);
+    m_city_screen_product_name = (char *)Allocate_Next_Block_Near(40);
 
-    city_screen_required_buildings_list = (int16_t *)Near_Allocate_Next(72);  // 36 int16_t  Buildings
+    city_screen_required_buildings_list = (int16_t *)Allocate_Next_Block_Near(72);  // 36 int16_t  Buildings
 
     IDK_size_city_cityscape_fields = 72;  // ¿ 36 int16_t  Buildings ?
-    city_cityscape_fields = Near_Allocate_Next(IDK_size_city_cityscape_fields * 2);
+    city_cityscape_fields = Allocate_Next_Block_Near(IDK_size_city_cityscape_fields * 2);
 
-    city_enchantment_fields  = (int16_t *)Near_Allocate_Next(52);  // 26 int16_t  City Enchantment Window Fields
+    city_enchantment_fields  = (int16_t *)Allocate_Next_Block_Near(52);  // 26 int16_t  City Enchantment Window Fields
 
-    city_enchantment_list    = (int16_t *)Near_Allocate_Next(52);  // 26 int16_t  City Enchantments
-    city_enchantment_owner_list  = (int16_t *)Near_Allocate_Next(52);  // 26 int16_t  City Enchantments
+    city_enchantment_list    = (int16_t *)Allocate_Next_Block_Near(52);  // 26 int16_t  City Enchantments
+    city_enchantment_owner_list  = (int16_t *)Allocate_Next_Block_Near(52);  // 26 int16_t  City Enchantments
 
-    city_population_row_fields = (int16_t *)Near_Allocate_Next(40);  // 20 int16_t  Population Row Field Indices
+    city_population_row_fields = (int16_t *)Allocate_Next_Block_Near(40);  // 20 int16_t  Population Row Field Indices
 
 }
 
 
-// WZD o54p14
+// WZD o054p14
 /*
     allocates the reduced_map_seg, resetting the screen_seg
     if the city's current contruction project is a Unit,
       loads the unit figure picture, into the UV/USW unit_figure_seg
 */
-void City_Screen_Allocate_First_Block(void)
+void Allocate_City_Screen_Block(void)
 {
     int16_t unit_type = 0;
 
@@ -1902,7 +1766,7 @@ void City_Screen_Allocate_First_Block(void)
 }
 
 
-// WZD o54p15
+// WZD o054p15
 void Draw_Building_Picture_To_Bitmap(int16_t city_idx, int16_t bldg_idx, int16_t * x1, int16_t * y1, int16_t * width, int16_t * height, SAMB_ptr bitmap)
 {
     int16_t itr_frames = 0;
@@ -1917,50 +1781,28 @@ void Draw_Building_Picture_To_Bitmap(int16_t city_idx, int16_t bldg_idx, int16_t
     int16_t frame_count = 0;
     int16_t current_frame = 0;
 
-    // if(bldg_idx == bt_TradeGoods)
-    // {
-    //     current_frame = FLIC_Get_CurrentFrame(building_trade_goods_seg);
-    //     frame_count = FLIC_Get_FrameCount(building_trade_goods_seg);
-    // }
-    // else if(bldg_idx == bt_Housing)
-    // {
-    //     current_frame = FLIC_Get_CurrentFrame(bldg_housing_seg[_race_type_table[_CITIES[city_idx].race].house_type]);
-    //     frame_count = FLIC_Get_FrameCount(bldg_housing_seg[_race_type_table[_CITIES[city_idx].race].house_type]);
-    // }
-    // else if(bldg_idx == bt_CityWalls)
-    // {
-    //     current_frame = FLIC_Get_CurrentFrame(cityscape_big_city_wall_seg);
-    //     frame_count = FLIC_Get_FrameCount(cityscape_big_city_wall_seg);
-    // }
-    // else
-    // {
-    //     // Building Type / Product Idx:  {3, ..., 34}
-    //     current_frame = FLIC_Get_CurrentFrame(bldg_picts_seg[bldg_idx]);
-    //     frame_count = FLIC_Get_FrameCount(bldg_picts_seg[bldg_idx]);
-    // }
-    /* CLAUDE */  /* REBUG */  /* asm: mov ax, si / cmp ax, bt_TradeGoods / jz / cmp ax, bt_Housing / jz / cmp ax, bt_CityWalls / jz / jmp default - a switch */
     switch(bldg_idx)
     {
         case bt_TradeGoods:
         {
-            current_frame = FLIC_Get_CurrentFrame(building_trade_goods_seg);
-            frame_count = FLIC_Get_FrameCount(building_trade_goods_seg);
+            current_frame = Get_Animation_Frame(building_trade_goods_seg);
+            frame_count = Get_Animation_Total_Frames(building_trade_goods_seg);
         } break;
         case bt_Housing:
         {
-            current_frame = FLIC_Get_CurrentFrame(bldg_housing_seg[_race_type_table[_CITIES[city_idx].race].house_type]);
-            frame_count = FLIC_Get_FrameCount(bldg_housing_seg[_race_type_table[_CITIES[city_idx].race].house_type]);
+            current_frame = Get_Animation_Frame(bldg_housing_seg[_race_type_table[_CITIES[city_idx].race].house_type]);
+            frame_count = Get_Animation_Total_Frames(bldg_housing_seg[_race_type_table[_CITIES[city_idx].race].house_type]);
         } break;
         case bt_CityWalls:
         {
-            current_frame = FLIC_Get_CurrentFrame(cityscape_big_city_wall_seg);
-            frame_count = FLIC_Get_FrameCount(cityscape_big_city_wall_seg);
+            current_frame = Get_Animation_Frame(cityscape_big_city_wall_seg);
+            frame_count = Get_Animation_Total_Frames(cityscape_big_city_wall_seg);
         } break;
         default:
         {
             // Building Type / Product Idx:  {3, ..., 34}
-            current_frame = FLIC_Get_CurrentFrame(bldg_picts_seg[bldg_idx]);
-            frame_count = FLIC_Get_FrameCount(bldg_picts_seg[bldg_idx]);
+            current_frame = Get_Animation_Frame(bldg_picts_seg[bldg_idx]);
+            frame_count = Get_Animation_Total_Frames(bldg_picts_seg[bldg_idx]);
         } break;
     }
 
@@ -1972,32 +1814,6 @@ void Draw_Building_Picture_To_Bitmap(int16_t city_idx, int16_t bldg_idx, int16_t
     for(itr_frames = 0; itr_frames < frame_count; itr_frames++)
     {
 
-        // if(bldg_idx == bt_TradeGoods)
-        // {
-        //     Set_Animation_Frame(building_trade_goods_seg, itr_frames);
-        //     Draw_Picture_To_Bitmap(building_trade_goods_seg, bitmap);
-        //     Get_Bitmap_Actual_Size(bitmap, &l_x1, &l_y1, &l_width, &l_height);
-        // }
-        // else if(bldg_idx == bt_Housing)
-        // {
-        //     Set_Animation_Frame(bldg_housing_seg[_race_type_table[_CITIES[city_idx].race].house_type], itr_frames);
-        //     Draw_Picture_To_Bitmap(bldg_housing_seg[_race_type_table[_CITIES[city_idx].race].house_type], bitmap);
-        //     Get_Bitmap_Actual_Size(bitmap, &l_x1, &l_y1, &l_width, &l_height);
-        // }
-        // else if(bldg_idx == bt_CityWalls)
-        // {
-        //     Set_Animation_Frame(cityscape_big_city_wall_seg, itr_frames);
-        //     Draw_Picture_To_Bitmap(cityscape_big_city_wall_seg, bitmap);
-        //     Get_Bitmap_Actual_Size(bitmap, &l_x1, &l_y1, &l_width, &l_height);
-        // }
-        // else
-        // {
-        //     // Building Type / Product Idx:  {3, ..., 34}
-        //     Set_Animation_Frame(bldg_picts_seg[bldg_idx], itr_frames);
-        //     Draw_Picture_To_Bitmap(bldg_picts_seg[bldg_idx], bitmap);
-        //     Get_Bitmap_Actual_Size(bitmap, &l_x1, &l_y1, &l_width, &l_height);
-        // }
-        /* CLAUDE */  /* REBUG */  /* asm: mov ax, si / cmp ax, bt_TradeGoods / jz / cmp ax, bt_Housing / jz / cmp ax, bt_CityWalls / jz / jmp default - a switch */
         switch(bldg_idx)
         {
             case bt_TradeGoods:
@@ -2043,28 +1859,6 @@ void Draw_Building_Picture_To_Bitmap(int16_t city_idx, int16_t bldg_idx, int16_t
     *height = max_height;
     *width = max_width;
 
-    // if(bldg_idx == bt_TradeGoods)
-    // {
-    //     Set_Animation_Frame(building_trade_goods_seg, current_frame);
-    //     Draw_Picture_To_Bitmap(building_trade_goods_seg, bitmap);
-    // }
-    // else if(bldg_idx == bt_Housing)
-    // {
-    //     Set_Animation_Frame(bldg_housing_seg[_race_type_table[_CITIES[city_idx].race].house_type], current_frame);
-    //     Draw_Picture_To_Bitmap(bldg_housing_seg[_race_type_table[_CITIES[city_idx].race].house_type], bitmap);
-    // }
-    // else if(bldg_idx == bt_CityWalls)
-    // {
-    //     Set_Animation_Frame(cityscape_big_city_wall_seg, current_frame);
-    //     Draw_Picture_To_Bitmap(cityscape_big_city_wall_seg, bitmap);
-    // }
-    // else
-    // {
-    //     // Building Type / Product Idx:  {3, ..., 34}
-    //     Set_Animation_Frame(bldg_picts_seg[bldg_idx], current_frame);
-    //     Draw_Picture_To_Bitmap(bldg_picts_seg[bldg_idx], bitmap);
-    // }
-    /* CLAUDE */  /* REBUG */  /* asm: mov ax, si / cmp ax, bt_TradeGoods / jz / cmp ax, bt_Housing / jz / cmp ax, bt_CityWalls / jz / jmp default - a switch */
     switch(bldg_idx)
     {
         case bt_TradeGoods:
@@ -2093,15 +1887,12 @@ void Draw_Building_Picture_To_Bitmap(int16_t city_idx, int16_t bldg_idx, int16_t
 }
 
 
-// WZD o54p16
+// WZD o054p16
 int16_t City_Can_Buy_Product(void)
 {
     m_city_no_buy = ST_FALSE;
 
-    if(m_city_n_turns_to_produce < 2)
-    {
-        m_city_no_buy = ST_TRUE;
-    }
+    if(m_city_n_turns_to_produce < 2) { m_city_no_buy = ST_TRUE; }
 
     if( (_CITIES[_city_idx].construction == bt_Housing) || (_CITIES[_city_idx].construction == bt_TradeGoods) )
     {
@@ -2109,23 +1900,17 @@ int16_t City_Can_Buy_Product(void)
     }
     else
     {
-        if(City_Cost_To_Buy_Product(_city_idx) > _players[_current_player_idx].gold_reserve)
-        {
-            m_city_no_buy = ST_TRUE;
-        }
+        if(City_Cost_To_Buy_Product(_city_idx) > _players[_current_player_idx].gold_reserve) { m_city_no_buy = ST_TRUE; }
     }
 
-    if(m_city_production_cost == 0)
-    {
-        m_city_no_buy = ST_TRUE;
-    }
+    if(m_city_production_cost == 0) { m_city_no_buy = ST_TRUE; }
 
     return m_city_no_buy;
 }
 
 
-// WZD o54p17
-void City_Screen_Draw_Map(void)
+// WZD o054p17
+void Draw_City_Screen_Map(void)
 {
     int16_t corner_square;
     int16_t mp;
@@ -2133,8 +1918,8 @@ void City_Screen_Draw_Map(void)
     int16_t mx;
     int16_t ystart;
     int16_t xstart;
-    int16_t itr_y;  // _DI_
-    int16_t itr_x;  // _SI_
+    int16_t itr_y;
+    int16_t itr_x;
 
     mp = _map_plane;
     my = city_map_wy;
@@ -2158,21 +1943,15 @@ void City_Screen_Draw_Map(void)
 
             if(corner_square == ST_FALSE)
             {
-                EMMDATAH_Map();
+                Map_EMM_Data();
 
-                if(City_Area_Square_Is_Shared(mx, my, mp) == ST_TRUE)
-                {
-                    Draw((xstart + 7), (ystart + 4), city_half_background_seg);
-                }
+                if(City_Area_Square_Is_Shared(mx, my, mp) == ST_TRUE) { Draw((xstart + 7), (ystart + 4), city_half_background_seg); }
             }
 
             xstart += SQUARE_WIDTH;
             mx++;
 
-            if(mx >= WORLD_WIDTH)
-            {
-                mx = 0;
-            }
+            if(mx >= WORLD_WIDTH) { mx = 0; }
 
         }
 

@@ -21,13 +21,13 @@ extern "C" {
 */
 
 // WZD o128p01
-int16_t Player_Research_Spells(int16_t player_idx);
+int16_t Update_Research_List(int16_t player_idx);
 
 // WZD o128p02
-void Build_Research_List(int16_t player_idx, int16_t research_list[]);
+void Build_Research_Spell_List(int16_t player_idx, int16_t research_list[]);
 
 // WZD o128p03
-int16_t WIZ_RollSpellReward(int16_t player_idx, int16_t rarity);
+int16_t Pick_Random_Treasure_Spell(int16_t player_idx, int16_t rarity);
 
 // WZD o128p04
 int16_t Calc_Spell_Value(int16_t player_idx, int16_t spell_idx);
@@ -45,13 +45,13 @@ void Change_Relations_For_Enchantments(int16_t player_idx, int16_t spell_idx, in
 void Sort_Research_List(int16_t player_idx, int16_t count);
 
 // WZD o128p09
-void WIZ_AddSpellRank(int16_t player_idx, int16_t magic_realm);
+void Give_Player_Spellbook(int16_t player_idx, int16_t magic_realm);
 
 // WZD o128p10
-// sub_ACACC()
+void Player_Gets_Item_Spells(int16_t player_idx);
 
 // WZD o128p11
-int16_t Conquest_Spells(int16_t winner_idx, int16_t loser_idx);
+int16_t Plunder_Spells(int16_t winner_idx, int16_t loser_idx);
 
 
 

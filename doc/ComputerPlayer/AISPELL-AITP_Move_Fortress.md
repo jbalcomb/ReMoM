@@ -84,8 +84,8 @@ if(target_city_idx == ST_UNDEFINED)  return ST_FALSE;              // asm  cmp T
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_own_garrison_strengths[]` | `AI_Own_Garr_Strs` | `extern int16_t *` ([MOM_DAT.h:3035](../../MoX/src/MOM_DAT.h#L3035)); word-indexed (`si*2`). |
-| `_FORTRESSES[player_idx]` | `_FORTRESSES + di*4` | `extern struct s_FORTRESS *` ([MOM_DAT.h:4089](../../MoX/src/MOM_DAT.h#L4089)); `sizeof(s_FORTRESS) = 4` (asm `shl dx, 2`) — [FORTRESS_RECORD_SIZE](../../MoX/src/MOM_DAT.h#L267). |
+| `_ai_all_own_garrison_strengths[]` | `AI_Own_Garr_Strs` | `extern int16_t *` ([MOM_DAT.h:3018](../../MoX/src/MOM_DAT.h#L3018)); word-indexed (`si*2`). |
+| `_FORTRESSES[player_idx]` | `_FORTRESSES + di*4` | `extern struct s_FORTRESS *` ([MOM_DAT.h:4054](../../MoX/src/MOM_DAT.h#L4054)); `sizeof(s_FORTRESS) = 4` (asm `shl dx, 2`) — [FORTRESS_RECORD_SIZE](../../MoX/src/MOM_DAT.h#L266). |
 | `_CITIES[i]` stride | `imul 72h` | `sizeof(s_CITY) = 0x72 = 114`. |
 | `.wx/.wy/.wp` | `al` byte loads | city/fortress coords are bytes; compared after promotion. |
 

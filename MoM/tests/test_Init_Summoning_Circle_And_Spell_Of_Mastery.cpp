@@ -1,4 +1,4 @@
-// Init_Summoning_Circle_And_Spell_Of_Mastery() (MGC o56p5): the Spell of Mastery research cost starts at the spell table's cost, less
+// Init_Summoning_Circle_And_Spell_Of_Mastery() (MGC o056p05): the Spell of Mastery research cost starts at the spell table's cost, less
 // 3000 for a wizard with 11 books in ANY realm. The asm tests each realm with `cmp [spellranks+n], 11 / jz loc_52776` (the subtract)
 // and skips it only after the fifth (`jnz loc_52785`): a logical OR. The reconstruction had &&, so no wizard ever got the 3000 off.
 

@@ -29,7 +29,7 @@ import sys
 
 SKIP_PREFIXES = ("ext/", "out/", "IDE/", "frozen/", "autom4te.cache/")
 TOKENS = ["TODO", "DEDU", "BUG", "BUGBUG", "WASBUG", "WTF", "WIP", "STUB"]
-MARK = re.compile(r"(?<![A-Za-z0-9])(TODO|DEDU|BUGBUG|WASBUG|BUG|WTF|WIP|STUB)(?![A-Za-z0-9])")
+MARK = re.compile(r"(?<![A-Za-z0-9])(?<!non-)(TODO|DEDU|BUGBUG|WASBUG|BUG|WTF|WIP|STUB)(?![A-Za-z0-9])")
 SUFFIX_NAME = re.compile(r"\b[A-Za-z_]\w*?__(?:WIP|STUB)\b")
 FUNC_HEAD = re.compile(r"^(?!typedef\b|struct\b|union\b|enum\b|extern\b|return\b|if\b|else\b|while\b|for\b|switch\b|#)[A-Za-z_][\w \t\*]*?\b([A-Za-z_]\w*)\s*\([^;]*$")
 ASM_OP = re.compile(r"TODO\s+(mov|push|pop|call|cmp|jmp|lea|les|add|sub|inc|dec|xor|or|and|test|\[)\b", re.I)
@@ -37,8 +37,9 @@ CALL = re.compile(r"TODO:?\s+(?:[\w\[\]\.\->]+\s*=\s*(?:\([^)]*\)\s*)?)?&?[A-Za-
 
 
 def tracked_sources(repo):
-    out = subprocess.run(["git", "-C", repo, "ls-files", "*.c", "*.h", "*.cpp"], capture_output=True, text=True, check=True).stdout.split()
-    return [f for f in out if not f.startswith(SKIP_PREFIXES)]
+    # --others --exclude-standard picks up new (untracked) files; the exists() check drops files deleted or renamed in the working tree
+    out = subprocess.run(["git", "-C", repo, "ls-files", "--cached", "--others", "--exclude-standard", "*.c", "*.h", "*.cpp"], capture_output=True, text=True, check=True).stdout.split()
+    return sorted(set(f for f in out if not f.startswith(SKIP_PREFIXES) and os.path.isfile(os.path.join(repo, f))))
 
 
 def read_lines(repo, rel):
@@ -74,6 +75,41 @@ def near_tag(lines, ln, span=3):
     return any(re.search(r"\b(OGBUG|REBUG)\b", lines[k]) for k in range(lo, hi))
 
 
+def near_answer(lines, ln, span=3):
+    """A CLAUDE note within `span` lines answers a BUG / DEDU / WTF question (Standard-Cleanup.md step 8)."""
+    lo, hi = max(0, ln - 1 - span), min(len(lines), ln + span)
+    return any(re.search(r"/\*\s*CLAUDE\s*\*/", lines[k]) for k in range(lo, hi))
+
+
+def answered_run(lines, ln):
+    """A run of commented-out `// ... TODO` lines whose first line is directly below a CLAUDE note."""
+    k = ln - 1
+    if not lines[k].lstrip().startswith("//"):
+        return False
+    while k > 0 and lines[k - 1].lstrip().startswith("//") and "TODO" in lines[k - 1]:
+        k -= 1
+    return k > 0 and re.search(r"/\*\s*CLAUDE\s*\*/", lines[k - 1]) is not None
+
+
+def ported_below(lines, ln, span=60):
+    """A commented-out `// TODO` original whose REBUG replacement follows within `span` lines.
+
+    The REBUG must be about the same thing: the REBUG line or the 25 lines after it name at least one identifier
+    (4+ characters, not an asm mnemonic or a marker word) that appears in the TODO line.
+    """
+    if not lines[ln - 1].lstrip().startswith("//"):
+        return False
+    stop = {"TODO", "word", "byte", "ptr", "offset", "help_idx", "entry_idx", "CLAUDE", "REBUG", "OGBUG", "HACK"}
+    words = set(w for w in re.findall(r"[A-Za-z_]\w{3,}", lines[ln - 1]) if w not in stop and not re.fullmatch(r"(mov|push|call|cmp|imul|shl|add)\w*", w))
+    if not words:
+        return False
+    hi = min(len(lines), ln + span)
+    for k in range(ln, hi):
+        if re.search(r"\bREBUG\b", lines[k]):
+            window = " ".join(lines[k:min(len(lines), k + 26)])
+            return any(re.search(r"\b" + re.escape(w) + r"\b", window) for w in words)
+    return False
+
 def classify(rel, tok, kind, text, lines, ln):
     if kind == "ident":
         return "ident: __WIP/__STUB name"
@@ -83,13 +119,23 @@ def classify(rel, tok, kind, text, lines, ln):
         return "non-game (" + rel.split("/")[0] + ")"
     if tok in ("BUG", "BUGBUG", "WASBUG"):
         tagged = near_tag(lines, ln)
+        if not tagged and near_answer(lines, ln):
+            return "BUG/BUGBUG note - answered by CLAUDE note"
         questioned = ("¿" in text) or ("?" in text)
         base = "drake178 ; BUG" if re.search(r";\s*BUG", text) else ("WASBUG" if tok == "WASBUG" else "BUG/BUGBUG note")
         return "%s - %s%s" % (base, "tagged OGBUG/REBUG nearby" if tagged else "UNTAGGED", " (questioned)" if (questioned and not tagged) else "")
+    if tok in ("DEDU", "WTF") and near_answer(lines, ln):
+        return tok + " - answered by CLAUDE note"
     if tok == "DEDU":
         return "DEDU"
     if tok == "WTF":
         return "WTF"
+    if tok == "TODO" and ported_below(lines, ln):
+        return "TODO: commented-out original, ported (REBUG below)"
+    if tok == "TODO" and answered_run(lines, ln):
+        return "TODO: commented-out scratch, answered by CLAUDE note above"
+    if tok == "TODO" and near_answer(lines, ln, span=1):
+        return "TODO - answered by CLAUDE note"
     if tok in ("WIP", "STUB"):
         return "WIP/STUB comment"
     if "_help_entries" in text or "help_idx" in text or re.search(r"\bHLP_", text):

@@ -34,7 +34,7 @@
 #include "../../MoX/src/GENDRAW.h"
 #include "../../MoX/src/LBX_Load.h"
 #include "../../MoX/src/SOUND.h"
-#include "../../MoX/src/Util.h"       /* Clear_Structure(); Delete_Structure() */
+#include "../../MoX/src/Util.h"       /* Delete_Structure_Near(); Delete_Structure() */
 #include "../../MoX/src/random.h"
 
 #include "AIBUILD.h"
@@ -99,7 +99,7 @@ EOG_HACK  The winner of a conquest game-over: set in Resolve_Wizard_Conquest() e
 (the human conquered or resigned -> the conqueror; every computer player dead -> the human).  Get_Winner() reports it.
 Get_Winner() used to infer this from _FORTRESSES[].active, but a banished wizard (Spell of Return pending) has an inactive
 fortress too, so every AI overland cast or rebellion during the human's banishment "ended the game" and Next_Turn_Calc()
-returned early, skipping the rest of the turn.  The OG never infers it: CP_Is_Dead() counts a fortress-less wizard that
+returned early, skipping the rest of the turn.  The OG never infers it: No_AI_Players_Alive() counts a fortress-less wizard that
 still owns a city as alive.
 */
 /* EOG_HACK */  int16_t g_conquest_winner_idx = ST_UNDEFINED;
@@ -171,7 +171,7 @@ int16_t IDK_autosave;
     WIZARDS.EXE  ovr060
 */
 
-// WZD o60p01
+// WZD o060p01
 /**
  * @brief Removes dead/dismissed units from the global unit table and compacts indices.
  *
@@ -199,7 +199,7 @@ int16_t IDK_autosave;
  * @note This function mutates global structures: @c _UNITS[], @c _units,
  *       and @c _players[].Heroes[].unit_idx.
  *
- * @see Kill_Unit(), Delete_Structure(), Next_Turn_Proc(), Next_Turn_Calc()
+ * @see Kill_Unit(), Delete_Structure(), Next_Turn(), Next_Turn_Calc()
  */
 void Delete_Dead_Units(void)
 {
@@ -212,11 +212,7 @@ void Delete_Dead_Units(void)
     while(itr_units < _units)
     {
         unit_type = _UNITS[itr_units].type;
-        if(
-            (_UNITS[itr_units].owner_idx < HUMAN_PLAYER_IDX)
-            ||
-            (_UNITS[itr_units].owner_idx > NEUTRAL_PLAYER_IDX)
-        )
+        if((_UNITS[itr_units].owner_idx < HUMAN_PLAYER_IDX) || (_UNITS[itr_units].owner_idx > NEUTRAL_PLAYER_IDX))
         {
             Delete_Structure(itr_units, (uint8_t *)&_UNITS[0], sizeof(struct s_UNIT), _units);
             /* Decrement the unit index for any owned heroes whose unit index is greater than the deleted unit's index */
@@ -232,53 +228,38 @@ void Delete_Dead_Units(void)
 }
 
 
-// WZD o60p02
+// WZD o060p02
 /*
     returns the maximum scout range of all _units[] at wx, wy, wp
-
 XREF:
     j_IDK_City_Radius_s34255()
         Do_Plane_Shift()
-        EarthGateTeleport()
+        Teleport_Through_Earth_Gate()
         Cast_PlaneShift()
 */
-int16_t Player_Units_Max_Range(int16_t player_idx, int16_t wx, int16_t wy, int16_t wp)
+int16_t Max_Scout_Range_At_Square(int16_t player_idx, int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t range;
-    int16_t itr_units;  // _DI_
-
+    int16_t itr_units;
     range = 1;
-
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
         if(_UNITS[itr_units].owner_idx == player_idx)
         {
-            if(
-                (_UNITS[itr_units].wp == wp)
-                ||
-                (_UNITS[itr_units].in_tower == ST_TRUE)
-            )
+            if((_UNITS[itr_units].wp == wp) || (_UNITS[itr_units].in_tower == ST_TRUE))
             {
-                if(
-                    (_UNITS[itr_units].wx == wx)
-                    &&
-                    (_UNITS[itr_units].wy == wy)
-                )
+                if((_UNITS[itr_units].wx == wx) && (_UNITS[itr_units].wy == wy))
                 {
-                    if(_UNITS[itr_units].Sight_Range > range)
-                    {
-                        range = _UNITS[itr_units].Sight_Range;
-                    }
+                    if(_UNITS[itr_units].Sight_Range > range) { range = _UNITS[itr_units].Sight_Range; }
                 }
             }
         }
     }
-
     return range;
 }
 
 
-// WZD o60p03
+// WZD o060p03
 /*
 GARBAGE
 XREF:
@@ -295,101 +276,64 @@ retf
 }
 
 
-// WZD o60p04
-void Next_Turn_Proc(void)
+// WZD o060p04
+void Next_Turn(void)
 {
     char temp_string[LEN_TEMP_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t orig_map_plane = 0;
     int16_t itr_msg = 0;
     int16_t curr_prod_idx = 0;
-    int16_t DBG_itr_cities = 0;
-
     TRACE_ENTER();
-
-
     Delete_Dead_Units();
-    /* CLAUDE: GD 600 -- _UNITS after Next_Turn_Proc's 1st Delete_Dead_Units (before
-     * All_Units_In_Towers), matching OG's j_All_Units_In_Towers landmark #1.  This is the
+    /* CLAUDE */  /* GD 600 -- _UNITS after Next_Turn's 1st Delete_Dead_Units (before
+     * Update_Units_In_Towers), matching OG's j_Update_Units_In_Towers landmark #1.  This is the
      * FIRST Next-Turn capture (before Next_Turn_Calc), hence 600 < 601.  Fire once. */
     STU_GD_ONCE("600_Delete_Dead_Units_NextTurnProc_1_U", STU_GD_Dump_Units("600_Delete_Dead_Units_NextTurnProc_1_U"));  /* CLAUDE */
-    All_Units_In_Towers();
-
-
+    Update_Units_In_Towers();
     Set_Unit_Draw_Priority();
-    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+    Build_Map_Entities(_map_x, _map_y, _map_plane);
     Reset_Map_Draw();
-
-
     Next_Turn_Calc();
-
-
     Cache_Graphics_Overland();
-
-
     Delete_Dead_Units();
-    /* CLAUDE: GD 634 -- _UNITS after Next_Turn_Proc's 2nd Delete_Dead_Units (before
-     * All_Units_In_Towers), matching OG's j_All_Units_In_Towers landmark #2.  Fire once. */
+    /* CLAUDE */  /* GD 634 -- _UNITS after Next_Turn's 2nd Delete_Dead_Units (before
+     * Update_Units_In_Towers), matching OG's j_Update_Units_In_Towers landmark #2.  Fire once. */
     STU_GD_ONCE("634_Delete_Dead_Units_NextTurnProc_2_U", STU_GD_Dump_Units("634_Delete_Dead_Units_NextTurnProc_2_U"));  /* CLAUDE */
-    All_Units_In_Towers();
-
-
-
+    Update_Units_In_Towers();
     // OG-MoM does not show/wait/do anything here if there are no message
     if(magic_set.end_of_turn_summary == ST_TRUE)
     {
-
         Chancellor_Screen(0);
-
     }
-
-
-
     /*
         BEGIN: Messages
     */
     if(g_bldg_msg_ctr > 0)
     {
-
-        LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: Next_Turn_Proc(): if(g_bldg_msg_ctr > 0)", __FILE__, __LINE__);
-
-        o62p01_empty_function(_current_player_idx);
-
+        o062p01_empty_function(_current_player_idx);
         for(itr_msg = 0; itr_msg < g_bldg_msg_ctr; itr_msg++)
         {
             if(MSG_Building_Complete[itr_msg].city_idx != ST_UNDEFINED)
             {
-
-                LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: Next_Turn_Proc(): if(MSG_Building_Complete[itr_msg].city_idx != ST_UNDEFINED)", __FILE__, __LINE__);
-
                 _city_idx = MSG_Building_Complete[itr_msg].city_idx;
                 orig_map_plane = _map_plane;
                 _map_plane = _CITIES[_city_idx].wp;
                 if(MSG_Building_Complete[itr_msg].bldg_type_idx >= bt_NONE)
                 {
-
-                    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: Next_Turn_Proc(): if(MSG_Building_Complete[itr_msg].bldg_type_idx >= bt_NONE)", __FILE__, __LINE__);
-
                     city_built_bldg_idx = MSG_Building_Complete[itr_msg].bldg_type_idx;
                     Center_Map(&_map_x, &_map_y, _CITIES[_city_idx].wx, _CITIES[_city_idx].wy, _map_plane);
                     City_Built_Building_Message(5, 101, _city_idx, city_built_bldg_idx);
                 }
                 else  /* (MSG_Building_Complete[itr_msg].bldg_type_idx < bt_NONE) */
                 {
-                    if(_CITIES[_city_idx].construction == bt_AUTOBUILD)
+                    if(_CITIES[_city_idx].construction != bt_AUTOBUILD)
                     {
-                        _CITIES[_city_idx].construction = bt_Housing;
-                    }
-                    else
-                    {
-
-                        LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: Next_Turn_Proc(): (MSG_Building_Complete[itr_msg].bldg_type_idx < bt_NONE)", __FILE__, __LINE__);
-
-                        stu_strcpy(GUI_NearMsgString, "The ");
+                        stu_strcpy(GUI_NearMsgString, _msg_city_cant_produce_1);
                         stu_strcat(GUI_NearMsgString, _city_size_names[_CITIES[_city_idx].size]);
-                        stu_strcat(GUI_NearMsgString, " of ");
+                        stu_strcat(GUI_NearMsgString, _msg_city_cant_produce_2);
                         stu_strcpy(near_buffer, _CITIES[_city_idx].name);
                         stu_strcat(GUI_NearMsgString, near_buffer);
-                        stu_strcat(GUI_NearMsgString, " can no longer produce ");
+                        stu_strcat(GUI_NearMsgString, _msg_city_cant_produce_3);
                         curr_prod_idx = _CITIES[_city_idx].construction;
                         if(curr_prod_idx >= 100)
                         {
@@ -400,14 +344,14 @@ void Next_Turn_Proc(void)
                         {
                             stu_strcpy(temp_string, bldg_data_table[curr_prod_idx].name);
                             stu_strcat(GUI_NearMsgString, An(&temp_string[0]));
-                            stu_strcat(GUI_NearMsgString, " ");
+                            stu_strcat(GUI_NearMsgString, _msg_city_cant_produce_4);
                             stu_strcat(GUI_NearMsgString, temp_string);
                         }
-                        stu_strcat(GUI_NearMsgString, ".");
-                        Warn0(GUI_NearMsgString);
+                        stu_strcat(GUI_NearMsgString, _msg_city_cant_produce_5);
+                        Warning_Box0(GUI_NearMsgString);
                     }
+                    _CITIES[_city_idx].construction = bt_Housing;
                 }
-
                 current_screen = scr_City_Screen;
                 City_Screen();
                 Set_Draw_Active_Stack_Always();
@@ -419,53 +363,25 @@ void Next_Turn_Proc(void)
     /*
         END: Messages
     */
-
-
     /* EOG_HACK */  // current_screen = scr_Main_Screen;
-
-
     g_bldg_msg_ctr = 0;
-
-
-
-    Update_Units_MvsSts();
-
-    o62p01_empty_function(_current_player_idx);
-
-    o59p10_empty_function();
-
-#ifdef STU_DEBUG
-    _players[HUMAN_PLAYER_IDX].casting_cost_remaining = 0;
-#endif
-
-    if(
-        (_players[_current_player_idx].casting_cost_remaining <= 0)
-        &&
-        (_players[_current_player_idx].casting_spell_idx > spl_NONE))
+    Init_Units_For_Start_Of_Turn();
+    o062p01_empty_function(_current_player_idx);
+    o059p10_empty_function();
+    if((_players[_current_player_idx].casting_cost_remaining <= 0) && (_players[_current_player_idx].casting_spell_idx > spl_NONE))
     {
-
         Cast_Spell_Overland(_current_player_idx);
-
         /* EOG_HACK */  magic_master_idx = Get_Winner();
-
     }
-
     /* EOG_HACK */  if(magic_master_idx != ST_UNDEFINED) { current_screen = scr_Main_Menu_Screen; } else { current_screen = scr_Main_Screen; }
-
     all_units_moved = ST_FALSE;
-
-    WIZ_NextIdleStack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
-
+    Next_Idle_Stack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
     Reset_Draw_Active_Stack();
-
-
     TRACE_EXIT();
-
 }
 
 
-// WZD o60p05
-// drake178: AI_ResetUnitMoves()
+// WZD o060p05
 /*
 marks all AI units that are on patrol, building a
 road, or have the unknown status 6 as finished; marks
@@ -477,17 +393,17 @@ of all AI units; and updates the visibility
 
 sets Finished, moves2_max, moves2
 handles Statis
-calls All_AI_Players_Contacted(), which calls Update_Scouted_And_Contacted()
+calls Compute_Contacts(), which calls Update_Scouted_And_Contacted()
 
 XREF
-    j_All_AI_Refresh_Units_Movement()
-        Loaded_Game_Update_WZD()
-        Loaded_Game_Update()
+    j_Init_AI_Units_For_Start_Of_Turn()
+        Update_Loaded_Game2()
+        Update_Loaded_Game()
 
 */
-void All_AI_Refresh_Units_Movement(void)
+void Init_AI_Units_For_Start_Of_Turn(void)
 {
-    int16_t itr_units = 0;  // _SI_
+    int16_t itr_units = 0;
 
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
@@ -497,26 +413,14 @@ void All_AI_Refresh_Units_Movement(void)
 
             _UNITS[itr_units].Finished = ST_FALSE;
 
-            if(
-                (_UNITS[itr_units].Status == us_Patrol)
-                ||
-                (_UNITS[itr_units].Status == us_BuildRoad)
-                ||
-                (_UNITS[itr_units].Status == us_Casting)
-            )
+            if((_UNITS[itr_units].Status == us_Patrol) || (_UNITS[itr_units].Status == us_BuildRoad) || (_UNITS[itr_units].Status == us_Casting))
             {
 
                 _UNITS[itr_units].Finished = ST_TRUE;
 
             }
 
-            if(
-                (_UNITS[itr_units].Status == us_Wait)
-                ||
-                (_UNITS[itr_units].Status == us_ReachedDest)
-                ||
-                (_UNITS[itr_units].Status == us_Ready)
-            )
+            if((_UNITS[itr_units].Status == us_Wait) || (_UNITS[itr_units].Status == us_ReachedDest) || (_UNITS[itr_units].Status == us_Ready))
             {
 
                 _UNITS[itr_units].moves2_max = (int8_t)Unit_Moves2(itr_units);
@@ -536,17 +440,17 @@ void All_AI_Refresh_Units_Movement(void)
 
     }
 
-    All_AI_Players_Contacted();
+    Compute_Contacts();
 
 }
 
 
-// WZD o60p06
+// WZD o060p06
 // ¿ AI version ?
 /*
 updates Finished, Status, moves2_max, moves2
 */
-void Update_Units_MvsSts(void)
+void Init_Units_For_Start_Of_Turn(void)
 {
     int16_t itr_units = 0;
 
@@ -556,19 +460,12 @@ void Update_Units_MvsSts(void)
         _UNITS[itr_units].Finished = ST_FALSE;
 
         // if *busy* doing "PATROL", "BUILD", or "CASTING", (re-)set to 'unorderable'
-        if(
-            (_UNITS[itr_units].Status == us_Patrol) ||
-            (_UNITS[itr_units].Status == us_BuildRoad) ||
-            (_UNITS[itr_units].Status == us_Casting)
-        )
+        if((_UNITS[itr_units].Status == us_Patrol) || (_UNITS[itr_units].Status == us_BuildRoad) || (_UNITS[itr_units].Status == us_Casting))
         {
             _UNITS[itr_units].Finished = ST_TRUE;
         }
 
-        if((_UNITS[itr_units].Status == us_Wait) || (_UNITS[itr_units].Status == us_ReachedDest))
-        {
-            _UNITS[itr_units].Status = us_Ready;
-        }
+        if((_UNITS[itr_units].Status == us_Wait) || (_UNITS[itr_units].Status == us_ReachedDest)) { _UNITS[itr_units].Status = us_Ready; }
 
         _UNITS[itr_units].moves2_max = (int8_t)Unit_Moves2(itr_units);
 
@@ -576,31 +473,26 @@ void Update_Units_MvsSts(void)
 
     }
 
-    All_AI_Players_Contacted();
+    Compute_Contacts();
 
 }
 
 
-// WZD o60p07
-// drake178: TILE_VisibilityUpdt()
+// WZD o060p07
 /*
-marks all AI wizards as having contacted the human
-player (one-sided), processes Nature Awareness
-contacting wizards whose units are visible, and calls
-TILE_VisibilityReset to refresh the bit maps
+marks every player as having contacted itself; a player with Nature Awareness and the owner of each of the other wizards' units that is not invisible are marked as having
+contacted each other; then Update_Scouted_And_Contacted() refreshes the scouted squares and contacts
 
-Invisibility BUG: only checks the enchantment in the
-Nature Awareness loop, ignoring both natural ability
-and item power
+the Nature Awareness loop tests only the Invisibility unit enchantment, not the natural ability or an item power (the OGBUG at the UE_INVISIBILITY test below)
 */
 /*
 
 Cast_Natures_Awareness()
-    |-> Cheat_Reveal()
-    |-> All_AI_Players_Contacted()
+    |-> Reveal_Whole_Map()
+    |-> Compute_Contacts()
 
 */
-void All_AI_Players_Contacted(void)
+void Compute_Contacts(void)
 {
     int16_t itr_players = 0;
     int16_t itr_units = 0;
@@ -608,7 +500,7 @@ void All_AI_Players_Contacted(void)
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
 
-        /* Mark self as contacted. (Why?)*/
+        /* every player counts as having contacted itself */
         _players[itr_players].Dipl.Contacted[itr_players] = ST_TRUE;
 
         if(_players[itr_players].Globals[NATURES_AWARENESS] != ST_FALSE)
@@ -624,7 +516,7 @@ void All_AI_Players_Contacted(void)
                     &&
                     (_UNITS[itr_units].owner_idx != NEUTRAL_PLAYER_IDX)
                     &&
-                    ((_UNITS[itr_units].enchantments & UE_INVISIBILITY) == 0)  /* OGBUG: only checks enchantment, not ability or item */
+                    ((_UNITS[itr_units].enchantments & UE_INVISIBILITY) == 0)  /* OGBUG  only the Invisibility enchantment hides a unit here; the Invisibility ability and item power do not */
                 )
                 {
 
@@ -641,7 +533,6 @@ void All_AI_Players_Contacted(void)
     }
 
     Update_Scouted_And_Contacted();
-    // TST  Validate_Square_Scouted(18,11,0);
 
 }
 
@@ -656,15 +547,15 @@ void Next_Turn_Calc(void)
 {
     int16_t itr_players = 0;
     int16_t DBG_itr_cities = 0;
-    int16_t itr_cities = 0;  /* CLAUDE */  // _SI_
-    int16_t auto_build_flag = 0;  /* CLAUDE */  // _DI_
+    int16_t itr_cities = 0;  /* CLAUDE */
+    int16_t auto_build_flag = 0;  /* CLAUDE */
 #ifdef STU_DEBUG
     uint64_t ntc_start_ms = Platform_Get_Millies();
 #endif
 
     TRACE_ENTER();
 
-/* CLAUDE: the hand-toggled two-#define PHASE macro that used to sit here has been replaced by the
+/* CLAUDE */  /* the hand-toggled two-#define PHASE macro that used to sit here has been replaced by the
  * build-gated PERF_CALL zone (platform/include/Platform_Perf.h, PRD-Performance-Management FR6/FR7).
  * The stage breakdown below is unchanged -- PERF_CALL stringizes the same call text as the zone
  * name.  What changed: the switch is now the PERF_INSTRUMENT build option instead of commenting out
@@ -675,114 +566,72 @@ void Next_Turn_Calc(void)
 
     Set_Mouse_List(1, mouse_list_hourglass);
 
-    // All_City_Calculations();
 /* CLAUDE */ PERF_CALL(All_City_Calculations());
 
-    // AI_Kill_Lame_Units();  // ¿ BUGBUG  leaves dead/deleteable units lying around ?
+/*
+    OGBUG:
+        AI_Kill_Lame_Units() came in 1.30 with no Delete_Dead_Units() after it: 
+            the culled units stay in _UNITS[] (owner -1) until after spell casting; AI_Next_Turn()'s sanity loop resets their wp -1 to 0, 
+            so all through the AI turn they stand on Arcanus at their last square and count as enemy units and strength (see AI_Next_Turn() and Build_AI_Evaluation_Map()).
+        1.51 fixes it by calling Delete_Dead_Units() at the end of AI_Kill_Lame_Units() */
 /* CLAUDE */ PERF_CALL(AI_Kill_Lame_Units());
 
-    // AI_Next_Turn();
 /* CLAUDE */ PERF_CALL(AI_Next_Turn());
-    /* CLAUDE: GD point 618 -- _UNITS AFTER AI_Next_Turn (captured at the call site,
-     * BEFORE the following Next_Turn_Process_Purify(), mirroring OG's far-return into
+    /* CLAUDE */  /* GD point 618 -- _UNITS AFTER AI_Next_Turn (captured at the call site,
+     * BEFORE the following Update_Purify_Progress(), mirroring OG's far-return into
      * Next_Turn_Calc).  Tells whether the divergent neutral units (_UNITS[48..50], owner
      * 5 / type 104 in OG, absent in ReMoM) exist by the end of the AI turn or are created
      * in a later Next_Turn_Calc phase.  Fire once. */
     STU_GD_ONCE("618_AI_Next_Turn_Return_U", STU_GD_Dump_Units("618_AI_Next_Turn_Return_U"));  /* CLAUDE */
 
-    // Next_Turn_Process_Purify();
-/* CLAUDE */ PERF_CALL(Next_Turn_Process_Purify());
+/* CLAUDE */ PERF_CALL(Update_Purify_Progress());
 
-    // Initialize_Reports();
 /* CLAUDE */ PERF_CALL(Initialize_Reports());
 
-    /* CLAUDE */  /* REBUG */  // branch order 1:1 with ovr119/Next_Turn_Calc.asm 29-31 ('cmp g_timestop_player_num, 0 / jz loc_9EC56 / jmp loc_9ED9A'): the normal turn is the then-block, the Time Stop turn (asm 147-178) the else-block
-//    /* OGBUG  tests g_timestop_player_num, not the caster's Globals[TIME_STOP]: an AI whose mana_reserve was 0 had all its globals, Time Stop included, cleared by AI_Sanity_Check_Overland_Enchantments() inside AI_Next_Turn() above, yet this turn still runs as a Time Stop turn */
-//    if(g_timestop_player_num != 0)
-//    {
-//
-//        _players[PLAYER_IDX(g_timestop_player_num)].mana_reserve -= 200;  // manual says 150
-//
-//        if(_players[PLAYER_IDX(g_timestop_player_num)].mana_reserve < 0)
-//        {
-//
-//            _players[PLAYER_IDX(g_timestop_player_num)].mana_reserve = 0;
-//
-//            _players[PLAYER_IDX(g_timestop_player_num)].Globals[TIME_STOP] = 0;
-//
-//            if(PLAYER_IDX(g_timestop_player_num) == HUMAN_PLAYER_IDX)
-//            {
-//
-//                MSG_GEs_Lost = 1;
-//
-//            }
-//
-//            g_timestop_player_num = 0;
-//
-//        }
-//
-//    }
-//    else
-//    {
     /* OGBUG  tests g_timestop_player_num, not the caster's Globals[TIME_STOP]: an AI whose mana_reserve was 0 had all its globals, Time Stop included, cleared by AI_Sanity_Check_Overland_Enchantments() inside AI_Next_Turn() above, yet this turn still runs as a Time Stop turn */
     if(g_timestop_player_num == 0)
     {
 
-        // Decrease_Peace_Duration();
 /* CLAUDE */ PERF_CALL(Decrease_Peace_Duration());
 
-        // Update_Players_Gold_Reserve();
-/* CLAUDE */ LOG_INFO(LOG_CAT_NEXTTURN, "[GOLD] BEFORE Update_Players_Gold_Reserve: gold_reserve=%d", _players[0].gold_reserve);
-/* CLAUDE */ PERF_CALL(Update_Players_Gold_Reserve());
-/* CLAUDE */ LOG_INFO(LOG_CAT_NEXTTURN, "[GOLD] AFTER  Update_Players_Gold_Reserve: gold_reserve=%d", _players[0].gold_reserve);
+/* CLAUDE */ LOG_INFO(LOG_CAT_NEXTTURN, "[GOLD] BEFORE Apply_All_Player_Gold: gold_reserve=%d", _players[0].gold_reserve);
+/* CLAUDE */ PERF_CALL(Apply_All_Player_Gold());
+/* CLAUDE */ LOG_INFO(LOG_CAT_NEXTTURN, "[GOLD] AFTER  Apply_All_Player_Gold: gold_reserve=%d", _players[0].gold_reserve);
 
-        // Players_Update_Magic_Power();
-/* CLAUDE */ PERF_CALL(Players_Update_Magic_Power());
+/* CLAUDE */ PERF_CALL(Update_Players_Magic_Power());
 
-        // Players_Apply_Magic_Power();
-/* CLAUDE */ PERF_CALL(Players_Apply_Magic_Power());
+/* CLAUDE */ PERF_CALL(Apply_All_Player_Magic_Power());
 
-        // Players_Check_Spell_Research();
-/* CLAUDE */ PERF_CALL(Players_Check_Spell_Research());
+/* CLAUDE */ PERF_CALL(Check_All_Player_Research());
 
-        // Main_Screen_Disable_Income_Warning();
-/* CLAUDE */ PERF_CALL(Main_Screen_Disable_Income_Warning());
+/* CLAUDE */ PERF_CALL(Disable_Income_Warning());
 
-        if(
-            (DBG_Alt_A_State == ST_FALSE)
-            &&
-            (magic_set.random_events == ST_TRUE)
-        )
+        if((DBG_Alt_A_State == ST_FALSE) && (magic_set.random_events == ST_TRUE))
         {
 
-            // Determine_Event();
 /* CLAUDE */ PERF_CALL(Determine_Event());
 
         }
 
-        // Event_Twiddle();
         /* CLAUDE */ PERF_CALL(Event_Twiddle());
         /* EOG_HACK */  if(magic_master_idx != ST_UNDEFINED) { return; }  /* OG-MoM: rebellion Respawned here; skip the post-endgame tail */
 
-/* CLAUDE */ LOG_INFO(LOG_CAT_NEXTTURN, "[GOLD] BEFORE Players_Apply_Upkeeps: gold_reserve=%d", _players[0].gold_reserve);
-        // Players_Apply_Upkeeps();
-/* CLAUDE */ PERF_CALL(Players_Apply_Upkeeps());
-/* CLAUDE */ LOG_INFO(LOG_CAT_NEXTTURN, "[GOLD] AFTER  Players_Apply_Upkeeps: gold_reserve=%d", _players[0].gold_reserve);
+/* CLAUDE */ LOG_INFO(LOG_CAT_NEXTTURN, "[GOLD] BEFORE Apply_All_Player_Upkeeps: gold_reserve=%d", _players[0].gold_reserve);
 
-        EMMDATAH_Map();
+/* CLAUDE */ PERF_CALL(Apply_All_Player_Upkeeps());
+/* CLAUDE */ LOG_INFO(LOG_CAT_NEXTTURN, "[GOLD] AFTER  Apply_All_Player_Upkeeps: gold_reserve=%d", _players[0].gold_reserve);
 
-        // All_Outpost_Population_Growth();
-/* CLAUDE */ PERF_CALL(All_Outpost_Population_Growth());
-    /* CLAUDE: GD point 621 -- _UNITS after All_Outpost_Population_Growth, before the
+        Map_EMM_Data();
+
+/* CLAUDE */ PERF_CALL(Apply_All_Outpost_Growth());
+    /* CLAUDE */  /* GD point 621 -- _UNITS after Apply_All_Outpost_Growth, before the
      * following Apply_City_Changes(), mirroring OG (which fires at the j_Apply_City_Changes
      * landmark to dodge the ovr119 overlay eviction on return).  Fire once. */
     STU_GD_ONCE("621_All_Outpost_Population_Growth_Return_U", STU_GD_Dump_Units("621_All_Outpost_Population_Growth_Return_U"));  /* CLAUDE */
 
-        // Apply_City_Changes();
 /* CLAUDE */ PERF_CALL(Apply_City_Changes());
 
-        // Diplomacy_Growth_For_Enchantments();
-/* CLAUDE */ PERF_CALL(Diplomacy_Growth_For_Enchantments());
+/* CLAUDE */ PERF_CALL(Apply_Global_Enchantments());
 
 
         /*
@@ -790,32 +639,17 @@ void Next_Turn_Calc(void)
         */
         if(grand_vizier == ST_TRUE)
         {
-            // TODO
-            /* CLAUDE */  /* asm: ovr119/Next_Turn_Calc.asm @@Loop_Cities_Enter .. loc_9ED2A - was not reconstructed */
             for(itr_cities = 0; itr_cities < _cities; itr_cities++)
             {
                 if(_CITIES[itr_cities].owner_idx == HUMAN_PLAYER_IDX)
                 {
                     auto_build_flag = ST_FALSE;
-                    if(_CITIES[itr_cities].construction == bt_AUTOBUILD)
+                    if(_CITIES[itr_cities].construction == bt_AUTOBUILD) { auto_build_flag = ST_TRUE; }
+                    if((_CITIES[itr_cities].construction == bt_Housing) || (_CITIES[itr_cities].construction == bt_TradeGoods))
                     {
-                        auto_build_flag = ST_TRUE;
+                        if(Random(4) == 1) { auto_build_flag = ST_TRUE; }
                     }
-                    if(
-                        (_CITIES[itr_cities].construction == bt_Housing)
-                        ||
-                        (_CITIES[itr_cities].construction == bt_TradeGoods)
-                    )
-                    {
-                        if(Random(4) == 1)
-                        {
-                            auto_build_flag = ST_TRUE;
-                        }
-                    }
-                    if(auto_build_flag == ST_TRUE)
-                    {
-                        Player_Colony_Autobuild_HP(itr_cities);
-                    }
+                    if(auto_build_flag == ST_TRUE) { Player_City_Autobuild(itr_cities); }
                 }
             }
         }
@@ -824,9 +658,8 @@ void Next_Turn_Calc(void)
         */
 
 
-        // Determine_Offer();
-/* CLAUDE */ PERF_CALL(Determine_Offer());
-    /* CLAUDE: GD point 627 -- _UNITS after Determine_Offer (before the following
+/* CLAUDE */ PERF_CALL(Check_For_Offers());
+    /* CLAUDE */  /* GD point 627 -- _UNITS after Check_For_Offers (before the following
      * Set_Mouse_List), mirroring OG's far-return into Next_Turn_Calc+0x11F.  Fire once. */
     STU_GD_ONCE("627_Determine_Offer_Return_U", STU_GD_Dump_Units("627_Determine_Offer_Return_U"));  /* CLAUDE */
 
@@ -834,39 +667,32 @@ void Next_Turn_Calc(void)
         Set_Mouse_List(1, mouse_list_hourglass);
 
 
-        // All_City_Nightshade_Count();
-/* CLAUDE */ PERF_CALL(All_City_Nightshade_Count());
+/* CLAUDE */ PERF_CALL(Update_City_Nightshades());
 
 
         /*
             BEGIN:  NPC Diplomacy
         */
 
-        // Diplomacy_Growth();
 /* CLAUDE */ PERF_CALL(Diplomacy_Growth());
 
-        // Determine_First_Contacts();
 /* CLAUDE */ PERF_CALL(Determine_First_Contacts());
 
         Set_Mouse_List(1, mouse_list_hourglass);
 
         PERF_CALL(NPC_To_NPC_Treaty_Negotiations());
 
-        /* OGBUG  sets the hourglass cursor right before NPC_To_Human_Diplomacy(), whose conversations with the human are interactive: the mouse shows the hourglass while an AI wizard talks to you */
+        /* OGBUG  sets the hourglass cursor right before Determine_Diplomacy_Messages(), whose conversations with the human are interactive: the mouse shows the hourglass while an AI wizard talks to you */
         Set_Mouse_List(1, mouse_list_hourglass);
 
-        // NPC_To_Human_Diplomacy();
-/* CLAUDE */ PERF_CALL(NPC_To_Human_Diplomacy());
+/* CLAUDE */ PERF_CALL(Determine_Diplomacy_Messages());
 
-        // Resolve_Delayed_Diplomacy_Orders();
 /* CLAUDE */ PERF_CALL(Resolve_Delayed_Diplomacy_Orders());
 
         Set_Mouse_List(1, mouse_list_hourglass);
 
-        // End_Of_Turn_Diplomacy_Adjustments();
 /* CLAUDE */ PERF_CALL(End_Of_Turn_Diplomacy_Adjustments());
 
-        // Modifier_Diplomacy_Adjustments();
 /* CLAUDE */ PERF_CALL(Modifier_Diplomacy_Adjustments());
 
         /*
@@ -874,7 +700,6 @@ void Next_Turn_Calc(void)
         */
 
 
-        // Cool_Off_Volcanoes();
 /* CLAUDE */ PERF_CALL(Cool_Off_Volcanoes());
 
     }
@@ -883,8 +708,6 @@ void Next_Turn_Calc(void)
 
         _players[PLAYER_IDX(g_timestop_player_num)].mana_reserve -= 200;  // manual says 150
 
-        /* CLAUDE */  // if(_players[PLAYER_IDX(g_timestop_player_num)].mana_reserve < 0)
-        /* CLAUDE */  /* REBUG */  // mana_reserve is uint16_t in ReMoM, so '< 0' was never true; the asm (165 'cmp [word ptr bx], 0 / jge') is a signed compare
         if(_players[PLAYER_IDX(g_timestop_player_num)].mana_reserve < 0)
         {
 
@@ -895,7 +718,7 @@ void Next_Turn_Calc(void)
             if(PLAYER_IDX(g_timestop_player_num) == HUMAN_PLAYER_IDX)
             {
 
-                MSG_GEs_Lost = 1;
+                MSG_GEs_Lost = ST_TRUE;
 
             }
 
@@ -906,50 +729,41 @@ void Next_Turn_Calc(void)
     }
 
 
-    // All_Players_Apply_Spell_Casting();
-/* CLAUDE */ PERF_CALL(All_Players_Apply_Spell_Casting());
+/* CLAUDE */ PERF_CALL(Apply_All_Player_Spell_Casting());
 
 
-    // Delete_Dead_Units();  // ¿ here, because we may have killed units with a spell, just above ?
-/* CLAUDE */ PERF_CALL(Delete_Dead_Units());  /* j_Delete_Dead_Units() */
-    /* CLAUDE: GD 630 -- _UNITS after Next_Turn_Calc's Delete_Dead_Units (before
+/* CLAUDE */ PERF_CALL(Delete_Dead_Units());  // ¿ here, because we may have killed units with a spell, just above ?
+    /* CLAUDE */  /* GD 630 -- _UNITS after Next_Turn_Calc's Delete_Dead_Units (before
      * Set_Unit_Draw_Priority), matching OG's far-return into Next_Turn_Calc+0x1ED.  Fire once. */
     STU_GD_ONCE("630_Delete_Dead_Units_NextTurnCalc_U", STU_GD_Dump_Units("630_Delete_Dead_Units_NextTurnCalc_U"));  /* CLAUDE */
 
 
-    // Set_Unit_Draw_Priority();
 /* CLAUDE */ PERF_CALL(Set_Unit_Draw_Priority());
 
-    // Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
-/* CLAUDE */ PERF_CALL(Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane));
+/* CLAUDE */ PERF_CALL(Build_Map_Entities(_map_x, _map_y, _map_plane));
 
 
-    // All_City_Removed_Buildings();
-/* CLAUDE */ PERF_CALL(All_City_Removed_Buildings());
+/* CLAUDE */ PERF_CALL(Clear_Removed_Buildings());
 
 
-    // Do_All_Units_XP_Check();
 /* CLAUDE */ PERF_CALL(Do_All_Units_XP_Check());
-    /* CLAUDE: GD point 631 -- _UNITS after Do_All_Units_XP_Check (before the following
+    /* CLAUDE */  /* GD point 631 -- _UNITS after Do_All_Units_XP_Check (before the following
      * Heal_All_Units), mirroring OG's far-return into Next_Turn_Calc+0x210.  Fire once. */
     STU_GD_ONCE("631_Do_All_Units_XP_Check_Return_U", STU_GD_Dump_Units("631_Do_All_Units_XP_Check_Return_U"));  /* CLAUDE */
 
 
-    // Heal_All_Units();
 /* CLAUDE */ PERF_CALL(Heal_All_Units());
-    /* CLAUDE: GD point 632 -- _UNITS after Heal_All_Units, before the following
+    /* CLAUDE */  /* GD point 632 -- _UNITS after Heal_All_Units, before the following
      * Record_History(), mirroring OG's far-return into Next_Turn_Calc.  Fire once. */
     STU_GD_ONCE("632_Heal_All_Units_Return_U", STU_GD_Dump_Units("632_Heal_All_Units_Return_U"));  /* CLAUDE */
 
 
     /* OGBUG  Record_History() runs after the Time Stop branch, so it runs on every turn: during a Time Stop it still recomputes the Astrologer values and writes a new Historian entry for every wizard (at the _turn that also keeps advancing below) */
-    // Record_History();
 /* CLAUDE */ PERF_CALL(Record_History());
 
 
 
-    // Increment_Background_Music();
-/* CLAUDE */ PERF_CALL(Increment_Background_Music());
+/* CLAUDE */ PERF_CALL(Update_Background_Music());
 
 
     /* OGBUG  the turn counter advances every turn, also during Time Stop (whose branch above only skips the other players' processing and charges the caster 200 mana): the date and everything that reads _turn (e.g. Do_Autosave's every-4th-turn test) move on during the frozen turns */
@@ -958,37 +772,22 @@ void Next_Turn_Calc(void)
 
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
-
-        /* CLAUDE */  // SETMAX(_players[itr_players].gold_reserve, MAX_GOLD_RESERVE);
-        /* CLAUDE */  // SETMAX(_players[itr_players].mana_reserve, MAX_MANA_RESERVE);
-        /* CLAUDE */  /* REBUG */  // gold_reserve / mana_reserve are uint16_t in ReMoM; the asm (ovr119/Next_Turn_Calc.asm 201-202, 213-214 'cmp ..., 30000 / jle') compares them signed, so a negative reserve is not clamped
-        if(_players[itr_players].gold_reserve > MAX_GOLD_RESERVE)
-        {
-            _players[itr_players].gold_reserve = MAX_GOLD_RESERVE;
-        }
-
-        if(_players[itr_players].mana_reserve > MAX_MANA_RESERVE)
-        {
-            _players[itr_players].mana_reserve = MAX_MANA_RESERVE;
-        }
-
+        if(_players[itr_players].gold_reserve > MAX_GOLD_RESERVE) { _players[itr_players].gold_reserve = MAX_GOLD_RESERVE; }
+        if(_players[itr_players].mana_reserve > MAX_MANA_RESERVE) { _players[itr_players].mana_reserve = MAX_MANA_RESERVE; }
     }
 
 
 
-    // Main_Screen_Enable_Income_Warning();
-/* CLAUDE */ PERF_CALL(Main_Screen_Enable_Income_Warning());
+/* CLAUDE */ PERF_CALL(Enable_Income_Warning());
 
 
-    /* OGBUG  the autosave (every 4th turn, SAVE9.GAM) is written in the middle of the turn change: after _turn++ but before the All_City_Calculations() below, the new RNG_AI_Turn_Seed, and everything Next_Turn_Proc does after this returns (Update_Units_MvsSts resets moves); */
-    /* OGBUG  Loaded_Game_Update re-runs All_AI_Refresh_Units_Movement (not Update_Units_MvsSts), which skips the human's units, so after loading SAVE9 the human's units start the turn with the moves they had left at the end of the previous turn */
-    // Do_Autosave();
+    /* OGBUG  the autosave (every 4th turn, SAVE9.GAM) is written in the middle of the turn change: after _turn++ but before the All_City_Calculations() below, the new RNG_AI_Turn_Seed, and everything Next_Turn does after this returns (Init_Units_For_Start_Of_Turn resets moves); */
+    /* OGBUG  Update_Loaded_Game re-runs Init_AI_Units_For_Start_Of_Turn (not Init_Units_For_Start_Of_Turn), which skips the human's units, so after loading SAVE9 the human's units start the turn with the moves they had left at the end of the previous turn */
 /* CLAUDE */ PERF_CALL(Do_Autosave());
 
 
-    // All_City_Calculations();
 /* CLAUDE */ PERF_CALL(All_City_Calculations());
-    /* CLAUDE: GD point 633 -- _UNITS after the LATE (end-of-turn) All_City_Calculations,
+    /* CLAUDE */  /* GD point 633 -- _UNITS after the LATE (end-of-turn) All_City_Calculations,
      * before the following Get_Random_Seed(), mirroring the OG capture point (OG fires at
      * Get_Random_Seed to dodge the ovr119 overlay eviction on return).  Fire once. */
     STU_GD_ONCE("633_All_City_Calculations_Return_U", STU_GD_Dump_Units("633_All_City_Calculations_Return_U"));  /* CLAUDE */
@@ -1018,28 +817,43 @@ void Next_Turn_Calc(void)
 
 /*
     For All Cities
-    Do_City_Calculations() ...sets _CITIES[].food2_units, Production, Gold, Upkeep, Research, Power
+    City_Calculation() ...sets _CITIES[].food2_units, Production, Gold, Upkeep, Research, Power
     make sane farmer and rebel count
 */
-void All_Colony_Calculations(void)
+void Do_City_Calculations(void)
 {
     int16_t minimum_farmer_count = 0;
     int16_t itr_cities = 0;
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
-        Do_City_Calculations(itr_cities);
-        minimum_farmer_count = City_Minimum_Farmers(itr_cities);
-        if(_CITIES[itr_cities].farmer_count < minimum_farmer_count)
-        {
-            _CITIES[itr_cities].farmer_count = (int8_t)minimum_farmer_count;
-        }
-        City_Rebel_Count(itr_cities);
+        City_Calculation(itr_cities);
+        minimum_farmer_count = City_Min_Farmers(itr_cities);
+        if(_CITIES[itr_cities].farmer_count < minimum_farmer_count) { _CITIES[itr_cities].farmer_count = (int8_t)minimum_farmer_count; }
+        City_N_Rebels(itr_cities);
     }
 }
 
 
 // WZD o119p03
-// sub_9EF06                                      ovr119
+/*
+Do_City_Calculations() for only the cities of player_idx.
+OGBUG: dead code -- no caller
+*/
+void Do_Player_City_Calculations(int16_t player_idx)
+{
+    int16_t minimum_farmer_count = 0;
+    int16_t itr_cities = 0;
+    for(itr_cities = 0; itr_cities < _cities; itr_cities++)
+    {
+        if(_CITIES[itr_cities].owner_idx == player_idx)
+        {
+            City_Calculation(itr_cities);
+            minimum_farmer_count = City_Min_Farmers(itr_cities);
+            if(_CITIES[itr_cities].farmer_count < minimum_farmer_count) { _CITIES[itr_cities].farmer_count = (int8_t)minimum_farmer_count; }
+            City_N_Rebels(itr_cities);
+        }
+    }
+}
 
 
 
@@ -1049,14 +863,13 @@ void All_Colony_Calculations(void)
 */
 
 // WZD o121p01
-// drake178: UNIT_Create()
 /*
 
-    City_Apply_Production()
+    Apply_Production()
         UNIT_Create((_CITIES[city_idx].construction - 100), _CITIES[city_idx].owner_idx, _CITIES[city_idx].wx, _CITIES[city_idx].wy, _CITIES[city_idx].wp, city_idx)
     Hire_Hero()
         Create_Unit(unit_type_idx, player_idx, FORTX(), FORTY(), FORTP(), -1);
-    Lair_Make_Guardians()
+    Make_Lair_Guardians()
         Create_Unit(_LAIRS[lair_idx].guard2_unit_type, NEUTRAL_PLAYER_IDX, _LAIRS[lair_idx].wx, _LAIRS[lair_idx].wy, _LAIRS[lair_idx].wp, 2000)
 wp
     9 if in combat
@@ -1070,7 +883,7 @@ R_Param
         { 1,  2,  3,  4,  5,  6,  7,  8 }
         then, updates s_UNIT.level from UNIT_GetLevel()
     if == 2000
-        e.g., Lair_Make_Guardians()
+        e.g., Make_Lair_Guardians()
         ¿ just some number greater than what could be (unit_idx  + city_idx + node_idx ...lair, tower, etc.) ?
         overrides unit count limit
         ¿ only way to create units above 980 ?
@@ -1084,30 +897,11 @@ int16_t Create_Unit(int16_t unit_type, int16_t owner_idx, int16_t wx, int16_t wy
 
     did_create_unit = ST_FALSE;
 
-    if(
-        (owner_idx != HUMAN_PLAYER_IDX)
-        &&
-        (_units > 950)
-        &&
-        (R_Param != 2000)
-    )
-    {
-        goto Done_Failure;
-    }
+    if((owner_idx != HUMAN_PLAYER_IDX) && (_units > 950) && (R_Param != 2000)) { goto Done_Failure; }
 
-    if(
-        (R_Param != 2000)
-        &&
-        (_units > 980)
-    )
-    {
-        goto Done_Failure;
-    }
+    if((R_Param != 2000) && (_units > 980)) { goto Done_Failure; }
     
-    if(_units == MAX_UNIT_COUNT)
-    {
-        goto Done_Failure;
-    }
+    if(_units == MAX_UNIT_COUNT) { goto Done_Failure; }
     
     _UNITS[_units].wx = (int8_t)wx;
     _UNITS[_units].wy = (int8_t)wy;
@@ -1134,7 +928,7 @@ int16_t Create_Unit(int16_t unit_type, int16_t owner_idx, int16_t wx, int16_t wy
 
     if((R_Param < 0) || R_Param >= 2000)
     {
-        /* ¿ OGBUG: this means level 0 Raiders never get created ? */
+        /* ¿ OGBUG: this means level 0 Raiders never get created ? */  /* CLAUDE */  /* no -- R_Param -1 skips this and keeps the XP 0 / Level 0 set above; -2 and lower give TBL_Experience[abs(R_Param) - 1] (asm loc_A1357: cmp R_Param, -1 / jge) */
         if(R_Param < -1)
         {
             R_Param = (abs(R_Param) - 1);
@@ -1144,26 +938,17 @@ int16_t Create_Unit(int16_t unit_type, int16_t owner_idx, int16_t wx, int16_t wy
     }
     else  /* ((R_Param >= 0) && R_Param < 2000) */
     {
-        if(
-            (_CITIES[R_Param].bldg_status[bt_FightersGuild] == bs_Built) ||
-            (_CITIES[R_Param].bldg_status[bt_FightersGuild] == bs_Replaced)
-        )
+        if((_CITIES[R_Param].bldg_status[bt_FightersGuild] == bs_Built) || (_CITIES[R_Param].bldg_status[bt_FightersGuild] == bs_Replaced))
         {
             _UNITS[_units].XP = TBL_Experience[UL_REGULAR];
         }
 
-        if(
-            (_CITIES[R_Param].bldg_status[bt_WarCollege] == bs_Built) ||
-            (_CITIES[R_Param].bldg_status[bt_WarCollege] == bs_Replaced)
-        )
+        if((_CITIES[R_Param].bldg_status[bt_WarCollege] == bs_Built) || (_CITIES[R_Param].bldg_status[bt_WarCollege] == bs_Replaced))
         {
             _UNITS[_units].XP = TBL_Experience[UL_VETERAN];
         }
 
-        if(_CITIES[R_Param].enchantments[ALTAR_OF_BATTLE] > 0)
-        {
-            _UNITS[_units].XP = TBL_Experience[UL_ELITE];
-        }
+        if(_CITIES[R_Param].enchantments[ALTAR_OF_BATTLE] > 0) { _UNITS[_units].XP = TBL_Experience[UL_ELITE]; }
 
         _UNITS[_units].mutations = (int8_t)City_Best_Weapon(R_Param);
 
@@ -1174,7 +959,7 @@ int16_t Create_Unit(int16_t unit_type, int16_t owner_idx, int16_t wx, int16_t wy
             if(_CITIES[R_Param].population == 0)
             {
                 _CITIES[R_Param].Pop_10s = 3;
-                if(_CITIES[R_Param].owner_idx >= _num_players)
+                if(_CITIES[R_Param].owner_idx < _num_players)
                 {
                     for(itr = 0; itr < _num_players; itr++)
                     {
@@ -1189,8 +974,8 @@ int16_t Create_Unit(int16_t unit_type, int16_t owner_idx, int16_t wx, int16_t wy
                             _CITIES[R_Param].population += 1;
                             if(itr == HUMAN_PLAYER_IDX)
                             {
-                                LBX_Load_Data_Static(message_lbx_file, 0, (SAMB_ptr)GUI_NearMsgString, 11, 1, 150);  // "The last few people are required to maintain your fortress. They may not become settlers.  Settler unit not built."
-                                Warn0(GUI_NearMsgString);
+                                Farload_Data_Static(message_lbx_file, 0, GUI_NearMsgString, 11, 1, 150);  // "The last few people are required to maintain your fortress. They may not become settlers.  Settler unit not built."
+                                Warning_Box0(GUI_NearMsgString);
                             }
                             goto Done_Failure;  /* Failure: Cannot destroy fortress city */
                         }
@@ -1199,16 +984,9 @@ int16_t Create_Unit(int16_t unit_type, int16_t owner_idx, int16_t wx, int16_t wy
                 Destroy_City(R_Param);
             }
         }
+        if((_players[owner_idx].alchemy > 0) && (_UNITS[_units].mutations == 0)) { _UNITS[_units].mutations = wq_Magic; }
         if(
-            (_players[owner_idx].alchemy > 0)
-            &&
-            (_UNITS[_units].mutations == 0)
-        )
-        {
-            _UNITS[_units].mutations = wq_Magic;                        
-        }
-        if(
-            (_players[owner_idx].Globals[CHAOS_SURGE] > 0)
+            (_players[owner_idx].Globals[DOOM_MASTERY] > 0)
             &&
             ((_unit_type_table[unit_type].Abilities & UA_FANTASTIC) == 0)
         )
@@ -1236,8 +1014,6 @@ Done:
 
 // MGC o056p16
 // WZD o121p02
-// AKA Player_Nominal_Skill()
-// BinAlgo: Wizard_Casting_Skill()
 /*
     Nope. ¿ estimate the square root of a number ?
     Nope. ¿ the Babylonian method AKA the Newton-Raphson method ?
@@ -1283,47 +1059,34 @@ int16_t Player_Base_Casting_Skill(int16_t player_idx)
         num += twos;    // { 2, 6, 12, 20, 30, 42, 56, 72, 90, 110, ... }
         // count of twos   { 1, 3,  6, 10, 15, 21, 28, 36, 45,  55, ... }
     }
-    if(_players[player_idx].archmage > 0)
-    {
-        casting_skill += 10;
-    }
+    if(_players[player_idx].archmage > 0) { casting_skill += 10; }
     return casting_skill;
 }
 
 
 // WZD o121p03
-// drake178: WIZ_GetCastingCost()
 int16_t Casting_Cost(int16_t player_idx, int16_t spell_idx, int16_t combat_flag)
 {
     int16_t cast_cost_reduction;
     int16_t Evil_Omens_Up;
     int16_t itr_players;
-    int16_t casting_cost;  // _SI_
+    int16_t casting_cost;
 
     cast_cost_reduction = Casting_Cost_Reduction(player_idx, spell_idx);
 
     casting_cost = spell_data_table[spell_idx].casting_cost;
 
-    if(
-        (spell_data_table[spell_idx].magic_realm == sbr_Nature) ||
-        (spell_data_table[spell_idx].magic_realm == sbr_Life)
-    )
+    if((spell_data_table[spell_idx].magic_realm == sbr_Nature) || (spell_data_table[spell_idx].magic_realm == sbr_Life))
     {
         Evil_Omens_Up = ST_FALSE;
 
         /* OGBUG  scans every player, the caster included: any wizard's Evil Omens (even the caster's own) makes this caster's Nature / Life spells cost x 3 / 2 */
         for(itr_players = 0; itr_players < _num_players; itr_players++)
         {
-            if(_players[itr_players].Globals[EVIL_OMENS] > 0)
-            {
-                Evil_Omens_Up = ST_TRUE;
-            }
+            if(_players[itr_players].Globals[EVIL_OMENS] > 0) { Evil_Omens_Up = ST_TRUE; }
         }
 
-        if(Evil_Omens_Up == ST_TRUE)
-        {
-            casting_cost = ((casting_cost * 3) / 2);
-        }
+        if(Evil_Omens_Up == ST_TRUE) { casting_cost = ((casting_cost * 3) / 2); }
 
     }
 
@@ -1343,20 +1106,18 @@ int16_t Casting_Cost(int16_t player_idx, int16_t spell_idx, int16_t combat_flag)
     }
 
     /* OGBUG  cast_cost_reduction from Casting_Cost_Reduction() is never capped (books over 7 x 10 + Masteries + Artificer + Conjurer + Runemaster): at 100 the spell costs 0, above 100 the cost goes negative */
-    // casting_cost = (casting_cost - ((casting_cost * cast_cost_reduction) / 100));
-    /* CLAUDE */  /* REBUG */  casting_cost = (casting_cost - (((int32_t)casting_cost * (int32_t)cast_cost_reduction) / 100));  /* asm: LXMUL@ / LDIV@ */
+    casting_cost = (casting_cost - (((int32_t)casting_cost * (int32_t)cast_cost_reduction) / 100));
 
     return casting_cost;
 }
 
 
 // WZD o121p04
-// drake178: WIZ_CastingCostBonus()
 int16_t Casting_Cost_Reduction(int16_t player_idx, int16_t spell_idx)
 {
     int16_t Spellbooks;
     int16_t Over7_Books;
-    int16_t casting_cost_reduction;  // _CX_
+    int16_t casting_cost_reduction;
 
     casting_cost_reduction = 0;
 
@@ -1375,73 +1136,33 @@ int16_t Casting_Cost_Reduction(int16_t player_idx, int16_t spell_idx)
         casting_cost_reduction = (Over7_Books * 10);
     }
 
-    if(
-        (spell_data_table[spell_idx].magic_realm == 0) &&  /* _Nature */
-        (_players[player_idx].nature_mastery > 0)
-    )
-    {
-        casting_cost_reduction += 15;
-    }
+    if((spell_data_table[spell_idx].magic_realm == 0) &&  /* _Nature */ (_players[player_idx].nature_mastery > 0)) { casting_cost_reduction += 15; }
 
-    if(
-        (spell_data_table[spell_idx].magic_realm == 1) &&  /* _Sorcery */
-        (_players[player_idx].sorcery_mastery > 0)
-    )
-    {
-        casting_cost_reduction += 15;
-    }
+    if((spell_data_table[spell_idx].magic_realm == 1) &&  /* _Sorcery */ (_players[player_idx].sorcery_mastery > 0)) { casting_cost_reduction += 15; }
 
-    if(
-        (spell_data_table[spell_idx].magic_realm == 2) &&  /* _Chaos */
-        (_players[player_idx].chaos_mastery > 0)
-    )
-    {
-        casting_cost_reduction += 15;
-    }
+    if((spell_data_table[spell_idx].magic_realm == 2) &&  /* _Chaos */ (_players[player_idx].chaos_mastery > 0)) { casting_cost_reduction += 15; }
 
-    if(
-        (_players[player_idx].artificer > 0) &&
-        (spell_data_table[spell_idx].type == 11)  /* scc_Crafting_Spell */
-    )
-    {
-        casting_cost_reduction += 50;
-    }
+    if((_players[player_idx].artificer > 0) && (spell_data_table[spell_idx].type == 11)  /* scc_Crafting_Spell */) { casting_cost_reduction += 50; }
 
-    if(
-        (_players[player_idx].conjurer > 0) &&
-        (spell_data_table[spell_idx].type == 0)  /* scc_Summoning */
-    )
-    {
-        casting_cost_reduction += 25;
-    }
+    if((_players[player_idx].conjurer > 0) && (spell_data_table[spell_idx].type == 0)  /* scc_Summoning */) { casting_cost_reduction += 25; }
 
-    if(
-        (spell_data_table[spell_idx].magic_realm == 5) &&  /* _Arcane */
-        (_players[player_idx].runemaster > 0)
-    )
-    {
-        casting_cost_reduction += 25;
-    }
+    if((spell_data_table[spell_idx].magic_realm == 5) &&  /* _Arcane */ (_players[player_idx].runemaster > 0)) { casting_cost_reduction += 25; }
 
     return casting_cost_reduction;
 }
 
 
 // WZD o121p05
-// drake178: WIZ_GetHeroCount()
-int16_t Player_Hero_Count(int16_t player_idx)
+int16_t N_Heroes_Owned_By_Player(int16_t player_idx)
 {
-    int16_t itr_hero_slots;  // _CX_
-    int16_t hero_count;  // _SI_
+    int16_t itr_hero_slots;
+    int16_t hero_count;
 
     hero_count = 0;
 
     for(itr_hero_slots = 0; itr_hero_slots < NUM_HERO_SLOTS; itr_hero_slots++)
     {
-        if(_players[player_idx].Heroes[itr_hero_slots].unit_idx != ST_UNDEFINED)
-        {
-            hero_count++;
-        }
+        if(_players[player_idx].Heroes[itr_hero_slots].unit_idx != ST_UNDEFINED) { hero_count++; }
     }
 
     return hero_count;
@@ -1449,11 +1170,10 @@ int16_t Player_Hero_Count(int16_t player_idx)
 
 
 // WZD o121p06
-// drake178: WIZ_DeadHeroCount()
 /*
 ; returns the amount of dead, but not disintegrated heroes formerly in the player's service
 */
-int16_t Player_Dead_Hero_Count(int16_t player_idx)
+int16_t N_Dead_Heroes_Of_Player(int16_t player_idx)
 {
     int16_t itr_hero_types = 0;
     int16_t hero_count = 0;
@@ -1464,8 +1184,10 @@ int16_t Player_Dead_Hero_Count(int16_t player_idx)
     {
         if(
             (_HEROES2[player_idx]->heroes[itr_hero_types].Level < 0)  /* ¿ DEDU negative means what now/again ? */
+            /* CLAUDE */  /* dead: Kill_Unit() stores -(Level + 1) when a hero dies (asm: inc ax / neg ax), keeping the level for Resurrection */
             &&
             (_HEROES2[player_idx]->heroes[itr_hero_types].Level != -20)  // DEDU  What's with the -20? Just saw that in AI_Accept_Hero()?
+            /* CLAUDE */  /* -20 is "taken": set when the hero is hired or summoned, and by Kill_Unit() for kill type 2 (gone for good), so it never counts as dead */
         )
         {
             hero_count++;
@@ -1492,18 +1214,12 @@ int16_t Pick_Random_Hero(int16_t player_idx, int16_t zero_cost, int16_t hero_typ
     int16_t attempts;
     int16_t player_fame;
     int16_t Success;
-    int16_t hero_type_idx;  // _SI_
+    int16_t hero_type_idx;
 
     attempts = 0;
 
-    if(zero_cost > 0)
-    {
-        max_attempts = 100;
-    }
-    else
-    {
-        max_attempts = 10;
-    }
+    if(zero_cost > 0) { max_attempts = 100; }
+    else { max_attempts = 10; }
 
     player_fame = Player_Fame(player_idx);
 
@@ -1514,8 +1230,7 @@ int16_t Pick_Random_Hero(int16_t player_idx, int16_t zero_cost, int16_t hero_typ
 
     Success = ST_FALSE;
 
-    // while((_units - 1) < MAX_UNIT_COUNT)
-    while((_units + 1) < MAX_UNIT_COUNT)  /* CLAUDE */  /* REBUG */  /* asm: mov ax, [_units] / inc ax / cmp ax, e_MAX_UNIT_COUNT */
+    while((_units + 1) < MAX_UNIT_COUNT)
     {
         /* OGBUG  attempts is never reset: when the champion pool (hero_type_class 2) fails after max_attempts tries, the whole-pool fallback do-while runs exactly once - one random hero that must also pass the dead / book / fame tests - before giving up with ST_UNDEFINED */
         do
@@ -1550,41 +1265,22 @@ int16_t Pick_Random_Hero(int16_t player_idx, int16_t zero_cost, int16_t hero_typ
                         (_players[player_idx].spellranks[sbr_Death] > 0)
                     )
                     &&
-                    // (((_unit_type_table[hero_type_idx].cost - 100) / 10) < player_fame)
-                    (((_unit_type_table[hero_type_idx].cost - 100) / 10) <= player_fame)  /* CLAUDE */  /* REBUG */  /* asm: cmp ax, [bp+player_fame] / jg (fail) */
+                    (((_unit_type_table[hero_type_idx].cost - 100) / 10) <= player_fame)
                 )
                 {
                     Success = ST_TRUE;
                 }
             }
 
-            // if(Success == ST_TRUE)
-            // {
-            //     break;
-            // }
+        } while((Success == ST_FALSE) && (attempts < max_attempts));
 
-        // } while(attempts < max_attempts);
-        } while((Success == ST_FALSE) && (attempts < max_attempts));  /* CLAUDE */  /* REBUG */  /* asm: cmp Success, e_ST_FALSE / jnz exit; cmp attempts, max_attempts / jge exit */
-
-        if((hero_type_class == 2) && (Success == ST_FALSE))
-        {
-            hero_type_class = 0;
-        }
-        else
-        {
-            break;
-        }
+        if((hero_type_class == 2) && (Success == ST_FALSE)) { hero_type_class = 0; }
+        else { break; }
 
     }
 
-    if(Success == ST_FALSE)
-    {
-        return ST_UNDEFINED;
-    }
-    else
-    {
-        return hero_type_idx;
-    }
+    if(Success == ST_FALSE) { return ST_UNDEFINED; }
+    else { return hero_type_idx; }
     
 }
 
@@ -1628,10 +1324,7 @@ int16_t Unit_Moves2(int16_t unit_idx)
         {
             if(hero_items[itr_hero_items] > -1)
             {
-                if(ITEM_POWER(hero_items[itr_hero_items], ip_Endurance))
-                {
-                    endurance = ST_TRUE;
-                }
+                if(ITEM_POWER(hero_items[itr_hero_items], ip_Endurance)) { endurance = ST_TRUE; }
                 enchantments |= _ITEMS[hero_items[itr_hero_items]].powers;
                 item_moves2 += _ITEMS[hero_items[itr_hero_items]].moves2;
             }
@@ -1644,31 +1337,18 @@ int16_t Unit_Moves2(int16_t unit_idx)
     enchantments |= _UNITS[unit_idx].enchantments;
     if(moves2 < 6)
     {
-        if((enchantments & UE_FLIGHT) != 0)
-        {
-            moves2 = 6;
-        }
+        if((enchantments & UE_FLIGHT) != 0) { moves2 = 6; }
     }
     if((_UNITS[unit_idx].mutations & CC_FLIGHT) != 0)
     {
-        if(moves2 < 4)
-        {
-            moves2 = 4;
-        }
+        if(moves2 < 4) { moves2 = 4; }
     }
-    if(
-        ((enchantments & UE_ENDURANCE) != 0)
-        ||
-        (endurance == ST_TRUE)
-    )
-    {
-        moves2 += 2;
-    }
+    if(((enchantments & UE_ENDURANCE) != 0) || (endurance == ST_TRUE)) { moves2 += 2; }
     moves2 += item_moves2;
     /*
         BEGIN: Wind Mastery
     */
-    /* OGBUG  overland the Wind Mastery ship factor (x1.5 own, / 2 enemy) comes LAST, after Flight 6 / Chaos Channels wings 4 / Endurance +2 / item moves; Battle_Unit_Moves2 applies it right after type + item moves, before the minimums and Endurance: */
+    /* OGBUG  overland the Wind Mastery ship factor (x1.5 own, / 2 enemy) comes LAST, after Flight 6 / Chaos Channels wings 4 / Endurance +2 / item moves; Combat_Unit_Moves2 applies it right after type + item moves, before the minimums and Endurance: */
     /* OGBUG  e.g. an Endurance ship under its owner's Wind Mastery: overland (base + 2) x 1.5, in combat base x 1.5 + 2; a flying ship under an enemy Wind Mastery: overland 6 / 2 = 3, in combat at least 6 */
     if(_unit_type_table[_UNITS[unit_idx].type].Transport > 0)
     {
@@ -1677,24 +1357,12 @@ int16_t Unit_Moves2(int16_t unit_idx)
         {
             if(_players[itr_players].Globals[WIND_MASTERY] > 0)
             {
-                if(_UNITS[unit_idx].owner_idx == itr_players)
-                {
-                    wind_mastery++;
-                }
-                else
-                {
-                    wind_mastery--;
-                }
+                if(_UNITS[unit_idx].owner_idx == itr_players) { wind_mastery++; }
+                else { wind_mastery--; }
             }
         }
-        if(wind_mastery > 0)
-        {
-            moves2 = ((moves2 * 3) / 2);  /* +50% */
-        }
-        if(wind_mastery < 0)
-        {
-            moves2 = (moves2 / 2);  /* -50% */
-        }
+        if(wind_mastery > 0) { moves2 = ((moves2 * 3) / 2);  /* +50% */ }
+        if(wind_mastery < 0) { moves2 = (moves2 / 2);  /* -50% */ }
     }
     /*
         END: Wind Mastery
@@ -1704,7 +1372,6 @@ int16_t Unit_Moves2(int16_t unit_idx)
 
 
 // WZD o121p09
-// drake178: UNIT_IsNormalUnit()
 /*
 ; returns 1 for normal units, 0 for fantastic ones
 ; INCONSISTENT: treats Chaos Channeled units and Torin
@@ -1717,16 +1384,12 @@ REMINDME:  ¿ Normal, Regular, Fantastic, Summoned, ... ?
 */
 int16_t Unit_Is_Normal(int16_t unit_idx)
 {
-    int16_t unit_is_normal = 0;  // _DI_
+    int16_t unit_is_normal = 0;
 
-    unit_is_normal = ST_TRUE;  /* CLAUDE */  /* REBUG */  /* asm: mov di, e_ST_TRUE - was missing, so ReMoM returned ST_FALSE for every unit */
+    unit_is_normal = ST_TRUE;
 
     /* OGBUG  rejects only fantastic types and Undead (UM_UNDEAD), not the Chaos Channel mutations (CC_ARMOR / CC_FLIGHT / CC_BREATH): an already Chaos Channeled unit counts as normal, so Chaos Channels, Black Channels and the normal-units-only enchantments can target it again */
-    if(
-        ((_unit_type_table[_UNITS[unit_idx].type].Abilities & UA_FANTASTIC) != 0)
-        ||
-        ((_UNITS[unit_idx].mutations & UM_UNDEAD) != 0)
-    )
+    if(((_unit_type_table[_UNITS[unit_idx].type].Abilities & UA_FANTASTIC) != 0) || ((_UNITS[unit_idx].mutations & UM_UNDEAD) != 0))
     {
 
         unit_is_normal = ST_FALSE;
@@ -1739,12 +1402,11 @@ int16_t Unit_Is_Normal(int16_t unit_idx)
 
 
 // WZD o121p10
-// ¿ MoO2  ..._ALL_TECH_CHEAT..._MORE_MONEY_CHEAT... ?
 void Cheat_Power(void)
 {
     int16_t itr3;
-    int16_t itr1;  // _SI_
-    int16_t itr2;  // _DI_
+    int16_t itr1;
+    int16_t itr2;
 
     for(itr1 = 0; itr1 < NUM_RESEARCH_SPELLS; itr1++)
     {
@@ -1778,7 +1440,6 @@ void Cheat_Power(void)
 
 
 // WZD o121p11
-// drake178: AI_GetThreat_UType()
 /*
 ; calculates and returns an arbitrary unit threat value
 ; based on attack attributes, defense, and remaining
@@ -1788,13 +1449,13 @@ void Cheat_Power(void)
 /*
 
 ~== Effective_Unit_Strength()
-~== Effective_Battle_Unit_Strength()
+~== Get_Effective_Combat_Unit_Strength()
 
 */
 int16_t Effective_Unit_Type_Strength(int16_t unit_type)
 {
     int16_t temp = 0;
-    int16_t unit_type_strength = 0;  // _DI_
+    int16_t unit_type_strength = 0;
 
     unit_type_strength = 0;
 
@@ -1831,7 +1492,6 @@ int16_t Effective_Unit_Type_Strength(int16_t unit_type)
 
 
 // WZD o121p12
-// drake178: AI_GetThreat_UNIT()
 /*
 ; calculates and returns an arbitrary unit threat value
 ; based on attack attributes, defense, and remaining
@@ -1841,30 +1501,19 @@ int16_t Effective_Unit_Type_Strength(int16_t unit_type)
 /*
 
 ~== Effective_Unit_Type_Strength()
-~== Effective_Battle_Unit_Strength()
+~== Get_Effective_Combat_Unit_Strength()
 
 */
 int16_t Effective_Unit_Strength(int16_t unit_idx)
 {
     int16_t effective_strength = 0;
     int16_t temp = 0;
-    if(
-        (unit_idx < 0)
-        ||
-        (unit_idx > _units)
-    )
-    {
-        return 0;
-    }
+    if((unit_idx < 0) || (unit_idx > _units)) { return 0; }
     effective_strength = 0;
-    Load_Battle_Unit(unit_idx, global_battle_unit);
+    Load_Combat_Unit(unit_idx, global_battle_unit);
     temp = ((global_battle_unit->figure_cnt * global_battle_unit->hits) - global_battle_unit->front_figure_damage);
     effective_strength += Get_Effective_Hits(temp, global_battle_unit->defense);
-    if(
-        ((global_battle_unit->ranged_type / 10) <= rag_Magic)
-        &&
-        (global_battle_unit->ranged_type != rat_UNDEF)
-    )
+    if(((global_battle_unit->ranged_type / 10) <= rag_Magic) && (global_battle_unit->ranged_type != rat_UNDEF))
     {
         effective_strength += (Get_Effective_Ranged_Strength(global_battle_unit->ranged, global_battle_unit->figure_cnt, (global_battle_unit->attack_attributes | global_battle_unit->ranged_attack_attributes)) * 2);
     }
@@ -1883,16 +1532,15 @@ int16_t Effective_Unit_Strength(int16_t unit_idx)
 
 
 // WZD o121p13
-// drake178: RP_GAME_UnitTypesUpdate()
 /*
     sets Gold Upkeep Cost for 'Standard Units' (< 'Summoned Units' / 'Fantastic Creatures')
     sets Sound for all Unit Types
 */
-void Patch_Units_Upkeep_And_Sound(void)
+void Init_Unit_Type_Upkeep_And_Sound(void)
 {
-    int16_t itr_unit_types;  // _SI_
+    int16_t itr_unit_types;
 
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: Patch_Units_Upkeep_And_Sound()", __FILE__, __LINE__);
+    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: Init_Unit_Type_Upkeep_And_Sound()", __FILE__, __LINE__);
 
 /*
 ovr121:1347
@@ -1936,7 +1584,7 @@ _TrlSpearmen
             } break;
             default:
             {
-                _unit_type_table[itr_unit_types].Upkeep = ((_unit_type_table[itr_unit_types].cost + 49) / 50);  // Dasm is doing a ceil(), somehow?
+                _unit_type_table[itr_unit_types].Upkeep = (((_unit_type_table[itr_unit_types].cost - 1) / 50) + 1);
             }
         }
     }
@@ -2142,24 +1790,23 @@ _TrlSpearmen
     _unit_type_table[ut_Nagas].Sound = 146;
 
 
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: END: Patch_Units_Upkeep_And_Sound()", __FILE__, __LINE__);
+    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: END: Init_Unit_Type_Upkeep_And_Sound()", __FILE__, __LINE__);
 
 }
 
 
 // WZD o121p14
-// drake178: CTY_RemoveMessages()
 /*
 OON XREF: CTY_Remove()
 
-drake178: ; removes any messages related to the city from the finished building message queue
-drake178: ; BUG: fails to copy the subsequent records properly, resulting in mismatched reports
+OGBUG: fails to copy the subsequent records properly, resulting in mismatched reports
+*/  /* CLAUDE */  /* confirmed, and tagged OGBUG in the body: only the city_idx bytes are shifted */  /*
 
 */
-void City_Delete_Building_Complete_Messages(int16_t city_idx)
+void Delete_City_Building_Messages(int16_t city_idx)
 {
-    int16_t itr1;  // _DX_
-    int16_t itr2;  // _SI_
+    int16_t itr1;
+    int16_t itr2;
 
     itr1 = 0;
 
@@ -2210,14 +1857,13 @@ void All_City_Calculations(void)
 
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
-        Do_City_Calculations(itr_cities);
+        City_Calculation(itr_cities);
     }
 
 }
 
 
 // WZD o140p02
-// drake178: MSG_Clear()
 // ... memset_(_something_interesting_happened, 8, 0);
 /*
     Unit: Lost, Killed
@@ -2234,7 +1880,7 @@ void Initialize_Reports(void)
     MSG_UnitKilled_Count = 0;
     MSG_UEsLost_Count = 0;
     MSG_CEsLost_Count = 0;
-    MSG_GEs_Lost = 0;
+    MSG_GEs_Lost = ST_FALSE;
     MSG_CityGrowth_Count = 0;
     MSG_CityDeath_Count = 0;
     MSG_BldLost_Count = 0;
@@ -2283,11 +1929,11 @@ void Initialize_Reports(void)
  *       the new building defines @c replace_bldg.
  * @note Oracle completion for the human player triggers local exploration reveal.
  * @note With Grand Vizier enabled, human post-completion selection is automated
- *       through @c Player_Colony_Autobuild_HP().
+ *       through @c Player_City_Autobuild().
  *
- * @see City_Current_Product_Cost(), Create_Unit(), Player_Colony_Autobuild_HP()
+ * @see City_Current_Product_Cost(), Create_Unit(), Player_City_Autobuild()
  */
-void City_Apply_Production(int16_t city_idx)
+void Apply_Production(int16_t city_idx)
 {
     char city_name[LEN_NAME];
     int16_t uu_troops[MAX_STACK] = { 0xBB, 0xBB, 0xBB, 0xBB, 0xBB, 0xBB, 0xBB, 0xBB, 0xBB };  // HACK
@@ -2330,11 +1976,11 @@ void City_Apply_Production(int16_t city_idx)
     //             }
     //             else
     //             {
-    //                 LBX_Load_Data_Static(message_lbx_file, 0, (SAMB_ptr)GUI_NearMsgString, 66, 1, 150);  // "Maximum number of units exceeded"
+    //                 Farload_Data_Static(message_lbx_file, 0, (SAMB_ptr)GUI_NearMsgString, 66, 1, 150);  // "Maximum number of units exceeded"
     //                 stu_strcpy(city_name, _CITIES[city_idx].name);
     //                 stu_strcat(GUI_NearMsgString, city_name);
     //                 stu_strcat(GUI_NearMsgString, cnst_TooManyUnits);  // ". You must disband some units if you wish to build or summon any more."
-    //                 Warn0(GUI_NearMsgString);
+    //                 Warning_Box0(GUI_NearMsgString);
     //                 if(
     //                     (_CITIES[city_idx].owner_idx == HUMAN_PLAYER_IDX)
     //                     &&
@@ -2375,6 +2021,7 @@ void City_Apply_Production(int16_t city_idx)
     //         if(_CITIES[city_idx].Prod_Accu >= product_cost)
     //         {
     //             // TODO  pragma ignore C6385  Reading invalid data from '_CITIES[city_idx].bldg_status':  the readable size is '36' bytes, but '_CITIES[city_idx].construction' bytes may be read.
+    /* CLAUDE */  /* (reference copy) on this path construction is a building number, inside bldg_status[]; the analyzer cannot see that */
     //             if(_CITIES[city_idx].bldg_status[_CITIES[city_idx].construction] >= 0)  /* bs_Replaced, bs_Built, bs_Removed */
     //             {
     //                 _CITIES[city_idx].bldg_status[_CITIES[city_idx].construction] += 1;
@@ -2382,6 +2029,7 @@ void City_Apply_Production(int16_t city_idx)
     //             else
     //             {
     //                 // TODO  pragma ignore C6386  Buffer overrun while writing to '_CITIES[city_idx].bldg_status':  the writable size is '36' bytes, but '_CITIES[city_idx].construction' bytes might be written.
+    /* CLAUDE */  /* (reference copy) same as above */
     //                 _CITIES[city_idx].bldg_status[_CITIES[city_idx].construction] = bs_Built;
     //                 if(bldg_data_table[_CITIES[city_idx].construction].replace_bldg != ST_UNDEFINED)
     //                 {
@@ -2431,26 +2079,20 @@ void City_Apply_Production(int16_t city_idx)
     //     (_CITIES[city_idx].construction == bt_AUTOBUILD)
     // )
     // {
-    //     Player_Colony_Autobuild_HP(city_idx);
+    //     Player_City_Autobuild(city_idx);
     // }
     //
 
     /* CLAUDE */  /* 1:1 with ovr140/City_Apply_Production.asm */
     product_cost = City_Current_Product_Cost(city_idx);
 
-    if(_CITIES[city_idx].population <= 0)
-    {
-        return;
-    }
+    if(_CITIES[city_idx].population <= 0) { return; }
 
     if(_CITIES[city_idx].construction < 100)  /* *Product* is 'Building' */
     {
         if(_CITIES[city_idx].construction < bt_Barracks)  /* ~== not a *real* building */
         {
-            if(_CITIES[city_idx].owner_idx != HUMAN_PLAYER_IDX)
-            {
-                _CITIES[city_idx].construction = bt_AUTOBUILD;
-            }
+            if(_CITIES[city_idx].owner_idx != HUMAN_PLAYER_IDX) { _CITIES[city_idx].construction = bt_AUTOBUILD; }
         }
         else
         {
@@ -2478,11 +2120,7 @@ void City_Apply_Production(int16_t city_idx)
                         _CITIES[city_idx].bldg_status[bldg_data_table[_CITIES[city_idx].construction].replace_bldg] = bs_Replaced;
                     }
                 }
-                if(
-                    (_CITIES[city_idx].construction == bt_Oracle)
-                    &&
-                    (_CITIES[city_idx].owner_idx == HUMAN_PLAYER_IDX)
-                )
+                if((_CITIES[city_idx].construction == bt_Oracle) && (_CITIES[city_idx].owner_idx == HUMAN_PLAYER_IDX))
                 {
                     Set_Square_Explored_Flags_Range(_CITIES[city_idx].wx, _CITIES[city_idx].wy, _CITIES[city_idx].wp, 6);
                 }
@@ -2496,14 +2134,8 @@ void City_Apply_Production(int16_t city_idx)
                         MSG_Building_Complete[g_bldg_msg_ctr].bldg_type_idx = _CITIES[city_idx].construction;
                         g_bldg_msg_ctr++;
                     }
-                    if(grand_vizier == ST_TRUE)
-                    {
-                        _CITIES[city_idx].construction = bt_AUTOBUILD;
-                    }
-                    else
-                    {
-                        _CITIES[city_idx].construction = bt_Housing;
-                    }
+                    if(grand_vizier == ST_TRUE) { _CITIES[city_idx].construction = bt_AUTOBUILD; }
+                    else { _CITIES[city_idx].construction = bt_Housing; }
                 }
                 else
                 {
@@ -2522,29 +2154,18 @@ void City_Apply_Production(int16_t city_idx)
                 Create_Unit((_CITIES[city_idx].construction - 100), _CITIES[city_idx].owner_idx, _CITIES[city_idx].wx, _CITIES[city_idx].wy, _CITIES[city_idx].wp, city_idx);
                 Evict_Weakest_Unit((_units - 1));
                 Army_At_City(city_idx, &uu_troop_count, &uu_troops[0]);
-                if(
-                    (_CITIES[city_idx].owner_idx != HUMAN_PLAYER_IDX)
-                    ||
-                    (grand_vizier == ST_TRUE)
-                )
-                {
-                    _CITIES[city_idx].construction = bt_AUTOBUILD;
-                }
+                if((_CITIES[city_idx].owner_idx != HUMAN_PLAYER_IDX) || (grand_vizier == ST_TRUE)) { _CITIES[city_idx].construction = bt_AUTOBUILD; }
             }
             else
             {
                 if(_CITIES[city_idx].owner_idx == HUMAN_PLAYER_IDX)
                 {
-                    LBX_Load_Data_Static(message_lbx_file, 0, (SAMB_ptr)GUI_NearMsgString, 66, 1, 150);  // "Maximum number of units exceeded"
+                    Farload_Data_Static(message_lbx_file, 0, GUI_NearMsgString, 66, 1, 150);  // "Maximum number of units exceeded"
                     stu_strcpy(city_name, _CITIES[city_idx].name);
                     stu_strcat(GUI_NearMsgString, city_name);
                     stu_strcat(GUI_NearMsgString, cnst_TooManyUnits);  // ". You must disband some units if you wish to build or summon any more."
-                    Warn0(GUI_NearMsgString);
-                    if(
-                        (_CITIES[city_idx].owner_idx == HUMAN_PLAYER_IDX)
-                        &&
-                        (grand_vizier == ST_FALSE)
-                    )
+                    Warning_Box0(GUI_NearMsgString);
+                    if((_CITIES[city_idx].owner_idx == HUMAN_PLAYER_IDX) && (grand_vizier == ST_FALSE))
                     {
                         _CITIES[city_idx].construction = bt_TradeGoods;
                     }
@@ -2562,30 +2183,23 @@ void City_Apply_Production(int16_t city_idx)
         }
     }
 
-    if(
-        (_CITIES[city_idx].owner_idx == HUMAN_PLAYER_IDX)
-        &&
-        (grand_vizier == ST_TRUE)
-        &&
-        (_CITIES[city_idx].construction == bt_AUTOBUILD)
-    )
+    if((_CITIES[city_idx].owner_idx == HUMAN_PLAYER_IDX) && (grand_vizier == ST_TRUE) && (_CITIES[city_idx].construction == bt_AUTOBUILD))
     {
-        Player_Colony_Autobuild_HP(city_idx);
+        Player_City_Autobuild(city_idx);
     }
 }
 
 
 // WZD o140p04
-// drake178: WIZ_GoldIncomes()
-void Update_Players_Gold_Reserve(void)
+void Apply_All_Player_Gold(void)
 {
     int16_t normal_units[NUM_PLAYERS] = { 0, 0, 0, 0, 0, 0 };
     int16_t food_incomes[NUM_PLAYERS] = { 0, 0, 0, 0, 0, 0 };
     int16_t gold_incomes[NUM_PLAYERS] = { 0, 0, 0, 0, 0, 0 };
     int16_t Excess_Food = 0;
-    int16_t itr_players = 0;  // _SI_
-    int16_t itr_heroes = 0;  // _DI_
-    int16_t itr_cities = 0;  // _SI_
+    int16_t itr_players = 0;
+    int16_t itr_heroes = 0;
+    int16_t itr_cities = 0;
 
     // for(itr_players = 0; itr_players < _num_players; itr_players++)
     // VS complains about leaving elements in the array uninitialized, even though they can never be accessed
@@ -2601,10 +2215,7 @@ void Update_Players_Gold_Reserve(void)
             if(_players[itr_players].Heroes[itr_heroes].unit_idx > -1)
             {
 
-                if(HERO_NOBLE(itr_players, _UNITS[_players[itr_players].Heroes[itr_heroes].unit_idx].type))
-                {
-                    gold_incomes[itr_players] += 10;
-                }
+                if(HERO_NOBLE(itr_players, _UNITS[_players[itr_players].Heroes[itr_heroes].unit_idx].type)) { gold_incomes[itr_players] += 10; }
             }
         }
     }
@@ -2620,26 +2231,14 @@ void Update_Players_Gold_Reserve(void)
         }
     }
 
-    Players_Normal_Units(&normal_units[0]);
+    N_Player_Normal_Units(&normal_units[0]);
 
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
         food_incomes[itr_players] -= (normal_units[itr_players] / 2);
         
-        if(food_incomes[itr_players] < 0)
-        {
-            food_incomes[itr_players] = 0;
-        }
+        if(food_incomes[itr_players] < 0) { food_incomes[itr_players] = 0; }
 
-        /* CLAUDE */  // if((gold_incomes[itr_players] + food_incomes[itr_players]) < MAX_SINT2)
-        /* CLAUDE */  // {
-        /* CLAUDE */  //     _players[itr_players].gold_reserve += (gold_incomes[itr_players] + food_incomes[itr_players]);
-        /* CLAUDE */  // }
-        /* CLAUDE */  // else
-        /* CLAUDE */  // {
-        /* CLAUDE */  //     _players[itr_players].gold_reserve = MAX_SINT2;
-        /* CLAUDE */  // }
-        /* CLAUDE */  /* REBUG */  // asm (ovr140/Update_Players_Gold_Reserve.asm 246-288): 'mov dx, 32000 / sub dx, [gold_reserve] / cmp ax, dx / jle' - the income is compared with the room left below 32000, not with 32000
         if((gold_incomes[itr_players] + food_incomes[itr_players]) > (MAX_SINT2 - _players[itr_players].gold_reserve))
         {
             _players[itr_players].gold_reserve = MAX_SINT2;
@@ -2649,12 +2248,7 @@ void Update_Players_Gold_Reserve(void)
             _players[itr_players].gold_reserve += (gold_incomes[itr_players] + food_incomes[itr_players]);
         }
 
-        /* CLAUDE */  // if(_players[itr_players].gold_reserve < 0)
-        /* CLAUDE */  /* REBUG */  // gold_reserve is uint16_t in ReMoM, so '< 0' was never true; the asm (294-295 'cmp [gold_reserve], 0 / jge') is a signed compare
-        if(_players[itr_players].gold_reserve < 0)
-        {
-            _players[itr_players].gold_reserve = 0;
-        }
+        if(_players[itr_players].gold_reserve < 0) { _players[itr_players].gold_reserve = 0; }
 
     }
 
@@ -2662,7 +2256,6 @@ void Update_Players_Gold_Reserve(void)
 
 
 // WZD o140p05
-// drake178: WIZ_PowerIncomes()
 // OON XREF: Next_Turn_Calc()
 /*
     sets
@@ -2671,12 +2264,12 @@ void Update_Players_Gold_Reserve(void)
     _players[itr_players].spell_casting_skill
 
 */
-void Players_Apply_Magic_Power(void)
+void Apply_All_Player_Magic_Power(void)
 {
     int16_t research_income = 0;
     int16_t mana_income = 0;
     int16_t skill_income = 0;
-    int16_t itr_players = 0;  // _SI_
+    int16_t itr_players = 0;
 
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
@@ -2685,54 +2278,35 @@ void Players_Apply_Magic_Power(void)
             Player_Magic_Power_Income_Total(&mana_income, &research_income, &skill_income, itr_players);
         }
 
-        if(_players[itr_players].research_cost_remaining <= research_income)
-        {
-            _players[itr_players].research_cost_remaining = 0;
-        }
-        else
-        {
-            _players[itr_players].research_cost_remaining -= research_income;
-        }
+        if(_players[itr_players].research_cost_remaining <= research_income) { _players[itr_players].research_cost_remaining = 0; }
+        else { _players[itr_players].research_cost_remaining -= research_income; }
 
-        if((MAX_SINT2 - _players[itr_players].mana_reserve) >= mana_income)
-        {
-            _players[itr_players].mana_reserve += mana_income;
-        }
-        else
-        {
-            _players[itr_players].mana_reserve = MAX_SINT2;
-        }
+        if((MAX_SINT2 - _players[itr_players].mana_reserve) >= mana_income) { _players[itr_players].mana_reserve += mana_income; }
+        else { _players[itr_players].mana_reserve = MAX_SINT2; }
 
         // 'Archmage' Special Ability 50% bonus to all mana spent on increasing skill
         // ¿ vs. Calc_Nominal_Skill() ?
-        if(_players[itr_players].archmage > 0)
-        {
-            _players[itr_players].spell_casting_skill += ((skill_income * 3) / 2);
-        }
-        else
-        {
-            _players[itr_players].spell_casting_skill += skill_income;
-        }
+        if(_players[itr_players].archmage > 0) { _players[itr_players].spell_casting_skill += ((skill_income * 3) / 2); }
+        else { _players[itr_players].spell_casting_skill += skill_income; }
     }
 
 }
 
 
 // WZD o140p06
-// drake178: WIZ_ProcessUpkeep()
 /*
     Applies Upkeeps to Gold and Mana
     updates _players[itr].gold_reserve
     updates _players[itr].mana_reserve
 
 */
-void Players_Apply_Upkeeps(void)
+void Apply_All_Player_Upkeeps(void)
 {
     int16_t excess_foods[NUM_PLAYERS] = { 0, 0, 0, 0, 0, 0 };
     int16_t mana_upkeeps[NUM_PLAYERS] = { 0, 0, 0, 0, 0, 0 };
     int16_t gold_upkeeps[NUM_PLAYERS] = { 0, 0, 0, 0, 0, 0 };
     int16_t food_upkeep = 0;
-    int16_t itr = 0;  // _DI_
+    int16_t itr = 0;
 
     for(itr = 0; itr < NUM_PLAYERS; itr++)
     {
@@ -2745,8 +2319,7 @@ void Players_Apply_Upkeeps(void)
     {
 
         if(
-            // (_CITIES[itr].owner_idx != ST_UNDEFINED)
-            /* CLAUDE */ /* REBUG */ (_CITIES[itr].owner_idx > ST_UNDEFINED)  /* asm: cmp [es:bx+s_CITY.owner_idx], e_ST_UNDEFINED_DB / jle @@NextCity */
+            (_CITIES[itr].owner_idx > ST_UNDEFINED)
             &&
             (_CITIES[itr].food_units > _CITIES[itr].population)
         )
@@ -2763,34 +2336,24 @@ void Players_Apply_Upkeeps(void)
 
         food_upkeep = Player_Armies_Food_Upkeep(itr);
 
-        if(
-            (excess_foods[itr] < food_upkeep)
-            &&
-            (itr == HUMAN_PLAYER_IDX)
-        )
+        if((excess_foods[itr] < food_upkeep) && (itr == HUMAN_PLAYER_IDX))
         {
 
-            WIZ_MatchFoodUpkeep(itr, excess_foods[itr], food_upkeep);
+            Match_Food_Upkeep(itr, excess_foods[itr], food_upkeep);
 
         }
 
         gold_upkeeps[itr] = Player_Armies_Gold_Upkeep(itr);
 
-        if(
-            (gold_upkeeps[itr] > _players[itr].gold_reserve)
-            &&
-            (itr == HUMAN_PLAYER_IDX)
-        )
+        if((gold_upkeeps[itr] > _players[itr].gold_reserve) && (itr == HUMAN_PLAYER_IDX))
         {
 
-            gold_upkeeps[itr] = WIZ_MatchGoldUpkeep(itr, gold_upkeeps[itr]);
+            gold_upkeeps[itr] = Match_Gold_Upkeep(itr, gold_upkeeps[itr]);
 
         }
 
         _players[itr].gold_reserve = (_players[itr].gold_reserve - gold_upkeeps[itr]);
 
-        /* CLAUDE */  // if(_players[itr].gold_reserve < 0)
-        /* CLAUDE */  /* REBUG */  // gold_reserve is uint16_t in ReMoM, so '< 0' was never true; the asm (ovr140/Players_Apply_Upkeeps.asm 177-178 'cmp [gold_reserve], 0 / jge') is a signed compare  /* CLAUDE: fixed in MOM_DAT.h, s_WIZARD.gold_reserve is now int16_t, so the line below is the asm's signed compare */
         if(_players[itr].gold_reserve < 0)
         {
 
@@ -2798,23 +2361,17 @@ void Players_Apply_Upkeeps(void)
 
         }
 
-        mana_upkeeps[itr] = Player_Armies_And_Enchantments_Mana_Upkeep(itr);
+        mana_upkeeps[itr] = Player_Mana_Upkeep(itr);
 
-        if(
-            (mana_upkeeps[itr] > _players[itr].mana_reserve)
-            &&
-            (itr == HUMAN_PLAYER_IDX)
-        )
+        if((mana_upkeeps[itr] > _players[itr].mana_reserve) && (itr == HUMAN_PLAYER_IDX))
         {
 
-            mana_upkeeps[itr] = WIZ_MatchManaUpkeep(itr, mana_upkeeps[itr]);
+            mana_upkeeps[itr] = Match_Mana_Upkeep(itr, mana_upkeeps[itr]);
 
         }
 
         _players[itr].mana_reserve = (_players[itr].mana_reserve - mana_upkeeps[itr]);
 
-        /* CLAUDE */  // if(_players[itr].mana_reserve < 0)
-        /* CLAUDE */  /* REBUG */  // mana_reserve is uint16_t in ReMoM, so '< 0' was never true; the asm (ovr140/Players_Apply_Upkeeps.asm 246-247 'cmp [mana_reserve], 0 / jge') is a signed compare  /* CLAUDE: fixed in MOM_DAT.h, s_WIZARD.mana_reserve is now int16_t, so the line below is the asm's signed compare */
         if(_players[itr].mana_reserve < 0)
         {
 
@@ -2828,27 +2385,22 @@ void Players_Apply_Upkeeps(void)
 
 
 // WZD o140p07
-// drake178: WIZ_MatchFoodUpkeep()
 /*
 attempts to disband non-hero, non-transport normal
 units until the food upkeep matches or is less than
 the food income
 
-inherits a severe BUG from UNIT_GetDependants
-*/
-/*
+the dependants it gets from Get_Unit_Dependants() (only for a Wind Walking unit over water) are stack garbage: that function loops over a unit count and troop list it never
+sets (the OGBUG there)
 
-IIF
-if((excess_foods[itr] < food_upkeep) && (itr == HUMAN_PLAYER_IDX))
-...when Food is negative...
-
+Apply_All_Player_Upkeeps() calls it only for the human player, when the food upkeep is more than the food excess
 */
-void WIZ_MatchFoodUpkeep(int16_t player_idx, int16_t food_excess, int16_t food_upkeep)
+void Match_Food_Upkeep(int16_t player_idx, int16_t food_excess, int16_t food_upkeep)
 {
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t itr_troops = 0;
     int16_t troop_count = 0;
-    int16_t itr_units = 0;  // _SI_
+    int16_t itr_units = 0;
 
     for(itr_units = (_units - 1); ((itr_units > -1) && (food_upkeep > food_excess)); itr_units--)
     {
@@ -2865,26 +2417,18 @@ void WIZ_MatchFoodUpkeep(int16_t player_idx, int16_t food_excess, int16_t food_u
         )
         {
             food_upkeep--;
-            UNIT_GetDependants(itr_units, &troop_count, &troops[0]);
+            Get_Unit_Dependants(itr_units, &troop_count, &troops[0]);
             if(troop_count > 0)
             {
                 for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
                 {
                     /* OGBUG  tests the carrier (itr_units), not troops[itr_troops] */
-                    if(
-                        ((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_FANTASTIC) == 0)
-                        && 
-                        (_UNITS[itr_units].type > ut_Chosen)
-                    )
+                    if(((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_FANTASTIC) == 0) && (_UNITS[itr_units].type > ut_Chosen))
                     {
                         food_upkeep--;
                     }
                     /* OGBUG  reports the carrier's type, not the dependant's */
-                    if(
-                        (msg_unit_lost_ctr < 20)
-                        &&
-                        (player_idx == HUMAN_PLAYER_IDX)
-                    )
+                    if((msg_unit_lost_ctr < 20) && (player_idx == HUMAN_PLAYER_IDX))
                     {
                         msg_unit_lost[msg_unit_lost_ctr].Unit_Type = _UNITS[itr_units].type;
                         msg_unit_lost[msg_unit_lost_ctr].Cause = 4;
@@ -2894,11 +2438,7 @@ void WIZ_MatchFoodUpkeep(int16_t player_idx, int16_t food_excess, int16_t food_u
                 }
             }
 
-            if(
-                (msg_unit_lost_ctr < 20)
-                &&
-                (player_idx == HUMAN_PLAYER_IDX)
-            )
+            if((msg_unit_lost_ctr < 20) && (player_idx == HUMAN_PLAYER_IDX))
             {
                 msg_unit_lost[msg_unit_lost_ctr].Unit_Type = _UNITS[itr_units].type;
                 msg_unit_lost[msg_unit_lost_ctr].Cause = 0;
@@ -2915,14 +2455,13 @@ void WIZ_MatchFoodUpkeep(int16_t player_idx, int16_t food_excess, int16_t food_u
 
 
 // WZD o140p08
-// drake178: WIZ_MatchGoldUpkeep()
-int16_t WIZ_MatchGoldUpkeep(int16_t player_idx, int16_t gold_upkeep)
+int16_t Match_Gold_Upkeep(int16_t player_idx, int16_t gold_upkeep)
 {
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t itr_troops = 0;
     int16_t troop_count = 0;
     int16_t unit_gold_upkeep = 0;
-    int16_t itr_units = 0;  // _SI_
+    int16_t itr_units = 0;
 
     for(itr_units = (_units - 1); ((itr_units > -1) && (_players[player_idx].gold_reserve < gold_upkeep)); itr_units--)
     {
@@ -2940,7 +2479,7 @@ int16_t WIZ_MatchGoldUpkeep(int16_t player_idx, int16_t gold_upkeep)
             {
                 gold_upkeep -= unit_gold_upkeep;
 
-                UNIT_GetDependants(itr_units, &troop_count, &troops[0]);
+                Get_Unit_Dependants(itr_units, &troop_count, &troops[0]);
 
                 if(troop_count > 0)
                 {
@@ -2949,10 +2488,7 @@ int16_t WIZ_MatchGoldUpkeep(int16_t player_idx, int16_t gold_upkeep)
 
                         gold_upkeep -= Unit_Gold_Upkeep(troops[itr_troops]);
                         
-                        if(
-                            (msg_unit_lost_ctr < 20) &&
-                            (player_idx == HUMAN_PLAYER_IDX)
-                        )
+                        if((msg_unit_lost_ctr < 20) && (player_idx == HUMAN_PLAYER_IDX))
                         {
                             msg_unit_lost[msg_unit_lost_ctr].Unit_Type = _UNITS[itr_units].type;
                             msg_unit_lost[msg_unit_lost_ctr].Cause = 4;
@@ -2963,10 +2499,7 @@ int16_t WIZ_MatchGoldUpkeep(int16_t player_idx, int16_t gold_upkeep)
                     }
                 }
 
-                if(
-                    (msg_unit_lost_ctr < 20) &&
-                    (player_idx == HUMAN_PLAYER_IDX)
-                )
+                if((msg_unit_lost_ctr < 20) && (player_idx == HUMAN_PLAYER_IDX))
                 {
                     msg_unit_lost[msg_unit_lost_ctr].Unit_Type = _UNITS[itr_units].type;
                     msg_unit_lost[msg_unit_lost_ctr].Cause = 1;
@@ -2984,8 +2517,7 @@ int16_t WIZ_MatchGoldUpkeep(int16_t player_idx, int16_t gold_upkeep)
 
 
 // WZD o140p09
-// drake178: WIZ_MatchManaUpkeep()
-int16_t WIZ_MatchManaUpkeep(int16_t player_idx, int16_t mana_upkeep)
+int16_t Match_Mana_Upkeep(int16_t player_idx, int16_t mana_upkeep)
 {
     int16_t expense_type = 0;
     int16_t expense_types_checked = 0;
@@ -3029,7 +2561,7 @@ int16_t WIZ_MatchManaUpkeep(int16_t player_idx, int16_t mana_upkeep)
             } break;
             case 3:
             {
-                mana_upkeep = WIZ_DisbandSummons(player_idx, mana_upkeep);
+                mana_upkeep = Disband_Summons_For_Upkeep(player_idx, mana_upkeep);
                 mana_expense_type[3] = 1;
             } break;
         }
@@ -3040,36 +2572,26 @@ int16_t WIZ_MatchManaUpkeep(int16_t player_idx, int16_t mana_upkeep)
 
 
 // WZD o140p10
-// drake178: WIZ_DisbandSummons()
-int16_t WIZ_DisbandSummons(int16_t player_idx, int16_t mana_upkeep)
+int16_t Disband_Summons_For_Upkeep(int16_t player_idx, int16_t mana_upkeep)
 {
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t Channeler_Divisor = 0;
     int16_t itr_troops = 0;
     int16_t troop_count = 0;
-    int16_t itr_units = 0;  // _SI_
+    int16_t itr_units = 0;
 
-    if(_players[player_idx].channeler > 0)
-    {
-        Channeler_Divisor = 2;
-    }
-    else
-    {
-        Channeler_Divisor = 1;
-    }
+    if(_players[player_idx].channeler > 0) { Channeler_Divisor = 2; }
+    else { Channeler_Divisor = 1; }
 
     /* OGBUG  should be `itr_units = (_units - 1)`, not `itr_units = _units` */
     for(itr_units = _units; ((itr_units > -1) && (_players[player_idx].mana_reserve < mana_upkeep)); itr_units--)
     {
-        if(
-            (_UNITS[itr_units].owner_idx == player_idx) &&
-            ((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_FANTASTIC) != 0)
-        )
+        if((_UNITS[itr_units].owner_idx == player_idx) && ((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_FANTASTIC) != 0))
         {
             
             mana_upkeep -= (Unit_Mana_Upkeep(itr_units) / Channeler_Divisor);
 
-            UNIT_GetDependants(itr_units, &troop_count, &troops[0]);
+            Get_Unit_Dependants(itr_units, &troop_count, &troops[0]);
 
             if(troop_count > 0)
             {
@@ -3078,10 +2600,7 @@ int16_t WIZ_DisbandSummons(int16_t player_idx, int16_t mana_upkeep)
 
                     mana_upkeep -= (Unit_Mana_Upkeep(troops[itr_troops]) / Channeler_Divisor);
                     
-                    if(
-                        (msg_unit_lost_ctr < 20) &&
-                        (player_idx == HUMAN_PLAYER_IDX)
-                    )
+                    if((msg_unit_lost_ctr < 20) && (player_idx == HUMAN_PLAYER_IDX))
                     {
                         msg_unit_lost[msg_unit_lost_ctr].Unit_Type = _UNITS[troops[itr_troops]].type;
                         msg_unit_lost[msg_unit_lost_ctr].Cause = 4;
@@ -3092,10 +2611,7 @@ int16_t WIZ_DisbandSummons(int16_t player_idx, int16_t mana_upkeep)
                 }
             }
 
-            if(
-                (msg_unit_lost_ctr < 20) &&
-                (player_idx == HUMAN_PLAYER_IDX)
-            )
+            if((msg_unit_lost_ctr < 20) && (player_idx == HUMAN_PLAYER_IDX))
             {
                 msg_unit_lost[msg_unit_lost_ctr].Unit_Type = _UNITS[itr_units].type;
                 msg_unit_lost[msg_unit_lost_ctr].Cause = 2;
@@ -3111,7 +2627,6 @@ int16_t WIZ_DisbandSummons(int16_t player_idx, int16_t mana_upkeep)
 
 
 // WZD o140p11
-// drake178: WIZ_RemoveCEs()
 /*
 mana shortfall: while the player's mana_reserve is below mana_upkeep, goes through the cities and, wherever the player has city enchantments, drops all of them
 mana_upkeep is reduced by what they cost (halved for a Channeler); the human gets a 'city enchantments lost' notice per city (up to 20)
@@ -3123,7 +2638,7 @@ int16_t Remove_City_Enchantments_For_Upkeep(int16_t player_idx, int16_t mana_upk
     int16_t enchantments_upkeep = 0;
     int8_t * city_enchantments = NULL;
     int16_t channeler_divisor = 0;
-    int16_t itr_enchantments = 0;  // _DI_
+    int16_t itr_enchantments = 0;
 
     if(_players[player_idx].channeler > 0)
     {
@@ -3162,11 +2677,7 @@ int16_t Remove_City_Enchantments_For_Upkeep(int16_t player_idx, int16_t mana_upk
 
             }
 
-            if(
-                (player_idx == HUMAN_PLAYER_IDX)
-                &&
-                (MSG_CEsLost_Count < 20)
-            )
+            if((player_idx == HUMAN_PLAYER_IDX) && (MSG_CEsLost_Count < 20))
             {
 
                 MSG_CEsLost_Array[MSG_CEsLost_Count] = (uint8_t)city_idx;
@@ -3185,7 +2696,6 @@ int16_t Remove_City_Enchantments_For_Upkeep(int16_t player_idx, int16_t mana_upk
 
 
 // WZD o140p12
-// drake178: WIZ_RemoveGEs()
 /*
 mana shortfall: if the player has overland enchantments, drops all of them, and reduces mana_upkeep by what they cost (halved for a Channeler)
 the human gets the 'overland enchantments lost' notice
@@ -3196,7 +2706,7 @@ int16_t Remove_Overland_Enchantments_For_Upkeep(int16_t player_idx, int16_t mana
     int16_t overland_enchantments_upkeep = 0;
     uint8_t * overland_enchantments = NULL;
     int16_t channeler_divisor = 0;
-    int16_t itr_enchantments = 0;  // _SI_
+    int16_t itr_enchantments = 0;
 
     if(_players[player_idx].channeler > 0)
     {
@@ -3247,7 +2757,6 @@ int16_t Remove_Overland_Enchantments_For_Upkeep(int16_t player_idx, int16_t mana
 
 
 // WZD o140p13
-// drake178: WIZ_RemoveUEs()
 /*
 mana shortfall: while the player's mana_reserve is below mana_upkeep, goes through the player's units and drops every enchantment from each unit whose upkeep is more than its own
     (a fantastic unit's base upkeep is taken off first; both halved for a Channeler)
@@ -3306,11 +2815,7 @@ int16_t Remove_Unit_Enchantments_For_Upkeep(int16_t player_idx, int16_t mana_upk
 
                 }
 
-                if(
-                    (player_idx == HUMAN_PLAYER_IDX)
-                    &&
-                    (MSG_UEsLost_Count < 20)
-                )
+                if((player_idx == HUMAN_PLAYER_IDX) && (MSG_UEsLost_Count < 20))
                 {
 
                     MSG_UEsLost_Array[MSG_UEsLost_Count] = (uint8_t)unit_idx;
@@ -3331,16 +2836,15 @@ int16_t Remove_Unit_Enchantments_For_Upkeep(int16_t player_idx, int16_t mana_upk
 
 
 // WZD o140p14
-// drake178: N/A  sub_C538E()
 /*
-NIU  nothing in WIZARDS.EXE calls it (its thunk, sub_35F01, has no callers)
+OGBUG: dead code -- nothing in WIZARDS.EXE calls it (its thunk, sub_35F01, has no callers)
 how much gold the human is short: army gold upkeep - (city gold income + gold_reserve), or 0
 */
-int16_t Human_Gold_Upkeep_Shortfall__NIU(void)
+int16_t Human_Gold_Upkeep_Shortfall(void)
 {
     int16_t army_gold_upkeep = 0;
-    int16_t city_idx = 0;  // _SI_
-    int16_t city_gold_income = 0;  // _DI_
+    int16_t city_idx = 0;
+    int16_t city_gold_income = 0;
 
     city_gold_income = 0;
 
@@ -3375,21 +2879,20 @@ int16_t Human_Gold_Upkeep_Shortfall__NIU(void)
 
 
 // WZD o140p15
-// drake178: N/A  sub_C53FA()
 /*
-NIU  nothing in WIZARDS.EXE calls it (its thunk, sub_35F06, has no callers)
+OGBUG: dead code -- nothing in WIZARDS.EXE calls it (its thunk, sub_35F06, has no callers)
 how much mana the human is short: armies + enchantments mana upkeep - (mana income + mana_reserve), or 0
 */
-int16_t Human_Mana_Upkeep_Shortfall__NIU(void)
+int16_t Human_Mana_Upkeep_Shortfall(void)
 {
-    int16_t mana_income = 0;  // _SI_
-    int16_t mana_upkeep = 0;  // _DI_
+    int16_t mana_income = 0;
+    int16_t mana_upkeep = 0;
 
-    Players_Update_Magic_Power();
+    Update_Players_Magic_Power();
 
     mana_income = ((_players[HUMAN_PLAYER_IDX].mana_ratio * _players[HUMAN_PLAYER_IDX].Power_Base) / 100);
 
-    mana_upkeep = Player_Armies_And_Enchantments_Mana_Upkeep(HUMAN_PLAYER_IDX);
+    mana_upkeep = Player_Mana_Upkeep(HUMAN_PLAYER_IDX);
 
     if((mana_income + _players[HUMAN_PLAYER_IDX].mana_reserve) < mana_upkeep)
     {
@@ -3428,9 +2931,9 @@ int16_t Human_Mana_Upkeep_Shortfall__NIU(void)
  *    - Handle negative population delta (@c Pop_10s < 0), reduce population where allowed,
  *      and emit death report
  *    - Apply pestilence attrition chance (additional population loss path)
- *    - Apply production resolution via @c City_Apply_Production()
+ *    - Apply production resolution via @c Apply_Production()
  * 4. Run per-city enchantment effect hooks (implemented and placeholder SPELLY hooks)
- * 5. After all cities, update volcano bookkeeping via @c Volcano_Counts()
+ * 5. After all cities, update volcano bookkeeping via @c Update_Volcano_Counts()
  *
  * @return This function returns no value.
  *
@@ -3443,7 +2946,7 @@ int16_t Human_Mana_Upkeep_Shortfall__NIU(void)
  * @note Enchantment hooks for Stream of Life, Chaos Rift, Gaia's Blessing, and
  *       Nightshade are currently placeholders in this build path.
  *
- * @see City_Growth_Rate(), City_Apply_Production(), Destroy_City(), Volcano_Counts()
+ * @see City_Growth_Rate(), Apply_Production(), Destroy_City(), Update_Volcano_Counts()
  */
 void Apply_City_Changes(void)
 {
@@ -3452,9 +2955,9 @@ void Apply_City_Changes(void)
     int16_t Population_Growth = 0;
     int16_t itr_cities = 0;
 
-    /* CLAUDE: GD point 622 -- _CITIES BEFORE Apply_City_Changes (outpost graduation/
+    /* CLAUDE */  /* GD point 622 -- _CITIES BEFORE Apply_City_Changes (outpost graduation/
      * failure + population-growth application; runs right after
-     * All_Outpost_Population_Growth in Next_Turn_Calc).  Pairs with 626 to isolate
+     * Apply_All_Outpost_Growth in Next_Turn_Calc).  Pairs with 626 to isolate
      * this pass's effect on the city Pop_/size/construction fields (the 910 city
      * divergence).  Fire once. */
     STU_GD_ONCE("622_Apply_City_Changes_Entry_C", STU_GD_Dump_Cities("622_Apply_City_Changes_Entry_C"));  /* CLAUDE */
@@ -3499,15 +3002,11 @@ void Apply_City_Changes(void)
 
                 _CITIES[itr_cities].size = 1;  /* CTY_Hamlet */
 
-                _CITIES[itr_cities].farmer_count = (int8_t)City_Minimum_Farmers(itr_cities);
+                _CITIES[itr_cities].farmer_count = (int8_t)City_Min_Farmers(itr_cities);
 
-                Do_City_Calculations(itr_cities);
+                City_Calculation(itr_cities);
 
-                if(
-                    (_CITIES[itr_cities].owner_idx == HUMAN_PLAYER_IDX)
-                    &&
-                    (MSG_CityGained_Count < 20)
-                )
+                if((_CITIES[itr_cities].owner_idx == HUMAN_PLAYER_IDX) && (MSG_CityGained_Count < 20))
                 {
 
                     MSG_CityGained_Array[MSG_CityGained_Count] = (int8_t)itr_cities;
@@ -3531,7 +3030,7 @@ void Apply_City_Changes(void)
             if((_CITIES[itr_cities].Pop_10s >= 100) && (_CITIES[itr_cities].population < 25))
             {
 
-                excess_farmer_count = City_Minimum_Farmers(itr_cities);
+                excess_farmer_count = City_Min_Farmers(itr_cities);
 
                 excess_farmer_count = (_CITIES[itr_cities].farmer_count - excess_farmer_count);
 
@@ -3541,7 +3040,7 @@ void Apply_City_Changes(void)
                 _CITIES[itr_cities].Pop_10s = 0;
 
 
-                New_Min_Farmers = City_Minimum_Farmers(itr_cities);
+                New_Min_Farmers = City_Min_Farmers(itr_cities);
 
                 _CITIES[itr_cities].farmer_count = (New_Min_Farmers + excess_farmer_count);  /* new minimum farmers +/- too many/few */
 
@@ -3574,11 +3073,7 @@ void Apply_City_Changes(void)
 
                 }
 
-                if(
-                    (_CITIES[itr_cities].owner_idx == HUMAN_PLAYER_IDX)
-                    &&
-                    (MSG_CityGrowth_Count < 20)
-                )
+                if((_CITIES[itr_cities].owner_idx == HUMAN_PLAYER_IDX) && (MSG_CityGrowth_Count < 20))
                 {
 
                     MSG_CityGrowth_Array[MSG_CityGrowth_Count] = (uint8_t)itr_cities;
@@ -3659,8 +3154,8 @@ void Apply_City_Changes(void)
                         else  / * (_CITIES[itr_cities].population != 0) * /
             */
 
-            City_Apply_Production(itr_cities);
-            /* CLAUDE: GD 623_City_Apply_Production -- _UNITS after City_Apply_Production
+            Apply_Production(itr_cities);
+            /* CLAUDE */  /* GD 623_City_Apply_Production -- _UNITS after Apply_Production
              * (line 3141), which calls Create_Unit() for completed unit builds -- bisects
              * unit creation WITHIN Apply_City_Changes.  Fire once (first city). */
             STU_GD_ONCE("623_City_Apply_Production_Return_U", STU_GD_Dump_Units("623_City_Apply_Production_Return_U"));  /* CLAUDE */
@@ -3671,39 +3166,27 @@ void Apply_City_Changes(void)
         if(_CITIES[itr_cities].enchantments[CONSECRATION] > 0)
         {
             Apply_Consecration(itr_cities);
-            /* CLAUDE: GD 624_Apply_Consecration -- _UNITS after Apply_Consecration (line 3152).
+            /* CLAUDE */  /* GD 624_Apply_Consecration -- _UNITS after Apply_Consecration (line 3152).
              * Only fires for consecrated cities (none in the current stage-2 turn).  Fire once. */
             STU_GD_ONCE("624_Apply_Consecration_Return_U", STU_GD_Dump_Units("624_Apply_Consecration_Return_U"));  /* CLAUDE */
         }
 
-        if(_CITIES[itr_cities].enchantments[STREAM_OF_LIFE] > 0)
-        {
-            Apply_Stream_Of_Life(itr_cities);
-        }
+        if(_CITIES[itr_cities].enchantments[STREAM_OF_LIFE] > 0) { Apply_Stream_Of_Life(itr_cities); }
 
-        if(_CITIES[itr_cities].enchantments[CHAOS_RIFT] > 0)
-        {
-            Apply_Chaos_Rift(itr_cities);
-        }
+        if(_CITIES[itr_cities].enchantments[CHAOS_RIFT] > 0) { Apply_Chaos_Rift(itr_cities); }
 
-        if(_CITIES[itr_cities].enchantments[GAIAS_BLESSING] > 0)
-        {
-            Apply_Gaias_Blessing(itr_cities);
-        }
+        if(_CITIES[itr_cities].enchantments[GAIAS_BLESSING] > 0) { Apply_Gaias_Blessing(itr_cities); }
         
-        if(_CITIES[itr_cities].enchantments[NIGHTSHADE] > 0)
-        {
-            Apply_Nightshade_Dispel(itr_cities);
-        }
+        if(_CITIES[itr_cities].enchantments[NIGHTSHADE] > 0) { Apply_Nightshade_Dispel(itr_cities); }
     }
 
-    Volcano_Counts();
-    /* CLAUDE: GD 625_Volcano_Counts -- _UNITS after Volcano_Counts (line 3176), which can
+    Update_Volcano_Counts();
+    /* CLAUDE */  /* GD 625_Volcano_Counts -- _UNITS after Update_Volcano_Counts (line 3176), which can
      * Destroy_City via volcano eruptions.  NOTE: same _UNITS state as
      * 626_Apply_City_Changes_Return_U below (nothing runs between them).  Fire once. */
     STU_GD_ONCE("625_Volcano_Counts_Return_U", STU_GD_Dump_Units("625_Volcano_Counts_Return_U"));  /* CLAUDE */
 
-    /* CLAUDE: GD point 626 -- _CITIES and _UNITS AFTER Apply_City_Changes (post-Volcano_Counts,
+    /* CLAUDE */  /* GD point 626 -- _CITIES and _UNITS AFTER Apply_City_Changes (post-Update_Volcano_Counts,
      * matching where OG returns to Next_Turn_Calc).  _UNITS too because Apply_City_Changes
      * can Destroy_City (which may delete/relocate units).  Fire once. */
     STU_GD_ONCE("626_Apply_City_Changes_Return_C", STU_GD_Dump_Cities("626_Apply_City_Changes_Return_C"); STU_GD_Dump_Units("626_Apply_City_Changes_Return_U"));  /* CLAUDE */
@@ -3712,12 +3195,11 @@ void Apply_City_Changes(void)
 
 
 // WZD o140p17
-// drake178: WIZ_SkillFromHeroes()
 int16_t Player_Hero_Casting_Skill(int16_t player_idx)
 {
     int16_t heroes_spell_casting_skill_points;
     int16_t half_hero_spell_casting_skill_points;
-    int16_t itr_heroes;  // _DI_
+    int16_t itr_heroes;
 
     half_hero_spell_casting_skill_points = 0;
     heroes_spell_casting_skill_points = 0;
@@ -3731,7 +3213,7 @@ int16_t Player_Hero_Casting_Skill(int16_t player_idx)
             (_UNITS[_players[player_idx].Heroes[itr_heroes].unit_idx].wp == _FORTRESSES[player_idx].wp)
         )
         {
-            Load_Battle_Unit(_players[player_idx].Heroes[itr_heroes].unit_idx, global_battle_unit);
+            Load_Combat_Unit(_players[player_idx].Heroes[itr_heroes].unit_idx, global_battle_unit);
 
             half_hero_spell_casting_skill_points = (global_battle_unit->mana_max / 2);
 
@@ -3753,24 +3235,20 @@ int16_t Player_Hero_Casting_Skill(int16_t player_idx)
         _players[itr_players].casting_cost_remaining
         _players[itr_players].mana_reserve
 
-Next_Turn_Proc()
+Next_Turn()
     Next_Turn_Calc()
-        All_Players_Apply_Spell_Casting()
+        Apply_All_Player_Spell_Casting()
 
 */
-void All_Players_Apply_Spell_Casting(void)
+void Apply_All_Player_Spell_Casting(void)
 {
-    int16_t itr_players = 0;  // _SI_
-    int16_t magic_units = 0;  // _DI_
+    int16_t itr_players = 0;
+    int16_t magic_units = 0;
 
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
 
-        if(
-            (g_timestop_player_num == 0)
-            ||
-            (itr_players + 1) == g_timestop_player_num
-        )
+        if((g_timestop_player_num == 0) || (itr_players + 1) == g_timestop_player_num)
         {
 
             _players[itr_players].Skill_Left += Player_Hero_Casting_Skill(itr_players);
@@ -3780,26 +3258,13 @@ void All_Players_Apply_Spell_Casting(void)
             if(_players[itr_players].casting_spell_idx > 0)
             {
 
-                if(_players[itr_players].Skill_Left > _players[itr_players].mana_reserve)
-                {
-                    magic_units = _players[itr_players].mana_reserve;
-                }
-                else
-                {
-                    magic_units = _players[itr_players].Skill_Left;
-                }
+                if(_players[itr_players].Skill_Left > _players[itr_players].mana_reserve) { magic_units = _players[itr_players].mana_reserve; }
+                else { magic_units = _players[itr_players].Skill_Left; }
 
-                if(_players[itr_players].casting_cost_remaining < magic_units)
-                {
-                    magic_units = _players[itr_players].casting_cost_remaining;
-                }
+                if(_players[itr_players].casting_cost_remaining < magic_units) { magic_units = _players[itr_players].casting_cost_remaining; }
 
                 // Sup, logic?
-                if(
-                    (itr_players == HUMAN_PLAYER_IDX)
-                    ||
-                    (_players[itr_players].casting_spell_idx != spl_Spell_Of_Return)
-                )
+                if((itr_players == HUMAN_PLAYER_IDX) || (_players[itr_players].casting_spell_idx != spl_Spell_Of_Return))
                 {
 
                     _players[itr_players].casting_cost_remaining -= magic_units;
@@ -3821,12 +3286,7 @@ void All_Players_Apply_Spell_Casting(void)
 
                     _players[itr_players].mana_reserve -= _players[itr_players].Nominal_Skill;
 
-                    /* CLAUDE */  // SETMIN(_players[itr_players].mana_reserve, 0);
-                    /* CLAUDE */  /* REBUG */  // mana_reserve is uint16_t in ReMoM, so the SETMIN never fired; the asm (ovr140/All_Players_Apply_Spell_Casting.asm 148-154 'cmp [mana_reserve], 0 / jge') is a signed compare
-                    if(_players[itr_players].mana_reserve < 0)
-                    {
-                        _players[itr_players].mana_reserve = 0;
-                    }
+                    if(_players[itr_players].mana_reserve < 0) { _players[itr_players].mana_reserve = 0; }
 
 
                 }
@@ -3873,14 +3333,8 @@ void All_Players_Apply_Spell_Casting(void)
 
             }
 
-            if(_players[itr_players].Skill_Left < 0)
-            {
-                _players[itr_players].Skill_Left += _players[itr_players].Nominal_Skill;
-            }
-            else
-            {
-                _players[itr_players].Skill_Left = _players[itr_players].Nominal_Skill;
-            }
+            if(_players[itr_players].Skill_Left < 0) { _players[itr_players].Skill_Left += _players[itr_players].Nominal_Skill; }
+            else { _players[itr_players].Skill_Left = _players[itr_players].Nominal_Skill; }
 
         }
 
@@ -3936,7 +3390,7 @@ void All_Players_Apply_Spell_Casting(void)
  *      Hire_Merc_Popup(), Create_Unit(), Evict_Weakest_Unit(),
  *      Hero_Slot_Open(), Pick_Random_Hero(), Hire_Hero_Popup(), AI_Accept_Hero()
  */
-void Determine_Offer(void)
+void Check_For_Offers(void)
 {
     int16_t bookshelf[NUM_MAGIC_TYPES] = { 0, 0, 0, 0, 0 };
     int16_t item_price = 0;
@@ -3959,24 +3413,15 @@ void Determine_Offer(void)
     }
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
-        if(_players[itr_players].casting_spell_idx == spl_Spell_Of_Return)
-        {
-            continue;
-        }
-        if(_FORTRESSES[itr_players].active == ST_FALSE)
-        {
-            continue;
-        }
+        if(_players[itr_players].casting_spell_idx == spl_Spell_Of_Return) { continue; }
+        if(_FORTRESSES[itr_players].active == ST_FALSE) { continue; }
         if(itr_players == HUMAN_PLAYER_IDX)
         {
             player_fame = Player_Fame(itr_players);
             offer_chance_pct = (2 + (player_fame / 25));
-            if(_players[itr_players].famous > 0)
-            {
-                offer_chance_pct = (offer_chance_pct * 2);
-            }
+            if(_players[itr_players].famous > 0) { offer_chance_pct = (offer_chance_pct * 2); }
             SETMAX(offer_chance_pct, 10);
-#ifdef STU_DEBUG  /* CLAUDE: debug trigger, compiled out of Release */
+#ifdef STU_DEBUG  /* CLAUDE */  /* debug trigger, compiled out of Release */
             /* HACK: */ if(DBG_trigger_offer_item == ST_TRUE)
             {
                 offer_chance_pct = 100;
@@ -3988,7 +3433,7 @@ void Determine_Offer(void)
             {
                 GUI_InHeroNaming = Make_Item(0, &bookshelf[0], 0);
                 item_price = (_ITEMS[GUI_InHeroNaming].cost * 3);
-                // drake178: ; BUG: wrong order of operations
+                /* OGBUG  the gold test comes before the charismatic half price (asm: cmp gold_reserve, item_price before the sar), so a charismatic wizard with gold for half the price is not offered the item */
                 if(_players[HUMAN_PLAYER_IDX].gold_reserve < item_price)
                 {
                     Remove_Item(GUI_InHeroNaming);
@@ -4005,22 +3450,13 @@ void Determine_Offer(void)
                 }
             }
         }
-        if(_units >= 947)
-        {
-            continue;
-        }
+        if(_units >= 947) { continue; }
         /* OGBUG  player_fame is only set in the human branch above; AI players get the human's fame for the mercenary and hero offer chances */
         offer_chance_pct = (1 + (player_fame / 20));
-        if(_players[itr_players].famous > 0)
-        {
-            offer_chance_pct *= 2;
-        }
+        if(_players[itr_players].famous > 0) { offer_chance_pct *= 2; }
         SETMAX(offer_chance_pct, 10);
-        if(itr_players > 0)
-        {
-            offer_chance_pct += 10;
-        }
-#ifdef STU_DEBUG  /* CLAUDE: debug trigger, compiled out of Release */
+        if(itr_players > 0) { offer_chance_pct += 10; }
+#ifdef STU_DEBUG  /* CLAUDE */  /* debug trigger, compiled out of Release */
         /* HACK: */ if(DBG_trigger_offer_merc == ST_TRUE)
         {
             offer_chance_pct = 100;
@@ -4035,11 +3471,7 @@ void Determine_Offer(void)
             wx = _FORTRESSES[itr_players].wx;
             wy = _FORTRESSES[itr_players].wy;
             wp = _FORTRESSES[itr_players].wp;
-            if(
-                (merc_amount > 0)
-                &&
-                ((_units + merc_amount) < 1000)
-            )
+            if((merc_amount > 0) && ((_units + merc_amount) < 1000))
             {
                 // ; conflicting condition - will always jump
                 if(_players[itr_players].gold_reserve >= merc_cost)
@@ -4068,24 +3500,18 @@ void Determine_Offer(void)
                             _active_world_x = wx;
                             _active_world_y = wy;
                             _map_plane = wp;
-                            o62p01_empty_function(itr_players);
+                            o062p01_empty_function(itr_players);
                         }
                     }
                 }
             }
         }
         offer_chance_pct = (3 + (player_fame / 25));
-        if(_players[itr_players].famous > 0)
-        {
-            offer_chance_pct *= 2;
-        }
+        if(_players[itr_players].famous > 0) { offer_chance_pct *= 2; }
         SETMAX(offer_chance_pct, 10);
-        if(itr_players > HUMAN_PLAYER_IDX)
-        {
-            offer_chance_pct += 10;
-        }
-        offer_chance_pct = (offer_chance_pct / (((Player_Hero_Count(itr_players) + 1) / 2) + 1));
-#ifdef STU_DEBUG  /* CLAUDE: debug trigger, compiled out of Release */
+        if(itr_players > HUMAN_PLAYER_IDX) { offer_chance_pct += 10; }
+        offer_chance_pct = (offer_chance_pct / (((N_Heroes_Owned_By_Player(itr_players) + 1) / 2) + 1));
+#ifdef STU_DEBUG  /* CLAUDE */  /* debug trigger, compiled out of Release */
         /* HACK*/ if(DBG_trigger_offer_hero == ST_TRUE)
         {
             offer_chance_pct = 100;
@@ -4093,19 +3519,11 @@ void Determine_Offer(void)
             DBG_trigger_offer_hero = ST_FALSE;
         }
 #endif
-        if(
-            (Random(100) <= offer_chance_pct)
-            &&
-            ((_units + 1) < MAX_UNIT_COUNT)
-        )
+        if((Random(100) <= offer_chance_pct) && ((_units + 1) < MAX_UNIT_COUNT))
         {
             hero_slot = Hero_Slot_Open(itr_players);
             unit_type = Pick_Random_Hero(itr_players, 0, 0);
-            if(
-                (hero_slot > ST_UNDEFINED)
-                &&
-                (unit_type > ST_UNDEFINED)
-            )
+            if((hero_slot > ST_UNDEFINED) && (unit_type > ST_UNDEFINED))
             {
                 if(itr_players == HUMAN_PLAYER_IDX)
                 {
@@ -4154,14 +3572,14 @@ void Determine_Offer(void)
  *       @c researching_spell_idx and @c research_cost_remaining.
  *
  * @see Player_Gets_Spell(), Spell_Research_Select(),
- *      AI_Spell_Research_Select(), Players_Apply_Magic_Power()
+ *      AI_Spell_Research_Select(), Apply_All_Player_Magic_Power()
  */
-void Players_Check_Spell_Research(void)
+void Check_All_Player_Research(void)
 {
     int16_t itr_players = 0;
     int16_t did_learn_spell_anim = 0;
     did_learn_spell_anim = ST_FALSE;
-#ifdef STU_DEBUG  /* CLAUDE: debug trigger, compiled out of Release */
+#ifdef STU_DEBUG  /* CLAUDE */  /* debug trigger, compiled out of Release */
     if(DBG_trigger_complete_research_spell == ST_TRUE)
     {
         _players[HUMAN_PLAYER_IDX].research_cost_remaining = 0;
@@ -4177,24 +3595,12 @@ void Players_Check_Spell_Research(void)
             DBG_trigger_research = ST_FALSE;
         }
 #endif
-        if(
-            (_players[itr_players].research_cost_remaining == 0)
-            &&
-            (_players[itr_players].researching_spell_idx > spl_NONE)
-        )
+        if((_players[itr_players].research_cost_remaining == 0) && (_players[itr_players].researching_spell_idx > spl_NONE))
         {
             Player_Gets_Spell(itr_players, _players[itr_players].researching_spell_idx, 1);  // learned from research
             did_learn_spell_anim = ST_TRUE;
         }
-        if(
-            (_players[itr_players].researching_spell_idx < spl_NONE)
-            ||
-            (
-                (_players[itr_players].researching_spell_idx == spl_NONE)
-                &&
-                (_turn < 2)
-            )
-        )
+        if((_players[itr_players].researching_spell_idx < spl_NONE) || ((_players[itr_players].researching_spell_idx == spl_NONE) && (_turn < 2)))
         {
             if(itr_players == HUMAN_PLAYER_IDX)
             {
@@ -4268,8 +3674,8 @@ void Players_Check_Spell_Research(void)
  *       @c researching_spell_idx indicates pending reselection.
  * @note The function assumes @p spell_idx is a valid spell-table index.
  *
- * @see Player_Research_Spells(), Learn_Spell_Animation(),
- *      AI_Spell_Research_Select(), Players_Check_Spell_Research()
+ * @see Update_Research_List(), Show_Off_Learned_Spell(),
+ *      AI_Spell_Research_Select(), Check_All_Player_Research()
  */
 void Player_Gets_Spell(int16_t player_idx, int16_t spell_idx, int16_t New_Research)
 {
@@ -4298,11 +3704,11 @@ void Player_Gets_Spell(int16_t player_idx, int16_t spell_idx, int16_t New_Resear
         {
             if(_players[player_idx].research_spells[itr] == _players[player_idx].researching_spell_idx)
             {
-                Clear_Structure(itr, (uint8_t *)&_players[player_idx].research_spells[0], sizeof(_players[player_idx].research_spells[0]), NUM_RESEARCH_SPELLS);
+                Delete_Structure_Near(itr, (uint8_t *)&_players[player_idx].research_spells[0], sizeof(_players[player_idx].research_spells[0]), NUM_RESEARCH_SPELLS);
                 _players[player_idx].research_spells[(NUM_RESEARCH_SPELLS - 1)] = 0;
             }
         }
-        spells_cnt = Player_Research_Spells(player_idx);
+        spells_cnt = Update_Research_List(player_idx);
         _players[player_idx].research_cost_remaining = 0;
         if(spells_cnt == 0)
         {
@@ -4310,7 +3716,7 @@ void Player_Gets_Spell(int16_t player_idx, int16_t spell_idx, int16_t New_Resear
         }
         else
         {
-            /* OGBUG  -researching_spell_idx is the 'choose new research' marker; only a caller passing New_Research ST_TRUE shows the prompt, so after Conquest_Spells (New_Research 0) the negative value stays and Magic_Screen_Draw prints spell_data_table[negative].name */
+            /* OGBUG  -researching_spell_idx is the 'choose new research' marker; only a caller passing New_Research ST_TRUE shows the prompt, so after Plunder_Spells (New_Research 0) the negative value stays and Draw_Magic_Screen prints spell_data_table[negative].name */
             _players[player_idx].researching_spell_idx = -(_players[player_idx].researching_spell_idx);
         }
     }
@@ -4321,30 +3727,22 @@ void Player_Gets_Spell(int16_t player_idx, int16_t spell_idx, int16_t New_Resear
         {
             if(_players[player_idx].research_spells[itr] == spell_idx)
             {
-                Clear_Structure(itr, (uint8_t *)&_players[player_idx].research_spells[0], sizeof(_players[player_idx].research_spells[0]), NUM_RESEARCH_SPELLS);
+                Delete_Structure_Near(itr, (uint8_t *)&_players[player_idx].research_spells[0], sizeof(_players[player_idx].research_spells[0]), NUM_RESEARCH_SPELLS);
                 _players[player_idx].research_spells[(NUM_RESEARCH_SPELLS - 1)] = spl_NONE;
-                Player_Research_Spells(player_idx);
+                Update_Research_List(player_idx);
             }
         }
     }
-    if(
-        (player_idx == HUMAN_PLAYER_IDX)
-        &&
-        (New_Research == ST_TRUE)
-    )
+    if((player_idx == HUMAN_PLAYER_IDX) && (New_Research == ST_TRUE))
     {
-        Learn_Spell_Animation(spell_idx, was_research_target);
+        Show_Off_Learned_Spell(spell_idx, was_research_target);
         if(was_research_target == ST_FALSE)
         {
             Stop_All_Sounds();
             Play_Background_Music();
         }
     }
-    else if(
-        (was_research_target == ST_TRUE)
-        &&
-        (player_idx != HUMAN_PLAYER_IDX)
-    )
+    else if((was_research_target == ST_TRUE) && (player_idx != HUMAN_PLAYER_IDX))
     {
         AI_Spell_Research_Select(player_idx);
         if(_players[player_idx].researching_spell_idx == spl_Spell_Of_Mastery)
@@ -4404,32 +3802,7 @@ void Heal_Unit(int16_t unit_idx, int16_t fraction, int16_t flag)
 {
     int16_t hits_total = 0;
     hits_total = _unit_type_table[_UNITS[unit_idx].type].Figures * Unit_Hit_Points(unit_idx);
-    // if(flag == ST_FALSE)
-    // {
-    //     if(_UNITS[unit_idx].Damage < hits_total)
-    //     {
-    //         if(_UNITS[unit_idx].Damage > 0)
-    //         {
-    //             while(hits_total > fraction)
-    //             {
-    //                 _UNITS[unit_idx].Damage -= 1;
-    //                 hits_total -= fraction;
-    //             }
-    //             if(Random(fraction) <= hits_total)
-    //             {
-    //                 _UNITS[unit_idx].Damage -= 1;
-    //             }
-    //             SETMIN(_UNITS[unit_idx].Damage, 0);
-    //         }
-    //     }
-    // }
-    // else
-    // {
-    //     _UNITS[unit_idx].Damage = (_UNITS[unit_idx].Damage - (hits_total / 5));  /* 20% */
-    //     SETMIN(_UNITS[unit_idx].Damage, 0);
-    //     unit_heal_rate_divisors[unit_idx] = NATURAL_HEALER_ALREADY_APPLIED;
-    // }
-    /* CLAUDE */  /* REBUG */  /* asm: cmp flag, e_ST_FALSE / jz natural - the Healer branch comes first */
+
     if(flag != ST_FALSE)
     {
         _UNITS[unit_idx].Damage = (_UNITS[unit_idx].Damage - (hits_total / 5));  /* 20% */
@@ -4448,10 +3821,7 @@ void Heal_Unit(int16_t unit_idx, int16_t fraction, int16_t flag)
                     _UNITS[unit_idx].Damage -= 1;
                     hits_total -= fraction;
                 }
-                if(Random(fraction) <= hits_total)
-                {
-                    _UNITS[unit_idx].Damage -= 1;
-                }
+                if(Random(fraction) <= hits_total) { _UNITS[unit_idx].Damage -= 1; }
                 SETMIN(_UNITS[unit_idx].Damage, 0);
             }
         }
@@ -4498,7 +3868,7 @@ Finally, when units occupy map squares with Natural Healers (see Special Unit Ab
  * @note Under Time Stop, only units of the active Time Stop player are
  *       processed.
  *
- * @see Heal_Unit(), Army_At_City(), Army_At_Square_1()
+ * @see Heal_Unit(), Army_At_City(), Army_At_Square()
  */
 void Heal_All_Units(void)
 {
@@ -4521,10 +3891,7 @@ void Heal_All_Units(void)
         for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
         {
             /* OGBUG: conflicting condition, will always jump; Army_At_City() already filters by owner */
-            if(_UNITS[troops[itr_troops]].owner_idx != _CITIES[itr_cities].owner_idx)
-            {
-                Kill_Unit(troops[itr_troops], kt_Disappeared);
-            }
+            if(_UNITS[troops[itr_troops]].owner_idx != _CITIES[itr_cities].owner_idx) { Kill_Unit(troops[itr_troops], kt_Disappeared); }
         }
         for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
         {
@@ -4542,53 +3909,33 @@ void Heal_All_Units(void)
     {
         if(g_timestop_player_num != 0)
         {
-            if(_UNITS[itr_units].owner_idx != (g_timestop_player_num - 1))
-            {
-                continue;
-            }
+            if(_UNITS[itr_units].owner_idx != (g_timestop_player_num - 1)) { continue; }
         }
-        if(
-            (_unit_type_table[_UNITS[itr_units].type].race_type != rt_Death)
-            &&
-            ((_UNITS[itr_units].mutations & UM_UNDEAD) == 0)
-        )
+        if((_unit_type_table[_UNITS[itr_units].type].race_type != rt_Death) && ((_UNITS[itr_units].mutations & UM_UNDEAD) == 0))
         {
             /* OGBUG  the divisor may already be 66 here: a Healer with a lower index has healed this unit and overwritten its byte (see Heal_Unit) */
             Heal_Unit(itr_units, unit_heal_rate_divisors[itr_units], ST_FALSE);
         }
         if((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_HEALER) != 0)
         {
-            Army_At_Square_1(_UNITS[itr_units].wx, _UNITS[itr_units].wy, _UNITS[itr_units].wp, &troop_count, &troops[0]);
+            Army_At_Square(_UNITS[itr_units].wx, _UNITS[itr_units].wy, _UNITS[itr_units].wp, &troop_count, &troops[0]);
             /* OGBUG: `(troop_count > MAX_STACK)` is impossible - this whole block is dead code */
             if(troop_count > MAX_STACK)
             {
                 troops_has_human_player_units = ST_FALSE;
                 for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
                 {
-                    if(_UNITS[troops[itr_troops]].owner_idx == NEUTRAL_PLAYER_IDX)
-                    {
-                        Kill_Unit(troops[itr_troops], kt_Disappeared);
-                    }
-                    if(_UNITS[troops[itr_troops]].owner_idx == HUMAN_PLAYER_IDX)
-                    {
-                        troops_has_human_player_units = ST_TRUE;
-                    }
+                    if(_UNITS[troops[itr_troops]].owner_idx == NEUTRAL_PLAYER_IDX) { Kill_Unit(troops[itr_troops], kt_Disappeared); }
+                    if(_UNITS[troops[itr_troops]].owner_idx == HUMAN_PLAYER_IDX) { troops_has_human_player_units = ST_TRUE; }
                 }
                 if(troops_has_human_player_units == ST_TRUE)
                 {
                     for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
                     {
-                        if(_UNITS[troops[itr_troops]].owner_idx != HUMAN_PLAYER_IDX)
-                        {
-                            Kill_Unit(troops[itr_troops], kt_Disappeared);
-                        }
+                        if(_UNITS[troops[itr_troops]].owner_idx != HUMAN_PLAYER_IDX) { Kill_Unit(troops[itr_troops], kt_Disappeared); }
                     }
                 }
-                // else
-                // {
-                //     Army_At_Square_1(_UNITS[itr_units].wx, _UNITS[itr_units].wy, _UNITS[itr_units].wp, &troop_count, &troops[0]);
-                // }
-                Army_At_Square_1(_UNITS[itr_units].wx, _UNITS[itr_units].wy, _UNITS[itr_units].wp, &troop_count, &troops[0]);  /* CLAUDE */  /* REBUG */  /* asm: loc_C67FB is reached from both paths - not an else */
+                Army_At_Square(_UNITS[itr_units].wx, _UNITS[itr_units].wy, _UNITS[itr_units].wp, &troop_count, &troops[0]);
             }
             for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
             {
@@ -4640,67 +3987,28 @@ void Heal_All_Units(void)
  * @see Next_Turn_Calc(), Change_Relations_For_Enchantments(),
  *      Apply_Great_Wasting(), Apply_Meteor_Storm(), Apply_Armageddon()
  */
-void Diplomacy_Growth_For_Enchantments(void)
+void Apply_Global_Enchantments(void)
 {
     int16_t itr_players = 0;
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
-        if(_players[itr_players].casting_spell_idx == spl_NONE)
-        {
-            _players[itr_players].casting_cost_original = 0;
-        }
+        if(_players[itr_players].casting_spell_idx == spl_NONE) { _players[itr_players].casting_cost_original = 0; }
         if(_players[itr_players].casting_spell_idx == spl_Spell_Of_Mastery)
         {
             Change_Relations_For_Enchantments(itr_players, spl_Spell_Of_Mastery, 2);
         }
-        if(_players[itr_players].Globals[ETERNAL_NIGHT] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Eternal_Night, 10);
-        }
-        if(_players[itr_players].Globals[EVIL_OMENS] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Evil_Omens, 10);
-        }
-        if(_players[itr_players].Globals[ZOMBIE_MASTERY] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Zombie_Mastery, 10);
-        }
-        if(_players[itr_players].Globals[AURA_OF_MAJESTY] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Aura_Of_Majesty, 10);
-        }
-        if(_players[itr_players].Globals[WIND_MASTERY] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Wind_Mastery, 10);
-        }
-        if(_players[itr_players].Globals[SUPPRESS_MAGIC] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Suppress_Magic, 10);
-        }
-        if(_players[itr_players].Globals[TIME_STOP] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Time_Stop, 10);
-        }
-        if(_players[itr_players].Globals[NATURES_AWARENESS] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Natures_Awareness, 10);
-        }
-        if(_players[itr_players].Globals[NATURES_WRATH] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Natures_Wrath, 10);
-        }
-        if(_players[itr_players].Globals[HERB_MASTERY] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Herb_Mastery, 10);
-        }
-        if(_players[itr_players].Globals[CHAOS_SURGE] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Chaos_Surge, 10);
-        }
-        if(_players[itr_players].Globals[DOOM_MASTERY] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Doom_Mastery, 10);
-        }
+        if(_players[itr_players].Globals[ETERNAL_NIGHT] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Eternal_Night, 10); }
+        if(_players[itr_players].Globals[EVIL_OMENS] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Evil_Omens, 10); }
+        if(_players[itr_players].Globals[ZOMBIE_MASTERY] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Zombie_Mastery, 10); }
+        if(_players[itr_players].Globals[AURA_OF_MAJESTY] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Aura_Of_Majesty, 10); }
+        if(_players[itr_players].Globals[WIND_MASTERY] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Wind_Mastery, 10); }
+        if(_players[itr_players].Globals[SUPPRESS_MAGIC] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Suppress_Magic, 10); }
+        if(_players[itr_players].Globals[TIME_STOP] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Time_Stop, 10); }
+        if(_players[itr_players].Globals[NATURES_AWARENESS] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Natures_Awareness, 10); }
+        if(_players[itr_players].Globals[NATURES_WRATH] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Natures_Wrath, 10); }
+        if(_players[itr_players].Globals[HERB_MASTERY] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Herb_Mastery, 10); }
+        if(_players[itr_players].Globals[CHAOS_SURGE] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Chaos_Surge, 10); }
+        if(_players[itr_players].Globals[DOOM_MASTERY] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Doom_Mastery, 10); }
 
         if(_players[itr_players].Globals[GREAT_WASTING] > 0)
         {
@@ -4718,32 +4026,16 @@ void Diplomacy_Growth_For_Enchantments(void)
             Change_Relations_For_Enchantments(itr_players, spl_Armageddon, 10);
         }
 
-        if(_players[itr_players].Globals[TRANQUILITY] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Tranquility, 10);
-        }
-        if(_players[itr_players].Globals[LIFE_FORCE] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Life_Force, 10);
-        }
-        if(_players[itr_players].Globals[CRUSADE] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Crusade, 10);
-        }
-        if(_players[itr_players].Globals[JUST_CAUSE] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Just_Cause, 10);
-        }
-        if(_players[itr_players].Globals[HOLY_ARMS] > 0)
-        {
-            Change_Relations_For_Enchantments(itr_players, spl_Holy_Arms, 10);
-        }
+        if(_players[itr_players].Globals[TRANQUILITY] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Tranquility, 10); }
+        if(_players[itr_players].Globals[LIFE_FORCE] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Life_Force, 10); }
+        if(_players[itr_players].Globals[CRUSADE] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Crusade, 10); }
+        if(_players[itr_players].Globals[JUST_CAUSE] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Just_Cause, 10); }
+        if(_players[itr_players].Globals[HOLY_ARMS] > 0) { Change_Relations_For_Enchantments(itr_players, spl_Holy_Arms, 10); }
     }
 }
 
 
 // WZD o140p25
-// Next_Turn_Calc_() |-> Do_All_Ships_XP_Check_() |-> Best_Instructor_Bonus_(); Do_XP_For_Ship_() |-> Do_Academy_At_Location_Check_(); Calc_Ship_Level_()
 /**
  * @brief Advances per-turn unit experience and related hero mastery effects.
  *
@@ -4768,17 +4060,17 @@ void Diplomacy_Growth_For_Enchantments(void)
  * @note XP gain is suppressed for units outside the active Time Stop player
  *       when Time Stop is in effect.
  *
- * @see Calc_Unit_Level(), Load_Battle_Unit(), Combat_Resistance_Check(),
+ * @see Calc_Unit_Level(), Load_Combat_Unit(), Combat_Resistance_Check(),
  *      Player_Hero_Casting_Skill()
  */
 void Do_All_Units_XP_Check(void)
 {
-    /* TODO  init to zeroes (But, HOW!?!?!) */  static struct s_BATTLE_UNIT battle_unit;  // // sizeof: 6Eh  110d
+    static struct s_BATTLE_UNIT battle_unit;  // sizeof: 6Eh  110d  /* zeroed by C before the program starts, and by the memset() below on every call */
     // int16_t processed_hero_list[NUM_HEROES] = { 0, 0, 0, 0, 0, 0 };
     /* HACK */ int16_t processed_hero_list_backing[NUM_HEROES + 1] = { 0, 0, 0, 0, 0, 0, 0 };  /* +1 leading slot absorbs the OG Hero_Slot == -1 write */
     /* HACK */ int16_t * processed_hero_list = &processed_hero_list_backing[1];
     int16_t troop_list[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t hero_level = 0;
+    int16_t unit_level = 0;
     int16_t hero_unit_idx = 0;
     int16_t troop_count = 0;
     int16_t highest_armsmaster_xp = 0;
@@ -4808,11 +4100,8 @@ void Do_All_Units_XP_Check(void)
         */
         if((_UNITS[itr_units].mutations & C_STASISLINGER) != 0)
         {
-            Load_Battle_Unit(itr_units, &battle_unit);
-            if(Combat_Resistance_Check(battle_unit, -5, sbr_Sorcery) == 0)
-            {
-                _UNITS[itr_units].mutations ^= C_STASISLINGER;
-            }
+            Load_Combat_Unit(itr_units, &battle_unit);
+            if(Combat_Resistance_Check(battle_unit, -5, sbr_Sorcery) == 0) { _UNITS[itr_units].mutations ^= C_STASISLINGER; }
         }
         if((_UNITS[itr_units].mutations & C_STASISINIT) != 0)
         {
@@ -4838,16 +4127,13 @@ void Do_All_Units_XP_Check(void)
         )
         {
             _UNITS[itr_units].XP += 1;
-            hero_level = Calc_Unit_Level(itr_units);
+            unit_level = Calc_Unit_Level(itr_units);
             hero_slot = _UNITS[itr_units].Hero_Slot;
             if(hero_slot > ST_UNDEFINED)
             {
                 if(_UNITS[itr_units].owner_idx == HUMAN_PLAYER_IDX)
                 {
-                    if(_UNITS[itr_units].Level < hero_level)
-                    {
-                        Hero_LevelUp_Popup(itr_units);
-                    }
+                    if(_UNITS[itr_units].Level < unit_level) { Hero_Level_Up_Popup(itr_units); }
                 }
             }
             _UNITS[itr_units].Level = (int8_t)Calc_Unit_Level(itr_units);
@@ -4862,32 +4148,24 @@ void Do_All_Units_XP_Check(void)
         {
             processed_hero_list[itr_heroes] = ST_FALSE;
         }
-        if(
-            (g_timestop_player_num == 0)
-            ||
-            ((g_timestop_player_num - 1) == itr_players)
-        )
+        if((g_timestop_player_num == 0) || ((g_timestop_player_num - 1) == itr_players))
         {
             for(itr_heroes = 0; itr_heroes < NUM_HEROES; itr_heroes++)
             {
-                if(
-                    (_players[itr_players].Heroes[itr_heroes].unit_idx > -1)
-                    &&
-                    (processed_hero_list[itr_heroes] == ST_FALSE)
-                )
+                if((_players[itr_players].Heroes[itr_heroes].unit_idx > -1) && (processed_hero_list[itr_heroes] == ST_FALSE))
                 {
                     hero_unit_idx = _players[itr_players].Heroes[itr_heroes].unit_idx;
                     highest_armsmaster_xp = 0;
-                    Army_At_Square_1(_UNITS[hero_unit_idx].wx, _UNITS[hero_unit_idx].wy, _UNITS[hero_unit_idx].wp, &troop_count, &troop_list[0]);
+                    Army_At_Square(_UNITS[hero_unit_idx].wx, _UNITS[hero_unit_idx].wy, _UNITS[hero_unit_idx].wp, &troop_count, &troop_list[0]);
                     processed_hero_list[itr_heroes] = ST_TRUE;
                     for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
                     {
                         xp_gain = 0;
-                        /*
-                            ¿ BUGBUG - /RTCs ?
-                            Run-Time Check Failure #2 - Stack around the variable 'processed_hero_list' was corrupted.
-                        */
-                        // processed_hero_list[_UNITS[troop_list[itr_troops]].Hero_Slot] = ST_TRUE;  // ; BUG: this can also be -1!
+                        /* OGBUG: out-of-bounds write -- each troop in the hero's stack marks its hero slot as done, so a hero who shares a stack with another
+                           hero is not processed twice. A troop that is not a hero has Hero_Slot -1, though, so the OG writes processed_hero_list[-1]: the last
+                           word of the battle unit below it on the stack. It does no harm, because that battle unit is not used again in this function. ReMoM
+                           gives the array a leading slot for the write to land in (processed_hero_list_backing); without it, MSVC's run-time checks stop with
+                           "Stack around the variable 'processed_hero_list' was corrupted". */
                         hero_slot = _UNITS[troop_list[itr_troops]].Hero_Slot;
                         processed_hero_list[hero_slot] = ST_TRUE;
                         if(hero_slot > ST_UNDEFINED)
@@ -4900,10 +4178,7 @@ void Do_All_Units_XP_Check(void)
                             {
                                 xp_gain = ((_UNITS[troop_list[itr_troops]].Level + 1) * 3);
                             }
-                            if(xp_gain > highest_armsmaster_xp)
-                            {
-                                highest_armsmaster_xp = xp_gain;
-                            }
+                            if(xp_gain > highest_armsmaster_xp) { highest_armsmaster_xp = xp_gain; }
                         }
                     }
                     if(highest_armsmaster_xp > 0)
@@ -4936,7 +4211,7 @@ void Do_All_Units_XP_Check(void)
  * converted to a mountain via @c Set_Terrain_Type_Mountain().
  *
  * After the full-world pass completes, the function refreshes volcano-related
- * bookkeeping by calling @c Volcano_Counts().
+ * bookkeeping by calling @c Update_Volcano_Counts().
  *
  * @return This function returns no value.
  *
@@ -4947,7 +4222,7 @@ void Do_All_Units_XP_Check(void)
  * @note This function affects both Arcanus and Myrror by iterating
  *       @c NUM_PLANES.
  *
- * @see Next_Turn_Calc(), Set_Terrain_Type_Mountain(), Volcano_Counts()
+ * @see Next_Turn_Calc(), Set_Terrain_Type_Mountain(), Update_Volcano_Counts()
  */
 void Cool_Off_Volcanoes(void)
 {
@@ -4964,20 +4239,16 @@ void Cool_Off_Volcanoes(void)
                 terrain_type = (p_world_map[itr_wp][itr_wy][itr_wx] % NUM_TERRAIN_TYPES);
                 if(terrain_type == tt_Volcano)
                 {
-                    if(Random(100) < 3)
-                    {
-                        Set_Terrain_Type_Mountain(itr_wx, itr_wy, itr_wp);
-                    }
+                    if(Random(100) < 3) { Set_Terrain_Type_Mountain(itr_wx, itr_wy, itr_wp); }
                 }
             }
         }
     }
-    Volcano_Counts();
+    Update_Volcano_Counts();
 }
 
 
 // WZD o140p27
-// drake178: AI_CullTheWeak()
 /*
 ; after turn 99, disbands any non-garrison AI unit that
 ; costs less than its wizard's average, and every 25
@@ -4985,6 +4256,7 @@ void Cool_Off_Volcanoes(void)
 ; one such unit from each garrison too
 */
 /*
+Added in MoM v1.30
 
 IDGI  uses GUI_Multipurpose_Int to track count of culled military units, for the every turn culling
 
@@ -5000,16 +4272,13 @@ void AI_Kill_Lame_Units(void)
     int16_t * units_in_city = 0;
     int16_t unit_owner = 0;
     int16_t unit_type = 0;
-    int16_t itr_units = 0;  // _SI_
-    int16_t itr_cities = 0;  // _SI_
-    int16_t itr_troops = 0;  // _DI_
+    int16_t itr_units = 0;
+    int16_t itr_cities = 0;
+    int16_t itr_troops = 0;
 
-    if(_turn < 100)
-    {
-        return;
-    }
+    if(_turn < 100) { return; }
 
-    units_in_city = (int16_t *)Near_Allocate_First(_units);
+    units_in_city = (int16_t *)Allocate_First_Block_Near(_units);
 
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
@@ -5024,14 +4293,7 @@ void AI_Kill_Lame_Units(void)
         for(itr_cities = 0; itr_cities < _cities; itr_cities++)
         {
 
-            if(
-                (_CITIES[itr_cities].owner_idx == NEUTRAL_PLAYER_IDX)
-                ||
-                (_CITIES[itr_cities].owner_idx == HUMAN_PLAYER_IDX)
-            )
-            {
-                continue;
-            }
+            if((_CITIES[itr_cities].owner_idx == NEUTRAL_PLAYER_IDX) || (_CITIES[itr_cities].owner_idx == HUMAN_PLAYER_IDX)) { continue; }
 
             Army_At_City(itr_cities, &troop_count, &troops[0]);
 
@@ -5053,14 +4315,7 @@ void AI_Kill_Lame_Units(void)
         for(itr_cities = 0; itr_cities < _cities; itr_cities++)
         {
 
-            if(
-                (_CITIES[itr_cities].owner_idx == NEUTRAL_PLAYER_IDX)
-                ||
-                (_CITIES[itr_cities].owner_idx == HUMAN_PLAYER_IDX)
-            )
-            {
-                continue;
-            }
+            if((_CITIES[itr_cities].owner_idx == NEUTRAL_PLAYER_IDX) || (_CITIES[itr_cities].owner_idx == HUMAN_PLAYER_IDX)) { continue; }
 
             Army_At_City(itr_cities, &troop_count, &troops[0]);
 
@@ -5108,11 +4363,7 @@ void AI_Kill_Lame_Units(void)
 
         unit_type = _UNITS[itr_units].type;
 
-        if(
-            (unit_owner > HUMAN_PLAYER_IDX)
-            &&
-            (unit_owner < NEUTRAL_PLAYER_IDX)
-        )
+        if((unit_owner > HUMAN_PLAYER_IDX) && (unit_owner < NEUTRAL_PLAYER_IDX))
         {
 
             if(
@@ -5124,7 +4375,7 @@ void AI_Kill_Lame_Units(void)
                 &&
                 (_unit_type_table[unit_type].Transport == 0)
                 &&
-                (unit_type > ut_Trireme)  /* ¿ BUGBUG  `>=` || ut_Chosen (34) || 'Last Hero Unit Index' ? */
+                (unit_type > ut_Trireme)  /* rules out the heroes (0 to ut_Chosen, 34); the Trireme (35) is already out by the Transport test */
                 &&
                 (_unit_type_table[unit_type].cost < (_players[unit_owner].average_unit_cost / 2))
                 &&
@@ -5146,7 +4397,6 @@ void AI_Kill_Lame_Units(void)
 
 
 // WZD o140p28
-// drake178: AI_GetAvgUnitCosts()
 /*
 ; calculates and sets into the wizard record the
 ; average combat unit value (total cost / count) of
@@ -5164,10 +4414,10 @@ void AI_Calculate_Average_Unit_Cost(void)
     int16_t unit_counts[NUM_PLAYERS] = { 0, 0, 0, 0, 0, 0 };
     int32_t unit_costs[NUM_PLAYERS] = { 0, 0, 0, 0, 0, 0 };
     int16_t unit_owner = 0;
-    // int16_t itr_players__units = 0;  // _SI_
-    int16_t itr_players = 0;  // _SI_
-    int16_t itr_units = 0;  // _SI_
-    int16_t unit_type = 0;  // _DI_
+    // int16_t itr_players__units = 0;
+    int16_t itr_players = 0;
+    int16_t itr_units = 0;
+    int16_t unit_type = 0;
 
     for(itr_players = 0; itr_players < NUM_PLAYERS; itr_players++)
     {
@@ -5185,11 +4435,7 @@ void AI_Calculate_Average_Unit_Cost(void)
 
         unit_type = _UNITS[itr_units].type;
 
-        if(
-            (unit_owner > HUMAN_PLAYER_IDX)
-            &&
-            (unit_owner < NEUTRAL_PLAYER_IDX)
-        )
+        if((unit_owner > HUMAN_PLAYER_IDX) && (unit_owner < NEUTRAL_PLAYER_IDX))
         {
 
             // NOT Settler; Magic Spirit, Guardian Spirit; Engineer, Trireme, Galley, Catapult, Warship;
@@ -5234,8 +4480,8 @@ void AI_Calculate_Average_Unit_Cost(void)
     WIZARDS.EXE  ovr140
 */
 
+// MGC o052p01
 // WZD o141p01
-// drake178:  GAME_AutoSave()
 /*
 ; if the current turn is divisible by 4, saves the game
 ; into slot index 8 (SAVE9.GAM), the "continue" save
@@ -5253,7 +4499,7 @@ void Do_Autosave(void)
     mouse_list[0].x2 = SCREEN_XMAX;
     mouse_list[0].y2 = SCREEN_YMAX;
     Set_Mouse_List(1, mouse_list);
-    Save_SAVE_GAM(8);
+    Save_Game(8);
     Set_Mouse_List(1, mouse_list_default);
     IDK_autosave = ST_FALSE;
 }
@@ -5266,7 +4512,7 @@ e.g., `magic_master_idx = Get_Winner();`
 int16_t Get_Winner(void)
 {
     int16_t winner_idx = 0;
-    // int16_t player_idx = 0;  /* CLAUDE: only the commented-out fortress scan below used it */
+    // int16_t player_idx = 0;  /* CLAUDE */  /* only the commented-out fortress scan below used it */
     winner_idx = ST_UNDEFINED;
     if(m_magic_winner_idx != ST_UNDEFINED)
     {
@@ -5284,7 +4530,7 @@ int16_t Get_Winner(void)
         //         }
         //     }
         // }
-        /* CLAUDE: the recorded conquest end, not an inference from fortress flags -- see g_conquest_winner_idx */
+        /* CLAUDE */  /* the recorded conquest end, not an inference from fortress flags -- see g_conquest_winner_idx */
         winner_idx = g_conquest_winner_idx;
     }
     return winner_idx;
@@ -5292,24 +4538,19 @@ int16_t Get_Winner(void)
 
 
 // DNE in MoM
-// MoO2  COLCALC  N_Living_Players_()
 int16_t N_Living_Players(void)
 {
     int16_t n_living_players = 0;
     int16_t player_idx = 0;
     for(player_idx = 0; player_idx < _num_players; player_idx++)
     {
-        if(_FORTRESSES[player_idx].active)
-        {
-            n_living_players++;
-        }
+        if(_FORTRESSES[player_idx].active) { n_living_players++; }
     }
     return n_living_players;
 }
 
 
 // DNE in MoM
-// MoO2  COLCALC  N_Living_Human_Players_()
 int16_t N_Living_Human_Players(void)
 {
     int16_t n_living_human_players = 0;
@@ -5318,10 +4559,7 @@ int16_t N_Living_Human_Players(void)
     {
         if(_FORTRESSES[player_idx].active)
         {
-            if(player_idx == HUMAN_PLAYER_IDX)
-            {
-                n_living_human_players++;
-            }
+            if(player_idx == HUMAN_PLAYER_IDX) { n_living_human_players++; }
         }
     }
     return n_living_human_players;

@@ -38,7 +38,7 @@ extern SAMB_ptr mirror_screen_background_seg;
 
 // MagicScr.C
 // WZD dseg:35A4
-extern char diplo_state[11][9];
+extern char * diplo_state[11];
 // WZD dseg:35BA
 extern char * _treaty_type_names[5];
 // WZD dseg:958E
@@ -52,7 +52,7 @@ extern SAMB_ptr magic_dipl_icon_segs[15];
 
 // WZD dseg:35A4                                                 BEGIN: ovr074 - Initialized Data  (Mirror Screen)
 
-// WZD dseg:35A4 C4 35                                           diplo_state@ dw offset aHate            ; DATA XREF: Magic_Screen_Draw+A38vr ...
+// WZD dseg:35A4 C4 35                                           diplo_state@ dw offset aHate            ; DATA XREF: Draw_Magic_Screen+A38vr ...
 // WZD dseg:35A4                                                                                         ; "diplomatic relations"
 // WZD dseg:35A6 C9 35                                           dw offset aTroubled                     ; "Troubled"
 // WZD dseg:35A8 D2 35                                           dw offset aTense                        ; "Tense"
@@ -65,7 +65,7 @@ extern SAMB_ptr magic_dipl_icon_segs[15];
 // WZD dseg:35B6 06 36                                           dw offset aFriendly                     ; "Friendly"
 // WZD dseg:35B8 0F 36                                           dw offset aHarmony                      ; "Harmony"
 
-// WZD dseg:35BA 17 36                                           treaty_type_names dw offset aNoTreaty   ; DATA XREF: Mirror_Screen_Draw+22Avr
+// WZD dseg:35BA 17 36                                           treaty_type_names dw offset aNoTreaty   ; DATA XREF: Draw_Mirror_Screen+22Avr
 // WZD dseg:35BA                                                                                         ; "No Treaty"
 // WZD dseg:35BC 21 36                                           dw offset aWizardPact_1                 ; "Wizard Pact"
 // WZD dseg:35BE 2D 36                                           dw offset aAlliance_1                   ; "Alliance"
@@ -167,12 +167,12 @@ int16_t mirror_screen_bookshelf_icon_count;
 
 
 
-// WZD o74p01
+// WZD o074p01
 void Mirror_Screen(int16_t player_idx, int16_t origin_x1, int16_t origin_y1, int16_t origin_x2, int16_t origin_y2)
 {
     int16_t full_screen_ESC_field = 0;
     int16_t input_field_idx = 0;
-    int16_t leave_screen = 0;  // _SI_
+    int16_t leave_screen = 0;
 
     mirror_screen_player_idx = player_idx;
 
@@ -180,21 +180,21 @@ void Mirror_Screen(int16_t player_idx, int16_t origin_x1, int16_t origin_y1, int
 
     Set_Page_Off();
 
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
 
     Copy_Off_To_Back();
 
-    PageFlip_FX();
+    Toggle_Pages_Effect();
 
-    Mirror_Screen_Load();
+    Load_Mirror_Screen();
 
     Deactivate_Help_List();
 
-    Players_Update_Magic_Power();
+    Update_Players_Magic_Power();
 
     Deactivate_Auto_Function();
 
-    Assign_Auto_Function(Mirror_Screen_Draw, 1);
+    Assign_Auto_Function(Draw_Mirror_Screen, 1);
 
     Set_Mirror_Screen_Help_List();
 
@@ -204,7 +204,7 @@ void Mirror_Screen(int16_t player_idx, int16_t origin_x1, int16_t origin_y1, int
     if(mirror_screen_player_idx != _current_player_idx)
     {
         Set_Page_Off();
-        Mirror_Screen_Draw();
+        Draw_Mirror_Screen();
         Draw_Expanding_Box(mirror_start_x, mirror_start_y, (mirror_start_x + 179), (mirror_start_y + 195), origin_x1, origin_y1, origin_x2, origin_y2, ST_TRUE);
     }
 
@@ -231,8 +231,8 @@ void Mirror_Screen(int16_t player_idx, int16_t origin_x1, int16_t origin_y1, int
         if(leave_screen == ST_FALSE)
         {
             Copy_Back_To_Off();
-            Mirror_Screen_Draw();
-            PageFlip_FX();
+            Draw_Mirror_Screen();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
 
@@ -246,8 +246,8 @@ void Mirror_Screen(int16_t player_idx, int16_t origin_x1, int16_t origin_y1, int
 }
 
 
-// WZD o74p02
-void Mirror_Screen_Draw(void)
+// WZD o074p02
+void Draw_Mirror_Screen(void)
 {
     int16_t retort_helps[NUM_WIZARD_SPECIAL_ABILITIES] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     int8_t wizard_special_abilities_index[NUM_WIZARD_SPECIAL_ABILITIES] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -310,7 +310,7 @@ void Mirror_Screen_Draw(void)
         colors[itr] = (177 + itr);
     }
 
-    Set_Font_Colors_15(4, &colors[0]);
+    Set_Remap_Font_Style(4, &colors[0]);
 
     Set_Font_Style_Shadow_Down(4, 15, 0, 0);
 
@@ -328,13 +328,13 @@ void Mirror_Screen_Draw(void)
 
         Set_Font_Style_Shadow_Down(1, 15, 0, 0);
 
-        stu_strcpy(GUI_String_1, str_Relations);  // "Relations:"
+        stu_strcpy(temp_string1, str_Relations);  // "Relations:"
 
-        stu_strcat(GUI_String_1, space_string);
+        stu_strcat(temp_string1, space_string);
 
-        stu_strcat(GUI_String_1, diplo_state[relation_level]);
+        stu_strcat(temp_string1, diplo_state[relation_level]);
 
-        Print((mirror_start_x + 59), (mirror_start_y + 25), GUI_String_1);
+        Print((mirror_start_x + 59), (mirror_start_y + 25), temp_string1);
 
         _help_entries[14].help_idx = HLP_RELATIONS;
         _help_entries[14].x1 = (mirror_start_x + 59);
@@ -342,13 +342,13 @@ void Mirror_Screen_Draw(void)
         _help_entries[14].x2 = (mirror_start_x + 159);
         _help_entries[14].y2 = (mirror_start_y + 32);
 
-        stu_strcpy(GUI_String_1, str_Treaties);  // "Treaties:"
+        stu_strcpy(temp_string1, str_Treaties);  // "Treaties:"
 
-        stu_strcat(GUI_String_1, space_string);
+        stu_strcat(temp_string1, space_string);
 
-        stu_strcat(GUI_String_1, _treaty_type_names[_players[mirror_screen_player_idx].Dipl.Dipl_Status[_current_player_idx]]);
+        stu_strcat(temp_string1, _treaty_type_names[_players[mirror_screen_player_idx].Dipl.Dipl_Status[_current_player_idx]]);
 
-        Print((mirror_start_x + 59), (mirror_start_y + 33), GUI_String_1);
+        Print((mirror_start_x + 59), (mirror_start_y + 33), temp_string1);
 
 
         _help_entries[15].help_idx = ST_UNDEFINED;
@@ -358,23 +358,20 @@ void Mirror_Screen_Draw(void)
             _help_entries[15].help_idx = HLP_WIZARD_PACT;
         }
 
-        if(_players[mirror_screen_player_idx].Dipl.Dipl_Status[_current_player_idx] == DIPL_Alliance)
-        {
-            _help_entries[15].help_idx = HLP_ALLIANCE;
-        }
+        if(_players[mirror_screen_player_idx].Dipl.Dipl_Status[_current_player_idx] == DIPL_Alliance) { _help_entries[15].help_idx = HLP_ALLIANCE; }
 
         _help_entries[15].x1 = (mirror_start_x + 59);
         _help_entries[15].y1 = (mirror_start_y + 33);
         _help_entries[15].x2 = (mirror_start_x + 159);
         _help_entries[15].y2 = (mirror_start_y + 40);
 
-        stu_strcpy(GUI_String_1, str_Personality);  // "Personality:"
+        stu_strcpy(temp_string1, str_Personality);  // "Personality:"
 
-        stu_strcat(GUI_String_1, space_string);
+        stu_strcat(temp_string1, space_string);
 
-        stu_strcat(GUI_String_1, _personality_type_names[_players[mirror_screen_player_idx].Personality]);
+        stu_strcat(temp_string1, _personality_type_names[_players[mirror_screen_player_idx].Personality]);
 
-        Print((mirror_start_x + 59), (mirror_start_y + 41), GUI_String_1);
+        Print((mirror_start_x + 59), (mirror_start_y + 41), temp_string1);
 
         _help_entries[16].help_idx = (_players[mirror_screen_player_idx].Personality + HLP_MANIACAL);
         _help_entries[16].x1 = (mirror_start_x + 59);
@@ -382,13 +379,13 @@ void Mirror_Screen_Draw(void)
         _help_entries[16].x2 = (mirror_start_x + 159);
         _help_entries[16].y2 = (mirror_start_y + 48);
 
-        stu_strcpy(GUI_String_1, str_Objective);  // "Objective:"
+        stu_strcpy(temp_string1, str_Objective);  // "Objective:"
 
-        stu_strcat(GUI_String_1, space_string);
+        stu_strcat(temp_string1, space_string);
 
-        stu_strcat(GUI_String_1, _objective_type_names[_players[mirror_screen_player_idx].Objective]);
+        stu_strcat(temp_string1, _objective_type_names[_players[mirror_screen_player_idx].Objective]);
 
-        Print((mirror_start_x + 59), (mirror_start_y + 49), GUI_String_1);
+        Print((mirror_start_x + 59), (mirror_start_y + 49), temp_string1);
 
         _help_entries[17].help_idx = (_players[mirror_screen_player_idx].Objective + HLP_PRAGMATIST);
         _help_entries[17].x1 = (mirror_start_x + 59);
@@ -436,7 +433,7 @@ void Mirror_Screen_Draw(void)
     _help_entries[12].help_idx = ST_UNDEFINED;
     _help_entries[13].help_idx = ST_UNDEFINED;
 
-    stu_strcpy(GUI_String_1, str_empty_string__ovr074);
+    stu_strcpy(temp_string1, str_empty_string__ovr074);
 
     wizard_special_abilities_count = 0;
 
@@ -459,39 +456,36 @@ void Mirror_Screen_Draw(void)
 
         Set_Font_Spacing_Width(1);
 
-        stu_strcpy(GUI_String_1, str_empty_string__ovr074);
+        stu_strcpy(temp_string1, str_empty_string__ovr074);
 
         line_x_start = (mirror_start_x + 13);
         line_x = line_x_start;
         line_y = (mirror_start_y + 111);
 
-        if(wizard_special_abilities_count > 5)
-        {
-            line_y -= 2;
-        }
+        if(wizard_special_abilities_count > 5) { line_y -= 2; }
 
         var_4 = 0;
 
         for(itr = 0; itr < wizard_special_abilities_count; itr++)
         {
-            stu_strcpy(GUI_String_1, _wizard_abilities_names[wizard_special_abilities_index[itr]]);
+            stu_strcpy(temp_string1, _wizard_abilities_names[wizard_special_abilities_index[itr]]);
 
             if((itr + 1) != wizard_special_abilities_count)
             {
                 if((itr + 2) == wizard_special_abilities_count)
                 {
-                    stu_strcat(GUI_String_1, space_string);
-                    stu_strcat(GUI_String_1, mirror_screen_abilities_list_and);
+                    stu_strcat(temp_string1, space_string);
+                    stu_strcat(temp_string1, mirror_screen_abilities_list_and);
                 }
                 else
                 {
-                    stu_strcat(GUI_String_1, mirror_screen_abilities_list_comma);
+                    stu_strcat(temp_string1, mirror_screen_abilities_list_comma);
                 }
 
-                stu_strcat(GUI_String_1, space_string);
+                stu_strcat(temp_string1, space_string);
             }
 
-            string_width = Get_String_Width(GUI_String_1);
+            string_width = Get_String_Width(temp_string1);
 
             if((line_x + string_width) > (line_x_start + 155))
             {
@@ -499,7 +493,7 @@ void Mirror_Screen_Draw(void)
                 line_y += 7;
             }
 
-            Print(line_x, line_y, GUI_String_1);
+            Print(line_x, line_y, temp_string1);
 
             /* OGBUG  (#488) ability help goes to entries 8 + itr: a 7th or later ability (itr >= 6) overwrites entries 14 .. 17, the Relations / Treaties / Personality / Objective help set above */
             _help_entries[(8 + itr)].x1 = line_x;
@@ -510,7 +504,7 @@ void Mirror_Screen_Draw(void)
 
             line_x += (string_width + 1);
 
-            stu_strcpy(GUI_String_1, str_empty_string__ovr074);
+            stu_strcpy(temp_string1, str_empty_string__ovr074);
 
         }
 
@@ -530,24 +524,20 @@ void Mirror_Screen_Draw(void)
     {
         hero_unit_idx = _players[mirror_screen_player_idx].Heroes[itr].unit_idx;
 
-        if(
-            (hero_unit_idx > ST_UNDEFINED)
-            &&
-            (_UNITS[hero_unit_idx].owner_idx != ST_UNDEFINED)
-        )
+        if((hero_unit_idx > ST_UNDEFINED) && (_UNITS[hero_unit_idx].owner_idx != ST_UNDEFINED))
         {
 
-            stu_strcpy(GUI_String_1, _players[mirror_screen_player_idx].Heroes[itr].name);
+            stu_strcpy(temp_string1, _players[mirror_screen_player_idx].Heroes[itr].name);
 
-            stu_strcat(GUI_String_1, space_string);
+            stu_strcat(temp_string1, space_string);
 
-            stu_strcat(GUI_String_1, str_The);
+            stu_strcat(temp_string1, str_The);
 
-            stu_strcat(GUI_String_1, space_string);
+            stu_strcat(temp_string1, space_string);
 
-            stu_strcat(GUI_String_1, *_unit_type_table[_UNITS[hero_unit_idx].type].name);
+            stu_strcat(temp_string1, *_unit_type_table[_UNITS[hero_unit_idx].type].name);
 
-            Print((mirror_start_x + 13), (mirror_start_y + 142 + (wizard_hero_count * 8)), GUI_String_1);
+            Print((mirror_start_x + 13), (mirror_start_y + 142 + (wizard_hero_count * 8)), temp_string1);
 
             wizard_hero_count++;
 
@@ -558,19 +548,19 @@ void Mirror_Screen_Draw(void)
 }
 
 
-// WZD o74p03
-void Mirror_Screen_Load(void)
+// WZD o074p03
+void Load_Mirror_Screen(void)
 {
     int16_t realm_first_book = 0;  /* asm: var_4 */
     int16_t book_variant = 0;  /* asm: var_2 */
-    int16_t itr = 0;  // _SI_
-    int16_t itr_realms = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t itr_realms = 0;
     int16_t lilwiz_lbx_entry_num = 0;  // DNE in Dasm;
-    GUI_String_1 = (char *)Near_Allocate_First(100);
-    GUI_String_2 = (char *)Near_Allocate_Next(20);
+    temp_string1 = (char *)Allocate_First_Block_Near(100);
+    temp_string2 = (char *)Allocate_Next_Block_Near(20);
 
-    // mirror_screen_bookshelf_icon_segs = Near_Allocate_Next(40);  // 20 * 2-byte 16-bit pointer
-    mirror_screen_bookshelf_icon_segs = (SAMB_ptr *)Near_Allocate_Next(20 * sizeof(unsigned char *));  // 20 * 4-byte 64-bit pointer
+    // mirror_screen_bookshelf_icon_segs = Allocate_Next_Block_Near(40);  // 20 * 2-byte 16-bit pointer
+    mirror_screen_bookshelf_icon_segs = (SAMB_ptr *)Allocate_Next_Block_Near(20 * sizeof(unsigned char *));  // 20 * 4-byte 64-bit pointer
 
     // LILWIZ.LBX, {0, ..., 69}
     // {MERLE2, SHAMAN2, VOODOO2, EASTERN2, ARAB2, WHITEH2, REDEYES2, LIZARD2, BARON2, BLOND2, GALEN2, HEDBAND2, AZTEC2, WITCH2}
@@ -581,9 +571,9 @@ void Mirror_Screen_Load(void)
     // LILWIZ.LBX,  02  MERLE2      purple
     // LILWIZ.LBX,  03  MERLE2      red
     // LILWIZ.LBX,  04  MERLE2      yellow
-    // lilwiz_gem_segs[0] = LBX_Reload(lilwiz_lbx_file__ovr074, ((_players[mirror_screen_player_idx].wizard_id * 5) + _players[mirror_screen_player_idx].banner_id), _screen_seg);
+    // lilwiz_gem_segs[0] = Far_Reload(lilwiz_lbx_file__ovr074, ((_players[mirror_screen_player_idx].wizard_id * 5) + _players[mirror_screen_player_idx].banner_id), _screen_seg);
     lilwiz_lbx_entry_num = ((_players[mirror_screen_player_idx].wizard_id * 5) + _players[mirror_screen_player_idx].banner_id);
-    lilwiz_gem_segs[0] = LBX_Reload(lilwiz_lbx_file__ovr074, lilwiz_lbx_entry_num, _screen_seg);
+    lilwiz_gem_segs[0] = Far_Reload(lilwiz_lbx_file__ovr074, lilwiz_lbx_entry_num, _screen_seg);
 
     // MAGIC.LBX, 033   BOOKS       green book 1
     // MAGIC.LBX, 034   BOOKS       green book 2
@@ -605,12 +595,12 @@ void Mirror_Screen_Load(void)
     // MAGIC.LBX, 050   BOOKS       grey book 3
     for(itr = 0; itr < MIRROR_BOOK_PICTURE_COUNT; itr++)
     {
-        mirror_screen_book_segs[itr] = LBX_Reload_Next(magic_lbx_file__ovr074, (33 + itr), _screen_seg);
+        mirror_screen_book_segs[itr] = Far_Reload_Next(magic_lbx_file__ovr074, (33 + itr), _screen_seg);
     }
 
     for(itr = 0; itr < 15; itr++)
     {
-        magic_dipl_icon_segs[itr] = LBX_Reload_Next(magic_lbx_file__ovr074, (60 + itr), _screen_seg);
+        magic_dipl_icon_segs[itr] = Far_Reload_Next(magic_lbx_file__ovr074, (60 + itr), _screen_seg);
     }
 
     mirror_screen_bookshelf_icon_count = 0;

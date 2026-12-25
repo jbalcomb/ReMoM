@@ -19,7 +19,7 @@ Every other retort is **passive-only** from the AI's perspective: the AI never c
 
 ## Data model
 
-Retorts are stored as **named `int8_t` fields** in the player struct, offsets 0x64–0x75 *(verified: [MOM_DAT.h:1467-1484](../../MoX/src/MOM_DAT.h#L1467-L1484))* — `alchemy`, `warlord`, `chaos_mastery`, `nature_mastery`, `sorcery_mastery`, `infernal_power`, `divine_power`, `sage_master`, `channeler`, `myrran`, `archmage`, `mana_focusing`, `node_mastery`, `famous`, `runemaster`, `conjurer`, `charismatic`, `artificer`. The `wsa_*` enum ([NewGame.h:69-91](../../MoM/src/NewGame.h#L69-L91)) is used only during **wizard creation/init** ([NewGame.c](../../MoM/src/NewGame.c), [INITGAME.c](../../MoM/src/INITGAME.c)); runtime effect code reads the named fields directly.
+Retorts are stored as **named `int8_t` fields** in the player struct, offsets 0x64–0x75 *(verified: [MOM_DAT.h:1458-1475](../../MoX/src/MOM_DAT.h#L1458-L1475))* — `alchemy`, `warlord`, `chaos_mastery`, `nature_mastery`, `sorcery_mastery`, `infernal_power`, `divine_power`, `sage_master`, `channeler`, `myrran`, `archmage`, `mana_focusing`, `node_mastery`, `famous`, `runemaster`, `conjurer`, `charismatic`, `artificer`. The `wsa_*` enum ([NewGame.h:69-91](../../MoM/src/NewGame.h#L69-L91)) is used only during **wizard creation/init** ([NewGame.c](../../MoM/src/NewGame.c), [INITGAME.c](../../MoM/src/INITGAME.c)); runtime effect code reads the named fields directly.
 
 ## Methodology (per retort)
 
@@ -88,7 +88,7 @@ Bug taxonomy follows the project convention: **OGBUG/B** = faithful-to-disassemb
 ### 1 — Warlord (`warlord`)  · passive
 
 **Effect.** All your units are built one experience level higher (+1 `Level`).
-**Where.** [CITYCALC.c:1293-1296](../../MoM/src/CITYCALC.c#L1293-L1296) (`Calc_Unit_Level` adds +1 for a warlord owner); starting units also get it at map gen ([MAPGEN.c:6983](../../MoM/src/MAPGEN.c#L6983)).
+**Where.** [CITYCALC.c:1293-1296](../../MoM/src/CITYCALC.c#L1293-L1296) (`Calc_Unit_Level` adds +1 for a warlord owner); starting units also get it at map gen ([MAPGEN.c:6977](../../MoM/src/MAPGEN.c#L6977)).
 **AI usage.** Passive — the AI never checks `warlord`; its units simply come out a level higher, exactly as the human's do. Combines with the `Crusade` global.
 **Bugs.** None at these sites.
 
@@ -98,7 +98,7 @@ These three are structurally identical, each acting only on its own realm. **Fou
 1. **Research +15%** in-realm — [CITYCALC.c:1059-1089](../../MoM/src/CITYCALC.c#L1059-L1089) (Nature 1059, Sorcery 1070, Chaos 1081).
 2. **Casting cost −15%** in-realm — [NEXTTURN.c:1238-1260](../../MoM/src/NEXTTURN.c#L1238-L1260) (Nature 1240, Sorcery 1248, Chaos 1256).
 3. **Node power ×2** for that realm's nodes — [CITYCALC.c:190-192](../../MoM/src/CITYCALC.c#L190-L192).
-4. **Dispel resistance ×2** — your spells of that realm are twice as hard to dispel, via `Calculate_Dispel_Difficulty` [OverSpel.c:186-211](../../MoM/src/OverSpel.c#L186-L211) (adds +1 to a multiplier that starts at 1).
+4. **Dispel resistance ×2** — your spells of that realm are twice as hard to dispel, via `Calculate_Dispel_Difficulty` [OverSpel.c:184-209](../../MoM/src/OverSpel.c#L184-L209) (adds +1 to a multiplier that starts at 1).
 
 **AI usage.** Passive across the board — no AI code branches on any mastery. The AI's spell-cost, research, node income, and dispel-resistance numbers are all silently improved. Because the masteries reduce *casting cost*, they indirectly let the AI's generic spell-selection logic afford more/bigger casts, but there is no mastery-aware decision.
 **Bugs.** None at these sites. Note the dispel-resistance multiplier is **additive** with Archmage (mastery +1, archmage +1 → ×3), not multiplicative — faithful to the OG formula, not a bug.
@@ -106,7 +106,7 @@ These three are structurally identical, each acting only on its own realm. **Fou
 ### 5–6 — Infernal Power / Divine Power (`infernal_power`, `divine_power`)  · passive
 
 **Effect.** Religious buildings (Shrine/Temple/Parthenon/Cathedral) produce **+50% Power** and give **+50% unrest pacification**. In the code the two retorts are checked together and grant the *same* bonus.
-**Where.** Power: [CITYCALC.c:2318-2325](../../MoM/src/CITYCALC.c#L2318-L2325) (`building_magic_power_modifier` 100→150). Pacification: [CITYCALC.c:3614-3621](../../MoM/src/CITYCALC.c#L3614-L3621) (`Pacify_Religion += Pacify_Religion/2`).
+**Where.** Power: [CITYCALC.c:2318-2325](../../MoM/src/CITYCALC.c#L2318-L2325) (`building_magic_power_modifier` 100→150). Pacification: [CITYCALC.c:3613-3620](../../MoM/src/CITYCALC.c#L3613-L3620) (`Pacify_Religion += Pacify_Religion/2`).
 **AI usage.** Passive — the AI's religious cities just yield more power and less unrest. (The gameplay difference between the two retorts — Divine Power ties to Life books, Infernal Power to Death books — is a wizard-creation prerequisite, not a runtime branch here.)
 **Bugs.** None at these sites.
 
@@ -122,8 +122,8 @@ These three are structurally identical, each acting only on its own realm. **Fou
 **Effect.** (1) Spell (enchantment) upkeep halved; (2) no distance penalty when casting combat spells away from the fortress; (3) faster/cheaper combat casting.
 **Where.**
 - Enchantment upkeep −50%: [CITYCALC.c:557-562](../../MoM/src/CITYCALC.c#L557-L562).
-- Combat-cast distance penalty removed (`distance = 2`): [Combat.c:13970-13973](../../MoM/src/Combat.c#L13970-L13973).
-- Force-disband-summons pressure halved (`Channeler_Divisor = 2`): [NEXTTURN.c:2788-2795](../../MoM/src/NEXTTURN.c#L2788-L2795).
+- Combat-cast distance penalty removed (`distance = 2`): [Combat.c:13951-13954](../../MoM/src/Combat.c#L13951-L13954).
+- Force-disband-summons pressure halved (`Channeler_Divisor = 2`): [NEXTTURN.c:2786-2793](../../MoM/src/NEXTTURN.c#L2786-L2793).
 **AI usage — active.** In `AI_Select_Spell_Group`, Channeler (or Conjurer) multiplies the **Summoning group weight** `modifiers[1]` by 1.5 ([AISPELL.c:552-554](../../MoM/src/AISPELL.c#L552-L554); group dispatched at [351](../../MoM/src/AISPELL.c#L351)). So a Channeler AI is measurably biased toward summoning — sensible, since its summons are cheaper to keep and it casts combat spells without the distance tax.
 **Bugs.** None at these sites.
 
@@ -139,8 +139,8 @@ These three are structurally identical, each acting only on its own realm. **Fou
 **Effect.** +10 base casting skill; +50% skill growth from power invested in skill; your spells twice as hard to dispel.
 **Where.**
 - +10 base skill: [NEXTTURN.c:1151-1153](../../MoM/src/NEXTTURN.c#L1151-L1153) (`Player_Base_Casting_Skill`).
-- +50% skill growth: [NEXTTURN.c:2432-2434](../../MoM/src/NEXTTURN.c#L2432-L2434) (`skill_income * 3 / 2`).
-- Dispel resistance +1 multiplier: [OverSpel.c:213-218](../../MoM/src/OverSpel.c#L213-L218).
+- +50% skill growth: [NEXTTURN.c:2430-2432](../../MoM/src/NEXTTURN.c#L2430-L2432) (`skill_income * 3 / 2`).
+- Dispel resistance +1 multiplier: [OverSpel.c:210-215](../../MoM/src/OverSpel.c#L210-L215).
 - Inverse skill computation backs out the +10: [Spells129.c:136-138](../../MoM/src/Spells129.c#L136-L138).
 **AI usage.** Passive — the AI's higher skill and faster skill growth flow through the shared formulas; no archmage-aware branch. Indirectly potent for the AI because a higher casting-skill cap lets its spell-selection logic cast more per turn/combat.
 **Bugs.** None at these sites (the additive stacking with masteries is OG-faithful, noted in §2–4).
@@ -155,15 +155,15 @@ These three are structurally identical, each acting only on its own realm. **Fou
 ### 12 — Node Mastery (`node_mastery`)  · passive
 
 **Effect.** (1) Power from **all** nodes ×2; (2) in node battles you are not restricted by the node's realm aura.
-**Where.** Node power ×2 for any node type: [CITYCALC.c:193](../../MoM/src/CITYCALC.c#L193). Combat aura unrestricted (`Target_X = ST_UNDEFINED`): [Combat.c:12885-12894](../../MoM/src/Combat.c#L12885-L12894).
+**Where.** Node power ×2 for any node type: [CITYCALC.c:193](../../MoM/src/CITYCALC.c#L193). Combat aura unrestricted (`Target_X = ST_UNDEFINED`): [Combat.c:12866-12875](../../MoM/src/Combat.c#L12866-L12875).
 **AI usage.** Passive. Note the node bonus **stacks multiplicatively** with a matching realm mastery: a Chaos node owned by a wizard with both Chaos Mastery and Node Mastery is ×2 (mastery) × ×2 (node mastery) = **×4** ([CITYCALC.c:191](../../MoM/src/CITYCALC.c#L191) then [193](../../MoM/src/CITYCALC.c#L193)). The AI benefits automatically; its node-meld logic (`AI_Stacks_Do_Meld`) doesn't weigh the retort.
 **Bugs.** None at these sites.
 
 ### 13 — Famous (`famous`)  · passive (partly human-only)
 
 **Effect.** +Fame each turn; roughly double the chance of item / mercenary / hero offers.
-**Where.** Offer-chance doubling in the offers loop: item [NEXTTURN.c:3394-3397](../../MoM/src/NEXTTURN.c#L3394-L3397), mercenary [3431-3434](../../MoM/src/NEXTTURN.c#L3431-L3434), hero [3493-3496](../../MoM/src/NEXTTURN.c#L3493-L3496). Hero battle-unit upkeep zeroed for a famous owner: [Combat.c:17525-17532](../../MoM/src/Combat.c#L17525-L17532) (shared with the Noble hero ability).
-**AI usage.** Passive — but with an important asymmetry: the **item (magic-item merchant) offer block is guarded by `HUMAN_PLAYER_IDX`** ([NEXTTURN.c:3390](../../MoM/src/NEXTTURN.c#L3390)), so the AI *never* receives random item offers and Famous's item-offer doubling is **human-only**. The mercenary and hero offer doublings *do* apply to the AI, feeding its `AI_Accept_Mercenaries` / `AI_Accept_Hero` decisions.
+**Where.** Offer-chance doubling in the offers loop: item [NEXTTURN.c:3390-3393](../../MoM/src/NEXTTURN.c#L3390-L3393), mercenary [3427-3430](../../MoM/src/NEXTTURN.c#L3427-L3430), hero [3489-3492](../../MoM/src/NEXTTURN.c#L3489-L3492). Hero battle-unit upkeep zeroed for a famous owner: [Combat.c:17505-17512](../../MoM/src/Combat.c#L17505-L17512) (shared with the Noble hero ability).
+**AI usage.** Passive — but with an important asymmetry: the **item (magic-item merchant) offer block is guarded by `HUMAN_PLAYER_IDX`** ([NEXTTURN.c:3386](../../MoM/src/NEXTTURN.c#L3386)), so the AI *never* receives random item offers and Famous's item-offer doubling is **human-only**. The mercenary and hero offer doublings *do* apply to the AI, feeding its `AI_Accept_Mercenaries` / `AI_Accept_Hero` decisions.
 **Bugs.** None at these sites, but the human-only item-offer path means Famous is **worth less to the AI than to the human** — a structural limitation, not a coding bug.
 
 ### 14 — Runemaster (`runemaster`)  · passive
@@ -172,10 +172,10 @@ These three are structurally identical, each acting only on its own realm. **Fou
 **Where.**
 - Arcane research +25%: [CITYCALC.c:1106-1108](../../MoM/src/CITYCALC.c#L1106-L1108).
 - Arcane casting cost −25%: [NEXTTURN.c:1278-1284](../../MoM/src/NEXTTURN.c#L1278-L1284).
-- Overland dispel ×2 on Disenchant and Disjunction: [OverSpel.c:1811-1816](../../MoM/src/OverSpel.c#L1811-L1816), [1848-1853](../../MoM/src/OverSpel.c#L1848-L1853).
-- Combat dispel ×3 (Dispel Magic True) / ×2 (disenchants): [Combat.c:12200](../../MoM/src/Combat.c#L12200), [12229](../../MoM/src/Combat.c#L12229).
+- Overland dispel ×2 on Disenchant and Disjunction: [OverSpel.c:1807-1812](../../MoM/src/OverSpel.c#L1807-L1812), [1844-1849](../../MoM/src/OverSpel.c#L1844-L1849).
+- Combat dispel ×3 (Dispel Magic True) / ×2 (disenchants): [Combat.c:12181](../../MoM/src/Combat.c#L12181), [12210](../../MoM/src/Combat.c#L12210).
 **AI usage.** Passive — the AI's dispels (overland `AITP_Disjunction`/Disenchant path and combat) are automatically stronger. Runemaster is **not** part of `Calculate_Dispel_Difficulty`, so it strengthens *your* dispels but does not make *your* spells harder to dispel (that's the masteries + Archmage).
-**Bugs.** **OGBUG/BUGBUG note — [Combat.c:12190](../../MoM/src/Combat.c#L12190):** the combat Runemaster ×3 is gated on `spl_Dispel_Magic_True` only; a source comment flags that plain combat **Dispel Magic gets no Runemaster bonus**. Preserved. Impact on the AI: when the AI casts ordinary combat Dispel Magic it dispels at normal strength despite Runemaster, mildly under-using the retort.
+**Bugs.** **OGBUG/BUGBUG note — [Combat.c:12171](../../MoM/src/Combat.c#L12171):** the combat Runemaster ×3 is gated on `spl_Dispel_Magic_True` only; a source comment flags that plain combat **Dispel Magic gets no Runemaster bonus**. Preserved. Impact on the AI: when the AI casts ordinary combat Dispel Magic it dispels at normal strength despite Runemaster, mildly under-using the retort.
 
 ### 15 — Conjurer (`conjurer`)  · **ACTIVE**
 
@@ -191,12 +191,12 @@ These three are structurally identical, each acting only on its own realm. **Fou
 
 **Effect.** Positive diplomacy twice as effective, negative half as bad; heroes/mercenaries and item-merchant offers cost half.
 **Where.**
-- Diplomacy: positive value ×2, negative value ÷2 — [DIPLOMAC.c:3562-3578](../../MoM/src/DIPLOMAC.c#L3562-L3578).
-- Hero-hire cost ÷2 in the AI's own accept path: [HIRE.c:924-926](../../MoM/src/HIRE.c#L924-L926) (`AI_Accept_Hero`).
-- Hire cost ÷2 in the shared hire-cost routine: [CITYCALC.c:3024-3027](../../MoM/src/CITYCALC.c#L3024-L3027).
-- Item-merchant discount (human-only UI): [HIRE.c:258](../../MoM/src/HIRE.c#L258), [NEXTTURN.c:3416](../../MoM/src/NEXTTURN.c#L3416).
+- Diplomacy: positive value ×2, negative value ÷2 — [DIPLOMAC.c:3551-3567](../../MoM/src/DIPLOMAC.c#L3551-L3567).
+- Hero-hire cost ÷2 in the AI's own accept path: [HIRE.c:923-925](../../MoM/src/HIRE.c#L923-L925) (`AI_Accept_Hero`).
+- Hire cost ÷2 in the shared hire-cost routine: [CITYCALC.c:3023-3026](../../MoM/src/CITYCALC.c#L3023-L3026).
+- Item-merchant discount (human-only UI): [HIRE.c:257](../../MoM/src/HIRE.c#L257), [NEXTTURN.c:3412](../../MoM/src/NEXTTURN.c#L3412).
 **AI usage.** Mostly passive, but the AI's diplomacy engine and hero/merc affordability *do* consume the retort (its hire costs are halved, its diplomatic deltas scaled). No strategic "because I'm charismatic" branch.
-**Bugs.** **OGBUG — [CITYCALC.c:3016-3027](../../MoM/src/CITYCALC.c#L3016-L3027) (drake178: "wrong order of operations"):** the affordability test `gold_reserve < Total_Cost` runs **before** the Charismatic ÷2 discount is applied, so a hire that would be affordable *at half price* can be rejected on the full price. This block is **not** human-gated (`if(player_idx != HUMAN_PLAYER_IDX)` follows at [3029](../../MoM/src/CITYCALC.c#L3029)), so it degrades the AI's Charismatic hero/merc hiring too — the AI under-hires relative to what Charismatic should allow. Preserved as faithful-to-disassembly.
+**Bugs.** **OGBUG — [CITYCALC.c:3015-3026](../../MoM/src/CITYCALC.c#L3015-L3026) (drake178: "wrong order of operations"):** the affordability test `gold_reserve < Total_Cost` runs **before** the Charismatic ÷2 discount is applied, so a hire that would be affordable *at half price* can be rejected on the full price. This block is **not** human-gated (`if(player_idx != HUMAN_PLAYER_IDX)` follows at [3028](../../MoM/src/CITYCALC.c#L3028)), so it degrades the AI's Charismatic hero/merc hiring too — the AI under-hires relative to what Charismatic should allow. Preserved as faithful-to-disassembly.
 
 ### 17 — Artificer (`artificer`)  · **ACTIVE**
 
@@ -212,9 +212,9 @@ These three are structurally identical, each acting only on its own realm. **Fou
 | Retort | Bug | Site | Type | Impact on AI |
 | --- | --- | --- | --- | --- |
 | Alchemy | `=` should be `+=` in Spell-of-Return conversion; existing mana overwritten | [AIDUDES.c:1715/1719](../../MoM/src/AIDUDES.c#L1715-L1719) | OGBUG | Minor — returning AI loses any banked mana (usually ~0) |
-| Charismatic | Discount applied *after* affordability check (wrong order of ops) | [CITYCALC.c:3016-3027](../../MoM/src/CITYCALC.c#L3016-L3027) | OGBUG | Real — AI under-hires heroes/mercs it could afford at half price; not human-gated |
-| Runemaster | Plain combat Dispel Magic gets no Runemaster ×-bonus (only Dispel Magic True) | [Combat.c:12190-12202](../../MoM/src/Combat.c#L12190-L12202) | OGBUG (flagged) | Minor — AI's ordinary combat dispels are weaker than the retort implies |
-| Famous | Random **item** offers are human-only | [NEXTTURN.c:3390](../../MoM/src/NEXTTURN.c#L3390) | Asymmetry (not a code bug) | Structural — Famous is worth less to the AI (no item offers); merc/hero offers still apply |
+| Charismatic | Discount applied *after* affordability check (wrong order of ops) | [CITYCALC.c:3015-3026](../../MoM/src/CITYCALC.c#L3015-L3026) | OGBUG | Real — AI under-hires heroes/mercs it could afford at half price; not human-gated |
+| Runemaster | Plain combat Dispel Magic gets no Runemaster ×-bonus (only Dispel Magic True) | [Combat.c:12171-12183](../../MoM/src/Combat.c#L12171-L12183) | OGBUG (flagged) | Minor — AI's ordinary combat dispels are weaker than the retort implies |
+| Famous | Random **item** offers are human-only | [NEXTTURN.c:3386](../../MoM/src/NEXTTURN.c#L3386) | Asymmetry (not a code bug) | Structural — Famous is worth less to the AI (no item offers); merc/hero offers still apply |
 
 All are preserved OG behavior (no reconstruction-error "R" bugs found at retort sites). None should be "fixed" in the baseline per project policy; they are documented for behavior-accuracy.
 

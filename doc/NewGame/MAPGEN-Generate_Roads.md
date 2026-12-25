@@ -13,7 +13,7 @@ Init_New_Game()
 
 | Function | Location | Role |
 |---|---|---|
-| `Generate_Roads` | [MAPGEN.c:6017-6172](../../MoM/src/MAPGEN.c#L6017-L6172) | Builds the starting road network: clears map-square flags for the plane, then for each near, same-landmass neutral-city pair lays a road along `Path_Wrap` (rejecting ocean/shore paths), and finally flags every city square as road. |
+| `Generate_Roads` | [MAPGEN.c:6011-6166](../../MoM/src/MAPGEN.c#L6011-L6166) | Builds the starting road network: clears map-square flags for the plane, then for each near, same-landmass neutral-city pair lays a road along `Path_Wrap` (rejecting ocean/shore paths), and finally flags every city square as road. |
 
 ## Purpose
 
@@ -23,7 +23,7 @@ both are neutral, on the target plane, on the same landmass, and within range �
 paths between them and, if the path avoids water, sets `MSF_ROAD` on each square
 (`MSF_EROAD` too on Myrror). A final pass marks each city's own square as road.
 
-**RNG-neutral: zero `Random()` calls** ([6017-6172](../../MoM/src/MAPGEN.c#L6017-L6172)); `Path_Wrap` and `Range` are deterministic. Does not affect new-game `Random()` alignment.
+**RNG-neutral: zero `Random()` calls** ([6011-6166](../../MoM/src/MAPGEN.c#L6011-L6166)); `Path_Wrap` and `Range` are deterministic. Does not affect new-game `Random()` alignment.
 
 ## How it's reached
 
@@ -33,12 +33,12 @@ paths between them and, if the path avoids water, sets `MSF_ROAD` on each square
 
 ## How it works
 
-1. **Clear flags** ([6036-6042](../../MoM/src/MAPGEN.c#L6036-L6042)) — `wy/wx` over the full map, `SET_MAP_SQUARE_FLAG(...,0)`.
-2. **City-pair loops** ([6043-6122](../../MoM/src/MAPGEN.c#L6043-L6122)) — `src_city_idx` × `dst_city_idx > src`. A pair is skipped (B1) unless: both on plane `wp`, both `NEUTRAL_PLAYER_IDX`, same landmass, and `Range < 11`.
-   - `path_length = Path_Wrap(src, dst, &path_wx_array, &path_wy_array, WORLD_WIDTH)` ([6067](../../MoM/src/MAPGEN.c#L6067)).
-   - **Validity scan** ([6072-6106](../../MoM/src/MAPGEN.c#L6072-L6106)) — walk the path (indices `0 .. path_length-2`); mark `reject` if any square is shore (`tt_Shore1_Fst..tt_Shore1_Lst`), ocean (`tt_Ocean`), or in the two extra ranges (B2).
-   - **Lay road** ([6107-6120](../../MoM/src/MAPGEN.c#L6107-L6120)) — if valid, `|= MSF_ROAD` per square; `|= MSF_EROAD` on Myrror.
-3. **Per-city road flag** ([6125-6168](../../MoM/src/MAPGEN.c#L6125-L6168)) — for **every** city (B3), `|= MSF_ROAD` at the city's own square; on Myrror, `|= MSF_EROAD` at the **stale** `(wx,wy)` (B4).
+1. **Clear flags** ([6030-6036](../../MoM/src/MAPGEN.c#L6030-L6036)) — `wy/wx` over the full map, `SET_MAP_SQUARE_FLAG(...,0)`.
+2. **City-pair loops** ([6037-6116](../../MoM/src/MAPGEN.c#L6037-L6116)) — `src_city_idx` × `dst_city_idx > src`. A pair is skipped (B1) unless: both on plane `wp`, both `NEUTRAL_PLAYER_IDX`, same landmass, and `Range < 11`.
+   - `path_length = Path_Wrap(src, dst, &path_wx_array, &path_wy_array, WORLD_WIDTH)` ([6061](../../MoM/src/MAPGEN.c#L6061)).
+   - **Validity scan** ([6066-6100](../../MoM/src/MAPGEN.c#L6066-L6100)) — walk the path (indices `0 .. path_length-2`); mark `reject` if any square is shore (`tt_Shore1_Fst..tt_Shore1_Lst`), ocean (`tt_Ocean`), or in the two extra ranges (B2).
+   - **Lay road** ([6101-6114](../../MoM/src/MAPGEN.c#L6101-L6114)) — if valid, `|= MSF_ROAD` per square; `|= MSF_EROAD` on Myrror.
+3. **Per-city road flag** ([6119-6162](../../MoM/src/MAPGEN.c#L6119-L6162)) — for **every** city (B3), `|= MSF_ROAD` at the city's own square; on Myrror, `|= MSF_EROAD` at the **stale** `(wx,wy)` (B4).
 
 ## Verification against the asm
 
@@ -60,10 +60,10 @@ identical values (verified against `MAGIC.inc`):
 
 ## OG bugs preserved (do **not** "fix" in baseline ReMoM)
 
-- **B1 — `Range < 11` instead of `Delta_XY_With_Wrap`** ([6062](../../MoM/src/MAPGEN.c#L6062)). The proximity test uses `Range` (no world-wrap); faithful.
-- **B2 — validity-scan range should start at `$C5`** ([6088](../../MoM/src/MAPGEN.c#L6088)). The third exclusion batch begins at `_Shore00001R10` rather than `$C5`; harmless (none of those tiles exist at this stage), faithful.
-- **B3 — final loop ignores `wp` and flags every city** ([6123](../../MoM/src/MAPGEN.c#L6123)). The per-city road pass has no plane filter, so both planes' cities get `MSF_ROAD` on each call. Faithful.
-- **B4 — Myrror Enchanted-Road write uses stale `(wx,wy)`, not city coords** ([6147-6166](../../MoM/src/MAPGEN.c#L6147-L6166)). The `wp==MYRROR` branch `|= MSF_EROAD` at the leftover `(wx,wy)` (and param `wp`), not the city's square — so town roads on Myrror never get the enchant, and the write lands on whatever square `(wx,wy)` last held. Faithful.
+- **B1 — `Range < 11` instead of `Delta_XY_With_Wrap`** ([6056](../../MoM/src/MAPGEN.c#L6056)). The proximity test uses `Range` (no world-wrap); faithful.
+- **B2 — validity-scan range should start at `$C5`** ([6082](../../MoM/src/MAPGEN.c#L6082)). The third exclusion batch begins at `_Shore00001R10` rather than `$C5`; harmless (none of those tiles exist at this stage), faithful.
+- **B3 — final loop ignores `wp` and flags every city** ([6117](../../MoM/src/MAPGEN.c#L6117)). The per-city road pass has no plane filter, so both planes' cities get `MSF_ROAD` on each call. Faithful.
+- **B4 — Myrror Enchanted-Road write uses stale `(wx,wy)`, not city coords** ([6141-6160](../../MoM/src/MAPGEN.c#L6141-L6160)). The `wp==MYRROR` branch `|= MSF_EROAD` at the leftover `(wx,wy)` (and param `wp`), not the city's square — so town roads on Myrror never get the enchant, and the write lands on whatever square `(wx,wy)` last held. Faithful.
 
 ### B4 OOB, backed by the static pool
 
@@ -87,5 +87,5 @@ that padding**.)* Seed 12345 dodges this (its loops leave `(43,9)`); other seeds
 
 - `C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\MAGIC\ovr051\Generate_Roads.asm` — IDA Pro 5.5 disassembly (authority); `Path_Wrap` call (`loc_4BBC8`), validity scan (`loc_4BBF9`), stale-coord EROAD write (`loc_4BF0F` region).
 - [MAPGEN.c:578-579](../../MoM/src/MAPGEN.c#L578-L579) — call sites.
-- [ALLOC.c:157](../../MoM/src/ALLOC.c#L157) / [STU_WRLD.c:1711](../../STU/src/STU_WRLD.c#L1711) — the `_map_square_flags` allocation (B4 `+WORLD_WIDTH+1` padding retired in Phase 5a; pool-backed now).
+- [ALLOC.c:156](../../MoM/src/ALLOC.c#L156) / [STU_WRLD.c:1711](../../STU/src/STU_WRLD.c#L1711) — the `_map_square_flags` allocation (B4 `+WORLD_WIDTH+1` padding retired in Phase 5a; pool-backed now).
 - [MAPGEN-Generate_Terrain_Specials.md](MAPGEN-Generate_Terrain_Specials.md) — sibling pass with the same pool-backed OOB pattern.

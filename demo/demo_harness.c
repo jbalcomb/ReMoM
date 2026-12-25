@@ -160,7 +160,7 @@ int Demo_Load_Screen(const char * lbx, int entry, int palette_entry, int page)
 
     /* LBX loaders uppercase / strip the name in place, so pass a writable copy. */
     stu_strcpy(lbx_name, lbx);
-    picture = LBX_Load(lbx_name, (int16_t)entry);
+    picture = Farload(lbx_name, (int16_t)entry);
     if(picture == NULL)
     {
         return 0;
@@ -177,7 +177,7 @@ int Demo_Load_Screen(const char * lbx, int entry, int palette_entry, int page)
         /* Build the shading/remap tables for the current palette; without this, picture pixels that
            use remap indices (>= 233) decode to garbage "splotches" (the game calls this after
            Load_Palette during screen setup, e.g. Combat.c / LoadScr.c). */
-        Calculate_Remap_Colors();
+        Update_Glass_Remap_Colors();
     }
     Draw(0, 0, picture);
 
@@ -204,7 +204,7 @@ void * Demo_Lbx_Load(const char * lbx, int entry)
     }
 
     stu_strcpy(lbx_name, lbx);   /* writable copy; LBX loaders uppercase / strip the name in place */
-    return (void *)LBX_Load(lbx_name, (int16_t)entry);
+    return (void *)Farload(lbx_name, (int16_t)entry);
 }
 
 

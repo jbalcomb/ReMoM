@@ -53,9 +53,9 @@ restructured, or the marker left as prose and the claim hoisted to a `/* OGBUG: 
 
 ## B — no action (4)
 
-- [Combat.c:7690](../../MoM/src/Combat.c#L7690) in `Strategic_Combat_Allocate` — port work item, already `/* TODO: */`
-- [Combat.c:19728](../../MoM/src/Combat.c#L19728) in `Claim_EMS_Page_For_Figure_Set` — port work item, already `/* TODO: */`
-- [Combat.c:19739](../../MoM/src/Combat.c#L19739) in `Map_Tile_EMS_Page_As_Sandbox` — port work item, already `/* TODO: */`
+- [Combat.c:7672](../../MoM/src/Combat.c#L7672) in `Strategic_Combat_Allocate` — port work item, already `/* TODO: */`
+- [Combat.c:19708](../../MoM/src/Combat.c#L19708) in `Claim_EMS_Page_For_Figure_Set` — port work item, already `/* TODO: */`
+- [Combat.c:19719](../../MoM/src/Combat.c#L19719) in `Map_Tile_EMS_Page_As_Sandbox` — port work item, already `/* TODO: */`
 - [CMBTAI.c:1706](../../MoM/src/CMBTAI.c#L1706) in `Auto_Move_Unit` — port work item, already `/* TODO: */`
 
 ---

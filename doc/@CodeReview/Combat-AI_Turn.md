@@ -78,30 +78,30 @@ Auto_Do_Combat_Turn()
 | --- | --- | --- | --- | --- |
 | `Auto_Move_Unit` | [CMBTAI.c:1478](../../MoM/src/CMBTAI.c#L1478) | `ovr114/Auto_Move_Unit.asm` | 1,022 | **full body walk — faithful** |
 | `Do_Auto_Unit_Turn` | [CMBTAI.c:1369](../../MoM/src/CMBTAI.c#L1369) | `ovr114/Do_Auto_Unit_Turn.asm` | 229 | **full body walk — faithful** |
-| `Total_Ranged_Attack_Strength` | [Combat.c:15314](../../MoM/src/Combat.c#L15314) | `ovr124/Ranged_Attack_Strength.asm` | 58 | **full body walk — faithful** |
-| `Combat_Next_Turn` | [Combat.c:3727](../../MoM/src/Combat.c#L3727) | `ovr098/Combat_Next_Turn.asm` | 53 | **full body walk — D2** |
+| `Total_Ranged_Attack_Strength` | [Combat.c:15294](../../MoM/src/Combat.c#L15294) | `ovr124/Ranged_Attack_Strength.asm` | 58 | **full body walk — faithful** |
+| `Combat_Next_Turn` | [Combat.c:3713](../../MoM/src/Combat.c#L3713) | `ovr098/Combat_Next_Turn.asm` | 53 | **full body walk — D2** |
 | `AI_Execute_Unit_Action` | [CMBTAI.c:251](../../MoM/src/CMBTAI.c#L251) | `ovr114/AI_Execute_Unit_Action.asm` | 1,097 | **full body walk — faithful** |
 | `Choose_Target_And_Action` | [CMBTAI.c:1052](../../MoM/src/CMBTAI.c#L1052) | `ovr114/Choose_Target_And_Action.asm` | 844 | **full body walk — faithful** |
-| `Target_Unit_Value` | [Combat.c:13672](../../MoM/src/Combat.c#L13672) | `ovr122/Target_Unit_Value.asm` | 584 | **full body walk — faithful** |
+| `Target_Unit_Value` | [Combat.c:13653](../../MoM/src/Combat.c#L13653) | `ovr122/Target_Unit_Value.asm` | 584 | **full body walk — faithful** |
 | `AI_Set_Unit_Action_Mode` | [CMBTAI.c:892](../../MoM/src/CMBTAI.c#L892) | `ovr114/AI_BU_AssignAction.asm` | 418 | **full body walk — faithful** |
 | `Auto_Do_Combat_Turn` | [CMBTAI.c:694](../../MoM/src/CMBTAI.c#L694) | `ovr114/Auto_Do_Combat_Turn.asm` | 407 | **full body walk — faithful** |
 | `AI_Set_All_Action_Modes` | [CMBTAI.c:104](../../MoM/src/CMBTAI.c#L104) | `ovr114/AI_SetBasicAttacks__WIP.asm` | 368 | **full body walk — faithful** |
 | `AI_Stage_Point_For_Unit` | [CMBTAI.c:585](../../MoM/src/CMBTAI.c#L585) | `ovr114/AI_GetCombatRallyPt.asm` | 240 | **full body walk — faithful** |
-| `AI_Player_Mode` | [Combat.c:15709](../../MoM/src/Combat.c#L15709) | `ovr124/Get_Player_Mode.asm` | 182 | **full body walk — faithful** |
-| `AI_Retreat_Check` | [Combat.c:16414](../../MoM/src/Combat.c#L16414) | `ovr124/Retreat_Check.asm` | 107 | **full body walk — faithful** |
+| `AI_Player_Mode` | [Combat.c:15689](../../MoM/src/Combat.c#L15689) | `ovr124/Get_Player_Mode.asm` | 182 | **full body walk — faithful** |
+| `AI_Retreat_Check` | [Combat.c:16394](../../MoM/src/Combat.c#L16394) | `ovr124/Retreat_Check.asm` | 107 | **full body walk — faithful** |
 | `Sort_Battle_Units` | [CMBTAI.c:544](../../MoM/src/CMBTAI.c#L544) | `ovr114/Sort_Battle_Units.asm` | 102 | **full body walk — faithful** |
 
 ## What belongs here, and why
 
 This is the **AI combat turn**: everything that happens when one side is played by the computer, from posture decisions down to a single unit choosing whom to hit. The boundary is deciding and executing unit actions — not casting spells, and not the screen.
 
-The cohort is a closed tree with one entry point. `Auto_Do_Combat_Turn` has exactly one caller, [Combat.c:3666](../../MoM/src/Combat.c#L3666), inside `Auto_Cast_Spell_And_Do_Combat_Turn`. Below it every edge is internal and single-source: `AI_Execute_Unit_Action` is the only caller of `AI_Set_Unit_Action_Mode` (five sites, [CMBTAI.c:373](../../MoM/src/CMBTAI.c#L373) through [CMBTAI.c:509](../../MoM/src/CMBTAI.c#L509)), and `AI_Set_Unit_Action_Mode` is the only caller of `Choose_Target_And_Action` ([CMBTAI.c:969](../../MoM/src/CMBTAI.c#L969), [CMBTAI.c:921](../../MoM/src/CMBTAI.c#L921)). `AI_Set_All_Action_Modes`, `Sort_Battle_Units` and `AI_Stage_Point_For_Unit` are each called only from `Auto_Do_Combat_Turn`. All seven live in `ovr114` and in [CMBTAI.c](../../MoM/src/CMBTAI.c).
+The cohort is a closed tree with one entry point. `Auto_Do_Combat_Turn` has exactly one caller, [Combat.c:3652](../../MoM/src/Combat.c#L3652), inside `Auto_Cast_Spell_And_Do_Combat_Turn`. Below it every edge is internal and single-source: `AI_Execute_Unit_Action` is the only caller of `AI_Set_Unit_Action_Mode` (five sites, [CMBTAI.c:373](../../MoM/src/CMBTAI.c#L373) through [CMBTAI.c:509](../../MoM/src/CMBTAI.c#L509)), and `AI_Set_Unit_Action_Mode` is the only caller of `Choose_Target_And_Action` ([CMBTAI.c:969](../../MoM/src/CMBTAI.c#L969), [CMBTAI.c:921](../../MoM/src/CMBTAI.c#L921)). `AI_Set_All_Action_Modes`, `Sort_Battle_Units` and `AI_Stage_Point_For_Unit` are each called only from `Auto_Do_Combat_Turn`. All seven live in `ovr114` and in [CMBTAI.c](../../MoM/src/CMBTAI.c).
 
 `AI_Set_All_Action_Modes` and `AI_Stage_Point_For_Unit` carried checked tracker boxes before this review, but those recorded a rename verification only, not a fidelity review, which is why they are in scope here.
 
 ### What does *not* belong here
 
-- **`Auto_Cast_Spell_And_Do_Combat_Turn`** ([Combat.c:3652](../../MoM/src/Combat.c#L3652)), the caller. It is done-done in [Combat-Combat_Screen.md](Combat-Combat_Screen.md) and sits in `ovr098`, not `ovr114`. Its listing is named in the header block above for call-tree context only; it renders no verdict here. **Note:** the tracker still carries a second, stale row for it under its old name `AI_CMB_PlayTurn__WIP` with a wrong line number.
+- **`Auto_Cast_Spell_And_Do_Combat_Turn`** ([Combat.c:3638](../../MoM/src/Combat.c#L3638)), the caller. It is done-done in [Combat-Combat_Screen.md](Combat-Combat_Screen.md) and sits in `ovr098`, not `ovr114`. Its listing is named in the header block above for call-tree context only; it renders no verdict here. **Note:** the tracker still carries a second, stale row for it under its old name `AI_CMB_PlayTurn__WIP` with a wrong line number.
 - **`AI_Select_Combat_Spell`** and the rest of `ovr139`, owned by [Combat-Spell_Cast_AI_Select.md](Combat-Spell_Cast_AI_Select.md). The AI's spell choice is a separate layer that this one calls into.
 - **`Do_Auto_Unit_Turn`** and **`Auto_Move_Unit`** — the other two `ovr114` slots. They are the overland auto-move path and attribute to [Combat-Assign_Combat_Grids.md](Combat-Assign_Combat_Grids.md).
 - **`Set_Movement_Cost_Map`**, **`Combat_Move_Path_Find`**, **`Total_Ranged_Attack_Strength`**, **`Battle_Unit_Is_Within_City`**, **`Switch_Active_Battle_Unit`**, **`Assign_Combat_Grids`** — helpers with callers across several reviews.
@@ -114,7 +114,7 @@ None outstanding. Fourteen were raised during this review and all fourteen are f
 
 ## D2 — `Combat_Next_Turn` drops the `winner` local
 
-`Combat_Next_Turn.asm` opens `sub sp, 2` for a single slot IDA names `winner`, and asm:27-30 is `call j_Check_For_Winner / mov [bp+winner], ax / cmp [bp+winner], ST_UNDEFINED / jnz @@Done` — the result is stored to the slot and then compared *from memory*. That is the two-statement form, `winner = Check_For_Winner();` followed by `if (winner == ST_UNDEFINED)`. Production at [Combat.c:3758](../../MoM/src/Combat.c#L3758) collapses both into one expression and declares no local, so the frame has nothing in it. Behaviour is identical; the structure is not.
+`Combat_Next_Turn.asm` opens `sub sp, 2` for a single slot IDA names `winner`, and asm:27-30 is `call j_Check_For_Winner / mov [bp+winner], ax / cmp [bp+winner], ST_UNDEFINED / jnz @@Done` — the result is stored to the slot and then compared *from memory*. That is the two-statement form, `winner = Check_For_Winner();` followed by `if (winner == ST_UNDEFINED)`. Production at [Combat.c:3744](../../MoM/src/Combat.c#L3744) collapses both into one expression and declares no local, so the frame has nothing in it. Behaviour is identical; the structure is not.
 
 
 ### D1 - `AI_Stage_Point_For_Unit` adds a target-validity guard
@@ -192,25 +192,25 @@ Behaviour is unchanged on every path. Recorded because the target is 1:1 with th
 
 ## Verified faithful
 
-### `AI_Retreat_Check` ([Combat.c:16414](../../MoM/src/Combat.c#L16414), asm 107)
+### `AI_Retreat_Check` ([Combat.c:16394](../../MoM/src/Combat.c#L16394), asm 107)
 
 Faithful apart from R5.
 
-**What it decides.** Whether the computer concedes the battle. It is consulted once per `Check_For_Winner` call, behind a guard that makes it AI-only - [Combat.c:7335-7340](../../MoM/src/Combat.c#L7335-L7340) requires `_combat_remote_player != NEUTRAL_PLAYER_IDX`, no wizard city siege, and past turn one. A human player never reaches it.
+**What it decides.** Whether the computer concedes the battle. It is consulted once per `Check_For_Winner` call, behind a guard that makes it AI-only - [Combat.c:7317-7322](../../MoM/src/Combat.c#L7317-L7322) requires `_combat_remote_player != NEUTRAL_PLAYER_IDX`, no wizard city siege, and past turn one. A human player never reaches it.
 
-**It gives up immediately unless the level is 0.** asm:17-21 calls `AI_Player_Mode` and returns `ST_FALSE` unless the answer is 0 - [Combat.c:17110-17114](../../MoM/src/Combat.c#L17110-L17114). Everything below that line only runs at mode 0, which is why **R3 and R4 reach into this function**: R4 shifts the boundary between modes 2 and 3, and R3 can make `AI_Player_Mode` divide by zero instead of returning 5.
+**It gives up immediately unless the level is 0.** asm:17-21 calls `AI_Player_Mode` and returns `ST_FALSE` unless the answer is 0 - [Combat.c:17090-17094](../../MoM/src/Combat.c#L17090-L17094). Everything below that line only runs at mode 0, which is why **R3 and R4 reach into this function**: R4 shifts the boundary between modes 2 and 3, and R3 can make `AI_Player_Mode` divide by zero instead of returning 5.
 
 The listing calls it near - asm:17 is `call near ptr Get_Player_Mode`, both functions living in `ovr124`.
 
-**The tally accepts two statuses.** asm:32-40 is `status == bus_Active` **or** `status == bus_Uninvolved` - `jz` to the body on the first, `jnz` past on the second - so units that have not joined the fight still count as at risk. [Combat.c:17120](../../MoM/src/Combat.c#L17120).
+**The tally accepts two statuses.** asm:32-40 is `status == bus_Active` **or** `status == bus_Uninvolved` - `jz` to the body on the first, `jnz` past on the second - so units that have not joined the fight still count as at risk. [Combat.c:17100](../../MoM/src/Combat.c#L17100).
 
-**Three counters, one pass.** Every own-controlled unit increments `Risked_Unit_Count`; `Hero_Slot > -1` increments the DI hero tally at asm:62-64; and `(Abilities & UA_CREATEOUTPOST) || (Construction > 0)` increments `Builder_Count` at asm:71-81 - [Combat.c:17127-17141](../../MoM/src/Combat.c#L17127-L17141). The builder test is a genuine `||`: `jnz` **to** the increment on the ability bit, then `jle` past it on the Construction value.
+**Three counters, one pass.** Every own-controlled unit increments `Risked_Unit_Count`; `Hero_Slot > -1` increments the DI hero tally at asm:62-64; and `(Abilities & UA_CREATEOUTPOST) || (Construction > 0)` increments `Builder_Count` at asm:71-81 - [Combat.c:17107-17121](../../MoM/src/Combat.c#L17107-L17121). The builder test is a genuine `||`: `jnz` **to** the increment on the ability bit, then `jle` past it on the Construction value.
 
-**Two independent reasons to flee.** asm:89-90 is `or di, di` / `jg` - any hero at all - and asm:91-93 is `Risked_Unit_Count == Builder_Count`, i.e. nothing left but non-combatants. [Combat.c:17152](../../MoM/src/Combat.c#L17152) and [Combat.c:17147](../../MoM/src/Combat.c#L17147). Both fall into the shared `@@JmpDone_Return_TRUE` tail at asm:94, which is Borland's cross-jump; writing the two returns out separately is the correct reconstruction.
+**Two independent reasons to flee.** asm:89-90 is `or di, di` / `jg` - any hero at all - and asm:91-93 is `Risked_Unit_Count == Builder_Count`, i.e. nothing left but non-combatants. [Combat.c:17132](../../MoM/src/Combat.c#L17132) and [Combat.c:17127](../../MoM/src/Combat.c#L17127). Both fall into the shared `@@JmpDone_Return_TRUE` tail at asm:94, which is Borland's cross-jump; writing the two returns out separately is the correct reconstruction.
 
-**Ownership.** Its only caller, `Check_For_Winner` ([Combat.c:7288](../../MoM/src/Combat.c#L7288)), is **not** AI-specific and belongs with [Combat-Combat.md](Combat-Combat.md) - it answers "is this combat over" for both sides and is called from eleven sites across the screen loop and turn advance. The boundary between the two docs therefore cuts across that call edge, which is deliberate: `AI_Retreat_Check` is reached only from a function owned elsewhere, and nothing else calls it.
+**Ownership.** Its only caller, `Check_For_Winner` ([Combat.c:7270](../../MoM/src/Combat.c#L7270)), is **not** AI-specific and belongs with [Combat-Combat.md](Combat-Combat.md) - it answers "is this combat over" for both sides and is called from eleven sites across the screen loop and turn advance. The boundary between the two docs therefore cuts across that call edge, which is deliberate: `AI_Retreat_Check` is reached only from a function owned elsewhere, and nothing else calls it.
 
-### `AI_Player_Mode` ([Combat.c:15709](../../MoM/src/Combat.c#L15709), asm 182)
+### `AI_Player_Mode` ([Combat.c:15689](../../MoM/src/Combat.c#L15689), asm 182)
 
 Faithful apart from R3 and R4. **This one is not exclusive to the cohort** - see the ownership note below.
 
@@ -229,19 +229,19 @@ Faithful apart from R3 and R4. **This one is not exclusive to the cohort** - see
 
 Because 0, 1, 4 and 5 all demand whole-number ratios of 3 or more, **levels 2 and 3 are where most real battles sit** - which is why the `switch` in `AI_Set_All_Action_Modes` folds 0 and 1 into one arm and gives 2 an elaborate one of its own.
 
-drake178 labelled the six {Hopeless, Losing, Disadvantage, Advantage, Winning, Certain} and that naming is echoed in the tree at [Combat.c:16349](../../MoM/src/Combat.c#L16349), [Combat.c:17474](../../MoM/src/Combat.c#L17474) and [Combat.c:17508](../../MoM/src/Combat.c#L17508). **This review does not use those names** - "Advantage" for a band that includes being 1.5x outmatched is actively misleading. Levels are referred to by number throughout.
+drake178 labelled the six {Hopeless, Losing, Disadvantage, Advantage, Winning, Certain} and that naming is echoed in the tree at [Combat.c:16329](../../MoM/src/Combat.c#L16329), [Combat.c:17454](../../MoM/src/Combat.c#L17454) and [Combat.c:17488](../../MoM/src/Combat.c#L17488). **This review does not use those names** - "Advantage" for a band that includes being 1.5x outmatched is actively misleading. Levels are referred to by number throughout.
 
-**Frame - order matches.** `enemy_attack_strength` `-0Ah`, `own_attack_strength` `-8`, `effective_strength` `-6`, `Threat_Ratio_Level` `-4`, `enemy_effective_strength` `-2`, with `itr` in SI and `own_effective_strength` in DI. [Combat.c:16350-16356](../../MoM/src/Combat.c#L16350-L16356) declares them in that order.
+**Frame - order matches.** `enemy_attack_strength` `-0Ah`, `own_attack_strength` `-8`, `effective_strength` `-6`, `Threat_Ratio_Level` `-4`, `enemy_effective_strength` `-2`, with `itr` in SI and `own_effective_strength` in DI. [Combat.c:16330-16336](../../MoM/src/Combat.c#L16330-L16336) declares them in that order.
 
-**The tally filter has an unusual disjunction.** asm:28-48 is `status == bus_Active` **and** any of `_combat_turn < 2`, `target_battle_unit_idx != ST_UNDEFINED`, or `controller_idx == HUMAN_PLAYER_IDX` - [Combat.c:16363-16373](../../MoM/src/Combat.c#L16363-L16373). So on turns 0 and 1 every active unit counts, and after that only units that have picked a target or belong to the human. That is what stops a freshly-deployed AI stack from reading as a threat before it has oriented.
+**The tally filter has an unusual disjunction.** asm:28-48 is `status == bus_Active` **and** any of `_combat_turn < 2`, `target_battle_unit_idx != ST_UNDEFINED`, or `controller_idx == HUMAN_PLAYER_IDX` - [Combat.c:16343-16353](../../MoM/src/Combat.c#L16343-L16353). So on turns 0 and 1 every active unit counts, and after that only units that have picked a target or belong to the human. That is what stops a freshly-deployed AI stack from reading as a threat before it has oriented.
 
-**Two accumulators per side.** `Effective_Battle_Unit_Strength(itr)` into the effective total, and raw `melee + ranged` into the attack total - asm:56-96, [Combat.c:16383-16389](../../MoM/src/Combat.c#L16383-L16389).
+**Two accumulators per side.** `Effective_Battle_Unit_Strength(itr)` into the effective total, and raw `melee + ranged` into the attack total - asm:56-96, [Combat.c:16363-16369](../../MoM/src/Combat.c#L16363-L16369).
 
-**The ratio ladder is five rungs and a default**, tested in order: `enemy/own > 3` gives 0, `> 2` gives 1, the cross-multiplied `enemy*2 >= own*3` gives 2, `own/enemy > 3` gives 5, `> 2` gives 4, else 3 - asm:127-172 against [Combat.c:16403-16426](../../MoM/src/Combat.c#L16403-L16426). Only the middle rung uses cross-multiplication rather than division, which is how the original avoids a third divide; it is also the rung R4 gets wrong.
+**The ratio ladder is five rungs and a default**, tested in order: `enemy/own > 3` gives 0, `> 2` gives 1, the cross-multiplied `enemy*2 >= own*3` gives 2, `own/enemy > 3` gives 5, `> 2` gives 4, else 3 - asm:127-172 against [Combat.c:16383-16406](../../MoM/src/Combat.c#L16383-L16406). Only the middle rung uses cross-multiplication rather than division, which is how the original avoids a third divide; it is also the rung R4 gets wrong.
 
 **Both divides are safe in the original.** `idiv own_effective_strength` at asm:130 and asm:138 is protected by the first guard, and `idiv [bp+enemy_effective_strength]` at asm:158 and asm:166 by the second. R3 removes the second protection.
 
-**Ownership.** Three callers, in two files: `AI_Set_All_Action_Modes` ([CMBTAI.c:162](../../MoM/src/CMBTAI.c#L162)) here, `AI_Retreat_Check` ([Combat.c:17115](../../MoM/src/Combat.c#L17115)) which is `o124p18` and still homeless, and `AI_Select_Combat_Spell` ([Combat.c:17446](../../MoM/src/Combat.c#L17446)) which belongs to [Combat-Spell_Cast_AI_Select.md](Combat-Spell_Cast_AI_Select.md). It is adjudicated here by decision rather than by call graph: two of the three callers are combat-turn AI, and this is the only review that analyses what the value is used *for*. If `AI_Retreat_Check` later lands somewhere else, this verdict still stands and should not be duplicated.
+**Ownership.** Three callers, in two files: `AI_Set_All_Action_Modes` ([CMBTAI.c:162](../../MoM/src/CMBTAI.c#L162)) here, `AI_Retreat_Check` ([Combat.c:17095](../../MoM/src/Combat.c#L17095)) which is `o124p18` and still homeless, and `AI_Select_Combat_Spell` ([Combat.c:17426](../../MoM/src/Combat.c#L17426)) which belongs to [Combat-Spell_Cast_AI_Select.md](Combat-Spell_Cast_AI_Select.md). It is adjudicated here by decision rather than by call graph: two of the three callers are combat-turn AI, and this is the only review that analyses what the value is used *for*. If `AI_Retreat_Check` later lands somewhere else, this verdict still stands and should not be duplicated.
 
 ### `Sort_Battle_Units` ([CMBTAI.c:544](../../MoM/src/CMBTAI.c#L544), asm 102)
 
@@ -309,7 +309,7 @@ Walked end to end, all 407 lines. R1 and R2 are open against it; nothing else di
 
 **The abandon-walls tests are `> 30` and `== 0`.** asm:119 is `cmp [bp+Their_Last_Ranged_Str], 30` / `jle` to skip and asm:121 is `cmp [bp+Our_Last_Ranged_Str], 0` / `jnz` to skip - [CMBTAI.c:771](../../MoM/src/CMBTAI.c#L771). The four-way hazard test that follows is a flat `||` with the Mana Leak arm carrying an extra `player_idx < _num_players` at asm:137 - [CMBTAI.c:827-830](../../MoM/src/CMBTAI.c#L827-L830).
 
-**The ranged-strength helper is renamed, not different.** asm:55 and asm:65 call `j_Ranged_Attack_Strength`; production calls `Total_Ranged_Attack_Strength` ([Combat.c:15908](../../MoM/src/Combat.c#L15908)), which is `o124p01` - the same `ovr124` function under its production name.
+**The ranged-strength helper is renamed, not different.** asm:55 and asm:65 call `j_Ranged_Attack_Strength`; production calls `Total_Ranged_Attack_Strength` ([Combat.c:15888](../../MoM/src/Combat.c#L15888)), which is `o124p01` - the same `ovr124` function under its production name.
 
 **The melee-list filter is three-deep.** `controller_idx == player_idx`, `status == bus_Active`, then `action == bua_Stab || action == bua_MoveAndStab` - asm:166-190, [CMBTAI.c:855-861](../../MoM/src/CMBTAI.c#L855-L861). The store is `Melee_Unit_List[Melee_Unit_Count]` with `shl bx, 1` for the two-byte element at asm:192-196.
 
@@ -331,13 +331,13 @@ R1 is the counter-example: declaration order is wrong in two of the five transla
 
 Four `NOT DONE` slots this document already named in its call tree. Walked 2026-08-25. Three are complete; the fourth is explicitly unfinished and marked so.
 
-## `Combat_Next_Turn` ([Combat.c:3727](../../MoM/src/Combat.c#L3727), asm 53)
+## `Combat_Next_Turn` ([Combat.c:3713](../../MoM/src/Combat.c#L3713), asm 53)
 
 Faithful in every call and every guard, with one deviation (D2 below). The sequence is: clear `_scanned_battle_unit` and the two frame flags, `Set_Mouse_List(1, mouse_list_default)`, clear the local-turn flag, and if the AI has not yet taken its turn re-clear both frame flags and run it. Then the winner check; if the battle continues, `Begin_Combat_Turn()`, the defender-is-AI turn, set the local-turn flag, and the auto-combat turn.
 
 Renames in play: `CMB_HumanTurn` is `m_turn_is_local`, `CMB_AIGoesFirst` is `m_cp_took_turn`, `j_CMB_PrepareTurn__WIP` is `Begin_Combat_Turn`, and the two player globals follow the `_combat_remote_player` / `_combat_local_player` pair already recorded in [Combat-Combat_Screen.md](Combat-Combat_Screen.md).
 
-## `Total_Ranged_Attack_Strength` ([Combat.c:15314](../../MoM/src/Combat.c#L15314), asm 58)
+## `Total_Ranged_Attack_Strength` ([Combat.c:15294](../../MoM/src/Combat.c#L15294), asm 58)
 
 Faithful, all 58 lines. IDA calls it `Ranged_Attack_Strength`. No stack locals — `battle_unit_idx` is SI and `amount` is DI, and `xor di, di` at asm:11 is the explicit `amount = 0;` statement production writes after the declarations.
 

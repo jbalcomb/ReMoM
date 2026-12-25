@@ -26,7 +26,8 @@ apply to every step.
 4. **Initialise every local to zero in its declaration.** Write arrays out one `0` per element (`{ 0, 0, 0, 0 }`), never `{ 0 }`.
 5. **Write "square", not "tile".**
 6. **Check each cast**: keep it only if it is required.
-7. **Check commented-out call sites, `TODO`s and `HACK`s.**
+7. **Check commented-out call sites, `TODO`s and `HACK`s.** Keep asserts: they are ReMoM's own checks, not a reconstruction of
+   the asm, so they are never a `REBUG`.
 8. **Settle every question / note marker, then let the answer replace it.** That covers `¿ ... ?`, `TODO`, `DEDU`, `IDK`,
    `IDGI`, `WTF`, `NOTE`, `BUG` / `BUGBUG`, `DNE` and `HERE`. These are working notes, not part of the reconstruction: once
    one is settled, the question is removed (git keeps it), never kept beside its answer. For each one:

@@ -19,7 +19,7 @@ truth).
 
 | Role | Location |
 | --- | --- |
-| Production reconstruction | [MAPGEN.c:5528](../../MoM/src/MAPGEN.c#L5528) `Generate_Neutral_Cities()` |
+| Production reconstruction | [MAPGEN.c:5522](../../MoM/src/MAPGEN.c#L5522) `Generate_Neutral_Cities()` |
 | OG disassembly (ground truth) | `C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\MAGIC\ovr051\Generate_Neutral_Cities.asm` |
 | OG decompile (reference, **not** authority) | `…\ovr051\Generate_Neutral_Cities__WIP.c` |
 
@@ -27,7 +27,7 @@ Overlay/proc: `MGC` overlay 51 (the asm `proc Generate_Neutral_Cities far`).
 Called twice from new-game setup — once per plane:
 [MAPGEN.c:561-562](../../MoM/src/MAPGEN.c#L561-L562).
 
-`Random(n)` returns `1..n` ([random.c:263](../../MoX/src/random.c#L263)).
+`Random(n)` returns `1..n` ([random.c:262](../../MoX/src/random.c#L262)).
 
 ---
 
@@ -47,7 +47,7 @@ cities the game starts with:
 
 ## Program flow
 
-### Phase 1 — landmass default-race table ([5550-5583](../../MoM/src/MAPGEN.c#L5550-L5583))
+### Phase 1 — landmass default-race table ([5544-5577](../../MoM/src/MAPGEN.c#L5544-L5577))
 
 `for itr1 in 1..199` fill `m_landmasses_default_race[itr1]`:
 
@@ -64,7 +64,7 @@ cities the game starts with:
 - **Myrror**: `switch (Random(NUM_RACES_MYRROR) - 1)`, `NUM_RACES_MYRROR == 5`:
   `0`→Beastmen, `1`→Dark Elf, `2`→Draconian, `3`→Dwarf, `4`→Troll.
 
-### Phase 2 — placement loop (15 cities) ([5587-5659](../../MoM/src/MAPGEN.c#L5587-L5659))
+### Phase 2 — placement loop (15 cities) ([5581-5653](../../MoM/src/MAPGEN.c#L5581-L5653))
 
 `itr1` counts placed cities to 15; `tries` is a retry counter capped at 1000.
 Each attempt:
@@ -78,44 +78,44 @@ Each attempt:
    - **Near a City** — same plane and `Delta_XY_With_Wrap(...,WORLD_WIDTH) < 4`.
    - **Near a Node** — same plane and `Range(...) < 4` (`NUM_NODES`).
    - **Near a Tower** — `Range(...) < 4` for the 6 towers (no plane filter).
-   - **Near a Lair** — same plane and `Range(...) < 4` for the `NUM_LAIRS` lair slots ([5646](../../MoM/src/MAPGEN.c#L5646)).
+   - **Near a Lair** — same plane and `Range(...) < 4` for the `NUM_LAIRS` lair slots ([5640](../../MoM/src/MAPGEN.c#L5640)).
 4. `do { … } while(reject == ST_TRUE && tries < 1000)` — re-roll on rejected square.
 5. If `tries >= 1000` → `goto Done`.
 
-### Phase 3 — city initialization ([5663-5834](../../MoM/src/MAPGEN.c#L5663-L5834))
+### Phase 3 — city initialization ([5657-5828](../../MoM/src/MAPGEN.c#L5657-L5828))
 
-- `location_is_forest_square = Square_Is_Forest_NewGame(wx,wy,wp)` ([5663](../../MoM/src/MAPGEN.c#L5663)).
+- `location_is_forest_square = Square_Is_Forest_NewGame(wx,wy,wp)` ([5657](../../MoM/src/MAPGEN.c#L5657)).
 - **Race** — `switch (Random(NUM_RACES_*) - 1)`:
   - Arcanus: same race set as Phase 1, except selector `3` becomes **High Elf if
     the square is forest, else High Men**.
   - Myrror: same five Myrran races.
 - **75% override**: `if (Random(4) > 1)` replace race with the landmass default
-  `m_landmasses_default_race[GET_LANDMASS(wx,wy,wp)]` ([5708](../../MoM/src/MAPGEN.c#L5708)).
+  `m_landmasses_default_race[GET_LANDMASS(wx,wy,wp)]` ([5702](../../MoM/src/MAPGEN.c#L5702)).
 - Set `wx/wy/wp`, `owner_idx = NEUTRAL_PLAYER_IDX (5)`.
 - **Population**: `1 + (_difficulty+1)/3 + Random(4)`. On difficulty above
   `god_Normal`, a 1-in-5 roll replaces it with `(_difficulty+1)/3 + Random(10)`
-  ([5717-5721](../../MoM/src/MAPGEN.c#L5717-L5721)). *(OGBUG: ignores terrain.)*
+  ([5711-5715](../../MoM/src/MAPGEN.c#L5711-L5715)). *(OGBUG: ignores terrain.)*
 - `size = population / 4`.
 - Zero `bldg_cnt` and all 27 city enchantments; `construction = bt_AUTOBUILD (-4)`.
-- Mark every building `bs_NotBuilt`, then `bldg_status[bt_NONE] = bs_Replaced` ([5756](../../MoM/src/MAPGEN.c#L5756)).
+- Mark every building `bs_NotBuilt`, then `bldg_status[bt_NONE] = bs_Replaced` ([5750](../../MoM/src/MAPGEN.c#L5750)).
 - **Building waterfall**: `switch (population - 2)` grants Shrine → Armorers Guild
   → Fighters Guild → City Walls → Stable → Granary → Armory → Builders Hall →
-  Smithy → Barracks via fall-through ([5757-5784](../../MoM/src/MAPGEN.c#L5757-L5784)).
-- **Prune by race**: clear each entry in the race's `cant_build[]` list ([5787-5790](../../MoM/src/MAPGEN.c#L5787-L5790)).
-- **Prune by prerequisite** ([5794-5818](../../MoM/src/MAPGEN.c#L5794-L5818)): for each *built* building (`bldg_status[itr2] == bs_Built`), drop it if a required building is unbuilt. Carries OGBUG **B2** (terrain-requirement OOB read).
-- **Mark replaced** ([5822-5834](../../MoM/src/MAPGEN.c#L5822-L5834)): where a built building's `replace_bldg` is also built, set the replaced one to `bs_Replaced` *(OGBUG: bottom of a replace chain can be missed)*.
+  Smithy → Barracks via fall-through ([5751-5778](../../MoM/src/MAPGEN.c#L5751-L5778)).
+- **Prune by race**: clear each entry in the race's `cant_build[]` list ([5781-5784](../../MoM/src/MAPGEN.c#L5781-L5784)).
+- **Prune by prerequisite** ([5788-5812](../../MoM/src/MAPGEN.c#L5788-L5812)): for each *built* building (`bldg_status[itr2] == bs_Built`), drop it if a required building is unbuilt. Carries OGBUG **B2** (terrain-requirement OOB read).
+- **Mark replaced** ([5816-5828](../../MoM/src/MAPGEN.c#L5816-L5828)): where a built building's `replace_bldg` is also built, set the replaced one to `bs_Replaced` *(OGBUG: bottom of a replace chain can be missed)*.
 
-### Phase 4 — pick garrison unit types ([5841-5917](../../MoM/src/MAPGEN.c#L5841-L5917))
+### Phase 4 — pick garrison unit types ([5835-5911](../../MoM/src/MAPGEN.c#L5835-L5911))
 
 Scan `ut_BarbSwordsmen .. ut_Magic_Spirit-1` twice, keeping the **highest unit
 index** that matches the city race, has each required building either absent
 (`reqd_bldg == 0`) or built/replaced, is not an outpost-creator/construction/
 transport unit, and:
 
-- **Best_Melee_Unit** ([5841-5879](../../MoM/src/MAPGEN.c#L5841-L5879)): `Ranged_Type == rat_UNDEF` **or** `>= srat_Thrown` (no-ranged end **or** thrown end — a union, so `||`).
-- **Best_Ranged_Unit** ([5880-5917](../../MoM/src/MAPGEN.c#L5880-L5917)): `Ranged_Type > rat_NONE` **and** `< srat_Thrown` (the open band `0 < x < 100` — an interval, so `&&`).
+- **Best_Melee_Unit** ([5835-5873](../../MoM/src/MAPGEN.c#L5835-L5873)): `Ranged_Type == rat_UNDEF` **or** `>= srat_Thrown` (no-ranged end **or** thrown end — a union, so `||`).
+- **Best_Ranged_Unit** ([5874-5911](../../MoM/src/MAPGEN.c#L5874-L5911)): `Ranged_Type > rat_NONE` **and** `< srat_Thrown` (the open band `0 < x < 100` — an interval, so `&&`).
 
-### Phase 5 — spawn garrison & finalize ([5922-5953](../../MoM/src/MAPGEN.c#L5922-L5953))
+### Phase 5 — spawn garrison & finalize ([5916-5947](../../MoM/src/MAPGEN.c#L5916-L5947))
 
 - Create up to `population/4` (and `< MAX_STACK == 9`) `Best_Melee_Unit`.
 - If `Best_Ranged_Unit == 0`: create another up to `population/4` melee units;
@@ -209,18 +209,18 @@ opposite.
 
 ## OG bugs preserved (do **not** "fix" in baseline ReMoM)
 
-- **B1** Population formula ignores terrain — [MAPGEN.c:5717](../../MoM/src/MAPGEN.c#L5717).
+- **B1** Population formula ignores terrain — [MAPGEN.c:5711](../../MoM/src/MAPGEN.c#L5711).
 - **B2** Prerequisite check: `reqd_bldg_1 > 100` is treated as a terrain index
   and read out of `bldg_status[]` bounds, and a building that has both a terrain
   and a building requirement has the building requirement ignored —
-  [MAPGEN.c:5799-5801](../../MoM/src/MAPGEN.c#L5799-L5801).
+  [MAPGEN.c:5793-5795](../../MoM/src/MAPGEN.c#L5793-L5795).
 - **B3** Garrison composition: Dark Elves get no `Best_Melee_Unit` (half
   garrison), and ranged units effectively never spawn for other races because
   the building path that would unlock them is unreachable with the generated
-  populations — [MAPGEN.c:5922-5945](../../MoM/src/MAPGEN.c#L5922-L5945).
+  populations — [MAPGEN.c:5916-5939](../../MoM/src/MAPGEN.c#L5916-L5939).
 - **B4** Replace-marking only considers a built replacer that is not itself
   replaced, so the bottom of a replace chain can be skipped —
-  [MAPGEN.c:5822-5834](../../MoM/src/MAPGEN.c#L5822-L5834).
+  [MAPGEN.c:5816-5828](../../MoM/src/MAPGEN.c#L5816-L5828).
 - **OG quirk** The "high men double chance" advertised by the Arcanus race
   comment never fires: the 13-entry jump table is indexed by `Random(9)`, so the
   weighting selectors `9..12` are dead.

@@ -38,7 +38,7 @@ def build_synthetic_lbx():
     _set_u16(buf, off0 + 0x08, 1)      # loop_frame
     _set_u16(buf, off0 + 0x0E, 26)     # palette_header_offset != 0 -> has_palette
     buf[off0 + 0x10] = 1               # store / frame_type
-    buf[off0 + 0x11] = 1               # remap flag
+    buf[off0 + 0x11] = 1               # glass flag
     # entry 1: 10 bytes, too short for a FLIC header -> 'other'
     return bytes(buf)
 

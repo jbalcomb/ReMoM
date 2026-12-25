@@ -38,7 +38,7 @@ Per-AI-player only — invoked once per turn per AI player.
 | Symbol | Definition | Effect |
 |---|---|---|
 | `_UNITS[]` | per-unit record array | Read (type, owner, position) and mutated via `Kill_Unit` + post-kill `wp = 0` reset. |
-| `_landmasses[]` | [MOM_DAT.h:4091](../../MoX/src/MOM_DAT.h#L4091) | Read for `unit_landmass_idx = _landmasses[(unit_wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx]` — must be `> 0` for the unit to be a kill candidate. |
+| `_landmasses[]` | [MOM_DAT.h:4056](../../MoX/src/MOM_DAT.h#L4056) | Read for `unit_landmass_idx = _landmasses[(unit_wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx]` — must be `> 0` for the unit to be a kill candidate. |
 | `_ai_landmass_strength_ratios[NUM_PLANES][NUM_LANDMASSES]` | per-landmass strength signal | Read; when the unit's `(wp, landmass)` slot holds `0`, `unit_value` is **doubled** (effectively protecting the unit from disband). Maps to the OG `AI_ContBalances[wp][landmass]` slot indirection. |
 | `_unit_type_table[].Upkeep` | per-unit-type upkeep table | Read for the upkeep cost; multiplied by `difficulty_modifiers_table[_difficulty].maintenance / 100`. |
 | `_difficulty` | global | Read, used to scale upkeep. |

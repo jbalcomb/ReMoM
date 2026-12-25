@@ -1,5 +1,5 @@
 /*
-    STU_VOC_To_WAV -- Creative Voice File to RIFF WAVE.  See STU_VOC_To_WAV.h.
+    STU_VOC -- Creative Voice File to RIFF WAVE.  See STU_VOC.h.
 
     Changed in the merge of the old converters (sdl2_Audio.c's Convert_VOC_To_WAV, STU_SND.c's STU_Convert_VOC_To_WAV and
     FUU_Convert_VOC_To_WAV, and Parse_VOC_LBX_Entry):
@@ -11,7 +11,7 @@
         came out at full negative) and gives the VOC's own rate (it wrote 44100 Hz over samples it had not resampled);
       - errors are returned instead of logged.
 */
-#include "STU_VOC_To_WAV.h"
+#include "STU_VOC.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -291,7 +291,7 @@ int STU_VOC_To_WAV_Format(const uint8_t * voc, uint32_t voc_len, int format, uin
     return STU_VOC_TO_WAV_OK;
 }
 
-int STU_VOC_To_WAV(const uint8_t * voc, uint32_t voc_len, uint8_t ** wav_out, uint32_t * wav_len_out)
+int STU_VOC(const uint8_t * voc, uint32_t voc_len, uint8_t ** wav_out, uint32_t * wav_len_out)
 {
     return STU_VOC_To_WAV_Format(voc, voc_len, STU_WAV_FORMAT_U8_MONO, wav_out, wav_len_out);
 }

@@ -108,7 +108,7 @@ Unit processing scrolls the map view as a side effect; this restores the pre-cal
 
 ## Production vs GEMINI
 
-GEMINI ([line 206](../../MoM/src/SETTLE.c#L206)) is structurally the same flat Status switch, but its **case values are wrong** — it uses `case 4 / 5 / 11 / 12 / 13` where the real `us_*` values are `2 / 3 / 9 / 10 / 11`; only `case 16` (Move) is correct. Its "statuses that do nothing" comment (`2,3,6,7,8,10,14,15`) is likewise wrong (it lists handled statuses as skipped). Production's named-enum cases and its "4-8, 12-15 skipped" comment are the accurate ones. Another **GEMINI-is-not-ground-truth** case — verify against the `us_*` enum ([MOM_DAT.h:516-530](../../MoX/src/MOM_DAT.h#L516-L530)), not GEMINI's literals. GEMINI also calls the OG names (`AI_Unit_Army_Do_Road` / `AI_UNIT_Settle` / `AI_UNIT_SeekTransprt`) rather than the current reconstruction names.
+GEMINI ([line 206](../../MoM/src/SETTLE.c#L206)) is structurally the same flat Status switch, but its **case values are wrong** — it uses `case 4 / 5 / 11 / 12 / 13` where the real `us_*` values are `2 / 3 / 9 / 10 / 11`; only `case 16` (Move) is correct. Its "statuses that do nothing" comment (`2,3,6,7,8,10,14,15`) is likewise wrong (it lists handled statuses as skipped). Production's named-enum cases and its "4-8, 12-15 skipped" comment are the accurate ones. Another **GEMINI-is-not-ground-truth** case — verify against the `us_*` enum ([MOM_DAT.h:515-529](../../MoX/src/MOM_DAT.h#L515-L529)), not GEMINI's literals. GEMINI also calls the OG names (`AI_Unit_Army_Do_Road` / `AI_UNIT_Settle` / `AI_UNIT_SeekTransprt`) rather than the current reconstruction names.
 
 ## Bug catalog
 

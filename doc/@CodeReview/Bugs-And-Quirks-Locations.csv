@@ -274,8 +274,8 @@ item,status,done,addr,db,ida_segment,ida_ordinal,ida_function,remom_definition,m
 164,SRC,x,736d:0251,WZD,ovr087,3,G_DIPL_NeedForWar,MoM/src/DIPLOMAC.c:5939,name
 165,READ+asm,x,736d:084c,WZD,ovr087,5,j_NPC_Required_Alliances_,MoM/src/DIPLOMAC.c:6147,header-VERIFY
 165,READ+asm,x,736d:08e4,WZD,ovr087,5,j_NPC_Required_Alliances_,MoM/src/DIPLOMAC.c:6147,header-VERIFY
-166,GAME,x,7442:0534,WZD,ovr088,1,NPC_Diplo_s74420,MoM/src/DIPLOMAC.c:6382,name
-166,GAME,x,7442:071f,WZD,ovr088,2,DIPL_HumanWarOrPeace,MoM/src/DIPLOMAC.c:6665,name
+166,GAME,x,7442:0534,WZD,ovr088,1,Human_Treaty_Or_Exchange,MoM/src/DIPLOMAC.c:6382,name
+166,GAME,x,7442:071f,WZD,ovr088,2,Human_War_Or_Peace,MoM/src/DIPLOMAC.c:6665,name
 167,GAME,x,5315:0bef,WZD,ovr061,8,Build_Moveable_Stack,MoM/src/UNITSTK.c:1003,name
 167,GAME,x,5315:0f16,WZD,ovr061,8,Build_Moveable_Stack,MoM/src/UNITSTK.c:1003,name
 168,GAME,x,5315:129d,WZD,ovr061,9,Build_RoadBuilder_Stack,MoM/src/UNITSTK.c:1153,name
@@ -863,7 +863,7 @@ item,status,done,addr,db,ida_segment,ida_ordinal,ida_function,remom_definition,m
 480,SRC,x,6a2d:0000,WZD,ovr079,1,Unit_List_Window,MoM/src/UnitList.c:130,name
 481,SRC,x,7a3c:03a1,WZD,ovr094,4,Surveyor_Window_Display,MoM/src/Surveyor.c:432,name
 482,GAME,x,f319:1348,WZD,ovr161,38,All_City_Nightshade_Count,MoM/src/Terrain.c:1543,name
-483,SRC,x,f319:1658,WZD,ovr161,41,UU_Square_Provides_Some_Amount,MoM/src/Terrain.c:1787,name
+483,SRC,x,f319:1658,WZD,ovr161,41,Square_Provides_Some_Amount,MoM/src/Terrain.c:1787,name
 484,GAME,x,,,,,,,
 485,SRC,,2666:59b3,WZD,seg036,59,UU_GUI_ScrollableTxtDlg,MoX/src/Fields.c:1381,header-VERIFY
 486,SRC,x,679a:1bf5,WZD,ovr078,2,Prod_Build_Specials_List,MoM/src/UnitView.c:2206,name

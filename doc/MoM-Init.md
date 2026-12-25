@@ -224,7 +224,7 @@ j_Load_SAVE_GAM(8)
 j_Load_WZD_Resources()
 WZD_Startup_MainGame()
 _current_screen = scr_Main_Screen
-_players.Banner+17E8h = BNR_Brown
+_players.Banner+17E8h = bc_Brown
 GAME_SoM_Cast_By = ST_UNDEFINED
 
 Load CONFIG.MOM

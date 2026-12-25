@@ -192,8 +192,8 @@ if(_CITIES[i].bldg_status[FARMERS_MARKET] == bs_Built ||
 Maps onto asm:126-167. Base is city population (asm:132 `mov al, [es:bx+s_CITY.population]; cbw`). Then two independent `Built OR Replaced → +2` checks.
 
 Building offsets verified:
-- `bldg_status+1Dh` (asm:140, 147) — offset 29 == `GRANARY` per [MOM_DEF.h:611](../../MoX/src/MOM_DEF.h#L611) (`GRANARY = 0x1D`). ✓
-- `bldg_status+1Eh` (asm:157, 164) — offset 30 == `FARMERS_MARKET` per [MOM_DEF.h:612](../../MoX/src/MOM_DEF.h#L612) (`FARMERS_MARKET = 0x1E`). ✓
+- `bldg_status+1Dh` (asm:140, 147) — offset 29 == `GRANARY` per [MOM_DEF.h:608](../../MoX/src/MOM_DEF.h#L608) (`GRANARY = 0x1D`). ✓
+- `bldg_status+1Eh` (asm:157, 164) — offset 30 == `FARMERS_MARKET` per [MOM_DEF.h:609](../../MoX/src/MOM_DEF.h#L609) (`FARMERS_MARKET = 0x1E`). ✓
 
 Both use `jz proceed; else check Replaced; jnz skip` — the standard "Built OR Replaced" pattern. Production `||` chain matches. ✓
 

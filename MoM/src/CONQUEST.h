@@ -1,9 +1,6 @@
 /*
     WIZARDS.EXE
         ovr093
-
-MoO2
-Module: ERIC
 */
 
 #ifndef WZD_O093_H
@@ -23,53 +20,53 @@ extern "C" {
     WIZARDS.EXE  ovr093
 */
 
-// WZD 093p01
+// WZD o093p01
 void Resolve_Wizard_Conquest(int16_t city_owner_idx, int16_t player_idx, int16_t city_idx);
 
-// WZD 093p02
-void Conquest_Animation(int16_t city_owner_idx, int16_t player_idx);
+// WZD o093p02
+void Play_Conquest_Flic(int16_t city_owner_idx, int16_t player_idx);
 
-// WZD 093p03
-void Conquest_Animation_Draw(void);
+// WZD o093p03
+void Draw_Conquest_Flic(void);
 
-// WZD 093p04
-void Conquest_Animation_Draw_Conquerors_Approach(void);
+// WZD o093p04
+void Draw_Conquest_Approach(void);
 
-// WZD 093p05
-void Conquest_Animation_Draw_Setup_Zap_Scene(void);
+// WZD o093p05
+void Load_Conquest_Zap_Anims(void);
 
-// WZD 093p06
-void Conquest_Animation_Draw_Zapped_Wizard(int16_t flag);
+// WZD o093p06
+void Draw_Zapped_Wizard(int16_t zap_growing);
 
-// WZD 093p07
-void Conquest_Animation_Draw_Zap_Strike(void);
+// WZD o093p07
+void Draw_Zap_Strike(void);
 
-// WZD 093p08
-void Conquest_Animation_Draw_End_Pose(void);
+// WZD o093p08
+void Draw_Conquest_End_Pose(void);
 
-// WZD 093p09
-int16_t CP_Is_Dead(void);
+// WZD o093p09
+int16_t No_AI_Players_Alive(void);
 
-// WZD 093p10
-void Win_Animation(int16_t player_idx);
+// WZD o093p10
+void Play_Win_Flic(int16_t player_idx);
 
-// WZD 093p11
-void Win_Animation_Draw(void);
+// WZD o093p11
+void Draw_Win_Flic(void);
 
-// WZD 093p12
-void Lose_Animation(int16_t player_idx);
+// WZD o093p12
+void Play_Loose_Flic(int16_t player_idx);
 
-// WZD 093p13
-void Lose_Animation_Draw(void);
+// WZD o093p13
+void Draw_Loose_Flic(void);
 
-// WZD 093p14
+// WZD o093p14
 int16_t Banish_Wizard(int16_t loser_idx, int16_t winner_idx);
 
-// WZD 093p15
-void Return_Animation(int16_t player_idx);
+// WZD o093p15
+void Play_Return_Flic(int16_t player_idx);
 
-// WZD 093p16
-void Return_Animation_Draw(void);
+// WZD o093p16
+void Draw_Return_Flic(void);
 
 
 

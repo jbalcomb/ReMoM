@@ -54,19 +54,19 @@ NOT:
 
 | function | production | listing | asm | state |
 | --- | --- | --- | --- | --- |
-| `Target_Is_Visible` | [Combat.c:2958](../../MoM/src/Combat.c#L2958) | `ovr091/Target_Is_Visible.asm` | 121 | **full body walk — faithful** |
-| `AITP_Combat_Spell` | [Combat.c:8751](../../MoM/src/Combat.c#L8751) | `ovr111/AITP_Combat_Spell.asm` | 1,665 | **full body walk — faithful** |
-| `AITP_DispelMagic` | [Combat.c:9353](../../MoM/src/Combat.c#L9353) | `ovr111/AITP_DispelMagic.asm` | 445 | **full body walk — faithful** |
+| `Target_Is_Visible` | [Combat.c:2945](../../MoM/src/Combat.c#L2945) | `ovr091/Target_Is_Visible.asm` | 121 | **full body walk — faithful** |
+| `AITP_Combat_Spell` | [Combat.c:8733](../../MoM/src/Combat.c#L8733) | `ovr111/AITP_Combat_Spell.asm` | 1,665 | **full body walk — faithful** |
+| `AITP_DispelMagic` | [Combat.c:9335](../../MoM/src/Combat.c#L9335) | `ovr111/AITP_DispelMagic.asm` | 445 | **full body walk — faithful** |
 | `AITP_EarthToMud` | [CMBMAGIC.c:1512](../../MoM/src/CMBMAGIC.c#L1512) | `ovr112/AITP_EarthToMud.asm` | 267 | **full body walk — faithful** |
 | `AITP_CracksCall` | [CMBMAGIC.c:1666](../../MoM/src/CMBMAGIC.c#L1666) | `ovr112/AITP_CracksCall.asm` | 239 | **full body walk — faithful** |
-| `AITP_WarpCreature` | [Combat.c:9256](../../MoM/src/Combat.c#L9256) | `ovr111/AITP_WarpCreature.asm` | 210 | **full body walk — faithful** |
+| `AITP_WarpCreature` | [Combat.c:9238](../../MoM/src/Combat.c#L9238) | `ovr111/AITP_WarpCreature.asm` | 210 | **full body walk — faithful** |
 | `AITP_RecallHero` | [CMBMAGIC.c:1810](../../MoM/src/CMBMAGIC.c#L1810) | `ovr112/AITP_RecallHero.asm` | 162 | **full body walk — faithful** |
-| `AITP_WarpWood` | [Combat.c:9216](../../MoM/src/Combat.c#L9216) | `ovr111/AITP_WarpWood.asm` | 161 | **full body walk — faithful** |
-| `AITP_Healing` | [Combat.c:9181](../../MoM/src/Combat.c#L9181) | `ovr111/AITP_Healing.asm` | 128 | **full body walk — faithful** |
-| `AITP_HolyWord` | [Combat.c:10115](../../MoM/src/Combat.c#L10115) | `ovr111/AITP_HolyWord.asm` | 76 | **full body walk — faithful** |
+| `AITP_WarpWood` | [Combat.c:9198](../../MoM/src/Combat.c#L9198) | `ovr111/AITP_WarpWood.asm` | 161 | **full body walk — faithful** |
+| `AITP_Healing` | [Combat.c:9163](../../MoM/src/Combat.c#L9163) | `ovr111/AITP_Healing.asm` | 128 | **full body walk — faithful** |
+| `AITP_HolyWord` | [Combat.c:10096](../../MoM/src/Combat.c#L10096) | `ovr111/AITP_HolyWord.asm` | 76 | **full body walk — faithful** |
 | `AITP_Disrupt` | [CMBMAGIC.c:1619](../../MoM/src/CMBMAGIC.c#L1619) | `ovr112/AITP_Disrupt.asm` | 66 | **full body walk — faithful** |
-| `AITP_DarknessLight` | [Combat.c:9147](../../MoM/src/Combat.c#L9147) | `ovr111/AITP_DarknessLight.asm` | 54 | **full body walk — faithful** |
-| `AITP_Disintegrate` | [Combat.c:9297](../../MoM/src/Combat.c#L9297) | `ovr111/UU15_AITP_Disintegrate.asm` | 172 | **full body walk — faithful** |
+| `AITP_DarknessLight` | [Combat.c:9129](../../MoM/src/Combat.c#L9129) | `ovr111/AITP_DarknessLight.asm` | 54 | **full body walk — faithful** |
+| `AITP_Disintegrate` | [Combat.c:9279](../../MoM/src/Combat.c#L9279) | `ovr111/UU15_AITP_Disintegrate.asm` | 172 | **full body walk — faithful** |
 | `AITP_Word_Of_Recall` | [CMBMAGIC.c:1767](../../MoM/src/CMBMAGIC.c#L1767) | `ovr112/UU_AITP_WordofRecall.asm` | 126 | **full body walk — faithful** |
 
 ## What belongs here, and why
@@ -92,23 +92,23 @@ None outstanding. Five were raised during the walk and all five are fixed: an `e
 
 ### D1 - `bu_ptr` caches a pointer the listing never forms
 
-Every handler in the dispatcher reaches its unit through `bu_ptr = &battle_units[battle_unit_idx]` ([Combat.c:9255](../../MoM/src/Combat.c#L9255) and eleven more). The listing has no such pointer: it re-emits `mov ax, di` / `mov dx, 6Eh` / `imul dx` / `les bx, [battle_units]` / `add bx, ax` at **every single field access** - five instructions per read, dozens of times per handler. The reconstruction is far more readable and arithmetically identical.
+Every handler in the dispatcher reaches its unit through `bu_ptr = &battle_units[battle_unit_idx]` ([Combat.c:9237](../../MoM/src/Combat.c#L9237) and eleven more). The listing has no such pointer: it re-emits `mov ax, di` / `mov dx, 6Eh` / `imul dx` / `les bx, [battle_units]` / `add bx, ax` at **every single field access** - five instructions per read, dozens of times per handler. The reconstruction is far more readable and arithmetically identical.
 
 Recorded rather than proposed for change, consistent with how the same pattern was handled in [Combat-AI_Turn.md](Combat-AI_Turn.md). The one thing worth knowing is the staleness risk it introduces that the original cannot have: `battle_units` is reseatable, so a cached `bu_ptr` held across a call is a hazard the index form does not carry. No handler in this function does that.
 
 ### D2 - two intermediates the listing does not store
 
-[Combat.c:9282](../../MoM/src/Combat.c#L9282) assigns `unit_resistance = Combat_Effective_Resistance(...)` and then computes `damage_types[dt_Drain] = 13 - unit_resistance`; asm:203-205 computes `13 - ax` and stores straight into `damage_types+2`, never touching `unit_resistance`. Likewise [Combat.c:9578](../../MoM/src/Combat.c#L9578) and [Combat.c:9587](../../MoM/src/Combat.c#L9587) write `return ST_UNDEFINED` where the listing jumps to the shared `return Picked_Target` exit - equivalent only because `selected_target_idx` is still `ST_UNDEFINED` at both points.
+[Combat.c:9264](../../MoM/src/Combat.c#L9264) assigns `unit_resistance = Combat_Effective_Resistance(...)` and then computes `damage_types[dt_Drain] = 13 - unit_resistance`; asm:203-205 computes `13 - ax` and stores straight into `damage_types+2`, never touching `unit_resistance`. Likewise [Combat.c:9559](../../MoM/src/Combat.c#L9559) and [Combat.c:9568](../../MoM/src/Combat.c#L9568) write `return ST_UNDEFINED` where the listing jumps to the shared `return Picked_Target` exit - equivalent only because `selected_target_idx` is still `ST_UNDEFINED` at both points.
 
 ## Verified faithful
 
-### `AITP_Combat_Spell` ([Combat.c:8751](../../MoM/src/Combat.c#L8751), asm 1,665)
+### `AITP_Combat_Spell` ([Combat.c:8733](../../MoM/src/Combat.c#L8733), asm 1,665)
 
 Faithful apart from R1 and R2.
 
-**Frame - order matches.** `damage_types` at `bp-14h` (three `int16_t`), `Resist_Modifier` `-0Eh`, `enchantments` `-0Ch` (32-bit, spanning `-0Ch..-9`), `Unit_Resist` `-8`, `Picked_Target` `-6`, `Target_Value` `-4`, `Highest_Value` `-2`, with `sub sp, 14h` reconciling at 20 bytes. [Combat.c:9229-9235](../../MoM/src/Combat.c#L9229-L9235) declares them in that order.
+**Frame - order matches.** `damage_types` at `bp-14h` (three `int16_t`), `Resist_Modifier` `-0Eh`, `enchantments` `-0Ch` (32-bit, spanning `-0Ch..-9`), `Unit_Resist` `-8`, `Picked_Target` `-6`, `Target_Value` `-4`, `Highest_Value` `-2`, with `sub sp, 14h` reconciling at 20 bytes. [Combat.c:9211-9217](../../MoM/src/Combat.c#L9211-L9217) declares them in that order.
 
-**The dispatch is a bounded jump table over spell *type*, not spell id.** asm:28-36 loads `spell_data_table[spell_idx].type`, tests `cmp bx, 23` / `jbe`, and indexes `off_8B1F3`. Twenty-four slots: **fifteen carry a real handler across twelve distinct labels, nine point at the default**. [Combat.c:9242](../../MoM/src/Combat.c#L9242) guards with `> scc_Combat_Banish`, which is type 23.
+**The dispatch is a bounded jump table over spell *type*, not spell id.** asm:28-36 loads `spell_data_table[spell_idx].type`, tests `cmp bx, 23` / `jbe`, and indexes `off_8B1F3`. Twenty-four slots: **fifteen carry a real handler across twelve distinct labels, nine point at the default**. [Combat.c:9224](../../MoM/src/Combat.c#L9224) guards with `> scc_Combat_Banish`, which is type 23.
 
 **Coverage reconciles exactly.** Production has fifteen `case` labels, matching the fifteen non-default slots, and the three shared bodies are paired correctly: Direct Damage Fixed/Variable both at `loc_8A236`, Combat Destroy Unit/Combat Banish both at `loc_8A489`, Battlefield Spell/Combat Counter Magic both at `loc_8AFBF`. The production arms also appear in the listing's address order.
 
@@ -119,22 +119,22 @@ Faithful apart from R1 and R2.
 - **Unit Enchantment** (asm 476-681) - the four already-has-it gates (Stone Skin/Iron Skin, Resist Elements/Elemental Armor, Resist Magic/Wraith Form, Flight/flying), then the Berserk block: no target, self-target, target beyond `movement_points`, or a hero, each rejecting.
 - **Unit Enchantment Normal Only** (asm 682-813) - own units, non-fantastic, no overlapping enchantment, Heroism capped at `Level > 2`.
 - **Resistable Spell** (asm 814-1046) - the realm-immunity pairs (Sorcery/illusion, Death/death), Creature Binding's fantastic-only gate, Shatter's `melee <= 1 && ranged <= 1` reject.
-- **Mundane Curse** (asm 1047-1240) - the same shape with the guards in a **different order** and, notably, **no `Spell_Resistance_Modifier`**: asm:1211 stores the resistance and never adds to it, which [Combat.c:9455](../../MoM/src/Combat.c#L9455) reproduces.
+- **Mundane Curse** (asm 1047-1240) - the same shape with the guards in a **different order** and, notably, **no `Spell_Resistance_Modifier`**: asm:1211 stores the resistance and never adds to it, which [Combat.c:9437](../../MoM/src/Combat.c#L9437) reproduces.
 - **Unresistable Spell** (asm 1241-1428) - a genuine `if/else` (asm:1285 jumps past the else block, unlike R1's arm): Web checks non-corporeal and existing `Web_HP`, everything else checks the effect mask and the two immunities. Web against a flier gets `+2000`.
 - **Battlefield Spell / Combat Counter Magic** (asm 1429-1478) - the side-indexed `combat_enchantments[Param0 + side]` already-active check returning `-1` directly, then the True Light / Darkness / Holy Word delegations, else `99`.
 - **Special Spell** (asm 1479-1561) - the nine-way delegation. See R1.
 - **Dispels** (asm 1562-1569), **Disenchants** (asm 1651-1653) - one call and one constant.
-- **Summoning** (asm 1570-1650) - the `_units == 1000` bail, the nine-own-units and thirty-six-total caps, then a do-while that rolls `14 - Random(3)` or `7 + Random(3)` for x and `8 + Random(3)` for y up to 200 times. Both exits - the negative-terrain break at asm:1644 and the 200-try exhaustion falling through asm:1646 - land on the same `Picked_Target = 99`, which [Combat.c:9607](../../MoM/src/Combat.c#L9607) reproduces by setting it unconditionally after the loop.
+- **Summoning** (asm 1570-1650) - the `_units == 1000` bail, the nine-own-units and thirty-six-total caps, then a do-while that rolls `14 - Random(3)` or `7 + Random(3)` for x and `8 + Random(3)` for y up to 200 times. Both exits - the negative-terrain break at asm:1644 and the 200-try exhaustion falling through asm:1646 - land on the same `Picked_Target = 99`, which [Combat.c:9588](../../MoM/src/Combat.c#L9588) reproduces by setting it unconditionally after the loop.
 
-**Borland idioms reconstructed correctly throughout**: long-branch fixups where the surviving `jcc` reads un-inverted (asm:50-51, 294-295, 1262-1263 and many more); split 32-bit masks where the constant lives in one word only - `UE_RIGHTEOUSNESS` is high-word (`and dx, 0` / `and ax, UE_RIGHTEOUSNESS`), `UE_IRONSKIN`, `UE_ELEMENTALARMOR` and `UE_WRAITHFORM` are low-word; and the `Param0`/`Params2_3` pair read as one 32-bit value, which production writes as `spell_data_table[spell_idx].enchantments` - a documented union member overlaying exactly those bytes ([MOM_DAT.h:1060-1068](../../MoX/src/MOM_DAT.h#L1060-L1068)).
+**Borland idioms reconstructed correctly throughout**: long-branch fixups where the surviving `jcc` reads un-inverted (asm:50-51, 294-295, 1262-1263 and many more); split 32-bit masks where the constant lives in one word only - `UE_RIGHTEOUSNESS` is high-word (`and dx, 0` / `and ax, UE_RIGHTEOUSNESS`), `UE_IRONSKIN`, `UE_ELEMENTALARMOR` and `UE_WRAITHFORM` are low-word; and the `Param0`/`Params2_3` pair read as one 32-bit value, which production writes as `spell_data_table[spell_idx].enchantments` - a documented union member overlaying exactly those bytes ([MOM_DAT.h:1051-1059](../../MoX/src/MOM_DAT.h#L1051-L1059)).
 
-**One argument order worth stating**, because it is easy to get backwards: at asm:617-619 the Berserk range check pushes the target index then `di`, so the call is `Range_To_Battle_Unit(battle_unit_idx, target_battle_unit_idx)`; asm:622-631 then pushes the result, loads `movement_points` into AX, pops the range into DX and compares `dx, ax`. The `jg` therefore rejects when **range exceeds movement points**, which is what [Combat.c:9369](../../MoM/src/Combat.c#L9369) says.
+**One argument order worth stating**, because it is easy to get backwards: at asm:617-619 the Berserk range check pushes the target index then `di`, so the call is `Range_To_Battle_Unit(battle_unit_idx, target_battle_unit_idx)`; asm:622-631 then pushes the result, loads `movement_points` into AX, pops the range into DX and compares `dx, ax`. The `jg` therefore rejects when **range exceeds movement points**, which is what [Combat.c:9351](../../MoM/src/Combat.c#L9351) says.
 
 ### The ten leaf targeters (1,808 asm)
 
 All ten walked end to end, all ten faithful. Frames and declaration order match in every one - **no reversed frames anywhere in this cohort**, in contrast to [Combat-AI_Turn.md](Combat-AI_Turn.md) where four of ten failed. `AITP_HolyWord` and `AITP_Disrupt` have no stack frame at all, matching production's all-register locals; `AITP_DispelMagic`, `AITP_WarpCreature` and `AITP_WarpWood` each split a 32-bit value across `Enchants_LO`/`Enchants_HO`, folded correctly into one `int32_t` declared first.
 
-**`AITP_DispelMagic`** ([Combat.c:9826](../../MoM/src/Combat.c#L9826), 445) - the largest. Two scoring phases: own units carrying dispellable debuffs, then enemy units carrying enchantments worth stripping. **All 27 scoring constants match position for position**, including the single `sub si, 10` that makes Spell Lock the one *negative* term. Phase 2's ten bonuses run 20/30/10/10/10/20/10/20/-10/10 and its tail 25/30/30/30/40/70/70. Two OGBUGs are preserved and documented in place: the signed 32-bit `enchantments > 0` at [Combat.c:9892](../../MoM/src/Combat.c#L9892), which makes an Invulnerability-only unit read as carrying nothing, and the `own_spell_realms & 0` term at [Combat.c:9906](../../MoM/src/Combat.c#L9906) that can never pass. A non-visible target `continue`s past the best-score compare entirely - [Combat.c:9899](../../MoM/src/Combat.c#L9899) says so.
+**`AITP_DispelMagic`** ([Combat.c:9807](../../MoM/src/Combat.c#L9807), 445) - the largest. Two scoring phases: own units carrying dispellable debuffs, then enemy units carrying enchantments worth stripping. **All 27 scoring constants match position for position**, including the single `sub si, 10` that makes Spell Lock the one *negative* term. Phase 2's ten bonuses run 20/30/10/10/10/20/10/20/-10/10 and its tail 25/30/30/30/40/70/70. Two OGBUGs are preserved and documented in place: the signed 32-bit `enchantments > 0` at [Combat.c:9873](../../MoM/src/Combat.c#L9873), which makes an Invulnerability-only unit read as carrying nothing, and the `own_spell_realms & 0` term at [Combat.c:9887](../../MoM/src/Combat.c#L9887) that can never pass. A non-visible target `continue`s past the best-score compare entirely - [Combat.c:9880](../../MoM/src/Combat.c#L9880) says so.
 
 **`AITP_EarthToMud`** ([CMBMAGIC.c:1504](../../MoM/src/CMBMAGIC.c#L1504), 267) - scores every grid square by proximity to units, adding `(3 - delta)` for each qualifying enemy and subtracting it for each qualifying own unit, where `delta` is whichever of the two axis distances is larger. All four `±(3 - delta)` forms verified against the listing's `add ax, 3 / sub ax, [bp+X_Dist]` and `mov ax, 3 / sub ax, ... / mov dx, di / sub dx, ax`. Loop bounds `15h`/`16h` are `COMBAT_GRID_WIDTH`/`COMBAT_GRID_HEIGHT` = 21/22 ([Combat.h:143-144](../../MoM/src/Combat.h#L143-L144)).
 
@@ -144,11 +144,11 @@ All ten walked end to end, all ten faithful. Frames and declaration order match 
 
 **`AITP_RecallHero`** ([CMBMAGIC.c:1805](../../MoM/src/CMBMAGIC.c#L1805), 162) - bails on the own-Fortress battle, then ranks own heroes by strength scaled by damage taken. The listing's `imul Max_HP` is followed by `cwd`, which overwrites the high half of the product before the divide; the `(int16_t)` cast reproduces that truncation and the comment already says so.
 
-**`AITP_WarpCreature`** ([Combat.c:9729](../../MoM/src/Combat.c#L9729), 210), **`AITP_WarpWood`** ([Combat.c:9689](../../MoM/src/Combat.c#L9689), 161), **`AITP_Healing`** ([Combat.c:9654](../../MoM/src/Combat.c#L9654), 128) - the same shape: guard chain, score, keep the best. Warp Wood values `ranged * ammo * figure_cnt` and gives non-missile units a flat `-10`; Healing values `((figure_max - figure_cnt) * hits + front_figure_damage)` weighted by `melee + ranged`, zeroed when the unit is missing 2 or fewer hit points; Warp Creature scales by the resistance failure chance, `(strength * (10 - resist) + 9) / 10`.
+**`AITP_WarpCreature`** ([Combat.c:9710](../../MoM/src/Combat.c#L9710), 210), **`AITP_WarpWood`** ([Combat.c:9670](../../MoM/src/Combat.c#L9670), 161), **`AITP_Healing`** ([Combat.c:9635](../../MoM/src/Combat.c#L9635), 128) - the same shape: guard chain, score, keep the best. Warp Wood values `ranged * ammo * figure_cnt` and gives non-missile units a flat `-10`; Healing values `((figure_max - figure_cnt) * hits + front_figure_damage)` weighted by `melee + ranged`, zeroed when the unit is missing 2 or fewer hit points; Warp Creature scales by the resistance failure chance, `(strength * (10 - resist) + 9) / 10`.
 
-**`AITP_HolyWord`** ([Combat.c:10588](../../MoM/src/Combat.c#L10588), 76) - three OGBUGs, all confirmed and all already documented at [Combat.c:10583-10585](../../MoM/src/Combat.c#L10583-L10585). The status test is `<= bus_Active`, so only **non**-active units are ever examined and an active enemy never qualifies. There is no Magic Immunity test. And **the listing never moves the result into AX before returning** - there is no `mov ax, si` or `mov ax, di` anywhere before its `retf`, so the original returns loop scratch. The reconstruction returns the intended found-flag, which is a necessary deviation: C cannot express "return whatever is in AX", and the scratch is in practice always >= 0, so the targeter never rejects either way.
+**`AITP_HolyWord`** ([Combat.c:10569](../../MoM/src/Combat.c#L10569), 76) - three OGBUGs, all confirmed and all already documented at [Combat.c:10564-10566](../../MoM/src/Combat.c#L10564-L10566). The status test is `<= bus_Active`, so only **non**-active units are ever examined and an active enemy never qualifies. There is no Magic Immunity test. And **the listing never moves the result into AX before returning** - there is no `mov ax, si` or `mov ax, di` anywhere before its `retf`, so the original returns loop scratch. The reconstruction returns the intended found-flag, which is a necessary deviation: C cannot express "return whatever is in AX", and the scratch is in practice always >= 0, so the targeter never rejects either way.
 
-**`AITP_DarknessLight`** ([Combat.c:9625](../../MoM/src/Combat.c#L9625), 54) - the smallest, and the one whose `niu_local_variable` name is *correct*: the True Light / Darkness discriminator is computed from `spell_idx` at [Combat.c:9633](../../MoM/src/Combat.c#L9633) and never read. With no `player_idx` parameter, there is no allegiance test either, so both spells return 99 for any active Life *or* Death unit, friend or foe.
+**`AITP_DarknessLight`** ([Combat.c:9606](../../MoM/src/Combat.c#L9606), 54) - the smallest, and the one whose `niu_local_variable` name is *correct*: the True Light / Darkness discriminator is computed from `spell_idx` at [Combat.c:9614](../../MoM/src/Combat.c#L9614) and never read. With no `player_idx` parameter, there is no allegiance test either, so both spells return 99 for any active Life *or* Death unit, friend or foe.
 
 ## The two formerly-`UU` targeters
 
@@ -156,11 +156,11 @@ Both were tracked as `UU15_AITP_Disintegrate` and `UU_AITP_WordofRecall` - drake
 
 Both **do** have production bodies and both are now walked. `UU` is a property of the call graph, not of the function, so both have shed the prefix: **`AITP_Disintegrate`** and **`AITP_Word_Of_Recall`**.
 
-### `AITP_Disintegrate` ([Combat.c:9297](../../MoM/src/Combat.c#L9297), asm 172)
+### `AITP_Disintegrate` ([Combat.c:9279](../../MoM/src/Combat.c#L9279), asm 172)
 
-Faithful. Frame order matches - `Retn_Value` `-0Ah`, `Highest_Value` `-8`, `Effective_Resist` `-6`, then the 32-bit enchantments occupying `-4..-1`; [Combat.c:9772](../../MoM/src/Combat.c#L9772) onward declares them in that order.
+Faithful. Frame order matches - `Retn_Value` `-0Ah`, `Highest_Value` `-8`, `Effective_Resist` `-6`, then the 32-bit enchantments occupying `-4..-1`; [Combat.c:9753](../../MoM/src/Combat.c#L9753) onward declares them in that order.
 
-**Its resistance reject is `> 10`, not `>= 10`.** asm:118 is `cmp [bp+Effective_Resist], 0Ah` with `jle` to proceed, so a unit resisting at exactly 10 is still considered - unlike `AITP_WarpCreature` and the Destroy/Banish, Resistable and Mundane Curse arms, which all reject at `>= 10`. [Combat.c:9804](../../MoM/src/Combat.c#L9804) reproduces the OG inconsistency.
+**Its resistance reject is `> 10`, not `>= 10`.** asm:118 is `cmp [bp+Effective_Resist], 0Ah` with `jle` to proceed, so a unit resisting at exactly 10 is still considered - unlike `AITP_WarpCreature` and the Destroy/Banish, Resistable and Mundane Curse arms, which all reject at `>= 10`. [Combat.c:9785](../../MoM/src/Combat.c#L9785) reproduces the OG inconsistency.
 
 The spell is baked in at the instruction level: asm:102 indexes `spl_Disintegrate*24h` as a compile-time constant, so the function can only ever score for Disintegrate. Scoring is `(melee + ranged) * figure_cnt`, with the usual Magic Immunity, Righteousness, own-side, active and visibility gates ahead of it.
 
@@ -174,7 +174,7 @@ Both share the `imul Max_HP` / **`cwd`** / `idiv` sequence, where the `cwd` disc
 
 The dispatcher originally carried seven `/* BUG: ... */` comments, every one of which described a **leaf** targeter rather than the dispatcher. They have since been resolved: four were duplicates of notes that already existed, more precisely, at the leaf; two were wrong and removed - `AITP_EarthToMud` "ignores speed and terrain" describes an absent sophistication rather than a defect, and `AITP_RecallHero` "does not check for banishment" is answered by its own `status != bus_Active` test, since [Combat.h:800](../../MoM/src/Combat.h#L800) annotates `bus_Gone` as covering banished units; and the `AITP_DarknessLight` claim was relocated to its leaf.
 
-Two dispatcher-local comments remain. [Combat.c:9601](../../MoM/src/Combat.c#L9601) now states the Summoning defect precisely - on 200 failed rolls the last rejected coordinates are returned with a 99 "target found" indication. [Combat.c:9241](../../MoM/src/Combat.c#L9241) still reads "switch jump table excludes Wall spells", a claim about spell **data** that cannot be settled from source; what the code shows is that nine of the 24 type slots reach the default and get no target - City Enchantment Positive/Negative (2, 3), Target Wizard (6), types 7 and 8, Global Enchantment (9), Crafting Spell (11), Infusable Spell (17) and Disjunctions (20).
+Two dispatcher-local comments remain. [Combat.c:9582](../../MoM/src/Combat.c#L9582) now states the Summoning defect precisely - on 200 failed rolls the last rejected coordinates are returned with a 99 "target found" indication. [Combat.c:9223](../../MoM/src/Combat.c#L9223) still reads "switch jump table excludes Wall spells", a claim about spell **data** that cannot be settled from source; what the code shows is that nine of the 24 type slots reach the default and get no target - City Enchantment Positive/Negative (2, 3), Target Wizard (6), types 7 and 8, Global Enchantment (9), Crafting Spell (11), Infusable Spell (17) and Disjunctions (20).
 
 ---
 
@@ -186,7 +186,7 @@ review calls before considering a unit — nine call sites in `Combat.c`, all of
 
 Faithful throughout — conditions, arithmetic and control flow. No findings, no deviations.
 
-## `Target_Is_Visible` ([Combat.c:2958](../../MoM/src/Combat.c#L2958), asm 121)
+## `Target_Is_Visible` ([Combat.c:2945](../../MoM/src/Combat.c#L2945), asm 121)
 
 **The frame is exact, including the width of the third slot.** `distance` at `bp-8`, `player_idx` at
 `bp-6`, and `enchantments` as a **`dword ptr`** at `bp-4`. Production declares them in that order with
@@ -194,7 +194,7 @@ Faithful throughout — conditions, arithmetic and control flow. No findings, no
 `bu_ptr` and `u_ptr` are reconstruction aids with no slot.
 
 **The enchantment OR combines exactly two sources**, and the in-code `OGBUG` note at
-[Combat.c:2980](../../MoM/src/Combat.c#L2980) is correct. asm:42 and asm:44 OR the low and high words
+[Combat.c:2967](../../MoM/src/Combat.c#L2967) is correct. asm:42 and asm:44 OR the low and high words
 of `battle_units[].enchantments` with `_UNITS[].enchantments` and nothing else — no
 `item_enchantments`. Compare `Ranged_Mouse_Image`, which ORs four sources including items. Invisibility
 granted by an item is genuinely invisible to this test in the original.
@@ -206,7 +206,7 @@ granted by an item is genuinely invisible to this test in the original.
 invisible-handling block on the enchantment bit; asm:61 `jz @@Done` leaves the function when the
 `UA_INVISIBILITY` ability bit is also clear — and `@@Done` is the shared exit (`mov ax, is_visible /
 pop / retf`), so that jump really is a return. Production writes the De Morgan inverse with an early
-`return ST_TRUE` at [Combat.c:2986-2993](../../MoM/src/Combat.c#L2986-L2993), which maps one-to-one
+`return ST_TRUE` at [Combat.c:2973-2980](../../MoM/src/Combat.c#L2973-L2980), which maps one-to-one
 onto those two jumps: the `&&` pair is the `jz`-to-exit path and the fall-through is the `jnz`-to-body
 path. It returns the literal `ST_TRUE` where the listing returns `is_visible`, which asm:47 has just
 set to `ST_TRUE` — same value.
@@ -223,5 +223,5 @@ no early exit anywhere in asm:105-112 — and production matches, setting `is_vi
 
 ### One trivial thing
 
-[Combat.c:2995](../../MoM/src/Combat.c#L2995) ends `is_visible = ST_FALSE;;` — a stray second
+[Combat.c:2982](../../MoM/src/Combat.c#L2982) ends `is_visible = ST_FALSE;;` — a stray second
 semicolon.

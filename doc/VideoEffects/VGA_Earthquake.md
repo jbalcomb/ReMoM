@@ -1,11 +1,11 @@
-VGA_PartCopyFromF3
-VGA_ShiftCopyFromF3
+Copy_Back_To_Off_Shifted_Clear_Edges
+Copy_Back_To_Off_Shifted
 
 
-## VGA_ShiftCopyFromF3()
-OON XREF: VGA_PartCopyFromF3()
+## Copy_Back_To_Off_Shifted()
+OON XREF: Copy_Back_To_Off_Shifted_Clear_Edges()
 
-## VGA_PartCopyFromF3()
+## Copy_Back_To_Off_Shifted_Clear_Edges()
 XREF:
     Call_Forth_The_Force_Of_Nature()
     City_Enchantment_Anim_1() ... (spell_idx == spl_Earthquake)
@@ -25,14 +25,14 @@ When a massive spell like Earthquake or Meteor Strike goes off, the game loops t
 Here is a breakdown of what the two functions are doing, followed by how beautifully simple this becomes in modern C and SDL2.
 
 What the Assembly is Doing
-1. VGA_ShiftCopyFromF3(x, y):
+1. Copy_Back_To_Off_Shifted(x, y):
     This is the brutal hardware implementation. Because Mode X VGA memory is split across 4 chips, the assembly can't just memcpy the screen. It has to:
         Set the destination page (calculating 0xA000 or 0xA400).
         Set the source page (0A800h - Page 2).
         Lock onto Plane 0, copy 1/4th of the screen offset by x and y.
         Shift to Plane 1, copy... and so on.
 
-2. VGA_PartCopyFromF3(x, y):
+2. Copy_Back_To_Off_Shifted_Clear_Edges(x, y):
     When you shift a picture down and right, you leave a trail of "smeared" pixels at the top and left edges. This function is the cleanup wrapper.
         It calls the shift copy.
         It checks if (x != 0), and pushes coordinates to a Fill() function to draw a black rectangle covering the left gap.
@@ -54,7 +54,7 @@ extern uint8_t *page2_backup_buffer; /* The memory equivalent of 0xA800 */
 #define SCREEN_WIDTH 320
 #define SCREEN_HEIGHT 200
 
-void VGA_PartCopyFromF3(int16_t x, int16_t y) {
+void Copy_Back_To_Off_Shifted_Clear_Edges(int16_t x, int16_t y) {
     int row;
     
     /* 1. Shifted Copy */

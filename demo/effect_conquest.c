@@ -94,12 +94,12 @@ static void Effect_Conquest_Run(void)
     strcpy(_players[CONQUEST_LOSER_IDX].name, "Conquered");
     _current_player_idx = CONQUEST_WINNER_IDX;
 
-    printf("[conquest] winner wizard %d%s, loser wizard %d -- playing Conquest_Animation (ESC skips)\n", winner_wizard_id, (winner_idx == NEUTRAL_PLAYER_IDX) ? " (raiders)" : "", loser_wizard_id);
+    printf("[conquest] winner wizard %d%s, loser wizard %d -- playing Play_Conquest_Flic (ESC skips)\n", winner_wizard_id, (winner_idx == NEUTRAL_PLAYER_IDX) ? " (raiders)" : "", loser_wizard_id);
 
     /* The real animation runs its own self-terminating loop and presents itself. */
-    Conquest_Animation(CONQUEST_LOSER_IDX, (int16_t)winner_idx);
+    Play_Conquest_Flic(CONQUEST_LOSER_IDX, (int16_t)winner_idx);
 
-    printf("[conquest] Conquest_Animation returned at stage %d\n", m_conquest_anim_stage);
+    printf("[conquest] Play_Conquest_Flic returned at stage %d\n", m_conquest_anim_stage);
 
     /* Hold the final frame until the user closes the window. */
     while(Demo_Quit() == 0)
@@ -112,5 +112,5 @@ static void Effect_Conquest_Run(void)
 const Demo_Effect effect_conquest =
     {
         "conquest",
-        "Wizard-conquest animation (Conquest_Animation) incl. the ZAP file-animation; args <winner 0-13> <loser 0-13> [raiders]",
+        "Wizard-conquest animation (Play_Conquest_Flic) incl. the ZAP file-animation; args <winner 0-13> <loser 0-13> [raiders]",
         Effect_Conquest_Run};

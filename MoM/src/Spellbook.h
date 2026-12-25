@@ -252,7 +252,6 @@ enum e_SPELL_LIBRARY_STATUS
 };
 
 
-// drake178: BOOK_PAGE
 // sizeof:  1Eh  30d
 #pragma pack(push)
 #pragma pack(2)
@@ -337,69 +336,50 @@ extern struct s_SPELL_BOOK_PAGE * m_spellbook_pages;
 extern int16_t g_spellbook_anim_stage;
 
 // WZD dseg:C8FE
-// drake178: IMG_SBK_BookRealms@ SPBK_ICONS
 extern SAMB_ptr spellbook_symbols_bitm[NUM_MAGIC_REALMS];
 
 // WZD dseg:C90A
-// drake178:  the predicted amount of mana that the wizard will
-// drake178:  be able to channel into a spell each turn?
-// drake178:  (lower of mana+manaperturn and skill+heroskill)
-// drake178:  in combat, the highest castable cost
 // updated by 'Magic Screen'
 extern int16_t g_spellbook_cast_mana_limit;
 
 // WZD dseg:C90C
-// drake178: NearAlloc_First!
 // PRIVATE  extern SAMB_ptr g_research_income_by_realm;
 
 // WZD dseg:C90E
 extern int16_t WIZ_ManaPerTurn;
 
 // WZD dseg:C910
-// drake178: 0Dh LBX_Alloc_Space paragraphs (first or next); NOT BIG ENOUGH TO HOLD MORE THAN 104 SPELLS!
+// OGBUG: 0Dh LBX_Alloc_Space paragraphs (208 bytes) can't hold more than 104 spells
 // PRIVATE  extern int16_t * m_spellbook_spell_list;
 
 // WZD dseg:C914
 extern int16_t m_spellbook_page_count;
 
 // WZD dseg:C916
-// drake178: Combat Spells or Sorcery
 // PRIVATE  extern int16_t SBK_Group_6_Count;
 
 // WZD dseg:C918
-// drake178: Enchantments or Life
 // PRIVATE  extern int16_t SBK_Group_5_Count;
 
 // WZD dseg:C91A
-// drake178: Unit Spells or Nature
 // PRIVATE  extern int16_t SBK_Group_4_Count;
 
 // WZD dseg:C91C
-// drake178: City Spells or Death
 // PRIVATE  extern int16_t SBK_Group_3_Count;
 
 // WZD dseg:C91E
-// drake178: Special Spells or Chaos
 // PRIVATE  extern int16_t SBK_Group_2_Count;
 
 // WZD dseg:C920
-// drake178: Summoning Spells or Arcane
 // PRIVATE  extern int16_t SBK_Group_1_Count;
 
 // WZD dseg:C922
-// drake178: apprentice: 0 - choose research; 2 - apprentice book
-// drake178: new spell anim: 0 - spell on left; 1 - spell on right
 extern int16_t g_spellbook_mode;
 
 // WZD dseg:C924
-// drake178: ; set to the index + 1 (into the page) of the spell
-// drake178: ; being cast while setting up the spellbook display
-// drake178: ; in the apprentice, it is then reset to the page count
-// drake178: ; without the research candidates
 extern int16_t g_spellbook_left_page;
 
 // WZD dseg:C926
-// drake178:  Spell List Count, New Spell Index, ...
 extern int16_t GUI_Multipurpose_Int;
 extern int16_t m_spell_list_count;  // DNE in Dasm;  uses GUI_Multipurpose_Int
 
@@ -425,40 +405,40 @@ extern char * g_spellbook_descriptions[];
 void Build_Spell_List(int16_t type, int16_t spell_list[]);
 
 // WZD o117p02
-void Combat_Spellbook_Add_Spells_From_Magic_Realm(int16_t * spell_list, int16_t magic_realm);
+void Add_Realm_Spells(int16_t * spell_list, int16_t magic_realm);
 
 // WZD o117p03
-void Spellbook_Group_Counts(void);
+void Count_Spellbook_Groups(void);
 
 // WZD o117p04
 void Build_Spellbook(int16_t spell_list_type, int16_t page_spell_count);
 
 // WZD o117p05
-int16_t Player_Spell_Turns_To_Cast(int16_t player_idx, int16_t spell_idx);
+int16_t Player_N_Turns_To_Cast(int16_t player_idx, int16_t spell_idx);
 
 // WZD o117p06
-int16_t Combat_Spellbook_Build(int16_t caster_idx);
+int16_t Build_Combat_Spellbook(int16_t caster_idx);
 
 // WZD o117p07
-void SmlBook_Compose(struct s_SPELL_BOOK_PAGE spell_book_page, SAMB_ptr spellbook_bitmap);
+void Draw_Small_Book_Page(struct s_SPELL_BOOK_PAGE spell_book_page, SAMB_ptr spellbook_bitmap);
 
 // WZD o117p08
-void Combat_Spellbook_Compose(struct s_SPELL_BOOK_PAGE spell_book_page, SAMB_ptr spellbook_bitmap, int16_t caster_idx);
+void Draw_Combat_Spellbook_Page(struct s_SPELL_BOOK_PAGE spell_book_page, SAMB_ptr spellbook_bitmap, int16_t caster_idx);
 
 // WZD o117p09
-void SmlBook_Draw(int16_t x, int16_t y);
+void Draw_Small_Book(int16_t x, int16_t y);
 
 // WZD o117p10
-void Combat_Spellbook_Draw(int16_t x, int16_t y, int16_t caster_idx);
+void Draw_Combat_Spellbook(int16_t x, int16_t y, int16_t caster_idx);
 
 // WZD o117p11
-void SmlBook_PageTurn(int16_t turn_type, int16_t combat_flag, int16_t player_idx);
+void Turn_Small_Book_Page(int16_t turn_type, int16_t combat_flag, int16_t player_idx);
 
 // WZD o117p12
-void Spellbook_Add_Page(int16_t Spell_Count, int16_t Grp_Index, char * Title, int16_t Page_Size);
+void Add_Spellbook_Page(int16_t Spell_Count, int16_t Grp_Index, char * Title, int16_t Page_Size);
 
 // WZD o117p13
-void Spellbook_Add_Group_Pages(int16_t Page_Size);
+void Add_Spellbook_Group_Pages(int16_t Page_Size);
 
 
 
@@ -467,40 +447,40 @@ void Spellbook_Add_Group_Pages(int16_t Page_Size);
 */
 
 // WZD o118p01
-void BigBook_PageTurn(int16_t direction);
+void Turn_Big_Book_Page(int16_t direction);
 
 // WZD o118p02
-void BigBook_Draw(void);
+void Draw_Big_Book(void);
 
 // WZD o118p03
-void Learn_Spell_Animation_Draw(void);
+void Draw_Wizard_Lab(void);
 
 // WZD o118p04
-void Fill_Black_Draw(void);
+void Draw_Fill_Black(void);
 
 // WZD o118p05
-void Learn_Spell_Animation_Load(void);
+void Load_Wizard_Lab(void);
 
 // WZD o118p06
-void Learn_Spell_Animation(int16_t spell_idx, int16_t research_flag);
+void Show_Off_Learned_Spell(int16_t spell_idx, int16_t research_flag);
 
 // WZD o118p07
-void Learn_Spell_Animation_Decode_Draw(void);
+void Draw_Learned_Spell_Decode(void);
 
 // WZD o118p08
-void BigBook_Load_Spell_Descriptions(int16_t page);
+void Load_Big_Book_Descriptions(int16_t page);
 
 // WZD o118p09
 void Apprentice_Screen(void);
 
 // WZD o118p10
-void BigBook_Compose(int16_t page, SAMB_ptr pict_seg, int16_t flag);
+void Draw_Big_Book_Page(int16_t page, SAMB_ptr pict_seg, int16_t flag);
 
 // WZD o118p11
 void Spell_Research_Select(void);
 
 // WZD o118p12
-void Check_Research_Spell_Is_Known(int16_t fade);
+void Check_Research_Spell(int16_t fade);
 
 
 

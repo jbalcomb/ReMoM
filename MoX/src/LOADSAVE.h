@@ -63,13 +63,13 @@ extern "C" {
 void Read_SAVE_GAM(void);
 void Write_SAVE_GAM(void);
 
-// WZD o50p01
-void Save_SAVE_GAM(int16_t save_gam_idx);
+// WZD o050p01
+void Save_Game(int16_t save_gam_idx);
 
-// WZD o50p02
-void Load_SAVE_GAM(int16_t save_gam_idx);
+// WZD o050p02
+void Load_Game(int16_t save_gam_idx);
 
-/* CLAUDE: test-support -- one-shot filename override for Load_SAVE_GAM(); see LOADSAVE.c. */
+/* CLAUDE: test-support -- one-shot filename override for Load_Game(); see LOADSAVE.c. */
 extern const char * g_load_save_gam_name_override;
 
 

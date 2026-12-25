@@ -1,7 +1,7 @@
 /*
     STU_DBG_Combat_Move_Path -- the combat movement-path learning / debugging code, boxed up in one place.
 
-    Scratch from working out the combat move-path algorithm (Combat_Move_Path_Find / Combat_Move_Path_Valid in MoM/src/CMBTMVPT.c).  No asm
+    Scratch from working out the combat move-path algorithm (Find_Combat_Move_Path / Set_Legal_Moves in MoM/src/CMBTMVPT.c).  No asm
     counterpart, and nothing uses it: kept for reference.  Moved from MoM/src/Combat.h (the NEW_PATH_COST* macros and their design notes),
     MoM/src/Combat.c (DBG_cgx / DBG_cgy) and STU/src/STU_DBG_MoM (the other coordinate knobs).
 

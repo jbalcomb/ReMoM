@@ -69,15 +69,15 @@ extern const char * g_clog_fields_screen_tag;
 /*
     Picture / drawing catalog  (doc/@AI_Plans/PLAN-Draw-Catalog.md, DB B)
 
-    LBX_Load_Entry records which LBX entry each loaded buffer holds; Draw records each draw (bbox + that name + the palette generation) in a
+    Farload_Library records which LBX entry each loaded buffer holds; Draw records each draw (bbox + that name + the palette generation) in a
     ring of recent draws; the palette loaders bump the palette generation.  The record / replay field-hit log asks for the topmost recent draw under
     a click and stamps "draw=NAME.LBX:entry@(x1,y1)-(x2,y2)".  With REMOM_CLOG_DRAW set, every draw is also a row in remom_clog_draw.tsv
     (seq, name, x1, y1, x2, y2, pal) and every palette load a row in remom_clog_palette.tsv (pal, source, frame, start, count).
 */
 
-/* the buffer at ptr now holds entry `entry` of lbx_name (called by LBX_Load_Entry) */
+/* the buffer at ptr now holds entry `entry` of lbx_name (called by Farload_Library) */
 void STU_CLOG_Asset_Loaded(const void * ptr, const char * lbx_name, int16_t entry);
-/* "NAME.LBX:entry" for a loaded buffer, or "" if it was not loaded through LBX_Load_Entry */
+/* "NAME.LBX:entry" for a loaded buffer, or "" if it was not loaded through Farload_Library */
 const char * STU_CLOG_Asset_Name(const void * ptr);
 /* a picture was drawn at (x, y), width x height (called by Draw) */
 void STU_CLOG_Draw(int16_t x, int16_t y, int16_t width, int16_t height, const void * picture);

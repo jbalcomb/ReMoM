@@ -98,11 +98,10 @@ FATV10.BNK
 
 *.GAM
 *.gam
-# Track committed test goldens despite the broad *.gam exclusion above.
-!tests/golden_*.GAM
-!tests/golden_*.gam
 # Test fixture save made by tools/save_layout.py --make-spell-of-return (DeMoM_Spell_Of_Return).
 !assets/SAVE_SPELL_OF_RETURN.GAM
+# The save OG-MoM 1.31 wrote at Stage 0 in DOSBox (canonical-save1.GAM; DeMoM_OG_Continue, DeMoM_Pool_Poison_Continue).
+!assets/SAVE_OG_STAGE0.GAM
 *.LBX
 *.lbx
 *.MOM
@@ -132,6 +131,8 @@ FATV10.BNK
 
 *.BIN
 *.BMP
+!tests/golden_*.bmp
+!tests/golden_*.BMP
 *.LOG
 *.VOC
 *.WAV

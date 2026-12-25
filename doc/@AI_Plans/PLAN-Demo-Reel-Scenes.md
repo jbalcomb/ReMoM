@@ -35,7 +35,7 @@ harness, since it already drives those sequences with no scripting. **That is re
 [BRA-Demo-Reel.md](BRA-Demo-Reel.md) §2.
 
 The harness reaches those states by calling engine functions directly with setup fixups the game never
-performs (clearing `magic_master_idx`, hand-allocating `GUI_String_1`, invoking `Spell_Of_Mastery()`
+performs (clearing `magic_master_idx`, hand-allocating `temp_string1`, invoking `Spell_Of_Mastery()`
 on a save where nobody cast it). The pixels are identical to the game's; the claim they make to a
 viewer is not. This reel is marketing — published evidence about the software to an audience that
 cannot check it — so every frame must come from the same path a player's would.

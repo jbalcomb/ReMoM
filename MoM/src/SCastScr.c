@@ -25,7 +25,7 @@
 #include "Lair.h"
 #include "../../MoX/src/MOM_DEF.h"
 #include "MainScr.h"
-#include "MainScr_Maps.h"  /* Add_Nodes_To_Entities_On_Map_Window() */
+#include "MainScr_Maps.h"  /* Add_Nodes_To_Map_Entities() */
 #include "Spellbook.h"
 #include "SPELLDEF.h"
 #include "UnitList.h"
@@ -144,9 +144,9 @@ int16_t _osc_mouse_image_num;
 // WZD dseg:C16E
 struct s_mouse_list * _scastscr_mouse_list;
 // WZD dseg:C170
-int16_t _osc_color_cycle_down;  // see Spell_Casting_Screen_Draw_Panel()
+int16_t _osc_color_cycle_down;  // see Draw_Spell_Casting_Panel()
 // WZD dseg:C172
-int16_t _osc_color_cycle_up;  // see Spell_Casting_Screen_Draw_Panel()
+int16_t _osc_color_cycle_up;  // see Draw_Spell_Casting_Panel()
 // WZD dseg:C174
 int16_t _osc_cancel_button_field;
 
@@ -154,23 +154,23 @@ int16_t _osc_cancel_button_field;
 
 
 
-// WZD o70p01
+// WZD o070p01
 int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * wy, int16_t * wp, int16_t * target_wx, int16_t * target_wy, char * spell_name)
 {
     int16_t leave_screen = 0;
     int16_t input_field_idx = 0;
-    int16_t niu_scanned_field = 0;  /* OGBUG  dead store: set from Scan_Input() and never read */
-    int16_t x_screen_or_map = 0;  // passed to Unit_List_Window() or Reduced_Map_Coords()
-    int16_t y_screen_or_map = 0;  // passed to Unit_List_Window() or Reduced_Map_Coords()
+    int16_t scanned_field = 0;  /* OGBUG  dead store: set from Scan_Input() and never read */
+    int16_t x_screen_or_map = 0;  // passed to Unit_List_Window() or Get_Reduced_Map_Coords()
+    int16_t y_screen_or_map = 0;  // passed to Unit_List_Window() or Get_Reduced_Map_Coords()
     int16_t screen_changed = 0;
     int16_t didnt_cancel = 0;
-    int16_t niu_field_10 = 0;  /* OGBUG  dead store: set to INVALID_FIELD each loop and never read (asm var_10) */
-    int16_t niu_field_12 = 0;  /* OGBUG  dead store: set to INVALID_FIELD each loop and never read (asm var_12) */
-    int16_t niu_field_14 = 0;  /* OGBUG  dead store: set to INVALID_FIELD each loop and never read (asm var_14) */
+    int16_t field_10 = 0;  /* OGBUG  dead store: set to INVALID_FIELD each loop and never read (asm var_10) */
+    int16_t field_12 = 0;  /* OGBUG  dead store: set to INVALID_FIELD each loop and never read (asm var_12) */
+    int16_t field_14 = 0;  /* OGBUG  dead store: set to INVALID_FIELD each loop and never read (asm var_14) */
     int16_t troop_count = 0;
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t have_valid_target = 0;  // _DI_
-    int16_t entity_idx = 0;  // _SI_
+    int16_t have_valid_target = 0;
+    int16_t entity_idx = 0;
     _page_flip_effect = pfe_Default;
     _osc_spell_idx = _players[_current_player_idx].casting_spell_idx;
     _osc_color_cycle_down = 0;
@@ -186,14 +186,14 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
     Set_Draw_Active_Stack_Always();
     Set_Outline_Color(ST_TRANSPARENT);
     Deactivate_Auto_Function();
-    Assign_Auto_Function(Spell_Casting_Screen_Draw, 1);
-    Spell_Casting_Screen_Allocate();
+    Assign_Auto_Function(Draw_Spell_Casting_Screen, 1);
+    Allocate_Spell_Casting_Screen();
     Build_Select_Target_String(_osc_spell_target_type, spell_name);
     Set_Unit_Draw_Priority();
-    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
-    Spell_Casting_Screen_Assign_Mouse_Images();
+    Build_Map_Entities(_map_x, _map_y, _map_plane);
+    Assign_Spell_Casting_Mouse_Images();
     Reset_Map_Draw();
-    MainScr_Create_Reduced_Map_Picture();
+    Update_Reduced_Map_Picture();
     Deactivate_Help_List();
     Set_Spell_Cast_Screen_Help_List();
     Set_Input_Delay(4);
@@ -202,12 +202,12 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
     {
         Mark_Time();
         Clear_Fields();
-        Spell_Casting_Screen_Add_Fields();
-        niu_field_10 = INVALID_FIELD;  /* OGBUG */  /* dead store, never read */
-        niu_field_12 = INVALID_FIELD;  /* OGBUG */  /* dead store, never read */
-        niu_field_14 = INVALID_FIELD;  /* OGBUG */  /* dead store, never read */
+        Add_Spell_Casting_Fields();
+        field_10 = INVALID_FIELD;  /* OGBUG */  /* dead store, never read */
+        field_12 = INVALID_FIELD;  /* OGBUG */  /* dead store, never read */
+        field_14 = INVALID_FIELD;  /* OGBUG */  /* dead store, never read */
         input_field_idx = Get_Input();
-        niu_scanned_field = Scan_Input();  /* OGBUG */  /* dead store, never read */
+        scanned_field = Scan_Input();  /* OGBUG */  /* dead store, never read */
         if(input_field_idx == _osc_cancel_button_field)
         {
             Play_Left_Click();
@@ -219,10 +219,10 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
             Play_Left_Click();
             Do_Plane_Button(_current_player_idx, &_map_x, &_map_y, &_map_plane);
             Reset_Map_Draw();
-            MainScr_Create_Reduced_Map_Picture();
+            Update_Reduced_Map_Picture();
             Deactivate_Auto_Function();
-            Assign_Auto_Function(Spell_Casting_Screen_Draw, 1);
-            Spell_Casting_Screen_Assign_Mouse_Images();
+            Assign_Auto_Function(Draw_Spell_Casting_Screen, 1);
+            Assign_Spell_Casting_Mouse_Images();
         }
         /*
             BEGIN:  Left-Click Movement Map
@@ -233,10 +233,7 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
             if(_osc_spell_target_type == stt_Node)
             {
                 entity_idx = Get_Map_Square_Magic_Node(((_map_x + _main_map_grid_x) % WORLD_WIDTH), ((_main_map_grid_y + _map_y) % WORLD_HEIGHT), _map_plane);
-                if(entity_idx != ST_UNDEFINED)
-                {
-                    entity_idx += (MAX_UNIT_COUNT + MAX_CITY_COUNT);
-                }
+                if(entity_idx != ST_UNDEFINED) { entity_idx += (MAX_UNIT_COUNT + MAX_CITY_COUNT); }
             }
             else
             {
@@ -288,17 +285,11 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
                         {
                             case stt_Friendly_City:
                             {
-                                if(_CITIES[entity_idx].owner_idx == _current_player_idx)
-                                {
-                                    have_valid_target = ST_TRUE;
-                                }
+                                if(_CITIES[entity_idx].owner_idx == _current_player_idx) { have_valid_target = ST_TRUE; }
                             } break;
                             case stt_Enemy_City:
                             {
-                                if(_CITIES[entity_idx].owner_idx != _current_player_idx)
-                                {
-                                    have_valid_target = ST_TRUE;
-                                }
+                                if(_CITIES[entity_idx].owner_idx != _current_player_idx) { have_valid_target = ST_TRUE; }
                             } break;
                             case stt_Friendly_Unit:
                             case stt_Friendly_Group:
@@ -340,22 +331,10 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
                     {
                         _osc_main_map_grid_x = (int16_t)_main_map_grid_x;
                         _osc_main_map_grid_y = (int16_t)_main_map_grid_y;
-                        if(_osc_main_map_grid_x == 0)
-                        {
-                            _osc_main_map_grid_x++;
-                        }
-                        if(_osc_main_map_grid_x == MAP_X_MAX)
-                        {
-                            _osc_main_map_grid_x--;
-                        }
-                        if(_osc_main_map_grid_y == 0)
-                        {
-                            _osc_main_map_grid_y++;
-                        }
-                        if(_osc_main_map_grid_y == MAP_Y_MAX)
-                        {
-                            _osc_main_map_grid_y--;
-                        }
+                        if(_osc_main_map_grid_x == 0) { _osc_main_map_grid_x++; }
+                        if(_osc_main_map_grid_x == MAP_X_MAX) { _osc_main_map_grid_x--; }
+                        if(_osc_main_map_grid_y == 0) { _osc_main_map_grid_y++; }
+                        if(_osc_main_map_grid_y == MAP_Y_MAX) { _osc_main_map_grid_y--; }
                         switch(_osc_spell_target_type)
                         {
                             case stt_Map_Square:
@@ -365,12 +344,12 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
                             } break;
                             case stt_Friendly_City:
                             {
-                                Set_Spell_Casting_Map_Draw_WX_2(entity_idx);
+                                Set_Spell_Target_City(entity_idx);
                                 leave_screen = ST_TRUE;
                             } break;
                             case stt_Enemy_City:
                             {
-                                Set_Spell_Casting_Map_Draw_WX_2(entity_idx);
+                                Set_Spell_Target_City(entity_idx);
                                 leave_screen = ST_TRUE;
                             } break;
                             case stt_Friendly_Unit:
@@ -385,21 +364,21 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
                                 else
                                 {
                                     Deactivate_Help_List();
-                                    Reset_Spell_Casting_Map_Draw();
-                                    Spell_Casting_Screen_Allocate();
+                                    Clear_Spell_Target();
+                                    Allocate_Spell_Casting_Screen();
                                     Build_Select_Target_String(_osc_spell_target_type, spell_name);
-                                    Assign_Auto_Function(Spell_Casting_Screen_Draw, 1);
-                                    Spell_Casting_Screen_Assign_Mouse_Images();
+                                    Assign_Auto_Function(Draw_Spell_Casting_Screen, 1);
+                                    Assign_Spell_Casting_Mouse_Images();
                                     Deactivate_Help_List();
                                     Set_Spell_Cast_Screen_Help_List();
                                     Reset_Map_Draw();
-                                    MainScr_Create_Reduced_Map_Picture();
+                                    Update_Reduced_Map_Picture();
                                     screen_changed = ST_TRUE;
                                 }
                             } break;
                             case stt_Friendly_Group:
                             {
-                                Set_Spell_Casting_Map_Draw_WX_1(entity_idx);
+                                Set_Spell_Target_Group(entity_idx);
                                 leave_screen = ST_TRUE;
                             } break;
                             case stt_Enemy_Unit:
@@ -414,13 +393,13 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
                                 else
                                 {
                                     Deactivate_Help_List();
-                                    Reset_Spell_Casting_Map_Draw();
-                                    Spell_Casting_Screen_Allocate();
+                                    Clear_Spell_Target();
+                                    Allocate_Spell_Casting_Screen();
                                     Build_Select_Target_String(_osc_spell_target_type, spell_name);
-                                    Assign_Auto_Function(Spell_Casting_Screen_Draw, 1);
-                                    Spell_Casting_Screen_Assign_Mouse_Images();
+                                    Assign_Auto_Function(Draw_Spell_Casting_Screen, 1);
+                                    Assign_Spell_Casting_Mouse_Images();
                                     Reset_Map_Draw();
-                                    MainScr_Create_Reduced_Map_Picture();
+                                    Update_Reduced_Map_Picture();
                                     Deactivate_Help_List();
                                     Set_Spell_Cast_Screen_Help_List();
                                     screen_changed = ST_TRUE;
@@ -428,12 +407,12 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
                             } break;
                             case stt_Enemy_Group:
                             {
-                                Set_Spell_Casting_Map_Draw_WX_3(entity_idx);
+                                Set_Spell_Target_Enemy_Group(entity_idx);
                                 leave_screen = ST_TRUE;
                             } break;
                             case stt_Node:
                             {
-                                Set_Spell_Casting_Map_Draw_WX_4(entity_idx);
+                                Set_Spell_Target_Node(entity_idx);
                                 leave_screen = ST_TRUE;
                             } break;
                         }
@@ -457,13 +436,13 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
         if(abs(input_field_idx) == _minimap_grid_field)
         {
             Play_Left_Click();
-            Reduced_Map_Coords(&x_screen_or_map, &y_screen_or_map, ((_map_x + (MAP_WIDTH / 2)) % WORLD_WIDTH), (_map_y + (MAP_HEIGHT / 2)), REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
+            Get_Reduced_Map_Coords(&x_screen_or_map, &y_screen_or_map, ((_map_x + (MAP_WIDTH / 2)) % WORLD_WIDTH), (_map_y + (MAP_HEIGHT / 2)), REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
             _prev_world_x = (int16_t)(x_screen_or_map + _minimap_grid_x);
             _prev_world_y = (int16_t)(y_screen_or_map + _minimap_grid_y);
-            Clamp_Map_Window_Position();
+            Legalize_Map_XY();
             Center_Map(&_map_x, &_map_y, _prev_world_x, _prev_world_y, _map_plane);
-            MainScr_Create_Reduced_Map_Picture();
-            Spell_Casting_Screen_Assign_Mouse_Images();
+            Update_Reduced_Map_Picture();
+            Assign_Spell_Casting_Mouse_Images();
             Reset_Map_Draw();
             screen_changed = ST_TRUE;
         }
@@ -484,22 +463,18 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
                 {
                     if(_UNITS[entity_idx].owner_idx == _current_player_idx)
                     {
-                        if(
-                            (_osc_spell_target_type == stt_Friendly_Unit)
-                            ||
-                            (_osc_spell_target_type == stt_Friendly_Group)
-                        )
+                        if((_osc_spell_target_type == stt_Friendly_Unit) || (_osc_spell_target_type == stt_Friendly_Group))
                         {
                             x_screen_or_map = (int16_t)(_main_map_grid_x * SQUARE_WIDTH);
                             y_screen_or_map = (int16_t)(MAP_SCREEN_Y + (_main_map_grid_y * SQUARE_HEIGHT));
                             Deactivate_Help_List();
                             Unit_List_Window(entity_idx, ST_FALSE, x_screen_or_map, y_screen_or_map);  /* ST_FALSE: show the stack only */
-                            Assign_Auto_Function(Spell_Casting_Screen_Draw, 1);
-                            Spell_Casting_Screen_Allocate();
+                            Assign_Auto_Function(Draw_Spell_Casting_Screen, 1);
+                            Allocate_Spell_Casting_Screen();
                             Build_Select_Target_String(_osc_spell_target_type, spell_name);
-                            Spell_Casting_Screen_Assign_Mouse_Images();
+                            Assign_Spell_Casting_Mouse_Images();
                             Reset_Map_Draw();
-                            MainScr_Create_Reduced_Map_Picture();
+                            Update_Reduced_Map_Picture();
                             Deactivate_Help_List();
                             Set_Spell_Cast_Screen_Help_List();
                             screen_changed = ST_TRUE;
@@ -507,22 +482,18 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
                     }
                     else
                     {
-                        if(
-                            (_osc_spell_target_type == stt_Enemy_Unit)
-                            ||
-                            (_osc_spell_target_type == stt_Enemy_Group)
-                        )
+                        if((_osc_spell_target_type == stt_Enemy_Unit) || (_osc_spell_target_type == stt_Enemy_Group))
                         {
                             x_screen_or_map = (int16_t)(_main_map_grid_x * SQUARE_WIDTH);
                             y_screen_or_map = (int16_t)(MAP_SCREEN_Y + (_main_map_grid_y * SQUARE_HEIGHT));
                             Deactivate_Help_List();
                             Unit_List_Window(entity_idx, ST_FALSE, x_screen_or_map, y_screen_or_map);  /* ST_FALSE: show the stack only */
-                            Assign_Auto_Function(Spell_Casting_Screen_Draw, 1);
-                            Spell_Casting_Screen_Allocate();
+                            Assign_Auto_Function(Draw_Spell_Casting_Screen, 1);
+                            Allocate_Spell_Casting_Screen();
                             Build_Select_Target_String(_osc_spell_target_type, spell_name);
-                            Spell_Casting_Screen_Assign_Mouse_Images();
+                            Assign_Spell_Casting_Mouse_Images();
                             Reset_Map_Draw();
-                            MainScr_Create_Reduced_Map_Picture();
+                            Update_Reduced_Map_Picture();
                             Deactivate_Help_List();
                             Set_Spell_Cast_Screen_Help_List();
                             screen_changed = ST_TRUE;
@@ -538,33 +509,21 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
                     {
                         case stt_Friendly_City:
                         {
-                            if(_CITIES[entity_idx].owner_idx == _current_player_idx)
-                            {
-                                have_valid_target = ST_TRUE;
-                            }
+                            if(_CITIES[entity_idx].owner_idx == _current_player_idx) { have_valid_target = ST_TRUE; }
                         } break;
                         case stt_Enemy_City:
                         {
-                            if(_CITIES[entity_idx].owner_idx != _current_player_idx)
-                            {
-                                have_valid_target = ST_TRUE;
-                            }
+                            if(_CITIES[entity_idx].owner_idx != _current_player_idx) { have_valid_target = ST_TRUE; }
                         } break;
                         case stt_Friendly_Unit:
                         case stt_Friendly_Group:
                         {
-                            if(_CITIES[entity_idx].owner_idx == _current_player_idx)
-                            {
-                                have_valid_target = ST_TRUE;
-                            }
+                            if(_CITIES[entity_idx].owner_idx == _current_player_idx) { have_valid_target = ST_TRUE; }
                         } break;
                         case stt_Enemy_Unit:
                         case stt_Enemy_Group:
                         {
-                            if(_CITIES[entity_idx].owner_idx != _current_player_idx)
-                            {
-                                have_valid_target = ST_TRUE;
-                            }
+                            if(_CITIES[entity_idx].owner_idx != _current_player_idx) { have_valid_target = ST_TRUE; }
                         } break;
                     }
                     if(have_valid_target == ST_TRUE)
@@ -572,12 +531,12 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
                         _city_idx = entity_idx;
                         Deactivate_Help_List();
                         Enemy_City_Screen();
-                        Assign_Auto_Function(Spell_Casting_Screen_Draw, 1);
-                        Spell_Casting_Screen_Allocate();
+                        Assign_Auto_Function(Draw_Spell_Casting_Screen, 1);
+                        Allocate_Spell_Casting_Screen();
                         Build_Select_Target_String(_osc_spell_target_type, spell_name);
-                        Spell_Casting_Screen_Assign_Mouse_Images();
+                        Assign_Spell_Casting_Mouse_Images();
                         Reset_Map_Draw();
-                        MainScr_Create_Reduced_Map_Picture();
+                        Update_Reduced_Map_Picture();
                         Deactivate_Help_List();
                         Set_Spell_Cast_Screen_Help_List();
                         screen_changed = ST_TRUE;
@@ -588,20 +547,16 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
             {
                 _prev_world_x += (int16_t)(_main_map_grid_x - (MAP_WIDTH / 2));
                 _prev_world_y += (int16_t)(_main_map_grid_y - (MAP_HEIGHT / 2));
-                Clamp_Map_Window_Position();  // ; updates _prev_world_x,y and _map_x
+                Legalize_Map_XY();  // ; updates _prev_world_x,y and _map_x
             }
         }
         /*
             END:  Right-Click Movement Map
         */
-        if(
-            (leave_screen == ST_FALSE)
-            &&
-            (screen_changed == ST_FALSE)
-        )
+        if((leave_screen == ST_FALSE) && (screen_changed == ST_FALSE))
         {
-            Spell_Casting_Screen_Draw();
-            PageFlip_FX();
+            Draw_Spell_Casting_Screen();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
         screen_changed = ST_FALSE;
@@ -623,11 +578,11 @@ int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * 
 }
 
 
-// WZD o70p02
+// WZD o070p02
 /*
 
 */
-void Spell_Casting_Screen_Add_Fields(void)
+void Add_Spell_Casting_Fields(void)
 {
 
     _main_map_grid_field = INVALID_FIELD;
@@ -641,20 +596,12 @@ void Spell_Casting_Screen_Add_Fields(void)
 
     Add_Game_Button_Fields();
 
-    if(
-        (_map_x == _prev_world_x)
-        &&
-        (_map_y == _prev_world_y)
-    )
+    if((_map_x == _prev_world_x) && (_map_y == _prev_world_y))
     {
         _main_map_grid_field = Add_Grid_Field(MAP_SCREEN_X, MAP_SCREEN_Y, SQUARE_WIDTH, SQUARE_HEIGHT, MAP_WIDTH, MAP_HEIGHT, &_main_map_grid_x, &_main_map_grid_y, ST_UNDEFINED);
     }
 
-    if(
-        (_map_x == _prev_world_x)
-        &&
-        (_map_y == _prev_world_y)
-    )
+    if((_map_x == _prev_world_x) && (_map_y == _prev_world_y))
     {
         _minimap_grid_field = Add_Grid_Field(REDUCED_MAP_SCREEN_X, REDUCED_MAP_SCREEN_Y, REDUCED_MAP_SQUARE_WIDTH, REDUCED_MAP_SQUARE_HEIGHT, REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT, &_minimap_grid_x, &_minimap_grid_y, ST_UNDEFINED);
     }
@@ -664,29 +611,28 @@ void Spell_Casting_Screen_Add_Fields(void)
 }
 
 
-// WZD o70p03
+// WZD o070p03
 /*
 
 */
-void Spell_Casting_Screen_Draw(void)
+void Draw_Spell_Casting_Screen(void)
 {
     Reset_Window();
     Set_Page_Off();
     Reset_Map_Draw();
     Draw_Maps(MAP_SCREEN_X, MAP_SCREEN_Y, MAP_WIDTH, MAP_HEIGHT, &_map_x, &_map_y, _map_plane, _prev_world_x, _prev_world_y, _current_player_idx);
     Draw(0, 0, main_background_seg);
-    Draw_World_Window(REDUCED_MAP_SCREEN_X, REDUCED_MAP_SCREEN_Y, REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
-    Main_Screen_Draw_Unit_Action_Locked_Buttons();  // OGBUG  this is completly hidden by the deselect bk and cancel butt
-    Main_Screen_Draw_Game_Buttons();
-    Main_Screen_Draw_Status_Window();
-    Spell_Casting_Screen_Draw_Panel();
-    Spell_Casting_Screen_Assign_Mouse_Images();
+    Draw_Reduced_Map_Window(REDUCED_MAP_SCREEN_X, REDUCED_MAP_SCREEN_Y, REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
+    Draw_Locked_Unit_Action_Buttons();  // OGBUG  this is completly hidden by the deselect bk and cancel butt
+    Draw_Game_Buttons();
+    Draw_Reserves_Window();
+    Draw_Spell_Casting_Panel();
+    Assign_Spell_Casting_Mouse_Images();
     Set_Animation_Frame(cast_cancel_button, 0);
     Draw(263, 181, cast_cancel_button);
 }
 
-// WZD o70p04
-// drake178: OVL_Tile2DrawCoords()
+// WZD o070p04
 /*
 ; converts the square coordinates at the passed pointer
 ; locations into draw pixel coordinates for the large
@@ -694,15 +640,15 @@ void Spell_Casting_Screen_Draw(void)
 ; is visible in the map window, or 0 if it is not
 */
 /*
-World_To_Screen()
+Get_Square_Draw_Coords()
 XREF:
-    j_World_To_Screen()
+    j_Get_Square_Draw_Coords()
         Draw_Active_Stack_Movement_Path()
-        Draw_Active_Unit_Stack()
-        Move_Units_Draw()
-        Move_Units_Draw()
-        Move_Units_Draw()
-        Move_Units_Draw()
+        Draw_Active_Stack()
+        Draw_Unit_Movement()
+        Draw_Unit_Movement()
+        Draw_Unit_Movement()
+        Draw_Unit_Movement()
         Cast_ChangeTerain()
         Cast_Corruption()
         Cast_PlaneShift_DrawSwitchPlane()
@@ -715,7 +661,7 @@ XREF:
     returns in_view {F,T}
     in-outs Unit's World X,Y to Screen X,Y
 */
-int16_t World_To_Screen(int16_t map_wx, int16_t map_wy, int16_t * unit_wx, int16_t * unit_wy)
+int16_t Get_Square_Draw_Coords(int16_t map_wx, int16_t map_wy, int16_t * unit_wx, int16_t * unit_wy)
 {
     int16_t in_view;
     int16_t unit_my;
@@ -730,11 +676,7 @@ int16_t World_To_Screen(int16_t map_wx, int16_t map_wy, int16_t * unit_wx, int16
 
     in_view = ST_FALSE;
 
-    if(
-        (*unit_wy >= map_wy)
-        &&
-        (*unit_wy <= (map_wy + MAP_Y_MAX))
-    )
+    if((*unit_wy >= map_wy) && (*unit_wy <= (map_wy + MAP_Y_MAX)))
     {
         unit_my = *unit_wy - map_wy;  // e.g, unit is at 37,21 and move-map is at 29,12; this Y is 21-12=9, which is Y relative to the move-map viewport 
 
@@ -775,17 +717,15 @@ int16_t World_To_Screen(int16_t map_wx, int16_t map_wy, int16_t * unit_wx, int16
 }
 
 
-// WZD o70p05
-// drake178: sub_5CFC9()
-void Spell_Casting_Screen_Allocate(void)
+// WZD o070p05
+void Allocate_Spell_Casting_Screen(void)
 {
     _reduced_map_seg = Allocate_First_Block(_screen_seg, 303);
-    /* HACK */  _scastscr_mouse_list = (struct s_mouse_list *)Near_Allocate_First(1560);  // mouse lists?  1560 / 12 = 130 ...targets?
-    _osc_panel_title = (char *)Near_Allocate_Next(100);
+    /* HACK */  _scastscr_mouse_list = (struct s_mouse_list *)Allocate_First_Block_Near(1560);  // mouse lists?  1560 / 12 = 130 ...targets?
+    _osc_panel_title = (char *)Allocate_Next_Block_Near(100);
 }
 
-// WZD o70p06
-// drake178: sub_5CFFA()
+// WZD o070p06
 /*
 
 e.g.,
@@ -841,48 +781,21 @@ void Build_Select_Target_String(int16_t spell_target_type, char * spell_name)
 }
 
 
-// WZD o70p07
-// drake178: sub_5D0B3()
-// TODO  void UU_IDK_Entirely_On_Map(int16_t * new_mx, int16_t * new_my, int16_t old_mx, int16_t old_my)
-// TODO  {
-// TODO  
-// TODO      *new_mx = old_mx;
-// TODO      *new_my = old_my;
-// TODO  
-// TODO      if(*new_mx == 0)
-// TODO      {
-// TODO          // *new_mx++;
-// TODO          /* CLAUDE */  /* REBUG */  /* asm: inc [word ptr si]  ...*new_mx++ steps the pointer, not the value */
-// TODO          (*new_mx)++;
-// TODO      }
-// TODO
-// TODO      if(*new_mx == MAP_X_MAX)
-// TODO      {
-// TODO          // *new_mx--;
-// TODO          /* CLAUDE */  /* REBUG */  /* asm: dec [word ptr si] */
-// TODO          (*new_mx)--;
-// TODO      }
-// TODO
-// TODO      if(*new_my == 0)
-// TODO      {
-// TODO          // *new_my++;
-// TODO          /* CLAUDE */  /* REBUG */  /* asm: inc [word ptr di] */
-// TODO          (*new_my)++;
-// TODO      }
-// TODO
-// TODO      if(*new_my == MAP_Y_MAX)
-// TODO      {
-// TODO          // *new_my--;
-// TODO          /* CLAUDE */  /* REBUG */  /* asm: dec [word ptr di] */
-// TODO          (*new_my)--;
-// TODO      }
-// TODO  
-// TODO  }
+// WZD o070p07
+/* OGBUG: dead code -- no caller */
+void Move_Map_Square_Off_Window_Edge(int16_t * new_mx, int16_t * new_my, int16_t old_mx, int16_t old_my)
+{
+    *new_mx = old_mx;
+    *new_my = old_my;
+    if(*new_mx == 0) { (*new_mx)++; }
+    if(*new_mx == MAP_X_MAX) { (*new_mx)--; }
+    if(*new_my == 0) { (*new_my)++; }
+    if(*new_my == MAP_Y_MAX) { (*new_my)--; }
+}
 
 
-// WZD o70p08
-// drake178: Reset_Spell_Casting_Map_Draw()
-void Reset_Spell_Casting_Map_Draw(void)
+// WZD o070p08
+void Clear_Spell_Target(void)
 {
     _osc_wx = ST_UNDEFINED;
     _osc_wy = ST_UNDEFINED;
@@ -890,9 +803,8 @@ void Reset_Spell_Casting_Map_Draw(void)
 }
 
 
-// WZD o70p09
-// drake178: sub_5D0FF()
-void Set_Spell_Casting_Map_Draw_WX_1(int16_t wx)
+// WZD o070p09
+void Set_Spell_Target_Group(int16_t wx)
 {
     _osc_wx = wx;
     _osc_wy = ST_UNDEFINED;
@@ -900,9 +812,8 @@ void Set_Spell_Casting_Map_Draw_WX_1(int16_t wx)
 }
 
 
-// WZD o70p10
-// drake178: sub_5D116()
-void Set_Spell_Casting_Map_Draw_WX_2(int16_t wx)
+// WZD o070p10
+void Set_Spell_Target_City(int16_t wx)
 {
     _osc_wx = wx;
     _osc_wy = ST_UNDEFINED;
@@ -910,9 +821,8 @@ void Set_Spell_Casting_Map_Draw_WX_2(int16_t wx)
 }
 
 
-// WZD o70p11
-// drake178: sub_5D12D()
-void Set_Spell_Casting_Map_Draw_WX_3(int16_t wx)
+// WZD o070p11
+void Set_Spell_Target_Enemy_Group(int16_t wx)
 {
     _osc_wx = wx;
     _osc_wy = ST_UNDEFINED;
@@ -920,9 +830,8 @@ void Set_Spell_Casting_Map_Draw_WX_3(int16_t wx)
 }
 
 
-// WZD o70p12
-// drake178: sub_5D144()
-void Set_Spell_Casting_Map_Draw_WX_4(int16_t wx)
+// WZD o070p12
+void Set_Spell_Target_Node(int16_t wx)
 {
     _osc_wx = wx;
     _osc_wy = ST_UNDEFINED;
@@ -930,57 +839,37 @@ void Set_Spell_Casting_Map_Draw_WX_4(int16_t wx)
 }
 
 
-// WZD o70p13
-// drake178: sub_5D15B()
+// WZD o070p13
 /*
 Map_Square_...as in Main Movement Map
 (not Square_...as in World Map)
 */
 int16_t Map_Square_Is_Targetable(int16_t mx, int16_t my)
 {
-    int16_t square_is_targetable = 0;  // _DI_
+    int16_t square_is_targetable = 0;
 
     square_is_targetable = ST_FALSE;
 
     _osc_main_map_grid_x = mx;
     _osc_main_map_grid_y = my;
 
-    if(_osc_main_map_grid_x == 0)
-    {
-        _osc_main_map_grid_x += 1;
-    }
+    if(_osc_main_map_grid_x == 0) { _osc_main_map_grid_x += 1; }
 
-    if(_osc_main_map_grid_x == MAP_X_MAX)
-    {
-        _osc_main_map_grid_x -= 1;
-    }
+    if(_osc_main_map_grid_x == MAP_X_MAX) { _osc_main_map_grid_x -= 1; }
 
-    if(_osc_main_map_grid_y == 0)
-    {
-        _osc_main_map_grid_y += 1;
-    }
+    if(_osc_main_map_grid_y == 0) { _osc_main_map_grid_y += 1; }
 
-    if(_osc_main_map_grid_y == MAP_Y_MAX)
-    {
-        _osc_main_map_grid_y -= 1;
-    }
+    if(_osc_main_map_grid_y == MAP_Y_MAX) { _osc_main_map_grid_y -= 1; }
 
     _osc_wx = (mx + _map_x);
 
-    if(_osc_wx >= WORLD_WIDTH)
-    {
-        _osc_wx -= WORLD_WIDTH;
-    }
+    if(_osc_wx >= WORLD_WIDTH) { _osc_wx -= WORLD_WIDTH; }
 
     _osc_wy = (_map_y + my);
 
     _osc_wp = _map_plane;
 
-    if(
-        (SQUARE_UNEXPLORED(_osc_wx, _osc_wy, _osc_wp))
-        &&
-        (_osc_spell_idx != spl_Earth_Lore)
-    )
+    if((SQUARE_UNEXPLORED(_osc_wx, _osc_wy, _osc_wp)) && (_osc_spell_idx != spl_Earth_Lore))
     {
         _osc_wx = ST_UNDEFINED;
         _osc_wy = ST_UNDEFINED;
@@ -995,12 +884,11 @@ int16_t Map_Square_Is_Targetable(int16_t mx, int16_t my)
 
 }
 
-// WZD o70p14
-// drake178: sub_5D20A()
+// WZD o070p14
 /*
-Spell_Casting_Screen_Assign_Mouse_Images
+Assign_Spell_Casting_Mouse_Images
 */
-void Spell_Casting_Screen_Assign_Mouse_Images(void)
+void Assign_Spell_Casting_Mouse_Images(void)
 {
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t troop_count = 0;
@@ -1012,13 +900,10 @@ void Spell_Casting_Screen_Assign_Mouse_Images(void)
     int16_t wx = 0;
     int16_t itr_my = 0;
     int16_t itr_mx = 0;
-    int16_t mouse_list_count = 0;  // _SI_
-    int16_t entity_idx = 0;  // _DI_
+    int16_t mouse_list_count = 0;
+    int16_t entity_idx = 0;
 
-    if(_osc_spell_target_type == stt_Node)
-    {
-        Add_Nodes_To_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
-    }
+    if(_osc_spell_target_type == stt_Node) { Add_Nodes_To_Map_Entities(_map_x, _map_y, _map_plane); }
 
     /* HACK */  _scastscr_mouse_list->image_num = crsr_Finger;
     /* HACK */  _scastscr_mouse_list->center_offset = 0;
@@ -1055,16 +940,9 @@ void Spell_Casting_Screen_Assign_Mouse_Images(void)
             {
                 /* HACK */ _scastscr_mouse_list[mouse_list_count].image_num = _osc_mouse_image_num;
                 wx = (_map_x + itr_mx);
-                if(wx >= WORLD_WIDTH)
-                {
-                    wx -= WORLD_WIDTH;
-                }
+                if(wx >= WORLD_WIDTH) { wx -= WORLD_WIDTH; }
                 wy = (_map_y + itr_my);
-                if(
-                    SQUARE_UNEXPLORED(wx, wy, _map_plane)
-                    &&
-                    (_osc_spell_idx != spl_Earth_Lore)
-                )
+                if(SQUARE_UNEXPLORED(wx, wy, _map_plane) && (_osc_spell_idx != spl_Earth_Lore))
                 {
                     /* HACK */  _scastscr_mouse_list[mouse_list_count].image_num = crsr_RedCross;
                 }
@@ -1169,27 +1047,21 @@ void Spell_Casting_Screen_Assign_Mouse_Images(void)
 
     Set_Mouse_List(mouse_list_count, &/* HACK */  _scastscr_mouse_list[0]);
 
-    if(_osc_spell_target_type == stt_Node)
-    {
-        Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
-    }
+    if(_osc_spell_target_type == stt_Node) { Build_Map_Entities(_map_x, _map_y, _map_plane); }
 
     _osc_mouse_image_cycle = ((_osc_mouse_image_cycle + 1) % 5);
 
 }
 
 
-// WZD o70p15
-// drake178: sub_5D5D5()
-void Spell_Casting_Screen_Draw_Panel(void)
+// WZD o070p15
+void Draw_Spell_Casting_Panel(void)
 {
     uint8_t colors[4] = { 0, 0, 0, 0 };
     int16_t itr = 0;
     int16_t cycle_first_color = 0;
-    // int16_t var_8[4] = { 0, 0, 0, 0 };
-    /* CLAUDE */  /* REBUG */  /* asm: mov [bx], al  ...byte elements, indexed by itr unscaled */
     uint8_t cycle_colors[4] = { 0, 0, 0, 0 };
-    int16_t cycle_color_count = 0;  // _SI_
+    int16_t cycle_color_count = 0;
 
     Draw(242, 173, deselect_button_blockout);
 
@@ -1211,7 +1083,7 @@ void Spell_Casting_Screen_Draw_Panel(void)
     colors[1] = 161;
     colors[2] = 161;
 
-    Set_Font_Colors_15(1, &colors[0]);
+    Set_Remap_Font_Style(1, &colors[0]);
 
     Set_Font_Style_Shadow_Down(4, 0, 0, 0);
 
@@ -1224,16 +1096,10 @@ void Spell_Casting_Screen_Draw_Panel(void)
     Set_Outline_Color(148);
 
     _osc_color_cycle_down--;
-    if(_osc_color_cycle_down < 0)
-    {
-        _osc_color_cycle_down = (cycle_color_count - 1);
-    }
+    if(_osc_color_cycle_down < 0) { _osc_color_cycle_down = (cycle_color_count - 1); }
 
     _osc_color_cycle_up++;
-    if(_osc_color_cycle_up == cycle_color_count)
-    {
-        _osc_color_cycle_up = 0;
-    }
+    if(_osc_color_cycle_up == cycle_color_count) { _osc_color_cycle_up = 0; }
 
     Print_Paragraph(249, 114, 60, _osc_panel_title, 0);
 

@@ -96,7 +96,7 @@ protected:
         ASSERT_NE(EmmHndl_CONTXXX, nullptr);
         memset(EmmHndl_CONTXXX, 0, (4096 * SZ_PARAGRAPH_B));
         _EMMDATAH_seg = EmmHndl_CONTXXX;
-        CONTXXX_Map();
+        Map_Landmass_Data();
 
         for(wp = 0; wp < NUM_PLANES; wp++)
         {

@@ -176,8 +176,8 @@ proc Dither_Scramble_Seed far
 
 | Function | Location | asm | What it does |
 |---|---|---|---|
-| `Vanish_Bitmap(bitmap, percent)` | [FLIC_Draw.c:3712](../../MoX/src/FLIC_Draw.c#L3712) | `Vanish_Bitmap__WIP.asm` (s33p15) | In-place dissolve: per column, advance the 16-bit LFSR, take its high byte as the dither-matrix start index, and walk the column erasing (`ST_TRANSPARENT`) each pixel whose `m_dither_threshold_matrix[idx] > percent`. |
-| `Vanish_Bitmap_Dither_Seed(n)` | [FLIC_Draw.c:3861](../../MoX/src/FLIC_Draw.c#L3861) | `RNG_GFX_Random__WIP.asm` (s33p19) | 32-bit secondary LFSR (`m_dither_random_seed`), 9 states, returns `(seed_lo & 0x3FF) % n`. Seeds each `Vanish_Bitmap` run. |
+| `Vanish_Bitmap(bitmap, percent)` | [FLIC_Draw.c:3636](../../MoX/src/FLIC_Draw.c#L3636) | `Vanish_Bitmap__WIP.asm` (s33p15) | In-place dissolve: per column, advance the 16-bit LFSR, take its high byte as the dither-matrix start index, and walk the column erasing (`ST_TRANSPARENT`) each pixel whose `m_dither_threshold_matrix[idx] > percent`. |
+| `Vanish_Bitmap_Dither_Seed(n)` | [FLIC_Draw.c:3785](../../MoX/src/FLIC_Draw.c#L3785) | `RNG_GFX_Random__WIP.asm` (s33p19) | 32-bit secondary LFSR (`m_dither_random_seed`), 9 states, returns `(seed_lo & 0x3FF) % n`. Seeds each `Vanish_Bitmap` run. |
 | `Dither_Scramble_Seed(seed)` | [Graphics.c:1100](../../MoX/src/Graphics.c#L1100) | `rnd_bitfiddle__1oom.asm` (s16p07) | 16-bit LFSR, 8 states — advances the per-column seed. |
 
 The earlier register-style reconstructions (`Vanish_Bitmap__WIP`, `RNG_GFX_Random__WIP`, `rnd_bitfiddle__1oom`) and the duplicate `Dither_Scramble_Seed__take2` have been removed; the three above are the single live path.
@@ -193,7 +193,7 @@ Signature is the OG's `Vanish_Bitmap(SAMB_ptr bitmap, int16_t percent)` — **on
 
 ## 3. The two LFSRs — same polynomial, verified against `Random()`
 
-Both seed generators belong to the SimTex LFSR family whose 32-bit form is `Random()` ([random.c:296](../../MoX/src/random.c#L296)) — a reconstruction **tested against 57,599 OG seed-transition vectors**. That makes `Random()` the gold-standard cross-check (it writes the feedback tap out explicitly: `low_seed ^ (low_seed>>1) ^ (low_seed>>2) ^ (low_seed>>4) ^ (low_seed>>6) ^ (high_seed>>15)`).
+Both seed generators belong to the SimTex LFSR family whose 32-bit form is `Random()` ([random.c:295](../../MoX/src/random.c#L295)) — a reconstruction **tested against 57,599 OG seed-transition vectors**. That makes `Random()` the gold-standard cross-check (it writes the feedback tap out explicitly: `low_seed ^ (low_seed>>1) ^ (low_seed>>2) ^ (low_seed>>4) ^ (low_seed>>6) ^ (high_seed>>15)`).
 
 - **`Dither_Scramble_Seed` (16-bit, 8 states).** Per state: tap XORs after `working_bits` shifts 1/2/4/6, then the byte tap `lfsr_state ^= (working_bits >> 8) & 0x00FF` (= `xor al, bh`), then the carry-linked feedback `cf = lfsr_state & 1; feedback_tap = (feedback_tap >> 1) | (cf << 15); lfsr_state = feedback_tap;` (= `shr ax,1 / rcr dx,1 / mov ax,dx`). Feedback bit = `seed[0]^[1]^[2]^[4]^[6]^[15]`.
 - **`Vanish_Bitmap_Dither_Seed` (32-bit, 9 states).** The `seed_hi:seed_lo` pair, each state chaining `shr dx,1 / rcr bx,1` for the taps and ending `shr ax,1 / rcr di,1 / rcr si,1` for the 32-bit shift-with-feedback; reseeds to `0x30BE` on all-zero state; returns `(seed_lo & 0x3FF) % n`. Feedback bit = `seed[0]^[1]^[2]^[4]^[6]^[31]` — identical to `Random()`'s.
@@ -203,7 +203,7 @@ Both were verified two ways: instruction-level against their asm, and by matchin
 ## Related references
 
 - `…\seg033\Vanish_Bitmap__WIP.asm`, `…\seg033\RNG_GFX_Random__WIP.asm`, `…\seg016\rnd_bitfiddle__1oom.asm` — IDA Pro 5.5 disassembly (**the authority**).
-- [`Random()`](../../MoX/src/random.c#L296) — the vector-verified 32-bit sibling of the same LFSR polynomial; the gold-standard cross-check for `Vanish_Bitmap_Dither_Seed`.
+- [`Random()`](../../MoX/src/random.c#L295) — the vector-verified 32-bit sibling of the same LFSR polynomial; the gold-standard cross-check for `Vanish_Bitmap_Dither_Seed`.
 - drake178 (in-code): "deletes an amount of random pixels … replaced with transparent pixels (color #00) … uses three local RNGs, not the global one"; the seed LFSR "return[s] the lowest order 10 bits of the resulting state (1-1023)."
-- `m_dither_threshold_matrix` — the 256-byte dither threshold matrix ([FLIC_Draw.c:3706](../../MoX/src/FLIC_Draw.c#L3706)); values 1..100, a pre-shuffled uniform distribution (asm `_CS_GFX_RND100_Lookup`).
+- `m_dither_threshold_matrix` — the 256-byte dither threshold matrix ([FLIC_Draw.c:3630](../../MoX/src/FLIC_Draw.c#L3630)); values 1..100, a pre-shuffled uniform distribution (asm `_CS_GFX_RND100_Lookup`).
 - Callers of `Vanish_Bitmap` (2-arg, in-place): SPLMASTR, Spells132/133, CITYSCAP — see the asm XREF list (`Cast_Plane_Shift`, `BU_Teleport`, `Cityscape_Draw_Buildings`, `Draw_Map_Nodes`, `Spell_Of_Mastery_Lose_Draw`, …).

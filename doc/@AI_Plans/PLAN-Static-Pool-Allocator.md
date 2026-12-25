@@ -304,7 +304,8 @@ kept "unchanged" through Phases 1-4 — the `WORLD_OVERFLOW` over-allocation
 padding and the `gd_ci_inject_*` value injection — are now redundant scaffolding
 and get removed. **Decision (locked):** the OOB reads will be backed by the
 pool's own deterministic content (sentinel / neighbouring arena), not by an
-injected OG capture. This trades OG-*value* fidelity in the OOB regions for a
+injected OG capture. *(Reversed for the bytes past `_world_maps` on 2026-12-23:
+see Phase 6.)* This trades OG-*value* fidelity in the OOB regions for a
 much smaller, self-contained system; OG-*behavior* fidelity (the access happens,
 against addressable memory) is preserved by the pool.
 
@@ -415,3 +416,171 @@ inject mechanism. Purely mechanical + documentation — no behavior change beyon
 - [x] Full test suite green (`ctest`, 48/48 on Release; Golden disabled); OOB
   harness re-baseline confirmed
   deterministic across two fresh runs.
+
+
+---
+
+## Phase 6: OG's zeros past `_world_maps` (decided 2026-12-23)
+
+**Decision.** Phase 5a's locked decision ("the OOB reads will be backed by the
+pool's own deterministic content, not by an injected OG capture") is reversed
+for the bytes past `_world_maps`. At the start of every New Game,
+`Clear_World_Maps_Overrun()` ([ALLOC.c](../../MoM/src/ALLOC.c)), called from
+`Init_New_Game()` ([MAPGEN.c](../../MoM/src/MAPGEN.c)) and marked `HACK`, writes
+the values a fresh OG process has there: 0 in every one of the 122 bytes that
+Animate_Oceans()' Myrror row 40 covers, except the four header words that both
+OG and ReMoM write. Decided by the user after the evidence below.
+
+**Why.** Phase 5a traded OG-value fidelity in the OOB regions for a smaller
+system, on the assumption that the trade cost nothing visible. It did cost
+something. Since phase 5a, ReMoM's New Game no longer matched OG-MoM's: in the
+Stage 0 New Game (seed1 0x000DFD10 / seed2 0x000DFF29) the random-number streams
+agreed through `Init_Square_Explored()` (41440 draws), then `Animate_Oceans()`
+drew 1776 times in the OG and 1755 in ReMoM, and every draw after that differed.
+The AI wizards' personality and objective were the first visible result.
+
+**Evidence.** The OG's `[CI]` captures of the 61 int16 past `_world_maps`
+(`~/STU_DBWD/dosbox-capture/prng-port/baselines/stage0-run.log`, `-A.log`,
+`-B.log` and `divergent-0x0012C0F8/stage0-run.log`: four runs, three seeds) and
+the same 61 words dumped from ReMoM at `Animate_Oceans()` entry:
+
+| words | what they are | OG (MAGIC.EXE in DOSBox) | ReMoM before this phase |
+|---|---|---|---|
+| 0-15 | the unused last 32 bytes of `_world_maps`' block | 0 | 0xCCCC (pool sentinel) |
+| 16, 17, 22, 23 | header words 0, 1, 6, 7 of `connectivity_grid_land`'s block, which the asm never writes | 0 | 0xCCCC (`Allocate_Next_Block()`'s header fill, not in the asm) |
+| 18-21 | the header's memory signatures, size and used count | 0x12FA, 0x4ECF, 14, 1 | the same |
+| 24-60 | the first 74 bytes of `connectivity_grid_land` | 0 until `Build_Connectivity_Graphs()`, then the grid | the same grid at `Animate_Oceans()` |
+
+0 is `tte_Ocean`, so the OG rolls `Random(5)` for each of the 20 zero words and
+ReMoM did not. The words are 0 in the OG at every capture point (allocation,
+`Generate_Terrain_Specials()`, `Simtex_Autotiling()`, `Animate_Oceans()`) in
+all four runs. (WIZARDS.EXE, loaded later into the same memory, finds MAGIC.EXE's
+leftovers there, but it never runs `Animate_Oceans()`.)
+
+**Why zeros, not OG's captured bytes.** The earlier `gd_ci_inject_world_overrun`
+stamped all of OG's captured bytes, which needed a capture file per seed. Most of
+those bytes are the connectivity grid, which ReMoM computes itself and already
+gets right, so a copy of one seed's grid would be wrong for every other seed.
+The words that differ are the ones nobody writes, and the OG's value for them
+does not depend on the seed. So the fix writes only what a fresh OG process has,
+and needs no capture file.
+
+**Why at every New Game.** The OG starts each game in a fresh process.
+`Animate_Oceans()` writes `tte_OceanAnim` into some of these words, so a second
+game in the same ReMoM process (L61) must not see the first game's.
+
+**What it does not cover.** The rest of the memory nothing writes; Phase 7 makes
+it read 0 as well. Two more OOB sites have the same shape:
+`Generate_Roads()` past `_map_square_flags` and `Generate_Terrain_Specials()` past
+`_map_square_terrain_specials` (OG: zeros, then the next header). Neither changed
+the Stage 0 result.
+
+### Acceptance criteria
+
+- [x] `Animate_Oceans()` draws 1776 times in the Stage 0 New Game, as the OG does.
+- [x] The Stage 0 save matches OG-MoM's in every field ReMoM writes:
+  `DeMoM_OG_Stage0_Fields`, 31614 assertions read from OG's save, passes in
+  Debug and Release; the save from before this phase fails 135 of them.
+- [x] `DeMoM_` suite green.
+
+---
+
+## Phase 7: Never-written memory reads 0; the pattern fill becomes poison mode (decided 2026-12-23)
+
+**Decision.** `Pool_Init()` fills the pool with 0 (`POOL_ZERO_BYTE`), and
+`Allocate_Space()`, `Allocate_First_Block()` and `Allocate_Next_Block()` no longer
+fill a new header with 0xAAAA / 0xBBBB / 0xCCCC. Both patterns stay, as **poison
+mode**: with the environment variable `REMOM_POOL_POISON=1` the pool is filled with
+`POOL_SENTINEL_BYTE` (0xCC) and the headers get their fills
+([Allocate_Pool.h](../../MoX/src/Allocate_Pool.h)). Tests set the mode with
+`Pool_Init_Modes(guard_mode, poison_mode)`. `Reset_Game_State()`
+([MOM_SCR.c](../../MoM/src/MOM_SCR.c)) puts the unit, item, city and lair tables
+back to `Pool_Fill_Byte()`, so a second New Game in one process still starts from
+what a fresh one has. The header fills were never in the asm: removing them from
+the default path is a `REBUG` in [Allocate.c](../../MoX/src/Allocate.c), and
+`Poison_SAMB_Header()` is the poison-mode copy. Decided by the user.
+
+**Why 0.** In OG-MoM's fresh process, memory nothing has written reads 0 (Phase 6's
+captures). Every field of the Stage 0 save that still differed from the OG's after
+Phase 6 was that kind of memory: ReMoM had 0xCC or 0xAA there, the OG 0. With 0 as
+the default, the Stage 0 save differs from the OG's in 12 bytes, and the dump in one
+field (`hero_name[4].name`): those are bytes where the OG's never-written memory
+holds a leftover instead of 0, which no fill can reproduce.
+`tests/assert_og_stage0_newgame.txt` now checks the other 65995 fields of the dump.
+
+**Why keep the patterns.** A pattern fill is the standard, cheap way to see a read
+of memory nothing wrote: a plausible 0 hides it, 0xCCCC does not. Allocators keep
+such fills as a switch (MSVC's debug heap, glibc's `MALLOC_PERTURB_`, jemalloc's
+`junk`), not as code that gets deleted once the last bug is found. What makes a
+debug mode stop working is that nothing runs it, so the tests below run it.
+
+**Why a runtime switch, not `#ifdef`.** Like `REMOM_POOL_GUARDS`, it works in Debug
+and Release without a rebuild, so it can be turned on for the binary that showed a
+problem, and the tests can run the same build both ways. It also keeps the fill
+out of the build type: a Debug-only 0xCC would make Debug and Release generate
+different games again, and the OG checks would pass in one only.
+
+**The tests.** Each pair runs one scenario with poison mode off and on, and
+`check_dump_differences` ([tests/check_dump_differences.c](../../tests/check_dump_differences.c))
+fails unless the fields that differ between the two saves are exactly the ones its
+list names. A field outside the list is a read of never-written memory nobody has
+looked at; `tools/dump_differences.py` rewrites a list once it is understood.
+
+- `DeMoM_Pool_Poison_NewGame_*`: the Stage 0 New Game (MAGIC.EXE's part).
+  34254 fields differ, listed in `tests/poison_diffs_og_stage0_newgame.txt`: the
+  memory a New Game never writes, plus two reads of it, both of which the OG has as
+  0 and ReMoM now does too.
+- `DeMoM_OG_Continue_*` / `DeMoM_Pool_Poison_Continue_*`: WIZARDS.EXE alone, as it
+  starts on its own: Continue from the save OG-MoM wrote at Stage 0
+  (`assets/SAVE_OG_STAGE0.GAM`), then one Next Turn and a save. No field differs,
+  the two saves are the same byte for byte, and so are the random-number streams.
+  This is the case where 0 is the OG's value for WIZARDS.EXE too: started after
+  MAGIC.EXE, WIZARDS.EXE gets whatever MAGIC.EXE left in that memory.
+
+**What the first run found.**
+
+- A reconstruction error: `Reset_City_Road_Connection_Bitfields()`
+  ([WZD_o143.c](../../MoM/src/WZD_o143.c)) had an `if` where the asm loops, so it
+  cleared `road_connections[0]` only, not bytes 0 to `_cities / 8`. Fixed (`REBUG`).
+  It made no difference with 0 in memory, and showed in poison mode only.
+- `gold_units` in 11 cities: the New Game computes each city's gold
+  (`City_Road_Trade_Bonus()`) while `road_connections` has never been written. In
+  poison mode the 0xCC bits count as roads to other cities; the OG reads 0 and gets
+  no bonus. This was the "+1 in 11 cities" left open in Phase 6.
+- Two AI tests had been captured on the 0xCC fill, and changed with 0 (both
+  re-baselined, the reason in their files; each was bisected to one pool block by
+  poisoning one block at a time):
+  - `DeMoM_AIBehavior_Evaluate` (`tests/assert_ai_5turns.txt`): the New Game leaves
+    the neutral cities' `pop_10s` unwritten. At 0xCC (-13108) every neutral city
+    shrank to population 1 within the 5 turns, its garrison went over the limit,
+    and the resulting `GARRISON_CULL`s were the only NPC events the run had. With 0
+    the cities keep their population and there are none, so the "at least 1 NPC
+    event per 5 turns" check is no longer asserted.
+  - `DeMoM_AI_Dead_Units_Assertions` (`tests/assert_ai_dead_units.txt`):
+    `AI_Evaluate_Continents()` reads `city_area_bits` as a word map (its `OGBUG`),
+    mostly memory nothing wrote, and cancels orders where the word is 0.
+    `turn.rng_calls` 1600 -> 1596, `probe_a.enemy_stack_count` 97 -> 96.
+
+**What it does not cover.** No OG capture of WIZARDS.EXE started on its own exists
+yet, so the WIZARDS-only test compares ReMoM with itself. Poison mode covers the
+pool only, not memory outside it (the static arrays, the C library's heap).
+
+**Next release.** Capture OG-MoM's WIZARDS.EXE started on its own: a DOSBox run of
+`~/STU_DBWD/dosbox-capture/launch-wizards.sh` on imustai (`wizards-only.conf`
+there; work in a scratch directory, never in `prng-port/baselines`), with
+`SAVE_OG_STAGE0.GAM` staged as `SAVE9.GAM` and the input of
+`test_continue_next_turn.hms` (Continue, one Next Turn, save). Turn its save into
+assertions for `DeMoM_OG_Continue_Fields`, in place of the four ReMoM-derived
+values in `tests/assert_og_continue_next_turn.txt`.
+
+### Acceptance criteria
+
+- [x] With poison mode off, the Stage 0 save passes `DeMoM_OG_Stage0_Fields`:
+  65995 assertions read from the OG's save, in Debug and Release.
+- [x] `DeMoM_Pool_Poison_NewGame_Differences` and
+  `DeMoM_Pool_Poison_Continue_Differences` pass, in Debug and Release.
+- [x] `check_dump_differences` fails on a field that differs and is not listed, and
+  on a listed field that does not differ.
+- [x] `AllocatePoolZeroFillTest` / `AllocateZeroFillTest` cover the default; the
+  existing pool and allocator tests run with poison mode on.
+- [x] Debug suite green (556 tests).

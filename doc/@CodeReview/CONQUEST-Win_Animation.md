@@ -44,7 +44,7 @@ The victory cut-scene: when `Resolve_Wizard_Conquest` finds the last computer pl
 - **Speech frames** ([991-996](../../MoM/src/CONQUEST.c#L991-L996)) — `Speech_Anim_Frame = FLIC_Get_CurrentFrame(WizHandsUp)`; `Set_Animation_Frame(WizHandsUp, 0)`; `for(itr=0; itr <= Speech_Anim_Frame; itr++) Draw(93, 2, WizHandsUp)` (asm `si <= Speech_Anim_Frame`).
 - `Draw(0,0, IMG_GAME_RedSparkle)` ([997](../../MoM/src/CONQUEST.c#L997)); `Draw_File_Animation` ([998](../../MoM/src/CONQUEST.c#L998)); `Set_Font_Style_Outline_Heavy(5,5,0,0)` / `Set_Outline_Color(0)`.
 - **Staged text** ([1001-1016](../../MoM/src/CONQUEST.c#L1001-L1016)) — `stage < 15 → WIN_Msg_1`, `< 30 → _2`, `< 45 → _3`, `< 60 → _4`; no final `else` (≥ 60 keeps the last message), matching the asm's `cmp 15/30/45/60 / jge` ladder.
-- `Print_Centered(160, 180, GUI_String_1)` ([1017](../../MoM/src/CONQUEST.c#L1017), asm `0A0h,0B4h`); `m_conquest_anim_stage++`.
+- `Print_Centered(160, 180, temp_string1)` ([1017](../../MoM/src/CONQUEST.c#L1017), asm `0A0h,0B4h`); `m_conquest_anim_stage++`.
 
 ## Preserved OG bug (B1 — faithful, do NOT "fix")
 
@@ -58,4 +58,4 @@ The victory cut-scene: when `Resolve_Wizard_Conquest` finds the last computer pl
 
 - `…\ovr093\GAME_PlayVictoryAnim.asm` + `…\ovr093\GAME_Draw_WIN_Anim.asm` — IDA Pro 5.5 disassembly (**the authority**); Gemini `.c` files are a second opinion.
 - [`Resolve_Wizard_Conquest`](CONQUEST-Resolve_Wizard_Conquest.md) — sole caller; plays `Win_Animation(_current_player_idx)` on the last-AI-eliminated branch (after `CP_Is_Dead`), before `End_Of_Game_Score` / `MAGIC.EXE`.
-- Structural twin of [`Lose_Animation`](CONQUEST-Lose_Animation.md) — same auto-function loop shape; shares `m_conquest_anim_stage`, `IMG_GAME_WizHandsUp`, `GUI_String_1`.
+- Structural twin of [`Lose_Animation`](CONQUEST-Lose_Animation.md) — same auto-function loop shape; shares `m_conquest_anim_stage`, `IMG_GAME_WizHandsUp`, `temp_string1`.

@@ -142,7 +142,7 @@ jz short loc_D4B13              ; no stasis bits → skip
 
 The `or` in asm:24 is the assembler's OR-combining directive — `C_STASISINIT or C_STASISLINGER` = `0x40 | 0x80` = `0xC0`. `test AL, 0xC0; jz skip` — jump if none of the target bits are set. Production's `!(mutations & mask) → continue` matches. ✓
 
-Constants verified at [MOM_DEF.h:762-763](../../MoX/src/MOM_DEF.h#L762-L763): `C_STASISINIT = 0x40`, `C_STASISLINGER = 0x80`.
+Constants verified at [MOM_DEF.h:759-760](../../MoX/src/MOM_DEF.h#L759-L760): `C_STASISINIT = 0x40`, `C_STASISLINGER = 0x80`.
 
 ### Phase 4 — Resist gate + Kill_Unit ([2007-2010](../../MoM/src/AIDUDES.c#L2007-L2010))
 

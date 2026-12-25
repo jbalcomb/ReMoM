@@ -38,7 +38,7 @@ You are an expert in:
 | `MoM/src/MAPGEN.c` | Init_New_Game() — world generation |
 | `MoM/src/INITGAME.c` | Initialize_Events(), wizard profile setup |
 | `MoX/src/MOM_DAT.h` | Game enums: e_Difficulty, e_Magic, e_LandSize, e_Opponents |
-| `MoX/src/MOX_DEF.h` | Banner colors: enum enum_BANNER_COLOR_ID |
+| `MoX/src/MOX_DEF.h` | Banner colors: enum e_BANNER_COLOR_ID |
 | `MoX/src/LOADSAVE.c` | Load_SAVE_GAM() / Save_SAVE_GAM() — binary save format |
 | `MoX/src/Fields.h` | UI field system — clickable regions, hotkeys |
 | `doc/Devel-DeMoM-Testing.md` | Full documentation of the testing infrastructure |

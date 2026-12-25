@@ -121,7 +121,7 @@ YAY  _CITIES[city_idx].farmer_count=min_farmer_count;
 
 #define CITIES_SOLD_BUILDING(_city_idx_,_sold_building_)  {         \
     do {                                                            \
-        _CITIES[(_city_idx_)].sold_building = (_sold_building_);    \
+        _CITIES[(_city_idx_)].just_sold_building = (_sold_building_);    \
     } while(0);                                                     \
 }
 

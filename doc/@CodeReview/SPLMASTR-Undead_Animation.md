@@ -103,9 +103,9 @@ Notes on the mapping:
 | `ut_Chosen` = 34 | [UNITTYPE.h:47](../../MoM/src/UNITTYPE.h#L47) |
 | `ut_Druid` = 10 | [UNITTYPE.h:23](../../MoM/src/UNITTYPE.h#L23) |
 | `Att_LifeSteal` | [Combat.h:583](../../MoM/src/Combat.h#L583) |
-| `UA_CREATEUNDEAD` = 0x0080 | [MOM_DEF.h:708](../../MoX/src/MOM_DEF.h#L708) |
-| literal `6` (asm 96) | `MOO_MONSTER_PLAYER_IDX` = 6 ([MOX_DEF.h:613](../../MoX/src/MOX_DEF.h#L613)) |
-| `IP_Vampiric` | `IP_VAMPIRIC` (also used by [ItemView.c:329](../../MoM/src/ItemView.c#L329), [UnitView.c:1184](../../MoM/src/UnitView.c#L1184)) |
+| `UA_CREATEUNDEAD` = 0x0080 | [MOM_DEF.h:705](../../MoX/src/MOM_DEF.h#L705) |
+| literal `6` (asm 96) | `MOO_MONSTER_PLAYER_IDX` = 6 ([MOX_DEF.h:605](../../MoX/src/MOX_DEF.h#L605)) |
+| `IP_Vampiric` | `IP_VAMPIRIC` (also used by [ItemView.c:329](../../MoM/src/ItemView.c#L329), [UnitView.c:1180](../../MoM/src/UnitView.c#L1180)) |
 | `s_ITEM.enchantments` | `s_ITEM.powers` (`uint32_t`, `0x2E`) — the `IP_` bit family |
 
 ## B1 — cross-player hero-slot index (preserved OG behaviour — do not "fix")
@@ -138,5 +138,5 @@ This function resolves an open question from [`Summon_Animation`](Spells137-Summ
 ## Related references
 
 - `…\ovr138\CMB_{Create,Draw,Load}UndeadAnim.asm` — IDA Pro 5.5 disassembly (**the authority**), retaining the pre-rename filenames; Gemini `.c` second opinions (which carried the same undefined `uy_BeastSwordsmen`, since resolved to MONSTER.LBX `47`).
-- Callers — **both live and building**: [Combat.c:22165](../../MoM/src/Combat.c#L22165) `Undead_Animation(ut_Zombies)` and [:22207](../../MoM/src/Combat.c#L22207) `Undead_Animation(Find_Undead_Creator_Type(player_idx))`. Context: the `End_Of_Combat` note at [Combat.c:21260](../../MoM/src/Combat.c#L21260).
-- Declarations already present: [SPLMASTR.h:116](../../MoM/src/SPLMASTR.h#L116) / [:119](../../MoM/src/SPLMASTR.h#L119) / [:122](../../MoM/src/SPLMASTR.h#L122).
+- Callers — **both live and building**: [Combat.c:22165](../../MoM/src/Combat.c#L22165) `Undead_Animation(ut_Zombies)` and [:22207](../../MoM/src/Combat.c#L22207) `Undead_Animation(Find_Undead_Creator_Type(player_idx))`. Context: the `End_Of_Combat` note at [Combat.c:21237](../../MoM/src/Combat.c#L21237).
+- Declarations already present: [SPLMASTR.h:115](../../MoM/src/SPLMASTR.h#L115) / [:118](../../MoM/src/SPLMASTR.h#L118) / [:121](../../MoM/src/SPLMASTR.h#L121).

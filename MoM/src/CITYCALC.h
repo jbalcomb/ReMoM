@@ -26,7 +26,7 @@ enum e_KILL_TYPE
     kt_Disappeared  = 2     // disappear - killed by damage[2] (doom/chaos damage); banish, cracks call, disintegrate, dispel evil, holy word, petrify, unsummon
 };
 
-/* the Resource Breakdown buffer: 15 2-byte lines (City_ovr55.c Resource_Breakdown() allocates and clears this many; every CTY_*_Breakdown() zeroes this many) */
+/* the Resource Breakdown buffer: 15 2-byte lines (City_ovr55.c Resource_Breakdown_Popup() allocates and clears this many; every CTY_*_Breakdown() zeroes this many) */
 #define RESOURCE_BREAKDOWN_LINES  15
 
 //  ; (sizeof=0x10, standard type)
@@ -104,12 +104,10 @@ struct s_POWER_BREAKDOWN
 */
 
 // WZD o120p01
-// drake178: CTY_Recalculate()
-void Do_City_Calculations(int16_t city_idx);
+void City_Calculation(int16_t city_idx);
 
 // WZD o120p02
-// drake178: WIZ_SetPowerBases()
-void Players_Update_Magic_Power(void);
+void Update_Players_Magic_Power(void);
 
 // WZD o120p03
 int16_t Unit_Gold_Upkeep(int16_t unit_idx);
@@ -121,45 +119,37 @@ int16_t Player_Armies_Gold_Upkeep(int16_t player_idx);
 int16_t Player_Armies_Food_Upkeep(int16_t player_idx);
 
 // WZD o120p06
-// drake178: WIZ_GetNUCounts()
-void Players_Normal_Units(int16_t normal_units[]);
+void N_Player_Normal_Units(int16_t normal_units[]);
 
 // WZD o120p07
 void Player_Resource_Income_Total(int16_t player_idx, int16_t * gold_total, int16_t * food_total, int16_t * mana_total);
 
 // WZD o120p08
-int16_t Player_Armies_And_Enchantments_Mana_Upkeep(int16_t player_idx);
+int16_t Player_Mana_Upkeep(int16_t player_idx);
 
 // WZD o120p09
-// drake178: UNIT_GetManaUpkeep()
 int16_t Unit_Mana_Upkeep(int16_t unit_idx);
 
 // WZD o120p10
-// drake178: CTY_EnchantsUpkeep()
 int16_t Player_City_Enchantments_Upkeep(int16_t city_idx, int16_t player_idx);
 
 // WZD o120p11
-// drake178: WIZ_GlobalsUpkeep()
 int16_t Player_Overland_Enchantments_Upkeep(int16_t player_idx);
 
 // WZD o120p12
-// drake178: UU_UNIT_OnSameTile()
-// UU_UNIT_OnSameTile()
+int16_t Units_In_Same_Place(int16_t unit_idx_1, int16_t unit_idx_2);
 
 // WZD o120p13
 void Kill_Unit(int16_t unit_idx, int16_t kill_type);
 
 // WZD o120p14
-// drake178: UU_BYTE_SortDescnd()
-// UU_BYTE_SortDescnd()
+void Sort_Bytes_Descending(int8_t * byte_array, int16_t array_length);
 
 // WZD o120p15
-// drake178: TILE_GetUnits()
-void Army_At_Square_1(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count, int16_t troops[]);
+void Army_At_Square(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count, int16_t troops[]);
 
 // WZD o120p16
-// drake178: UU_WIZ_GetReligion()
-// UU_WIZ_GetReligion()
+int16_t Player_Religion_Value(int16_t player_idx);
 
 // WZD o120p17
 void Player_Magic_Power_Distribution(int16_t * Base_Research_Income, int16_t * Base_Skill_Income, int16_t * Base_Mana_Income, int16_t player_idx);
@@ -177,22 +167,18 @@ int16_t Player_Fame(int16_t player_idx);
 int16_t Hero_Slot_Open(int16_t player_idx);
 
 // WZD o120p22
-// drake178: CTY_GetGoldUpkeep()
-int16_t City_Gold_Mainanence(int16_t city_idx);
+int16_t City_Gold_Maintenance(int16_t city_idx);
 
 // WZD o120p23
-// drake178: UNIT_GetLevel()
 int16_t Calc_Unit_Level(int16_t unit_idx);
 
 // WZD o120p24
-// drake178: UNIT_GetBaseLevel()
 int16_t Unit_Base_Level(int16_t unit_idx);
 
 // WZD o120p25
 void Evict_Unit_With_Message(int16_t unit_idx);
 
 // WZD o120p26
-// drake178: Evict_Weakest_Unit()
 void Evict_Weakest_Unit(int16_t unit_idx);
 
 
@@ -211,16 +197,16 @@ void Make_Road_Enchanted(int16_t wx, int16_t wy, int16_t wp);
 void o142p03_empty_function(int16_t wx, int16_t wy, int16_t wp);
 
 // WZD o142p04
-void NOOP_Current_Player_All_City_Areas(void);
+void Update_Human_City_Areas(void);
 
 // WZD o142p05
-int16_t City_House_Count(int16_t city_idx);
+int16_t City_N_Houses(int16_t city_idx);
 
 // WZD o142p06
-int16_t City_Food_Terrain(int16_t city_idx);
+int16_t City_Terrain_Food(int16_t city_idx);
 
 // WZD o142p07
-int16_t City_Food_WildGame(int16_t city_idx);
+int16_t City_Wild_Game_Food(int16_t city_idx);
 
 // WZD o142p08
 int16_t Get_Useable_City_Area(int16_t city_wx, int16_t city_wy, int16_t city_wp, int16_t *wx_array, int16_t *wy_array);
@@ -229,7 +215,7 @@ int16_t Get_Useable_City_Area(int16_t city_wx, int16_t city_wy, int16_t city_wp,
 int16_t City_Food_Production(int16_t city_idx);
 
 // WZD o142p10
-int16_t City_Maximum_Size(int16_t city_idx);
+int16_t City_Max_Population(int16_t city_idx);
 
 // WZD o142p11
 int16_t City_Production_Production(int16_t city_idx);
@@ -250,19 +236,19 @@ int16_t City_Growth_Rate(int16_t city_idx);
 int16_t City_Current_Product_Cost(int16_t city_idx);
 
 // WZD o142p17
-// UU_AI_Fort_Defense()
+int16_t AI_Fortress_Defense_Square(int16_t player_idx, int16_t unit_type, int16_t * wx, int16_t * wy, int16_t * wp);
 
 // WZD o142p18
 void Generate_Mercenaries(int16_t player_idx, int16_t * wx, int16_t * wy, int16_t * wp, int16_t * amount, int16_t * type, int16_t * cost, int16_t * level);
 
 // WZD o142p19
-void Record_Unknown_40H_Squares(void);
+void o142p19_dead_function(void);
 
 // WZD o142p20
-int16_t City_Minimum_Farmers(int16_t city_idx);
+int16_t City_Min_Farmers(int16_t city_idx);
 
 // WZD o142p21
-void All_Outpost_Population_Growth(void);
+void Apply_All_Outpost_Growth(void);
 
 // WZD o142p22
 void Record_History(void);
@@ -277,13 +263,13 @@ int16_t Astrologer_Strength(int16_t player_idx);
 int16_t Astrologer_Research(int16_t player_idx);
 
 // WZD o142p26
-int16_t Empire_Population_Points(int16_t player_idx);
+int16_t City_N_Pops_Of_Empire(int16_t player_idx);
 
 // WZD o142p27
-int16_t City_Rebel_Count(int16_t city_idx);
+int16_t City_N_Rebels(int16_t city_idx);
 
 // WZD o142p28
-void Compute_Base_Values_For_Map_Square(int16_t wx, int16_t wy, int16_t wp, int16_t *MaxPop, int16_t *production_bonus, int16_t *gold_bonus, int16_t *unit_cost_reduction, int16_t *gold_units, int16_t *magic_units, int16_t *have_nightshade, int16_t *have_mithril, int16_t *have_adamantium, int16_t *have_shore, int16_t *is_unexplored);
+void Compute_Base_Square_Values(int16_t wx, int16_t wy, int16_t wp, int16_t *MaxPop, int16_t *production_bonus, int16_t *gold_bonus, int16_t *unit_cost_reduction, int16_t *gold_units, int16_t *magic_units, int16_t *have_nightshade, int16_t *have_mithril, int16_t *have_adamantium, int16_t *have_shore, int16_t *is_unexplored);
 
 // WZD o142p29
 void Reset_City_Area_Bitfields(void);
@@ -292,7 +278,7 @@ void Reset_City_Area_Bitfields(void);
 int16_t City_Area_Square_Is_Shared(int16_t city_area_square_wx, int16_t city_area_square_wy, int16_t city_wp);
 
 // WZD o142p31
-void City_Remove_Road(int16_t wx, int16_t wy, int16_t wp);
+void Remove_City_Road(int16_t wx, int16_t wy, int16_t wp);
 
 // WZD o142p32
 int16_t City_Food_Breakdown(int16_t city_idx, struct s_FOOD_BREAKDOWN * breakdown);

@@ -47,7 +47,7 @@ void Cast_Resurrection(int16_t player_idx);
 int16_t Cast_Plane_Shift_Check(int16_t wx, int16_t wy, int16_t wp);
 
 // WZD o132p09
-void Cast_Plane_Shift_Draw(int16_t wx, int16_t wy, int16_t wp);
+void Draw_Plane_Shift(int16_t wx, int16_t wy, int16_t wp);
 
 // WZD o132p10
 int16_t Cast_Plane_Shift(int16_t player_idx);
@@ -68,7 +68,7 @@ void Cast_Floating_Island(int16_t player_idx);
 void Apply_Nightshade_Dispel(int16_t city_idx);
 
 // WZD o132p16
-int16_t Cast_Lycantrophy(int16_t player_idx);
+int16_t Cast_Lycanthropy(int16_t player_idx);
 
 // WZD o132p17
 int16_t Cast_Wall_Of_Stone(int16_t player_idx);

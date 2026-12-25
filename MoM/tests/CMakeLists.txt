@@ -16,10 +16,10 @@ add_executable(MOM_tests
     test_Combat_Mouse_Image_Grid_Guard.cpp
     test_Update_Move_Map_City_Area_Restrictions.cpp
     test_Combat_Structure_Index.cpp
-    test_NEWG_ClearLandmasses__WIP.cpp
-    test_NEWG_SetBaseLands__WIP.cpp
-    test_NEWG_TileIsleExtend__WIP.cpp
-    test_TILE_SetLandMass__WIP.cpp
+    test_Init_Landmasses.cpp
+    test_Translate_Heightmap_To_Base_Terrain_Types.cpp
+    test_Extend_Islands.cpp
+    test_Build_Landmass.cpp
     test_River_Path.cpp
     test_Desert_Autotile.cpp
     test_Find_Shortest_Path.cpp

@@ -27,11 +27,11 @@ extern "C" {
     WIZARDS.EXE  ovr155
 */
 
-// WZD ovr155p01
-void Combat_Move_Path_Find(int16_t source_cgx, int16_t source_cgy, int16_t destination_cgx, int16_t destination_cgy);
+// WZD o155p01
+void Find_Combat_Move_Path(int16_t source_cgx, int16_t source_cgy, int16_t destination_cgx, int16_t destination_cgy);
 
-// WZD ovr155p02
-void Combat_Move_Path_Valid(int16_t source_cgx, int16_t source_cgy, int16_t moves2);
+// WZD o155p02
+void Set_Legal_Moves(int16_t source_cgx, int16_t source_cgy, int16_t moves2);
 
 
 

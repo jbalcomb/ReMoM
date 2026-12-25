@@ -69,7 +69,7 @@ high 2 bits indicate nonhostile and site (city, intact lair, node)
 bit 14  set means nonhostile, ¿ unset means hostile ?
 bit 15  ¿set means {City,Lair,Node} ?, ¿ unset means Unit ?
 
-AI_Evaluation_Map() clears 2 * 2400 = 4800 words  9600 bytes
+Build_AI_Evaluation_Map() clears 2 * 2400 = 4800 words  9600 bytes
 
 max strength value (6 bits) 0x3FFF  16383
 
@@ -95,7 +95,7 @@ _ai_own_stack_type
 4: Garrison - Fortress City   (sitting on a Site, which is the player's Fortress City)
     ¿ is this distinct only made to support the hack in AI_Survey_Expedition_Forces() ?
 
-0 is set if AI_Stacks_Target_Nearest_Hostile_Stack() returns ST_FALSE
+0 is set if AI_Find_Nearest_Hostile_Stack() returns ST_FALSE
 */
 enum e_AI_OWN_STACK_TYPE
 {
@@ -114,13 +114,12 @@ struct s_AI_TARGET
     /* 01 */ uint8_t wy;
     /* 02 */ uint8_t wp;
     /* 03 */ uint8_t field_3;  // landmass_idx?  (Q: 2-byte alignment padding? A: Nope. Used as 1-byte, signed in sub_F64C2())
-    /* 04 */ int16_t value;  // in AI_Landmass_Values_And_Strengths(), looks like unsigned 32-bit?
+    /* 04 */ int16_t value;  // in AI_Compute_Landmass_Values(), looks like unsigned 32-bit?
     /* 06 */ 
 };
 
 
 // sizeof: 0xA  10
-// MoO2  s_G_SHIP_MOVE_INFO ?
 struct s_AI_STACK_DATA
 {
     /* 00 */  uint8_t wx;
@@ -144,7 +143,7 @@ lmt_NoOwnCity:
 lmt_NoOwnCityAndAllyHasCity:
     IIF we have 0 cities and an allied wizard does have a 1+ cities
 lmt_Leaveable:
-    in AI_Stacks_Roamers_Target_Or_Deploy(), means relocate to the war landmass
+    in AI_Target_Or_Deploy_Roamers(), means relocate to the war landmass
 lmt_NoTargets:
     set in AI_Build_Target_List(), if a landmass has no military targets
 
@@ -156,7 +155,7 @@ OON set lmt_NoTargets:
     - **Time-stale.** The tag reflects a past turn's gather, not current state.
 
 OON set lmt_Leaveable:
-    AI_Stacks_Roamers_Target_Or_Deploy()
+    AI_Target_Or_Deploy_Roamers()
     The tag is written only when ALL of these hold simultaneously,
     on this turn, for this (player, plane, landmass):
     Phase 1 found at least one roamer stack with ≥8 units on this landmass (Have_Large_Stack == ST_TRUE)
@@ -164,9 +163,9 @@ OON set lmt_Leaveable:
     A main-war landmass IS set for this plane (_ai_landmass_war_targets[wp][player_idx] != 0)
     We are NOT on the main-war landmass (_ai_landmass_war_targets[wp][player_idx] != landmass_idx)
     Phase 2 found an empty (eval == 0) dock square on this landmass to use as the embark point (min_delta_distance got lowered below 1000)
-    * seems made specifically for AI_Stacks_Order_To_War_Landmass(), which runs next
-    * AI_Stacks_Relocate_Roamers() usage?
-    * AI_Stacks_Garrison_Sites() usage?
+    * seems made specifically for AI_Move_To_War_Landmass(), which runs next
+    * AI_Relocate_Roamers() usage?
+    * AI_Garrison_Sites() usage?
     AI_Choose_War_Landmass() always reevaluates these, so temp condition
 
 */
@@ -239,7 +238,7 @@ struct s_AI_CONTINENTS
 
 
     struct s_UNIT
-    struct s_BU_REC  (drake178: "Battle Unit")
+    struct s_BU_REC
     struct s_CMBT_DATA
 
 */
@@ -451,7 +450,6 @@ enum e_NODE_FLAGS
     NF_GUARDIAN = 2
 };
 
-// drake178: EZ_Types
 /*
 FFFFFFFF ; enum EZ_Types
 FFFFFFFF EZ_Tower  = 0
@@ -488,23 +486,23 @@ enum e_LAIR_TYPE
 
 
 /*
-AI_Stacks_Init_Build_Target_Order
+AI_Init_Stack_Orders
     considers us_GOTO to be *busy* but us_Move to be *free*
 
-AI_Stacks_Order_Attack_Target_Or_Goto_Destination()
+AI_Order_Attack_Or_Goto()
     ...us_Move means "I'm going to fight something at the destination"
     ...us_GOTO means "I'm just traveling."
 
 // WZD o100p01
 / * MoO2  Module: AIMOVE  Move_AI_() * /
-AI_Execute_Orders()
+Do_AI_Unit_Orders()
     case us_BuildRoad:
-        AI_Unit_Army_Do_Road(unit_idx);
-        AI_Unit_Army_Do_Move(unit_idx);
+        Do_AI_Stack_Road(unit_idx);
+        Do_AI_Stack_Move(unit_idx);
     case us_GOTO:
-        AI_Unit_Army_Do_Move(unit_idx);
+        Do_AI_Stack_Move(unit_idx);
     case us_Move:
-        AI_Unit_Army_Do_Move(unit_idx);
+        Do_AI_Stack_Move(unit_idx);
 
 */
 enum e_UNIT_STATUS
@@ -520,12 +518,12 @@ enum e_UNIT_STATUS
     us_Purify         =   8,
     us_Meld           =   9,
     us_Settle         =  10,
-    us_Ferry          =  11,    /* AI_Stacks_Ocean_Landmass_Orders() calls AI_Stacks_Order_Ferry() on boats */
+    us_Ferry          =  11,    /* Move_Transports() calls AI_Order_Ferry() on boats */
     us_Unknown_12     =  12,
     us_Unknown_13     =  13,
     us_Unknown_14     =  14,
     us_Unknown_15     =  15,
-    us_Move           =  16,    /* auto move to dst_wx,dst_wy */  /* AI_Stacks_Order_Attack_Target_Or_Goto_Destination() sets this for (Hostile) Site/Stack Target */
+    us_Move           =  16,    /* auto move to dst_wx,dst_wy */  /* AI_Order_Attack_Or_Goto() sets this for (Hostile) Site/Stack Target */
     us_Unknown_100    = 100,   //  64h  100d  01100100b
     us_PurifyDone     = 111    //  6Fh  111d  01101111b
 };
@@ -667,14 +665,6 @@ enum e_BUILDING_TYPE_PREREQUISITE
 
 
 /*
-drake178:
-enum Building_Status
-B_Replaced  = 0
-B_Built  = 1
-B_Destroyed  = 2
-B_Not_Built  = 0FFh
-*/
-/*
     int8_t
     s_CITY.buildings[NUM_BUILDINGS]
 
@@ -746,8 +736,6 @@ enum e_SPELL_BOOK_CATEGORY
     sbc_Combat       = 5,
 };
 
-// AKA enum enum_SPELL_DATA_TYPE
-// AKA enum e_SPELL_DATA_TYPE
 enum e_SPELL_CASTING_CATEGORY
 {
     scc_Summoning                     =  0, /* BOTH:    Air Elemental, Angel, Arch Angel, Basilisk, Behemoth, Chaos Spawn, Chimeras, Cockatrices, Colossus, Death Knights, Demon Lord, Djinn, Doom Bat, Earth Elemental, Efreet, Fire Elemental, Fire Giant, Floating Island, Gargoyles, Ghouls, Giant Spiders, Gorgons, Great Drake, Great Wyrm, Guardian Spirit, Hell Hounds, Hydra, Magic Spirit, Nagas, Night Stalker, Phantom Beast, Phantom Warriors, Shadow Demons, Skeletons, Sky Drake, Sprites, Stone Giant, Storm Giant, Unicorns, War Bears, Wraiths */
@@ -786,7 +774,7 @@ enum e_SPELL_LIST_TYPE
 
 /*
 ¿ global/general application ?
-NOTE(JimBalcomb,20240531): Fst Encountered Usage - EZ_SpecialTreasure()
+NOTE(JimBalcomb,20240531): Fst Encountered Usage - Give_Special_Treasure()
 
 Meh? "rtt" as in "ReTorT"
 */
@@ -967,7 +955,6 @@ UE_Invulnerability  = 8000h
 // #define GET_ENCHANTMENT_MAGIC_REALM((Unit_Enchantments_HI),(Unit_Enchantments_LO)) (  )
 
 
-// drake178: WPN_QLTY
 enum e_WEAPON_QUALITY
 {
     wq_Normal,
@@ -1050,7 +1037,7 @@ struct s_SPELL_DATA
           scc_Unit_Enchantment (1)          enchantments (u32)           UE_ bitmask, OR'd into _UNITS[].enchantments
           combat enchantment / debuff       enchantments (u32)           effect bitmask, tested against s_BATTLE_UNIT.combat_effects
           scc_Direct_Damage_* (4, 22)       strength/immunities/attrs    base damage + immunity flags + ATK_FLAGS attributes
-          scc_Summoning (0)                 unit_type (i16)              ut_ unit type to create           (Create_Unit / Summon_Animation)
+          scc_Summoning (0)                 unit_type (i16)              ut_ unit type to create           (Create_Unit / Play_Summon_Flic)
           scc_City_Enchantment_* (2, 3)     ce_idx (i16)                 index into _CITIES[].enchantments
           scc_Global_Enchantment (9)        oe_idx (i16)                 index into _players[].Globals[] (holds player_num == player_idx + 1)
 
@@ -1079,9 +1066,9 @@ struct s_SPELL_DATA
             /* 20 */  int8_t cmbt_ench_idx;     /* index into combat_enchantments */
         };
         struct {
-            /* 20 */  uint8_t  strength;        // scc_Direct_Damage_* (4, 22):  base damage / attack strength   Compute_Battle_Unit_Damage_From_Spell()
-            /* 21 */  uint8_t  immunities;      //                               immunity flags                  Compute_Battle_Unit_Damage_From_Spell()
-            /* 22 */  uint16_t attributes;      //                               ATK_FLAGS attributes            Compute_Battle_Unit_Damage_From_Spell()
+            /* 20 */  uint8_t  strength;        // scc_Direct_Damage_* (4, 22):  base damage / attack strength   Calc_Spell_Damage()
+            /* 21 */  uint8_t  immunities;      //                               immunity flags                  Calc_Spell_Damage()
+            /* 22 */  uint16_t attributes;      //                               ATK_FLAGS attributes            Calc_Spell_Damage()
         };
     };
     /* 24 */
@@ -1126,7 +1113,6 @@ struct s_OWNED_HERO
 #pragma pack(pop)
 
 
-// drake178: INACTV_HERO
 /*
 hero_names_table
 allocated in Allocate_Data_Space()
@@ -1206,7 +1192,7 @@ struct s_ITEM
     /* 1E */  int16_t  icon_idx;        // ¿ entry_num for ITEMS.LBX ?
     /* 20 */  int8_t   Slot_Type;       // ¿ ITEMMISC.LBX  ITEMSLOT  sword, bow, weapon/staff, wand, misc, armor ?
     /* 21 */  int8_t   type;            // ¿ {sword, mace, axe, bow, staff, wand, misc, shield, chain, plate} ?
-    /* 22 */  int16_t  cost;            // AKA Mana_Value  ¿ "Cost" ... "the base creation cost of the artifact in mana" ?  Activate_Item() uses `<= 0` here to mean "empty"/"available"
+    /* 22 */  int16_t  cost;            // ¿ "Cost" ... "the base creation cost of the artifact in mana" ?  Activate_Item() uses `<= 0` here to mean "empty"/"available"
     /* 24 */  int8_t   attack;          // "Attack"
     /* 25 */  int8_t   tohit;           // "To Hit"
     /* 26 */  int8_t   defense;         // "Defense"
@@ -1368,7 +1354,7 @@ struct s_WIZ_DIPL
     /* 0000 */ int8_t Contacted[NUM_PLAYERS];  /* ¿ BOOLVEC_DECLARE(contact, PLAYER_NUM); ? */
     /* 0006 */ int16_t treaty_modifier[NUM_PLAYERS];
     /* 0012 */ int16_t peace_modifier[NUM_PLAYERS];
-    /* 001E */ int16_t exchange_modifier[NUM_PLAYERS];  // drake178: Trade_Interest
+    /* 001E */ int16_t exchange_modifier[NUM_PLAYERS];
     /* 002A */ int8_t Visible_Rel[NUM_PLAYERS];  /* 1-byte, signed; "'Diplomatic Relations Scale' position"  ¿ -100 to 120 ?  1oom: relation1 */
     /* 0030 */ int8_t Dipl_Status[NUM_PLAYERS];  /* 1-byte, signed;  1oom: treaty;  enum DIPL_Status { DIPL_NoTreaty, DIPL_WizardPact, DIPL_Alliance, DIPL_War, DIPL_Crusade } */
     /* 0036 */ int16_t DA_Strength[NUM_PLAYERS];
@@ -1378,24 +1364,17 @@ struct s_WIZ_DIPL
     /* 005A */ int8_t Default_Rel[NUM_PLAYERS];         /* default (baseline) relations */ /* 1oom: relation2 */
     /* 0060 */ int8_t contact_stage[NUM_PLAYERS];    /* 1:unmet,2:greeted,3:established ¿ 1oom have_met[] {0,1,2} ? */
     /* 0066 */ int8_t Broken_Treaty[NUM_PLAYERS];       /* 1oom: broken_treaty */
-    // /* 006C */ int16_t Unknown_194h[NUM_PLAYERS];
-    /* 006C */ int16_t niu_attack_bounty[NUM_PLAYERS];           /* 1oom:  attack_bounty */
+    /* 006C */ int16_t niu_attack_bounty[NUM_PLAYERS];  /* 1oom:  attack_bounty */
     /* 0078 */ int8_t Hidden_Rel[NUM_PLAYERS];          /* 1oom:  trust  moo2x: base_relations */
     /* 007E */ int8_t field_7E[NUM_PLAYERS];            /* target player_idx for a request/deman to break a treaty  moo2x: diplomacy_proposal_war_player */
     /* 0084 */ int8_t field_84[NUM_PLAYERS];
-    // /* 008A */ int8_t field_8A[NUM_PLAYERS];            /* only used by gift spell messages? spell_idx selected for 'Offer Tribute' - 'Spell' */
-    // /* 0090 */ int8_t field_90[NUM_PLAYERS];
-    /* CLAUDE */  /* REBUG */  /* asm: word ptr _players.Dipl.field_8A+bx, bx = player_idx shl 1 (ovr084 Diplomacy_Display_Response, ovr085 Diplomacy_Offer_Tribute) -> 2-byte x 6 = 0x8A..0x95, absorbs the old field_90 (no asm accesses) */
     /* 008A */ int16_t field_8A[NUM_PLAYERS];           /* only used by gift spell messages? spell_idx selected for 'Offer Tribute' - 'Spell' */
     /* 0096 */ int8_t offer_spell[NUM_PLAYERS];
-    // /* 009C */ uint8_t niu_au_want_tech[NUM_PLAYERS];
-    // /* 00A2 */ uint8_t field_A2[NUM_PLAYERS];
-    /* CLAUDE */  /* REBUG */  /* asm: word ptr _players.Dipl.niu_au_want_tech+bx, bx = idx shl 1 (ovr086 Get_Diplomacy_Statement, ovr088 Modifier_Diplomacy_Adjustments, ovr088 NPC_Diplo_s74420) -> 2-byte x 6 = 0x9C..0xA7, absorbs the old field_A2 (no asm accesses) */
-    /* 009C */ int16_t niu_au_want_tech[NUM_PLAYERS];
+    /* 009C */ int16_t niu_au_want_tech[NUM_PLAYERS];   /* MoO1: ¿ ? */
     /* 00A8 */ int16_t field_A8[(NUM_PLAYERS * 6)];     /* 2-byte, signed  spell_idx  ¿ NPC Exchange Spell - Spell List ?  for exchange and tribute?  NUM_PLAYERS * default string list item count */
     /* 00F0 */ int8_t niu_au_tech_trade_num[NUM_PLAYERS];            /* 1-byte, signed  ¿ NPC Exchange Spell - Spell Count ? */
     /* 00F6 */ int16_t offer_gold[NUM_PLAYERS];
-    /* 0102 */ int8_t break_treaty[NUM_PLAYERS];   /* please war with my enemy (enemy_idx @ ally_idx) //NPC_Required_Alliances() */
+    /* 0102 */ int8_t break_treaty[NUM_PLAYERS];   /* please war with my enemy (enemy_idx @ ally_idx) //Required_Alliances() */
     /* 0108 */ int8_t field_108[NUM_PLAYERS];
     /* 010E */ int8_t field_10E[NUM_PLAYERS];
     /* 0114 */ int8_t field_114[NUM_PLAYERS];
@@ -1434,7 +1413,7 @@ struct s_WIZ_DIPL
  *  - @c NUM_OVERLAND_ENCHANTMENTS — MOM_DEF.h
  *
  * @note Enum dependencies:
- *  - @c enum_BANNER_COLOR_ID  — MOX_DEF.h  (banner_id)
+ *  - @c e_BANNER_COLOR_ID  — MOX_DEF.h  (banner_id)
  *  - @c e_AI_Personality      — MOM_DAT.h  (Personality)
  *  - @c AI_Objective          — MOM_DAT.h  (Objective)
  *  - @c e_SPELL_BOOK_REALM    — MOM_DAT.h  (spellranks[] is indexed by sbr_* in {Nature, Sorcery, Chaos, Life, Death})
@@ -1455,12 +1434,13 @@ struct s_WIZARD
     /* 0000 */ uint8_t wizard_id;               /* 1-byte, signed;  player_idx  MoO2: player_num, player_id */
     /* 0001 */ char name[LEN_WIZARD_NAME];
     /* 0015 */ uint8_t capital_race;            /* race type of wizard's fortress city */
-    /* 0016 */ uint8_t banner_id;               /* 1-byte, signed; enum_BANNER_COLOR_ID */
+    /* 0016 */ uint8_t banner_id;               /* 1-byte, signed; e_BANNER_COLOR_ID */
     /* 0017 */ uint8_t pad2B_17h;               /* ¿ 2-byte alignment padding ? */
     /* 0018 */ uint16_t Personality;            /* enum e_AI_PERSONALITY */
     /* 001A */ uint16_t Objective;              /* enum e_AI_OBJECTIVE */
     /* 001C */ uint8_t Unknown_01Ch[6];         /* ¿  ? */
     /* 0022 */ uint16_t som_research_cost;                 /* in Init_Summoning_Circle_And_Spell_Of_Mastery(), sets to spell_data_table[spl_Spell_Of_Mastery].research_cost;  DEDU  What is this? ¿ 'Spell of Mastery' Research Cost ? ¿ Is it dynamic / why is it not just in the spell data table or a formula/function ? */
+                                                                /* CLAUDE */  /* yes, the wizard's own Spell of Mastery cost, and it changes: it starts at the table cost, is cut by 3000 for a wizard with 11 books in any realm (Init_Summoning_Circle_And_Spell_Of_Mastery()), and Player_Gets_Spell() (NEXTTURN.c) lowers it by half of each spell gained */
     /* 0024 */ uint16_t fame;
     /* 0026 */ int16_t Power_Base;              /* 2-byte, signed */
     /* 0028 */ uint16_t volcanoes;              /* count of volcanoes created by the Wizard  (NOTE: stored as a 3-bit member in the _map_square_flags bitfield) */
@@ -1492,6 +1472,7 @@ struct s_WIZARD
     /* 005A */ int16_t spellranks[5];
 
 /* 0064 struct s_RETORTS Retorts; */
+    // /* 064 */ int8_t retorts[18];  /* Special Abilities */
     /* 064 */ int8_t alchemy;
     /* 065 */ int8_t warlord;
     /* 066 */ int8_t chaos_mastery;
@@ -1510,7 +1491,6 @@ struct s_WIZARD
     /* 073 */ int8_t conjurer;
     /* 074 */ int8_t charismatic;
     /* 075 */ int8_t artificer;
-    // /* 064 */ int8_t retorts[18];  /* Special Abilities */
 
     /* 0076 */ struct s_OWNED_HERO Heroes[NUM_HEROES];  /* indexed by s_UNIT.hero_slot_idx */
     /* 011E */ uint16_t Unknown_11Eh;
@@ -1520,15 +1500,14 @@ struct s_WIZARD
 
     /* 025A */ uint16_t research_cost_remaining;  // ¿ ~ research_cost_remaining ?
     // /* 025C */ uint16_t mana_reserve;       /*  */
-    /* CLAUDE */  /* REBUG */  /* asm: mana_reserve is signed - loads cwd, every compare jumps signed (jl / jle / jg / jge), 5 sites test >= 0 */
-    /* 025C */ int16_t mana_reserve;
+    /* 025C */ int16_t mana_reserve;    /* 2-byte, signed; loads cwd, every compare jumps signed (jl / jle / jg / jge), 5 sites test >= 0; */
     /* 025E */ int32_t  spell_casting_skill;  /* stored as powers of 2?  "spell casting skill" */
     /* 0262 */ int16_t researching_spell_idx;  /* MUST NOT be negative;  spells_list[] spell_idx of the spell currently being researched */
     /* 0264 */ uint8_t  spells_list[NUM_SPELLS];   /* "Spell Library" TODO should be [6][40] or [6][4][10] or some odd, equivalent struct */ /* enum? known, knowable, ? */
+    /* CLAUDE */  /* open style task: the flat array matches the save layout, the shape is a choice */
     /* 0354 */ uint16_t Defeated_Wizards;  /* in WZD_093 WIZ_Conquest();  bifield of bit_idx == player_idx */
     // /* 0356 */ uint16_t gold_reserve;       /*  */
-    /* CLAUDE */  /* REBUG */  /* asm: gold_reserve is signed - loads cwd, every compare jumps signed (jl / jle / jg / jge), 5 sites test >= 0 */
-    /* 0356 */ int16_t gold_reserve;
+    /* 0356 */ int16_t gold_reserve;    /* 2-byte, signed; loads cwd, every compare jumps signed (jl / jle / jg / jge), 5 sites test >= 0; */
     /* 0358 */ uint16_t field_358;
     /* 035A */ struct s_ASTROLOGER astrologer;  /* populated in Record_History() */
     /* 0360 */ uint16_t empire_mini_pops;       /* ¿ mini-pops ?  onlu used for history? */
@@ -1542,10 +1521,10 @@ struct s_WIZARD
     /* 04AC */ int16_t reevaluate_magic_strategy_countdown; /* 2-byte, signed */
     /* 04AE */ int16_t reevaluate_magic_power_countdown;    /* 2-byte, signed */  /* Why does this have it's own countdown? */
     /* 04B0 */  int8_t  peace_duration[NUM_PLAYERS];  /* 1-byte, signed */  /* decremented in AI_Next_Turn() and Decrease_Peace_Duration() */
-    /* 04B6 */ int16_t  niu_cp_target_1;  /* set in Init_CP_Strategy(), never xref'd again */
-    /* 04B8 */ int16_t  niu_cp_target_2;  /* set in Init_CP_Strategy(), never xref'd again */
-    /* 04BA */ int16_t  cp_target_3;  /* set to hostile, target player_idx in AI_Select_Spell_Group()  OVL_TargetWiz AKA IDK_AI_Strategy_3 */
-    /* 04BC */ int16_t  niu_cp_target_4;  /* set in Init_CP_Strategy(), never xref'd again */
+    /* 04B6 */ int16_t  niu_cp_target_1;  /* set in Init_AI_Strategy(), never xref'd again */
+    /* 04B8 */ int16_t  niu_cp_target_2;  /* set in Init_AI_Strategy(), never xref'd again */
+    /* 04BA */ int16_t  cp_target_3;  /* set to hostile, target player_idx in AI_Pick_Spell_Group()  OVL_TargetWiz AKA IDK_AI_Strategy_3 */
+    /* 04BC */ int16_t  niu_cp_target_4;  /* set in Init_AI_Strategy(), never xref'd again */
     /* 04BE */ uint8_t  field_4BE[NUM_PLAYERS];  /* AKA Unknown_4BEh */
     /* 04C4 */ uint16_t Prim_Realm;
     /* 04C6 */ uint16_t Sec_Realm;
@@ -1553,7 +1532,6 @@ struct s_WIZARD
 #pragma pack(pop)
 
 
-// drake178: struc BLD_REC
 // sizeof:  34h  52d
 #pragma pack(push)
 #pragma pack(2)
@@ -1579,7 +1557,7 @@ struct s_BLDG_DATA
     /* 2A */  int16_t AIVal_Research;
     /* 2C */  int16_t construction_cost;  // in production units
     /* 2E */  int16_t Unknown_2Eh;
-    /* 30 */  int16_t shape;  // ¿ 'size & position' for Cityscape ?  drake178: G_Animation
+    /* 30 */  int16_t shape;  // ¿ 'size & position' for Cityscape ?
     /* 32 */  int16_t Category;
     /* 34 */
 };
@@ -1756,7 +1734,7 @@ struct s_CITY
     /* 13 */ int8_t size;
     /* 14 */ int8_t population;  // 1-byte, signed;  in Units of 1000 (1K)
     /* 15 */ int8_t farmer_count;
-    /* 16 */ int8_t sold_building;  // {F/T} sold a building a this turn  // TODO  rename did_sell/just_sold_building
+    /* 16 */ int8_t just_sold_building;  // {F/T} sold a building a this turn  // TODO  rename did_sell/just_sold_building  /* CLAUDE */  /* done: was sold_building */
     /* 17 */ int8_t pad2B_17h;  /* 2-byte aligment padding */
     /* 18 */ int16_t Pop_10s;   /* also used as 'House Count' */
     /* 1A */ uint8_t contacts;  /* Bit-Field;  bit per player_idx {F,T} in-contact */
@@ -1769,20 +1747,13 @@ struct s_CITY
              // uint8_t enchantments[26];  /* ¿ 0 for NONE, (player_idx + 1) for which wizard has which spell on this city ? */
     /* 5C */ // int8_t Nightshade;  as seens in Player_City_Enchantments_Upkeep() for city_enchantment_upkeep_table
              int8_t enchantments[NUM_CITY_ENCHANTMENTS];    /* 1-byte, signed */
-    // /* 5D */ int8_t production_units;
-    /* CLAUDE */  /* REBUG */  /* asm: every load is mov al, [s_CITY.production_units] / mov ah, 0 and every byte compare is unsigned (jb / jbe / jnb) - an unsigned byte */
-    /* 5D */ uint8_t production_units;
+    /* 5D */ uint8_t production_units;  /* 1-byte, unsigned; asm: every load is mov al, [s_CITY.production_units] / mov ah, 0 and every byte compare is unsigned (jb / jbe / jnb) - an unsigned byte; */
     /* 5E */ int16_t Prod_Accu;
-    /* 60 */ uint8_t gold_units;  // AKA Income
-    // /* 61 */ int8_t building_maintenance;  // AKA Upkeep
-    /* CLAUDE */  /* REBUG */  /* asm: every load is mov al, [s_CITY.building_maintenance] / mov ah, 0 and every byte compare is unsigned (jb / jbe / jnb) - an unsigned byte */
-    /* 61 */ uint8_t building_maintenance;  // AKA Upkeep
+    /* 60 */ uint8_t gold_units;
+    /* 61 */ uint8_t building_maintenance;  /* 1-byte, unsigned; asm: every load is mov al, [s_CITY.building_maintenance] / mov ah, 0 and every byte compare is unsigned (jb / jbe / jnb) - an unsigned byte; */
     /* 62 */ uint8_t mana_units;             /* 1-byte, unsigned */
-    // /* 63 */ int8_t research_units;
-    // /* 64 */ int8_t food_units;
-    /* CLAUDE */  /* REBUG */  /* asm: every load is mov al, [s_CITY.research_units / food_units] / mov ah, 0 and every byte compare is unsigned (jb / jbe / jnb) - an unsigned byte */
-    /* 63 */ uint8_t research_units;
-    /* 64 */ uint8_t food_units;
+    /* 63 */ uint8_t research_units;    /* 1-byte, unsigned; asm: every load is mov al, [s_CITY.research_units / food_units] / mov ah, 0 and every byte compare is unsigned (jb / jbe / jnb) - an unsigned byte; */
+    /* 64 */ uint8_t food_units;    /* 1-byte, unsigned; asm: every load is mov al, [s_CITY.research_units / food_units] / mov ah, 0 and every byte compare is unsigned (jb / jbe / jnb) - an unsigned byte; */
     /* 65 */ int8_t road_connections[13];  // Bit-Field; use Test_Bit_Field(); bit_idx is city_idx;
     /* 66 */ 
 };
@@ -1797,7 +1768,7 @@ struct s_LAIR
     /* 00 */  int8_t   wx;
     /* 01 */  int8_t   wy;
     /* 02 */  int8_t   wp;
-    /* 03 */  int8_t   intact;  // {F,T} ... set to false by Lair_Clear() ... Draw_Map_Lairs() only *draws* if true
+    /* 03 */  int8_t   intact;  // {F,T} ... set to false by Clear_Lair() ... Draw_Map_Lairs() only *draws* if true
     /* 04 */  int8_t   type;    // {0,...,} ... Draw_Map_Lairs() only *draws* if > 3 {0,...3} are tower and nodes
     /* 05 */  uint8_t  guard1_unit_type;
     /* 06 */  uint8_t  guard1_count;       // ¿ code only checks low-nibble for count != 0 ? ... 'New Game' copies low nibble into high nibble
@@ -1807,7 +1778,7 @@ struct s_LAIR
     /* 0A */  int16_t  Loot_Gold;   // 2-byte, signed
     /* 0C */  int16_t  Loot_Mana;   // 2-byte, signed
     /* 0E */  int8_t   Spell_n_Special;
-    /* 0F */  uint8_t  Misc_Flags; // 7: 6: 5: 4: 3: 2: ¿ attacked ? 1: ¿ visited ? 0: Surveyor {"Unexplored", }Prisoner {F,T}  ... Create_Lair() sets 1 for prisoner, Lair_Generate_Treasure() does Test_Bit_Field()
+    /* 0F */  uint8_t  Misc_Flags; // 7: 6: 5: 4: 3: 2: ¿ attacked ? 1: ¿ visited ? 0: Surveyor {"Unexplored", }Prisoner {F,T}  ... Create_Lair() sets 1 for prisoner, Generate_Lair_Treasure() does Test_Bit_Field()
     /* 10 */  int8_t   Item_Count;
     /* 11 */  int8_t   pad2B_11h;  /* 2-byte alignment padding */
     /* 12 */  int16_t  Item_Values[3];
@@ -1862,13 +1833,13 @@ struct s_UNIT
     /* 06 */  int8_t  Hero_Slot;    /* index into _players[owner_idx].Heroes[] */
     /* 07 */  int8_t  Finished;     /* ¿ orderable ? {F,T}; Unit is out of Movement Points or is Busy performing a Unit Action (Go-To, Build Road, Purify, etc.) */
     /* 08 */  int8_t  moves2;       /* Movement Points, as half-points */
-    /* 09 */  int8_t  dst_wx;       /* 1-byte, signed; ...used as Pruify progress?;  Go-To Destination World X */  /* AI_Stacks_Order_Ferry() uses this as some timer value */
+    /* 09 */  int8_t  dst_wx;       /* 1-byte, signed; ...used as Pruify progress?;  Go-To Destination World X */  /* AI_Order_Ferry() uses this as some timer value */
     /* 0A */  int8_t  dst_wy;       /* 1-byte, signed;  Go-To Destination World Y */
     /* 0B */  int8_t  Status;
     /* 0C */  int8_t  Level;
     /* 0D */  uint8_t pad2B_0Dh;    /* 2-byte alignment padding */
     /* 0E */  int16_t XP;  // should be `"ep"
-    /* 10 */  int8_t  Move_Failed;  /* used to decide if needs call to Make_Move_Path(); OON set ST_TRUE in Stack_Move_To(); reset to ST_FALSE in AI_Next_Turn(), for all non-human units */
+    /* 10 */  int8_t  Move_Failed;  /* used to decide if needs call to Make_Move_Path(); OON set ST_TRUE in Make_Stack_Move_To(); reset to ST_FALSE in AI_Next_Turn(), for all non-human units */
     /* 11 */  int8_t  Damage;       /* 1-byte, signed */  /* 'Nature's Cures' sets this and only this to 0. ¿ What does that mean for my understanding of Unit/Figure damage, including front_figure_damage ?*/
     /* 12 */  int8_t  Draw_Priority;    /* ~ draw order, z-index, depth, overlay ... 2-D bitmap graphics  Moo2 ~ _moveable_box_order Box_Order_() */
     /* 13 */  uint8_t pad2B_13h;    /* 2-byte alignment padding */
@@ -1909,6 +1880,7 @@ struct s_BATTLE_UNIT
     /* 0x0D */  /* int8_t figure_cnt; */                         // reqd_bldg_2 & hero_type
     union {
                 int8_t   figure_cnt;   /* DEDU  range of values ? */
+                /* CLAUDE */  /* the unit type's figure count; combat heals back up to it (figure_max) */
                 int8_t   reqd_bldg_2;
                 int8_t   hero_type;
     };
@@ -1956,12 +1928,12 @@ struct s_BATTLE_UNIT
     /* 0x43 */  int8_t   target_battle_unit_idx;    /* 1-byte, signed */
     /* 0x44 */  int16_t  cgx;                   /* combat grid x coordinate */
     /* 0x46 */  int16_t  cgy;                   /* combat grid y coordinate */
-    /* 0x48 */  int16_t  target_cgx;            /* set by Deploy_Battle_Units()  ¿ used for facing direction ? */
-    /* 0x4A */  int16_t  target_cgy;            /* set by Deploy_Battle_Units()  ¿ used for facing direction ? */
+    /* 0x48 */  int16_t  target_cgx;            /* set by Deploy_Combat_Units()  ¿ used for facing direction ? */
+    /* 0x4A */  int16_t  target_cgy;            /* set by Deploy_Combat_Units()  ¿ used for facing direction ? */
     /* 0x4C */  int16_t  move_anim_ctr;         /* ¿ ~ MoO2 ship_frame ?  movement animation counter/increment  {0,1,2,3,4,5,6,7} */
     /* 0x4E */  int16_t  Atk_FigLoss;
     /* 0x50 */  int16_t  outline_magic_realm;   /* enchantment_magic_realm ... enum e_MAGIC_REALM{} ... index into enchantment_outline_colors[], used for unit outline color */
-    /* 0x52 */  int16_t  mid_move;              /* {F,T} unit is mid-move; selects walk vs idle animation frame; set to ST_FALSE in Switch_Active_Battle_Unit() */
+    /* 0x52 */  int16_t  mid_move;              /* {F,T} unit is mid-move; selects walk vs idle animation frame; set to ST_FALSE in Set_Cur_Unit_To() */
     /* 0x54 */  int16_t  action;                /* enum e_BATTLE_UNIT_ACTION */
     /* 0x56 */  int8_t   confusion_state;       /* {0: , 1: , 2: }  ~== stand around and do nothing while looking foolish and confused, move randomly, attack allies, attack enemies for combat winner, 2 means it currently belongs to the other player/opponent */
     /* 0x57 */  /* 2-byte alignment padding */
@@ -1969,7 +1941,7 @@ struct s_BATTLE_UNIT
     /* 0x5A */  int16_t  Unknown_5A;
     /* 0x5C */  int16_t  animate_idle;
     /* 0x5E */  int16_t  Melee_Anim;            /* {0,1,2}; not just {F,T}; set in CMB_MeleeAnim() */
-    /* 0x60 */  int16_t  figure_effect;         /* enum e_BATTLE_UNIT_FIGURE_EFFECT;  passed to Combat_Figure_Effect() for BU figure bitmap composition */
+    /* 0x60 */  int16_t  figure_effect;         /* enum e_BATTLE_UNIT_FIGURE_EFFECT;  passed to Apply_Figure_Effect() for BU figure bitmap composition */
     /* 0x62 */  int16_t  animate_move_as_idle;  /* IIF flight animation ... if((battle_units[battle_unit_idx].Attribs_1 & USA_FLYING) != 0) */
     /* 0x64 */  int8_t   Gold_Melee;
     /* 0x65 */  int8_t   Gold_Ranged;
@@ -2057,13 +2029,12 @@ struct s_FORTRESS
 struct s_STACK
 {
     /* 00 */ int16_t unit_idx;
-    /* 02 */ int16_t active;  // AKA Can_Move  if us_Purify then ~busy
+    /* 02 */ int16_t active;  // if us_Purify then ~busy
     /* 04 */
 };
 #pragma pack(pop)
 
 
-// drake178: struc STD_EVENT
 // sizeof:  6h  6d
 #pragma pack(push)
 #pragma pack(2)
@@ -2076,7 +2047,6 @@ struct STD_EVENT
 };
 #pragma pack(pop)
 
-// drake178: struc REV_EVENT
 // sizeof:  6h  6d
 #pragma pack(push)
 #pragma pack(2)
@@ -2089,7 +2059,6 @@ struct REV_EVENT
 };
 #pragma pack(pop)
 
-// drake178: struc CON_EVENT
 // sizeof:  4h  4d
 #pragma pack(push)
 #pragma pack(2)
@@ -2101,7 +2070,6 @@ struct CON_EVENT
 };
 #pragma pack(pop)
 
-// // drake178: ¿ ?
 // // sizeof:  64h  100d
 // struct s_EVENT_DATA
 // {
@@ -2265,7 +2233,6 @@ struct s_EVENT_DATA_2
 
 
 
-// drake178: USW_List
 #pragma pack(push)
 #pragma pack(2)
 struct s_UV_List
@@ -2284,7 +2251,6 @@ struct s_UV_List
     Messages
 */
 
-// drake178: Building_Done_Msg_Item
 // sizeof:  04h  4d
 #pragma pack(push)
 #pragma pack(2)
@@ -2297,7 +2263,6 @@ struct s_MSG_BUILDING_COMPLETE
 };
 #pragma pack(pop)
 
-// drake178: Building_Done_Msg_Item
 // sizeof:  04h  4d
 #pragma pack(push)
 #pragma pack(2)
@@ -2310,7 +2275,6 @@ struct s_MSG_BUILDING_LOST
 };
 #pragma pack(pop)
 
-// drake178: Unit_Lost_Msg_Item
 // sizeof:  04h  4d
 #pragma pack(push)
 #pragma pack(2)
@@ -2323,7 +2287,6 @@ struct s_MSG_UNIT_LOST
 };
 #pragma pack(pop)
 
-// drake178: Unit_Killed_Msg_Item
 // sizeof:  04h  4d
 #pragma pack(push)
 #pragma pack(2)
@@ -2366,7 +2329,7 @@ struct s_MSG_UNIT_KILLED
 // WZD dseg:0092 00 00                                           _version dw 0                           ; DATA XREF: start+16^w ...
 // WZD dseg:0094 00 00                                           errno dw 0                              ; DATA XREF: __IOerror:ser_end^w ...
 // WZD dseg:0096 00 00 00 00                                     _StartTime dd 0                         ; DATA XREF: start+124^w ...
-// WZD dseg:009A 54 EA                                           __heapbase dw 0EA54h                    ; DATA XREF: Cityscape_Draw_Scanned_Building_Name+14Fvr ...
+// WZD dseg:009A 54 EA                                           __heapbase dw 0EA54h                    ; DATA XREF: Draw_Cityscape_Building_Name+14Fvr ...
 // WZD dseg:009C 54 EA                                           __brklvl dw 0EA54h                      ; DATA XREF: __brk+10^w ...
 // WZD dseg:009E 00 00 00 00                                     _heapbase dd 0                          ; DATA XREF: _brk+7^r ...
 // WZD dseg:00A2 00 00 00 00                                     _brklvl dd 0                            ; DATA XREF: normalize+22^w ...
@@ -2377,13 +2340,13 @@ struct s_MSG_UNIT_KILLED
 // WZD dseg:00AA                                                 BEGIN: Data Segment - Initialized Data
 // WZD dseg:00AA
 // WZD dseg:00AA
-// WZD dseg:00AA 69 6A 6B 6C 6D 49 4A 4B 4C 4D 79 7A 7B 7C 7D C9+COL_Banners db 105,106,107,108,109      ; DATA XREF: Draw_Unit_StatFig+BFvr ...
+// WZD dseg:00AA 69 6A 6B 6C 6D 49 4A 4B 4C 4D 79 7A 7B 7C 7D C9+banner_remap_colors db 105,106,107,108,109      ; DATA XREF: Draw_Unit_Status_Figure+BFvr ...
 // WZD dseg:00AA A5 CB A6 2D A0 A1 A2 B2 B4 30 31 32 33 34       db 73,74,75,76,77
 // WZD dseg:00AA                                                 db 121,122,123,124,125
 // WZD dseg:00AA                                                 db 201,165,203,166,45
 // WZD dseg:00AA                                                 db 160,161,162,178,180
 // WZD dseg:00AA                                                 db 48,49,50,51,52
-// WZD dseg:00C8 62 D8 7B 2B B3 32 C9 00 A5 00 CB 00 79 00 7A 00+COL_Banners2 db 98,216,123,43,179,50    ; DATA XREF: Unit_List_Window_Draw+2Fvr ...
+// WZD dseg:00C8 62 D8 7B 2B B3 32 C9 00 A5 00 CB 00 79 00 7A 00+banner_flat_colors db 98,216,123,43,179,50    ; DATA XREF: Draw_Unit_List_Window+2Fvr ...
 // WZD dseg:00C8 7B 00 0D 00 0E 00 0F 00 49 00 4A 00 4B 00 69 00+db 201,0,165,0,203,0
 // WZD dseg:00C8 6A 00 6B 00                                     db 121,0,122,0,123,0
 // WZD dseg:00C8                                                 db 13,0,14,0,15,0
@@ -2409,15 +2372,14 @@ struct s_MSG_UNIT_KILLED
 // WZD dseg:0130
 // WZD dseg:0130
 // WZD dseg:0130 82 20 8A 20 92 20 A0 20 AF 20 BF 20 CE 20 DB 20+wizard_abilities_names dw offset cnst_Alchemy, offset cnst_Warlord, offset cnst_ChaosMastery, offset cnst_NatureMastery, offset cnst_SorceryMastery, offset cnst_InfernalPower, offset cnst_DivinePower, offset cnst_SageMaster, offset cnst_Channeler, offset cnst_Myrran, offset cnst_Archmage
-// WZD dseg:0130 E7 20 F1 20 F8 20 01 21 0F 21 1C 21 23 21 2E 21+                                        ; DATA XREF: Mirror_Screen_Draw+61Evr ...
+// WZD dseg:0130 E7 20 F1 20 F8 20 01 21 0F 21 1C 21 23 21 2E 21+                                        ; DATA XREF: Draw_Mirror_Screen+61Evr ...
 // WZD dseg:0130 37 21 43 21                                     dw offset cnst_ManaFocusing, offset cnst_NodeMastery, offset cnst_Famous, offset cnst_Runemaster, offset cnst_Conjurer, offset cnst_Charismatic, offset cnst_Artificer ; "Alchemy"
 
 // WZD dseg:0156 4D 21 55 21 5C 21 64 21 69 21 6E 21             _city_size_names dw offset cnst_Outpost, offset cnst_Hamlet, offset cnst_Village, offset cnst_Town, offset cnst_City, offset cnst_Capital
-// WZD dseg:0156                                                                                         ; DATA XREF: City_Screen_Draw2+1Fvr ...
+// WZD dseg:0156                                                                                         ; DATA XREF: Draw_City_Screen2+1Fvr ...
 // WZD dseg:0156                                                                                         ; "Outpost"
 
 // WZD dseg:0162
-// drake178: STR_MagicBuildings@
 extern char * _magic_building_names[7];
 
 // WZD dseg:0170 8C 00 00 00 82 00 05 00 78 00 0A 00 6E 00 0F 00+UU_UnknownValuePairs dw 140, 0, 130, 5, 120, 10, 110, 15, 100, 20, 90, 25, 80, 30, 70, 35, 60, 40, 50, 45, 40, 50
@@ -2431,17 +2393,17 @@ extern char * _magic_building_names[7];
 
 // WZD dseg:00AA                                                 BEGIN: Data Segment - Initialized Data
 
-// ¿ MoO2: ~ remap_picture_colors ?
-// WZD dseg:00AA 69 6A 6B 6C 6D                                  COL_Banners_P0 db 105, 106, 107, 108, 109
-// WZD dseg:00AF 49 4A 4B 4C 4D                                  COL_Banners_P1 db 73, 74, 75, 76, 77
-// WZD dseg:00B4 79 7A 7B 7C 7D                                  COL_Banners_P2 db 121, 122, 123, 124, 125
-// WZD dseg:00B9 C9 A5 CB A6 2D                                  COL_Banners_P3 db 201, 165, 203, 166, 45
-// WZD dseg:00BE A0 A1 A2 B2 B4                                  COL_Banners_P4 db 160, 161, 162, 178, 180
-// WZD dseg:00C3 30 31 32 33 34                                  COL_Banners_P5 db 48, 49, 50, 51, 52
-extern uint8_t COL_Banners[];
+// WZD dseg:00AA
+extern uint8_t banner_remap_colors[];
 
 // WZD dseg:00C8
-extern uint8_t COL_Banners2[36];
+extern uint8_t banner_flat_colors[];
+
+// WZD dseg:00CE
+extern int16_t banner_color_triples[(5 * 3)];
+
+// WZD dseg:00EC
+extern int16_t word_00EC;
 
 // WZD dseg:00EE 01 00 00 00 00 00 00 00 3F 01 C7 00             mouse_list_default s_MOUSE_LIST <crsr_Finger, 0, 0, 0, 319, 199>
 // extern struct s_mouse_list mouse_list_default[1];
@@ -2469,7 +2431,6 @@ extern char * _city_size_names[7];
 
 
 // WZD dseg:1D74
-// drake178: struct XP_TABLE TBL_Experience
 extern int16_t TBL_Experience[9];
 // 00 struc XP_TABLE ; (sizeof=0x12, standard type)
 // 00 Hero_or_Recruit dw ?                    ; base 10
@@ -2496,15 +2457,12 @@ extern char * _city_enchantment_names[26];
 
 
 // WZD dseg:1F18
-// drake178: TBL_UE_Upkeep
 extern int16_t unit_enchantment_upkeep_table[32];
 
 // WZD dseg:1F58
-// drake178: TBL_CE_Upkeep
 extern int16_t city_enchantment_upkeep_table[26];
 
 // WZD dseg:1F8C
-// drake178: TBL_GE_Upkeep
 extern int16_t overland_enchantment_upkeep_table[24];
 
 
@@ -2522,7 +2480,6 @@ extern char * _objective_type_names[5];
 extern int16_t TBL_AI_PRS_War_Mod[6];
 
 // WZD dseg:1FEA 
-// drake178: TBL_AI_DIFF_Mods 
 extern struct s_DIFFICULTY_MODIFIERS difficulty_modifiers_table[NUM_DIFFICULTY_LEVEL];
 
 // WZD dseg:203A
@@ -2582,22 +2539,16 @@ extern char cnst_Artificer[];
 
 
 // WZD dseg:214D
-// drake178: cnst_Outpost
 extern char cnst_Outpost[];
 // WZD dseg:2155
-// drake178: cnst_Hamlet
 extern char cnst_Hamlet[];
 // WZD dseg:215C
-// drake178: cnst_Village
 extern char cnst_Village[];
 // WZD dseg:2164
-// drake178: cnst_Town
 extern char cnst_Town[];
 // WZD dseg:2169
-// drake178: cnst_City
 extern char cnst_City[];
 // WZD dseg:216E
-// drake178: cnst_Capital
 extern char cnst_Capital[];
 
 // WZD dseg:2176
@@ -2723,11 +2674,11 @@ extern char ehn_OVERXYZ[];
 
 // WZD dseg:2904                                                 BEGIN:  ovr050
 // WZD dseg:2904
-// WZD dseg:2904 53 41 56 45 00                                  cstr_SAVE__2 db 'SAVE',0                ; DATA XREF: Save_SAVE_GAM:loc_4559Fvo ...
-// WZD dseg:2909 2E 47 41 4D 00                                  cstr_GAM__2 db '.GAM',0                 ; DATA XREF: Save_SAVE_GAM:loc_455BDvo ...
-// WZD dseg:290E 77 62 00                                        cnst_WB2 db 'wb',0                      ; DATA XREF: Save_SAVE_GAM+4Cvo ...
-// WZD dseg:2911 4D 41 47 49 43 2E 53 45 54 00                   cnst_Set_File2 db 'MAGIC.SET',0         ; DATA XREF: Save_SAVE_GAM+3C4vo
-// WZD dseg:291B 72 62 00                                        cstr_RB__2 db 'rb',0                    ; DATA XREF: Load_SAVE_GAM:loc_459DBvo
+// WZD dseg:2904 53 41 56 45 00                                  cstr_SAVE__2 db 'SAVE',0                ; DATA XREF: Save_Game:loc_4559Fvo ...
+// WZD dseg:2909 2E 47 41 4D 00                                  cstr_GAM__2 db '.GAM',0                 ; DATA XREF: Save_Game:loc_455BDvo ...
+// WZD dseg:290E 77 62 00                                        cnst_WB2 db 'wb',0                      ; DATA XREF: Save_Game+4Cvo ...
+// WZD dseg:2911 4D 41 47 49 43 2E 53 45 54 00                   cnst_Set_File2 db 'MAGIC.SET',0         ; DATA XREF: Save_Game+3C4vo
+// WZD dseg:291B 72 62 00                                        cstr_RB__2 db 'rb',0                    ; DATA XREF: Load_Game:loc_459DBvo
 // WZD dseg:291B                                                 Save/Load SAVE_GAM
 // WZD dseg:291B
 // WZD dseg:291E
@@ -2758,7 +2709,6 @@ extern char _msg_guardian_kills_spirit[];
 
 
 // WZD dseg:33B8
-// drake178: MoveFlag_Array
 // 01 00 20 00 40 00 04 00 02 00 08 00             
 // MoveFlag_Array dw M_Cavalry, M_Forester, M_Mntnr, M_Swimming, M_Sailing, M_Flying
 // OON XREF: STK_GetMoveTypes()
@@ -2805,7 +2755,6 @@ extern struct s_Movement_Modes movement_modes_array;
 
 
 // MGC dseg:52C6
-// AKA gsa_WIZARDS_0to13
 extern SAMB_ptr wizard_portrait_segs[];  // ¿ here, because used by MGC Newgame_Screen(), but, also used by WZD Magic_Screen() ? DSEG in WZD?
 
 
@@ -2820,7 +2769,6 @@ extern char hlpentry_lbx_file[];
 
 
 // WZD dseg:6E9E
-// drake178: TBL_Tax_Unrest_Pcnts
 extern int16_t tax_unrest_pct_table[7];
 
 
@@ -2855,13 +2803,13 @@ extern int16_t map_sustain;
 // MoX_Util  // WZD dseg:784A 01 00 02 00 04 00 08 00 10 00 20 00 40 00 80 00 bit_field_test_bits dw 1, 10b, 100b, 1000b, 10000b, 100000b, 1000000b, 10000000b
 // MoX_Util  extern uint16_t bit_field_test_bits[];
 
-// WZD dseg:785A 64 00                                           UU_DBG_OptionBoxColor dw 64h            ; DATA XREF: UU_DBG_SetSelectSetting+C^w ...
-// WZD dseg:785C 32 00                                           UU_DBG_UnknownOValue dw 32h             ; DATA XREF: UU_DBG_SetSelectSetting+12^w
-// WZD dseg:785E 00 00                                           UU_DBG_OptionsFontColor dw 0            ; DATA XREF: UU_DBG_SetSelectSetting+18^w ...
-// WZD dseg:7860 00 00                                           UU_DBG_OptionsFont dw 0                 ; DATA XREF: UU_DBG_SetSelectSetting+6^w ...
+// WZD dseg:785A 64 00                                           UU_DBG_OptionBoxColor dw 64h            ; DATA XREF: Set_Choice_Box_Style+C^w ...
+// WZD dseg:785C 32 00                                           UU_DBG_UnknownOValue dw 32h             ; DATA XREF: Set_Choice_Box_Style+12^w
+// WZD dseg:785E 00 00                                           UU_DBG_OptionsFontColor dw 0            ; DATA XREF: Set_Choice_Box_Style+18^w ...
+// WZD dseg:7860 00 00                                           UU_DBG_OptionsFont dw 0                 ; DATA XREF: Set_Choice_Box_Style+6^w ...
 // WZD dseg:7862 52 4E 44 20 6E 6F 20 30 27 73                   cnst_RND_Error db 'RND no 0',27h,'s'    ; DATA XREF: Random+E^o
-// WZD dseg:786C 00                                              cnst_ZeroString_2 db 0                  ; DATA XREF: UU_DBG_SelectDialog+138^o ...
-// WZD dseg:786D 4E 4F 5F 48 45 4C 50 00                         UU_cnst_NoHelp db 'NO_HELP',0           ; DATA XREF: UU_DBG_SelectDialog+134^o ...
+// WZD dseg:786C 00                                              cnst_ZeroString_2 db 0                  ; DATA XREF: Choice_Box+138^o ...
+// WZD dseg:786D 4E 4F 5F 48 45 4C 50 00                         UU_cnst_NoHelp db 'NO_HELP',0           ; DATA XREF: Choice_Box+134^o ...
 // WZD dseg:7875 00                                              db    0
 // WZD dseg:7876 00 00                                           release_flag dw 0                    ; DATA XREF: DBG_Quit:loc_1E469^r ...
 // WZD dseg:7878 53 43 52 44 4D 50 30 30                         cnst_Scrdmp00_Full db 'SCRDMP00'        ; DATA XREF: DBG_ScreenDump+24^o
@@ -2878,11 +2826,11 @@ extern int16_t map_sustain;
 // MoX/Input.H // WZD dseg:8296                                                 BEGIN: seg036 (fields) - Initialized Data
 // MoX/Input.H  
 // MoX/Input.H  // WZD dseg:8296
-// MoX/Input.H  // AKA have_help
+// MoX/Input.H
 // MoX/Input.H  extern int16_t help_list_active;
 // MoX/Input.H  
 // MoX/Input.H  // WZD dseg:8298
-// MoX/Input.H  // AKA _help_count
+// MoX/Input.H
 // MoX/Input.H  extern int16_t help_list_count;
 // MoX/Input.H  
 // MoX/Input.H  // WZD dseg:82A6                                                 END: Fields, Input, Mouse, Keyboard
@@ -2908,12 +2856,8 @@ extern struct s_AI_CONTINENTS _ai_continents;
 // WZD dseg:8F98 
 extern int16_t * _ai_reevaluate_summoning_circle_countdown;
 // WZD dseg:8F9A
-// extern uint8_t * _ai_landmass_settler_targets_wy_array[NUM_PLANES];
-/* CLAUDE */  /* REBUG */  /* asm: mov bx, [_ai_landmass_settler_targets_wy_array+bx] / mov ax, [bp+player_idx] / shl ax, 1 / add bx, ax / mov [bx], ax  (word elements) */
 extern int16_t * _ai_landmass_settler_targets_wy_array[NUM_PLANES];
 // WZD dseg:8F9E
-// extern uint8_t * _ai_landmass_settler_targets_wx_array[NUM_PLANES];
-/* CLAUDE */  /* REBUG */  /* asm: mov bx, [_ai_landmass_settler_targets_wx_array+bx] / mov ax, [bp+player_idx] / shl ax, 1 / add bx, ax / mov [bx], ax  (word elements) */
 extern int16_t * _ai_landmass_settler_targets_wx_array[NUM_PLANES];
 // WZD dseg:8FA2
 extern uint8_t * Wiz5_Spell_50h;
@@ -2926,28 +2870,13 @@ extern uint8_t * Wiz5_Spell_3Ch;
 // WZD dseg:8FAA
 extern int16_t * _ai_reevaluate_continents_countdown;
 // WZD dseg:8FAC
-// extern uint8_t * _ai_landmass_settler_targets[NUM_PLANES];
-/* CLAUDE */  /* REBUG */  /* asm: mov bx, [_ai_landmass_settler_targets+bx] / mov ax, [bp+player_idx] / shl ax, 1 / add bx, ax / mov [bx], ax  (word elements) */
 extern int16_t * _ai_landmass_settler_targets[NUM_PLANES];
 // WZD dseg:8FB0
 extern int16_t * _ai_landmass_war_targets[NUM_PLANES];
 
-// WZD dseg:8FB4 00                                              unk_3FA54 db    0                       ; DATA XREF: sub_F6CAB+103vo
-// WZD dseg:8FB5 00                                              db    0
-// WZD dseg:8FB6 00                                              db    0
-// WZD dseg:8FB7 00                                              db    0
-// WZD dseg:8FB8 00                                              db    0
-// WZD dseg:8FB9 00                                              db    0
-// WZD dseg:8FBA 00                                              db    0
-// WZD dseg:8FBB 00                                              db    0
-// WZD dseg:8FBC 00                                              db    0
-// WZD dseg:8FBD 00                                              db    0
-// WZD dseg:8FBE 00                                              db    0
-// WZD dseg:8FBF 00                                              db    0
-// WZD dseg:8FC0 00                                              db    0
-// WZD dseg:8FC1 00                                              db    0
-// WZD dseg:8FC2 00                                              db    0
-// WZD dseg:8FC3 00                                              db    0
+// WZD dseg:8FB4
+/* asm: unk_3FA54, 16 bytes -- read only by o162p24 and o162p29 */
+extern char _ai_landmass_bit_field[NUM_PLANES][8];
 
 // WZD dseg:8FC4
 extern int16_t Some_AI_Turn_Var_2;
@@ -2956,6 +2885,7 @@ extern int16_t Some_AI_Turn_Var_2;
 extern int16_t Some_AI_Turn_Var_3;
 
 // DEDU  couldn't these just be in a struct? can't tell from IDA?
+/* CLAUDE */  /* no: a struct array would interleave the fields; the dseg holds each array whole at its own address (8FC8, 8FFA, 902C, 905E), so they were separate arrays */
 // WZD dseg:8FC8
 extern int16_t _ai_targets_value[25];
 // WZD dseg:8FFA
@@ -3075,7 +3005,6 @@ extern struct s_ITEM * _ITEMS;
 extern SAMB_ptr _prefab_item_table;
 
 // WZD dseg:913E
-// drake178: IMG_USW_Items ITEM_ICONS
 extern SAMB_ptr item_icons_seg[116];
 
 
@@ -3085,12 +3014,10 @@ extern SAMB_ptr item_icons_seg[116];
 
 
 // WZD dseg:9226
-// MoO2  Module: MOX  _global_combat_data
 extern struct s_BATTLE_UNIT * global_battle_unit;                // alloc in Allocate_Data_Space()
 
 // WZD dseg:922A
-// MoO2  Module: MOX  _combat_data
-// WZD dseg:922A 00 00 00 00                                     _combat_data_ dd 0                      ; DATA XREF: USW_Build_Effect_List+AB7vr ...
+// WZD dseg:922A 00 00 00 00                                     _combat_data_ dd 0                      ; DATA XREF: Build_Unit_Specials_List+AB7vr ...
 extern struct s_BATTLE_UNIT * battle_units;
 
 // WZD dseg:922E
@@ -3112,7 +3039,6 @@ extern int8_t * combat_enchantments;
 extern struct s_HEROES ** const _HEROES2;
 
 // WZD dseg:924A
-// ¿ MoO2  Module: MOX  _ai_retreat_flag ?
 extern int16_t _computer_player_did_flee;
 
 // WZD dseg:924C
@@ -3150,18 +3076,15 @@ extern int16_t _combat_environ_idx;
 
 
 // WZD dseg:92B0
-// drake178: cityscape_bldgs
 extern struct s_BLDG * cityscape_bldg_fields;
 
 // WZD dseg:92B4
 extern int16_t cityscape_bldg_count;
 
 // WZD dseg:92B6
-// drake178: IMG_USW_GrassBase@
 extern SAMB_ptr unit_grass_diamond_seg;
 
 // WZD dseg:92B8
-// drake178: IMG_CTY_Buildings BLDNG_GFX
 extern SAMB_ptr bldg_picts_seg[(NUM_BUILDINGS - 1)];
 
 // WZD dseg:92FE
@@ -3205,7 +3128,6 @@ extern SAMB_ptr cityscape_trees_seg[3];
 extern SAMB_ptr cityscape_houses_seg[15];
 
 // WZD dseg:9344
-// drake178: IMG_CTY_Scap_Roads
 extern SAMB_ptr cityscape_roads_seg;
 
 // WZD dseg:9346
@@ -3291,10 +3213,8 @@ extern SAMB_ptr SND_Music_Segment;
 
 
 // WZD dseg:9392
-// drake178: Visibility_Myrror
 extern uint8_t * square_scouted_p0;         // Bit_Field  alloc in Allocate_Data_Space()
 // WZD dseg:9396
-// drake178: Visibility_Arcanus
 extern uint8_t * square_scouted_p1;         // Bit_Field  alloc in Allocate_Data_Space()
 
 
@@ -3318,7 +3238,7 @@ extern SAMB_ptr _combat_terrain_pict_segs[55];
 // WZD  dseg:9405 00                                              db    0
 // WZD  dseg:9406 00                                              db    0
 // WZD  dseg:9407 00                                              db    0
-// WZD  dseg:9408 00 00 00 00 00 00 00 00 00 00 00 00             notify_magic_picts_seg dw 6 dup(0)      ; DATA XREF: Notify_Load+17Bvw ...
+// WZD  dseg:9408 00 00 00 00 00 00 00 00 00 00 00 00             notify_magic_picts_seg dw 6 dup(0)      ; DATA XREF: Load_Notify_Pictures+17Bvw ...
 // WZD  dseg:9408                                                                                         ; 5 appended single images in the LBX_Sandbox_Segment,
 // WZD  dseg:9408                                                                                         ; with the sixth (Arcane) left as zero
 
@@ -3362,13 +3282,12 @@ extern SAMB_ptr cityscape_rubble_seg[4];
 /* -2: NEVER, -1: ALWAYS, {0,1,2,3}: frame - draw off, {4,5,6,7}: frame - draw on */
 // ? Set_Draw_Active_Stack_...() means this variable is private to ovr067 ?
 // WZD dseg:9442
-extern int16_t draw_active_stack_flag;  // AKA Active_Stack_Draw
+extern int16_t draw_active_stack_flag;
 
 // WZD dseg:9444
 extern int16_t all_units_moved;
 
 // WZD dseg:9446
-// drake178: G_OVL_MapVar4
 extern int16_t reset_active_stack;
 
 // WZD dseg:9448 00 00                                           g_first_research_page dw 0                 ; DATA XREF: G_WLD_StaticAssetRfrsh+67vw ...
@@ -3376,19 +3295,19 @@ extern int16_t reset_active_stack;
 // WZD dseg:944C 00 00                                           g_combat_spellbook_left_page dw 0                  ; DATA XREF: G_WLD_StaticAssetRfrsh+61vw ...
 // WZD dseg:944E 00 00                                           dw 0
 // WZD dseg:9450 00 00                                           dw 0
-// WZD dseg:9452 00 00                                           _spellbook_small_text dw 0              ; DATA XREF: Spellbook_Load_Small_Pictures+85vw ...
-// WZD dseg:9454 00 00 00 00 00 00 00 00 00 00 00 00             _spellbook_small_symbols SPBK_ICONS <0> ; DATA XREF: Spellbook_Load_Small_Pictures+67vw ...
+// WZD dseg:9452 00 00                                           _spellbook_small_text dw 0              ; DATA XREF: Reload_Small_Spellbook_Pictures+85vw ...
+// WZD dseg:9454 00 00 00 00 00 00 00 00 00 00 00 00             _spellbook_small_symbols SPBK_ICONS <0> ; DATA XREF: Reload_Small_Spellbook_Pictures+67vw ...
 // WZD dseg:9460 00 00                                           _spellbook_big_seg@ dw 0                   ; DATA XREF: GAME_LearnSpellAnim+16Dvw ...
 // WZD dseg:9460                                                                                         ; LBXE_LoadReplace into the LBX_Sandbox_Segment
 // WZD dseg:9462 00 00                                           dw 0
 // WZD dseg:9464 00 00                                           _spellbook_big_right_corner_seg@ dw 0                ; DATA XREF: SBK_PageFlip_Big+79vw ...
 // WZD dseg:9466 00 00                                           _spellbook_big_left_corner_seg@ dw 0                ; DATA XREF: SBK_PageFlip_Big+62vw ...
-// WZD dseg:9468 00 00                                           _spellbook_small_right_corner_seg dw 0  ; DATA XREF: Spellbook_Load_Small_Pictures+46vw ...
+// WZD dseg:9468 00 00                                           _spellbook_small_right_corner_seg dw 0  ; DATA XREF: Reload_Small_Spellbook_Pictures+46vw ...
 // WZD dseg:9468                                                                                         ; appended reserved EMM header in GFX_Swap_Seg
-// WZD dseg:946A 00 00                                           _spellbook_small_left_corner_seg dw 0   ; DATA XREF: Spellbook_Load_Small_Pictures+2Fvw ...
+// WZD dseg:946A 00 00                                           _spellbook_small_left_corner_seg dw 0   ; DATA XREF: Reload_Small_Spellbook_Pictures+2Fvw ...
 // WZD dseg:946A                                                                                         ; appended reserved EMM header in GFX_Swap_Seg
 // WZD dseg:946C 00 00                                           word_3FF0C dw 0                         ; DATA XREF: sub_BECD9+23vw ...
-// WZD dseg:946E 00 00                                           _spellbook_small_seg dw 0               ; DATA XREF: Spellbook_Load_Small_Pictures+18vw ...
+// WZD dseg:946E 00 00                                           _spellbook_small_seg dw 0               ; DATA XREF: Reload_Small_Spellbook_Pictures+18vw ...
 // WZD dseg:946E                                                                                         ; appended reserved EMM header in GFX_Swap_Seg
 
 // WZD dseg:9470
@@ -3469,17 +3388,17 @@ extern SAMB_ptr city_worker_icon_seg[14];
 
 
 
-// WZD dseg:950E                                                 BEGIN: CityList_Screen_Load()
+// WZD dseg:950E                                                 BEGIN: Load_City_Sum_Anims()
 
-// WZD dseg:950E 00 00                                           citylist_ok_button_seg dw 0             ; DATA XREF: CityList_Screen+101vr ...
+// WZD dseg:950E 00 00                                           citylist_ok_button_seg dw 0             ; DATA XREF: Colony_Summary_Screen+101vr ...
 // WZD dseg:950E                                                                                         ; 2 frame image (normal - clicked)
-// WZD dseg:9510 00 00                                           citylist_down_button_seg dw 0           ; DATA XREF: CityList_Screen+1FFvr ...
+// WZD dseg:9510 00 00                                           citylist_down_button_seg dw 0           ; DATA XREF: Colony_Summary_Screen+1FFvr ...
 // WZD dseg:9510                                                                                         ; 2 frame image (normal - clicked)
-// WZD dseg:9512 00 00                                           citylist_up_button_seg dw 0             ; DATA XREF: CityList_Screen+16Evr ...
+// WZD dseg:9512 00 00                                           citylist_up_button_seg dw 0             ; DATA XREF: Colony_Summary_Screen+16Evr ...
 // WZD dseg:9512                                                                                         ; 2 frame image (normal - clicked)
-// WZD dseg:9514 00 00                                           citylist_background_seg dw 0            ; DATA XREF: CityList_Screen:loc_5767Dvr ...
+// WZD dseg:9514 00 00                                           citylist_background_seg dw 0            ; DATA XREF: Colony_Summary_Screen:loc_5767Dvr ...
 
-// WZD dseg:9514                                                 END: CityList_Screen_Load()
+// WZD dseg:9514                                                 END: Load_City_Sum_Anims()
 
 // WZD dseg:9516                                                 BEGIN:  Main Screen Pictures
 
@@ -3549,7 +3468,7 @@ extern SAMB_ptr unitview_button_background_seg;
 // WZD dseg:9546 00 00                                           dw 0
 
 // WZD dseg:9548
-// IMG_OVL_BuildBtn_BG@ dw 0               ; DATA XREF: GFX_Swap_AppendUView+176vw
+// IMG_OVL_BuildBtn_BG@ dw 0               ; DATA XREF: Reload_Unit_View_Pictures+176vw
 extern SAMB_ptr IMG_OVL_BuildBtn_BG;
 // WZD dseg:9548                                                                                         ; appended reserved EMM header in GFX_Swap_Seg
 
@@ -3561,17 +3480,17 @@ extern SAMB_ptr mirror_screen_background_seg;
 
 
 
-// WZD dseg:9570 00 00                                           armylist_ok_button_seg dw 0             ; DATA XREF: ArmyList_Screen+12Cvr ...
+// WZD dseg:9570 00 00                                           armylist_ok_button_seg dw 0             ; DATA XREF: Army_List_Screen+12Cvr ...
 // WZD dseg:9570                                                                                         ; 2 frame image (normal - clicked)
-// WZD dseg:9572 00 00                                           armylist_items_button_seg dw 0          ; DATA XREF: ArmyList_Screen+109vr ...
+// WZD dseg:9572 00 00                                           armylist_items_button_seg dw 0          ; DATA XREF: Army_List_Screen+109vr ...
 // WZD dseg:9572                                                                                         ; 2 frame image (normal - clicked)
-// WZD dseg:9574 00 00                                           armylist_down_button_seg dw 0           ; DATA XREF: ArmyList_Screen+1FAvr ...
+// WZD dseg:9574 00 00                                           armylist_down_button_seg dw 0           ; DATA XREF: Army_List_Screen+1FAvr ...
 // WZD dseg:9574                                                                                         ; 2 frame image (normal - clicked)
 // WZD dseg:9574                                                                                         ; should use dseg:9510
-// WZD dseg:9576 00 00                                           armylist_up_button_seg dw 0             ; DATA XREF: ArmyList_Screen+A1vr ...
+// WZD dseg:9576 00 00                                           armylist_up_button_seg dw 0             ; DATA XREF: Army_List_Screen+A1vr ...
 // WZD dseg:9576                                                                                         ; 2 frame image (normal - clicked)
 // WZD dseg:9576                                                                                         ; should use dseg:9512
-// WZD dseg:9578 00 00                                           armylist_background_seg dw 0            ; DATA XREF: ArmyList_Screen_Load+BBvw ...
+// WZD dseg:9578 00 00                                           armylist_background_seg dw 0            ; DATA XREF: Load_Army_List_Screen+BBvw ...
 
 
 
@@ -3609,22 +3528,22 @@ extern SAMB_ptr hero_background_seg;
 // WZD dseg:95A7 00                                              db    0
 // WZD dseg:95A8 00                                              db    0
 // WZD dseg:95A9 00                                              db    0
-// WZD dseg:95AA 00 00                                           skill_staff_locked_seg dw 0             ; DATA XREF: Magic_Screen_Draw+59Evr ...
-// WZD dseg:95AC 00 00                                           research_staff_locked_seg dw 0          ; DATA XREF: Magic_Screen_Draw+525vr ...
-// WZD dseg:95AE 00 00                                           mana_staff_locked_seg dw 0              ; DATA XREF: Magic_Screen_Draw+4ACvr ...
-// WZD dseg:95B0 00 00                                           magic_ok_button_seg dw 0                ; DATA XREF: Magic_Screen_Draw+10Evr ...
+// WZD dseg:95AA 00 00                                           skill_staff_locked_seg dw 0             ; DATA XREF: Draw_Magic_Screen+59Evr ...
+// WZD dseg:95AC 00 00                                           research_staff_locked_seg dw 0          ; DATA XREF: Draw_Magic_Screen+525vr ...
+// WZD dseg:95AE 00 00                                           mana_staff_locked_seg dw 0              ; DATA XREF: Draw_Magic_Screen+4ACvr ...
+// WZD dseg:95B0 00 00                                           magic_ok_button_seg dw 0                ; DATA XREF: Draw_Magic_Screen+10Evr ...
 // WZD dseg:95B0                                                                                         ; 2 frame image (normal - clicked)
-// WZD dseg:95B2 00 00                                           magic_alchemy_button_seg dw 0           ; DATA XREF: Magic_Screen_Draw+130vr ...
+// WZD dseg:95B2 00 00                                           magic_alchemy_button_seg dw 0           ; DATA XREF: Draw_Magic_Screen+130vr ...
 // WZD dseg:95B2                                                                                         ; 2 frame image (normal - clicked)
-// WZD dseg:95B4 00 00                                           skill_staff_full_seg dw 0               ; DATA XREF: Magic_Screen_Draw:loc_61445vr ...
-// WZD dseg:95B6 00 00                                           skill_staff_empty_seg dw 0              ; DATA XREF: Magic_Screen_Draw+568vr ...
-// WZD dseg:95B8 00 00                                           research_staff_full_seg dw 0            ; DATA XREF: Magic_Screen_Draw:loc_613CCvr ...
-// WZD dseg:95BA 00 00                                           research_staff_empty_seg dw 0           ; DATA XREF: Magic_Screen_Draw+4EFvr ...
-// WZD dseg:95BC 00 00                                           mana_staff_full_seg dw 0                ; DATA XREF: Magic_Screen_Draw:loc_61353vr ...
-// WZD dseg:95BE 00 00                                           mana_staff_empty_seg dw 0               ; DATA XREF: Magic_Screen_Draw+476vr ...
-// WZD dseg:95C0 00 00                                           grey_gem_seg dw 0                       ; DATA XREF: Magic_Screen_Draw:loc_617EEvr ...
-// WZD dseg:95C2 00 00 00 00 00 00 00 00 00 00 00 00             broken_grey_gem_seg dw 6 dup(0)         ; DATA XREF: Magic_Screen_Draw:loc_61851vr ...
-// WZD dseg:95CE 00 00                                           magic_background_seg dw 0               ; DATA XREF: Magic_Screen_Draw+F9vr ...
+// WZD dseg:95B4 00 00                                           skill_staff_full_seg dw 0               ; DATA XREF: Draw_Magic_Screen:loc_61445vr ...
+// WZD dseg:95B6 00 00                                           skill_staff_empty_seg dw 0              ; DATA XREF: Draw_Magic_Screen+568vr ...
+// WZD dseg:95B8 00 00                                           research_staff_full_seg dw 0            ; DATA XREF: Draw_Magic_Screen:loc_613CCvr ...
+// WZD dseg:95BA 00 00                                           research_staff_empty_seg dw 0           ; DATA XREF: Draw_Magic_Screen+4EFvr ...
+// WZD dseg:95BC 00 00                                           mana_staff_full_seg dw 0                ; DATA XREF: Draw_Magic_Screen:loc_61353vr ...
+// WZD dseg:95BE 00 00                                           mana_staff_empty_seg dw 0               ; DATA XREF: Draw_Magic_Screen+476vr ...
+// WZD dseg:95C0 00 00                                           grey_gem_seg dw 0                       ; DATA XREF: Draw_Magic_Screen:loc_617EEvr ...
+// WZD dseg:95C2 00 00 00 00 00 00 00 00 00 00 00 00             broken_grey_gem_seg dw 6 dup(0)         ; DATA XREF: Draw_Magic_Screen:loc_61851vr ...
+// WZD dseg:95CE 00 00                                           magic_background_seg dw 0               ; DATA XREF: Draw_Magic_Screen+F9vr ...
 // WZD dseg:95D0 00 00                                           dw 0
 // WZD dseg:95D2 00 00                                           dw 0
 // WZD dseg:95D4 00 00                                           dw 0
@@ -3643,14 +3562,13 @@ extern SAMB_ptr hero_background_seg;
 // WZD dseg:95EE 00 00                                           dw 0
 
 // WZD dseg:95F0
-// drake178: IMG_CTY_HalfRsc@
 extern SAMB_ptr city_half_background_seg;
 
 // WZD dseg:95F2
 extern SAMB_ptr goto_booty_icon;
 
 // WZD dseg:95F2                                                                                         ; single-loaded image
-// WZD dseg:95F4 00 00 00 00 00 00 00 00 00 00 00 00             hero_portraits_seg dw 6 dup(0)          ; DATA XREF: ArmyList_Screen_Draw+38Dvr ...
+// WZD dseg:95F4 00 00 00 00 00 00 00 00 00 00 00 00             hero_portraits_seg dw 6 dup(0)          ; DATA XREF: Draw_Army_List_Screen+38Dvr ...
 // WZD dseg:9600 00 00 00 00                                     TBL_TERRSTAT_EMS@ dd 0                  ; 
 // WZD dseg:9604 00 00 00 00                                     TBL_PF_Conversions@ dd 0                ; 
 // WZD dseg:9608 00 00 00 00                                     TBL_PF_Tentative@ dd 0                  ; 
@@ -3715,7 +3633,6 @@ extern int16_t _city_idx;
 // WZD dseg:9647 00                                              db    0
 
 // WZD dseg:9648
-// MoO2:  _draw_ship_bitmap 0018A83C  _ship_bitmap 0018A840
 extern SAMB_ptr UnitDraw_WorkArea;
 
 // WZD dseg:964A 00                                              db    0
@@ -3743,53 +3660,44 @@ extern SAMB_ptr _unitlist_bottom_seg;
 extern SAMB_ptr _unitlist_background_seg;
 
 // WZD dseg:9758
-// drake178: IMG_CTY_NewBuild_BG@
 extern SAMB_ptr city_new_build_notify_grass_seg;
 
 // WZD dseg:975A
-// drake178: IMG_CTY_SplScrlDn@
 extern SAMB_ptr city_spell_dn_arrow_button_seg;
 
 // WZD dseg:975C
-// drake178: IMG_CTY_SplScrlUp@
 extern SAMB_ptr city_spell_up_arrow_button_seg;
 
 // WZD dseg:975E
 extern SAMB_ptr itemtile_icons_seg[6];
 
 // WZD dseg:976
-// XREF: GFX_Swap_AppendItems(); Item_View_Prepare(); Hero_LevelUp_Popup_Draw();
+// XREF: GFX_Swap_AppendItems(); Prepare_Item_View(); Draw_Hero_Level_Up_Popup();
 extern SAMB_ptr item_view_bullet_seg;
 
 // WZD dseg:976C
-// XREF: GFX_Swap_AppendItems(); Item_View_Prepare();
+// XREF: GFX_Swap_AppendItems(); Prepare_Item_View();
 extern SAMB_ptr item_view_background_seg;
 
 // WZD dseg:976E
-// drake178: IMG_USW_ItemPowers IPOW_ICONS
 extern SAMB_ptr item_power_icons_seg[22];
 
 // WZD dseg:979A
 extern SAMB_ptr m_diplomac_mood_portrait_seg;
 
 // WZD dseg:979C
-// drake178: IMG_USW_WaterBase@
 extern SAMB_ptr unit_water_diamond_seg;
 
 // WZD dseg:979E
-// drake178: IMG_USW_Portrt_Brdr@
 extern SAMB_ptr IMG_USW_Portrt_Brdr;
 
 // WZD dseg:97A0
-// drake178: IMG_USW_1_Gold@
 extern SAMB_ptr gold1_icon_seg;
 
 // WZD dseg:97A2
-// drake178: IMG_CTY_Neg_1_Gold@
 extern SAMB_ptr black_gold1_icon_seg;
 
 // WZD dseg:97A4
-// drake178: IMG_USW_AbBorders@
 extern SAMB_ptr unitview_specials_borders_seg[8];
 
 // WZD dseg:97B4
@@ -3827,7 +3735,6 @@ extern SAMB_ptr lair_bottom_with_button_seg;
 
 // WZD dseg:9920 00 00                                           CRP_DBG_Alt_T_State dw 0
 // WZD dseg:9920
-// drake178: CRP_DBG_Alt_T_State
 extern int16_t DBG_Alt_T_State;
 
 // WZD dseg:9920                                                 ? END: City Screen ?
@@ -3881,7 +3788,7 @@ extern SAMB_ptr main_wait_button;
 extern SAMB_ptr main_patrol_button;
 
 // ¿ block of Main Screen - Top Buttons Bar ?
-// XREF: Main_Screen_Load_Pictures(); OVL_SetMenuButtons(); OVL_DrawMainMenu()
+// XREF: Load_Main_Screen_Pictures(); OVL_SetMenuButtons(); OVL_DrawMainMenu()
 // ; single-loaded 2 frame image (normal - clicked)
 // Code Order:   ?
 // Data Order:   S,I,M,C,G,A,P
@@ -3896,7 +3803,7 @@ extern SAMB_ptr main_game_button;
 extern SAMB_ptr main_armies_button;
 extern SAMB_ptr main_plane_button;
 
-// XREF: Main_Screen_Load_Pictures(); Draw_Movement_Mode_Icons()
+// XREF: Load_Main_Screen_Pictures(); Draw_Movement_Mode_Icons()
 // single-loaded image
 // gets indexed like an array of pictures in Draw_Movement_Mode_Icons()
 extern SAMB_ptr move_sail_icon;
@@ -3953,7 +3860,6 @@ extern SAMB_ptr scratch_bitmap_seg;
 // MoX/MOX_T4.H  extern int16_t _page_flip_grow_out_x;
 
 // WZD dseg:9998
-// AKA TBL_Events
 // extern struct s_EVENT_DATA * events_table;  // alloc in Allocate_Data_Space()  7 PR 112 B  type? 1-byte,2-byte signed,unsigned 112 events or 56 events?
 // extern int16_t * events_table;
 extern struct s_EVENT_DATA * events_table;
@@ -3966,25 +3872,20 @@ extern struct s_STACK _unit_stack[MAX_STACK];
 
 
 // WZD dseg:99C2
-// drake178: MSG_CityLost_Count
 extern int8_t MSG_CityLost_Count;
 
 // WZD dseg:99C3
-// drake178: MSG_CityLost_Names db 118h dup(0)
 // extern char MSG_CityLost_Names[280];
 /* HACK */  /* CLAUDE */  /* 20 names: see MOM_DAT.c */
 extern char MSG_CityLost_Names[(20 * 20)];
 
 // WZD dseg:9ADB
-// drake178: MSG_CityGained_Count
 extern int8_t MSG_CityGained_Count;
 
 // WZD dseg:9ADC
-// drake178: MSG_CityGained_Array
 extern int8_t MSG_CityGained_Array[20];
 
 // WZD dseg:9AF0
-// drake178: MSG_BuildDone_Count
 extern int8_t g_bldg_msg_ctr;
 
 // WZD dseg:9AF1 00                                              db    0
@@ -4059,22 +3960,18 @@ extern int16_t dbg_ai_move_path_cache_misses;  /* UU_PathingVar2 - only incremen
 extern uint16_t * g_ai_evaluation_map[2];
 
 // WZD dseg:9C9C
-// drake178: TBL_Catchments_EMS
 extern uint8_t * city_area_bits;                        // alloc'd in Allocate_Data_Space()
 
 // WZD dseg:9CA0
-// drake178: TBL_SharedTiles_EMS
 extern uint8_t * city_area_shared_bits;                 // alloc'd in Allocate_Data_Space()
 
 // WZD dseg:9CA4
-// drake178: TBL_TempMoveMap_EMS
 extern struct s_MOVE_PATH * movepath_cost_map;
 
 // WZD dseg:9CA8
-// COL_MinimapTiles
+extern SAMB_ptr terrain_minimap_colors;
 
 // WZD dseg:9CAC
-// drake178: TBL_MoveMaps_EMS
 extern struct s_MOVE_MODE_COST_MAPS * movement_mode_cost_maps;
 
 
@@ -4194,26 +4091,25 @@ extern struct s_INACTV_HERO * hero_names_table;
 
 
 // WZD dseg:BB7A
-// // // extern struct s_HELP_FIELD _help_entries[50];
+// // // extern struct s_HELP_ENTRY _help_entries[50];
 // // extern uint8_t _help_entries[500];
 // extern char _help_entries[500];
 // extern struct s_HELP_LIST _help_entries;
-extern struct s_HELP_FIELD _help_entries[50];
+extern struct s_HELP_ENTRY _help_entries[50];
+
+// WZD dseg:BD80
+extern SAMB_ptr city_work_area_seg;
 
 
 // WZD dseg:974A
-// AKA G_OVL_MapDisplay_Y
 extern int16_t _prev_world_y;
 // WZD dseg:974C
-// AKA G_OVL_MapDisplay_X
 extern int16_t _prev_world_x;
 
 // WZD dseg:BD82 
-extern int16_t OVL_Map_CenterY;  // AKA _active_world_y
-extern int16_t _active_world_y;  // AKA _active_world_y
+extern int16_t _active_world_y;
 // WZD dseg:BD84 
-extern int16_t OVL_Map_CenterX;  // AKA _active_world_x
-extern int16_t _active_world_x;  // AKA _active_world_x
+extern int16_t _active_world_x;
 
 // WZD dseg:BD86
 // WZD dseg:BD88
@@ -4271,7 +4167,7 @@ extern int16_t city_dn_button;
 extern int16_t city_up_button;
 
 // WZD dseg:BF88
-extern int16_t city_screen_field;  /* OGBUG: dead store -- set only in City_Screen_Add_Fields, never read */
+extern int16_t city_screen_field;  /* OGBUG: dead store -- set only in Add_City_Screen_Fields, never read */
 
 // WZD dseg:BF8A
 extern int16_t city_map_wy;
@@ -4286,30 +4182,24 @@ extern int16_t city_cityscape_field_count;
 extern byte_ptr city_cityscape_fields;
 
 // WZD dseg:BF92
-// drake178: CTY_EnchDisplayCount
 extern int16_t city_enchantment_display_count;
 
 // WZD dseg:BF94
-// drake178: N/A
-extern int16_t city_screen_field_something;  /* OGBUG: dead store -- set only in City_Screen_Add_Fields, never read */
+extern int16_t city_screen_field_something;  /* OGBUG: dead store -- set only in Add_City_Screen_Fields, never read */
 
 // WZD dseg:BF96
-// drake178: CTY_EnchantScrolling
 extern int16_t city_enchantment_display_scroll_flag;
 
 // WZD dseg:BF98
-// drake178: CTY_FirstShownEnch
 extern int16_t city_enchantment_display_first;
 
 // WZD dseg:BF9A
 extern int16_t city_enchantment_list_count;
 
 // WZD dseg:BF9C
-// drake178: CTY_EnchantOwners
 extern int16_t * city_enchantment_owner_list;
 
 // WZD dseg:BF9E
-// drake178: CTY_EnchantList
 extern int16_t * city_enchantment_list;
 
 // WZD dseg:BFA0
@@ -4351,10 +4241,10 @@ extern int16_t production_screen_return_screen;
 // WZD dseg:BFB8 00 00                                           dw 0
 
 // WZD dseg:BFBA
-extern char * GUI_String_2;
+extern char * temp_string2;
 
 // WZD dseg:BFBC
-extern char * GUI_String_1;
+extern char * temp_string1;
 
 
 // WZD dseg:BFBE 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+word_42A5E dw 0Fh dup(0)                ; DATA XREF: sub_4D5EA+47vw
@@ -4442,18 +4332,16 @@ extern int16_t _active_stack_has_path;
 // WZD dseg:C080 00 00                                           dw 0
 
 // WZD dseg:C082
-// AKA OVL_STKUnitCards_Top
 extern int16_t _unit_window_start_y;
 
 // WZD dseg:C084
-// AKA OVL_STKUnitCards_Lft
 extern int16_t _unit_window_start_x;
 
 // WZD dseg:C086
 extern SAMB_ptr _reduced_map_seg;
 
 // WZD dseg:C088 00 00                                           NIU_MainScreen_local_flag dw 0          ; DATA XREF: Main_Screen:loc_4FB72vw ...
-// WZD dseg:C088                                                                                         ; drake178: CRP_OverlandVar
+// WZD dseg:C088
 // WZD dseg:C088                                                                                         ; only XREF Main_Screen(), sets TRUE, never tests
 // WZD dseg:C08A 00 00                                           SND_Bkgrnd_Track dw 0                   ; DATA XREF: IDK_SND_BkGrnd_s518AE+1Evr ...
 // WZD dseg:C08A                                                                                         ; the current power-based background music track index
@@ -4464,7 +4352,7 @@ extern int16_t city_built_bldg_idx;
 // WZD dseg:C08E 00 00                                           STK_HMoves_Left dw 0                    ; DATA XREF: OVL_GetStackHMoves:@@Donevw ...
 // WZD dseg:C090 00 00                                           dw 0
 
-// WZD dseg:C092 00 00                                           cycle_incomes dw 0                      ; DATA XREF: Main_Screen_Draw_Summary_Window:@@Gold_Negativevr ...
+// WZD dseg:C092 00 00                                           cycle_incomes dw 0                      ; DATA XREF: Draw_Summary_Window:@@Gold_Negativevr ...
 // WZD dseg:C092                                                                                         ; -1 draws negative incomes with a static color instead
 // WZD dseg:C092
 extern int16_t cycle_incomes; //  dw 0                      ; -1 draws negative incomes with a static color instead
@@ -4487,7 +4375,6 @@ extern int16_t cycle_incomes; //  dw 0                      ; -1 draws negative 
 extern int16_t citylist_item_scanned_field;
 
 // WZD dseg:C09A
-// AKA G_Some_OVL_Var_1
 extern int16_t m_citylist_first_item;
 
 // WZD dseg:C09C
@@ -4505,13 +4392,9 @@ extern int16_t UU_citylist_some_y;
 extern int16_t UU_citylist_some_x;
 
 // WZD dseg:C0B6
-// extern SAMB_ptr m_city_list_array;
-/* CLAUDE */  /* REBUG */  /* asm: word access - shl 1 index, mov [bx], cx / mov ax, [bx] (ovr065 Build_City_List, Update_Cities_List) */
 extern int16_t * m_city_list_array;
 
 // WZD dseg:C0B8
-// extern SAMB_ptr list_cities;
-/* CLAUDE */  /* REBUG */  /* asm: word access - shl 1 index, mov [bx], cx / mov ax, [bx] (ovr065 Build_City_List, Update_Cities_List) */
 extern int16_t * list_cities;
 
 // WZD dseg:C0BA
@@ -4520,13 +4403,13 @@ extern int16_t armylist_item_scanned_field;
 // WZD dseg:C0BC 00 00                                           dw 0
 
 // WZD dseg:C0BE
-extern int16_t UU_CityListDraw_ScannedHighlight;
+extern int16_t citylist_scanned_highlight;
 
 // WZD dseg:C0C0
-extern int16_t IDK_armylist_row_count;
+extern int16_t armylist_row_count;
 
 // WZD dseg:C0C2
-extern byte_ptr IDK_armylist_row_fields;
+extern byte_ptr armylist_row_fields;
 
 // WZD dseg:C0C4
 extern int16_t m_army_list_count;
@@ -4541,11 +4424,12 @@ extern int16_t list_first_item;
 extern int16_t armylist_unit_count;
 
 // WZD dseg:C0CC
-// MoO2  Module: COLREFIT  _n_ships_in_list  Address: 02:00197A28
 extern int16_t m_armies_list_field_count;
 
-// WZD dseg:C0CE 00 00                                           word_42B6E dw 0                         ; DATA XREF: ArmyList_Screen+2Bvw
-// WZD dseg:C0D0 00 00                                           word_42B70 dw 0                         ; DATA XREF: ArmyList_Screen+25vw
+// WZD dseg:C0CE 00 00                                           word_42B6E dw 0                         ; DATA XREF: Army_List_Screen+2Bvw
+// WZD dseg:C0D0 00 00                                           word_42B70 dw 0                         ; DATA XREF: Army_List_Screen+25vw
+/* CLAUDE */ extern int16_t armylist_hero_portrait_column_2_x;
+/* CLAUDE */ extern int16_t armylist_hero_portrait_column_2_y;
 
 // WZD dseg:C0D2
 extern int16_t armylist_hero_portrait_start_y;
@@ -4637,11 +4521,9 @@ extern int16_t item_pool_in_process;
 extern int16_t OVL_SWardTriggered;
 
 // WZD dseg:C5DE
-// drake178: set to the path square before the last before moving units overland
 extern int16_t _combat_attacker_wy;
 
 // WZD dseg:C5E0
-// drake178: set to the path square before the last before moving units overland
 extern int16_t _combat_attacker_wx;
 
 // WZD dseg:C5E2 00                                              db    0
@@ -4686,7 +4568,6 @@ extern SAMB_ptr m_hero_portrait_seg;
 
 
 // WZD dseg:C7FC
-// drake178: GUI_NearMsgString
 extern char GUI_NearMsgString[154];
 
 
@@ -4698,8 +4579,8 @@ extern char GUI_NearMsgString[154];
 // WZD dseg:C9CA                                                     ¿ END: ovr160 - Uninitialized Data  LOADSAVE ?
 // WZD dseg:C9CC                                                 ¿ BEGIN:  ?
 
-// WZD dseg:C9CC 00 00                                           IMG_GUI_ScrollDnArr@ dw 0               ; DATA XREF: Chancellor_Screen_Draw+31vr ...
-// WZD dseg:C9CE 00 00                                           IMG_GUI_ScrollUpArr@ dw 0               ; DATA XREF: Chancellor_Screen_Draw:loc_A9A3Fvr ...
+// WZD dseg:C9CC 00 00                                           IMG_GUI_ScrollDnArr@ dw 0               ; DATA XREF: Draw_Chancellor_Screen+31vr ...
+// WZD dseg:C9CE 00 00                                           IMG_GUI_ScrollUpArr@ dw 0               ; DATA XREF: Draw_Chancellor_Screen:loc_A9A3Fvr ...
 
 // WZD dseg:C9D0
 extern SAMB_ptr _scroll_paper_seg;
@@ -4711,11 +4592,11 @@ extern int16_t _scroll_text_min_height;
 extern int16_t _scroll_text_height;
 // WZD dseg:C9D8
 extern int16_t _scroll_start_x;
-// WZD dseg:C9DA 00 00                                           m_report_scroll_text_height dw 0                         ; DATA XREF: Chancellor_Screen_Draw:loc_A9A53vr ...
+// WZD dseg:C9DA 00 00                                           m_report_scroll_text_height dw 0                         ; DATA XREF: Draw_Chancellor_Screen:loc_A9A53vr ...
 // WZD dseg:C9DC
 extern int16_t _scroll_text_top;
 // WZD dseg:C9DE 00 00                                           hirehero_unit_type_name dw 0               ; DATA XREF: USW_LoadHireScreen+85vw ...
-// WZD dseg:C9E0 00 00                                           GUI_InHeroNaming dw 0                   ; DATA XREF: Merchant_Popup_Draw+1Bvr ...
+// WZD dseg:C9E0 00 00                                           GUI_InHeroNaming dw 0                   ; DATA XREF: Draw_Merchant_Popup+1Bvr ...
 // WZD dseg:C9E2 00 00                                           GAME_HeroHireType dw 0                  ; DATA XREF: USW_HireHeroRedraw+69vr ...
 // WZD dseg:C9E2                                                                                         ; 0: random, 1: summon, 2: prisoner, 3: champion
 // WZD dseg:C9E4 00 00                                           hire_namebox_seg@ dw 0                   ; DATA XREF: USW_LoadHireScreen+78vw
@@ -4723,7 +4604,7 @@ extern int16_t _scroll_text_top;
 // WZD dseg:C9E8 00 00                                           hire_banner_seg@ dw 0                    ; DATA XREF: EVNT_LoadMerchantWnd:loc_AAB50vw ...
 // WZD dseg:C9EA 00 00                                           EVNT_MercUnitCount dw 0                 ; DATA XREF: EVNT_DrawMercHire+67vr ...
 // WZD dseg:C9EC 00 00                                           CRP_EVNT_MercUnitType dw 0              ; DATA XREF: EVNT_MercHireDialog+3Dvw ...
-// WZD dseg:C9EE 00 00                                           GAME_AssetCost dw 0                     ; DATA XREF: Merchant_Popup_Draw+91vr ...
+// WZD dseg:C9EE 00 00                                           GAME_AssetCost dw 0                     ; DATA XREF: Draw_Merchant_Popup+91vr ...
 
 // WZD dseg:C9EE                                                 ¿ END:  ?
 
@@ -4738,18 +4619,14 @@ extern int16_t g_ai_recompute_needed;
 
 //                                          ovr150
 // WZD dseg : CB56 00 00                                           OVL_MapDrawY_Save dw 0; DATA XREF : OVL_MapStateSave + Cvw ...
-// drake178: OVL_MapDrawY_Save
 extern int16_t map_draw_prev_y_save;
 // WZD dseg:CB58 00 00                                           OVL_MapDrawX_Save dw 0; DATA XREF : OVL_MapStateSave + 6vw ...
-// drake178: OVL_MapDrawX_Save
 extern int16_t map_draw_prev_x_save;
 // WZD dseg:CB5A 00 00                                           OVL_NewMapSust_Save dw 0; DATA XREF : OVL_MapStateSave + 12vw ...
-// drake178: OVL_NewMapSust_Save
 extern int16_t map_draw_sustain_save;
 // WZD dseg:CB5C
 extern int16_t map_draw_full;
 // WZD dseg:CB5C
-// AKA OVL_NewMapDrawing
 // BROKEN extern int16_t draw_map_full;  //; determines whether non-animated terrain squares will be redrawn or not
 
 
@@ -4767,30 +4644,30 @@ extern int16_t map_draw_full;
 // WZD dseg:E5CE
 extern int16_t RAM_MinKbytes;
 // WZD dseg:E5CE                                                                                         ; set to 583 in _main
-// WZD dseg:E5D0 00 00                                           LBX_LastLoadECount dw 0                 ; DATA XREF: LBX_Load_Entry+1C6^w ...
-// WZD dseg:E5D2 00 00                                           farload_extended_flag dw 0                 ; DATA XREF: LBX_Load_Entry:loc_159F1^r ...
-// WZD dseg:E5D4 00 00                                           farload_lbx_header dw 0                 ; DATA XREF: LBX_Load_Entry+37^w ...
-// WZD dseg:E5D6 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 farload_file_name db 10h dup(0)         ; DATA XREF: LBX_Load_Entry+80^o ...
+// WZD dseg:E5D0 00 00                                           LBX_LastLoadECount dw 0                 ; DATA XREF: Farload_Library+1C6^w ...
+// WZD dseg:E5D2 00 00                                           farload_extended_flag dw 0                 ; DATA XREF: Farload_Library:loc_159F1^r ...
+// WZD dseg:E5D4 00 00                                           farload_lbx_header dw 0                 ; DATA XREF: Farload_Library+37^w ...
+// WZD dseg:E5D6 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 farload_file_name db 10h dup(0)         ; DATA XREF: Farload_Library+80^o ...
 // WZD dseg:E5E6 00 00                                           Disk_LastByteCount dw 0                 ; DATA XREF: DISK_ReadFile+9^w ...
 // WZD dseg:E5E8 00 00                                           Disk_LastOpenHandle dw 0                ; DATA XREF: DISK_OpenCreate+2F^w ...
-// WZD dseg:E5EA 00 00                                           UU_EMMData_PrevLvl dw 0                 ; DATA XREF: UU_EMM_Data_Mark+6^w ...
+// WZD dseg:E5EA 00 00                                           EMM_Data_Prev_Level dw 0                 ; DATA XREF: Mark_EMM_Data_Block+6^w ...
 // WZD dseg:E5EC 00 00                                           g_EmmHndl_OVERXYZ dw 0                  ; DATA XREF: _main+302^w ...
-// WZD dseg:E5EE 00 00                                           EMM_Data_Level dw 0                     ; DATA XREF: EMM_Startup:loc_16EE9^w ...
-// WZD dseg:E5EE                                                                                         ; set to 0 in EMM_Startup
-// WZD dseg:E5F0 00 00                                           EmmHndlNbr_EMMDATAH dw 0                ; DATA XREF: EMM_Startup+18B^w ...
+// WZD dseg:E5EE 00 00                                           EMM_Data_Level dw 0                     ; DATA XREF: Init_EMS:loc_16EE9^w ...
+// WZD dseg:E5EE                                                                                         ; set to 0 in Init_EMS
+// WZD dseg:E5F0 00 00                                           EmmHndlNbr_EMMDATAH dw 0                ; DATA XREF: Init_EMS+18B^w ...
 // WZD dseg:E5F0                                                                                         ; 4 reserved pages
 // WZD dseg:E5F2 00 00                                           dw 0
 
-// WZD dseg:E5F4 00 00                                           g_EmmHndl_VGAFILEH dw 0                 ; DATA XREF: EMM_Startup+174^w ...
+// WZD dseg:E5F4 00 00                                           g_EmmHndl_VGAFILEH dw 0                 ; DATA XREF: Init_EMS+174^w ...
 // MoX/EMM.H  extern byte_ptr _VGAFILEH_seg;
 
 // WZD dseg:E5F4                                                                                         ; 5 reserved pages
-// WZD dseg:E5F6 00 00                                           g_EmmRsvd dw 0                          ; DATA XREF: EMM_LBX_EntryLoader:@@EmmHndlNmExists^r ...
-// WZD dseg:E5F8 00 00                                           EmmHndlNbr_YOMOMA dw 0                  ; DATA XREF: EMM_Startup+1B^w ...
+// WZD dseg:E5F6 00 00                                           g_EmmRsvd dw 0                          ; DATA XREF: Farload_EMM_Library:@@EmmHndlNmExists^r ...
+// WZD dseg:E5F8 00 00                                           EmmHndlNbr_YOMOMA dw 0                  ; DATA XREF: Init_EMS+1B^w ...
 // WZD dseg:E5F8                                                                                         ; 1 non-reserved page
-// WZD dseg:E5FA 00 00                                           EMM_OK dw 0                             ; DATA XREF: EMM_Startup:loc_16E33^w ...
+// WZD dseg:E5FA 00 00                                           EMM_OK dw 0                             ; DATA XREF: Init_EMS:loc_16E33^w ...
 // WZD dseg:E5FA                                                                                         ; set to 1 after creating the YO MOMA handle
-// WZD dseg:E5FC 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+EMM_Table EMM_Record 28h dup(<0>)       ; DATA XREF: EMM_Startup+8B^t ...
+// WZD dseg:E5FC 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+EMM_Table EMM_Record 28h dup(<0>)       ; DATA XREF: Init_EMS+8B^t ...
 
 // WZD dseg:E7DC
 // EMM.H  extern int16_t EMM_MinKB;
@@ -4802,6 +4679,7 @@ extern int16_t RAM_MinKbytes;
 // WZD dseg:E7DE 00 00                                           gsa_VGAFILEH_Header dw 0                ; DATA XREF: Load_Font_File+78^w ...
 // extern struct s_animation_header file_animation_header;
 // TODO  relocate  extern struct s_FLIC_HDR file_animation_header;
+/* CLAUDE */  /* open organisation task */
 
 
 
@@ -4809,13 +4687,13 @@ extern int16_t RAM_MinKbytes;
 // MoX/Input.H  // WZD dseg:E872                                                 ¿ BEGIN: Help - Uninitialized Data ?
 // MoX/Input.H  
 // MoX/Input.H  // WZD dseg:E872
-// MoX/Input.H  // AKA _help_list
-// MoX/Input.H  // extern struct s_HELP_FIELD * help_struct_pointer;
+// MoX/Input.H
+// MoX/Input.H  // extern struct s_HELP_ENTRY * help_struct_pointer;
 // MoX/Input.H  /*
-// MoX/Input.H      ¿ pointer to an array of pointers of data type 'struct s_HELP_FIELD' ?
+// MoX/Input.H      ¿ pointer to an array of pointers of data type 'struct s_HELP_ENTRY' ?
 // MoX/Input.H  */
-// MoX/Input.H  // extern struct s_HELP_FIELD ** help_struct_pointer;
-// MoX/Input.H  extern struct s_HELP_FIELD * help_struct_pointer;
+// MoX/Input.H  // extern struct s_HELP_ENTRY ** help_struct_pointer;
+// MoX/Input.H  extern struct s_HELP_ENTRY * help_struct_pointer;
 // MoX/Input.H  
 // MoX/Input.H  
 // MoX/Input.H  // WZD dseg:E872                                                 ¿ END: Help - Uninitialized Data ?

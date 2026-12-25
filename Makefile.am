@@ -100,10 +100,11 @@ libstu_a_SOURCES = \
     STU/src/STU_DBG_MoM.c \
     STU/src/STU_CI.c \
     STU/src/STU_VLD.c \
-    STU/src/STU_VOC_To_WAV.c \
+    STU/src/STU_VOC.c \
     STU/src/STU_WAV.c \
-    STU/src/STU_XMI_To_MID.c \
+    STU/src/STU_XMI.c \
     STU/src/STU_WRLD.c \
+    STU/src/STU_LBX.c \
     STU/src/lbx_manifest.c \
     ext/stu_compat.c
 
@@ -117,7 +118,6 @@ libstu_a_CFLAGS = $(AM_CFLAGS) \
 
 if USE_SDL3
 PLATFORM_CORE_SOURCES = \
-    platform/sdl3/sdl3_EMM.c \
     platform/sdl3/sdl3_Init.c \
     platform/sdl3/sdl3_KD.c \
     platform/sdl3/sdl3_MD.c \
@@ -127,6 +127,7 @@ PLATFORM_CORE_SOURCES = \
     platform/sdl3/sdl3_Video.c \
     platform/sdl3/sdl3_Audio_Stream.c \
     platform/capture/PFL_Capture.c \
+    platform/ems/PFL_EMS.c \
     platform/metrics/PFL_Input_Metrics.c \
     platform/metrics/PFL_Perf.c \
     platform/viewport/PFL_Viewport.c \
@@ -137,7 +138,6 @@ PLATFORM_CORE_SOURCES = \
 PLATFORM_BACKEND_DIR = platform/sdl3
 else
 PLATFORM_CORE_SOURCES = \
-    platform/sdl2/sdl2_EMM.c \
     platform/sdl2/sdl2_Init.c \
     platform/sdl2/sdl2_KD.c \
     platform/sdl2/sdl2_MD.c \
@@ -147,6 +147,7 @@ PLATFORM_CORE_SOURCES = \
     platform/sdl2/sdl2_Video.c \
     platform/sdl2/sdl2_Audio_Stream.c \
     platform/capture/PFL_Capture.c \
+    platform/ems/PFL_EMS.c \
     platform/metrics/PFL_Input_Metrics.c \
     platform/metrics/PFL_Perf.c \
     platform/viewport/PFL_Viewport.c \
@@ -175,9 +176,9 @@ libplatform_windowless_a_SOURCES = \
     platform/windowless/windowless_PFL.c \
     platform/windowless/windowless_KD.c \
     platform/windowless/windowless_Timer.c \
-    platform/windowless/windowless_EMM.c \
     platform/windowless/windowless_Audio.c \
     platform/windowless/windowless_State.c \
+    platform/ems/PFL_EMS.c \
     platform/metrics/PFL_Perf.c \
     platform/viewport/PFL_Viewport.c \
     platform/viewport/PFL_Video_Settings.c \

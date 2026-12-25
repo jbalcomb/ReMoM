@@ -16,7 +16,7 @@ extern "C" {
 #include <cstring>
 #include <cstdlib>
 
-class NEWG_SetBaseLands__WIP_test : public ::testing::Test
+class Translate_Heightmap_To_Base_Terrain_Types_test : public ::testing::Test
 {
 protected:
     void SetUp() override
@@ -35,7 +35,7 @@ protected:
     }
 };
 
-TEST_F(NEWG_SetBaseLands__WIP_test, ConvertsInteriorTilesToExpectedBaseTerrains)
+TEST_F(Translate_Heightmap_To_Base_Terrain_Types_test, ConvertsInteriorTilesToExpectedBaseTerrains)
 {
     const int16_t wp = ARCANUS_PLANE;
     const int16_t wy = 10;
@@ -57,7 +57,7 @@ TEST_F(NEWG_SetBaseLands__WIP_test, ConvertsInteriorTilesToExpectedBaseTerrains)
     EXPECT_EQ(GET_TERRAIN_TYPE(15, wy, wp), tt_Ocean);
 }
 
-TEST_F(NEWG_SetBaseLands__WIP_test, TopAndBottomRowsAreAlwaysTundra)
+TEST_F(Translate_Heightmap_To_Base_Terrain_Types_test, TopAndBottomRowsAreAlwaysTundra)
 {
     const int16_t wp = MYRROR_PLANE;
 
@@ -78,7 +78,7 @@ TEST_F(NEWG_SetBaseLands__WIP_test, TopAndBottomRowsAreAlwaysTundra)
     }
 }
 
-TEST_F(NEWG_SetBaseLands__WIP_test, PolarAdjacentRowsStayWithinAllowedRandomizedOutcomes)
+TEST_F(Translate_Heightmap_To_Base_Terrain_Types_test, PolarAdjacentRowsStayWithinAllowedRandomizedOutcomes)
 {
     const int16_t wp = ARCANUS_PLANE;
 

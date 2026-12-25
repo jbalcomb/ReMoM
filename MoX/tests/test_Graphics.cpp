@@ -15,7 +15,7 @@ static inline size_t px(int x, int y)
 
 
 // ============================================================================
-// UU_VGA_DrawDblRect
+// Double_Shaded_Box
 // ============================================================================
 
 /*
@@ -61,7 +61,7 @@ protected:
 
 TEST_F(UU_VGA_DrawDblRect_test, OuterTopAndLeftEdgesUseColor1)
 {
-    UU_VGA_DrawDblRect(10, 5, 50, 30, 0x11, 0x22, 0x33, 0x44);
+    Double_Shaded_Box(10, 5, 50, 30, 0x11, 0x22, 0x33, 0x44);
 
     // Top-left corner of outer rect
     EXPECT_EQ(screen[px(10, 5)], 0x11u);
@@ -77,7 +77,7 @@ TEST_F(UU_VGA_DrawDblRect_test, OuterTopAndLeftEdgesUseColor1)
 
 TEST_F(UU_VGA_DrawDblRect_test, OuterBottomAndRightEdgesUseColor3)
 {
-    UU_VGA_DrawDblRect(10, 5, 50, 30, 0x11, 0x22, 0x33, 0x44);
+    Double_Shaded_Box(10, 5, 50, 30, 0x11, 0x22, 0x33, 0x44);
 
     // Mid-point of outer bottom edge (y=30, starts at x=11)
     EXPECT_EQ(screen[px(30, 30)], 0x33u);
@@ -89,7 +89,7 @@ TEST_F(UU_VGA_DrawDblRect_test, OuterBottomAndRightEdgesUseColor3)
 
 TEST_F(UU_VGA_DrawDblRect_test, InnerTopAndLeftEdgesUseColor2)
 {
-    UU_VGA_DrawDblRect(10, 5, 50, 30, 0x11, 0x22, 0x33, 0x44);
+    Double_Shaded_Box(10, 5, 50, 30, 0x11, 0x22, 0x33, 0x44);
 
     // Inner top-left corner (x1+1, y1+1) = (11, 6)
     EXPECT_EQ(screen[px(11, 6)], 0x22u);
@@ -105,7 +105,7 @@ TEST_F(UU_VGA_DrawDblRect_test, InnerTopAndLeftEdgesUseColor2)
 
 TEST_F(UU_VGA_DrawDblRect_test, InnerBottomAndRightEdgesUseColor4)
 {
-    UU_VGA_DrawDblRect(10, 5, 50, 30, 0x11, 0x22, 0x33, 0x44);
+    Double_Shaded_Box(10, 5, 50, 30, 0x11, 0x22, 0x33, 0x44);
 
     // Mid-point of inner bottom edge (y=29, x starts at 12)
     EXPECT_EQ(screen[px(30, 29)], 0x44u);
@@ -117,7 +117,7 @@ TEST_F(UU_VGA_DrawDblRect_test, InnerBottomAndRightEdgesUseColor4)
 
 TEST_F(UU_VGA_DrawDblRect_test, PixelsInsideBothRectsAreUnchanged)
 {
-    UU_VGA_DrawDblRect(10, 5, 50, 30, 0x11, 0x22, 0x33, 0x44);
+    Double_Shaded_Box(10, 5, 50, 30, 0x11, 0x22, 0x33, 0x44);
 
     // Well-interior pixels — untouched by any of the eight Line() calls
     EXPECT_EQ(screen[px(25, 15)], 0x00u);
@@ -127,7 +127,7 @@ TEST_F(UU_VGA_DrawDblRect_test, PixelsInsideBothRectsAreUnchanged)
 
 
 // ============================================================================
-// UU_VGA_WndDrawRect
+// Clipped_Box
 // ============================================================================
 
 /*
@@ -178,7 +178,7 @@ protected:
 
 TEST_F(UU_VGA_WndDrawRect_test, TopAndLeftEdgesAreDrawn)
 {
-    UU_VGA_WndDrawRect(10, 5, 41, 26, (char)0xAAu);
+    Clipped_Box(10, 5, 41, 26, (char)0xAAu);
 
     // Top-left corner
     EXPECT_EQ(screen[px(10, 5)], 0xAAu);
@@ -194,7 +194,7 @@ TEST_F(UU_VGA_WndDrawRect_test, TopAndLeftEdgesAreDrawn)
 
 TEST_F(UU_VGA_WndDrawRect_test, BottomAndRightEdgesAreDrawn)
 {
-    UU_VGA_WndDrawRect(10, 5, 41, 26, (char)0xAAu);
+    Clipped_Box(10, 5, 41, 26, (char)0xAAu);
 
     // Mid-point of bottom edge (y=30, starts at x=11)
     EXPECT_EQ(screen[px(30, 30)], 0xAAu);
@@ -206,7 +206,7 @@ TEST_F(UU_VGA_WndDrawRect_test, BottomAndRightEdgesAreDrawn)
 
 TEST_F(UU_VGA_WndDrawRect_test, BottomEdgeStartsOnePixelRightOfCorner)
 {
-    UU_VGA_WndDrawRect(10, 5, 41, 26, (char)0xAAu);
+    Clipped_Box(10, 5, 41, 26, (char)0xAAu);
 
     // Bottom-left corner pixel (10, 30): drawn only by left edge, not bottom edge
     EXPECT_EQ(screen[px(10, 30)], 0xAAu);
@@ -216,7 +216,7 @@ TEST_F(UU_VGA_WndDrawRect_test, BottomEdgeStartsOnePixelRightOfCorner)
 
 TEST_F(UU_VGA_WndDrawRect_test, RightEdgeStartsOnePixelBelowCorner)
 {
-    UU_VGA_WndDrawRect(10, 5, 41, 26, (char)0xAAu);
+    Clipped_Box(10, 5, 41, 26, (char)0xAAu);
 
     // Top-right corner (50, 5): drawn only by top edge, not right edge
     EXPECT_EQ(screen[px(50, 5)], 0xAAu);
@@ -226,7 +226,7 @@ TEST_F(UU_VGA_WndDrawRect_test, RightEdgeStartsOnePixelBelowCorner)
 
 TEST_F(UU_VGA_WndDrawRect_test, InteriorPixelsAreUnchanged)
 {
-    UU_VGA_WndDrawRect(10, 5, 41, 26, (char)0xAAu);
+    Clipped_Box(10, 5, 41, 26, (char)0xAAu);
 
     EXPECT_EQ(screen[px(25, 15)], 0x00u);
     EXPECT_EQ(screen[px(30, 20)], 0x00u);
@@ -238,7 +238,7 @@ TEST_F(UU_VGA_WndDrawRect_test, EdgesClippedToScreenWindow)
     // Window clips to x=20..40, y=10..20 — the rect (10,5)-(50,30) extends beyond
     Set_Window(20, 10, 40, 20);
 
-    UU_VGA_WndDrawRect(10, 5, 41, 26, (char)0xBBu);
+    Clipped_Box(10, 5, 41, 26, (char)0xBBu);
 
     // Pixels outside the window must be unchanged
     EXPECT_EQ(screen[px(10, 5)], 0x00u);   // top-left corner — outside window
@@ -253,7 +253,7 @@ TEST_F(UU_VGA_WndDrawRect_test, EdgesClippedToScreenWindow)
 
 
 // ============================================================================
-// UU_VGA_DrawRect
+// Box
 // ============================================================================
 
 /*
@@ -269,7 +269,7 @@ TEST_F(UU_VGA_WndDrawRect_test, EdgesClippedToScreenWindow)
         right     : x=50, y=6..30   → Color  (starts Top+1)
         interior  : unchanged (0x00)
 
-    Unlike UU_VGA_WndDrawRect, this function uses Line() with no clip check,
+    Unlike Clipped_Box, this function uses Line() with no clip check,
     so there is no screen-window interaction to test.
 */
 class UU_VGA_DrawRect_test : public ::testing::Test
@@ -295,7 +295,7 @@ protected:
 
 TEST_F(UU_VGA_DrawRect_test, TopAndLeftEdgesAreDrawn)
 {
-    UU_VGA_DrawRect(10, 5, 41, 26, 0xCCu);
+    Box(10, 5, 41, 26, 0xCCu);
 
     // Top-left corner
     EXPECT_EQ(screen[px(10, 5)], 0xCCu);
@@ -311,7 +311,7 @@ TEST_F(UU_VGA_DrawRect_test, TopAndLeftEdgesAreDrawn)
 
 TEST_F(UU_VGA_DrawRect_test, BottomAndRightEdgesAreDrawn)
 {
-    UU_VGA_DrawRect(10, 5, 41, 26, 0xCCu);
+    Box(10, 5, 41, 26, 0xCCu);
 
     // Mid-point of bottom edge (y=30, starts at x=11)
     EXPECT_EQ(screen[px(30, 30)], 0xCCu);
@@ -323,7 +323,7 @@ TEST_F(UU_VGA_DrawRect_test, BottomAndRightEdgesAreDrawn)
 
 TEST_F(UU_VGA_DrawRect_test, BottomEdgeStartsOnePixelRightOfCorner)
 {
-    UU_VGA_DrawRect(10, 5, 41, 26, 0xCCu);
+    Box(10, 5, 41, 26, 0xCCu);
 
     // (10, 30): painted by left edge only — not by bottom (which starts at x=11)
     EXPECT_EQ(screen[px(10, 30)], 0xCCu);
@@ -333,7 +333,7 @@ TEST_F(UU_VGA_DrawRect_test, BottomEdgeStartsOnePixelRightOfCorner)
 
 TEST_F(UU_VGA_DrawRect_test, RightEdgeStartsOnePixelBelowCorner)
 {
-    UU_VGA_DrawRect(10, 5, 41, 26, 0xCCu);
+    Box(10, 5, 41, 26, 0xCCu);
 
     // (50, 5): painted by top edge only — right edge starts at y=6
     EXPECT_EQ(screen[px(50, 5)], 0xCCu);
@@ -343,7 +343,7 @@ TEST_F(UU_VGA_DrawRect_test, RightEdgeStartsOnePixelBelowCorner)
 
 TEST_F(UU_VGA_DrawRect_test, InteriorPixelsAreUnchanged)
 {
-    UU_VGA_DrawRect(10, 5, 41, 26, 0xCCu);
+    Box(10, 5, 41, 26, 0xCCu);
 
     EXPECT_EQ(screen[px(25, 15)], 0x00u);
     EXPECT_EQ(screen[px(30, 20)], 0x00u);
@@ -352,7 +352,7 @@ TEST_F(UU_VGA_DrawRect_test, InteriorPixelsAreUnchanged)
 
 TEST_F(UU_VGA_DrawRect_test, PixelsOutsideRectAreUnchanged)
 {
-    UU_VGA_DrawRect(10, 5, 41, 26, 0xCCu);
+    Box(10, 5, 41, 26, 0xCCu);
 
     // One pixel above the top edge
     EXPECT_EQ(screen[px(30, 4)], 0x00u);
@@ -366,7 +366,7 @@ TEST_F(UU_VGA_DrawRect_test, PixelsOutsideRectAreUnchanged)
 
 
 // ============================================================================
-// UU_Interlaced_Fill
+// Shaded_Box
 // ============================================================================
 
 /*
@@ -408,7 +408,7 @@ protected:
 // Top edge (y=5, x=10..50) and left edge (x=10, y=5..30) must be Color1
 TEST_F(UU_Interlaced_Fill_test, TopAndLeftEdgesAreColor1)
 {
-    UU_Interlaced_Fill(10, 5, 50, 30, 0xAAu, 0xBBu);
+    Shaded_Box(10, 5, 50, 30, 0xAAu, 0xBBu);
 
     // Top-left corner
     EXPECT_EQ(screen[px(10, 5)], 0xAAu);
@@ -425,7 +425,7 @@ TEST_F(UU_Interlaced_Fill_test, TopAndLeftEdgesAreColor1)
 // Bottom edge (y=30, x=11..50) and right edge (x=50, y=6..30) must be Color2
 TEST_F(UU_Interlaced_Fill_test, BottomAndRightEdgesAreColor2)
 {
-    UU_Interlaced_Fill(10, 5, 50, 30, 0xAAu, 0xBBu);
+    Shaded_Box(10, 5, 50, 30, 0xAAu, 0xBBu);
 
     // Bottom edge midpoint
     EXPECT_EQ(screen[px(30, 30)], 0xBBu);
@@ -438,7 +438,7 @@ TEST_F(UU_Interlaced_Fill_test, BottomAndRightEdgesAreColor2)
 // Bottom edge starts at x1+1, so the bottom-left corner pixel belongs to Color1 (left edge)
 TEST_F(UU_Interlaced_Fill_test, BottomEdgeStartsOnePixelRightOfCorner)
 {
-    UU_Interlaced_Fill(10, 5, 50, 30, 0xAAu, 0xBBu);
+    Shaded_Box(10, 5, 50, 30, 0xAAu, 0xBBu);
 
     // (10,30): written by left edge as Color1; bottom edge starts at x=11
     EXPECT_EQ(screen[px(10, 30)], 0xAAu);
@@ -449,7 +449,7 @@ TEST_F(UU_Interlaced_Fill_test, BottomEdgeStartsOnePixelRightOfCorner)
 // Right edge starts at y1+1, so the top-right corner pixel belongs to Color1 (top edge)
 TEST_F(UU_Interlaced_Fill_test, RightEdgeStartsOnePixelBelowCorner)
 {
-    UU_Interlaced_Fill(10, 5, 50, 30, 0xAAu, 0xBBu);
+    Shaded_Box(10, 5, 50, 30, 0xAAu, 0xBBu);
 
     // (50,5): written by top edge as Color1; right edge starts at y=6
     EXPECT_EQ(screen[px(50, 5)], 0xAAu);
@@ -460,7 +460,7 @@ TEST_F(UU_Interlaced_Fill_test, RightEdgeStartsOnePixelBelowCorner)
 // Interior pixels must not be touched
 TEST_F(UU_Interlaced_Fill_test, InteriorPixelsAreUnchanged)
 {
-    UU_Interlaced_Fill(10, 5, 50, 30, 0xAAu, 0xBBu);
+    Shaded_Box(10, 5, 50, 30, 0xAAu, 0xBBu);
 
     EXPECT_EQ(screen[px(25, 15)], 0x00u);
     EXPECT_EQ(screen[px(30, 20)], 0x00u);
@@ -470,7 +470,7 @@ TEST_F(UU_Interlaced_Fill_test, InteriorPixelsAreUnchanged)
 // Pixels just outside each edge must not be touched
 TEST_F(UU_Interlaced_Fill_test, PixelsOutsideRectAreUnchanged)
 {
-    UU_Interlaced_Fill(10, 5, 50, 30, 0xAAu, 0xBBu);
+    Shaded_Box(10, 5, 50, 30, 0xAAu, 0xBBu);
 
     // One pixel above the top edge
     EXPECT_EQ(screen[px(30, 4)], 0x00u);

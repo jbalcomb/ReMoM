@@ -74,10 +74,10 @@ City, Tower, Unit Background
 -Unit Static Figure? uniform/shirt/tunic
 
 Draw_Unit_StatFig
-    Replace_Color(UnitDraw_WorkArea, itr_color_remap + 214, COL_Banners[ ((banner_idx * 5) + itr_color_remap) ]);
+    Replace_Color(UnitDraw_WorkArea, itr_color_remap + 214, banner_remap_colors[ ((banner_idx * 5) + itr_color_remap) ]);
 
 Draw_Map_Towers()
-    Replace_Color(Map_Square_WorkArea, 224 + itr_color_remap, *(COL_Banners + (_players[tower_owner_idx].Banner * 5)));
+    Replace_Color(Map_Square_WorkArea, 224 + itr_color_remap, *(banner_remap_colors + (_players[tower_owner_idx].Banner * 5)));
 
 Wizard Banner Color
 
@@ -92,7 +92,7 @@ Draw_Unit_StatFig()
     FLIC_Set_CurrentFrame(_unit_type_table[unit_type_idx].pict_seg, 0);
     FLIC_Set_CurrentFrame(_unit_type_table[unit_type_idx].pict_seg, 1);
     Draw_Picture_To_Bitmap(_unit_type_table[unit_type_idx].pict_seg, UnitDraw_WorkArea);
-    Replace_Color(UnitDraw_WorkArea, itr_color_remap + 214, COL_Banners[ ((banner_idx * 5) + itr_color_remap) ]);
+    Replace_Color(UnitDraw_WorkArea, itr_color_remap + 214, banner_remap_colors[ ((banner_idx * 5) + itr_color_remap) ]);
 
 
 ## Per Screen

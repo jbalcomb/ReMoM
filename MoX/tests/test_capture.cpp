@@ -73,7 +73,7 @@ protected:
     }
 };
 
-// Pictures are stored column by column, the order Draw_Picture_ASM() reads them in.
+// Pictures are stored column by column, the order Draw_Bitmap_Sprite_ASM() reads them in.
 TEST_F(Capture_Screen_Block_test, CopiesRectangleInColumnMajorOrder)
 {
     std::vector<uint8_t> dest(9u, 0x00u);
@@ -155,7 +155,7 @@ TEST_F(Screen_Picture_Capture_test, DISABLED_CopiesRectanglePixelsIntoPayloadAft
 
     std::vector<uint8_t> pict(64u, 0xEEu);
 
-    Screen_Picture_Capture(x1, y1, x2, y2, pict.data());
+    Screen_Bitmap_Capture(x1, y1, x2, y2, pict.data());
 
     size_t out = 16u; // SZ_FLIC_HDR
     for (int y = y1; y <= y2; ++y)
@@ -173,7 +173,7 @@ TEST_F(Screen_Picture_Capture_test, DISABLED_DoesNotWriteBeforeHeaderOffset)
 {
     std::vector<uint8_t> pict(32u, 0xAAu);
 
-    Screen_Picture_Capture(1, 1, 2, 2, pict.data());
+    Screen_Bitmap_Capture(1, 1, 2, 2, pict.data());
 
     for (size_t i = 0; i < 16u; ++i)
     {

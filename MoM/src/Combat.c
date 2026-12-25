@@ -69,7 +69,7 @@
 #include "NEXTTURN.h"
 #include "RACETYPE.h"
 #include "SBookScr.h"
-#include "Spellbook.h"  /* spl_Doom_Bolt;  Combat_Spellbook_Build() */
+#include "Spellbook.h"  /* spl_Doom_Bolt;  Build_Combat_Spellbook() */
 #include "SPELLDEF.h"
 #include "Spells131.h"
 #include "Spells133.h"
@@ -473,9 +473,9 @@ char resource_lbx_file__ovr124[] = "RESOURCE";
 // WZD dseg:60C6
 char compix_lbx_file__ovr124[] = "compix";
 // WZD dseg:60CD
-char str_hotkey_N__ovr124 = 'N';
+char str_hotkey_N__ovr124[] = "N";
 // WZD dseg:60CF
-char str_hotkey_R__ovr124 = 'R';
+char str_hotkey_R__ovr124[] = "R";
 // WZD dseg:60D1
 char str_hotkey_ESC__ovr124 = '\x1B';
 
@@ -519,7 +519,7 @@ int16_t _combat_road_anim_frame = 0;
 // WZD dseg:7078
 int16_t _combat_water_anim_frame = 0;
 /*
-advanced in Combat_Screen_Draw(), rather than in Combat_Compose_Background()
+advanced in Draw_Main_Combat_Screen(), rather than in Draw_Combat_Background()
 */
 // WZD dseg:707A
 int16_t _combat_mud_anim_phase = 0;
@@ -646,7 +646,7 @@ char figure_lbx_file__ovr163[] = "FIGURE";
 
 // WZD dseg:C406
 /*
-DEDU is this just an 'end of turn wait'?
+DEDU is this just an 'end of turn wait'?  */  /* CLAUDE */  /* not quite: it is the 'all units are immobilized' hold -- Begin_Combat_Turn() sets it TRUE, Next_Combat_Unit() clears it as soon as the human has a unit with moves, and the human's actions clear it; while it stays TRUE Tactical_Combat() does not end the human's turn and Draw_Main_Combat_Screen() prints "All units are immobilized. Select an action." */  /*
 
 ¿ ~ NOT {F,T} no units left of status active, player controller, movement points ?
 
@@ -715,7 +715,7 @@ m_cp_took_turn is a turn-order flag that controls whether the AI's defending tur
 
 Here's how it works:
 
-Default: ST_FALSE — initialized to false in Combat_Screen() and reset in Begin_Combat_Turn().
+Default: ST_FALSE — initialized to false in Tactical_Combat() and reset in Begin_Combat_Turn().
 
 At the start of Combat_Next_Turn() (Combat.c:4803): if m_cp_took_turn == ST_FALSE, the computer player gets its AI turn via Auto_Cast_Spell_And_Do_Combat_Turn(_combat_remote_player). If it's ST_TRUE, this call is skipped — because the AI already went.
 
@@ -730,7 +730,7 @@ int16_t m_cp_took_turn;
 // WZD dseg:C432
 int16_t _auto_combat_flag;
 
-/* CLAUDE: test-support -- when ST_TRUE, Combat_Screen() re-enables _auto_combat_flag right after its entry reset, so the tactical battle runs AI-vs-AI with no human input (DeMoM --combat-tactical). Normal gameplay leaves this ST_FALSE. */
+/* CLAUDE: test-support -- when ST_TRUE, Tactical_Combat() re-enables _auto_combat_flag right after its entry reset, so the tactical battle runs AI-vs-AI with no human input (DeMoM --combat-tactical). Normal gameplay leaves this ST_FALSE. */
 int16_t g_cmbt_force_auto_combat = ST_FALSE;
 
 /*
@@ -755,32 +755,26 @@ int16_t _combat_remote_player;
     (either attacker or defender)
 */
 // WZD dseg:9294
-// drake178: RP_AI_UnsetRealmVar1
-/* DNE  no writer anywhere in the Dasm - always 0;  read by AITP_DispelMagic() (o111p07) and AI_Score_Combat_Spell() (ovr139p02, attacker branch) */
+/* DNE  no writer anywhere in the Dasm - always 0;  read by AI_Select_Dispel_Magic_Target() (o111p07) and AI_Score_Combat_Spell() (ovr139p02, attacker branch) */
 int16_t g_ai_combat_unset_realm_flags;
 
 // WZD dseg:9296
-// drake178: RP_AI_UnsetRealmVar2
 /* DNE  no writer anywhere in the Dasm - always 0;  read by AI_Score_Combat_Spell() (ovr139p02, defender branch) */
 int16_t g_ai_combat_unset_realm_flags_2;
 
 // WZD dseg:9298
-// drake178: AI_DEFR_UnitRealms
 /* per-realm unit counts/values for the combat defender;  written by the (not yet reconstructed) o139 combat-realm setup */
 int16_t g_ai_combat_defender_unit_realms[5];
 
 // WZD dseg:92A2
-// drake178: AI_ATKR_UnitRealms
 /* per-realm unit counts/values for the combat attacker;  written by the (not yet reconstructed) o139 combat-realm setup */
 int16_t g_ai_combat_attacker_unit_realms[5];
 
 // WZD dseg:92AC
-// drake178: AI_DEFR_RealmFlags
 /* realm bit flags for the combat defender's spellbooks;  written by the (not yet reconstructed) o139 combat-realm setup */
 int16_t g_ai_combat_defender_realm_flags;
 
 // WZD dseg:92AE
-// drake178: AI_ATKR_RealmFlags
 /* realm bit flags for the combat attacker's spellbooks;  written by the (not yet reconstructed) o139 combat-realm setup */
 int16_t g_ai_combat_attacker_realm_flags;
 
@@ -808,7 +802,7 @@ int16_t attacker_enchantment_fields[NUM_COMBAT_ENCHANTMENTS];
 // WZD dseg:C47E
 // WZD dseg:C480
 /*
-    _combat_wx is reused as the anim ctr for Cast_Spell_Of_Mastery()
+    _combat_wx is reused as the anim ctr for Play_Mastery_Start_Flic()
 */
 int16_t _combat_wp;
 int16_t _combat_wy;
@@ -850,18 +844,16 @@ int16_t _human_out_of_moves;
 int16_t _combat_structure;
 
 // WZD dseg:C522
-// MoO2  Module: MOX  _combat_mouse_grid
 struct s_mouse_list * _combat_mouse_grid;
 // struct s_mouse_list _combat_mouse_grid[1] = {
 //     {crsr_Finger, 0, SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX}
 // };
 
 // WZD dseg:C524
-// MoO2  Module: MOX  _combat_grid  ..._combat_mouse_grid
 /*
 ; array of 22 pointers to LBX_NearAlloc_Next allocations of 21 bytes each
 indexed by sizeof(2)
-uses Near_Allocate_Next(), so points to 1-byte values
+uses Allocate_Next_Block_Near(), so points to 1-byte values
 mov     bx, [bp+YPos]
 shl     bx, 1
 mov     bx, [g_combat_grid_action_map@+bx]
@@ -884,7 +876,7 @@ int8_t * g_combat_grid_action_map[COMBAT_GRID_HEIGHT];
 /*
 array of pointers to composed bitmaps of combat battle unit figure pictures
 
-Combat_Screen_Map_Draw_Entities() |-> Draw_Picture_Windowed()
+Draw_Combat_Entities() |-> Clipped_Draw_Bitmap_Sprite()
 
 */
 SAMB_ptr battle_unit_picts_seg[(2 * MAX_STACK)];
@@ -906,8 +898,6 @@ SAMB_ptr _cmbt_wait_button_seg;
 SAMB_ptr _cmbt_spell_button_seg;
 
 // WZD dseg:C582
-// drake178: _active_battle_unit
-// MoO2  Module: MOX  _cur_ship  (not _cur_ptr?)
 /*
 ; active battle unit in combat?
 ;
@@ -955,7 +945,6 @@ int16_t _scanned_battle_unit;
 SAMB_ptr _combat_info_effect_icon_segs[14];
 
 // WZD dseg:C5A8
-// drake178: struct ATK_ICONS IMG_CMB_ATK_Icons;
 SAMB_ptr combat_weapon_icon_segs[9];
 
 // WZD dseg:C5BA                                                 BEGIN:  ovr093 - Uninitialized Data
@@ -972,7 +961,7 @@ Here's how it's used:
 
 Set to ST_FALSE at the start of Combat_Next_Turn() (Combat.c:4810) — while the AI is taking its turns, it's not the human's turn.
 
-Set to ST_TRUE after all AI turns complete and before the human gets control (Combat.c:4826). Also initialized to ST_TRUE in Combat_Screen() (Combat.c:1684) when the combat screen first opens.
+Set to ST_TRUE after all AI turns complete and before the human gets control (Combat.c:4826). Also initialized to ST_TRUE in Tactical_Combat() (Combat.c:1684) when the combat screen first opens.
 
 Checked in the UI drawing code (Combat.c:7070): when the active battle unit belongs to the human player and all units are immobilized, m_turn_is_local gates whether the message "All units are immobilized. Select an action." is displayed. This prevents the message from appearing during the AI's processing phase — it only shows when the human is actually in control and can respond to it.
 
@@ -1054,9 +1043,9 @@ int16_t destroy_combat_city;
 The variable is a reused scratch slot, not a gold reward. Inside one run of End_Of_Combat it holds at least four unrelated things:
 lines	what it holds	is it gold?
 14302-14307	_CITIES[].size - 2, floored at 0, then added to fame	no — fame
-14310-14317	City_Gold(...), added to the winner, subtracted from the defender's reserve	yes
+14310-14317	City_Plunder_Gold(...), added to the winner, subtracted from the defender's reserve	yes
 14322-14327	_CITIES[].size, subtracted from fame	no — a fame penalty
-14329-14343	City_Gold(...) plus construction_cost / 10 per razed building	yes
+14329-14343	City_Plunder_Gold(...) plus construction_cost / 10 per razed building	yes
 So on two of those four paths it never touches gold at all — it's a fame delta, and on one of them it's a penalty, which "reward" gets backwards twice over. The listing confirms the churn: End_Of_Combat.asm alone writes it at asm:41, 964, 967, 987, 993, 1028, 1057, 1094, 1111 — nine writes, repeatedly zeroed and refilled.
 There's a fifth use that isn't a combat result at all: Combat.c:15374 stores it into _LAIRS[empty_lair_idx].Loot_Gold when a rampage creates ruins (Rampage_Combat_City.asm:289).
 */
@@ -1228,13 +1217,13 @@ int16_t movement_path_grid_cell_count;
 /*
 2-byte, signed
 allocated in Allocate_Combat_Near_Buffers()
-_cmbt_path_data = Near_Allocate_Next(1008);
+_cmbt_path_data = Allocate_Next_Block_Near(1008);
 504 2-byte values
 
 21 * 22 = 462
 ...is a 462-element integer array (exactly the size of the 21x22 combat grid) that serves two completely different purposes depending on which of those two pathfinding functions is currently executing.
-In Combat_Move_Path_Find, it stores the "came from" index — for each cell, it records which adjacent cell provided the cheapest path to reach it. That's how the path is reconstructed after the cost map converges: you start at the destination and follow _cmbt_path_data backwards to the source.
-In Combat_Move_Path_Valid, it's being repurposed as a boolean reachability map — marking each square as reachable (ST_TRUE) or not (ST_FALSE) based on whether the unit has enough movement points to enter it. This is used to draw the blue movement highlight overlay on the combat screen.
+In Find_Combat_Move_Path, it stores the "came from" index — for each cell, it records which adjacent cell provided the cheapest path to reach it. That's how the path is reconstructed after the cost map converges: you start at the destination and follow _cmbt_path_data backwards to the source.
+In Set_Legal_Moves, it's being repurposed as a boolean reachability map — marking each square as reachable (ST_TRUE) or not (ST_FALSE) based on whether the unit has enough movement points to enter it. This is used to draw the blue movement highlight overlay on the combat screen.
 
 predecessor / parent array
 When the engine executes the trace loop:
@@ -1243,29 +1232,6 @@ When the engine executes the trace loop:
     It repeats this until it hits the source square.
 */
 int16_t * _cmbt_path_data;
-/* GEMINI */
-// /* The Dual-Purpose Routing Buffer */
-// union combat_path_state {
-//     unsigned short came_from_idx[COMBAT_GRID_CELLS];    /* Used by Path_Find */
-//     unsigned short is_reachable[COMBAT_GRID_CELLS];     /* Used by Path_Valid */
-// };
-// union combat_path_state combat_path_state_share;
-// /* ... later in the code ... */
-// shared_buffer.reachable_grid[cx] = ST_TRUE;
-// union Combat_Routing_Data {
-//     unsigned short came_from_grid[462]; /* The pred(v) tree for Path_Find */
-//     unsigned short reachable_mask[462]; /* The boolean overlay for Path_Valid */
-// };
-// union Combat_Routing_Data m_combat_routing;
-// /* 1. Allocate the actual block of memory once (perhaps during game boot) */
-// unsigned short m_combat_work_ram[COMBAT_GRID_CELLS];
-// /* 2. Declare your semantic pointers and aim them at the work RAM */
-// unsigned short *m_parent_tile_grid = m_combat_work_ram;
-// unsigned short *m_reachable_mask   = m_combat_work_ram;
-// union Combat_Routing_Data {
-//     int16_t * came_from_idx;  /* Used by Path_Find  */  /* The pred(v) tree for Path_Find */
-//     int16_t * is_reachable;   /* Used by Path_Valid */  /* The boolean overlay for Path_Valid */
-// };
 union Combat_Routing_Data _cmbt_path_route;
 
 // WZD dseg:D146
@@ -1284,7 +1250,7 @@ used as movement cost map
 ...which gets memcpy()'d over, in in Set_Movement_Cost_Map()
 movement cost is set in 
 ...a Dynamic Buffer Hijacking...
-Combat_Move_Path_Find() takes the address _cmbt_movepath_cost_mapfor its own pointer m_movement_path_grid_cell_index
+Find_Combat_Move_Path() takes the address _cmbt_movepath_cost_mapfor its own pointer m_movement_path_grid_cell_index
 which then overwites the int8_t cost values with int16_t index values
 */
 /*
@@ -1310,7 +1276,7 @@ uint8_t * _cmbt_movepath_cost_map;
 /*
 cgx,cgy
 
-set in Battle_Unit_Summon_Animation()
+set in Combat_Unit_Summon_Animation()
     ...where used?
 */
 int16_t cmbt_cell_effect_cgy;
@@ -1377,7 +1343,6 @@ int16_t _wall_rise_type;
 // WZD dseg:D27E                                                                                         ; 0 branches wall entity creation (unknown IMG array)
 
 // WZD dseg:D280
-// drake178: CMB_ZSort_Array
 // ; from farthest to nearest combat entities
 /*
 array of combat_grid_entity_idx
@@ -1405,12 +1370,11 @@ int16_t attacker_on_floating_island;
 */
 
 // WZD o090p01
-// 1oom
 /*
     returns ST_TRUE, if Combat_Winner is _combat_attacker_player
     otherwise, returns ST_FALSE
 */
-int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defender_player_idx, int16_t troops[], int16_t troop_count, int16_t wx, int16_t wy, int16_t wp, int16_t * item_count, int16_t item_list[])
+int16_t Tactical_Combat(int16_t combat_attacker_player_idx, int16_t combat_defender_player_idx, int16_t troops[], int16_t troop_count, int16_t wx, int16_t wy, int16_t wp, int16_t * item_count, int16_t item_list[])
 {
     int16_t did_win = 0;
     int16_t end_of_combat_message_type = 0;  /* enum e_COMBAT_SCROLL_MESSAGE */
@@ -1446,14 +1410,7 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
 #endif
     _ai_immobile_counter = 0;
     _computer_player_city_seige = ST_FALSE;
-    if(
-        (_combat_environ == cnv_Enemy_City)
-        &&
-        (combat_defender_player_idx != NEUTRAL_PLAYER_IDX)
-    )
-    {
-        _computer_player_city_seige = ST_TRUE;
-    }
+    if((_combat_environ == cnv_Enemy_City) && (combat_defender_player_idx != NEUTRAL_PLAYER_IDX)) { _computer_player_city_seige = ST_TRUE; }
     _computer_player_did_flee = ST_FALSE;
     human_player_did_flee = ST_FALSE;
     Deactivate_Auto_Function();
@@ -1463,12 +1420,9 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
     Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_TRANSPARENT);
     Toggle_Pages();
     _page_flip_effect = pfe_Default;
-    if(_combat_environ == cnv_Enemy_City)
-    {
-        String_Copy_Far(_combat_city_name, _CITIES[_combat_environ_idx].name);
-    }
+    if(_combat_environ == cnv_Enemy_City) { far_strcpy(_combat_city_name, _CITIES[_combat_environ_idx].name); }
     Allocate_Combat_Base_Blocks();
-    Combat_Screen_Load_Resources();  /* calls Allocate_Combat_Near_Buffers() */
+    Load_Combat_Screen();  /* calls Allocate_Combat_Near_Buffers() */
     _combat_wx = wx;
     _combat_wy = wy;
     _combat_wp = wp;
@@ -1476,60 +1430,51 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
     _combat_defender_player = combat_defender_player_idx;
     Cache_Graphics_Combat();
     Build_Battlefield(wx, wy, wp);
-    defender_unit_count = Prepare_All_Battle_Units(troop_count, troops);
+    defender_unit_count = Prepare_All_Combat_Units(troop_count, troops);
     Clear_Fields();
     Deactivate_Auto_Function();
-    Assign_Auto_Function(Combat_Screen_Draw, 1);
+    Assign_Auto_Function(Draw_Main_Combat_Screen, 1);
     attacker_enchantment_first_shown = 0;
     defender_enchantment_first_shown = 0;
     _combat_structure = Combat_Structure(wx, wy, wp, 0);
-    Update_Combat_Enchantments_Icon_And_Help();
-    Combat_Node_Type();
+    Update_Combat_Enchantment_Icons();
+    Set_Combat_Node_Type();
     _human_out_of_moves = ST_FALSE;
     _combat_turn = 0;
     m_wizard_cast_available = ST_TRUE;
-    _combat_total_battle_effect_count = Combat_Info_Effects_Count();
+    _combat_total_battle_effect_count = N_Combat_Info_Effects();
     Calc_Battlefield_Bonuses(_combat_structure);
-    Combat_Cache_Write();
+    Save_World_Data();
     // SOUNDFX.LBX, 106  "SILENT V"  "sILENCE"
-    sound_silent_seg = LBX_Reload(soundfx_lbx_file__ovr090, SFX_Silence, World_Data);
+    sound_silent_seg = Far_Reload(soundfx_lbx_file__ovr090, SFX_Silence, World_Data);
     // ; when populating the BU table, set to the index of the AI player (the other participant being always human)
     if(_combat_ai_player != NEUTRAL_PLAYER_IDX)
     {
-        SND_CMB_Music = LBX_Reload_Next(music_lbx_file__ovr090, ((MUSIC_Merlin_Cmbt1 - 1) + ((_players[_combat_ai_player].wizard_id * 2) + Random(2))), World_Data);
+        SND_CMB_Music = Far_Reload_Next(music_lbx_file__ovr090, ((MUSIC_Merlin_Cmbt1 - 1) + ((_players[_combat_ai_player].wizard_id * 2) + Random(2))), World_Data);
     }
     else
     {
         itr = (MUSIC_Combat_1 - 1) + Random(2);
-        SND_CMB_Music = LBX_Reload_Next(music_lbx_file__ovr090, itr, World_Data);
+        SND_CMB_Music = Far_Reload_Next(music_lbx_file__ovr090, itr, World_Data);
     }
-    if(magic_set.background_music == ST_TRUE)
-    {
-        Play_Sound(SND_CMB_Music);
-    }
+    if(magic_set.background_music == ST_TRUE) { Play_Sound(SND_CMB_Music); }
     _human_handle_immobile = ST_FALSE;
     _ai_stay_in_city = ST_TRUE;
     _scanned_battle_unit = ST_UNDEFINED;
     Reset_Cycle_Palette_Color();
-    Load_Palette_From_Animation(combat_background_bottom);
-    Apply_Palette();
+    Draw_Palette(combat_background_bottom);
+    Refresh_Palette();
     Cycle_Palette_Color(198, 0, 0, 0, 55, 0, 0, 8);
     Set_Palette_Changes(0, 243);
-    Calculate_Remap_Colors();
+    Update_Glass_Remap_Colors();
     /* OGBUG: should set _active_battle_unit manually, it's unset/leftover here, could OOB AVWL */
-    if(_combat_attacker_player == _current_player_idx)
-    {
-        Switch_Active_Battle_Unit(0);  /* first attacker battle_unit_idx */
-    }
-    else
-    {
-        Switch_Active_Battle_Unit((_combat_total_unit_count - defender_unit_count));  /* first defender battle_unit_idx */
-    }
+    if(_combat_attacker_player == _current_player_idx) { Set_Cur_Unit_To(0);  /* first attacker battle_unit_idx */ }
+    else { Set_Cur_Unit_To((_combat_total_unit_count - defender_unit_count));  /* first defender battle_unit_idx */ }
     frame_active_flag = 0;
     frame_scanned_flag = 0;
     niu_combat_screen_dirty = ST_TRUE;
-    Combat_Screen_Draw();
-    PageFlip_FX();
+    Draw_Main_Combat_Screen();
+    Toggle_Pages_Effect();
     _combat_city_damage = ST_FALSE;
     leave_screen = ST_FALSE;
     m_turn_is_local = ST_TRUE;
@@ -1538,57 +1483,39 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
     Begin_Combat_Turn();
     _human_handle_immobile = ST_FALSE;
     /* OGBUG: redundant code, none of the above functions change the focus unit */
-    if(_combat_attacker_player == _current_player_idx)
-    {
-        Switch_Active_Battle_Unit(0);
-    }
-    else
-    {
-        Switch_Active_Battle_Unit((_combat_total_unit_count - defender_unit_count));
-    }
+    if(_combat_attacker_player == _current_player_idx) { Set_Cur_Unit_To(0); }
+    else { Set_Cur_Unit_To((_combat_total_unit_count - defender_unit_count)); }
     frame_active_flag = 0;
     frame_scanned_flag = 0;
     niu_combat_screen_dirty = ST_TRUE;
-    Combat_Screen_Draw();
-    PageFlip_FX();
+    Draw_Main_Combat_Screen();
+    Toggle_Pages_Effect();
     m_cp_took_turn = ST_FALSE;
     if(_combat_defender_player == _combat_remote_player)
     {
         Auto_Cast_Spell_And_Do_Combat_Turn(_combat_defender_player);
         /* OGBUG  a second Begin_Combat_Turn() before the human's first move: per-turn effects run twice, _combat_turn is 2 at the human's first move, and Check_For_Winner() (_combat_turn > 1) lets the AI side flee before the human has moved */
-        // Begin_Combat_Turn();
-        // Begin_Combat_Turn();
-        /* CLAUDE */  /* REBUG */  /* asm 274-278: Auto_Cast_Spell_And_Do_Combat_Turn, then ONE call j_Begin_Combat_Turn, then CMB_AIGoesFirst = e_ST_TRUE - the two calls above have no asm counterpart */
         Begin_Combat_Turn();
         m_cp_took_turn = ST_TRUE;
     }
     winner_player_idx = Check_For_Winner();
     /* OGBUG: redundant code, second time clearing this without using it */
-    if(winner_player_idx != ST_UNDEFINED)
-    {
-        leave_screen = ST_UNDEFINED;
-    }
+    if(winner_player_idx != ST_UNDEFINED) { leave_screen = ST_UNDEFINED; }
     _human_out_of_moves = ST_FALSE;
-    if(_combat_attacker_player == _current_player_idx)
-    {
-        Next_Battle_Unit(_current_player_idx);
-    }
-    else
-    {
-        Switch_Active_Battle_Unit((_combat_total_unit_count - defender_unit_count));  /* first defender battle_unit_idx */
-    }
-    Combat_Screen_Draw();
-    PageFlip_FX();
+    if(_combat_attacker_player == _current_player_idx) { Next_Combat_Unit(_current_player_idx); }
+    else { Set_Cur_Unit_To((_combat_total_unit_count - defender_unit_count));  /* first defender battle_unit_idx */ }
+    Draw_Main_Combat_Screen();
+    Toggle_Pages_Effect();
     Assign_Combat_Grids();
     Set_Input_Delay(3);
-    Update_Combat_Enchantments_Icon_And_Help();
+    Update_Combat_Enchantment_Icons();
     Deactivate_Help_List();
-    Set_Combat_Help_List();
+    Set_Combat_Screen_Help_List();
     niu_combat_screen_dirty = ST_TRUE;
     while(leave_screen == ST_FALSE)
     {
         LOG_DEBUG(LOG_CAT_COMBAT, "BEGIN:  Combat Screen Loop");
-        Assign_Auto_Function(Combat_Screen_Draw, 1);
+        Assign_Auto_Function(Draw_Main_Combat_Screen, 1);
         Mark_Time();
         Clear_Fields();
         /*
@@ -1641,7 +1568,7 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
                 (
                     (battle_units[_active_battle_unit].mana >= 3)  /* OGBUG: units need at least 5 to cast anything */
                     ||
-                    (Battle_Unit_Has_Spell_Ability(_active_battle_unit) == ST_TRUE)
+                    (Combat_Unit_Has_Spell_Ability(_active_battle_unit) == ST_TRUE)
                     ||
                     (battle_units[_active_battle_unit].item_charges > 0)
                 )
@@ -1723,11 +1650,7 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
             battle_units[_active_battle_unit].movement_points = 0;
             battle_units[_active_battle_unit].action = bua_Finished;
             /* OGBUG  the flip back of a confused unit that fought for the other side is gated on the Confusion flag still being set: if the Confusion was dispelled during that turn, the unit stays under the other player's control for the rest of the battle */
-            if(
-                ((battle_units[_active_battle_unit].combat_effects & bue_Confusion) != 0)
-                &&
-                (battle_units[_active_battle_unit].confusion_state == 2)
-            )
+            if(((battle_units[_active_battle_unit].combat_effects & bue_Confusion) != 0) && (battle_units[_active_battle_unit].confusion_state == 2))
             {
                 /* OGBUG  flips controller_idx back but never clears confusion_state, which stays 2 ('fights for the other side') for the rest of the turn */
                 if(battle_units[_active_battle_unit].controller_idx == _combat_attacker_player)
@@ -1739,7 +1662,7 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
                     battle_units[_active_battle_unit].controller_idx = (int8_t)_combat_attacker_player;
                 }
             }
-            Next_Battle_Unit(_current_player_idx);
+            Next_Combat_Unit(_current_player_idx);
             Assign_Combat_Grids();
             input_field_idx = ST_UNDEFINED;
             screen_changed = ST_TRUE;
@@ -1755,14 +1678,10 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
             END:  ¿ what is going on here ?
         */
         /* OGBUG  'moves randomly' (confusion_state 1) is acted on only here, in the human's input loop: the computer player's combat turn never reads confusion_state, so a confused AI unit that rolled 1 is commanded normally */
-        if(
-            (battle_units[_active_battle_unit].confusion_state == 1)
-            &&
-            (battle_units[_active_battle_unit].movement_points > 0)
-        )
+        if((battle_units[_active_battle_unit].confusion_state == 1) && (battle_units[_active_battle_unit].movement_points > 0))
         {
-            Move_Confused(_active_battle_unit);
-            Next_Battle_Unit(_current_player_idx);
+            Move_Confused_Unit(_active_battle_unit);
+            Next_Combat_Unit(_current_player_idx);
             Assign_Combat_Grids();
             input_field_idx = ST_UNDEFINED;
             screen_changed = ST_TRUE;
@@ -1781,25 +1700,11 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
                 Play_Left_Click();
                 /* OGBUG  pages are 0 / 4 / 8 of 4 icons each: icons 12 .. 14 of a side with 13+ combat enchantments are never shown */
                 attacker_enchantment_first_shown += 4;
-                if(attacker_enchantment_first_shown > 8)
-                {
-                    attacker_enchantment_first_shown = 0;
-                }
+                if(attacker_enchantment_first_shown > 8) { attacker_enchantment_first_shown = 0; }
                 niu_combat_screen_dirty = ST_TRUE;
                 break;
             }
         }
-        // for(itr = 0; itr < defender_enchantment_count; itr++)
-        // {
-        //     if(itr >= 4)
-        //     {
-        //         break;
-        //     }
-        //     if(defender_enchantment_count <= 4)
-        //     {
-        //         break;
-        //     }
-        /* CLAUDE */  /* REBUG */  /* asm loc_766CC: the same loop condition as the attacker's: itr < count, itr < 4, count > 4 */
         for(itr = 0; ((itr < defender_enchantment_count) && (itr < 4) && (defender_enchantment_count > 4)); itr++)
         {
             if(defender_enchantment_fields[itr] == input_field_idx)
@@ -1807,10 +1712,7 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
                 Play_Left_Click();
                 /* OGBUG  pages are 0 / 4 / 8 of 4 icons each: icons 12 .. 14 of a side with 13+ combat enchantments are never shown */
                 defender_enchantment_first_shown += 4;
-                if(defender_enchantment_first_shown > 8)
-                {
-                    defender_enchantment_first_shown = 0;
-                }
+                if(defender_enchantment_first_shown > 8) { defender_enchantment_first_shown = 0; }
                 niu_combat_screen_dirty = ST_TRUE;
                 break;
             }
@@ -1830,11 +1732,7 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
                     if(battle_units[itr].controller_idx == _combat_local_player)
                     {
                         battle_units[itr].action = bua_Flee;
-                        if(
-                            (battle_units[itr].status == bus_Active)
-                            ||
-                            (battle_units[itr].status == bus_Uninvolved)
-                        )
+                        if((battle_units[itr].status == bus_Active) || (battle_units[itr].status == bus_Uninvolved))
                         {
                             battle_units[itr].status = bus_Fleeing;
                         }
@@ -1860,10 +1758,10 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
                 _human_handle_immobile = ST_FALSE;
                 frame_scanned_cgx = Get_Combat_Grid_Cell_X(((int16_t)grid_sx + 4), ((int16_t)grid_sy + 4));
                 frame_scanned_cgy = Get_Combat_Grid_Cell_Y(((int16_t)grid_sx + 4), ((int16_t)grid_sy + 4));
-                Battle_Unit_Action(_active_battle_unit, frame_scanned_cgx, frame_scanned_cgy);
+                Combat_Unit_Action(_active_battle_unit, frame_scanned_cgx, frame_scanned_cgy);
                 for(itr = 0; itr < _combat_total_unit_count; itr++)
                 {
-                    Battle_Unit_Set_Invisibility_Effect(itr);
+                    Set_Combat_Unit_Invisibility(itr);
                 }
                 Assign_Combat_Grids();
                 niu_combat_screen_dirty = ST_TRUE;
@@ -1888,72 +1786,7 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
                 right_click_cgy = Get_Combat_Grid_Cell_Y(((int16_t)grid_sx + 4), ((int16_t)grid_sy + 4));
                 battle_unit_idx = g_combat_grid_action_map[right_click_cgy][right_click_cgx];
                 /* OGBUG: battle_unit_idx needs to be range checked, it can be 99 */
-                // if(
-                //     (battle_unit_idx > 0)
-                //     &&
-                //     (battle_units[battle_unit_idx].status == bus_Active)
-                // )
-                // {
-                //     if(battle_units[battle_unit_idx].controller_idx != _current_player_idx)
-                //     {
-                //         Play_Left_Click();
-                //         Deactivate_Help_List();
-                //         Set_Mouse_List(1, mouse_list_default);
-                //         // ; byte-identical to the other branch
-                //         temp_movement_points = battle_units[battle_unit_idx].movement_points;
-                //         battle_units[battle_unit_idx].movement_points = (int8_t)Battle_Unit_Moves2(battle_unit_idx);
-                //         temp_unit_enchantments = _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments;
-                //         _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments = (_UNITS[battle_units[battle_unit_idx].unit_idx].enchantments | battle_units[battle_unit_idx].enchantments);
-                //         memcpy(global_battle_unit, &battle_units[battle_unit_idx], sizeof(struct s_BATTLE_UNIT));
-                //         Combat_Unit_Statistics_Window(61, 6, 89, 174, 117, 194, 2, battle_units[battle_unit_idx].unit_idx);
-                //         battle_units[battle_unit_idx].movement_points = temp_movement_points;
-                //         _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments = temp_unit_enchantments;
-                //         Allocate_Combat_Near_Buffers();
-                //         Assign_Combat_Grids();
-                //         Assign_Auto_Function(Combat_Screen_Draw, 1);
-                //         Update_Combat_Enchantments_Icon_And_Help();
-                //         Combat_Compose_Background();  // ... |-> Copy_Off_To_Back();
-                //         Deactivate_Help_List();
-                //         Set_Combat_Help_List();
-                //         niu_combat_screen_dirty = ST_TRUE;
-                //     }
-                //     else
-                //     {
-                //         if(_active_battle_unit != battle_unit_idx)
-                //         {
-                //             Switch_Active_Battle_Unit(battle_unit_idx);
-                //             Assign_Combat_Grids();
-                //         }
-                //         else
-                //         {
-                //             Play_Left_Click();
-                //             Deactivate_Help_List();
-                //             Set_Mouse_List(1, mouse_list_default);
-                //             temp_movement_points = battle_units[battle_unit_idx].movement_points;
-                //             battle_units[battle_unit_idx].movement_points = (int8_t)Battle_Unit_Moves2(battle_unit_idx);
-                //             temp_unit_enchantments = _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments;
-                //             _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments = (_UNITS[battle_units[battle_unit_idx].unit_idx].enchantments | battle_units[battle_unit_idx].enchantments);
-                //             memcpy(global_battle_unit, &battle_units[battle_unit_idx], sizeof(struct s_BATTLE_UNIT));
-                //             Combat_Unit_Statistics_Window(61, 6, 89, 174, 117, 194, 2, battle_units[battle_unit_idx].unit_idx);
-                //             battle_units[battle_unit_idx].movement_points = (int8_t)temp_movement_points;
-                //             _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments = temp_unit_enchantments;
-                //             Allocate_Combat_Near_Buffers();
-                //             Assign_Combat_Grids();
-                //             Assign_Auto_Function(Combat_Screen_Draw, 1);
-                //             Update_Combat_Enchantments_Icon_And_Help();
-                //             Combat_Compose_Background();  // ... |-> Copy_Off_To_Back();
-                //             Deactivate_Help_List();
-                //             Set_Combat_Help_List();
-                //         }
-                //         niu_combat_screen_dirty = ST_TRUE;
-                //     }
-                // }
-                /* CLAUDE */  /* REBUG */  /* asm 909-943: or di, di; jge - battle unit 0 is a valid target (the test was > 0); controller_idx == _human_player_idx (jz) is the first arm, the enemy unit-view arm (loc_76A6E) last; within it _active_battle_unit == di (jz) is the first arm, the Switch_Active_Battle_Unit arm (loc_76A59) last */
-                if(
-                    (battle_unit_idx >= 0)
-                    &&
-                    (battle_units[battle_unit_idx].status == bus_Active)
-                )
+                if((battle_unit_idx >= 0) && (battle_units[battle_unit_idx].status == bus_Active))
                 {
                     if(battle_units[battle_unit_idx].controller_idx == _current_player_idx)
                     {
@@ -1963,24 +1796,24 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
                             Deactivate_Help_List();
                             Set_Mouse_List(1, mouse_list_default);
                             temp_movement_points = battle_units[battle_unit_idx].movement_points;
-                            battle_units[battle_unit_idx].movement_points = (int8_t)Battle_Unit_Moves2(battle_unit_idx);
+                            battle_units[battle_unit_idx].movement_points = (int8_t)Combat_Unit_Moves2(battle_unit_idx);
                             temp_unit_enchantments = _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments;
                             _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments = (_UNITS[battle_units[battle_unit_idx].unit_idx].enchantments | battle_units[battle_unit_idx].enchantments);
-                            memcpy(global_battle_unit, &battle_units[battle_unit_idx], sizeof(struct s_BATTLE_UNIT));
-                            Combat_Unit_Statistics_Window(61, 6, 89, 174, 117, 194, 2, battle_units[battle_unit_idx].unit_idx);
+                            Copy_Memory((uint8_t *)global_battle_unit, (uint8_t *)&battle_units[battle_unit_idx], sizeof(struct s_BATTLE_UNIT));
+                            Combat_Unit_Statistics_Popup(61, 6, 89, 174, 117, 194, uvt_Cmbt, battle_units[battle_unit_idx].unit_idx);
                             battle_units[battle_unit_idx].movement_points = (int8_t)temp_movement_points;
                             _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments = temp_unit_enchantments;
                             Allocate_Combat_Near_Buffers();
                             Assign_Combat_Grids();
-                            Assign_Auto_Function(Combat_Screen_Draw, 1);
-                            Update_Combat_Enchantments_Icon_And_Help();
-                            Combat_Compose_Background();  // ... |-> Copy_Off_To_Back();
+                            Assign_Auto_Function(Draw_Main_Combat_Screen, 1);
+                            Update_Combat_Enchantment_Icons();
+                            Draw_Combat_Background();  // ... |-> Copy_Off_To_Back();
                             Deactivate_Help_List();
-                            Set_Combat_Help_List();
+                            Set_Combat_Screen_Help_List();
                         }
                         else
                         {
-                            Switch_Active_Battle_Unit(battle_unit_idx);
+                            Set_Cur_Unit_To(battle_unit_idx);
                             Assign_Combat_Grids();
                         }
                         niu_combat_screen_dirty = ST_TRUE;
@@ -1992,20 +1825,20 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
                         Set_Mouse_List(1, mouse_list_default);
                         // ; byte-identical to the other branch
                         temp_movement_points = battle_units[battle_unit_idx].movement_points;
-                        battle_units[battle_unit_idx].movement_points = (int8_t)Battle_Unit_Moves2(battle_unit_idx);
+                        battle_units[battle_unit_idx].movement_points = (int8_t)Combat_Unit_Moves2(battle_unit_idx);
                         temp_unit_enchantments = _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments;
                         _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments = (_UNITS[battle_units[battle_unit_idx].unit_idx].enchantments | battle_units[battle_unit_idx].enchantments);
-                        memcpy(global_battle_unit, &battle_units[battle_unit_idx], sizeof(struct s_BATTLE_UNIT));
-                        Combat_Unit_Statistics_Window(61, 6, 89, 174, 117, 194, 2, battle_units[battle_unit_idx].unit_idx);
+                        Copy_Memory((uint8_t *)global_battle_unit, (uint8_t *)&battle_units[battle_unit_idx], sizeof(struct s_BATTLE_UNIT));
+                        Combat_Unit_Statistics_Popup(61, 6, 89, 174, 117, 194, uvt_Cmbt, battle_units[battle_unit_idx].unit_idx);
                         battle_units[battle_unit_idx].movement_points = temp_movement_points;
                         _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments = temp_unit_enchantments;
                         Allocate_Combat_Near_Buffers();
                         Assign_Combat_Grids();
-                        Assign_Auto_Function(Combat_Screen_Draw, 1);
-                        Update_Combat_Enchantments_Icon_And_Help();
-                        Combat_Compose_Background();  // ... |-> Copy_Off_To_Back();
+                        Assign_Auto_Function(Draw_Main_Combat_Screen, 1);
+                        Update_Combat_Enchantment_Icons();
+                        Draw_Combat_Background();  // ... |-> Copy_Off_To_Back();
                         Deactivate_Help_List();
-                        Set_Combat_Help_List();
+                        Set_Combat_Screen_Help_List();
                         niu_combat_screen_dirty = ST_TRUE;
                     }
                 }
@@ -2030,19 +1863,19 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
                     (
                         (battle_units[_active_battle_unit].mana >= 3)  /* OGBUG: units need at least 5 to cast anything */
                         ||
-                        (Battle_Unit_Has_Spell_Ability(_active_battle_unit) == ST_TRUE)
+                        (Combat_Unit_Has_Spell_Ability(_active_battle_unit) == ST_TRUE)
                         ||
                         (battle_units[_active_battle_unit].item_charges > 0)
                     )
                 )
                 {
-                    Combat_Cast_Spell_With_Caster(_active_battle_unit);
+                    Choose_Combat_Spell_Caster(_active_battle_unit);
                 }
                 else
                 {
                     if(m_wizard_cast_available == ST_TRUE)
                     {
-                        cast_status = Combat_Cast_Spell((CASTER_IDX_BASE + _current_player_idx), _combat_wx, _combat_wy, _combat_wp);
+                        cast_status = Cast_Combat_Spell((CASTER_IDX_BASE + _current_player_idx), _combat_wx, _combat_wy, _combat_wp);
                         switch(cast_status)
                         {
                             case 0:
@@ -2070,12 +1903,12 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
                     }
                 }
                 screen_changed = ST_TRUE;
-                Assign_Auto_Function(Combat_Screen_Draw, 1);
+                Assign_Auto_Function(Draw_Main_Combat_Screen, 1);
                 Assign_Combat_Grids();
-                Update_Combat_Enchantments_Icon_And_Help();  // ¿ because you may just cast a 'Combat Enchantment'
-                Combat_Compose_Background();  // ... |-> Copy_Off_To_Back();
+                Update_Combat_Enchantment_Icons();  // ¿ because you may just cast a 'Combat Enchantment'
+                Draw_Combat_Background();  // ... |-> Copy_Off_To_Back();
                 Deactivate_Help_List();
-                Set_Combat_Help_List();
+                Set_Combat_Screen_Help_List();
                 niu_combat_screen_dirty = ST_TRUE;
                 winner_player_idx = Check_For_Winner();  // ¿ because your spell may have just killed the last enemy unit ?
                 if(winner_player_idx != ST_UNDEFINED)
@@ -2097,7 +1930,7 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
                 _human_handle_immobile = ST_FALSE;
                 Play_Left_Click();
                 battle_units[_active_battle_unit].action = bua_Wait;
-                Next_Battle_Unit(_current_player_idx);
+                Next_Combat_Unit(_current_player_idx);
                 Assign_Combat_Grids();
                 niu_combat_screen_dirty = ST_TRUE;
             }
@@ -2115,14 +1948,14 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
                 _human_handle_immobile = ST_FALSE;
                 Play_Left_Click();
                 Deactivate_Help_List();
-                Combat_Information_Window();
+                Combat_Info_Popup();
                 Allocate_Combat_Near_Buffers();
-                Assign_Auto_Function(Combat_Screen_Draw, 1);
+                Assign_Auto_Function(Draw_Main_Combat_Screen, 1);
                 Assign_Combat_Grids();
-                Update_Combat_Enchantments_Icon_And_Help();
-                Combat_Compose_Background();  // ... |-> Copy_Off_To_Back();
+                Update_Combat_Enchantment_Icons();
+                Draw_Combat_Background();  // ... |-> Copy_Off_To_Back();
                 Deactivate_Help_List();
-                Set_Combat_Help_List();
+                Set_Combat_Screen_Help_List();
                 niu_combat_screen_dirty = ST_TRUE;
             }
         }
@@ -2133,17 +1966,13 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
             BEGIN:  Left-Click Done Button
         */
         {
-            if(
-                (input_field_idx == done_button_field)
-                ||
-                (input_field_idx == space_hotkey_field)
-            )
+            if((input_field_idx == done_button_field) || (input_field_idx == space_hotkey_field))
             {
                 _human_handle_immobile = ST_FALSE;
                 Play_Left_Click();
                 battle_units[_active_battle_unit].action = bua_Finished;
                 battle_units[_active_battle_unit].movement_points = 0;
-                Next_Battle_Unit(_current_player_idx);
+                Next_Combat_Unit(_current_player_idx);
                 Assign_Combat_Grids();
                 if(_human_out_of_moves == ST_TRUE)  // human player's turn is over
                 {
@@ -2169,20 +1998,20 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
             Play_Left_Click();
             Deactivate_Help_List();
             temp_movement_points = battle_units[_active_battle_unit].movement_points;
-            battle_units[_active_battle_unit].movement_points = (int8_t)Battle_Unit_Moves2(_active_battle_unit);
+            battle_units[_active_battle_unit].movement_points = (int8_t)Combat_Unit_Moves2(_active_battle_unit);
             temp_unit_enchantments = _UNITS[battle_units[_active_battle_unit].unit_idx].enchantments;
             _UNITS[battle_units[_active_battle_unit].unit_idx].enchantments = (_UNITS[battle_units[_active_battle_unit].unit_idx].enchantments | battle_units[_active_battle_unit].enchantments);
-            memcpy(global_battle_unit, &battle_units[_active_battle_unit], sizeof(struct s_BATTLE_UNIT));
-            Combat_Unit_Statistics_Window(61, 6, 89, 174, 117, 194, uvt_Cmbt, battle_units[_active_battle_unit].unit_idx);
+            Copy_Memory((uint8_t *)global_battle_unit, (uint8_t *)&battle_units[_active_battle_unit], sizeof(struct s_BATTLE_UNIT));
+            Combat_Unit_Statistics_Popup(61, 6, 89, 174, 117, 194, uvt_Cmbt, battle_units[_active_battle_unit].unit_idx);
             battle_units[_active_battle_unit].movement_points = (int8_t)temp_movement_points;
             _UNITS[battle_units[_active_battle_unit].unit_idx].enchantments = temp_unit_enchantments;
             Allocate_Combat_Near_Buffers();
             Assign_Combat_Grids();
-            Assign_Auto_Function(Combat_Screen_Draw, 1);
-            Combat_Compose_Background();  // ... |-> Copy_Off_To_Back();
-            Update_Combat_Enchantments_Icon_And_Help();
+            Assign_Auto_Function(Draw_Main_Combat_Screen, 1);
+            Draw_Combat_Background();  // ... |-> Copy_Off_To_Back();
+            Update_Combat_Enchantment_Icons();
             Deactivate_Help_List();
-            Set_Combat_Help_List();
+            Set_Combat_Screen_Help_List();
             niu_combat_screen_dirty = ST_TRUE;
         }
         /*
@@ -2234,7 +2063,7 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
             _human_out_of_moves = ST_FALSE;  // Where does this get used after this?
             Combat_Next_Turn();
             // maybe, sets _human_out_of_moves = ST_TRUE and/or _human_handle_immobile = ST_FALSE
-            Next_Battle_Unit(_current_player_idx);
+            Next_Combat_Unit(_current_player_idx);
             Assign_Combat_Grids();
             input_field_idx = ST_UNDEFINED;
             screen_changed = ST_TRUE;
@@ -2246,15 +2075,11 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
                 input_field_idx = 0;
             }
         }
-        if(
-            (leave_screen == ST_FALSE)
-            &&
-            (screen_changed == ST_FALSE)
-        )
+        if((leave_screen == ST_FALSE) && (screen_changed == ST_FALSE))
         {
-            Combat_Screen_Draw();
+            Draw_Main_Combat_Screen();
             Assign_Mouse_Images();
-            PageFlip_FX();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
         screen_changed = ST_FALSE;
@@ -2262,57 +2087,36 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
     Deactivate_Help_List();
     Clear_Palette_Changes(0, 255);
     Set_Palette_Changes(0, 223);
-    Calculate_Remap_Colors();
+    Update_Glass_Remap_Colors();
     Reset_Cycle_Palette_Color();
     Clear_Fields();
     Deactivate_Auto_Function();
     Set_Mouse_List(1, mouse_list_default);
-    Copy_On_To_Off_Page();
-    Copy_Off_To_Page4();
-    if(_computer_player_did_flee == ST_TRUE)
-    {
-        end_of_combat_message_type = csmt_EnemyFled;
-    }
-    else if(winner_player_idx == _current_player_idx)
-    {
-        end_of_combat_message_type = csmt_Victory;
-    }
-    else if(human_player_did_flee == ST_TRUE)
-    {
-        end_of_combat_message_type = csmt_PlayerFled;
-    }
-    else if(_combat_turn > 50)
-    {
-        end_of_combat_message_type = csmt_TurnLimit;
-    }
-    else
-    {
-        end_of_combat_message_type = csmt_Defeat;
-    }
-    Copy_Page4_To_Off();
+    Copy_On_To_Off();
+    Copy_Off_To_Back2();
+    if(_computer_player_did_flee == ST_TRUE) { end_of_combat_message_type = csmt_EnemyFled; }
+    else if(winner_player_idx == _current_player_idx) { end_of_combat_message_type = csmt_Victory; }
+    else if(human_player_did_flee == ST_TRUE) { end_of_combat_message_type = csmt_PlayerFled; }
+    else if(_combat_turn > 50) { end_of_combat_message_type = csmt_TurnLimit; }
+    else { end_of_combat_message_type = csmt_Defeat; }
+    Copy_Back2_To_Off();
     Copy_Off_To_Back();
     Stop_All_Sounds();
 #ifdef STU_DEBUG
     DBG_Snapshot_Battle_Units();
 #endif
-    Combat_Cache_Read();        // reloads World_Data
+    Restore_World_Data();        // reloads World_Data
     Cache_Graphics_Overland();  // reloads g_graphics_cache_seg
 #ifdef STU_DEBUG
-    DBG_Compare_Battle_Units("after Combat_Cache_Read + Cache_Graphics_Overland");
+    DBG_Compare_Battle_Units("after Restore_World_Data + Cache_Graphics_Overland");
 #endif
     Mark_Time();
     Release_Time(1);
     Play_Background_Music();
     End_Of_Combat(winner_player_idx, item_count, item_list, end_of_combat_message_type);
     // ~ Strategic_Combat()
-    if(winner_player_idx == _combat_attacker_player)
-    {
-        did_win = ST_TRUE;
-    }
-    else
-    {
-        did_win = ST_FALSE;
-    }
+    if(winner_player_idx == _combat_attacker_player) { did_win = ST_TRUE; }
+    else { did_win = ST_FALSE; }
     return did_win;
 }
 
@@ -2324,12 +2128,13 @@ int16_t Combat_Screen(int16_t combat_attacker_player_idx, int16_t combat_defende
 */
 
 // WZD o091p01
-void NIU_Battle_Unit_Load_Figure_Pictures(int16_t battle_unit_idx)
+/* OGBUG: dead code -- no caller */
+void Load_Combat_Unit_Figures(int16_t battle_unit_idx)
 {
     int16_t unit_type = 0;
     int16_t bufpi = 0;
     unit_type = _UNITS[battle_units[battle_unit_idx].unit_idx].type;
-    bufpi = Combat_Figure_Load(unit_type, battle_unit_idx);
+    bufpi = Load_Combat_Figure(unit_type, battle_unit_idx);
     battle_units[battle_unit_idx].bufpi = bufpi;
 }
 
@@ -2339,9 +2144,9 @@ void NIU_Battle_Unit_Load_Figure_Pictures(int16_t battle_unit_idx)
 
     increments _combat_turn  [MoO2: incremented at end of Tactical_Combat_()]
 
-    calls Battle_Unit_Regular_Stats() on all battle units
-    then, manually sets movement_points via Battle_Unit_Moves2()
-    PS. Battle_Unit_Regular_Stats() does battle_unit->movement_points = Unit_Moves2(unit_idx);
+    calls Calc_Combat_Unit_Stats() on all battle units
+    then, manually sets movement_points via Combat_Unit_Moves2()
+    PS. Calc_Combat_Unit_Stats() does battle_unit->movement_points = Unit_Moves2(unit_idx);
 
     MoO2
     End_Of_Turn_Bookeeping_()
@@ -2363,22 +2168,10 @@ void Begin_Combat_Turn(void)
         BEGIN:  apply spell effects per-turn/on-going
     */
     Apply_Mana_Leak();
-    if(combat_enchantments[CALL_LIGHTNING_ATTKR] != 0)
-    {
-        Apply_Call_Lightning(_combat_attacker_player);
-    }
-    if(combat_enchantments[CALL_LIGHTNING_DFNDR] != 0)
-    {
-        Apply_Call_Lightning(_combat_defender_player);
-    }
-    if(combat_enchantments[WRACK_ATTKR] != 0)
-    {
-        Apply_Wrack(_combat_attacker_player);
-    }
-    if(combat_enchantments[WRACK_DFNDR] != 0)
-    {
-        Apply_Wrack(_combat_defender_player);
-    }
+    if(combat_enchantments[CALL_LIGHTNING_ATTKR] != 0) { Apply_Call_Lightning(_combat_attacker_player); }
+    if(combat_enchantments[CALL_LIGHTNING_DFNDR] != 0) { Apply_Call_Lightning(_combat_defender_player); }
+    if(combat_enchantments[WRACK_ATTKR] != 0) { Apply_Wrack(_combat_attacker_player); }
+    if(combat_enchantments[WRACK_DFNDR] != 0) { Apply_Wrack(_combat_defender_player); }
     /*
         BEGIN: Magic Vortex
     */
@@ -2389,18 +2182,15 @@ void Begin_Combat_Turn(void)
         END: Magic Vortex
     */
     Calc_Battlefield_Bonuses(_combat_structure);
-    Add_City_Damage_From_Battle_Units_Within();
+    Add_City_Damage_From_Combat_Units_Within();
     for(itr = 0; itr < _combat_total_unit_count; itr++)
     {
         battle_units[itr].Suppression = 0;
-        if(battle_units[itr].status != bus_Active)
-        {
-            continue;
-        }
-        // ¿ Why not Load_Battle_Unit() |-> Battle_Unit_Regular_Stats() ?
-        Battle_Unit_Regular_Stats(&battle_units[itr]);
-        Battle_Unit_Special_Stats(&battle_units[itr]);
-        battle_units[itr].movement_points = (int8_t)Battle_Unit_Moves2(itr);  // ¿ manually fix-up the value set in Battle_Unit_Regular_Stats() ?
+        if(battle_units[itr].status != bus_Active) { continue; }
+        // ¿ Why not Load_Combat_Unit() |-> Calc_Combat_Unit_Stats() ?
+        Calc_Combat_Unit_Stats(&battle_units[itr]);
+        Calc_Combat_Unit_Special_Stats(&battle_units[itr]);
+        battle_units[itr].movement_points = (int8_t)Combat_Unit_Moves2(itr);  // ¿ manually fix-up the value set in Calc_Combat_Unit_Stats() ?
         battle_units[itr].action = bus_Active;
         /* OGBUG  no Death Immunity (or any immunity) test: Undead and Death creatures must resist Terror like any unit, and Combat_Effective_Resistance() gives Death Immunity no bonus (only Magic Immunity's +30) */
         if(
@@ -2417,7 +2207,7 @@ void Begin_Combat_Turn(void)
             )
         )
         {
-            /* OGBUG  _battlefield_resistall[] (Prayermaster / Resistance To All / Holy Bonus) is already added to the unit's resist by Battle_Unit_Special_Stats() above, so the aura is counted twice against Terror */
+            /* OGBUG  _battlefield_resistall[] (Prayermaster / Resistance To All / Holy Bonus) is already added to the unit's resist by Calc_Combat_Unit_Special_Stats() above, so the aura is counted twice against Terror */
             resist_fails = Combat_Resistance_Check(battle_units[itr], (_battlefield_resistall[battle_units[itr].controller_idx] + 1), spell_data_table[spl_Terror].magic_realm);
             if(resist_fails > 0)
             {
@@ -2439,28 +2229,16 @@ void Begin_Combat_Turn(void)
             )
         )
         {
-            if(battle_units[itr].movement_points > 0)
-            {
-                battle_units[itr].movement_points -= 2;
-            }
-            if(battle_units[itr].movement_points < 1)
-            {
-                battle_units[itr].movement_points = 0;
-            }
+            if(battle_units[itr].movement_points > 0) { battle_units[itr].movement_points -= 2; }
+            if(battle_units[itr].movement_points < 1) { battle_units[itr].movement_points = 0; }
         }
         if(battle_units[itr].Web_HP > 0)
         {
             /* OGBUG  the missile class (bows, slings: ranged_type / 10 == rag_Missile) attacks the web with max(melee, ranged), magical ranged attacks (rag_Magic) only with melee */
             if((battle_units[itr].ranged_type / 10) == rag_Missile)
             {
-                if(battle_units[itr].melee > battle_units[itr].ranged)
-                {
-                    resist_fails = battle_units[itr].melee;
-                }
-                else
-                {
-                    resist_fails = battle_units[itr].ranged;
-                }
+                if(battle_units[itr].melee > battle_units[itr].ranged) { resist_fails = battle_units[itr].melee; }
+                else { resist_fails = battle_units[itr].ranged; }
             }
             else if(battle_units[itr].ranged_type > srat_Thrown)
             {
@@ -2471,16 +2249,6 @@ void Begin_Combat_Turn(void)
                 resist_fails = battle_units[itr].melee;
             }
             battle_units[itr].Web_HP -= resist_fails;
-            // if(battle_units[itr].Web_HP > 0)
-            // {
-            //     battle_units[itr].action = bua_Finished;
-            //     battle_units[itr].movement_points = 0;
-            // }
-            // else
-            // {
-            //     battle_units[itr].Web_HP = 0;
-            // }
-            /* CLAUDE */  /* REBUG */  /* asm loc_77543: cmp Web_HP, 0 / jg loc_77592 - the fall-through is Web_HP = 0 */
             if(battle_units[itr].Web_HP <= 0)
             {
                 battle_units[itr].Web_HP = 0;
@@ -2501,7 +2269,7 @@ void Begin_Combat_Turn(void)
 
                 "Every turn the confused unit randomly does one of the following: stand around and do nothing while looking foolish and confused, move randomly, attack allies, or attack enemies."
         */
-        /* OGBUG: resets the state without ever returning control of the unit to its previous owner; ¿ NOBUG  pretty sure this is covered by having called Battle_Unit_Regular_Stats() to (re-)initialize the battle unit ? */
+        /* OGBUG: resets the state without ever returning control of the unit to its previous owner; ¿ NOBUG  pretty sure this is covered by having called Calc_Combat_Unit_Stats() to (re-)initialize the battle unit ? */
         battle_units[itr].confusion_state = 0;
         if((battle_units[itr].combat_effects & bue_Confusion) != 0)
         {
@@ -2511,10 +2279,7 @@ void Begin_Combat_Turn(void)
                 battle_units[itr].action = bua_Finished;
                 battle_units[itr].movement_points = 0;
             }
-            if(resist_fails == 2)
-            {
-                battle_units[itr].confusion_state = 1;
-            }
+            if(resist_fails == 2) { battle_units[itr].confusion_state = 1; }
             if(resist_fails == 3)
             {
                 battle_units[itr].confusion_state = 2;
@@ -2545,10 +2310,7 @@ void Begin_Combat_Turn(void)
         )
         {
             // ¿ ; conflicting condition - will never jump ?
-            if(battle_units[itr].status == bus_Active)
-            {
-                Battle_Unit_Heal(itr, 1, 0);
-            }
+            if(battle_units[itr].status == bus_Active) { Heal_Combat_Unit(itr, 1, 0); }
         }
         /*
             END:  Regeneration
@@ -2564,30 +2326,27 @@ void Set_Movement_Cost_Map(int16_t battle_unit_idx)
     int16_t instant_movement_mode = 0;
     int16_t itr_y = 0;
     int16_t itr_x = 0;
-    battle_unit_movement_mode = Battle_Unit_Movement_Mode(battle_unit_idx);
-    instant_movement_mode = Battle_Unit_Instant_Movement_Mode(battle_unit_idx);
-    if(instant_movement_mode > 0)
-    {
-        battle_unit_movement_mode = instant_movement_mode;
-    }
+    battle_unit_movement_mode = Combat_Unit_Movement_Mode(battle_unit_idx);
+    instant_movement_mode = Combat_Unit_Instant_Movement_Mode(battle_unit_idx);
+    if(instant_movement_mode > 0) { battle_unit_movement_mode = instant_movement_mode; }
     switch(battle_unit_movement_mode)
     {
         case bumm_Ground0:
         case bumm_Ground1:
         {
-            memcpy(_cmbt_movepath_cost_map, &battlefield->MoveCost_Ground[0], COMBAT_GRID_CELL_COUNT);
+            Copy_Memory((uint8_t *)_cmbt_movepath_cost_map, (uint8_t *)&battlefield->MoveCost_Ground[0], COMBAT_GRID_CELL_COUNT);
         } break;
         case bumm_Flight:
         {
-            memcpy(_cmbt_movepath_cost_map, &battlefield->MoveCost_Teleport[0], COMBAT_GRID_CELL_COUNT);
+            Copy_Memory((uint8_t *)_cmbt_movepath_cost_map, (uint8_t *)&battlefield->MoveCost_Teleport[0], COMBAT_GRID_CELL_COUNT);
         } break;
         case bumm_Ground3:
         {
-            memcpy(_cmbt_movepath_cost_map, &battlefield->MoveCost_Ground2[0], COMBAT_GRID_CELL_COUNT);  /* OGBUG: unreachable */
+            Copy_Memory((uint8_t *)_cmbt_movepath_cost_map, (uint8_t *)&battlefield->MoveCost_Ground2[0], COMBAT_GRID_CELL_COUNT); /* OGBUG: unreachable */
         } break;
         case bumm_Sailing:
         {
-            memcpy(_cmbt_movepath_cost_map, &battlefield->MoveCost_Sailing[0], COMBAT_GRID_CELL_COUNT);
+            Copy_Memory((uint8_t *)_cmbt_movepath_cost_map, (uint8_t *)&battlefield->MoveCost_Sailing[0], COMBAT_GRID_CELL_COUNT);
         } break;
         case bumm_Swimming:
         {
@@ -2609,7 +2368,7 @@ void Set_Movement_Cost_Map(int16_t battle_unit_idx)
         case bumm_Teleport:
         case bumm_Tunnel:
         {
-            memcpy(_cmbt_movepath_cost_map, &battlefield->MoveCost_Teleport[0], COMBAT_GRID_CELL_COUNT);
+            Copy_Memory((uint8_t *)_cmbt_movepath_cost_map, (uint8_t *)&battlefield->MoveCost_Teleport[0], COMBAT_GRID_CELL_COUNT);
         } break;
     }
 }
@@ -2618,9 +2377,9 @@ void Set_Movement_Cost_Map(int16_t battle_unit_idx)
 // WZD o091p04
 /*
 ~ Combat.c   Auto_Move_Unit()
-~ MainScr.c  Move_Units_Draw()
+~ MainScr.c  Draw_Unit_Movement()
 */
-void Move_Battle_Unit(int16_t battle_unit_idx, int16_t target_cgx, int16_t target_cgy)
+void Move_Combat_Unit(int16_t battle_unit_idx, int16_t target_cgx, int16_t target_cgy)
 {
     SAMB_ptr move_sound_seg = 0;
     int16_t has_instant_movement_mode = 0;
@@ -2640,59 +2399,45 @@ void Move_Battle_Unit(int16_t battle_unit_idx, int16_t target_cgx, int16_t targe
     {
         if(battle_units[itr].status == bus_Active)
         {
-            _cmbt_movepath_cost_map[((battle_units[itr].cgy * COMBAT_GRID_WIDTH) + battle_units[itr].cgx)] = INF;  /* ¿ occupied ? */
+            _cmbt_movepath_cost_map[((battle_units[itr].cgy * COMBAT_GRID_WIDTH) + battle_units[itr].cgx)] = INF;  /* blocked: occupied by a unit */
         }
     }
     for(itr = 0; itr < _vortex_count; itr++)
     {
-        _cmbt_movepath_cost_map[((_vortexes[itr].cgy * COMBAT_GRID_WIDTH) + _vortexes[itr].cgx)] = INF;  /* ¿ occupied ? */
+        _cmbt_movepath_cost_map[((_vortexes[itr].cgy * COMBAT_GRID_WIDTH) + _vortexes[itr].cgx)] = INF;  /* blocked: occupied by a vortex */
     }
     /* OGBUG: outposts and cities don't have anything on that square either; same as in Assign_Combat_Grids() */
-    if(battlefield->center_square_structure != CS_None)
-    {
-        _cmbt_movepath_cost_map[COMBAT_STRUCTURE_IDX] = INF;
-    }
-    if(
-        (battlefield->walled == ST_TRUE)
-        ||
-        (battlefield->city_enchantments[FLYING_FORTRESS] > 0)
-    )
+    if(battlefield->center_square_structure != CS_None) { _cmbt_movepath_cost_map[COMBAT_STRUCTURE_IDX] = INF; }
+    if((battlefield->walled == ST_TRUE) || (battlefield->city_enchantments[FLYING_FORTRESS] > 0))
     {
         Update_Move_Map_City_Area_Restrictions(battle_unit_idx);
     }
     has_instant_movement_mode = ST_FALSE;
-    instant_movement_mode = Battle_Unit_Instant_Movement_Mode(battle_unit_idx);
-    if(
-        (instant_movement_mode == bumm_Teleport)
-        ||
-        (instant_movement_mode == bumm_Tunnel)
-    )
+    instant_movement_mode = Combat_Unit_Instant_Movement_Mode(battle_unit_idx);
+    if((instant_movement_mode == bumm_Teleport) || (instant_movement_mode == bumm_Tunnel))
     {
         movement_path_grid_cell_count = 0;
         has_instant_movement_mode = ST_TRUE;
     }
     else
     {
-        Combat_Move_Path_Find(battle_units[battle_unit_idx].cgx, battle_units[battle_unit_idx].cgy, target_cgx, target_cgy);
-        if(movement_path_grid_cell_count == 0)
-        {
-            return;
-        }
+        Find_Combat_Move_Path(battle_units[battle_unit_idx].cgx, battle_units[battle_unit_idx].cgy, target_cgx, target_cgy);
+        if(movement_path_grid_cell_count == 0) { return; }
     }
     origin_x = battle_units[battle_unit_idx].cgx;
     origin_y = battle_units[battle_unit_idx].cgy;
     uu_combat_movement_variable = 0;  // ; cleared before movement, never used for anything
     battle_units[battle_unit_idx].mid_move = ST_TRUE;
-    move_sound_seg = Get_Battle_Unit_Move_Sound_Buffer(battle_unit_idx);
+    move_sound_seg = Get_Combat_Unit_Move_Sound_Buffer(battle_unit_idx);
     if(has_instant_movement_mode != ST_FALSE)
     {
         if(instant_movement_mode == bumm_Teleport)
         {
-            Battle_Unit_Teleport(battle_unit_idx, target_cgx, target_cgy);
+            Combat_Unit_Teleport(battle_unit_idx, target_cgx, target_cgy);
         }
         else  /* instant_movement_mode == bumm_Tunnel */
         {
-            Battle_Unit_Tunnel(battle_unit_idx, target_cgx, target_cgy);
+            Combat_Unit_Tunnel(battle_unit_idx, target_cgx, target_cgy);
         }
     }
     else
@@ -2703,36 +2448,27 @@ void Move_Battle_Unit(int16_t battle_unit_idx, int16_t target_cgx, int16_t targe
         {
             battle_units[battle_unit_idx].target_cgx = _cmbt_mvpth_x[move_step_index];
             battle_units[battle_unit_idx].target_cgy = _cmbt_mvpth_y[move_step_index];
-            if(magic_set.sound_effects == ST_TRUE)
-            {
-                Play_Sound(move_sound_seg);
-            }
+            if(magic_set.sound_effects == ST_TRUE) { Play_Sound(move_sound_seg); }
             if(magic_set.movement_animations == ST_TRUE)
             {
                 for(itr = 0; itr < MOVE_ANIM_CNT; itr++)
                 {
                     /* HACK  pacing */  Mark_Time();
                     battle_units[battle_unit_idx].move_anim_ctr += 1;
-                    Combat_Screen_Draw();
-                    PageFlip_FX();
+                    Draw_Main_Combat_Screen();
+                    Toggle_Pages_Effect();
                     /* HACK  pacing */  Release_Time(1);
                 }
             }
             else
             {
                 battle_units[battle_unit_idx].move_anim_ctr = MOVE_ANIM_MAX;
-                Combat_Screen_Draw();
-                PageFlip_FX();
+                Draw_Main_Combat_Screen();
+                Toggle_Pages_Effect();
             }
-            if(magic_set.sound_effects == ST_TRUE)
-            {
-                Play_Sound(sound_silent_seg);
-            }
+            if(magic_set.sound_effects == ST_TRUE) { Play_Sound(sound_silent_seg); }
             Check_Wall_Of_Fire_Attack(battle_unit_idx);
-            if(battle_units[battle_unit_idx].status != bus_Active)
-            {
-                break;
-            }
+            if(battle_units[battle_unit_idx].status != bus_Active) { break; }
             battle_units[battle_unit_idx].move_anim_ctr = 0;
             battle_units[battle_unit_idx].cgx = _cmbt_mvpth_x[move_step_index];
             battle_units[battle_unit_idx].cgy = _cmbt_mvpth_y[move_step_index];
@@ -2756,14 +2492,8 @@ void Move_Battle_Unit(int16_t battle_unit_idx, int16_t target_cgx, int16_t targe
     facing_diff_y = (last_facing_y - origin_y);
     if(has_instant_movement_mode != ST_FALSE)
     {
-        if(battle_units[battle_unit_idx].movement_points > 2)
-        {
-            battle_units[battle_unit_idx].movement_points -= 2;
-        }
-        else
-        {
-            battle_units[battle_unit_idx].movement_points = 0;
-        }
+        if(battle_units[battle_unit_idx].movement_points > 2) { battle_units[battle_unit_idx].movement_points -= 2; }
+        else { battle_units[battle_unit_idx].movement_points = 0; }
     }
     else
     {
@@ -2778,7 +2508,7 @@ void Move_Battle_Unit(int16_t battle_unit_idx, int16_t target_cgx, int16_t targe
 
 
 // WZD o091p05
-void Switch_Active_Battle_Unit(int16_t battle_unit_idx)
+void Set_Cur_Unit_To(int16_t battle_unit_idx)
 {
     battle_units[_active_battle_unit].mid_move = ST_FALSE;
     _active_battle_unit = battle_unit_idx;
@@ -2786,7 +2516,7 @@ void Switch_Active_Battle_Unit(int16_t battle_unit_idx)
 
 
 // WZD o091p06
-void Battle_Unit_Action(int16_t acting_battle_unit_idx, int16_t cgx, int16_t cgy)
+void Combat_Unit_Action(int16_t acting_battle_unit_idx, int16_t cgx, int16_t cgy)
 {
     int16_t battle_unit_idx = 0;
     int16_t combat_grid_target = 0;
@@ -2801,19 +2531,10 @@ void Battle_Unit_Action(int16_t acting_battle_unit_idx, int16_t cgx, int16_t cgy
     combat_grid_target = g_combat_grid_action_map[cgy][cgx];
     if(combat_grid_target != 99)
     {
-        if(combat_grid_target < 0)
-        {
-            goto loc_MoveCheck;
-        }
+        if(combat_grid_target < 0) { goto loc_MoveCheck; }
         /* If target is a unit, check if it's an active enemy */
-        if(battle_units[combat_grid_target].controller_idx == battle_units[battle_unit_idx].controller_idx)
-        {
-            goto loc_MoveCheck;
-        }
-        if(battle_units[combat_grid_target].status != bus_Active)
-        {
-            goto loc_MoveCheck;
-        }
+        if(battle_units[combat_grid_target].controller_idx == battle_units[battle_unit_idx].controller_idx) { goto loc_MoveCheck; }
+        if(battle_units[combat_grid_target].status != bus_Active) { goto loc_MoveCheck; }
     }
     /* Target is either a wall (99) or an active enemy unit */
     if(combat_grid_target == 99)
@@ -2830,37 +2551,34 @@ void Battle_Unit_Action(int16_t acting_battle_unit_idx, int16_t cgx, int16_t cgy
     delta_x = abs(target_cgx - battle_units[battle_unit_idx].cgx);
     delta_y = abs(target_cgy - battle_units[battle_unit_idx].cgy);
     niu_local_variable = -2;
-    if(battle_units[battle_unit_idx].movement_points <= 0)
-    {
-        return;
-    }
+    if(battle_units[battle_unit_idx].movement_points <= 0) { return; }
     if(combat_grid_target == 99)
     {
         /* Wall/Object attack logic */
         if(delta_x <= 1 && delta_y <= 1)
         {
-            Battle_Unit_Attack(battle_unit_idx, combat_grid_target, target_cgx, target_cgy);
+            Combat_Unit_Attack(battle_unit_idx, combat_grid_target, target_cgx, target_cgy);
         }
         else
         {
             ranged_group = battle_units[battle_unit_idx].ranged_type / 10;
             if(ranged_group == rag_Boulder || ranged_group == rag_Missile || ranged_group == rag_Magic)
             {
-                Battle_Unit_Attack(battle_unit_idx, combat_grid_target, target_cgx, target_cgy);
+                Combat_Unit_Attack(battle_unit_idx, combat_grid_target, target_cgx, target_cgy);
             }
         }
     }
     else
     {
         /* Enemy unit interaction logic */
-        if(Check_Attack_Melee(battle_unit_idx, combat_grid_target) == ST_TRUE)
+        if(Combat_Unit_Can_Melee(battle_unit_idx, combat_grid_target) == ST_TRUE)
         {
             if(delta_x <= 1 && delta_y <= 1)
             {
                 /* Adjacent melee check (includes flight/wall physics) */
-                if(Check_Attack_Melee_City_Wall(battle_unit_idx, combat_grid_target) == ST_TRUE)
+                if(Melee_Wall_Check(battle_unit_idx, combat_grid_target) == ST_TRUE)
                 {
-                    Battle_Unit_Attack(battle_unit_idx, combat_grid_target, target_cgx, target_cgy);
+                    Combat_Unit_Attack(battle_unit_idx, combat_grid_target, target_cgx, target_cgy);
                 }
                 else
                 {
@@ -2868,7 +2586,7 @@ void Battle_Unit_Action(int16_t acting_battle_unit_idx, int16_t cgx, int16_t cgy
                     ranged_group = battle_units[battle_unit_idx].ranged_type / 10;
                     if(ranged_group == rag_Boulder || ranged_group == rag_Missile || ranged_group == rag_Magic)
                     {
-                        Battle_Unit_Attack(battle_unit_idx, combat_grid_target, target_cgx, target_cgy);
+                        Combat_Unit_Attack(battle_unit_idx, combat_grid_target, target_cgx, target_cgy);
                     }
                 }
             }
@@ -2878,7 +2596,7 @@ void Battle_Unit_Action(int16_t acting_battle_unit_idx, int16_t cgx, int16_t cgy
                 ranged_group = battle_units[battle_unit_idx].ranged_type / 10;
                 if(ranged_group == rag_Boulder || ranged_group == rag_Missile || ranged_group == rag_Magic)
                 {
-                    Battle_Unit_Attack(battle_unit_idx, combat_grid_target, target_cgx, target_cgy);
+                    Combat_Unit_Attack(battle_unit_idx, combat_grid_target, target_cgx, target_cgy);
                 }
             }
         }
@@ -2888,10 +2606,7 @@ loc_MoveCheck:
     /* Move logic for empty squares */
     if(combat_grid_target == -1)
     {
-        if(battle_units[battle_unit_idx].movement_points > 0)
-        {
-            Move_Battle_Unit(battle_unit_idx, cgx, cgy);
-        }
+        if(battle_units[battle_unit_idx].movement_points > 0) { Move_Combat_Unit(battle_unit_idx, cgx, cgy); }
     }
     return;
 }
@@ -2925,11 +2640,8 @@ void Assign_Combat_Grids(void)
         _cmbt_movepath_cost_map[((_vortexes[itr].cgy * COMBAT_GRID_WIDTH) + _vortexes[itr].cgx)] = INF;
     }
     /* OGBUG: cities don't have anything on that square either */
-    if(battlefield->center_square_structure != CS_None)
-    {
-        _cmbt_movepath_cost_map[COMBAT_STRUCTURE_IDX] = INF;
-    }
-    /* same as in Move_Battle_Unit() */
+    if(battlefield->center_square_structure != CS_None) { _cmbt_movepath_cost_map[COMBAT_STRUCTURE_IDX] = INF; }
+    /* same as in Move_Combat_Unit() */
     if((battlefield->walled == ST_TRUE) || (battlefield->city_enchantments[FLYING_FORTRESS] > 0))
     {
         Update_Move_Map_City_Area_Restrictions(_active_battle_unit);
@@ -2938,15 +2650,8 @@ void Assign_Combat_Grids(void)
     NOTE: nothing else touches _cmbt_movepath_cost_map[]
 */
     has_instant_movement_mode = ST_FALSE;
-    instant_movement_mode = Battle_Unit_Instant_Movement_Mode(_active_battle_unit);
-    if(
-        (instant_movement_mode == 6)
-        ||
-        (instant_movement_mode == 7)
-    )
-    {
-        has_instant_movement_mode = ST_TRUE;
-    }
+    instant_movement_mode = Combat_Unit_Instant_Movement_Mode(_active_battle_unit);
+    if((instant_movement_mode == 6) || (instant_movement_mode == 7)) { has_instant_movement_mode = ST_TRUE; }
     moves2 = battle_units[_active_battle_unit].movement_points;
     uu_max_moves2 = Unit_Moves2(battle_units[_active_battle_unit].unit_idx);
     uu_cgx = battle_units[_active_battle_unit].cgx;
@@ -2958,7 +2663,7 @@ void Assign_Combat_Grids(void)
             g_combat_grid_action_map[itr_y][itr_x] = COMBAT_CELL_NO_ACTION;
         }
     }
-    /* tested for in Battle_Unit_Action() */
+    /* tested for in Combat_Unit_Action() */
     if(
         (battlefield->walled == ST_TRUE)
         &&
@@ -2971,10 +2676,7 @@ void Assign_Combat_Grids(void)
         {
             for(itr_x = 0; itr_x < COMBAT_GRID_WIDTH; itr_x++ )
             {
-                if(Combat_Grid_Cell_Has_City_Wall(itr_x, itr_y) == ST_TRUE)
-                {
-                    g_combat_grid_action_map[itr_y][itr_x] = COMBAT_CELL_CITY_WALL;
-                }
+                if(Combat_Grid_Cell_Has_City_Wall(itr_x, itr_y) == ST_TRUE) { g_combat_grid_action_map[itr_y][itr_x] = COMBAT_CELL_CITY_WALL; }
             }
         }
     }
@@ -3002,13 +2704,10 @@ void Assign_Combat_Grids(void)
     }
     else
     {
-        if(battle_units[_active_battle_unit].movement_points > 0)
-        {
-            useable_moves2 = 20;
-        }
+        if(battle_units[_active_battle_unit].movement_points > 0) { useable_moves2 = 20; }
     }
     uu_count_of_reachable_cells = 0;
-    Combat_Move_Path_Valid(battle_units[_active_battle_unit].cgx, battle_units[_active_battle_unit].cgy, useable_moves2);
+    Set_Legal_Moves(battle_units[_active_battle_unit].cgx, battle_units[_active_battle_unit].cgy, useable_moves2);
     for(itr_y = 0; itr_y < COMBAT_GRID_HEIGHT; itr_y++)
     {
         cgy_offset = (itr_y * COMBAT_GRID_WIDTH);
@@ -3047,31 +2746,18 @@ int16_t Target_Is_Visible(int16_t battle_unit_idx)
     is_visible = ST_TRUE;
     bu_ptr = &battle_units[battle_unit_idx];
     /* Check for Invisibility enchantment or innate Invisibility ability */
-    if(
-        ((enchantments & UE_INVISIBILITY) == 0)
-        &&
-        ((bu_ptr->Abilities & UA_INVISIBILITY) == 0)
-    )
-    {
-        return ST_TRUE;
-    }
+    if(((enchantments & UE_INVISIBILITY) == 0) && ((bu_ptr->Abilities & UA_INVISIBILITY) == 0)) { return ST_TRUE; }
     /* Unit is invisible; check if it can be detected */
     is_visible = ST_FALSE;;
     /* If owner is the defender, check if attacker has True Sight (sees illusions) */
     if(player_idx == _combat_defender_player)
     {
-        if(_attacker_sees_illusions == ST_TRUE)
-        {
-            is_visible = ST_TRUE;
-        }
+        if(_attacker_sees_illusions == ST_TRUE) { is_visible = ST_TRUE; }
     }
     /* If owner is the attacker, check if defender has True Sight (sees illusions) */
     if(player_idx == _combat_attacker_player)
     {
-        if(_defender_sees_illusions == ST_TRUE)
-        {
-            is_visible = ST_TRUE;
-        }
+        if(_defender_sees_illusions == ST_TRUE) { is_visible = ST_TRUE; }
     }
     /* If not seen by True Sight, check for proximity detection (adjacent units) */
     if(is_visible == ST_FALSE)
@@ -3084,12 +2770,9 @@ int16_t Target_Is_Visible(int16_t battle_unit_idx)
             {
                 if(bu_ptr->controller_idx != player_idx)
                 {
-                    distance = Range_To_Battle_Unit(battle_unit_idx, other_battle_unit_idx);
+                    distance = Range_To_Unit(battle_unit_idx, other_battle_unit_idx);
                     /* If an enemy is adjacent (distance < 2), the unit is detected */
-                    if(distance < 2)
-                    {
-                        is_visible = ST_TRUE;
-                    }
+                    if(distance < 2) { is_visible = ST_TRUE; }
                 }
             }
         }
@@ -3099,13 +2782,10 @@ int16_t Target_Is_Visible(int16_t battle_unit_idx)
 
 
 // WZD o091p09
-void Add_City_Damage_From_Battle_Units_Within(void)
+void Add_City_Damage_From_Combat_Units_Within(void)
 {
     int16_t battle_unit_idx = 0;
-    if(_combat_environ != cnv_Enemy_City)
-    {
-        return;
-    }
+    if(_combat_environ != cnv_Enemy_City) { return; }
     for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
     {
         if(
@@ -3113,7 +2793,7 @@ void Add_City_Damage_From_Battle_Units_Within(void)
             &&
             (battle_units[battle_unit_idx].controller_idx == _combat_attacker_player)
             &&
-            (Battle_Unit_Is_Within_City(battle_unit_idx) == ST_TRUE)
+            (Combat_Unit_Is_Within_City(battle_unit_idx) == ST_TRUE)
         )
         {
             _combat_city_damage += 1;
@@ -3123,20 +2803,11 @@ void Add_City_Damage_From_Battle_Units_Within(void)
 
 
 // WZD o091p10
-int16_t Battle_Unit_Instant_Movement_Mode(int16_t battle_unit_idx)
+int16_t Combat_Unit_Instant_Movement_Mode(int16_t battle_unit_idx)
 {
-    if((battle_units[battle_unit_idx].Move_Flags & MV_TELEPORT) != 0)
-    {
-        return bumm_Teleport;
-    }
-    else if((battle_units[battle_unit_idx].Move_Flags & MV_MERGING) != 0)
-    {
-        return bumm_Tunnel;
-    }
-    else
-    {
-        return bumm_Ground0;
-    }
+    if((battle_units[battle_unit_idx].Move_Flags & MV_TELEPORT) != 0) { return bumm_Teleport; }
+    else if((battle_units[battle_unit_idx].Move_Flags & MV_MERGING) != 0) { return bumm_Tunnel; }
+    else { return bumm_Ground0; }
 }
 
 
@@ -3223,7 +2894,7 @@ int16_t Combat(int16_t attacker_player_idx, int16_t defender_player_idx, int16_t
         } break;
         case 1:  // Stack vs. City
         {
-            _players[NEUTRAL_PLAYER_IDX].banner_id = BNR_Brown;
+            _players[NEUTRAL_PLAYER_IDX].banner_id = bc_Brown;
             _combat_wx = _CITIES[_combat_environ_idx].wx;
             _combat_wy = _CITIES[_combat_environ_idx].wy;
             _combat_wp = _CITIES[_combat_environ_idx].wp;
@@ -3243,8 +2914,8 @@ int16_t Combat(int16_t attacker_player_idx, int16_t defender_player_idx, int16_t
         } break;
         case 5:  // Stack vs. Lair
         {
-            _players[NEUTRAL_PLAYER_IDX].banner_id = BNR_Brown;
-            Lair_Make_Guardians(_combat_environ_idx);
+            _players[NEUTRAL_PLAYER_IDX].banner_id = bc_Brown;
+            Make_Lair_Guardians(_combat_environ_idx);
             _combat_wx = _LAIRS[_combat_environ_idx].wx;
             _combat_wy = _LAIRS[_combat_environ_idx].wy;
             _combat_wp = _LAIRS[_combat_environ_idx].wp;
@@ -3273,20 +2944,13 @@ int16_t Combat(int16_t attacker_player_idx, int16_t defender_player_idx, int16_t
                 stu_strcpy(GUI_NearMsgString, cnst_TreatyAtk_Msg1);  // "You have a treaty with "
                 stu_strcat(GUI_NearMsgString, _players[combat_defender_player_idx].name);
                 stu_strcat(GUI_NearMsgString, cnst_TreatyAtk_Msg2);  // ".  Do you still wish to attack?"
-                // if(Confirmation_Box(GUI_NearMsgString) != ST_FALSE)
-                // {
-                /* CLAUDE */  /* REBUG */  /* asm 7D73C: or ax, ax / jnz loc_7D78C - the fall-through is the goto, then a jmp over the relations block */
                 if(Confirmation_Box(GUI_NearMsgString) == ST_FALSE)
                 {
                     goto No_Combat;
                 }
                 else
                 {
-                    if(
-                        (combat_attacker_player_idx < NUM_PLAYERS)
-                        &&
-                        (combat_defender_player_idx < NUM_PLAYERS)
-                    )
+                    if((combat_attacker_player_idx < NUM_PLAYERS) && (combat_defender_player_idx < NUM_PLAYERS))
                     {
                         /* OGBUG: doesn't set Dipl_Status or call Declare_War() on this path */
                         Change_Relations(-40, combat_attacker_player_idx, combat_defender_player_idx, 5, 0, 0);
@@ -3294,10 +2958,6 @@ int16_t Combat(int16_t attacker_player_idx, int16_t defender_player_idx, int16_t
                         Break_Treaties(combat_defender_player_idx, combat_attacker_player_idx);
                     }
                 }
-                // else
-                // {
-                //     goto No_Combat;
-                // }
             }
             else
             {
@@ -3310,15 +2970,11 @@ int16_t Combat(int16_t attacker_player_idx, int16_t defender_player_idx, int16_t
 
         }
     }
-    if(
-        (_combat_environ == cnv_Enemy_City)
-        &&
-        (garrison_size < 1)
-    )
+    if((_combat_environ == cnv_Enemy_City) && (garrison_size < 1))
     {
         attacker_won = ST_TRUE;
         item_count = 0;
-        Combat_City_Capture(troop_count, &troops[0]);
+        Resolve_Capture(troop_count, &troops[0]);
     }
     else
     {
@@ -3333,7 +2989,7 @@ int16_t Combat(int16_t attacker_player_idx, int16_t defender_player_idx, int16_t
         )
         {
             Stop_All_Sounds();
-            attacker_won = Combat_Screen(combat_attacker_player_idx, combat_defender_player_idx, troops, troop_count, _combat_wx, _combat_wy, _combat_wp, &item_count, &item_list[0]);
+            attacker_won = Tactical_Combat(combat_attacker_player_idx, combat_defender_player_idx, troops, troop_count, _combat_wx, _combat_wy, _combat_wp, &item_count, &item_list[0]);
             // attacker_won = Combat_Screen_TST_001();
             // attacker_won = Combat_Screen_TST_002();
             // attacker_won = Combat_Screen_TST_003();
@@ -3369,33 +3025,17 @@ int16_t Combat(int16_t attacker_player_idx, int16_t defender_player_idx, int16_t
         m_item_wp = _combat_wp;
         Player_Process_Item_Pool(combat_attacker_player_idx, item_count, &item_list[0]);
         item_pool_in_process = ST_FALSE;
-        if(
-            (_combat_environ == cnv_Enemy_City)
-            &&
-            (_CITIES[_combat_environ_idx].owner_idx != combat_attacker_player_idx)
-        )
+        if((_combat_environ == cnv_Enemy_City) && (_CITIES[_combat_environ_idx].owner_idx != combat_attacker_player_idx))
         {
             if(_CITIES[_combat_environ_idx].size != 0)
             {
-                if(
-                    (combat_attacker_player_idx < NUM_PLAYERS)
-                    &&
-                    (combat_defender_player_idx < NUM_PLAYERS)
-                )
+                if((combat_attacker_player_idx < NUM_PLAYERS) && (combat_defender_player_idx < NUM_PLAYERS))
                 {
                     Change_Relations(-40, combat_attacker_player_idx, combat_defender_player_idx, 9, _combat_environ_idx, 0);
                 }
-                if(
-                    (combat_attacker_player_idx != NEUTRAL_PLAYER_IDX)
-                    ||
-                    ((_unit_type_table[_UNITS[troops[0]].type].Abilities & UA_FANTASTIC) == 0)
-                )
+                if((combat_attacker_player_idx != NEUTRAL_PLAYER_IDX) || ((_unit_type_table[_UNITS[troops[0]].type].Abilities & UA_FANTASTIC) == 0))
                 {
-                    if(
-                        (combat_attacker_player_idx < NUM_PLAYERS)
-                        &&
-                        (combat_defender_player_idx < NUM_PLAYERS)
-                    )
+                    if((combat_attacker_player_idx < NUM_PLAYERS) && (combat_defender_player_idx < NUM_PLAYERS))
                     {
                         Declare_War(combat_attacker_player_idx, combat_defender_player_idx);
                     }
@@ -3413,11 +3053,7 @@ int16_t Combat(int16_t attacker_player_idx, int16_t defender_player_idx, int16_t
             else
             {
                 /* OGBUG  a won attack on an outpost (size 0) only sets city_destroyed: the Change_Relations(-40, ..., 9, ...) 'city captured' event and Declare_War() above are skipped, so the victim gets no relation penalty or war declaration (Change_City_Ownership() and Destroy_City() still run below) */
-                if(
-                    (combat_attacker_player_idx != NEUTRAL_PLAYER_IDX)
-                    ||
-                    ((_unit_type_table[_UNITS[troops[0]].type].Abilities & UA_FANTASTIC) == 0)
-                )
+                if((combat_attacker_player_idx != NEUTRAL_PLAYER_IDX) || ((_unit_type_table[_UNITS[troops[0]].type].Abilities & UA_FANTASTIC) == 0))
                 {
                     city_destroyed = ST_TRUE;
                 }
@@ -3431,17 +3067,11 @@ int16_t Combat(int16_t attacker_player_idx, int16_t defender_player_idx, int16_t
         item_pool_in_process = ST_FALSE;
         if(_combat_environ == cnv_Enemy_City)
         {
-            // if(_CITIES[_combat_environ_idx].owner_idx == combat_defender_player_idx)
-            // {
-            /* CLAUDE */  /* REBUG */  /* asm 7DA9B: cmp owner, defender / jz loc_7DAE3 - the != case is first; inside it, cmp size, 0 / jz (destroyed) - the size != 0 case is first */
             if(_CITIES[_combat_environ_idx].owner_idx != combat_defender_player_idx)
             {
                 if(_CITIES[_combat_environ_idx].size != 0)
                 {
-                    if(destroy_combat_city == ST_FALSE)
-                    {
-                        Change_City_Ownership(_combat_environ_idx, combat_defender_player_idx);
-                    }
+                    if(destroy_combat_city == ST_FALSE) { Change_City_Ownership(_combat_environ_idx, combat_defender_player_idx); }
                 }
                 else
                 {
@@ -3450,11 +3080,7 @@ int16_t Combat(int16_t attacker_player_idx, int16_t defender_player_idx, int16_t
             }
             else  /* CLAUDE */  /* was: if(_CITIES[_combat_environ_idx].owner_idx == combat_defender_player_idx) */
             {
-                if(
-                    (combat_attacker_player_idx < NUM_PLAYERS)
-                    &&
-                    (combat_defender_player_idx < NUM_PLAYERS)
-                )
+                if((combat_attacker_player_idx < NUM_PLAYERS) && (combat_defender_player_idx < NUM_PLAYERS))
                 {
                     if(_CITIES[_combat_environ_idx].size != 0)
                     {
@@ -3501,16 +3127,12 @@ int16_t Combat(int16_t attacker_player_idx, int16_t defender_player_idx, int16_t
     _combat_environ_idx = ST_UNDEFINED;
     _combat_environ = ST_UNDEFINED;
     o153p24_empty_function();
-    Allocate_Reduced_Map();
-    if(
-        (combat_attacker_player_idx == _current_player_idx)
-        ||
-        (combat_defender_player_idx == _current_player_idx)
-    )
+    Allocate_Reduced_Map_2();
+    if((combat_attacker_player_idx == _current_player_idx) || (combat_defender_player_idx == _current_player_idx))
     {
-        Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+        Build_Map_Entities(_map_x, _map_y, _map_plane);
         Full_Draw_Main_Screen();
-        Copy_On_To_Off_Page();
+        Copy_On_To_Off();
     }
     return_value = attacker_won;
     goto Done;
@@ -3525,8 +3147,7 @@ Done:
 
 
 // WZD o096p02
-// MoO2: DNE
-void Lair_Make_Guardians(int16_t lair_idx)
+void Make_Lair_Guardians(int16_t lair_idx)
 {
     int16_t guard_count = 0;
     int16_t unit_count = 0;
@@ -3537,10 +3158,7 @@ void Lair_Make_Guardians(int16_t lair_idx)
     {
         if(Create_Unit(_LAIRS[lair_idx].guard1_unit_type, NEUTRAL_PLAYER_IDX, _LAIRS[lair_idx].wx, _LAIRS[lair_idx].wy, _LAIRS[lair_idx].wp, 2000) == ST_TRUE)
         {
-            if(_LAIRS[lair_idx].guard1_unit_type < ut_Magic_Spirit)
-            {
-                _UNITS[(_units - 1)].mutations = (_UNITS[(_units - 1)].mutations | UM_UNDEAD);
-            }
+            if(_LAIRS[lair_idx].guard1_unit_type < ut_Magic_Spirit) { _UNITS[(_units - 1)].mutations = (_UNITS[(_units - 1)].mutations | UM_UNDEAD); }
             unit_count++;
         }
     }
@@ -3549,10 +3167,7 @@ void Lair_Make_Guardians(int16_t lair_idx)
     {
         if(Create_Unit(_LAIRS[lair_idx].guard2_unit_type, NEUTRAL_PLAYER_IDX, _LAIRS[lair_idx].wx, _LAIRS[lair_idx].wy, _LAIRS[lair_idx].wp, 2000) == ST_TRUE)
         {
-            if(_LAIRS[lair_idx].guard2_unit_type < ut_Magic_Spirit)
-            {
-                _UNITS[(_units - 1)].mutations = (_UNITS[(_units - 1)].mutations | UM_UNDEAD);
-            }
+            if(_LAIRS[lair_idx].guard2_unit_type < ut_Magic_Spirit) { _UNITS[(_units - 1)].mutations = (_UNITS[(_units - 1)].mutations | UM_UNDEAD); }
             unit_count++;
         }
     }
@@ -3566,7 +3181,7 @@ void Lair_Make_Guardians(int16_t lair_idx)
     equivalent of Move_Units() |-> Combat() for Stack/City
     hard-coded with Neutral Player as Defender
 */
-int16_t Lair_Combat_Do(int16_t lair_idx, int16_t player_idx)
+int16_t Do_Lair_Combat(int16_t lair_idx, int16_t player_idx)
 {
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t troop_count = 0;
@@ -3579,7 +3194,7 @@ int16_t Lair_Combat_Do(int16_t lair_idx, int16_t player_idx)
 
 // WZD o096p04
 /*
-How different from overland combat init or Lair_Combat_Do()?
+How different from overland combat init or Do_Lair_Combat()?
 rebuilds troop array
 hard-coded with Current Player as Attacker
 hard-coded for 'Enemy Stack', Non-City, Non-Lair
@@ -3588,7 +3203,8 @@ hard-coded for 'Enemy Stack', Non-City, Non-Lair
 /*
 NIU
 */
-void NIU_Enemy_Stack_Combat(int16_t defender_unit_idx, int16_t attacker_unit_idx, int16_t plane)
+/* OGBUG: dead code -- no caller */
+void Do_Enemy_Stack_Combat(int16_t defender_unit_idx, int16_t attacker_unit_idx, int16_t plane)
 {
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t defender_player_idx = 0;
@@ -3628,26 +3244,27 @@ void Update_Defender_Hostility(int16_t attacker_player_idx, int16_t defender_pla
 
 // WZD o096p06
 /*
-¿ ~== MainScr.c  Move_Units_Draw() ?
+¿ ~== MainScr.c  Draw_Unit_Movement() ?
     if(display_moves == ST_TRUE)
     {
         Bring_Square_Into_View(map_x, map_y, _UNITS[unit_idx].wx, _UNITS[unit_idx].wy, map_p);
         _map_x = *map_x;
         _map_y = *map_y;
         Set_Unit_Draw_Priority();
-        Set_Entities_On_Map_Window(*map_x, *map_y, map_p);
+        Build_Map_Entities(*map_x, *map_y, map_p);
         Reset_Map_Draw();
-        MainScr_Create_Reduced_Map_Picture();
-        Main_Screen_Draw_Do_Draw(map_x, map_y, map_p, *map_x, *map_y, player_idx);
-        PageFlip_FX();
-        Copy_On_To_Off_Page();
+        Update_Reduced_Map_Picture();
+        Draw_Main_Map_Windows(map_x, map_y, map_p, *map_x, *map_y, player_idx);
+        Toggle_Pages_Effect();
+        Copy_On_To_Off();
         Reset_Map_Draw();
     }
 */
 /*
 NIU
 */
-void NIU_Combat_Redraw_Main_Screen(void)
+/* OGBUG: dead code -- no caller */
+void Redraw_Main_Screen_After_Combat(void)
 {
     int16_t wy = 0;
     int16_t wx = 0;
@@ -3655,19 +3272,19 @@ void NIU_Combat_Redraw_Main_Screen(void)
     int16_t tmp_curr_world_x = 0;
     tmp_curr_world_x = _map_x;
     tmp_curr_world_y = _map_y;
-    /* \/\/\/ same as MainScr.c  Move_Units_Draw() \/\/\/ */
+    /* \/\/\/ same as MainScr.c  Draw_Unit_Movement() \/\/\/ */
     Bring_Square_Into_View(&wx, &wy, _combat_wx, _combat_wy, _combat_wp);
     _map_x = wx;
     _map_y = wy;
     Set_Unit_Draw_Priority();
-    Set_Entities_On_Map_Window(wx, wy, _combat_wp);
+    Build_Map_Entities(wx, wy, _combat_wp);
     Reset_Map_Draw();
-    MainScr_Create_Reduced_Map_Picture();
-    Main_Screen_Draw_Do_Draw(&wx, &wy, _combat_wp, wx, wy, _current_player_idx);
-    PageFlip_FX();
-    Copy_On_To_Off_Page();
+    Update_Reduced_Map_Picture();
+    Draw_Main_Map_Windows(&wx, &wy, _combat_wp, wx, wy, _current_player_idx);
+    Toggle_Pages_Effect();
+    Copy_On_To_Off();
     Reset_Map_Draw();
-    /* /\/\/\ same as MainScr.c  Move_Units_Draw() /\/\/\ */
+    /* /\/\/\ same as MainScr.c  Draw_Unit_Movement() /\/\/\ */
     Mark_Time();
     Release_Time(6);
     _map_x = tmp_curr_world_x;
@@ -3681,7 +3298,7 @@ void NIU_Combat_Redraw_Main_Screen(void)
 */
 
 
-// WZD o98p01
+// WZD o098p01
 /**
  * @brief Rebuilds the combat enchantment icon and help-entry lists for both sides.
  *
@@ -3700,7 +3317,7 @@ void NIU_Combat_Redraw_Main_Screen(void)
  * @note Even-numbered entries in combat_enchantments are interpreted as attacker-side slots, while
  *       odd-numbered entries are interpreted as defender-side slots.
  */
-void Update_Combat_Enchantments_Icon_And_Help(void)
+void Update_Combat_Enchantment_Icons(void)
 {
     int16_t is_active = 0;
     int16_t itr = 0;
@@ -3710,24 +3327,11 @@ void Update_Combat_Enchantments_Icon_And_Help(void)
     for(itr = 0; itr < (NUM_COMBAT_ENCHANTMENTS * 2); itr++)
     {
         is_active = ST_FALSE;
-        if(combat_enchantments[itr] == 1)
+        if(combat_enchantments[itr] == 1) { is_active = ST_TRUE; }
+        if((itr == COUNTER_MAGIC_ATTKR)  /* Counter Magic - Attacker */ || (itr == COUNTER_MAGIC_DFNDR)  /* Counter Magic - Defender */)
         {
-            is_active = ST_TRUE;
-        }
-        if(
-            (itr == COUNTER_MAGIC_ATTKR)  /* Counter Magic - Attacker */
-            ||
-            (itr == COUNTER_MAGIC_DFNDR)  /* Counter Magic - Defender */
-        )
-        {
-            if(combat_enchantments[itr] > 0)
-            {
-                is_active = ST_TRUE;
-            }
-            else
-            {
-                is_active = ST_FALSE;
-            }
+            if(combat_enchantments[itr] > 0) { is_active = ST_TRUE; }
+            else { is_active = ST_FALSE; }
         }
         if(is_active == ST_TRUE)
         {
@@ -3753,53 +3357,30 @@ void Update_Combat_Enchantments_Icon_And_Help(void)
 }
 
 
-// WZD o98p02
-int16_t Battle_Unit_Has_Spell_Ability(int16_t battle_unit_idx)
+// WZD o098p02
+int16_t Combat_Unit_Has_Spell_Ability(int16_t battle_unit_idx)
 {
-    if(battle_units[battle_unit_idx].Attribs_2 & USA_HEALING)
-    {
-        return ST_TRUE;
-    }
-    if(battle_units[battle_unit_idx].Attribs_2 & USA_FIREBALL)
-    {
-        return ST_TRUE;
-    }
-    if(battle_units[battle_unit_idx].Attribs_2 & USA_DOOMBOLT)
-    {
-        return ST_TRUE;
-    }
-    if(battle_units[battle_unit_idx].Attribs_2 & USA_WEB)
-    {
-        return ST_TRUE;
-    }
-    if(battle_units[battle_unit_idx].Attribs_1 & (USA_SUMMON_DEMON_1 | USA_SUMMON_DEMON_2))
-    {
-        return ST_TRUE;
-    }
+    if(battle_units[battle_unit_idx].Attribs_2 & USA_HEALING) { return ST_TRUE; }
+    if(battle_units[battle_unit_idx].Attribs_2 & USA_FIREBALL) { return ST_TRUE; }
+    if(battle_units[battle_unit_idx].Attribs_2 & USA_DOOMBOLT) { return ST_TRUE; }
+    if(battle_units[battle_unit_idx].Attribs_2 & USA_WEB) { return ST_TRUE; }
+    if(battle_units[battle_unit_idx].Attribs_1 & (USA_SUMMON_DEMON_1 | USA_SUMMON_DEMON_2)) { return ST_TRUE; }
     /* OGBUG  Caster 40 returns TRUE without looking at the unit's remaining spell points (mana), so the Spell button stays on after the unit has spent everything */
-    if(battle_units[battle_unit_idx].Attribs_1 & USA_CASTER_40)
-    {
-        return ST_TRUE;
-    }
+    if(battle_units[battle_unit_idx].Attribs_1 & USA_CASTER_40) { return ST_TRUE; }
     return ST_FALSE;
 }
 
 
-// WZD o98p03
-int16_t NIU_Who_Has_More_Leadership(void)
+// WZD o098p03
+/* OGBUG: dead code -- no caller */
+int16_t Who_Has_More_Leadership(void)
 {
-    if(_battlefield_leadership[_combat_attacker_player] > _battlefield_leadership[_combat_defender_player])
-    {
-        return _combat_attacker_player;
-    }
-    else
-    {
-        return _combat_defender_player;
-    }
+    if(_battlefield_leadership[_combat_attacker_player] > _battlefield_leadership[_combat_defender_player]) { return _combat_attacker_player; }
+    else { return _combat_defender_player; }
 }
 
 
-// WZD o98p04
+// WZD o098p04
 /*
 ~100% certain this is at the same level as MoO2's Do_Combat_Turn_()
 But, this feels like an added wrapper for that
@@ -3811,23 +3392,24 @@ void Auto_Cast_Spell_And_Do_Combat_Turn(int16_t player_idx)
     if(player_idx != _combat_local_player)
     {
         /* Caster_ID for wizards in combat is 20 + player_idx */
-        Combat_Cast_Spell((20 + player_idx), _combat_wx, _combat_wy, _combat_wp);
+        Cast_Combat_Spell((20 + player_idx), _combat_wx, _combat_wy, _combat_wp);
     }
     winner = Check_For_Winner();  /* ¿ because spell cast may resulted in a win/loss ? */
     /* CLAUDE: yes -- a damage or destruction spell can kill the last unit on a side, and the turn's unit moves are skipped when that ends the battle */
     /* If no winner has been determined yet, proceed with unit movement */
     if(winner == ST_UNDEFINED)
     {
-        Update_Combat_Enchantments_Icon_And_Help(); /* ¿ because spell cast may been an enchantment ? */
-        /* CLAUDE: yes -- Combat_Cast_Apply_Spell_Effect() sets the combat_enchantments[] flag without rebuilding the icon row; the human's cast path refreshes after its own cast */
-        Auto_Do_Combat_Turn(player_idx);
+        Update_Combat_Enchantment_Icons(); /* ¿ because spell cast may been an enchantment ? */
+        /* CLAUDE: yes -- Apply_Combat_Spell() sets the combat_enchantments[] flag without rebuilding the icon row; the human's cast path refreshes after its own cast */
+        Do_Auto_Combat_Turn(player_idx);
     }
 }
 
 
-// WZD o98p05
+// WZD o098p05
 void Combat_Next_Turn(void)
 {
+    int16_t winner = 0;
     _scanned_battle_unit = ST_UNDEFINED;
     frame_active_flag = ST_FALSE;
     frame_scanned_flag = ST_FALSE;
@@ -3839,7 +3421,8 @@ void Combat_Next_Turn(void)
         frame_scanned_flag = ST_FALSE;
         Auto_Cast_Spell_And_Do_Combat_Turn(_combat_remote_player);
     }
-    if(Check_For_Winner() == ST_UNDEFINED)
+    winner = Check_For_Winner();
+    if(winner == ST_UNDEFINED)
     {
         Begin_Combat_Turn();
         if(_combat_defender_player == _combat_remote_player)
@@ -3848,21 +3431,16 @@ void Combat_Next_Turn(void)
             m_cp_took_turn = ST_TRUE;
         }
         m_turn_is_local = ST_TRUE;
-        if(_auto_combat_flag == ST_TRUE)
-        {
-            Auto_Cast_Spell_And_Do_Combat_Turn(_combat_local_player);
-        }
+        if(_auto_combat_flag == ST_TRUE) { Auto_Cast_Spell_And_Do_Combat_Turn(_combat_local_player); }
     }
 }
 
 
-// WZD o98p06
+// WZD o098p06
 /*
     OON XREF:  End_Of_Combat()
     sets Battle Unit to *dead* for *unsummoned* Units (_UNITS[].wp == 9)
 */
-// void Retreat_From_Combat(int16_t player_idx)
-/* CLAUDE */  /* REBUG */  /* asm: the early exit is xor ax, ax / jmp @@Done (a return 0 in an int function); the other path falls into @@Done without a return value */
 int16_t Retreat_From_Combat(int16_t player_idx)
 {
     int16_t lost_unit_types[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };  /* passed to Build_Flee_Loss_Message() */
@@ -3881,14 +3459,8 @@ int16_t Retreat_From_Combat(int16_t player_idx)
     int16_t itr_battle_units = 0;
     int16_t fleeing_player_idx = 0;
     lost_unit_count = 0;
-    if(player_idx == _combat_attacker_player)
-    {
-        fleeing_player_idx = _combat_defender_player;
-    }
-    else
-    {
-        fleeing_player_idx = _combat_attacker_player;
-    }
+    if(player_idx == _combat_attacker_player) { fleeing_player_idx = _combat_defender_player; }
+    else { fleeing_player_idx = _combat_attacker_player; }
     /*
         BEGIN:  Fleeing Battle Unit Counts
     */
@@ -3896,20 +3468,11 @@ int16_t Retreat_From_Combat(int16_t player_idx)
     defender_fleeing_count = 0;
     for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
     {
-        if(_UNITS[battle_units[itr_battle_units].unit_idx].wp == 9)
-        {
-            battle_units[itr_battle_units].status = bus_Dead;
-        }
+        if(_UNITS[battle_units[itr_battle_units].unit_idx].wp == 9) { battle_units[itr_battle_units].status = bus_Dead; }
         if(battle_units[itr_battle_units].status == bus_Fleeing)
         {
-            if(battle_units[itr_battle_units].controller_idx == _combat_attacker_player)
-            {
-                attacker_fleeing_count++;
-            }
-            else if(battle_units[itr_battle_units].controller_idx == _combat_defender_player)
-            {
-                defender_fleeing_count++;
-            }
+            if(battle_units[itr_battle_units].controller_idx == _combat_attacker_player) { attacker_fleeing_count++; }
+            else if(battle_units[itr_battle_units].controller_idx == _combat_defender_player) { defender_fleeing_count++; }
         }
     }
     /*
@@ -3918,44 +3481,22 @@ int16_t Retreat_From_Combat(int16_t player_idx)
     /*
         BEGIN:  
     */
-    // if(
-    //     (attacker_fleeing_count != 0)
-    //     ||
-    //     (defender_fleeing_count != 0)
-    // )
-    // {
-    /* CLAUDE */  /* REBUG */  /* asm: both counts 0 -> return (xor ax, ax / jmp @@Done); the rest is not nested in an if */
-    if(
-        (attacker_fleeing_count == 0)
-        &&
-        (defender_fleeing_count == 0)
-    )
+    if((attacker_fleeing_count == 0) && (defender_fleeing_count == 0))
     {
-        // return;
-        /* CLAUDE */  /* REBUG */  /* asm: xor ax, ax / jmp @@Done */
         return 0;
     }
     // mark all uninvolved units as fleeing
     /* OGBUG: End_Of_Combat() already marked uninvolved units as dead */
     for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
     {
-        if(battle_units[itr_battle_units].status == bus_Uninvolved)
-        {
-            battle_units[itr_battle_units].status = bus_Fleeing;
-        }
+        if(battle_units[itr_battle_units].status == bus_Uninvolved) { battle_units[itr_battle_units].status = bus_Fleeing; }
     }
     /*
         BEGIN:  
     */
     for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
     {
-        // if(battle_units[itr_battle_units].status == bus_Fleeing)
-        /* CLAUDE */  /* REBUG */  /* asm loop 3 (7EE86): bus_Flee AND controller_idx == player_idx */
-        if(
-            (battle_units[itr_battle_units].status == bus_Fleeing)
-            &&
-            (battle_units[itr_battle_units].controller_idx == player_idx)
-        )
+        if((battle_units[itr_battle_units].status == bus_Fleeing) && (battle_units[itr_battle_units].controller_idx == player_idx))
         {
             unit_idx = battle_units[itr_battle_units].unit_idx;
             _UNITS[unit_idx].wx = (int8_t)_combat_attacker_wx;
@@ -3981,11 +3522,7 @@ int16_t Retreat_From_Combat(int16_t player_idx)
                     _UNITS[battle_units[itr_battle_units].unit_idx].Status = us_Ready;
                     _UNITS[battle_units[itr_battle_units].unit_idx].Rd_Constr_Left = ST_UNDEFINED;
                 }
-                if(
-                    (_difficulty <= god_Easy)
-                    &&
-                    (fleeing_player_idx == _current_player_idx)
-                )
+                if((_difficulty <= god_Easy) && (fleeing_player_idx == _current_player_idx))
                 {
                     battle_units[itr_battle_units].status = bus_Active;
                 }
@@ -3993,17 +3530,11 @@ int16_t Retreat_From_Combat(int16_t player_idx)
                 {
                     if(_UNITS[battle_units[itr_battle_units].unit_idx].Hero_Slot == ST_UNDEFINED)
                     {
-                        if(Random(2) == 1)
-                        {
-                            battle_units[itr_battle_units].status = bus_Active;
-                        }
+                        if(Random(2) == 1) { battle_units[itr_battle_units].status = bus_Active; }
                     }
                     else
                     {
-                        if(Random(4) != 1)
-                        {
-                            battle_units[itr_battle_units].status = bus_Active;
-                        }
+                        if(Random(4) != 1) { battle_units[itr_battle_units].status = bus_Active; }
                     }
                 }
                 if(
@@ -4051,23 +3582,16 @@ int16_t Retreat_From_Combat(int16_t player_idx)
                 has_wind_walker = ST_FALSE;
                 for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
                 {
-                    if(
-                        (battle_units[itr_battle_units].status == bus_Active)
-                        &&
-                        (battle_units[itr_battle_units].controller_idx == fleeing_player_idx)
-                    )
+                    if((battle_units[itr_battle_units].status == bus_Active) && (battle_units[itr_battle_units].controller_idx == fleeing_player_idx))
                     {
                         unit_idx = battle_units[itr_battle_units].unit_idx;
-                        if(Unit_Has_WindWalking(unit_idx) == ST_TRUE)
-                        {
-                            has_wind_walker = ST_TRUE;
-                        }
+                        if(Unit_Has_Wind_Walking(unit_idx) == ST_TRUE) { has_wind_walker = ST_TRUE; }
                     }
                 }
                 if(has_wind_walker != ST_TRUE)
                 {
                     // mark all active units of the losing player as fleeing if they don't have seafaring capability
-                    /* OGBUG  the sea-capable test here is flight, Unit_Has_WaterTravel(), a flight item or a water-walking item, but not Non-Corporeal / Wraith Form, so such a unit is marked fleeing (lost) like a unit that cannot be at sea; other at-sea tests (AI ocean movement, Unit_Space_At_Square()) use different sets */
+                    /* OGBUG  the sea-capable test here is flight, Unit_Has_Water_Travel(), a flight item or a water-walking item, but not Non-Corporeal / Wraith Form, so such a unit is marked fleeing (lost) like a unit that cannot be at sea; other at-sea tests (AI ocean movement, Unit_Space_At_Square()) use different sets */
                     for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
                     {
                         if(
@@ -4078,13 +3602,13 @@ int16_t Retreat_From_Combat(int16_t player_idx)
                         {
                             unit_idx = battle_units[itr_battle_units].unit_idx;
                             if(
-                                (Unit_Has_AirTravel(unit_idx) == ST_TRUE)
+                                (Unit_Has_Air_Travel(unit_idx) == ST_TRUE)
                                 ||
-                                (Unit_Has_WaterTravel(unit_idx) == ST_TRUE)  /* OGBUG: ¿ should be Unit_Has_Swimming() ? SEE BELOW */
+                                (Unit_Has_Water_Travel(unit_idx) == ST_TRUE)  /* OGBUG: ¿ should be Unit_Has_Swimming() ? SEE BELOW */
                                 ||
-                                (Unit_Has_AirTravel_Item(unit_idx) == ST_TRUE)
+                                (Unit_Has_Air_Travel_Item(unit_idx) == ST_TRUE)
                                 ||
-                                (Unit_Has_WaterTravel_Item(unit_idx) == ST_TRUE)
+                                (Unit_Has_Water_Travel_Item(unit_idx) == ST_TRUE)
                             )
                             {
                                 battle_units[itr_battle_units].status = bus_Active;  /* OGBUG: ¿ this check for filtered status is due to macro usage ? */
@@ -4103,17 +3627,10 @@ int16_t Retreat_From_Combat(int16_t player_idx)
                 has_wind_walker = ST_FALSE;
                 for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
                 {
-                    if(
-                        (battle_units[itr_battle_units].status == bus_Active)
-                        &&
-                        (battle_units[itr_battle_units].controller_idx == fleeing_player_idx)
-                    )
+                    if((battle_units[itr_battle_units].status == bus_Active) && (battle_units[itr_battle_units].controller_idx == fleeing_player_idx))
                     {
                         unit_idx = battle_units[itr_battle_units].unit_idx;
-                        if(Unit_Has_WindWalking(unit_idx) == ST_TRUE)
-                        {
-                            has_wind_walker = ST_TRUE;
-                        }
+                        if(Unit_Has_Wind_Walking(unit_idx) == ST_TRUE) { has_wind_walker = ST_TRUE; }
                     }
                 }
                 // process transport capacity, marking any active unit that doesn't fit as fleeing again
@@ -4133,22 +3650,19 @@ int16_t Retreat_From_Combat(int16_t player_idx)
                             if(_UNITS[battle_units[itr_battle_units].unit_idx].type > ut_Chosen)
                             {
                                 if(
-                                    (Unit_Has_AirTravel_Item(battle_units[itr_battle_units].unit_idx) != ST_TRUE)
+                                    (Unit_Has_Air_Travel_Item(battle_units[itr_battle_units].unit_idx) != ST_TRUE)
                                     &&
-                                    (Unit_Has_WaterTravel_Item(battle_units[itr_battle_units].unit_idx) != ST_TRUE)
+                                    (Unit_Has_Water_Travel_Item(battle_units[itr_battle_units].unit_idx) != ST_TRUE)
                                     &&
-                                    (Unit_Has_Swimming(battle_units[itr_battle_units].unit_idx) != ST_TRUE)  /* OGBUG: ¿ should be Unit_Has_WaterTravel() ? SEE ABOVE */
+                                    (Unit_Has_Swimming(battle_units[itr_battle_units].unit_idx) != ST_TRUE)  /* OGBUG: ¿ should be Unit_Has_Water_Travel() ? SEE ABOVE */
                                     &&
-                                    (Unit_Has_WindWalking(battle_units[itr_battle_units].unit_idx) != ST_TRUE)  /* OGBUG: only got here because there were no WindWalkers */
+                                    (Unit_Has_Wind_Walking(battle_units[itr_battle_units].unit_idx) != ST_TRUE)  /* OGBUG: only got here because there were no WindWalkers */
                                     &&
-                                    (Unit_Has_AirTravel(battle_units[itr_battle_units].unit_idx) != ST_TRUE)
+                                    (Unit_Has_Air_Travel(battle_units[itr_battle_units].unit_idx) != ST_TRUE)
                                 )
                                 {
                                     boat_riders++;
-                                    if(boat_riders > transport_capacity)
-                                    {
-                                        battle_units[itr_battle_units].status = bus_Fleeing;
-                                    }
+                                    if(boat_riders > transport_capacity) { battle_units[itr_battle_units].status = bus_Fleeing; }
                                 }
                             }
                         }
@@ -4162,11 +3676,7 @@ int16_t Retreat_From_Combat(int16_t player_idx)
         // add all fleeing units of the losing player to the list of lost units
         for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
         {
-            if(
-                (battle_units[itr_battle_units].status == bus_Fleeing)
-                &&
-                (battle_units[itr_battle_units].controller_idx == fleeing_player_idx)
-            )
+            if((battle_units[itr_battle_units].status == bus_Fleeing) && (battle_units[itr_battle_units].controller_idx == fleeing_player_idx))
             {
                 lost_unit_types[lost_unit_count] = _UNITS[battle_units[itr_battle_units].unit_idx].type;
 
@@ -4193,25 +3703,15 @@ int16_t Retreat_From_Combat(int16_t player_idx)
                     _UNITS[battle_units[itr_battle_units].unit_idx].Status = us_Ready;
                     _UNITS[battle_units[itr_battle_units].unit_idx].Rd_Constr_Left = ST_UNDEFINED;
                 }
-                if(
-                    (_difficulty > god_Easy)
-                    ||
-                    (fleeing_player_idx != _current_player_idx)
-                )
+                if((_difficulty > god_Easy) || (fleeing_player_idx != _current_player_idx))
                 {
                     if(_UNITS[battle_units[itr_battle_units].unit_idx].Hero_Slot == ST_UNDEFINED)
                     {
-                        if(Random(2) == 1)
-                        {
-                            battle_units[itr_battle_units].status = bus_Dead;
-                        }
+                        if(Random(2) == 1) { battle_units[itr_battle_units].status = bus_Dead; }
                     }
                     else
                     {
-                        if(Random(4) == 1)
-                        {
-                            battle_units[itr_battle_units].status = bus_Dead;
-                        }
+                        if(Random(4) == 1) { battle_units[itr_battle_units].status = bus_Dead; }
                     }
                 }
                 if(
@@ -4240,20 +3740,12 @@ int16_t Retreat_From_Combat(int16_t player_idx)
         */
         /* OGBUG  at the top row (wy 0) min_wy is clamped to 0 instead of skipping the row, so rows 0 .. 2 are scanned and a fleeing unit can land 2 rows away (x wraps correctly) */
         min_wy = (_combat_wy - 1);
-        if(min_wy < 0)
-        {
-            min_wy = 0;
-        }
+        if(min_wy < 0) { min_wy = 0; }
         min_wx = (_combat_wx - 1);
-        if(min_wx < 0)
-        {
-            min_wx += WORLD_WIDTH;
-        }
+        if(min_wx < 0) { min_wx += WORLD_WIDTH; }
         // attempt to flee as many units as possible to the adjacent squares
         scan_span = 3;
         checked_wy = min_wy;
-        // while(((min_wy + scan_span) > checked_wy) && (checked_wy < WORLD_HEIGHT))
-        /* CLAUDE */  /* REBUG */  /* asm: the y loop runs while checked_wy < min_wy + 3; checked_wy < WORLD_HEIGHT only skips the row (jge @@Next_Square_Y) */
         while((min_wy + scan_span) > checked_wy)
         {
             if(checked_wy < WORLD_HEIGHT)  /* CLAUDE */
@@ -4261,20 +3753,10 @@ int16_t Retreat_From_Combat(int16_t player_idx)
                 itr_battle_units = min_wx;
                 while((min_wx + scan_span) > itr_battle_units)
                 {
-                    if(itr_battle_units < WORLD_WIDTH)
-                    {
-                        checked_wx = itr_battle_units;
-                    }
-                    else
-                    {
-                        checked_wx = (itr_battle_units - WORLD_WIDTH);
-                    }
+                    if(itr_battle_units < WORLD_WIDTH) { checked_wx = itr_battle_units; }
+                    else { checked_wx = (itr_battle_units - WORLD_WIDTH); }
 
-                    if(
-                        (checked_wx != _combat_wx)
-                        ||
-                        (checked_wy != _combat_wy)
-                    )
+                    if((checked_wx != _combat_wx) || (checked_wy != _combat_wy))
                     {
                         if(
                             (Square_Has_Lair(checked_wx, checked_wy, _combat_wp) == ST_UNDEFINED)
@@ -4296,11 +3778,7 @@ int16_t Retreat_From_Combat(int16_t player_idx)
         // mark all fleeing units of the losing player as dead, and add them to the list of lost units
         for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
         {
-            if(
-                (battle_units[itr_battle_units].status == bus_Fleeing)
-                &&
-                (battle_units[itr_battle_units].controller_idx == fleeing_player_idx)
-            )
+            if((battle_units[itr_battle_units].status == bus_Fleeing) && (battle_units[itr_battle_units].controller_idx == fleeing_player_idx))
             {
                 battle_units[itr_battle_units].status = bus_Dead;
                 lost_unit_types[lost_unit_count] = _UNITS[battle_units[itr_battle_units].unit_idx].type;
@@ -4322,7 +3800,7 @@ int16_t Retreat_From_Combat(int16_t player_idx)
 }
 
 
-// WZD o98p07
+// WZD o098p07
 int16_t Player_City_At_Square(int16_t wx, int16_t wy, int16_t wp, int16_t player_idx)
 {
     int16_t city_idx = 0;
@@ -4344,7 +3822,7 @@ int16_t Player_City_At_Square(int16_t wx, int16_t wy, int16_t wp, int16_t player
 }
 
 
-// WZD o98p08
+// WZD o098p08
 int16_t Process_Retreating_Units(int16_t wx, int16_t wy, int16_t wp, int16_t player_idx)
 {
     int16_t troop_list[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -4359,27 +3837,12 @@ int16_t Process_Retreating_Units(int16_t wx, int16_t wy, int16_t wp, int16_t pla
     int16_t unit_idx = 0;
     int16_t return_value = 0;  // DNE in Dasm
     Army_At_Square_2(wx, wy, wp, &troop_count, &troop_list[0]);
-    if(
-        (troop_count <= 0)
-        ||
-        (
-            (_UNITS[troop_list[0]].owner_idx == player_idx)
-            &&
-            (troop_count < MAX_STACK)
-        )
-    )
+    if((troop_count <= 0) || ((_UNITS[troop_list[0]].owner_idx == player_idx) && (troop_count < MAX_STACK)))
     {
         has_wind_walker = ST_FALSE;
         for(itr_towers = 0; ((itr_towers < NUM_TOWERS) && (has_wind_walker == ST_FALSE)); itr_towers++)
         {
-            if(
-                (_TOWERS[itr_towers].wx == wx)
-                &&
-                (_TOWERS[itr_towers].wy == wy)
-            )
-            {
-                goto Return_FALSE;
-            }
+            if((_TOWERS[itr_towers].wx == wx) && (_TOWERS[itr_towers].wy == wy)) { goto Return_FALSE; }
         }
         retreat_possible = ST_FALSE;
         // Ocean Combat
@@ -4389,16 +3852,12 @@ int16_t Process_Retreating_Units(int16_t wx, int16_t wy, int16_t wp, int16_t pla
             // check for Wind Walker on source square
             for(itr_battle_units = 0; ((itr_battle_units < _combat_total_unit_count) && (has_wind_walker == ST_FALSE)); itr_battle_units++)
             {
-                if(
-                    (battle_units[itr_battle_units].status == bus_Fleeing)
-                    &&
-                    (battle_units[itr_battle_units].controller_idx == player_idx)
-                )
+                if((battle_units[itr_battle_units].status == bus_Fleeing) && (battle_units[itr_battle_units].controller_idx == player_idx))
                 {
                     unit_idx = battle_units[itr_battle_units].unit_idx;
                     if(unit_idx != ST_UNDEFINED)
                     {
-                        if(Unit_Has_WindWalking(unit_idx) == ST_TRUE)
+                        if(Unit_Has_Wind_Walking(unit_idx) == ST_TRUE)
                         {
                             retreat_possible = ST_TRUE;
                             has_wind_walker = ST_TRUE;
@@ -4416,7 +3875,7 @@ int16_t Process_Retreating_Units(int16_t wx, int16_t wy, int16_t wp, int16_t pla
 
                     if(unit_idx != ST_UNDEFINED)
                     {
-                        if(Unit_Has_WindWalking(unit_idx) == ST_TRUE)
+                        if(Unit_Has_Wind_Walking(unit_idx) == ST_TRUE)
                         {
                             retreat_possible = ST_TRUE;
                             has_wind_walker = ST_TRUE;
@@ -4429,11 +3888,7 @@ int16_t Process_Retreating_Units(int16_t wx, int16_t wy, int16_t wp, int16_t pla
                 transport_capacity = 0;
                 for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
                 {
-                    if(
-                        (battle_units[itr_battle_units].status == bus_Fleeing)
-                        &&
-                        (battle_units[itr_battle_units].controller_idx == player_idx)
-                    )
+                    if((battle_units[itr_battle_units].status == bus_Fleeing) && (battle_units[itr_battle_units].controller_idx == player_idx))
                     {
                         unit_idx = battle_units[itr_battle_units].unit_idx;
 
@@ -4447,24 +3902,20 @@ int16_t Process_Retreating_Units(int16_t wx, int16_t wy, int16_t wp, int16_t pla
                 boat_rider_count = 0;
                 for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
                 {
-                    if(
-                        (battle_units[itr_battle_units].status == bus_Fleeing)
-                        &&
-                        (battle_units[itr_battle_units].controller_idx == player_idx)
-                    )
+                    if((battle_units[itr_battle_units].status == bus_Fleeing) && (battle_units[itr_battle_units].controller_idx == player_idx))
                     {
                         unit_idx = battle_units[itr_battle_units].unit_idx;
                         if(
-                            (Unit_Has_AirTravel(unit_idx) == ST_TRUE)
+                            (Unit_Has_Air_Travel(unit_idx) == ST_TRUE)
                             ||
-                            (Unit_Has_WaterTravel(unit_idx) == ST_TRUE)
+                            (Unit_Has_Water_Travel(unit_idx) == ST_TRUE)
                             ||
-                            (Unit_Has_AirTravel_Item(unit_idx) == ST_TRUE)
+                            (Unit_Has_Air_Travel_Item(unit_idx) == ST_TRUE)
                             ||
-                            (Unit_Has_WaterTravel_Item(unit_idx) == ST_TRUE)
+                            (Unit_Has_Water_Travel_Item(unit_idx) == ST_TRUE)
                         )
                         {
-                            if(Unit_Try_To_Move(wx, wy, wp, unit_idx, troop_count) == ST_TRUE)
+                            if(Try_To_Move_Unit(wx, wy, wp, unit_idx, troop_count) == ST_TRUE)
                             {
                                 troop_count++;
 
@@ -4476,7 +3927,7 @@ int16_t Process_Retreating_Units(int16_t wx, int16_t wy, int16_t wp, int16_t pla
                             boat_rider_count++;
                             if(boat_rider_count <= transport_capacity)
                             {
-                                if(Unit_Try_To_Move(wx, wy, wp, unit_idx, troop_count) == ST_TRUE)
+                                if(Try_To_Move_Unit(wx, wy, wp, unit_idx, troop_count) == ST_TRUE)
                                 {
                                     troop_count++;
 
@@ -4494,17 +3945,10 @@ int16_t Process_Retreating_Units(int16_t wx, int16_t wy, int16_t wp, int16_t pla
             /* OGBUG: flying and Non-Corporeal ships can move on land */
             for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
             {
-                if(
-                    (battle_units[itr_battle_units].status == bus_Fleeing)
-                    &&
-                    (battle_units[itr_battle_units].controller_idx == player_idx)
-                )
+                if((battle_units[itr_battle_units].status == bus_Fleeing) && (battle_units[itr_battle_units].controller_idx == player_idx))
                 {
                     unit_idx = battle_units[itr_battle_units].unit_idx;
-                    if(Unit_Has_Sailing(unit_idx) == ST_TRUE)
-                    {
-                        goto Return_FALSE;
-                    }
+                    if(Unit_Has_Sailing(unit_idx) == ST_TRUE) { goto Return_FALSE; }
                 }
             }
             retreat_possible = ST_TRUE;
@@ -4515,15 +3959,11 @@ int16_t Process_Retreating_Units(int16_t wx, int16_t wy, int16_t wp, int16_t pla
             /* OGBUG: wind walker might not have moved */
             for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
             {
-                if(
-                    (battle_units[itr_battle_units].status == bus_Fleeing)
-                    &&
-                    (battle_units[itr_battle_units].controller_idx == player_idx)
-                )
+                if((battle_units[itr_battle_units].status == bus_Fleeing) && (battle_units[itr_battle_units].controller_idx == player_idx))
                 {
                     unit_idx = battle_units[itr_battle_units].unit_idx;
 
-                    if(Unit_Try_To_Move(wx, wy, wp, unit_idx, troop_count) == ST_TRUE)
+                    if(Try_To_Move_Unit(wx, wy, wp, unit_idx, troop_count) == ST_TRUE)
                     {
                         troop_count++;
 
@@ -4545,13 +3985,13 @@ Done:
 }
 
 
-// WZD o98p09
+// WZD o098p09
 /*
     OON XREF:  TILE_FleeTo()
     moves the unit if there is space
     returns F,T - did the move
 */
-int16_t Unit_Try_To_Move(int16_t wx, int16_t wy, int16_t wp, int16_t unit_idx, int16_t troop_count)
+int16_t Try_To_Move_Unit(int16_t wx, int16_t wy, int16_t wp, int16_t unit_idx, int16_t troop_count)
 {
     int16_t troop_space;
     int16_t return_value;  // DNE in Dasm
@@ -4575,7 +4015,7 @@ int16_t Unit_Try_To_Move(int16_t wx, int16_t wy, int16_t wp, int16_t unit_idx, i
 }
 
 
-// WZD o98p10
+// WZD o098p10
 /*
 finger on own unit
 winged boot on reachable move
@@ -4643,11 +4083,8 @@ void Assign_Mouse_Images(void)
             if(battle_units[_active_battle_unit].movement_points > 0)
             {
                 /* DEDU: ranged units will still make this as a ranged attack? */
-                if(
-                    (range_x <= 1)
-                    &&
-                    (range_y <= 1)
-                )
+                /* CLAUDE */  /* no: 99 in the action map is a city-wall square (Wall Crusher); next to it Combat_Unit_Attack()'s wall block takes the melee branch (50%, Melee_Attack_Anim(), half the moves), so the Melee cursor is right */
+                if((range_x <= 1) && (range_y <= 1))
                 {
                     _combat_mouse_grid->image_num = crsr_Melee;
                 }
@@ -4694,26 +4131,22 @@ void Assign_Mouse_Images(void)
                 _combat_mouse_grid->image_num = crsr_RedCross;
                 if(battle_units[_active_battle_unit].movement_points > 0)
                 {
-                    if(Check_Attack_Melee(_active_battle_unit, scanned_battle_unit_idx) == ST_TRUE)
+                    if(Combat_Unit_Can_Melee(_active_battle_unit, scanned_battle_unit_idx) == ST_TRUE)
                     {
-                        if(
-                            (range_x <= 1)
-                            &&
-                            (range_y <= 1)
-                        )
+                        if((range_x <= 1) && (range_y <= 1))
                         {
-                            if(Check_Attack_Melee_City_Wall(_active_battle_unit, scanned_battle_unit_idx) == ST_TRUE)
+                            if(Melee_Wall_Check(_active_battle_unit, scanned_battle_unit_idx) == ST_TRUE)
                             {
                                 _combat_mouse_grid->image_num = crsr_Melee;
                             }
                             else
                             {
-                                _combat_mouse_grid->image_num = Ranged_Mouse_Image(_active_battle_unit, scanned_battle_unit_idx);
+                                _combat_mouse_grid->image_num = Get_Ranged_Mouse_Image(_active_battle_unit, scanned_battle_unit_idx);
                             }
                         }
                         else
                         {
-                            _combat_mouse_grid->image_num = Ranged_Mouse_Image(_active_battle_unit, scanned_battle_unit_idx);
+                            _combat_mouse_grid->image_num = Get_Ranged_Mouse_Image(_active_battle_unit, scanned_battle_unit_idx);
                         }
                     }
                 }
@@ -4734,7 +4167,7 @@ void Assign_Mouse_Images(void)
 }
 
 
-// WZD o98p11
+// WZD o098p11
 /**
  * @brief Selects the tactical combat mouse cursor image for a potential ranged attack.
  *
@@ -4760,7 +4193,7 @@ void Assign_Mouse_Images(void)
  * @note Reads combat state from global/unit data, including @c battle_units and
  *       @c _attacker_sees_illusions. This function does not mutate game state.
  */
-int16_t Ranged_Mouse_Image(int16_t attacker_idx, int16_t defender_idx)
+int16_t Get_Ranged_Mouse_Image(int16_t attacker_idx, int16_t defender_idx)
 {
     uint32_t defender_enchantments = 0;
     uint32_t attacker_enchantments = 0;
@@ -4768,16 +4201,7 @@ int16_t Ranged_Mouse_Image(int16_t attacker_idx, int16_t defender_idx)
     int16_t image_num = 0;
     image_num = crsr_RedCross;
     ranged_attack_group = (battle_units[attacker_idx].ranged_type / 10);
-    if(
-        (ranged_attack_group != rag_Boulder)
-        &&
-        (ranged_attack_group != rag_Missile)
-        &&
-        (ranged_attack_group != rag_Magic)
-    )
-    {
-        return crsr_RedCross;
-    }        
+    if((ranged_attack_group != rag_Boulder) && (ranged_attack_group != rag_Missile) && (ranged_attack_group != rag_Magic)) { return crsr_RedCross; }
     image_num = crsr_Ranged;
     defender_enchantments = (battle_units[defender_idx].enchantments | battle_units[defender_idx].item_enchantments | _UNITS[battle_units[defender_idx].unit_idx].enchantments);
     attacker_enchantments = (battle_units[attacker_idx].enchantments | battle_units[attacker_idx].item_enchantments | _UNITS[battle_units[attacker_idx].unit_idx].enchantments);
@@ -4785,50 +4209,28 @@ int16_t Ranged_Mouse_Image(int16_t attacker_idx, int16_t defender_idx)
     {
         image_num = crsr_Ranged;
     }
-    else if(
-        ((defender_enchantments & UE_INVISIBILITY) != 0)
-        ||
-        ((battle_units[defender_idx].Abilities & UA_INVISIBILITY) != 0)
-    )
+    else if(((defender_enchantments & UE_INVISIBILITY) != 0) || ((battle_units[defender_idx].Abilities & UA_INVISIBILITY) != 0))
     {
-        if(_attacker_sees_illusions == ST_TRUE)
-        {
-            image_num = crsr_Ranged;
-        }
-        else
-        {
-            image_num = crsr_RedCross;
-        }
+        if(_attacker_sees_illusions == ST_TRUE) { image_num = crsr_Ranged; }
+        else { image_num = crsr_RedCross; }
     }
     return image_num;
 }
 
 
-// WZD o98p12
+// WZD o098p12
 void Add_Combat_Enchantment_Fields(void)
 {
     int16_t start_x = 0;
     int16_t itr = 0;
-    if(_combat_attacker_player == _current_player_idx)
-    {
-        start_x = 247;
-    }
-    else
-    {
-        start_x = 8;
-    }
+    if(_combat_attacker_player == _current_player_idx) { start_x = 247; }
+    else { start_x = 8; }
     for(itr = 0; (((attacker_enchantment_first_shown + itr)  < attacker_enchantment_count) && (itr < 4)); itr++)
     {
         attacker_enchantment_fields[itr] = Add_Picture_Field((start_x + (itr * 17)), 179, _combat_enchantments_attacker[(attacker_enchantment_first_shown + itr)].icon_seg, str_empty_string__ovr098, _combat_enchantments_attacker[(attacker_enchantment_first_shown + itr)].help_idx);
     }
-    if(_combat_defender_player == _current_player_idx)
-    {
-        start_x = 247;
-    }
-    else
-    {
-        start_x = 8;
-    }
+    if(_combat_defender_player == _current_player_idx) { start_x = 247; }
+    else { start_x = 8; }
     for(itr = 0; (((defender_enchantment_first_shown + itr)  < defender_enchantment_count) && (itr < 4)); itr++)
     {
         defender_enchantment_fields[itr] = Add_Picture_Field((start_x + (itr * 17)), 179, _combat_enchantments_defender[(defender_enchantment_first_shown + itr)].icon_seg, str_empty_string__ovr098, _combat_enchantments_defender[(defender_enchantment_first_shown + itr)].help_idx);
@@ -4836,104 +4238,80 @@ void Add_Combat_Enchantment_Fields(void)
 }
 
 
-// WZD o98p13
+// WZD o098p13
 /* OGBUG: INCONSISTENT: forester and mountaineer will both shortcut the sailing check and default to ground */
-int16_t Battle_Unit_Movement_Mode(int16_t battle_unit_idx)
+int16_t Combat_Unit_Movement_Mode(int16_t battle_unit_idx)
 {
     int16_t mode_idx = 0;
-    if((battle_units[battle_unit_idx].Move_Flags & MV_FLYING) != 0)
-    {
-        mode_idx = bumm_Flight;
-    }
-    else if((battle_units[battle_unit_idx].Move_Flags & MV_SWIMMING) != 0)
-    {
-        mode_idx = bumm_Swimming;
-    }
-    else if((battle_units[battle_unit_idx].Move_Flags & MV_FORESTER) != 0)
-    {
-        mode_idx = bumm_Ground1;
-    }
-    else if((battle_units[battle_unit_idx].Move_Flags & MV_MOUNTAINEER) != 0)
-    {
-        mode_idx = bumm_Ground1;
-    }
-    else if((battle_units[battle_unit_idx].Move_Flags & MV_SAILING) != 0)
-    {
-        mode_idx = bumm_Sailing;
-    }
-    else
-    {
-        mode_idx = bumm_Ground1;
-    }
+    if((battle_units[battle_unit_idx].Move_Flags & MV_FLYING) != 0) { mode_idx = bumm_Flight; }
+    else if((battle_units[battle_unit_idx].Move_Flags & MV_SWIMMING) != 0) { mode_idx = bumm_Swimming; }
+    else if((battle_units[battle_unit_idx].Move_Flags & MV_FORESTER) != 0) { mode_idx = bumm_Ground1; }
+    else if((battle_units[battle_unit_idx].Move_Flags & MV_MOUNTAINEER) != 0) { mode_idx = bumm_Ground1; }
+    else if((battle_units[battle_unit_idx].Move_Flags & MV_SAILING) != 0) { mode_idx = bumm_Sailing; }
+    else { mode_idx = bumm_Ground1; }
     return mode_idx;
 }
 
 
-// WZD o98p14
-static void Prepare_Battle_Unit_Summons(int16_t player_idx, int16_t unit_idx, int16_t cgx, int16_t cgy)
+// WZD o098p14
+static void Prepare_Combat_Unit_Summons(int16_t player_idx, int16_t unit_idx, int16_t cgx, int16_t cgy)
 {
     int16_t itr = 0;
     if(_combat_total_unit_count < MAX_BATTLE_UNIT_SLOT_COUNT)
     {
-        Prepare_Battle_Unit(_combat_total_unit_count, player_idx, unit_idx, cgx, cgy);
+        Prepare_Combat_Unit(_combat_total_unit_count, player_idx, unit_idx, cgx, cgy);
         _combat_total_unit_count++;
     } 
     else
     {
         for(itr = 0; itr < _combat_total_unit_count; itr++)
         {
-            if(
-                (battle_units[itr].status > bus_Active)
-                &&
-                (_UNITS[battle_units[itr].unit_idx].wp == 9)
-            )
+            if((battle_units[itr].status > bus_Active) && (_UNITS[battle_units[itr].unit_idx].wp == 9))
             {
-                Prepare_Battle_Unit(itr, player_idx, unit_idx, cgx, cgy);
+                Prepare_Combat_Unit(itr, player_idx, unit_idx, cgx, cgy);
                 return;
             }
         }
-        /* OGBUG  all MAX_BATTLE_UNIT_SLOT_COUNT battle slots taken and none holds a gone/dead unit on wp 9: nothing is done and nothing is reported, so the Unit record Combat_Cast_Apply_Spell_Effect() just created (_units - 1, wp 9) never joins the battle, and its summon animation is then played on battle unit (_combat_total_unit_count - 1) */
+        /* OGBUG  all MAX_BATTLE_UNIT_SLOT_COUNT battle slots taken and none holds a gone/dead unit on wp 9: nothing is done and nothing is reported, so the Unit record Apply_Combat_Spell() just created (_units - 1, wp 9) never joins the battle, and its summon animation is then played on battle unit (_combat_total_unit_count - 1) */
     }
 }
 
 
-// WZD o98p15
-void Prepare_Battle_Unit(int16_t battle_unit_idx, int16_t player_idx, int16_t unit_idx, int16_t cgx, int16_t cgy)
+// WZD o098p15
+void Prepare_Combat_Unit(int16_t battle_unit_idx, int16_t player_idx, int16_t unit_idx, int16_t cgx, int16_t cgy)
 {
     int16_t bufpi = 0;
-    Load_Battle_Unit(unit_idx, &battle_units[battle_unit_idx]);
-    bufpi = Battle_Unit_Pict_Open();
+    Load_Combat_Unit(unit_idx, &battle_units[battle_unit_idx]);
+    bufpi = Find_Open_Figure_Slot();
     /* OGBUG: should handle invalid bufpi */
     assert(bufpi >= 0);
     assert(bufpi < MAX_BATTLE_UNIT_COUNT);
-    // Combat_Figure_Load(_UNITS[unit_idx].type, bufpi);
-    // battle_units[battle_unit_idx].bufpi = bufpi;
-    /* CLAUDE */  /* REBUG */  battle_units[battle_unit_idx].bufpi = Combat_Figure_Load(_UNITS[unit_idx].type, bufpi);
+    battle_units[battle_unit_idx].bufpi = Load_Combat_Figure(_UNITS[unit_idx].type, bufpi);
     battle_units[battle_unit_idx].controller_idx = (int8_t)player_idx;
-    // ~ Deploy_Battle_Units()
+    // ~ Deploy_Combat_Units()
     battle_units[battle_unit_idx].cgx = cgx;
     battle_units[battle_unit_idx].cgy = cgy;
     battle_units[battle_unit_idx].target_cgx = cgx;
     battle_units[battle_unit_idx].target_cgy = cgy;
-    /* all exactly as just done in Load_Battle_Unit() */
+    /* all exactly as just done in Load_Combat_Unit() */
     battle_units[battle_unit_idx].move_anim_ctr = 0;
     battle_units[battle_unit_idx].outline_magic_realm = 0;
     battle_units[battle_unit_idx].Atk_FigLoss = 0;
     battle_units[battle_unit_idx].mid_move = ST_FALSE;
     battle_units[battle_unit_idx].action = bua_Ready;
-    /* OGBUG  only Load_Battle_Unit(): Battle_Unit_Special_Stats() (node auras, Prayer / High Prayer, True Light / Darkness, Leadership, ...) is not applied, so a unit summoned in combat fights without them until Begin_Combat_Turn() */
+    /* OGBUG  only Load_Combat_Unit(): Calc_Combat_Unit_Special_Stats() (node auras, Prayer / High Prayer, True Light / Darkness, Leadership, ...) is not applied, so a unit summoned in combat fights without them until Begin_Combat_Turn() */
 }
 
-// WZD o98p16
+// WZD o098p16
 /*
-    Load_Battle_Unit(); Combat_Figure_Load(); Deploy_Battle_Units();
+    Load_Combat_Unit(); Load_Combat_Figure(); Deploy_Combat_Units();
     inits battle units, load figure picts, sets position & orientation
 
 checks spl_Spell_Of_Return
 sets _players[].Cmbt_Skill_Left
 
 */
-int16_t Prepare_All_Battle_Units(int16_t troop_count, int16_t troops[])
+int16_t Prepare_All_Combat_Units(int16_t troop_count, int16_t troops[])
 {
     int16_t itr = 0;
     int16_t count = 0;
@@ -4945,13 +4323,13 @@ int16_t Prepare_All_Battle_Units(int16_t troop_count, int16_t troops[])
     _combat_total_unit_count = 0;
     for(itr = 0; itr < troop_count; itr++)
     {
-        Load_Battle_Unit(troops[itr], &battle_units[_combat_total_unit_count]);
+        Load_Combat_Unit(troops[itr], &battle_units[_combat_total_unit_count]);
         if(_UNITS[battle_units[_combat_total_unit_count].unit_idx].type == spell_data_table[spl_Floating_Island].unit_type)
         {
             attacker_on_floating_island = ST_TRUE;
             battle_units[_combat_total_unit_count].status = bus_Uninvolved;
         }
-        battle_units[_combat_total_unit_count].bufpi = Combat_Figure_Load(_UNITS[troops[itr]].type, itr);
+        battle_units[_combat_total_unit_count].bufpi = Load_Combat_Figure(_UNITS[troops[itr]].type, itr);
         battle_units[_combat_total_unit_count].controller_idx = (int8_t)_combat_attacker_player;
         if(battle_units[_combat_total_unit_count].controller_idx != _current_player_idx)
         {
@@ -4960,10 +4338,7 @@ int16_t Prepare_All_Battle_Units(int16_t troop_count, int16_t troops[])
         }
         _combat_total_unit_count++;
     }
-    if(_combat_attacker_player != _current_player_idx)
-    {
-        _combat_ai_player = _combat_attacker_player;
-    }
+    if(_combat_attacker_player != _current_player_idx) { _combat_ai_player = _combat_attacker_player; }
     for(itr = 0; itr < _units; itr++)
     {
 
@@ -4978,38 +4353,23 @@ int16_t Prepare_All_Battle_Units(int16_t troop_count, int16_t troops[])
             (_UNITS[itr].owner_idx == _combat_defender_player)
         )
         {
-            if(_UNITS[itr].owner_idx != _current_player_idx)
-            {
-                _UNITS[itr].Status = us_Ready;
-            }
-            Load_Battle_Unit(itr, &battle_units[_combat_total_unit_count]);
+            if(_UNITS[itr].owner_idx != _current_player_idx) { _UNITS[itr].Status = us_Ready; }
+            Load_Combat_Unit(itr, &battle_units[_combat_total_unit_count]);
             if(_UNITS[battle_units[_combat_total_unit_count].unit_idx].type == spell_data_table[spl_Floating_Island].unit_type)
             {
                 defender_on_floating_island = ST_TRUE;
                 battle_units[_combat_total_unit_count].status = bus_Uninvolved;
             }
-            battle_units[_combat_total_unit_count].bufpi = Combat_Figure_Load(_UNITS[itr].type, _combat_total_unit_count);
-            battle_units[_combat_total_unit_count].controller_idx = (int8_t)_combat_defender_player; // Why? Load_Battle_Unit() sets controller_idx = _UNITS[].owner_idx
+            battle_units[_combat_total_unit_count].bufpi = Load_Combat_Figure(_UNITS[itr].type, _combat_total_unit_count);
+            battle_units[_combat_total_unit_count].controller_idx = (int8_t)_combat_defender_player; // Why? Load_Combat_Unit() sets controller_idx = _UNITS[].owner_idx
             count++;
             _combat_total_unit_count++;
         }
     }
-    if(_combat_defender_player == ST_UNDEFINED)
-    {
-        _combat_defender_player = MOO_MONSTER_PLAYER_IDX;
-    }
-    if(_combat_attacker_player == ST_UNDEFINED)
-    {
-        _combat_attacker_player = MOO_MONSTER_PLAYER_IDX;
-    }
-    if(_combat_defender_player != _current_player_idx)
-    {
-        _combat_ai_player = _combat_defender_player;
-    }
-    if(_combat_ai_player == ST_UNDEFINED)
-    {
-        _combat_ai_player = MOO_MONSTER_PLAYER_IDX;
-    }
+    if(_combat_defender_player == ST_UNDEFINED) { _combat_defender_player = MOO_MONSTER_PLAYER_IDX; }
+    if(_combat_attacker_player == ST_UNDEFINED) { _combat_attacker_player = MOO_MONSTER_PLAYER_IDX; }
+    if(_combat_defender_player != _current_player_idx) { _combat_ai_player = _combat_defender_player; }
+    if(_combat_ai_player == ST_UNDEFINED) { _combat_ai_player = MOO_MONSTER_PLAYER_IDX; }
     /*
         axis translation - project the role axis (attacker/defender) onto the control axis (local/remote)
             attacker / defender
@@ -5025,7 +4385,7 @@ int16_t Prepare_All_Battle_Units(int16_t troop_count, int16_t troops[])
         _combat_local_player = _combat_defender_player;
         _combat_remote_player = _combat_attacker_player;
     }
-    // ~ Prepare_Battle_Unit()
+    // ~ Prepare_Combat_Unit()
     for(itr = 0; itr < _combat_total_unit_count; itr++)
     {
         battle_units[itr].cgx = 0;
@@ -5059,26 +4419,14 @@ int16_t Prepare_All_Battle_Units(int16_t troop_count, int16_t troops[])
             }
         }
     }
-    Deploy_Battle_Units(_combat_attacker_player);
-    Deploy_Battle_Units(_combat_defender_player);
-    if(_players[_combat_attacker_player].casting_spell_idx == spl_Spell_Of_Return)
-    {
-        _players[_combat_attacker_player].Cmbt_Skill_Left = 0;
-    }
-    else
-    {
-        _players[_combat_attacker_player].Cmbt_Skill_Left = _players[_combat_attacker_player].Nominal_Skill;
-    }
+    Deploy_Combat_Units(_combat_attacker_player);
+    Deploy_Combat_Units(_combat_defender_player);
+    if(_players[_combat_attacker_player].casting_spell_idx == spl_Spell_Of_Return) { _players[_combat_attacker_player].Cmbt_Skill_Left = 0; }
+    else { _players[_combat_attacker_player].Cmbt_Skill_Left = _players[_combat_attacker_player].Nominal_Skill; }
     if(_combat_defender_player != MOO_MONSTER_PLAYER_IDX)
     {
-        if(_players[_combat_defender_player].casting_spell_idx == spl_Spell_Of_Return)
-        {
-            _players[_combat_defender_player].Cmbt_Skill_Left = 0;
-        }
-        else
-        {
-            _players[_combat_defender_player].Cmbt_Skill_Left = _players[_combat_defender_player].Nominal_Skill;
-        }
+        if(_players[_combat_defender_player].casting_spell_idx == spl_Spell_Of_Return) { _players[_combat_defender_player].Cmbt_Skill_Left = 0; }
+        else { _players[_combat_defender_player].Cmbt_Skill_Left = _players[_combat_defender_player].Nominal_Skill; }
     }
     else  /* (_combat_defender_player == MOO_MONSTER_PLAYER_IDX) */
     {
@@ -5093,90 +4441,57 @@ int16_t Prepare_All_Battle_Units(int16_t troop_count, int16_t troops[])
 }
 
 
-// WZD o98p17
-int16_t Battle_Unit_Is_Airborne(int16_t battle_unit_idx)
+// WZD o098p17
+int16_t Combat_Unit_Is_Airborne(int16_t battle_unit_idx)
 {
     int16_t result = 0;
     result = ST_FALSE;
-    if((battle_units[battle_unit_idx].Move_Flags & MV_FLYING) != 0)
-    {
-        result = ST_TRUE;
-    }
-    if((battle_units[battle_unit_idx].combat_effects & bue_Web) != 0)
-    {
-        result = ST_FALSE;
-    }
-    if((battle_units[battle_unit_idx].combat_effects & bue_Black_Sleep) != 0)
-    {
-        result = ST_FALSE;
-    }
+    if((battle_units[battle_unit_idx].Move_Flags & MV_FLYING) != 0) { result = ST_TRUE; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Web) != 0) { result = ST_FALSE; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Black_Sleep) != 0) { result = ST_FALSE; }
     return result;
 }
 
 
-// WZD o98p18
-int16_t Battle_Unit_Has_Flight(int16_t battle_unit_idx)
+// WZD o098p18
+int16_t Combat_Unit_Has_Flight(int16_t battle_unit_idx)
 {
     uint32_t enchantments = 0;
     int16_t has_flight = 0;  // DNE in Dasm
     has_flight = ST_FALSE;
     /* CLAUDE */  // enchantments = (battle_units[battle_unit_idx].enchantments | battle_units[battle_unit_idx].item_enchantments | _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments);
     /* CLAUDE */  enchantments = (battle_units[battle_unit_idx].enchantments | _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments | battle_units[battle_unit_idx].item_enchantments);
-    /* OGBUG  Wind Walking (an overland movement enchantment) counts as Flight here, so via Check_Attack_Melee() a non-flying unit cannot melee a Wind Walking unit */
-    if((enchantments & UE_WIND_WALKING) != 0)
-    {
-        has_flight = ST_TRUE;
-    }
-    if((enchantments & UE_FLIGHT) != 0)
-    {
-        has_flight = ST_TRUE;
-    }
-    if((_unit_type_table[_UNITS[battle_units[battle_unit_idx].unit_idx].type].Move_Flags & MV_FLYING) != 0)
-    {
-        has_flight = ST_TRUE;
-    }
-    if((battle_units[battle_unit_idx].Move_Flags & MV_FLYING) != 0)
-    {
-        has_flight = ST_TRUE;
-    }
-    if((battle_units[battle_unit_idx].combat_effects & bue_Web) != 0)
-    {
-        has_flight = ST_FALSE;
-    }
-    if((battle_units[battle_unit_idx].combat_effects & bue_Black_Sleep) != 0)
-    {
-        has_flight = ST_FALSE;
-    }
+    /* OGBUG  Wind Walking (an overland movement enchantment) counts as Flight here, so via Combat_Unit_Can_Melee() a non-flying unit cannot melee a Wind Walking unit */
+    if((enchantments & UE_WIND_WALKING) != 0) { has_flight = ST_TRUE; }
+    if((enchantments & UE_FLIGHT) != 0) { has_flight = ST_TRUE; }
+    if((_unit_type_table[_UNITS[battle_units[battle_unit_idx].unit_idx].type].Move_Flags & MV_FLYING) != 0) { has_flight = ST_TRUE; }
+    if((battle_units[battle_unit_idx].Move_Flags & MV_FLYING) != 0) { has_flight = ST_TRUE; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Web) != 0) { has_flight = ST_FALSE; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Black_Sleep) != 0) { has_flight = ST_FALSE; }
     return has_flight;
 }
 
 
-// WZD o98p19
+// WZD o098p19
 /*
-¿ compliment to Check_Attack_Ranged() ?
+¿ compliment to Ranged_Attack_Check() ?
 */
-int16_t Check_Attack_Melee(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx)
+int16_t Combat_Unit_Can_Melee(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx)
 {
     int16_t result = 0;
     int16_t defender_has_flight = 0;
     int16_t attacker_has_flight = 0;
     result = ST_FALSE;
-    attacker_has_flight = Battle_Unit_Has_Flight(attacker_battle_unit_idx);
-    defender_has_flight = Battle_Unit_Has_Flight(defender_battle_unit_idx);
+    attacker_has_flight = Combat_Unit_Has_Flight(attacker_battle_unit_idx);
+    defender_has_flight = Combat_Unit_Has_Flight(defender_battle_unit_idx);
     if(attacker_has_flight == ST_TRUE)
     {
         result = ST_TRUE;
     }
     else if(defender_has_flight == ST_TRUE)
     {
-        if(battle_units[attacker_battle_unit_idx].ranged_type > rat_NONE)
-        {
-            result = ST_TRUE;
-        }
-        else
-        {
-            result = ST_FALSE;
-        }
+        if(battle_units[attacker_battle_unit_idx].ranged_type > rat_NONE) { result = ST_TRUE; }
+        else { result = ST_FALSE; }
     }
     else
     {
@@ -5186,31 +4501,31 @@ int16_t Check_Attack_Melee(int16_t attacker_battle_unit_idx, int16_t defender_ba
 }
 
 
-// WZD o98p20
+// WZD o098p20
 /*
 OGBUG: should not mark, load, or undo if SFX are disabled, but should instead return the expected - 1 in this case
 */
-SAMB_ptr Get_Battle_Unit_Move_Sound_Buffer(int16_t battle_unit_idx)
+SAMB_ptr Get_Combat_Unit_Move_Sound_Buffer(int16_t battle_unit_idx)
 {
     SAMB_ptr sound_seg;
     if(magic_set.sound_effects == ST_TRUE) { Play_Sound(sound_silent_seg); }
     Mark_Block(World_Data);
-    sound_seg = Reload_Battle_Unit_Move_Sound(battle_unit_idx);
+    sound_seg = Reload_Combat_Unit_Move_Sound(battle_unit_idx);
     Release_Block(World_Data);
     return sound_seg;
 }
 
 
-// WZD o98p21
+// WZD o098p21
 void Turn_Off_Auto_Combat(void)
 {
     _auto_combat_flag = ST_FALSE;
-    Next_Battle_Unit(_current_player_idx);
+    Next_Combat_Unit(_current_player_idx);
     Assign_Combat_Grids();
 }
 
 
-// WZD o98p22
+// WZD o098p22
 void Build_Flee_Loss_Message(int16_t troop_count, int16_t troop_list[])
 {
     int16_t unit_type_tally[MAX_STACK][2] = { { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } };
@@ -5263,10 +4578,7 @@ void Build_Flee_Loss_Message(int16_t troop_count, int16_t troop_list[])
                 if(unit_type_tally[itr][0] != ut_Huntress && unit_type_tally[itr][0] != ut_Priestess)
                 {
                     last_char_idx = ((int16_t)stu_strlen(GUI_NearMsgString) - 1);
-                    if(GUI_NearMsgString[last_char_idx] == 's')
-                    {
-                        GUI_NearMsgString[last_char_idx] = ST_NULL;
-                    }
+                    if(GUI_NearMsgString[last_char_idx] == 's') { GUI_NearMsgString[last_char_idx] = ST_NULL; }
                 }
             }
         }
@@ -5284,11 +4596,11 @@ void Build_Flee_Loss_Message(int16_t troop_count, int16_t troop_list[])
     WIZARDS.EXE  ovr099
 */
 
-// WZD o99p01
+// WZD o099p01
 /*
-Combat_Screen_Map_Draw() calls Copy_Back_To_Off() and Combat_Screen_Map_Draw_Entities()
+Draw_Combat_Map() calls Copy_Back_To_Off() and Draw_Combat_Entities()
 */
-void Combat_Screen_Draw(void)
+void Draw_Main_Combat_Screen(void)
 {
     int16_t enchantment_help_entry_base = 0;
     int16_t opponent_type = 0;
@@ -5298,11 +4610,11 @@ void Combat_Screen_Draw(void)
     int16_t itr = 0;
     int16_t string_index = 0;
     Set_Page_Off();
-    Combat_Grid_Entities();
-    Combat_Screen_Map_Draw();  // |-> Copy_Back_To_Off();  // 'combat background' from Combat_Screen_Compose_Background()
+    Set_Combat_Grid_Entities();
+    Draw_Combat_Map();  // |-> Copy_Back_To_Off();  // 'combat background' from Combat_Screen_Compose_Background()
     Reset_Window();
-    _combat_total_battle_effect_count = Combat_Info_Effects_Count();
-    Tactical_Combat_Draw_Buttons();
+    _combat_total_battle_effect_count = N_Combat_Info_Effects();
+    Draw_Combat_Buttons();
     if(_combat_attacker_player == _current_player_idx)
     {
         enchantment_strip_left_x = 247;
@@ -5368,7 +4680,7 @@ void Combat_Screen_Draw(void)
         {
             colors[itr] = combat_name_font_colors_by_banner[_players[_combat_ai_player].banner_id][(itr - 1)];
         }
-        Set_Font_Colors_15(4, &colors[0]);
+        Set_Remap_Font_Style(4, &colors[0]);
         Set_Font_Style_Shadow_Down(4, 15, 0, 0);
         Set_Outline_Color(241);
         if(_combat_ai_player != NEUTRAL_PLAYER_IDX)
@@ -5393,7 +4705,7 @@ void Combat_Screen_Draw(void)
         {
             colors[itr] = combat_name_font_colors_by_banner[_players[_combat_ai_player].banner_id][(itr - 1)];
         }
-        Set_Font_Colors_15(4, &colors[0]);
+        Set_Remap_Font_Style(4, &colors[0]);
         Set_Font_Style_Shadow_Down(4, 15, 0, 0);
         Set_Outline_Color(241);
         if(_combat_ai_player != NEUTRAL_PLAYER_IDX)
@@ -5402,11 +4714,7 @@ void Combat_Screen_Draw(void)
         }
         else
         {
-            if(
-                (opponent_type == 0)  /* Player */
-                ||
-                (_combat_attacker_player != NEUTRAL_PLAYER_IDX)
-            )
+            if((opponent_type == 0)  /* Player */ || (_combat_attacker_player != NEUTRAL_PLAYER_IDX))
             {
                 Print_Centered(40, SCREEN_YBOT_CMBT, _combat_city_name);
             }
@@ -5425,12 +4733,12 @@ void Combat_Screen_Draw(void)
     }
     else if(_combat_environ == cnv_Lair)
     {
-        stu_strcpy(GUI_String_1, TBL_EZ_Names[_LAIRS[_combat_environ_idx].type]);
+        stu_strcpy(temp_string1, TBL_EZ_Names[_LAIRS[_combat_environ_idx].type]);
         string_index = 0;
         can_split_name = ST_FALSE;
-        for(itr = 0; stu_strlen(GUI_String_1) > itr; itr++)
+        for(itr = 0; stu_strlen(temp_string1) > itr; itr++)
         {
-            if(GUI_String_1[string_index] == ' ')
+            if(temp_string1[string_index] == ' ')
             {
                 can_split_name = ST_TRUE;
                 break;
@@ -5438,25 +4746,22 @@ void Combat_Screen_Draw(void)
             string_index++;
         }
         string_index++;
-        if(can_split_name == ST_FALSE)
-        {
-            string_index = 0;
-        }
-        GUI_String_1[string_index] -= 32;
+        if(can_split_name == ST_FALSE) { string_index = 0; }
+        temp_string1[string_index] -= 32;
         for(itr = 1; itr < 5; itr++)
         {
             colors[itr] = combat_name_font_colors_by_banner[_combat_ai_player][(itr - 1)];  /* OGBUG: should use _players[_combat_ai_player].banner_id, not just _combat_ai_player */
         }
-        Set_Font_Colors_15(4, &colors[0]);
+        Set_Remap_Font_Style(4, &colors[0]);
         Set_Font_Style_Shadow_Down(4, 15, 0, 0);
         Set_Outline_Color(241);
-        Print_Centered(40, 167, &GUI_String_1[string_index]);
+        Print_Centered(40, 167, &temp_string1[string_index]);
     }
     for(itr = 1; itr < 5; itr++)
     {
         colors[itr] = combat_name_font_colors_by_banner[_players[_current_player_idx].banner_id][(itr - 1)];
     }
-    Set_Font_Colors_15(4, &colors[0]);
+    Set_Remap_Font_Style(4, &colors[0]);
     Set_Font_Style_Shadow_Down(4, 15, 0, 0);
     Set_Outline_Color(241);
     Print_Centered(278, 167, _players[_current_player_idx].name);
@@ -5464,21 +4769,12 @@ void Combat_Screen_Draw(void)
     /*
         BEGIN:  Combat Unit Display
     */
-    if(magic_set.auto_unit_information == ST_TRUE)
-    {
-        Draw_Combat_Unit_Display();
-    }
+    if(magic_set.auto_unit_information == ST_TRUE) { Draw_Combat_Unit_Display(); }
     /*
         END:  Combat Unit Display
     */
     Cycle_Palette_Color(198, 0, 0, 0, 55, 0, 0, 11);
-    if(
-        (_human_handle_immobile == ST_TRUE)
-        &&
-        (_auto_combat_flag == ST_FALSE)
-        &&
-        (_active_battle_unit != ST_UNDEFINED)
-    )
+    if((_human_handle_immobile == ST_TRUE) && (_auto_combat_flag == ST_FALSE) && (_active_battle_unit != ST_UNDEFINED))
     {
         if(battle_units[_active_battle_unit].controller_idx != _combat_local_player)
         {
@@ -5491,7 +4787,7 @@ void Combat_Screen_Draw(void)
             {
                 colors[0] = 227;
                 colors[1] = 243;
-                Set_Font_Colors_15(0, &colors[0]);
+                Set_Remap_Font_Style(0, &colors[0]);
                 Set_Outline_Color(227);
                 Set_Font_Style_Shadow_Down(0, 15, 0, 0);
                 Set_Font_LF(1);
@@ -5505,10 +4801,7 @@ void Combat_Screen_Draw(void)
     }
     // Eh? _combat_vortex_anim_frame++ > 5 ? _combat_vortex_anim_frame : 0;
     _combat_vortex_anim_frame++;
-    if(_combat_vortex_anim_frame > VORTEX_ANIM_FRAME_COUNT)
-    {
-        _combat_vortex_anim_frame = 0;
-    }
+    if(_combat_vortex_anim_frame > VORTEX_ANIM_FRAME_COUNT) { _combat_vortex_anim_frame = 0; }
     // ¿ Cracks Calls, Summon, ... ?
     cmbt_cell_effect_frame++;
     if(cmbt_cell_effect_frame > (CELL_EFFECT_ANIM_FRAME_COUNT * CELL_EFFECT_ANIM_HOLD))  /* HACK  to slow down the cycle */
@@ -5516,25 +4809,16 @@ void Combat_Screen_Draw(void)
         cmbt_cell_effect_frame = 0;
     }
     frame_anim_cycle++;
-    if(frame_anim_cycle > 2)
-    {
-        frame_anim_cycle = 0;
-    }
+    if(frame_anim_cycle > 2) { frame_anim_cycle = 0; }
     _combat_mud_anim_phase++;
-    if(_combat_mud_anim_phase > 4)
-    {
-        _combat_mud_anim_phase = 0;
-    }
+    if(_combat_mud_anim_phase > 4) { _combat_mud_anim_phase = 0; }
 #ifdef STU_DEBUG
-    if(DBG_debug_flag)
-    {
-        Combat_Screen_Draw_Debug_Information();
-    }
+    if(DBG_debug_flag) { Combat_Screen_Draw_Debug_Information(); }
 #endif
 }
 
 
-// WZD o99p02
+// WZD o099p02
 void Draw_Active_Unit_Window(void)
 {
     uint8_t colors[4] = { 0, 0, 0, 0 };
@@ -5558,10 +4842,10 @@ void Draw_Active_Unit_Window(void)
         Get_Bitmap_Actual_Size(scratch_bitmap_seg, &bitm_x, &bitm_y, &bitm_w, &bitm_h);
         start_x += (((32 - bitm_w) / 2) - bitm_x);
         start_y += (((25 - bitm_h) / 2) - bitm_y);
-        Draw_Picture_Windowed(start_x, start_y, scratch_bitmap_seg);
+        Clipped_Draw_Bitmap_Sprite(start_x, start_y, scratch_bitmap_seg);
         colors[0] = 227;
         colors[1] = 243;
-        Set_Font_Colors_15(0, &colors[0]);
+        Set_Remap_Font_Style(0, &colors[0]);
         Set_Outline_Color(227);
         Set_Font_Style_Shadow_Down(0, 15, 0, 0);
         Set_Font_Spacing_Width(1);
@@ -5573,8 +4857,8 @@ void Draw_Active_Unit_Window(void)
     else
     {
         // composes figure picture into scratch_bitmap_seg
-        Combat_Figure_Compose(battle_units[_active_battle_unit].bufpi, 2, battle_units[_active_battle_unit].controller_idx, battle_units[_active_battle_unit].outline_magic_realm, 0);
-        Combat_Figure_Effect(battle_units[_active_battle_unit].figure_effect);
+        Draw_Combat_Figure_To_Bitmap(battle_units[_active_battle_unit].bufpi, 2, battle_units[_active_battle_unit].controller_idx, battle_units[_active_battle_unit].outline_magic_realm, 0);
+        Apply_Figure_Effect(battle_units[_active_battle_unit].figure_effect);
         if((_unit_type_table[_UNITS[battle_units[_active_battle_unit].unit_idx].type].Abilities & UA_INVISIBILITY) != 0)
         {
             Outline_Bitmap_Pixels(scratch_bitmap_seg, 1);
@@ -5586,38 +4870,32 @@ void Draw_Active_Unit_Window(void)
         Get_Bitmap_Actual_Size(scratch_bitmap_seg, &bitm_x, &bitm_y, &bitm_w, &bitm_h);
         start_x += (((32 - bitm_w) / 2) - bitm_x);
         start_y += (((25 - bitm_h) / 2) - bitm_y);
-        FLIC_Set_LoopFrame_1(scratch_bitmap_seg);
-        // draws the composed figure picture, Combat_Figure_Compose() put in scratch_bitmap_seg
-        Draw_Picture(start_x, start_y, scratch_bitmap_seg);
-        Draw_Active_Unit_Stats_And_Icons();
+        Set_Picture_Glassed(scratch_bitmap_seg);
+        // draws the composed figure picture, Draw_Combat_Figure_To_Bitmap() put in scratch_bitmap_seg
+        Draw_Bitmap_Sprite(start_x, start_y, scratch_bitmap_seg);
+        Draw_Active_Unit_Stats();
         colors[0] = 227;
         colors[1] = 243;
-        Set_Font_Colors_15(0, &colors[0]);
+        Set_Remap_Font_Style(0, &colors[0]);
         Set_Outline_Color(227);
         Set_Font_Style_Shadow_Down(0, 15, 0, 0);
         Set_Font_Spacing_Width(1);
         unit_owner_idx = _UNITS[unit_idx].owner_idx;
         hero_slot = _UNITS[unit_idx].Hero_Slot;
-        if(hero_slot != ST_UNDEFINED)
-        {
-            stu_strcpy(GUI_String_1, _players[unit_owner_idx].Heroes[hero_slot].name);
-        }
-        else
-        {
-            stu_strcpy(GUI_String_1, *_unit_type_table[unit_type].name);
-        }
-        Print_Centered(112, 167, GUI_String_1);
+        if(hero_slot != ST_UNDEFINED) { stu_strcpy(temp_string1, _players[unit_owner_idx].Heroes[hero_slot].name); }
+        else { stu_strcpy(temp_string1, *_unit_type_table[unit_type].name); }
+        Print_Centered(112, 167, temp_string1);
         Draw(117, 194, unit_hit_bar_seg);
         Draw_Active_Unit_Damage_Bar(_active_battle_unit, 118, 195);
     }
 }
 
 
-// WZD o99p03
+// WZD o099p03
 /*
     ¿ no lock auto button ?
 */
-void Tactical_Combat_Draw_Buttons(void)
+void Draw_Combat_Buttons(void)
 {
     if(_auto_combat_flag == ST_TRUE)
     {
@@ -5632,6 +4910,7 @@ void Tactical_Combat_Draw_Buttons(void)
     else
     {
         /* DEDU  used three other places? macro? */
+        /* CLAUDE */  /* two other copies, both in Tactical_Combat(): the Spell button field setup (same full test) and the Spell click (the unit part, with m_wizard_cast_available as the fallback); the asm has each one inline -- a macro would compile the same, so keep them inline */
         if(
             (
                 (battle_units[_active_battle_unit].movement_points > 0)
@@ -5639,7 +4918,7 @@ void Tactical_Combat_Draw_Buttons(void)
                 (
                     (battle_units[_active_battle_unit].mana >= 3)  /* OGBUG  3 spell points light the Spell button, but the cheapest combat spells cost 5 and a unit pays the base cost: with 3 or 4 points the book opens with every spell grayed */
                     ||
-                    (Battle_Unit_Has_Spell_Ability(_active_battle_unit) == ST_TRUE)
+                    (Combat_Unit_Has_Spell_Ability(_active_battle_unit) == ST_TRUE)
                     ||
                     (battle_units[_active_battle_unit].item_charges > 0)
                 )
@@ -5676,7 +4955,7 @@ void Tactical_Combat_Draw_Buttons(void)
 }
 
 
-// WZD o99p04
+// WZD o099p04
 void Draw_Spell_Information_Window(void)
 {
     uint8_t colors[4] = { 0, 0, 0, 0 };
@@ -5685,7 +4964,7 @@ void Draw_Spell_Information_Window(void)
     int16_t value = 0;
     colors[0] = 227;
     colors[1] = 243;
-    Set_Font_Colors_15(0, &colors[0]);
+    Set_Remap_Font_Style(0, &colors[0]);
     Set_Outline_Color(227);
     Set_Font_Style_Shadow_Down(0, 15, 0, 0);
     Print_Integer_Right(236, 172, _players[_current_player_idx].Cmbt_Skill_Left);
@@ -5720,11 +4999,11 @@ void Draw_Spell_Information_Window(void)
 }
 
 
-// WZD o99p05
+// WZD o099p05
 /*
 ~ Draw_Combat_Unit_Display()
 */
-void Draw_Active_Unit_Stats_And_Icons(void)
+void Draw_Active_Unit_Stats(void)
 {
     uint8_t colors[4] = { 0, 0, 0, 0};
     int16_t battle_unit_movement_mode = 0;
@@ -5732,52 +5011,36 @@ void Draw_Active_Unit_Stats_And_Icons(void)
     int16_t attack_strength = 0;
     colors[0] = 227;
     colors[1] = 243;
-    Set_Font_Colors_15(0, &colors[0]);
+    Set_Remap_Font_Style(0, &colors[0]);
     Set_Outline_Color(227);
     Set_Font_Style_Shadow_Down(0, 15, 0, 0);
-    icon_idx = Battle_Unit_Melee_Attack_Icon(_active_battle_unit);
+    icon_idx = Get_Combat_Unit_Melee_Icon(_active_battle_unit);
     if(icon_idx != ST_UNDEFINED)
     {
         attack_strength = battle_units[_active_battle_unit].melee;
         Print_Integer_Right(126, 174, attack_strength);
         Draw(128, 172, combat_weapon_icon_segs[icon_idx]);
     }
-    icon_idx = Battle_Unit_Ranged_Attack_Icon(_active_battle_unit);
+    icon_idx = Get_Combat_Unit_Ranged_Icon(_active_battle_unit);
     if(icon_idx != ST_UNDEFINED)
     {
         attack_strength = battle_units[_active_battle_unit].ranged;
         Print_Integer_Right(126, 181, attack_strength);
         Draw(128, 179, combat_weapon_icon_segs[icon_idx]);
     }
-    if(battle_units[_active_battle_unit].movement_points != 0)
-    {
-        Print_Moves_String(126, 188, battle_units[_active_battle_unit].movement_points, 1);
-    }
-    else
-    {
-        Print_Integer_Right(126, 188, battle_units[_active_battle_unit].movement_points);
-    }
-    battle_unit_movement_mode = Battle_Unit_Movement_Mode(_active_battle_unit);
+    if(battle_units[_active_battle_unit].movement_points != 0) { Print_Moves_String(126, 188, battle_units[_active_battle_unit].movement_points, 1); }
+    else { Print_Integer_Right(126, 188, battle_units[_active_battle_unit].movement_points); }
+    battle_unit_movement_mode = Combat_Unit_Movement_Mode(_active_battle_unit);
     icon_idx = 0;
-    if(battle_unit_movement_mode == bumm_Flight)
-    {
-        icon_idx = 1;
-    }
-    else if(
-        (battle_unit_movement_mode == bumm_Sailing)
-        ||
-        (battle_unit_movement_mode == bumm_Swimming)
-    )
-    {
-        icon_idx = 2;
-    }
+    if(battle_unit_movement_mode == bumm_Flight) { icon_idx = 1; }
+    else if((battle_unit_movement_mode == bumm_Sailing) || (battle_unit_movement_mode == bumm_Swimming)) { icon_idx = 2; }
     Draw(128, 186, combat_movemode_icon_segs[icon_idx]);
 }
 
 
-// WZD o99p06
+// WZD o099p06
 /*
-¿ ~== MainScr_Maps.C  Set_Entities_On_Map_Window() ?
+¿ ~== MainScr_Maps.C  Build_Map_Entities() ?
 
 ~ Create Entities
     clears entities and defaults order
@@ -5786,23 +5049,20 @@ void Draw_Active_Unit_Stats_And_Icons(void)
 ¿ "map" vs. "grid" ?
 
 */
-void Combat_Grid_Entities(void)
+void Set_Combat_Grid_Entities(void)
 {
     int16_t combat_curse_entity_idx = 0;
     int16_t unit_figure_maximum = 0;
     int16_t unit_figure_count = 0;
     int16_t itr = 0;
     int16_t itr_figures = 0;
-    Clear_Combat_Grid_Entities();
-    Spawn_Tree_Entities();
-    Spawn_Rock_Entities();
+    Clear_Combat_Entities();
+    Add_Tree_Entities();
+    Add_Rock_Entities();
     Update_Sees_Illusions();
     for(itr = 0; itr < _combat_total_unit_count; itr++)
     {
-        if(battle_units[itr].status != bus_Active)
-        {
-            continue;
-        }
+        if(battle_units[itr].status != bus_Active) { continue; }
         unit_figure_count = battle_units[itr].figure_cnt;
         unit_figure_maximum = battle_units[itr].figure_max;
         if(_UNITS[battle_units[itr].unit_idx].type == spell_data_table[SPL_HYDRA].unit_type)
@@ -5812,9 +5072,9 @@ void Combat_Grid_Entities(void)
         }
         battle_units[itr].figure_effect = 0;
         Set_Combat_Enchantment_Outline(itr);
-        Battle_Unit_Set_Animation_Flags(itr);
-        combat_curse_entity_idx = Battle_Unit_Curse_Effects(itr);
-        Battle_Unit_Set_Invisibility_Effect(itr);
+        Set_Combat_Unit_Animation_Flags(itr);
+        combat_curse_entity_idx = Get_Combat_Unit_Curse(itr);
+        Set_Combat_Unit_Invisibility(itr);
         if(STU_Log_Category_Enabled(LOG_CAT_COMBAT_TEST))
         {
             if(battle_units[itr].mid_move == ST_TRUE)
@@ -5824,23 +5084,23 @@ void Combat_Grid_Entities(void)
         }
         for(itr_figures = 0; itr_figures < unit_figure_count; itr_figures++)
         {
-            Spawn_Figure_Entity(battle_units[itr].bufpi, battle_units[itr].cgx, battle_units[itr].cgy, battle_units[itr].target_cgx, battle_units[itr].target_cgy, battle_units[itr].move_anim_ctr, itr_figures, unit_figure_maximum, battle_units[itr].controller_idx, battle_units[itr].outline_magic_realm, battle_units[itr].gibs, battle_units[itr].mid_move, battle_units[itr].Atk_FigLoss, 0);
+            Add_Figure_Entity(battle_units[itr].bufpi, battle_units[itr].cgx, battle_units[itr].cgy, battle_units[itr].target_cgx, battle_units[itr].target_cgy, battle_units[itr].move_anim_ctr, itr_figures, unit_figure_maximum, battle_units[itr].controller_idx, battle_units[itr].outline_magic_realm, battle_units[itr].gibs, battle_units[itr].mid_move, battle_units[itr].Atk_FigLoss, 0);
         }
         if(combat_curse_entity_idx != ST_UNDEFINED)
         {
-            Spawn_Curse_Entity(battle_units[itr].cgx, battle_units[itr].cgy, battle_units[itr].target_cgx, battle_units[itr].target_cgy, battle_units[itr].move_anim_ctr, combat_curse_entity_idx);
+            Add_Curse_Entity(battle_units[itr].cgx, battle_units[itr].cgy, battle_units[itr].target_cgx, battle_units[itr].target_cgy, battle_units[itr].move_anim_ctr, combat_curse_entity_idx);
         }
     }
-    Spawn_Missile_Entities();  // MoO! Missiles
-    Spawn_Vortex_Entities();
-    Spawn_Structure_Entities();
+    Add_Missile_Entities();  // MoO! Missiles
+    Add_Vortex_Entities();
+    Add_Structure_Entities();
     Cycle_Unit_Enchantment_Animation();
 }
 
 
-// WZD o99p07
+// WZD o099p07
 /*
-~== Unit_Window_Draw_Unit_Attributes()
+~== Draw_Unit_Attributes()
 */
 void Draw_Active_Unit_Damage_Bar(int16_t battle_unit_idx, int16_t x, int16_t y)
 {
@@ -5851,10 +5111,7 @@ void Draw_Active_Unit_Damage_Bar(int16_t battle_unit_idx, int16_t x, int16_t y)
     int16_t bar_length = 0;
     max_hits = (battle_units[battle_unit_idx].hits * battle_units[battle_unit_idx].figure_max);
     damage_hits = ((battle_units[battle_unit_idx].figure_max - battle_units[battle_unit_idx].figure_cnt) * battle_units[battle_unit_idx].hits);
-    if(battle_units[battle_unit_idx].front_figure_damage > 0)
-    {
-        damage_hits += battle_units[battle_unit_idx].front_figure_damage;
-    }
+    if(battle_units[battle_unit_idx].front_figure_damage > 0) { damage_hits += battle_units[battle_unit_idx].front_figure_damage; }
     current_hits = (max_hits - damage_hits);
     /*
         BEGIN: Draw Unit Damage Bar
@@ -5862,18 +5119,9 @@ void Draw_Active_Unit_Damage_Bar(int16_t battle_unit_idx, int16_t x, int16_t y)
     if(current_hits > 0)
     {
         bar_length = (((current_hits * 20) / max_hits) - 1);
-        if(bar_length >= 13)
-        {
-            bar_color = DAMAGE_BAR_GREEN;
-        }
-        else if(bar_length >= 6)
-        {
-            bar_color = DAMAGE_BAR_YELLOW;
-        }
-        else
-        {
-            bar_color = DAMAGE_BAR_RED;
-        }
+        if(bar_length >= 13) { bar_color = DAMAGE_BAR_GREEN; }
+        else if(bar_length >= 6) { bar_color = DAMAGE_BAR_YELLOW; }
+        else { bar_color = DAMAGE_BAR_RED; }
         Line(x, y, (x + bar_length), y, (uint8_t)bar_color);
     }
     /*
@@ -5889,7 +5137,7 @@ void Draw_Active_Unit_Damage_Bar(int16_t battle_unit_idx, int16_t x, int16_t y)
 
 // WZD o103p01
 /* OGBUG: INCONSISTENT: excludes Evil Omens and Spell Wards */
-void Combat_Information_Window(void)
+void Combat_Info_Popup(void)
 {
     int16_t full_screen_esc_field = 0;
     int16_t input_field_idx = 0;
@@ -5901,14 +5149,14 @@ void Combat_Information_Window(void)
     _combat_info_heavenly_light = battlefield->city_enchantments[HEAVENLY_LIGHT];
     Clear_Fields();
     Deactivate_Auto_Function();
-    Assign_Auto_Function(Combat_Information_Window_Draw, 1);
+    Assign_Auto_Function(Draw_Combat_Info_Popup, 1);
     Set_Mouse_List(1, mouse_list_default);
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
     Copy_Off_To_Back();
-    GUI_String_1 = (char *)Near_Allocate_First(80);
+    temp_string1 = (char *)Allocate_First_Block_Near(80);
     for(itr = 0; itr < 14; itr++)
     {
-        _combat_info_effects[itr] = (struct s_CMB_InfoItem *)Near_Allocate_Next(sizeof(struct s_CMB_InfoItem));
+        _combat_info_effects[itr] = (struct s_CMB_InfoItem *)Allocate_Next_Block_Near(sizeof(struct s_CMB_InfoItem));
     }
     Mark_Block(World_Data);
     Mark_Block(_screen_seg);
@@ -5917,9 +5165,9 @@ void Combat_Information_Window(void)
     // COMPIX.LBX, 057  "INFOBAC2"   "info mid"
     // COMPIX.LBX, 058  "INFOBAC3"   "info top"
     // COMPIX.LBX, 059  "INFOBOX"    "info box"
-    _combat_info_wnd_bot_seg = LBX_Reload_Next(compix_lbx_file__ovr103, 56, World_Data);
-    _combat_info_wnd_mid_seg = LBX_Reload_Next(compix_lbx_file__ovr103, 57, World_Data);
-    _combat_info_wnd_box_seg = LBX_Reload_Next(compix_lbx_file__ovr103, 59, World_Data);
+    _combat_info_wnd_bot_seg = Far_Reload_Next(compix_lbx_file__ovr103, 56, World_Data);
+    _combat_info_wnd_mid_seg = Far_Reload_Next(compix_lbx_file__ovr103, 57, World_Data);
+    _combat_info_wnd_box_seg = Far_Reload_Next(compix_lbx_file__ovr103, 59, World_Data);
     // COMPIX.LBX, 042  "INFOICON"   "crusade"
     // COMPIX.LBX, 043  "INFOICON"   "holy arms"
     // COMPIX.LBX, 044  "INFOICON"   "holy light"
@@ -5936,28 +5184,16 @@ void Combat_Information_Window(void)
     // COMPIX.LBX, 055  "INFOICON"   "blue node w/aura"
     for(itr = 0; itr < 14; itr++)
     {
-        _combat_info_effect_icon_segs[itr] = LBX_Reload_Next(compix_lbx_file__ovr103, (42 + itr), World_Data);
+        _combat_info_effect_icon_segs[itr] = Far_Reload_Next(compix_lbx_file__ovr103, (42 + itr), World_Data);
     }
-    _combat_info_wnd_top_seg = LBX_Reload_Next(compix_lbx_file__ovr103, 58, _screen_seg);
-    Combat_Info_Effects();
+    _combat_info_wnd_top_seg = Far_Reload_Next(compix_lbx_file__ovr103, 58, _screen_seg);
+    Build_Combat_Info_Effects();
     _combat_info_wnd_start_x = 50;
     _combat_info_wnd_start_y = 10;
-    if(_combat_info_item_count > 0)
-    {
-        window_height = (((_combat_info_item_count / 2) * 19) + 9);
-    }
-    else
-    {
-        window_height = 4;
-    }
-    if(_combat_per_side_effect_rows > 0)
-    {
-        window_height = (_combat_info_wnd_start_y + (_combat_per_side_effect_rows * 20) + window_height + 21);
-    }
-    else
-    {
-        window_height = (_combat_info_wnd_start_y + (_combat_per_side_effect_rows * 20) + window_height);
-    }
+    if(_combat_info_item_count > 0) { window_height = (((_combat_info_item_count / 2) * 19) + 9); }
+    else { window_height = 4; }
+    if(_combat_per_side_effect_rows > 0) { window_height = (_combat_info_wnd_start_y + (_combat_per_side_effect_rows * 20) + window_height + 21); }
+    else { window_height = (_combat_info_wnd_start_y + (_combat_per_side_effect_rows * 20) + window_height); }
     _combat_info_wnd_start_y = (SCREEN_YMID - (window_height / 2));
     window_height = (_combat_info_wnd_start_y + window_height);  /* OGBUG: dead store - never read after here; re-purposes the local as the window's bottom edge */
     Deactivate_Help_List();
@@ -5977,15 +5213,12 @@ void Combat_Information_Window(void)
         Clear_Fields();
         full_screen_esc_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, cnst_HOTKEY_Esc13, ST_UNDEFINED);
         input_field_idx = Get_Input();
-        if(input_field_idx == full_screen_esc_field)
-        {
-            leave_screen = ST_UNDEFINED;
-        }
+        if(input_field_idx == full_screen_esc_field) { leave_screen = ST_UNDEFINED; }
         if(leave_screen == ST_FALSE)
         {
             Copy_Back_To_Off();
-            Combat_Information_Window_Draw();
-            PageFlip_FX();
+            Draw_Combat_Info_Popup();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
     }
@@ -5999,7 +5232,7 @@ void Combat_Information_Window(void)
 
 
 // WZD o103p02
-void Combat_Information_Window_Draw(void)
+void Draw_Combat_Info_Popup(void)
 {
     int16_t in_per_side_section = 0;
     uint8_t colors[4] = { 0, 0, 0, 0 };
@@ -6026,14 +5259,8 @@ void Combat_Information_Window_Draw(void)
     }
     Clipped_Draw(_combat_info_wnd_start_x, _combat_info_wnd_start_y, _combat_info_wnd_top_seg);
     Reset_Window();
-    if(_combat_per_side_effect_rows > 0)
-    {
-        mid_y2 = (_combat_per_side_effect_rows * 20) + top_y2 + 21;
-    }
-    else
-    {
-        mid_y2 = ((_combat_per_side_effect_rows * 20) + top_y2);
-    }
+    if(_combat_per_side_effect_rows > 0) { mid_y2 = (_combat_per_side_effect_rows * 20) + top_y2 + 21; }
+    else { mid_y2 = ((_combat_per_side_effect_rows * 20) + top_y2); }
     Set_Window(0, 0, SCREEN_XMAX, mid_y2);
     mid_start_y = top_y2;
     Clipped_Draw(_combat_info_wnd_start_x, mid_start_y, _combat_info_wnd_mid_seg);
@@ -6053,47 +5280,29 @@ void Combat_Information_Window_Draw(void)
     colors[0] = 250;
     colors[1] = 177;
     Set_Outline_Color(254);
-    Set_Font_Colors_15(2, &colors[0]);
+    Set_Remap_Font_Style(2, &colors[0]);
     Set_Font_Style_Shadow_Down(2, 15, 0, 0);
     Set_Font_Spacing_Width(2);
     if(_combat_per_side_effect_rows > 0)
     {
-        if(_combat_info_item_count > 0)
-        {
-            section_top_offset = (15 + ((_combat_info_item_count / 2) * 19));
-        }
-        else
-        {
-            section_top_offset = 11;
-        }
+        if(_combat_info_item_count > 0) { section_top_offset = (15 + ((_combat_info_item_count / 2) * 19)); }
+        else { section_top_offset = 11; }
         if(_combat_ai_player < NEUTRAL_PLAYER_IDX)
         {
-            stu_strcpy(GUI_String_1, _players[_combat_ai_player].name);
-            stu_strcat(GUI_String_1, cnst_SpaceSpells);
-            Print_Centered((_combat_info_wnd_start_x + 54), (_combat_info_wnd_start_y + section_top_offset), GUI_String_1);
+            stu_strcpy(temp_string1, _players[_combat_ai_player].name);
+            stu_strcat(temp_string1, cnst_SpaceSpells);
+            Print_Centered((_combat_info_wnd_start_x + 54), (_combat_info_wnd_start_y + section_top_offset), temp_string1);
         }
-        stu_strcpy(GUI_String_1, _players[_combat_local_player].name);
-        stu_strcat(GUI_String_1, cnst_SpaceSpells);
-        Print_Centered((_combat_info_wnd_start_x + 170), (_combat_info_wnd_start_y + section_top_offset), GUI_String_1);
+        stu_strcpy(temp_string1, _players[_combat_local_player].name);
+        stu_strcat(temp_string1, cnst_SpaceSpells);
+        Print_Centered((_combat_info_wnd_start_x + 170), (_combat_info_wnd_start_y + section_top_offset), temp_string1);
     }
-    if(_combat_info_item_count > 0)
-    {
-        section_top_offset = 10;
-    }
-    else
-    {
-        section_top_offset = 26;
-    }
+    if(_combat_info_item_count > 0) { section_top_offset = 10; }
+    else { section_top_offset = 26; }
     in_per_side_section = 0;
     for(cell_idx = 0; ((_combat_per_side_effect_rows / 2) + _combat_info_item_count) > cell_idx; cell_idx++)
     {
-        if(
-            (cell_idx >= _combat_info_item_count)
-            &&
-            (_combat_info_item_count > 0)
-            &&
-            (in_per_side_section == 0)
-        )
+        if((cell_idx >= _combat_info_item_count) && (_combat_info_item_count > 0) && (in_per_side_section == 0))
         {
             in_per_side_section = 1;
             section_top_offset = 31;
@@ -6117,15 +5326,15 @@ void Combat_Information_Window_Draw(void)
 
 // WZD o103p03
 /* OGBUG: INCONSISTENT: excludes Evil Omens and Spell Wards */
-void Combat_Info_Effects(void)
+void Build_Combat_Info_Effects(void)
 {
     int16_t computer_player_battle_effect_count = 0;
     int16_t itr_combatants = 0;
     int16_t info_common_count = 0;
     int16_t player_idx = 0;
-    Combat_Info_Effects_Base();
+    Build_Combat_Info_Base_Effects();
     _combat_total_battle_effect_count = 0;
-    info_common_count = _combat_info_item_count;  // just set in Combat_Info_Effects_Base()
+    info_common_count = _combat_info_item_count;  // just set in Build_Combat_Info_Base_Effects()
     computer_player_battle_effect_count = 0;
     player_idx = _combat_ai_player;
     for(itr_combatants = 0; itr_combatants < 2; itr_combatants++)
@@ -6167,10 +5376,7 @@ void Combat_Info_Effects(void)
         }
         player_idx = _current_player_idx;
         info_common_count = (_combat_info_item_count + 1);
-        if(itr_combatants == 0)
-        {
-            computer_player_battle_effect_count = _combat_total_battle_effect_count;
-        }
+        if(itr_combatants == 0) { computer_player_battle_effect_count = _combat_total_battle_effect_count; }
     }
     if((_combat_total_battle_effect_count - computer_player_battle_effect_count) > computer_player_battle_effect_count)
     {
@@ -6192,7 +5398,7 @@ Cloud of Shadows, Heavenly Light
 Chaos Surge, Eternal Night
 */
 /* OGBUG: INCONSISTENT: ignores Evil Omens */
-void Combat_Info_Effects_Base(void)
+void Build_Combat_Info_Base_Effects(void)
 {
     int16_t itr = 0;
     int16_t idx = 0;
@@ -6293,7 +5499,7 @@ void Combat_Info_Effects_Base(void)
 
 // WZD o103p05
 /* OGBUG: missing Evil Omens */
-int16_t Combat_Info_Effects_Count(void)
+int16_t N_Combat_Info_Effects(void)
 {
     int16_t battle_effects_count = 0;
     int16_t player_idx = 0;
@@ -6305,22 +5511,10 @@ int16_t Combat_Info_Effects_Count(void)
     {
         if(player_idx < NEUTRAL_PLAYER_IDX)
         {
-            if(_players[player_idx].Globals[CRUSADE] > 0)
-            {
-                battle_effects_count++;
-            }
-            if(_players[player_idx].Globals[HOLY_ARMS] > 0)
-            {
-                battle_effects_count++;
-            }
-            if(_players[player_idx].Globals[CHARM_OF_LIFE] > 0)
-            {
-                battle_effects_count++;
-            }
-            if(_players[player_idx].Globals[ZOMBIE_MASTERY] > 0)
-            {
-                battle_effects_count++;
-            }
+            if(_players[player_idx].Globals[CRUSADE] > 0) { battle_effects_count++; }
+            if(_players[player_idx].Globals[HOLY_ARMS] > 0) { battle_effects_count++; }
+            if(_players[player_idx].Globals[CHARM_OF_LIFE] > 0) { battle_effects_count++; }
+            if(_players[player_idx].Globals[ZOMBIE_MASTERY] > 0) { battle_effects_count++; }
         }
         player_idx = _current_player_idx;
     }
@@ -6334,26 +5528,11 @@ int16_t Combat_Info_Effects_Count(void)
     {
         battle_effects_count++;
     }
-    if(
-        (_combat_node_type == cnt_Sorcery)
-        ||
-        (_combat_node_type == cnt_Nature)
-        ||
-        (_combat_node_type == cnt_Chaos)
-    )
-    {
-        battle_effects_count++;
-    }
+    if((_combat_node_type == cnt_Sorcery) || (_combat_node_type == cnt_Nature) || (_combat_node_type == cnt_Chaos)) { battle_effects_count++; }
     if(_combat_environ == cnv_Enemy_City)
     {
-        if(battlefield->city_enchantments[CLOUD_OF_SHADOW] > 0)
-        {
-            battle_effects_count++;
-        }
-        if(battlefield->city_enchantments[HEAVENLY_LIGHT] > 0)
-        {
-            battle_effects_count++;
-        }
+        if(battlefield->city_enchantments[CLOUD_OF_SHADOW] > 0) { battle_effects_count++; }
+        if(battlefield->city_enchantments[HEAVENLY_LIGHT] > 0) { battle_effects_count++; }
     }
     for(itr_players = 0; itr_players < NUM_PLAYERS; itr_players++)
     {
@@ -6376,8 +5555,7 @@ int16_t Combat_Info_Effects_Count(void)
 
 
 // WZD o103p06
-// ¿ MoO2  Point_Is_In_Some_Nebula_() |-> Point_Is_In_Nebula_N_() ?
-void Combat_Node_Type(void)
+void Set_Combat_Node_Type(void)
 {
     int16_t itr_auras = 0;
     int16_t node_type = 0;
@@ -6385,17 +5563,10 @@ void Combat_Node_Type(void)
     node_type = ST_UNDEFINED;
     for(itr_nodes = 0; ((itr_nodes < NUM_NODES) && (node_type == ST_UNDEFINED)); itr_nodes++)
     {
-        if(_NODES[itr_nodes].wp != _combat_wp)
-        {
-            continue;
-        }
+        if(_NODES[itr_nodes].wp != _combat_wp) { continue; }
         for(itr_auras = 0; ((itr_auras < _NODES[itr_nodes].power) && (node_type == ST_UNDEFINED)); itr_auras++)
         {
-            if(
-                (_NODES[itr_nodes].Aura_Xs[itr_auras] == _combat_wx)
-                &&
-                (_NODES[itr_nodes].Aura_Ys[itr_auras] == _combat_wy)
-            )
+            if((_NODES[itr_nodes].Aura_Xs[itr_auras] == _combat_wx) && (_NODES[itr_nodes].Aura_Ys[itr_auras] == _combat_wy))
             {
                 node_type = _NODES[itr_nodes].type;
             }
@@ -6407,11 +5578,11 @@ void Combat_Node_Type(void)
 
 // WZD o103p07
 /*
-~ Combat_Figure_Compose()
-¿ vs. Combat_Screen_Map_Compose_Figures() ?
-¿ vs. Combat_Grid_Entities() ?
+~ Draw_Combat_Figure_To_Bitmap()
+¿ vs. Compose_Combat_Figures() ?
+¿ vs. Set_Combat_Grid_Entities() ?
 */
-void Battle_Unit_Compose_Bitmap(int16_t battle_unit_idx)
+void Draw_Combat_Unit_To_Bitmap(int16_t battle_unit_idx)
 {
     int16_t cur_fig = 0;
     int16_t offset = 0;
@@ -6432,12 +5603,9 @@ void Battle_Unit_Compose_Bitmap(int16_t battle_unit_idx)
     int16_t fig_cnt = 0;
     int16_t figure_set_idx = 0;
     battle_unit_scratch_seg = Allocate_Next_Block(World_Data, 124);  /* an inactive unit still leaves an allocated block for the caller to release */
-    if(battle_units[battle_unit_idx].status != bus_Active)
-    {
-        return;
-    }
-    Create_Picture(47, 42, battle_unit_scratch_seg);
-    // ~ Combat_Grid_Entities()
+    if(battle_units[battle_unit_idx].status != bus_Active) { return; }
+    Create_Blank_Bitmap(47, 42, battle_unit_scratch_seg);
+    // ~ Set_Combat_Grid_Entities()
     fig_cnt = battle_units[battle_unit_idx].figure_cnt;
     fig_max = battle_units[battle_unit_idx].figure_max;
     if(_UNITS[battle_units[battle_unit_idx].unit_idx].type == spell_data_table[spl_Hydra].unit_type)
@@ -6446,9 +5614,9 @@ void Battle_Unit_Compose_Bitmap(int16_t battle_unit_idx)
         fig_max = 1;
     }
     Set_Combat_Enchantment_Outline(battle_unit_idx);
-    Battle_Unit_Set_Animation_Flags(battle_unit_idx);
-    Battle_Unit_Set_Invisibility_Effect(battle_unit_idx);
-    // ~ Combat_Screen_Map_Compose_Figures()
+    Set_Combat_Unit_Animation_Flags(battle_unit_idx);
+    Set_Combat_Unit_Invisibility(battle_unit_idx);
+    // ~ Compose_Combat_Figures()
     bufpi = battle_units[battle_unit_idx].bufpi;
     player_idx = battle_units[battle_unit_idx].controller_idx;
     enchantment_magic_realm = battle_units[battle_unit_idx].outline_magic_realm;
@@ -6459,14 +5627,8 @@ void Battle_Unit_Compose_Bitmap(int16_t battle_unit_idx)
     }
     else if(battle_units[battle_unit_idx].mid_move == ST_TRUE)
     {
-        if(battle_units[battle_unit_idx].animate_move_as_idle == ST_TRUE)
-        {
-            frame_num = combat_idle_anim_frame;
-        } 
-        else
-        {
-            frame_num = combat_walk_anim_frame;
-        }
+        if(battle_units[battle_unit_idx].animate_move_as_idle == ST_TRUE) { frame_num = combat_idle_anim_frame; }
+        else { frame_num = combat_walk_anim_frame; }
     }
     else
     {
@@ -6484,35 +5646,36 @@ void Battle_Unit_Compose_Bitmap(int16_t battle_unit_idx)
     figure_set_idx = 7;  // look left/west?
     Set_Animation_Frame(figure_pict_set_seg[figure_set_idx], frame_num);
     Draw_Picture_To_Bitmap(figure_pict_set_seg[figure_set_idx], scratch_bitmap_seg);
-    Combat_Figure_Banner_Color(player_idx);
+    Remap_Figure_Banner_Colors(player_idx);
     Draw_Combat_Enchantment_Outline(enchantment_magic_realm);
-    Combat_Figure_Effect(figure_effect);
-    // ~ Combat_Screen_Map_Draw_Entities()
+    Apply_Figure_Effect(figure_effect);
+    // ~ Draw_Combat_Entities()
     for(cur_fig = 0; cur_fig < fig_cnt; cur_fig++)
     {
-        Battle_Unit_Figure_Position(fig_max, cur_fig, &fig_x, &fig_y);
-        Clipped_Copy_Bitmap(fig_x, fig_y - 4, battle_unit_scratch_seg, scratch_bitmap_seg);
+        Get_Combat_Unit_Figure_Position(fig_max, cur_fig, &fig_x, &fig_y);
+        Draw_Bitmap_To_Bitmap(fig_x, fig_y - 4, battle_unit_scratch_seg, scratch_bitmap_seg);
     }
 }
 
 
 // WZD o103p08
 /*
-sets _active_battle_unit, via Next_Battle_Unit_Nearest_Available(player_idx)
-¿ ~== WIZ_NextIdleStack() ?
+sets _active_battle_unit, via Nearest_Available_Combat_Unit(player_idx)
+¿ ~== Next_Idle_Stack() ?
 */
-void Next_Battle_Unit(int16_t player_idx)
+void Next_Combat_Unit(int16_t player_idx)
 {
     int16_t all_done_none_available = 0;
     int16_t itr_battle_units = 0;
     int16_t done = 0;
     all_done_none_available = ST_FALSE;
     /* DEDU: why is this in a loop? */
+    /* CLAUDE */  /* OGBUG: redundant -- faithful (asm: xor di,di ... mov di, e_ST_TRUE / or di,di / jz back): done is set TRUE unconditionally, so the body runs exactly once */
     done = ST_FALSE;
     while(done == ST_FALSE)
     {
         // ...status active, player controller, movement points
-        all_done_none_available = Next_Battle_Unit_Nearest_Available(player_idx);
+        all_done_none_available = Nearest_Available_Combat_Unit(player_idx);
         if(all_done_none_available == ST_TRUE)
         {
             _human_out_of_moves = ST_TRUE;   // all out of movement points
@@ -6527,11 +5690,7 @@ void Next_Battle_Unit(int16_t player_idx)
     if(all_units_moved == ST_FALSE)
     {
         // ; completely redundant, the variable is already zero if these conditions are met
-        if(
-            (battle_units[_active_battle_unit].movement_points > 0)
-            &&
-            (battle_units[_active_battle_unit].controller_idx == _combat_local_player)
-        )
+        if((battle_units[_active_battle_unit].movement_points > 0) && (battle_units[_active_battle_unit].controller_idx == _combat_local_player))
         {
             _human_handle_immobile = ST_FALSE;
         }
@@ -6552,7 +5711,6 @@ void Next_Battle_Unit(int16_t player_idx)
 
 
 // WZD o103p09
-// drake178: WIZ_BU_SelectClosest()
 /*
 ; selects from the specified player's active battle
 ; units the closest to the one currently selected - if
@@ -6564,13 +5722,13 @@ void Next_Battle_Unit(int16_t player_idx)
 */
 /*
     returns {F,T} any active, controlled, moveable unit
-    sets _active_battle_unit, via Switch_Active_Battle_Unit()
+    sets _active_battle_unit, via Set_Cur_Unit_To()
 
-¿ ~== UNITSTK.C  int16_t Next_Unit_Nearest_Available(int16_t player_idx, int16_t * map_plane) ?
+¿ ~== UNITSTK.C  int16_t Find_Nearest_Ready_Unit(int16_t player_idx, int16_t * map_plane) ?
 
 */
 /* [Pure-Function] */
-int16_t Next_Battle_Unit_Nearest_Available(int16_t player_idx)
+int16_t Nearest_Available_Combat_Unit(int16_t player_idx)
 {
     int16_t selected_unit_y = 0;
     int16_t selected_unit_x = 0;
@@ -6585,8 +5743,8 @@ int16_t Next_Battle_Unit_Nearest_Available(int16_t player_idx)
     int16_t delta = 0;
     int16_t all_done_none_available = 0;
     int16_t done = 0;
-    int16_t itr = 0;  // _SI_
-    int16_t battle_unit_idx = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t battle_unit_idx = 0;
 
     selected_unit_x = battle_units[_active_battle_unit].cgx;
 
@@ -6597,11 +5755,7 @@ int16_t Next_Battle_Unit_Nearest_Available(int16_t player_idx)
     for(itr = 0; itr < _combat_total_unit_count; itr++)
     {
 
-        if(
-            (battle_units[itr].status == bus_Active)
-            &&
-            (battle_units[itr].controller_idx == player_idx)
-        )
+        if((battle_units[itr].status == bus_Active) && (battle_units[itr].controller_idx == player_idx))
         {
 
             unit_count++;
@@ -6630,11 +5784,7 @@ int16_t Next_Battle_Unit_Nearest_Available(int16_t player_idx)
 
         battle_unit_idx = battle_unit_ctr;
 
-        if(
-            (battle_units[battle_unit_idx].status == bus_Active)
-            &&
-            (battle_units[battle_unit_idx].controller_idx == player_idx)
-        )
+        if((battle_units[battle_unit_idx].status == bus_Active) && (battle_units[battle_unit_idx].controller_idx == player_idx))
         {
 
             if(battle_units[battle_unit_idx].movement_points > 0)
@@ -6678,13 +5828,13 @@ int16_t Next_Battle_Unit_Nearest_Available(int16_t player_idx)
 
                 done = ST_TRUE;
 
-                Switch_Active_Battle_Unit(closest_active_unit);
+                Set_Cur_Unit_To(closest_active_unit);
 
             }
             else if(closest_waiting_unit != ST_UNDEFINED)
             {
 
-                Switch_Active_Battle_Unit(closest_waiting_unit);
+                Set_Cur_Unit_To(closest_waiting_unit);
 
                 done = ST_TRUE;
 
@@ -6727,11 +5877,11 @@ void Combat_Cast_Spell_Error(int16_t type)
     {
         case 1:
         {
-            Warn1(cnst_CmbCastError_1);  // "You may only cast once per turn."
+            Warning_Box1(cnst_CmbCastError_1);  // "You may only cast once per turn."
         } break;
         case 2:
         {
-            Warn1(cnst_CmbCastError_2);  // "You are unable to throw spells at this time."
+            Warning_Box1(cnst_CmbCastError_2);  // "You are unable to throw spells at this time."
         } break;
     }
 }
@@ -6745,7 +5895,7 @@ void Combat_Cast_Spell_Error(int16_t type)
  * the erratic behavior caused by confusion. It performs up to 600 random square probes within the
  * combat grid and selects the first location whose entry in g_combat_grid_action_map indicates that no unit
  * currently occupies the square. If such a square is found, the unit is moved there through
- * Move_Battle_Unit().
+ * Move_Combat_Unit().
  *
  * Regardless of whether a valid destination is found, the unit's turn is then ended by forcing its
  * action to bua_Finished and clearing its remaining movement points.
@@ -6757,7 +5907,7 @@ void Combat_Cast_Spell_Error(int16_t type)
  * @note Occupancy is determined from g_combat_grid_action_map, where a value of -1 marks an empty square.
  *       CLAUDE: -1 is COMBAT_CELL_REACHABLE, an empty square the unit can reach this turn; an unreachable empty square is -2 and is skipped.
  */
-void Move_Confused(int16_t battle_unit_idx)
+void Move_Confused_Unit(int16_t battle_unit_idx)
 {
     int16_t target_found = 0;
     int16_t random_x = 0;
@@ -6778,10 +5928,7 @@ void Move_Confused(int16_t battle_unit_idx)
             target_found = ST_TRUE;
         }
     }
-    if(target_found == ST_TRUE)
-    {
-        Move_Battle_Unit(battle_unit_idx, target_x, target_y);
-    }
+    if(target_found == ST_TRUE) { Move_Combat_Unit(battle_unit_idx, target_x, target_y); }
     battle_units[battle_unit_idx].action = bua_Finished;
     battle_units[battle_unit_idx].movement_points = 0;
 }
@@ -6789,9 +5936,9 @@ void Move_Confused(int16_t battle_unit_idx)
 
 // WZD o103p12
 /*
-~== Strategic_Combat_Allocate()
+~== Allocate_Strategic_Combat()
 */
-void Combat_Screen_Load_Resources(void)
+void Load_Combat_Screen(void)
 {
     int16_t itr = 0;
     battle_units = (struct s_BATTLE_UNIT *)Allocate_Next_Block(_screen_seg, ((((4 * MAX_STACK) * sizeof(struct s_BATTLE_UNIT)) / 16) + 1));
@@ -6802,18 +5949,19 @@ void Combat_Screen_Load_Resources(void)
     // COMPIX.LBX, 002  "CMBTBUTT"   "wait button"
     // COMPIX.LBX, 003  "CMBTBUTT"   "done button"
     // COMPIX.LBX, 004  "CMBTBUTT"   "auto button"
-    _cmbt_spell_button_seg = LBX_Reload_Next(compix_lbx_file__ovr103, 1, _screen_seg);
-    _cmbt_wait_button_seg = LBX_Reload_Next(compix_lbx_file__ovr103, 2, _screen_seg);
-    _cmbt_done_button_seg = LBX_Reload_Next(compix_lbx_file__ovr103, 3, _screen_seg);
-    _cmbt_auto_button_seg = LBX_Reload_Next(compix_lbx_file__ovr103, 4, _screen_seg);
+    _cmbt_spell_button_seg = Far_Reload_Next(compix_lbx_file__ovr103, 1, _screen_seg);
+    _cmbt_wait_button_seg = Far_Reload_Next(compix_lbx_file__ovr103, 2, _screen_seg);
+    _cmbt_done_button_seg = Far_Reload_Next(compix_lbx_file__ovr103, 3, _screen_seg);
+    _cmbt_auto_button_seg = Far_Reload_Next(compix_lbx_file__ovr103, 4, _screen_seg);
     // COMPIX.LBX, 020  "CMBTBUTT"   "use button"
     // COMPIX.LBX, 021  "CMBTBUTT"   "flee butotn"
-    _cmbt_info_button_seg = LBX_Reload_Next(compix_lbx_file__ovr103, 20, _screen_seg);
-    _cmbt_flee_button_seg = LBX_Reload_Next(compix_lbx_file__ovr103, 21, _screen_seg);
+    _cmbt_info_button_seg = Far_Reload_Next(compix_lbx_file__ovr103, 20, _screen_seg);
+    _cmbt_flee_button_seg = Far_Reload_Next(compix_lbx_file__ovr103, 21, _screen_seg);
     // 3 * 16 = 48 ... 1PR header, 15 2-byte values
     // combat_enchantments = (struct s_COMBAT_ENCHANTMENTS *)Allocate_Next_Block(_screen_seg, 3);
     combat_enchantments = (int8_t *)Allocate_Next_Block(_screen_seg, 3);
     // ¿ DEDU uses 30, like for battlefield->city_enchantments ?
+    /* CLAUDE */  /* no: 30 is sizeof(struct s_COMBAT_ENCHANTMENTS) (1Eh, Combat.h) -- 15 combat enchantments x { Attkr, Dfndr } bytes; same loop in Allocate_Strategic_Combat() */
     for(itr = 0; itr < 30; itr++)
     {
         combat_enchantments[itr] = ST_FALSE;
@@ -6833,35 +5981,35 @@ void Combat_Screen_Load_Resources(void)
     // COMPIX.LBX, 060  "COMENCHI"   "entangle icon"
     // COMPIX.LBX, 079  "COMENCHI"   "mana leek"
     // COMPIX.LBX, 080  "COMENCHI"   "blur"
-    combat_enchantment_icon_segs[ 0] = LBX_Reload_Next(compix_lbx_file__ovr103,  5, _screen_seg);
-    combat_enchantment_icon_segs[ 1] = LBX_Reload_Next(compix_lbx_file__ovr103,  6, _screen_seg);
-    combat_enchantment_icon_segs[ 2] = LBX_Reload_Next(compix_lbx_file__ovr103,  7, _screen_seg);
-    combat_enchantment_icon_segs[ 3] = LBX_Reload_Next(compix_lbx_file__ovr103,  8, _screen_seg);
-    combat_enchantment_icon_segs[ 4] = LBX_Reload_Next(compix_lbx_file__ovr103,  9, _screen_seg);
-    combat_enchantment_icon_segs[ 5] = LBX_Reload_Next(compix_lbx_file__ovr103, 10, _screen_seg);
-    combat_enchantment_icon_segs[ 6] = LBX_Reload_Next(compix_lbx_file__ovr103, 11, _screen_seg);
-    combat_enchantment_icon_segs[ 7] = LBX_Reload_Next(compix_lbx_file__ovr103, 12, _screen_seg);
-    combat_enchantment_icon_segs[ 8] = LBX_Reload_Next(compix_lbx_file__ovr103, 13, _screen_seg);
-    combat_enchantment_icon_segs[ 9] = LBX_Reload_Next(compix_lbx_file__ovr103, 14, _screen_seg);
-    combat_enchantment_icon_segs[10] = LBX_Reload_Next(compix_lbx_file__ovr103, 15, _screen_seg);
-    combat_enchantment_icon_segs[11] = LBX_Reload_Next(compix_lbx_file__ovr103, 41, _screen_seg);
-    combat_enchantment_icon_segs[12] = LBX_Reload_Next(compix_lbx_file__ovr103, 60, _screen_seg);
-    combat_enchantment_icon_segs[13] = LBX_Reload_Next(compix_lbx_file__ovr103, 79, _screen_seg);
-    combat_enchantment_icon_segs[14] = LBX_Reload_Next(compix_lbx_file__ovr103, 80, _screen_seg);
+    combat_enchantment_icon_segs[ 0] = Far_Reload_Next(compix_lbx_file__ovr103,  5, _screen_seg);
+    combat_enchantment_icon_segs[ 1] = Far_Reload_Next(compix_lbx_file__ovr103,  6, _screen_seg);
+    combat_enchantment_icon_segs[ 2] = Far_Reload_Next(compix_lbx_file__ovr103,  7, _screen_seg);
+    combat_enchantment_icon_segs[ 3] = Far_Reload_Next(compix_lbx_file__ovr103,  8, _screen_seg);
+    combat_enchantment_icon_segs[ 4] = Far_Reload_Next(compix_lbx_file__ovr103,  9, _screen_seg);
+    combat_enchantment_icon_segs[ 5] = Far_Reload_Next(compix_lbx_file__ovr103, 10, _screen_seg);
+    combat_enchantment_icon_segs[ 6] = Far_Reload_Next(compix_lbx_file__ovr103, 11, _screen_seg);
+    combat_enchantment_icon_segs[ 7] = Far_Reload_Next(compix_lbx_file__ovr103, 12, _screen_seg);
+    combat_enchantment_icon_segs[ 8] = Far_Reload_Next(compix_lbx_file__ovr103, 13, _screen_seg);
+    combat_enchantment_icon_segs[ 9] = Far_Reload_Next(compix_lbx_file__ovr103, 14, _screen_seg);
+    combat_enchantment_icon_segs[10] = Far_Reload_Next(compix_lbx_file__ovr103, 15, _screen_seg);
+    combat_enchantment_icon_segs[11] = Far_Reload_Next(compix_lbx_file__ovr103, 41, _screen_seg);
+    combat_enchantment_icon_segs[12] = Far_Reload_Next(compix_lbx_file__ovr103, 60, _screen_seg);
+    combat_enchantment_icon_segs[13] = Far_Reload_Next(compix_lbx_file__ovr103, 79, _screen_seg);
+    combat_enchantment_icon_segs[14] = Far_Reload_Next(compix_lbx_file__ovr103, 80, _screen_seg);
     // COMPIX.LBX, 022  "CMBTBUTT"   "cancel button"
-    _cmbt_cancel_button_seg = LBX_Reload_Next(compix_lbx_file__ovr103, 22, _screen_seg);
+    _cmbt_cancel_button_seg = Far_Reload_Next(compix_lbx_file__ovr103, 22, _screen_seg);
     // COMPIX.LBX, 023  "LOCKBUTT"   "spell lock"
     // COMPIX.LBX, 024  "LOCKBUTT"   "wait lock"
     // COMPIX.LBX, 028  "LOCKBUTT"   "done lock"
     // COMPIX.LBX, 026  "LOCKBUTT"   "auto lock"
     // COMPIX.LBX, 025  "LOCKBUTT"   "use lock"
     // COMPIX.LBX, 027  "LOCKBUTT"   "flee lock"
-    _cmbt_lock_spell_button_seg = LBX_Reload_Next(compix_lbx_file__ovr103, 23, _screen_seg);
-    _cmbt_lock_wait_button_seg  = LBX_Reload_Next(compix_lbx_file__ovr103, 24, _screen_seg);
-    _cmbt_lock_done_button_seg  = LBX_Reload_Next(compix_lbx_file__ovr103, 28, _screen_seg);
-    _cmbt_lock_auto_button_seg  = LBX_Reload_Next(compix_lbx_file__ovr103, 26, _screen_seg);
-    _cmbt_lock_info_button_seg  = LBX_Reload_Next(compix_lbx_file__ovr103, 25, _screen_seg);
-    _cmbt_lock_flee_button_seg  = LBX_Reload_Next(compix_lbx_file__ovr103, 27, _screen_seg);
+    _cmbt_lock_spell_button_seg = Far_Reload_Next(compix_lbx_file__ovr103, 23, _screen_seg);
+    _cmbt_lock_wait_button_seg  = Far_Reload_Next(compix_lbx_file__ovr103, 24, _screen_seg);
+    _cmbt_lock_done_button_seg  = Far_Reload_Next(compix_lbx_file__ovr103, 28, _screen_seg);
+    _cmbt_lock_auto_button_seg  = Far_Reload_Next(compix_lbx_file__ovr103, 26, _screen_seg);
+    _cmbt_lock_info_button_seg  = Far_Reload_Next(compix_lbx_file__ovr103, 25, _screen_seg);
+    _cmbt_lock_flee_button_seg  = Far_Reload_Next(compix_lbx_file__ovr103, 27, _screen_seg);
     // COMPIX.LBX, 029  "SMALICON"   "sword"
     // COMPIX.LBX, 030  "SMALICON"   "fireball"
     // COMPIX.LBX, 031  "SMALICON"   "bless"
@@ -6873,14 +6021,14 @@ void Combat_Screen_Load_Resources(void)
     // COMPIX.LBX, 037  "SMALICON"   "axe"
     for(itr = 0; itr < 9; itr++)
     {
-        combat_weapon_icon_segs[itr] = LBX_Reload_Next(compix_lbx_file__ovr103, (29 + itr), _screen_seg);
+        combat_weapon_icon_segs[itr] = Far_Reload_Next(compix_lbx_file__ovr103, (29 + itr), _screen_seg);
     }
     // COMPIX.LBX, 038  "SMALICON"   "walk"
     // COMPIX.LBX, 039  "SMALICON"   "fly"
     // COMPIX.LBX, 040  "SMALICON"   "swim"
     for(itr = 0; itr < 3; itr++)
     {
-        combat_movemode_icon_segs[itr] = LBX_Reload_Next(compix_lbx_file__ovr103, (38 + itr), _screen_seg);
+        combat_movemode_icon_segs[itr] = Far_Reload_Next(compix_lbx_file__ovr103, (38 + itr), _screen_seg);
     }
     // COMPIX.LBX, 061  "SCANICON"   "sword"
     // COMPIX.LBX, 062  "SCANICON"   "fireball"
@@ -6902,11 +6050,11 @@ void Combat_Screen_Load_Resources(void)
     // COMPIX.LBX, 078  "SCANICON"   "red"
     for(itr = 0; itr < 18; itr++)
     {
-        combat_scan_icon_segs[itr] = LBX_Reload_Next(compix_lbx_file__ovr103, (61 + itr), _screen_seg);
+        combat_scan_icon_segs[itr] = Far_Reload_Next(compix_lbx_file__ovr103, (61 + itr), _screen_seg);
 
     }
     // COMPIX.LBX, 018  "HITBAR"     "unit hit bar"
-    unit_hit_bar_seg = LBX_Reload_Next(compix_lbx_file__ovr103, 18, _screen_seg);
+    unit_hit_bar_seg = Far_Reload_Next(compix_lbx_file__ovr103, 18, _screen_seg);
     Mark_Block(_screen_seg);
     for(itr = 0; itr < MAX_BATTLE_UNIT_COUNT; itr++)
     {
@@ -6921,22 +6069,22 @@ void Combat_Screen_Load_Resources(void)
 void Allocate_Combat_Near_Buffers(void)
 {
     int16_t itr = 0;
-    _cmbt_movepath_cost_map = (uint8_t *)Near_Allocate_First(504);
-    _cmbt_mvpth_c = (uint8_t *)Near_Allocate_Next(504);
-    _cmbt_path_data = (int16_t *)Near_Allocate_Next(1008);  // 504 2-byte values
-    _cmbt_mvpth_x = (int16_t *)Near_Allocate_Next(60);
-    _cmbt_mvpth_y = (int16_t *)Near_Allocate_Next(60);
-    _combat_mouse_grid = (struct s_mouse_list *)Near_Allocate_Next(12);
+    _cmbt_movepath_cost_map = (uint8_t *)Allocate_First_Block_Near(504);
+    _cmbt_mvpth_c = (uint8_t *)Allocate_Next_Block_Near(504);
+    _cmbt_path_data = (int16_t *)Allocate_Next_Block_Near(1008);  // 504 2-byte values
+    _cmbt_mvpth_x = (int16_t *)Allocate_Next_Block_Near(60);
+    _cmbt_mvpth_y = (int16_t *)Allocate_Next_Block_Near(60);
+    _combat_mouse_grid = (struct s_mouse_list *)Allocate_Next_Block_Near(12);
     for(itr = 0; itr < COMBAT_GRID_HEIGHT; itr++)
     {
-        g_combat_grid_action_map[itr] = (int8_t *)Near_Allocate_Next(COMBAT_GRID_WIDTH);
+        g_combat_grid_action_map[itr] = (int8_t *)Allocate_Next_Block_Near(COMBAT_GRID_WIDTH);
     } 
-    GUI_String_1 = (char *)Near_Allocate_Next(20);
+    temp_string1 = (char *)Allocate_Next_Block_Near(20);
 }
 
 
 // WZD o103p14
-void Combat_Cast_Spell_With_Caster(int16_t caster_id)
+void Choose_Combat_Spell_Caster(int16_t caster_id)
 {
     char * selection_list_text[4] = { 0, 0, 0, 0 };
     int16_t selection_list_idx = 0;
@@ -6948,12 +6096,12 @@ void Combat_Cast_Spell_With_Caster(int16_t caster_id)
         selection_list_text[2] = str_cancel__ovr103;
         selection_list_text[3] = str_empty_string__ovr103;
         Clear_Fields();
-        selection_list_idx = Selection_Box(3, &selection_list_text[0], 0, cnst_CasterSelectMsg);  // "Who Will Cast"
+        selection_list_idx = Generic_Replacement_Box(3, &selection_list_text[0], 0, cnst_CasterSelectMsg);  // "Who Will Cast"
         switch(selection_list_idx)
         {
             case 0:  /* Player */
             {
-                cast_status = Combat_Cast_Spell((CASTER_IDX_BASE + _current_player_idx), _combat_wx, _combat_wy, _combat_wp);
+                cast_status = Cast_Combat_Spell((CASTER_IDX_BASE + _current_player_idx), _combat_wx, _combat_wy, _combat_wp);
                 switch(cast_status)
                 {
                     case 2:
@@ -6964,7 +6112,7 @@ void Combat_Cast_Spell_With_Caster(int16_t caster_id)
             } break;
             case 1:  /* Battle Unit */
             {
-                cast_status = Combat_Cast_Spell(caster_id, _combat_wx, _combat_wy, _combat_wp);
+                cast_status = Cast_Combat_Spell(caster_id, _combat_wx, _combat_wy, _combat_wp);
             } break;
             default:  /* Cancel */
             {
@@ -6974,13 +6122,13 @@ void Combat_Cast_Spell_With_Caster(int16_t caster_id)
     }
     else
     {
-        cast_status = Combat_Cast_Spell(caster_id, _combat_wx, _combat_wy, _combat_wp);
+        cast_status = Cast_Combat_Spell(caster_id, _combat_wx, _combat_wy, _combat_wp);
     }
     if(cast_status == ST_FALSE)
     {
         Combat_Cast_Spell_Error(2);  // "You are unable to throw spells at this time."
     }
-    Combat_Compose_Background();  // ... |-> Copy_Off_To_Back();
+    Draw_Combat_Background();  // ... |-> Copy_Off_To_Back();
 }
 
 
@@ -6997,7 +6145,7 @@ void Combat_Cast_Spell_With_Caster(int16_t caster_id)
  * attacker and defender units, treating units with confusion_state equal to 2 as belonging to the
  * opposite side for winner determination. It then checks for outright elimination, applies the
  * combat turn-limit rule that awards the battle to the defender after turn 50, and finally allows
- * the AI-controlled side to concede through AI_Retreat_Check() when that behavior is permitted.
+ * the AI-controlled side to concede through Retreat_Check() when that behavior is permitted.
  *
  * If an AI side chooses to flee, all of that side's units are switched to bua_Flee and any active
  * units are marked bus_Fleeing before the opposing human-controlled side is returned as the winner.
@@ -7026,26 +6174,14 @@ int16_t Check_For_Winner(void)
             if(battle_units[itr].controller_idx == _combat_attacker_player)
             {
                 /* OGBUG: The assembly compares confusion_state to 2 */
-                if(battle_units[itr].confusion_state == 2)
-                {
-                    defender_count++;
-                }
-                else
-                {
-                    attacker_count++;
-                }
+                if(battle_units[itr].confusion_state == 2) { defender_count++; }
+                else { attacker_count++; }
             }
             else if(battle_units[itr].controller_idx == _combat_defender_player)
             {
                 /* OGBUG: The assembly compares confusion_state to 2 */
-                if(battle_units[itr].confusion_state == 2)
-                {
-                    attacker_count++;
-                }
-                else
-                {
-                    defender_count++;
-                }
+                if(battle_units[itr].confusion_state == 2) { attacker_count++; }
+                else { defender_count++; }
             }
         }
     }
@@ -7063,7 +6199,7 @@ int16_t Check_For_Winner(void)
         /* AI will not flee during wizard city sieges or on the first turn */
         if(_computer_player_city_seige == ST_FALSE && _combat_turn > 1)
         {
-            if(AI_Retreat_Check(_combat_remote_player) == ST_TRUE)
+            if(Retreat_Check(_combat_remote_player) == ST_TRUE)
             {
                 /* AI has decided to flee the battle */
                 for(itr = 0; itr < _combat_total_unit_count; itr++)
@@ -7072,10 +6208,7 @@ int16_t Check_For_Winner(void)
                     {
                         battle_units[itr].action = bua_Flee;
                         
-                        if(battle_units[itr].status == bus_Active)
-                        {
-                            battle_units[itr].status = bus_Fleeing;
-                        }
+                        if(battle_units[itr].status == bus_Active) { battle_units[itr].status = bus_Fleeing; }
                     }
                 }
                 _computer_player_did_flee = ST_TRUE;
@@ -7092,14 +6225,14 @@ int16_t Check_For_Winner(void)
 /*
 ~ UnitView.C Draw_Unit_Figure()
 */
-void Combat_Figure_Banner_Color(int16_t player_idx)
+void Remap_Figure_Banner_Colors(int16_t player_idx)
 {
     int16_t unit_owner_banner_idx = 0;
     int16_t itr_banner_colors = 0;
     unit_owner_banner_idx = _players[player_idx].banner_id;
     for(itr_banner_colors = 0; itr_banner_colors < NUM_BANNER_REMAP_COLORS; itr_banner_colors++)
     {
-        Replace_Color(scratch_bitmap_seg, (BANNER_REMAP_COLOR_BASE + itr_banner_colors), COL_Banners[((unit_owner_banner_idx * NUM_BANNER_REMAP_COLORS) + itr_banner_colors)]);
+        Replace_Color(scratch_bitmap_seg, (BANNER_REMAP_COLOR_BASE + itr_banner_colors), banner_remap_colors[((unit_owner_banner_idx * NUM_BANNER_REMAP_COLORS) + itr_banner_colors)]);
     }
 }
 
@@ -7109,45 +6242,42 @@ void Combat_Figure_Banner_Color(int16_t player_idx)
 Page 92  (PDF Page 97)
 "(a red outline surrounds the active unit’s square on the combat grid)"
 */
-void Combat_Figure_Active_Red_Outline(int16_t battle_unit_idx)
+void Remap_Active_Figure_Outline(int16_t battle_unit_idx)
 {
-    if(_scanned_battle_unit == battle_unit_idx)
-    {
-        Replace_Color(scratch_bitmap_seg, 1, 198);
-    }
+    if(_scanned_battle_unit == battle_unit_idx) { Replace_Color(scratch_bitmap_seg, 1, 198); }
 }
 
 
 // WZD o105p04
-void Combat_Figure_Effect(int16_t figure_effect)
+void Apply_Figure_Effect(int16_t figure_effect)
 {
-    FLIC_Set_LoopFrame_1(scratch_bitmap_seg);
+    Set_Picture_Glassed(scratch_bitmap_seg);
     switch(figure_effect)
     {
         case bufe_Black_Sleep:
         {
-            Transparent_Color_Range(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
+            Mask_Out_Colors(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
             Gray_Scale_Bitmap(scratch_bitmap_seg, ST_BLACK);
         } break;
         case bufe_2:  /* Blue, for Guise spell? */
         {
-            Transparent_Color_Range(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
+            Mask_Out_Colors(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
             Inverse_Gray_Scale_Bitmap(scratch_bitmap_seg, 104);
         } break;
         case bufe_Warp_Creature:
         {
-            Transparent_Color_Range(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
+            Mask_Out_Colors(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
             Inverse_Gray_Scale_Bitmap(scratch_bitmap_seg, 40);
         } break;
         case bufe_Invisible_Revealed:
         {
-            Transparent_Color_Range(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
+            Mask_Out_Colors(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
             Replace_Color_All(scratch_bitmap_seg, 233);
         } break;
         case bufe_Invisible_Hidden:
         {
-            Transparent_Color_Range(scratch_bitmap_seg,   1, 228);
-            Transparent_Color_Range(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
+            Mask_Out_Colors(scratch_bitmap_seg,   1, 228);
+            Mask_Out_Colors(scratch_bitmap_seg, ST_REMAP_COLOR, ST_REMAP_COLOR);
         } break;
     }
 }
@@ -7165,149 +6295,45 @@ void Set_Combat_Enchantment_Outline(int16_t battle_unit_idx)
     enchantment_magic_realm = ST_UNDEFINED;
     unit_enchantments = (battle_units[battle_unit_idx].enchantments | _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments);
     combat_effects = battle_units[battle_unit_idx].combat_effects;
-    if(
-        ((unit_enchantments & UE_INVISIBILITY) != 0)
-        ||
-        ((battle_units[battle_unit_idx].Abilities & UA_INVISIBILITY) != 0)
-    )
+    if(((unit_enchantments & UE_INVISIBILITY) != 0) || ((battle_units[battle_unit_idx].Abilities & UA_INVISIBILITY) != 0))
     {
         unit_enchantments = 0;
         combat_effects = 0;
     }
-    if(
-        (unit_enchantments != 0)
-        ||
-        (combat_effects != 0)
-    )
+    if((unit_enchantments != 0) || (combat_effects != 0))
     {
-        if((unit_enchantments & UE_REGENERATION) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
-        else if((unit_enchantments & UE_RESIST_MAGIC) != 0)
-        {
-            enchantment_magic_realm = mr_Sorcery;
-        }
-        else if((unit_enchantments & UE_RIGHTEOUSNESS) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_PLANAR_TRAVEL) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((combat_effects & bue_Haste) != 0)
-        {
-            enchantment_magic_realm = mr_Sorcery;
-        }
-        else if((unit_enchantments & UE_BLACK_CHANNELS) != 0)
-        {
-            enchantment_magic_realm = mr_Death;
-        }
-        else if((unit_enchantments & UE_LION_HEART) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_IRON_SKIN) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
-        else if((unit_enchantments & UE_MAGIC_IMMUNITY) != 0)
-        {
-            enchantment_magic_realm = mr_Sorcery;
-        }
-        else if((unit_enchantments & UE_WIND_WALKING) != 0)
-        {
-            enchantment_magic_realm = mr_Sorcery;
-        }
-        else if((unit_enchantments & UE_ELEMENTAL_ARMOR) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
-        else if((unit_enchantments & UE_TRUE_SIGHT) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_INVULNERABILITY) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_PATH_FINDING) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
-        else if((unit_enchantments & UE_FLIGHT) != 0)
-        {
-            enchantment_magic_realm = mr_Sorcery;
-        }
-        else if((unit_enchantments & UE_ELDRITCH_WEAPON) != 0)
-        {
-            enchantment_magic_realm = mr_Chaos;
-        }
-        else if((unit_enchantments & UE_WRAITH_FORM) != 0)
-        {
-            enchantment_magic_realm = mr_Death;
-        }
-        else if((unit_enchantments & UE_GIANT_STRENGTH) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
-        else if((unit_enchantments & UE_IMMOLATION) != 0)
-        {
-            enchantment_magic_realm = mr_Chaos;
-        }
-        else if((unit_enchantments & UE_GUARDIAN_WIND) != 0)
-        {
-            enchantment_magic_realm = mr_Sorcery;
-        }
-        else if((unit_enchantments & UE_SPELL_LOCK) != 0)
-        {
-            enchantment_magic_realm = mr_Sorcery;
-        }
-        else if((unit_enchantments & UE_HEROISM) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_BERSERK) != 0)
-        {
-            enchantment_magic_realm = mr_Death;
-        }
-        else if((unit_enchantments & UE_HOLY_ARMOR) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_WATER_WALKING) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
-        else if((unit_enchantments & UE_ENDURANCE) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_CLOAK_OF_FEAR) != 0)
-        {
-            enchantment_magic_realm = mr_Death;
-        }
-        else if((unit_enchantments & UE_STONE_SKIN) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
-        else if((unit_enchantments & UE_FLAME_BLADE) != 0)
-        {
-            enchantment_magic_realm = mr_Chaos;
-        }
-        else if((unit_enchantments & UE_BLESS) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_HOLY_WEAPON) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_RESIST_ELEMENTS) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
+        if((unit_enchantments & UE_REGENERATION) != 0) { enchantment_magic_realm = mr_Nature; }
+        else if((unit_enchantments & UE_RESIST_MAGIC) != 0) { enchantment_magic_realm = mr_Sorcery; }
+        else if((unit_enchantments & UE_RIGHTEOUSNESS) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_PLANAR_TRAVEL) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((combat_effects & bue_Haste) != 0) { enchantment_magic_realm = mr_Sorcery; }
+        else if((unit_enchantments & UE_BLACK_CHANNELS) != 0) { enchantment_magic_realm = mr_Death; }
+        else if((unit_enchantments & UE_LION_HEART) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_IRON_SKIN) != 0) { enchantment_magic_realm = mr_Nature; }
+        else if((unit_enchantments & UE_MAGIC_IMMUNITY) != 0) { enchantment_magic_realm = mr_Sorcery; }
+        else if((unit_enchantments & UE_WIND_WALKING) != 0) { enchantment_magic_realm = mr_Sorcery; }
+        else if((unit_enchantments & UE_ELEMENTAL_ARMOR) != 0) { enchantment_magic_realm = mr_Nature; }
+        else if((unit_enchantments & UE_TRUE_SIGHT) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_INVULNERABILITY) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_PATH_FINDING) != 0) { enchantment_magic_realm = mr_Nature; }
+        else if((unit_enchantments & UE_FLIGHT) != 0) { enchantment_magic_realm = mr_Sorcery; }
+        else if((unit_enchantments & UE_ELDRITCH_WEAPON) != 0) { enchantment_magic_realm = mr_Chaos; }
+        else if((unit_enchantments & UE_WRAITH_FORM) != 0) { enchantment_magic_realm = mr_Death; }
+        else if((unit_enchantments & UE_GIANT_STRENGTH) != 0) { enchantment_magic_realm = mr_Nature; }
+        else if((unit_enchantments & UE_IMMOLATION) != 0) { enchantment_magic_realm = mr_Chaos; }
+        else if((unit_enchantments & UE_GUARDIAN_WIND) != 0) { enchantment_magic_realm = mr_Sorcery; }
+        else if((unit_enchantments & UE_SPELL_LOCK) != 0) { enchantment_magic_realm = mr_Sorcery; }
+        else if((unit_enchantments & UE_HEROISM) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_BERSERK) != 0) { enchantment_magic_realm = mr_Death; }
+        else if((unit_enchantments & UE_HOLY_ARMOR) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_WATER_WALKING) != 0) { enchantment_magic_realm = mr_Nature; }
+        else if((unit_enchantments & UE_ENDURANCE) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_CLOAK_OF_FEAR) != 0) { enchantment_magic_realm = mr_Death; }
+        else if((unit_enchantments & UE_STONE_SKIN) != 0) { enchantment_magic_realm = mr_Nature; }
+        else if((unit_enchantments & UE_FLAME_BLADE) != 0) { enchantment_magic_realm = mr_Chaos; }
+        else if((unit_enchantments & UE_BLESS) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_HOLY_WEAPON) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_RESIST_ELEMENTS) != 0) { enchantment_magic_realm = mr_Nature; }
     }
     battle_units[battle_unit_idx].outline_magic_realm = enchantment_magic_realm;
 }
@@ -7328,7 +6354,6 @@ void Draw_Combat_Enchantment_Outline(int16_t enchantment_magic_realm)
 
 
 // WZD o105p07
-// drake178: CMB_UpdateTrueSight()
 /*
 ; updates both the attacker's and defender's
 ; invisibility detection variables
@@ -7352,12 +6377,12 @@ Immunity to Illusion
 
 XREF:
     j_Update_Sees_Illusions()
-        Combat_Grid_Entities()
-        Battle_Unit_Commit_Damage()
+        Set_Combat_Grid_Entities()
+        Apply_Damage_To_Combat_Unit()
 */
 void Update_Sees_Illusions(void)
 {
-    int16_t itr_battle_units;  // _CX_
+    int16_t itr_battle_units;
 
     _attacker_sees_illusions = ST_FALSE;
     _defender_sees_illusions = ST_FALSE;
@@ -7368,19 +6393,13 @@ void Update_Sees_Illusions(void)
         {
             if(battle_units[itr_battle_units].controller_idx == _combat_attacker_player)
             {
-                if((battle_units[itr_battle_units].Attribs_1 & USA_IMMUNITY_ILLUSION) != 0)
-                {
-                    _attacker_sees_illusions = ST_TRUE;
-                }
+                if((battle_units[itr_battle_units].Attribs_1 & USA_IMMUNITY_ILLUSION) != 0) { _attacker_sees_illusions = ST_TRUE; }
             }
             else
             {
                 if(battle_units[itr_battle_units].controller_idx == _combat_defender_player)
                 {
-                    if((battle_units[itr_battle_units].Attribs_1 & USA_IMMUNITY_ILLUSION) != 0)
-                    {
-                        _defender_sees_illusions = ST_TRUE;
-                    }
+                    if((battle_units[itr_battle_units].Attribs_1 & USA_IMMUNITY_ILLUSION) != 0) { _defender_sees_illusions = ST_TRUE; }
                 }
             }
         }
@@ -7390,7 +6409,7 @@ void Update_Sees_Illusions(void)
 
 
 // WZD o105p08
-void Battle_Unit_Set_Invisibility_Effect(int16_t battle_unit_idx)
+void Set_Combat_Unit_Invisibility(int16_t battle_unit_idx)
 {
     uint32_t enchantments = 0;
     int16_t owner_idx = 0;
@@ -7404,11 +6423,7 @@ void Battle_Unit_Set_Invisibility_Effect(int16_t battle_unit_idx)
     enchantments |= _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments;
     is_visible = ST_TRUE;
     /* Check for Invisibility (Enchantment or Innate Ability) */
-    if(
-        (enchantments & UE_INVISIBILITY)
-        ||
-        (battle_units[battle_unit_idx].Abilities & UA_INVISIBILITY)
-    )
+    if((enchantments & UE_INVISIBILITY) || (battle_units[battle_unit_idx].Abilities & UA_INVISIBILITY))
     {
         is_visible = ST_FALSE;
         /* True Seeing check: Defender units vs Attacker True Seeing */
@@ -7446,7 +6461,7 @@ void Battle_Unit_Set_Invisibility_Effect(int16_t battle_unit_idx)
                     /* Only check proximity for enemy units */
                     if(battle_units[i].controller_idx != owner_idx)
                     {
-                        range = Range_To_Battle_Unit(battle_unit_idx, i);
+                        range = Range_To_Unit(battle_unit_idx, i);
                         /* If an enemy is adjacent (range 0 or 1), the unit is revealed */
                         if(range < 2)
                         {
@@ -7463,13 +6478,9 @@ void Battle_Unit_Set_Invisibility_Effect(int16_t battle_unit_idx)
 
 
 // WZD o105p09
-int16_t Battle_Unit_Curse_Effects(int16_t battle_unit_idx)
+int16_t Get_Combat_Unit_Curse(int16_t battle_unit_idx)
 {
-    int16_t effect = 0;
-    if((battle_units[battle_unit_idx].combat_effects & bue_Black_Sleep) != 0)
-    {
-        battle_units[battle_unit_idx].figure_effect = bufe_Black_Sleep;
-    }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Black_Sleep) != 0) { battle_units[battle_unit_idx].figure_effect = bufe_Black_Sleep; }
     if(
         ((battle_units[battle_unit_idx].combat_effects & bue_Warped_Attack) != 0)
         ||
@@ -7480,22 +6491,20 @@ int16_t Battle_Unit_Curse_Effects(int16_t battle_unit_idx)
     {
         battle_units[battle_unit_idx].figure_effect = bufe_Warp_Creature;
     }
-    if(      (battle_units[battle_unit_idx].combat_effects & bue_Vertigo   ) != 0) { effect = 0; }
-    else if( (battle_units[battle_unit_idx].combat_effects & bue_Confusion ) != 0) { effect = 1; }
-    else if( (battle_units[battle_unit_idx].combat_effects & bue_Whirlwind ) != 0) { effect = 2; }
-    else if( (battle_units[battle_unit_idx].combat_effects & bue_Mind_Storm) != 0) { effect = 3; }
-    else if( (battle_units[battle_unit_idx].combat_effects & bue_Shatter   ) != 0) { effect = 4; }
-    else if( (battle_units[battle_unit_idx].combat_effects & bue_Weakness  ) != 0) { effect = 5; }
-    else if( (battle_units[battle_unit_idx].combat_effects & bue_Mind_Twist) != 0) { effect = 6; }
-    else if(((battle_units[battle_unit_idx].combat_effects & bue_Web       ) != 0)
-          && (battle_units[battle_unit_idx].Web_HP > 0)                          ) { effect = 7; }
-    else { effect = ST_UNDEFINED; }
-    return effect;
+    if((battle_units[battle_unit_idx].combat_effects & bue_Vertigo) != 0) { return 0; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Confusion) != 0) { return 1; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Whirlwind) != 0) { return 2; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Mind_Storm) != 0) { return 3; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Shatter) != 0) { return 4; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Weakness) != 0) { return 5; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Mind_Twist) != 0) { return 6; }
+    if(((battle_units[battle_unit_idx].combat_effects & bue_Web) != 0) && (battle_units[battle_unit_idx].Web_HP > 0)) { return 7; }
+    return ST_UNDEFINED;
 }
 
 
 // WZD o105p10
-void Battle_Unit_Set_Animation_Flags(int16_t battle_unit_idx)
+void Set_Combat_Unit_Animation_Flags(int16_t battle_unit_idx)
 {
     int16_t battle_unit_is_flying_unit_type = 0;
     int16_t animate = 0;
@@ -7504,7 +6513,7 @@ void Battle_Unit_Set_Animation_Flags(int16_t battle_unit_idx)
     if((battle_units[battle_unit_idx].Attribs_1 & USA_FLYING) != 0)
     {
         battle_unit_is_flying_unit_type = ST_TRUE;
-        animate = Battle_Unit_Is_Airborne(battle_unit_idx);  /* OGBUG: calls Battle_Unit_Is_Airborne(battle_unit_idx, 0) */
+        animate = Combat_Unit_Is_Airborne(battle_unit_idx);  /* OGBUG: calls Combat_Unit_Is_Airborne(battle_unit_idx, 0) */
     }
     if(
         (_UNITS[battle_units[battle_unit_idx].unit_idx].type == spell_data_table[spl_Great_Wyrm].unit_type)
@@ -7520,7 +6529,6 @@ void Battle_Unit_Set_Animation_Flags(int16_t battle_unit_idx)
 
 
 // WZD o105p11
-// drake178: BU_GetWpnIconIndex()
 /*
 ; returns the icon index indicating the unit's weapon
 ; quality (normal-mithril-magic-adamantium), or -1
@@ -7533,10 +6541,10 @@ icon_idx { -1, 0, 2, 3, 4 }
 ¿ no weapon type 1 ?
 
 */
-int16_t Battle_Unit_Melee_Attack_Icon(int16_t battle_unit_idx)
+int16_t Get_Combat_Unit_Melee_Icon(int16_t battle_unit_idx)
 {
-    int16_t icon_idx = 0;  // _CX_
-    int16_t weapon_type = 0;  // _DI_
+    int16_t icon_idx = 0;
+    int16_t weapon_type = 0;
 
     icon_idx = ST_UNDEFINED;
 
@@ -7586,7 +6594,7 @@ int16_t Battle_Unit_Melee_Attack_Icon(int16_t battle_unit_idx)
 
 
 // WZD o105p12
-int16_t Battle_Unit_Ranged_Attack_Icon(int16_t battle_unit_idx)
+int16_t Get_Combat_Unit_Ranged_Icon(int16_t battle_unit_idx)
 {
     int16_t weapon_type = 0;
     int16_t icon_idx = 0;
@@ -7654,7 +6662,7 @@ int16_t Battle_Unit_Ranged_Attack_Icon(int16_t battle_unit_idx)
 
 // WZD o105p13
 /*
-~ Draw_Active_Unit_Stats_And_Icons()
+~ Draw_Active_Unit_Stats()
 */
 void Draw_Combat_Unit_Display(void)
 {
@@ -7676,11 +6684,7 @@ void Draw_Combat_Unit_Display(void)
     int16_t level_tier_base = 0;
     int16_t x1 = 0;
     int16_t y1 = 0;
-    if(
-        (_scanned_battle_unit != ST_UNDEFINED)
-        &&
-        (_scanned_battle_unit < MAX_BATTLE_UNIT_SLOT_COUNT)
-    )
+    if((_scanned_battle_unit != ST_UNDEFINED) && (_scanned_battle_unit < MAX_BATTLE_UNIT_SLOT_COUNT))
     {
         x1 = 250;
         y1 = 4;
@@ -7693,7 +6697,7 @@ void Draw_Combat_Unit_Display(void)
         Line((x1 + 1), y2, x2, y2, 237);
         colors[0] = 182;
         colors[1] = 177;
-        Set_Font_Colors_15(0, &colors[0]);
+        Set_Remap_Font_Style(0, &colors[0]);
         Set_Font_Style_Shadow_Down(0, 15, 0, 0);
         Set_Alias_Color(182);
         Set_Outline_Color(2);
@@ -7701,23 +6705,17 @@ void Draw_Combat_Unit_Display(void)
         unit_owner_idx = _UNITS[unit_idx].owner_idx;
         unit_hero_slot_idx = _UNITS[unit_idx].Hero_Slot;
         unit_type = _UNITS[unit_idx].type;
-        if(unit_hero_slot_idx != ST_UNDEFINED)
-        {
-            stu_strcpy(GUI_String_1, _players[unit_owner_idx].Heroes[unit_hero_slot_idx].name);
-        }
-        else
-        {
-            stu_strcpy(GUI_String_1, *_unit_type_table[unit_type].name);
-        }
-        Print_Centered((x1 + ((x2 - x1) / 2)), (y1 + 2), GUI_String_1);
-        scan_icon_idx = Battle_Unit_Melee_Attack_Icon(_scanned_battle_unit);
+        if(unit_hero_slot_idx != ST_UNDEFINED) { stu_strcpy(temp_string1, _players[unit_owner_idx].Heroes[unit_hero_slot_idx].name); }
+        else { stu_strcpy(temp_string1, *_unit_type_table[unit_type].name); }
+        Print_Centered((x1 + ((x2 - x1) / 2)), (y1 + 2), temp_string1);
+        scan_icon_idx = Get_Combat_Unit_Melee_Icon(_scanned_battle_unit);
         if(scan_icon_idx != ST_UNDEFINED)
         {
             attack_strength = battle_units[_scanned_battle_unit].melee;
             Print_Integer_Right((x1 + 9), (y1 + 10), attack_strength);
             Draw((x1 + 11), (y1 + 8), combat_scan_icon_segs[scan_icon_idx]);
         }
-        scan_icon_idx = Battle_Unit_Ranged_Attack_Icon(_scanned_battle_unit);
+        scan_icon_idx = Get_Combat_Unit_Ranged_Icon(_scanned_battle_unit);
         if(scan_icon_idx != ST_UNDEFINED)
         {
             attack_strength = battle_units[_scanned_battle_unit].ranged;
@@ -7732,20 +6730,10 @@ void Draw_Combat_Unit_Display(void)
         {
             Print_Integer_Right((x1 + 9), (y1 + 24), battle_units[_scanned_battle_unit].movement_points);
         }
-        battle_unit_movement_mode = Battle_Unit_Movement_Mode(_scanned_battle_unit);
+        battle_unit_movement_mode = Combat_Unit_Movement_Mode(_scanned_battle_unit);
         scan_icon_idx = 11;
-        if(battle_unit_movement_mode == bumm_Flight)
-        {
-            scan_icon_idx = 12;
-        }
-        if(
-            (battle_unit_movement_mode == bumm_Sailing)
-            ||
-            (battle_unit_movement_mode == bumm_Swimming)
-        )
-        {
-            scan_icon_idx = 13;
-        }
+        if(battle_unit_movement_mode == bumm_Flight) { scan_icon_idx = 12; }
+        if((battle_unit_movement_mode == bumm_Sailing) || (battle_unit_movement_mode == bumm_Swimming)) { scan_icon_idx = 13; }
         Draw((x1 + 11), (y1 + 22), combat_scan_icon_segs[scan_icon_idx]);
         Print((x1 + 3), (y1 + 32), cnst_Hits_2);
         Gradient_Fill((x1 + 19), (y1 + 34), (x1 + 38), (y1 + 34), 3, ST_NULL, ST_NULL, ST_NULL, ST_NULL);
@@ -7810,7 +6798,8 @@ void Draw_Combat_Unit_Display(void)
 ~ MoO2  Strategic_Combat()  _qcombat_data = Allocate_First_Block()
 */
 /* TODO: struct s_COMBAT_ENCHANTMENTS */
-void Strategic_Combat_Allocate(void)
+/* CLAUDE */  /* the struct is in Combat.h; ReMoM keeps combat_enchantments a flat int8_t * because spell / AI code indexes it by computed slot (Param0 + side) -- the union sketch in Combat.h waits for the ovr111 / ovr112 review */
+void Allocate_Strategic_Combat(void)
 {
     int16_t itr = 0;
     /* HACK */  battlefield = (struct s_BATTLEFIELD *)Allocate_First_Block(_screen_seg, ((sizeof(struct s_BATTLEFIELD) / 16) + 1));
@@ -7890,15 +6879,15 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
     /* HACK */  winner_hits_floor = Stack_Garbage();
     /* HACK */  winner_hits_countdown = Stack_Garbage();
     Set_Page_Off();
-    Allocate_Reduced_Map();
-    Main_Screen_Draw();
+    Allocate_Reduced_Map_2();
+    Draw_Main_Screen();
     Copy_Off_To_Back();
     _combat_wx = wx;
     _combat_wy = wy;
     _combat_wp = wp;
     _combat_defender_count = 0;
     _combat_total_unit_count = 0;
-    Strategic_Combat_Allocate();
+    Allocate_Strategic_Combat();
     combat_structure = Combat_Structure(wx, wy, wp, ST_TRUE);
     /* OGBUG  takes every unit on the square whose owner differs from the attacker's - dead units (owner_idx ST_UNDEFINED, controller_idx rewritten to MOO_MONSTER_PLAYER_IDX) too - and they add to the defender's hits / strength totals below; _combat_defender_player is set from each one in turn, so when a dead unit has the lowest index it ends as ST_UNDEFINED and the defender's magic is read from _players[-1] */
     for(itr_units = (_units - 1); itr_units >= 0; itr_units--)
@@ -7916,7 +6905,7 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
         {
             _combat_defender_count++;
             _combat_defender_player = _UNITS[itr_units].owner_idx;
-            Load_Battle_Unit(itr_units, &battle_units[_combat_total_unit_count]);
+            Load_Combat_Unit(itr_units, &battle_units[_combat_total_unit_count]);
             if(battle_units[_combat_total_unit_count].controller_idx == ST_UNDEFINED)
             {
                 battle_units[_combat_total_unit_count].controller_idx = MOO_MONSTER_PLAYER_IDX;
@@ -7928,13 +6917,13 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
     {
         unit_idx = troops[itr];
         _combat_attacker_player = _UNITS[unit_idx].owner_idx;
-        Load_Battle_Unit(unit_idx, &battle_units[_combat_total_unit_count]);
+        Load_Combat_Unit(unit_idx, &battle_units[_combat_total_unit_count]);
         _combat_total_unit_count++;
     }
     Calc_Battlefield_Bonuses(combat_structure);
     for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
     {
-        Battle_Unit_Special_Stats(&battle_units[itr_battle_units]);
+        Calc_Combat_Unit_Special_Stats(&battle_units[itr_battle_units]);
     }
     /*
         "Ocean Combat"
@@ -7942,9 +6931,8 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
     */
     if(combat_structure == cs_OceanTerrainType)
     {
-        // _combat_attacker_count -= Undeployable_Battle_Units_On_Water(_combat_attacker_player);  /* OGBUG: _combat_attacker_count is uninitialized */
-        /* CLAUDE */  /* REBUG */  troop_count -= Undeployable_Battle_Units_On_Water(_combat_attacker_player);
-        _combat_defender_count -= Undeployable_Battle_Units_On_Water(_combat_defender_player);
+        troop_count -= N_Undeployable_Combat_Units(_combat_attacker_player);
+        _combat_defender_count -= N_Undeployable_Combat_Units(_combat_defender_player);
     }
     attacker_hits_start = 0;
     defender_hits_start = 0;
@@ -7963,20 +6951,14 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
     {
         for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
         {
-            if(battle_units[itr_battle_units].controller_idx == _combat_attacker_player)
-            {
-                battle_units[itr_battle_units].status = bus_Gone;
-            }
+            if(battle_units[itr_battle_units].controller_idx == _combat_attacker_player) { battle_units[itr_battle_units].status = bus_Gone; }
         }
     }
     if((_combat_defender_player < HUMAN_PLAYER_IDX) || (_combat_defender_player > NEUTRAL_PLAYER_IDX))
     {
         for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
         {
-            if(battle_units[itr_battle_units].controller_idx == _combat_defender_player)
-            {
-                battle_units[itr_battle_units].status = bus_Gone;
-            }
+            if(battle_units[itr_battle_units].controller_idx == _combat_defender_player) { battle_units[itr_battle_units].status = bus_Gone; }
         }
     }
     /*
@@ -7993,7 +6975,7 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
                 // Unit's Current Total Hit Points
                 unit_current_hits = ((battle_units[itr_battle_units].hits * battle_units[itr_battle_units].figure_cnt) - battle_units[itr_battle_units].front_figure_damage);
                 attacker_hits_left += Get_Effective_Hits(unit_current_hits, battle_units[itr_battle_units].defense);
-                if(Battle_Unit_Has_Ranged_Attack(itr_battle_units) != ST_FALSE)
+                if(Combat_Unit_Has_Ranged_Attack(itr_battle_units) != ST_FALSE)
                 {
                     attacker_ranged_strength += Get_Effective_Ranged_Strength(battle_units[itr_battle_units].ranged, battle_units[itr_battle_units].figure_cnt, (battle_units[itr_battle_units].attack_attributes | battle_units[itr_battle_units].ranged_attack_attributes));
                 }
@@ -8016,7 +6998,7 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
                 // Unit's Current Total Hit Points
                 unit_current_hits = ((battle_units[itr_battle_units].hits * battle_units[itr_battle_units].figure_cnt) - battle_units[itr_battle_units].front_figure_damage);
                 defender_hits_left += Get_Effective_Hits(unit_current_hits, battle_units[itr_battle_units].defense);
-                if(Battle_Unit_Has_Ranged_Attack(itr_battle_units) != ST_FALSE)
+                if(Combat_Unit_Has_Ranged_Attack(itr_battle_units) != ST_FALSE)
                 {
                     defender_ranged_strength += Get_Effective_Ranged_Strength(battle_units[itr_battle_units].ranged, battle_units[itr_battle_units].figure_cnt, (battle_units[itr_battle_units].attack_attributes | battle_units[itr_battle_units].ranged_attack_attributes));
                 }
@@ -8036,12 +7018,6 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
     /*
         BEGIN:  Mods - Mana / Spell-Ranks
     */
-    // if(_combat_attacker_player >= _num_players)  /* Neural Player or Monster */
-    // {
-    //     attacker_mana_multiplied = 0;
-    // }
-    // else
-    /* CLAUDE */  /* REBUG */  /* asm: cmp _combat_attacker_player, _num_players; jl body; jmp else - the body first, the mana_multiplied = 0 arm last */
     if(_combat_attacker_player < _num_players)
     {
         attacker_mana_multiplied = ((10 * _players[_combat_attacker_player].mana_reserve) / Combat_Casting_Cost_Multiplier(_combat_attacker_player));
@@ -8050,10 +7026,7 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
             attacker_mana_multiplied = _players[_combat_attacker_player].Nominal_Skill;
         }
         attacker_third_nominal_skill = (_players[_combat_attacker_player].Nominal_Skill / 3);
-        if(attacker_third_nominal_skill > attacker_mana_multiplied)
-        {
-            attacker_third_nominal_skill = attacker_mana_multiplied;
-        }
+        if(attacker_third_nominal_skill > attacker_mana_multiplied) { attacker_third_nominal_skill = attacker_mana_multiplied; }
         attacker_attack_magic = 0;
         attacker_ranged_magic = 0;
         attacker_healing_magic = 0;
@@ -8061,74 +7034,29 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
         {
             /* OGBUG  each realm's books SET (not add to) the attack / ranged / healing magic, so for a multi-realm wizard the last realm in the order Nature, Sorcery, Chaos, Life, Death wins each channel; the attacker's realms are zeroed by node type (Nature in Sorcery / Chaos nodes, Sorcery in Nature / Chaos nodes, Chaos in Sorcery / Nature nodes, Life and Death in every node), the defender's never */
             spell_ranks = _players[_combat_attacker_player].spellranks[sbr_Nature];
-            if(
-                (combat_structure == cs_SorceryNode)
-                ||
-                (combat_structure == cs_ChaosNode)
-            )
-            {
-                spell_ranks = 0;
-            }
+            if((combat_structure == cs_SorceryNode) || (combat_structure == cs_ChaosNode)) { spell_ranks = 0; }
             if(spell_ranks > 0)
             {
                 attacker_attack_magic = (spell_ranks * 50);
                 attacker_ranged_magic = (spell_ranks * 10);
                 attacker_healing_magic = (spell_ranks * 25);
             }
-            /* CLAUDE */  spell_ranks = _players[_combat_attacker_player].spellranks[sbr_Sorcery];
-            if(
-                (combat_structure == cs_NatureNode)
-                ||
-                (combat_structure == cs_ChaosNode)
-            )
-            {
-                spell_ranks = 0;
-            }
+            spell_ranks = _players[_combat_attacker_player].spellranks[sbr_Sorcery];
+            if((combat_structure == cs_NatureNode) || (combat_structure == cs_ChaosNode)) { spell_ranks = 0; }
             if(spell_ranks > 0)
             {
                 attacker_attack_magic = (spell_ranks * 75);
                 attacker_healing_magic = (spell_ranks * 25);
             }
-            /* CLAUDE */  /* REBUG */  /* asm: no second Sorcery block; spellranks[sbr_Sorcery] is loaded once, right before the cs_NatureNode / cs_ChaosNode test above */
-            // spell_ranks = _players[_combat_attacker_player].spellranks[sbr_Sorcery];
-            // if(
-            //     (combat_structure == cs_SorceryNode)
-            //     ||
-            //     (combat_structure == cs_ChaosNode)
-            // )
-            // {
-            //     spell_ranks = 0;
-            // }
-            // if(spell_ranks > 0)
-            // {
-            //     attacker_attack_magic = (spell_ranks * 75);
-            //     attacker_healing_magic = (spell_ranks * 25);
-            // }
             spell_ranks = _players[_combat_attacker_player].spellranks[sbr_Chaos];
-            if(
-                (combat_structure == cs_SorceryNode)
-                ||
-                (combat_structure == cs_NatureNode)
-            )
-            {
-                spell_ranks = 0;
-            }
+            if((combat_structure == cs_SorceryNode) || (combat_structure == cs_NatureNode)) { spell_ranks = 0; }
             if(spell_ranks > 0)
             {
                 attacker_attack_magic = (spell_ranks * 100);
                 attacker_ranged_magic = (spell_ranks * 30);
             }
             spell_ranks = _players[_combat_attacker_player].spellranks[sbr_Life];
-            if(
-                (combat_structure == cs_SorceryNode)
-                ||
-                (combat_structure == cs_ChaosNode)
-                ||
-                (combat_structure == cs_NatureNode)
-            )
-            {
-                spell_ranks = 0;
-            }
+            if((combat_structure == cs_SorceryNode) || (combat_structure == cs_ChaosNode) || (combat_structure == cs_NatureNode)) { spell_ranks = 0; }
             if(spell_ranks > 0)
             {
                 attacker_ranged_magic = (spell_ranks * 15);
@@ -8136,16 +7064,7 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
             }
             spell_ranks = _players[_combat_attacker_player].spellranks[sbr_Death];
 
-            if(
-                (combat_structure == cs_SorceryNode)
-                ||
-                (combat_structure == cs_ChaosNode)
-                ||
-                (combat_structure == cs_NatureNode)
-            )
-            {
-                spell_ranks = 0;
-            }
+            if((combat_structure == cs_SorceryNode) || (combat_structure == cs_ChaosNode) || (combat_structure == cs_NatureNode)) { spell_ranks = 0; }
             if(spell_ranks > 0)
             {
                 attacker_attack_magic = (spell_ranks * 75);
@@ -8157,22 +7076,10 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
         }  /* if(attacker_mana_multiplied >= 10) */
 
     }  /* if(_combat_attacker_player < _num_players) */
-    /* CLAUDE */  else
-    /* CLAUDE */  {
-    /* CLAUDE */      attacker_mana_multiplied = 0;  /* Neural Player or Monster */
-    /* CLAUDE */  }
-    // if(_combat_defender_player >= _num_players)  /* Neural Player or Monster */
-    /* OGBUG  _combat_defender_player ST_UNDEFINED (see above) passes this test, so the OG reads mana_reserve / Nominal_Skill / spellranks from _players[-1] (and may subtract mana from it in the rounds) */
-    // /* HACK */  if(
-    //     (_combat_defender_player >= _num_players)  /* Neural Player or Monster */
-    //     ||
-    //     (_combat_defender_player < 0)  /* HACK  bounds _players[] */
-    // )
-    // {
-    //     defender_mana_multiplied = 0;
-    // }
-    // else
-    /* CLAUDE */  /* REBUG */  /* asm: cmp _combat_defender_player, _num_players; jl body; jmp else - the body first, the mana_multiplied = 0 arm last */
+    else
+    {
+        attacker_mana_multiplied = 0;  /* Neural Player or Monster */
+    }
     /* HACK */  if(
         (_combat_defender_player < _num_players)
         &&
@@ -8185,10 +7092,7 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
             defender_mana_multiplied = _players[_combat_defender_player].Nominal_Skill;
         }
         defender_third_nominal_skill = (_players[_combat_defender_player].Nominal_Skill / 3);
-        if(defender_third_nominal_skill > defender_mana_multiplied)
-        {
-            defender_third_nominal_skill = defender_mana_multiplied;
-        }
+        if(defender_third_nominal_skill > defender_mana_multiplied) { defender_third_nominal_skill = defender_mana_multiplied; }
         defender_attack_magic = 0;
         defender_ranged_magic = 0;
         defender_healing_magic = 0;
@@ -8243,11 +7147,7 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
     /*
         BEGIN:  CP Cheat vs. NCP/Monster
     */
-    if(
-        (_combat_attacker_player != HUMAN_PLAYER_IDX)
-        &&
-        (_combat_defender_player != HUMAN_PLAYER_IDX)
-    )
+    if((_combat_attacker_player != HUMAN_PLAYER_IDX) && (_combat_defender_player != HUMAN_PLAYER_IDX))
     {
         if(_combat_attacker_player != NEUTRAL_PLAYER_IDX)
         {
@@ -8282,162 +7182,105 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
     /*
         BEGIN:  Combat Turn
     */
-    // for(itr_combat_turns = 0; itr_combat_turns < 3; itr_combat_turns++)
-    /* CLAUDE */  /* REBUG */  for(itr_combat_turns = 0; ((itr_combat_turns < 3) && ((attacker_ranged_strength > 10) || (defender_ranged_strength > 10)) && (attacker_hits_left > 0) && (defender_hits_left > 0)); itr_combat_turns++)
+    for(itr_combat_turns = 0; ((itr_combat_turns < 3) && ((attacker_ranged_strength > 10) || (defender_ranged_strength > 10)) && (attacker_hits_left > 0) && (defender_hits_left > 0)); itr_combat_turns++)
     {
-        // if((attacker_ranged_strength > 10) || (defender_ranged_strength > 10))
-        // {
-            // if((attacker_hits_left > 0) && (defender_hits_left > 0))
-            // {
-                if(attacker_mana_multiplied > 10)
-                {
-                    /* OGBUG  16-bit: each magic channel x the per-round spend (third_nominal_skill) is truncated to 16 bits (imul / cwd / idiv) before the / 5, so for a powerful caster the product wraps past 32767 to a wrong or negative value; the same for every channel and mana-spend product in these rounds */
-                    // attacker_spell_attack = ((attacker_attack_magic * attacker_third_nominal_skill) / 5);
-                    /* CLAUDE */  /* REBUG */  attacker_spell_attack = ((int16_t)(attacker_attack_magic * attacker_third_nominal_skill) / 5);
-                    // attacker_spell_ranged_pct = ((attacker_ranged_magic * attacker_third_nominal_skill) / 5);
-                    /* CLAUDE */  /* REBUG */  attacker_spell_ranged_pct = ((int16_t)(attacker_ranged_magic * attacker_third_nominal_skill) / 5);
-                    // attacker_spell_healing = ((attacker_healing_magic * attacker_third_nominal_skill) / 5);
-                    /* CLAUDE */  /* REBUG */  attacker_spell_healing = ((int16_t)(attacker_healing_magic * attacker_third_nominal_skill) / 5);
-                    attacker_spell_attack += ((attacker_ranged_strength * attacker_spell_ranged_pct) / 100);
-                    attacker_healing_magic = (attacker_healing_magic / 2);
-                    // _players[_combat_attacker_player].mana_reserve -= ((Combat_Casting_Cost_Multiplier(_combat_attacker_player) * attacker_third_nominal_skill) / 10);
-                    /* CLAUDE */  /* REBUG */  _players[_combat_attacker_player].mana_reserve -= ((int16_t)(Combat_Casting_Cost_Multiplier(_combat_attacker_player) * attacker_third_nominal_skill) / 10);
-                    attacker_mana_multiplied -= attacker_third_nominal_skill;
-                    // if(attacker_third_nominal_skill < attacker_mana_multiplied)
-                    /* CLAUDE */  /* REBUG */  if(attacker_third_nominal_skill > attacker_mana_multiplied)
-                    {
-                        attacker_third_nominal_skill = attacker_mana_multiplied;
-                    }
-                }
-                else
-                {
-                    attacker_spell_ranged_pct = 0;
-                    attacker_spell_attack = 0;
-                    attacker_spell_healing = 0;
-                }
-                if(defender_mana_multiplied > 10)
-                {
-                    // defender_spell_attack = ((defender_attack_magic * defender_third_nominal_skill) / 5);
-                    /* CLAUDE */  /* REBUG */  defender_spell_attack = ((int16_t)(defender_attack_magic * defender_third_nominal_skill) / 5);
-                    // defender_spell_ranged_pct = ((defender_ranged_magic * defender_third_nominal_skill) / 5);
-                    /* CLAUDE */  /* REBUG */  defender_spell_ranged_pct = ((int16_t)(defender_ranged_magic * defender_third_nominal_skill) / 5);
-                    // defender_spell_healing = ((defender_healing_magic * defender_third_nominal_skill) / 5);
-                    /* CLAUDE */  /* REBUG */  defender_spell_healing = ((int16_t)(defender_healing_magic * defender_third_nominal_skill) / 5);
-                    // defender_spell_attack += ((defender_ranged_strength * defender_spell_ranged_pct) / 100);
-                    /* OGBUG  assigns instead of adding (the attacker's line adds), so the defender's attack magic computed just above is discarded and only the ranged-percentage share of its ranged strength counts */
-                    /* CLAUDE */  defender_spell_attack = ((defender_ranged_strength * defender_spell_ranged_pct) / 100);
-                    defender_healing_magic = (defender_healing_magic / 2);
-                    // _players[_combat_defender_player].mana_reserve -= ((Combat_Casting_Cost_Multiplier(_combat_defender_player) * defender_third_nominal_skill) / 10);
-                    /* CLAUDE */  /* REBUG */  _players[_combat_defender_player].mana_reserve -= ((int16_t)(Combat_Casting_Cost_Multiplier(_combat_defender_player) * defender_third_nominal_skill) / 10);
-                    defender_mana_multiplied -= defender_third_nominal_skill;
-                    // if(defender_third_nominal_skill < defender_mana_multiplied)
-                    /* CLAUDE */  /* REBUG */  if(defender_third_nominal_skill > defender_mana_multiplied)
-                    {
-                        defender_third_nominal_skill = defender_mana_multiplied;
-                    }
-                }
-                else
-                {
-                    defender_spell_ranged_pct = 0;
-                    defender_spell_attack = 0;
-                    defender_spell_healing = 0;
-                }
-                damage_to_defender = (((attacker_ranged_strength + attacker_spell_attack) * Random(10)) / 100);
-                damage_to_attacker = (((defender_ranged_strength + defender_spell_attack) * Random(10)) / 100);
-                attacker_hits_left += attacker_spell_healing;
-                defender_hits_left += defender_spell_healing;
-                attacker_ranged_strength -= ((damage_to_attacker * attacker_ranged_strength) / attacker_hits_left);
-                defender_ranged_strength -= ((damage_to_defender * defender_ranged_strength) / defender_hits_left);
-                attacker_melee_strength -= ((damage_to_attacker * attacker_melee_strength) / attacker_hits_left);
-                defender_melee_strength -= ((damage_to_defender * defender_melee_strength) / defender_hits_left);
-                attacker_hits_left -= damage_to_attacker;
-                defender_hits_left -= damage_to_defender;
-                if(attacker_ranged_strength < 0)
-                {
-                    attacker_ranged_strength = 0;
-                }
-                if(defender_ranged_strength < 0)
-                {
-                    defender_ranged_strength = 0;
-                }
-            // }
-        // }
+        if(attacker_mana_multiplied > 10)
+        {
+            /* OGBUG  16-bit: each magic channel x the per-round spend (third_nominal_skill) is truncated to 16 bits (imul / cwd / idiv) before the / 5, so for a powerful caster the product wraps past 32767 to a wrong or negative value; the same for every channel and mana-spend product in these rounds */
+            attacker_spell_attack = ((int16_t)(attacker_attack_magic * attacker_third_nominal_skill) / 5);
+            attacker_spell_ranged_pct = ((int16_t)(attacker_ranged_magic * attacker_third_nominal_skill) / 5);
+            attacker_spell_healing = ((int16_t)(attacker_healing_magic * attacker_third_nominal_skill) / 5);
+            attacker_spell_attack += ((attacker_ranged_strength * attacker_spell_ranged_pct) / 100);
+            attacker_healing_magic = (attacker_healing_magic / 2);
+            _players[_combat_attacker_player].mana_reserve -= ((int16_t)(Combat_Casting_Cost_Multiplier(_combat_attacker_player) * attacker_third_nominal_skill) / 10);
+            attacker_mana_multiplied -= attacker_third_nominal_skill;
+            if(attacker_third_nominal_skill > attacker_mana_multiplied)
+            {
+                attacker_third_nominal_skill = attacker_mana_multiplied;
+            }
+        }
+        else
+        {
+            attacker_spell_ranged_pct = 0;
+            attacker_spell_attack = 0;
+            attacker_spell_healing = 0;
+        }
+        if(defender_mana_multiplied > 10)
+        {
+            defender_spell_attack = ((int16_t)(defender_attack_magic * defender_third_nominal_skill) / 5);
+            defender_spell_ranged_pct = ((int16_t)(defender_ranged_magic * defender_third_nominal_skill) / 5);
+            defender_spell_healing = ((int16_t)(defender_healing_magic * defender_third_nominal_skill) / 5);
+            /* OGBUG  assigns instead of adding (the attacker's line adds), so the defender's attack magic computed just above is discarded and only the ranged-percentage share of its ranged strength counts */
+            defender_spell_attack = ((defender_ranged_strength * defender_spell_ranged_pct) / 100);
+            defender_healing_magic = (defender_healing_magic / 2);
+            _players[_combat_defender_player].mana_reserve -= ((int16_t)(Combat_Casting_Cost_Multiplier(_combat_defender_player) * defender_third_nominal_skill) / 10);
+            defender_mana_multiplied -= defender_third_nominal_skill;
+            if(defender_third_nominal_skill > defender_mana_multiplied)
+            {
+                defender_third_nominal_skill = defender_mana_multiplied;
+            }
+        }
+        else
+        {
+            defender_spell_ranged_pct = 0;
+            defender_spell_attack = 0;
+            defender_spell_healing = 0;
+        }
+        damage_to_defender = (((attacker_ranged_strength + attacker_spell_attack) * Random(10)) / 100);
+        damage_to_attacker = (((defender_ranged_strength + defender_spell_attack) * Random(10)) / 100);
+        attacker_hits_left += attacker_spell_healing;
+        defender_hits_left += defender_spell_healing;
+        attacker_ranged_strength -= ((damage_to_attacker * attacker_ranged_strength) / attacker_hits_left);
+        defender_ranged_strength -= ((damage_to_defender * defender_ranged_strength) / defender_hits_left);
+        attacker_melee_strength -= ((damage_to_attacker * attacker_melee_strength) / attacker_hits_left);
+        defender_melee_strength -= ((damage_to_defender * defender_melee_strength) / defender_hits_left);
+        attacker_hits_left -= damage_to_attacker;
+        defender_hits_left -= damage_to_defender;
+        if(attacker_ranged_strength < 0) { attacker_ranged_strength = 0; }
+        if(defender_ranged_strength < 0) { defender_ranged_strength = 0; }
     }  /* for(itr_combat_turns = 0; itr_combat_turns < 3; itr_combat_turns++) */
     while((attacker_melee_strength > 10) && (defender_melee_strength > 10))
     {
-        // if(attacker_mana_multiplied <= 10)
-        // {
-        //     attacker_spell_ranged_pct = 0;
-        //     attacker_spell_attack = 0;
-        //     attacker_spell_healing = 0;  // ¿ ~== healing ?
-        // }
-        // else
-        /* CLAUDE */  if(attacker_mana_multiplied > 10)
+        if(attacker_mana_multiplied > 10)
         {
-            // attacker_spell_attack = ((attacker_attack_magic * attacker_third_nominal_skill) / 5);
-            /* CLAUDE */  /* REBUG */  attacker_spell_attack = ((int16_t)(attacker_attack_magic * attacker_third_nominal_skill) / 5);
-            // attacker_spell_ranged_pct = ((attacker_ranged_magic * attacker_third_nominal_skill) / 5);
-            /* CLAUDE */  /* REBUG */  attacker_spell_ranged_pct = ((int16_t)(attacker_ranged_magic * attacker_third_nominal_skill) / 5);
+            attacker_spell_attack = ((int16_t)(attacker_attack_magic * attacker_third_nominal_skill) / 5);
+            attacker_spell_ranged_pct = ((int16_t)(attacker_ranged_magic * attacker_third_nominal_skill) / 5);
             /* OGBUG  the melee-round healing reads the ranged magic channel instead of the healing magic channel (the ranged rounds use attacker_healing_magic), so Chaos wizards gain melee healing and Life wizards lose most of theirs */
-            // attacker_spell_healing = ((attacker_ranged_magic * attacker_third_nominal_skill) / 5);
-            /* CLAUDE */  /* REBUG */  attacker_spell_healing = ((int16_t)(attacker_ranged_magic * attacker_third_nominal_skill) / 5);
+            attacker_spell_healing = ((int16_t)(attacker_ranged_magic * attacker_third_nominal_skill) / 5);
             attacker_spell_attack += ((attacker_ranged_strength * attacker_spell_ranged_pct) / 100);
-            // _players[_combat_attacker_player].mana_reserve -= ((Combat_Casting_Cost_Multiplier(_combat_attacker_player) * attacker_third_nominal_skill) / 10);
-            /* CLAUDE */  /* REBUG */  _players[_combat_attacker_player].mana_reserve -= ((int16_t)(Combat_Casting_Cost_Multiplier(_combat_attacker_player) * attacker_third_nominal_skill) / 10);
+            _players[_combat_attacker_player].mana_reserve -= ((int16_t)(Combat_Casting_Cost_Multiplier(_combat_attacker_player) * attacker_third_nominal_skill) / 10);
             attacker_mana_multiplied -= (attacker_third_nominal_skill / 2);
-            if((attacker_mana_multiplied / 2) < attacker_third_nominal_skill)
-            {
-                attacker_third_nominal_skill = (attacker_mana_multiplied / 2);
-            }
+            if((attacker_mana_multiplied / 2) < attacker_third_nominal_skill) { attacker_third_nominal_skill = (attacker_mana_multiplied / 2); }
         }
-        /* CLAUDE */  else
-        /* CLAUDE */  {
-        /* CLAUDE */      attacker_spell_ranged_pct = 0;
-        /* CLAUDE */      attacker_spell_attack = 0;
-        /* CLAUDE */      attacker_spell_healing = 0;
-        /* CLAUDE */  }
-        // if(defender_mana_multiplied <= 10)
-        // {
-        //     defender_spell_ranged_pct = 0;
-        //     defender_spell_attack = 0;
-        //     defender_spell_healing = 0;  // ¿ ~== healing ?
-        // }
-        // else
-        /* CLAUDE */  if(defender_mana_multiplied > 10)
+        else
         {
-            // defender_spell_attack = ((defender_attack_magic * defender_third_nominal_skill) / 5);
-            /* CLAUDE */  /* REBUG */  defender_spell_attack = ((int16_t)(defender_attack_magic * defender_third_nominal_skill) / 5);
-            // defender_spell_ranged_pct = ((defender_ranged_magic * defender_third_nominal_skill) / 5);
-            /* CLAUDE */  /* REBUG */  defender_spell_ranged_pct = ((int16_t)(defender_ranged_magic * defender_third_nominal_skill) / 5);
-            /* OGBUG  reads the ranged magic channel instead of the healing magic channel (see the attacker's line) */
-            // defender_spell_healing = ((defender_ranged_magic * defender_third_nominal_skill) / 5);
-            /* CLAUDE */  /* REBUG */  defender_spell_healing = ((int16_t)(defender_ranged_magic * defender_third_nominal_skill) / 5);
-            // defender_spell_attack += ((defender_ranged_strength * defender_spell_ranged_pct) / 100);
-            /* OGBUG  assigns instead of adding (the attacker's line adds), so the defender's attack magic computed just above is discarded */
-            /* CLAUDE */  defender_spell_attack = ((defender_ranged_strength * defender_spell_ranged_pct) / 100);
-            // _players[_combat_defender_player].mana_reserve -= ((Combat_Casting_Cost_Multiplier(_combat_defender_player) * defender_third_nominal_skill) / 10);
-            /* CLAUDE */  /* REBUG */  _players[_combat_defender_player].mana_reserve -= ((int16_t)(Combat_Casting_Cost_Multiplier(_combat_defender_player) * defender_third_nominal_skill) / 10);
-            defender_mana_multiplied -= (defender_third_nominal_skill / 2);
-            if((defender_mana_multiplied / 2) < defender_third_nominal_skill)
-            {
-                defender_third_nominal_skill = (defender_mana_multiplied / 2);
-            }
+            attacker_spell_ranged_pct = 0;
+            attacker_spell_attack = 0;
+            attacker_spell_healing = 0;
         }
-        /* CLAUDE */  else
-        /* CLAUDE */  {
-        /* CLAUDE */      defender_spell_ranged_pct = 0;
-        /* CLAUDE */      defender_spell_attack = 0;
-        /* CLAUDE */      defender_spell_healing = 0;
-        /* CLAUDE */  }
+        if(defender_mana_multiplied > 10)
+        {
+            defender_spell_attack = ((int16_t)(defender_attack_magic * defender_third_nominal_skill) / 5);
+            defender_spell_ranged_pct = ((int16_t)(defender_ranged_magic * defender_third_nominal_skill) / 5);
+            /* OGBUG  reads the ranged magic channel instead of the healing magic channel (see the attacker's line) */
+            defender_spell_healing = ((int16_t)(defender_ranged_magic * defender_third_nominal_skill) / 5);
+            /* OGBUG  assigns instead of adding (the attacker's line adds), so the defender's attack magic computed just above is discarded */
+            defender_spell_attack = ((defender_ranged_strength * defender_spell_ranged_pct) / 100);
+            _players[_combat_defender_player].mana_reserve -= ((int16_t)(Combat_Casting_Cost_Multiplier(_combat_defender_player) * defender_third_nominal_skill) / 10);
+            defender_mana_multiplied -= (defender_third_nominal_skill / 2);
+            if((defender_mana_multiplied / 2) < defender_third_nominal_skill) { defender_third_nominal_skill = (defender_mana_multiplied / 2); }
+        }
+        else
+        {
+            defender_spell_ranged_pct = 0;
+            defender_spell_attack = 0;
+            defender_spell_healing = 0;
+        }
         damage_to_defender = (((attacker_melee_strength + attacker_spell_attack) * Random(10)) / 100);
         damage_to_attacker = (((defender_melee_strength + defender_spell_attack) * Random(10)) / 100);
         attacker_hits_left += attacker_spell_healing;
         defender_hits_left += defender_spell_healing;
-        // attacker_melee_strength -= ((attacker_melee_strength * damage_to_attacker) / attacker_hits_left);
-        /* CLAUDE */  /* REBUG */  /* asm: LXMUL@ with damage_to_attacker in dx:ax (left), melee strength in cx:bx (right) - as in the ranged rounds */
         attacker_melee_strength -= ((damage_to_attacker * attacker_melee_strength) / attacker_hits_left);
-        // defender_melee_strength -= ((defender_melee_strength * damage_to_defender) / defender_hits_left);
-        /* CLAUDE */  /* REBUG */  /* asm: LXMUL@ with damage_to_defender in dx:ax (left), melee strength in cx:bx (right) */
         defender_melee_strength -= ((damage_to_defender * defender_melee_strength) / defender_hits_left);
         attacker_hits_left -= damage_to_attacker;
         defender_hits_left -= damage_to_defender;
@@ -8446,14 +7289,6 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
     /*
         END:  Combat Turn
     */
-    /* CLAUDE */  /* REBUG */  /* asm: a single attacker-wins test, then the defender-wins test */
-    // if(attacker_melee_strength > 10)
-    // {
-    //     winner_player_idx = _combat_attacker_player;
-    //     winner_health_pct = ((100 * attacker_hits_left) / attacker_hits_start);
-    //     winner_hits_floor = ((winner_health_pct * attacker_raw_hits) / 100);
-    //     winner_hits_countdown = attacker_raw_hits;
-    // }
     // /* OGBUG: duplicated code block */
     /* OGBUG  winner_player_idx (and the hits floor / countdown) are only assigned here; when both melee strengths end at 10 or below the stale stack values are used (see the HACK at the top) */
     if(attacker_melee_strength > 10)
@@ -8489,25 +7324,10 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
         repeat_target_idx = ST_UNDEFINED;
         while(winner_hits_countdown > winner_hits_floor)
         {
-            // if(repeat_target_idx <= ST_UNDEFINED)
-            // {
-            //     battle_unit_idx = Get_Weighted_Choice(&target_weights[0], _combat_total_unit_count);
-            // }
-            // else
-            // {
-            //     battle_unit_idx = repeat_target_idx;
-            // }
-            /* CLAUDE */  /* REBUG */  /* asm 1967-1979: cmp repeat, -1; jle choice - the repeat arm falls through first (the two arms share the merged mov [battle_unit_idx], ax tail) */
-            if(repeat_target_idx > ST_UNDEFINED)
-            {
-                battle_unit_idx = repeat_target_idx;
-            }
-            else
-            {
-                battle_unit_idx = Get_Weighted_Choice(&target_weights[0], _combat_total_unit_count);
-            }
+            if(repeat_target_idx > ST_UNDEFINED) { battle_unit_idx = repeat_target_idx; }
+            else { battle_unit_idx = Get_Weighted_Choice(&target_weights[0], _combat_total_unit_count); }
             target_weights[battle_unit_idx] += 50;
-            Battle_Unit_Commit_Damage(battle_unit_idx, &damage_types[0]);
+            Apply_Damage_To_Combat_Unit(battle_unit_idx, &damage_types[0]);
             if(battle_units[battle_unit_idx].status > 0)
             {
                 target_weights[battle_unit_idx] = 0;
@@ -8520,38 +7340,16 @@ int16_t Strategic_Combat(int16_t troops[], int16_t troop_count, int16_t wx, int1
             winner_hits_countdown -= 3;
         }
     }
-    if(winner_player_idx == HUMAN_PLAYER_IDX)
-    {
-        end_of_combat_message_type = csmt_VictoryStrategic;
-    }
-    else
-    {
-        end_of_combat_message_type = csmt_DefeatStrategic;
-    }
+    if(winner_player_idx == HUMAN_PLAYER_IDX) { end_of_combat_message_type = csmt_VictoryStrategic; }
+    else { end_of_combat_message_type = csmt_DefeatStrategic; }
     End_Of_Combat(winner_player_idx, item_count, item_list, end_of_combat_message_type);
-    // if(winner_player_idx == _combat_attacker_player)
-    // {
-    //     did_win = ST_TRUE;
-    // }
-    // else
-    // {
-    //     did_win = ST_FALSE;
-    // }
-    // return did_win;
-    /* CLAUDE */  /* REBUG */  /* asm: jnz FALSE; mov ax, e_ST_TRUE; jmp @@Done; ... FALSE: xor ax, ax; jmp @@Done - each arm returns straight from ax, nothing is stored */
-    if(winner_player_idx == _combat_attacker_player)
-    {
-        return ST_TRUE;
-    }
-    else
-    {
-        return ST_FALSE;
-    }
+    if(winner_player_idx == _combat_attacker_player) { return ST_TRUE; }
+    else { return ST_FALSE; }
 }
 
 
 // WZD o110p03
-void Battle_Unit_Heal(int16_t battle_unit_idx, int16_t healing_amount, int16_t overheal_flag)
+void Heal_Combat_Unit(int16_t battle_unit_idx, int16_t healing_amount, int16_t overheal_flag)
 {
     int16_t damages[NUM_DAMAGE_TYPES] = { 0, 0, 0 };
     int16_t movement_points_saved = 0;
@@ -8561,14 +7359,7 @@ void Battle_Unit_Heal(int16_t battle_unit_idx, int16_t healing_amount, int16_t o
     damage_amount_healable = battle_units[battle_unit_idx].damage[1] + battle_units[battle_unit_idx].damage[0];
     healing_balance = 0;
     /* OGBUG: allows Life Stealing attacks to ignore Irreversible Damage - need to remove `(overheal_flag == 0)` here and then `if(overheal_flag == 0) { healing_surplus = 0; } healing_balance = healing_surplus;` below */
-    if(
-        (overheal_flag == 0)
-        &&
-        (healing_amount > damage_amount_healable)
-    )
-    {
-        healing_amount = damage_amount_healable;
-    }
+    if((overheal_flag == 0) && (healing_amount > damage_amount_healable)) { healing_amount = damage_amount_healable; }
     damages[0] = battle_units[battle_unit_idx].damage[dt_Normal];
     damages[1] = battle_units[battle_unit_idx].damage[1];
     damages[2] = battle_units[battle_unit_idx].damage[2];
@@ -8593,28 +7384,18 @@ void Battle_Unit_Heal(int16_t battle_unit_idx, int16_t healing_amount, int16_t o
             battle_units[battle_unit_idx].figure_cnt += 1;
             healing_balance += battle_units[battle_unit_idx].hits;
         }
-        if(healing_balance > 0)
-        {
-            battle_units[battle_unit_idx].front_figure_damage = (int8_t)healing_balance;
-        }
+        if(healing_balance > 0) { battle_units[battle_unit_idx].front_figure_damage = (int8_t)healing_balance; }
     }
     /* OGBUG  only a NEGATIVE balance is cleared when not overhealing; a POSITIVE balance - the damage left on a figure just revived above - is treated like Life Steal overflow, so when it is at least figure_max, Extra_Hits grows by balance / figure_max and every figure gets that many extra maximum hits for the rest of the battle (e.g. War Bears, 2 figures x 8 hits, one lost, regenerating 1: the revived bear has 7 damage and the unit gains +3 hits per figure) */
-    if(
-        (overheal_flag == 0)
-        &&
-        (healing_balance < 0)
-    )
-    {
-        healing_balance = 0;
-    }
+    if((overheal_flag == 0) && (healing_balance < 0)) { healing_balance = 0; }
     healing_balance = abs(healing_balance);
     if(battle_units[battle_unit_idx].figure_max <= healing_balance)
     {
         battle_units[battle_unit_idx].Extra_Hits += (healing_balance / battle_units[battle_unit_idx].figure_max);
     }
     movement_points_saved = battle_units[battle_unit_idx].movement_points;
-    Battle_Unit_Regular_Stats(&battle_units[battle_unit_idx]);
-    Battle_Unit_Special_Stats(&battle_units[battle_unit_idx]);
+    Calc_Combat_Unit_Stats(&battle_units[battle_unit_idx]);
+    Calc_Combat_Unit_Special_Stats(&battle_units[battle_unit_idx]);
     battle_units[battle_unit_idx].movement_points = (int8_t)movement_points_saved;
 }
 
@@ -8677,12 +7458,9 @@ battle_units[].figure_cnt
 */
 int16_t Get_Effective_Ranged_Strength(int16_t ranged, int16_t figures, int16_t attack_flags)
 {
-    int16_t ranged_threat;  // _CX_
+    int16_t ranged_threat;
 
-    if(ranged == 0)
-    {
-        return 0;
-    }
+    if(ranged == 0) { return 0; }
 
     if(ranged > 3)
     {
@@ -8692,18 +7470,9 @@ int16_t Get_Effective_Ranged_Strength(int16_t ranged, int16_t figures, int16_t a
     {
         ranged_threat = (figures * 40);
 
-        if(ranged == 1)
-        {
-            ranged_threat = (ranged_threat / 7);
-        }
-        else if(ranged == 2)
-        {
-            ranged_threat = (ranged_threat / 3);
-        }
-        else if(ranged == 3)
-        {
-            ranged_threat = ((ranged_threat * 2) / 3);
-        }
+        if(ranged == 1) { ranged_threat = (ranged_threat / 7); }
+        else if(ranged == 2) { ranged_threat = (ranged_threat / 3); }
+        else if(ranged == 3) { ranged_threat = ((ranged_threat * 2) / 3); }
     }
 
     if(attack_flags > 0)
@@ -8717,30 +7486,15 @@ int16_t Get_Effective_Ranged_Strength(int16_t ranged, int16_t figures, int16_t a
             ranged_threat = ((ranged_threat * 5) / 4);  // 125%
         }
 
-        if((attack_flags & Att_Poison) != 0)
-        {
-            ranged_threat = (ranged_threat + (figures * 60));
-        }
+        if((attack_flags & Att_Poison) != 0) { ranged_threat = (ranged_threat + (figures * 60)); }
 
-        if((attack_flags & Att_LifeSteal) != 0)
-        {
-            ranged_threat = (ranged_threat + (figures * 60));
-        }
+        if((attack_flags & Att_LifeSteal) != 0) { ranged_threat = (ranged_threat + (figures * 60)); }
 
-        if((attack_flags & Att_Destruct) != 0)
-        {
-            ranged_threat = (ranged_threat + (figures * 60));
-        }
+        if((attack_flags & Att_Destruct) != 0) { ranged_threat = (ranged_threat + (figures * 60)); }
 
-        if((attack_flags & Att_StnTouch) != 0)
-        {
-            ranged_threat = (ranged_threat + (figures * 60));
-        }
+        if((attack_flags & Att_StnTouch) != 0) { ranged_threat = (ranged_threat + (figures * 60)); }
 
-        if((attack_flags & Att_DthTouch) != 0)
-        {
-            ranged_threat = (ranged_threat + (figures * 60));
-        }
+        if((attack_flags & Att_DthTouch) != 0) { ranged_threat = (ranged_threat + (figures * 60)); }
 
         if((attack_flags & Att_Illusion) != 0)
         {
@@ -8811,14 +7565,10 @@ int16_t Get_Effective_Melee_Strength(int16_t melee, int16_t thrown, int16_t figu
     int16_t melee_threat = 0;
     int16_t thrown_threat = 0;
     /* OGBUG  a melee strength of 0 returns 0 for the whole value: the thrown / breath / gaze strength and the attack-flag terms are never counted */
-    if(melee == 0)
-    {
-        return 0;
-    }
+    if(melee == 0) { return 0; }
     if(melee > 3)
     {
-        // melee_threat = ((figures * 20) * (melee + -2));
-        /* CLAUDE */  /* REBUG */  melee_threat = (((melee + -2) * figures) * 20);
+        melee_threat = (((melee + -2) * figures) * 20);
     }
     else
     {
@@ -8848,8 +7598,7 @@ int16_t Get_Effective_Melee_Strength(int16_t melee, int16_t thrown, int16_t figu
     {
         if(thrown > 3)
         {
-            // thrown_threat = ((figures * 30) * (thrown + -2));
-            /* CLAUDE */  /* REBUG */  thrown_threat = (((thrown + -2) * figures) * 30);
+            thrown_threat = (((thrown + -2) * figures) * 30);
         }
         else
         {
@@ -8875,8 +7624,7 @@ int16_t Get_Effective_Melee_Strength(int16_t melee, int16_t thrown, int16_t figu
             }
         }
     }
-    melee_threat += thrown_threat;  /* OGBUG:  += here should just be inside the if > 0 */
-    /* CLAUDE */  /* not a bug: the add is outside the if in the asm too (loc_8A113), and thrown_threat is 0 on that path (xor di, di), so adding it changes nothing */
+    melee_threat += thrown_threat;  /* outside the if, in the asm too (loc_8A113); harmless, because thrown_threat is 0 when the if is not taken (xor di, di) */
     if(attack_flags > 0)
     {
         if((attack_flags & Att_DoomDmg) != 0)
@@ -8889,48 +7637,25 @@ int16_t Get_Effective_Melee_Strength(int16_t melee, int16_t thrown, int16_t figu
             /* OGBUG  16-bit: the x 5 product is truncated to 16 bits (imul / cwd) before the / 4, so a value over 6553 wraps (e.g. 7600 x 5 = 38000 -> -27536 / 4 = -6884) and Strategic_Combat() / the AI strength ratings see a weak or negative unit; the same at the 1st Strike and Eldritch Weapon terms below */
             /* CLAUDE */  melee_threat = ((int16_t)(melee_threat * 5) / 4);
         }
-        if((attack_flags & Att_Poison) != 0)
-        {
-            melee_threat = (melee_threat + (figures * 60));
-        }
-        if((attack_flags & Att_LifeSteal) != 0)
-        {
-            melee_threat = (melee_threat + (figures * 60));
-        }
-        if((attack_flags & Att_Destruct) != 0)
-        {
-            melee_threat = (melee_threat + (figures * 60));
-        }
-        if((attack_flags & Att_StnTouch) != 0)
-        {
-            melee_threat = (melee_threat + (figures * 60));
-        }
-        if((attack_flags & Att_DthTouch) != 0)
-        {
-            melee_threat = (melee_threat + (figures * 60));
-        }
-        if((attack_flags & Att_Illusion) != 0)
-        {
-            melee_threat = (melee_threat * 5);
-        }
+        if((attack_flags & Att_Poison) != 0) { melee_threat = (melee_threat + (figures * 60)); }
+        if((attack_flags & Att_LifeSteal) != 0) { melee_threat = (melee_threat + (figures * 60)); }
+        if((attack_flags & Att_Destruct) != 0) { melee_threat = (melee_threat + (figures * 60)); }
+        if((attack_flags & Att_StnTouch) != 0) { melee_threat = (melee_threat + (figures * 60)); }
+        if((attack_flags & Att_DthTouch) != 0) { melee_threat = (melee_threat + (figures * 60)); }
+        if((attack_flags & Att_Illusion) != 0) { melee_threat = (melee_threat * 5); }
         if((attack_flags & Att_1stStrike) != 0)
         {
-            // melee_threat = ((melee_threat * 5) / 4);
-            /* CLAUDE */  /* REBUG */  melee_threat = ((int16_t)(melee_threat * 5) / 4);
+            melee_threat = ((int16_t)(melee_threat * 5) / 4);
         }
         if((attack_flags & Att_EldrWeap) != 0)
         {
-            // melee_threat = ((melee_threat * 5) / 4);
-            /* CLAUDE */  /* REBUG */  melee_threat = ((int16_t)(melee_threat * 5) / 4);
+            melee_threat = ((int16_t)(melee_threat * 5) / 4);
         }
     }
     if(ranged_type >= srat_StoneGaze)
     {
         melee_threat = (melee_threat + 300);
-        if(ranged_type == srat_MultiGaze)
-        {
-            melee_threat = (melee_threat + 900);
-        }
+        if(ranged_type == srat_MultiGaze) { melee_threat = (melee_threat + 900); }
     }
     return melee_threat;
 }
@@ -8977,11 +7702,11 @@ int16_t Get_Effective_Melee_Strength(int16_t melee, int16_t thrown, int16_t figu
  *       inconsistencies, and summon placement edge handling.
  * @note Coordinate outputs are only meaningful for square-targeted spell paths.
  *
- * @see AITP_Healing(), AITP_WarpWood(), AITP_WarpCreature(),
- *      AITP_DispelMagic(), AITP_EarthToMud(), AITP_Disrupt(),
- *      AITP_CracksCall(), Compute_Battle_Unit_Damage_From_Spell()
+ * @see AI_Select_Healing_Target(), AI_Select_Warp_Wood_Target(), AI_Select_Warp_Creature_Target(),
+ *      AI_Select_Dispel_Magic_Target(), AI_Select_Earth_To_Mud_Target(), AI_Select_Disrupt_Target(),
+ *      AI_Select_Cracks_Call_Target(), Calc_Spell_Damage()
  */
-int16_t AITP_Combat_Spell(int16_t spell_idx, int16_t player_idx, int16_t * target_wx, int16_t * target_wy)
+int16_t AI_Select_Combat_Spell_Target(int16_t spell_idx, int16_t player_idx, int16_t * target_wx, int16_t * target_wy)
 {
     int16_t damage_types[NUM_DAMAGE_TYPES] = { 0, 0, 0 };
     int16_t spell_resistance_modifier = 0;
@@ -8993,388 +7718,6 @@ int16_t AITP_Combat_Spell(int16_t spell_idx, int16_t player_idx, int16_t * targe
     int16_t battle_unit_idx = 0;
     struct s_BATTLE_UNIT * bu_ptr = NULL;
     uint32_t battle_unit_enchantments = 0;
-    // highest_value = ST_UNDEFINED;
-    // selected_target_idx = ST_UNDEFINED;
-    // /* OGBUG  no scc_City_Enchantment_Positive case (jump table entry 2 goes to the default): Wall of Fire / Wall of Darkness get ST_UNDEFINED, so the AI never casts the walls in combat */
-    // if(spell_data_table[spell_idx].type > scc_Combat_Banish)
-    // {
-    //     return selected_target_idx;
-    // }
-    // switch(spell_data_table[spell_idx].type)
-    // {
-    //     case scc_Direct_Damage_Fixed:
-    //     case scc_Direct_Damage_Variable:  /* Direct Damage */
-    //         for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
-    //         {
-    //             damage_types[dt_Normal] = 0;
-    //             damage_types[dt_Drain] = 0;
-    //             damage_types[dt_Doom] = 0;
-    //             bu_ptr = &battle_units[battle_unit_idx];
-    //             if(bu_ptr->Attribs_1 & USA_IMMUNITY_MAGIC) continue;
-    //             if(spell_idx == spl_Star_Fires)
-    //             {
-    //                 if(bu_ptr->race != rt_Death && bu_ptr->race != rt_Chaos) continue;
-    //             }
-    //             if(spell_idx == spl_Psionic_Blast)
-    //             {
-    //                 if(bu_ptr->Attribs_1 & USA_IMMUNITY_ILLUSION) continue;
-    //             }
-    //             if(spell_idx == spl_Life_Drain)
-    //             {
-    //                 if(bu_ptr->race == rt_Death || (bu_ptr->Attribs_1 & USA_IMMUNITY_DEATH)) continue;
-    //             }
-    //             enchantments = _UNITS[bu_ptr->unit_idx].enchantments;
-    //             enchantments |= bu_ptr->enchantments;
-    //             enchantments |= bu_ptr->item_enchantments;
-    //             if(enchantments & UE_RIGHTEOUSNESS)
-    //             {
-    //                 if(spell_data_table[spell_idx].magic_realm == sbr_Chaos || spell_data_table[spell_idx].magic_realm == sbr_Death) continue;
-    //             }
-    //             if(bu_ptr->controller_idx == player_idx) continue;
-    //             if(bu_ptr->status != bus_Active) continue;
-    //             if(!Target_Is_Visible(battle_unit_idx)) continue;
-    //             if(spell_idx == spl_Life_Drain)
-    //             {
-    //                 /* Manual effective resistance check for Life Drain */
-    //                 unit_resistance = Combat_Effective_Resistance(battle_units[battle_unit_idx], sbr_Death);
-    //                 damage_types[dt_Drain] = (13 - unit_resistance);
-    //                 if(damage_types[dt_Drain] < 0) damage_types[dt_Drain] = 0;
-    //             }
-    //             else
-    //             {
-    //                 Compute_Battle_Unit_Damage_From_Spell(spell_idx, battle_unit_idx, &damage_types[0], 25);
-    //             }
-    //             target_value = damage_types[dt_Normal] + damage_types[dt_Drain] + damage_types[dt_Doom];
-    //             if(target_value > 0)
-    //             {
-    //                 /* MoM AI heuristic: Prioritize damaged/weakened units */
-    //                 /* Value += (100 - current_total_hp) + current_figure_damage */
-    //                 target_value += (100 - (bu_ptr->figure_cnt * bu_ptr->hits)) + bu_ptr->front_figure_damage;
-    //             }
-    //             if(target_value > highest_value)
-    //             {
-    //                 highest_value = target_value;
-    //                 selected_target_idx = battle_unit_idx;
-    //             }
-    //         }
-    //         break;
-    //     case scc_Combat_Destroy_Unit:
-    //     case scc_Combat_Banish: /* Resistance-based Kill Spells */
-    //         for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
-    //         {
-    //             bu_ptr = &battle_units[battle_unit_idx];
-    //             if(bu_ptr->controller_idx == player_idx) continue;
-    //             if(bu_ptr->status != bus_Active) continue;
-    //             if(bu_ptr->Attribs_1 & USA_IMMUNITY_MAGIC) continue;
-    //             if((bu_ptr->Attribs_1 & USA_IMMUNITY_STONING) && spell_idx == spl_Petrify) continue;
-    //             if(spell_idx == spl_Dispel_Evil)
-    //             {
-    //                 if(bu_ptr->race != rt_Death && bu_ptr->race != rt_Chaos) continue;
-    //             }
-    //             if(spell_idx == spl_Banish)
-    //             {
-    //                 if(bu_ptr->race < rt_Arcane) continue; /* Only Fantastic creatures */
-    //             }
-    //             enchantments = _UNITS[bu_ptr->unit_idx].enchantments;
-    //             enchantments |= bu_ptr->enchantments;
-    //             enchantments |= bu_ptr->item_enchantments;
-    //             if(enchantments & UE_RIGHTEOUSNESS)
-    //             {
-    //                 if(spell_data_table[spell_idx].magic_realm == sbr_Chaos || spell_data_table[spell_idx].magic_realm == sbr_Death) continue;
-    //             }
-    //             if(!Target_Is_Visible(battle_unit_idx)) continue;
-    //             spell_resistance_modifier = Spell_Resistance_Modifier(spell_idx);
-    //             unit_resistance = Combat_Effective_Resistance(battle_units[battle_unit_idx], spell_data_table[spell_idx].magic_realm);
-    //             unit_resistance += spell_resistance_modifier;
-    //             if(unit_resistance >= 10) continue;
-    //             if(spell_idx == spl_Disintegrate)
-    //             {
-    //                 target_value = Effective_Battle_Unit_Strength(battle_unit_idx);
-    //             }
-    //             else
-    //             {
-    //                 /* Scaled strength value based on failure chance */
-    //                 target_value = (Effective_Battle_Unit_Strength(battle_unit_idx) * (10 - unit_resistance) + 9) / 10;
-    //             }
-    //             if(target_value > highest_value)
-    //             {
-    //                 highest_value = target_value;
-    //                 selected_target_idx = battle_unit_idx;
-    //             }
-    //         }
-    //         break;
-    //     case scc_Unit_Enchantment: /* Unit Buffs */
-    //         for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
-    //         {
-    //             bu_ptr = &battle_units[battle_unit_idx];
-    //             if(bu_ptr->controller_idx != player_idx) continue;
-    //             if(bu_ptr->status != bus_Active) continue;
-    //             enchantments = _UNITS[bu_ptr->unit_idx].enchantments;
-    //             enchantments |= bu_ptr->enchantments;
-    //             enchantments |= bu_ptr->item_enchantments;
-    //             /* Check if buff already exists or incompatible */
-    //             if(enchantments & spell_data_table[spell_idx].enchantments) continue;
-    //             if(spell_idx == spl_Stone_Skin && (enchantments & UE_IRON_SKIN)) continue;
-    //             if(spell_idx == spl_Resist_Elements && (enchantments & UE_ELEMENTAL_ARMOR)) continue;
-    //             if(spell_idx == spl_Resist_Magic && (enchantments & UE_WRAITH_FORM)) continue;
-    //             if(spell_idx == spl_Flight && (bu_ptr->Move_Flags & MV_FLYING)) continue;
-    //             if(spell_idx == spl_Berserk)
-    //             {
-    //                 if(bu_ptr->target_battle_unit_idx == ST_UNDEFINED) continue;
-    //                 if(bu_ptr->target_battle_unit_idx == battle_unit_idx) continue;
-    //                 /* Don't berserk if target is out of range of movement */
-    //                 if(Range_To_Battle_Unit(battle_unit_idx, bu_ptr->target_battle_unit_idx) > bu_ptr->movement_points) continue;
-    //                 /* Don't berserk Heroes */
-    //                 if(_UNITS[bu_ptr->unit_idx].Hero_Slot > ST_UNDEFINED) continue;
-    //             }
-    //             target_value = (bu_ptr->figure_cnt * 10) + bu_ptr->melee;
-    //             if(target_value > highest_value)
-    //             {
-    //                 highest_value = target_value;
-    //                 selected_target_idx = battle_unit_idx;
-    //             }
-    //         }
-    //         break;
-    //     case scc_Unit_Enchantment_Normal_Only:
-    //         for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
-    //         {
-    //             bu_ptr = &battle_units[battle_unit_idx];
-    //             if(bu_ptr->controller_idx != player_idx) continue;
-    //             if(bu_ptr->status != bus_Active) continue;
-    //             if(bu_ptr->race >= rt_Arcane) continue;
-    //             enchantments = _UNITS[bu_ptr->unit_idx].enchantments;
-    //             enchantments |= bu_ptr->enchantments;
-    //             enchantments |= bu_ptr->item_enchantments;
-    //             if(enchantments & spell_data_table[spell_idx].enchantments) continue;
-    //             if(spell_idx == spl_Heroism && _UNITS[bu_ptr->unit_idx].Level > 2) continue;
-    //             target_value = (bu_ptr->figure_cnt * 10) + bu_ptr->melee;
-    //             if(target_value > highest_value)
-    //             {
-    //                 highest_value = target_value;
-    //                 selected_target_idx = battle_unit_idx;
-    //             }
-    //         }
-    //         break;
-    //     case scc_Resistable_Spell: /* Combat Enchantments / Debuffs */
-    //         for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
-    //         {
-    //             bu_ptr = &battle_units[battle_unit_idx];
-    //             if(bu_ptr->controller_idx == player_idx) continue;
-    //             if(bu_ptr->status != bus_Active) continue;
-    //             if(bu_ptr->combat_effects & spell_data_table[spell_idx].enchantments) continue;
-    //             if(bu_ptr->Attribs_1 & USA_IMMUNITY_MAGIC) continue;
-    //             if(spell_data_table[spell_idx].magic_realm == sbr_Sorcery && (bu_ptr->Attribs_1 & USA_IMMUNITY_ILLUSION)) continue;
-    //             if(spell_data_table[spell_idx].magic_realm == sbr_Death && (bu_ptr->Attribs_1 & USA_IMMUNITY_DEATH)) continue;
-    //             enchantments = _UNITS[bu_ptr->unit_idx].enchantments;
-    //             enchantments |= bu_ptr->enchantments;
-    //             enchantments |= bu_ptr->item_enchantments;
-    //             if(enchantments & UE_RIGHTEOUSNESS)
-    //             {
-    //                 if(spell_data_table[spell_idx].magic_realm == sbr_Chaos || spell_data_table[spell_idx].magic_realm == sbr_Death) continue;
-    //             }
-    //             if(spell_idx == spl_Creature_Binding && bu_ptr->race < rt_Arcane) continue;
-    //             if(spell_idx == spl_Shatter)
-    //             {
-    //                 if(bu_ptr->melee <= 1 && bu_ptr->ranged <= 1) continue;
-    //             }
-    //             if(!Target_Is_Visible(battle_unit_idx)) continue;
-    //             spell_resistance_modifier = Spell_Resistance_Modifier(spell_idx);
-    //             unit_resistance = Combat_Effective_Resistance(battle_units[battle_unit_idx], spell_data_table[spell_idx].magic_realm);
-    //             unit_resistance += spell_resistance_modifier;
-    //             if(unit_resistance >= 10) continue;
-    //             target_value = (Effective_Battle_Unit_Strength(battle_unit_idx) * (10 - unit_resistance) + 9) / 10;
-    //             if(target_value > highest_value)
-    //             {
-    //                 highest_value = target_value;
-    //                 selected_target_idx = battle_unit_idx;
-    //             }
-    //         }
-    //         break;
-    //     case scc_Mundane_Curse: /* Resistance-based Debuffs */
-    //         for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
-    //         {
-    //             bu_ptr = &battle_units[battle_unit_idx];
-    //             if(bu_ptr->Attribs_1 & USA_IMMUNITY_MAGIC) continue;
-    //             battle_unit_enchantments = bu_ptr->combat_effects;
-    //             if(battle_unit_enchantments & spell_data_table[spell_idx].enchantments) continue;
-    //             if(spell_data_table[spell_idx].magic_realm == sbr_Sorcery && (bu_ptr->Attribs_1 & USA_IMMUNITY_ILLUSION)) continue;
-    //             enchantments = _UNITS[bu_ptr->unit_idx].enchantments;
-    //             enchantments |= bu_ptr->enchantments;
-    //             enchantments |= bu_ptr->item_enchantments;
-    //             if(enchantments & UE_RIGHTEOUSNESS)
-    //             {
-    //                 if(spell_data_table[spell_idx].magic_realm == sbr_Chaos || spell_data_table[spell_idx].magic_realm == sbr_Death) continue;
-    //             }
-    //             if(bu_ptr->controller_idx == player_idx) continue;
-    //             if(bu_ptr->status != bus_Active) continue;
-    //             if(bu_ptr->race >= rt_Arcane) continue;
-    //             if(!Target_Is_Visible(battle_unit_idx)) continue;
-    //             unit_resistance = Combat_Effective_Resistance(battle_units[battle_unit_idx], spell_data_table[spell_idx].magic_realm);
-    //             if(unit_resistance >= 10) continue;
-    //             target_value = (Effective_Battle_Unit_Strength(battle_unit_idx) * (10 - unit_resistance) + 9) / 10;
-    //             if(target_value > highest_value)
-    //             {
-    //                 highest_value = target_value;
-    //                 selected_target_idx = battle_unit_idx;
-    //             }
-    //         }
-    //         break;
-    //     case scc_Unresistable_Spell:
-    //         for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
-    //         {
-    //             bu_ptr = &battle_units[battle_unit_idx];
-    //             if(bu_ptr->controller_idx == player_idx) continue;
-    //             if(bu_ptr->status != bus_Active) continue;
-    //             if(spell_idx == spl_Web)
-    //             {
-    //                 if(bu_ptr->Abilities & UA_NONCORPOREAL) continue;
-    //                 if(bu_ptr->Web_HP > 0) continue;
-    //             }
-    //             else
-    //             {
-    //                 battle_unit_enchantments = bu_ptr->combat_effects;
-    //                 if(battle_unit_enchantments & spell_data_table[spell_idx].enchantments)
-    //                 {
-    //                     continue;
-
-    //                 }
-
-    //                 if(bu_ptr->Attribs_1 & USA_IMMUNITY_MAGIC) continue;
-    //                 if(spell_data_table[spell_idx].magic_realm == sbr_Sorcery && (bu_ptr->Attribs_1 & USA_IMMUNITY_ILLUSION)) continue;
-    //             }
-    //             enchantments = _UNITS[bu_ptr->unit_idx].enchantments;
-    //             enchantments |= bu_ptr->enchantments;
-    //             enchantments |= bu_ptr->item_enchantments;
-    //             if(enchantments & UE_RIGHTEOUSNESS)
-    //             {
-    //                 if(spell_data_table[spell_idx].magic_realm == sbr_Chaos || spell_data_table[spell_idx].magic_realm == sbr_Death) continue;
-    //             }
-    //             if(!Target_Is_Visible(battle_unit_idx)) continue;
-    //             target_value = Effective_Battle_Unit_Strength(battle_unit_idx);
-    //             if(spell_idx == spl_Web && (bu_ptr->Move_Flags & MV_FLYING))
-    //             {
-    //                 target_value += 2000;
-    //             }
-    //             if(target_value > highest_value)
-    //             {
-    //                 highest_value = target_value;
-    //                 selected_target_idx = battle_unit_idx;
-    //             }
-    //         }
-    //         break;
-    //     case scc_Battlefield_Spell:
-    //     case scc_Combat_Counter_Magic: /* Global Battlefield Enchantments */
-    //         unit_resistance = (player_idx == _combat_attacker_player) ? 0 : 1;
-    //         /* OGBUG  the army-wide instants (Flame Strike, Call Chaos, Mass Healing, Holy Word, Death Spell) share this case, but Combat_Cast_Apply_Spell_Effect() never stores them as combat enchantments: the test reads whichever combat_enchantments[Param0 + side] slot their Param0 indexes, so an unrelated combat enchantment being set makes the AI refuse to cast them */
-    //         if(combat_enchantments[*(int16_t /* */ *)&spell_data_table[spell_idx].Param0 + unit_resistance] > 0)
-    //         {
-    //             return ST_UNDEFINED;
-    //         }
-    //         if(spell_idx == spl_True_Light || spell_idx == spl_Darkness)
-    //         {
-    //             selected_target_idx = AITP_DarknessLight(spell_idx);
-    //         }
-    //         else if(spell_idx == spl_Holy_Word)
-    //         {
-    //             selected_target_idx = AITP_HolyWord(player_idx);
-    //         }
-    //         else
-    //         {
-    //             selected_target_idx = 99;
-    //         }
-    //         break;
-    //     case scc_Special_Spell: /* Special Target Pickers */
-    //     {
-    //         if(spell_idx == spl_Healing)
-    //         {
-    //             selected_target_idx = AITP_Healing(player_idx);
-    //         }
-    //         if(spell_idx == spl_Mass_Healing)
-    //         {
-    //             selected_target_idx = AITP_Healing(player_idx);
-    //             if(selected_target_idx > ST_UNDEFINED)
-    //             {
-    //                 selected_target_idx = 99;
-    //             }
-    //         }
-    //         if(spell_idx == spl_Warp_Wood)
-    //         {
-    //             selected_target_idx = AITP_WarpWood(player_idx);
-    //         }
-    //         if(spell_idx == spl_Warp_Creature)
-    //         {
-    //             selected_target_idx = AITP_WarpCreature(player_idx);
-    //         }
-    //         if(spell_idx == spl_Earth_To_Mud)
-    //         {
-    //             selected_target_idx = AITP_EarthToMud(player_idx, target_wx, target_wy);
-    //         }
-    //         if(spell_idx == spl_Disrupt)
-    //         {
-    //             selected_target_idx = AITP_Disrupt(player_idx, target_wx, target_wy);
-    //         }
-    //         if(spell_idx == spl_Recall_Hero)
-    //         {
-    //             selected_target_idx = AITP_RecallHero(player_idx);
-    //         }
-    //         if(spell_idx == spl_Cracks_Call)
-    //         {
-    //             selected_target_idx = AITP_CracksCall(player_idx, target_wx, target_wy);
-    //         }
-    //         if(spell_idx == spl_Raise_Dead)
-    //         {
-    //             selected_target_idx = 99;
-    //             *target_wx = 0;
-    //             *target_wy = 0;
-    //         }
-    //     } break;
-    //     case scc_Dispels:
-    //     {
-    //         selected_target_idx = AITP_DispelMagic(player_idx);
-    //     } break;
-    //     case scc_Summoning: /* Unit Summoning (Find valid square) */
-    //         if(_units == 1000) return ST_UNDEFINED;
-    //         unit_resistance = 0;
-    //         for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
-    //         {
-    //             if(battle_units[battle_unit_idx].controller_idx == player_idx && battle_units[battle_unit_idx].status == bus_Active)
-    //             {
-    //                 unit_resistance++;
-    //             }
-    //         }
-    //         if(unit_resistance >= 9 || _combat_total_unit_count >= 36) return ST_UNDEFINED;
-    //         unit_resistance = 0;
-    //         do {
-    //             if(player_idx == _combat_attacker_player)
-    //             {
-    //                 *target_wx = 14 - Random(3);
-    //             }
-    //             else
-    //             {
-    //                 *target_wx = 7 + Random(3);
-    //             }
-    //             *target_wy = 8 + Random(3);
-    //             unit_resistance++;
-    //             /* Check square validity via g_combat_grid_action_map lookup */
-    //             /* OGBUG: should signal failure when all 200 rolls land on an occupied square; instead the loop falls out with the last rejected coordinates still in *target_wx / *target_wy and the caller is told 99 (target found) regardless */
-    //             if(g_combat_grid_action_map[*target_wy][*target_wx] < 0)
-    //             {
-    //                 break;
-    //             }
-    //         } while(unit_resistance < 200);
-    //         selected_target_idx = 99;
-    //         break;
-    //     case scc_Disenchants:
-    //     {
-    //         selected_target_idx = 99;
-    //     } break;
-    //     default:
-    //     {
-    //         /* loc_8B1E4 - Do nothing */
-    //     } break;
-    // }
-    // return selected_target_idx;
-    /* CLAUDE */  /* REBUG */  /* asm: AITP_Combat_Spell.asm 1-1665 - the body above is replaced 1:1: battle_units[] is indexed directly (no bu_ptr / battle_unit_enchantments stores); the three enchantment words are one expression and one store; no extra type range test (the jump-table bounds test belongs to the switch, asm 31-33); the Life Drain resistance is not stored (asm 203-205); Resistable tests the 16-bit Param0 word (asm 849-851); the side index is two stores (asm 1430-1436); the summoning caps fall to the switch end (asm 1571-1573, 1601-1604) instead of returning */
     highest_value = ST_UNDEFINED;
     selected_target_idx = ST_UNDEFINED;
     /* OGBUG  no scc_City_Enchantment_Positive case (jump table entry 2 goes to the default): Wall of Fire / Wall of Darkness get ST_UNDEFINED, so the AI never casts the walls in combat */
@@ -9426,14 +7769,11 @@ int16_t AITP_Combat_Spell(int16_t spell_idx, int16_t player_idx, int16_t * targe
                 if(spell_idx == spl_Life_Drain)
                 {
                     damage_types[dt_Drain] = (13 - Combat_Effective_Resistance(battle_units[battle_unit_idx], sbr_Death));
-                    if(damage_types[dt_Drain] < 0)
-                    {
-                        damage_types[dt_Drain] = 0;
-                    }
+                    if(damage_types[dt_Drain] < 0) { damage_types[dt_Drain] = 0; }
                 }
                 else
                 {
-                    Compute_Battle_Unit_Damage_From_Spell(spell_idx, battle_unit_idx, &damage_types[0], 25);
+                    Calc_Spell_Damage(spell_idx, battle_unit_idx, &damage_types[0], 25);
                 }
                 target_value = (damage_types[dt_Normal] + damage_types[dt_Drain] + damage_types[dt_Doom]);
                 if(target_value > 0)
@@ -9487,14 +7827,8 @@ int16_t AITP_Combat_Spell(int16_t spell_idx, int16_t player_idx, int16_t * targe
                 unit_resistance = Combat_Effective_Resistance(battle_units[battle_unit_idx], spell_data_table[spell_idx].magic_realm);
                 unit_resistance += spell_resistance_modifier;
                 if(unit_resistance >= 10) continue;
-                if(spell_idx == spl_Disintegrate)
-                {
-                    target_value = Effective_Battle_Unit_Strength(battle_unit_idx);
-                }
-                else
-                {
-                    target_value = (((Effective_Battle_Unit_Strength(battle_unit_idx) * (10 - unit_resistance)) + 9) / 10);
-                }
+                if(spell_idx == spl_Disintegrate) { target_value = Get_Effective_Combat_Unit_Strength(battle_unit_idx); }
+                else { target_value = (((Get_Effective_Combat_Unit_Strength(battle_unit_idx) * (10 - unit_resistance)) + 9) / 10); }
                 if(target_value > highest_value)
                 {
                     highest_value = target_value;
@@ -9534,7 +7868,7 @@ int16_t AITP_Combat_Spell(int16_t spell_idx, int16_t player_idx, int16_t * targe
                 {
                     if(battle_units[battle_unit_idx].target_battle_unit_idx == ST_UNDEFINED) continue;
                     if(battle_units[battle_unit_idx].target_battle_unit_idx == battle_unit_idx) continue;
-                    if(Range_To_Battle_Unit(battle_unit_idx, battle_units[battle_unit_idx].target_battle_unit_idx) > battle_units[battle_unit_idx].movement_points) continue;
+                    if(Range_To_Unit(battle_unit_idx, battle_units[battle_unit_idx].target_battle_unit_idx) > battle_units[battle_unit_idx].movement_points) continue;
                     if(_UNITS[battle_units[battle_unit_idx].unit_idx].Hero_Slot > ST_UNDEFINED) continue;
                 }
                 target_value = ((battle_units[battle_unit_idx].figure_cnt * 10) + battle_units[battle_unit_idx].melee);
@@ -9613,7 +7947,7 @@ int16_t AITP_Combat_Spell(int16_t spell_idx, int16_t player_idx, int16_t * targe
                 unit_resistance = Combat_Effective_Resistance(battle_units[battle_unit_idx], spell_data_table[spell_idx].magic_realm);
                 unit_resistance += spell_resistance_modifier;
                 if(unit_resistance >= 10) continue;
-                target_value = (((Effective_Battle_Unit_Strength(battle_unit_idx) * (10 - unit_resistance)) + 9) / 10);
+                target_value = (((Get_Effective_Combat_Unit_Strength(battle_unit_idx) * (10 - unit_resistance)) + 9) / 10);
                 if(target_value > highest_value)
                 {
                     highest_value = target_value;
@@ -9649,7 +7983,7 @@ int16_t AITP_Combat_Spell(int16_t spell_idx, int16_t player_idx, int16_t * targe
                 if(Target_Is_Visible(battle_unit_idx) == ST_FALSE) continue;
                 unit_resistance = Combat_Effective_Resistance(battle_units[battle_unit_idx], spell_data_table[spell_idx].magic_realm);
                 if(unit_resistance >= 10) continue;
-                target_value = (((Effective_Battle_Unit_Strength(battle_unit_idx) * (10 - unit_resistance)) + 9) / 10);
+                target_value = (((Get_Effective_Combat_Unit_Strength(battle_unit_idx) * (10 - unit_resistance)) + 9) / 10);
                 if(target_value > highest_value)
                 {
                     highest_value = target_value;
@@ -9689,15 +8023,8 @@ int16_t AITP_Combat_Spell(int16_t spell_idx, int16_t player_idx, int16_t * targe
                     )
                 ) continue;
                 if(Target_Is_Visible(battle_unit_idx) == ST_FALSE) continue;
-                target_value = Effective_Battle_Unit_Strength(battle_unit_idx);
-                if(
-                    (spell_idx == spl_Web)
-                    &&
-                    ((battle_units[battle_unit_idx].Move_Flags & MV_FLYING) != 0)
-                )
-                {
-                    target_value += 2000;
-                }
+                target_value = Get_Effective_Combat_Unit_Strength(battle_unit_idx);
+                if((spell_idx == spl_Web) && ((battle_units[battle_unit_idx].Move_Flags & MV_FLYING) != 0)) { target_value += 2000; }
                 if(target_value > highest_value)
                 {
                     highest_value = target_value;
@@ -9709,74 +8036,28 @@ int16_t AITP_Combat_Spell(int16_t spell_idx, int16_t player_idx, int16_t * targe
         case scc_Combat_Counter_Magic:
         {
             /* unit_resistance is reused as the side index: 0 attacker, 1 defender */
-            if(player_idx == _combat_attacker_player)
-            {
-                unit_resistance = ST_FALSE;
-            }
-            else
-            {
-                unit_resistance = ST_TRUE;
-            }
-            /* OGBUG  the army-wide instants (Flame Strike, Call Chaos, Mass Healing, Holy Word, Death Spell) share this case, but Combat_Cast_Apply_Spell_Effect() never stores them as combat enchantments: the test reads whichever combat_enchantments[Param0 + side] slot their Param0 indexes, so an unrelated combat enchantment being set makes the AI refuse to cast them */
-            if(combat_enchantments[*(int16_t /* */ *)&spell_data_table[spell_idx].Param0 + unit_resistance] > 0)
-            {
-                return ST_UNDEFINED;
-            }
-            if(
-                (spell_idx == spl_True_Light)
-                ||
-                (spell_idx == spl_Darkness)
-            )
-            {
-                selected_target_idx = AITP_DarknessLight(spell_idx);
-            }
-            else if(spell_idx == spl_Holy_Word)
-            {
-                selected_target_idx = AITP_HolyWord(player_idx);
-            }
-            else
-            {
-                selected_target_idx = 99;
-            }
+            if(player_idx == _combat_attacker_player) { unit_resistance = ST_FALSE; }
+            else { unit_resistance = ST_TRUE; }
+            /* OGBUG  the army-wide instants (Flame Strike, Call Chaos, Mass Healing, Holy Word, Death Spell) share this case, but Apply_Combat_Spell() never stores them as combat enchantments: the test reads whichever combat_enchantments[Param0 + side] slot their Param0 indexes, so an unrelated combat enchantment being set makes the AI refuse to cast them */
+            if(combat_enchantments[*(int16_t /* */ *)&spell_data_table[spell_idx].Param0 + unit_resistance] > 0) { return ST_UNDEFINED; }
+            if((spell_idx == spl_True_Light) || (spell_idx == spl_Darkness)) { selected_target_idx = AI_Select_Darkness_Light_Target(spell_idx); }
+            else if(spell_idx == spl_Holy_Word) { selected_target_idx = AI_Select_Holy_Word_Target(player_idx); }
+            else { selected_target_idx = 99; }
         } break;
         case scc_Special_Spell:
         {
-            if(spell_idx == spl_Healing)
-            {
-                selected_target_idx = AITP_Healing(player_idx);
-            }
+            if(spell_idx == spl_Healing) { selected_target_idx = AI_Select_Healing_Target(player_idx); }
             if(spell_idx == spl_Mass_Healing)
             {
-                selected_target_idx = AITP_Healing(player_idx);
-                if(selected_target_idx > ST_UNDEFINED)
-                {
-                    selected_target_idx = 99;
-                }
+                selected_target_idx = AI_Select_Healing_Target(player_idx);
+                if(selected_target_idx > ST_UNDEFINED) { selected_target_idx = 99; }
             }
-            if(spell_idx == spl_Warp_Wood)
-            {
-                selected_target_idx = AITP_WarpWood(player_idx);
-            }
-            if(spell_idx == spl_Warp_Creature)
-            {
-                selected_target_idx = AITP_WarpCreature(player_idx);
-            }
-            if(spell_idx == spl_Earth_To_Mud)
-            {
-                selected_target_idx = AITP_EarthToMud(player_idx, target_wx, target_wy);
-            }
-            if(spell_idx == spl_Disrupt)
-            {
-                selected_target_idx = AITP_Disrupt(player_idx, target_wx, target_wy);
-            }
-            if(spell_idx == spl_Recall_Hero)
-            {
-                selected_target_idx = AITP_RecallHero(player_idx);
-            }
-            if(spell_idx == spl_Cracks_Call)
-            {
-                selected_target_idx = AITP_CracksCall(player_idx, target_wx, target_wy);
-            }
+            if(spell_idx == spl_Warp_Wood) { selected_target_idx = AI_Select_Warp_Wood_Target(player_idx); }
+            if(spell_idx == spl_Warp_Creature) { selected_target_idx = AI_Select_Warp_Creature_Target(player_idx); }
+            if(spell_idx == spl_Earth_To_Mud) { selected_target_idx = AI_Select_Earth_To_Mud_Target(player_idx, target_wx, target_wy); }
+            if(spell_idx == spl_Disrupt) { selected_target_idx = AI_Select_Disrupt_Target(player_idx, target_wx, target_wy); }
+            if(spell_idx == spl_Recall_Hero) { selected_target_idx = AI_Select_Recall_Hero_Target(player_idx); }
+            if(spell_idx == spl_Cracks_Call) { selected_target_idx = AI_Select_Cracks_Call_Target(player_idx, target_wx, target_wy); }
             if(spell_idx == spl_Raise_Dead)
             {
                 selected_target_idx = 99;
@@ -9786,7 +8067,7 @@ int16_t AITP_Combat_Spell(int16_t spell_idx, int16_t player_idx, int16_t * targe
         } break;
         case scc_Dispels:
         {
-            selected_target_idx = AITP_DispelMagic(player_idx);
+            selected_target_idx = AI_Select_Dispel_Magic_Target(player_idx);
         } break;
         case scc_Summoning:
         {
@@ -9796,33 +8077,19 @@ int16_t AITP_Combat_Spell(int16_t spell_idx, int16_t player_idx, int16_t * targe
                 unit_resistance = 0;
                 for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
                 {
-                    if(
-                        (battle_units[battle_unit_idx].controller_idx == player_idx)
-                        &&
-                        (battle_units[battle_unit_idx].status == bus_Active)
-                    )
+                    if((battle_units[battle_unit_idx].controller_idx == player_idx) && (battle_units[battle_unit_idx].status == bus_Active))
                     {
                         unit_resistance++;
                     }
                 }
-                if(
-                    (unit_resistance < MAX_STACK)
-                    &&
-                    (_combat_total_unit_count < MAX_BATTLE_UNIT_SLOT_COUNT)
-                )
+                if((unit_resistance < MAX_STACK) && (_combat_total_unit_count < MAX_BATTLE_UNIT_SLOT_COUNT))
                 {
                     unit_resistance = 0;
                     /* OGBUG  should signal failure when all 200 rolls land on an occupied square; instead the loop falls out with the last rejected coordinates still in *target_wx / *target_wy and the caller is told 99 (target found) regardless */
                     do
                     {
-                        if(player_idx == _combat_attacker_player)
-                        {
-                            *target_wx = (14 - Random(3));
-                        }
-                        else
-                        {
-                            *target_wx = (Random(3) + 7);
-                        }
+                        if(player_idx == _combat_attacker_player) { *target_wx = (14 - Random(3)); }
+                        else { *target_wx = (Random(3) + 7); }
                         *target_wy = (Random(3) + 8);
                         unit_resistance++;
                     } while((g_combat_grid_action_map[*target_wy][*target_wx] >= 0) && (unit_resistance < 200));
@@ -9840,33 +8107,20 @@ int16_t AITP_Combat_Spell(int16_t spell_idx, int16_t player_idx, int16_t * targe
 
 
 // WZD o111p02
-int16_t AITP_DarknessLight(int16_t spell_idx)
+int16_t AI_Select_Darkness_Light_Target(int16_t spell_idx)
 {
     int16_t niu_local_variable = 0;
     int16_t selected_target_idx = 0;
     int16_t itr = 0;
     selected_target_idx = ST_UNDEFINED;
-    if(spell_idx == spl_True_Light)
-    {
-        niu_local_variable = ST_TRUE;
-    }
-    else
-    {
-        niu_local_variable = ST_FALSE;
-    }
+    if(spell_idx == spl_True_Light) { niu_local_variable = ST_TRUE; }
+    else { niu_local_variable = ST_FALSE; }
     /* OGBUG: Assumes realm exclusivity, doesn't check allegiance */
     for(itr = 0; itr < _combat_total_unit_count; itr++)
     {
-        if(
-            (battle_units[itr].race == rt_Life)
-            ||
-            (battle_units[itr].race == rt_Death)
-        )
+        if((battle_units[itr].race == rt_Life) || (battle_units[itr].race == rt_Death))
         {
-            if(battle_units[itr].status == bus_Active)
-            {
-                selected_target_idx = 99;
-            }
+            if(battle_units[itr].status == bus_Active) { selected_target_idx = 99; }
         }
     }
     return selected_target_idx;
@@ -9874,7 +8128,7 @@ int16_t AITP_DarknessLight(int16_t spell_idx)
 
 
 // WZD o111p03
-int16_t AITP_Healing(int16_t player_idx)
+int16_t AI_Select_Healing_Target(int16_t player_idx)
 {
     int16_t selected_target_idx = 0;
     int16_t target_value = 0;
@@ -9890,14 +8144,8 @@ int16_t AITP_Healing(int16_t player_idx)
         if(bu_ptr->status != bus_Active) continue;
         if(bu_ptr->race == rt_Death) continue;  /* Death creatures cannot be healed */
         target_value = (((bu_ptr->figure_max - bu_ptr->figure_cnt) * bu_ptr->hits) + bu_ptr->front_figure_damage);
-        if(target_value > 2)
-        {
-            target_value = (target_value * (bu_ptr->melee + bu_ptr->ranged));
-        }
-        else
-        {
-            target_value = 0;
-        }
+        if(target_value > 2) { target_value = (target_value * (bu_ptr->melee + bu_ptr->ranged)); }
+        else { target_value = 0; }
         if(target_value > highest_value)
         {
             highest_value = target_value;
@@ -9909,7 +8157,7 @@ int16_t AITP_Healing(int16_t player_idx)
 
 
 // WZD o111p04
-int16_t AITP_WarpWood(int16_t player_idx)
+int16_t AI_Select_Warp_Wood_Target(int16_t player_idx)
 {
     int32_t enchantments = 0;
     int16_t selected_target_idx = 0;
@@ -9930,14 +8178,8 @@ int16_t AITP_WarpWood(int16_t player_idx)
         if(bu_ptr->controller_idx == player_idx) continue;
         if(bu_ptr->status != bus_Active) continue;
         if(!Target_Is_Visible(battle_unit_idx)) continue;
-        if((bu_ptr->ranged_type / 10) == rag_Missile)
-        {
-            target_value = ((bu_ptr->ranged * bu_ptr->ammo) * bu_ptr->figure_cnt);
-        }
-        else
-        {
-            target_value = -10;
-        }
+        if((bu_ptr->ranged_type / 10) == rag_Missile) { target_value = ((bu_ptr->ranged * bu_ptr->ammo) * bu_ptr->figure_cnt); }
+        else { target_value = -10; }
         if(target_value > highest_value)
         {
             highest_value = target_value;
@@ -9949,7 +8191,7 @@ int16_t AITP_WarpWood(int16_t player_idx)
 
 
 // WZD o111p05
-int16_t AITP_WarpCreature(int16_t player_idx)
+int16_t AI_Select_Warp_Creature_Target(int16_t player_idx)
 {
     int32_t enchantments = 0;
     int16_t selected_target_idx = 0;
@@ -9990,7 +8232,7 @@ int16_t AITP_WarpCreature(int16_t player_idx)
 
 
 // WZD o111p06
-int16_t AITP_Disintegrate(int16_t player_idx)
+int16_t AI_Select_Disintegrate_Target(int16_t player_idx)
 {
     int16_t selected_target_idx = 0;
     int16_t highest_value = 0;
@@ -10002,32 +8244,17 @@ int16_t AITP_Disintegrate(int16_t player_idx)
     highest_value = -1;
     for(unit_idx = 0; unit_idx < _combat_total_unit_count; unit_idx++)
     {
-        if((battle_units[unit_idx].Attribs_1 & USA_IMMUNITY_MAGIC) != 0)
-        {
-            continue;
-        }
+        if((battle_units[unit_idx].Attribs_1 & USA_IMMUNITY_MAGIC) != 0) { continue; }
         enchantments = _UNITS[battle_units[unit_idx].unit_idx].enchantments | battle_units[unit_idx].enchantments | battle_units[unit_idx].item_enchantments;
         if((enchantments & UE_RIGHTEOUSNESS) != 0)  /* provides complete immunity from all death and chaos magic spells */
         {
             continue;
         }
-        if(battle_units[unit_idx].controller_idx == player_idx)
-        {
-            continue;
-        }
-        if(battle_units[unit_idx].status != bus_Active)
-        {
-            continue;
-        }
-        if(!Target_Is_Visible(unit_idx))
-        {
-            continue;
-        }
+        if(battle_units[unit_idx].controller_idx == player_idx) { continue; }
+        if(battle_units[unit_idx].status != bus_Active) { continue; }
+        if(!Target_Is_Visible(unit_idx)) { continue; }
         effective_resist = Combat_Effective_Resistance(battle_units[unit_idx], spell_data_table[spl_Disintegrate].magic_realm);
-        if(effective_resist > 10)
-        {
-            continue;
-        }
+        if(effective_resist > 10) { continue; }
         target_value = ((battle_units[unit_idx].melee + battle_units[unit_idx].ranged) * battle_units[unit_idx].figure_cnt);
         if(target_value > highest_value)
         {
@@ -10042,124 +8269,22 @@ int16_t AITP_Disintegrate(int16_t player_idx)
 // WZD o111p07
 /*
 OGBUG: the attacker/defender branch fails to swap: both branches assign own = attacker and enemy = defender realm data, so a defending caster evaluates with the attacker's realms
-OGBUG: the enemy-side eligibility test is a SIGNED compare of the combined enchantments, so a unit whose only enchantment is Invulnerability (bit 31) reads as "no enchantments" and is only eligible via the Haste/Binding/Possession/Confusion effects (the "ignores Invulnerability" bug noted at the dispatch call site)
-OGBUG: the combined enchantments is missing item_enchantments
+OGBUG: the enemy-side eligibility test is a SIGNED compare of the combined enchantments, so any unit with Invulnerability (bit 31) reads as negative, as if it had no enchantments, whatever else it carries; it is only eligible through Haste, Creature Binding, Possession or Confusion (the "ignores Invulnerability" bug noted at the dispatch call site)
+OGBUG: the combined enchantments leave out the battle unit's item_enchantments, so enchantments a hero gets from its items are not valued
+OGBUG: Confusion is valued the wrong way round. Phase 1 takes every unit the AI controls with a combat debuff, so an enemy unit that Confusion has turned to fight for the AI (confusion_state 2) is a candidate, and dispelling it hands the unit back to the enemy; Phase 2 adds 30 for an enemy unit's Confusion (confusion_state 0 or 1), which dispelling would take off the enemy
 */
-/* BUGs: Dispel confusion on own units, ignores Invulnerability except for some conditions */
-int16_t AITP_DispelMagic(int16_t player_idx)
+int16_t AI_Select_Dispel_Magic_Target(int16_t player_idx)
 {
-    // int16_t niu_realm_value = 0;         /* NIU after assignment */
-    // int16_t enemy_spell_realms = 0;      /* NIU after assignment */
-    // int16_t own_spell_realms = 0;
-    // int16_t * own_unit_realms = NULL;    /* NIU after assignment */
-    // int16_t * enemy_unit_realms = NULL;  /* NIU after assignment */
-    // int32_t enchantments = 0;
-    // int16_t highest_value = 0;
-    // int16_t selected_target_idx = 0;
-    // int16_t target_value = 0;
-    // int16_t battle_unit_idx = 0;
-    // struct s_BATTLE_UNIT * bu_ptr = NULL;
-    // highest_value = 0;
-    // selected_target_idx = ST_UNDEFINED;
-    // /* OGBUG  both branches load the same words: own_spell_realms is always g_ai_combat_attacker_realm_flags (and the unit-realm pointers never swap), so a defending AI rates the enemy's enchantments against the attacker's castable realms, i.e. its opponent's, not its own */
-    // if(player_idx == _combat_attacker_player)
-    // {
-    //     enemy_spell_realms = g_ai_combat_defender_realm_flags;
-    //     enemy_unit_realms = &g_ai_combat_defender_unit_realms[0];
-    //     own_spell_realms = g_ai_combat_attacker_realm_flags;
-    //     own_unit_realms = &g_ai_combat_attacker_unit_realms[0];
-    // }
-    // else
-    // {
-    //     own_spell_realms = g_ai_combat_attacker_realm_flags;
-    //     own_unit_realms = &g_ai_combat_attacker_unit_realms[0];
-    //     enemy_spell_realms = g_ai_combat_defender_realm_flags;
-    //     enemy_unit_realms = &g_ai_combat_defender_unit_realms[0];
-    // }
-    // niu_realm_value = g_ai_combat_unset_realm_flags;
-    // for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
-    // {
-    //     target_value = ST_UNDEFINED;
-    //     bu_ptr = &battle_units[battle_unit_idx];
-    //     enchantments = bu_ptr->enchantments;
-    //     enchantments |= _UNITS[bu_ptr->unit_idx].enchantments;
-    //     /* Phase 1: own unit carrying combat debuffs - value dispelling them off of it */
-    //     if(
-    //         (bu_ptr->status == bus_Active)
-    //         &&
-    //         (bu_ptr->controller_idx == player_idx)
-    //         &&
-    //         ((bu_ptr->combat_effects & (bue_Vertigo | bue_Confusion | bue_Whirlwind | bue_Mind_Storm | bue_Shatter | bue_Weakness | bue_Black_Sleep | bue_Warped_Attack | bue_Warped_Defense | bue_Warped_Resist | bue_Mind_Twist | bue_NoEffect)) != 0)
-    //     )
-    //     {
-    //         target_value = Effective_Battle_Unit_Strength(battle_unit_idx);
-    //         if(bu_ptr->combat_effects & bue_Vertigo) target_value += 20;
-    //         if((bu_ptr->combat_effects & bue_Confusion) && (bu_ptr->confusion_state != 2)) target_value += 30;
-    //         if(bu_ptr->combat_effects & bue_Mind_Storm) target_value += 40;
-    //         if(bu_ptr->combat_effects & bue_Shatter) target_value += 10;
-    //         if(bu_ptr->combat_effects & bue_Weakness) target_value += 10;
-    //         if(bu_ptr->combat_effects & bue_Black_Sleep) target_value += 40;
-    //         if(bu_ptr->combat_effects & bue_Warped_Attack) target_value += 15;
-    //         if(bu_ptr->combat_effects & bue_Warped_Defense) target_value += 10;
-    //         if(bu_ptr->combat_effects & bue_Warped_Resist) target_value += 10;
-    //         if(bu_ptr->combat_effects & bue_Mind_Twist) target_value += 10;
-    //     }
-    //     /* Phase 2: enemy unit carrying enchantments / beneficial effects - value stripping them */
-    //     if(
-    //         (bu_ptr->status == bus_Active)
-    //         &&
-    //         (bu_ptr->controller_idx != player_idx)
-    //     )
-    //     {
-    //         if(
-    //             (enchantments > 0)  /* OGBUG: signed - Invulnerability-only reads as "no enchantments" */
-    //             ||
-    //             ((bu_ptr->combat_effects & (bue_Haste | bue_Creature_Binding | bue_Possession)) != 0)
-    //             ||
-    //             (((bu_ptr->combat_effects & bue_Confusion) != 0) && (bu_ptr->confusion_state == 2))
-    //         )
-    //         {
-    //             if(!Target_Is_Visible(battle_unit_idx)) continue;  /* skips the Phase 3 compare, as in the Dasm */
-    //             target_value = Effective_Battle_Unit_Strength(battle_unit_idx);
-    //             if(enchantments & UE_IMMOLATION) target_value += 20;
-    //             if((bu_ptr->combat_effects & bue_Confusion) && (bu_ptr->confusion_state != 2)) target_value += 30;
-    //             if(enchantments & UE_GUARDIAN_WIND) target_value += 10;
-    //             if(enchantments & UE_CLOAK_OF_FEAR) target_value += 10;
-    //             if(enchantments & UE_WRAITH_FORM) target_value += 10;
-    //             if((enchantments & UE_ELEMENTAL_ARMOR) && (((own_spell_realms & 2) != 0) || ((own_spell_realms & 0) != 0))) target_value += 20;  /* OGBUG  off-by-one realm bit, see AI_Prepare_Combat_Realm_Threats() */
-    //             if(enchantments & UE_STONE_SKIN) target_value += 10;
-    //             if(enchantments & UE_IRON_SKIN) target_value += 20;
-    //             if(enchantments & UE_SPELL_LOCK) target_value -= 10;
-    //             if(enchantments & UE_INVISIBILITY) target_value += 10;
-    //             if(enchantments & UE_MAGIC_IMMUNITY) target_value += 25;
-    //             if((enchantments & UE_TRUE_SIGHT) && ((own_spell_realms & 1) != 0)) target_value += 30;  /* OGBUG  off-by-one realm bit, see AI_Prepare_Combat_Realm_Threats() */
-    //             if(enchantments & UE_LION_HEART) target_value += 30;
-    //             if((enchantments & UE_RIGHTEOUSNESS) && (((own_spell_realms & 2) != 0) || ((own_spell_realms & 8) != 0))) target_value += 30;  /* OGBUG  off-by-one realm bit, see AI_Prepare_Combat_Realm_Threats() */
-    //             if(enchantments & UE_INVULNERABILITY) target_value += 40;
-    //             if(bu_ptr->combat_effects & bue_Creature_Binding) target_value += 70;
-    //             if(bu_ptr->combat_effects & bue_Possession) target_value += 70;
-    //         }
-    //     }
-    //     /* Phase 3: keep the best-scoring unit */
-    //     if(target_value > highest_value)
-    //     {
-    //         highest_value = target_value;
-    //         selected_target_idx = battle_unit_idx;
-    //     }
-    // }
-    // return selected_target_idx;
-
-    /* CLAUDE */  /* REBUG */  /* asm: declared in the frame order (Target_Index bp-2 .. RP_RealmValue bp-12h, then DI / SI); no pointer local - every access re-indexes battle_units[di]. BCC 3.1 compiles this body to the asm */
     int16_t selected_target_idx = 0;
     int16_t highest_value = 0;
     int32_t enchantments = 0;
-    int16_t * enemy_unit_realms = NULL;  /* NIU after assignment */
-    int16_t * own_unit_realms = NULL;    /* NIU after assignment */
+    int16_t * enemy_unit_realms = NULL;  /* OGBUG: dead store -- written, never read */
+    int16_t * own_unit_realms = NULL;    /* OGBUG: dead store -- written, never read */
     int16_t own_spell_realms = 0;
-    int16_t enemy_spell_realms = 0;      /* NIU after assignment */
-    int16_t niu_realm_value = 0;         /* NIU after assignment */
-    int16_t battle_unit_idx = 0;  // _DI_
-    int16_t target_value = 0;  // _SI_
+    int16_t enemy_spell_realms = 0;      /* OGBUG: dead store -- written, never read */
+    int16_t unset_realm_flags = 0;       /* OGBUG: dead store -- written, never read */
+    int16_t battle_unit_idx = 0;
+    int16_t target_value = 0;
     highest_value = 0;
     selected_target_idx = ST_UNDEFINED;
     /* OGBUG  both branches load the same words: own_spell_realms is always g_ai_combat_attacker_realm_flags (and the unit-realm pointers never swap), so a defending AI rates the enemy's enchantments against the attacker's castable realms, i.e. its opponent's, not its own */
@@ -10177,11 +8302,10 @@ int16_t AITP_DispelMagic(int16_t player_idx)
         enemy_spell_realms = g_ai_combat_defender_realm_flags;
         enemy_unit_realms = &g_ai_combat_defender_unit_realms[0];
     }
-    niu_realm_value = g_ai_combat_unset_realm_flags;
+    unset_realm_flags = g_ai_combat_unset_realm_flags;
     for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
     {
         target_value = ST_UNDEFINED;
-        /* CLAUDE */  /* REBUG */  /* asm: one expression - load, push, or with the unit's enchantments */
         enchantments = (battle_units[battle_unit_idx].enchantments | _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments);
         /* Phase 1: own unit carrying combat debuffs - value dispelling them off of it */
         if(
@@ -10192,57 +8316,26 @@ int16_t AITP_DispelMagic(int16_t player_idx)
             ((battle_units[battle_unit_idx].combat_effects & (bue_Vertigo | bue_Confusion | bue_Whirlwind | bue_Mind_Storm | bue_Shatter | bue_Weakness | bue_Black_Sleep | bue_Warped_Attack | bue_Warped_Defense | bue_Warped_Resist | bue_Mind_Twist | bue_NoEffect)) != 0)
         )
         {
-            target_value = Effective_Battle_Unit_Strength(battle_unit_idx);
-            if((battle_units[battle_unit_idx].combat_effects & bue_Vertigo) != 0)
-            {
-                target_value += 20;
-            }
+            target_value = Get_Effective_Combat_Unit_Strength(battle_unit_idx);
+            if((battle_units[battle_unit_idx].combat_effects & bue_Vertigo) != 0) { target_value += 20; }
             if((battle_units[battle_unit_idx].combat_effects & bue_Confusion) && (battle_units[battle_unit_idx].confusion_state != 2))
             {
                 target_value += 30;
             }
-            if((battle_units[battle_unit_idx].combat_effects & bue_Mind_Storm) != 0)
-            {
-                target_value += 40;
-            }
-            if((battle_units[battle_unit_idx].combat_effects & bue_Shatter) != 0)
-            {
-                target_value += 10;
-            }
-            if((battle_units[battle_unit_idx].combat_effects & bue_Weakness) != 0)
-            {
-                target_value += 10;
-            }
-            if((battle_units[battle_unit_idx].combat_effects & bue_Black_Sleep) != 0)
-            {
-                target_value += 40;
-            }
-            if((battle_units[battle_unit_idx].combat_effects & bue_Warped_Attack) != 0)
-            {
-                target_value += 15;
-            }
-            if((battle_units[battle_unit_idx].combat_effects & bue_Warped_Defense) != 0)
-            {
-                target_value += 10;
-            }
-            if((battle_units[battle_unit_idx].combat_effects & bue_Warped_Resist) != 0)
-            {
-                target_value += 10;
-            }
-            if((battle_units[battle_unit_idx].combat_effects & bue_Mind_Twist) != 0)
-            {
-                target_value += 10;
-            }
+            if((battle_units[battle_unit_idx].combat_effects & bue_Mind_Storm) != 0) { target_value += 40; }
+            if((battle_units[battle_unit_idx].combat_effects & bue_Shatter) != 0) { target_value += 10; }
+            if((battle_units[battle_unit_idx].combat_effects & bue_Weakness) != 0) { target_value += 10; }
+            if((battle_units[battle_unit_idx].combat_effects & bue_Black_Sleep) != 0) { target_value += 40; }
+            if((battle_units[battle_unit_idx].combat_effects & bue_Warped_Attack) != 0) { target_value += 15; }
+            if((battle_units[battle_unit_idx].combat_effects & bue_Warped_Defense) != 0) { target_value += 10; }
+            if((battle_units[battle_unit_idx].combat_effects & bue_Warped_Resist) != 0) { target_value += 10; }
+            if((battle_units[battle_unit_idx].combat_effects & bue_Mind_Twist) != 0) { target_value += 10; }
         }
         /* Phase 2: enemy unit carrying enchantments / beneficial effects - value stripping them */
-        if(
-            (battle_units[battle_unit_idx].status == bus_Active)
-            &&
-            (battle_units[battle_unit_idx].controller_idx != player_idx)
-        )
+        if((battle_units[battle_unit_idx].status == bus_Active) && (battle_units[battle_unit_idx].controller_idx != player_idx))
         {
             if(
-                (enchantments > 0)  /* OGBUG: signed - Invulnerability-only reads as "no enchantments" */
+                (enchantments > 0)  /* OGBUG: signed -- any unit with Invulnerability reads as having no enchantments */
                 ||
                 ((battle_units[battle_unit_idx].combat_effects & (bue_Haste | bue_Creature_Binding | bue_Possession)) != 0)
                 ||
@@ -10250,70 +8343,28 @@ int16_t AITP_DispelMagic(int16_t player_idx)
             )
             {
                 /* asm: or ax, ax / jnz / jmp loc_8BC79 - straight to the loop increment, past the Phase 3 compare */
-                if(Target_Is_Visible(battle_unit_idx) == ST_FALSE)
-                {
-                    continue;
-                }
-                target_value = Effective_Battle_Unit_Strength(battle_unit_idx);
-                if((enchantments & UE_IMMOLATION) != 0)
-                {
-                    target_value += 20;
-                }
+                if(Target_Is_Visible(battle_unit_idx) == ST_FALSE) { continue; }
+                target_value = Get_Effective_Combat_Unit_Strength(battle_unit_idx);
+                if((enchantments & UE_IMMOLATION) != 0) { target_value += 20; }
                 if((battle_units[battle_unit_idx].combat_effects & bue_Confusion) && (battle_units[battle_unit_idx].confusion_state != 2))
                 {
                     target_value += 30;
                 }
-                if((enchantments & UE_GUARDIAN_WIND) != 0)
-                {
-                    target_value += 10;
-                }
-                if((enchantments & UE_CLOAK_OF_FEAR) != 0)
-                {
-                    target_value += 10;
-                }
-                if((enchantments & UE_WRAITH_FORM) != 0)
-                {
-                    target_value += 10;
-                }
-                if((enchantments & UE_ELEMENTAL_ARMOR) && (((own_spell_realms & 2) != 0) || ((own_spell_realms & 0) != 0))) target_value += 20;  /* OGBUG  off-by-one realm bit, see AI_Prepare_Combat_Realm_Threats() */
-                if((enchantments & UE_STONE_SKIN) != 0)
-                {
-                    target_value += 10;
-                }
-                if((enchantments & UE_IRON_SKIN) != 0)
-                {
-                    target_value += 20;
-                }
-                if((enchantments & UE_SPELL_LOCK) != 0)
-                {
-                    target_value -= 10;
-                }
-                if((enchantments & UE_INVISIBILITY) != 0)
-                {
-                    target_value += 10;
-                }
-                if((enchantments & UE_MAGIC_IMMUNITY) != 0)
-                {
-                    target_value += 25;
-                }
-                if((enchantments & UE_TRUE_SIGHT) && ((own_spell_realms & 1) != 0)) target_value += 30;  /* OGBUG  off-by-one realm bit, see AI_Prepare_Combat_Realm_Threats() */
-                if((enchantments & UE_LION_HEART) != 0)
-                {
-                    target_value += 30;
-                }
-                if((enchantments & UE_RIGHTEOUSNESS) && (((own_spell_realms & 2) != 0) || ((own_spell_realms & 8) != 0))) target_value += 30;  /* OGBUG  off-by-one realm bit, see AI_Prepare_Combat_Realm_Threats() */
-                if((enchantments & UE_INVULNERABILITY) != 0)
-                {
-                    target_value += 40;
-                }
-                if((battle_units[battle_unit_idx].combat_effects & bue_Creature_Binding) != 0)
-                {
-                    target_value += 70;
-                }
-                if((battle_units[battle_unit_idx].combat_effects & bue_Possession) != 0)
-                {
-                    target_value += 70;
-                }
+                if((enchantments & UE_GUARDIAN_WIND) != 0) { target_value += 10; }
+                if((enchantments & UE_CLOAK_OF_FEAR) != 0) { target_value += 10; }
+                if((enchantments & UE_WRAITH_FORM) != 0) { target_value += 10; }
+                if((enchantments & UE_ELEMENTAL_ARMOR) && (((own_spell_realms & 2) != 0) || ((own_spell_realms & 0) != 0))) { target_value += 20; }  /* OGBUG  off-by-one realm bit, see AI_Prepare_Combat_Realm_Threats() */
+                if((enchantments & UE_STONE_SKIN) != 0) { target_value += 10; }
+                if((enchantments & UE_IRON_SKIN) != 0) { target_value += 20; }
+                if((enchantments & UE_SPELL_LOCK) != 0) { target_value -= 10; }
+                if((enchantments & UE_INVISIBILITY) != 0) { target_value += 10; }
+                if((enchantments & UE_MAGIC_IMMUNITY) != 0) { target_value += 25; }
+                if((enchantments & UE_TRUE_SIGHT) && ((own_spell_realms & 1) != 0)) { target_value += 30; }  /* OGBUG  off-by-one realm bit, see AI_Prepare_Combat_Realm_Threats() */
+                if((enchantments & UE_LION_HEART) != 0) { target_value += 30; }
+                if((enchantments & UE_RIGHTEOUSNESS) && (((own_spell_realms & 2) != 0) || ((own_spell_realms & 8) != 0))) { target_value += 30; }  /* OGBUG  off-by-one realm bit, see AI_Prepare_Combat_Realm_Threats() */
+                if((enchantments & UE_INVULNERABILITY) != 0) { target_value += 40; }
+                if((battle_units[battle_unit_idx].combat_effects & bue_Creature_Binding) != 0) { target_value += 70; }
+                if((battle_units[battle_unit_idx].combat_effects & bue_Possession) != 0) { target_value += 70; }
             }
         }
         /* Phase 3: keep the best-scoring unit */
@@ -10342,11 +8393,11 @@ IDA Group Colors
     scc_Combat_Counter_Magic        (10,21) #11 green-yellow
     scc_Direct_Damage_Variable      (22)    #31 redish purple
 */
-void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16_t caster_idx, int16_t target_cgx, int16_t target_cgy, int16_t tscc, int16_t anims_on, int16_t unused1, int16_t unused2)
+void Apply_Combat_Spell(int16_t spell_idx, int16_t target_idx, int16_t caster_idx, int16_t target_cgx, int16_t target_cgy, int16_t tscc, int16_t anims_on, int16_t unused1, int16_t unused2)
 {
     int16_t not_moved_yet = 0;
     int16_t moves_left = 0;
-    int16_t damage_types[3] = { 0, 0, 0 };
+    int16_t damage_types[NUM_DAMAGE_TYPES] = { 0, 0, 0 };
     uint32_t enchantments = 0;
     int16_t resistance_modifier = 0;
     int16_t figure_count = 0;
@@ -10355,17 +8406,11 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
     int16_t itr = 0;
     int16_t resist_fails = 0;
     int16_t combat_enchantment_index = 0;
-    if(caster_idx >= CASTER_IDX_BASE)
-    {
-        player_idx = (caster_idx - CASTER_IDX_BASE);
-    }
-    else
-    {
-        player_idx = battle_units[caster_idx].controller_idx;
-    }
-    /* OGBUG  target_idx is not range-checked: it is 99 for tile / battlefield targets and can be negative (a vortex or wall pick), and the OG reads battle_units[target_idx] past the table; ReMoM bounds that read below (enchantments stays 0, the cases that use it take unit targets) */
+    if(caster_idx >= CASTER_IDX_BASE) { player_idx = (caster_idx - CASTER_IDX_BASE); }
+    else { player_idx = battle_units[caster_idx].controller_idx; }
+    /* OGBUG  target_idx is not range-checked: it is 99 for square / battlefield targets and can be negative (a vortex or wall pick), and the OG reads battle_units[target_idx] past the table; ReMoM bounds that read below (enchantments stays 0, the cases that use it take unit targets) */
     /* OGBUG  the battle unit's own and item enchantments are read from battle_units[itr], and itr is not set yet (the OG reads whatever is in its stack slot), so the merged bits that decide Righteousness's protection and the Spell Lock test of Banish / Dispel Evil below come from some other battle unit, not the target */
-    /* HACK */  itr = Stack_Garbage_Range(0, (MAX_BATTLE_UNIT_SLOT_COUNT - 1));  /* CLAUDE */  /* OG: uninitialized [bp+itr]; bounded to the battle unit table */
+    /* HACK */  itr = Stack_Garbage_Range(0, (_combat_total_unit_count - 1));  /* CLAUDE */  /* OG: uninitialized [bp+itr]; bounded to the battle's own units (slots past _combat_total_unit_count hold stale _screen_seg bytes) (PR #37) */
     /* HACK */  if((target_idx >= 0) && (target_idx < MAX_BATTLE_UNIT_SLOT_COUNT))
     /* HACK */  {
         enchantments = (_UNITS[battle_units[target_idx].unit_idx].enchantments | battle_units[itr].enchantments | battle_units[itr].item_enchantments);
@@ -10373,15 +8418,14 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
     resistance_modifier = Spell_Resistance_Modifier(spell_idx);
     /* OGBUG  the unit-caster test is < (CASTER_IDX_BASE - 1), i.e. < 19, not < CASTER_IDX_BASE (20): a hero in battle unit slot 19 gets no Spell Save bonus from its items */
     if(
-        // (caster_idx <= MAX_BATTLE_UNIT_COUNT)
-        /* CLAUDE */  /* REBUG */  (caster_idx < (CASTER_IDX_BASE - 1))  /* asm: cmp caster_idx, e_CASTER_IDX_BASE_sub1 / jl */
+        (caster_idx < (CASTER_IDX_BASE - 1))
         &&
         (_UNITS[battle_units[caster_idx].unit_idx].Hero_Slot > ST_UNDEFINED)
     )
     {
         for(itr = 0; itr < NUM_HERO_ITEM_SLOTS; itr++)
         {
-            /* OGBUG: this may not be the hero's original owner, should use _UNITS[].owner_idx */
+            /* OGBUG: player_idx is the battle unit's controller, not the hero's owner (_UNITS[].owner_idx): a hero under Possession or Creature Binding has its Spell Save read from the item slots of the controlling wizard's hero in the same slot */
             if(_players[player_idx].Heroes[_UNITS[battle_units[caster_idx].unit_idx].Hero_Slot].Items[itr] > ST_UNDEFINED)
             {
                 // NON SPELL-SPECIFIC ARTIFACT ENCHANTMENTS
@@ -10392,120 +8436,75 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
             }
         }
     }
-    for(itr = 0; itr < 3; itr++)
+    for(itr = 0; itr < NUM_DAMAGE_TYPES; itr++)
     {
         damage_types[itr] = 0;
     }
-    /* CLAUDE */  /* REBUG */  /* asm: case bodies are laid out in jump-target order jt_cscc_04 scc_Direct_Damage_Fixed, jt_cscc_22 scc_Direct_Damage_Variable, jt_cscc_12_23
-        scc_Combat_Destroy_Unit/scc_Combat_Banish, jt_cscc_13_16 scc_Resistable_Spell/scc_Mundane_Curse, jt_cscc_14 scc_Unresistable_Spell, jt_cscc_01_15
-        scc_Unit_Enchantment/scc_Unit_Enchantment_Normal_Only, jt_cscc_10_21 scc_Battlefield_Spell/scc_Combat_Counter_Magic, jt_cscc_19 scc_Disenchants, jt_cscc_18 scc_Dispels,
-        jt_cscc_02 scc_City_Enchantment_Positive, jt_cscc_05 scc_Special_Spell, jt_cscc_00 scc_Summoning; the cases were reordered to match (bodies moved intact) */
     switch(spell_data_table[spell_idx].type)
     {
         case scc_Direct_Damage_Fixed:
         {
             Combat_Spell_Animation(target_cgx, target_cgy, spell_idx, player_idx, anims_on, caster_idx);
-            Compute_Battle_Unit_Damage_From_Spell(spell_idx, target_idx, &damage_types[0], 0);
-            Battle_Unit_Commit_Damage(target_idx, &damage_types[0]);
+            Calc_Spell_Damage(spell_idx, target_idx, &damage_types[0], 0);
+            Apply_Damage_To_Combat_Unit(target_idx, &damage_types[0]);
             Set_Page_Off();
-            Combat_Screen_Draw();
-            PageFlip_FX();
+            Draw_Main_Combat_Screen();
+            Toggle_Pages_Effect();
         } break;
         case scc_Direct_Damage_Variable:
         {
             Combat_Spell_Animation(target_cgx, target_cgy, spell_idx, player_idx, anims_on, caster_idx);
-            if(spell_idx == spl_Life_Drain)
-            {
-                Apply_Life_Drain(target_idx, &damage_types[0], caster_idx, tscc);
-            }
+            if(spell_idx == spl_Life_Drain) { Apply_Life_Drain(target_idx, &damage_types[0], caster_idx, tscc); }
             // Fire Bolt, Ice Bolt, Lightning Bolt: +1 damage per extra mana spent
-            if(
-                (spell_idx == spl_Fire_Bolt)
-                ||
-                (spell_idx == spl_Ice_Bolt)
-                ||
-                (spell_idx == spl_Lightning_Bolt)
-            )
+            if((spell_idx == spl_Fire_Bolt) || (spell_idx == spl_Ice_Bolt) || (spell_idx == spl_Lightning_Bolt))
             {
                 moves_left = spell_data_table[spell_idx].strength;
-                if(tscc > 0)
-                {
-                    moves_left += (tscc - spell_data_table[spell_idx].casting_cost);
-                }
-                Compute_Battle_Unit_Damage_From_Spell(spell_idx, target_idx, &damage_types[0], moves_left);
+                if(tscc > 0) { moves_left += (tscc - spell_data_table[spell_idx].casting_cost); }
+                Calc_Spell_Damage(spell_idx, target_idx, &damage_types[0], moves_left);
             }
             // Psionic_Blast: +1 damage per every 2 extra mana spent
             if(spell_idx == spl_Psionic_Blast)
             {
                 moves_left = spell_data_table[spell_idx].strength;
-                if(tscc > 0)
-                {
-                    moves_left += ((tscc - spell_data_table[spell_idx].casting_cost) / 2);
-                }
-                Compute_Battle_Unit_Damage_From_Spell(spell_idx, target_idx, &damage_types[0], moves_left);
+                if(tscc > 0) { moves_left += ((tscc - spell_data_table[spell_idx].casting_cost) / 2); }
+                Calc_Spell_Damage(spell_idx, target_idx, &damage_types[0], moves_left);
             }
             // Fireball: +1 damage per every 3 extra mana spent
             if(spell_idx == spl_Fireball)
             {
                 moves_left = spell_data_table[spell_idx].strength;
-                if(tscc > 0)
-                {
-                    moves_left += ((tscc - spell_data_table[spell_idx].casting_cost) / 3);
-                }
-                Compute_Battle_Unit_Damage_From_Spell(spell_idx, target_idx, &damage_types[0], moves_left);
+                if(tscc > 0) { moves_left += ((tscc - spell_data_table[spell_idx].casting_cost) / 3); }
+                Calc_Spell_Damage(spell_idx, target_idx, &damage_types[0], moves_left);
             }
-            Battle_Unit_Commit_Damage(target_idx, &damage_types[0]);
+            Apply_Damage_To_Combat_Unit(target_idx, &damage_types[0]);
             Set_Page_Off();
-            Combat_Screen_Draw();
-            PageFlip_FX();
+            Draw_Main_Combat_Screen();
+            Toggle_Pages_Effect();
         } break;
         case scc_Combat_Destroy_Unit:
         case scc_Combat_Banish:
         {
             // "If the target unit is a summoned creature, it also protects the bonds that keep it tied to the controlling wizard."
             /* OGBUG  Dispel Evil's only exemption here is Spell Lock: there is no Chaos / Death creature test, so Nature, Sorcery and Life units must resist or die when the human casts it (Combat_Spell_Target_Screen() does not filter them either) */
-            if(
-                !(
-                    (
-                        (spell_idx == spl_Banish)
-                        ||
-                        (spell_idx == spl_Dispel_Evil)
-                    )
-                    &&
-                    ((enchantments & UE_SPELL_LOCK) != 0)
-                )
-            )
+            if(!(((spell_idx == spl_Banish) || (spell_idx == spl_Dispel_Evil)) && ((enchantments & UE_SPELL_LOCK) != 0)))
             {
                 Combat_Spell_Animation(target_cgx, target_cgy, spell_idx, player_idx, anims_on, caster_idx);
                 if(spell_idx == spl_Disintegrate)
                 {
                     if((Combat_Effective_Resistance(battle_units[target_idx], sbr_Chaos) + resistance_modifier) < 10)
                     {
-                        damage_types[2] = 200;
-                        Battle_Unit_Commit_Damage(target_idx, &damage_types[0]);
+                        damage_types[dt_Doom] = 200;
+                        Apply_Damage_To_Combat_Unit(target_idx, &damage_types[0]);
                     }
                 }
                 else
                 {
-                    if(
-                        (spell_idx == spl_Dispel_Evil)
-                        &&
-                        ((_UNITS[battle_units[target_idx].unit_idx].mutations & UM_UNDEAD) != 0)
-                    )
+                    if((spell_idx == spl_Dispel_Evil) && ((_UNITS[battle_units[target_idx].unit_idx].mutations & UM_UNDEAD) != 0))
                     {
                         resistance_modifier -= 5;
                     }
-                    if(spell_idx == spl_Banish)
-                    {
-                        resistance_modifier -= ((tscc - spell_data_table[spl_Banish].casting_cost) / 15);
-                    }
-                    if(
-                        !(
-                            (spell_idx == spl_Petrify)
-                            &&
-                            ((battle_units[target_idx].Attribs_1 & USA_IMMUNITY_STONING) != 0)
-                        )
-                    )
+                    if(spell_idx == spl_Banish) { resistance_modifier -= ((tscc - spell_data_table[spl_Banish].casting_cost) / 15); }
+                    if(!((spell_idx == spl_Petrify) && ((battle_units[target_idx].Attribs_1 & USA_IMMUNITY_STONING) != 0)))
                     {
                         figure_count = battle_units[target_idx].figure_cnt;
                         for(itr = 0; itr < figure_count; itr++)
@@ -10513,15 +8512,15 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
                             resist_fails = Combat_Resistance_Check(battle_units[target_idx], resistance_modifier, spell_data_table[spell_idx].magic_realm);
                             if(resist_fails > 0)
                             {
-                                damage_types[2] = battle_units[target_idx].hits;
-                                Battle_Unit_Commit_Damage(target_idx, &damage_types[0]);
+                                damage_types[dt_Doom] = battle_units[target_idx].hits;
+                                Apply_Damage_To_Combat_Unit(target_idx, &damage_types[0]);
                             }
                         }
                     }
                 }
-            Set_Page_Off();
-            Combat_Screen_Draw();
-            PageFlip_FX();
+                Set_Page_Off();
+                Draw_Main_Combat_Screen();
+                Toggle_Pages_Effect();
             }
         } break;
         case scc_Resistable_Spell:  // 13  Black Sleep, Confusion, Creature Binding, Vertigo, Weakness
@@ -10529,22 +8528,10 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
         {
             Combat_Spell_Animation(target_cgx, target_cgy, spell_idx, player_idx, anims_on, caster_idx);
             resist_fails = Combat_Resistance_Check(battle_units[target_idx], resistance_modifier, spell_data_table[spell_idx].magic_realm);
-            // if(resist_fails <= 0)
-            // {
-            //     Set_Page_Off();
-            //     Combat_Screen_Draw();
-            //     PageFlip_FX();
-            // }
-            // else
-            /* CLAUDE */  /* REBUG */  /* asm 525-527: cmp resist_fails, 0; jg body; jmp else - the effect arm first, the redraw-only arm (asm 685-687) last */
             if(resist_fails > 0)
             {
                 battle_units[target_idx].combat_effects |= spell_data_table[spell_idx].ce_idx;  // e.g., bue_Black_Sleep
-                if(
-                    (spell_idx == spl_Possession)
-                    ||
-                    (spell_idx == spl_Creature_Binding)
-                )
+                if((spell_idx == spl_Possession) || (spell_idx == spl_Creature_Binding))
                 {
                     if(battle_units[target_idx].controller_idx == _combat_attacker_player)
                     {
@@ -10554,10 +8541,7 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
                     {
                         battle_units[target_idx].controller_idx = (int8_t)_combat_attacker_player;
                     }
-                    if(battle_units[target_idx].controller_idx == HUMAN_PLAYER_IDX)
-                    {
-                        battle_units[target_idx].action = bua_Ready;
-                    }
+                    if(battle_units[target_idx].controller_idx == HUMAN_PLAYER_IDX) { battle_units[target_idx].action = bua_Ready; }
                 }
                 if(spell_idx == spl_Black_Sleep)
                 {
@@ -10565,37 +8549,23 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
                     battle_units[target_idx].movement_points = 0;
                 }
                 Set_Page_Off();
-                Combat_Screen_Draw();
-                PageFlip_FX();
-                moves_left = Battle_Unit_Moves2(target_idx);
+                Draw_Main_Combat_Screen();
+                Toggle_Pages_Effect();
+                moves_left = Combat_Unit_Moves2(target_idx);
                 not_moved_yet = ST_FALSE;
-                // if(battle_units[target_idx].movement_points == (int8_t)moves_left)
-                /* CLAUDE */  /* REBUG */  /* asm: mov al, [movement_points]; cbw; cmp ax, [Moves_Left] - the full 16-bit Moves_Left, as in the unit-enchantment case */
-                if(battle_units[target_idx].movement_points == moves_left)
-                {
-                    not_moved_yet = ST_TRUE;
-                }
-                else
-                {
-                    moves_left = battle_units[target_idx].movement_points;
-                }
-                Battle_Unit_Regular_Stats(&battle_units[target_idx]);
-                Battle_Unit_Special_Stats(&battle_units[target_idx]);
-                if(not_moved_yet == ST_TRUE)
-                {
-                    battle_units[target_idx].movement_points = (int8_t)Battle_Unit_Moves2(target_idx);
-                }
-                else
-                {
-                    battle_units[target_idx].movement_points = (int8_t)moves_left;
-                }
+                if(battle_units[target_idx].movement_points == moves_left) { not_moved_yet = ST_TRUE; }
+                else { moves_left = battle_units[target_idx].movement_points; }
+                Calc_Combat_Unit_Stats(&battle_units[target_idx]);
+                Calc_Combat_Unit_Special_Stats(&battle_units[target_idx]);
+                if(not_moved_yet == ST_TRUE) { battle_units[target_idx].movement_points = (int8_t)Combat_Unit_Moves2(target_idx); }
+                else { battle_units[target_idx].movement_points = (int8_t)moves_left; }
             }
-            /* CLAUDE */  else
-            /* CLAUDE */  {
-            /* CLAUDE */      Set_Page_Off();
-            /* CLAUDE */      Combat_Screen_Draw();
-            /* CLAUDE */      PageFlip_FX();
-            /* CLAUDE */  }
+            else
+            {
+                Set_Page_Off();
+                Draw_Main_Combat_Screen();
+                Toggle_Pages_Effect();
+            }
         } break;
         case scc_Unresistable_Spell:  // 14  Mind Storm, Web
         {
@@ -10626,14 +8596,12 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
             )
             {
                 Set_Page_Off();
-                Combat_Screen_Draw();
-                PageFlip_FX();
+                Draw_Main_Combat_Screen();
+                Toggle_Pages_Effect();
             }
             else
             {
                 Combat_Spell_Animation(target_cgx, target_cgy, spell_idx, player_idx, anims_on, caster_idx);
-                // battle_units[target_idx].combat_effects |= spell_data_table[spell_idx].Param0;  // e.g., bue_Black_Sleep
-                /* CLAUDE */  /* REBUG */  /* asm 762: or ax, [word ptr Param0] - the 16-bit word, not the sign-extended low byte */
                 battle_units[target_idx].combat_effects |= *(int16_t *)&spell_data_table[spell_idx].Param0;
                 if(spell_idx == spl_Web)
                 {
@@ -10642,71 +8610,39 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
                     battle_units[target_idx].movement_points = 0;
                 }
                 Set_Page_Off();
-                Combat_Screen_Draw();
-                PageFlip_FX();
-                moves_left = Battle_Unit_Moves2(target_idx);
+                Draw_Main_Combat_Screen();
+                Toggle_Pages_Effect();
+                moves_left = Combat_Unit_Moves2(target_idx);
                 not_moved_yet = ST_FALSE;
-                // if(battle_units[target_idx].movement_points == (int8_t)moves_left)
-                /* CLAUDE */  /* REBUG */  /* asm: mov al, [movement_points]; cbw; cmp ax, [Moves_Left] - the full 16-bit Moves_Left, as in the unit-enchantment case */
-                if(battle_units[target_idx].movement_points == moves_left)
-                {
-                    not_moved_yet = ST_TRUE;
-                }
-                else
-                {
-                    moves_left = battle_units[target_idx].movement_points;
-                }
-                Battle_Unit_Regular_Stats(&battle_units[target_idx]);
-                Battle_Unit_Special_Stats(&battle_units[target_idx]);
-                if(not_moved_yet == ST_TRUE)
-                {
-                    battle_units[target_idx].movement_points = (int8_t)Battle_Unit_Moves2(target_idx);
-                }
-                else
-                {
-                    battle_units[target_idx].movement_points = (int8_t)moves_left;
-                }
+                if(battle_units[target_idx].movement_points == moves_left) { not_moved_yet = ST_TRUE; }
+                else { moves_left = battle_units[target_idx].movement_points; }
+                Calc_Combat_Unit_Stats(&battle_units[target_idx]);
+                Calc_Combat_Unit_Special_Stats(&battle_units[target_idx]);
+                if(not_moved_yet == ST_TRUE) { battle_units[target_idx].movement_points = (int8_t)Combat_Unit_Moves2(target_idx); }
+                else { battle_units[target_idx].movement_points = (int8_t)moves_left; }
             }
         } break;
         case scc_Unit_Enchantment:
         case scc_Unit_Enchantment_Normal_Only:
         {
             Combat_Spell_Animation(target_cgx, target_cgy, spell_idx, player_idx, anims_on, caster_idx);
-            /* OGBUG  Haste's bue_Haste is set BEFORE the moves check, so Battle_Unit_Moves2() already returns the doubled allowance, which never equals the unit's current moves: the current (undoubled) moves are kept and written back below, and the doubling starts next turn */
-            if(spell_idx == spl_Haste)
-            {
-                battle_units[target_idx].combat_effects |= bue_Haste;
-            }
-            else
-            {
-                battle_units[target_idx].enchantments |= spell_data_table[spell_idx].enchantments;
-            }
+            /* OGBUG  Haste's bue_Haste is set BEFORE the moves check, so Combat_Unit_Moves2() already returns the doubled allowance, which never equals the unit's current moves: the current (undoubled) moves are kept and written back below, and the doubling starts next turn */
+            if(spell_idx == spl_Haste) { battle_units[target_idx].combat_effects |= bue_Haste; }
+            else { battle_units[target_idx].enchantments |= spell_data_table[spell_idx].enchantments; }
             Set_Page_Off();
-            Combat_Screen_Draw();
-            PageFlip_FX();
-            moves_left = Battle_Unit_Moves2(target_idx);
+            Draw_Main_Combat_Screen();
+            Toggle_Pages_Effect();
+            moves_left = Combat_Unit_Moves2(target_idx);
             not_moved_yet = ST_FALSE;
-            if(battle_units[target_idx].movement_points == moves_left)
-            {
-                not_moved_yet = ST_TRUE;
-            }
-            else
-            {
-                moves_left = battle_units[target_idx].movement_points;
-            }
-            Battle_Unit_Regular_Stats(&battle_units[target_idx]);
-            Battle_Unit_Special_Stats(&battle_units[target_idx]);
-            /* OGBUG  not_moved_yet is cleared right before it is tested, so the ST_TRUE branch is unreachable and movement_points is always written back unchanged (moves_left is either the unit's current movement_points or a Battle_Unit_Moves2() value equal to it): a unit enchantment that changes the move allowance, e.g. Flight's movement minimum, gives no extra moves on the turn it is cast */
+            if(battle_units[target_idx].movement_points == moves_left) { not_moved_yet = ST_TRUE; }
+            else { moves_left = battle_units[target_idx].movement_points; }
+            Calc_Combat_Unit_Stats(&battle_units[target_idx]);
+            Calc_Combat_Unit_Special_Stats(&battle_units[target_idx]);
+            /* OGBUG  not_moved_yet is cleared right before it is tested, so the ST_TRUE branch is unreachable and movement_points is always written back unchanged (moves_left is either the unit's current movement_points or a Combat_Unit_Moves2() value equal to it): a unit enchantment that changes the move allowance, e.g. Flight's movement minimum, gives no extra moves on the turn it is cast */
             not_moved_yet = ST_FALSE;
 
-            if(not_moved_yet == ST_TRUE)
-            {
-                battle_units[target_idx].movement_points = Battle_Unit_Moves2(target_idx);
-            }
-            else
-            {
-                battle_units[target_idx].movement_points = moves_left;
-            }
+            if(not_moved_yet == ST_TRUE) { battle_units[target_idx].movement_points = Combat_Unit_Moves2(target_idx); }
+            else { battle_units[target_idx].movement_points = moves_left; }
         } break;
         case scc_Battlefield_Spell:
         case scc_Combat_Counter_Magic:
@@ -10726,45 +8662,22 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
             )
             {
                 combat_enchantment_index = spell_data_table[spell_idx].ce_idx;
-                if(player_idx != _combat_attacker_player)
-                {
-                    combat_enchantment_index++;
-                }
-                if(spell_idx == spl_Counter_Magic)
-                {
-                    combat_enchantments[combat_enchantment_index] = (int8_t)tscc;
-                }
-                else
-                {
-                    combat_enchantments[combat_enchantment_index] = ST_TRUE;
-                }
-                /* OGBUG  Entangle: the recompute below restores full moves or keeps the current ones; Battle_Unit_Moves2() has no Entangle term and its -2 is applied only in Begin_Combat_Turn(), so Entangle slows no one on the turn it is cast */
+                if(player_idx != _combat_attacker_player) { combat_enchantment_index++; }
+                if(spell_idx == spl_Counter_Magic) { combat_enchantments[combat_enchantment_index] = (int8_t)tscc; }
+                else { combat_enchantments[combat_enchantment_index] = ST_TRUE; }
+                /* OGBUG  Entangle: the recompute below restores full moves or keeps the current ones; Combat_Unit_Moves2() has no Entangle term and its -2 is applied only in Begin_Combat_Turn(), so Entangle slows no one on the turn it is cast */
                 for(itr = 0; itr < _combat_total_unit_count; itr++)
                 {
                     if(battle_units[itr].status == bus_Active)
                     {
                         not_moved_yet = ST_FALSE;
-                        moves_left = Battle_Unit_Moves2(itr);
-                        // if(battle_units[itr].movement_points == (int8_t)moves_left)
-                        /* CLAUDE */  /* REBUG */  /* asm: mov al, [movement_points]; cbw; cmp ax, [Moves_Left] - the full 16-bit Moves_Left, as in the unit-enchantment case */
-                        if(battle_units[itr].movement_points == moves_left)
-                        {
-                            not_moved_yet = ST_TRUE;
-                        }
-                        else
-                        {
-                            moves_left = battle_units[itr].movement_points;
-                        }
-                        Battle_Unit_Regular_Stats(&battle_units[itr]);
-                        Battle_Unit_Special_Stats(&battle_units[itr]);
-                        if(not_moved_yet == ST_TRUE)
-                        {
-                            battle_units[itr].movement_points = (int8_t)Battle_Unit_Moves2(itr);
-                        }
-                        else
-                        {
-                            battle_units[itr].movement_points = (int8_t)moves_left;
-                        }
+                        moves_left = Combat_Unit_Moves2(itr);
+                        if(battle_units[itr].movement_points == moves_left) { not_moved_yet = ST_TRUE; }
+                        else { moves_left = battle_units[itr].movement_points; }
+                        Calc_Combat_Unit_Stats(&battle_units[itr]);
+                        Calc_Combat_Unit_Special_Stats(&battle_units[itr]);
+                        if(not_moved_yet == ST_TRUE) { battle_units[itr].movement_points = (int8_t)Combat_Unit_Moves2(itr); }
+                        else { battle_units[itr].movement_points = (int8_t)moves_left; }
                     }
                 }
             }
@@ -10774,52 +8687,32 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
             Combat_Spell_Animation(target_cgx, target_cgy, spell_idx, player_idx, anims_on, caster_idx);
             _page_flip_effect = pfe_Dissolve;
             Set_Page_Off();
-            Combat_Screen_Draw();
-            PageFlip_FX();
-            _page_flip_effect = pfe_Default;  // ; this is done automatically already
+            Draw_Main_Combat_Screen();
+            Toggle_Pages_Effect();
+            _page_flip_effect = pfe_Default;  /* OGBUG: redundant -- Toggle_Pages_Effect() has already set it to pfe_Default */
             if(
                 (caster_idx >= CASTER_IDX_BASE)
                 &&
-                // (_players[caster_idx].runemaster > 0)
-                /* CLAUDE */  /* REBUG */  (_players[(caster_idx - CASTER_IDX_BASE)].runemaster > 0)  /* asm jt_cscc_19: offset _players-(14h*4c8h) + caster_idx * size s_WIZARD */
+                (_players[(caster_idx - CASTER_IDX_BASE)].runemaster > 0)
             )
             {
                 tscc *= 2;
             }
-            /* OGBUG: should be if *3 else *2, in previous block */
-            if(spell_idx == spl_Disenchant_True)
-            {
-                tscc *= 3;
-            }
+            /* Runemaster's doubling and Disenchant True's tripling stack: a Runemaster's Disenchant True dispels at six times the mana spent */
+            if(spell_idx == spl_Disenchant_True) { tscc *= 3; }
             Combat_Cast_Disenchant(caster_idx, tscc);
-            // /* OGBUG: doesn't check active */
-            /* CLAUDE */  /* the note above is wrong: asm 1196-1198 tests status == bus_Active before the recompute */
             for(itr = 0; itr < _combat_total_unit_count; itr++)
             {
                 not_moved_yet = ST_FALSE;
                 if(battle_units[itr].status == bus_Active)
                 {
-                    moves_left = Battle_Unit_Moves2(itr);
-                    // if(battle_units[itr].movement_points == (int8_t)moves_left)
-                    /* CLAUDE */  /* REBUG */  /* asm: mov al, [movement_points]; cbw; cmp ax, [Moves_Left] - the full 16-bit Moves_Left, as in the unit-enchantment case */
-                    if(battle_units[itr].movement_points == moves_left)
-                    {
-                        not_moved_yet = ST_TRUE;
-                    }
-                    else
-                    {
-                        moves_left = battle_units[itr].movement_points;
-                    }
-                    Battle_Unit_Regular_Stats(&battle_units[itr]);
-                    Battle_Unit_Special_Stats(&battle_units[itr]);
-                    if(not_moved_yet == ST_TRUE)
-                    {
-                        battle_units[itr].movement_points = (int8_t)Battle_Unit_Moves2(itr);
-                    }
-                    else
-                    {
-                        battle_units[itr].movement_points = (int8_t)moves_left;
-                    }
+                    moves_left = Combat_Unit_Moves2(itr);
+                    if(battle_units[itr].movement_points == moves_left) { not_moved_yet = ST_TRUE; }
+                    else { moves_left = battle_units[itr].movement_points; }
+                    Calc_Combat_Unit_Stats(&battle_units[itr]);
+                    Calc_Combat_Unit_Special_Stats(&battle_units[itr]);
+                    if(not_moved_yet == ST_TRUE) { battle_units[itr].movement_points = (int8_t)Combat_Unit_Moves2(itr); }
+                    else { battle_units[itr].movement_points = (int8_t)moves_left; }
                 }
             }
         } break;
@@ -10828,26 +8721,22 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
             Combat_Spell_Animation(target_cgx, target_cgy, spell_idx, player_idx, anims_on, caster_idx);
             _page_flip_effect = pfe_Dissolve;
             Set_Page_Off();
-            Combat_Screen_Draw();
-            PageFlip_FX();
-            _page_flip_effect = pfe_Default;  // ; this is done automatically already
+            Draw_Main_Combat_Screen();
+            Toggle_Pages_Effect();
+            _page_flip_effect = pfe_Default;  /* OGBUG: redundant -- Toggle_Pages_Effect() has already set it to pfe_Default */
             if(
                 (caster_idx >= CASTER_IDX_BASE)
                 &&
-                // (_players[caster_idx].runemaster > 0)
-                /* CLAUDE */  /* REBUG */  (_players[(caster_idx - CASTER_IDX_BASE)].runemaster > 0)  /* asm jt_cscc_18: offset _players-(14h*4c8h) + caster_idx * size s_WIZARD */
+                (_players[(caster_idx - CASTER_IDX_BASE)].runemaster > 0)
             )
             {
                 tscc *= 2;
             }
-            if(spell_idx == spl_Dispel_Magic_True)
-            {
-                tscc *= 3;
-            }
+            if(spell_idx == spl_Dispel_Magic_True) { tscc *= 3; }
             resistance_modifier = 0;
             Combat_Cast_Dispel(target_cgx, target_cgy, caster_idx, tscc, &resistance_modifier);
             /* OGBUG: Dispel Magic DOES NOT use unit-based targeting, this value can contain any valid index or even 99 */
-            /* OGBUG  with target_idx 99 (area dispel) or a slot past _combat_total_unit_count, Battle_Unit_Moves2(), Battle_Unit_Regular_Stats() and Battle_Unit_Special_Stats() read and rewrite a record past the
+            /* OGBUG  with target_idx 99 (area dispel) or a slot past _combat_total_unit_count, Combat_Unit_Moves2(), Calc_Combat_Unit_Stats() and Calc_Combat_Unit_Special_Stats() read and rewrite a record past the
                       live battle units (for 99, bytes further on in _screen_seg), and index _UNITS[] and _players[] with that record's stale unit_idx / controller_idx */
             /* HACK */  /* CLAUDE */  /* in-range stand-ins for the stale indices only, so ReMoM does not read outside _UNITS / _players; the record itself is still read and rewritten, as in the OG */
             if(target_idx >= _combat_total_unit_count)
@@ -10861,81 +8750,41 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
                     battle_units[target_idx].controller_idx = (int8_t)Stack_Garbage_Range(0, (NUM_PLAYERS - 1));
                 }
             }
-            moves_left = Battle_Unit_Moves2(target_idx);
+            moves_left = Combat_Unit_Moves2(target_idx);
             not_moved_yet = ST_FALSE;
-            // if(battle_units[target_idx].movement_points == (int8_t)moves_left)
-            /* CLAUDE */  /* REBUG */  /* asm: mov al, [movement_points]; cbw; cmp ax, [Moves_Left] - the full 16-bit Moves_Left, as in the unit-enchantment case */
-            if(battle_units[target_idx].movement_points == moves_left)
-            {
-                not_moved_yet = ST_TRUE;
-            }
-            else
-            {
-                moves_left = battle_units[target_idx].movement_points;
-            }
-            Battle_Unit_Regular_Stats(&battle_units[target_idx]);
-            Battle_Unit_Special_Stats(&battle_units[target_idx]);
-            if(not_moved_yet == ST_TRUE)
-            {
-                battle_units[target_idx].movement_points = (int8_t)Battle_Unit_Moves2(target_idx);
-            }
-            else
-            {
-                battle_units[target_idx].movement_points = (int8_t)moves_left;
-            }
+            if(battle_units[target_idx].movement_points == moves_left) { not_moved_yet = ST_TRUE; }
+            else { moves_left = battle_units[target_idx].movement_points; }
+            Calc_Combat_Unit_Stats(&battle_units[target_idx]);
+            Calc_Combat_Unit_Special_Stats(&battle_units[target_idx]);
+            if(not_moved_yet == ST_TRUE) { battle_units[target_idx].movement_points = (int8_t)Combat_Unit_Moves2(target_idx); }
+            else { battle_units[target_idx].movement_points = (int8_t)moves_left; }
         } break;
         case scc_City_Enchantment_Positive:
         {
-            Wall_Rise(spell_idx, caster_idx);
+            Animate_Wall_Rise(spell_idx, caster_idx);
         } break;
         case scc_Special_Spell:
         {
-            if(
-                (spell_idx != spl_Wall_Of_Stone)
-                &&
-                (spell_idx != spl_Raise_Dead)
-                &&
-                (spell_idx != spl_Animate_Dead)
-            )
+            if((spell_idx != spl_Wall_Of_Stone) && (spell_idx != spl_Raise_Dead) && (spell_idx != spl_Animate_Dead))
             {
                 Combat_Spell_Animation(target_cgx, target_cgy, spell_idx, player_idx, anims_on, caster_idx);
             }
-            /* OGBUG: this was moved to scc_City_Enchantment_Positive */
-            if(spell_idx == spl_Wall_Of_Stone)
-            {
-                Wall_Rise(spl_Wall_Of_Stone, caster_idx);
-            }
+            /* Wall of Stone is a Special spell, so it gets its wall animation here; Wall of Fire and Wall of Darkness get theirs in the scc_City_Enchantment_Positive case */
+            if(spell_idx == spl_Wall_Of_Stone) { Animate_Wall_Rise(spl_Wall_Of_Stone, caster_idx); }
             if(spell_idx == spl_Warp_Wood)
             {
                 battle_units[target_idx].ammo = 0;
                 battle_units[target_idx].ranged_type = rat_UNDEF;
-                moves_left = Battle_Unit_Moves2(target_idx);
+                moves_left = Combat_Unit_Moves2(target_idx);
                 not_moved_yet = ST_FALSE;
-                // if(battle_units[target_idx].movement_points == (int8_t)moves_left)
-                /* CLAUDE */  /* REBUG */  /* asm: mov al, [movement_points]; cbw; cmp ax, [Moves_Left] - the full 16-bit Moves_Left, as in the unit-enchantment case */
-                if(battle_units[target_idx].movement_points == moves_left)
-                {
-                    not_moved_yet = ST_TRUE;
-                }
-                else
-                {
-                    moves_left = battle_units[target_idx].movement_points;
-                }
-                Battle_Unit_Regular_Stats(&battle_units[target_idx]);
-                Battle_Unit_Special_Stats(&battle_units[target_idx]);
-                if(not_moved_yet == ST_TRUE)
-                {
-                    battle_units[target_idx].movement_points = (int8_t)Battle_Unit_Moves2(target_idx);
-                }
-                else
-                {
-                    battle_units[target_idx].movement_points = (int8_t)moves_left;
-                }
+                if(battle_units[target_idx].movement_points == moves_left) { not_moved_yet = ST_TRUE; }
+                else { moves_left = battle_units[target_idx].movement_points; }
+                Calc_Combat_Unit_Stats(&battle_units[target_idx]);
+                Calc_Combat_Unit_Special_Stats(&battle_units[target_idx]);
+                if(not_moved_yet == ST_TRUE) { battle_units[target_idx].movement_points = (int8_t)Combat_Unit_Moves2(target_idx); }
+                else { battle_units[target_idx].movement_points = (int8_t)moves_left; }
             }
-            if(spell_idx == spl_Healing)
-            {
-                Battle_Unit_Heal(target_idx, 5, ST_FALSE);
-            }
+            if(spell_idx == spl_Healing) { Heal_Combat_Unit(target_idx, 5, ST_FALSE); }
             if(spell_idx == spl_Creature_Binding)
             {
                 resist_fails = Combat_Resistance_Check(battle_units[target_idx], resistance_modifier, spell_data_table[spell_idx].magic_realm);
@@ -10955,84 +8804,44 @@ void Combat_Cast_Apply_Spell_Effect(int16_t spell_idx, int16_t target_idx, int16
             if(spell_idx == spl_Warp_Creature)
             {
                 resist_fails = Combat_Resistance_Check(battle_units[target_idx], resistance_modifier, spell_data_table[spell_idx].magic_realm);
-                if(resist_fails > 0)
-                {
-                    Apply_Warp_Creature(target_idx);
-                }
-                moves_left = Battle_Unit_Moves2(target_idx);
+                if(resist_fails > 0) { Apply_Warp_Creature(target_idx); }
+                moves_left = Combat_Unit_Moves2(target_idx);
                 not_moved_yet = ST_FALSE;
-                // if(battle_units[target_idx].movement_points == (int8_t)moves_left)
-                /* CLAUDE */  /* REBUG */  /* asm: mov al, [movement_points]; cbw; cmp ax, [Moves_Left] - the full 16-bit Moves_Left, as in the unit-enchantment case */
-                if(battle_units[target_idx].movement_points == moves_left)
-                {
-                    not_moved_yet = ST_TRUE;
-                }
-                else
-                {
-                    moves_left = battle_units[target_idx].movement_points;
-                }
-                Battle_Unit_Regular_Stats(&battle_units[target_idx]);
-                Battle_Unit_Special_Stats(&battle_units[target_idx]);
-                if(not_moved_yet == ST_TRUE)
-                {
-                    battle_units[target_idx].movement_points = (int8_t)Battle_Unit_Moves2(target_idx);
-                }
-                else
-                {
-                    battle_units[target_idx].movement_points = (int8_t)moves_left;
-                }
+                if(battle_units[target_idx].movement_points == moves_left) { not_moved_yet = ST_TRUE; }
+                else { moves_left = battle_units[target_idx].movement_points; }
+                Calc_Combat_Unit_Stats(&battle_units[target_idx]);
+                Calc_Combat_Unit_Special_Stats(&battle_units[target_idx]);
+                if(not_moved_yet == ST_TRUE) { battle_units[target_idx].movement_points = (int8_t)Combat_Unit_Moves2(target_idx); }
+                else { battle_units[target_idx].movement_points = (int8_t)moves_left; }
             }
-            if(
-                (spell_idx == spl_Recall_Hero)
-                ||
-                (spell_idx == spl_Word_Of_Recall)
-            )
+            if((spell_idx == spl_Recall_Hero) || (spell_idx == spl_Word_Of_Recall))
             {
                 /* OGBUG  End_Of_Combat() sets every regenerating unit of the winning side whose status is <= bus_Dead back to bus_Active without excluding bus_Recalled, so a recalled regenerating unit (e.g. a hero with a Regeneration item) stays where the battle was */
                 battle_units[target_idx].status = bus_Recalled;
             }
-            if(spell_idx == spl_Magic_Vortex)
-            {
-                Magic_Vortex_Create(player_idx, target_cgx, target_cgy);
-            }
-            if(spell_idx == spl_Earth_To_Mud)
-            {
-                Apply_Earth_To_Mud(target_cgx, target_cgy);
-            }
-            if(spell_idx == spl_Cracks_Call)
-            {
-                Apply_Cracks_Call(target_cgx, target_cgy);
-            }
-            if(spell_idx == spl_Disrupt)
-            {
-                battlefield->walls[(target_cgy - 10)][(target_cgx - 5)] = 2;
-            }
-            if(spell_idx == spl_Raise_Dead)
-            {
-                Cast_Raise_Dead(player_idx, caster_idx, target_cgx, target_cgy);
-            }
-            if(spell_idx == spl_Animate_Dead)
-            {
-                Cast_Animate_Dead(player_idx, caster_idx);
-            }
+            if(spell_idx == spl_Magic_Vortex) { Create_Magic_Vortex(player_idx, target_cgx, target_cgy); }
+            if(spell_idx == spl_Earth_To_Mud) { Apply_Earth_To_Mud(target_cgx, target_cgy); }
+            if(spell_idx == spl_Cracks_Call) { Apply_Cracks_Call(target_cgx, target_cgy); }
+            if(spell_idx == spl_Disrupt) { battlefield->walls[(target_cgy - 10)][(target_cgx - 5)] = 2; }
+            if(spell_idx == spl_Raise_Dead) { Cast_Raise_Dead(player_idx, caster_idx, target_cgx, target_cgy); }
+            if(spell_idx == spl_Animate_Dead) { Cast_Animate_Dead(player_idx, caster_idx); }
         } break;
         case scc_Summoning:
         {
             did_create_unit = Create_Unit(spell_data_table[spell_idx].unit_type, player_idx, 0, 0, 9, 2000);
             if(did_create_unit == ST_TRUE)
             {
-                Prepare_Battle_Unit_Summons(player_idx, (_units - 1), target_cgx, target_cgy);
-                Battle_Unit_Summon_Animation((_combat_total_unit_count - 1), target_cgx, target_cgy, spell_idx, caster_idx);
+                Prepare_Combat_Unit_Summons(player_idx, (_units - 1), target_cgx, target_cgy);
+                Combat_Unit_Summon_Animation((_combat_total_unit_count - 1), target_cgx, target_cgy, spell_idx, caster_idx);
             }
         } break;
     }
-    Combat_Screen_Draw();
-    PageFlip_FX();
+    Draw_Main_Combat_Screen();
+    Toggle_Pages_Effect();
 }
 
 
 // WZD o111p09
-// drake178: AITP_HolyWord()
 /*
 Holy Word target check: looks for any enemy Fantastic (race >= rt_Arcane) battle unit not protected by Spell Lock.
 OGBUG: the status test is `<= bus_Active` (skip), so only NON-active units (recalled, fled, dead, ...) are ever examined - active enemies never qualify
@@ -11040,35 +8849,11 @@ OGBUG: does not check Magic Immunity
 OGBUG: the Dasm never moves the result (DI) into AX before returning: when a target is found AX happens to be 0 (left over from the `and ax, 0` in the enchantment test), otherwise
        AX holds loop scratch that is in practice always >= 0.  Returning the intended found-flag (0 / 99) keeps the observable behavior: the targeter never rejects Holy Word.
 */
-int16_t AITP_HolyWord(int16_t player_idx)
+int16_t AI_Select_Holy_Word_Target(int16_t player_idx)
 {
-    // int16_t found_flag = 0;       /* _DI_ */
-    // int16_t battle_unit_idx = 0;  /* _SI_ */
-    // struct s_BATTLE_UNIT * bu_ptr = NULL;
-
-    // found_flag = 0;
-
-    // for(battle_unit_idx = 0; ((battle_unit_idx < _combat_total_unit_count) && (found_flag == 0)); battle_unit_idx++)
-    // {
-    //     bu_ptr = &battle_units[battle_unit_idx];
-
-    //     if(bu_ptr->status <= bus_Active) continue;  /* OGBUG: skips active units */
-    //     if(bu_ptr->controller_idx == player_idx) continue;
-    //     if(bu_ptr->race < rt_Arcane) continue;
-    //     if(bu_ptr->enchantments & UE_SPELL_LOCK) continue;
-    //     if(_UNITS[bu_ptr->unit_idx].enchantments & UE_SPELL_LOCK) continue;
-
-    //     found_flag = 99;
-    // }
-
-    // /* HACK */  return 0;  /* OGBUG  missing `return found_flag;` */
-
-    /* CLAUDE */  /* REBUG */  /* asm: no pointer local - every test re-indexes battle_units[si]; one compound test (jle / jz / jl / jnz to the increment) - BCC 3.1 compiles this body to the asm */
-    int16_t found_flag = 0;  // _DI_
-    int16_t battle_unit_idx = 0;  // _SI_
-
+    int16_t found_flag = 0;
+    int16_t battle_unit_idx = 0;
     found_flag = 0;
-
     for(battle_unit_idx = 0; ((battle_unit_idx < _combat_total_unit_count) && (found_flag == 0)); battle_unit_idx++)
     {
         /* OGBUG: the status test is `> bus_Active`, so only NON-active units (recalled, fled, dead, ...) qualify - active enemies never do */
@@ -11087,7 +8872,6 @@ int16_t AITP_HolyWord(int16_t player_idx)
             found_flag = 99;
         }
     }
-
     /* HACK */  return 0;  /* OGBUG  missing `return found_flag;` */
 }
 
@@ -11098,8 +8882,8 @@ int16_t AITP_HolyWord(int16_t player_idx)
 */
 
 // WZD o113p01
-/* OGBUG: drake178 observed that Torin The Chosen fails the race < rt_Arcane test and so is excluded from normal-unit-only spells; unverified here — race_type comes from UNITS.LBX at runtime, not from the source */
-void Combat_Screen_Assign_Mouse_Images(void)
+/* OGBUG: Torin The Chosen fails the race < rt_Arcane test and so is excluded from normal-unit-only spells; unverified here — race_type comes from UNITS.LBX at runtime, not from the source */
+void Assign_Spell_Target_Mouse_Images(void)
 {
     int16_t pointer_offset = 0;
     int16_t cgy = 0;
@@ -11114,8 +8898,7 @@ void Combat_Screen_Assign_Mouse_Images(void)
     screen_x = (Pointer_X() + pointer_offset);
     screen_y = (Pointer_Y() + pointer_offset);
     frame_scanned_flag = ST_FALSE;
-    // if(screen_y <= (SCREEN_XMID_168 + pointer_offset))
-    /* CLAUDE */ /* REBUG */ if((pointer_offset + SCREEN_YBOT_CMBT) > screen_y)  /* asm: mov ax, [bp+Pointer_Offset]; add ax, 168; cmp ax, [bp+screen_y]; jg short loc_8F555 -- the grid scan runs only for screen_y < 172, not <= 172 */
+    if((pointer_offset + SCREEN_YBOT_CMBT) > screen_y)
     {
         cgx = Get_Combat_Grid_Cell_X(screen_x, screen_y);
         cgy = Get_Combat_Grid_Cell_Y(screen_x, screen_y);
@@ -11125,27 +8908,15 @@ void Combat_Screen_Assign_Mouse_Images(void)
             {
                 /* OGBUG: frame_scanned_flag is only set in the default arm, so square-target spells (empty cell, -1 or -2) never light the targeting frame; the two negative cases should set it too */
                 /* OGBUG: both empty-cell cases show crsr_CastBase for any target type below cstt_EnemyUnit, so COMBAT_CELL_NO_ACTION (-2) squares look castable; the click handler in Combat_Spell_Target_Screen() accepts them too */
-                if(_combat_spell_target_type < cstt_EnemyUnit)
-                {
-                    _combat_mouse_grid[0].image_num =  crsr_CastBase;
-                }
-                else
-                {
-                    _combat_mouse_grid[0].image_num =  crsr_RedCross;
-                }
+                if(_combat_spell_target_type < cstt_EnemyUnit) { _combat_mouse_grid[0].image_num =  crsr_CastBase; }
+                else { _combat_mouse_grid[0].image_num =  crsr_RedCross; }
             } break;
             case -1:
             {
                 /* OGBUG: frame_scanned_flag is only set in the default arm, so square-target spells (empty cell, -1 or -2) never light the targeting frame; the two negative cases should set it too */
                 /* OGBUG: both empty-cell cases show crsr_CastBase for any target type below cstt_EnemyUnit, so COMBAT_CELL_NO_ACTION (-2) squares look castable; the click handler in Combat_Spell_Target_Screen() accepts them too */
-                if(_combat_spell_target_type < cstt_EnemyUnit)
-                {
-                    _combat_mouse_grid[0].image_num =  crsr_CastBase;
-                }
-                else
-                {
-                    _combat_mouse_grid[0].image_num =  crsr_RedCross;
-                }
+                if(_combat_spell_target_type < cstt_EnemyUnit) { _combat_mouse_grid[0].image_num =  crsr_CastBase; }
+                else { _combat_mouse_grid[0].image_num =  crsr_RedCross; }
             } break;
             default:
             {
@@ -11212,48 +8983,21 @@ void Combat_Screen_Assign_Mouse_Images(void)
         }
     }
     /* OGBUG: below y=172 the guard skips the grid scan, but the target-type overrides that follow still read cgx/cgy and force crsr_RedCross over the bottom GUI; they should be inside the guard */
-    if(
-        (_combat_spell_target_type == cstt_Tile_NoUnitA)
-        &&
-        (cgx < 11)
-    )
-    {
-        _combat_mouse_grid[0].image_num = crsr_RedCross;
-    }
-    if(
-        (_combat_spell_target_type == cstt_Tile_NoUnitD)
-        &&
-        (cgx > 10)
-    )
-    {
-        _combat_mouse_grid[0].image_num = crsr_RedCross;
-    }
+    if((_combat_spell_target_type == cstt_Tile_NoUnitA) && (cgx < 11)) { _combat_mouse_grid[0].image_num = crsr_RedCross; }
+    if((_combat_spell_target_type == cstt_Tile_NoUnitD) && (cgx > 10)) { _combat_mouse_grid[0].image_num = crsr_RedCross; }
     if(_combat_spell_target_type == cstt_Wall)
     {
         _combat_mouse_grid[0].image_num = crsr_RedCross;
-        if(Combat_Grid_Cell_Has_City_Wall(cgx, cgy) != ST_FALSE)
-        {
-            _combat_mouse_grid[0].image_num = crsr_CastBase;
-        }
+        if(Combat_Grid_Cell_Has_City_Wall(cgx, cgy) != ST_FALSE) { _combat_mouse_grid[0].image_num = crsr_CastBase; }
     }
     if(_combat_spell_target_type == cstt_DispelMagic)
     {
         for(itr = 0; itr < _vortex_count; itr++)
         {
-            if(
-                (_vortexes[itr].cgx == cgx)
-                &&
-                (_vortexes[itr].cgy == cgy)
-            )
-            {
-                _combat_mouse_grid[0].image_num = crsr_CastBase;
-            }
+            if((_vortexes[itr].cgx == cgx) && (_vortexes[itr].cgy == cgy)) { _combat_mouse_grid[0].image_num = crsr_CastBase; }
         }
     }
-    if(_combat_mouse_grid[0].image_num == crsr_CastBase)
-    {
-        _combat_mouse_grid[0].image_num = (crsr_CastAnim1 + g_spellbook_anim_stage);
-    }
+    if(_combat_mouse_grid[0].image_num == crsr_CastBase) { _combat_mouse_grid[0].image_num = (crsr_CastAnim1 + g_spellbook_anim_stage); }
     g_spellbook_anim_stage = ((g_spellbook_anim_stage + 1) % 5);
     _combat_mouse_grid[0].center_offset = 2;
     _combat_mouse_grid[0].x1 = SCREEN_XMIN;
@@ -11266,15 +9010,15 @@ void Combat_Screen_Assign_Mouse_Images(void)
 
 // WZD o113p02
 /*
-~== SCastScr  Spell_Casting_Screen() |-> Spell_Casting_Screen_Assign_Mouse_Images()
+~== SCastScr  Spell_Casting_Screen() |-> Assign_Spell_Casting_Mouse_Images()
 */
-void Combat_Spell_Target_Screen_Draw(void)
+void Draw_Combat_Spell_Target_Screen(void)
 {
     SAMB_ptr msg_panel_seg;
-    Combat_Screen_Draw();
+    Draw_Main_Combat_Screen();
     Mark_Block(_screen_seg);
     // COMBTFX.LBX, 028  "MSGPANEL"
-    msg_panel_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr113, 28, _screen_seg);
+    msg_panel_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr113, 28, _screen_seg);
     Release_Block(_screen_seg);
     Draw(238, 164, msg_panel_seg);
     Set_Outline_Color(240);
@@ -11282,7 +9026,7 @@ void Combat_Spell_Target_Screen_Draw(void)
     Set_Font_Style_Shadow_Down(0, 0, 0, 0);
     Set_Font_Spacing_Width(1);
     Print_Paragraph(241, SCREEN_YBOT_CMBT, 75, GUI_NearMsgString, 0);
-    Combat_Screen_Assign_Mouse_Images(); 
+    Assign_Spell_Target_Mouse_Images(); 
 }
 
 
@@ -11301,7 +9045,7 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
     int16_t combat_grid_field = 0;
     int16_t leave_screen = 0;
     /* HACK */  target_idx = Stack_Garbage();  /* CLAUDE */  /* OG: [bp+target_idx] is never initialized; a first-click wall pick returns it */
-    Assign_Auto_Function(Combat_Spell_Target_Screen_Draw, 2);
+    Assign_Auto_Function(Draw_Combat_Spell_Target_Screen, 2);
     g_spellbook_anim_stage = 0;
     if(spell_idx == spl_NONE)
     {
@@ -11313,70 +9057,26 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
         {
             case scc_Summoning:
             {
-                if(_combat_attacker_player == HUMAN_PLAYER_IDX)
-                {
-                    _combat_spell_target_type = cstt_Tile_NoUnitA;
-                }
-                else
-                {
-                    _combat_spell_target_type = cstt_Tile_NoUnitD;
-                }
+                if(_combat_attacker_player == HUMAN_PLAYER_IDX) { _combat_spell_target_type = cstt_Tile_NoUnitA; }
+                else { _combat_spell_target_type = cstt_Tile_NoUnitD; }
             } // FALL-THROUGH
             case scc_Special_Spell:
             {
-                if(spell_idx == spl_Healing)
+                if(spell_idx == spl_Healing) { _combat_spell_target_type = cstt_FriendlyUnit; }
+                if((spell_idx == spl_Raise_Dead) || (spell_idx == spl_Animate_Dead))
                 {
-                    _combat_spell_target_type = cstt_FriendlyUnit;
+                    if(_combat_attacker_player == HUMAN_PLAYER_IDX) { _combat_spell_target_type = cstt_Tile_NoUnitA; }
+                    else { _combat_spell_target_type = cstt_Tile_NoUnitD; }
                 }
-                if(
-                    (spell_idx == spl_Raise_Dead)
-                    ||
-                    (spell_idx == spl_Animate_Dead)
-                )
-                {
-                    if(_combat_attacker_player == HUMAN_PLAYER_IDX)
-                    {
-                        _combat_spell_target_type = cstt_Tile_NoUnitA;
-                    }
-                    else
-                    {
-                        _combat_spell_target_type = cstt_Tile_NoUnitD;
-                    }
-                }
-                if(
-                    (spell_idx == spl_Warp_Creature)
-                    ||
-                    (spell_idx == spl_Creature_Binding)
-                    ||
-                    (spell_idx == spl_Warp_Wood)
-                )
+                if((spell_idx == spl_Warp_Creature) || (spell_idx == spl_Creature_Binding) || (spell_idx == spl_Warp_Wood))
                 {
                     _combat_spell_target_type = cstt_EnemyUnit;
                 }
-                if(
-                    (spell_idx == spl_Earth_To_Mud)
-                    ||
-                    (spell_idx == spl_Cracks_Call)
-                )
-                {
-                    _combat_spell_target_type = cstt_Tile;
-                }
-                if(spell_idx == spl_Magic_Vortex)
-                {
-                    _combat_spell_target_type = cstt_Tile_NoUnit;
-                }
-                if(spell_idx == spl_Disrupt)
-                {
-                    _combat_spell_target_type = cstt_Wall;
-                }
-                if(spell_idx == spl_Recall_Hero)
-                {
-                    _combat_spell_target_type = cstt_FriendlyHero;
-                }
-                if(spell_idx == spl_Word_Of_Recall)
-                {
-                    _combat_spell_target_type = cstt_FriendlyUnit;
-                }
+                if((spell_idx == spl_Earth_To_Mud) || (spell_idx == spl_Cracks_Call)) { _combat_spell_target_type = cstt_Tile; }
+                if(spell_idx == spl_Magic_Vortex) { _combat_spell_target_type = cstt_Tile_NoUnit; }
+                if(spell_idx == spl_Disrupt) { _combat_spell_target_type = cstt_Wall; }
+                if(spell_idx == spl_Recall_Hero) { _combat_spell_target_type = cstt_FriendlyHero; }
+                if(spell_idx == spl_Word_Of_Recall) { _combat_spell_target_type = cstt_FriendlyUnit; }
             } break;
             case scc_Unit_Enchantment:
             {
@@ -11412,7 +9112,7 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
     while(leave_screen == ST_FALSE)
     {
         stu_strcpy(GUI_NearMsgString, cnst_CmbSpellMsg1);  // "Select a target for a "
-        String_Copy_Far(spell_name, spell_data_table[spell_idx].name);
+        far_strcpy(spell_name, spell_data_table[spell_idx].name);
         stu_strcat(GUI_NearMsgString, spell_name);
         stu_strcat(GUI_NearMsgString, cnst_SpaceSpellDot_3);  // " spell."
         Mark_Time();
@@ -11427,13 +9127,9 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
             *target_cgx = Get_Combat_Grid_Cell_X(((int16_t)grid_sx + 4), ((int16_t)grid_sy + 4));
             *target_cgy = Get_Combat_Grid_Cell_Y(((int16_t)grid_sx + 4), ((int16_t)grid_sy + 4));
             /* Disrupt */
-            if(
-                (_combat_spell_target_type == cstt_Wall)
-                &&
-                (Combat_Grid_Cell_Has_City_Wall(*target_cgx, *target_cgy) != ST_FALSE)
-            )
+            if((_combat_spell_target_type == cstt_Wall) && (Combat_Grid_Cell_Has_City_Wall(*target_cgx, *target_cgy) != ST_FALSE))
             {
-                /* OGBUG  a wall pick ends the loop without setting target_idx: the caller gets the previous click's action-map value (a battle unit index or a negative empty-cell code) or, on the first click, the uninitialized value; Combat_Cast_Apply_Spell_Effect() then reads battle_units[target_idx] at its top (bounded there) */
+                /* OGBUG  a wall pick ends the loop without setting target_idx: the caller gets the previous click's action-map value (a battle unit index or a negative empty-cell code) or, on the first click, the uninitialized value; Apply_Combat_Spell() then reads battle_units[target_idx] at its top (bounded there) */
                 leave_screen = ST_TRUE;
                 // /* HACK */  target_idx = 999;   /* not the OG value - 999 makes the caller skip the cast rather than deref an arbitrary index */
                 /* CLAUDE */  /* removed the 999 stand-in: the OG casts Disrupt here, 999 made ReMoM skip the cast and its mana cost */
@@ -11443,35 +9139,20 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
             {
                 for(vortex_idx = 0; vortex_idx < _vortex_count; vortex_idx++)
                 {
-                    if(
-                        (_vortexes[vortex_idx].cgx == *target_cgx)
-                        &&
-                        (_vortexes[vortex_idx].cgy == *target_cgy)
-                    )
-                    {
-                        leave_screen = ST_TRUE;
-                    }
+                    if((_vortexes[vortex_idx].cgx == *target_cgx) && (_vortexes[vortex_idx].cgy == *target_cgy)) { leave_screen = ST_TRUE; }
                 }
             }
             /* OGBUG  a vortex pick (cstt_DispelMagic) returns the action-map value of its square, which is negative when no unit stands there */
             target_idx = g_combat_grid_action_map[*target_cgy][*target_cgx];
             if(target_idx < 0)
             {
-                if(
-                    (_combat_spell_target_type == cstt_Tile_NoUnit)
-                    ||
-                    (_combat_spell_target_type == cstt_Tile)
-                )
+                if((_combat_spell_target_type == cstt_Tile_NoUnit) || (_combat_spell_target_type == cstt_Tile))
                 {
                     leave_screen = ST_TRUE;
                     target_idx = 99;  /* OGBUG: accepts any target_idx < 0, so COMBAT_CELL_NO_ACTION (-2) squares pass as well as COMBAT_CELL_REACHABLE (-1); and neither *target_cgx nor *target_cgy is range-checked before the map read above, so a click outside the 21x22 grid reads out of bounds */
                 }
                 /* OGBUG: only checks which half of the field the square is on and rescans for an invisible occupant; never tests that the square is passable or inside the grid, so a summon can land on water, a wall segment, or an off-grid cell */
-                if(
-                    (_combat_spell_target_type == cstt_Tile_NoUnitD)
-                    &&
-                    (*target_cgx < 11)
-                )
+                if((_combat_spell_target_type == cstt_Tile_NoUnitD) && (*target_cgx < 11))
                 {
                     leave_screen = ST_TRUE;
                     target_idx = 99;
@@ -11486,17 +9167,13 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                         )
                         {
                             leave_screen = ST_FALSE;
-                            LBX_Load_Data_Static(message_lbx_file__ovr113__1of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 88, 1, 150);
-                            Warn1(GUI_NearMsgString);
+                            Farload_Data_Static(message_lbx_file__ovr113__1of2, 0, &GUI_NearMsgString[0], 88, 1, 150);
+                            Warning_Box1(GUI_NearMsgString);
                         }
                     }
                 }
                 /* OGBUG: only checks which half of the field the square is on and rescans for an invisible occupant; never tests that the square is passable or inside the grid, so a summon can land on water, a wall segment, or an off-grid cell */
-                if(
-                    (_combat_spell_target_type == cstt_Tile_NoUnitA)
-                    &&
-                    (*target_cgx >= 11)
-                )
+                if((_combat_spell_target_type == cstt_Tile_NoUnitA) && (*target_cgx >= 11))
                 {
                     leave_screen = ST_TRUE;
                     target_idx = 99;
@@ -11511,8 +9188,8 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                         )
                         {
                             leave_screen = ST_FALSE;
-                            LBX_Load_Data_Static(message_lbx_file__ovr113__1of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 88, 1, 150);  // "There is an invisible unit in that square."
-                            Warn1(GUI_NearMsgString);
+                            Farload_Data_Static(message_lbx_file__ovr113__1of2, 0, &GUI_NearMsgString[0], 88, 1, 150);  // "There is an invisible unit in that square."
+                            Warning_Box1(GUI_NearMsgString);
                         }
                     }
                 }
@@ -11532,23 +9209,16 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                     {
                         leave_screen = ST_TRUE;
                     }
-                    if(
-                        (_combat_spell_target_type == cstt_EnemyNU)
-                        &&
-                        (battle_units[target_idx].race < rt_Arcane)
-                    )
-                    {
-                        leave_screen = ST_TRUE;
-                    }
+                    if((_combat_spell_target_type == cstt_EnemyNU) && (battle_units[target_idx].race < rt_Arcane)) { leave_screen = ST_TRUE; }
                     if(spell_idx == spl_Creature_Binding)
                     {
                         if(battle_units[target_idx].race < rt_Arcane)
                         {
                             leave_screen = 0;
-                            LBX_Load_Data_Static(message_lbx_file__ovr113__1of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 69, 1, 150);
-                            String_Copy_Far((char *)spell_name, (char *)spell_data_table[spell_idx].name);
+                            Farload_Data_Static(message_lbx_file__ovr113__1of2, 0, &GUI_NearMsgString[0], 69, 1, 150);
+                            far_strcpy((char *)spell_name, (char *)spell_data_table[spell_idx].name);
                             stu_strcat(GUI_NearMsgString, spell_name);
-                            Warn1(GUI_NearMsgString);
+                            Warning_Box1(GUI_NearMsgString);
                         }
                     }
                     if(spell_idx == spl_Banish)
@@ -11556,24 +9226,20 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                         if(battle_units[target_idx].race < rt_Arcane)
                         {
                             leave_screen = 0;
-                            LBX_Load_Data_Static(message_lbx_file__ovr113__1of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 69, 1, 150);
-                            String_Copy_Far((char *)spell_name, (char *)spell_data_table[spell_idx].name);
+                            Farload_Data_Static(message_lbx_file__ovr113__1of2, 0, &GUI_NearMsgString[0], 69, 1, 150);
+                            far_strcpy((char *)spell_name, (char *)spell_data_table[spell_idx].name);
                             stu_strcat(GUI_NearMsgString, spell_name);
-                            Warn1(GUI_NearMsgString);
+                            Warning_Box1(GUI_NearMsgString);
                         }
                     }
                     /* OGBUG  the Chaos / Death creature test exists only for Star Fires: Dispel Evil has none, so the human can cast it on Nature, Sorcery and Life units; and there is no Life Drain test (the AI's target picker skips rt_Death and USA_IMMUNITY_DEATH), so the human can drain Death creatures and Death-immune units */
                     if(spell_idx == spl_Star_Fires)
                     {
-                        if(
-                            battle_units[target_idx].race != rt_Chaos
-                            &&
-                            battle_units[target_idx].race != rt_Death
-                        )
+                        if(battle_units[target_idx].race != rt_Chaos && battle_units[target_idx].race != rt_Death)
                         {
                             leave_screen = 0;
-                            LBX_Load_Data_Static(message_lbx_file__ovr113__1of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 70, 1, 150);
-                            Warn1(GUI_NearMsgString);
+                            Farload_Data_Static(message_lbx_file__ovr113__1of2, 0, &GUI_NearMsgString[0], 70, 1, 150);
+                            Warning_Box1(GUI_NearMsgString);
                         }
                     }
                     if(spell_idx == spl_Web)
@@ -11581,8 +9247,8 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                         if(battle_units[target_idx].Abilities & UA_NONCORPOREAL)
                         {
                             leave_screen = 0;
-                            LBX_Load_Data_Static(message_lbx_file__ovr113__1of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 71, 1, 150);
-                            Warn1(GUI_NearMsgString);
+                            Farload_Data_Static(message_lbx_file__ovr113__1of2, 0, &GUI_NearMsgString[0], 71, 1, 150);
+                            Warning_Box1(GUI_NearMsgString);
                         }
                     }
                     if(spell_idx == spl_Warp_Wood)
@@ -11590,8 +9256,8 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                         if((battle_units[target_idx].ranged_type / 10) != rag_Missile)
                         {
                             leave_screen = 0;
-                            LBX_Load_Data_Static(message_lbx_file__ovr113__1of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 72, 1, 150);
-                            Warn1(GUI_NearMsgString);
+                            Farload_Data_Static(message_lbx_file__ovr113__1of2, 0, &GUI_NearMsgString[0], 72, 1, 150);
+                            Warning_Box1(GUI_NearMsgString);
                         }
                     }
                     if(
@@ -11607,11 +9273,11 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                             if(battle_units[target_idx].Web_HP > 0)
                             {
                                 leave_screen = ST_FALSE;
-                                String_Copy_Far((char *)spell_name, (char *)spell_data_table[spell_idx].name);
+                                far_strcpy((char *)spell_name, (char *)spell_data_table[spell_idx].name);
                                 stu_strcpy(GUI_NearMsgString, cnst_SpellError_1);
                                 stu_strcat(GUI_NearMsgString, spell_name);
                                 stu_strcat(GUI_NearMsgString, cnst_SpellError_2);
-                                Warn1(GUI_NearMsgString);
+                                Warning_Box1(GUI_NearMsgString);
                             }
                         }
                         else
@@ -11619,11 +9285,11 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                             if(((unsigned long)battle_units[target_idx].combat_effects & ((unsigned long)spell_data_table[spell_idx].Param0 | ((unsigned long)spell_data_table[spell_idx].Params2_3 << 16))) != 0)
                             {
                                 leave_screen = ST_FALSE;
-                                String_Copy_Far((char *)spell_name, (char *)spell_data_table[spell_idx].name);
+                                far_strcpy((char *)spell_name, (char *)spell_data_table[spell_idx].name);
                                 stu_strcpy(GUI_NearMsgString, cnst_SpellError_1);
                                 stu_strcat(GUI_NearMsgString, spell_name);
                                 stu_strcat(GUI_NearMsgString, cnst_SpellError_2);
-                                Warn1(GUI_NearMsgString);
+                                Warning_Box1(GUI_NearMsgString);
                             }
                             else
                             {
@@ -11632,8 +9298,8 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                                     if(battle_units[target_idx].Attribs_1 & USA_IMMUNITY_ILLUSION)
                                     {
                                         leave_screen = ST_FALSE;
-                                        LBX_Load_Data_Static(message_lbx_file__ovr113__1of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 73, 1, 150);
-                                        Warn1(GUI_NearMsgString);
+                                        Farload_Data_Static(message_lbx_file__ovr113__1of2, 0, &GUI_NearMsgString[0], 73, 1, 150);
+                                        Warning_Box1(GUI_NearMsgString);
                                     }
                                 }
                                 if(spell_data_table[spell_idx].magic_realm == sbr_Death)
@@ -11641,7 +9307,7 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                                     if(battle_units[target_idx].Attribs_1 & USA_IMMUNITY_DEATH)
                                     {
                                         leave_screen = ST_FALSE;
-                                        Warn1(cnst_SpellError_3);
+                                        Warning_Box1(cnst_SpellError_3);
                                     }
                                 }
                             }
@@ -11662,29 +9328,19 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                     }
                     if(_combat_spell_target_type == cstt_FriendlyNU)
                     {
-                        if(battle_units[target_idx].race < rt_Arcane)
-                        {
-                            leave_screen = 1;
-                        }
+                        if(battle_units[target_idx].race < rt_Arcane) { leave_screen = 1; }
                     }
                     if(_combat_spell_target_type == cstt_FriendlyHero)
                     {
-                        if(_UNITS[battle_units[target_idx].unit_idx].Hero_Slot > -1)
-                        {
-                            leave_screen = 1;
-                        }
+                        if(_UNITS[battle_units[target_idx].unit_idx].Hero_Slot > -1) { leave_screen = 1; }
                     }
                     if(spell_idx == spl_Healing)
                     {
-                        if(
-                            battle_units[target_idx].race == rt_Death
-                            ||
-                            (_UNITS[battle_units[target_idx].unit_idx].mutations & UM_UNDEAD)
-                        )
+                        if(battle_units[target_idx].race == rt_Death || (_UNITS[battle_units[target_idx].unit_idx].mutations & UM_UNDEAD))
                         {
                             leave_screen = ST_FALSE;
-                            LBX_Load_Data_Static(message_lbx_file__ovr113__1of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 74, 1, 150);
-                            Warn1(GUI_NearMsgString);
+                            Farload_Data_Static(message_lbx_file__ovr113__1of2, 0, &GUI_NearMsgString[0], 74, 1, 150);
+                            Warning_Box1(GUI_NearMsgString);
                         }
                     }
                     if(
@@ -11698,21 +9354,21 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                             if(battle_units[target_idx].combat_effects & bue_Haste)
                             {
                                 leave_screen = ST_FALSE;
-                                String_Copy_Far((char *)spell_name, (char *)spell_data_table[spell_idx].name);
+                                far_strcpy((char *)spell_name, (char *)spell_data_table[spell_idx].name);
                                 stu_strcpy(GUI_NearMsgString, cnst_SpellError_1);
                                 stu_strcat(GUI_NearMsgString, spell_name);
                                 stu_strcat(GUI_NearMsgString, cnst_SpellError_2);
-                                Warn1(GUI_NearMsgString);
+                                Warning_Box1(GUI_NearMsgString);
                             }
                         }
                         else if((enchantments & spell_data_table[spell_idx].enchantments) != 0)
                         {
                             leave_screen = ST_FALSE;
-                            String_Copy_Far((char *)spell_name, (char *)spell_data_table[spell_idx].name);
+                            far_strcpy((char *)spell_name, (char *)spell_data_table[spell_idx].name);
                             stu_strcpy(GUI_NearMsgString, cnst_SpellError_1);
                             stu_strcat(GUI_NearMsgString, spell_name);
                             stu_strcat(GUI_NearMsgString, cnst_SpellError_2);
-                            Warn1(GUI_NearMsgString);
+                            Warning_Box1(GUI_NearMsgString);
                         }
                         else
                         {
@@ -11721,8 +9377,8 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                                 if((battle_units[target_idx].Attribs_2 & USA_IMMOLATION) != 0)
                                 {
                                     leave_screen = ST_FALSE;
-                                    LBX_Load_Data_Static(message_lbx_file__ovr113__2of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 0x5A, 1, 150);
-                                    Warn1(GUI_NearMsgString);
+                                    Farload_Data_Static(message_lbx_file__ovr113__2of2, 0, &GUI_NearMsgString[0], 0x5A, 1, 150);
+                                    Warning_Box1(GUI_NearMsgString);
                                 }
                             }
                             if(spell_idx == spl_Cloak_Of_Fear)
@@ -11730,8 +9386,8 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                                 if((battle_units[target_idx].Attribs_2 & USA_CAUSEFEAR) != 0)
                                 {
                                     leave_screen = ST_FALSE;
-                                    LBX_Load_Data_Static(message_lbx_file__ovr113__2of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 0x5A, 1, 150);
-                                    Warn1(GUI_NearMsgString);
+                                    Farload_Data_Static(message_lbx_file__ovr113__2of2, 0, &GUI_NearMsgString[0], 0x5A, 1, 150);
+                                    Warning_Box1(GUI_NearMsgString);
                                 }
                             }
                             if(spell_idx == spl_True_Sight)
@@ -11739,8 +9395,8 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                                 if(battle_units[target_idx].Attribs_1 & USA_IMMUNITY_ILLUSION)
                                 {
                                     leave_screen = ST_FALSE;
-                                    LBX_Load_Data_Static(message_lbx_file__ovr113__2of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 0x5A, 1, 150);
-                                    Warn1(GUI_NearMsgString);
+                                    Farload_Data_Static(message_lbx_file__ovr113__2of2, 0, &GUI_NearMsgString[0], 0x5A, 1, 150);
+                                    Warning_Box1(GUI_NearMsgString);
                                 }
                             }
                             if(spell_idx == spl_Magic_Immunity)
@@ -11748,8 +9404,8 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                                 if(battle_units[target_idx].Attribs_1 & USA_IMMUNITY_MAGIC)
                                 {
                                     leave_screen = ST_FALSE;
-                                    LBX_Load_Data_Static(message_lbx_file__ovr113__2of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 0x5A, 1, 150);
-                                    Warn1(GUI_NearMsgString);
+                                    Farload_Data_Static(message_lbx_file__ovr113__2of2, 0, &GUI_NearMsgString[0], 0x5A, 1, 150);
+                                    Warning_Box1(GUI_NearMsgString);
                                 }
                             }
                             if(spell_idx == spl_Planar_Travel)
@@ -11757,8 +9413,8 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                                 if((battle_units[target_idx].Abilities & UA_PLANARTRAVEL) != 0)
                                 {
                                     leave_screen = ST_FALSE;
-                                    LBX_Load_Data_Static(message_lbx_file__ovr113__2of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 0x5A, 1, 150);
-                                    Warn1(GUI_NearMsgString);
+                                    Farload_Data_Static(message_lbx_file__ovr113__2of2, 0, &GUI_NearMsgString[0], 0x5A, 1, 150);
+                                    Warning_Box1(GUI_NearMsgString);
                                 }
                             }
                             if(spell_idx == spl_Invisibility)
@@ -11766,8 +9422,8 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                                 if(battle_units[target_idx].Abilities & UA_INVISIBILITY)
                                 {
                                     leave_screen = ST_FALSE;
-                                    LBX_Load_Data_Static(message_lbx_file__ovr113__2of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 0x5A, 1, 150);
-                                    Warn1(GUI_NearMsgString);
+                                    Farload_Data_Static(message_lbx_file__ovr113__2of2, 0, &GUI_NearMsgString[0], 0x5A, 1, 150);
+                                    Warning_Box1(GUI_NearMsgString);
                                 }
                             }
                             if(spell_idx == spl_Wraith_Form)
@@ -11775,8 +9431,8 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                                 if(battle_units[target_idx].Abilities & UA_NONCORPOREAL)
                                 {
                                     leave_screen = ST_FALSE;
-                                    LBX_Load_Data_Static(message_lbx_file__ovr113__2of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 0x5A, 1, 150);
-                                    Warn1(GUI_NearMsgString);
+                                    Farload_Data_Static(message_lbx_file__ovr113__2of2, 0, &GUI_NearMsgString[0], 0x5A, 1, 150);
+                                    Warning_Box1(GUI_NearMsgString);
                                 }
                             }
                             if(spell_idx == spl_Wind_Walking)
@@ -11784,8 +9440,8 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                                 if(battle_units[target_idx].Abilities & UA_WINDWALKING)
                                 {
                                     leave_screen = ST_FALSE;
-                                    LBX_Load_Data_Static(message_lbx_file__ovr113__2of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 0x5A, 1, 150);
-                                    Warn1(GUI_NearMsgString);
+                                    Farload_Data_Static(message_lbx_file__ovr113__2of2, 0, &GUI_NearMsgString[0], 0x5A, 1, 150);
+                                    Warning_Box1(GUI_NearMsgString);
                                 }
                             }
                             if(spell_idx == spl_Regeneration)
@@ -11793,8 +9449,8 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
                                 if(battle_units[target_idx].Abilities & UA_REGENERATION)
                                 {
                                     leave_screen = ST_FALSE;
-                                    LBX_Load_Data_Static(message_lbx_file__ovr113__2of2, 0, (SAMB_ptr)&GUI_NearMsgString[0], 0x5A, 1, 150);
-                                    Warn1(GUI_NearMsgString);
+                                    Farload_Data_Static(message_lbx_file__ovr113__2of2, 0, &GUI_NearMsgString[0], 0x5A, 1, 150);
+                                    Warning_Box1(GUI_NearMsgString);
                                 }
                             }
                         }
@@ -11805,23 +9461,23 @@ int16_t Combat_Spell_Target_Screen(int16_t spell_idx, int16_t * target_cgx, int1
         if(leave_screen == ST_FALSE)
         {
             stu_strcpy(GUI_NearMsgString, cnst_CmbSpellMsg1);  // "Select a target for a "
-            String_Copy_Far(spell_name, spell_data_table[spell_idx].name);
+            far_strcpy(spell_name, spell_data_table[spell_idx].name);
             stu_strcat(GUI_NearMsgString, spell_name);
             stu_strcat(GUI_NearMsgString, cnst_SpaceSpellDot_3);  // " spell."
-            Combat_Spell_Target_Screen_Draw();
-            PageFlip_FX();
+            Draw_Combat_Spell_Target_Screen();
+            Toggle_Pages_Effect();
             /* OGBUG: the targeting loop yields two ticks per frame rather than one, so the cursor updates at roughly half the rate of the other input loops; faithful to the listing */
             Release_Time(2);
         }
     }
     Clear_Fields();
-    Assign_Auto_Function(Combat_Screen_Draw, 2);
+    Assign_Auto_Function(Draw_Main_Combat_Screen, 2);
     return target_idx;
 }
 
 
 // WZD o113p04
-void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t target_damage_sum, int16_t cgx, int16_t cgy)
+void Ranged_Attack_Anim(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t target_damage_sum, int16_t cgx, int16_t cgy)
 {
     int16_t travel_percent_step = 0;
     int16_t range = 0;
@@ -11834,7 +9490,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
     sound_buffer = (SAMB_ptr)ST_UNDEFINED;
     if(defender_battle_unit_idx != 99)  /* City Walls */
     {
-        range = Range_To_Battle_Unit(attacker_battle_unit_idx, defender_battle_unit_idx);
+        range = Range_To_Unit(attacker_battle_unit_idx, defender_battle_unit_idx);
         battle_units[attacker_battle_unit_idx].target_cgx = battle_units[defender_battle_unit_idx].cgx;
         battle_units[attacker_battle_unit_idx].target_cgy = battle_units[defender_battle_unit_idx].cgy;
     }
@@ -11845,23 +9501,11 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
         dist_x = abs(battle_units[attacker_battle_unit_idx].cgx - cgx);
         dist_y = abs(battle_units[attacker_battle_unit_idx].cgy - cgy);
         /* HACK */  range = dist_y;  /* OGBUG: range only set on one branch; ~distance in this branch */
-        if(dist_x > dist_y)
-        {
-            range = dist_x;
-        }
+        if(dist_x > dist_y) { range = dist_x; }
     }
-    if(
-        (range >= 3)
-        &&
-        (magic_set.movement_animations != ST_FALSE)
-    )
-    {
-        travel_percent_step = 33;  /* DEDU  99 / 3 */
-    }
-    else
-    {
-        travel_percent_step = 49;  /* DEDU  99 / 2 */
-    }
+    if((range >= 3) && (magic_set.movement_animations != ST_FALSE)) { travel_percent_step = 33;  /* DEDU  99 / 3 */ }
+    else { travel_percent_step = 49;  /* DEDU  99 / 2 */ }
+    /* CLAUDE */  /* yes: the missile loop below runs travel_percent_elapsed from 0 while < 100 -- 33 gives 3 flight frames (99%) plus the impact frame, 49 gives 2 (98%) plus the impact frame; travel_percent is capped at 100 */
     if(magic_set.sound_effects == ST_TRUE)
     {
         Play_Sound(sound_silent_seg);
@@ -11875,7 +9519,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             if(magic_set.sound_effects == ST_TRUE)
             {
                 // SOUNDFX.LBX, 015  "CATAPLT3"  "Attack, Catapult"
-                sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Catapult, World_Data);
+                sound_buffer = Far_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Catapult, World_Data);
             }
         } break;
         case rat_Cannon:
@@ -11884,7 +9528,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             if(magic_set.sound_effects == ST_TRUE)
             {
                 // SOUNDFX.LBX, 016  "EXPLODE "  "Attack, Cannon"
-                sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Cannon, World_Data);
+                sound_buffer = Far_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Cannon, World_Data);
             }
         } break;
         case rat_Bow:
@@ -11893,7 +9537,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             if(magic_set.sound_effects == ST_TRUE)
             {
                 // SOUNDFX.LBX, 017  "BOW5 VOC"  "Attack, Bows"
-                sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Bows, World_Data);
+                sound_buffer = Far_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Bows, World_Data);
             }
         } break;
         case rat_Sling:
@@ -11902,7 +9546,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             if(magic_set.sound_effects == ST_TRUE)
             {
                 // SOUNDFX.LBX, 018  "SLING VO"  "Attack, Slings"
-                sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Slings, World_Data);
+                sound_buffer = Far_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Slings, World_Data);
             }
         } break;
         case rat_Lightning:
@@ -11911,7 +9555,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             if(magic_set.sound_effects == ST_TRUE)
             {
                 // SOUNDFX.LBX, 019  "LITBOLT3"  "Attack, Lightning"
-                sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Lightning, World_Data);
+                sound_buffer = Far_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Lightning, World_Data);
             }
         } break;
         case rat_Fireball:
@@ -11920,7 +9564,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             if(magic_set.sound_effects == ST_TRUE)
             {
                 // SOUNDFX.LBX, 020  "FIREBAL4"  "Attack, Fire"
-                sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Fire, World_Data);
+                sound_buffer = Far_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Fire, World_Data);
             }
         } break;
         case rat_Sorcery:
@@ -11929,7 +9573,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             if(magic_set.sound_effects == ST_TRUE)
             {
                 // SOUNDFX.LBX, 021  "ILUZUN4 "  "Attack, Illusion"
-                sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Illusion, World_Data);
+                sound_buffer = Far_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Illusion, World_Data);
             }
         } break;
         case rat_Deathbolt:
@@ -11938,7 +9582,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             if(magic_set.sound_effects == ST_TRUE)
             {
                 // SOUNDFX.LBX, 022  "ZAP4 VOC"  "Attack, Death"
-                sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Death, World_Data);
+                sound_buffer = Far_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Death, World_Data);
             }
         } break;
         case rat_Icebolt:
@@ -11947,7 +9591,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             if(magic_set.sound_effects == ST_TRUE)
             {
                 // SOUNDFX.LBX, 023  "ICESTRM3"  "Attack, Ice"
-                sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Ice, World_Data);
+                sound_buffer = Far_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Ice, World_Data);
             }
         } break;
         case rat_Pr_Shaman:
@@ -11956,7 +9600,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             if(magic_set.sound_effects == ST_TRUE)
             {
                 // SOUNDFX.LBX, 024  "HOLYATK2"  "Attack, Holy"
-                sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Holy, World_Data);
+                sound_buffer = Far_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Holy, World_Data);
             }
         } break;
         case rat_Drow:
@@ -11965,7 +9609,7 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             if(magic_set.sound_effects == ST_TRUE)
             {
                 // SOUNDFX.LBX, 025  "ZAP1 VOC"  "Attack, Dark Elf"
-                sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Drow, World_Data);
+                sound_buffer = Far_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Drow, World_Data);
             }
         } break;
         case rat_Sprite:
@@ -11975,14 +9619,11 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
             if(magic_set.sound_effects == ST_TRUE)
             {
                 // SOUNDFX.LBX, 026  "SPRITE V"  "Attack, Sprite"
-                sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Sprite, World_Data);
+                sound_buffer = Far_Reload_Next(soundfx_lbx_file__ovr113, SFX_ATK_Sprite, World_Data);
             }
         } break;
     }
-    if(magic_set.sound_effects == ST_FALSE)
-    {
-        sound_buffer = (SAMB_ptr)ST_UNDEFINED;
-    }
+    if(magic_set.sound_effects == ST_FALSE) { sound_buffer = (SAMB_ptr)ST_UNDEFINED; }
     if(defender_battle_unit_idx != 99)
     {
         Make_Missiles(battle_units[attacker_battle_unit_idx].figure_cnt, battle_units[defender_battle_unit_idx].figure_cnt, battle_units[attacker_battle_unit_idx].cgx, battle_units[attacker_battle_unit_idx].cgy, battle_units[defender_battle_unit_idx].cgx, battle_units[defender_battle_unit_idx].cgy, missile_type);
@@ -11993,48 +9634,33 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
     }
     projectile_anim_frame = 0;
     niu_projectile_anim_frame_2 = 0;
-    if(sound_buffer != (SAMB_ptr)ST_UNDEFINED)
-    {
-        Play_Sound(sound_buffer);
-    }
+    if(sound_buffer != (SAMB_ptr)ST_UNDEFINED) { Play_Sound(sound_buffer); }
     for(travel_percent_elapsed = 0; travel_percent_elapsed < 100; travel_percent_elapsed += travel_percent_step)
     {
         if((travel_percent_elapsed + travel_percent_step) > 99)
         {
             projectile_anim_frame = 4;
             niu_projectile_anim_frame_2 = 4;
-            if(defender_battle_unit_idx != 99)
-            {
-                Set_Gibs(defender_battle_unit_idx, target_damage_sum);
-            }
+            if(defender_battle_unit_idx != 99) { Set_Gibs(defender_battle_unit_idx, target_damage_sum); }
         }
         else
         {
             projectile_anim_frame = ((projectile_anim_frame + 1) % 3);  // ; used with entity drawing type 3, steps 0 to 2
             niu_projectile_anim_frame_2 = ((niu_projectile_anim_frame_2 + 1) % 3);
         }
-        /* HACK  pacing */ Mark_Time();  /* asm has no Mark_Time/Release_Time here - the OG's speed came from a slow Combat_Screen_Draw; 2 ticks per frame matches Melee_Animation's OG pacing */
-        Combat_Screen_Draw();
-        PageFlip_FX();
+        /* HACK  pacing */ Mark_Time();  /* asm has no Mark_Time/Release_Time here - the OG's speed came from a slow Draw_Main_Combat_Screen; 2 ticks per frame matches Melee_Attack_Anim's OG pacing */
+        Draw_Main_Combat_Screen();
+        Toggle_Pages_Effect();
         /* HACK  pacing */ Release_Time(2);
         for(itr_msl = 0; itr_msl < m_missile_count; itr_msl++)
         {
             _missiles[itr_msl].travel_percent += travel_percent_step;
-            if(_missiles[itr_msl].travel_percent > 100)
-            {
-                _missiles[itr_msl].travel_percent = 100;
-            }
+            if(_missiles[itr_msl].travel_percent > 100) { _missiles[itr_msl].travel_percent = 100; }
         }
     }
     m_missile_count = 0;
-    if(defender_battle_unit_idx != 99)
-    {
-        Clear_Gibs(defender_battle_unit_idx);
-    }
-    if(magic_set.sound_effects == ST_TRUE)
-    {
-        Release_Block(World_Data);
-    }
+    if(defender_battle_unit_idx != 99) { Clear_Gibs(defender_battle_unit_idx); }
+    if(magic_set.sound_effects == ST_TRUE) { Release_Block(World_Data); }
 }
 
 
@@ -12064,19 +9690,13 @@ void Ranged_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_
  * @note Sound playback and resource block marking/release occur only when
  *       `magic_set.sound_effects == ST_TRUE`.
  */
-void Melee_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t attacker_damage, int16_t defender_damage, int16_t cgx, int16_t cgy)
+void Melee_Attack_Anim(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t attacker_damage, int16_t defender_damage, int16_t cgx, int16_t cgy)
 {
     SAMB_ptr sound_data = 0;
     int16_t anim_frame_count = 0;
     int16_t itr_anim_frame = 0;
-    if(magic_set.movement_animations == ST_TRUE)
-    {
-        anim_frame_count = 5;
-    }
-    else
-    {
-        anim_frame_count = 1;
-    }
+    if(magic_set.movement_animations == ST_TRUE) { anim_frame_count = 5; }
+    else { anim_frame_count = 1; }
     Set_Gibs(attacker_battle_unit_idx, attacker_damage);
     if(defender_battle_unit_idx == 99)
     {
@@ -12104,8 +9724,8 @@ void Melee_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_u
     {
         Mark_Time();
         Set_Page_Off();
-        Combat_Screen_Draw();
-        PageFlip_FX();
+        Draw_Main_Combat_Screen();
+        Toggle_Pages_Effect();
         Release_Time(2);
     }
     Clear_Gibs(attacker_battle_unit_idx);
@@ -12115,15 +9735,12 @@ void Melee_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_u
         battle_units[defender_battle_unit_idx].Melee_Anim = 0;
     }
     battle_units[attacker_battle_unit_idx].Melee_Anim = 0;
-    if(magic_set.sound_effects == ST_TRUE)
-    {
-        Release_Block(World_Data);
-    }
+    if(magic_set.sound_effects == ST_TRUE) { Release_Block(World_Data); }
 }
 
 
 // WZD o113p06
-void Compute_Battle_Unit_Damage_From_Spell(uint16_t spell_idx, uint16_t battle_unit_idx, int16_t damage_types[], int16_t attack_strength_override)
+void Calc_Spell_Damage(uint16_t spell_idx, uint16_t battle_unit_idx, int16_t damage_types[], int16_t attack_strength_override)
 {
     uint32_t enchantments = 0;
     int16_t damage_total = 0;
@@ -12160,27 +9777,15 @@ void Compute_Battle_Unit_Damage_From_Spell(uint16_t spell_idx, uint16_t battle_u
     {
         return;
     }
-    if((battle_units[battle_unit_idx].Attribs_1 & USA_IMMUNITY_MAGIC) != 0)
-    {
-        return;
-    }
+    if((battle_units[battle_unit_idx].Attribs_1 & USA_IMMUNITY_MAGIC) != 0) { return; }
     front_figure_damage = battle_units[battle_unit_idx].front_figure_damage;
     attack_attributes = spell_data_table[spell_idx].attributes;
     defender_toblock = battle_units[battle_unit_idx].toblock;
-    if(attack_attributes & Att_EldrWeap)
-    {
-        defender_toblock--;
-    }
+    if(attack_attributes & Att_EldrWeap) { defender_toblock--; }
     attack_immunities = spell_data_table[spell_idx].immunities;
-    if(attack_strength_override > 0)
-    {
-        attack_strength = attack_strength_override;
-    }
-    else
-    {
-        attack_strength = spell_data_table[spell_idx].strength;
-    }
-    defense_special = Battle_Unit_Defense_Special(battle_unit_idx, rat_Nat_Bolt, attack_immunities, attack_attributes, spell_data_table[spell_idx].magic_realm);
+    if(attack_strength_override > 0) { attack_strength = attack_strength_override; }
+    else { attack_strength = spell_data_table[spell_idx].strength; }
+    defense_special = Combat_Unit_Defense_Special(battle_unit_idx, rat_Nat_Bolt, attack_immunities, attack_attributes, spell_data_table[spell_idx].magic_realm);
     if(attack_attributes & Att_AREAFLAG)
     {
         attack_count = battle_units[battle_unit_idx].figure_cnt;
@@ -12194,10 +9799,7 @@ void Compute_Battle_Unit_Damage_From_Spell(uint16_t spell_idx, uint16_t battle_u
     {
         attack_count = 1;
     }
-    if(battle_units[battle_unit_idx].combat_effects & bue_Black_Sleep)
-    {
-        attack_attributes |= Att_DoomDmg;
-    }
+    if(battle_units[battle_unit_idx].combat_effects & bue_Black_Sleep) { attack_attributes |= Att_DoomDmg; }
     /*
         BEGIN:  Attacks
     */
@@ -12213,17 +9815,10 @@ void Compute_Battle_Unit_Damage_From_Spell(uint16_t spell_idx, uint16_t battle_u
             defense_roll = Combat_Roll_Damage_Blocked(defense_special, defender_toblock);
             damage += attack_roll;
             damage -= defense_roll;
-            if((enchantments & UE_INVULNERABILITY) != 0)
-            {
-                damage -= 2;
-            }
+            if((enchantments & UE_INVULNERABILITY) != 0) { damage -= 2; }
             SETMIN(damage, 0);
         }
-        if(
-            (itr == 0)
-            &&
-            (front_figure_damage >= 0)
-        )
+        if((itr == 0) && (front_figure_damage >= 0))
         {
             damage += front_figure_damage;
             front_figure_damage = 0;
@@ -12259,10 +9854,7 @@ void Compute_Battle_Unit_Damage_From_Spell(uint16_t spell_idx, uint16_t battle_u
                 {
                     defense_roll = Combat_Roll_Damage_Blocked(defense_special, defender_toblock);
                     damage -= defense_roll;
-                    if((enchantments & UE_INVULNERABILITY) != 0)
-                    {
-                        damage -= 2;
-                    }
+                    if((enchantments & UE_INVULNERABILITY) != 0) { damage -= 2; }
                 }
             } 
             SETMIN(damage, 0);
@@ -12270,25 +9862,19 @@ void Compute_Battle_Unit_Damage_From_Spell(uint16_t spell_idx, uint16_t battle_u
         damage_total += (damage + (figures_lost * battle_units[battle_unit_idx].hits));
         damage = 0;
         figures_lost = 0;
-        if(attack_attributes & Att_WarpLghtn)
-        {
-            attack_strength--;
-        }
+        if(attack_attributes & Att_WarpLghtn) { attack_strength--; }
     }
     /*
         END:  Attacks
     */
     damage_total -= battle_units[battle_unit_idx].front_figure_damage;
-    if(damage_total < 0)
-    {
-        damage_total = 0;
-    }
+    if(damage_total < 0) { damage_total = 0; }
     damage_types[0] = damage_total;
 }
 
 
 // WZD o113p07
-void Battle_Unit_Commit_Damage(int16_t battle_unit_idx, int16_t damage_types[])
+void Apply_Damage_To_Combat_Unit(int16_t battle_unit_idx, int16_t damage_types[])
 {
     int16_t figures_killed = 0;
     int16_t damage_total = 0;
@@ -12298,33 +9884,18 @@ void Battle_Unit_Commit_Damage(int16_t battle_unit_idx, int16_t damage_types[])
     {
         damage_total += damage_types[itr];
     }
-    if(damage_total <= 0)
-    {
-        return;
-    }
-    if(battle_units[battle_unit_idx].status != bus_Active)
-    {
-        return;
-    }
+    if(damage_total <= 0) { return; }
+    if(battle_units[battle_unit_idx].status != bus_Active) { return; }
     for(itr = 0; itr < 3; itr++)
     {
-        if((battle_units[battle_unit_idx].damage[itr] + damage_types[itr]) <= 200)
-        {
-            battle_units[battle_unit_idx].damage[itr] += damage_types[itr];
-        }
-        else
-        {
-            battle_units[battle_unit_idx].damage[itr] = 200;
-        }
+        if((battle_units[battle_unit_idx].damage[itr] + damage_types[itr]) <= 200) { battle_units[battle_unit_idx].damage[itr] += damage_types[itr]; }
+        else { battle_units[battle_unit_idx].damage[itr] = 200; }
     }
     damage_total += battle_units[battle_unit_idx].front_figure_damage;
     if(damage_total > 0)
     {
         figures_killed = (damage_total / battle_units[battle_unit_idx].hits);
-        if(battle_units[battle_unit_idx].figure_cnt < figures_killed)
-        {
-            figures_killed = battle_units[battle_unit_idx].figure_cnt;
-        }
+        if(battle_units[battle_unit_idx].figure_cnt < figures_killed) { figures_killed = battle_units[battle_unit_idx].figure_cnt; }
         battle_units[battle_unit_idx].figure_cnt -= figures_killed;
         battle_units[battle_unit_idx].front_figure_damage = (damage_total % battle_units[battle_unit_idx].hits);
     }
@@ -12335,9 +9906,9 @@ void Battle_Unit_Commit_Damage(int16_t battle_unit_idx, int16_t damage_types[])
     if(battle_units[battle_unit_idx].figure_cnt <= 0)
     {
         battle_units[battle_unit_idx].figure_cnt = 0;
-        /* OGBUG  Eliminated_Opponent() is called before this unit's status is changed below (bus_Gone / bus_Drained / bus_Dead) and counts bus_Active units, so the dying unit is still counted: when it was its side's last unit _combat_winner stays ST_UNDEFINED and Auto_Do_Combat_Turn() does not break out of its unit loops (it tests _combat_winner != ST_UNDEFINED) */
-        _combat_winner = Eliminated_Opponent();
-        if(Battle_Unit_Is_Summoned_Creature(battle_unit_idx) == ST_TRUE)
+        /* OGBUG  Check_For_Elimination() is called before this unit's status is changed below (bus_Gone / bus_Drained / bus_Dead) and counts bus_Active units, so the dying unit is still counted: when it was its side's last unit _combat_winner stays ST_UNDEFINED and Do_Auto_Combat_Turn() does not break out of its unit loops (it tests _combat_winner != ST_UNDEFINED) */
+        _combat_winner = Check_For_Elimination();
+        if(Combat_Unit_Is_Summoned_Creature(battle_unit_idx) == ST_TRUE)
         {
             _UNITS[battle_units[battle_unit_idx].unit_idx].wp = 9;  // dead combat summon  (or, just anything that can not be revived?)
         }
@@ -12357,22 +9928,14 @@ void Battle_Unit_Commit_Damage(int16_t battle_unit_idx, int16_t damage_types[])
                 (battle_units[battle_unit_idx].damage[1] >= battle_units[battle_unit_idx].damage[0])
             )
             {
-                // if(_UNITS[battle_units[battle_unit_idx].unit_idx].wp != 9)
-                // {
-                //     battle_units[battle_unit_idx].status = bus_Drained;
-                // }
-                // else
-                // {
-                //     battle_units[battle_unit_idx].status = bus_Dead;
-                // }
-                /* CLAUDE */  /* REBUG */  if(_UNITS[battle_units[battle_unit_idx].unit_idx].wp == 9)
-                /* CLAUDE */  {
-                /* CLAUDE */      battle_units[battle_unit_idx].status = bus_Gone;
-                /* CLAUDE */  }
-                /* CLAUDE */  else
-                /* CLAUDE */  {
-                /* CLAUDE */      battle_units[battle_unit_idx].status = bus_Drained;
-                /* CLAUDE */  }
+                if(_UNITS[battle_units[battle_unit_idx].unit_idx].wp == 9)
+                {
+                    battle_units[battle_unit_idx].status = bus_Gone;
+                }
+                else
+                {
+                    battle_units[battle_unit_idx].status = bus_Drained;
+                }
             }
             else
             {
@@ -12392,7 +9955,7 @@ void Battle_Unit_Commit_Damage(int16_t battle_unit_idx, int16_t damage_types[])
 
 
 // WZD o113p08
-int16_t Check_Attack_Ranged(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx)
+int16_t Ranged_Attack_Check(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx)
 {
     int16_t result = 0;
     uint32_t defender_enchantments = 0;
@@ -12400,21 +9963,13 @@ int16_t Check_Attack_Ranged(int16_t attacker_battle_unit_idx, int16_t defender_b
     defender_enchantments = (battle_units[defender_battle_unit_idx].enchantments | battle_units[defender_battle_unit_idx].item_enchantments | _UNITS[battle_units[defender_battle_unit_idx].unit_idx].enchantments);
     attacker_enchantments = (battle_units[attacker_battle_unit_idx].enchantments | battle_units[attacker_battle_unit_idx].item_enchantments | _UNITS[battle_units[attacker_battle_unit_idx].unit_idx].enchantments);
     result = 0;
-    if(
-        ((attacker_enchantments & UE_TRUE_SIGHT) != 0)
-        ||
-        ((battle_units[attacker_battle_unit_idx].Attribs_1 & USA_IMMUNITY_ILLUSION) != 0)
-    )
+    if(((attacker_enchantments & UE_TRUE_SIGHT) != 0) || ((battle_units[attacker_battle_unit_idx].Attribs_1 & USA_IMMUNITY_ILLUSION) != 0))
     {
         result = 0;
     }
     else
     {
-         if(
-            ((defender_enchantments & UE_INVISIBILITY) != 0)
-            ||
-            ((battle_units[defender_battle_unit_idx].Abilities & UA_INVISIBILITY) != 0)
-        )
+         if(((defender_enchantments & UE_INVISIBILITY) != 0) || ((battle_units[defender_battle_unit_idx].Abilities & UA_INVISIBILITY) != 0))
         {
             result = 1;
         }
@@ -12424,12 +9979,9 @@ int16_t Check_Attack_Ranged(int16_t attacker_battle_unit_idx, int16_t defender_b
         /* OGBUG  only the True Sight enchantment exempts the shooter from Wall of Darkness; the invisibility test above also accepts the innate Illusions Immunity ability (Attribs_1 & USA_IMMUNITY_ILLUSION), this one does not, so an illusion-immune unit outside the city cannot shoot a unit inside it (result 2) */
         if((attacker_enchantments & UE_TRUE_SIGHT) == 0)
         {
-            if(Battle_Unit_Is_Within_City(defender_battle_unit_idx) == ST_TRUE)
+            if(Combat_Unit_Is_Within_City(defender_battle_unit_idx) == ST_TRUE)
             {
-                if(Battle_Unit_Is_Within_City(attacker_battle_unit_idx) == ST_FALSE)
-                {
-                    result = 2;
-                }
+                if(Combat_Unit_Is_Within_City(attacker_battle_unit_idx) == ST_FALSE) { result = 2; }
             }
         }
     }
@@ -12438,7 +9990,7 @@ int16_t Check_Attack_Ranged(int16_t attacker_battle_unit_idx, int16_t defender_b
 
 
 // WZD o113p09
-void Deploy_Battle_Units(int16_t player_idx)
+void Deploy_Combat_Units(int16_t player_idx)
 {
     int16_t starting_cgy[12] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t starting_cgx[12] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -12452,7 +10004,7 @@ void Deploy_Battle_Units(int16_t player_idx)
     int16_t melee_battle_unit_count = 0;
     int16_t itr = 0;
     int16_t ctr = 0;
-    Undeployable_Battle_Units_On_Water(player_idx);
+    N_Undeployable_Combat_Units(player_idx);
     if(player_idx == _combat_defender_player)
     {
         starting_cgx[ 0] = DEPLOY_DFNDR_ROW1;
@@ -12501,7 +10053,7 @@ void Deploy_Battle_Units(int16_t player_idx)
     {
         if(battle_units[itr].controller_idx == player_idx)
         {
-            if(Battle_Unit_Has_Ranged_Attack(itr) != ST_FALSE)
+            if(Combat_Unit_Has_Ranged_Attack(itr) != ST_FALSE)
             {
                 ranged_battle_unit_idxs[ranged_battle_unit_count] = itr;
                 ranged_battle_unit_count++;
@@ -12536,7 +10088,7 @@ void Deploy_Battle_Units(int16_t player_idx)
             {
                 melee_battle_unit_idxs[melee_battle_unit_count] = ranged_battle_unit_idxs[highest_melee_ranged_slot];
                 melee_battle_unit_count++;
-                Clear_Structure(highest_melee_ranged_slot, (uint8_t *)&ranged_battle_unit_idxs, 2, ranged_battle_unit_count);
+                Delete_Structure_Near(highest_melee_ranged_slot, (uint8_t *)&ranged_battle_unit_idxs, 2, ranged_battle_unit_count);
                 ranged_battle_unit_count--;
             }
         }
@@ -12560,14 +10112,7 @@ void Deploy_Battle_Units(int16_t player_idx)
                 ctr++;
             }
             /* OGBUG  slot 9 is (DEPLOY_DFNDR_ROW3, DEPLOY_COL2) = (6, 11), the central structure square; it is skipped for every battlefield but CS_City, so also for an open field (CS_None), where Set_Movement_Cost_Maps() leaves that square open - the defender loses a usable deployment square */
-            if(
-                (battlefield->center_square_structure != CS_City)
-                &&
-                (ctr == 9)
-            )
-            {
-                ctr++;
-            }
+            if((battlefield->center_square_structure != CS_City) && (ctr == 9)) { ctr++; }
         }
         battle_units[melee_battle_unit_idxs[itr]].cgx = starting_cgx[ctr];
         battle_units[melee_battle_unit_idxs[itr]].cgy = starting_cgy[ctr];
@@ -12591,14 +10136,7 @@ void Deploy_Battle_Units(int16_t player_idx)
                 ctr++;
             }
             /* OGBUG  same slot 9 skip as above: an open-field (CS_None) defender loses the central square (6, 11) */
-            if(
-                (battlefield->center_square_structure != CS_City)
-                &&
-                (ctr == 9)
-            )
-            {
-                ctr++;
-            }
+            if((battlefield->center_square_structure != CS_City) && (ctr == 9)) { ctr++; }
         }
         battle_units[ranged_battle_unit_idxs[itr]].cgx = starting_cgx[ctr];
         battle_units[ranged_battle_unit_idxs[itr]].cgy = starting_cgy[ctr];
@@ -12649,104 +10187,54 @@ void Summon_Demon(int16_t caster_idx)
     /*
         Create_Unit(unit_type, owner_idx, wx, wy, wp, R_Param)
             wx, wy  =    0  no world position; the demon exists only on the battlefield
-            wp      =    9  the "in combat" marker; Prepare_Battle_Unit_Summons tests _UNITS[].wp == 9 to find a recyclable slot once all 36 battle unit slots are full
+            wp      =    9  the "in combat" marker; Prepare_Combat_Unit_Summons tests _UNITS[].wp == 9 to find a recyclable slot once all 36 battle unit slots are full
             R_Param = 2000  bypasses both unit-count caps in Create_Unit() -- >950 for non-human owners, and >980 for anyone
     */
-    /* OGBUG  no limit checks: the demon is created without testing the side's unit count or whether the battle unit slots are full, and Prepare_Battle_Unit_Summons() is then called with (_units - 1) regardless */
+    /* OGBUG  no limit checks: the demon is created without testing the side's unit count or whether the battle unit slots are full, and Prepare_Combat_Unit_Summons() is then called with (_units - 1) regardless */
     Create_Unit(ut_Demon, battle_units[caster_idx].controller_idx, 0, 0, 9, 2000);
     /* OGBUG: will enter an infinite loop if all 9 squares that the unit's side can summon to are occupied */
     do {
-        if(battle_units[caster_idx].controller_idx == _combat_attacker_player)
-        {
-            cgx = (14 - Random(3));
-        }
-        else
-        {
-            cgx = (7 + Random(3));
-        }
+        if(battle_units[caster_idx].controller_idx == _combat_attacker_player) { cgx = (14 - Random(3)); }
+        else { cgx = (7 + Random(3)); }
         cgy = (8 + Random(3));
     } while(g_combat_grid_action_map[cgy][cgx] >= 0);
-    Prepare_Battle_Unit_Summons(battle_units[caster_idx].controller_idx, (_units - 1), cgx, cgy);
-    Battle_Unit_Summon_Animation((_combat_total_unit_count - 1), cgx, cgy, spl_NONE, caster_idx);
+    Prepare_Combat_Unit_Summons(battle_units[caster_idx].controller_idx, (_units - 1), cgx, cgy);
+    Combat_Unit_Summon_Animation((_combat_total_unit_count - 1), cgx, cgy, spl_NONE, caster_idx);
 }
 
 
 // WZD o113p11
-int16_t Check_Attack_Melee_City_Wall(int16_t src_battle_unit_idx, int16_t dst_battle_unit_idx)
+int16_t Melee_Wall_Check(int16_t src_battle_unit_idx, int16_t dst_battle_unit_idx)
 {
-    // if(battlefield->walled != 1)
-    // {
-    //     return ST_TRUE;
-    // }
-    // /* OGBUG: Teleporting and merging units can attack through walls according to the code below */
-    // if((battle_units[src_battle_unit_idx].Move_Flags & MV_FLYING) != 0)
-    // {
-    //     return ST_TRUE;
-    // }
-    // if((battle_units[src_battle_unit_idx].Move_Flags & MV_TELEPORT) != 0)
-    // {
-    //     return ST_TRUE;
-    // }
-    // if((battle_units[src_battle_unit_idx].Move_Flags & MV_MERGING) != 0)
-    // {
-    //     return ST_TRUE;
-    // }
-    // if((battle_units[src_battle_unit_idx].Abilities & UA_NONCORPOREAL) != 0)
-    // {
-    //     return ST_TRUE;
-    // }
-    // /* If the target is not inside the city, walls do not apply */
-    // if(Battle_Unit_Is_Within_City(dst_battle_unit_idx) != 1)
-    // {
-    //     return ST_TRUE;
-    // }
-    // /* If the attacker is already inside the city, walls do not apply */
-    // if(Battle_Unit_Is_Within_City(src_battle_unit_idx) != 0)
-    // {
-    //     return ST_TRUE;
-    // }
-    // /* Check for the city gate at (8, 12) */
-    // if(battle_units[dst_battle_unit_idx].cgx == CGX_GATE && battle_units[dst_battle_unit_idx].cgy == CGY_GATE)
-    // {
-    //     return ST_TRUE;
-    // }
-    // /* Check if the specific cell occupied by the target contains a city wall section */
-    // if(Combat_Grid_Cell_Has_City_Wall(battle_units[dst_battle_unit_idx].cgx, battle_units[dst_battle_unit_idx].cgy) != 1)
-    // {
-    //     return ST_TRUE;
-    // }
-    // /* Cannot attack through the wall */
-    // return ST_FALSE;
-    /* CLAUDE */  /* REBUG */  /* one condition with a single return ST_TRUE tail, as in the asm (every test jumps to the one mov ax, e_ST_TRUE) */
     /* OGBUG: Teleporting and merging units can attack through walls according to the code below */
     /* OGBUG  only City Walls (battlefield->walled) are tested, never Flying Fortress: melee from outside onto a city edge square of a Flying Fortress city without City Walls is allowed */
-    /* CLAUDE */  if(
-    /* CLAUDE */      (battlefield->walled == ST_TRUE)
-    /* CLAUDE */      &&
-    /* CLAUDE */      ((battle_units[src_battle_unit_idx].Move_Flags & MV_FLYING) == 0)
-    /* CLAUDE */      &&
-    /* CLAUDE */      ((battle_units[src_battle_unit_idx].Move_Flags & MV_TELEPORT) == 0)
-    /* CLAUDE */      &&
-    /* CLAUDE */      ((battle_units[src_battle_unit_idx].Move_Flags & MV_MERGING) == 0)
-    /* CLAUDE */      &&
-    /* CLAUDE */      ((battle_units[src_battle_unit_idx].Abilities & UA_NONCORPOREAL) == 0)
-    /* CLAUDE */      &&
-    /* CLAUDE */      (Battle_Unit_Is_Within_City(dst_battle_unit_idx) == ST_TRUE)
-    /* CLAUDE */      &&
-    /* CLAUDE */      (Battle_Unit_Is_Within_City(src_battle_unit_idx) == ST_FALSE)
-    /* CLAUDE */      &&
-    /* CLAUDE */      (
-    /* CLAUDE */          (battle_units[dst_battle_unit_idx].cgx != CGX_GATE)
-    /* CLAUDE */          ||
-    /* CLAUDE */          (battle_units[dst_battle_unit_idx].cgy != CGY_GATE)
-    /* CLAUDE */      )
-    /* CLAUDE */      &&
-    /* CLAUDE */      (Combat_Grid_Cell_Has_City_Wall(battle_units[dst_battle_unit_idx].cgx, battle_units[dst_battle_unit_idx].cgy) == ST_TRUE)
-    /* CLAUDE */  )
-    /* CLAUDE */  {
-    /* CLAUDE */      return ST_FALSE;
-    /* CLAUDE */  }
-    /* CLAUDE */  return ST_TRUE;
+    if(
+        (battlefield->walled == ST_TRUE)
+        &&
+        ((battle_units[src_battle_unit_idx].Move_Flags & MV_FLYING) == 0)
+        &&
+        ((battle_units[src_battle_unit_idx].Move_Flags & MV_TELEPORT) == 0)
+        &&
+        ((battle_units[src_battle_unit_idx].Move_Flags & MV_MERGING) == 0)
+        &&
+        ((battle_units[src_battle_unit_idx].Abilities & UA_NONCORPOREAL) == 0)
+        &&
+        (Combat_Unit_Is_Within_City(dst_battle_unit_idx) == ST_TRUE)
+        &&
+        (Combat_Unit_Is_Within_City(src_battle_unit_idx) == ST_FALSE)
+        &&
+        (
+            (battle_units[dst_battle_unit_idx].cgx != CGX_GATE)
+            ||
+            (battle_units[dst_battle_unit_idx].cgy != CGY_GATE)
+        )
+        &&
+        (Combat_Grid_Cell_Has_City_Wall(battle_units[dst_battle_unit_idx].cgx, battle_units[dst_battle_unit_idx].cgy) == ST_TRUE)
+    )
+    {
+        return ST_FALSE;
+    }
+    return ST_TRUE;
 }
 
 
@@ -12759,17 +10247,11 @@ void Apply_Mana_Leak(void)
     if(combat_enchantments[MANA_LEAK_ATTKR] > 0)
     {
             player_idx = _combat_defender_player;
-            if(combat_enchantments[MANA_LEAK_DFNDR] > 0)
-            {
-                player_idx = 666;
-            }
+            if(combat_enchantments[MANA_LEAK_DFNDR] > 0) { player_idx = 666; }
     }
     else
     {
-        if(combat_enchantments[MANA_LEAK_DFNDR] > 0)
-        {
-            player_idx = _combat_attacker_player;
-        }
+        if(combat_enchantments[MANA_LEAK_DFNDR] > 0) { player_idx = _combat_attacker_player; }
     }
     if(player_idx >= HUMAN_PLAYER_IDX)
     {
@@ -12785,25 +10267,12 @@ void Apply_Mana_Leak(void)
                 )
             )
             {
-                if(battle_units[battle_unit_idx].mana < 5)
-                {
-                    battle_units[battle_unit_idx].mana = 0;
-                }
-                else
-                {
-                    battle_units[battle_unit_idx].mana -= 5;
-                }
+                if(battle_units[battle_unit_idx].mana < 5) { battle_units[battle_unit_idx].mana = 0; }
+                else { battle_units[battle_unit_idx].mana -= 5; }
                 if((battle_units[battle_unit_idx].ranged_type / 10) == rag_Magic)
                 {
-                    if(battle_units[battle_unit_idx].ammo > 0)
-                    {
-                        battle_units[battle_unit_idx].ammo -= 1;
-                    }
-                    if(
-                        (battle_units[battle_unit_idx].ammo == 0)
-                        &&
-                        (battle_units[battle_unit_idx].mana < 3)
-                    )
+                    if(battle_units[battle_unit_idx].ammo > 0) { battle_units[battle_unit_idx].ammo -= 1; }
+                    if((battle_units[battle_unit_idx].ammo == 0) && (battle_units[battle_unit_idx].mana < 3))
                     {
                         battle_units[battle_unit_idx].ranged_type = rat_UNDEF;
                         battle_units[battle_unit_idx].ranged = 0;
@@ -12815,10 +10284,7 @@ void Apply_Mana_Leak(void)
     if(player_idx < _num_players)
     {
         _players[player_idx].mana_reserve -= 5;
-        if(_players[player_idx].mana_reserve < 0)
-        {
-            _players[player_idx].mana_reserve = 0;
-        }
+        if(_players[player_idx].mana_reserve < 0) { _players[player_idx].mana_reserve = 0; }
     }
     else  /* ¿ player_idx == 666 ? */
     {
@@ -12827,18 +10293,12 @@ void Apply_Mana_Leak(void)
             if(_combat_attacker_player < _num_players)
             {
                 _players[_combat_attacker_player].mana_reserve -= 5;
-                if(_players[_combat_attacker_player].mana_reserve < 0)
-                {
-                    _players[_combat_attacker_player].mana_reserve = 0;
-                }
+                if(_players[_combat_attacker_player].mana_reserve < 0) { _players[_combat_attacker_player].mana_reserve = 0; }
             }
             if(_combat_defender_player < _num_players)
             {
                 _players[_combat_defender_player].mana_reserve -= 5;
-                if(_players[_combat_defender_player].mana_reserve < 0)
-                {
-                    _players[_combat_defender_player].mana_reserve = 0;
-                }
+                if(_players[_combat_defender_player].mana_reserve < 0) { _players[_combat_defender_player].mana_reserve = 0; }
             }
         }
     }
@@ -12846,7 +10306,7 @@ void Apply_Mana_Leak(void)
 
 
 // WZD o113p13
-void Combat_Spell_Counter_Message_Box_Draw(void)
+void Draw_Spell_Counter_Message(void)
 {
     int16_t height = 0;
     int16_t width = 0;
@@ -12857,7 +10317,7 @@ void Combat_Spell_Counter_Message_Box_Draw(void)
     int16_t y1 = 0;
     colors[0] = 182;
     colors[1] = 177;
-    Set_Font_Colors_15(0, &colors[0]);
+    Set_Remap_Font_Style(0, &colors[0]);
     Set_Font_Style_Shadow_Down(1, 15, 0, 0);
     Set_Alias_Color(182);
     Set_Outline_Color(2);
@@ -12877,7 +10337,7 @@ void Combat_Spell_Counter_Message_Box_Draw(void)
 
 
 // WZD o113p14
-void Combat_Cast_Spell_Message(int16_t caster_idx, int16_t spell_idx)
+void Draw_Combat_Cast_Message(int16_t caster_idx, int16_t spell_idx)
 {
     char spell_name[LEN_SPELL_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t string_width = 0;
@@ -12915,7 +10375,7 @@ void Combat_Cast_Spell_Message(int16_t caster_idx, int16_t spell_idx)
     }
     if(spell_idx != spl_NONE)
     {
-        String_Copy_Far(spell_name, spell_data_table[spell_idx].name);
+        far_strcpy(spell_name, spell_data_table[spell_idx].name);
         stu_strcat(GUI_NearMsgString, spell_name);
     }
     else
@@ -12924,7 +10384,7 @@ void Combat_Cast_Spell_Message(int16_t caster_idx, int16_t spell_idx)
     }
     colors[0] = 182;
     colors[1] = 177;
-    Set_Font_Colors_15(0, &colors[0]);
+    Set_Remap_Font_Style(0, &colors[0]);
     Set_Font_Style_Shadow_Down(1, 15, 0, 0);
     Set_Alias_Color(182);
     Set_Outline_Color(2);
@@ -12943,7 +10403,7 @@ void Combat_Cast_Spell_Message(int16_t caster_idx, int16_t spell_idx)
 
 
 // WZD o113p15
-int16_t Battle_Unit_Pict_Open(void)
+int16_t Find_Open_Figure_Slot(void)
 {
     int16_t battle_unit_slots[MAX_BATTLE_UNIT_COUNT] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t battle_unit_slot_idx = 0;
@@ -12953,21 +10413,14 @@ int16_t Battle_Unit_Pict_Open(void)
     }
     for(battle_unit_slot_idx = 0; battle_unit_slot_idx < _combat_total_unit_count; battle_unit_slot_idx++)
     {
-        if(
-            (battle_units[battle_unit_slot_idx].bufpi > ST_UNDEFINED)
-            &&
-            (battle_units[battle_unit_slot_idx].status == bus_Active)
-        )
+        if((battle_units[battle_unit_slot_idx].bufpi > ST_UNDEFINED) && (battle_units[battle_unit_slot_idx].status == bus_Active))
         {
             battle_unit_slots[battle_units[battle_unit_slot_idx].bufpi] = ST_TRUE;
         }
     }
     for(battle_unit_slot_idx = 0; battle_unit_slot_idx < MAX_BATTLE_UNIT_COUNT; battle_unit_slot_idx++)
     {
-        if(battle_unit_slots[battle_unit_slot_idx] == ST_FALSE)
-        {
-            return battle_unit_slot_idx;
-        }
+        if(battle_unit_slots[battle_unit_slot_idx] == ST_FALSE) { return battle_unit_slot_idx; }
     }
     /* OGBUG: function is missing return value if no empty slot is found  SEE: Hero_Slot_Open() */
     /* HACK */  return ST_UNDEFINED;  // DNE in Dasm
@@ -12993,7 +10446,7 @@ int16_t Battle_Unit_Pict_Open(void)
  * @note Only units with status bus_Active are considered.
  * @note Confused units with confusion_state equal to 2 are counted for the opposite side.
  */
-int16_t Eliminated_Opponent(void)
+int16_t Check_For_Elimination(void)
 {
     int16_t attacker_count = 0;
     int16_t defender_count = 0;
@@ -13006,43 +10459,27 @@ int16_t Eliminated_Opponent(void)
         {
             if(battle_units[itr].controller_idx == _combat_attacker_player)
             {
-                // if(battle_units[itr].confusion_state != 2)
-                // {
-                //     attacker_count++;
-                // }
-                // else
-                // {
-                //     defender_count++;
-                // }
-                /* CLAUDE */  /* REBUG */  if(battle_units[itr].confusion_state == 2)
-                /* CLAUDE */  {
-                /* CLAUDE */      defender_count++;
-                /* CLAUDE */  }
-                /* CLAUDE */  else
-                /* CLAUDE */  {
-                /* CLAUDE */      attacker_count++;
-                /* CLAUDE */  }
+                if(battle_units[itr].confusion_state == 2)
+                {
+                    defender_count++;
+                }
+                else
+                {
+                    attacker_count++;
+                }
             }
             else
             {
                 if(battle_units[itr].controller_idx == _combat_defender_player)
                 {
-                    // if(battle_units[itr].confusion_state != 2)
-                    // {
-                    //     defender_count++;
-                    // }
-                    // else
-                    // {
-                    //     attacker_count++;
-                    // }
-                    /* CLAUDE */  /* REBUG */  if(battle_units[itr].confusion_state == 2)
-                    /* CLAUDE */  {
-                    /* CLAUDE */      attacker_count++;
-                    /* CLAUDE */  }
-                    /* CLAUDE */  else
-                    /* CLAUDE */  {
-                    /* CLAUDE */      defender_count++;
-                    /* CLAUDE */  }
+                    if(battle_units[itr].confusion_state == 2)
+                    {
+                        attacker_count++;
+                    }
+                    else
+                    {
+                        defender_count++;
+                    }
                 }
             }
         }
@@ -13069,10 +10506,7 @@ int16_t Combat_Roll_Damage_Dealt(int16_t attack_strength, int16_t to_hit)
     while(total_rolls < attack_strength)
     {
         die_roll = Random(10);
-        if((8 - to_hit) <= die_roll || die_roll == 10)
-        {
-            success_count++;
-        }
+        if((8 - to_hit) <= die_roll || die_roll == 10) { success_count++; }
         total_rolls++;
     }
     return success_count;
@@ -13090,10 +10524,7 @@ int16_t Combat_Roll_Damage_Blocked(int16_t defense, int16_t to_block)
     while(total_rolls < defense)
     {
         die_roll = Random(10);
-        if(die_roll >= (8 - to_block))
-        {
-            success_count++;
-        }
+        if(die_roll >= (8 - to_block)) { success_count++; }
         total_rolls++;
     }
     return success_count;
@@ -13107,14 +10538,8 @@ int16_t Combat_Resistance_Check(struct s_BATTLE_UNIT battle_unit, int16_t resist
     int16_t fail;  // DNE in Dasm
     resistance = (Combat_Effective_Resistance(battle_unit, magic_realm) + resistance_modifier);
     chance = Random(10);  // 10 as in a 10% chance out of 100%  (min:1,max:10)
-    if(chance > resistance)
-    {
-        fail = (chance - resistance);
-    }
-    else
-    {
-        fail = 0;
-    }
+    if(chance > resistance) { fail = (chance - resistance); }
+    else { fail = 0; }
     return fail;
 }
 
@@ -13156,170 +10581,75 @@ int16_t Combat_Effective_Resistance(struct s_BATTLE_UNIT battle_unit, int16_t ma
     {
         resistance += 30;
     }
-    if(
-        ((battle_unit.Attribs_1 & USA_IMMUNITY_MAGIC) != 0)
-        &&
-        (magic_realm >= sbr_Nature)
-    )
+    if(((battle_unit.Attribs_1 & USA_IMMUNITY_MAGIC) != 0) && (magic_realm >= sbr_Nature)) { resistance += 30; }
+    if(((enchantments & UE_RIGHTEOUSNESS) != 0) && ((magic_realm == sbr_Chaos) || (magic_realm == sbr_Death))) { resistance += 30; }
+    if((magic_realm == sbr_Chaos) || (magic_realm == sbr_Nature))
     {
-        resistance += 30;
+        if((enchantments & UE_ELEMENTAL_ARMOR) != 0) { resistance += 10; }
+        else if((enchantments & UE_RESIST_ELEMENTS) != 0) { resistance += 3; }
     }
-    if(
-        ((enchantments & UE_RIGHTEOUSNESS) != 0)
-        &&
-        (
-            (magic_realm == sbr_Chaos)
-            ||
-            (magic_realm == sbr_Death)
-        )
-    )
-    {
-        resistance += 30;
-    }
-    if(
-        (magic_realm == sbr_Chaos)
-        ||
-        (magic_realm == sbr_Nature)
-    )
-    {
-        if((enchantments & UE_ELEMENTAL_ARMOR) != 0)
-        {
-            resistance += 10;
-        }
-        else if((enchantments & UE_RESIST_ELEMENTS) != 0)
-        {
-            resistance += 3;
-        }
-    }
-    if(
-        ((enchantments & UE_BLESS) != 0)
-        &&
-        (
-            (magic_realm == sbr_Chaos)
-            ||
-            (magic_realm == sbr_Death)
-        )
-    )
-    {
-        resistance += 3;
-    }
-    if(
-        ((enchantments & UE_RESIST_MAGIC) != 0)
-        &&
-        (magic_realm >= sbr_Nature)
-    )
-    {
-        resistance += 5;
-    }
+    if(((enchantments & UE_BLESS) != 0) && ((magic_realm == sbr_Chaos) || (magic_realm == sbr_Death))) { resistance += 3; }
+    if(((enchantments & UE_RESIST_MAGIC) != 0) && (magic_realm >= sbr_Nature)) { resistance += 5; }
     return resistance;
 }
 
 
 // WZD o122p05
-static int16_t Battle_Unit_Attack_Immunities(int16_t battle_unit_idx, int16_t attack_mode)
+static int16_t Combat_Unit_Attack_Immunities(int16_t battle_unit_idx, int16_t attack_mode)
 {
     int16_t attack_immunities = 0;
     attack_immunities = 0;
-    if((battle_units[battle_unit_idx].attack_attributes & Att_Illusion) > 0)
-    {
-        attack_immunities |= USA_IMMUNITY_ILLUSION;
-    }
+    if((battle_units[battle_unit_idx].attack_attributes & Att_Illusion) > 0) { attack_immunities |= USA_IMMUNITY_ILLUSION; }
     // /* OGBUG: fails to properly set Weapon Immunity for Thrown attacks made with normal weapons */
-    // if(attack_mode <= am_Melee)
-    // {
-    //     if(battle_units[battle_unit_idx].Weapon_Plus1 == 0)
-    //     {
-    //         attack_immunities |= USA_IMMUNITY_WEAPON;
-    //     }
-    //     if((battle_units[battle_unit_idx].melee_attack_attributes & Att_Illusion) != 0)
-    //     {
-    //         attack_immunities |= USA_IMMUNITY_ILLUSION;
-    //     }
-    // }
-    // else
-    // {
-    //     if((battle_units[battle_unit_idx].ranged_attack_attributes & Att_Illusion) > 0)
-    //     {
-    //         attack_immunities |= USA_IMMUNITY_ILLUSION;
-    //     }
-    //     if((battle_units[battle_unit_idx].ranged_type / 10) == rag_Missile)
-    //     {
-    //         attack_immunities |= USA_IMMUNITY_MISSILES;
-    //     }
-    //     if(battle_units[battle_unit_idx].ranged_type == srat_FireBreath)
-    //     {
-    //         attack_immunities |= USA_IMMUNITY_FIRE;
-    //     }
-    //     if((battle_units[battle_unit_idx].ranged_type / 10) == rag_Magic)
-    //     {
-    //         attack_immunities |= USA_IMMUNITY_MAGIC;
-    //     }
-    //     // rag_Boulder, rag_Missile ... short-range or thrown?
-    //     /* OGBUG: should apply to rag_Short or srat_Thrown; if srat_Thrown, needs to be type, not group */
-    //     if(
-    //         (
-    //             ((battle_units[battle_unit_idx].ranged_type / 10) < rag_Magic)
-    //             ||
-    //             ((battle_units[battle_unit_idx].ranged_type / 10) == srat_Thrown)
-    //         )
-    //         &&
-    //         (battle_units[battle_unit_idx].Weapon_Plus1 == 0)
-    //     )
-    //     {
-    //         attack_immunities |= USA_IMMUNITY_WEAPON;
-    //     }
-    //
-    // }
-    /* CLAUDE */  /* REBUG */  /* the asm tests attack_mode > am_Melee first (jg ranged / jmp melee) and uses test / jle (> 0) for the melee Att_Illusion test */
-    /* CLAUDE */  if(attack_mode > am_Melee)
-    /* CLAUDE */  {
-    /* CLAUDE */      if((battle_units[battle_unit_idx].ranged_attack_attributes & Att_Illusion) > 0)
-    /* CLAUDE */      {
-    /* CLAUDE */          attack_immunities |= USA_IMMUNITY_ILLUSION;
-    /* CLAUDE */      }
-    /* CLAUDE */      if((battle_units[battle_unit_idx].ranged_type / 10) == rag_Missile)
-    /* CLAUDE */      {
-    /* CLAUDE */          attack_immunities |= USA_IMMUNITY_MISSILES;
-    /* CLAUDE */      }
-    /* CLAUDE */      if(battle_units[battle_unit_idx].ranged_type == srat_FireBreath)
-    /* CLAUDE */      {
-    /* CLAUDE */          attack_immunities |= USA_IMMUNITY_FIRE;
-    /* CLAUDE */      }
-    /* CLAUDE */      if((battle_units[battle_unit_idx].ranged_type / 10) == rag_Magic)
-    /* CLAUDE */      {
-    /* CLAUDE */          attack_immunities |= USA_IMMUNITY_MAGIC;
-    /* CLAUDE */      }
-    /* CLAUDE */      /* OGBUG  meant as ranged_type == srat_Thrown, but tests ranged_type / 10 == srat_Thrown (100), which is never true (Thrown 100 / 10 = 10 = rag_Short): a Thrown attack never counts as an ordinary weapon, so Weapon Immunity never applies to it */
-    /* CLAUDE */      if(
-    /* CLAUDE */          (
-    /* CLAUDE */              ((battle_units[battle_unit_idx].ranged_type / 10) < rag_Magic)
-    /* CLAUDE */              ||
-    /* CLAUDE */              ((battle_units[battle_unit_idx].ranged_type / 10) == srat_Thrown)
-    /* CLAUDE */          )
-    /* CLAUDE */          &&
-    /* CLAUDE */          (battle_units[battle_unit_idx].Weapon_Plus1 == 0)
-    /* CLAUDE */      )
-    /* CLAUDE */      {
-    /* CLAUDE */          attack_immunities |= USA_IMMUNITY_WEAPON;
-    /* CLAUDE */      }
-    /* CLAUDE */  }
-    /* CLAUDE */  else
-    /* CLAUDE */  {
-    /* CLAUDE */      if(battle_units[battle_unit_idx].Weapon_Plus1 == 0)
-    /* CLAUDE */      {
-    /* CLAUDE */          attack_immunities |= USA_IMMUNITY_WEAPON;
-    /* CLAUDE */      }
-    /* CLAUDE */      if((battle_units[battle_unit_idx].melee_attack_attributes & Att_Illusion) > 0)
-    /* CLAUDE */      {
-    /* CLAUDE */          attack_immunities |= USA_IMMUNITY_ILLUSION;
-    /* CLAUDE */      }
-    /* CLAUDE */  }
+    if(attack_mode > am_Melee)
+    {
+        if((battle_units[battle_unit_idx].ranged_attack_attributes & Att_Illusion) > 0)
+        {
+            attack_immunities |= USA_IMMUNITY_ILLUSION;
+        }
+        if((battle_units[battle_unit_idx].ranged_type / 10) == rag_Missile)
+        {
+            attack_immunities |= USA_IMMUNITY_MISSILES;
+        }
+        if(battle_units[battle_unit_idx].ranged_type == srat_FireBreath)
+        {
+            attack_immunities |= USA_IMMUNITY_FIRE;
+        }
+        if((battle_units[battle_unit_idx].ranged_type / 10) == rag_Magic)
+        {
+            attack_immunities |= USA_IMMUNITY_MAGIC;
+        }
+        /* OGBUG  meant as ranged_type == srat_Thrown, but tests ranged_type / 10 == srat_Thrown (100), which is never true (Thrown 100 / 10 = 10 = rag_Short): a Thrown attack never counts as an ordinary weapon, so Weapon Immunity never applies to it */
+        if(
+            (
+                ((battle_units[battle_unit_idx].ranged_type / 10) < rag_Magic)
+                ||
+                ((battle_units[battle_unit_idx].ranged_type / 10) == srat_Thrown)
+            )
+            &&
+            (battle_units[battle_unit_idx].Weapon_Plus1 == 0)
+        )
+        {
+            attack_immunities |= USA_IMMUNITY_WEAPON;
+        }
+    }
+    else
+    {
+        if(battle_units[battle_unit_idx].Weapon_Plus1 == 0)
+        {
+            attack_immunities |= USA_IMMUNITY_WEAPON;
+        }
+        if((battle_units[battle_unit_idx].melee_attack_attributes & Att_Illusion) > 0)
+        {
+            attack_immunities |= USA_IMMUNITY_ILLUSION;
+        }
+    }
     return attack_immunities;
 }
 
 
 // WZD o122p06
-void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t defender_damage_types[], int16_t attacker_damage_types[], int16_t ranged_attack_flag, int16_t resolve_for_real)
+void Combat_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t defender_damage_types[], int16_t attacker_damage_types[], int16_t ranged_attack_flag, int16_t resolve_for_real)
 {
     int16_t has_haste_and_shot = 0;
     int16_t attacker_damage_taken = 0;
@@ -13329,247 +10659,6 @@ void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defende
     int16_t defender_damage_total = 0;
     int16_t damage_types[NUM_DAMAGE_TYPES] = { 0, 0, 0 };
     int16_t itr_damage_types = 0;
-    // feared_figure_count = 0;
-    // for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    // {
-    //     defender_damage_types[itr_damage_types] = 0;
-    //     attacker_damage_types[itr_damage_types] = 0;
-    // }
-    // attacker_damage_taken = 0;
-    // // {0: allow, 1: disallow, 2: disallow}
-    // ranged_attack_check = Check_Attack_Ranged(attacker_battle_unit_idx, defender_battle_unit_idx);
-    // if(ranged_attack_flag != ST_TRUE)
-    // {
-    //     // ; if the unit has a short range attack, process it and, if it is hasted and the attack is not a gaze, repeat it once more
-    //     if(battle_units[attacker_battle_unit_idx].ranged_type >= srat_Thrown)
-    //     {
-    //         Battle_Unit_Process_Attack(attacker_battle_unit_idx, battle_units[attacker_battle_unit_idx].figure_cnt, defender_battle_unit_idx, am_ThrownOrBreath, &damage_types[0], 0, resolve_for_real);
-    //         for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    //         {
-    //             defender_damage_types[itr_damage_types] += damage_types[itr_damage_types];
-    //         }
-    //         if(
-    //             ((battle_units[attacker_battle_unit_idx].combat_effects & bue_Haste) != 0)
-    //             &&
-    //             (battle_units[attacker_battle_unit_idx].ranged_type < srat_StoneGaze)
-    //         )
-    //         {
-    //             Battle_Unit_Process_Attack(attacker_battle_unit_idx, battle_units[attacker_battle_unit_idx].figure_cnt, defender_battle_unit_idx, am_ThrownOrBreath, &damage_types[0], 0, resolve_for_real);
-    //             for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    //             {
-    //                 defender_damage_types[itr_damage_types] += damage_types[itr_damage_types];
-    //             }
-    //         }
-    //     }
-    //     // AFTER
-    //     // if(battle_units[attacker_battle_unit_idx].ranged_type >= srat_Thrown)
-    //     if(
-    //         ((battle_units[defender_battle_unit_idx].combat_effects & bue_Black_Sleep) == 0)
-    //         &&
-    //         (battle_units[defender_battle_unit_idx].ranged_type >= srat_StoneGaze)
-    //     )
-    //     {
-    //         defender_damage_total = 0;
-    //         for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    //         {
-    //             defender_damage_total += defender_damage_types[itr_damage_types];
-    //         }
-    //         defender_damage_total += battle_units[defender_battle_unit_idx].front_figure_damage;
-    //         if(defender_damage_total > 0)
-    //         {
-    //             counter_attack_figures = (battle_units[defender_battle_unit_idx].figure_cnt - (defender_damage_total / battle_units[defender_battle_unit_idx].hits));
-    //         }
-    //         else
-    //         {
-    //             counter_attack_figures = battle_units[defender_battle_unit_idx].figure_cnt;
-    //         }
-    //         Battle_Unit_Process_Attack(defender_battle_unit_idx, counter_attack_figures, attacker_battle_unit_idx, am_ThrownOrBreath, &damage_types[0], 1, resolve_for_real);
-    //         // ; transfer the damage to the counter attack damage return array, and sum it into a local variable too
-    //         for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    //         {
-    //             attacker_damage_types[itr_damage_types] += damage_types[itr_damage_types];
-    //             attacker_damage_taken += damage_types[itr_damage_types];
-    //         }
-    //     }
-    //     // Wall of Fire, First Strike, Cause Fear
-    //     if(resolve_for_real != ST_FALSE)
-    //     {
-    //         Check_Wall_Of_Fire_Attack(attacker_battle_unit_idx);
-    //     }
-    //     if(battle_units[attacker_battle_unit_idx].status == bus_Active)
-    //     {
-    //         // ; if the attacking unit has First Strike, and the defender can't negate it, process an attack before the defender could retaliate
-    //         /*
-    //             BEGIN: Melee
-    //         */
-    //         /*
-    //             BEGIN: Attacker First-Strike
-    //         */
-    //         if(
-    //             ((battle_units[attacker_battle_unit_idx].attack_attributes & Att_1stStrike) != 0)
-    //             &&
-    //             ((battle_units[defender_battle_unit_idx].Abilities & UA_NEGATEFIRSTSTRIKE) == 0)
-    //         )
-    //         {
-    //             if(resolve_for_real == ST_TRUE)
-    //             {
-    //                 /* First-Strike: apply Attacker's Fear Effect to Defender's Figures */
-    //                 /* OGBUG: this feared_figure_count should be applied to the defender */
-    //                 feared_figure_count = Apply_Fear_Attack(attacker_battle_unit_idx, defender_battle_unit_idx);
-    //             }
-    //             for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    //             {
-    //                 /* OGBUG: not all gaze attacks and associated effects deal figure-based damage */
-    //                 feared_figure_count += (attacker_damage_types[itr_damage_types] / battle_units[attacker_battle_unit_idx].hits);
-    //             }
-    //             Battle_Unit_Process_Attack(attacker_battle_unit_idx, (battle_units[attacker_battle_unit_idx].figure_cnt - feared_figure_count), defender_battle_unit_idx, am_Melee, &damage_types[0], 0, resolve_for_real);
-    //             for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    //             {
-    //                 defender_damage_types[itr_damage_types] += damage_types[itr_damage_types];
-    //             }
-    //         }
-    //         /*
-    //             END: Attacker First-Strike
-    //         */
-    //         /*
-    //             BEGIN: Defender Counter-Attack
-    //         */
-    //         if((battle_units[defender_battle_unit_idx].combat_effects & bue_Black_Sleep) == 0)
-    //         {
-    //             // ; sum up the damage taken by the target unit so far
-    //             defender_damage_total = 0;
-    //             for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    //             {
-    //                 defender_damage_total += defender_damage_types[itr_damage_types];
-    //             }
-    //             defender_damage_total += battle_units[defender_battle_unit_idx].front_figure_damage;
-    //             if(defender_damage_total > 0)
-    //             {
-    //                 counter_attack_figures = (battle_units[defender_battle_unit_idx].figure_cnt - (defender_damage_total / battle_units[defender_battle_unit_idx].hits));
-    //             }
-    //             else
-    //             {
-    //                 counter_attack_figures = battle_units[defender_battle_unit_idx].figure_cnt;
-    //             }
-    //             if(resolve_for_real == ST_TRUE)
-    //             {
-    //                 counter_attack_figures -= Apply_Fear_Attack(attacker_battle_unit_idx, defender_battle_unit_idx);
-    //             }
-    //             if(counter_attack_figures > 0)
-    //             {
-    //                 Battle_Unit_Process_Attack(defender_battle_unit_idx, counter_attack_figures, attacker_battle_unit_idx, am_Melee, &damage_types[0], 1, resolve_for_real);
-    //                 for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    //                 {
-    //                     attacker_damage_types[itr_damage_types] += damage_types[itr_damage_types];
-    //                 }
-    //                 if((battle_units[defender_battle_unit_idx].combat_effects & bue_Haste) != 0)
-    //                 {
-    //                     Battle_Unit_Process_Attack(defender_battle_unit_idx, counter_attack_figures, attacker_battle_unit_idx, am_Melee, &damage_types[0], 1, resolve_for_real);
-    //                     for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    //                     {
-    //                         attacker_damage_types[itr_damage_types] += damage_types[itr_damage_types];
-    //                     }
-    //                 }
-    //             }
-    //         }
-    //         /*
-    //             END: Defender Counter-Attack
-    //         */
-    //         /*
-    //             BEGIN: Attacker Non-First-Strike
-    //         */
-    //         if(
-    //             ((battle_units[attacker_battle_unit_idx].attack_attributes & Att_1stStrike) == 0)
-    //             ||
-    //             ((battle_units[defender_battle_unit_idx].Abilities & UA_NEGATEFIRSTSTRIKE) != 0)
-    //         )
-    //         {
-    //             if(resolve_for_real == ST_TRUE)
-    //             {
-    //                 /* OGBUG: this feared_figure_count should be applied to the defender */
-    //                 feared_figure_count = Apply_Fear_Attack(attacker_battle_unit_idx, defender_battle_unit_idx);
-    //             }
-    //             attacker_damage_taken += battle_units[attacker_battle_unit_idx].front_figure_damage;
-    //             feared_figure_count += (attacker_damage_taken / battle_units[attacker_battle_unit_idx].hits);
-    //             Battle_Unit_Process_Attack(attacker_battle_unit_idx, (battle_units[attacker_battle_unit_idx].figure_cnt - feared_figure_count), defender_battle_unit_idx, am_Melee, &damage_types[0], 0, resolve_for_real);
-    //             for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    //             {
-    //                 defender_damage_types[itr_damage_types] += damage_types[itr_damage_types];
-    //             }
-    //             if((battle_units[attacker_battle_unit_idx].combat_effects & bue_Haste) != 0)
-    //             {
-    //                 Battle_Unit_Process_Attack(attacker_battle_unit_idx, (battle_units[attacker_battle_unit_idx].figure_cnt - feared_figure_count), defender_battle_unit_idx, am_Melee, &damage_types[0], 0, resolve_for_real);
-    //                 for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    //                 {
-    //                     defender_damage_types[itr_damage_types] += damage_types[itr_damage_types];
-    //                 }
-    //             }
-    //             /*
-    //                 END: Melee
-    //             */
-    //         }
-    //         /*
-    //             END: Attacker Non-First-Strike
-    //         */
-    //     }
-    //     // else goto @@Done
-    // }
-    // else  /* (ranged_attack_flag == ST_TRUE) */
-    // {
-    //     if(
-    //         (battle_units[attacker_battle_unit_idx].ranged <= 0)
-    //         ||
-    //         (ranged_attack_check != 0)
-    //     )
-    //     {
-    //         /* DEDU  Why? - subtract 5 from each type of damage in the target damage array */
-    //         for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    //         {
-    //             defender_damage_types[itr_damage_types] += -5;
-    //         }
-    //     }
-    //     else
-    //     {
-    //         Battle_Unit_Process_Attack(attacker_battle_unit_idx, battle_units[attacker_battle_unit_idx].figure_cnt, defender_battle_unit_idx, am_Ranged, &damage_types[0], 0, resolve_for_real);
-    //         for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    //         {
-    //             defender_damage_types[itr_damage_types] += damage_types[itr_damage_types];
-    //         }
-    //         if(battle_units[attacker_battle_unit_idx].combat_effects & bue_Haste)
-    //         {
-    //             has_haste_and_shot = ST_FALSE;
-    //             if(
-    //                 (battle_units[itr_damage_types].ranged_type / 10 == rag_Magic)  /* OGBUG: should use attacker_battle_unit_idx, not itr_damage_types */
-    //                 ||
-    //                 ((battle_units[attacker_battle_unit_idx].Attribs_1 & (USA_CASTER_20 | USA_CASTER_40)) != 0)
-    //             )
-    //             {
-    //                 if(battle_units[attacker_battle_unit_idx].mana > 6)
-    //                 {
-    //                     battle_units[attacker_battle_unit_idx].mana -= 3;
-    //                     has_haste_and_shot = ST_TRUE;
-    //                 }
-    //             }
-    //             else
-    //             {
-    //                 if(battle_units[attacker_battle_unit_idx].ammo > 1)
-    //                 {
-    //                     has_haste_and_shot = ST_TRUE;
-    //                     battle_units[attacker_battle_unit_idx].ammo--;
-    //                 }
-    //             }
-    //             if(has_haste_and_shot == ST_TRUE)
-    //             {
-    //                 Battle_Unit_Process_Attack(attacker_battle_unit_idx, battle_units[attacker_battle_unit_idx].figure_cnt, defender_battle_unit_idx, am_Ranged, &damage_types[0], 0, resolve_for_real);
-    //                 for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
-    //                 {
-    //                     defender_damage_types[itr_damage_types] += damage_types[itr_damage_types];
-    //                 }
-    //             }
-    //         }
-    //     }
-    // }
-    /* CLAUDE */  /* REBUG */  /* 1:1 with Battle_Unit_Attack_Target.asm: the ranged branch comes first (cmp ranged_attack_flag, e_ST_TRUE / jz), its test is ranged > 0 && ranged_attack_check == 0, and the attacker's Haste second melee strike follows the non-First-Strike block instead of being inside it (loc_A2CBF) */
     feared_figure_count = 0;
     for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
     {
@@ -13578,16 +10667,12 @@ void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defende
     }
     attacker_damage_taken = 0;
     // {0: allow, 1: disallow, 2: disallow}
-    ranged_attack_check = Check_Attack_Ranged(attacker_battle_unit_idx, defender_battle_unit_idx);
+    ranged_attack_check = Ranged_Attack_Check(attacker_battle_unit_idx, defender_battle_unit_idx);
     if(ranged_attack_flag == ST_TRUE)
     {
-        if(
-            (battle_units[attacker_battle_unit_idx].ranged > 0)
-            &&
-            (ranged_attack_check == 0)
-        )
+        if((battle_units[attacker_battle_unit_idx].ranged > 0) && (ranged_attack_check == 0))
         {
-            Battle_Unit_Process_Attack(attacker_battle_unit_idx, battle_units[attacker_battle_unit_idx].figure_cnt, defender_battle_unit_idx, am_Ranged, &damage_types[0], 0, resolve_for_real);
+            Combat_Unit_Process_Attack(attacker_battle_unit_idx, battle_units[attacker_battle_unit_idx].figure_cnt, defender_battle_unit_idx, am_Ranged, &damage_types[0], 0, resolve_for_real);
             for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
             {
                 defender_damage_types[itr_damage_types] += damage_types[itr_damage_types];
@@ -13618,7 +10703,7 @@ void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defende
                 }
                 if(has_haste_and_shot == ST_TRUE)
                 {
-                    Battle_Unit_Process_Attack(attacker_battle_unit_idx, battle_units[attacker_battle_unit_idx].figure_cnt, defender_battle_unit_idx, am_Ranged, &damage_types[0], 0, resolve_for_real);
+                    Combat_Unit_Process_Attack(attacker_battle_unit_idx, battle_units[attacker_battle_unit_idx].figure_cnt, defender_battle_unit_idx, am_Ranged, &damage_types[0], 0, resolve_for_real);
                     for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
                     {
                         defender_damage_types[itr_damage_types] += damage_types[itr_damage_types];
@@ -13629,6 +10714,7 @@ void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defende
         else
         {
             /* DEDU  Why? - subtract 5 from each type of damage in the target damage array */
+            /* CLAUDE */  /* the shot cannot be made (no ranged strength, or Ranged_Attack_Check() refused it), so the total comes back as -15: Apply_Damage_To_Combat_Unit() ignores a total <= 0 and Set_Gibs() takes no figure loss for damage <= 0; no reader tests for -15 itself, so why -5 and not 0 stays open */
             for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
             {
                 defender_damage_types[itr_damage_types] += -5;
@@ -13640,7 +10726,7 @@ void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defende
         // ; if the unit has a short range attack, process it and, if it is hasted and the attack is not a gaze, repeat it once more
         if(battle_units[attacker_battle_unit_idx].ranged_type >= srat_Thrown)
         {
-            Battle_Unit_Process_Attack(attacker_battle_unit_idx, battle_units[attacker_battle_unit_idx].figure_cnt, defender_battle_unit_idx, am_ThrownOrBreath, &damage_types[0], 0, resolve_for_real);
+            Combat_Unit_Process_Attack(attacker_battle_unit_idx, battle_units[attacker_battle_unit_idx].figure_cnt, defender_battle_unit_idx, am_ThrownOrBreath, &damage_types[0], 0, resolve_for_real);
             for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
             {
                 defender_damage_types[itr_damage_types] += damage_types[itr_damage_types];
@@ -13651,7 +10737,7 @@ void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defende
                 (battle_units[attacker_battle_unit_idx].ranged_type < srat_StoneGaze)
             )
             {
-                Battle_Unit_Process_Attack(attacker_battle_unit_idx, battle_units[attacker_battle_unit_idx].figure_cnt, defender_battle_unit_idx, am_ThrownOrBreath, &damage_types[0], 0, resolve_for_real);
+                Combat_Unit_Process_Attack(attacker_battle_unit_idx, battle_units[attacker_battle_unit_idx].figure_cnt, defender_battle_unit_idx, am_ThrownOrBreath, &damage_types[0], 0, resolve_for_real);
                 for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
                 {
                     defender_damage_types[itr_damage_types] += damage_types[itr_damage_types];
@@ -13678,7 +10764,7 @@ void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defende
             {
                 counter_attack_figures = battle_units[defender_battle_unit_idx].figure_cnt;
             }
-            Battle_Unit_Process_Attack(defender_battle_unit_idx, counter_attack_figures, attacker_battle_unit_idx, am_ThrownOrBreath, &damage_types[0], 1, resolve_for_real);
+            Combat_Unit_Process_Attack(defender_battle_unit_idx, counter_attack_figures, attacker_battle_unit_idx, am_ThrownOrBreath, &damage_types[0], 1, resolve_for_real);
             // ; transfer the damage to the counter attack damage return array, and sum it into a local variable too
             for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
             {
@@ -13687,11 +10773,8 @@ void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defende
             }
         }
         // Wall of Fire, First Strike, Cause Fear
-        /* OGBUG  this (an attack across the wall) and Move_Battle_Unit() are the only callers of Check_Wall_Of_Fire_Attack(); see the OGBUG there */
-        if(resolve_for_real != ST_FALSE)
-        {
-            Check_Wall_Of_Fire_Attack(attacker_battle_unit_idx);
-        }
+        /* OGBUG  this (an attack across the wall) and Move_Combat_Unit() are the only callers of Check_Wall_Of_Fire_Attack(); see the OGBUG there */
+        if(resolve_for_real != ST_FALSE) { Check_Wall_Of_Fire_Attack(attacker_battle_unit_idx); }
         if(battle_units[attacker_battle_unit_idx].status == bus_Active)
         {
             /*
@@ -13716,7 +10799,7 @@ void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defende
 
                     feared_figure_count += (attacker_damage_types[itr_damage_types] / battle_units[attacker_battle_unit_idx].hits);
                 }
-                Battle_Unit_Process_Attack(attacker_battle_unit_idx, (battle_units[attacker_battle_unit_idx].figure_cnt - feared_figure_count), defender_battle_unit_idx, am_Melee, &damage_types[0], 0, resolve_for_real);
+                Combat_Unit_Process_Attack(attacker_battle_unit_idx, (battle_units[attacker_battle_unit_idx].figure_cnt - feared_figure_count), defender_battle_unit_idx, am_Melee, &damage_types[0], 0, resolve_for_real);
                 for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
                 {
                     defender_damage_types[itr_damage_types] += damage_types[itr_damage_types];
@@ -13745,20 +10828,17 @@ void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defende
                 {
                     counter_attack_figures = battle_units[defender_battle_unit_idx].figure_cnt;
                 }
-                if(resolve_for_real == ST_TRUE)
-                {
-                    counter_attack_figures -= Apply_Fear_Attack(attacker_battle_unit_idx, defender_battle_unit_idx);
-                }
+                if(resolve_for_real == ST_TRUE) { counter_attack_figures -= Apply_Fear_Attack(attacker_battle_unit_idx, defender_battle_unit_idx); }
                 if(counter_attack_figures > 0)
                 {
-                    Battle_Unit_Process_Attack(defender_battle_unit_idx, counter_attack_figures, attacker_battle_unit_idx, am_Melee, &damage_types[0], 1, resolve_for_real);
+                    Combat_Unit_Process_Attack(defender_battle_unit_idx, counter_attack_figures, attacker_battle_unit_idx, am_Melee, &damage_types[0], 1, resolve_for_real);
                     for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
                     {
                         attacker_damage_types[itr_damage_types] += damage_types[itr_damage_types];
                     }
                     if((battle_units[defender_battle_unit_idx].combat_effects & bue_Haste) != 0)
                     {
-                        Battle_Unit_Process_Attack(defender_battle_unit_idx, counter_attack_figures, attacker_battle_unit_idx, am_Melee, &damage_types[0], 1, resolve_for_real);
+                        Combat_Unit_Process_Attack(defender_battle_unit_idx, counter_attack_figures, attacker_battle_unit_idx, am_Melee, &damage_types[0], 1, resolve_for_real);
                         for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
                         {
                             attacker_damage_types[itr_damage_types] += damage_types[itr_damage_types];
@@ -13785,7 +10865,7 @@ void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defende
                 }
                 attacker_damage_taken += battle_units[attacker_battle_unit_idx].front_figure_damage;
                 feared_figure_count += (attacker_damage_taken / battle_units[attacker_battle_unit_idx].hits);
-                Battle_Unit_Process_Attack(attacker_battle_unit_idx, (battle_units[attacker_battle_unit_idx].figure_cnt - feared_figure_count), defender_battle_unit_idx, am_Melee, &damage_types[0], 0, resolve_for_real);
+                Combat_Unit_Process_Attack(attacker_battle_unit_idx, (battle_units[attacker_battle_unit_idx].figure_cnt - feared_figure_count), defender_battle_unit_idx, am_Melee, &damage_types[0], 0, resolve_for_real);
                 for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
                 {
                     defender_damage_types[itr_damage_types] += damage_types[itr_damage_types];
@@ -13796,7 +10876,7 @@ void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defende
             */
             if((battle_units[attacker_battle_unit_idx].combat_effects & bue_Haste) != 0)
             {
-                Battle_Unit_Process_Attack(attacker_battle_unit_idx, (battle_units[attacker_battle_unit_idx].figure_cnt - feared_figure_count), defender_battle_unit_idx, am_Melee, &damage_types[0], 0, resolve_for_real);
+                Combat_Unit_Process_Attack(attacker_battle_unit_idx, (battle_units[attacker_battle_unit_idx].figure_cnt - feared_figure_count), defender_battle_unit_idx, am_Melee, &damage_types[0], 0, resolve_for_real);
                 for(itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; itr_damage_types++)
                 {
                     defender_damage_types[itr_damage_types] += damage_types[itr_damage_types];
@@ -13813,7 +10893,7 @@ void Battle_Unit_Attack_Target(int16_t attacker_battle_unit_idx, int16_t defende
 
 // WZD o122p07
 /* OGBUG: the Power Drain item power is ignored here */
-void Battle_Unit_Process_Attack(int16_t attacker_battle_unit_idx, int16_t figure_count, int16_t defender_battle_unit_idx, int16_t attack_mode, int16_t damage_types[], int16_t is_counter_attack, int16_t resolve_for_real)
+void Combat_Unit_Process_Attack(int16_t attacker_battle_unit_idx, int16_t figure_count, int16_t defender_battle_unit_idx, int16_t attack_mode, int16_t damage_types[], int16_t is_counter_attack, int16_t resolve_for_real)
 {
     int16_t resistance_modifier = 0;
     uint32_t defender_enchantments = 0;
@@ -13846,118 +10926,61 @@ void Battle_Unit_Process_Attack(int16_t attacker_battle_unit_idx, int16_t figure
     {
         damage_types[itr] = 0;
     }
-    if(figure_count <= 0)
-    {
-        return;
-    }
+    if(figure_count <= 0) { return; }
     attack_attributes = battle_units[attacker_battle_unit_idx].attack_attributes;
     defender_toblock = battle_units[defender_battle_unit_idx].toblock;
-    attack_immunities = Battle_Unit_Attack_Immunities(attacker_battle_unit_idx, attack_mode);
-    // if(attack_mode <= am_Melee)
-    // {
-    //     attack_attributes |= battle_units[attacker_battle_unit_idx].melee_attack_attributes;
-    //     noninnate_attack_attributes = battle_units[attacker_battle_unit_idx].melee_attack_attributes;
-    //     /* OGBUG: double counted in defender_toblock */
-    //     attack_tohit += (battle_units[attacker_battle_unit_idx].melee_tohit - battle_units[defender_battle_unit_idx].toblock);
-    //     attack_strength = battle_units[attacker_battle_unit_idx].melee;
-    //     attack_magic_realm = Battle_Unit_Attack_Magic_Realm(0, attacker_battle_unit_idx);
-    //     attack_type = am_Melee;
-    // }
-    // else
-    // {
-    //     attack_attributes |= battle_units[attacker_battle_unit_idx].ranged_attack_attributes;
-    //     noninnate_attack_attributes = battle_units[attacker_battle_unit_idx].ranged_attack_attributes;
-    //     attack_strength = battle_units[attacker_battle_unit_idx].ranged;
-    //     attack_magic_realm = Battle_Unit_Attack_Magic_Realm(battle_units[attacker_battle_unit_idx].ranged_type, attacker_battle_unit_idx);
-    //     attack_type = battle_units[attacker_battle_unit_idx].ranged_type;
-    //     if(attack_type == srat_Lightning)
-    //     {
-    //         attack_attributes |= Att_ArmorPrc;
-    //     }
-    //     if(attack_type == srat_MultiGaze)
-    //     {
-    //         attack_attributes |= Att_DoomDmg;
-    //     }
-    //     /* OGBUG: fails to apply ranged To Hit modifiers to short range Thrown and Breath attacks */
-    //     if(
-    //         (attack_mode == am_Ranged)
-    //         &&
-    //         (Battle_Unit_Has_Ranged_Attack(attacker_battle_unit_idx) != ST_FALSE)
-    //     )
-    //     {
-    //         attack_tohit += battle_units[attacker_battle_unit_idx].ranged_tohit;
-    //         if((battle_units[attacker_battle_unit_idx].ranged_type / 10) != rag_Magic)
-    //         {
-    //             range_tohit_penalty = (Range_To_Battle_Unit(attacker_battle_unit_idx, defender_battle_unit_idx) / 3);
-    //             if(
-    //                 ((battle_units[attacker_battle_unit_idx].Abilities & UA_LONGRANGE) != 0)
-    //                 &&
-    //                 (range_tohit_penalty > 0)
-    //             )
-    //             {
-    //                 range_tohit_penalty = 1;
-    //             }
-    //             attack_tohit -= range_tohit_penalty;
-    //         }
-    //     }
-    //     else
-    //     {
-    //         attack_strength = 0;
-    //     }
-    // }
-    /* CLAUDE */  /* REBUG */  /* 1:1 with Battle_Unit_Process_Attack.asm: attack_mode > am_Melee is tested first (jg / jmp), and the attack_strength = 0 else belongs to the Has_Ranged_Attack test only, inside attack_mode == am_Ranged (asm cmp am_Ranged / jnz loc_A2F46 skips it) - before, an am_ThrownOrBreath attack got attack_strength 0 */
-    /* CLAUDE */  if(attack_mode > am_Melee)
-    /* CLAUDE */  {
-    /* CLAUDE */      attack_attributes |= battle_units[attacker_battle_unit_idx].ranged_attack_attributes;
-    /* CLAUDE */      noninnate_attack_attributes = battle_units[attacker_battle_unit_idx].ranged_attack_attributes;
-    /* CLAUDE */      attack_strength = battle_units[attacker_battle_unit_idx].ranged;
-    /* CLAUDE */      attack_magic_realm = Battle_Unit_Attack_Magic_Realm(battle_units[attacker_battle_unit_idx].ranged_type, attacker_battle_unit_idx);
-    /* CLAUDE */      attack_type = battle_units[attacker_battle_unit_idx].ranged_type;
-    /* CLAUDE */      if(attack_type == srat_Lightning)
-    /* CLAUDE */      {
-    /* CLAUDE */          attack_attributes |= Att_ArmorPrc;
-    /* CLAUDE */      }
-    /* CLAUDE */      if(attack_type == srat_MultiGaze)
-    /* CLAUDE */      {
-    /* CLAUDE */          attack_attributes |= Att_DoomDmg;
-    /* CLAUDE */      }
-    /* CLAUDE */      /* OGBUG  ranged_tohit (weapon quality, Holy Weapon, item to-hit) is added only for attack_mode == am_Ranged with a shooting attack; an am_ThrownOrBreath attack (thrown, breath, gaze) adds neither it nor melee_tohit */
-    /* CLAUDE */      if(attack_mode == am_Ranged)
-    /* CLAUDE */      {
-    /* CLAUDE */          if(Battle_Unit_Has_Ranged_Attack(attacker_battle_unit_idx) != ST_FALSE)
-    /* CLAUDE */          {
-    /* CLAUDE */              attack_tohit += battle_units[attacker_battle_unit_idx].ranged_tohit;
-    /* CLAUDE */              if((battle_units[attacker_battle_unit_idx].ranged_type / 10) != rag_Magic)
-    /* CLAUDE */              {
-    /* CLAUDE */                  range_tohit_penalty = (Range_To_Battle_Unit(attacker_battle_unit_idx, defender_battle_unit_idx) / 3);
-    /* CLAUDE */                  if(
-    /* CLAUDE */                      ((battle_units[attacker_battle_unit_idx].Abilities & UA_LONGRANGE) != 0)
-    /* CLAUDE */                      &&
-    /* CLAUDE */                      (range_tohit_penalty > 0)
-    /* CLAUDE */                  )
-    /* CLAUDE */                  {
-    /* CLAUDE */                      range_tohit_penalty = 1;
-    /* CLAUDE */                  }
-    /* CLAUDE */                  attack_tohit -= range_tohit_penalty;
-    /* CLAUDE */              }
-    /* CLAUDE */          }
-    /* CLAUDE */          else
-    /* CLAUDE */          {
-    /* CLAUDE */              attack_strength = 0;
-    /* CLAUDE */          }
-    /* CLAUDE */      }
-    /* CLAUDE */  }
-    /* CLAUDE */  else
-    /* CLAUDE */  {
-    /* CLAUDE */      attack_attributes |= battle_units[attacker_battle_unit_idx].melee_attack_attributes;
-    /* CLAUDE */      noninnate_attack_attributes = battle_units[attacker_battle_unit_idx].melee_attack_attributes;
-    /* CLAUDE */      /* OGBUG  the defender's toblock (Lucky, Prayer, High Prayer ...) is subtracted from the attacker's melee to-hit here AND used again as defender_toblock in Combat_Roll_Damage_Blocked(), so in melee it counts twice */
-    /* CLAUDE */      attack_tohit += (battle_units[attacker_battle_unit_idx].melee_tohit - battle_units[defender_battle_unit_idx].toblock);
-
-    /* CLAUDE */      attack_strength = battle_units[attacker_battle_unit_idx].melee;
-    /* CLAUDE */      attack_magic_realm = Battle_Unit_Attack_Magic_Realm(0, attacker_battle_unit_idx);
-    /* CLAUDE */      attack_type = am_Melee;
-    /* CLAUDE */  }
+    attack_immunities = Combat_Unit_Attack_Immunities(attacker_battle_unit_idx, attack_mode);
+    if(attack_mode > am_Melee)
+    {
+        attack_attributes |= battle_units[attacker_battle_unit_idx].ranged_attack_attributes;
+        noninnate_attack_attributes = battle_units[attacker_battle_unit_idx].ranged_attack_attributes;
+        attack_strength = battle_units[attacker_battle_unit_idx].ranged;
+        attack_magic_realm = Combat_Unit_Attack_Magic_Realm(battle_units[attacker_battle_unit_idx].ranged_type, attacker_battle_unit_idx);
+        attack_type = battle_units[attacker_battle_unit_idx].ranged_type;
+        if(attack_type == srat_Lightning)
+        {
+            attack_attributes |= Att_ArmorPrc;
+        }
+        if(attack_type == srat_MultiGaze)
+        {
+            attack_attributes |= Att_DoomDmg;
+        }
+        /* OGBUG  ranged_tohit (weapon quality, Holy Weapon, item to-hit) is added only for attack_mode == am_Ranged with a shooting attack; an am_ThrownOrBreath attack (thrown, breath, gaze) adds neither it nor melee_tohit */
+        if(attack_mode == am_Ranged)
+        {
+            if(Combat_Unit_Has_Ranged_Attack(attacker_battle_unit_idx) != ST_FALSE)
+            {
+                attack_tohit += battle_units[attacker_battle_unit_idx].ranged_tohit;
+                if((battle_units[attacker_battle_unit_idx].ranged_type / 10) != rag_Magic)
+                {
+                    range_tohit_penalty = (Range_To_Unit(attacker_battle_unit_idx, defender_battle_unit_idx) / 3);
+                    if(
+                        ((battle_units[attacker_battle_unit_idx].Abilities & UA_LONGRANGE) != 0)
+                        &&
+                        (range_tohit_penalty > 0)
+                    )
+                    {
+                        range_tohit_penalty = 1;
+                    }
+                    attack_tohit -= range_tohit_penalty;
+                }
+            }
+            else
+            {
+                attack_strength = 0;
+            }
+        }
+    }
+    else
+    {
+        attack_attributes |= battle_units[attacker_battle_unit_idx].melee_attack_attributes;
+        noninnate_attack_attributes = battle_units[attacker_battle_unit_idx].melee_attack_attributes;
+        /* OGBUG  the defender's toblock (Lucky, Prayer, High Prayer ...) is subtracted from the attacker's melee to-hit here AND used again as defender_toblock in Combat_Roll_Damage_Blocked(), so in melee it counts twice */
+        attack_tohit += (battle_units[attacker_battle_unit_idx].melee_tohit - battle_units[defender_battle_unit_idx].toblock);
+        attack_strength = battle_units[attacker_battle_unit_idx].melee;
+        attack_magic_realm = Combat_Unit_Attack_Magic_Realm(0, attacker_battle_unit_idx);
+        attack_type = am_Melee;
+    }
     for(itr = 0; itr < 3; itr++)
     {
         new_damage_array[itr] = 0;
@@ -13974,10 +10997,7 @@ void Battle_Unit_Process_Attack(int16_t attacker_battle_unit_idx, int16_t figure
     {
         attack_tohit -= 1;
     }
-    if(is_counter_attack == ST_TRUE)
-    {
-        attack_tohit -= (battle_units[attacker_battle_unit_idx].Suppression / 2);
-    }
+    if(is_counter_attack == ST_TRUE) { attack_tohit -= (battle_units[attacker_battle_unit_idx].Suppression / 2); }
     if(
         ((battle_units[defender_battle_unit_idx].Move_Flags & MV_FLYING) != 0)
         &&
@@ -14004,7 +11024,7 @@ void Battle_Unit_Process_Attack(int16_t attacker_battle_unit_idx, int16_t figure
         {
             // sets damage_types[0]
 
-            Compute_Battle_Unit_Damage_From_Spell(spl_Fireball, defender_battle_unit_idx, &new_damage_array[0], 4);
+            Calc_Spell_Damage(spl_Fireball, defender_battle_unit_idx, &new_damage_array[0], 4);
         }
         // Stonig Gaze - before melee combat
         if(
@@ -14045,29 +11065,20 @@ void Battle_Unit_Process_Attack(int16_t attacker_battle_unit_idx, int16_t figure
             }
         }
     }
-    if((battle_units[defender_battle_unit_idx].combat_effects & bue_Black_Sleep) != 0)
-    {
-        attack_attributes |= Att_DoomDmg;
-    }
+    if((battle_units[defender_battle_unit_idx].combat_effects & bue_Black_Sleep) != 0) { attack_attributes |= Att_DoomDmg; }
     /* OGBUG  returns before the per-figure loop below, so with a main attack strength of 0 none of its specials run: Dispel Evil, Stoning Touch, Death Touch, Life Steal and Destruction are skipped (the gaze and Immolation damage above is kept) */
-    if(attack_strength <= 0)
-    {
-        return;
-    }
+    if(attack_strength <= 0) { return; }
     /*
         BEGIN:  Defense Special
     */
 
-    defense_special = Battle_Unit_Defense_Special(defender_battle_unit_idx, attack_type, attack_immunities, attack_attributes, attack_magic_realm);
-    if((attack_attributes & Att_EldrWeap) != 0)
-    {
-        defender_toblock -= 1;
-    }
+    defense_special = Combat_Unit_Defense_Special(defender_battle_unit_idx, attack_type, attack_immunities, attack_attributes, attack_magic_realm);
+    if((attack_attributes & Att_EldrWeap) != 0) { defender_toblock -= 1; }
     /* OGBUG: broken logic, bad flag value; gets +1 in non-City combat; should be if none or intact or rubble/demolished/destroyed */
     if(
-        (Battle_Unit_Is_Within_City(defender_battle_unit_idx) == ST_TRUE)
+        (Combat_Unit_Is_Within_City(defender_battle_unit_idx) == ST_TRUE)
         &&
-        (Battle_Unit_Is_Within_City(attacker_battle_unit_idx) == ST_FALSE)
+        (Combat_Unit_Is_Within_City(attacker_battle_unit_idx) == ST_FALSE)
         &&
         (battlefield->walled != ST_FALSE)
     )
@@ -14101,65 +11112,36 @@ void Battle_Unit_Process_Attack(int16_t attacker_battle_unit_idx, int16_t figure
             )
             {
                 resistance_modifier = -4;
-                if((_UNITS[battle_units[defender_battle_unit_idx].unit_idx].mutations & UM_UNDEAD) != 0)
-                {
-                    resistance_modifier -= 5;
-                }
+                if((_UNITS[battle_units[defender_battle_unit_idx].unit_idx].mutations & UM_UNDEAD) != 0) { resistance_modifier -= 5; }
                 if(Combat_Resistance_Check(battle_units[defender_battle_unit_idx], resistance_modifier, sbr_Life) > 0)
                 {
                     new_damage_array[2] += battle_units[defender_battle_unit_idx].hits;
                 }
             }
-            if(
-                ((attack_attributes & Att_StnTouch) != 0)
-                &&
-                ((battle_units[defender_battle_unit_idx].Attribs_1 & USA_IMMUNITY_STONING) == 0)
-            )
+            if(((attack_attributes & Att_StnTouch) != 0) && ((battle_units[defender_battle_unit_idx].Attribs_1 & USA_IMMUNITY_STONING) == 0))
             {
                 resistance_modifier = -(abs(battle_units[attacker_battle_unit_idx].Spec_Att_Attrib));
-                if((noninnate_attack_attributes & Att_StnTouch) != 0)
-                {
-                    resistance_modifier -= 1;
-                }
+                if((noninnate_attack_attributes & Att_StnTouch) != 0) { resistance_modifier -= 1; }
                 if(Combat_Resistance_Check(battle_units[defender_battle_unit_idx], resistance_modifier, sbr_Nature) > 0)
                 {
                     new_damage_array[2] += battle_units[defender_battle_unit_idx].hits;
                 }
             }
-            if(
-                ((attack_attributes & Att_DthTouch) != 0)
-                &&
-                ((battle_units[defender_battle_unit_idx].Attribs_1 & USA_IMMUNITY_DEATH) == 0)
-            )
+            if(((attack_attributes & Att_DthTouch) != 0) && ((battle_units[defender_battle_unit_idx].Attribs_1 & USA_IMMUNITY_DEATH) == 0))
             {
                 resistance_modifier = -(abs(battle_units[attacker_battle_unit_idx].Spec_Att_Attrib));
-                if((noninnate_attack_attributes & Att_DthTouch) != 0)
-                {
-                    resistance_modifier -= 3;
-                }
+                if((noninnate_attack_attributes & Att_DthTouch) != 0) { resistance_modifier -= 3; }
                 if(Combat_Resistance_Check(battle_units[defender_battle_unit_idx], resistance_modifier, sbr_Death) > 0)
                 {
                     new_damage_array[0] += battle_units[defender_battle_unit_idx].hits;
                 }
             }
-            if(
-                ((attack_attributes & Att_LifeSteal) != 0)
-                &&
-                ((battle_units[defender_battle_unit_idx].Attribs_1 & USA_IMMUNITY_DEATH) == 0)
-            )
+            if(((attack_attributes & Att_LifeSteal) != 0) && ((battle_units[defender_battle_unit_idx].Attribs_1 & USA_IMMUNITY_DEATH) == 0))
             {
                 resistance_modifier = -(abs(battle_units[attacker_battle_unit_idx].Spec_Att_Attrib));
-                /* CLAUDE */  /* REBUG */  /* asm: no Type_Specific_ATK_Flags & Att_LifeSteal test here (it goes straight from neg ax / mov Save_Mod to the sbr_Death Combat_Resistance_Check) */
-                // if((noninnate_attack_attributes & Att_LifeSteal) != 0)
-                // {
-                //     resistance_modifier -= 3;
-                // }
                 healing = Combat_Resistance_Check(battle_units[defender_battle_unit_idx], resistance_modifier, sbr_Death);
                 new_damage_array[1] += healing;
-                if(resolve_for_real != ST_FALSE)
-                {
-                    Battle_Unit_Heal(attacker_battle_unit_idx, healing, 1);
-                }
+                if(resolve_for_real != ST_FALSE) { Heal_Combat_Unit(attacker_battle_unit_idx, healing, 1); }
             }
             if((attack_attributes & Att_Destruct) != 0)
             {
@@ -14171,14 +11153,8 @@ void Battle_Unit_Process_Attack(int16_t attacker_battle_unit_idx, int16_t figure
         }
         if((attack_attributes & Att_DoomDmg) != 0)
         {
-            if((noninnate_attack_attributes & Att_DoomDmg) != 0)
-            {
-                remaining_attack_damage = (attack_strength / 2);
-            }
-            else
-            {
-                remaining_attack_damage = attack_strength;
-            }
+            if((noninnate_attack_attributes & Att_DoomDmg) != 0) { remaining_attack_damage = (attack_strength / 2); }
+            else { remaining_attack_damage = attack_strength; }
         }
         else
         {
@@ -14213,10 +11189,7 @@ void Battle_Unit_Process_Attack(int16_t attacker_battle_unit_idx, int16_t figure
             }
             // attack units minus defense units
             remaining_attack_damage -= Combat_Roll_Damage_Blocked(defense_special, defender_toblock);
-            if((defender_enchantments & UE_INVULNERABILITY) != 0)
-            {
-                remaining_attack_damage -= 2;
-            }
+            if((defender_enchantments & UE_INVULNERABILITY) != 0) { remaining_attack_damage -= 2; }
             SETMIN(remaining_attack_damage, 0);
         }
         // ; process Poison Touch, if applicable
@@ -14299,10 +11272,7 @@ void Battle_Unit_Process_Attack(int16_t attacker_battle_unit_idx, int16_t figure
                 if((attack_attributes & Att_DoomDmg) == 0)
                 {
                     remaining_attack_damage = Combat_Roll_Damage_Blocked(defense_special, defender_toblock);
-                    if((defender_enchantments & UE_INVULNERABILITY) != 0)
-                    {
-                        remaining_attack_damage -= 2;
-                    }
+                    if((defender_enchantments & UE_INVULNERABILITY) != 0) { remaining_attack_damage -= 2; }
                     SETMIN(remaining_attack_damage, 0);
                 }
             }
@@ -14332,7 +11302,7 @@ void Battle_Unit_Process_Attack(int16_t attacker_battle_unit_idx, int16_t figure
 
 
 // WZD o122p08
-int16_t Battle_Unit_Defense_Special(int16_t battle_unit_idx, int16_t attack_type, int16_t attack_immunities, int16_t attack_attributes, int16_t magic_realm)
+int16_t Combat_Unit_Defense_Special(int16_t battle_unit_idx, int16_t attack_type, int16_t attack_immunities, int16_t attack_attributes, int16_t magic_realm)
 {
     int16_t immunity_type = 0;
     uint32_t enchantments = 0;
@@ -14342,14 +11312,8 @@ int16_t Battle_Unit_Defense_Special(int16_t battle_unit_idx, int16_t attack_type
     /*
         BEGIN:  'Immunity to Illusion' && 'Illusory Attack'
     */
-    if(((attack_immunities & battle_units[battle_unit_idx].Attribs_1) & USA_IMMUNITY_ILLUSION) != 0)
-    {
-        attack_immunities ^= USA_IMMUNITY_ILLUSION;
-    }
-    if(attack_immunities & USA_IMMUNITY_ILLUSION)
-    {
-        return 0;
-    }
+    if(((attack_immunities & battle_units[battle_unit_idx].Attribs_1) & USA_IMMUNITY_ILLUSION) != 0) { attack_immunities ^= USA_IMMUNITY_ILLUSION; }
+    if(attack_immunities & USA_IMMUNITY_ILLUSION) { return 0; }
     /*
         END:  'Immunity to Illusion' && 'Illusory Attack'
     */
@@ -14357,14 +11321,7 @@ int16_t Battle_Unit_Defense_Special(int16_t battle_unit_idx, int16_t attack_type
         BEGIN:  'Large Shield'
                 +2 against all ranged attacks (including missile, magic, rocks) and thrown and breath 
     */
-    if(
-        ((battle_units[battle_unit_idx].Abilities & UA_LARGESHIELD) > 0)
-        &&
-        (attack_type != am_Melee)
-    )
-    {
-        effective_defense += 2;
-    }
+    if(((battle_units[battle_unit_idx].Abilities & UA_LARGESHIELD) > 0) && (attack_type != am_Melee)) { effective_defense += 2; }
     /*
         END:  'Large Shield'
     */
@@ -14374,10 +11331,7 @@ int16_t Battle_Unit_Defense_Special(int16_t battle_unit_idx, int16_t attack_type
     /* OGBUG: should include magic_realm condition to exclude 'Immunity Magic' ? */
     if((attack_immunities & battle_units[battle_unit_idx].Attribs_1) != 0)
     {
-        if(attack_type != am_Melee)
-        {
-            immunity_type = 2;
-        }
+        if(attack_type != am_Melee) { immunity_type = 2; }
     }
     /*
         END:  Ranged - 'Immunity Fire', 'Immunity Stoning', 'Immunity Missiles', 'Immunity Cold', 'Immunity Magic', 'Immunity Death', 'Immunity Poison', 'Immunity Weapon'
@@ -14396,31 +11350,16 @@ int16_t Battle_Unit_Defense_Special(int16_t battle_unit_idx, int16_t attack_type
     /*
         BEGIN:  Ranged - 'Immunity Magic'
     */
-    if(
-        (battle_units[battle_unit_idx].Attribs_1 & USA_IMMUNITY_MAGIC)
-        &&
-        (magic_realm > ST_UNDEFINED)
-        &&
-        (attack_type != am_Melee)
-    )
+    if((battle_units[battle_unit_idx].Attribs_1 & USA_IMMUNITY_MAGIC) && (magic_realm > ST_UNDEFINED) && (attack_type != am_Melee))
     {
         immunity_type = 2;
     }
     /*
         BEGIN:  Ranged - 'Immunity Magic'
     */
-    if(
-        (
-            (magic_realm == sbr_Chaos)
-            ||
-            (magic_realm == sbr_Death)
-        )
-    )
+    if(((magic_realm == sbr_Chaos) || (magic_realm == sbr_Death)))
     {
-        if((enchantments & UE_BLESS) != 0)
-        {
-            effective_defense += 3;
-        }
+        if((enchantments & UE_BLESS) != 0) { effective_defense += 3; }
         // ...complete immunity from all death and chaos magic spells
         /* OGBUG  tests only the unit's and the battle unit's enchantments, not item_enchantments (Bless above uses all three), so a Righteousness item gives no immunity to Chaos / Death ranged attacks */
         if(
@@ -14439,24 +11378,10 @@ int16_t Battle_Unit_Defense_Special(int16_t battle_unit_idx, int16_t attack_type
     /*
         BEGIN:  'Elemental Armor', 'Resist Elements'
     */
-    if(
-        (
-            (magic_realm == sbr_Chaos)
-            ||
-            (magic_realm == sbr_Nature)
-        )
-        &&
-        (attack_type != am_Melee)
-    )
+    if(((magic_realm == sbr_Chaos) || (magic_realm == sbr_Nature)) && (attack_type != am_Melee))
     {
-        if((enchantments & UE_ELEMENTAL_ARMOR) != 0)
-        {
-            effective_defense += 10;
-        }
-        else if((enchantments & UE_RESIST_ELEMENTS))
-        {
-            effective_defense += 3;
-        }
+        if((enchantments & UE_ELEMENTAL_ARMOR) != 0) { effective_defense += 10; }
+        else if((enchantments & UE_RESIST_ELEMENTS)) { effective_defense += 3; }
     }
     /*
         END:  'Elemental Armor', 'Resist Elements'
@@ -14465,25 +11390,12 @@ int16_t Battle_Unit_Defense_Special(int16_t battle_unit_idx, int16_t attack_type
         BEGIN:  'Armor-Piercing Attack'
                 halves defense (shields) of defender (rounded down)
     */
-    if((attack_attributes & Att_ArmorPrc) != 0)
-    {
-        effective_defense /= 2;
-    }
+    if((attack_attributes & Att_ArmorPrc) != 0) { effective_defense /= 2; }
     /*
         END:  'Armor-Piercing Attack'
     */
-    if(
-        (immunity_type == 1)
-        &&
-        (effective_defense < 10)
-    )
-    {
-        effective_defense = 10;
-    }
-    if(immunity_type == 2)
-    {
-        return 50;
-    }
+    if((immunity_type == 1) && (effective_defense < 10)) { effective_defense = 10; }
+    if(immunity_type == 2) { return 50; }
     return effective_defense;
 }
 
@@ -14500,7 +11412,7 @@ int16_t Battle_Unit_Defense_Special(int16_t battle_unit_idx, int16_t attack_type
  *
  * @return The spell school/magic realm (sbr_*) associated with the attack, or ST_UNDEFINED if unknown.
  */
-int16_t Battle_Unit_Attack_Magic_Realm(int16_t attack_type, int16_t battle_unit_idx)
+int16_t Combat_Unit_Attack_Magic_Realm(int16_t attack_type, int16_t battle_unit_idx)
 {
     int16_t sw_attack_type = 0;
     int16_t magic_realm = 0;
@@ -14510,18 +11422,9 @@ int16_t Battle_Unit_Attack_Magic_Realm(int16_t attack_type, int16_t battle_unit_
     {
         case rat_NONE:
         {
-            if(battle_units[battle_unit_idx].race < rt_Arcane)
-            {
-                magic_realm = sbr_NONE;
-            }
-            else if(battle_units[battle_unit_idx].race == rt_Arcane)
-            {
-                magic_realm = sbr_Arcane;
-            }
-            else
-            {
-                magic_realm = (battle_units[battle_unit_idx].race - rt_Nature);
-            }
+            if(battle_units[battle_unit_idx].race < rt_Arcane) { magic_realm = sbr_NONE; }
+            else if(battle_units[battle_unit_idx].race == rt_Arcane) { magic_realm = sbr_Arcane; }
+            else { magic_realm = (battle_units[battle_unit_idx].race - rt_Nature); }
         } break;
         case rat_Rock:
         case rat_Cannon:
@@ -14611,14 +11514,8 @@ void Calc_Battlefield_Bonuses(int16_t combat_structure)
     int16_t battle_unit_owner_idx = 0;
     // WTFmate:  Per the Dasm, battlefield is not even allocated for Strategic_Combat()  (and, I can't find where it's populated, in either case)
     /* OGBUG  the _battlefield_holybonus[] / _battlefield_leadership[] / _battlefield_resistall[] slots are indexed by battle_units[].controller_idx (the controller after Possession / Confusion / Creature Binding), and the hero abilities are read from _HEROES2[controller_idx], not from the hero's owner (_UNITS[].owner_idx) */
-    if(battlefield->city_enchantments[CLOUD_OF_SHADOW] > 0)
-    {
-        combat_enchantments[DARKNESS_DFNDR] = 2;
-    }
-    if(battlefield->city_enchantments[HEAVENLY_LIGHT] > 0)
-    {
-        combat_enchantments[TRUE_LIGHT_DFNDR] = 2;
-    }
+    if(battlefield->city_enchantments[CLOUD_OF_SHADOW] > 0) { combat_enchantments[DARKNESS_DFNDR] = 2; }
+    if(battlefield->city_enchantments[HEAVENLY_LIGHT] > 0) { combat_enchantments[TRUE_LIGHT_DFNDR] = 2; }
     /*
         if any player has 'Eternal Night'
         and the defender does not have 'True Light' or its city does not have 'Heavenly Light'
@@ -14661,11 +11558,7 @@ void Calc_Battlefield_Bonuses(int16_t combat_structure)
         if(battle_units[itr_battle_units].status == bus_Active)
         {
             /* OGBUG: should be checking for City Wall; c&p error from 'Strategic Combat'?; grants +3 Defense to defending units in battle condition 1 (else wouldn't even need this argument) */
-            if(
-                (combat_structure == cs_City)
-                &&
-                (battle_units[itr_battle_units].controller_idx == _combat_defender_player)
-            )
+            if((combat_structure == cs_City) && (battle_units[itr_battle_units].controller_idx == _combat_defender_player))
             {
                 battle_units[itr_battle_units].defense += 3;
             }
@@ -14673,6 +11566,7 @@ void Calc_Battlefield_Bonuses(int16_t combat_structure)
             if((battle_units[itr_battle_units].Attribs_2 & USA_HOLYBONUS) != 0)
             {
                 // DEDU  what is it testing/setting here? what's in Spec_Att_Attrib, how'd it get there - memcpy?
+                /* CLAUDE */  /* yes, memcpy: Load_Combat_Unit() (COMBINIT.c) copies the unit type record from .Melee on, so Spec_Att_Attrib is the type's ability strength; this keeps the side's strongest Holy Bonus (one value per player, applied to all their units) */
                 if(battle_units[itr_battle_units].Spec_Att_Attrib > _battlefield_holybonus[battle_unit_owner_idx])
                 {
                     _battlefield_holybonus[battle_unit_owner_idx] = battle_units[itr_battle_units].Spec_Att_Attrib;
@@ -14681,6 +11575,7 @@ void Calc_Battlefield_Bonuses(int16_t combat_structure)
             if((battle_units[itr_battle_units].Attribs_2 & USA_RESISTALL) != 0)
             {
                 // DEDU  what is it testing/setting here? what's in Spec_Att_Attrib, how'd it get there - memcpy?
+                /* CLAUDE */  /* the same for Resistance to All: the side's strongest value */
                 if(battle_units[itr_battle_units].Spec_Att_Attrib > _battlefield_resistall[battle_unit_owner_idx])
                 {
                     _battlefield_resistall[battle_unit_owner_idx] = battle_units[itr_battle_units].Spec_Att_Attrib;
@@ -14689,69 +11584,35 @@ void Calc_Battlefield_Bonuses(int16_t combat_structure)
             if(_UNITS[battle_units[itr_battle_units].unit_idx].Hero_Slot >= 0)
             {
                 // Prayermaster
-                // if(HERO_PRAYERMASTER(battle_unit_owner_idx, _UNITS[battle_units[itr_battle_units].unit_idx].type))
-                // {
-                //     prayer_level = (_UNITS[battle_units[itr_battle_units].unit_idx].Level + 1);
-                //     if(prayer_level > _battlefield_resistall[battle_unit_owner_idx])
-                //     {
-                //         _battlefield_resistall[battle_unit_owner_idx] = prayer_level;
-                //     }
-                // }
-                // if(HERO_PRAYERMASTER2(battle_unit_owner_idx, _UNITS[battle_units[itr_battle_units].unit_idx].type))
-                // {
-                //     prayer_level = (((_UNITS[battle_units[itr_battle_units].unit_idx].Level + 1) * 3) / 2);
-                //     if(prayer_level > _battlefield_resistall[battle_unit_owner_idx])
-                //     {
-                //         _battlefield_resistall[battle_unit_owner_idx] = prayer_level;
-                //     }
-                // }
-                // // Leadership
-                // if(HERO_LEADERSHIP(battle_unit_owner_idx, _UNITS[battle_units[itr_battle_units].unit_idx].type))
-                // {
-                //     leadership_level = ((_UNITS[battle_units[itr_battle_units].unit_idx].Level + 1) / 3);
-                //     if(leadership_level > _battlefield_leadership[battle_unit_owner_idx])
-                //     {
-                //         _battlefield_leadership[battle_unit_owner_idx] = leadership_level;
-                //     }
-                // }
-                // if(HERO_LEADERSHIP2(battle_unit_owner_idx, _UNITS[battle_units[itr_battle_units].unit_idx].type))
-                // {
-                //     leadership_level = ((_UNITS[battle_units[itr_battle_units].unit_idx].Level + 1) / 2);
-                //     if(leadership_level > _battlefield_leadership[battle_unit_owner_idx])
-                //     {
-                //         _battlefield_leadership[battle_unit_owner_idx] = leadership_level;
-                //     }
-                // }
-                /* CLAUDE */  /* REBUG */  /* 1:1 with Calc_Battlefield_Bonuses.asm: the comparisons are resistall[] < level (cmp ax, [bp+prayermaster_level] / jge), and Leadership / Leadership2 only set leadership_level - the one comparison against _battlefield_leadership[] follows both (loc_A400D) */
-                /* CLAUDE */  if(HERO_PRAYERMASTER(battle_unit_owner_idx, _UNITS[battle_units[itr_battle_units].unit_idx].type))
-                /* CLAUDE */  {
-                /* CLAUDE */      prayer_level = (_UNITS[battle_units[itr_battle_units].unit_idx].Level + 1);
-                /* CLAUDE */      if(_battlefield_resistall[battle_unit_owner_idx] < prayer_level)
-                /* CLAUDE */      {
-                /* CLAUDE */          _battlefield_resistall[battle_unit_owner_idx] = prayer_level;
-                /* CLAUDE */      }
-                /* CLAUDE */  }
-                /* CLAUDE */  if(HERO_PRAYERMASTER2(battle_unit_owner_idx, _UNITS[battle_units[itr_battle_units].unit_idx].type))
-                /* CLAUDE */  {
-                /* CLAUDE */      prayer_level = (((_UNITS[battle_units[itr_battle_units].unit_idx].Level + 1) * 3) / 2);
-                /* CLAUDE */      if(_battlefield_resistall[battle_unit_owner_idx] < prayer_level)
-                /* CLAUDE */      {
-                /* CLAUDE */          _battlefield_resistall[battle_unit_owner_idx] = prayer_level;
-                /* CLAUDE */      }
-                /* CLAUDE */  }
-                /* CLAUDE */  // Leadership
-                /* CLAUDE */  if(HERO_LEADERSHIP(battle_unit_owner_idx, _UNITS[battle_units[itr_battle_units].unit_idx].type))
-                /* CLAUDE */  {
-                /* CLAUDE */      leadership_level = ((_UNITS[battle_units[itr_battle_units].unit_idx].Level + 1) / 3);
-                /* CLAUDE */  }
-                /* CLAUDE */  if(HERO_LEADERSHIP2(battle_unit_owner_idx, _UNITS[battle_units[itr_battle_units].unit_idx].type))
-                /* CLAUDE */  {
-                /* CLAUDE */      leadership_level = ((_UNITS[battle_units[itr_battle_units].unit_idx].Level + 1) / 2);
-                /* CLAUDE */  }
-                /* CLAUDE */  if(_battlefield_leadership[battle_unit_owner_idx] < leadership_level)
-                /* CLAUDE */  {
-                /* CLAUDE */      _battlefield_leadership[battle_unit_owner_idx] = leadership_level;
-                /* CLAUDE */  }
+                if(HERO_PRAYERMASTER(battle_unit_owner_idx, _UNITS[battle_units[itr_battle_units].unit_idx].type))
+                {
+                    prayer_level = (_UNITS[battle_units[itr_battle_units].unit_idx].Level + 1);
+                    if(_battlefield_resistall[battle_unit_owner_idx] < prayer_level)
+                    {
+                        _battlefield_resistall[battle_unit_owner_idx] = prayer_level;
+                    }
+                }
+                if(HERO_PRAYERMASTER2(battle_unit_owner_idx, _UNITS[battle_units[itr_battle_units].unit_idx].type))
+                {
+                    prayer_level = (((_UNITS[battle_units[itr_battle_units].unit_idx].Level + 1) * 3) / 2);
+                    if(_battlefield_resistall[battle_unit_owner_idx] < prayer_level)
+                    {
+                        _battlefield_resistall[battle_unit_owner_idx] = prayer_level;
+                    }
+                }
+                // Leadership
+                if(HERO_LEADERSHIP(battle_unit_owner_idx, _UNITS[battle_units[itr_battle_units].unit_idx].type))
+                {
+                    leadership_level = ((_UNITS[battle_units[itr_battle_units].unit_idx].Level + 1) / 3);
+                }
+                if(HERO_LEADERSHIP2(battle_unit_owner_idx, _UNITS[battle_units[itr_battle_units].unit_idx].type))
+                {
+                    leadership_level = ((_UNITS[battle_units[itr_battle_units].unit_idx].Level + 1) / 2);
+                }
+                if(_battlefield_leadership[battle_unit_owner_idx] < leadership_level)
+                {
+                    _battlefield_leadership[battle_unit_owner_idx] = leadership_level;
+                }
             }
         }
     }
@@ -14764,7 +11625,7 @@ void Calc_Battlefield_Bonuses(int16_t combat_structure)
 
 
 // WZD o122p11
-void Battle_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t cgx, int16_t cgy)
+void Combat_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t cgx, int16_t cgy)
 {
     int16_t wall_destroyed = 0;
     int16_t ranged_attack_check = 0;
@@ -14775,293 +11636,33 @@ void Battle_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battl
     int16_t defender_damage_total = 0;
     int16_t attacker_damage_total = 0;
     int16_t itr_damage_type = 0;
-    // if(battle_units[attacker_battle_unit_idx].controller_idx != HUMAN_PLAYER_IDX)
-    // {
-    //     _ai_immobile_counter = ST_UNDEFINED;
-    // }
-    // if(defender_battle_unit_idx != 99)  /* City Wall */
-    // {
-    //     // WTF? same as was passed in?
-    //     cgx = battle_units[defender_battle_unit_idx].cgx;
-    //     cgy = battle_units[defender_battle_unit_idx].cgy;
-    //     // {0: allow; 1: disallow (Invisibility); 2: disallow (Wall of Darkness)}
-    //     ranged_attack_check = Check_Attack_Ranged(attacker_battle_unit_idx, defender_battle_unit_idx);
-    //     range_to_target = Range_To_Battle_Unit(attacker_battle_unit_idx, defender_battle_unit_idx);
-    //     if(range_to_target <= 1)
-    //     {
-    //         // ; these checks are in the wrong logical order
-    //         if(
-    //             (battle_units[attacker_battle_unit_idx].ranged > (battle_units[attacker_battle_unit_idx].melee / 2))
-    //             &&
-    //             (Battle_Unit_Has_Ranged_Attack(attacker_battle_unit_idx) != ST_FALSE)
-    //         )
-    //         {
-    //             if(
-    //                 (
-    //                     ((battle_units[attacker_battle_unit_idx].ranged_type / 10) == rag_Missile)
-    //                     &&
-    //                     ((battle_units[defender_battle_unit_idx].Attribs_1 & USA_IMMUNITY_MISSILES) != 0)
-    //                 )
-    //                 ||
-    //                 (
-    //                     ((battle_units[attacker_battle_unit_idx].ranged_type / 10) == rag_Magic)
-    //                     &&
-    //                     ((battle_units[defender_battle_unit_idx].Attribs_1 & USA_IMMUNITY_MAGIC) != 0)  /* OGBUG: ignores Righteousness */
-    //                 )
-    //             )
-    //             {
-    //                 ranged_attack_flag = ST_FALSE;
-    //             }
-    //             else
-    //             {
-    //                 ranged_attack_flag = ST_TRUE;
-    //             }
-    //         }
-    //         else
-    //         {
-    //             ranged_attack_flag = ST_FALSE;
-    //         }
-    //     }
-    //     else  /* (range_to_target > 1) */
-    //     {
-    //         if(ranged_attack_check == 0)  /* 0: allow */
-    //         {
-    //             ranged_attack_flag = ST_TRUE;
-    //         }
-    //         else if(ranged_attack_check == 1)  /* 1: disallow (Invisibility) */
-    //         {
-    //             if(
-    //                 (battle_units[attacker_battle_unit_idx].controller_idx == HUMAN_PLAYER_IDX)
-    //                 &&
-    //                 (_auto_combat_flag == ST_FALSE)
-    //             )
-    //             {
-    //                 LBX_Load_Data_Static(message_lbx_file__ovr122, 0, (SAMB_ptr)GUI_NearMsgString, 3, 1, 150);
-    //                 Warn1(GUI_NearMsgString);
-    //             }
-    //             return;
-    //         }
-    //         else if(ranged_attack_check == 2) /* 2: disallow (Wall of Darkness) */
-    //         {
-    //             if(
-    //                 (battle_units[attacker_battle_unit_idx].controller_idx == HUMAN_PLAYER_IDX)
-    //                 &&
-    //                 (_auto_combat_flag == ST_FALSE)
-    //             )
-    //             {
-    //                 LBX_Load_Data_Static(message_lbx_file__ovr122, 0, (SAMB_ptr)GUI_NearMsgString, 4, 1, 150);
-    //                 Warn1(GUI_NearMsgString);
-    //             }
-    //             return;
-    //         }
-    //     }
-    //     /* OGBUG: INCONSISTENT in its decision-making about whether to melee or shoot at an adjacent target */
-    //     if(ranged_attack_check > 0)
-    //     {
-    //         ranged_attack_flag = ST_FALSE;
-    //     }
-    //     battle_units[attacker_battle_unit_idx].target_cgx = battle_units[defender_battle_unit_idx].cgx;
-    //     battle_units[attacker_battle_unit_idx].target_cgy = battle_units[defender_battle_unit_idx].cgy;
-    //     /* CLAUDE: test-only combat-legality logging (LOG_CAT_COMBAT_TEST, off by default). A melee attack (mode=melee) with range>1 is an illegal attack -- a unit striking a non-adjacent target. */
-    //     if(STU_Log_Category_Enabled(LOG_CAT_COMBAT_TEST))
-    //     {
-    //         LOG_INFO(LOG_CAT_COMBAT_TEST, "ATTACK turn=%d attacker=%d defender=%d attacker_cell=(%d,%d) defender_cell=(%d,%d) range=%d has_ranged=%d action=%d mode=%s", (int)_combat_turn, (int)attacker_battle_unit_idx, (int)defender_battle_unit_idx, (int)battle_units[attacker_battle_unit_idx].cgx, (int)battle_units[attacker_battle_unit_idx].cgy, (int)battle_units[defender_battle_unit_idx].cgx, (int)battle_units[defender_battle_unit_idx].cgy, (int)range_to_target, (int)(Battle_Unit_Has_Ranged_Attack(attacker_battle_unit_idx) != ST_FALSE), (int)battle_units[attacker_battle_unit_idx].action, (ranged_attack_flag == ST_TRUE) ? "ranged" : "melee");
-    //     }
-    //     Battle_Unit_Attack_Target(attacker_battle_unit_idx, defender_battle_unit_idx, &defender_damage_array[0], &attacker_damage_array[0], ranged_attack_flag, 1);
-    //     battle_units[defender_battle_unit_idx].Suppression += 1;
-    //     attacker_damage_total = 0;
-    //     defender_damage_total = 0;
-    //     for(itr_damage_type = 0; itr_damage_type < 3; itr_damage_type++)
-    //     {
-    //         attacker_damage_total += attacker_damage_array[itr_damage_type];
-    //         defender_damage_total += defender_damage_array[itr_damage_type];
-    //     }
-    //     if(ranged_attack_flag != ST_TRUE)
-    //     {
-    //         Melee_Animation(attacker_battle_unit_idx, defender_battle_unit_idx, attacker_damage_total, defender_damage_total, battle_units[defender_battle_unit_idx].cgx, battle_units[defender_battle_unit_idx].cgy);
-    //         battle_units[attacker_battle_unit_idx].movement_points -= ((Battle_Unit_Moves2(attacker_battle_unit_idx) + 1) / 2);
-    //         SETMIN(battle_units[attacker_battle_unit_idx].movement_points, 0);
-    //     }
-    //     else  /* (ranged_attack_flag == ST_TRUE) */
-    //     {
-    //         Ranged_Animation(attacker_battle_unit_idx, defender_battle_unit_idx, defender_damage_total, cgx, cgy);
-    //         /* OGBUG: performing a ranged attack is supposed to always end the unit's turn */
-    //         battle_units[attacker_battle_unit_idx].movement_points -= 20;
-    //         SETMIN(battle_units[attacker_battle_unit_idx].movement_points, 0);
-    //         if(
-    //             (
-    //                 (_UNITS[battle_units[attacker_battle_unit_idx].unit_idx].Hero_Slot > ST_UNDEFINED)
-    //                 ||
-    //                 ((battle_units[attacker_battle_unit_idx].Attribs_1 & (USA_CASTER_20 | USA_CASTER_40)) != 0)
-    //             )
-    //             &&
-    //             ((battle_units[attacker_battle_unit_idx].ranged_type / 10) == rag_Magic)
-    //         )
-    //         {
-    //             if(battle_units[attacker_battle_unit_idx].mana > 3)
-    //             {
-    //                 battle_units[attacker_battle_unit_idx].mana -= 3;
-    //             }
-    //             else
-    //             {
-    //                 battle_units[attacker_battle_unit_idx].mana = 0;
-    //             }
-    //             if(battle_units[attacker_battle_unit_idx].mana < 3)
-    //             {
-    //                 battle_units[attacker_battle_unit_idx].ranged_type = rat_UNDEF;
-    //                 battle_units[attacker_battle_unit_idx].ranged = 0;
-    //             }
-    //         }
-    //         else
-    //         {
-    //             battle_units[attacker_battle_unit_idx].ammo -= 1;
-    //             if(battle_units[attacker_battle_unit_idx].ammo <= 0)
-    //             {
-    //                 battle_units[attacker_battle_unit_idx].ranged_type = rat_UNDEF;
-    //                 battle_units[attacker_battle_unit_idx].ranged = 0;
-    //             }
-    //         }
-    //     }
-    //     Battle_Unit_Commit_Damage(defender_battle_unit_idx, defender_damage_array);
-    //     Battle_Unit_Commit_Damage(attacker_battle_unit_idx, attacker_damage_array);
-    // }
-    // // @@Wall_Crusher:
-    // wall_destroyed = ST_FALSE;
-    // if(
-    //     ((battle_units[attacker_battle_unit_idx].Abilities & UA_WALLCRUSHER) != 0)
-    //     &&
-    //     (battle_units[attacker_battle_unit_idx].controller_idx != _combat_defender_player)
-    //     &&
-    //     (Combat_Grid_Cell_Has_City_Wall(cgx, cgy) != 0)
-    // )
-    // {
-    //     if(defender_battle_unit_idx != 99)
-    //     {
-    //         if(
-    //             (abs(battle_units[attacker_battle_unit_idx].cgx - cgx) > 1)
-    //             ||
-    //             (abs(battle_units[attacker_battle_unit_idx].cgy - cgy) > 1)
-    //         )
-    //         {
-    //             if(Random(100) <= 25)  /* 25% probability if ranged attack */
-    //             {
-    //                 wall_destroyed = ST_TRUE;
-    //             }
-    //         }
-    //         else
-    //         {
-    //             if(Random(100) <= 50)  /* 50% probability if melee attack */
-    //             {
-    //                 wall_destroyed = ST_TRUE;
-    //             }
-    //         }
-    //     }
-    //     else  /* (defender_battle_unit_idx == 99) */
-    //     {
-    //         if(
-    //             (abs(battle_units[attacker_battle_unit_idx].cgx - cgx) > 1)
-    //             ||
-    //             (abs(battle_units[attacker_battle_unit_idx].cgy - cgy) > 1)
-    //         )
-    //         {
-    //             if(Random(100) <= 25)  /* 25% probability if ranged attack */
-    //             {
-    //                 wall_destroyed = ST_TRUE;
-    //             }
-    //             /* OGBUG: only expends 10 movement points instead of all of them, as stated in the v1.2 patch notes */
-    //             Ranged_Animation(attacker_battle_unit_idx, defender_battle_unit_idx, defender_damage_total, cgx, cgy);
-    //             /* OGBUG: performing a ranged attack is supposed to always end the unit's turn */
-    //             battle_units[attacker_battle_unit_idx].movement_points -= 20;
-    //             /* OGBUG  different ammo rules from the unit-target path above: only heroes pay 3 spell points (non-hero casters, e.g. Magicians, pay 1 ammo instead), and the hero's magic ranged attack is disabled below 5 points instead of 3 */
-    //             if(
-    //                 (_UNITS[battle_units[attacker_battle_unit_idx].unit_idx].Hero_Slot > ST_UNDEFINED)
-    //                 &&
-    //                 ((battle_units[attacker_battle_unit_idx].ranged_type / 10) == rag_Magic)
-    //             )
-    //             {
-    //                 if(battle_units[attacker_battle_unit_idx].mana > 3)
-    //                 {
-    //                     battle_units[attacker_battle_unit_idx].mana -= 3;
-    //                 }
-    //                 else
-    //                 {
-    //                     battle_units[attacker_battle_unit_idx].mana = 0;
-    //                 }
-    //                 if(battle_units[attacker_battle_unit_idx].mana < 5)
-    //                 {
-    //                     battle_units[attacker_battle_unit_idx].ranged_type = rat_UNDEF;
-    //                     battle_units[attacker_battle_unit_idx].ranged = 0;
-    //                 }
-    //             }
-    //             else
-    //             {
-    //                 battle_units[attacker_battle_unit_idx].ammo -= 1;
-    //                 if(battle_units[attacker_battle_unit_idx].ammo <= 0)
-    //                 {
-    //                     battle_units[attacker_battle_unit_idx].ranged_type = rat_UNDEF;
-    //                     battle_units[attacker_battle_unit_idx].ranged = 0;
-    //                 }
-    //             }
-    //         }
-    //         else
-    //         {
-    //             if(Random(100) <= 50)  /* 50% probability if melee attack */
-    //             {
-    //                 wall_destroyed = ST_TRUE;
-    //             }
-    //             Melee_Animation(attacker_battle_unit_idx, defender_battle_unit_idx, attacker_damage_total, defender_damage_total, cgx, cgy);
-    //             battle_units[attacker_battle_unit_idx].movement_points -= ((Battle_Unit_Moves2(attacker_battle_unit_idx) + 1) / 2);
-    //         }
-    //     }
-    //     if(wall_destroyed != ST_FALSE)
-    //     {
-    //         battlefield->walls[(cgy - 10)][(cgx - 5)] = 2;
-    //     }
-    // }
-    // // @@JmpDone_DrawFlip:
-    // Set_Page_Off();
-    // Combat_Screen_Draw();
-    // PageFlip_FX();
-    /* CLAUDE */  /* REBUG */  /* 1:1 with Battle_Unit_Attack.asm: four if / else blocks were inverted against the asm - range_to_target > 1 is tested first (jg loc_A40DD), ranged_attack_check != 0 before the 'allow' else (jnz / jmp loc_A4183), ranged_attack_flag == ST_TRUE first (jz loc_A430D), and defender_battle_unit_idx == 99 first in the Wall Crusher block (jz loc_A45A8) */
-    if(battle_units[attacker_battle_unit_idx].controller_idx != HUMAN_PLAYER_IDX)
-    {
-        _ai_immobile_counter = ST_UNDEFINED;
-    }
+    if(battle_units[attacker_battle_unit_idx].controller_idx != HUMAN_PLAYER_IDX) { _ai_immobile_counter = ST_UNDEFINED; }
     if(defender_battle_unit_idx != 99)  /* City Wall */
     {
-        // WTF? same as was passed in?
         cgx = battle_units[defender_battle_unit_idx].cgx;
         cgy = battle_units[defender_battle_unit_idx].cgy;
         // {0: allow; 1: disallow (Invisibility); 2: disallow (Wall of Darkness)}
-        ranged_attack_check = Check_Attack_Ranged(attacker_battle_unit_idx, defender_battle_unit_idx);
-        range_to_target = Range_To_Battle_Unit(attacker_battle_unit_idx, defender_battle_unit_idx);
+        ranged_attack_check = Ranged_Attack_Check(attacker_battle_unit_idx, defender_battle_unit_idx);
+        range_to_target = Range_To_Unit(attacker_battle_unit_idx, defender_battle_unit_idx);
         if(range_to_target > 1)
         {
             if(ranged_attack_check != 0)
             {
                 if(ranged_attack_check == 1)  /* 1: disallow (Invisibility) */
                 {
-                    if(
-                        (battle_units[attacker_battle_unit_idx].controller_idx == HUMAN_PLAYER_IDX)
-                        &&
-                        (_auto_combat_flag == ST_FALSE)
-                    )
+                    if((battle_units[attacker_battle_unit_idx].controller_idx == HUMAN_PLAYER_IDX) && (_auto_combat_flag == ST_FALSE))
                     {
-                        LBX_Load_Data_Static(message_lbx_file__ovr122, 0, (SAMB_ptr)GUI_NearMsgString, 3, 1, 150);
-                        Warn1(GUI_NearMsgString);
+                        Farload_Data_Static(message_lbx_file__ovr122, 0, GUI_NearMsgString, 3, 1, 150);
+                        Warning_Box1(GUI_NearMsgString);
                     }
                     return;
                 }
                 else if(ranged_attack_check == 2) /* 2: disallow (Wall of Darkness) */
                 {
-                    if(
-                        (battle_units[attacker_battle_unit_idx].controller_idx == HUMAN_PLAYER_IDX)
-                        &&
-                        (_auto_combat_flag == ST_FALSE)
-                    )
+                    if((battle_units[attacker_battle_unit_idx].controller_idx == HUMAN_PLAYER_IDX) && (_auto_combat_flag == ST_FALSE))
                     {
-                        LBX_Load_Data_Static(message_lbx_file__ovr122, 0, (SAMB_ptr)GUI_NearMsgString, 4, 1, 150);
-                        Warn1(GUI_NearMsgString);
+                        Farload_Data_Static(message_lbx_file__ovr122, 0, GUI_NearMsgString, 4, 1, 150);
+                        Warning_Box1(GUI_NearMsgString);
                     }
                     return;
                 }
@@ -15077,7 +11678,7 @@ void Battle_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battl
             if(
                 (battle_units[attacker_battle_unit_idx].ranged > (battle_units[attacker_battle_unit_idx].melee / 2))
                 &&
-                (Battle_Unit_Has_Ranged_Attack(attacker_battle_unit_idx) != ST_FALSE)
+                (Combat_Unit_Has_Ranged_Attack(attacker_battle_unit_idx) != ST_FALSE)
             )
             {
                 if(
@@ -15107,18 +11708,15 @@ void Battle_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battl
             }
         }
         /* OGBUG: INCONSISTENT in its decision-making about whether to melee or shoot at an adjacent target */
-        if(ranged_attack_check > 0)
-        {
-            ranged_attack_flag = ST_FALSE;
-        }
+        if(ranged_attack_check > 0) { ranged_attack_flag = ST_FALSE; }
         battle_units[attacker_battle_unit_idx].target_cgx = battle_units[defender_battle_unit_idx].cgx;
         battle_units[attacker_battle_unit_idx].target_cgy = battle_units[defender_battle_unit_idx].cgy;
         /* CLAUDE: test-only combat-legality logging (LOG_CAT_COMBAT_TEST, off by default). A melee attack (mode=melee) with range>1 is an illegal attack -- a unit striking a non-adjacent target. */
         if(STU_Log_Category_Enabled(LOG_CAT_COMBAT_TEST))
         {
-            LOG_INFO(LOG_CAT_COMBAT_TEST, "ATTACK turn=%d attacker=%d defender=%d attacker_cell=(%d,%d) defender_cell=(%d,%d) range=%d has_ranged=%d action=%d mode=%s", (int)_combat_turn, (int)attacker_battle_unit_idx, (int)defender_battle_unit_idx, (int)battle_units[attacker_battle_unit_idx].cgx, (int)battle_units[attacker_battle_unit_idx].cgy, (int)battle_units[defender_battle_unit_idx].cgx, (int)battle_units[defender_battle_unit_idx].cgy, (int)range_to_target, (int)(Battle_Unit_Has_Ranged_Attack(attacker_battle_unit_idx) != ST_FALSE), (int)battle_units[attacker_battle_unit_idx].action, (ranged_attack_flag == ST_TRUE) ? "ranged" : "melee");
+            LOG_INFO(LOG_CAT_COMBAT_TEST, "ATTACK turn=%d attacker=%d defender=%d attacker_cell=(%d,%d) defender_cell=(%d,%d) range=%d has_ranged=%d action=%d mode=%s", (int)_combat_turn, (int)attacker_battle_unit_idx, (int)defender_battle_unit_idx, (int)battle_units[attacker_battle_unit_idx].cgx, (int)battle_units[attacker_battle_unit_idx].cgy, (int)battle_units[defender_battle_unit_idx].cgx, (int)battle_units[defender_battle_unit_idx].cgy, (int)range_to_target, (int)(Combat_Unit_Has_Ranged_Attack(attacker_battle_unit_idx) != ST_FALSE), (int)battle_units[attacker_battle_unit_idx].action, (ranged_attack_flag == ST_TRUE) ? "ranged" : "melee");
         }
-        Battle_Unit_Attack_Target(attacker_battle_unit_idx, defender_battle_unit_idx, &defender_damage_array[0], &attacker_damage_array[0], ranged_attack_flag, 1);
+        Combat_Unit_Attack_Target(attacker_battle_unit_idx, defender_battle_unit_idx, &defender_damage_array[0], &attacker_damage_array[0], ranged_attack_flag, 1);
         battle_units[defender_battle_unit_idx].Suppression += 1;
         attacker_damage_total = 0;
         defender_damage_total = 0;
@@ -15129,7 +11727,7 @@ void Battle_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battl
         }
         if(ranged_attack_flag == ST_TRUE)
         {
-            Ranged_Animation(attacker_battle_unit_idx, defender_battle_unit_idx, defender_damage_total, cgx, cgy);
+            Ranged_Attack_Anim(attacker_battle_unit_idx, defender_battle_unit_idx, defender_damage_total, cgx, cgy);
             /* OGBUG  a ranged attack is supposed to end the shooter's turn, but it only takes 20 half-moves (10 movement points, floored at 0): a unit with more than 10 movement points (e.g. a Hasted fast shooter) can keep moving and shoot again */
             battle_units[attacker_battle_unit_idx].movement_points -= 20;
             SETMIN(battle_units[attacker_battle_unit_idx].movement_points, 0);
@@ -15143,14 +11741,8 @@ void Battle_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battl
                 ((battle_units[attacker_battle_unit_idx].ranged_type / 10) == rag_Magic)
             )
             {
-                if(battle_units[attacker_battle_unit_idx].mana > 3)
-                {
-                    battle_units[attacker_battle_unit_idx].mana -= 3;
-                }
-                else
-                {
-                    battle_units[attacker_battle_unit_idx].mana = 0;
-                }
+                if(battle_units[attacker_battle_unit_idx].mana > 3) { battle_units[attacker_battle_unit_idx].mana -= 3; }
+                else { battle_units[attacker_battle_unit_idx].mana = 0; }
                 if(battle_units[attacker_battle_unit_idx].mana < 3)
                 {
                     battle_units[attacker_battle_unit_idx].ranged_type = rat_UNDEF;
@@ -15169,12 +11761,12 @@ void Battle_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battl
         }
         else  /* (ranged_attack_flag != ST_TRUE) */
         {
-            Melee_Animation(attacker_battle_unit_idx, defender_battle_unit_idx, attacker_damage_total, defender_damage_total, battle_units[defender_battle_unit_idx].cgx, battle_units[defender_battle_unit_idx].cgy);
-            battle_units[attacker_battle_unit_idx].movement_points -= ((Battle_Unit_Moves2(attacker_battle_unit_idx) + 1) / 2);
+            Melee_Attack_Anim(attacker_battle_unit_idx, defender_battle_unit_idx, attacker_damage_total, defender_damage_total, battle_units[defender_battle_unit_idx].cgx, battle_units[defender_battle_unit_idx].cgy);
+            battle_units[attacker_battle_unit_idx].movement_points -= ((Combat_Unit_Moves2(attacker_battle_unit_idx) + 1) / 2);
             SETMIN(battle_units[attacker_battle_unit_idx].movement_points, 0);
         }
-        Battle_Unit_Commit_Damage(defender_battle_unit_idx, defender_damage_array);
-        Battle_Unit_Commit_Damage(attacker_battle_unit_idx, attacker_damage_array);
+        Apply_Damage_To_Combat_Unit(defender_battle_unit_idx, defender_damage_array);
+        Apply_Damage_To_Combat_Unit(attacker_battle_unit_idx, attacker_damage_array);
     }
     // @@Wall_Crusher:
     wall_destroyed = ST_FALSE;
@@ -15188,19 +11780,15 @@ void Battle_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battl
     {
         if(defender_battle_unit_idx == 99)
         {
-            /* OGBUG  attacking the wall square itself: attacker_damage_total / defender_damage_total are never set on this path (the OG passes uninitialised stack values to Ranged_Animation() / Melee_Animation(); ReMoM's zero initialisation stands in) */
-            if(
-                (abs(battle_units[attacker_battle_unit_idx].cgx - cgx) > 1)
-                ||
-                (abs(battle_units[attacker_battle_unit_idx].cgy - cgy) > 1)
-            )
+            /* OGBUG  attacking the wall square itself: attacker_damage_total / defender_damage_total are never set on this path (the OG passes uninitialised stack values to Ranged_Attack_Anim() / Melee_Attack_Anim(); ReMoM's zero initialisation stands in) */
+            if((abs(battle_units[attacker_battle_unit_idx].cgx - cgx) > 1) || (abs(battle_units[attacker_battle_unit_idx].cgy - cgy) > 1))
             {
                 if(Random(100) <= 25)  /* 25% probability if ranged attack */
                 {
                     wall_destroyed = ST_TRUE;
                 }
                 /* OGBUG: only expends 10 movement points instead of all of them, as stated in the v1.2 patch notes */
-                Ranged_Animation(attacker_battle_unit_idx, defender_battle_unit_idx, defender_damage_total, cgx, cgy);
+                Ranged_Attack_Anim(attacker_battle_unit_idx, defender_battle_unit_idx, defender_damage_total, cgx, cgy);
                 /* OGBUG  20 half-moves, and here not even floored at 0 */
                 battle_units[attacker_battle_unit_idx].movement_points -= 20;
                 /* OGBUG  different ammo rules from the unit-target path above: only heroes pay 3 spell points (non-hero casters, e.g. Magicians, pay 1 ammo instead), and the hero's magic ranged attack is disabled below 5 points instead of 3 */
@@ -15210,14 +11798,8 @@ void Battle_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battl
                     ((battle_units[attacker_battle_unit_idx].ranged_type / 10) == rag_Magic)
                 )
                 {
-                    if(battle_units[attacker_battle_unit_idx].mana > 3)
-                    {
-                        battle_units[attacker_battle_unit_idx].mana -= 3;
-                    }
-                    else
-                    {
-                        battle_units[attacker_battle_unit_idx].mana = 0;
-                    }
+                    if(battle_units[attacker_battle_unit_idx].mana > 3) { battle_units[attacker_battle_unit_idx].mana -= 3; }
+                    else { battle_units[attacker_battle_unit_idx].mana = 0; }
                     if(battle_units[attacker_battle_unit_idx].mana < 5)
                     {
                         battle_units[attacker_battle_unit_idx].ranged_type = rat_UNDEF;
@@ -15240,17 +11822,13 @@ void Battle_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battl
                 {
                     wall_destroyed = ST_TRUE;
                 }
-                Melee_Animation(attacker_battle_unit_idx, defender_battle_unit_idx, attacker_damage_total, defender_damage_total, cgx, cgy);
-                battle_units[attacker_battle_unit_idx].movement_points -= ((Battle_Unit_Moves2(attacker_battle_unit_idx) + 1) / 2);
+                Melee_Attack_Anim(attacker_battle_unit_idx, defender_battle_unit_idx, attacker_damage_total, defender_damage_total, cgx, cgy);
+                battle_units[attacker_battle_unit_idx].movement_points -= ((Combat_Unit_Moves2(attacker_battle_unit_idx) + 1) / 2);
             }
         }
         else  /* (defender_battle_unit_idx != 99) */
         {
-            if(
-                (abs(battle_units[attacker_battle_unit_idx].cgx - cgx) > 1)
-                ||
-                (abs(battle_units[attacker_battle_unit_idx].cgy - cgy) > 1)
-            )
+            if((abs(battle_units[attacker_battle_unit_idx].cgx - cgx) > 1) || (abs(battle_units[attacker_battle_unit_idx].cgy - cgy) > 1))
             {
                 if(Random(100) <= 25)  /* 25% probability if ranged attack */
                 {
@@ -15265,15 +11843,12 @@ void Battle_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battl
                 }
             }
         }
-        if(wall_destroyed != ST_FALSE)
-        {
-            battlefield->walls[(cgy - 10)][(cgx - 5)] = 2;
-        }
+        if(wall_destroyed != ST_FALSE) { battlefield->walls[(cgy - 10)][(cgx - 5)] = 2; }
     }
     // @@JmpDone_DrawFlip:
     Set_Page_Off();
-    Combat_Screen_Draw();
-    PageFlip_FX();
+    Draw_Main_Combat_Screen();
+    Toggle_Pages_Effect();
 }
 
 
@@ -15282,7 +11857,7 @@ void Battle_Unit_Attack(int16_t attacker_battle_unit_idx, int16_t defender_battl
 Chebyshev distance (max of deltas)
 ¿ same as MoO2  Module: special  Range() ? I think not.
 */
-int16_t Range_To_Battle_Unit(int16_t battle_unit_idx_a, int16_t battle_unit_idx_b)
+int16_t Range_To_Unit(int16_t battle_unit_idx_a, int16_t battle_unit_idx_b)
 {
     int16_t delta_y = 0;
     int16_t delta_x = 0;
@@ -15312,195 +11887,6 @@ int16_t Target_Unit_Value(int16_t attacker_idx, int16_t target_idx, int16_t has_
     int16_t ship_value = 0;
     int16_t defense_strength = 0;
     int16_t attack_strength = 0;
-    // int16_t attacker_defense = 0;  /* CLAUDE */  /* REBUG */  /* asm: mov al, [es:bx+s_BATTLE_UNIT.defense] / cbw / cwd / sub ax, dx / sar ax, 1 / cmp - no store of the defense */
-    // int16_t distance = 0;  /* CLAUDE */  /* REBUG */  /* asm: Range_To_Battle_Unit()'s AX goes straight to idiv / shl - no store of the distance */
-    // struct s_BATTLE_UNIT * attacker = NULL;  /* CLAUDE */  /* REBUG */  /* asm: imul size s_BATTLE_UNIT / les bx, [battle_units] at every use (28 for attacker_idx) - no pointer stored */
-    // struct s_BATTLE_UNIT * target = NULL;  /* CLAUDE */  /* REBUG */  /* asm: battle_units[] re-indexed at every use (19 for target_idx) - no pointer stored */
-    // target = &battle_units[target_idx];
-    // attacker = &battle_units[attacker_idx];
-    // ship_value = -100;
-    // /* Check if target is unreachable due to flight */
-    // if((
-    //     (target->Move_Flags & MV_FLYING) != 0)
-    //     &&
-    //     ((attacker->Move_Flags & MV_FLYING) == 0)
-    //     &&
-    //     (attacker->ranged_type == rat_NONE)
-    // )
-    // {
-    //     return -200;
-    // }
-    // /* Calculate target's highest attack strength for later comparison */
-    // if(target->ranged > target->melee)
-    // {
-    //     target_atk_str = target->ranged;
-    // }
-    // else
-    // {
-    //     target_atk_str = target->melee;
-    // }
-    // attack_attributes = attacker->attack_attributes;
-    // to_hit = attacker->tohit;
-    // if(has_ranged_attack != ST_FALSE)
-    // {
-    //     /* Ranged Attack Logic */
-    //     attack_immunities = Battle_Unit_Attack_Immunities(attacker_idx, has_ranged_attack);
-    //     attack_attributes |= attacker->ranged_attack_attributes;
-    //     attack_strength = attacker->ranged;
-    //     attack_realm = Battle_Unit_Attack_Magic_Realm(attacker->ranged_type, attacker_idx);
-    //     attack_type = attacker->ranged_type;
-    //     to_hit += attacker->ranged_tohit;
-    //     /* Calculate Distance Penalty for non-magic ranged attacks */
-    //     if((attack_type / 10) != rag_Magic)
-    //     {
-    //         dist_penalty = Range_To_Battle_Unit(attacker_idx, target_idx) / 3;
-    //         if(attacker->Abilities & UA_LONGRANGE)
-    //         {
-    //             if(dist_penalty > 0)
-    //             {
-    //                 dist_penalty = ST_TRUE;
-    //             }
-    //         }
-    //         to_hit -= dist_penalty;
-    //     }
-    // }
-    // else
-    // {
-    //     /* Melee Attack Logic */
-    //     attack_immunities = Battle_Unit_Attack_Immunities(attacker_idx, has_ranged_attack);
-    //     attack_attributes |= attacker->melee_attack_attributes;
-    //     /* OGBUG: */  unused_local = attacker->melee_attack_attributes;
-    //     to_hit += (attacker->melee_tohit - target->toblock);
-    //     attack_strength = attacker->melee;
-    //     attack_realm = Battle_Unit_Attack_Magic_Realm(rat_NONE, attacker_idx);
-    //     attack_type = rat_NONE;
-    // }
-    // /* Resolve defense and base value */
-    // defense_strength = Battle_Unit_Defense_Special(target_idx, attack_type, attack_immunities, attack_attributes, attack_realm);
-    // ship_value = attack_strength - defense_strength;
-    // /* Threat assessment: targets with ranged attacks are higher priority */
-    // if(Battle_Unit_Has_Ranged_Attack(target_idx))
-    // {
-    //     ship_value += (target->ranged / 3) + 2;
-    // }
-    // /* Status effects */
-    // if(target->combat_effects & bue_Confusion)
-    // {
-    //     ship_value -= 10;
-    // }
-    // /* Node effects: attacking spirits in a Sorcery Node */
-    // if(battlefield->center_square_structure >= CS_SorceryNode && ship_value > 0)
-    // {
-    //     /* Check if attacker is under index 40 and belongs to the defender player */
-    //     if(attacker_idx < 40 && attacker->controller_idx == _combat_defender_player)
-    //     {
-    //         if(target->Abilities & UA_MELD)
-    //         {
-    //             ship_value += 3;
-    //             goto CurrentTargetCheck;
-    //         }
-    //     }
-    // }
-    // /* Tactical safety: if our defense is high enough relative to target attack, de-prioritize */
-    // if(ship_value > 0 && attacker_idx < 40)
-    // {
-    //     attacker_defense = attacker->defense;
-    //     if((attacker_defense / 2) > target_atk_str)
-    //     {
-    //         ship_value -= 10;
-    //     }
-    // }
-    // CurrentTargetCheck:
-    // /* Stick to current target bonus */
-    // if(attacker->target_battle_unit_idx == target_idx)
-    // {
-    //     ship_value += 10;
-    // }
-    // /* City Wall Logic (Melee Only) */
-    // if((_ai_battlefield_city_walls & 1) && (has_ranged_attack == ST_FALSE))
-    // {
-    //     /* Only applicable to attackers who can't bypass walls */
-    //     if(attacker->controller_idx == _combat_attacker_player && 
-    //         !(attacker->Move_Flags & MV_FLYING) && 
-    //         !(attacker->Abilities & UA_NONCORPOREAL) && 
-    //         !(attacker->Move_Flags & MV_TELEPORT) && 
-    //         !(attacker->Move_Flags & MV_MERGING))
-    //     {
-    //         if(Combat_Grid_Cell_Has_City_Wall(target->cgx, target->cgy) > 0)
-    //         {
-    //             /* Check for gate location (8, 12) */
-    //             if(target->cgx == CGX_GATE && target->cgy == CGY_GATE)
-    //             {
-    //                 ship_value += 5;
-    //             }
-    //             else
-    //             {
-    //                 ship_value = -20;
-    //             }
-    //         }
-    //         /* Hardcoded wall segment checks for specific coordinates */
-    //         if(
-    //             (target->cgx == MIN_CGX_CITY_INNER || target->cgx == MAX_CGX_CITY_INNER)
-    //             &&
-    //             (target->cgy == MIN_CGY_CITY_INNER || target->cgy == MAX_CGY_CITY_INNER)
-    //         )
-    //         {
-    //             ship_value = -20;
-    //         }
-    //     }
-    // }
-    // /* Wall of Fire Logic (Melee Only) */
-    // if(
-    //     ((_ai_battlefield_city_walls & 2) != 0)
-    //     &&
-    //     (has_ranged_attack == 0)
-    // )
-    // {
-    //     if(
-    //         attacker->controller_idx == _combat_attacker_player
-    //         && 
-    //         !(attacker->Move_Flags & MV_FLYING)
-    //         &&
-    //         !(attacker->Move_Flags & MV_TELEPORT)
-    //         &&
-    //         !(attacker->Move_Flags & MV_MERGING)
-    //     )
-    //     {
-    //         /* If target is inside city and attacker is outside */
-    //         if(Battle_Unit_Is_Within_City(target_idx) == 1 && Battle_Unit_Is_Within_City(attacker_idx) == 0)
-    //         {
-    //             /* Predict damage from Fireball (used as proxy for Wall of Fire damage) */
-    //             Compute_Battle_Unit_Damage_From_Spell(spl_Fireball, attacker_idx, damage_array, 0);
-    //             if(damage_array[0] > 1)
-    //             {
-    //                 ship_value = -20;
-    //             }
-    //         }
-    //     }
-    // }
-    // /* Final range/movement adjustments */
-    // if(has_ranged_attack == ST_TRUE)
-    // {
-    //     if(target->combat_effects & bue_Black_Sleep)
-    //     {
-    //         ship_value += 20;
-    //     }
-    // }
-    // if(has_ranged_attack == ST_FALSE)
-    // {
-    //     /* Melee reach check */
-    //     distance = Range_To_Battle_Unit(attacker_idx, target_idx);
-    //     if((distance * 2) <= attacker->movement_points)
-    //     {
-    //         if(target->combat_effects & bue_Black_Sleep)
-    //         {
-    //             ship_value += 20;
-    //         }
-    //         ship_value += 25;
-    //     }
-    // }
-    // return ship_value;
-    /* CLAUDE */  /* REBUG */  /* 1:1 rewrite against Target_Unit_Value.asm: battle_units[] indexed directly (no attacker / target pointers), the flying test compares ranged_type with rat_None (255 == rat_UNDEF for the int8_t field; it compared rat_NONE 0), the Sorcery Node Meld bonus and the defense / 2 penalty are if / else if(no goto), the gate test is cgx != CGX_GATE || cgy != CGY_GATE first (jnz loc_A4CF5) */
     ship_value = -100;
     /* OGBUG  'cannot reach' (-200) is returned for a non-flying attacker against a flyer only when the attacker has no ranged attack at all (ranged_type rat_None): an archer / slinger / magic-missile unit (ranged_type 1..99) asked for a melee score (has_ranged_attack == ST_FALSE) gets a normal score against a flyer it cannot melee */
     if(
@@ -15518,46 +11904,33 @@ int16_t Target_Unit_Value(int16_t attacker_idx, int16_t target_idx, int16_t has_
     to_hit = battle_units[attacker_idx].tohit;
     if(has_ranged_attack != ST_FALSE)
     {
-        attack_immunities = Battle_Unit_Attack_Immunities(attacker_idx, has_ranged_attack);
+        attack_immunities = Combat_Unit_Attack_Immunities(attacker_idx, has_ranged_attack);
         attack_attributes |= battle_units[attacker_idx].ranged_attack_attributes;
         attack_strength = battle_units[attacker_idx].ranged;
-        attack_realm = Battle_Unit_Attack_Magic_Realm(battle_units[attacker_idx].ranged_type, attacker_idx);
+        attack_realm = Combat_Unit_Attack_Magic_Realm(battle_units[attacker_idx].ranged_type, attacker_idx);
         attack_type = battle_units[attacker_idx].ranged_type;
         to_hit += battle_units[attacker_idx].ranged_tohit;
         if((battle_units[attacker_idx].ranged_type / 10) != rag_Magic)
         {
-            dist_penalty = (Range_To_Battle_Unit(attacker_idx, target_idx) / 3);
-            if(
-                ((battle_units[attacker_idx].Abilities & UA_LONGRANGE) != 0)
-                &&
-                (dist_penalty > ST_FALSE)
-            )
-            {
-                dist_penalty = ST_TRUE;
-            }
+            dist_penalty = (Range_To_Unit(attacker_idx, target_idx) / 3);
+            if(((battle_units[attacker_idx].Abilities & UA_LONGRANGE) != 0) && (dist_penalty > ST_FALSE)) { dist_penalty = ST_TRUE; }
             to_hit -= dist_penalty;
         }
     }
     else
     {
-        attack_immunities = Battle_Unit_Attack_Immunities(attacker_idx, has_ranged_attack);
+        attack_immunities = Combat_Unit_Attack_Immunities(attacker_idx, has_ranged_attack);
         attack_attributes |= battle_units[attacker_idx].melee_attack_attributes;
         /* OGBUG: */  unused_local = battle_units[attacker_idx].melee_attack_attributes;
         to_hit += (battle_units[attacker_idx].melee_tohit - battle_units[target_idx].toblock);
         attack_strength = battle_units[attacker_idx].melee;
-        attack_realm = Battle_Unit_Attack_Magic_Realm(rat_NONE, attacker_idx);
+        attack_realm = Combat_Unit_Attack_Magic_Realm(rat_NONE, attacker_idx);
         attack_type = rat_NONE;
     }
-    defense_strength = Battle_Unit_Defense_Special(target_idx, attack_type, attack_immunities, attack_attributes, attack_realm);
+    defense_strength = Combat_Unit_Defense_Special(target_idx, attack_type, attack_immunities, attack_attributes, attack_realm);
     ship_value = (attack_strength - defense_strength);
-    if(Battle_Unit_Has_Ranged_Attack(target_idx) != ST_FALSE)
-    {
-        ship_value += ((battle_units[target_idx].ranged / 3) + 2);
-    }
-    if((battle_units[target_idx].combat_effects & bue_Confusion) > 0)
-    {
-        ship_value -= 10;
-    }
+    if(Combat_Unit_Has_Ranged_Attack(target_idx) != ST_FALSE) { ship_value += ((battle_units[target_idx].ranged / 3) + 2); }
+    if((battle_units[target_idx].combat_effects & bue_Confusion) > 0) { ship_value -= 10; }
     if(
         (battlefield->center_square_structure >= CS_SorceryNode)
         &&
@@ -15572,20 +11945,11 @@ int16_t Target_Unit_Value(int16_t attacker_idx, int16_t target_idx, int16_t has_
     {
         ship_value += 3;
     }
-    else if(
-        (ship_value > 0)
-        &&
-        (attacker_idx < 40)
-        &&
-        ((battle_units[attacker_idx].defense / 2) > target_atk_str)
-    )
+    else if((ship_value > 0) && (attacker_idx < 40) && ((battle_units[attacker_idx].defense / 2) > target_atk_str))
     {
         ship_value -= 10;
     }
-    if(battle_units[attacker_idx].target_battle_unit_idx == target_idx)
-    {
-        ship_value += 10;
-    }
+    if(battle_units[attacker_idx].target_battle_unit_idx == target_idx) { ship_value += 10; }
     if(
         ((_ai_battlefield_city_walls & 1) != 0)
         &&
@@ -15604,18 +11968,8 @@ int16_t Target_Unit_Value(int16_t attacker_idx, int16_t target_idx, int16_t has_
     {
         if(Combat_Grid_Cell_Has_City_Wall(battle_units[target_idx].cgx, battle_units[target_idx].cgy) > 0)
         {
-            if(
-                (battle_units[target_idx].cgx != CGX_GATE)
-                ||
-                (battle_units[target_idx].cgy != CGY_GATE)
-            )
-            {
-                ship_value = -20;
-            }
-            else
-            {
-                ship_value += 5;
-            }
+            if((battle_units[target_idx].cgx != CGX_GATE) || (battle_units[target_idx].cgy != CGY_GATE)) { ship_value = -20; }
+            else { ship_value += 5; }
         }
         if(
             (
@@ -15647,35 +12001,18 @@ int16_t Target_Unit_Value(int16_t attacker_idx, int16_t target_idx, int16_t has_
         &&
         ((battle_units[attacker_idx].Move_Flags & MV_MERGING) == 0)
         &&
-        (Battle_Unit_Is_Within_City(target_idx) == ST_TRUE)
+        (Combat_Unit_Is_Within_City(target_idx) == ST_TRUE)
         &&
-        (Battle_Unit_Is_Within_City(attacker_idx) == ST_FALSE)
+        (Combat_Unit_Is_Within_City(attacker_idx) == ST_FALSE)
     )
     {
-        Compute_Battle_Unit_Damage_From_Spell(spl_Fireball, attacker_idx, &damage_array[0], 0);
-        if(damage_array[0] > 1)
-        {
-            ship_value = -20;
-        }
+        Calc_Spell_Damage(spl_Fireball, attacker_idx, &damage_array[0], 0);
+        if(damage_array[0] > 1) { ship_value = -20; }
     }
-    if(
-        (has_ranged_attack == ST_TRUE)
-        &&
-        ((battle_units[target_idx].combat_effects & bue_Black_Sleep) != 0)
-    )
+    if((has_ranged_attack == ST_TRUE) && ((battle_units[target_idx].combat_effects & bue_Black_Sleep) != 0)) { ship_value += 20; }
+    if((has_ranged_attack == ST_FALSE) && ((Range_To_Unit(attacker_idx, target_idx) * 2) <= battle_units[attacker_idx].movement_points))
     {
-        ship_value += 20;
-    }
-    if(
-        (has_ranged_attack == ST_FALSE)
-        &&
-        ((Range_To_Battle_Unit(attacker_idx, target_idx) * 2) <= battle_units[attacker_idx].movement_points)
-    )
-    {
-        if((battle_units[target_idx].combat_effects & bue_Black_Sleep) != 0)
-        {
-            ship_value += 20;
-        }
+        if((battle_units[target_idx].combat_effects & bue_Black_Sleep) != 0) { ship_value += 20; }
         ship_value += 25;
     }
     return ship_value;
@@ -15683,18 +12020,11 @@ int16_t Target_Unit_Value(int16_t attacker_idx, int16_t target_idx, int16_t has_
 
 
 // WZD o122p14
-int16_t Battle_Unit_Has_Ranged_Attack(int16_t battle_unit_idx)
+int16_t Combat_Unit_Has_Ranged_Attack(int16_t battle_unit_idx)
 {
     int16_t is_ranged = 0;
     is_ranged = ST_FALSE;
-    if(
-        (battle_units[battle_unit_idx].ranged_type > rat_NONE)
-        &&
-        (battle_units[battle_unit_idx].ranged_type < srat_Thrown)
-    )
-    {
-        is_ranged = ST_TRUE;
-    }
+    if((battle_units[battle_unit_idx].ranged_type > rat_NONE) && (battle_units[battle_unit_idx].ranged_type < srat_Thrown)) { is_ranged = ST_TRUE; }
     return is_ranged;
 }
 
@@ -15721,10 +12051,7 @@ int16_t Apply_Fear_Attack(int16_t attacker_battle_unit_idx, int16_t defender_bat
         {
             for(itr_figures = 0; itr_figures < battle_units[defender_battle_unit_idx].figure_cnt; itr_figures++)
             {
-                if(Combat_Resistance_Check(battle_units[defender_battle_unit_idx], 0, sbr_Death) > 0)
-                {
-                    feared_figure_count++;
-                }
+                if(Combat_Resistance_Check(battle_units[defender_battle_unit_idx], 0, sbr_Death) > 0) { feared_figure_count++; }
             }
         }
     }
@@ -15773,7 +12100,6 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
     int16_t itr_population = 0;
     int16_t itr_bldg_msg = 0;
     int16_t population_lost = 0;
-    // int16_t bldg_msg_idx = 0;  /* CLAUDE */  /* REBUG */  /* asm: the shift loop counts in DI (population_lost), and mov [CMB_Population_Lost], di after it stores the loop's end value */
     int16_t itr_hero_items = 0;
     rare_foe_defeated = 0;
     combat_results_scroll_message = end_of_combat_message_type;
@@ -15785,10 +12111,7 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
     {
         for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
         {
-            if(battle_units[itr_battle_units].controller_idx == winner_player_idx)
-            {
-                battle_units[itr_battle_units].status = bus_Gone;
-            }
+            if(battle_units[itr_battle_units].controller_idx == winner_player_idx) { battle_units[itr_battle_units].status = bus_Gone; }
         }
     }
     *item_count = 0;
@@ -15800,15 +12123,12 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
     if(_combat_environ == cnv_Lair)
     {
         _LAIRS[_combat_environ_idx].guard1_count = (_LAIRS[_combat_environ_idx].guard1_count & 0xF0);  // clear low-nibble
-        if((_LAIRS[_combat_environ_idx].guard2_count & 0x0F) == 0)
-        {
-            no_secondaries = ST_TRUE;
-        }
+        if((_LAIRS[_combat_environ_idx].guard2_count & 0x0F) == 0) { no_secondaries = ST_TRUE; }
         _LAIRS[_combat_environ_idx].guard2_count = (_LAIRS[_combat_environ_idx].guard2_count & 0xF0);  // clear low-nibble
     }
     /*
         BEGIN:  
-            drake178: process control change effects, regeneration, and recalls, while also counting the surviving units
+            process control change effects, regeneration, and recalls, while also counting the surviving units
     */
     surviving_unit_count = 0;
     for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
@@ -15816,52 +12136,29 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
         /* OGBUG  the owner restore runs only while bue_Confusion is still set: a confused unit whose Confusion was dispelled while it fought for the other side keeps the other side's controller_idx */
         if((battle_units[itr_battle_units].combat_effects & bue_Confusion) != 0)
         {
-            // if(_UNITS[battle_units[itr_battle_units].unit_idx].owner_idx != winner_player_idx)
-            // {
-            //     battle_units[itr_battle_units].status = bus_Dead;
-            // }
-            // else
-            // {
-            //     battle_units[itr_battle_units].controller_idx = _UNITS[battle_units[itr_battle_units].unit_idx].owner_idx;
-            // }
-            /* CLAUDE */  /* REBUG */  if(_UNITS[battle_units[itr_battle_units].unit_idx].owner_idx == winner_player_idx)
-            /* CLAUDE */  {
-            /* CLAUDE */      battle_units[itr_battle_units].controller_idx = _UNITS[battle_units[itr_battle_units].unit_idx].owner_idx;
-            /* CLAUDE */  }
-            /* CLAUDE */  else
-            /* CLAUDE */  {
-            /* CLAUDE */      battle_units[itr_battle_units].status = bus_Dead;
-            /* CLAUDE */  }
+            if(_UNITS[battle_units[itr_battle_units].unit_idx].owner_idx == winner_player_idx)
+            {
+                battle_units[itr_battle_units].controller_idx = _UNITS[battle_units[itr_battle_units].unit_idx].owner_idx;
+            }
+            else
+            {
+                battle_units[itr_battle_units].status = bus_Dead;
+            }
         }
-        // if(battle_units[itr_battle_units].controller_idx != winner_player_idx)
-        // {
-        //     if(battle_units[itr_battle_units].status == bus_Uninvolved)
-        //     {
-        //         battle_units[itr_battle_units].status = bus_Dead;
-        //     }
-        // }
-        // else
-        // {
-        //     if(battle_units[itr_battle_units].status == bus_Uninvolved)
-        //     {
-        //         battle_units[itr_battle_units].status = bus_Active;
-        //     }
-        // }
-        /* OGBUG  every non-combatant (bus_Uninvolved, e.g. land units aboard a ship) of the winning side is set back to bus_Active and every non-combatant of the losing side to bus_Dead, without testing whether the loser's transport survived by fleeing (bus_Fleeing): units carried by a ship die when the ship flees */
-        /* CLAUDE */  if(battle_units[itr_battle_units].controller_idx == winner_player_idx)
-        /* CLAUDE */  {
-        /* CLAUDE */      if(battle_units[itr_battle_units].status == bus_Uninvolved)
-        /* CLAUDE */      {
-        /* CLAUDE */          battle_units[itr_battle_units].status = bus_Active;
-        /* CLAUDE */      }
-        /* CLAUDE */  }
-        /* CLAUDE */  else
-        /* CLAUDE */  {
-        /* CLAUDE */      if(battle_units[itr_battle_units].status == bus_Uninvolved)
-        /* CLAUDE */      {
-        /* CLAUDE */          battle_units[itr_battle_units].status = bus_Dead;
-        /* CLAUDE */      }
-        /* CLAUDE */  }
+        if(battle_units[itr_battle_units].controller_idx == winner_player_idx)
+        {
+            if(battle_units[itr_battle_units].status == bus_Uninvolved)
+            {
+                battle_units[itr_battle_units].status = bus_Active;
+            }
+        }
+        else
+        {
+            if(battle_units[itr_battle_units].status == bus_Uninvolved)
+            {
+                battle_units[itr_battle_units].status = bus_Dead;
+            }
+        }
         enchantments = (battle_units[itr_battle_units].enchantments | _UNITS[battle_units[itr_battle_units].unit_idx].enchantments | battle_units[itr_battle_units].item_enchantments);
         if(
             ((battle_units[itr_battle_units].combat_effects & bue_Possession) != 0)
@@ -15869,30 +12166,14 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
             ((battle_units[itr_battle_units].combat_effects & bue_Creature_Binding) != 0)
         )
         {
-            // if(battle_units[itr_battle_units].controller_idx != winner_player_idx)
-            // {
-            //     if(battle_units[itr_battle_units].controller_idx != _combat_attacker_player)
-            //     {
-            //         battle_units[itr_battle_units].controller_idx = (int8_t)_combat_attacker_player;
-            //     }
-            //     else
-            //     {
-            //         battle_units[itr_battle_units].controller_idx = (int8_t)_combat_defender_player;
-            //     }
-            // }
-            // else
-            // {
-            //     battle_units[itr_battle_units].status = bus_Gone;
-            // }
-            /* CLAUDE */  /* REBUG */  /* asm: controller == winner is tested first (jnz loc_A5230), and the swap is one store of a conditional value (both arms load al, then a shared mov [controller_idx], al) */
-            /* CLAUDE */  if(battle_units[itr_battle_units].controller_idx == winner_player_idx)
-            /* CLAUDE */  {
-            /* CLAUDE */      battle_units[itr_battle_units].status = bus_Gone;
-            /* CLAUDE */  }
-            /* CLAUDE */  else
-            /* CLAUDE */  {
-            /* CLAUDE */      battle_units[itr_battle_units].controller_idx = (int8_t)((battle_units[itr_battle_units].controller_idx == _combat_attacker_player) ? _combat_defender_player : _combat_attacker_player);
-            /* CLAUDE */  }
+            if(battle_units[itr_battle_units].controller_idx == winner_player_idx)
+            {
+                battle_units[itr_battle_units].status = bus_Gone;
+            }
+            else
+            {
+                battle_units[itr_battle_units].controller_idx = (int8_t)((battle_units[itr_battle_units].controller_idx == _combat_attacker_player) ? _combat_defender_player : _combat_attacker_player);
+            }
         }
         if(
             (battle_units[itr_battle_units].status <= bus_Dead)
@@ -15905,10 +12186,7 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
             if(((battle_units[itr_battle_units].Abilities & UA_REGENERATION) | (enchantments & UE_REGENERATION)) != 0)
             {
                 /* OGBUG  bus_Recalled (1) is <= bus_Dead too: a Recall Hero / Word of Recall target of the winning side that regenerates is set back to bus_Active here, so the recall below never happens */
-                if(battle_units[itr_battle_units].controller_idx == winner_player_idx)
-                {
-                    battle_units[itr_battle_units].status = bus_Active;
-                }
+                if(battle_units[itr_battle_units].controller_idx == winner_player_idx) { battle_units[itr_battle_units].status = bus_Active; }
                 battle_units[itr_battle_units].figure_cnt = battle_units[itr_battle_units].figure_max;
                 battle_units[itr_battle_units].front_figure_damage = 0;
             }
@@ -15922,20 +12200,12 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
             _UNITS[battle_units[itr_battle_units].unit_idx].Finished = ST_TRUE;
             Evict_Weakest_Unit(battle_units[itr_battle_units].unit_idx);
             battle_units[itr_battle_units].status = bus_Active;
-            if(
-                (battle_unit_owner_idx == winner_player_idx)
-                &&
-                (battle_unit_owner_idx == _combat_attacker_player)
-            )
+            if((battle_unit_owner_idx == winner_player_idx) && (battle_unit_owner_idx == _combat_attacker_player))
             {
                 _UNITS[battle_units[itr_battle_units].unit_idx].owner_idx = 100;  /* 100 means 'recalled during combat, so don't do post-combat move */
             }
         }
-        if(
-            (battle_units[itr_battle_units].controller_idx == winner_player_idx)
-            &&
-            (battle_units[itr_battle_units].status == bus_Active)
-        )
+        if((battle_units[itr_battle_units].controller_idx == winner_player_idx) && (battle_units[itr_battle_units].status == bus_Active))
         {
             surviving_unit_count++;
         }
@@ -15992,10 +12262,7 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
             (surviving_unit_count < 9)
         )
         {
-            if(battle_units[itr_battle_units].controller_idx != winner_player_idx)
-            {
-                experience_gained += 2;
-            }
+            if(battle_units[itr_battle_units].controller_idx != winner_player_idx) { experience_gained += 2; }
             zombies_raised++;
             _UNITS[battle_units[itr_battle_units].unit_idx].type = ut_Zombies;
             _UNITS[battle_units[itr_battle_units].unit_idx].owner_idx = (int8_t)winner_player_idx;
@@ -16021,66 +12288,38 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
     {
         combat_results_population_lost = 0;
         combat_results_buildings_lost = 0;
-        // if(winner_player_idx != _combat_attacker_player)
-        // {
-        //     combat_results_gold = 0;
-        // }
-        // else
-        /* CLAUDE */  /* REBUG */  /* asm: winner == attacker is the if(jz loc_A5849 / jmp loc_A5AA9), combat_results_gold = 0 is its else - moved to the end of this block */
-        /* CLAUDE */  if(winner_player_idx == _combat_attacker_player)
+        if(winner_player_idx == _combat_attacker_player)
         {
             if(_combat_defender_player != NEUTRAL_PLAYER_IDX)
             {
                 _players[_combat_defender_player].fame -= _CITIES[_combat_environ_idx].size;
                 SETMIN(_players[_combat_defender_player].fame, 0);
             }
-            if(_combat_defender_player == HUMAN_PLAYER_IDX)
-            {
-                GUI_Multipurpose_Int -= _CITIES[_combat_environ_idx].size;
-            }
+            if(_combat_defender_player == HUMAN_PLAYER_IDX) { GUI_Multipurpose_Int -= _CITIES[_combat_environ_idx].size; }
             if(_CITIES[_combat_environ_idx].population == 0)
             {
                 destroy_combat_city = ST_TRUE;
             }
             else
             {
-                // if(winner_player_idx != HUMAN_PLAYER_IDX)
-                // {
-                //     if(winner_player_idx < _num_players)  /* ~== not NEUTRAL_PLAYER_IDX */
-                //     {
-                //         destroy_combat_city = Raze_Check(winner_player_idx, _combat_environ_idx);
-                //     }
-                // }
-                // else
-                // {
-                //     if(magic_set.raze_city == ST_TRUE)
-                //     {
-                //         spare = Raze_City_Prompt(cnst_RazeCity_Msg);
-                //         if(spare == 0)
-                //         {
-                //             destroy_combat_city = ST_TRUE;
-                //         }
-                //     }
-                // }
-                /* CLAUDE */  /* REBUG */  if(winner_player_idx == HUMAN_PLAYER_IDX)
-                /* CLAUDE */  {
-                /* CLAUDE */      if(magic_set.raze_city == ST_TRUE)
-                /* CLAUDE */      {
-                /* CLAUDE */          spare = Raze_City_Prompt(cnst_RazeCity_Msg);
-                /* CLAUDE */          if(spare == 0)
-                /* CLAUDE */          {
-                /* CLAUDE */              destroy_combat_city = ST_TRUE;
-                /* CLAUDE */          }
-                /* CLAUDE */      }
-                /* CLAUDE */  }
-                /* CLAUDE */  else
-                /* CLAUDE */  {
-                /* CLAUDE */      if(winner_player_idx < _num_players)  /* ~== not NEUTRAL_PLAYER_IDX */
-                /* CLAUDE */      {
-                /* CLAUDE */          destroy_combat_city = Raze_Check(winner_player_idx, _combat_environ_idx);
-                /* CLAUDE */      }
-                /* CLAUDE */  }
-
+                if(winner_player_idx == HUMAN_PLAYER_IDX)
+                {
+                    if(magic_set.raze_city == ST_TRUE)
+                    {
+                        spare = Raze_City_Popup(cnst_RazeCity_Msg);
+                        if(spare == 0)
+                        {
+                            destroy_combat_city = ST_TRUE;
+                        }
+                    }
+                }
+                else
+                {
+                    if(winner_player_idx < _num_players)  /* ~== not NEUTRAL_PLAYER_IDX */
+                    {
+                        destroy_combat_city = Raze_Check(winner_player_idx, _combat_environ_idx);
+                    }
+                }
             }
             if(destroy_combat_city == ST_FALSE)
             {
@@ -16090,29 +12329,17 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
                 /* HACK */  {
                     _players[winner_player_idx].fame += combat_results_gold;
                 /* HACK */  }
-                if(winner_player_idx == HUMAN_PLAYER_IDX)
-                {
-                    GUI_Multipurpose_Int += combat_results_gold;
-                }
+                if(winner_player_idx == HUMAN_PLAYER_IDX) { GUI_Multipurpose_Int += combat_results_gold; }
                 combat_results_gold = 0;
-                /* OGBUG  the plunder is paid here and stays in combat_results_gold; razing from Combat_Results_Scroll() ('R') afterwards pays combat_results_gold + the building tenth, so the plunder is paid twice, and changes fame by (size - 2) here and -(size + 1) there instead of the dialog path's -size below */
-                combat_results_gold = City_Gold(_combat_environ_idx);  // the conquering wizard gets a portion of the previous owner's gold reserve as loot.
-                if(winner_player_idx < _num_players)
-                {
-                    Player_Add_Gold(winner_player_idx, combat_results_gold);
-                }
-                if(_CITIES[_combat_environ_idx].owner_idx < _num_players)
-                {
-                    _players[_combat_defender_player].gold_reserve -= combat_results_gold;
-                }
+                /* OGBUG  the plunder is paid here and stays in combat_results_gold; razing from Strategic_Results_Popup() ('R') afterwards pays combat_results_gold + the building tenth, so the plunder is paid twice, and changes fame by (size - 2) here and -(size + 1) there instead of the dialog path's -size below */
+                combat_results_gold = City_Plunder_Gold(_combat_environ_idx);  // the conquering wizard gets a portion of the previous owner's gold reserve as loot.
+                if(winner_player_idx < _num_players) { Add_Player_Gold(winner_player_idx, combat_results_gold); }
+                if(_CITIES[_combat_environ_idx].owner_idx < _num_players) { _players[_combat_defender_player].gold_reserve -= combat_results_gold; }
             }
             else
             {
                 combat_results_gold = _CITIES[_combat_environ_idx].size;
-                if(winner_player_idx == HUMAN_PLAYER_IDX)
-                {
-                    GUI_Multipurpose_Int -= combat_results_gold;
-                }
+                if(winner_player_idx == HUMAN_PLAYER_IDX) { GUI_Multipurpose_Int -= combat_results_gold; }
                 /* HACK */  if((winner_player_idx >= HUMAN_PLAYER_IDX) && (winner_player_idx <= NEUTRAL_PLAYER_IDX))
                 /* HACK */  {
                     _players[winner_player_idx].fame -= combat_results_gold;
@@ -16121,11 +12348,8 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
                 /* HACK */  {
                     SETMIN(_players[winner_player_idx].fame, 0);
                 /* HACK */  }
-                combat_results_gold = City_Gold(_combat_environ_idx);
-                if(_CITIES[_combat_environ_idx].owner_idx < _num_players)
-                {
-                    _players[_combat_defender_player].gold_reserve -= combat_results_gold;
-                }
+                combat_results_gold = City_Plunder_Gold(_combat_environ_idx);
+                if(_CITIES[_combat_environ_idx].owner_idx < _num_players) { _players[_combat_defender_player].gold_reserve -= combat_results_gold; }
                 for(itr_buildings = bt_Barracks; itr_buildings < NUM_BUILDINGS; itr_buildings++)
                 {
                     if(_CITIES[_combat_environ_idx].bldg_status[itr_buildings] > bs_NotBuilt)
@@ -16133,10 +12357,7 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
                         combat_results_gold += (bldg_data_table[itr_buildings].construction_cost / 10);
                     }
                 }
-                if(winner_player_idx < _num_players)
-                {
-                    Player_Add_Gold(winner_player_idx, combat_results_gold);
-                }
+                if(winner_player_idx < _num_players) { Add_Player_Gold(winner_player_idx, combat_results_gold); }
             }
         }  /* if(winner_player_idx == _combat_attacker_player) */
         /* CLAUDE */  else
@@ -16154,44 +12375,26 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
                     {
                         if(battle_units[itr_battle_units].controller_idx == NEUTRAL_PLAYER_IDX)
                         {
-                            // if((battle_units[itr_battle_units].Abilities & UA_FANTASTIC) == 0)
-                            // {
-                            //     summoned_unit = ST_FALSE;
-                            // }
-                            // else
-                            // {
-                            //     summoned_unit = ST_TRUE;
-                            // }
-                            /* CLAUDE */  /* REBUG */  if((battle_units[itr_battle_units].Abilities & UA_FANTASTIC) != 0)
-                            /* CLAUDE */  {
-                            /* CLAUDE */      summoned_unit = ST_TRUE;
-                            /* CLAUDE */  }
-                            /* CLAUDE */  else
-                            /* CLAUDE */  {
-                            /* CLAUDE */      summoned_unit = ST_FALSE;
-                            /* CLAUDE */  }
+                            if((battle_units[itr_battle_units].Abilities & UA_FANTASTIC) != 0)
+                            {
+                                summoned_unit = ST_TRUE;
+                            }
+                            else
+                            {
+                                summoned_unit = ST_FALSE;
+                            }
                             break;
                         }
                     }
-                    // if(summoned_unit != ST_TRUE)
-                    // {
-                    //     _active_battle_unit = 667;  /* 667 - raiders won (city neutral) */
-                    // }
-                    // else
-                    // {
-                    //     population_loss_percent += 50;
-                    //
-                    //     _active_battle_unit = Rampage_Combat_City();  /* 666 - rampage, no ruins  668 - rampage, created ruins */
-                    // }
-                    /* CLAUDE */  /* REBUG */  if(summoned_unit == ST_TRUE)
-                    /* CLAUDE */  {
-                    /* CLAUDE */      population_loss_percent += 50;
-                    /* CLAUDE */      _active_battle_unit = Rampage_Combat_City();  /* 666 - rampage, no ruins  668 - rampage, created ruins */
-                    /* CLAUDE */  }
-                    /* CLAUDE */  else
-                    /* CLAUDE */  {
-                    /* CLAUDE */      _active_battle_unit = 667;  /* 667 - raiders won (city neutral) */
-                    /* CLAUDE */  }
+                    if(summoned_unit == ST_TRUE)
+                    {
+                        population_loss_percent += 50;
+                        _active_battle_unit = Rampage_City();  /* 666 - rampage, no ruins  668 - rampage, created ruins */
+                    }
+                    else
+                    {
+                        _active_battle_unit = 667;  /* 667 - raiders won (city neutral) */
+                    }
                 }
                 else
                 {
@@ -16202,10 +12405,7 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
             population_lost = 0;
             for(itr_population = 0; (_CITIES[_combat_environ_idx].population - 1) > itr_population; itr_population++)
             {
-                if(Random(100) <= population_loss_percent)
-                {
-                    population_lost++;
-                }
+                if(Random(100) <= population_loss_percent) { population_lost++; }
             }
             for(itr_buildings = 0; itr_buildings < NUM_BUILDINGS; itr_buildings++)
             {
@@ -16214,22 +12414,14 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
             destruction_chance = _combat_city_damage;
             if(winner_player_idx == _combat_attacker_player)
             {
-                // if(winner_player_idx != NEUTRAL_PLAYER_IDX)
-                // {
-                //     destruction_chance += 10;
-                // }
-                // else
-                // {
-                //     destruction_chance += 50;
-                // }
-                /* CLAUDE */  /* REBUG */  if(winner_player_idx == NEUTRAL_PLAYER_IDX)
-                /* CLAUDE */  {
-                /* CLAUDE */      destruction_chance += 50;
-                /* CLAUDE */  }
-                /* CLAUDE */  else
-                /* CLAUDE */  {
-                /* CLAUDE */      destruction_chance += 10;
-                /* CLAUDE */  }
+                if(winner_player_idx == NEUTRAL_PLAYER_IDX)
+                {
+                    destruction_chance += 50;
+                }
+                else
+                {
+                    destruction_chance += 10;
+                }
             }
             SETMAX(destruction_chance, 75);
             if(_active_battle_unit != 668)  /* 668 - rampage, created ruins */
@@ -16242,16 +12434,10 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
                 {
                     if(MSG_Building_Complete[itr_bldg_msg].city_idx == _combat_environ_idx)
                     {
-                        // for(bldg_msg_idx = itr_bldg_msg; g_bldg_msg_ctr > bldg_msg_idx; bldg_msg_idx++)
-                        // {
-                        //     MSG_Building_Complete[bldg_msg_idx].city_idx = MSG_Building_Complete[(bldg_msg_idx + 1)].city_idx;
-                        // }
-                        /* CLAUDE */  /* REBUG */  /* the asm shifts with DI, the register that holds population_lost (mov _DI_IDK_population_lost, _SI_IDK_unit_idx_bldg_idx) */
-                        /* OGBUG  the shift reuses population_lost (the inhabitants killed) as its index, so combat_results_population_lost below gets the loop's end value (g_bldg_msg_ctr) whenever a notice was removed; and it moves only .city_idx, not the rest of the notice */
-                        /* CLAUDE */  for(population_lost = itr_bldg_msg; g_bldg_msg_ctr > population_lost; population_lost++)
-                        /* CLAUDE */  {
-                        /* CLAUDE */      MSG_Building_Complete[population_lost].city_idx = MSG_Building_Complete[(population_lost + 1)].city_idx;
-                        /* CLAUDE */  }
+                        for(population_lost = itr_bldg_msg; g_bldg_msg_ctr > population_lost; population_lost++)
+                        {
+                            MSG_Building_Complete[population_lost].city_idx = MSG_Building_Complete[(population_lost + 1)].city_idx;
+                        }
                         g_bldg_msg_ctr--;
                     }
                 }
@@ -16259,10 +12445,7 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
             combat_results_buildings_lost = 0;
             for(itr_buildings = 0; itr_buildings < NUM_BUILDINGS; itr_buildings++)
             {
-                if(buildings_lost[itr_buildings] > 0)
-                {
-                    combat_results_buildings_lost++;
-                }
+                if(buildings_lost[itr_buildings] > 0) { combat_results_buildings_lost++; }
             }
             combat_results_population_lost = population_lost;
             /* OGBUG  combat_results_lost_buildings is left pointing at this function's local buildings_lost[] (a stack array in the OG, bp-6Eh) after End_Of_Combat() returns; ReMoM makes the array static (HACK above) so the later read is not of a dead stack frame */
@@ -16307,18 +12490,6 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
                 }
                 else
                 {
-                    // if(no_secondaries != ST_TRUE)
-                    // {
-                    //     battle_units[itr_battle_units].status = bus_Dead;
-                    // }
-                    // else
-                    // {
-                    //     _LAIRS[_combat_environ_idx].guard2_unit_type = _UNITS[battle_units[itr_battle_units].unit_idx].type;
-                    //     _LAIRS[_combat_environ_idx].guard2_count += 0x11;  // add 1 to both the high and low nibbles
-                    //     battle_units[itr_battle_units].status = bus_Dead;
-                    //     no_secondaries = ST_FALSE;
-                    // }
-                    /* CLAUDE */  /* REBUG */  /* asm 1422-1423: cmp No_Secondaries, e_ST_TRUE; jnz else - the guard2 arm first, the plain bus_Dead arm last */
                     if(no_secondaries == ST_TRUE)
                     {
                         _LAIRS[_combat_environ_idx].guard2_unit_type = _UNITS[battle_units[itr_battle_units].unit_idx].type;
@@ -16375,19 +12546,9 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
                 (_UNITS[battle_units[itr_battle_units].unit_idx].wp != 9)  /* BU Combat Summon */
             )
             {
-                if(_UNITS[battle_units[itr_battle_units].unit_idx].Hero_Slot > ST_UNDEFINED)
-                {
-                    diplomatic_value += 20;
-                }
-                else
-                {
-                    diplomatic_value += Random(20);
-                }
-                if(
-                    (battle_units[itr_battle_units].Construction > 0)
-                    ||
-                    ((battle_units[itr_battle_units].Abilities & UA_CREATEOUTPOST) != 0)
-                )
+                if(_UNITS[battle_units[itr_battle_units].unit_idx].Hero_Slot > ST_UNDEFINED) { diplomatic_value += 20; }
+                else { diplomatic_value += Random(20); }
+                if((battle_units[itr_battle_units].Construction > 0) || ((battle_units[itr_battle_units].Abilities & UA_CREATEOUTPOST) != 0))
                 {
                     diplomatic_value += Random(10);
                 }
@@ -16436,11 +12597,7 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
                 END: Hero Unit
             */
             // BU Status 6 ~== unsummoned, banished, disintegrated, stoned, cracks called
-            if(
-                (battle_units[itr_battle_units].status == bus_Gone)
-                ||
-                ((_UNITS[battle_units[itr_battle_units].unit_idx].mutations & UM_UNDEAD) != 0)
-            )
+            if((battle_units[itr_battle_units].status == bus_Gone) || ((_UNITS[battle_units[itr_battle_units].unit_idx].mutations & UM_UNDEAD) != 0))
             {
                 Kill_Unit(battle_units[itr_battle_units].unit_idx, kt_Disappeared);
             }
@@ -16457,7 +12614,7 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
             SETMIN(battle_units[itr_battle_units].front_figure_damage, 0);
             battle_units[itr_battle_units].Extra_Hits = 0;
             battle_units[itr_battle_units].enchantments = 0;
-            bu_combat_hits = Battle_Unit_Hit_Points(&battle_units[itr_battle_units]);
+            bu_combat_hits = Combat_Unit_Hit_Points(&battle_units[itr_battle_units]);
             bu_combat_hits = (battle_units[itr_battle_units].hits - bu_combat_hits);
             battle_units[itr_battle_units].front_figure_damage -= bu_combat_hits;
             SETMIN(battle_units[itr_battle_units].front_figure_damage, 0);
@@ -16482,17 +12639,9 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
     /*
         BEGIN:  
     */
-    if(
-        (_combat_environ == cnv_Lair)
-        &&   
-        (winner_player_idx == NEUTRAL_PLAYER_IDX)
-    )
+    if((_combat_environ == cnv_Lair) && (winner_player_idx == NEUTRAL_PLAYER_IDX))
     {
-        if(
-            ((_LAIRS[_combat_environ_idx].guard1_count & 0x0F) == 0)
-            &&
-            ((_LAIRS[_combat_environ_idx].guard2_count & 0x0F) > 0)
-        )
+        if(((_LAIRS[_combat_environ_idx].guard1_count & 0x0F) == 0) && ((_LAIRS[_combat_environ_idx].guard2_count & 0x0F) > 0))
         {
             _LAIRS[_combat_environ_idx].guard1_count = _LAIRS[_combat_environ_idx].guard2_count;
             _LAIRS[_combat_environ_idx].guard1_unit_type = _LAIRS[_combat_environ_idx].guard2_unit_type;
@@ -16517,53 +12666,18 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
     /*
         BEGIN:  Fame for defeating 4+ enemy units
     */
-    if(
-        (winner_player_idx != NEUTRAL_PLAYER_IDX)
-        &&
-        (experience_gained >= 8)
-    )
+    if((winner_player_idx != NEUTRAL_PLAYER_IDX) && (experience_gained >= 8))
     {
-        if(winner_player_idx == HUMAN_PLAYER_IDX)
-        {
-            GUI_Multipurpose_Int++;
-        }
+        if(winner_player_idx == HUMAN_PLAYER_IDX) { GUI_Multipurpose_Int++; }
         /* HACK */  if((winner_player_idx >= HUMAN_PLAYER_IDX) && (winner_player_idx <= NEUTRAL_PLAYER_IDX))
         /* HACK */  {
             _players[winner_player_idx].fame++;
         /* HACK */  }
-        // if(winner_player_idx != _combat_attacker_player)
-        // {
-        //     if(
-        //         (_players[_combat_attacker_player].fame > 20)
-        //         &&
-        //         (_combat_attacker_player == HUMAN_PLAYER_IDX)
-        //     )
-        //     {
-        //         GUI_Multipurpose_Int--;
-        //         _players[_combat_attacker_player].fame--;
-        //     }
-        // }
-        // else
-        // {
-        //     if(
-        //         (_players[_combat_defender_player].fame > 20)
-        //         &&
-        //         (_combat_defender_player == HUMAN_PLAYER_IDX)
-        //     )
-        //     {
-        //         GUI_Multipurpose_Int--;
-        //         _players[_combat_defender_player].fame--;
-        //     }
-        // }
-        /* CLAUDE */  /* REBUG */  /* asm 2230-2265: winner == attacker is the first arm; fame > 20 alone gates the losing wizard's fame--, the == e_HUMAN_PLAYER_IDX test gates only GUI_Multipurpose_Int-- */
         if(winner_player_idx == _combat_attacker_player)
         {
             if(_players[_combat_defender_player].fame > 20)
             {
-                if(_combat_defender_player == HUMAN_PLAYER_IDX)
-                {
-                    GUI_Multipurpose_Int--;
-                }
+                if(_combat_defender_player == HUMAN_PLAYER_IDX) { GUI_Multipurpose_Int--; }
                 _players[_combat_defender_player].fame--;
             }
         }
@@ -16571,10 +12685,7 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
         {
             if(_players[_combat_attacker_player].fame > 20)
             {
-                if(_combat_attacker_player == HUMAN_PLAYER_IDX)
-                {
-                    GUI_Multipurpose_Int--;
-                }
+                if(_combat_attacker_player == HUMAN_PLAYER_IDX) { GUI_Multipurpose_Int--; }
                 _players[_combat_attacker_player].fame--;
             }
         }
@@ -16582,23 +12693,13 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
     /*
         END:  Fame for defeating 4+ enemy units
     */
-    if(winner_player_idx == HUMAN_PLAYER_IDX)
-    {
-        GUI_Multipurpose_Int += rare_foe_defeated;
-    }
+    if(winner_player_idx == HUMAN_PLAYER_IDX) { GUI_Multipurpose_Int += rare_foe_defeated; }
     /* OGBUG  unconditional: with an out-of-range winner_player_idx the OG adds rare_foe_defeated to an arbitrary DGROUP word (16-bit imul offset from _players.fame); ReMoM skips the write */
     /* HACK */  if((winner_player_idx >= HUMAN_PLAYER_IDX) && (winner_player_idx <= NEUTRAL_PLAYER_IDX))
     /* HACK */  {
         _players[winner_player_idx].fame += rare_foe_defeated;
     /* HACK */  }
-    if(
-        (_combat_attacker_player == HUMAN_PLAYER_IDX)
-        ||
-        (_combat_defender_player == HUMAN_PLAYER_IDX)
-    )
-    {
-        Combat_Results_Scroll();
-    }
+    if((_combat_attacker_player == HUMAN_PLAYER_IDX) || (_combat_defender_player == HUMAN_PLAYER_IDX)) { Strategic_Results_Popup(); }
     /*
         BEGIN:  Experience
     */
@@ -16625,65 +12726,29 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
     /*
         BEGIN:  Zombies & Undead
     */
-    if(
-    (_combat_attacker_player == HUMAN_PLAYER_IDX)
-    ||
-    (_combat_defender_player == HUMAN_PLAYER_IDX)
-    )
+    if((_combat_attacker_player == HUMAN_PLAYER_IDX) || (_combat_defender_player == HUMAN_PLAYER_IDX))
     {
         if(zombies_raised > 0)
         {
             stu_itoa(zombies_raised, temp_buffer, 10);
             stu_strcpy(GUI_NearMsgString, temp_buffer);
-            if(zombies_raised > 1)
-            {
-                stu_strcat(GUI_NearMsgString, cnst_Zombie_Msg_1);
-            }
-            else
-            {
-                stu_strcat(GUI_NearMsgString, cnst_Zombie_Msg_2);
-            }
+            if(zombies_raised > 1) { stu_strcat(GUI_NearMsgString, cnst_Zombie_Msg_1); }
+            else { stu_strcat(GUI_NearMsgString, cnst_Zombie_Msg_2); }
             stu_strcat(GUI_NearMsgString, cnst_Zombie_Msg_3);
-            Undead_Animation(ut_Zombies);
+            Play_Undead_Flic(ut_Zombies);
         }
         if(undead_created > 0)
         {
             stu_itoa(undead_created, temp_buffer, 10);
             stu_strcpy(GUI_NearMsgString, temp_buffer);
-            if(undead_created > 1)
-            {
-                stu_strcat(GUI_NearMsgString, cnst_Undead_Msg_1);
-            }
-            else
-            {
-                stu_strcat(GUI_NearMsgString, cnst_Undead_Msg_2);
-            }
+            if(undead_created > 1) { stu_strcat(GUI_NearMsgString, cnst_Undead_Msg_1); }
+            else { stu_strcat(GUI_NearMsgString, cnst_Undead_Msg_2); }
             if(winner_player_idx == HUMAN_PLAYER_IDX)
             {
                 stu_strcat(GUI_NearMsgString, cnst_Undead_Msg_3);
             }
             else
             {
-                // if(winner_player_idx == NEUTRAL_PLAYER_IDX)
-                // {
-                //     if(undead_created > 1)
-                //     {
-                //         stu_strcat(GUI_NearMsgString, cnst_Undead_Msg_4);
-                //     }
-                //     else
-                //     {
-                //         stu_strcat(GUI_NearMsgString, cnst_Undead_Msg_5);
-                //     }
-                // }
-                // else
-                // {
-                //     /* HACK */  if((winner_player_idx >= HUMAN_PLAYER_IDX) && (winner_player_idx <= NEUTRAL_PLAYER_IDX))
-                //     /* HACK */  {
-                //         stu_strcat(GUI_NearMsgString, _players[winner_player_idx].name);
-                //     /* HACK */  }
-                //     stu_strcat(GUI_NearMsgString, cnst_Dot9);
-                // }
-                /* CLAUDE */  /* REBUG */  /* asm 2434-2435: cmp winner, e_NEUTRAL_PLAYER_IDX; jz Msg_4/5 - the wizard-name arm falls through first */
                 if(winner_player_idx != NEUTRAL_PLAYER_IDX)
                 {
                     /* HACK */  if((winner_player_idx >= HUMAN_PLAYER_IDX) && (winner_player_idx <= NEUTRAL_PLAYER_IDX))
@@ -16694,26 +12759,17 @@ void End_Of_Combat(int16_t winner_player_idx, int16_t * item_count, int16_t item
                 }
                 else
                 {
-                    if(undead_created > 1)
-                    {
-                        stu_strcat(GUI_NearMsgString, cnst_Undead_Msg_4);
-                    }
-                    else
-                    {
-                        stu_strcat(GUI_NearMsgString, cnst_Undead_Msg_5);
-                    }
+                    if(undead_created > 1) { stu_strcat(GUI_NearMsgString, cnst_Undead_Msg_4); }
+                    else { stu_strcat(GUI_NearMsgString, cnst_Undead_Msg_5); }
                 }
             }
-            Undead_Animation(Find_Undead_Creator_Type(winner_player_idx));
+            Play_Undead_Flic(Find_Undead_Creator_Type(winner_player_idx));
         }
     }
     /*
         END:  Zombies & Undead
     */
-    if(_combat_attacker_player != HUMAN_PLAYER_IDX)
-    {
-        Set_Mouse_List(1, mouse_list_hourglass);
-    }
+    if(_combat_attacker_player != HUMAN_PLAYER_IDX) { Set_Mouse_List(1, mouse_list_hourglass); }
 }
 
 
@@ -16787,20 +12843,20 @@ int16_t Find_Undead_Creator_Type(int16_t player_idx)
 
 
 // WZD o123p03
-void Combat_Results_Scroll_Draw(void)
+void Draw_Combat_Results_Popup(void)
 {
     Copy_Back_To_Off();
     Set_Window(0, 0, SCREEN_XMAX, (_scroll_text_top + _scroll_text_height));
     Clipped_Draw(54, _scroll_text_top, _scroll_paper_seg);
     Reset_Window();
     Draw(54, (_scroll_text_top + _scroll_text_height), _combat_results_scroll_bottom_seg);
-    Combat_Results_Scroll_Text();
+    Print_Combat_Results();
 }
 
 
 // WZD o123p04
 // Settings - Help - 'Raze City' "combat results scroll"
-void Combat_Results_Scroll(void)
+void Strategic_Results_Popup(void)
 {
     int16_t city_capture = 0;
     int16_t hotkey_r2_index = 0;
@@ -16814,7 +12870,7 @@ void Combat_Results_Scroll(void)
     if(combat_results_scroll_message == csmt_TurnLimit)
     {
         // SCROLL.LBX  011  CMBLOSE
-        _scroll_paper_seg = LBX_Reload_Next(scroll_lbx_file__ovr123, 11, _screen_seg);
+        _scroll_paper_seg = Far_Reload_Next(scroll_lbx_file__ovr123, 11, _screen_seg);
     }
     else
     {
@@ -16832,13 +12888,13 @@ void Combat_Results_Scroll(void)
                 if(_combat_attacker_player == HUMAN_PLAYER_IDX)
                 {
                     // SCROLL.LBX  009  CMBSCRL1
-                    _scroll_paper_seg = LBX_Reload_Next(scroll_lbx_file__ovr123, 9, _screen_seg);
+                    _scroll_paper_seg = Far_Reload_Next(scroll_lbx_file__ovr123, 9, _screen_seg);
                     city_capture = ST_TRUE;
                 }
                 else
                 {
                     // SCROLL.LBX  010  CMBWIN
-                    _scroll_paper_seg = LBX_Reload_Next(scroll_lbx_file__ovr123, 10, _screen_seg);
+                    _scroll_paper_seg = Far_Reload_Next(scroll_lbx_file__ovr123, 10, _screen_seg);
                 }
             }
             else
@@ -16848,12 +12904,12 @@ void Combat_Results_Scroll(void)
                 if(_combat_attacker_player == HUMAN_PLAYER_IDX)
                 {
                     // SCROLL.LBX  010  CMBWIN
-                    _scroll_paper_seg = LBX_Reload_Next(scroll_lbx_file__ovr123, 10, _screen_seg);
+                    _scroll_paper_seg = Far_Reload_Next(scroll_lbx_file__ovr123, 10, _screen_seg);
                 }
                 else
                 {
                     // SCROLL.LBX  009  CMBSCRL1
-                    _scroll_paper_seg = LBX_Reload_Next(scroll_lbx_file__ovr123, 9, _screen_seg);
+                    _scroll_paper_seg = Far_Reload_Next(scroll_lbx_file__ovr123, 9, _screen_seg);
                 }
             }
         }
@@ -16868,28 +12924,28 @@ void Combat_Results_Scroll(void)
             )
             {
                 // SCROLL.LBX  010  CMBWIN
-                _scroll_paper_seg = LBX_Reload_Next(scroll_lbx_file__ovr123, 10, _screen_seg);
+                _scroll_paper_seg = Far_Reload_Next(scroll_lbx_file__ovr123, 10, _screen_seg);
             }
             else
             {
                 // SCROLL.LBX  011  CMBLOSE
-                _scroll_paper_seg = LBX_Reload_Next(scroll_lbx_file__ovr123, 11, _screen_seg);
+                _scroll_paper_seg = Far_Reload_Next(scroll_lbx_file__ovr123, 11, _screen_seg);
             }
         }
     }
     // HELP.LBX  001  <no name, no description>
-    _combat_results_scroll_bottom_seg = LBX_Reload_Next(help_lbx_file__ovr123, 1, _screen_seg);
+    _combat_results_scroll_bottom_seg = Far_Reload_Next(help_lbx_file__ovr123, 1, _screen_seg);
     Set_Page_Off();
-    _scroll_text_height = Combat_Results_Scroll_Text();
+    _scroll_text_height = Print_Combat_Results();
     _scroll_text_top = ((SCREEN_YMAX - (22 + _scroll_text_height)) / 2);
     Clear_Fields();
     Set_Page_Off();
-    Combat_Results_Scroll_Draw();
+    Draw_Combat_Results_Popup();
     _page_flip_effect = 3;
-    PageFlip_FX();
+    Toggle_Pages_Effect();
     _page_flip_effect = pfe_Default;
-    Copy_On_To_Off_Page();
-    Assign_Auto_Function(Combat_Results_Scroll_Draw, 1);
+    Copy_On_To_Off();
+    Assign_Auto_Function(Draw_Combat_Results_Popup, 1);
     leave_screen = ST_FALSE;
     hotkey_r1_index = Add_Hot_Key(cnst_HOTKEY_R);
     hotkey_r2_index = Add_Hot_Key(cnst_HOTKEY_R_2);
@@ -16898,22 +12954,19 @@ void Combat_Results_Scroll(void)
     while((display_frame_count < 400) && (leave_screen == ST_FALSE))
     {
         input_field_idx = Get_Input();
-        if(input_field_idx == full_screen_esc_field)
-        {
-            leave_screen = ST_TRUE;
-        }
+        if(input_field_idx == full_screen_esc_field) { leave_screen = ST_TRUE; }
         if((input_field_idx == hotkey_r1_index) || (input_field_idx == hotkey_r2_index))
         {
             if(destroy_combat_city == ST_FALSE)
             {
                 if(city_capture == ST_TRUE)
                 {
-                    spare = Raze_City_Prompt(cnst_RazeCity_Msg);
+                    spare = Raze_City_Popup(cnst_RazeCity_Msg);
 
                     if(spare == ST_FALSE)
                     {
                         destroy_combat_city = ST_TRUE;
-                        /* OGBUG  razing here after the capture: End_Of_Combat() already added (size - 2) fame and paid the plunder (combat_results_gold = City_Gold()); this takes size + 1 fame with no floor at 0 and pays combat_results_gold + the building tenth, so the plunder is paid twice and the net fame change is -3 instead of the Raze dialog's -size */
+                        /* OGBUG  razing here after the capture: End_Of_Combat() already added (size - 2) fame and paid the plunder (combat_results_gold = City_Plunder_Gold()); this takes size + 1 fame with no floor at 0 and pays combat_results_gold + the building tenth, so the plunder is paid twice and the net fame change is -3 instead of the Raze dialog's -size */
                         _players[HUMAN_PLAYER_IDX].fame -= (_CITIES[_combat_environ_idx].size + 1);
                         GUI_Multipurpose_Int -= (_CITIES[_combat_environ_idx].size + 1);
                         /* OGBUG: this resets the timeout counter */
@@ -16925,8 +12978,8 @@ void Combat_Results_Scroll(void)
                                 combat_results_gold += (bldg_data_table[display_frame_count].construction_cost / 10);
                             }
                         }
-                        Player_Add_Gold(HUMAN_PLAYER_IDX, combat_results_gold);
-                        _scroll_text_height = Combat_Results_Scroll_Text();
+                        Add_Player_Gold(HUMAN_PLAYER_IDX, combat_results_gold);
+                        _scroll_text_height = Print_Combat_Results();
                         _scroll_text_top = ((SCREEN_YMAX - (22 + _scroll_text_height)) / 2);
                     }
                     Clear_Fields();
@@ -16937,8 +12990,8 @@ void Combat_Results_Scroll(void)
         if(leave_screen == ST_FALSE)
         {
             Set_Page_Off();
-            Combat_Results_Scroll_Draw();
-            PageFlip_FX();
+            Draw_Combat_Results_Popup();
+            Toggle_Pages_Effect();
         }
         display_frame_count++;
     }
@@ -16948,7 +13001,7 @@ void Combat_Results_Scroll(void)
 
 
 // WZD o123p05
-int16_t Combat_Results_Scroll_Text(void)
+int16_t Print_Combat_Results(void)
 {
     char message[150] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     char temp_string[20] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -16970,29 +13023,29 @@ int16_t Combat_Results_Scroll_Text(void)
     colors2[0] = 247;
     colors1[0] = 245;
     text_height = 92;
-    Set_Font_Colors_15(4, &colors1[0]);
+    Set_Remap_Font_Style(4, &colors1[0]);
     switch(combat_results_scroll_message)
     {
         case csmt_Victory:
         case csmt_VictoryStrategic:
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr123, 0, (SAMB_ptr)message, 5, 1, 150);  /* "You are triumphant" */
+            Farload_Data_Static(message_lbx_file__ovr123, 0, message, 5, 1, 150);  /* "You are triumphant" */
             Print_Centered(160, (25 + _scroll_text_top), message);
         } break;
         case csmt_Defeat:
         case csmt_DefeatStrategic:
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr123, 0, (SAMB_ptr)message, 6, 1, 150);  /* "You have been defeated" */
+            Farload_Data_Static(message_lbx_file__ovr123, 0, message, 6, 1, 150);  /* "You have been defeated" */
             Print_Centered(160, (25 + _scroll_text_top), message);
         } break;
         case csmt_PlayerFled:
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr123, 0, (SAMB_ptr)message, 7, 1, 150);  /* "Your forces have retreated" */
+            Farload_Data_Static(message_lbx_file__ovr123, 0, message, 7, 1, 150);  /* "Your forces have retreated" */
             Print_Centered(160, (_scroll_text_top + 25), message);
             // if(GUI_NearMsgString != 0)
             if(GUI_NearMsgString[0] != '\0')
             {
-                Set_Font_Colors_15(1, &colors2[0]);
+                Set_Remap_Font_Style(1, &colors2[0]);
                 Set_Font_Spacing_Width(2);
                 Print_Paragraph(75, (_scroll_text_top + text_height), 175, GUI_NearMsgString, 0);
                 text_height += (Get_Paragraph_Max_Height(175, GUI_NearMsgString) + 2);  /* OGBUG: passes 3rd argument */
@@ -17000,55 +13053,49 @@ int16_t Combat_Results_Scroll_Text(void)
         } break;
         case csmt_TurnLimit:
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr123, 0, (SAMB_ptr)message, 8, 1, 150);  /*  "All units retreat exhausted" */
+            Farload_Data_Static(message_lbx_file__ovr123, 0, message, 8, 1, 150);  /*  "All units retreat exhausted" */
             Print_Centered(160, (25 + _scroll_text_top), message);
         } break;
         case csmt_EnemyFled:
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr123, 0, (SAMB_ptr)message, 9, 1, 150);  /*  "Your opponent has fled" */
+            Farload_Data_Static(message_lbx_file__ovr123, 0, message, 9, 1, 150);  /*  "Your opponent has fled" */
             Print_Centered(160, (25 + _scroll_text_top), message);
         } break;
         case csmt_CityLost:
         {
-            String_Copy_Far(GUI_NearMsgString, _CITIES[_combat_environ_idx].name);
+            far_strcpy(GUI_NearMsgString, _CITIES[_combat_environ_idx].name);
             stu_strcat(GUI_NearMsgString, cnst_CityLost_Msg);  /* " has been conquered" */
             Print_Centered(160, (_scroll_text_top + 25), GUI_NearMsgString);
         } break;
     }
     if(_active_battle_unit == 666)  /* ; 666 - rampage, no ruins */
     {
-        Set_Font_Colors_15(1, &colors2[0]);
-        LBX_Load_Data_Static(message_lbx_file__ovr123, 0, (SAMB_ptr)message, 10, 1, 150);  /* "The monsters rampage through the city and then disappear into the wilderness" */
+        Set_Remap_Font_Style(1, &colors2[0]);
+        Farload_Data_Static(message_lbx_file__ovr123, 0, message, 10, 1, 150);  /* "The monsters rampage through the city and then disappear into the wilderness" */
         Print_Paragraph(75, (_scroll_text_top + text_height), 175, message, 2);
         text_height += (Get_Paragraph_Max_Height(175, message) + 2);  /* OGBUG: passes 3rd argument */
     }
     if(_active_battle_unit == 668)  /* ; 668 - rampage, created ruins */
     {
-        Set_Font_Colors_15(1, &colors2[0]);
-        String_Copy_Far(message, _CITIES[_combat_environ_idx].name);
+        Set_Remap_Font_Style(1, &colors2[0]);
+        far_strcpy(message, _CITIES[_combat_environ_idx].name);
         stu_strcat(message, cnst_NewRuins_Msg);  /* " has been reduced to ruins" */
         Print_Paragraph(75, (_scroll_text_top + text_height), 175, message, 2);
         text_height += (Get_Paragraph_Max_Height(175, message) + 2);  /* OGBUG: passes 3rd argument */
     }
     if(_active_battle_unit == 667)  /* ; 667 - raiders won (city neutral) */
     {
-        String_Copy_Far(message, _CITIES[_combat_environ_idx].name);
+        far_strcpy(message, _CITIES[_combat_environ_idx].name);
         stu_strcat(message, cnst_CityRaided_Msg);  /* " has fallen to raiders" */
         Print_Paragraph(75, (_scroll_text_top + text_height), 175, message, 2);
         text_height += (Get_Paragraph_Max_Height(175, message) + 2);  /* OGBUG: passes 3rd argument */
     }
     if(GUI_Multipurpose_Int != 0)
     {
-        Set_Font_Colors_15(1, &colors2[0]);
+        Set_Remap_Font_Style(1, &colors2[0]);
         stu_strcpy(message, cnst_ScrlFame_Msg_1);  /* "You have " */
-        if(GUI_Multipurpose_Int < 0)
-        {
-            stu_strcat(message, cnst_ScrlFame_Msg_2);  /* "lost " */
-        }
-        else
-        {
-            stu_strcat(message, cnst_ScrlFame_Msg_3);  /* "gained " */
-        }
+        if(GUI_Multipurpose_Int < 0) { stu_strcat(message, cnst_ScrlFame_Msg_2);  /* "lost " */ }
+        else { stu_strcat(message, cnst_ScrlFame_Msg_3);  /* "gained " */ }
         stu_itoa(abs(GUI_Multipurpose_Int), temp_string, 10);
         stu_strcat(message, temp_string);
         stu_strcat(message, cnst_ScrlFame_Msg_4);  /* " fame." */
@@ -17057,7 +13104,7 @@ int16_t Combat_Results_Scroll_Text(void)
     }
     if(combat_results_gold > 0)
     {
-        Set_Font_Colors_15(1, &colors2[0]);
+        Set_Remap_Font_Style(1, &colors2[0]);
         Set_Font_Spacing_Width(2);
         stu_itoa(combat_results_gold, temp_string, 10);
         stu_strcpy(message, temp_string);
@@ -17067,7 +13114,7 @@ int16_t Combat_Results_Scroll_Text(void)
     }
     if(destroy_combat_city == ST_TRUE)
     {
-        Set_Font_Colors_15(1, &colors2[0]);
+        Set_Remap_Font_Style(1, &colors2[0]);
         Set_Font_Spacing_Width(2);
         Print_Centered(160, (_scroll_text_top + text_height), cnst_ScrlRaze_Msg);  /* "The city has been completly destroyed." */
         text_height += 7;
@@ -17077,7 +13124,7 @@ int16_t Combat_Results_Scroll_Text(void)
     {
         if(combat_results_population_lost > 0)
         {
-            Set_Font_Colors_15(1, &colors2[0]);
+            Set_Remap_Font_Style(1, &colors2[0]);
             Set_Font_Spacing_Width(2);
             stu_itoa(combat_results_population_lost, temp_string, 10);
             stu_strcpy(message, temp_string);
@@ -17088,10 +13135,10 @@ int16_t Combat_Results_Scroll_Text(void)
         }
         if(combat_results_buildings_lost > 0)
         {
-            Set_Font_Colors_15(4, &colors1[0]);
+            Set_Remap_Font_Style(4, &colors1[0]);
             Print_Centered(160, (_scroll_text_top + text_height), cnst_ScrlBldng_Msg);  /* "Destroyed Buildings" */
             text_height += 11;
-            Set_Font_Colors_15(1, &colors2[0]);
+            Set_Remap_Font_Style(1, &colors2[0]);
             Set_Font_Spacing_Width(2);
             _scroll_start_x = text_height;
             for(itr_buildings = 0; itr_buildings < combat_results_buildings_lost; itr_buildings++)
@@ -17100,10 +13147,7 @@ int16_t Combat_Results_Scroll_Text(void)
                 {
                     next_x = Print_Far((75 + ((itr_buildings % 2) * 90)), (_scroll_text_top + text_height), bldg_data_table[combat_results_lost_buildings[itr_buildings]].name);
                 }
-                if((itr_buildings % 2) == 1)
-                {
-                    text_height += 7;
-                }
+                if((itr_buildings % 2) == 1) { text_height += 7; }
             }
             text_height += 2;
         }
@@ -17115,7 +13159,7 @@ int16_t Combat_Results_Scroll_Text(void)
 
 
 // WZD o123p06
-int16_t City_Gold(int16_t city_idx)
+int16_t City_Plunder_Gold(int16_t city_idx)
 {
     int16_t empire_population = 0;
     int16_t amount = 0;
@@ -17141,10 +13185,7 @@ int16_t City_Gold(int16_t city_idx)
         /* Calculate total population of the owner's empire */
         for(itr = 0; itr < _cities; itr++)
         {
-            if(_CITIES[itr].owner_idx == city_owner)
-            {
-                empire_population += _CITIES[itr].population;
-            }
+            if(_CITIES[itr].owner_idx == city_owner) { empire_population += _CITIES[itr].population; }
         }
         amount = (((int32_t)_players[city_owner].gold_reserve * _CITIES[city_idx].population) / empire_population);
     }
@@ -17153,7 +13194,7 @@ int16_t City_Gold(int16_t city_idx)
 
 
 // WZD o123p07
-int16_t Rampage_Combat_City(void)
+int16_t Rampage_City(void)
 {
     int16_t current_u_type = 0;
     int16_t unit_types_found = 0;
@@ -17166,10 +13207,7 @@ int16_t Rampage_Combat_City(void)
     empty_lair_idx = ST_UNDEFINED;
     for(itr = 0; (itr < NUM_LAIRS) && (empty_lair_idx == ST_UNDEFINED); itr++)
     {
-        if(_LAIRS[itr].intact == ST_FALSE)
-        {
-            empty_lair_idx = itr;
-        }
+        if(_LAIRS[itr].intact == ST_FALSE) { empty_lair_idx = itr; }
     }
     primary_unit = 0;
     secondary_unit = 0;
@@ -17178,13 +13216,7 @@ int16_t Rampage_Combat_City(void)
     /* 50% chance for rampage to create ruins/lair */
     /* No room for a new lair record */
     /* Check if the city is a player's capital; capitals cannot be turned into ruins by rampage */
-    if(
-        (Random(2) == 1)
-        ||
-        (empty_lair_idx == ST_UNDEFINED)
-        ||
-        (Player_Fortress_City(_CITIES[_combat_environ_idx].owner_idx) == _combat_environ_idx)
-    )
+    if((Random(2) == 1) || (empty_lair_idx == ST_UNDEFINED) || (Player_Fortress_City(_CITIES[_combat_environ_idx].owner_idx) == _combat_environ_idx))
     {
         return 666;
     }
@@ -17195,14 +13227,8 @@ int16_t Rampage_Combat_City(void)
     /* Identify the two most expensive unit types in the rampaging monster stack to guard the ruins */
     for(itr = 0; itr < _combat_total_unit_count; itr++)
     {
-        if(battle_units[itr].status != bus_Active)
-        {
-            continue;
-        }
-        if(battle_units[itr].controller_idx != NEUTRAL_PLAYER_IDX)
-        {
-            continue;
-        }
+        if(battle_units[itr].status != bus_Active) { continue; }
+        if(battle_units[itr].controller_idx != NEUTRAL_PLAYER_IDX) { continue; }
         /* Mark rampaging units as dead (clearing the combat state) */
         battle_units[itr].status = bus_Dead;
         current_u_type = _UNITS[battle_units[itr].unit_idx].type;
@@ -17296,9 +13322,9 @@ int16_t Total_Ranged_Attack_Strength(int16_t player_idx)
         {
             if(battle_units[battle_unit_idx].controller_idx == player_idx)
             {
-                if(Battle_Unit_Has_Ranged_Attack(battle_unit_idx) != ST_FALSE)
+                if(Combat_Unit_Has_Ranged_Attack(battle_unit_idx) != ST_FALSE)
                 {
-                    amount = battle_units[battle_unit_idx].ranged;  /* OGBUG: should have been cummulative `+=`, not `=`  (deduced from usage in Auto_Do_Combat_Turn()) */
+                    amount = battle_units[battle_unit_idx].ranged;  /* OGBUG: should have been cumulative `+=`, not `=`  (deduced from usage in Do_Auto_Combat_Turn()) */
                 }
             }
         }
@@ -17336,40 +13362,23 @@ int16_t Total_Ranged_Attack_Strength(int16_t player_idx)
  */
 void Update_Move_Map_City_Area_Restrictions(int16_t battle_unit_idx)
 {
-    // struct s_BATTLE_UNIT * bu_ptr = NULL;  /* CLAUDE */  /* REBUG */  /* asm: mov ax, [bp+battle_unit_idx] / imul / les bx, [battle_units] at every use - no pointer stored */
     int16_t i = 0;
     int16_t j = 0;
-    // bu_ptr = &battle_units[battle_unit_idx];
     /* Check specific wall corner logic */
     if(battlefield->walled == ST_TRUE)
     {
         /* [5,10] */
-        if(battlefield->walls[0][0] == ST_TRUE)
-        {
-            _cmbt_movepath_cost_map[((MIN_CGY_CITY * COMBAT_GRID_WIDTH) + MIN_CGX_CITY)] = INF;
-        }
+        if(battlefield->walls[0][0] == ST_TRUE) { _cmbt_movepath_cost_map[((MIN_CGY_CITY * COMBAT_GRID_WIDTH) + MIN_CGX_CITY)] = INF; }
         /* [8,10] */
-        if(battlefield->walls[0][3] == ST_TRUE)
-        {
-            _cmbt_movepath_cost_map[((MIN_CGY_CITY * COMBAT_GRID_WIDTH) + MAX_CGX_CITY)] = INF;
-        }
+        if(battlefield->walls[0][3] == ST_TRUE) { _cmbt_movepath_cost_map[((MIN_CGY_CITY * COMBAT_GRID_WIDTH) + MAX_CGX_CITY)] = INF; }
         /* [5,13] */
-        if(battlefield->walls[3][0] == ST_TRUE)
-        {
-            _cmbt_movepath_cost_map[((MAX_CGY_CITY * COMBAT_GRID_WIDTH) + MIN_CGX_CITY)] = INF;
-        }
+        if(battlefield->walls[3][0] == ST_TRUE) { _cmbt_movepath_cost_map[((MAX_CGY_CITY * COMBAT_GRID_WIDTH) + MIN_CGX_CITY)] = INF; }
         /* [8,13] */
-        if(battlefield->walls[3][3] == ST_TRUE)
-        {
-            _cmbt_movepath_cost_map[((MAX_CGY_CITY * COMBAT_GRID_WIDTH) + MAX_CGX_CITY)] = INF;
-        }
+        if(battlefield->walls[3][3] == ST_TRUE) { _cmbt_movepath_cost_map[((MAX_CGY_CITY * COMBAT_GRID_WIDTH) + MAX_CGX_CITY)] = INF; }
     }
     /* Central Structure block [6,11] */
     /* OGBUG  the central square (6, 11) is made impassable unless center_square_structure is CS_City, so also in an open-field battle (CS_None), where Set_Movement_Cost_Maps() leaves it open (it blocks it only for neither CS_None nor CS_City): ground units cannot path through that open-field square */
-    if(battlefield->center_square_structure != CS_City)
-    {
-        _cmbt_movepath_cost_map[((CGY_LAIR * COMBAT_GRID_WIDTH) + CGX_LAIR)] = INF;
-    }
+    if(battlefield->center_square_structure != CS_City) { _cmbt_movepath_cost_map[((CGY_LAIR * COMBAT_GRID_WIDTH) + CGX_LAIR)] = INF; }
     /* Check for units that ignore wall movement restrictions */
     /* OGBUG  the Flying Fortress barrier (city_enchantments[FLYING_FORTRESS]) is built by this City Walls code with its exemptions: flying, teleporting, merging and non-corporeal units all ignore it; the Fortress only differs by also closing the gate square, so not only flying units may enter or leave */
     // if(bu_ptr->Move_Flags & MV_FLYING)
@@ -17393,34 +13402,21 @@ void Update_Move_Map_City_Area_Restrictions(int16_t battle_unit_idx)
         goto Check_FlyingFortress_Bug;
     }
     /* Basic wall/fortress check */
-    if(battlefield->walled != ST_TRUE && battlefield->city_enchantments[FLYING_FORTRESS] == 0)
-    {
-        goto Check_FlyingFortress_Bug;
-    }
+    if(battlefield->walled != ST_TRUE && battlefield->city_enchantments[FLYING_FORTRESS] == 0) { goto Check_FlyingFortress_Bug; }
     /* Check if unit is currently inside city boundaries */
     // defender or attacker?
-    if(Battle_Unit_Is_Within_City(battle_unit_idx))
+    if(Combat_Unit_Is_Within_City(battle_unit_idx))
     {
         for(i = 0; i < COMBAT_GRID_CITY_AREA_WIDTH; i++)
         {
             for(j = 0; j < COMBAT_GRID_CITY_AREA_HEIGHT; j++)
             {
                 // ¿ don't set city walls gate as impassible, unless there is a Flying Fortress ?
-                if(
-                    ((MIN_CGX_CITY + i) == CGX_GATE)
-                    &&
-                    ((MIN_CGY_CITY + j) == CGY_GATE)
-                    &&
-                    (battlefield->city_enchantments[FLYING_FORTRESS] == 0)
-                )
+                if(((MIN_CGX_CITY + i) == CGX_GATE) && ((MIN_CGY_CITY + j) == CGY_GATE) && (battlefield->city_enchantments[FLYING_FORTRESS] == 0))
                 {
                     continue;
                 }
-                if(
-                    battlefield->walls[j][i] == ST_TRUE
-                    ||
-                    battlefield->city_enchantments[FLYING_FORTRESS] > 0
-                )
+                if(battlefield->walls[j][i] == ST_TRUE || battlefield->city_enchantments[FLYING_FORTRESS] > 0)
                 {
                     if(i == 0)  /* cax / left / west */
                     {
@@ -17466,13 +13462,7 @@ void Update_Move_Map_City_Area_Restrictions(int16_t battle_unit_idx)
             for(j = 0; j < COMBAT_GRID_CITY_AREA_HEIGHT; j++)
             {
                 // ¿ don't set city walls gate as impassible, unless there is a Flying Fortress ?
-                if(
-                    ((MIN_CGX_CITY + i) == CGX_GATE)
-                    &&
-                    ((MIN_CGY_CITY + j) == CGY_GATE)
-                    &&
-                    (battlefield->city_enchantments[FLYING_FORTRESS] == 0)
-                )
+                if(((MIN_CGX_CITY + i) == CGX_GATE) && ((MIN_CGY_CITY + j) == CGY_GATE) && (battlefield->city_enchantments[FLYING_FORTRESS] == 0))
                 {
                     continue;
                 }
@@ -17490,10 +13480,7 @@ Check_FlyingFortress_Bug:
     {
         return;
     }
-    if(battlefield->city_enchantments[FLYING_FORTRESS] == 0)
-    {
-        return;
-    }
+    if(battlefield->city_enchantments[FLYING_FORTRESS] == 0) { return; }
     // if((bu_ptr->Move_Flags & MV_FLYING) != 0)
     /* CLAUDE */  if((battle_units[battle_unit_idx].Move_Flags & MV_FLYING) != 0)
     {
@@ -17504,10 +13491,7 @@ Check_FlyingFortress_Bug:
     {
         return;
     }
-    if(Battle_Unit_Is_Within_City(battle_unit_idx) != ST_FALSE)
-    {
-        return;
-    }
+    if(Combat_Unit_Is_Within_City(battle_unit_idx) != ST_FALSE) { return; }
     for(i = 0; i < COMBAT_GRID_CITY_AREA_WIDTH; i++)
     {
         for(j = 0; j < COMBAT_GRID_CITY_AREA_HEIGHT; j++)
@@ -17539,10 +13523,7 @@ void Update_Move_Map_City_Perimeter_Restrictions(void)
                     _cmbt_movepath_cost_map[(((MIN_CGY_CITY + 4) * COMBAT_GRID_WIDTH) + (MIN_CGX_CITY - 1))] = INF;
                 }
             }
-            if(cgy == 0)
-            {
-                _cmbt_movepath_cost_map[((((MIN_CGY_CITY - 1) * COMBAT_GRID_WIDTH) + MIN_CGX_CITY) + cgx)] = INF;
-            }
+            if(cgy == 0) { _cmbt_movepath_cost_map[((((MIN_CGY_CITY - 1) * COMBAT_GRID_WIDTH) + MIN_CGX_CITY) + cgx)] = INF; }
             if(cgx == 3)
             {
                 _cmbt_movepath_cost_map[(((MIN_CGY_CITY + cgy) * COMBAT_GRID_WIDTH) + (MIN_CGX_CITY + 4))] = INF;
@@ -17555,10 +13536,7 @@ void Update_Move_Map_City_Perimeter_Restrictions(void)
                     _cmbt_movepath_cost_map[(((MIN_CGY_CITY + 4) * COMBAT_GRID_WIDTH) + (MIN_CGX_CITY + 4))] = INF;
                 }
             }
-            if(cgy == 3)
-            {
-                _cmbt_movepath_cost_map[(((MIN_CGY_CITY + 4) * COMBAT_GRID_WIDTH) + MIN_CGX_CITY + cgx)] = INF;
-            }
+            if(cgy == 3) { _cmbt_movepath_cost_map[(((MIN_CGY_CITY + 4) * COMBAT_GRID_WIDTH) + MIN_CGX_CITY + cgx)] = INF; }
         }
     }
 }
@@ -17587,38 +13565,17 @@ int16_t Combat_Structure(int16_t wx, int16_t wy, int16_t wp, int16_t set_city_fl
     int16_t combat_structure = 0;
     int16_t terrain_type = 0;
     combat_structure = cs_NONE;
-    if(Square_Is_Sailable(wx, wy, wp) != ST_FALSE)
-    {
-        combat_structure = cs_OceanTerrainType;
-    }
+    if(Square_Is_Sailable(wx, wy, wp) != ST_FALSE) { combat_structure = cs_OceanTerrainType; }
     if(_combat_environ == cnv_Enemy_City)
     {
-        if(_CITIES[_combat_environ_idx].enchantments[HEAVENLY_LIGHT] > 0)
-        {
-            combat_enchantments[TRUE_LIGHT_DFNDR] = 2;
-        }
-        if(_CITIES[_combat_environ_idx].enchantments[CLOUD_OF_SHADOW] > 0)
-        {
-            combat_enchantments[DARKNESS_DFNDR] = 2;
-        }
-        if(set_city_flag == ST_TRUE)
-        {
-            combat_structure = cs_City;
-        }
+        if(_CITIES[_combat_environ_idx].enchantments[HEAVENLY_LIGHT] > 0) { combat_enchantments[TRUE_LIGHT_DFNDR] = 2; }
+        if(_CITIES[_combat_environ_idx].enchantments[CLOUD_OF_SHADOW] > 0) { combat_enchantments[DARKNESS_DFNDR] = 2; }
+        if(set_city_flag == ST_TRUE) { combat_structure = cs_City; }
     }
     terrain_type = (p_world_map[wp][wy][wx] % NUM_TERRAIN_TYPES);
-    if(terrain_type == tt_SorceryNode)
-    {
-        combat_structure = cs_SorceryNode;
-    }
-    if(terrain_type == tt_NatureNode)
-    {
-        combat_structure = cs_NatureNode;
-    }
-    if(terrain_type == tt_ChaosNode)
-    {
-        combat_structure = cs_ChaosNode;
-    }
+    if(terrain_type == tt_SorceryNode) { combat_structure = cs_SorceryNode; }
+    if(terrain_type == tt_NatureNode) { combat_structure = cs_NatureNode; }
+    if(terrain_type == tt_ChaosNode) { combat_structure = cs_ChaosNode; }
     return combat_structure;
 }
 
@@ -17626,14 +13583,14 @@ int16_t Combat_Structure(int16_t wx, int16_t wy, int16_t wp, int16_t set_city_fl
 // WZD o124p05
 /*
 
-¿ kinda like // WZD o95p05  int16_t Army_Boatriders(int16_t troop_count, int16_t troops[], int16_t boatriders[]) ?
+¿ kinda like // WZD o095p05  int16_t Get_Boat_Riders(int16_t troop_count, int16_t troops[], int16_t boatriders[]) ?
 
 Page 98  (PDF Page 103)
 Ocean Combat
 ...
 "Only flying, sailing and swimming units may actually engage in combat over such squares."
 */
-int16_t Undeployable_Battle_Units_On_Water(int16_t player_idx)
+int16_t N_Undeployable_Combat_Units(int16_t player_idx)
 {
     int16_t unit_count = 0;
     int16_t itr_battle_units = 0;
@@ -17678,9 +13635,8 @@ int16_t Undeployable_Battle_Units_On_Water(int16_t player_idx)
 
 
 // WZD o124p06
-// ¿ MoO2  Fleet_Strength_Comparison_() ... Get_Player_Mode_()?!? ?
 /*
-accumulates effective_strength from Effective_Battle_Unit_Strength()
+accumulates effective_strength from Get_Effective_Combat_Unit_Strength()
 into own_effective_strength and enemy_effective_strength
 accumulates (battle_units[].melee + battle_units[].ranged)
 into own_attack_strength and enemy_attack_strength
@@ -17688,7 +13644,7 @@ NOTE: Level 3 crosses over from "enemy is stronger" to "own is stronger"
     returns {Level: 0,1,2,3,4,5}
 ...some sort of *mode* for making decisions? more/less offensive/defensive?
 */
-int16_t AI_Player_Mode(int16_t player_idx)
+int16_t Combat_Strength_Comparison(int16_t player_idx)
 {
     int16_t enemy_attack_strength = 0;      /* raw, per-figure, offence only */
     int16_t own_attack_strength = 0;        /* raw, per-figure, offence only */
@@ -17715,7 +13671,7 @@ int16_t AI_Player_Mode(int16_t player_idx)
             )
         )
         {
-            effective_strength = Effective_Battle_Unit_Strength(itr);
+            effective_strength = Get_Effective_Combat_Unit_Strength(itr);
             if(battle_units[itr].controller_idx == player_idx)
             {
                 own_effective_strength += effective_strength;
@@ -17728,68 +13684,27 @@ int16_t AI_Player_Mode(int16_t player_idx)
             }
         }
     }
-    if(
-        (own_effective_strength == 0)
-        ||
-        (own_attack_strength == 0)
-    )
-    {
-        return 0;
-    }
-    if(
-        (enemy_effective_strength == 0)
-        ||
-        (enemy_attack_strength == 0)
-    )
-    {
-        return 5;
-    }
-    if((enemy_effective_strength / own_effective_strength) > 3)
-    {
-        player_mode_level = 0;  /* floor(r) >= 4 */
-    }
-    else if((enemy_effective_strength / own_effective_strength) > 2)
-    {
-        player_mode_level = 1;  /* floor(r) == 3 */
-    }
-    else if((enemy_effective_strength * 2) >= (own_effective_strength * 3))
-    {
-        player_mode_level = 2;  /* r >= 1.5 */
-    }
-    else if((own_effective_strength / enemy_effective_strength) > 3)
-    {
-        player_mode_level = 5;  /* floor(1/r) >= 4 */
-    }
-    else if((own_effective_strength / enemy_effective_strength) > 2)
-    {
-        player_mode_level = 4;  /* floor(1/r) == 3 */
-    }
-    else
-    {
-        player_mode_level = 3;  /* 1/3 < r < 1.5 */
-    }
+    if((own_effective_strength == 0) || (own_attack_strength == 0)) { return 0; }
+    if((enemy_effective_strength == 0) || (enemy_attack_strength == 0)) { return 5; }
+    if((enemy_effective_strength / own_effective_strength) > 3) { player_mode_level = 0;  /* floor(r) >= 4 */ }
+    else if((enemy_effective_strength / own_effective_strength) > 2) { player_mode_level = 1;  /* floor(r) == 3 */ }
+    else if((enemy_effective_strength * 2) >= (own_effective_strength * 3)) { player_mode_level = 2;  /* r >= 1.5 */ }
+    else if((own_effective_strength / enemy_effective_strength) > 3) { player_mode_level = 5;  /* floor(1/r) >= 4 */ }
+    else if((own_effective_strength / enemy_effective_strength) > 2) { player_mode_level = 4;  /* floor(1/r) == 3 */ }
+    else { player_mode_level = 3;  /* 1/3 < r < 1.5 */ }
     return player_mode_level;
 }
 
 
 // WZD o124p07
-SAMB_ptr Reload_Battle_Unit_Move_Sound(int16_t battle_unit_idx)
+SAMB_ptr Reload_Combat_Unit_Move_Sound(int16_t battle_unit_idx)
 {
     SAMB_ptr sound_seg = 0;
     int16_t sound_num = 0;
     sound_num = (_unit_type_table[_UNITS[battle_units[battle_unit_idx].unit_idx].type].Sound >> 4);  // high nibble
-    if(sound_num == 0)
-    {
-        sound_seg = LBX_Reload_Next(soundfx_lbx_file__ovr124__1of2, SFX_Silence, World_Data);
-    }
-    else if(sound_num == 13)
-    {
-        sound_seg = LBX_Reload_Next(newsound_lbx_file__ovr124__1of2, 0, World_Data);
-    }
-    else
-    {
-        sound_seg = LBX_Reload_Next(soundfx_lbx_file__ovr124__1of2, sound_num, World_Data);
-    }
+    if(sound_num == 0) { sound_seg = Far_Reload_Next(soundfx_lbx_file__ovr124__1of2, SFX_Silence, World_Data); }
+    else if(sound_num == 13) { sound_seg = Far_Reload_Next(newsound_lbx_file__ovr124__1of2, 0, World_Data); }
+    else { sound_seg = Far_Reload_Next(soundfx_lbx_file__ovr124__1of2, sound_num, World_Data); }
     return sound_seg;
 }
 
@@ -17811,31 +13726,24 @@ SAMB_ptr Reload_Melee_Sound(int16_t battle_unit_idx)
     SAMB_ptr sound_seg = NULL;
     int16_t sound_num = 0;  // DNE in Dasm
     sound_num = (_unit_type_table[_UNITS[battle_units[battle_unit_idx].unit_idx].type].Sound & 0x0F);  // low nibble
-    if(sound_num == 8)
-    {
-        sound_seg = LBX_Reload_Next(soundfx_lbx_file__ovr124__1of2, SFX_Silence, World_Data);
-    }
-    else
-    {
-        sound_seg = LBX_Reload_Next(cmbtsnd_lbx_file__ovr124, sound_num, World_Data);
-    }
+    if(sound_num == 8) { sound_seg = Far_Reload_Next(soundfx_lbx_file__ovr124__1of2, SFX_Silence, World_Data); }
+    else { sound_seg = Far_Reload_Next(cmbtsnd_lbx_file__ovr124, sound_num, World_Data); }
     return sound_seg;
 }
 
 // WZD o124p09
-void Combat_Load_Spell_Sound_Effect(int16_t spell_idx)
+void Load_Combat_Spell_Sound(int16_t spell_idx)
 {
     if(magic_set.sound_effects == ST_TRUE)
     {
-        Play_Sound(sound_silent_seg);
         Mark_Block(World_Data);
         if(spell_data_table[spell_idx].Sound > ST_UNDEFINED)
         {
-            SND_SpellCast = LBX_Reload_Next(soundfx_lbx_file__ovr124__2of2, spell_data_table[spell_idx].Sound, World_Data);
+            SND_SpellCast = Far_Reload_Next(soundfx_lbx_file__ovr124__2of2, spell_data_table[spell_idx].Sound, World_Data);
         }
         else
         {
-            SND_SpellCast = LBX_Reload_Next(newsound_lbx_file__ovr124__2of2, abs(spell_data_table[spell_idx].Sound), World_Data);
+            SND_SpellCast = Far_Reload_Next(newsound_lbx_file__ovr124__2of2, abs(spell_data_table[spell_idx].Sound), World_Data);
         }
         Release_Block(World_Data);
     }
@@ -17847,7 +13755,9 @@ void Combat_Load_Spell_Sound_Effect(int16_t spell_idx)
 
 
 // WZD o124p10
-/* OGBUG  Wall of Fire damage is applied only here, and only Move_Battle_Unit() (the player's / ordered moves) and Battle_Unit_Attack_Target() (an attack across the wall) call this; the AI's Auto_Move_Unit() steps its units by writing cgx / cgy directly and never calls it, so an AI unit crossing a Wall of Fire takes no damage unless it attacks from outside */
+/*
+OGBUG  Wall of Fire damage is applied only here, and only Move_Combat_Unit() (the player's / ordered moves) and Combat_Unit_Attack_Target() (an attack across the wall) call this; the AI's Auto_Move_Unit() steps its units by writing cgx / cgy directly and never calls it, so an AI unit crossing a Wall of Fire takes no damage unless it attacks from outside
+*/
 void Check_Wall_Of_Fire_Attack(int16_t battle_unit_idx)
 {
     int16_t damage_array[NUM_DAMAGE_TYPES] = { 0, 0, 0 };
@@ -17860,7 +13770,7 @@ void Check_Wall_Of_Fire_Attack(int16_t battle_unit_idx)
         &&
         ((battle_units[battle_unit_idx].Move_Flags & MV_MERGING) == 0)
         &&
-        (Battle_Unit_Is_Within_City(battle_unit_idx) == ST_FALSE)
+        (Combat_Unit_Is_Within_City(battle_unit_idx) == ST_FALSE)
         &&
         (battle_units[battle_unit_idx].target_cgx >= MIN_CGX_CITY)
         &&
@@ -17871,8 +13781,8 @@ void Check_Wall_Of_Fire_Attack(int16_t battle_unit_idx)
         (battle_units[battle_unit_idx].target_cgy <= MAX_CGY_CITY)
     )
     {
-        Compute_Battle_Unit_Damage_From_Spell(spl_Fireball, battle_unit_idx, &damage_array[0], 0);
-        Battle_Unit_Commit_Damage(battle_unit_idx, &damage_array[0]);
+        Calc_Spell_Damage(spl_Fireball, battle_unit_idx, &damage_array[0], 0);
+        Apply_Damage_To_Combat_Unit(battle_unit_idx, &damage_array[0]);
     }
 }
 
@@ -17901,33 +13811,17 @@ void Set_Gibs(int16_t battle_unit_idx, int16_t damage)
     int16_t figure_loss = 0;
     int16_t gibs = 0;
     figure_loss = 0;
-    if(battle_units[battle_unit_idx].figure_cnt == 0)
-    {
-        gibs = 3;
-    }
-    else
-    {
-        gibs = ((damage + (battle_units[battle_unit_idx].figure_cnt / 2)) / (battle_units[battle_unit_idx].figure_cnt * 2));
-    }
+    if(battle_units[battle_unit_idx].figure_cnt == 0) { gibs = 3; }
+    else { gibs = ((damage + (battle_units[battle_unit_idx].figure_cnt / 2)) / (battle_units[battle_unit_idx].figure_cnt * 2)); }
     SETMAX(gibs, 5);
-    if(
-        (damage > 0)
-        &&
-        (gibs == 0)
-    )
-    {
-        gibs = 1;
-    }
+    if((damage > 0) && (gibs == 0)) { gibs = 1; }
     if(damage > 0)
     {
         // This formula basically gives "damage per 2 HP per figure" — so a 1-figure unit taking 10 damage bleeds more than an 8-figure unit taking 10 damage.
         figure_loss = (((damage + battle_units[battle_unit_idx].hits) - 1) / battle_units[battle_unit_idx].hits);
-        if(battle_units[battle_unit_idx].figure_cnt < figure_loss)
-        {
-            figure_loss = battle_units[battle_unit_idx].figure_cnt;
-        }
+        if(battle_units[battle_unit_idx].figure_cnt < figure_loss) { figure_loss = battle_units[battle_unit_idx].figure_cnt; }
     }
-    // ~ NIU_Gibs_Frames()
+    // ~ Randomize_Blood_Frames()
     for(itr = 0; itr < 20; itr++)
     {
         m_gibs_frames[itr] = (Random(4) - 1);
@@ -17954,7 +13848,7 @@ void Clear_Gibs(int16_t battle_unit_idx)
 
 
 // WZD o124p13
-int16_t Battle_Unit_Is_Within_City(int16_t battle_unit_idx)
+int16_t Combat_Unit_Is_Within_City(int16_t battle_unit_idx)
 {
     if(
         (battle_units[battle_unit_idx].cgx >= MIN_CGX_CITY)
@@ -18005,10 +13899,7 @@ int16_t Combat_Grid_Cell_Has_City_Wall(int16_t cgx, int16_t cgy)
     )
     {
         // map cgx,cgy to walls[][] array
-        if(battlefield->walls[(cgy - MIN_CGY_CITY)][(cgx - MIN_CGX_CITY)] == ST_TRUE)
-        {
-            has_wall = ST_TRUE;
-        }
+        if(battlefield->walls[(cgy - MIN_CGY_CITY)][(cgx - MIN_CGX_CITY)] == ST_TRUE) { has_wall = ST_TRUE; }
     }
     return has_wall;
 }
@@ -18018,7 +13909,7 @@ int16_t Combat_Grid_Cell_Has_City_Wall(int16_t cgx, int16_t cgy)
 /*
 "While most creature summonings are cast overland, the summoning of Elementals, Phantom Warriors and Phantom Beasts can only be performed during combat."
 */
-int16_t Battle_Unit_Is_Summoned_Creature(int16_t battle_unit_idx)
+int16_t Combat_Unit_Is_Summoned_Creature(int16_t battle_unit_idx)
 {
     int16_t unit_type = 0;
     unit_type = _UNITS[battle_units[battle_unit_idx].unit_idx].type;
@@ -18049,7 +13940,7 @@ int16_t Battle_Unit_Is_Summoned_Creature(int16_t battle_unit_idx)
 /*
 ~== NEXTTURN.C  Unit_Moves2()
 */
-int16_t Battle_Unit_Moves2(int16_t battle_unit_idx)
+int16_t Combat_Unit_Moves2(int16_t battle_unit_idx)
 {
     uint32_t enchantments;
     int16_t * hero_items = NULL;
@@ -18060,10 +13951,7 @@ int16_t Battle_Unit_Moves2(int16_t battle_unit_idx)
     int16_t moves2 = 0;
     /* OGBUG  endurance is uninitialized: it is only set when a held item grants Endurance and never cleared, so for every other unit the 'endurance == ST_TRUE' test below reads whatever the stack slot held - if that is 1, the unit gets +2 half-moves */
     /* HACK */  endurance = Stack_Garbage();
-    if(battle_units[battle_unit_idx].Web_HP > 0)
-    {
-        return 0;
-    }
+    if(battle_units[battle_unit_idx].Web_HP > 0) { return 0; }
     enchantments = (battle_units[battle_unit_idx].enchantments | _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments | battle_units[battle_unit_idx].item_enchantments);
     item_moves2 = 0;
     /*
@@ -18077,10 +13965,7 @@ int16_t Battle_Unit_Moves2(int16_t battle_unit_idx)
         {
             if(hero_items[itr] > ST_UNDEFINED)
             {
-                if(ITEM_POWER(hero_items[itr], ip_Endurance))
-                {
-                    endurance = ST_TRUE;
-                }
+                if(ITEM_POWER(hero_items[itr], ip_Endurance)) { endurance = ST_TRUE; }
                 item_moves2 += _ITEMS[hero_items[itr]].moves2;
             }
         }
@@ -18101,50 +13986,26 @@ int16_t Battle_Unit_Moves2(int16_t battle_unit_idx)
         {
             if(_players[itr].Globals[WIND_MASTERY] > 0)
             {
-                if(battle_units[battle_unit_idx].controller_idx == itr)
-                {
-                    wind_mastery++;
-                }
-                else
-                {
-                    wind_mastery--;
-                }
+                if(battle_units[battle_unit_idx].controller_idx == itr) { wind_mastery++; }
+                else { wind_mastery--; }
             }
         }
-        if(wind_mastery > 0)
-        {
-            moves2 = ((moves2 * 3) / 2);  /* +50% */
-        }
-        if(wind_mastery < 0)
-        {
-            moves2 = (moves2 / 2);  /* -50% */
-        }
+        if(wind_mastery > 0) { moves2 = ((moves2 * 3) / 2);  /* +50% */ }
+        if(wind_mastery < 0) { moves2 = (moves2 / 2);  /* -50% */ }
     }
     /*
         END: Wind Mastery
     */
     if(moves2 < 6)
     {
-        if((enchantments & UE_FLIGHT) != 0)
-        {
-            moves2 = 6;
-        }
+        if((enchantments & UE_FLIGHT) != 0) { moves2 = 6; }
     }
     if(moves2 < 4)
     {
-        if((_UNITS[battle_units[battle_unit_idx].unit_idx].mutations & CC_FLIGHT) != 0)
-        {
-            moves2 = 4;
-        }
+        if((_UNITS[battle_units[battle_unit_idx].unit_idx].mutations & CC_FLIGHT) != 0) { moves2 = 4; }
     }
-    if((enchantments & UE_ENDURANCE) != 0 || endurance == ST_TRUE)
-    {
-        moves2 += 2;
-    }
-    if((battle_units[battle_unit_idx].combat_effects & bue_Haste) != 0)
-    {
-        moves2 *= 2;
-    }
+    if((enchantments & UE_ENDURANCE) != 0 || endurance == ST_TRUE) { moves2 += 2; }
+    if((battle_units[battle_unit_idx].combat_effects & bue_Haste) != 0) { moves2 *= 2; }
     return moves2;
 }
 
@@ -18165,7 +14026,7 @@ int16_t Battle_Unit_Moves2(int16_t battle_unit_idx)
  * may be prompted for the raze decision, while AI attackers delegate that choice to Raze_Check().
  *
  * The function also contains a special path for neutral fantastic stacks that rampage through the
- * city: temporary battle-unit state is constructed, Rampage_Combat_City() is invoked, and the
+ * city: temporary battle-unit state is constructed, Rampage_City() is invoked, and the
  * rampaging units are destroyed afterward.
  *
  * @param troop_count The number of units in the victorious stack.
@@ -18178,20 +14039,19 @@ int16_t Battle_Unit_Moves2(int16_t battle_unit_idx)
  * @note A human-facing results scroll is only shown when either the attacker or the city owner is
  *       the human player.
  */
-void Combat_City_Capture(int16_t troop_count, int16_t * troops)
+void Resolve_Capture(int16_t troop_count, int16_t * troops)
 {
     int16_t city_owner_idx = 0;
     int16_t troop_owner_idx = 0;
     int16_t itr = 0;
     int16_t city_size = 0;
     int16_t unit_type = 0;
-    int16_t fame_penalty = 0;
     struct s_CITY * city_ptr = NULL;
     struct s_UNIT * unit_ptr = NULL;
     struct s_WIZARD * wizard_ptr = NULL;
-    Unit_View_Allocate();  // DEDU  ¿ if/where used ?
+    Allocate_Unit_View();  /* OGBUG: redundant -- nothing here, in its callees, or after it returns reads temp_string1, uv_specials_list_array or UV_item_icon_pict_seg before setting its own; Allocate_First_Block(_screen_seg, 63) below takes the screen block back */
     Set_Page_Off();
-    Main_Screen_Draw();
+    Draw_Main_Screen();
     Copy_Off_To_Back();
     /* Identify attacker's owner from the first unit in the stack */
     unit_ptr = &_UNITS[troops[0]];
@@ -18211,10 +14071,7 @@ void Combat_City_Capture(int16_t troop_count, int16_t * troops)
             /* Track fame loss for human player summary */
             GUI_Multipurpose_Int -= city_size;
         }
-        if(_players[city_owner_idx].fame < 0)
-        {
-            _players[city_owner_idx].fame = 0;
-        }
+        if(_players[city_owner_idx].fame < 0) { _players[city_owner_idx].fame = 0; }
     }
     /* Raze Decision Logic */
     if(_CITIES[_combat_environ_idx].population == 0)
@@ -18230,11 +14087,8 @@ void Combat_City_Capture(int16_t troop_count, int16_t * troops)
             {
                 /* displays the passed message as a raze city confirmation dialog */
                 /* returns 0 if the city is razed, or 1 if not */
-                itr = Raze_City_Prompt(cnst_RazeCity_Msg2);
-                if(itr == 0)
-                {
-                    destroy_combat_city = ST_TRUE;
-                }
+                itr = Raze_City_Popup(cnst_RazeCity_Msg2);
+                if(itr == 0) { destroy_combat_city = ST_TRUE; }
             }
         }
         else if(troop_owner_idx < _num_players)
@@ -18247,73 +14101,49 @@ void Combat_City_Capture(int16_t troop_count, int16_t * troops)
     {
         /* --- KEEP CITY --- */
         combat_results_gold = _CITIES[_combat_environ_idx].size - 2;
-        if(combat_results_gold < 0)
-        {
-            combat_results_gold = 0;
-        }
+        if(combat_results_gold < 0) { combat_results_gold = 0; }
         /* Attacker gains fame for capturing */
         _players[troop_owner_idx].fame += combat_results_gold;
-        if(troop_owner_idx == HUMAN_PLAYER_IDX)
-        {
-            GUI_Multipurpose_Int += combat_results_gold;
-        }
+        if(troop_owner_idx == HUMAN_PLAYER_IDX) { GUI_Multipurpose_Int += combat_results_gold; }
+        combat_results_gold = 0;  /* OGBUG: dead store -- overwritten by City_Plunder_Gold() on the next line */
         /* Calculate gold loot from conquest */
-        combat_results_gold = City_Gold(_combat_environ_idx);
-        if(troop_owner_idx < _num_players)
-        {
-            Player_Add_Gold(troop_owner_idx, combat_results_gold);
-        }
+        combat_results_gold = City_Plunder_Gold(_combat_environ_idx);
+        if(troop_owner_idx < _num_players) { Add_Player_Gold(troop_owner_idx, combat_results_gold); }
         /* Loser loses the same amount of gold */
         if(city_owner_idx < _num_players)
         {
             _players[city_owner_idx].gold_reserve -= combat_results_gold;
-            if(_players[city_owner_idx].gold_reserve < 0)
-            {
-                _players[city_owner_idx].gold_reserve = 0;
-            }
+            if(_players[city_owner_idx].gold_reserve < 0) { _players[city_owner_idx].gold_reserve = 0; }
         }
     }
     else
     {
         /* --- RAZE CITY --- */
-        fame_penalty = _CITIES[_combat_environ_idx].size;
+        combat_results_gold = _CITIES[_combat_environ_idx].size;
         if(troop_owner_idx == HUMAN_PLAYER_IDX)
         {
             /* Fame penalty for human razing */
-            GUI_Multipurpose_Int -= fame_penalty;
+            GUI_Multipurpose_Int -= combat_results_gold;
         }
         /* Attacker loses fame for razing */
         if(troop_owner_idx < _num_players)
         {
-            _players[troop_owner_idx].fame -= fame_penalty;
-            if(_players[troop_owner_idx].fame < 0)
-            {
-                _players[troop_owner_idx].fame = 0;
-            }
+            _players[troop_owner_idx].fame -= combat_results_gold;
+            if(_players[troop_owner_idx].fame < 0) { _players[troop_owner_idx].fame = 0; }
         }
         /* Loot treasury */
-        combat_results_gold = City_Gold(_combat_environ_idx);
+        combat_results_gold = City_Plunder_Gold(_combat_environ_idx);
         if(city_owner_idx < _num_players)
         {
             _players[city_owner_idx].gold_reserve -= combat_results_gold;
-            if(_players[city_owner_idx].gold_reserve < 0)
-            {
-                _players[city_owner_idx].gold_reserve = 0;
-            }
+            if(_players[city_owner_idx].gold_reserve < 0) { _players[city_owner_idx].gold_reserve = 0; }
         }
         /* Loot buildings (10% of cost) */
         for(itr = 3; itr < NUM_BUILDINGS; itr++)
         {
-            /* bs_NotBuilt is -1, Replaced 0, Built 1, Removed 2 */
-            if(_CITIES[_combat_environ_idx].bldg_status[itr] > bs_NotBuilt)
-            {
-                combat_results_gold += bldg_data_table[itr].construction_cost / 10;
-            }
+            if(_CITIES[_combat_environ_idx].bldg_status[itr] > bs_NotBuilt) { combat_results_gold += bldg_data_table[itr].construction_cost / 10; }
         }
-        if(troop_owner_idx < _num_players)
-        {
-            Player_Add_Gold(troop_owner_idx, combat_results_gold);
-        }
+        if(troop_owner_idx < _num_players) { Add_Player_Gold(troop_owner_idx, combat_results_gold); }
     }
     battle_units = (struct s_BATTLE_UNIT *)Allocate_First_Block(_screen_seg, 63);  // 63 PR, 1008 B
     /* Check for rampaging neutral fantastic units (e.g., Great Drake, Hydra) */
@@ -18330,8 +14160,8 @@ void Combat_City_Capture(int16_t troop_count, int16_t * troops)
                 battle_units[itr].unit_idx = troops[itr];
             }
             _combat_total_unit_count = troop_count;
-            /* Rampage_Combat_City creates Ruins if applicable */
-            _active_battle_unit = Rampage_Combat_City();
+            /* Rampage_City creates Ruins if applicable */
+            _active_battle_unit = Rampage_City();
             /* Rampaging stack dies after the assault */
             for(itr = 0; itr < troop_count; itr++)
             {
@@ -18341,24 +14171,14 @@ void Combat_City_Capture(int16_t troop_count, int16_t * troops)
     }
     /* Prep UI Summary Scroll */
     combat_results_population_lost = 0;
-    if(troop_owner_idx == HUMAN_PLAYER_IDX)
-    {
-        combat_results_scroll_message = csmt_Victory;
-    }
-    if(city_owner_idx == HUMAN_PLAYER_IDX)
-    {
-        combat_results_scroll_message = csmt_CityLost;
-    }
+    if(troop_owner_idx == HUMAN_PLAYER_IDX) { combat_results_scroll_message = csmt_Victory; }
+    if(city_owner_idx == HUMAN_PLAYER_IDX) { combat_results_scroll_message = csmt_CityLost; }
     combat_results_population_lost = 0;
     combat_results_buildings_lost = 0;
-    if(
-        (troop_owner_idx == HUMAN_PLAYER_IDX)
-        ||
-        (city_owner_idx == HUMAN_PLAYER_IDX)
-    )
+    if((troop_owner_idx == HUMAN_PLAYER_IDX) || (city_owner_idx == HUMAN_PLAYER_IDX))
     {
         /* Displays summary and finalizes raze/capture status */
-        Combat_Results_Scroll();
+        Strategic_Results_Popup();
     }
 }
 
@@ -18368,7 +14188,7 @@ void Combat_City_Capture(int16_t troop_count, int16_t * troops)
  * @brief Determines whether the AI should abandon combat and retreat.
  *
  * This routine evaluates the current combat state for one player and returns true only when the
- * AI considers the situation hopeless enough to flee. It first queries AI_Player_Mode() and only
+ * AI considers the situation hopeless enough to flee. It first queries Combat_Strength_Comparison() and only
  * continues when that safety assessment returns the lowest-risk tolerance state. It then counts the
  * player's units that are still relevant to the battle, including both active and uninvolved units,
  * and classifies them into heroes and builder-type units.
@@ -18387,7 +14207,7 @@ void Combat_City_Capture(int16_t troop_count, int16_t * troops)
  * @note A unit is treated as a builder if it can create an outpost or has a positive Construction
  *       value.
  */
-int16_t AI_Retreat_Check(int16_t player_idx)
+int16_t Retreat_Check(int16_t player_idx)
 {
     int16_t risked_unit_count = 0;
     int16_t builder_count = 0;
@@ -18399,53 +14219,30 @@ int16_t AI_Retreat_Check(int16_t player_idx)
     hero_count = 0;
     builder_count = 0;
     risked_unit_count = 0;
-    /* AI_Player_Mode returns 0 if the AI's situation is considered hopeless */
-    player_mode_level = AI_Player_Mode(player_idx);
-    if(player_mode_level != 0)
-    {
-        return ST_FALSE;
-    }
+    /* Combat_Strength_Comparison returns 0 if the AI's situation is considered hopeless */
+    player_mode_level = Combat_Strength_Comparison(player_idx);
+    if(player_mode_level != 0) { return ST_FALSE; }
     for(itr = 0; itr < _combat_total_unit_count; itr++)
     {
         b_unit_ptr = &battle_units[itr];
         /* Only consider units that are actively in the fight or uninvolved (not dead/fled) */
-        if(
-            (b_unit_ptr->status == bus_Active)
-            ||
-            (b_unit_ptr->status == bus_Uninvolved)
-        )
+        if((b_unit_ptr->status == bus_Active) || (b_unit_ptr->status == bus_Uninvolved))
         {
             if(b_unit_ptr->controller_idx == player_idx)
             {
                 risked_unit_count++;
                 unit_ptr = &_UNITS[b_unit_ptr->unit_idx];
                 /* Check if the unit is a Hero */
-                if(unit_ptr->Hero_Slot > ST_UNDEFINED)
-                {
-                    hero_count++;
-                }
+                if(unit_ptr->Hero_Slot > ST_UNDEFINED) { hero_count++; }
                 /* Check if the unit is a "builder" (Settlers or Engineer) */
-                if(
-                    ((b_unit_ptr->Abilities & UA_CREATEOUTPOST) != 0)
-                    ||
-                    (b_unit_ptr->Construction > 0)
-                )
-                {
-                    builder_count++;
-                }
+                if(((b_unit_ptr->Abilities & UA_CREATEOUTPOST) != 0) || (b_unit_ptr->Construction > 0)) { builder_count++; }
             }
         }
     }
     /* AI will flee if it has at least one hero to save */
-    if(hero_count > 0)
-    {
-        return ST_TRUE;
-    }
+    if(hero_count > 0) { return ST_TRUE; }
     /* AI will flee if all remaining units are just builders (non-combatants) */
-    if(risked_unit_count == builder_count)
-    {
-        return ST_TRUE;
-    }
+    if(risked_unit_count == builder_count) { return ST_TRUE; }
     return ST_FALSE;
 }
 
@@ -18459,13 +14256,9 @@ int16_t Raze_Check(int16_t player_idx, int16_t city_idx)
     int16_t total_surviving = 0;
     int16_t itr = 0;
     int16_t score = 0;
-    // int16_t city_owner = 0;  /* CLAUDE */  /* REBUG */  /* asm: [es:bx+s_CITY.owner_idx] is re-read at every use - no copy stored */
     int16_t personality = 0;
     score = 0;
-    if(_CITIES[city_idx].owner_idx == NEUTRAL_PLAYER_IDX)
-    {
-        return ST_FALSE;
-    }
+    if(_CITIES[city_idx].owner_idx == NEUTRAL_PLAYER_IDX) { return ST_FALSE; }
     // city_owner = _CITIES[city_idx].owner_idx;  // DNE in Dasm
     /* Adjust score based on AI personality */
     personality = _players[player_idx].Personality;
@@ -18487,8 +14280,7 @@ int16_t Raze_Check(int16_t player_idx, int16_t city_idx)
         case PRS_Lawful:
         {
             /* OGBUG  a Lawful AI gets +25 when its Hidden_Rel toward the city's owner is non-zero, else -200; breaking a treaty raises the breaker's own Hidden_Rel row, so the Lawful AI is likelier to raze the towns of wizards it betrayed itself */
-            // if(_players[player_idx].Dipl.Hidden_Rel[city_owner] != 0)
-            /* CLAUDE */  /* REBUG */  if(_players[player_idx].Dipl.Hidden_Rel[_CITIES[city_idx].owner_idx] != 0)
+            if(_players[player_idx].Dipl.Hidden_Rel[_CITIES[city_idx].owner_idx] != 0)
             {
                 score += 25;
             }
@@ -18510,16 +14302,10 @@ int16_t Raze_Check(int16_t player_idx, int16_t city_idx)
         total_surviving = 0;
         for(itr = 0; itr < _combat_total_unit_count; itr++)
         {
-            if(battle_units[itr].status == bus_Active)
-            {
-                total_surviving++;
-            }
+            if(battle_units[itr].status == bus_Active) { total_surviving++; }
         }
         /* Not enough troops left to properly garrison our new holding. "If I can't have it, then noone can have it." */
-        if(total_surviving < 3)
-        {
-            score += 10;
-        }
+        if(total_surviving < 3) { score += 10; }
     }
     /* Identify the landmass (continent) of the city */
     city_landmass = _landmasses[(_CITIES[city_idx].wp * WORLD_SIZE) + (_CITIES[city_idx].wy * WORLD_WIDTH) + _CITIES[city_idx].wx];
@@ -18530,10 +14316,7 @@ int16_t Raze_Check(int16_t player_idx, int16_t city_idx)
     {
         if(_landmasses[(_UNITS[itr].wp * WORLD_SIZE) + (_UNITS[itr].wy * WORLD_WIDTH) + _UNITS[itr].wx] == city_landmass)
         {
-            if(_UNITS[itr].owner_idx == player_idx)
-            {
-                own_units_on_landmass++;
-            }
+            if(_UNITS[itr].owner_idx == player_idx) { own_units_on_landmass++; }
             // else if(_UNITS[itr].owner_idx == city_owner)
             /* CLAUDE */  else if(_UNITS[itr].owner_idx == _CITIES[city_idx].owner_idx)
             {
@@ -18555,16 +14338,10 @@ int16_t Raze_Check(int16_t player_idx, int16_t city_idx)
     /* Chaotic wizards have a baseline chance to raze */
     if(_players[player_idx].Personality == PRS_Chaotic)
     {
-        if(score < 10)
-        {
-            score = 10;
-        }
+        if(score < 10) { score = 10; }
     }
     /* Final probability check */
-    if(Random(100) <= score)
-    {
-        return ST_TRUE; /* Raze city */
-    }
+    if(Random(100) <= score) { return ST_TRUE; /* Raze city */ }
     return ST_FALSE; /* Spare city */
 }
 
@@ -18574,7 +14351,7 @@ int16_t Raze_Check(int16_t player_idx, int16_t city_idx)
  * @brief Display the combat raze-city confirmation dialog and return the player's choice.
  *
  * This function saves the current combat screen state, loads the confirmation dialog art,
- * installs @ref Raze_City_Prompt_Draw as the dialog redraw callback, and then processes
+ * installs @ref Draw_Raze_City_Popup as the dialog redraw callback, and then processes
  * input until the player chooses whether to spare or destroy the captured city.
  *
  * The supplied message pointer is assigned to the global dialog text buffer used by the
@@ -18590,7 +14367,7 @@ int16_t Raze_Check(int16_t player_idx, int16_t city_idx)
  * @note The prompt restores the saved screen, field list, alias colors, and window state
  *       before returning control to the caller.
  */
-int16_t Raze_City_Prompt(char * message)
+int16_t Raze_City_Popup(char * message)
 {
     int16_t spare = 0;
     int16_t window_fld = 0;
@@ -18602,17 +14379,17 @@ int16_t Raze_City_Prompt(char * message)
     int16_t message_height = 0;
     int16_t leave_screen = 0;
     Save_Alias_Colors();
-    Set_Font_Colors_15(0, &COL_Dialog_Text[0]);
-    Save_ScreenSeg();  /* Save/Restore - otherwise it trashes the 'Combat Screen' data, include battle_units */
+    Set_Remap_Font_Style(0, &COL_Dialog_Text[0]);
+    Save_Screen_Seg();  /* Save/Restore - otherwise it trashes the 'Combat Screen' data, include battle_units */
     // RESOURCE.LBX, 000  CONFMBAK
     // RESOURCE.LBX, 001  CONFMBAK
-    confirmation_background_top_seg = LBX_Reload(resource_lbx_file__ovr124, 0, _screen_seg);
-    confirmation_background_bottom_seg = LBX_Reload_Next(resource_lbx_file__ovr124, 1, _screen_seg);
+    confirmation_background_top_seg = Far_Reload(resource_lbx_file__ovr124, 0, _screen_seg);
+    confirmation_background_bottom_seg = Far_Reload_Next(resource_lbx_file__ovr124, 1, _screen_seg);
     // COMPIX.LBX, 081  BASE       no raze button
     // COMPIX.LBX, 082  BASE       raze button
-    confirmation_button_yes_seg = LBX_Reload_Next(compix_lbx_file__ovr124, 81, _screen_seg);
-    confirmation_button_no_seg = LBX_Reload_Next(compix_lbx_file__ovr124, 82, _screen_seg);
-    Copy_On_To_Off_Page();
+    confirmation_button_yes_seg = Far_Reload_Next(compix_lbx_file__ovr124, 81, _screen_seg);
+    confirmation_button_no_seg = Far_Reload_Next(compix_lbx_file__ovr124, 82, _screen_seg);
+    Copy_On_To_Off();
     message_box_text = message;
     Set_Font_Style(4, 4, 15, ST_NULL);
     message_height = Get_Paragraph_Max_Height(166, message);
@@ -18620,20 +14397,21 @@ int16_t Raze_City_Prompt(char * message)
     message_box_x = (68 + confirmation_box_x_offset);
     message_box_y = (confirmation_box_y_offset + ((SCREEN_HEIGHT - message_box_height) / 2));
     Clear_Fields();
-    no_button_fld = Add_Button_Field((message_box_x + 101), (message_box_y + message_height + 15), "", confirmation_button_yes_seg, "N", ST_UNDEFINED);
-    raze_button_fld = Add_Button_Field((message_box_x + 18), (message_box_y + message_height + 15), "", confirmation_button_no_seg, "R", ST_UNDEFINED);
-    window_fld = Add_Hidden_Field(message_box_x, message_box_y, (message_box_x + 185), (message_box_y + 63), "", ST_UNDEFINED);
-    full_screen_esc_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "\x1B", ST_UNDEFINED);
-    Assign_Auto_Function(Raze_City_Prompt_Draw, 1);
+    // /* CLAUDE */ no_button_fld = Add_Button_Field((message_box_x + 101), (message_box_y + message_height + 15), str_empty_string__ovr124, confirmation_button_yes_seg, "N", ST_UNDEFINED);
+    // /* CLAUDE */ raze_button_fld = Add_Button_Field((message_box_x + 18), (message_box_y + message_height + 15), str_empty_string__ovr124, confirmation_button_no_seg, "R", ST_UNDEFINED);
+    /* BEGIN:   CLAUDE */
+    no_button_fld = Add_Button_Field((message_box_x + 101), (message_box_y + message_height + 15), str_empty_string__ovr124, confirmation_button_yes_seg, str_hotkey_N__ovr124, ST_UNDEFINED);
+    raze_button_fld = Add_Button_Field((message_box_x + 18), (message_box_y + message_height + 15), str_empty_string__ovr124, confirmation_button_no_seg, cnst_HOTKEY_R_2, ST_UNDEFINED);
+    /* END:     CLAUDE */
+    /* CLAUDE */ window_fld = Add_Hidden_Field(message_box_x, message_box_y, (message_box_x + 185), (message_box_y + 63), str_empty_string__ovr124, ST_UNDEFINED);
+    // full_screen_esc_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "\x1B", ST_UNDEFINED);
+    /* CLAUDE */ full_screen_esc_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, cnst_HOTKEY_Esc1A, ST_UNDEFINED);
+    Assign_Auto_Function(Draw_Raze_City_Popup, 1);
     leave_screen = ST_FALSE;
     while(leave_screen == ST_FALSE)
     {
         input_field_idx = abs(Get_Input());
-        if(
-            (input_field_idx == ST_UNDEFINED)
-            ||
-            (input_field_idx == raze_button_fld)
-        )
+        if((input_field_idx == ST_UNDEFINED) || (input_field_idx == raze_button_fld))
         {
             leave_screen = ST_TRUE;
             spare = ST_FALSE;
@@ -18643,23 +14421,23 @@ int16_t Raze_City_Prompt(char * message)
             leave_screen = ST_TRUE;
             spare = ST_TRUE;
         }
-        Raze_City_Prompt_Draw();
-        PageFlip_FX();
+        Draw_Raze_City_Popup();
+        Toggle_Pages_Effect();
     }
     Deactivate_Auto_Function();
     Clear_Fields();
     Restore_Alias_Colors();
     Reset_Window();
-    Restore_ScreenSeg();
+    Restore_Screen_Seg();
     return spare;
 }
 
 
 // WZD o124p21
 /*
-=== GENDRAW.c  Confirmation_Box_Draw()
+=== GENDRAW.c  Draw_Confirmation_Popup()
 */
-void Raze_City_Prompt_Draw(void)
+void Draw_Raze_City_Popup(void)
 {
     int16_t paragraph_height = 0;
     Set_Font_Style(4, 4, 15, ST_NULL);
@@ -18669,12 +14447,12 @@ void Raze_City_Prompt_Draw(void)
     Clipped_Draw(message_box_x, message_box_y, confirmation_background_top_seg);
     Reset_Window();
     Draw(message_box_x, (message_box_y + paragraph_height + 10), confirmation_background_bottom_seg);
-    Set_Font_Colors_15(4, &COL_ConfirmShadows[0]);
+    Set_Remap_Font_Style(4, &COL_ConfirmShadows[0]);
     Set_Font_Style(4, 15, 15, ST_NULL);
     Print_Paragraph((message_box_x + 10), (message_box_y + 10), 166, message_box_text, 0);  // print_type 0: Print Left Aligned
     Print_Paragraph((message_box_x +  9), (message_box_y + 10), 166, message_box_text, 0);  // print_type 0: Print Left Aligned
     Set_Alias_Color(18);
-    Set_Font_Colors_15(4, &COL_Dialog_Text[0]);
+    Set_Remap_Font_Style(4, &COL_Dialog_Text[0]);
     Set_Font_Style(4, 4, 15, ST_NULL);
     Print_Paragraph((message_box_x +  9), (message_box_y +  9), 166, message_box_text, 0);  // print_type 0: Print Left Aligned
 }
@@ -18685,7 +14463,7 @@ void Raze_City_Prompt_Draw(void)
     WIZARDS.EXE  ovr139
 */
 
-// WZD ovr139p01
+// WZD o139p01
 int16_t AI_Select_Combat_Spell(int16_t caster_idx)
 {
     int16_t spell_list[92] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -18695,26 +14473,14 @@ int16_t AI_Select_Combat_Spell(int16_t caster_idx)
     int16_t chosen_spell = 0;
     int16_t highest_value = 0;
     int16_t spell_score = 0;
-    if(caster_idx > (CASTER_IDX_BASE - 1))
-    {
-        player_idx = (caster_idx - CASTER_IDX_BASE);
-    }
-    else
-    {
-        player_idx = battle_units[caster_idx].controller_idx;
-    }
+    if(caster_idx > (CASTER_IDX_BASE - 1)) { player_idx = (caster_idx - CASTER_IDX_BASE); }
+    else { player_idx = battle_units[caster_idx].controller_idx; }
     highest_value = 0;
     chosen_spell = 0;
-    if(caster_idx > (CASTER_IDX_BASE - 1))
-    {
-        spell_score = Combat_Casting_Cost_Multiplier(caster_idx - CASTER_IDX_BASE);
-    }
-    else
-    {
-        spell_score = 1;
-    }
+    if(caster_idx > (CASTER_IDX_BASE - 1)) { spell_score = Combat_Casting_Cost_Multiplier(caster_idx - CASTER_IDX_BASE); }
+    else { spell_score = 1; }
     AI_Build_Castable_Combat_Spell_List(caster_idx, &spell_list[0], spell_score);
-    player_mode_level = AI_Player_Mode(player_idx);
+    player_mode_level = Combat_Strength_Comparison(player_idx);
     for(list_idx = 0; list_idx < GUI_Multipurpose_Int; list_idx++)
     {
         spell_score = AI_Score_Combat_Spell(player_idx, spell_list[list_idx], player_mode_level);
@@ -18728,10 +14494,10 @@ int16_t AI_Select_Combat_Spell(int16_t caster_idx)
 }
 
 
-// WZD ovr139p02
+// WZD o139p02
 /*
 Returns -100 when there are no enemies, -1 when the spell has no valid target, else the score.
-OGBUG: the AITP_Combat_Spell() probe passes &spell_value for BOTH coordinate return pointers
+OGBUG: the AI_Select_Combat_Spell_Target() probe passes &spell_value for BOTH coordinate return pointers
 OGBUG: the attacker reads RP_AI_UnsetRealmVar1, the defender RP_AI_UnsetRealmVar2 - neither is ever written, so every "realm threat" bonus term is 0
 OGBUG: rp_disenchant_prio is computed from the Wrack / Mana Leak / Call Lightning enchantments but never read afterwards - Dasm dead store, kept for fidelity
 OGBUG:  realm flags are built as (1 << magic_realm) but tested as (1 << (magic_realm - 1)): this checks <actually hits> instead of <meant>
@@ -18758,15 +14524,9 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
     enemy_units = 0;
     for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
     {
-        if((battle_units[battle_unit_idx].controller_idx != player_idx) && (battle_units[battle_unit_idx].status == bus_Active))
-        {
-            enemy_units++;
-        }
+        if((battle_units[battle_unit_idx].controller_idx != player_idx) && (battle_units[battle_unit_idx].status == bus_Active)) { enemy_units++; }
     }
-    if(enemy_units == 0)
-    {
-        return -100;
-    }
+    if(enemy_units == 0) { return -100; }
     group_5[0] =  500;
     group_4[0] = -900;
     group_3[0] = -900;
@@ -18827,25 +14587,9 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
         }
     }
     /* OGBUG: passes &spell_value for both the X and Y return pointers */
-    target_value = AITP_Combat_Spell(spell_idx, player_idx, &spell_value, &spell_value);
-    if(target_value < 0)
-    {
-        return ST_UNDEFINED;
-    }
+    target_value = AI_Select_Combat_Spell_Target(spell_idx, player_idx, &spell_value, &spell_value);
+    if(target_value < 0) { return ST_UNDEFINED; }
     spell_value = 0;
-    /* CLAUDE */  /* REBUG */  /* asm: case bodies are laid out in jump-target order loc_C18BF Resist_Elements, loc_C1905 Stone_Skin, loc_C191B Ice_Bolt, loc_C191E Petrify,
-        loc_C1921 Wall_Of_Stone, loc_C19BD Web, loc_C1A29 Earth_To_Mud, loc_C1AEF Call_Lightning, loc_C1B02 Cracks_Call, loc_C1B3B Elemental_Armor, loc_C1B82 Iron_Skin, loc_C1B98
-        Earth_Elemental, loc_C1BB7 Regeneration, loc_C1BC2 Resist_Magic, loc_C1C0E Dispel_Magic_True, loc_C1CFA Psionic_Blast, loc_C1CFD Word_Of_Recall, loc_C1DB7
-        Phantom_Warriors, loc_C1DF0 Counter_Magic, loc_C1E1C Vertigo, loc_C1E1F Guardian_Wind, loc_C1EA1 Flight, loc_C1F08 Banish, loc_C1F0B Phantom_Beast, loc_C1F0E Confusion,
-        loc_C1F11 Air_Elemental, loc_C1F14 Mass_Invisibility, loc_C1FA9 Haste, loc_C1FAC Mind_Storm, loc_C1FAF Magic_Immunity, loc_C1FFF Creature_Binding, loc_C2087 Invisibility,
-        loc_C2120 Fire_Bolt, loc_C2123 Flame_Blade, loc_C21D9 Lightning_Bolt, loc_C21DC Disrupt, loc_C21FE Shatter, loc_C2201 Fireball, loc_C2287 Wall_Of_Fire, loc_C232B
-        Fire_Elemental, loc_C234A Warp_Creature, loc_C234D Eldritch_Weapon, loc_C2403 Warp_Wood, loc_C2406 Immolation, loc_C2411 Metal_Fires, loc_C2484 Magic_Vortex, loc_C2487
-        Warp_Lightning, loc_C248A Disintegrate, loc_C24A0 Doom_Bolt, loc_C24A3 Flame_Strike, loc_C24B8 Warp_Reality, loc_C252E Holy_Weapon, loc_C25E4 Bless, loc_C262B Star_Fires,
-        loc_C262E Healing, loc_C2640 Holy_Armor, loc_C2643 True_Light, loc_C26D3 Heroism, loc_C26DE True_Sight, loc_C2719 Prayer, loc_C2768 Invulnerability, loc_C277E
-        Mass_Healing, loc_C280D Raise_Dead, loc_C28AC Dispel_Evil, loc_C28AF Holy_Word, loc_C2967 Lionheart, loc_C296A High_Prayer, loc_C29AE Righteousness, loc_C29EB Weakness,
-        loc_C29F6 Cloak_Of_Fear, loc_C29F9 Black_Sleep, loc_C2A0B Darkness, loc_C2A9B Black_Prayer, loc_C2AEC Berserk, loc_C2AEF Life_Drain, loc_C2B05 Mana_Leak, loc_C2B9D
-        Possession, loc_C2BB7 Terror, loc_C2C57 Wall_Of_Darkness, loc_C2CD6 Wraith_Form, loc_C2CD9 Wrack, loc_C2D90 Word_Of_Death, loc_C2DA2 Death_Spell, loc_C2E5B Animate_Dead,
-        loc_C2EF0 Dispel_Magic, loc_C2FDC Disenchant_True/Disenchant_Area, loc_C323E Recall_Hero; the cases were reordered to match (bodies moved intact) */
     switch(spell_idx)
     {
         case spl_Resist_Elements:
@@ -18856,25 +14600,17 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             {
                 spell_value += rp_realm_threat_value;
             }
-            if(spell_value != 0)
-            {
-                spell_value += group_4[player_mode_level];
-            }
-            else
-            {
-                spell_value -= 100;
-            }
+            if(spell_value != 0) { spell_value += group_4[player_mode_level]; }
+            else { spell_value -= 100; }
             break;
         case spl_Stone_Skin:
             spell_value += group_4[player_mode_level];
             spell_value += 15;
             break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C191B: jmp loc_C2D90 - spl_Ice_Bolt has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Word_Of_Death group as its own case with that group's body */
         case spl_Ice_Bolt:
         {
             spell_value += group_5[player_mode_level];
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C191E: jmp loc_C2D90 - spl_Petrify has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Word_Of_Death group as its own case with that group's body */
         case spl_Petrify:
         {
             spell_value += group_5[player_mode_level];
@@ -18917,7 +14653,7 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
             {
                 if(battle_units[battle_unit_idx].status != bus_Active) continue;
-                if(!Battle_Unit_Has_Ranged_Attack(battle_unit_idx)) continue;
+                if(!Combat_Unit_Has_Ranged_Attack(battle_unit_idx)) continue;
                 if(battle_units[battle_unit_idx].controller_idx == player_idx)
                 {
                     counter += (battle_units[battle_unit_idx].ranged * battle_units[battle_unit_idx].figure_cnt);
@@ -18927,30 +14663,18 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                     local_var += (battle_units[battle_unit_idx].ranged * battle_units[battle_unit_idx].figure_cnt);
                 }
             }
-            if((counter * 2) > (local_var * 3))
-            {
-                spell_value += 15;
-            }
-            else
-            {
-                spell_value -= 100;
-            }
+            if((counter * 2) > (local_var * 3)) { spell_value += 15; }
+            else { spell_value -= 100; }
             break;
         case spl_Call_Lightning:
-            if(player_mode_level > 1)
-            {
-                spell_value += (enemy_units * 4);
-            }
+            if(player_mode_level > 1) { spell_value += (enemy_units * 4); }
             spell_value += group_5[player_mode_level];
             break;
         case spl_Cracks_Call:
             if(_combat_structure != cs_OceanTerrainType)
             {
                 spell_value += group_5[player_mode_level];
-                if((player_idx == _combat_attacker_player) && (battlefield->walled > 0))
-                {
-                    spell_value += 20;
-                }
+                if((player_idx == _combat_attacker_player) && (battlefield->walled > 0)) { spell_value += 20; }
             }
             else
             {
@@ -18963,14 +14687,8 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             {
                 spell_value += (rp_realm_threat_value * 2);
             }
-            if(spell_value > 0)
-            {
-                spell_value += group_4[player_mode_level];
-            }
-            else
-            {
-                spell_value -= 100;
-            }
+            if(spell_value > 0) { spell_value += group_4[player_mode_level]; }
+            else { spell_value -= 100; }
             break;
         case spl_Iron_Skin:
             spell_value += group_4[player_mode_level];
@@ -18978,16 +14696,9 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             break;
         case spl_Earth_Elemental:
         {
-            if(_combat_structure == cs_OceanTerrainType)
-            {
-                spell_value -= 100;
-            }
-            else
-            {
-                spell_value += group_1[player_mode_level];
-            }
+            if(_combat_structure == cs_OceanTerrainType) { spell_value -= 100; }
+            else { spell_value += group_1[player_mode_level]; }
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C1BB7 is the jump target of spl_Regeneration only; spl_Shatter, spl_Holy_Armor, spl_Cloak_Of_Fear, spl_Wraith_Form each have their own jump target (a jmp to a merged copy of this body: BCC merges identical case bodies), so the grouped case labels were split into separate cases, in their asm positions */
         case spl_Regeneration:
         {
             spell_value += group_4[player_mode_level];
@@ -18999,48 +14710,16 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 counter += opp_unit_realms[realm_idx];
             }
             spell_value += (counter / 4);
-            if(opp_spell_realms > 0)
-            {
-                spell_value += rp_realm_threat_value;
-            }
-            if(spell_value > 0)
-            {
-                spell_value += group_4[player_mode_level];
-            }
-            else
-            {
-                spell_value -= 100;
-            }
+            if(opp_spell_realms > 0) { spell_value += rp_realm_threat_value; }
+            if(spell_value > 0) { spell_value += group_4[player_mode_level]; }
+            else { spell_value -= 100; }
             break;
         case spl_Dispel_Magic_True:
         {
             counter = 0;
             for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
             {
-                // if(battle_units[battle_unit_idx].status != bus_Active) continue;
-                // if(battle_units[battle_unit_idx].controller_idx == player_idx)
-                // {
-                //     /* own unit carrying a dispellable debuff (signed > 0: a set bue_NoEffect bit makes this negative and uncounted) */
-                //     if((int16_t)(battle_units[battle_unit_idx].combat_effects & (int16_t)~(bue_Haste | bue_Possession | bue_Creature_Binding)) > 0)
-                //     {
-                //         counter++;
-                //     }
-                // }
-                // else
-                // {
-                //     /* enemy unit carrying enchantments (signed: Invulnerability-only reads as none) or beneficial effects */
-                //     if(
-                //         ((int32_t)battle_units[battle_unit_idx].enchantments > 0)
-                //         ||
-                //         ((int16_t)(battle_units[battle_unit_idx].combat_effects & (bue_Haste | bue_Creature_Binding | bue_Possession)) > 0)
-                //         ||
-                //         ((int32_t)_UNITS[battle_units[battle_unit_idx].unit_idx].enchantments > 0)
-                //     )
-                //     {
-                //         counter++;
-                //     }
-                // }
-                /* CLAUDE */  /* REBUG */  /* asm: two separate tests per unit, each re-reading status == bus_Active and controller_idx (own: jnz skip; enemy: jz skip) */
+
                 /* own unit carrying a dispellable debuff (signed > 0: a set bue_NoEffect bit makes this negative and uncounted) */
                 if(
                     (battle_units[battle_unit_idx].status == bus_Active)
@@ -19070,16 +14749,9 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                     counter++;
                 }
             }
-            if(counter > 0)
-            {
-                spell_value += 35;
-            }
-            else
-            {
-                spell_value -= 100;
-            }
+            if(counter > 0) { spell_value += 35; }
+            else { spell_value -= 100; }
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C1CFA: jmp loc_C2D90 - spl_Psionic_Blast has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Word_Of_Death group as its own case with that group's body */
         case spl_Psionic_Blast:
         {
             spell_value += group_5[player_mode_level];
@@ -19106,38 +14778,14 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                         counter++;
                     }
                 }
-                // if(counter != 0)
-                // {
-                //     spell_value += 100;
-                // }
-                // else
-                // {
-                //     spell_value -= 100;
-                // }
-                /* CLAUDE */  /* REBUG */  /* asm: or di, di; jnz +100; sub [Spell_Value], 100 falls through first */
-                if(counter == 0)
-                {
-                    spell_value -= 100;
-                }
-                else
-                {
-                    spell_value += 100;
-                }
+                if(counter == 0) { spell_value -= 100; }
+                else { spell_value += 100; }
             }
             break;
         case spl_Phantom_Warriors:
-            if(_combat_structure == cs_OceanTerrainType)
-            {
-                spell_value -= 100;
-            }
-            else
-            {
-                spell_value += group_1[player_mode_level];
-            }
-            if((battlefield->city_enchantments[WALL_OF_FIRE] > 0) && (player_idx == _combat_attacker_player))
-            {
-                spell_value = -100;
-            }
+            if(_combat_structure == cs_OceanTerrainType) { spell_value -= 100; }
+            else { spell_value += group_1[player_mode_level]; }
+            if((battlefield->city_enchantments[WALL_OF_FIRE] > 0) && (player_idx == _combat_attacker_player)) { spell_value = -100; }
             break;
         case spl_Counter_Magic:
             if(opp_spell_realms > 0)
@@ -19150,7 +14798,6 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 spell_value = -100;
             }
             break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C1E1C: jmp loc_C29EB - spl_Vertigo has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Weakness group as its own case with that group's body */
         case spl_Vertigo:
         {
             spell_value += group_2[player_mode_level];
@@ -19180,28 +14827,21 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 counter++;
             }
             spell_value += group_4[player_mode_level];
-            if(counter == 0)
-            {
-                spell_value += 20;
-            }
+            if(counter == 0) { spell_value += 20; }
             spell_value += (counter * 2);
             break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C1F08: jmp loc_C2D90 - spl_Banish has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Word_Of_Death group as its own case with that group's body */
         case spl_Banish:
         {
             spell_value += group_5[player_mode_level];
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C1F0B: jmp loc_C2BAC - spl_Phantom_Beast and spl_Air_Elemental (loc_C1F11) each have their own jump target, both a jmp to the merged 'spell_value += group_1[]' tail of spl_Possession's body at loc_C2BAC (BCC merges identical code), so the grouped case labels were split into separate cases, in their asm positions */
         case spl_Phantom_Beast:
         {
             spell_value += group_1[player_mode_level];
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C1F0E: jmp loc_C29EB - spl_Confusion has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Weakness group as its own case with that group's body */
         case spl_Confusion:
         {
             spell_value += group_2[player_mode_level];
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C1F11: jmp loc_C2BAC - spl_Air_Elemental has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Phantom_Beast group as its own case with that group's body */
         case spl_Air_Elemental:
         {
             spell_value += group_1[player_mode_level];
@@ -19215,10 +14855,7 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 if(battle_units[battle_unit_idx].controller_idx == player_idx) continue;
                 if(battle_units[battle_unit_idx].Attribs_1 & USA_IMMUNITY_ILLUSION) continue;
                 counter++;
-                if(battle_units[battle_unit_idx].ranged_type < srat_Thrown)
-                {
-                    counter += battle_units[battle_unit_idx].ranged;
-                }
+                if(battle_units[battle_unit_idx].ranged_type < srat_Thrown) { counter += battle_units[battle_unit_idx].ranged; }
             }
             if(counter > 0)
             {
@@ -19230,12 +14867,10 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 spell_value -= 100;
             }
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C1FA9: jmp loc_C26D3 - spl_Haste has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Heroism group as its own case with that group's body */
         case spl_Haste:
         {
             spell_value += group_3[player_mode_level];
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C1FAC: jmp loc_C29EB - spl_Mind_Storm has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Weakness group as its own case with that group's body */
         case spl_Mind_Storm:
         {
             spell_value += group_2[player_mode_level];
@@ -19247,18 +14882,9 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 counter += opp_unit_realms[realm_idx];
             }
             spell_value += (counter / 2);
-            if(opp_spell_realms > 0)
-            {
-                spell_value += (rp_realm_threat_value * 3);
-            }
-            if(spell_value > 0)
-            {
-                spell_value += group_4[player_mode_level];
-            }
-            else
-            {
-                spell_value -= 100;
-            }
+            if(opp_spell_realms > 0) { spell_value += (rp_realm_threat_value * 3); }
+            if(spell_value > 0) { spell_value += group_4[player_mode_level]; }
+            else { spell_value -= 100; }
             break;
         case spl_Creature_Binding:
             counter = 0;
@@ -19289,16 +14915,10 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 if(battle_units[battle_unit_idx].controller_idx == player_idx) continue;
                 if(battle_units[battle_unit_idx].Attribs_1 & USA_IMMUNITY_ILLUSION) continue;
                 counter++;
-                if(battle_units[battle_unit_idx].ranged_type < srat_Thrown)
-                {
-                    counter += battle_units[battle_unit_idx].ranged;
-                }
+                if(battle_units[battle_unit_idx].ranged_type < srat_Thrown) { counter += battle_units[battle_unit_idx].ranged; }
             }
             if(counter > 0)
             {
-                // spell_value += group_4[player_mode_level];
-                // spell_value += 5;
-                /* CLAUDE */  /* REBUG */  /* asm: mov ax, Group_4[]; add ax, 5; add [Spell_Value], ax - one add */
                 spell_value += (group_4[player_mode_level] + 5);
                 spell_value += counter;
             }
@@ -19307,7 +14927,6 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 spell_value = -100;
             }
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C2120: jmp loc_C2D90 - spl_Fire_Bolt has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Word_Of_Death group as its own case with that group's body */
         case spl_Fire_Bolt:
         {
             spell_value += group_5[player_mode_level];
@@ -19319,11 +14938,6 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             {
                 if(battle_units[battle_unit_idx].status != bus_Active) continue;
                 if(battle_units[battle_unit_idx].controller_idx == player_idx) continue;
-                // if(((battle_units[battle_unit_idx].enchantments | _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments | battle_units[battle_unit_idx].item_enchantments) & UE_INVULNERABILITY) != 0)
-                // {
-                //     counter++;
-                // }
-                /* CLAUDE */  /* REBUG */  /* asm: three separate 32-bit tests, (enchantments & UE_INVULNERABILITY) jnz inc, then _UNITS[].enchantments, then item_enchantments jz skip */
                 if(
                     ((battle_units[battle_unit_idx].enchantments & UE_INVULNERABILITY) != 0)
                     ||
@@ -19335,28 +14949,17 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                     counter++;
                 }
             }
-            if(counter > 0)
-            {
-                spell_value += 25;
-            }
+            if(counter > 0) { spell_value += 25; }
             spell_value += group_3[player_mode_level];
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C21D9: jmp loc_C2D90 - spl_Lightning_Bolt has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Word_Of_Death group as its own case with that group's body */
         case spl_Lightning_Bolt:
         {
             spell_value += group_5[player_mode_level];
         } break;
         case spl_Disrupt:
-            if((player_idx == _combat_attacker_player) && (battlefield->walled > 0))
-            {
-                spell_value += 20;
-            }
-            else
-            {
-                spell_value -= 100;
-            }
+            if((player_idx == _combat_attacker_player) && (battlefield->walled > 0)) { spell_value += 20; }
+            else { spell_value -= 100; }
             break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C21FE: jmp loc_C1BB7 - spl_Shatter has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Regeneration group as its own case with that group's body */
         case spl_Shatter:
         {
             spell_value += group_4[player_mode_level];
@@ -19367,16 +14970,10 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             {
                 if(battle_units[battle_unit_idx].status != bus_Active) continue;
                 if(battle_units[battle_unit_idx].controller_idx == player_idx) continue;
-                if(battle_units[battle_unit_idx].figure_cnt > counter)
-                {
-                    counter = battle_units[battle_unit_idx].figure_cnt;
-                }
+                if(battle_units[battle_unit_idx].figure_cnt > counter) { counter = battle_units[battle_unit_idx].figure_cnt; }
             }
             spell_value += group_5[player_mode_level];
-            if(counter > 3)
-            {
-                spell_value += ((counter - 3) * 5);
-            }
+            if(counter > 3) { spell_value += ((counter - 3) * 5); }
             break;
         case spl_Wall_Of_Fire:
             counter = 0;
@@ -19400,16 +14997,9 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             break;
         case spl_Fire_Elemental:
         {
-            if(_combat_structure == cs_OceanTerrainType)
-            {
-                spell_value -= 100;
-            }
-            else
-            {
-                spell_value += group_1[player_mode_level];
-            }
+            if(_combat_structure == cs_OceanTerrainType) { spell_value -= 100; }
+            else { spell_value += group_1[player_mode_level]; }
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C234A: jmp loc_C29EB - spl_Warp_Creature has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Weakness group as its own case with that group's body */
         case spl_Warp_Creature:
         {
             spell_value += group_2[player_mode_level];
@@ -19421,11 +15011,6 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             {
                 if(battle_units[battle_unit_idx].status != bus_Active) continue;
                 if(battle_units[battle_unit_idx].controller_idx == player_idx) continue;
-                // if(((battle_units[battle_unit_idx].enchantments | _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments | battle_units[battle_unit_idx].item_enchantments) & UE_INVULNERABILITY) != 0)
-                // {
-                //     counter++;
-                // }
-                /* CLAUDE */  /* REBUG */  /* asm: three separate 32-bit tests, (enchantments & UE_INVULNERABILITY) jnz inc, then _UNITS[].enchantments, then item_enchantments jz skip */
                 if(
                     ((battle_units[battle_unit_idx].enchantments & UE_INVULNERABILITY) != 0)
                     ||
@@ -19437,18 +15022,13 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                     counter++;
                 }
             }
-            if(counter > 0)
-            {
-                spell_value += 25;
-            }
+            if(counter > 0) { spell_value += 25; }
             spell_value += group_3[player_mode_level];
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C2403: jmp loc_C29EB - spl_Warp_Wood has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Weakness group as its own case with that group's body */
         case spl_Warp_Wood:
         {
             spell_value += group_2[player_mode_level];
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C2406 is the jump target of spl_Immolation only; spl_Berserk each have their own jump target (a jmp to a merged copy of this body: BCC merges identical case bodies), so the grouped case labels were split into separate cases, in their asm positions */
         case spl_Immolation:
         {
             spell_value += group_3[player_mode_level];
@@ -19473,12 +15053,10 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 spell_value -= 100;
             }
             break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C2484: jmp loc_C2D90 - spl_Magic_Vortex has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Word_Of_Death group as its own case with that group's body */
         case spl_Magic_Vortex:
         {
             spell_value += group_5[player_mode_level];
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C2487: jmp loc_C2D90 - spl_Warp_Lightning has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Word_Of_Death group as its own case with that group's body */
         case spl_Warp_Lightning:
         {
             spell_value += group_5[player_mode_level];
@@ -19488,7 +15066,6 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             spell_value += group_5[player_mode_level];
             spell_value += 25;
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C24A0: jmp loc_C2D90 - spl_Doom_Bolt has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Word_Of_Death group as its own case with that group's body */
         case spl_Doom_Bolt:
         {
             spell_value += group_5[player_mode_level];
@@ -19504,14 +15081,8 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             {
                 if(battle_units[battle_unit_idx].status != bus_Active) continue;
                 if(battle_units[battle_unit_idx].race != rt_Chaos) continue;
-                if(battle_units[battle_unit_idx].controller_idx == player_idx)
-                {
-                    counter++;
-                }
-                else
-                {
-                    counter--;
-                }
+                if(battle_units[battle_unit_idx].controller_idx == player_idx) { counter++; }
+                else { counter--; }
             }
             if(counter > 0)
             {
@@ -19530,11 +15101,6 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             {
                 if(battle_units[battle_unit_idx].status != bus_Active) continue;
                 if(battle_units[battle_unit_idx].controller_idx == player_idx) continue;
-                // if(((battle_units[battle_unit_idx].enchantments | _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments | battle_units[battle_unit_idx].item_enchantments) & UE_INVULNERABILITY) != 0)
-                // {
-                //     counter++;
-                // }
-                /* CLAUDE */  /* REBUG */  /* asm: three separate 32-bit tests, (enchantments & UE_INVULNERABILITY) jnz inc, then _UNITS[].enchantments, then item_enchantments jz skip */
                 if(
                     ((battle_units[battle_unit_idx].enchantments & UE_INVULNERABILITY) != 0)
                     ||
@@ -19546,10 +15112,7 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                     counter++;
                 }
             }
-            if(counter > 0)
-            {
-                spell_value += 25;
-            }
+            if(counter > 0) { spell_value += 25; }
             spell_value += group_3[player_mode_level];
         } break;
         case spl_Bless:
@@ -19558,25 +15121,17 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             {
                 spell_value += rp_realm_threat_value;
             }
-            if(spell_value != 0)
-            {
-                spell_value += group_4[player_mode_level];
-            }
-            else
-            {
-                spell_value -= 100;
-            }
+            if(spell_value != 0) { spell_value += group_4[player_mode_level]; }
+            else { spell_value -= 100; }
             break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C262B: jmp loc_C2D90 - spl_Star_Fires has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Word_Of_Death group as its own case with that group's body */
         case spl_Star_Fires:
         {
             spell_value += group_5[player_mode_level];
         } break;
         case spl_Healing:
         {
-            spell_value += (Effective_Battle_Unit_Strength(target_value) / 4);
+            spell_value += (Get_Effective_Combat_Unit_Strength(target_value) / 4);
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C2640: jmp loc_C1BB7 - spl_Holy_Armor has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Regeneration group as its own case with that group's body */
         case spl_Holy_Armor:
         {
             spell_value += group_4[player_mode_level];
@@ -19595,16 +15150,9 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                     counter++;
                 }
             }
-            if(counter == 0)
-            {
-                spell_value = -100;
-            }
-            else
-            {
-                spell_value += (counter * 3);
-            }
+            if(counter == 0) { spell_value = -100; }
+            else { spell_value += (counter * 3); }
             break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C26D3 is the jump target of spl_Heroism only; spl_Haste each have their own jump target (a jmp to a merged copy of this body: BCC merges identical case bodies), so the grouped case labels were split into separate cases, in their asm positions */
         case spl_Heroism:
         {
             spell_value += group_3[player_mode_level];
@@ -19616,14 +15164,8 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             {
                 spell_value += (rp_realm_threat_value * 2);
             }
-            if(spell_value != 0)
-            {
-                spell_value += group_4[player_mode_level];
-            }
-            else
-            {
-                spell_value -= 100;
-            }
+            if(spell_value != 0) { spell_value += group_4[player_mode_level]; }
+            else { spell_value -= 100; }
         } break;
         case spl_Prayer:
         {
@@ -19654,14 +15196,8 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                     counter++;
                 }
             }
-            if(counter > 0)
-            {
-                spell_value += (((counter - 1) * 10) + 5);
-            }
-            else
-            {
-                spell_value = -1000;
-            }
+            if(counter > 0) { spell_value += (((counter - 1) * 10) + 5); }
+            else { spell_value = -1000; }
             break;
         case spl_Raise_Dead:
             counter = 0;
@@ -19674,16 +15210,9 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 if(_UNITS[battle_units[battle_unit_idx].unit_idx].wp == 9) continue;
                 counter++;
             }
-            if(counter > 0)
-            {
-                spell_value += group_1[player_mode_level];
-            }
-            else
-            {
-                spell_value -= 100;
-            }
+            if(counter > 0) { spell_value += group_1[player_mode_level]; }
+            else { spell_value -= 100; }
             break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C28AC: jmp loc_C2D90 - spl_Dispel_Evil has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Word_Of_Death group as its own case with that group's body */
         case spl_Dispel_Evil:
         {
             spell_value += group_5[player_mode_level];
@@ -19708,7 +15237,6 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 spell_value -= 100;
             }
             break;
-        /* CLAUDE */  /* REBUG */  /* asm: jump-table entry 140 (spl_Lionheart) is its own label loc_C2967: jmp loc_C3306 - an empty case, between Holy_Word and High_Prayer */
         case spl_Lionheart:
         {
 
@@ -19730,17 +15258,12 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             {
                 spell_value += (rp_realm_threat_value * 2);
             }
-            if(spell_value > 0)
-            {
-                spell_value += group_4[player_mode_level];
-            }
+            if(spell_value > 0) { spell_value += group_4[player_mode_level]; }
             break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C29EB is the jump target of spl_Weakness only; spl_Confusion, spl_Vertigo, spl_Mind_Storm, spl_Warp_Wood, spl_Warp_Creature each have their own jump target (a jmp to a merged copy of this body: BCC merges identical case bodies), so the grouped case labels were split into separate cases, in their asm positions */
         case spl_Weakness:
         {
             spell_value += group_2[player_mode_level];
         } break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C29F6: jmp loc_C1BB7 - spl_Cloak_Of_Fear has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Regeneration group as its own case with that group's body */
         case spl_Cloak_Of_Fear:
         {
             spell_value += group_4[player_mode_level];
@@ -19764,14 +15287,8 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                     counter++;
                 }
             }
-            if(counter == 0)
-            {
-                spell_value = -100;
-            }
-            else
-            {
-                spell_value += (counter * 3);
-            }
+            if(counter == 0) { spell_value = -100; }
+            else { spell_value += (counter * 3); }
             break;
         case spl_Black_Prayer:
             counter = 0;
@@ -19784,7 +15301,6 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             spell_value += group_4[player_mode_level];
             spell_value += (counter * 4);
             break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C2AEC: jmp loc_C2406 - spl_Berserk has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Immolation group as its own case with that group's body */
         case spl_Berserk:
         {
             spell_value += group_3[player_mode_level];
@@ -19806,14 +15322,8 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                     counter += battle_units[battle_unit_idx].figure_cnt;
                 }
             }
-            if(counter > 0)
-            {
-                spell_value += (10 - (_combat_turn * 2));
-            }
-            else
-            {
-                spell_value = -100;
-            }
+            if(counter > 0) { spell_value += (10 - (_combat_turn * 2)); }
+            else { spell_value = -100; }
             break;
         case spl_Possession:
         {
@@ -19848,7 +15358,7 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 {
                     if(battle_units[battle_unit_idx].status != bus_Active) continue;
                     if(battle_units[battle_unit_idx].controller_idx == player_idx) continue;
-                    if(!Battle_Unit_Has_Ranged_Attack(battle_unit_idx)) continue;
+                    if(!Combat_Unit_Has_Ranged_Attack(battle_unit_idx)) continue;
                     counter += battle_units[battle_unit_idx].ranged;
                 }
                 spell_value += (group_4[player_mode_level] + (counter * 2));
@@ -19858,7 +15368,6 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 spell_value = -100;
             }
             break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C2CD6: jmp loc_C1BB7 - spl_Wraith_Form has its own jump target (BCC merges identical case bodies into one copy), so it was split out of the spl_Regeneration group as its own case with that group's body */
         case spl_Wraith_Form:
         {
             spell_value += group_4[player_mode_level];
@@ -19883,7 +15392,6 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 spell_value -= 100;
             }
             break;
-        /* CLAUDE */  /* REBUG */  /* asm: loc_C2D90 is the jump target of spl_Word_Of_Death only; spl_Ice_Bolt, spl_Petrify, spl_Psionic_Blast, spl_Banish, spl_Fire_Bolt, spl_Lightning_Bolt, spl_Warp_Lightning, spl_Doom_Bolt, spl_Magic_Vortex, spl_Star_Fires, spl_Dispel_Evil each have their own jump target (a jmp to a merged copy of this body: BCC merges identical case bodies), so the grouped case labels were split into separate cases, in their asm positions */
         case spl_Word_Of_Death:
         {
             spell_value += group_5[player_mode_level];
@@ -19926,30 +15434,6 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
             counter = 0;
             for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
             {
-                // if(battle_units[battle_unit_idx].status != bus_Active) continue;
-                // if(battle_units[battle_unit_idx].controller_idx == player_idx)
-                // {
-                //     /* own unit carrying a dispellable debuff (signed > 0: a set bue_NoEffect bit makes this negative and uncounted) */
-                //     if((int16_t)(battle_units[battle_unit_idx].combat_effects & (int16_t)~(bue_Haste | bue_Possession | bue_Creature_Binding)) > 0)
-                //     {
-                //         counter++;
-                //     }
-                // }
-                // else
-                // {
-                //     /* enemy unit carrying enchantments (signed: Invulnerability-only reads as none) or beneficial effects */
-                //     if(
-                //         ((int32_t)battle_units[battle_unit_idx].enchantments > 0)
-                //         ||
-                //         ((int16_t)(battle_units[battle_unit_idx].combat_effects & (bue_Haste | bue_Creature_Binding | bue_Possession)) > 0)
-                //         ||
-                //         ((int32_t)_UNITS[battle_units[battle_unit_idx].unit_idx].enchantments > 0)
-                //     )
-                //     {
-                //         counter++;
-                //     }
-                // }
-                /* CLAUDE */  /* REBUG */  /* asm: two separate tests per unit, each re-reading status == bus_Active and controller_idx (own: jnz skip; enemy: jz skip) */
                 /* own unit carrying a dispellable debuff (signed > 0: a set bue_NoEffect bit makes this negative and uncounted) */
                 if(
                     (battle_units[battle_unit_idx].status == bus_Active)
@@ -19979,14 +15463,8 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                     counter++;
                 }
             }
-            if(counter > 0)
-            {
-                spell_value += 25;
-            }
-            else
-            {
-                spell_value -= 100;
-            }
+            if(counter > 0) { spell_value += 25; }
+            else { spell_value -= 100; }
         } break;
         case spl_Disenchant_True:
         case spl_Disenchant_Area:
@@ -20056,34 +15534,17 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                 }
             }
             spell_value += (counter * 6);
-            if(local_var == 0)
-            {
-                spell_value += 150;
-            }
+            if(local_var == 0) { spell_value += 150; }
             /* count active battlefield enchantments on the opposing side (byte entries: even = attacker, odd = defender) */
-            // local_var = ((player_idx == _combat_attacker_player) ? 1 : 0);
-            /* CLAUDE */  /* REBUG */  /* asm: jnz; mov [Local_Var], 1; jmp; mov [Local_Var], 0 - two stores, not one conditional store */
-            if(player_idx == _combat_attacker_player)
-            {
-                local_var = 1;
-            }
-            else
-            {
-                local_var = 0;
-            }
+            if(player_idx == _combat_attacker_player) { local_var = 1; }
+            else { local_var = 0; }
             counter = 0;
             for(battle_unit_idx = local_var; battle_unit_idx < 30; battle_unit_idx += 2)
             {
-                if(combat_enchantments[battle_unit_idx] == 1)
-                {
-                    counter++;
-                }
+                if(combat_enchantments[battle_unit_idx] == 1) { counter++; }
             }
             spell_value += (counter * 30);
-            if(spell_value == 0)
-            {
-                spell_value = -100;
-            }
+            if(spell_value == 0) { spell_value = -100; }
             break;
         case spl_Recall_Hero:
             if(_players[player_idx].casting_spell_idx == spl_Spell_Of_Return)
@@ -20107,23 +15568,8 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
                         counter++;
                     }
                 }
-                // if(counter != 0)
-                // {
-                //     spell_value += 100;
-                // }
-                // else
-                // {
-                //     spell_value = -100;
-                // }
-                /* CLAUDE */  /* REBUG */  /* asm: or di, di; jnz +100; mov [Spell_Value], -100 falls through first */
-                if(counter == 0)
-                {
-                    spell_value = -100;
-                }
-                else
-                {
-                    spell_value += 100;
-                }
+                if(counter == 0) { spell_value = -100; }
+                else { spell_value += 100; }
             }
             break;
     }
@@ -20132,7 +15578,7 @@ int16_t AI_Score_Combat_Spell(int16_t player_idx, int16_t spell_idx, int16_t pla
     return spell_value;
 }
 
-// WZD ovr139p03
+// WZD o139p03
 /*
 Get_Effective_Melee_Strength()
 +
@@ -20140,7 +15586,7 @@ Get_Effective_Hits()
 +
 Get_Effective_Ranged_Strength()
 */
-int16_t Effective_Battle_Unit_Strength(int16_t battle_unit_idx)
+int16_t Get_Effective_Combat_Unit_Strength(int16_t battle_unit_idx)
 {
     int16_t short_range_strength = 0;
     int16_t effective_strength = 0;
@@ -20155,7 +15601,7 @@ int16_t Effective_Battle_Unit_Strength(int16_t battle_unit_idx)
         effective_strength = Get_Effective_Melee_Strength(battle_units[battle_unit_idx].melee, short_range_strength, battle_units[battle_unit_idx].figure_cnt, (battle_units[battle_unit_idx].attack_attributes | battle_units[battle_unit_idx].melee_attack_attributes), ST_UNDEFINED);
     }
     effective_strength += Get_Effective_Hits(((battle_units[battle_unit_idx].hits * battle_units[battle_unit_idx].figure_cnt) - battle_units[battle_unit_idx].front_figure_damage), battle_units[battle_unit_idx].defense);
-    if(Battle_Unit_Has_Ranged_Attack(battle_unit_idx) != ST_FALSE)
+    if(Combat_Unit_Has_Ranged_Attack(battle_unit_idx) != ST_FALSE)
     {
         effective_strength += Get_Effective_Ranged_Strength(battle_units[battle_unit_idx].ranged, battle_units[battle_unit_idx].figure_cnt, (battle_units[battle_unit_idx].attack_attributes | battle_units[battle_unit_idx].ranged_attack_attributes));
     }
@@ -20163,8 +15609,8 @@ int16_t Effective_Battle_Unit_Strength(int16_t battle_unit_idx)
 }
 
 
-// WZD ovr139p04
-/* OGBUG  g_ai_combat_attacker_realm_flags and g_ai_combat_defender_realm_flags are only OR'd here and nothing ever sets them to 0, so within a play session they collect the realms of every attacker / defender of every earlier battle, and AI_Score_Combat_Spell() / AITP_DispelMagic() answer for opponents long gone */
+// WZD o139p04
+/* OGBUG  g_ai_combat_attacker_realm_flags and g_ai_combat_defender_realm_flags are only OR'd here and nothing ever sets them to 0, so within a play session they collect the realms of every attacker / defender of every earlier battle, and AI_Score_Combat_Spell() / AI_Select_Dispel_Magic_Target() answer for opponents long gone */
 void AI_Prepare_Combat_Realm_Threats(void)
 {
     int16_t spell_list[92] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -20190,7 +15636,7 @@ void AI_Prepare_Combat_Realm_Threats(void)
             (spell_list[list_idx] == spl_Creature_Binding)
         )
         {
-            /* OGBUG  realm flags are built as (1 << magic_realm) (Nature 1, Sorcery 2, Chaos 4, Life 8, Death 16), but AI_Score_Combat_Spell() and AITP_DispelMagic() test them as (1 << (magic_realm - 1)): & 0 / & 1 / & 2 / & 8 hit nothing / Nature / Sorcery / Life instead of Nature / Sorcery / Chaos / Death */
+            /* OGBUG  realm flags are built as (1 << magic_realm) (Nature 1, Sorcery 2, Chaos 4, Life 8, Death 16), but AI_Score_Combat_Spell() and AI_Select_Dispel_Magic_Target() test them as (1 << (magic_realm - 1)): & 0 / & 1 / & 2 / & 8 hit nothing / Nature / Sorcery / Life instead of Nature / Sorcery / Chaos / Death */
             g_ai_combat_attacker_realm_flags |= (1 << spell_data_table[spell_list[list_idx]].magic_realm);
         }
     }
@@ -20212,7 +15658,7 @@ void AI_Prepare_Combat_Realm_Threats(void)
             ||
             (spell_list[list_idx] == spl_Creature_Binding)
             ||
-            (spell_list[list_idx] == spl_Chaos_Channels)  /* OGBUG: defender-pass extra - asymmetry; see AITP_DispelMagic() */
+            (spell_list[list_idx] == spl_Chaos_Channels)  /* OGBUG: defender-pass extra - asymmetry; see AI_Select_Dispel_Magic_Target() */
         )
         {
             g_ai_combat_defender_realm_flags |= (1 << spell_data_table[spell_list[list_idx]].magic_realm);
@@ -20223,7 +15669,7 @@ void AI_Prepare_Combat_Realm_Threats(void)
 }
 
 
-// WZD ovr139p05
+// WZD o139p05
 void AI_Build_Unit_Realm_Threat_Percentages(int16_t player_idx, int16_t * realm_array)
 {
     int32_t enchantments = 0;
@@ -20237,14 +15683,8 @@ void AI_Build_Unit_Realm_Threat_Percentages(int16_t player_idx, int16_t * realm_
     }
     for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
     {
-        if(battle_units[battle_unit_idx].controller_idx != player_idx)
-        {
-            continue;
-        }
-        if(battle_units[battle_unit_idx].status != bus_Active)
-        {
-            continue;
-        }
+        if(battle_units[battle_unit_idx].controller_idx != player_idx) { continue; }
+        if(battle_units[battle_unit_idx].status != bus_Active) { continue; }
         enchantments = battle_units[battle_unit_idx].enchantments;
         enchantments |= battle_units[battle_unit_idx].item_enchantments;
         enchantments |= _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments;
@@ -20309,7 +15749,7 @@ void AI_Build_Unit_Realm_Threat_Percentages(int16_t player_idx, int16_t * realm_
 }
 
 
-// WZD ovr139p06
+// WZD o139p06
 void AI_Build_Castable_Combat_Spell_List(int16_t caster_idx, int16_t * spell_list, int16_t range_mod)
 {
     int16_t mana_limit = 0;
@@ -20359,14 +15799,8 @@ void AI_Build_Castable_Combat_Spell_List(int16_t caster_idx, int16_t * spell_lis
             spell_idx = ((realm_idx * NUM_SPELLS_PER_MAGIC_REALM) + in_realm_idx + 1);
             if(_players[player_idx].spells_list[((realm_idx * NUM_SPELLS_PER_MAGIC_REALM) + in_realm_idx)] != sls_Known) continue;
             if(spell_data_table[spell_idx].Eligibility == 1) continue;
-            if(caster_idx > (CASTER_IDX_BASE - 1))
-            {
-                spell_cost = Casting_Cost(player_idx, spell_idx, 1);
-            }
-            else
-            {
-                spell_cost = spell_data_table[spell_idx].casting_cost;
-            }
+            if(caster_idx > (CASTER_IDX_BASE - 1)) { spell_cost = Casting_Cost(player_idx, spell_idx, 1); }
+            else { spell_cost = spell_data_table[spell_idx].casting_cost; }
             if(spell_cost > mana_limit) continue;
             spell_list[GUI_Multipurpose_Int] = spell_idx;
             GUI_Multipurpose_Int++;
@@ -20394,12 +15828,12 @@ void AI_Build_Castable_Combat_Spell_List(int16_t caster_idx, int16_t * spell_lis
     WIZARDS.EXE  ovr153
 */
 
-// WZD ovr153p01
+// WZD o153p01
 /*
     ¿ debug for testing the combat map gen code ?
-Combat_Screen()
+Tactical_Combat()
     Allocate_Combat_Base_Blocks();
-    Combat_Screen_Load_Resources();  / * calls Allocate_Combat_Near_Buffers() * /
+    Load_Combat_Screen();  / * calls Allocate_Combat_Near_Buffers() * /
     _combat_wx = wx;
     _combat_wy = wy;
     _combat_wp = wp;
@@ -20408,15 +15842,16 @@ Combat_Screen()
     Cache_Graphics_Combat();
     Build_Battlefield(wx, wy, wp);
 */
-void NIU_Allocate_And_Build_Battlefield(int16_t wx, int16_t wy, int16_t wp)
+/* OGBUG: dead code -- no caller */
+void Allocate_And_Build_Battlefield(int16_t wx, int16_t wy, int16_t wp)
 {
     Allocate_Combat_Base_Blocks();
     Build_Battlefield(wx, wy, wp);
 }
 
 
-// WZD ovr153p02
-void Combat_Screen_Map_Draw(void)
+// WZD o153p02
+void Draw_Combat_Map(void)
 {
     int16_t road_flags = 0;
     int16_t set_base_2 = 0;
@@ -20431,7 +15866,7 @@ void Combat_Screen_Map_Draw(void)
     int16_t itr_y = 0;
     int16_t battlefield_terrain_type = 0;
     Copy_Back_To_Off();  // 'combat background' from Combat_Screen_Compose_Background()
-    Combat_Screen_Map_Compose_Figures();
+    Compose_Combat_Figures();
     Set_Page_Off();
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, COMBAT_MAP_YMAX);
     for(itr_y = 0; itr_y < 22; itr_y++)
@@ -20444,15 +15879,7 @@ void Combat_Screen_Map_Draw(void)
             CALC_CGY;
             CALC_SCREEN_X;
             CALC_SCREEN_Y;
-            if(
-                (cgx >= COMBAT_GRID_XMIN)
-                &&
-                (cgx < COMBAT_GRID_XMAX)
-                &&
-                (cgy >= COMBAT_GRID_YMIN)
-                &&
-                (cgy < COMBAT_GRID_YMAX)
-            )
+            if((cgx >= COMBAT_GRID_XMIN) && (cgx < COMBAT_GRID_XMAX) && (cgy >= COMBAT_GRID_YMIN) && (cgy < COMBAT_GRID_YMAX))
             {
                 if(battlefield->muds[((cgy * COMBAT_GRID_WIDTH) + cgx)] != ST_FALSE)
                 {
@@ -20500,7 +15927,7 @@ void Combat_Screen_Map_Draw(void)
                 if(
                     (battlefield->center_square_structure == CS_SorceryNode) && (cgx == CGX_LAIR) && (cgy == CGY_LAIR))
                 {
-                    Combat_Grid_Screen_Coordinates(CGX_LAIR, CGY_LAIR, 0, 0, &screen_x, &screen_y);
+                    Get_Combat_Grid_Screen_XY(CGX_LAIR, CGY_LAIR, 0, 0, &screen_x, &screen_y);
                     screen_x -= 46;
                     screen_y -= 15;
                     Set_Animation_Frame(IMG_CMB_SorcNode, _combat_chaos_node_anim_frame);
@@ -20511,7 +15938,7 @@ void Combat_Screen_Map_Draw(void)
                 if(
                     (battlefield->center_square_structure == CS_ChaosNode) && (cgx == CGX_LAIR) && (cgy == CGY_LAIR))
                 {
-                    Combat_Grid_Screen_Coordinates(6, 11, 0, 0, &screen_x, &screen_y);
+                    Get_Combat_Grid_Screen_XY(6, 11, 0, 0, &screen_x, &screen_y);
                     screen_x -= 10;
                     screen_y -= 2;
                     Draw(screen_x, screen_y, chriver_volca_segs[(_combat_chaos_node_anim_frame % 8)]);
@@ -20534,22 +15961,10 @@ void Combat_Screen_Map_Draw(void)
                     }
                     else
                     {
-                        if(CMB_Enchanted_Roads == ST_TRUE)
-                        {
-                            set_base_1 = 14;
-                        }
-                        else
-                        {
-                            set_base_1 = 0;
-                        }
-                        if((road_flags & 0x01) != 0)
-                        {
-                            set_base_2 = 0;
-                        }
-                        else
-                        {
-                            set_base_2 = 7;
-                        }
+                        if(CMB_Enchanted_Roads == ST_TRUE) { set_base_1 = 14; }
+                        else { set_base_1 = 0; }
+                        if((road_flags & 0x01) != 0) { set_base_2 = 0; }
+                        else { set_base_2 = 7; }
                         if((road_flags & 0x02) != 0)
                         {
                             Set_Animation_Frame(cmbtcity_roadgrid_segs[(0 + (set_base_1 + set_base_2))], _combat_road_anim_frame);
@@ -20613,13 +16028,7 @@ void Combat_Screen_Map_Draw(void)
                     }
                 }
                 /* ¿ only one cell at a time can have an effect ? */
-                if(
-                    (cmbt_cell_effect_active == ST_TRUE)
-                    &&
-                    (cmbt_cell_effect_cgx == cgx)
-                    &&
-                    (cmbt_cell_effect_cgy == cgy)
-                )
+                if((cmbt_cell_effect_active == ST_TRUE) && (cmbt_cell_effect_cgx == cgx) && (cmbt_cell_effect_cgy == cgy))
                 {
                     Set_Animation_Frame(cmbt_cell_effect_seg, (cmbt_cell_effect_frame / CELL_EFFECT_ANIM_HOLD));  /* HACK  to slow down the cycle */
                     Clipped_Draw(screen_x, (screen_y - 18), cmbt_cell_effect_seg);
@@ -20641,24 +16050,12 @@ void Combat_Screen_Map_Draw(void)
                 CALC_CGY;
                 CALC_SCREEN_X;
                 CALC_SCREEN_Y;
-                if(
-                    (frame_scanned_flag == ST_TRUE)
-                    &&
-                    (cgx == frame_scanned_cgx)
-                    &&
-                    (cgy == frame_scanned_cgy)
-                )
+                if((frame_scanned_flag == ST_TRUE) && (cgx == frame_scanned_cgx) && (cgy == frame_scanned_cgy))
                 {
                     Set_Animation_Frame(frame_scanned_seg, frame_anim_cycle);
                     Clipped_Draw(screen_x, screen_y, frame_scanned_seg);
                 }
-                if(
-                    (frame_active_flag == ST_TRUE)
-                    &&
-                    (cgx == frame_active_cgx)
-                    &&
-                    (cgy == frame_active_cgy)
-                )
+                if((frame_active_flag == ST_TRUE) && (cgx == frame_active_cgx) && (cgy == frame_active_cgy))
                 {
                     Set_Animation_Frame(frame_active_seg, frame_anim_cycle);
                     Clipped_Draw(screen_x, screen_y, frame_active_seg);
@@ -20672,16 +16069,10 @@ void Combat_Screen_Map_Draw(void)
     _combat_road_anim_frame = ((_combat_road_anim_frame + 1) % 5);
     _combat_water_anim_frame = ((_combat_water_anim_frame + 1) % 5);
     _combat_chaos_node_anim_frame = ((_combat_chaos_node_anim_frame + 1) % 8);
-    if(_combat_magic_wall_anim_skip == 0)
-    {
-        _combat_magic_wall_anim_frame = ((_combat_magic_wall_anim_frame + 1) % 4);
-    }
+    if(_combat_magic_wall_anim_skip == 0) { _combat_magic_wall_anim_frame = ((_combat_magic_wall_anim_frame + 1) % 4); }
     _combat_magic_wall_anim_skip = (1 - _combat_magic_wall_anim_skip);
     _combat_curse_anim_frame++;
-    if(_combat_curse_anim_frame > MAX_SINT)
-    {
-        _combat_curse_anim_frame = 0;
-    }
+    if(_combat_curse_anim_frame > MAX_SINT) { _combat_curse_anim_frame = 0; }
     if(combat_walk_anim_dir == 0)
     {
         combat_walk_anim_frame++;
@@ -20701,29 +16092,17 @@ void Combat_Screen_Map_Draw(void)
         }
     }
     combat_idle_anim_frame = ((combat_idle_anim_frame + 1) % 3);
-    if(_combat_unit_attack_anim_frame == 1)
-    {
-        _combat_unit_attack_anim_frame = 3;
-    }
-    else
-    {
-        _combat_unit_attack_anim_frame = 1;
-    }
-    if(_combat_unit_defend_anim_frame == 1)
-    {
-        _combat_unit_defend_anim_frame = 3;
-    }
-    else
-    {
-        _combat_unit_defend_anim_frame = 1;
-    }
-    Combat_Screen_Map_Draw_Entities();  // OON XREF
+    if(_combat_unit_attack_anim_frame == 1) { _combat_unit_attack_anim_frame = 3; }
+    else { _combat_unit_attack_anim_frame = 1; }
+    if(_combat_unit_defend_anim_frame == 1) { _combat_unit_defend_anim_frame = 3; }
+    else { _combat_unit_defend_anim_frame = 1; }
+    Draw_Combat_Entities();  // OON XREF
     Reset_Window();
 }
 
 
-// WZD ovr153p03
-void Combat_Screen_Map_Draw_Entities(void)
+// WZD o153p03
+void Draw_Combat_Entities(void)
 {
     int16_t combat_grid_cell_y_offset = 0;
     int16_t combat_grid_cell_x_offset = 0;
@@ -20742,13 +16121,13 @@ void Combat_Screen_Map_Draw_Entities(void)
             {
                 if(combat_grid_entities[combat_grid_entity_idx].gibs == 0)
                 {
-                    Draw_Picture_Windowed((combat_grid_entities[combat_grid_entity_idx].draw_x - combat_grid_entities[combat_grid_entity_idx].draw_x_shift), (combat_grid_entities[combat_grid_entity_idx].draw_y - combat_grid_entities[combat_grid_entity_idx].draw_y_shift), battle_unit_picts_seg[combat_grid_entities[combat_grid_entity_idx].index]);
+                    Clipped_Draw_Bitmap_Sprite((combat_grid_entities[combat_grid_entity_idx].draw_x - combat_grid_entities[combat_grid_entity_idx].draw_x_shift), (combat_grid_entities[combat_grid_entity_idx].draw_y - combat_grid_entities[combat_grid_entity_idx].draw_y_shift), battle_unit_picts_seg[combat_grid_entities[combat_grid_entity_idx].index]);
                 }
                 else
                 {
                     if(combat_grid_entities[combat_grid_entity_idx].Blood_Frame != 3)
                     {
-                        Draw_Picture_Windowed((combat_grid_entities[combat_grid_entity_idx].draw_x - combat_grid_entities[combat_grid_entity_idx].draw_x_shift), (combat_grid_entities[combat_grid_entity_idx].draw_y - combat_grid_entities[combat_grid_entity_idx].draw_y_shift), battle_unit_picts_seg[combat_grid_entities[combat_grid_entity_idx].index]);
+                        Clipped_Draw_Bitmap_Sprite((combat_grid_entities[combat_grid_entity_idx].draw_x - combat_grid_entities[combat_grid_entity_idx].draw_x_shift), (combat_grid_entities[combat_grid_entity_idx].draw_y - combat_grid_entities[combat_grid_entity_idx].draw_y_shift), battle_unit_picts_seg[combat_grid_entities[combat_grid_entity_idx].index]);
                         if(combat_grid_entities[combat_grid_entity_idx].Blood_Frame >= 0)
                         {
                             Set_Animation_Frame(cmbtcity_blood_segs[(combat_grid_entities[combat_grid_entity_idx].gibs - 1)], combat_grid_entities[combat_grid_entity_idx].Blood_Frame);
@@ -20766,7 +16145,7 @@ void Combat_Screen_Map_Draw_Entities(void)
             } break;
             case cet_Tree_Or_Rock:
             {
-                Map_Tile_EMS_Page_As_Sandbox();
+                Reset_Tile_EMM_Block();
                 Clipped_Draw((combat_grid_entities[combat_grid_entity_idx].draw_x - combat_grid_entities[combat_grid_entity_idx].draw_x_shift), (combat_grid_entities[combat_grid_entity_idx].draw_y - combat_grid_entities[combat_grid_entity_idx].draw_y_shift), combat_grid_entities[combat_grid_entity_idx].pict_seg);
             } break;
         }
@@ -20788,13 +16167,14 @@ void Combat_Screen_Map_Draw_Entities(void)
             } break;
         }
     }
-    Screen_To_Combat_Grid_Cell_X_And_Offset(Pointer_X(), Pointer_Y(), &combat_grid_cell_x, &combat_grid_cell_x_offset);
-    Screen_To_Combat_Grid_Cell_Y_And_Offset(Pointer_X(), Pointer_Y(), &combat_grid_cell_y, &combat_grid_cell_y_offset);
+    Get_Combat_Grid_Cell_X_And_Offset(Pointer_X(), Pointer_Y(), &combat_grid_cell_x, &combat_grid_cell_x_offset);
+    Get_Combat_Grid_Cell_Y_And_Offset(Pointer_X(), Pointer_Y(), &combat_grid_cell_y, &combat_grid_cell_y_offset);
 }
 
 
-// WZD ovr153p04
-void NIU_Gibs_Frames(void)
+// WZD o153p04
+/* OGBUG: dead code -- no caller */
+void Randomize_Blood_Frames(void)
 {
     int16_t itr = 0;
     for(itr = 0; itr < 20; itr++)
@@ -20803,13 +16183,13 @@ void NIU_Gibs_Frames(void)
     }
 }
 
-// WZD ovr153p05
-void Spawn_Tree_Entities(void)
+// WZD o153p05
+void Add_Tree_Entities(void)
 {
     int16_t itr = 0;
     for(itr = 0; battlefield->tree_count > itr; itr++)
     {
-        Combat_Grid_Entity_Create(
+        Add_Combat_Entity(
             battlefield->Tree_DrawXs[itr],
             battlefield->Tree_DrawYs[itr],
             (int64_t)_combat_tree_pict_segs[battlefield->Tree_Indices[itr]],
@@ -20827,14 +16207,14 @@ void Spawn_Tree_Entities(void)
     }
 }
 
-// WZD ovr153p06
+// WZD o153p06
 /* OGBUG  loops to battlefield->tree_count, not rock_count, and picks the picture with Tree_Indices[], not the rocks' own picture: the number of rocks drawn equals the number of trees, so with fewer trees some movement-slowing rocks are invisible, and with more trees stale rock entries are drawn as phantom rocks */
-void Spawn_Rock_Entities(void)
+void Add_Rock_Entities(void)
 {
     int16_t itr = 0;
     for(itr = 0; battlefield->tree_count > itr; itr++)  /* OGBUG: rocks uses tree_count */
     {
-        Combat_Grid_Entity_Create(
+        Add_Combat_Entity(
             battlefield->rock_sx_array[itr],
             battlefield->rock_sy_array[itr],
             (int64_t)_combat_rock_pict_segs[battlefield->Tree_Indices[itr]],  /* OGBUG: rocks uses Tree_Indices */
@@ -20853,8 +16233,8 @@ void Spawn_Rock_Entities(void)
 }
 
 
-// WZD ovr153p07
-void Spawn_Structure_Entities(void)
+// WZD o153p07
+void Add_Structure_Entities(void)
 {
     int16_t screen_y = 0;
     int16_t screen_x = 0;
@@ -20862,7 +16242,7 @@ void Spawn_Structure_Entities(void)
     int16_t itr = 0;
     if(battlefield->center_square_structure != CS_None)
     {
-        Combat_Grid_Screen_Coordinates(CGX_LAIR, CGY_LAIR, 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(CGX_LAIR, CGY_LAIR, 0, 0, &screen_x, &screen_y);
         switch(battlefield->center_square_structure)
         {
             case CS_Outpost:        { structure_pict_seg = IMG_CMB_Outpost;     } break;
@@ -20882,37 +16262,33 @@ void Spawn_Structure_Entities(void)
         {
             if(battlefield->center_square_structure == CS_NatureNode)
             {
-                Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)structure_pict_seg, 16, 15, 0, cet_NONE, 0, 0, 0, 0, 0, 0);
+                Add_Combat_Entity(screen_x, screen_y, (int64_t)structure_pict_seg, 16, 15, 0, cet_NONE, 0, 0, 0, 0, 0, 0);
             }
             else
             {
-                Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)structure_pict_seg, 15, (FLIC_Get_Height(structure_pict_seg) - 21), 0, cet_NONE, 0, 0, 0, 0, 0, 0);
+                Add_Combat_Entity(screen_x, screen_y, (int64_t)structure_pict_seg, 15, (Get_Picture_Height(structure_pict_seg) - 21), 0, cet_NONE, 0, 0, 0, 0, 0, 0);
             }
         }
     }
-    if(
-        (battlefield->center_square_structure == CS_City)
-        ||
-        (battlefield->center_square_structure == CS_Fortress)
-    )
+    if((battlefield->center_square_structure == CS_City) || (battlefield->center_square_structure == CS_Fortress))
     {
         for(itr = 0; battlefield->house_cnt > itr; itr++)
         {
-            Combat_Grid_Screen_Coordinates(battlefield->house_cgxs[itr], battlefield->house_cgys[itr], 0, 0, &screen_x, &screen_y);
+            Get_Combat_Grid_Screen_XY(battlefield->house_cgxs[itr], battlefield->house_cgys[itr], 0, 0, &screen_x, &screen_y);
             screen_y += 2;
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)battlefield->house_pict_segs[itr], (FLIC_Get_Width(battlefield->house_pict_segs[itr]) / 2), (FLIC_Get_Height(battlefield->house_pict_segs[itr]) - 14), 0, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)battlefield->house_pict_segs[itr], (Get_Picture_Width(battlefield->house_pict_segs[itr]) / 2), (Get_Picture_Height(battlefield->house_pict_segs[itr]) - 14), 0, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
     }
-    if(battlefield->walled == ST_TRUE)              { Spawn_Stone_Wall_Entities(0); }
-    if(battlefield->wall_of_darkness == ST_TRUE)    { Spawn_Dark_Wall_Entities(0);  }
-    if(battlefield->wall_of_fire == ST_TRUE)        { Spawn_Fire_Wall_Entities(0);  }
-    if(battlefield->wall_of_fire == ST_TRUE)        { Spawn_Fire_Wall_Entities(1);  }
-    if(battlefield->wall_of_darkness == ST_TRUE)    { Spawn_Dark_Wall_Entities(1);  }
-    if(battlefield->walled == ST_TRUE)              { Spawn_Stone_Wall_Entities(1); }
+    if(battlefield->walled == ST_TRUE)              { Add_Stone_Wall_Entities(0); }
+    if(battlefield->wall_of_darkness == ST_TRUE)    { Add_Dark_Wall_Entities(0);  }
+    if(battlefield->wall_of_fire == ST_TRUE)        { Add_Fire_Wall_Entities(0);  }
+    if(battlefield->wall_of_fire == ST_TRUE)        { Add_Fire_Wall_Entities(1);  }
+    if(battlefield->wall_of_darkness == ST_TRUE)    { Add_Dark_Wall_Entities(1);  }
+    if(battlefield->walled == ST_TRUE)              { Add_Stone_Wall_Entities(1); }
 }
 
-// WZD ovr153p08
-void Spawn_Stone_Wall_Entities(int16_t flag)
+// WZD o153p08
+void Add_Stone_Wall_Entities(int16_t flag)
 {
     int16_t screen_y = 0;
     int16_t screen_x = 0;
@@ -20920,118 +16296,115 @@ void Spawn_Stone_Wall_Entities(int16_t flag)
     // north-west corner
     for(itr = 0; ((itr < 1) && (flag == 0)); itr++)
     {
-        Combat_Grid_Screen_Coordinates(MIN_CGX_CITY, (MIN_CGY_CITY + itr), 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(MIN_CGX_CITY, (MIN_CGY_CITY + itr), 0, 0, &screen_x, &screen_y);
         screen_y += 1;
         screen_x += 1;
         if((_wall_rise_type == 0) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 15, 18, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 15, 18, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
             if(battlefield->walls[itr][0] == 1)
             {
-                Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], (FLIC_Get_Width(IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr]) / 2), 18, 0, cet_NONE, 0, 0, 0, 0, 0, 0);
+                Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], (Get_Picture_Width(IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr]) / 2), 18, 0, cet_NONE, 0, 0, 0, 0, 0, 0);
             }
             if(battlefield->walls[itr][0] == 2)
             {
-                Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], (FLIC_Get_Width(IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr]) / 2), 18, 1, cet_NONE, 0, 0, 0, 0, 0, 0);
+                Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], (Get_Picture_Width(IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr]) / 2), 18, 1, cet_NONE, 0, 0, 0, 0, 0, 0);
             }
         }
     }
     // west
     for(itr = 1; ((itr < 4) && (flag == 0)); itr++)
     {
-        Combat_Grid_Screen_Coordinates(MIN_CGX_CITY, (MIN_CGY_CITY + itr), 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(MIN_CGX_CITY, (MIN_CGY_CITY + itr), 0, 0, &screen_x, &screen_y);
         screen_x += 1;
-        if(itr > 0)
-        {
-            screen_y += 1;
-        }
+        if(itr > 0) { screen_y += 1; }
         if( (_wall_rise_type == 0) && (_wall_rise_on == ST_TRUE) )
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 17, 17, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 17, 17, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
             if(battlefield->walls[itr][0] == 1)  /* flat: itr*4 */
             {
-                Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 17, 17, 0, 0, 0, 0, 0, 0, 0, 0);
+                Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 17, 17, 0, 0, 0, 0, 0, 0, 0, 0);
             }
             if(battlefield->walls[itr][0] == 2)  /* flat: itr*4 */
             {
-                Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 17, 17, 1, 0, 0, 0, 0, 0, 0, 0);
+                Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 17, 17, 1, 0, 0, 0, 0, 0, 0, 0);
             }
         }
     }
     // south
     for(itr = 4; ((itr < 7) && (flag == 0)); itr++)
     {
-        Combat_Grid_Screen_Coordinates((2 + itr), MIN_CGY_CITY, 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY((2 + itr), MIN_CGY_CITY, 0, 0, &screen_x, &screen_y);
         screen_x += 1;
         if((_wall_rise_type == 0) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 17, 17, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 17, 17, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
             if(battlefield->walls[0][(itr - 3)] == 1)
             {
-                Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 17, 17, 0, 0, 0, 0, 0, 0, 0, 0);
+                Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 17, 17, 0, 0, 0, 0, 0, 0, 0, 0);
             }
             if(battlefield->walls[0][(itr - 3)] == 2)
             {
-                Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 17, 17, 1, 0, 0, 0, 0, 0, 0, 0);
+                Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 17, 17, 1, 0, 0, 0, 0, 0, 0, 0);
             }
         }
     }
     // north
     for(itr = 7; ((itr < 10) && (flag == 1)); itr++)
     {
-        Combat_Grid_Screen_Coordinates((itr - 1), MAX_CGY_CITY, 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY((itr - 1), MAX_CGY_CITY, 0, 0, &screen_x, &screen_y);
         screen_y += 14;
         if((_wall_rise_type == 0) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 30, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 30, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
             if(battlefield->walls[0][(itr - 6)] == 1)  /* flat: itr-6 */
             {
-                Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 16, 30, 0, 0, 0, 0, 0, 0, 0, 0);
+                Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 16, 30, 0, 0, 0, 0, 0, 0, 0, 0);
             }
             if(battlefield->walls[0][(itr - 6)] == 2)  /* flat: itr-6 */
             {
-                Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 16, 30, 1, 0, 0, 0, 0, 0, 0, 0);
+                Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 16, 30, 1, 0, 0, 0, 0, 0, 0, 0);
             }
         }
     }
     // east
     for(itr = MIN_CGY_CITY; ((itr < (MAX_CGY_CITY - 1)) && (flag == 1)); itr++)
     {
-        Combat_Grid_Screen_Coordinates(MAX_CGX_CITY, (itr + 1), 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(MAX_CGX_CITY, (itr + 1), 0, 0, &screen_x, &screen_y);
         screen_y += 14;
         if((_wall_rise_type == 0) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 30, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 30, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
             if(battlefield->walls[0][(itr - 9)] == 1)  /* flat: itr-9 */
             {
-                Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 16, 30, 0, 0, 0, 0, 0, 0, 0, 0);
+                Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 16, 30, 0, 0, 0, 0, 0, 0, 0, 0);
             }
             if(battlefield->walls[0][(itr - 9)] == 2)  /* flat: itr-9 */
             {
-                Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 16, 30, 1, 0, 0, 0, 0, 0, 0, 0);
+                Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_StoneWalls[_combat_wall_sprite_bank][itr], 16, 30, 1, 0, 0, 0, 0, 0, 0, 0);
             }
         }
     }
 }
 
 
-// WZD ovr153p09
-void Spawn_Dark_Wall_Entities(int16_t flag)
+// WZD o153p09
+void Add_Dark_Wall_Entities(int16_t flag)
 {
     int16_t screen_y = 0;
     int16_t screen_x = 0;
@@ -21039,140 +16412,109 @@ void Spawn_Dark_Wall_Entities(int16_t flag)
     // north-west corner
     for(itr = 0; ((itr < 1) && (flag == 0)); itr++)
     {
-        Combat_Grid_Screen_Coordinates(MIN_CGX_CITY, (MIN_CGY_CITY + itr), 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(MIN_CGX_CITY, (MIN_CGY_CITY + itr), 0, 0, &screen_x, &screen_y);
         screen_y += 1;
         screen_x += 1;
-        if(
-            (_wall_rise_type == 2)
-            &&
-            (_wall_rise_on == ST_TRUE)
-        )
+        if((_wall_rise_type == 2) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 15, 19, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 15, 19, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_DarkWall[itr], (FLIC_Get_Width(IMG_CMB_DarkWall[itr]) / 2), 19, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_DarkWall[itr], (Get_Picture_Width(IMG_CMB_DarkWall[itr]) / 2), 19, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
     }
     // west
     for(itr = 1; ((itr < 4) && (flag == 0)); itr++)
     {
-        Combat_Grid_Screen_Coordinates(MIN_CGX_CITY, (MIN_CGY_CITY + itr), 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(MIN_CGX_CITY, (MIN_CGY_CITY + itr), 0, 0, &screen_x, &screen_y);
         screen_x += 1;
-        if(itr > 0)
+        if(itr > 0) { screen_y += 1; }
+        if((_wall_rise_type == 2) && (_wall_rise_on == ST_TRUE))
         {
-            screen_y += 1;
-        }
-        if(
-            (_wall_rise_type == 2)
-            &&
-            (_wall_rise_on == ST_TRUE)
-        )
-        {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 17, 18, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 17, 18, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_DarkWall[itr], 17, 18, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_DarkWall[itr], 17, 18, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
             
         }
     }
     // south
     for(itr = 4; ((itr < 7) && (flag == 0)); itr++)
     {
-        Combat_Grid_Screen_Coordinates((2 + itr), MIN_CGY_CITY, 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY((2 + itr), MIN_CGY_CITY, 0, 0, &screen_x, &screen_y);
         screen_x += 1;
-        if(
-            (_wall_rise_type == 2)
-            &&
-            (_wall_rise_on == ST_TRUE)
-        )
+        if((_wall_rise_type == 2) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 17, 17, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 17, 17, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_DarkWall[itr], 17, 17, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_DarkWall[itr], 17, 17, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
     }
     // north
     for(itr = 7; ((itr < 10) && (flag == 1)); itr++)
     {
-        Combat_Grid_Screen_Coordinates((itr - 1), MAX_CGY_CITY, 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY((itr - 1), MAX_CGY_CITY, 0, 0, &screen_x, &screen_y);
         screen_y += 14;
-        if(
-            (_wall_rise_type == 2)
-            &&
-            (_wall_rise_on == ST_TRUE)
-        )
+        if((_wall_rise_type == 2) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 29, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 29, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_DarkWall[itr], 16, 29, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_DarkWall[itr], 16, 29, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
     }
     // east
     for(itr = 10; ((itr < 12) && (flag == 1)); itr++)
     {
-        Combat_Grid_Screen_Coordinates(MAX_CGX_CITY, (itr + 1), 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(MAX_CGX_CITY, (itr + 1), 0, 0, &screen_x, &screen_y);
         screen_y += 14;
-        if(
-            (_wall_rise_type == 2)
-            &&
-            (_wall_rise_on == ST_TRUE)
-        )
+        if((_wall_rise_type == 2) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 29, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 29, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_DarkWall[itr], 16, 29, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_DarkWall[itr], 16, 29, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
     }
     // 
     for(itr = 12; ((itr < 13) && (flag == 1)); itr++)
     {
-        Combat_Grid_Screen_Coordinates(MIN_CGX_CITY, MAX_CGY_CITY, 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(MIN_CGX_CITY, MAX_CGY_CITY, 0, 0, &screen_x, &screen_y);
         screen_y += 14;
-        if(
-            (_wall_rise_type == 2)
-            &&
-            (_wall_rise_on == ST_TRUE)
-        )
+        if((_wall_rise_type == 2) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 30, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 30, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_DarkWall[itr], 16, 30, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_DarkWall[itr], 16, 30, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
     }
     // south-west corner  {8,10}
     for(itr = 13; ((itr < 14) && (flag == 1)); itr++)
     {
-        Combat_Grid_Screen_Coordinates(MAX_CGX_CITY, MIN_CGY_CITY, 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(MAX_CGX_CITY, MIN_CGY_CITY, 0, 0, &screen_x, &screen_y);
         screen_y += 14;
-        if(
-            (_wall_rise_type == 2)
-            &&
-            (_wall_rise_on == ST_TRUE)
-        )
+        if((_wall_rise_type == 2) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 30, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 30, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_DarkWall[itr], 16, 30, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_DarkWall[itr], 16, 30, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
     }
 }
 
 
-// WZD ovr153p10
-void Spawn_Fire_Wall_Entities(int16_t flag)
+// WZD o153p10
+void Add_Fire_Wall_Entities(int16_t flag)
 {
     int16_t screen_y = 0;
     int16_t screen_x = 0;
@@ -21180,139 +16522,108 @@ void Spawn_Fire_Wall_Entities(int16_t flag)
     // north-west corner
     for(itr = 0; ((itr < 1) && (flag == 0)); itr++)
     {
-        Combat_Grid_Screen_Coordinates(MIN_CGX_CITY, (MIN_CGY_CITY + itr), 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(MIN_CGX_CITY, (MIN_CGY_CITY + itr), 0, 0, &screen_x, &screen_y);
         screen_y += 1;
         screen_x += 1;
-        if(
-            (_wall_rise_type == 1)
-            &&
-            (_wall_rise_on == ST_TRUE)
-        )
+        if((_wall_rise_type == 1) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 15, 19, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 15, 19, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_FireWall[itr], (FLIC_Get_Width(IMG_CMB_FireWall[itr]) / 2), 19, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_FireWall[itr], (Get_Picture_Width(IMG_CMB_FireWall[itr]) / 2), 19, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
     }
     // west
     for(itr = 1; ((itr < 4) && (flag == 0)); itr++)
     {
-        Combat_Grid_Screen_Coordinates(MIN_CGX_CITY, (MIN_CGY_CITY + itr), 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(MIN_CGX_CITY, (MIN_CGY_CITY + itr), 0, 0, &screen_x, &screen_y);
         screen_x += 1;
-        if(itr > 0)
+        if(itr > 0) { screen_y += 1; }
+        if((_wall_rise_type == 1) && (_wall_rise_on == ST_TRUE))
         {
-            screen_y += 1;
-        }
-        if(
-            (_wall_rise_type == 1)
-            &&
-            (_wall_rise_on == ST_TRUE)
-        )
-        {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 17, 18, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 17, 18, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_FireWall[itr], 17, 18, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_FireWall[itr], 17, 18, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
     }
     // south
     for(itr = 4; ((itr < 7) && (flag == 0)); itr++)
     {
-        Combat_Grid_Screen_Coordinates((2 + itr), MIN_CGY_CITY, 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY((2 + itr), MIN_CGY_CITY, 0, 0, &screen_x, &screen_y);
         screen_x += 1;
-        if(
-            (_wall_rise_type == 1)
-            &&
-            (_wall_rise_on == ST_TRUE)
-        )
+        if((_wall_rise_type == 1) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 17, 17, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 17, 17, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_FireWall[itr], 17, 17, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_FireWall[itr], 17, 17, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
     }
     // north
     for(itr = 7; ((itr < 10) && (flag == 1)); itr++)
     {
-        Combat_Grid_Screen_Coordinates((itr - 1), MAX_CGY_CITY, 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY((itr - 1), MAX_CGY_CITY, 0, 0, &screen_x, &screen_y);
         screen_y += 14;
-        if(
-            (_wall_rise_type == 1)
-            &&
-            (_wall_rise_on == ST_TRUE)
-        )
+        if((_wall_rise_type == 1) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 29, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 29, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_FireWall[itr], 16, 29, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_FireWall[itr], 16, 29, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
     }
     // east {{8,11},{8,12}}
     for(itr = 10; ((itr < 12) && (flag == 1)); itr++)
     {
-        Combat_Grid_Screen_Coordinates(MAX_CGX_CITY, (1 + itr), 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(MAX_CGX_CITY, (1 + itr), 0, 0, &screen_x, &screen_y);
         screen_y += 14;
-        if(
-            (_wall_rise_type == 1)
-            &&
-            (_wall_rise_on == ST_TRUE)
-        )
+        if((_wall_rise_type == 1) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 29, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 29, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_FireWall[itr], 16, 29, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_FireWall[itr], 16, 29, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
     }
     // south-west corner  {5,13}
     for(itr = 12; ((itr < 13) && (flag == 1)); itr++)
     {
-        Combat_Grid_Screen_Coordinates(MIN_CGX_CITY, MAX_CGY_CITY, 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(MIN_CGX_CITY, MAX_CGY_CITY, 0, 0, &screen_x, &screen_y);
         screen_y += 14;
-        if(
-            (_wall_rise_type == 1)
-            &&
-            (_wall_rise_on == ST_TRUE)
-        )
+        if((_wall_rise_type == 1) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 30, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 30, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_FireWall[itr], 16, 30, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_FireWall[itr], 16, 30, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
     }
     // south-west corner  {8,10}
     for(itr = 13; ((itr < 14) && (flag == 1)); itr++)
     {
-        Combat_Grid_Screen_Coordinates(8, 10, 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(8, 10, 0, 0, &screen_x, &screen_y);
         screen_y += 14;
-        if(
-            (_wall_rise_type == 1)
-            &&
-            (_wall_rise_on == ST_TRUE)
-        )
+        if((_wall_rise_type == 1) && (_wall_rise_on == ST_TRUE))
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 30, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)_wallrise_seg[itr], 16, 30, _wall_rise_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
         else
         {
-            Combat_Grid_Entity_Create(screen_x, screen_y, (int64_t)IMG_CMB_FireWall[itr], 16, 30, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
+            Add_Combat_Entity(screen_x, screen_y, (int64_t)IMG_CMB_FireWall[itr], 16, 30, _combat_magic_wall_anim_frame, cet_NONE, 0, 0, 0, 0, 0, 0);
         }
     }
 }
 
 
-// WZD ovr153p11
-void Spawn_Vortex_Entities(void)
+// WZD o153p11
+void Add_Vortex_Entities(void)
 {
     int16_t move_screen_y = 0;
     int16_t screen_y = 0;
@@ -21323,19 +16634,19 @@ void Spawn_Vortex_Entities(void)
     int16_t vortex_idx = 0;
     for(vortex_idx = 0; vortex_idx < _vortex_count; vortex_idx++)
     {
-        Combat_Grid_Screen_Coordinates(_vortexes[vortex_idx].cgx, _vortexes[vortex_idx].cgy, 0, 0, &screen_x, &screen_y);
-        Combat_Grid_Screen_Coordinates(_vortexes[vortex_idx].move_cgx, _vortexes[vortex_idx].move_cgy, 0, 0, &move_screen_x, &move_screen_y);
+        Get_Combat_Grid_Screen_XY(_vortexes[vortex_idx].cgx, _vortexes[vortex_idx].cgy, 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(_vortexes[vortex_idx].move_cgx, _vortexes[vortex_idx].move_cgy, 0, 0, &move_screen_x, &move_screen_y);
         screen_y += 8;
         move_screen_y += 8;
         draw_x = (screen_x + (((move_screen_x - screen_x) * _vortexes[vortex_idx].stage) / 8));
         draw_y = (screen_y + (((move_screen_y - screen_y) * _vortexes[vortex_idx].stage) / 8));
-        Combat_Grid_Entity_Create(
+        Add_Combat_Entity(
             draw_x,
             draw_y,
             (int64_t)magic_vortex_seg,
             13,
             25,
-            ((_combat_vortex_anim_frame + vortex_idx) % FLIC_Get_FrameCount(magic_vortex_seg)),
+            ((_combat_vortex_anim_frame + vortex_idx) % Get_Animation_Total_Frames(magic_vortex_seg)),
             cet_NONE,
             0,
             0,
@@ -21348,12 +16659,12 @@ void Spawn_Vortex_Entities(void)
 }
 
 
-// WZD ovr153p12
+// WZD o153p12
 /*
-~ Battle_Unit_Figure_Position()
-~ UnitView.C  Unit_Figure_Position()
+~ Get_Combat_Unit_Figure_Position()
+~ UnitView.C  Get_Unit_Figure_Position()
 */
-void Spawn_Figure_Entity(int64_t bufpi, int16_t cgx, int16_t cgy, int16_t target_cgx, int16_t target_cgy, int16_t move_anim_ctr, int16_t current_figure, int16_t figure_count, int16_t controller_idx, int16_t outline_magic_realm, int16_t gibs, int16_t frame_num, int16_t figures_lost, int16_t gibs_bank)
+void Add_Figure_Entity(int64_t bufpi, int16_t cgx, int16_t cgy, int16_t target_cgx, int16_t target_cgy, int16_t move_anim_ctr, int16_t current_figure, int16_t figure_count, int16_t controller_idx, int16_t outline_magic_realm, int16_t gibs, int16_t frame_num, int16_t figures_lost, int16_t gibs_bank)
 {
     int16_t gibs_frame = 0;
     int16_t figure_set_idx = 0;
@@ -21366,14 +16677,14 @@ void Spawn_Figure_Entity(int64_t bufpi, int16_t cgx, int16_t cgy, int16_t target
     int16_t dst_screen_x = 0;
     int16_t src_screen_x = 0;
     int16_t fig_x = 0;
-    Combat_Grid_Screen_Coordinates(cgx, cgy, 0, 0, &src_screen_x, &src_screen_y);
-    Combat_Grid_Screen_Coordinates(target_cgx, target_cgy, 0, 0, &dst_screen_x, &dst_screen_y);
+    Get_Combat_Grid_Screen_XY(cgx, cgy, 0, 0, &src_screen_x, &src_screen_y);
+    Get_Combat_Grid_Screen_XY(target_cgx, target_cgy, 0, 0, &dst_screen_x, &dst_screen_y);
     /*
-        BEGIN:  ~== Unit_Figure_Position()
+        BEGIN:  ~== Get_Unit_Figure_Position()
     */
     BATTLE_UNIT_FIGURE_POSITION
     /*
-        END:  ~== Unit_Figure_Position()
+        END:  ~== Get_Unit_Figure_Position()
     */
     BATTLE_UNIT_FACING_DRECTION
     draw_x = (((((dst_screen_x - src_screen_x) * move_anim_ctr) / MOVE_ANIM_CNT) + src_screen_x) + fig_x);
@@ -21381,40 +16692,23 @@ void Spawn_Figure_Entity(int64_t bufpi, int16_t cgx, int16_t cgy, int16_t target
     /*
         BEGIN:  gibs
     */
-    if(
-        (gibs > 0)
-        &&
-        (current_figure < figures_lost)
-    )
+    if((gibs > 0) && (current_figure < figures_lost))
     {
         if(gibs_bank == 0)
         {
             prev_gibs_frame = m_gibs_frames[current_figure];
             m_gibs_frames[current_figure] += 1;
-            if(m_gibs_frames[current_figure] > 5)
-            {
-                m_gibs_frames[current_figure] = 5;
-            }
+            if(m_gibs_frames[current_figure] > 5) { m_gibs_frames[current_figure] = 5; }
         }
         else
         {
             prev_gibs_frame = m_gibs_frames[(10 + current_figure)];
             m_gibs_frames[(10 + current_figure)] += 1;
-            if(m_gibs_frames[(10 + current_figure)] > 5)
-            {
-                m_gibs_frames[(10 + current_figure)] = 5;
-            }
+            if(m_gibs_frames[(10 + current_figure)] > 5) { m_gibs_frames[(10 + current_figure)] = 5; }
         }
         prev_gibs_frame -= 2;
         gibs_frame = prev_gibs_frame;
-        if(
-            ((figures_lost - 1) == current_figure)
-            &&
-            (gibs_frame == 3)
-        )
-        {
-            gibs_frame = 2;
-        }
+        if(((figures_lost - 1) == current_figure) && (gibs_frame == 3)) { gibs_frame = 2; }
     }
     else
     {
@@ -21424,7 +16718,7 @@ void Spawn_Figure_Entity(int64_t bufpi, int16_t cgx, int16_t cgy, int16_t target
     /*
         END:  gibs
     */
-    Combat_Grid_Entity_Create(
+    Add_Combat_Entity(
         draw_x,
         draw_y,
         bufpi,
@@ -21442,8 +16736,8 @@ void Spawn_Figure_Entity(int64_t bufpi, int16_t cgx, int16_t cgy, int16_t target
 }
 
 
-// WZD ovr153p13
-void Spawn_Curse_Entity(int16_t cgx, int16_t cgy, int16_t target_cgx, int16_t target_cgy, int16_t move_anim_ctr, int16_t combat_curse_entity_idx)
+// WZD o153p13
+void Add_Curse_Entity(int16_t cgx, int16_t cgy, int16_t target_cgx, int16_t target_cgy, int16_t move_anim_ctr, int16_t combat_curse_entity_idx)
 {
     int16_t draw_y = 0;
     int16_t dst_screen_y = 0;
@@ -21451,11 +16745,11 @@ void Spawn_Curse_Entity(int16_t cgx, int16_t cgy, int16_t target_cgx, int16_t ta
     int16_t draw_x = 0;
     int16_t dst_screen_x = 0;
     int16_t screen_x = 0;
-    Combat_Grid_Screen_Coordinates(cgx, cgy, 0, 0, &screen_x, &screen_y);
-    Combat_Grid_Screen_Coordinates(target_cgx, target_cgy, 0, 0, &dst_screen_x, &dst_screen_y);
+    Get_Combat_Grid_Screen_XY(cgx, cgy, 0, 0, &screen_x, &screen_y);
+    Get_Combat_Grid_Screen_XY(target_cgx, target_cgy, 0, 0, &dst_screen_x, &dst_screen_y);
     draw_x = screen_x + ((dst_screen_x - screen_x) * move_anim_ctr) / 8;
     draw_y = screen_y + ((dst_screen_y - screen_y) * move_anim_ctr) / 8;
-    Combat_Grid_Entity_Create(
+    Add_Combat_Entity(
         draw_x,
         draw_y,
         (int64_t)combat_curse_entity_seg[combat_curse_entity_idx],
@@ -21473,8 +16767,8 @@ void Spawn_Curse_Entity(int16_t cgx, int16_t cgy, int16_t target_cgx, int16_t ta
 }
 
 
-// WZD ovr153p14
-void Clear_Combat_Grid_Entities(void)
+// WZD o153p14
+void Clear_Combat_Entities(void)
 {
     int16_t itr = 0;
     combat_grid_entity_count = 0;
@@ -21485,11 +16779,11 @@ void Clear_Combat_Grid_Entities(void)
 }
 
 
-// WZD ovr153p15
+// WZD o153p15
 /*
 ¿ ~ UnitView.C Draw_Unit_Figure() ?
 */
-void Combat_Figure_Compose(int16_t bufpi, int16_t figure_set_idx, int16_t player_idx, int16_t enchantment_magic_realm, int16_t frame_num)
+void Draw_Combat_Figure_To_Bitmap(int16_t bufpi, int16_t figure_set_idx, int16_t player_idx, int16_t enchantment_magic_realm, int16_t frame_num)
 {
     SAMB_ptr * figure_pict_set_seg = 0;
     int16_t offset = 0;
@@ -21498,13 +16792,13 @@ void Combat_Figure_Compose(int16_t bufpi, int16_t figure_set_idx, int16_t player
     FIGUREX_POINTER
     Set_Animation_Frame(figure_pict_set_seg[figure_set_idx], frame_num);
     Draw_Picture_To_Bitmap(figure_pict_set_seg[figure_set_idx], scratch_bitmap_seg);
-    Combat_Figure_Banner_Color(player_idx);
+    Remap_Figure_Banner_Colors(player_idx);
     Draw_Combat_Enchantment_Outline(enchantment_magic_realm);
 }
 
 
-// WZD ovr153p16
-void Spawn_Missile_Entities(void)
+// WZD o153p16
+void Add_Missile_Entities(void)
 {
     int16_t arc_offset_y = 0;
     int16_t missile_screen_y = 0;
@@ -21514,13 +16808,7 @@ void Spawn_Missile_Entities(void)
     {
         missile_screen_x = (_missiles[itr_msl].src_screen_x + (((int32_t)(_missiles[itr_msl].dst_screen_x - _missiles[itr_msl].src_screen_x) * _missiles[itr_msl].travel_percent) / 100));
         missile_screen_y = (_missiles[itr_msl].src_screen_y + (((int32_t)(_missiles[itr_msl].dst_screen_y - _missiles[itr_msl].src_screen_y) * _missiles[itr_msl].travel_percent) / 100));
-        if(
-            (_missiles[itr_msl].type == msl_Arrow)
-            ||
-            (_missiles[itr_msl].type == msl_Rocks)
-            ||
-            (_missiles[itr_msl].type == msl_Sling)
-        )
+        if((_missiles[itr_msl].type == msl_Arrow) || (_missiles[itr_msl].type == msl_Rocks) || (_missiles[itr_msl].type == msl_Sling))
         {
             arc_offset_y = (((_missiles[itr_msl].travel_percent - 50) / 2) / 2);
         }
@@ -21528,11 +16816,8 @@ void Spawn_Missile_Entities(void)
         {
             arc_offset_y = 0;
         }
-        if(arc_offset_y < 0)
-        {
-            arc_offset_y = -(arc_offset_y);
-        }
-        Combat_Grid_Entity_Create(
+        if(arc_offset_y < 0) { arc_offset_y = -(arc_offset_y); }
+        Add_Combat_Entity(
             missile_screen_x,
             (missile_screen_y + arc_offset_y),
             (int64_t)CMB_RangedAtx_GFX[_missiles[itr_msl].type][_missiles[itr_msl].direction],
@@ -21550,18 +16835,18 @@ void Spawn_Missile_Entities(void)
 }
 
 
-// WZD ovr153p17
+// WZD o153p17
 /*
 XREF:
-    Battle_Unit_Compose_Bitmap()
-    Spawn_Missile_Entities()
+    Draw_Combat_Unit_To_Bitmap()
+    Add_Missile_Entities()
 
 !!!!! ALL DIFFERENT !!!!!
-¿ in-line in Combat_Grid_Entities() ?
-~ UnitView.C  Unit_Figure_Position()
+¿ in-line in Set_Combat_Grid_Entities() ?
+~ UnitView.C  Get_Unit_Figure_Position()
 
 */
-void Battle_Unit_Figure_Position(int16_t figure_count, int16_t current_figure, int16_t * figure_x, int16_t * figure_y)
+void Get_Combat_Unit_Figure_Position(int16_t figure_count, int16_t current_figure, int16_t * figure_x, int16_t * figure_y)
 {
     switch(figure_count - 1)
     {
@@ -21736,18 +17021,15 @@ void Battle_Unit_Figure_Position(int16_t figure_count, int16_t current_figure, i
 }
 
 
-// WZD ovr153p18
-void Combat_Grid_Entity_Create(int16_t draw_x, int16_t draw_y, int64_t seg_or_idx, int16_t draw_x_shift, int16_t draw_y_shift, int16_t frame_num, int16_t entity_type, int16_t controller_idx, int16_t niu_figure_set_idx, int16_t outline_magic_realm, int16_t gibs, int16_t niu_14h, int16_t blood_frame)
+// WZD o153p18
+void Add_Combat_Entity(int16_t draw_x, int16_t draw_y, int64_t seg_or_idx, int16_t draw_x_shift, int16_t draw_y_shift, int16_t frame_num, int16_t entity_type, int16_t controller_idx, int16_t niu_figure_set_idx, int16_t outline_magic_realm, int16_t gibs, int16_t niu_14h, int16_t blood_frame)
 {
     int16_t combat_grid_cell_y_offset = 0;
     int16_t combat_grid_cell_x_offset = 0;
     int16_t combat_grid_cell_y = 0;
     int16_t combat_grid_cell_x = 0;
     /* OGBUG  the test is count > MAX_ENTITIES, one too late: a 257th entity (count 256) is accepted, and Set_Entity_Draw_Order() then writes combat_grid_entities_draw_order[256], one byte past the 256-byte table, and stores its index as (uint8_t)256 = 0; the 258th stops the game with "E1" */
-    if(combat_grid_entity_count > MAX_ENTITIES)
-    {
-        Exit_With_Message(str_E1);  /* "E1" */
-    }
+    if(combat_grid_entity_count > MAX_ENTITIES) { Exit_With_Message(str_E1);  /* "E1" */ }
     combat_grid_entities[combat_grid_entity_count].draw_x = draw_x;
     combat_grid_entities[combat_grid_entity_count].draw_y = draw_y;
     combat_grid_entities[combat_grid_entity_count].seg_or_idx = seg_or_idx;
@@ -21761,78 +17043,69 @@ void Combat_Grid_Entity_Create(int16_t draw_x, int16_t draw_y, int64_t seg_or_id
     combat_grid_entities[combat_grid_entity_count].Unused_14h = niu_14h;
     combat_grid_entities[combat_grid_entity_count].Blood_Frame = blood_frame;
     combat_grid_entities[combat_grid_entity_count].gibs = gibs;
-    Screen_To_Combat_Grid_Cell_X_And_Offset(draw_x, draw_y, &combat_grid_cell_x, &combat_grid_cell_x_offset);
-    Screen_To_Combat_Grid_Cell_Y_And_Offset(draw_x, draw_y, &combat_grid_cell_y, &combat_grid_cell_y_offset);
+    Get_Combat_Grid_Cell_X_And_Offset(draw_x, draw_y, &combat_grid_cell_x, &combat_grid_cell_x_offset);
+    Get_Combat_Grid_Cell_Y_And_Offset(draw_x, draw_y, &combat_grid_cell_y, &combat_grid_cell_y_offset);
     combat_grid_entities[combat_grid_entity_count].draw_order_value = (((uint32_t)combat_grid_cell_y * 8000) + ((uint32_t)combat_grid_cell_x * 320) + ((uint32_t)combat_grid_cell_y_offset * 16) + combat_grid_cell_x_offset);
     Set_Entity_Draw_Order();
     combat_grid_entity_count++;
 }
 
 
-// WZD ovr153p19
+// WZD o153p19
 void Set_Entity_Draw_Order(void)
 {
     uint32_t draw_order_value = 0;
     int16_t itr_up = 0;
     int16_t itr_dn = 0;
     int16_t entity_idx = 0;
-    if(combat_grid_entity_count == 0)
-    {
-        return;
-    }
+    if(combat_grid_entity_count == 0) { return; }
     draw_order_value = combat_grid_entities[combat_grid_entity_count].draw_order_value;
     for(itr_up = 0; itr_up < combat_grid_entity_count; itr_up++)
     {
-        if(combat_grid_entities[combat_grid_entities_draw_order[itr_up]].draw_order_value >= draw_order_value)
-        {
-            break;
-        }
+        if(combat_grid_entities[combat_grid_entities_draw_order[itr_up]].draw_order_value >= draw_order_value) { break; }
     }
-    if(itr_up == combat_grid_entity_count)
-    {
-        return;
-    }
+    if(itr_up == combat_grid_entity_count) { return; }
     entity_idx = itr_up;
     for(itr_dn = combat_grid_entity_count; itr_dn >= entity_idx; itr_dn--)  /* OGBUG: OOB one iteration too many */
     {
         // combat_grid_entities_draw_order[itr_dn] = combat_grid_entities_draw_order[(itr_dn - 1)];
-        /* OGBUG  with combat_grid_entity_count == MAX_ENTITIES (the 257th entity, see Combat_Grid_Entity_Create()) the OG writes one byte past the table; at itr_dn == 0 it reads the byte before the table (that slot is overwritten right below, entity_idx == 0) */
+        /* OGBUG  with combat_grid_entity_count == MAX_ENTITIES (the 257th entity, see Add_Combat_Entity()) the OG writes one byte past the table; at itr_dn == 0 it reads the byte before the table (that slot is overwritten right below, entity_idx == 0) */
         /* HACK */  if(itr_dn < MAX_ENTITIES)
         /* HACK */  {
         /* HACK */      combat_grid_entities_draw_order[itr_dn] = ((itr_dn > 0) ? combat_grid_entities_draw_order[(itr_dn - 1)] : 0);
         /* HACK */  }
     }
-    combat_grid_entities_draw_order[entity_idx] = (uint8_t)combat_grid_entity_count;  // combat_grid_entity_count is incremented in Combat_Grid_Entity_Create()
+    combat_grid_entities_draw_order[entity_idx] = (uint8_t)combat_grid_entity_count;  // combat_grid_entity_count is incremented in Add_Combat_Entity()
 }
 
 
-// WZD ovr153p20
-void Claim_EMS_Page_For_Figure_Set(int16_t bufpi)
+// WZD o153p20
+void Reset_Figure_EMM_Block(int16_t bufpi)
 {
     int16_t logical_page = 0;
     int16_t offset = 0;
     logical_page = ((bufpi * 3) / 2);
     FIGUREX_OFFSET
-    EMS_PFBA = (EmmHndl_FIGUREX + (logical_page * SZ_EMM_LOGICAL_PAGE));  /* HACK: OG calls EMM_MapMulti4(logical_page, EmmHndl_FIGUREX) -- deviation D3 */
-    SET_2B_OFS((EMS_PFBA + offset), SAMB_MEMSIG1, _SA_MEMSIG1);
-    SET_2B_OFS((EMS_PFBA + offset), SAMB_MEMSIG2, _SA_MEMSIG2);
-    SET_2B_OFS((EMS_PFBA + offset), SAMB_SIZE, 1591);  // 1591 PR, 25456 B
-    SET_2B_OFS((EMS_PFBA + offset), SAMB_USED, 1);
+    Fast_Map_EMM_Frame(logical_page, EmmHndl_FIGUREX);
+    Far_Poke_Word((EMS_PFBA + offset), SAMB_MEMSIG1, _SA_MEMSIG1);
+    Far_Poke_Word((EMS_PFBA + offset), SAMB_MEMSIG2, _SA_MEMSIG2);
+    Far_Poke_Word((EMS_PFBA + offset), SAMB_SIZE, 1591);
+    Far_Poke_Word((EMS_PFBA + offset), SAMB_USED, 1);
 }
 
 
-// WZD ovr153p21
-void Map_Tile_EMS_Page_As_Sandbox(void)
+// WZD o153p21
+void Reset_Tile_EMM_Block(void)
 {
-    EMS_PFBA = (EmmHndl_TILEXXX + (0 * SZ_EMM_LOGICAL_PAGE));  /* HACK: OG calls EMM_MapMulti4(0, EmmHndl_TILEXXX) -- deviation D3 */
-    SET_2B_OFS(EMS_PFBA, SAMB_MEMSIG1, _SA_MEMSIG1);
-    SET_2B_OFS(EMS_PFBA, SAMB_MEMSIG2, _SA_MEMSIG2);
-    SET_2B_OFS(EMS_PFBA, SAMB_SIZE, 3071);  // 3071 PR, 49136 B
-    SET_2B_OFS(EMS_PFBA, SAMB_USED, 1);
+    Fast_Map_EMM_Frame(0, EmmHndl_TILEXXX);
+    Far_Poke_Word(EMS_PFBA, SAMB_MEMSIG1, _SA_MEMSIG1);
+    Far_Poke_Word(EMS_PFBA, SAMB_MEMSIG2, _SA_MEMSIG2);
+    Far_Poke_Word(EMS_PFBA, SAMB_SIZE, 3071);
+    Far_Poke_Word(EMS_PFBA, SAMB_USED, 1);
 }
 
 
-// WZD ovr153p22
+// WZD o153p22
 void o153p22_empty_function(void)
 {
 // push    bp
@@ -21842,8 +17115,8 @@ void o153p22_empty_function(void)
 }
 
 
-// WZD ovr153p23
-void Combat_Screen_Map_Compose_Figures(void)
+// WZD o153p23
+void Compose_Combat_Figures(void)
 {
     SAMB_ptr temp_gfx_buf_2400b = 0;
     int16_t figure_effect = 0;
@@ -21862,10 +17135,7 @@ void Combat_Screen_Map_Compose_Figures(void)
     temp_gfx_buf_2400b = scratch_bitmap_seg;
     for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
     {
-        if(battle_units[battle_unit_idx].status != bus_Active)
-        {
-            continue;
-        }
+        if(battle_units[battle_unit_idx].status != bus_Active) { continue; }
         bufpi = battle_units[battle_unit_idx].bufpi;
         player_idx = battle_units[battle_unit_idx].controller_idx;
         outline_magic_realm = battle_units[battle_unit_idx].outline_magic_realm;
@@ -21882,14 +17152,8 @@ void Combat_Screen_Map_Compose_Figures(void)
             {
                 if(battle_units[battle_unit_idx].mid_move == ST_TRUE)
                 {
-                    if(battle_units[battle_unit_idx].animate_move_as_idle == ST_TRUE)
-                    {
-                        frame_num = combat_idle_anim_frame;
-                    }
-                    else
-                    {
-                        frame_num = combat_walk_anim_frame;
-                    }
+                    if(battle_units[battle_unit_idx].animate_move_as_idle == ST_TRUE) { frame_num = combat_idle_anim_frame; }
+                    else { frame_num = combat_walk_anim_frame; }
                 }
                 else
                 {
@@ -21898,14 +17162,8 @@ void Combat_Screen_Map_Compose_Figures(void)
             }
             if(battle_units[battle_unit_idx].Melee_Anim != 0)
             {
-                if(battle_units[battle_unit_idx].Melee_Anim == 1)
-                {
-                    frame_num = _combat_unit_attack_anim_frame;
-                }
-                else
-                {
-                    frame_num = _combat_unit_defend_anim_frame;
-                }
+                if(battle_units[battle_unit_idx].Melee_Anim == 1) { frame_num = _combat_unit_attack_anim_frame; }
+                else { frame_num = _combat_unit_defend_anim_frame; }
             }
         }
         /*
@@ -21922,16 +17180,16 @@ void Combat_Screen_Map_Compose_Figures(void)
         Set_Animation_Frame(figure_pict_set_seg[figure_set_idx], frame_num);
         scratch_bitmap_seg = battle_unit_picts_seg[battle_units[battle_unit_idx].bufpi];
         Draw_Picture_To_Bitmap(figure_pict_set_seg[figure_set_idx], scratch_bitmap_seg);
-        Combat_Figure_Banner_Color(player_idx);
+        Remap_Figure_Banner_Colors(player_idx);
         Draw_Combat_Enchantment_Outline(outline_magic_realm);
-        Combat_Figure_Effect(figure_effect);
-        Combat_Figure_Active_Red_Outline(battle_unit_idx);
+        Apply_Figure_Effect(figure_effect);
+        Remap_Active_Figure_Outline(battle_unit_idx);
     }
     scratch_bitmap_seg = temp_gfx_buf_2400b;
 }
 
 
-// WZD ovr153p24
+// WZD o153p24
 void o153p24_empty_function(void)
 {
 // push    bp
@@ -21946,7 +17204,7 @@ void o153p24_empty_function(void)
     WIZARDS.EXE  ovr154
 */
 
-// WZD ovr154p01
+// WZD o154p01
 /**
  * @brief Initialize battlefield state and build the tactical combat map for a world square.
  *
@@ -22000,13 +17258,7 @@ void Build_Battlefield(int16_t wx, int16_t wy, int16_t wp)
     combat_location_type = clt_OpenField;
     for(itr = 0; itr < _cities; itr++)
     {
-        if(
-            (_CITIES[itr].wx == wx)
-            &&
-            (_CITIES[itr].wy == wy)
-            &&
-            (_CITIES[itr].wp == wp)
-        )
+        if((_CITIES[itr].wx == wx) && (_CITIES[itr].wy == wy) && (_CITIES[itr].wp == wp))
         {
             city_population = _CITIES[itr].population;
             if(city_population == 0)
@@ -22034,22 +17286,10 @@ void Build_Battlefield(int16_t wx, int16_t wy, int16_t wp)
                     }
                 }
                 combat_house_style = _race_type_table[_CITIES[itr].race].house_type;
-                if(combat_house_style == rht_Tree)
-                {
-                    combat_house_style = rht_Mound;
-                }
-                else if(combat_house_style == rht_Mound)
-                {
-                    combat_house_style = rht_Tree;
-                }
-                if(_CITIES[itr].enchantments[FLYING_FORTRESS] != 0)
-                {
-                    city_has_flying_fortress = ST_TRUE;
-                }
-                else
-                {
-                    city_has_flying_fortress = ST_FALSE;
-                }
+                if(combat_house_style == rht_Tree) { combat_house_style = rht_Mound; }
+                else if(combat_house_style == rht_Mound) { combat_house_style = rht_Tree; }
+                if(_CITIES[itr].enchantments[FLYING_FORTRESS] != 0) { city_has_flying_fortress = ST_TRUE; }
+                else { city_has_flying_fortress = ST_FALSE; }
                 magic_wall_flags = 0;
                 if(_CITIES[itr].enchantments[WALL_OF_FIRE] != 0)
                 {
@@ -22059,14 +17299,8 @@ void Build_Battlefield(int16_t wx, int16_t wy, int16_t wp)
                 {
                     magic_wall_flags += 2;  // 00000010b
                 }
-                if(_CITIES[itr].bldg_status[CITY_WALLS] >= bs_Replaced)
-                {
-                    city_has_stone_walls = ST_TRUE;
-                }
-                else
-                {
-                    city_has_stone_walls = ST_FALSE;
-                }
+                if(_CITIES[itr].bldg_status[CITY_WALLS] >= bs_Replaced) { city_has_stone_walls = ST_TRUE; }
+                else { city_has_stone_walls = ST_FALSE; }
             }
             enchantments_ptr1 = &_CITIES[itr].enchantments[0];
             enchantments_ptr2 = &battlefield->city_enchantments[0];
@@ -22081,39 +17315,18 @@ void Build_Battlefield(int16_t wx, int16_t wy, int16_t wp)
     battlefield->wp = wp;
     for(itr = 0; itr < NUM_TOWERS; itr++)
     {
-        if(
-            (_TOWERS[itr].wx == wx)
-            &&
-            (_TOWERS[itr].wy == wy)
-        )
-        {
-            combat_location_type = clt_Tower;
-        }
+        if((_TOWERS[itr].wx == wx) && (_TOWERS[itr].wy == wy)) { combat_location_type = clt_Tower; }
     }
     for(itr = 0; itr < NUM_NODES; itr++)
     {
-        if(
-            (_NODES[itr].wx == wx)
-            &&
-            (_NODES[itr].wy == wy)
-            &&
-            (_NODES[itr].wp == wp)
-        )
+        if((_NODES[itr].wx == wx) && (_NODES[itr].wy == wy) && (_NODES[itr].wp == wp))
         {
             combat_location_type = (clt_SorceryNode - _NODES[itr].type);  // {clt_SorceryNode, clt_NatureNode, clt_ChaosNode}
         }
     }
     for(itr = 0; itr < NUM_LAIRS; itr++)
     {
-        if(
-            (_LAIRS[itr].wx == wx)
-            &&
-            (_LAIRS[itr].wy == wy)
-            &&
-            (_LAIRS[itr].wp == wp)
-            &&
-            (_LAIRS[itr].intact == ST_TRUE)
-        )
+        if((_LAIRS[itr].wx == wx) && (_LAIRS[itr].wy == wy) && (_LAIRS[itr].wp == wp) && (_LAIRS[itr].intact == ST_TRUE))
         {
             combat_location_type = (clt_Tower + _LAIRS[itr].type);
         }
@@ -22126,20 +17339,12 @@ void Build_Battlefield(int16_t wx, int16_t wy, int16_t wp)
     {
         neighborhood_river_flags[itr] = 0;
     }
-    /* OGBUG  neighborhood_river_flags[] is zeroed and never set, so Carve_River_Terrain() never carves a river */
+    /* OGBUG  neighborhood_river_flags[] is zeroed and never set, so Generate_Combat_River() never carves a river */
     for(itr_wy = (wy - 1); (wy + 2) > itr_wy; itr_wy++)
     {
         for(itr_wx = (wx - 1); (wx + 2) > itr_wx; itr_wx++)
         {
-            if(
-                (itr_wy >= 0)
-                &&
-                (itr_wy < WORLD_HEIGHT)
-                &&
-                (itr_wx >= 0)
-                &&
-                (itr_wx < WORLD_WIDTH)
-            )
+            if((itr_wy >= 0) && (itr_wy < WORLD_HEIGHT) && (itr_wx >= 0) && (itr_wx < WORLD_WIDTH))
             {
                 if((MAP_SQUARE_FLAG(itr_wx, itr_wy, wp) & MSF_ROAD) != 0)
                 {
@@ -22148,14 +17353,8 @@ void Build_Battlefield(int16_t wx, int16_t wy, int16_t wp)
             }
         }
     }
-    if((MAP_SQUARE_FLAG(wx, wy, wp) & MSF_EROAD) != 0)
-    {
-        roads_enchanted = ST_TRUE;
-    }
-    else
-    {
-        roads_enchanted = ST_FALSE;
-    }
+    if((MAP_SQUARE_FLAG(wx, wy, wp) & MSF_EROAD) != 0) { roads_enchanted = ST_TRUE; }
+    else { roads_enchanted = ST_FALSE; }
     combat_terrain_set = cts_Water;
     if(Square_Is_Forest(wx, wy, wp) == ST_TRUE)
     {
@@ -22175,11 +17374,7 @@ void Build_Battlefield(int16_t wx, int16_t wy, int16_t wp)
         combat_terrain_set = cts_Desert;
         _combat_wall_sprite_bank = 0;
     }
-    else if(
-        (Square_Is_Swamp(wx, wy, wp) == ST_TRUE)
-        ||
-        (Square_Is_Grasslands(wx, wy, wp) == ST_TRUE)
-    )
+    else if((Square_Is_Swamp(wx, wy, wp) == ST_TRUE) || (Square_Is_Grasslands(wx, wy, wp) == ST_TRUE))
     {
         combat_terrain_set = cts_Plains;
     }
@@ -22195,16 +17390,11 @@ void Build_Battlefield(int16_t wx, int16_t wy, int16_t wp)
     {
         combat_terrain_set = cts_Water;
     }
+    /* CLAUDE */  /* OGBUG: redundant -- per the WTF below: Square_Is_Forest() already returns TRUE for tt_NatureNode on an explored square */
     /* WTF - vestigial: faithful, executed, and without effect - should already be caught in Square_Is_Forest(), except for its weird SQUARE_EXPLORED check. So, this weirdly catches unexplored nature nodes. But, the map square can not be unexplored here. */
     /* OGBUG  _combat_wall_sprite_bank is only set for mountains / desert (0) and Myrror (1); otherwise it keeps the previous battle's value */
-    if(combat_location_type == clt_NatureNode)
-    {
-        combat_terrain_set = cts_Forest;
-    }
-    if(wp == MYRROR_PLANE)
-    {
-        _combat_wall_sprite_bank = 1;
-    }
+    if(combat_location_type == clt_NatureNode) { combat_terrain_set = cts_Forest; }
+    if(wp == MYRROR_PLANE) { _combat_wall_sprite_bank = 1; }
     random_seed = Get_Random_Seed();
     Set_Random_Seed( (((int32_t)wx * wy * (wp + 5)) + 10039) );  /* OGBUG: the (wp + 5) is pointless */
     Load_Combat_Terrain_Pictures(combat_terrain_set, wp);
@@ -22227,11 +17417,11 @@ void Build_Battlefield(int16_t wx, int16_t wy, int16_t wp)
     }
     _vortex_count = 0;
     Set_Random_Seed(random_seed);
-    Combat_Compose_Background();  // ... |-> Copy_Off_To_Back();
+    Draw_Combat_Background();  // ... |-> Copy_Off_To_Back();
 }
 
 
-// WZD ovr154p02
+// WZD o154p02
 /*
 magic_walls
     two-bit mask, and the consumer proves it — Combat.c:22490 and 22503 bit-test it rather than comparing values:
@@ -22305,11 +17495,7 @@ void Generate_Combat_Map(
                     for(i = 0; i <= 3; i++)
                     {
                         /* Logic to exclude corners if city walls exist */
-                        if(
-                            ((i == 0 && j == 0) || (i == 3 && j == 0) || (i == 0 && j == 3) || (i == 3 && j == 3))
-                            &&
-                            (city_walls != ST_FALSE)
-                        )
+                        if(((i == 0 && j == 0) || (i == 3 && j == 0) || (i == 0 && j == 3) || (i == 3 && j == 3)) && (city_walls != ST_FALSE))
                         {
                             continue;
                         }
@@ -22333,50 +17519,14 @@ void Generate_Combat_Map(
                     reject_house_location = ST_FALSE;
                     if(city_walls == ST_TRUE)
                     {
-                        // if((random_cax == 0 && random_cay == 0) || (random_cax == 0 && random_cay == 3) || (random_cax == 3 && random_cay == 0) || (random_cax == 3 && random_cay == 3))
-                        // {
-                        //     reject_house_location = ST_TRUE;
-                        // }
-                        /* CLAUDE */  /* REBUG */  /* asm 184-206: four separate cmp / jnz pairs, each with its own mov [bp+Not_Valid], e_ST_TRUE */
-                        if(
-                            (random_cax == 0)
-                            &&
-                            (random_cay == 0)
-                        )
-                        {
-                            reject_house_location = ST_TRUE;
-                        }
-                        if(
-                            (random_cax == 0)
-                            &&
-                            (random_cay == 3)
-                        )
-                        {
-                            reject_house_location = ST_TRUE;
-                        }
-                        if(
-                            (random_cax == 3)
-                            &&
-                            (random_cay == 0)
-                        )
-                        {
-                            reject_house_location = ST_TRUE;
-                        }
-                        if(
-                            (random_cax == 3)
-                            &&
-                            (random_cay == 3)
-                        )
-                        {
-                            reject_house_location = ST_TRUE;
-                        }
+                        if((random_cax == 0) && (random_cay == 0)) { reject_house_location = ST_TRUE; }
+                        if((random_cax == 0) && (random_cay == 3)) { reject_house_location = ST_TRUE; }
+                        if((random_cax == 3) && (random_cay == 0)) { reject_house_location = ST_TRUE; }
+                        if((random_cax == 3) && (random_cay == 3)) { reject_house_location = ST_TRUE; }
                     }
                     for(house_ctr = 0; house_ctr < battlefield->house_cnt; house_ctr++)
                     {
-                        if(battlefield->house_cgxs[house_ctr] == i && battlefield->house_cgys[house_ctr] == j)
-                        {
-                            reject_house_location = ST_TRUE;
-                        }
+                        if(battlefield->house_cgxs[house_ctr] == i && battlefield->house_cgys[house_ctr] == j) { reject_house_location = ST_TRUE; }
                     }
                     if(reject_house_location == ST_FALSE)
                     {
@@ -22415,11 +17565,7 @@ void Generate_Combat_Map(
                     for(i = 0; i <= 3; i++)
                     {
                         /* Logic to exclude corners if city walls exist */
-                        if(
-                            ((i == 0 && j == 0) || (i == 3 && j == 0) || (i == 0 && j == 3) || (i == 3 && j == 3))
-                            &&
-                            (city_walls != ST_FALSE)
-                        )
+                        if(((i == 0 && j == 0) || (i == 3 && j == 0) || (i == 0 && j == 3) || (i == 3 && j == 3)) && (city_walls != ST_FALSE))
                         {
                             continue;
                         }
@@ -22448,50 +17594,14 @@ void Generate_Combat_Map(
                     if(random_cax == 1 && random_cay == 1) reject_house_location = ST_TRUE;
                     if(city_walls == ST_TRUE)
                     {
-                        // if((random_cax == 0 && random_cay == 0) || (random_cax == 0 && random_cay == 3) || (random_cax == 3 && random_cay == 0) || (random_cax == 3 && random_cay == 3))
-                        // {
-                        //     reject_house_location = ST_TRUE;
-                        // }
-                        /* CLAUDE */  /* REBUG */  /* asm 434-456: four separate cmp / jnz pairs, each with its own mov [bp+Not_Valid] */
-                        if(
-                            (random_cax == 0)
-                            &&
-                            (random_cay == 0)
-                        )
-                        {
-                            reject_house_location = ST_TRUE;
-                        }
-                        if(
-                            (random_cax == 0)
-                            &&
-                            (random_cay == 3)
-                        )
-                        {
-                            reject_house_location = ST_TRUE;
-                        }
-                        if(
-                            (random_cax == 3)
-                            &&
-                            (random_cay == 0)
-                        )
-                        {
-                            reject_house_location = ST_TRUE;
-                        }
-                        if(
-                            (random_cax == 3)
-                            &&
-                            (random_cay == 3)
-                        )
-                        {
-                            reject_house_location = ST_TRUE;
-                        }
+                        if((random_cax == 0) && (random_cay == 0)) { reject_house_location = ST_TRUE; }
+                        if((random_cax == 0) && (random_cay == 3)) { reject_house_location = ST_TRUE; }
+                        if((random_cax == 3) && (random_cay == 0)) { reject_house_location = ST_TRUE; }
+                        if((random_cax == 3) && (random_cay == 3)) { reject_house_location = ST_TRUE; }
                     }
                     for(house_ctr = 0; house_ctr < battlefield->house_cnt; house_ctr++)
                     {
-                        if(battlefield->house_cgxs[house_ctr] == i && battlefield->house_cgys[house_ctr] == j)
-                        {
-                            reject_house_location = ST_TRUE;
-                        }
+                        if(battlefield->house_cgxs[house_ctr] == i && battlefield->house_cgys[house_ctr] == j) { reject_house_location = ST_TRUE; }
                     }
                     if(reject_house_location == ST_FALSE)
                     {
@@ -22571,22 +17681,10 @@ void Generate_Combat_Map(
             battlefield->muds[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] = ST_FALSE;
         }
     }
-    if((magic_walls & 1) != 0)
-    {
-        battlefield->wall_of_fire = ST_TRUE;
-    }
-    else
-    {
-        battlefield->wall_of_fire = ST_FALSE;
-    }
-    if((magic_walls & 2) != 0)
-    {
-        battlefield->wall_of_darkness = ST_TRUE;
-    }
-    else
-    {
-        battlefield->wall_of_darkness = ST_FALSE;
-    }
+    if((magic_walls & 1) != 0) { battlefield->wall_of_fire = ST_TRUE; }
+    else { battlefield->wall_of_fire = ST_FALSE; }
+    if((magic_walls & 2) != 0) { battlefield->wall_of_darkness = ST_TRUE; }
+    else { battlefield->wall_of_darkness = ST_FALSE; }
     CMB_Enchanted_Roads = enchanted_roads_flag;
     for(itr_cgy = 0; itr_cgy < COMBAT_GRID_HEIGHT; itr_cgy++)
     {
@@ -22634,9 +17732,9 @@ void Generate_Combat_Map(
         // Scatter_Terrain_Patches(ctg_Dirt, dirt_patch_count, 4, 0);
         // if(combat_terrain_set == cts_Plains)
         // {
-            // Carve_River_Terrain(rivers_array);
+            // Generate_Combat_River(rivers_array);
         // }
-        // Build_Road_Network(location_type, roads_array);
+        // Generate_Combat_Roads(location_type, roads_array);
         // Remove_Rough_Terrain(location_type);
         // Merge_Dirt_Patches();
     // }
@@ -22650,58 +17748,12 @@ void Generate_Combat_Map(
             // }
         // }
         // /*
-// Build_Road_Network() only runs on non-water maps, so we set battlefield->roads manually.
+// Generate_Combat_Roads() only runs on non-water maps, so we set battlefield->roads manually.
 // 0x80 is the island's walkable deck
 // 0x81 is marked but deliberately excluded — the cmp di, 10000001b carve-out means that cell gets no land movement and keeps the ocean's costs. 
 // Geometrically it's always the single cell immediately right of the block's bottom row: (8,13) for defender-only, (19,12) for attacker-only, (12,13) for both. 
 // A 3×3 walkable deck plus one non-walkable cell hanging off the bottom-right corner reads as the island sprite's edge — the bit of artwork that overhangs the deck and must not be stood on.
 // Set_Movement_Cost_Maps() skips cells set to 0x81
-        // */
-        // if(defender_floating_island_flag == ST_TRUE)
-        // {
-            // battlefield->roads[((12 * COMBAT_GRID_WIDTH) + (MIN_CGX_CITY + 0))] = 0x80;
-            // battlefield->roads[((12 * COMBAT_GRID_WIDTH) + (MIN_CGX_CITY + 1))] = 0x80;
-            // battlefield->roads[((12 * COMBAT_GRID_WIDTH) + (MIN_CGX_CITY + 2))] = 0x80;
-            // battlefield->roads[((11 * COMBAT_GRID_WIDTH) + (MIN_CGX_CITY + 0))] = 0x80;
-            // battlefield->roads[((11 * COMBAT_GRID_WIDTH) + (MIN_CGX_CITY + 1))] = 0x80;
-            // battlefield->roads[((11 * COMBAT_GRID_WIDTH) + (MIN_CGX_CITY + 2))] = 0x80;
-            // battlefield->roads[((13 * COMBAT_GRID_WIDTH) + (MIN_CGX_CITY + 0))] = 0x80;
-            // battlefield->roads[((13 * COMBAT_GRID_WIDTH) + (MIN_CGX_CITY + 1))] = 0x80;
-            // battlefield->roads[((13 * COMBAT_GRID_WIDTH) + (MIN_CGX_CITY + 2))] = 0x80;
-            // battlefield->roads[((13 * COMBAT_GRID_WIDTH) + (MIN_CGX_CITY + 3))] = 0x81;  /* special exclusion for Set_Movement_Cost_Maps() */
-        // }
-        // if(attacker_floating_island_flag == ST_TRUE)
-        // {
-            // if(defender_floating_island_flag == ST_TRUE)
-            // {
-            // battlefield->roads[((12 * COMBAT_GRID_WIDTH) +  8)] = 0x80;
-            // battlefield->roads[((12 * COMBAT_GRID_WIDTH) +  9)] = 0x80;
-            // battlefield->roads[((12 * COMBAT_GRID_WIDTH) + 10)] = 0x80;
-            // battlefield->roads[((12 * COMBAT_GRID_WIDTH) + 11)] = 0x80;
-            // battlefield->roads[((11 * COMBAT_GRID_WIDTH) +  9)] = 0x80;
-            // battlefield->roads[((11 * COMBAT_GRID_WIDTH) + 10)] = 0x80;
-            // battlefield->roads[((11 * COMBAT_GRID_WIDTH) + 11)] = 0x80;
-            // battlefield->roads[((13 * COMBAT_GRID_WIDTH) +  9)] = 0x80;
-            // battlefield->roads[((13 * COMBAT_GRID_WIDTH) + 10)] = 0x80;
-            // battlefield->roads[((13 * COMBAT_GRID_WIDTH) + 11)] = 0x80;
-            // battlefield->roads[((13 * COMBAT_GRID_WIDTH) + 12)] = 0x81;  /* special exclusion for Set_Movement_Cost_Maps() */
-            // }
-            // else
-            // {
-            // battlefield->roads[((11 * COMBAT_GRID_WIDTH) + 16)] = 0x80;
-            // battlefield->roads[((11 * COMBAT_GRID_WIDTH) + 17)] = 0x80;
-            // battlefield->roads[((11 * COMBAT_GRID_WIDTH) + 18)] = 0x80;
-            // battlefield->roads[((10 * COMBAT_GRID_WIDTH) + 16)] = 0x80;
-            // battlefield->roads[((10 * COMBAT_GRID_WIDTH) + 17)] = 0x80;
-            // battlefield->roads[((10 * COMBAT_GRID_WIDTH) + 18)] = 0x80;
-            // battlefield->roads[((12 * COMBAT_GRID_WIDTH) + 16)] = 0x80;
-            // battlefield->roads[((12 * COMBAT_GRID_WIDTH) + 17)] = 0x80;
-            // battlefield->roads[((12 * COMBAT_GRID_WIDTH) + 18)] = 0x80;
-            // battlefield->roads[((12 * COMBAT_GRID_WIDTH) + 19)] = 0x81;  /* special exclusion for Set_Movement_Cost_Maps() */
-            // }
-        // }
-    // }
-    /* CLAUDE */  /* REBUG */  /* asm: cmp [bp+cts], cts_Water / jz loc_E04B0 / jmp loc_E0629 - the water branch comes first (loc_E04B0), the land branch is the else (loc_E0629) */
     if(combat_terrain_set == cts_Water)
     {
         for(itr_cgy = 0; itr_cgy < COMBAT_GRID_HEIGHT; itr_cgy++)
@@ -22712,7 +17764,7 @@ void Generate_Combat_Map(
             }
         }
         /*
-Build_Road_Network() only runs on non-water maps, so we set battlefield->roads manually.
+Generate_Combat_Roads() only runs on non-water maps, so we set battlefield->roads manually.
 0x80 is the island's walkable deck
 0x81 is marked but deliberately excluded — the cmp di, 10000001b carve-out means that cell gets no land movement and keeps the ocean's costs.
 Geometrically it's always the single cell immediately right of the block's bottom row: (8,13) for defender-only, (19,12) for attacker-only, (12,13) for both.
@@ -22774,43 +17826,20 @@ Set_Movement_Cost_Maps() skips cells set to 0x81
         }
         rough_patch_count = 0;
         dirt_patch_count = 8;
-        if(combat_terrain_set == cts_Plains)
-        {
-            rough_patch_count = 5;
-        }
-        if(combat_terrain_set == cts_Hills)
-        {
-            rough_patch_count = 20;
-        }
-        if(combat_terrain_set == cts_Desert)
-        {
-            rough_patch_count = 10;
-        }
-        if(combat_terrain_set == cts_Mountains)
-        {
-            rough_patch_count = 30;
-        }
-        if(combat_terrain_set == cts_Tundra)
-        {
-            rough_patch_count = 10;
-        }
-        if(combat_terrain_set == cts_Forest)
-        {
-            rough_patch_count = 5;
-        }
+        if(combat_terrain_set == cts_Plains) { rough_patch_count = 5; }
+        if(combat_terrain_set == cts_Hills) { rough_patch_count = 20; }
+        if(combat_terrain_set == cts_Desert) { rough_patch_count = 10; }
+        if(combat_terrain_set == cts_Mountains) { rough_patch_count = 30; }
+        if(combat_terrain_set == cts_Tundra) { rough_patch_count = 10; }
+        if(combat_terrain_set == cts_Forest) { rough_patch_count = 5; }
         Scatter_Terrain_Patches(CTG_Rough, rough_patch_count, 8, 3);
         Scatter_Terrain_Patches(ctg_Dirt, dirt_patch_count, 4, 0);
-        if(combat_terrain_set == cts_Plains)
-        {
-            Carve_River_Terrain(rivers_array);
-        }
-        Build_Road_Network(location_type, roads_array);
+        if(combat_terrain_set == cts_Plains) { Generate_Combat_River(rivers_array); }
+        Generate_Combat_Roads(location_type, roads_array);
         Remove_Rough_Terrain(location_type);
         Merge_Dirt_Patches();
     }
-    // Set_Terrain_Tile_Types();  /* OGBUG: calls as `Set_Terrain_Tile_Types(combat_terrain_set)` */
-    /* CLAUDE */  /* REBUG */  /* asm: push [bp+cts] / call near ptr Set_Terrain_Tile_Types / pop cx - the call passes the terrain set, which the callee never reads */
-    Set_Terrain_Tile_Types(combat_terrain_set);
+    Set_Combat_Terrain_Tiles(combat_terrain_set);  /* OGBUG: calls as `Set_Combat_Terrain_Tiles(combat_terrain_set)`, but the parameter is unused */
     Set_Movement_Cost_Maps(location_type, city_walls);
     if(combat_terrain_set == cts_Water)
     {
@@ -22821,14 +17850,14 @@ Set_Movement_Cost_Maps() skips cells set to 0x81
     {
         battlefield->tree_count = 0;
         battlefield->rock_count = 0;
-        Scatter_Tree_Scenery(combat_terrain_set, location_type);
-        Scatter_Rock_Scenery(combat_terrain_set, location_type);
+        Generate_Combat_Trees(combat_terrain_set, location_type);
+        Generate_Combat_Rocks(combat_terrain_set, location_type);
     }
 }
 
 
-// WZD ovr154p03
-void Scatter_Tree_Scenery(int16_t combat_terrain_set, int16_t combat_location_type)
+// WZD o154p03
+void Generate_Combat_Trees(int16_t combat_terrain_set, int16_t combat_location_type)
 {
     int16_t patch_size = 0;
     int16_t tries = 0;
@@ -22845,65 +17874,29 @@ void Scatter_Tree_Scenery(int16_t combat_terrain_set, int16_t combat_location_ty
     int16_t tree_count = 0;
     int16_t trck_cgx = 0;
     int16_t trck_cgy = 0;
-    if(combat_terrain_set == cts_Plains || combat_terrain_set == cts_Hills)
-    {
-        tree_count = Random(20);
-    }
-    else if(combat_terrain_set == cts_Desert)
-    {
-        tree_count = Random(10);
-    }
-    else if(combat_terrain_set == cts_Mountains)
-    {
-        tree_count = Random(40);
-    }
-    else if(combat_terrain_set == cts_Tundra)
-    {
-        tree_count = Random(20);
-    }
-    else
-    {
-        tree_count = (30 + Random(30));
-    }
+    if(combat_terrain_set == cts_Plains || combat_terrain_set == cts_Hills) { tree_count = Random(20); }
+    else if(combat_terrain_set == cts_Desert) { tree_count = Random(10); }
+    else if(combat_terrain_set == cts_Mountains) { tree_count = Random(40); }
+    else if(combat_terrain_set == cts_Tundra) { tree_count = Random(20); }
+    else { tree_count = (30 + Random(30)); }
     battlefield->tree_count = 0;
-    if(tree_count == 0)
-    {
-        return;
-    }
+    if(tree_count == 0) { return; }
     patch_count = (tree_count / 10) + Random(4);
-    if(tree_count < patch_count)
-    {
-        return;
-    }
+    if(tree_count < patch_count) { return; }
     patch_size = tree_count / patch_count;
-    if(patch_size < 1)
-    {
-        patch_size = 1;
-    }
+    if(patch_size < 1) { patch_size = 1; }
     tries = 0;
     itr_patches = 0;
     while(itr_patches < patch_count)
     {
         for(;;)
         {
-            if(tries > 500)
-            {
-                return;
-            }
+            if(tries > 500) { return; }
             patch_cgx = (Random(COMBAT_GRID_WIDTH) - 1);
             patch_cgy = (Random(COMBAT_GRID_HEIGHT) - 1);
-            if(battlefield->roads[((patch_cgy * COMBAT_GRID_WIDTH) + patch_cgx)] != 0)
-            {
-                continue;
-            }
-            if(battlefield->terrain_group[((patch_cgy * COMBAT_GRID_WIDTH) + patch_cgx)] != 0)
-            {
-                continue;
-            }
-            if(battlefield->terrain_type[((patch_cgy * COMBAT_GRID_WIDTH) + patch_cgx)] == INF)
-            {
-                continue;
-            }
+            if(battlefield->roads[((patch_cgy * COMBAT_GRID_WIDTH) + patch_cgx)] != 0) { continue; }
+            if(battlefield->terrain_group[((patch_cgy * COMBAT_GRID_WIDTH) + patch_cgx)] != 0) { continue; }
+            if(battlefield->terrain_type[((patch_cgy * COMBAT_GRID_WIDTH) + patch_cgx)] == INF) { continue; }
             break;
         }
         trees_placed = 0;
@@ -22915,22 +17908,10 @@ void Scatter_Tree_Scenery(int16_t combat_terrain_set, int16_t combat_location_ty
             cgy_subcell_offset = Random(6);
             illegal_square = ST_FALSE;
             /* OGBUG  the bounds tests check the patch centre (patch_cgx, patch_cgy), not the placed square (trck_cgx, trck_cgy), which can be up to 3 squares off the grid: the roads / terrain_group / terrain_type reads below then index outside the 21 x 22 grid, and an accepted square raises MoveCost_Ground / MoveCost_Ground2 outside it (those writes stay inside the battlefield structure, as in the OG) */
-            if(patch_cgx < 0)
-            {
-                illegal_square = ST_TRUE;
-            }
-            if(patch_cgy < 0)
-            {
-                illegal_square = ST_TRUE;
-            }
-            if(patch_cgx >= COMBAT_GRID_WIDTH)
-            {
-                illegal_square = ST_TRUE;
-            }
-            if(patch_cgy >= COMBAT_GRID_HEIGHT)
-            {
-                illegal_square = ST_TRUE;
-            }
+            if(patch_cgx < 0) { illegal_square = ST_TRUE; }
+            if(patch_cgy < 0) { illegal_square = ST_TRUE; }
+            if(patch_cgx >= COMBAT_GRID_WIDTH) { illegal_square = ST_TRUE; }
+            if(patch_cgy >= COMBAT_GRID_HEIGHT) { illegal_square = ST_TRUE; }
             if(combat_location_type != clt_OpenField && combat_location_type != clt_Tower)
             {
                 if(trck_cgy >= (MIN_CGY_CITY + 1) && trck_cgy <= MAX_CGY_CITY && trck_cgx >= MIN_CGX_CITY && trck_cgx <= (MAX_CGX_CITY - 1))
@@ -22938,24 +17919,14 @@ void Scatter_Tree_Scenery(int16_t combat_terrain_set, int16_t combat_location_ty
                     illegal_square = ST_TRUE;
                 }
             }
-            if(battlefield->roads[((trck_cgy * COMBAT_GRID_WIDTH) + trck_cgx)] != 0)
-            {
-                illegal_square = ST_TRUE;
-            }
-            if(battlefield->terrain_group[((trck_cgy * COMBAT_GRID_WIDTH) + trck_cgx)] != ctg_Grass)
-            {
-                illegal_square = ST_TRUE;
-            }
+            if(battlefield->roads[((trck_cgy * COMBAT_GRID_WIDTH) + trck_cgx)] != 0) { illegal_square = ST_TRUE; }
+            if(battlefield->terrain_group[((trck_cgy * COMBAT_GRID_WIDTH) + trck_cgx)] != ctg_Grass) { illegal_square = ST_TRUE; }
             // if(battlefield->terrain_type[((trck_cgy * COMBAT_GRID_WIDTH) + trck_cgx)] == INF)
             /* HACK */  if(((((trck_cgy * COMBAT_GRID_WIDTH) + trck_cgx) < 0) ? Stack_Garbage() : battlefield->terrain_type[((trck_cgy * COMBAT_GRID_WIDTH) + trck_cgx)]) == INF)  /* OGBUG  terrain_type[] is the first battlefield field: a negative index reads before the battlefield block in the OG */
             {
                 illegal_square = ST_TRUE;
             }
-            if(
-                battlefield->center_square_structure != CS_None
-                &&
-                battlefield->center_square_structure != CS_NatureNode
-            )
+            if(battlefield->center_square_structure != CS_None && battlefield->center_square_structure != CS_NatureNode)
             {
                 if(
                     trck_cgx >= MIN_CGX_CITY
@@ -22969,11 +17940,7 @@ void Scatter_Tree_Scenery(int16_t combat_terrain_set, int16_t combat_location_ty
                     illegal_square = ST_TRUE;
                 }
             }
-            if(
-                battlefield->center_square_structure == CS_City
-                ||
-                battlefield->center_square_structure == CS_Fortress
-            )
+            if(battlefield->center_square_structure == CS_City || battlefield->center_square_structure == CS_Fortress)
             {
                 if(
                     (trck_cgx == MAX_CGX_CITY && trck_cgy == MIN_CGY_CITY) ||
@@ -22989,7 +17956,7 @@ void Scatter_Tree_Scenery(int16_t combat_terrain_set, int16_t combat_location_ty
                     illegal_square = ST_TRUE;
                 }
             }
-            Combat_Grid_Screen_Coordinates(trck_cgx, trck_cgy, cgx_subcell_offset, cgy_subcell_offset, &tree_sx, &tree_sy);
+            Get_Combat_Grid_Screen_XY(trck_cgx, trck_cgy, cgx_subcell_offset, cgy_subcell_offset, &tree_sx, &tree_sy);
             if(
                 illegal_square == ST_FALSE
                 &&
@@ -23017,10 +17984,7 @@ void Scatter_Tree_Scenery(int16_t combat_terrain_set, int16_t combat_location_ty
             else
             {
                 tries++;
-                if(tries < 500)
-                {
-                    trees_placed--;
-                }
+                if(tries < 500) { trees_placed--; }
             }
             trees_placed++;
         }
@@ -23029,8 +17993,8 @@ void Scatter_Tree_Scenery(int16_t combat_terrain_set, int16_t combat_location_ty
 }
 
 
-// WZD ovr154p04
-void Scatter_Rock_Scenery(int16_t combat_terrain_set, int16_t combat_location_type)
+// WZD o154p04
+void Generate_Combat_Rocks(int16_t combat_terrain_set, int16_t combat_location_type)
 {
     int16_t rock_sy = 0;
     int16_t rock_sx = 0;
@@ -23041,26 +18005,11 @@ void Scatter_Rock_Scenery(int16_t combat_terrain_set, int16_t combat_location_ty
     int16_t rock_count = 0;
     int16_t trck_cgx = 0;
     int16_t trck_cgy = 0;
-    if(combat_terrain_set == cts_Plains || combat_terrain_set == cts_Hills)
-    {
-        rock_count = Random(5) - 1;
-    }
-    else if(combat_terrain_set == cts_Desert)
-    {
-        rock_count = Random(8) - 1;
-    }
-    else if(combat_terrain_set == cts_Mountains)
-    {
-        rock_count = Random(12);
-    }
-    else if(combat_terrain_set == cts_Tundra)
-    {
-        rock_count = Random(12) + 4;
-    }
-    else
-    {
-        rock_count = Random(8);
-    }
+    if(combat_terrain_set == cts_Plains || combat_terrain_set == cts_Hills) { rock_count = Random(5) - 1; }
+    else if(combat_terrain_set == cts_Desert) { rock_count = Random(8) - 1; }
+    else if(combat_terrain_set == cts_Mountains) { rock_count = Random(12); }
+    else if(combat_terrain_set == cts_Tundra) { rock_count = Random(12) + 4; }
+    else { rock_count = Random(8); }
     battlefield->rock_count = 0;
     rocks_placed = 0;
     while(rocks_placed < rock_count)
@@ -23077,18 +18026,9 @@ void Scatter_Rock_Scenery(int16_t combat_terrain_set, int16_t combat_location_ty
                 illegal_square = ST_TRUE;
             }
         }
-        if(battlefield->roads[trck_cgy * COMBAT_GRID_WIDTH + trck_cgx] != 0)
-        {
-            illegal_square = ST_TRUE;
-        }
-        if(battlefield->terrain_group[trck_cgy * COMBAT_GRID_WIDTH + trck_cgx] != ctg_Grass)
-        {
-            illegal_square = ST_TRUE;
-        }
-        if(battlefield->terrain_type[(trck_cgy * COMBAT_GRID_WIDTH) + trck_cgx] == INF)
-        {
-            illegal_square = ST_TRUE;
-        }
+        if(battlefield->roads[trck_cgy * COMBAT_GRID_WIDTH + trck_cgx] != 0) { illegal_square = ST_TRUE; }
+        if(battlefield->terrain_group[trck_cgy * COMBAT_GRID_WIDTH + trck_cgx] != ctg_Grass) { illegal_square = ST_TRUE; }
+        if(battlefield->terrain_type[(trck_cgy * COMBAT_GRID_WIDTH) + trck_cgx] == INF) { illegal_square = ST_TRUE; }
         if(battlefield->center_square_structure != CS_None && battlefield->center_square_structure != CS_NatureNode)
         {
             if(trck_cgx >= MIN_CGX_CITY && trck_cgx <= (MAX_CGX_CITY - 1) && trck_cgy >= MIN_CGY_CITY && trck_cgy <= (MAX_CGY_CITY - 1))
@@ -23115,18 +18055,8 @@ void Scatter_Rock_Scenery(int16_t combat_terrain_set, int16_t combat_location_ty
         {
             illegal_square = ST_TRUE;
         }
-        Combat_Grid_Screen_Coordinates(trck_cgx, trck_cgy, cgx_subcell_offset, cgy_subcell_offset, &rock_sx, &rock_sy);
-        if(
-            illegal_square == ST_FALSE
-            &&
-            rock_sx > SCREEN_XMIN
-            &&
-            rock_sx < SCREEN_WIDTH
-            &&
-            rock_sy > SCREEN_YMIN
-            &&
-            rock_sy < (SCREEN_HEIGHT - 20)
-        )
+        Get_Combat_Grid_Screen_XY(trck_cgx, trck_cgy, cgx_subcell_offset, cgy_subcell_offset, &rock_sx, &rock_sy);
+        if(illegal_square == ST_FALSE && rock_sx > SCREEN_XMIN && rock_sx < SCREEN_WIDTH && rock_sy > SCREEN_YMIN && rock_sy < (SCREEN_HEIGHT - 20))
         {
             battlefield->rock_sx_array[battlefield->rock_count] = rock_sx - 5;
             battlefield->rock_sy_array[battlefield->rock_count] = rock_sy;
@@ -23150,8 +18080,8 @@ void Scatter_Rock_Scenery(int16_t combat_terrain_set, int16_t combat_location_ty
 }
 
 
-// WZD ovr154p05
-void Build_Road_Network(int16_t location_type, int16_t * roads_array)
+// WZD o154p05
+void Generate_Combat_Roads(int16_t location_type, int16_t * roads_array)
 {
     int16_t ctg_3 = 0;  /* SE / DR */
     int16_t ctg_2 = 0;  /* S  / D  */
@@ -23208,14 +18138,8 @@ void Build_Road_Network(int16_t location_type, int16_t * roads_array)
                 {
                     do
                     {
-                        if(Random(4) == 1)
-                        {
-                            step_direction = Random(4) - 1;
-                        }
-                        else
-                        {
-                            step_direction = 3;
-                        }
+                        if(Random(4) == 1) { step_direction = Random(4) - 1; }
+                        else { step_direction = 3; }
                     } while(step_direction == 1);
                     steps_on_heading = 1;
                 }
@@ -23255,19 +18179,10 @@ void Build_Road_Network(int16_t location_type, int16_t * roads_array)
                 {
                     do
                     {
-                        if(Random(3) == 1)
-                        {
-                            step_direction = Random(4) - 1;
-                        }
-                        else
-                        {
-                            step_direction = 2;
-                        }
+                        if(Random(3) == 1) { step_direction = Random(4) - 1; }
+                        else { step_direction = 2; }
                     } while(step_direction == 0);
-                    if(step_direction != previous_step_direction)
-                    {
-                        steps_on_heading = 1;
-                    }
+                    if(step_direction != previous_step_direction) { steps_on_heading = 1; }
                 }
                 previous_step_direction = step_direction;
                 next_cgx = itr_cgx + step_delta_cgx[step_direction + 1];
@@ -23305,14 +18220,8 @@ void Build_Road_Network(int16_t location_type, int16_t * roads_array)
                 {
                     do
                     {
-                        if(Random(4) == 1)
-                        {
-                            step_direction = Random(4) - 1;
-                        }
-                        else
-                        {
-                            step_direction = 1;
-                        }
+                        if(Random(4) == 1) { step_direction = Random(4) - 1; }
+                        else { step_direction = 1; }
                     } while(step_direction == 3);
                     steps_on_heading = 1;
                 }
@@ -23352,14 +18261,8 @@ void Build_Road_Network(int16_t location_type, int16_t * roads_array)
                 {
                     do
                     {
-                        if(Random(4) == 1)
-                        {
-                            step_direction = Random(4) - 1;
-                        }
-                        else
-                        {
-                            step_direction = 0;
-                        }
+                        if(Random(4) == 1) { step_direction = Random(4) - 1; }
+                        else { step_direction = 0; }
                     } while(step_direction == 2);
                     steps_on_heading = 1;
                 }
@@ -23380,10 +18283,7 @@ void Build_Road_Network(int16_t location_type, int16_t * roads_array)
     {
         for(itr_cgx = 0; itr_cgx < COMBAT_GRID_WIDTH; itr_cgx++)
         {
-            if(battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] == 0)
-            {
-                continue;
-            }
+            if(battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] == 0) { continue; }
             ctg_7 = (uint8_t)battlefield->roads[(((itr_cgy - 1) * COMBAT_GRID_WIDTH) + (itr_cgx - 1))];
             ctg_8 = (uint8_t)battlefield->roads[(((itr_cgy - 1) * COMBAT_GRID_WIDTH) + (itr_cgx    ))];
             ctg_9 = (uint8_t)battlefield->roads[(((itr_cgy - 1) * COMBAT_GRID_WIDTH) + (itr_cgx + 1))];
@@ -23417,30 +18317,12 @@ void Build_Road_Network(int16_t location_type, int16_t * roads_array)
                 ctg_6  = 1;
                 ctg_3 = 1;
             }
-            if(ctg_4 != 0 && ctg_6 != 0)
-            {
-                battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] += 2;
-            }
-            if(ctg_8 != 0 && ctg_2 != 0)
-            {
-                battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] += 4;
-            }
-            if(ctg_8 != 0 && ctg_4 != 0)
-            {
-                battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] += 8;
-            }
-            if(ctg_6 != 0 && ctg_8 != 0)
-            {
-                battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] += 16;
-            }
-            if(ctg_2 != 0 && ctg_6 != 0)
-            {
-                battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] += 32;
-            }
-            if(ctg_4 != 0 && ctg_2 != 0)
-            {
-                battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] += 64;
-            }
+            if(ctg_4 != 0 && ctg_6 != 0) { battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] += 2; }
+            if(ctg_8 != 0 && ctg_2 != 0) { battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] += 4; }
+            if(ctg_8 != 0 && ctg_4 != 0) { battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] += 8; }
+            if(ctg_6 != 0 && ctg_8 != 0) { battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] += 16; }
+            if(ctg_2 != 0 && ctg_6 != 0) { battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] += 32; }
+            if(ctg_4 != 0 && ctg_2 != 0) { battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] += 64; }
         }
     }
     /* Third pass: randomize road tile bitmask bit 0 */
@@ -23450,18 +18332,15 @@ void Build_Road_Network(int16_t location_type, int16_t * roads_array)
         {
             if(battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] != 0)
             {
-                if(Random(2) == 1)
-                {
-                    battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] &= 0xFE;
-                }
+                if(Random(2) == 1) { battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] &= 0xFE; }
             }
         }
     }
 }
 
 
-// WZD ovr154p06
-void Carve_River_Terrain(int16_t * rivers_array)
+// WZD o154p06
+void Generate_Combat_River(int16_t * rivers_array)
 {
     int16_t direction_is_forward = 0;
     int16_t heading_alternator = 0;
@@ -23471,10 +18350,7 @@ void Carve_River_Terrain(int16_t * rivers_array)
     int16_t river_cgx = 0;
     int16_t step_direction = 0;
     heading_alternator = 0;
-    if(rivers_array[4] != 1)
-    {
-        return;
-    }
+    if(rivers_array[4] != 1) { return; }
     if(rivers_array[5] == 1 || rivers_array[2] == 1 || rivers_array[3] == 1 || rivers_array[6] == 1)
     {
         river_cgx = 7;
@@ -23487,27 +18363,15 @@ void Carve_River_Terrain(int16_t * rivers_array)
             }
             else
             {
-                if(heading_alternator == 0)
-                {
-                    step_direction = 3;
-                }
-                else
-                {
-                    step_direction = 2;
-                }
+                if(heading_alternator == 0) { step_direction = 3; }
+                else { step_direction = 2; }
             }
             heading_alternator = 1 - heading_alternator;
             next_cgx = river_cgx + step_delta_cgx[step_direction + 1];
             next_cgy = river_cgy + step_delta_cgy[step_direction + 1];
             direction_is_forward = ST_TRUE;
-            if(step_direction == 1)
-            {
-                direction_is_forward = ST_FALSE;
-            }
-            if(step_direction == 0)
-            {
-                direction_is_forward = ST_FALSE;
-            }
+            if(step_direction == 1) { direction_is_forward = ST_FALSE; }
+            if(step_direction == 0) { direction_is_forward = ST_FALSE; }
             if(next_cgx >= 0 && next_cgx < COMBAT_GRID_WIDTH && next_cgy >= 0 && direction_is_forward == ST_TRUE && next_cgy < COMBAT_GRID_HEIGHT)
             {
                 river_cgx = next_cgx;
@@ -23528,27 +18392,15 @@ void Carve_River_Terrain(int16_t * rivers_array)
             }
             else
             {
-                if(heading_alternator == 0)
-                {
-                    step_direction = 3;
-                }
-                else
-                {
-                    step_direction = 0;
-                }
+                if(heading_alternator == 0) { step_direction = 3; }
+                else { step_direction = 0; }
             }
             heading_alternator = 1 - heading_alternator;
             next_cgx = river_cgx + step_delta_cgx[step_direction + 1];
             next_cgy = river_cgy + step_delta_cgy[step_direction + 1];
             direction_is_forward = ST_TRUE;
-            if(step_direction == 1)
-            {
-                direction_is_forward = ST_FALSE;
-            }
-            if(step_direction == 2)
-            {
-                direction_is_forward = ST_FALSE;
-            }
+            if(step_direction == 1) { direction_is_forward = ST_FALSE; }
+            if(step_direction == 2) { direction_is_forward = ST_FALSE; }
             if(next_cgx >= 0 && next_cgx < COMBAT_GRID_WIDTH && next_cgy >= 0 && direction_is_forward == ST_TRUE && next_cgy < COMBAT_GRID_HEIGHT)
             {
                 river_cgx = next_cgx;
@@ -23560,7 +18412,7 @@ void Carve_River_Terrain(int16_t * rivers_array)
 }
 
 
-// WZD ovr154p07
+// WZD o154p07
 void Merge_Dirt_Patches(void)
 {
     int16_t pass = 0;
@@ -23597,7 +18449,7 @@ void Merge_Dirt_Patches(void)
 }
 
 
-// WZD ovr154p08
+// WZD o154p08
 void Remove_Rough_Terrain(int16_t combat_location_type)
 {
     int16_t pass = 0;
@@ -23648,7 +18500,7 @@ void Remove_Rough_Terrain(int16_t combat_location_type)
 }
 
 
-// WZD ovr154p09
+// WZD o154p09
 /*
     translates terrain_group into terrain_type
     "ctg" === "combat terrain group"
@@ -23663,9 +18515,7 @@ Rough           16-way autotile — autotile_variant + CTILE_DownRough, chosen f
 CTG_IDK (5)     Random(4) + 51 — unreachable, as established
 So two mechanisms in one pass: random variant selection for interiors, edge autotiling where Rough meets something else.
 */
-// void Set_Terrain_Tile_Types(void)
-/* CLAUDE */  /* REBUG */  /* asm: Generate_Combat_Map pushes [bp+cts] for this call; the body never reads the argument */
-void Set_Terrain_Tile_Types(int16_t niu_combat_terrain_set)
+void Set_Combat_Terrain_Tiles(int16_t niu_combat_terrain_set)
 {
     int16_t niu_rough_tile_base = 0;
     int16_t niu_variable = 0;
@@ -23862,51 +18712,27 @@ void Set_Terrain_Tile_Types(int16_t niu_combat_terrain_set)
                     ctg_6 = ctg_River;
                     ctg_3 = ctg_River;
                 }
-                if(
-                    (ctg_4 == ctg_River)
-                    &&
-                    (ctg_6 == ctg_River)
-                )
+                if((ctg_4 == ctg_River) && (ctg_6 == ctg_River))
                 {
                     battlefield->terrain_type[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] = (56 + ((Random(2) - 1) * 6));
                 }
-                if(
-                    (ctg_8 == ctg_River)
-                    &&
-                    (ctg_2 == ctg_River)
-                )
+                if((ctg_8 == ctg_River) && (ctg_2 == ctg_River))
                 {
                     battlefield->terrain_type[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] = (57 + ((Random(2) - 1) * 6));
                 }
-                if(
-                    (ctg_8 == ctg_River)
-                    &&
-                    (ctg_4 == ctg_River)
-                )
+                if((ctg_8 == ctg_River) && (ctg_4 == ctg_River))
                 {
                     battlefield->terrain_type[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] = (58 + ((Random(2) - 1) * 6));
                 }
-                if(
-                    (ctg_6 == ctg_River)
-                    &&
-                    (ctg_8 == ctg_River)
-                )
+                if((ctg_6 == ctg_River) && (ctg_8 == ctg_River))
                 {
                     battlefield->terrain_type[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] = (59 + ((Random(2) - 1) * 6));
                 }
-                if(
-                    (ctg_2 == ctg_River)
-                    &&
-                    (ctg_6 == ctg_River)
-                )
+                if((ctg_2 == ctg_River) && (ctg_6 == ctg_River))
                 {
                     battlefield->terrain_type[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] = (60 + ((Random(2) - 1) * 6));
                 }
-                if(
-                    (ctg_4 == ctg_River)
-                    &&
-                    (ctg_2 == ctg_River)
-                )
+                if((ctg_4 == ctg_River) && (ctg_2 == ctg_River))
                 {
                     battlefield->terrain_type[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] = (61 + ((Random(2) - 1) * 6));
                 }
@@ -23982,50 +18808,26 @@ void Set_Terrain_Tile_Types(int16_t niu_combat_terrain_set)
                     {
                         if(ctg_2 == CTG_Rough)
                         {
-                            if(ctg_4 == CTG_Rough)
-                            {
-                                autotile_variant = 4;
-                            }
-                            else
-                            {
-                                autotile_variant = 10;
-                            }
+                            if(ctg_4 == CTG_Rough) { autotile_variant = 4; }
+                            else { autotile_variant = 10; }
                         }
                         else
                         {
-                            if(ctg_4 == CTG_Rough)
-                            {
-                                autotile_variant = 13;
-                            }
-                            else
-                            {
-                                autotile_variant = 12;
-                            }
+                            if(ctg_4 == CTG_Rough) { autotile_variant = 13; }
+                            else { autotile_variant = 12; }
                         }
                     }
                     else
                     {
                         if(ctg_2 == CTG_Rough)
                         {
-                            if(ctg_4 == CTG_Rough)
-                            {
-                                autotile_variant = 11;
-                            }
-                            else
-                            {
-                                autotile_variant = 1;
-                            }
+                            if(ctg_4 == CTG_Rough) { autotile_variant = 11; }
+                            else { autotile_variant = 1; }
                         }
                         else
                         {
-                            if(ctg_4 == CTG_Rough)
-                            {
-                                autotile_variant = 14;
-                            }
-                            else
-                            {
-                                autotile_variant = 5;
-                            }
+                            if(ctg_4 == CTG_Rough) { autotile_variant = 14; }
+                            else { autotile_variant = 5; }
                         }
                     }
                 }
@@ -24035,50 +18837,26 @@ void Set_Terrain_Tile_Types(int16_t niu_combat_terrain_set)
                     {
                         if(ctg_2 == CTG_Rough)
                         {
-                            if(ctg_4 == CTG_Rough)
-                            {
-                                autotile_variant = 8;
-                            }
-                            else
-                            {
-                                autotile_variant = 7;
-                            }
+                            if(ctg_4 == CTG_Rough) { autotile_variant = 8; }
+                            else { autotile_variant = 7; }
                         }
                         else
                         {
-                            if(ctg_4 == CTG_Rough)
-                            {
-                                autotile_variant = 3;
-                            }
-                            else
-                            {
-                                autotile_variant = 2;
-                            }
+                            if(ctg_4 == CTG_Rough) { autotile_variant = 3; }
+                            else { autotile_variant = 2; }
                         }
                     }
                     else
                     {
                         if(ctg_2 == CTG_Rough)
                         {
-                            if(ctg_4 == CTG_Rough)
-                            {
-                                autotile_variant = 9;
-                            }
-                            else
-                            {
-                                autotile_variant = 0;
-                            }
+                            if(ctg_4 == CTG_Rough) { autotile_variant = 9; }
+                            else { autotile_variant = 0; }
                         }
                         else
                         {
-                            if(ctg_4 == CTG_Rough)
-                            {
-                                autotile_variant = 6;
-                            }
-                            else
-                            {
-                                autotile_variant = 15;
-                            }
+                            if(ctg_4 == CTG_Rough) { autotile_variant = 6; }
+                            else { autotile_variant = 15; }
                         }
                     }
                 }
@@ -24092,7 +18870,7 @@ void Set_Terrain_Tile_Types(int16_t niu_combat_terrain_set)
 }
 
 
-// WZD ovr154p10
+// WZD o154p10
 /*
 
     OGBUG: location_type and city_walls pushed like parameters, but do not get used
@@ -24156,11 +18934,7 @@ void Set_Movement_Cost_Maps(int16_t location_type, int16_t city_walls)
         for(itr_cgx = 0; itr_cgx < COMBAT_GRID_WIDTH; itr_cgx++)
         {
             road = battlefield->roads[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)];
-            if(
-                (road != 0)
-                &&
-                (road != 0x81)  /* OON extra special exclusion from Generate_Combat_Map() for 'Floating Island' */
-            )
+            if((road != 0) && (road != 0x81)  /* OON extra special exclusion from Generate_Combat_Map() for 'Floating Island' */)
             {
                 battlefield->MoveCost_Ground[  ((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] = 1;
                 battlefield->MoveCost_Teleport[((itr_cgy * COMBAT_GRID_WIDTH) + itr_cgx)] = 2;
@@ -24215,11 +18989,7 @@ void Set_Movement_Cost_Maps(int16_t location_type, int16_t city_walls)
         }
     }
     // not None, but not City ... So, Lair, Node, Tower
-    if(
-        (battlefield->center_square_structure != CS_None)
-        &&
-        (battlefield->center_square_structure != CS_City)
-    )
+    if((battlefield->center_square_structure != CS_None) && (battlefield->center_square_structure != CS_City))
     {
         battlefield->MoveCost_Ground[COMBAT_STRUCTURE_IDX] = INF;
         battlefield->MoveCost_Teleport[COMBAT_STRUCTURE_IDX] = INF;
@@ -24229,7 +18999,7 @@ void Set_Movement_Cost_Maps(int16_t location_type, int16_t city_walls)
 }
 
 
-// WZD ovr154p11
+// WZD o154p11
 /*
 updates battlefield->terrain_group
 OON XREF:  Generate_Combat_Map()
@@ -24272,8 +19042,8 @@ void Scatter_Terrain_Patches(int16_t ctg, int16_t patch_count, int16_t length_sp
 }
 
 
-// WZD ovr154p12
-void Combat_Grid_Screen_Coordinates(int16_t cgx, int16_t cgy, int16_t cgx_subcell_offset, int16_t cgy_subcell_offset, int16_t * screen_x, int16_t * screen_y)
+// WZD o154p12
+void Get_Combat_Grid_Screen_XY(int16_t cgx, int16_t cgy, int16_t cgx_subcell_offset, int16_t cgy_subcell_offset, int16_t * screen_x, int16_t * screen_y)
 {
     int16_t sy = 0;
     int16_t sx = 0;
@@ -24286,7 +19056,7 @@ void Combat_Grid_Screen_Coordinates(int16_t cgx, int16_t cgy, int16_t cgx_subcel
 }
 
 
-// WZD ovr154p13
+// WZD o154p13
 void Apply_Earth_To_Mud(int16_t cgx, int16_t cgy)
 {
     int16_t itr_cgy = 0;
@@ -24307,11 +19077,7 @@ void Apply_Earth_To_Mud(int16_t cgx, int16_t cgy)
                 continue;
             }
             combat_terrain_type_group = battlefield->terrain_group[(((cgy + itr_cgy) * COMBAT_GRID_WIDTH) + (cgx + itr_cgx))];
-            if(
-                (combat_terrain_type_group == ctg_Grass)
-                ||
-                (combat_terrain_type_group == ctg_Dirt)
-            )
+            if((combat_terrain_type_group == ctg_Grass) || (combat_terrain_type_group == ctg_Dirt))
             {
                 battlefield->muds[(((cgy + itr_cgy) * COMBAT_GRID_WIDTH) + (cgx + itr_cgx))] = ST_TRUE;
                 battlefield->MoveCost_Ground[ (((cgy + itr_cgy) * COMBAT_GRID_WIDTH) + (cgx + itr_cgx))] = 12;
@@ -24323,7 +19089,7 @@ void Apply_Earth_To_Mud(int16_t cgx, int16_t cgy)
 }
 
 
-// WZD ovr154p14
+// WZD o154p14
 int16_t Get_Combat_Grid_Cell_X(int16_t screen_x, int16_t screen_y)
 {
     int16_t combat_grid_cell_x = 0;
@@ -24332,7 +19098,7 @@ int16_t Get_Combat_Grid_Cell_X(int16_t screen_x, int16_t screen_y)
 }
 
 
-// WZD ovr154p15
+// WZD o154p15
 int16_t Get_Combat_Grid_Cell_Y(int16_t screen_x, int16_t screen_y)
 {
     int16_t combat_grid_cell_y = 0;
@@ -24341,8 +19107,7 @@ int16_t Get_Combat_Grid_Cell_Y(int16_t screen_x, int16_t screen_y)
 }
 
 
-// WZD ovr154p16
-// drake178: CMB_GetInTileX()
+// WZD o154p16
 /*
 ; calculates and returns in the passed pointers both
 ; the X coordinate of, and the X offset within, the
@@ -24351,19 +19116,19 @@ int16_t Get_Combat_Grid_Cell_Y(int16_t screen_x, int16_t screen_y)
 /*
 
 XREF:
-    Combat_Screen_Map_Draw_Entities()
-    Combat_Grid_Entity_Create()
+    Draw_Combat_Entities()
+    Add_Combat_Entity()
 
-Combat_Screen_Map_Draw_Entities()
-    Screen_To_Combat_Grid_Cell_X_And_Offset(Pointer_X(), Pointer_Y(), &combat_grid_cell_x, &combat_grid_cell_x_offset);
+Draw_Combat_Entities()
+    Get_Combat_Grid_Cell_X_And_Offset(Pointer_X(), Pointer_Y(), &combat_grid_cell_x, &combat_grid_cell_x_offset);
 
-Combat_Grid_Entity_Create()
-    Screen_To_Combat_Grid_Cell_X_And_Offset(draw_x, draw_y, &combat_grid_cell_x, &combat_grid_cell_x_offset);
+Add_Combat_Entity()
+    Get_Combat_Grid_Cell_X_And_Offset(draw_x, draw_y, &combat_grid_cell_x, &combat_grid_cell_x_offset);
 
 */
-void Screen_To_Combat_Grid_Cell_X_And_Offset(int16_t screen_x, int16_t screen_y, int16_t * combat_grid_cell_x, int16_t * combat_grid_cell_x_offset)
+void Get_Combat_Grid_Cell_X_And_Offset(int16_t screen_x, int16_t screen_y, int16_t * combat_grid_cell_x, int16_t * combat_grid_cell_x_offset)
 {
-    int16_t subcell_x = 0;  // _CX_  combat grid X in sixteenths of a cell (the cell is / 16, the offset within it is % 16)
+    int16_t subcell_x = 0;  // combat grid X in sixteenths of a cell (the cell is / 16, the offset within it is % 16)
 
     subcell_x = (((screen_x - 158) / 2) + screen_y + 80);
 
@@ -24374,8 +19139,7 @@ void Screen_To_Combat_Grid_Cell_X_And_Offset(int16_t screen_x, int16_t screen_y,
 }
 
 
-// WZD ovr154p17
-// drake178: CMB_GetInTileY()
+// WZD o154p17
 /*
 ; calculates and returns in the passed pointers both
 ; the Y coordinate of, and the Y offset within, the
@@ -24385,27 +19149,27 @@ void Screen_To_Combat_Grid_Cell_X_And_Offset(int16_t screen_x, int16_t screen_y,
 screen x,y  {0,...,319},{0,...199}
 
 XREF:
-    Combat_Screen_Map_Draw_Entities()
-    Combat_Grid_Entity_Create()
+    Draw_Combat_Entities()
+    Add_Combat_Entity()
 
-Combat_Screen_Map_Draw_Entities()
-    Screen_To_Combat_Grid_Cell_Y_And_Offset(Pointer_X(), Pointer_Y(), &combat_grid_cell_y, &combat_grid_cell_y_offset);
+Draw_Combat_Entities()
+    Get_Combat_Grid_Cell_Y_And_Offset(Pointer_X(), Pointer_Y(), &combat_grid_cell_y, &combat_grid_cell_y_offset);
 
-Combat_Grid_Entity_Create()
-    Screen_To_Combat_Grid_Cell_Y_And_Offset(draw_x, draw_y, &combat_grid_cell_y, &combat_grid_cell_y_offset);
+Add_Combat_Entity()
+    Get_Combat_Grid_Cell_Y_And_Offset(draw_x, draw_y, &combat_grid_cell_y, &combat_grid_cell_y_offset);
 
 */
-void Screen_To_Combat_Grid_Cell_Y_And_Offset(int16_t screen_x, int16_t screen_y, int16_t * combat_grid_cell_y, int16_t * combat_grid_cell_y_offset)
+void Get_Combat_Grid_Cell_Y_And_Offset(int16_t screen_x, int16_t screen_y, int16_t * combat_grid_cell_y, int16_t * combat_grid_cell_y_offset)
 {
-    int16_t subcell_y = 0;  // _CX_  combat grid Y in sixteenths of a cell (the cell is / 16, the offset within it is % 16)
+    int16_t subcell_y = 0;  // combat grid Y in sixteenths of a cell (the cell is / 16, the offset within it is % 16)
     subcell_y = (screen_y + 80) - ((screen_x - 158) / 2);
     *combat_grid_cell_y = (subcell_y / 16);
     *combat_grid_cell_y_offset = (subcell_y % 16);
 }
 
 
-// WZD ovr154p18
-void Combat_Cache_Read(void)
+// WZD o154p18
+void Restore_World_Data(void)
 {
     int16_t more_world_data_size_pr = 0;
     int16_t world_data_size_pr = 0;
@@ -24420,21 +19184,21 @@ void Combat_Cache_Read(void)
     {
         more_world_data_size_pr = 0;
     }
-    file_pointer = gfopen(str_COMBAT_TMP__ovr154, str_RB__ovr154);
-    /* CLAUDE */  /* no asm counterpart: the OG (gfopen: int 21h / mov [_gf_fhandle], ax, no carry test) writes to the DOS error code used as a handle; ReMoM would pass NULL to the writes */
+    file_pointer = fopen_global_file(str_COMBAT_TMP__ovr154, str_RB__ovr154);
+    /* CLAUDE */  /* no asm counterpart: the OG (fopen_global_file: int 21h / mov [_gf_fhandle], ax, no carry test) writes to the DOS error code used as a handle; ReMoM would pass NULL to the writes */
     if(file_pointer == NULL)
     {
-        LOG_FATAL(LOG_CAT_COMBAT, "FATAL: Combat_Cache_Read() failed to open \"%s\"; the world data cannot be restored after combat", str_COMBAT_TMP__ovr154);
+        LOG_FATAL(LOG_CAT_COMBAT, "FATAL: Restore_World_Data() failed to open \"%s\"; the world data cannot be restored after combat", str_COMBAT_TMP__ovr154);
         return;
     }
-    gfread(World_Data, (world_data_size_pr * SZ_PARAGRAPH_B), 1, file_pointer);
-    gfread((World_Data + (world_data_size_pr * SZ_PARAGRAPH_B)), (more_world_data_size_pr * SZ_PARAGRAPH_B), 1, file_pointer);
-    gfclose(file_pointer);
+    fread_global_file(World_Data, (world_data_size_pr * SZ_PARAGRAPH_B), 1, file_pointer);
+    fread_global_file((World_Data + (world_data_size_pr * SZ_PARAGRAPH_B)), (more_world_data_size_pr * SZ_PARAGRAPH_B), 1, file_pointer);
+    fclose_global_file(file_pointer);
 }
 
 
-// WZD ovr154p19
-void Combat_Cache_Write(void)
+// WZD o154p19
+void Save_World_Data(void)
 {
     int16_t more_world_data_size_pr = 0;
     int16_t world_data_size_pr = 0;
@@ -24449,16 +19213,16 @@ void Combat_Cache_Write(void)
     {
         more_world_data_size_pr = 0;
     }
-    file_pointer = gfopen(str_COMBAT_TMP__ovr154, str_WB__ovr154);
-    /* CLAUDE */  /* no asm counterpart: the OG (gfopen: int 21h / mov [_gf_fhandle], ax, no carry test) writes to the DOS error code used as a handle; ReMoM would pass NULL to the writes */
+    file_pointer = fopen_global_file(str_COMBAT_TMP__ovr154, str_WB__ovr154);
+    /* CLAUDE */  /* no asm counterpart: the OG (fopen_global_file: int 21h / mov [_gf_fhandle], ax, no carry test) writes to the DOS error code used as a handle; ReMoM would pass NULL to the writes */
     if(file_pointer == NULL)
     {
-        LOG_FATAL(LOG_CAT_COMBAT, "FATAL: Combat_Cache_Write() failed to open \"%s\"; the world data cannot be saved before combat", str_COMBAT_TMP__ovr154);
+        LOG_FATAL(LOG_CAT_COMBAT, "FATAL: Save_World_Data() failed to open \"%s\"; the world data cannot be saved before combat", str_COMBAT_TMP__ovr154);
         return;
     }
-    gfwrite(World_Data, (world_data_size_pr * SZ_PARAGRAPH_B), 1, file_pointer);
-    gfwrite((World_Data + (world_data_size_pr * SZ_PARAGRAPH_B)), (more_world_data_size_pr * SZ_PARAGRAPH_B), 1, file_pointer);
-    gfclose(file_pointer);
+    fwrite_global_file(World_Data, (world_data_size_pr * SZ_PARAGRAPH_B), 1, file_pointer);
+    fwrite_global_file((World_Data + (world_data_size_pr * SZ_PARAGRAPH_B)), (more_world_data_size_pr * SZ_PARAGRAPH_B), 1, file_pointer);
+    fclose_global_file(file_pointer);
 }
 
 
@@ -24467,24 +19231,15 @@ void Combat_Cache_Write(void)
     WIZARDS.EXE  ovr163
 */
 
-// WZD ovr163p01
+// WZD o163p01
 void Load_Combat_Terrain_Pictures(int16_t combat_terrain_set, int16_t wp)
 {
     char combat_terrain_set_lbx_filename[LEN_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     SAMB_ptr temp_seg = 0;
     int16_t itr = 0;
-    Map_Tile_EMS_Page_As_Sandbox();
-    if(combat_terrain_set == cts_Water)
-    {
-        return;
-    }
-    if(
-        (combat_terrain_set == cts_Plains)
-        ||
-        (combat_terrain_set == cts_Hills)
-        ||
-        (combat_terrain_set == cts_Forest)
-    )
+    Reset_Tile_EMM_Block();
+    if(combat_terrain_set == cts_Water) { return; }
+    if((combat_terrain_set == cts_Plains) || (combat_terrain_set == cts_Hills) || (combat_terrain_set == cts_Forest))
     {
         if(wp == ARCANUS_PLANE)
         {
@@ -24535,7 +19290,7 @@ void Load_Combat_Terrain_Pictures(int16_t combat_terrain_set, int16_t wp)
     // ...
     for(itr = 0; itr < 48; itr++)
     {
-        _combat_terrain_pict_segs[itr] = LBX_Reload_Next(combat_terrain_set_lbx_filename, itr, EMS_PFBA);
+        _combat_terrain_pict_segs[itr] = Far_Reload_Next(combat_terrain_set_lbx_filename, itr, EMS_PFBA);
     }
     // CMBGRASS.LBX, 048    "TREES"     ""
     // ...
@@ -24543,7 +19298,7 @@ void Load_Combat_Terrain_Pictures(int16_t combat_terrain_set, int16_t wp)
     // ...
     for(itr = 0; itr < 5; itr++)
     {
-        _combat_tree_pict_segs[itr] = LBX_Reload_Next(combat_terrain_set_lbx_filename, (48 + itr), EMS_PFBA);
+        _combat_tree_pict_segs[itr] = Far_Reload_Next(combat_terrain_set_lbx_filename, (48 + itr), EMS_PFBA);
     }
     // CMBGRASS.LBX, 053    "GRASGRID"  ""
     // ...
@@ -24551,13 +19306,13 @@ void Load_Combat_Terrain_Pictures(int16_t combat_terrain_set, int16_t wp)
     // ...
     for(itr = 0; itr < 5; itr++)
     {
-        _combat_rock_pict_segs[itr] = LBX_Reload_Next(combat_terrain_set_lbx_filename, (53 + itr), EMS_PFBA);
+        _combat_rock_pict_segs[itr] = Far_Reload_Next(combat_terrain_set_lbx_filename, (53 + itr), EMS_PFBA);
     }
 }
 
 
-// WZD ovr163p02
-void Combat_Compose_Background(void)
+// WZD o163p02
+void Draw_Combat_Background(void)
 {
     int16_t battlefield_terrain_type = 0;
     int16_t cgy = 0;
@@ -24570,7 +19325,7 @@ void Combat_Compose_Background(void)
     int16_t itr_y = 0;
     Set_Page_Off();
     Reset_Window();
-    Map_Tile_EMS_Page_As_Sandbox();
+    Reset_Tile_EMM_Block();
     for(itr_y = 0; itr_y < COMBAT_GRID_HEIGHT; itr_y++)
     {
         CALC_ROW_START_CGX;
@@ -24586,28 +19341,19 @@ void Combat_Compose_Background(void)
             {
                 battlefield_terrain_type = ((cgy + cgx) & 0x3);  // mask on first two bits  {0,1,2,3}  ¿ " base square" ?  ...(56 & 0x3) == 0, ..., (67 & 0x3) == 3
             }
-            if(battlefield_terrain_type < 48)
-            {
-                Clipped_Draw(screen_x, screen_y, _combat_terrain_pict_segs[battlefield_terrain_type]);
-            }
+            if(battlefield_terrain_type < 48) { Clipped_Draw(screen_x, screen_y, _combat_terrain_pict_segs[battlefield_terrain_type]); }
         }
     }
     _combat_road_anim_frame = ((_combat_road_anim_frame + 1) % 5);
     _combat_water_anim_frame = ((_combat_water_anim_frame + 1) % 5);
     _combat_chaos_node_anim_frame = ((_combat_chaos_node_anim_frame + 1) % 8);
-    if(_combat_magic_wall_anim_skip == 0)
-    {
-        _combat_magic_wall_anim_frame = ((_combat_magic_wall_anim_frame + 1) % 4);
-    }
+    if(_combat_magic_wall_anim_skip == 0) { _combat_magic_wall_anim_frame = ((_combat_magic_wall_anim_frame + 1) % 4); }
     _combat_magic_wall_anim_skip = (1 - _combat_magic_wall_anim_skip);
     _combat_curse_anim_frame += 1;
-    if(_combat_curse_anim_frame > MAX_SINT)
-    {
-        _combat_curse_anim_frame = 0;
-    }
+    if(_combat_curse_anim_frame > MAX_SINT) { _combat_curse_anim_frame = 0; }
     if(battlefield->center_square_structure == CS_ChaosNode)
     {
-        Combat_Grid_Screen_Coordinates(6, 11, 0, 0, &screen_x, &screen_y);
+        Get_Combat_Grid_Screen_XY(6, 11, 0, 0, &screen_x, &screen_y);
         screen_x -= 46;
         screen_y -= 13;
         Draw(screen_x, screen_y, chriver_volca_segs[8]);
@@ -24631,29 +19377,17 @@ void Combat_Compose_Background(void)
         }
     }
     combat_idle_anim_frame = ((combat_idle_anim_frame + 1) % 3);
-    if(_combat_unit_attack_anim_frame == 1)
-    {
-        _combat_unit_attack_anim_frame = 3;
-    }
-    else
-    {
-        _combat_unit_attack_anim_frame = 1;
-    }
-    if(_combat_unit_defend_anim_frame == 1)
-    {
-        _combat_unit_defend_anim_frame = 3;
-    }
-    else
-    {
-        _combat_unit_defend_anim_frame = 1;
-    }
+    if(_combat_unit_attack_anim_frame == 1) { _combat_unit_attack_anim_frame = 3; }
+    else { _combat_unit_attack_anim_frame = 1; }
+    if(_combat_unit_defend_anim_frame == 1) { _combat_unit_defend_anim_frame = 3; }
+    else { _combat_unit_defend_anim_frame = 1; }
     Draw(0, 164, combat_background_bottom);
     Copy_Off_To_Back();
 }
 
 
-// WZD ovr163p03
-void Wall_Rise_Load(int16_t wall_type)
+// WZD o163p03
+void Load_Wall_Rise_Anims(int16_t wall_type)
 {
     int16_t itr = 0;
     _wall_rise_type = wall_type;
@@ -24672,7 +19406,7 @@ void Wall_Rise_Load(int16_t wall_type)
             // WARNING: these animations are empty in the file (but are present in CMBTWALL.LBX, an otherwise unused data file, although the animation sequence is in reverse and the total is too large for the sandbox)
             for(itr = 0; itr < 12; itr++)
             {
-                _wallrise_seg[itr] = LBX_Reload_Next(wallrise_lbx_file__ovr163, ((_combat_wall_sprite_bank * 12) + itr), _screen_seg);
+                _wallrise_seg[itr] = Far_Reload_Next(wallrise_lbx_file__ovr163, ((_combat_wall_sprite_bank * 12) + itr), _screen_seg);
             }
             break;
         }
@@ -24680,7 +19414,7 @@ void Wall_Rise_Load(int16_t wall_type)
         {
             for(itr = 0; itr < 14; itr++)
             {
-                _wallrise_seg[itr] = LBX_Reload_Next(wallrise_lbx_file__ovr163, ((3 * 12) + itr), _screen_seg);
+                _wallrise_seg[itr] = Far_Reload_Next(wallrise_lbx_file__ovr163, ((3 * 12) + itr), _screen_seg);
             }
             break;
         }
@@ -24688,7 +19422,7 @@ void Wall_Rise_Load(int16_t wall_type)
         {
             for(itr = 0; itr < 14; itr++)
             {
-                _wallrise_seg[itr] = LBX_Reload_Next(wallrise_lbx_file__ovr163, (((3 * 12) + 14) + itr), _screen_seg);
+                _wallrise_seg[itr] = Far_Reload_Next(wallrise_lbx_file__ovr163, (((3 * 12) + 14) + itr), _screen_seg);
             }
             break;
         }
@@ -24697,25 +19431,24 @@ void Wall_Rise_Load(int16_t wall_type)
 }
 
 
-// WZD ovr163p04
+// WZD o163p04
 void Allocate_Combat_Base_Blocks(void)
 {
-    // MoO2  _combat_data = Allocate_First_Block()
     battlefield = (struct s_BATTLEFIELD *)Allocate_First_Block(_screen_seg, ((sizeof(struct s_BATTLEFIELD) / 16) + 1));
     // combat_grid_entities = (struct s_COMBAT_ENTITY *)Allocate_Next_Block( _screen_seg, 482);    // 482 PR, 7712 B
     /* HACK */  /* CLAUDE */  /* 482 paragraphs hold the OG's 257 30-byte entities (count > MAX_ENTITIES stops at 257); ReMoM's s_COMBAT_ENTITY is 40 bytes (int64_t union), so size the block for 257 of them */
     combat_grid_entities = (struct s_COMBAT_ENTITY *)Allocate_Next_Block( _screen_seg, ((((MAX_ENTITIES + 1) * sizeof(struct s_COMBAT_ENTITY)) / SZ_PARAGRAPH_B) + 1));
     _missiles            = (struct s_MISSILE       *)Allocate_Next_Block( _screen_seg,  10);    //  10 PR,  160 B
     _vortexes            = (struct s_MAGIC_VORTEX  *)Allocate_Next_Block( _screen_seg,   9);    //   9 PR,  144 B
-    _cmbt_movepath_cost_map = (uint8_t *)Near_Allocate_First( 504);
-    _cmbt_mvpth_c           = (uint8_t *)Near_Allocate_Next(  504);
-    _cmbt_path_data         = (int16_t *)Near_Allocate_Next( 1008);
-    _cmbt_mvpth_x           = (int16_t *)Near_Allocate_Next(   60);
-    _cmbt_mvpth_y           = (int16_t *)Near_Allocate_Next(   60);
+    _cmbt_movepath_cost_map = (uint8_t *)Allocate_First_Block_Near( 504);
+    _cmbt_mvpth_c           = (uint8_t *)Allocate_Next_Block_Near(  504);
+    _cmbt_path_data         = (int16_t *)Allocate_Next_Block_Near( 1008);
+    _cmbt_mvpth_x           = (int16_t *)Allocate_Next_Block_Near(   60);
+    _cmbt_mvpth_y           = (int16_t *)Allocate_Next_Block_Near(   60);
 }
 
 
-// WZD ovr163p05
+// WZD o163p05
 /**
  * @brief Initializes projectile records for a combat ranged attack volley.
  *
@@ -24763,10 +19496,10 @@ void Make_Missiles(int16_t missile_count, int16_t target_figure_count, int16_t s
     int16_t direction = 0;
     for(itr_msl = 0; itr_msl < missile_count; itr_msl++)
     {
-        Battle_Unit_Figure_Position(missile_count, itr_msl, &src_figure_x, &src_figure_y);
-        Battle_Unit_Figure_Position(missile_count, (itr_msl % target_figure_count), &dst_figure_x, &dst_figure_y);
-        Combat_Grid_Screen_Coordinates(src_wx, src_wy, 0, 0, &src_screen_x, &src_screen_y);
-        Combat_Grid_Screen_Coordinates(dst_wx, dst_wy, 0, 0, &dst_screen_x, &dst_screen_y);
+        Get_Combat_Unit_Figure_Position(missile_count, itr_msl, &src_figure_x, &src_figure_y);
+        Get_Combat_Unit_Figure_Position(missile_count, (itr_msl % target_figure_count), &dst_figure_x, &dst_figure_y);
+        Get_Combat_Grid_Screen_XY(src_wx, src_wy, 0, 0, &src_screen_x, &src_screen_y);
+        Get_Combat_Grid_Screen_XY(dst_wx, dst_wy, 0, 0, &dst_screen_x, &dst_screen_y);
         src_figure_y -= 8;
         dst_figure_y -= 8;
         aim_origin_x = src_screen_x;
@@ -24776,42 +19509,14 @@ void Make_Missiles(int16_t missile_count, int16_t target_figure_count, int16_t s
         dst_screen_x += dst_figure_x;
         dst_screen_y += dst_figure_y;
         angle = Get_Angle((dst_screen_x - aim_origin_x), (dst_screen_y - aim_origin_y));
-        if(
-            (angle < 22)
-            ||
-            (angle > 337)
-        )
-        {
-            direction = cemd_Right;
-        }
-        else if(angle < 69)
-        {
-            direction = cemd_DownRight;
-        }
-        else if(angle < 112)
-        {
-            direction = cemd_Down;
-        }
-        else if(angle < 158)
-        {
-            direction = cemd_DownLeft;
-        }
-        else if(angle < 202)
-        {
-            direction = cemd_Left;
-        }
-        else if(angle < 248)
-        {
-            direction = cemd_UpLeft;
-        }
-        else if(angle < 292)
-        {
-            direction = cemd_Up;
-        }
-        else
-        {
-            direction = cemd_UpRight;
-        }
+        if((angle < 22) || (angle > 337)) { direction = cemd_Right; }
+        else if(angle < 69) { direction = cemd_DownRight; }
+        else if(angle < 112) { direction = cemd_Down; }
+        else if(angle < 158) { direction = cemd_DownLeft; }
+        else if(angle < 202) { direction = cemd_Left; }
+        else if(angle < 248) { direction = cemd_UpLeft; }
+        else if(angle < 292) { direction = cemd_Up; }
+        else { direction = cemd_UpRight; }
         _missiles[itr_msl].src_screen_x = src_screen_x;
         _missiles[itr_msl].src_screen_y = src_screen_y;
         _missiles[itr_msl].dst_screen_x = dst_screen_x;
@@ -24824,12 +19529,12 @@ void Make_Missiles(int16_t missile_count, int16_t target_figure_count, int16_t s
 }
 
 
-// WZD ovr163p06
+// WZD o163p06
 /*
 ~ UnitView.C  Load_Unit_Figure()
-~ Combat_Figure_Compose()
+~ Draw_Combat_Figure_To_Bitmap()
 */
-int16_t Combat_Figure_Load(int16_t unit_type, int16_t bufpi)
+int16_t Load_Combat_Figure(int16_t unit_type, int16_t bufpi)
 {
     char file_name[LEN_FILE_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     char buffer[6] = { 0, 0, 0, 0, 0, 0 };
@@ -24842,18 +19547,15 @@ int16_t Combat_Figure_Load(int16_t unit_type, int16_t bufpi)
     FIGUREX_POINTER
     stu_itoa(((unit_type / 15) + 1), buffer, 10);
     stu_strcpy(file_name, figure_lbx_file__ovr163);
-    if(((unit_type / 15) + 1) < 10)
-    {
-        stu_strcat(file_name, str_figure_plural_s__ovr163);
-    }
+    if(((unit_type / 15) + 1) < 10) { stu_strcat(file_name, str_figure_plural_s__ovr163); }
     stu_strcat(file_name, buffer);
     stu_strcat(file_name, str_empty_string__ovr163);
     entry_num = ((unit_type % 15) * 8);
     for(itr = 0; itr < 8; itr++)  /* 8 directions/faces per unit figure picture set */
     {
-        figure_pict_set_seg[itr] = LBX_Reload_Next(file_name, (entry_num + itr), (EMS_PFBA + offset));
+        figure_pict_set_seg[itr] = Far_Reload_Next(file_name, (entry_num + itr), (EMS_PFBA + offset));
     }
-    Combat_Figure_Compose(bufpi, 0, 0, 0, 0);  /* OGBUG: nothing uses the results of this call */
+    Draw_Combat_Figure_To_Bitmap(bufpi, 0, 0, 0, 0);  /* OGBUG: nothing uses the results of this call */
     return bufpi;
 }
 
@@ -25002,5 +19704,3 @@ void Combat_Screen_Draw_Debug_Information(void)
     // Set_Alias_Color(0);
 }
 #endif
-
-

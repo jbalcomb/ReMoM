@@ -51,7 +51,7 @@ Draw_Unit_StatFig()
     FLIC_Set_CurrentFrame(_unit_type_table[unit_type_idx].pict_seg, 0);
     FLIC_Set_CurrentFrame(_unit_type_table[unit_type_idx].pict_seg, 1);
     Draw_Picture_To_Bitmap(_unit_type_table[unit_type_idx].pict_seg, UnitDraw_WorkArea);
-    Replace_Color(UnitDraw_WorkArea, itr_color_remap + 214, COL_Banners[ ((banner_idx * 5) + itr_color_remap) ]);
+    Replace_Color(UnitDraw_WorkArea, itr_color_remap + 214, banner_remap_colors[ ((banner_idx * 5) + itr_color_remap) ]);
     if(flag == 0)
     {
 
@@ -292,7 +292,7 @@ GAME_Overland_Init()
     ...
     Center_Map(&_map_x, &_map_y, _FORTRESSES[0].world_x, _FORTRESSES[0].world_y, _map_plane)
     ...
-    WIZ_NextIdleStack(_current_player_idx, _map_x, _map_y, _map_plane)
+    Next_Idle_Stack(_current_player_idx, _map_x, _map_y, _map_plane)
 
 
 Main_Screen() 'C'
@@ -902,8 +902,8 @@ dseg:973E 00 00                                           _minimap_grid_field dw
 dseg:9740 00 00                                           _main_map_grid_field dw 0               ; DATA XREF: IDK_CityScreen_AddFields+12vw ...
 dseg:9742 00 00                                           _minimap_grid_x dw 0                    ; DATA XREF: Main_Screen+124Fvr ...
 dseg:9744 00 00                                           _minimap_grid_y dw 0                    ; DATA XREF: Main_Screen+1246vr ...
-dseg:9746 00 00                                           CRP_OVL_MapWindowY dw 0                 ; DATA XREF: GAME_Overland_Init+E5vw ...
-dseg:9748 00 00                                           CRP_OVL_MapWindowX dw 0                 ; DATA XREF: GAME_Overland_Init+DFvw ...
+dseg:9746 00 00                                           map_window_pixel_y dw 0                 ; DATA XREF: GAME_Overland_Init+E5vw ...
+dseg:9748 00 00                                           map_window_pixel_x dw 0                 ; DATA XREF: GAME_Overland_Init+DFvw ...
 dseg:974A 00 00                                           _prev_world_y dw 0                      ; DATA XREF: GAME_Overland_Init+F1vw ...
 dseg:974C 00 00                                           _prev_world_x dw 0                      ; DATA XREF: GAME_Overland_Init+EBvw ...
 dseg:974E 00 00                                           _main_map_grid_y dw 0                   ; DATA XREF: Main_Screen+C79vr ...
@@ -1012,10 +1012,10 @@ Surveyor_Screen+12B
 Surveyor_Screen+1C9           
 Surveyor_Screen+A1            
 USW_HireHero+51               
-NIU_Combat_Redraw_Main_Screen+51    
-NIU_Combat_Redraw_Main_Screen+83    
+Combat_Redraw_Main_Screen+51    
+Combat_Redraw_Main_Screen+83    
 
-WIZ_NextIdleStack+1D          
+Next_Idle_Stack+1D          
 
 sA9AC5_Events_Anim_Scroll+2C5 
 sA9AC5_Events_Anim_Scroll+442 

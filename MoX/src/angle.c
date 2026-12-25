@@ -26,7 +26,6 @@ static const uint16_t tbl_math_cos[]
 
 
 // WZD seg034:0006
-// GEMINI
 /* Tangent values for angles 0 to 44 degrees.
  * Represents tan(angle) * 256. 
  * Because tan(45) = 1, all values below 45 degrees fit in a single byte (< 256).
@@ -42,7 +41,6 @@ const unsigned char Tangents_0_44[45] = {
 // WZD seg034:0033
 const unsigned short angle_to_sin[] = { 0, 1143, 2287, 3429, 4571, 5711, 6850, 7986, 9120, 10252, 11380, 12504, 13625, 14742, 15854, 16962, 18064, 19160, 20251, 21336, 22414, 23486, 24550, 25607, 26655, 27696, 28729, 29752, 30767, 31772, 32768, 33753, 34728, 35693, 36647, 37589, 38521, 39440, 40348, 41243, 42125, 42995, 43852, 44695, 45525, 46341, 47142, 47930, 48702, 49460, 50203, 50931, 51643, 52339, 53019, 53684, 54331, 54963, 55577, 56175, 56755, 57319, 57864, 58393, 58903, 59395, 59870, 60326, 60763, 61183, 61583, 61965, 62328, 62672, 62997, 63302, 63589, 63856, 64103, 64331, 64540, 64729, 64898, 65047, 65177, 65286, 65376, 65446, 65496, 65526 };
 // WZD seg034:00E7
-// GEMINI
 /* Tangent values for angles 45 to 89 degrees.
  * Represents tan(angle) * 256.
  * Values quickly exceed 255, requiring 16-bit words.
@@ -106,9 +104,7 @@ static const uint16_t tbl_math_cos[] = {
     WIZARDS.EXE  seg034
 */
 
-// WZD s34p01
-// drake178: MATH_Inverse_Tangent()
-// 1oom:  util_math.c  util_math_calc_angle()
+// WZD s034p01
 /*
 ; returns the angle corresponding to a given pair of
 ; adjacent and opposite side lengths using only integer
@@ -145,33 +141,25 @@ static const uint16_t tbl_math_cos[] = {
 //     }
 // }
 /*
-    OG is hand-written asm; Get_Base_Angle() takes its arguments in registers (AX = opposite, BX = adjacent).
+    OG is hand-written asm; Atan() takes its arguments in registers (AX = opposite, BX = adjacent).
     Returns 0 .. 360: a small negative y_dist with x_dist >= 0 gives 360 - 0 = 360, not 0.
 */
 int16_t Get_Angle(int16_t x_dist, int16_t y_dist)
 {
     if(x_dist >= 0)
     {
-        if(y_dist < 0)
-        {
-            return (360 - Get_Base_Angle(-y_dist, x_dist));
-        }
-        return Get_Base_Angle(y_dist, x_dist);
+        if(y_dist < 0) { return (360 - Atan(-y_dist, x_dist)); }
+        return Atan(y_dist, x_dist);
     }
     else
     {
-        if(y_dist < 0)
-        {
-            return (Get_Base_Angle(-y_dist, -x_dist) + 180);
-        }
-        return (180 - Get_Base_Angle(y_dist, -x_dist));
+        if(y_dist < 0) { return (Atan(-y_dist, -x_dist) + 180); }
+        return (180 - Atan(y_dist, -x_dist));
     }
 }
 
 
-// WZD s34p02
-// drake178: Get_Base_Angle()
-// 1oom:  util_math.c  calc_angle_do()
+// WZD s034p02
 /*
 ; returns the angle corresponding to a given pair of
 ; adjacent (passed in bx) and opposite (passed in ax)
@@ -225,7 +213,8 @@ int16_t Get_Angle(int16_t x_dist, int16_t y_dist)
 //     }
 //     else
 //     {
-//         if(slope >= 603)  /* ¿ BUGBUG Kilgore typo - 0x25B, not 0x258 ? */
+//         if(slope >= 603)
+/* 603 (0x25B) is right, not a typo for 0x258: it is 256 * tan 67 degrees, Tangents_45_89[22], where the second table starts; MoM's Atan() compares with 603 too (asm: cmp bx, 603) */
 //         {
 //             angle = 0;
 //             for(int i = 0; i < 23; ++i)
@@ -266,17 +255,14 @@ int16_t Get_Angle(int16_t x_dist, int16_t y_dist)
     OGBUG: a ratio of 247 .. 255 (44 to 45 degrees) returns 43; that scan's fall-through sets di = 44 and then decrements it.
     A ratio of 14669 and up (89 to 90 degrees) returns 90, through the same exit as x_dist == 0.
 */
-int16_t Get_Base_Angle(uint16_t y_dist, uint16_t x_dist)
+int16_t Atan(uint16_t y_dist, uint16_t x_dist)
 {
     // uint16_t ratio;
     uint32_t ratio;  /* CLAUDE */  // OG 'div bx' traps (divide overflow) when y_dist >= (256 * x_dist); a 32-bit ratio runs off the tables to the 90 exit instead
-    int16_t angle;              // _DI_
-    int16_t itr;                // _CX_
+    int16_t angle;
+    int16_t itr;
 
-    if(x_dist == 0)
-    {
-        return 90;
-    }
+    if(x_dist == 0) { return 90; }
 
     ratio = (((uint32_t)y_dist << 8) / x_dist);
 
@@ -287,10 +273,7 @@ int16_t Get_Base_Angle(uint16_t y_dist, uint16_t x_dist)
             angle = 0;
             for(itr = 0; itr < 22; itr++)
             {
-                if(ratio < Tangents_0_44[itr])
-                {
-                    return (angle - 1);
-                }
+                if(ratio < Tangents_0_44[itr]) { return (angle - 1); }
                 angle++;
             }
             angle = 22;
@@ -301,10 +284,7 @@ int16_t Get_Base_Angle(uint16_t y_dist, uint16_t x_dist)
             angle = 22;
             for(itr = 0; itr < 23; itr++)
             {
-                if(ratio < Tangents_0_44[(22 + itr)])
-                {
-                    return (angle - 1);
-                }
+                if(ratio < Tangents_0_44[(22 + itr)]) { return (angle - 1); }
                 angle++;
             }
             angle = 44;
@@ -318,10 +298,7 @@ int16_t Get_Base_Angle(uint16_t y_dist, uint16_t x_dist)
             angle = 0;
             for(itr = 0; itr < 22; itr++)
             {
-                if(ratio < Tangents_45_89[itr])
-                {
-                    return ((angle - 1) + 45);
-                }
+                if(ratio < Tangents_45_89[itr]) { return ((angle - 1) + 45); }
                 angle++;
             }
             return 66;
@@ -331,10 +308,7 @@ int16_t Get_Base_Angle(uint16_t y_dist, uint16_t x_dist)
             angle = 0;
             for(itr = 0; itr < 23; itr++)
             {
-                if(ratio < Tangents_45_89[(22 + itr)])
-                {
-                    return ((angle - 1) + 67);
-                }
+                if(ratio < Tangents_45_89[(22 + itr)]) { return ((angle - 1) + 67); }
                 angle++;
             }
             return 90;
@@ -343,9 +317,7 @@ int16_t Get_Base_Angle(uint16_t y_dist, uint16_t x_dist)
 }
 
 
-// WZD s34p03
-// drake178: Cos()
-// MoO2  Cos()
+// WZD s034p03
 /*
     OG is hand-written asm; the tables are in the code segment.
     angle_to_cos[] holds cos(1) .. cos(90), so it is read at [angle - 1]; angle 0 returns radius unscaled.
@@ -354,9 +326,9 @@ int16_t Get_Base_Angle(uint16_t y_dist, uint16_t x_dist)
 */
 int16_t Cos(int16_t angle, int16_t radius)
 {
-    int16_t negate;             // _DX_ / _CX_
-    uint16_t multiplier;        // _AX_ (lodsw)
-    int16_t result;             // _AX_
+    int16_t negate;             // / _CX_
+    uint16_t multiplier;        // (lodsw)
+    int16_t result;
 
     negate = ST_FALSE;
 
@@ -385,28 +357,17 @@ int16_t Cos(int16_t angle, int16_t radius)
     else
     {
         multiplier = angle_to_cos[(angle - 1)];
-        if(radius >= 0)
-        {
-            result = (int16_t)(((uint32_t)(uint16_t)radius * multiplier) >> 16);
-        }
-        else
-        {
-            result = -(int16_t)(((uint32_t)(uint16_t)-radius * multiplier) >> 16);
-        }
+        if(radius >= 0) { result = (int16_t)(((uint32_t)(uint16_t)radius * multiplier) >> 16); }
+        else { result = -(int16_t)(((uint32_t)(uint16_t)-radius * multiplier) >> 16); }
     }
 
-    if(negate != ST_FALSE)
-    {
-        result = -result;
-    }
+    if(negate != ST_FALSE) { result = -result; }
 
     return result;
 }
 
 
-// WZD s34p04
-// drake178: Sin()
-// MoO2  Sin()
+// WZD s034p04
 /*
     OG is hand-written asm; the tables are in the code segment.
     angle_to_sin[] holds sin(0) .. sin(89), so it is read at [angle]; angle 90 returns radius unscaled.
@@ -415,9 +376,9 @@ int16_t Cos(int16_t angle, int16_t radius)
 */
 int16_t Sin(int16_t angle, int16_t radius)
 {
-    int16_t negate;             // _DX_ / _CX_
-    uint16_t multiplier;        // _AX_ (lodsw)
-    int16_t result;             // _AX_
+    int16_t negate;             // / _CX_
+    uint16_t multiplier;        // (lodsw)
+    int16_t result;
 
     negate = ST_FALSE;
 
@@ -446,27 +407,17 @@ int16_t Sin(int16_t angle, int16_t radius)
     else
     {
         multiplier = angle_to_sin[angle];
-        if(radius >= 0)
-        {
-            result = (int16_t)(((uint32_t)(uint16_t)radius * multiplier) >> 16);
-        }
-        else
-        {
-            result = -(int16_t)(((uint32_t)(uint16_t)-radius * multiplier) >> 16);
-        }
+        if(radius >= 0) { result = (int16_t)(((uint32_t)(uint16_t)radius * multiplier) >> 16); }
+        else { result = -(int16_t)(((uint32_t)(uint16_t)-radius * multiplier) >> 16); }
     }
 
-    if(negate != ST_FALSE)
-    {
-        result = -result;
-    }
+    if(negate != ST_FALSE) { result = -result; }
 
     return result;
 }
 
 
-// WZD s34p05
-// drake178: VGA_DrawTexture()
+// WZD s034p05
 // MoO2  Texture_Map_Block()  (32-bit edge-list rewrite; same role)
 /*
     OG is hand-written asm; its state lives in code-segment variables (Skip_Width, Min_Write_Offset, Max_Write_Offset, Y_Vrt_Slope, Y_Down, Y_Hrz_Slope, Y_Left, Vrt_Read_Skip, Up_Error, Horz_Left_Error, Horz_Down_Error, Col_Height_Frac).
@@ -484,15 +435,15 @@ void Texture_Map_Block(TextureRenderParams * params)
     uint16_t horz_down_error;
     uint16_t col_height_frac;
     uint16_t width;
-    uint16_t dest;              // _DI_
-    uint16_t source_offset;     // _SI_
-    uint8_t plane_mask;         // _AH_
+    uint16_t dest;
+    uint16_t source_offset;
+    uint8_t plane_mask;
     uint16_t column_dest;
     uint16_t column_source_offset;
-    uint16_t row_count;         // _CX_
-    uint16_t y_hrz_error;       // _DX_
-    uint16_t y_vrt_error;       // _BX_
-    uint8_t color;              // _AL_
+    uint16_t row_count;
+    uint16_t y_hrz_error;
+    uint16_t y_vrt_error;
+    uint8_t color;
     int16_t plane;
 
     skip_width = params->skip_width;
@@ -526,13 +477,7 @@ void Texture_Map_Block(TextureRenderParams * params)
             {
                 color = params->pict_data[source_offset];
                 dest++;
-                if(
-                    (color != 0)
-                    &&
-                    (dest >= min_write_offset)
-                    &&
-                    (dest < max_write_offset)
-                )
+                if((color != 0) && (dest >= min_write_offset) && (dest < max_write_offset))
                 {
                     dest--;
                     // stosb  ES:DI  plane (map mask) / di
@@ -564,10 +509,7 @@ void Texture_Map_Block(TextureRenderParams * params)
         dest = column_dest;
         source_offset = column_source_offset;
 
-        if(--width == 0)
-        {
-            break;
-        }
+        if(--width == 0) { break; }
 
         dest += params->ch_incr;
         up_error += params->up_slope;
@@ -605,15 +547,14 @@ void Texture_Map_Block(TextureRenderParams * params)
 }
 
 
-// WZD s34p06
-// drake178: VGA_DrawTexture_R()
+// WZD s034p06
 // MoO2  DNE  (remap variant; named after MoO2's Remap_ prefix convention)
 /*
-    Same engine as Texture_Map_Block(), plus the remap colors: 0 is transparent, 1-231 are written as is, and 232 and up select block (color - 232) of remap_color_palettes
+    Same engine as Texture_Map_Block(), plus the remap colors: 0 is transparent, 1-231 are written as is, and 232 and up select block (color - 232) of glass_remap_colors
     (256 bytes each), indexed by the pixel already on the page, so the picture tints or shades whatever is under it.
     The high nibble of AH carries the plane index for the read-map select (3CEh index 4), so the read and the write hit the same pixel; here that is the same linear offset.
 */
-void Remap_Texture_Map_Block(TextureRenderParams * params)
+void Texture_Map_Glassed_Block(TextureRenderParams * params)
 {
     uint16_t skip_width;
     uint16_t min_write_offset;
@@ -623,16 +564,16 @@ void Remap_Texture_Map_Block(TextureRenderParams * params)
     uint16_t horz_down_error;
     uint16_t col_height_frac;
     uint16_t width;
-    uint16_t dest;              // _DI_
-    uint16_t source_offset;     // _SI_
-    uint8_t plane_mask;         // _AH_ (low nibble)
+    uint16_t dest;
+    uint16_t source_offset;
+    uint8_t plane_mask;         // (low nibble)
     uint16_t column_dest;
     uint16_t column_source_offset;
-    uint16_t row_count;         // _CX_
-    uint16_t y_hrz_error;       // _DX_
-    uint16_t y_vrt_error;       // _BX_
-    uint8_t color;              // _AL_
-    int16_t plane;              // _AH_ (high nibble)
+    uint16_t row_count;
+    uint16_t y_hrz_error;
+    uint16_t y_vrt_error;
+    uint8_t color;
+    int16_t plane;              // (high nibble)
     int32_t page_offset;  /* CLAUDE */
 
     skip_width = params->skip_width;
@@ -666,13 +607,7 @@ void Remap_Texture_Map_Block(TextureRenderParams * params)
             {
                 color = params->pict_data[source_offset];
                 dest++;
-                if(
-                    (color != 0)
-                    &&
-                    (dest >= min_write_offset)
-                    &&
-                    (dest < max_write_offset)
-                )
+                if((color != 0) && (dest >= min_write_offset) && (dest < max_write_offset))
                 {
                     dest--;
                     // stosb  ES:DI  plane (map mask / read map) / di
@@ -681,7 +616,7 @@ void Remap_Texture_Map_Block(TextureRenderParams * params)
                         page_offset = (((dest / 80) * SCREEN_WIDTH) + ((dest % 80) * 4) + plane);  /* CLAUDE */
                         if(color >= 232)
                         {
-                            current_video_page[page_offset] = remap_color_palettes[(((color - 232) * 256) + current_video_page[page_offset])];
+                            current_video_page[page_offset] = glass_remap_colors[(((color - 232) * 256) + current_video_page[page_offset])];
                         }
                         else
                         {
@@ -712,10 +647,7 @@ void Remap_Texture_Map_Block(TextureRenderParams * params)
         dest = column_dest;
         source_offset = column_source_offset;
 
-        if(--width == 0)
-        {
-            break;
-        }
+        if(--width == 0) { break; }
 
         dest += params->ch_incr;
         up_error += params->up_slope;

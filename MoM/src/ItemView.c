@@ -26,6 +26,8 @@
 
 
 // WZD dseg:C2F0                                                 ¿ BEGIN:  ovr082  'Item View' ?
+/* CLAUDE */ char str_empty_string__ovr082[] = "";
+/* CLAUDE */ char str_hotkey_ESC__ovr082[] = "\033";
 
 // WZD dseg:C2F0
 int16_t item_enchantment_animation_count;
@@ -55,22 +57,22 @@ void Item_View_Popup(int16_t item_idx, int16_t start_x, int16_t start_y)
 {
     int16_t hotkey_ESC;
     int16_t input_field_idx;
-    int16_t leave_screen;  // _SI_
+    int16_t leave_screen;
 
     item_view_item_idx = item_idx;
     item_view_start_x = start_x;
     item_view_start_y = start_y;
 
-    Assign_Auto_Function(Item_View_Popup_Draw, 1);
+    Assign_Auto_Function(Draw_Item_View_Popup, 1);
 
     // ; saves the contents of the current draw frame into the 4th VGA frame, starting at $AC00, overwriting whatever was there before
-    Copy_Off_To_Page4();
+    Copy_Off_To_Back2();
 
     item_view_popup_bitm = Allocate_Next_Block(_screen_seg, 1200);
     m_item_icon_workarea = Allocate_Next_Block(_screen_seg, 50);
 
     // ; resets the view growth animation stage for the item view window, starting / restarting the animation
-    ITEM_ResetViewGrow();
+    Reset_Expanding_Picture();
 
     leave_screen = ST_FALSE;
 
@@ -79,7 +81,8 @@ void Item_View_Popup(int16_t item_idx, int16_t start_x, int16_t start_y)
         Mark_Time();
         Clear_Fields();
 
-        hotkey_ESC = Add_Hidden_Field(0, 0, SCREEN_XMAX, SCREEN_YMAX, "", ST_UNDEFINED);
+        // hotkey_ESC = Add_Hidden_Field(0, 0, SCREEN_XMAX, SCREEN_YMAX, "", ST_UNDEFINED);
+        /* CLAUDE */ hotkey_ESC = Add_Hidden_Field(0, 0, SCREEN_XMAX, SCREEN_YMAX, str_empty_string__ovr082, ST_UNDEFINED);
 
         input_field_idx = Get_Input();
 
@@ -91,8 +94,8 @@ void Item_View_Popup(int16_t item_idx, int16_t start_x, int16_t start_y)
 
         if(leave_screen == ST_FALSE)
         {
-            Item_View_Popup_Draw();
-            PageFlip_FX();
+            Draw_Item_View_Popup();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
     }
@@ -115,22 +118,22 @@ Item_View_Popup(int16_t item_idx, int16_t start_x, int16_t start_y)
     item_view_start_y = start_y;
 
 */
-void Item_View_Popup_Draw(void)
+void Draw_Item_View_Popup(void)
 {
     int16_t IView_Draw_Top;
     int16_t IView_Draw_Left;
 
     Set_Page_Off();
 
-    Copy_Page4_To_Off();
+    Copy_Back2_To_Off();
 
-    Item_View_Prepare(item_view_item_idx, item_view_popup_bitm, m_item_icon_workarea);
+    Prepare_Item_View(item_view_item_idx, item_view_popup_bitm, m_item_icon_workarea);
 
     Cycle_Item_Enchantment_Animation();
 
-    Expanding_Picture_Position(item_view_start_x, item_view_start_y, item_view_popup_bitm, 5, &IView_Draw_Left, &IView_Draw_Top);
+    Get_Expanding_Picture_Position(item_view_start_x, item_view_start_y, item_view_popup_bitm, 5, &IView_Draw_Left, &IView_Draw_Top);
 
-    Draw_Picture(IView_Draw_Left, IView_Draw_Top, item_view_popup_bitm);
+    Draw_Bitmap_Sprite(IView_Draw_Left, IView_Draw_Top, item_view_popup_bitm);
 }
 
 
@@ -138,13 +141,13 @@ void Item_View_Popup_Draw(void)
 /*
 
 XREF:
-    Item_View_Popup_Draw()
-    Item_Pool_View_Draw()
-    j_Item_View_Prepare()
-        Merchant_Popup_Draw()
+    Draw_Item_View_Popup()
+    Draw_Item_Pool_Popup()
+    j_Prepare_Item_View()
+        Draw_Merchant_Popup()
 
 */
-void Item_View_Prepare(int16_t item_idx, SAMB_ptr item_bitmap_seg, SAMB_ptr item_icon_pict_seg)
+void Prepare_Item_View(int16_t item_idx, SAMB_ptr item_bitmap_seg, SAMB_ptr item_icon_pict_seg)
 {
     char Power_Texts[5][40] = { 0 };
     char Power_Names[5][20] = { 0 };;
@@ -157,7 +160,7 @@ void Item_View_Prepare(int16_t item_idx, SAMB_ptr item_bitmap_seg, SAMB_ptr item
 
     Draw_Picture_To_Bitmap(item_view_background_seg, item_bitmap_seg);
     Draw_Item_Icon_With_Enchantment_Outline(item_idx, item_icon_pict_seg);
-    Clipped_Copy_Bitmap(9, 6, item_bitmap_seg, item_icon_pict_seg);
+    Draw_Bitmap_To_Bitmap(9, 6, item_bitmap_seg, item_icon_pict_seg);
     
     Set_Font_Style_Shadow_Down(4, 4, 0, 0);
     Set_Alias_Color(46);
@@ -165,21 +168,21 @@ void Item_View_Prepare(int16_t item_idx, SAMB_ptr item_bitmap_seg, SAMB_ptr item
     Set_Outline_Color(47);
     Print_To_Bitmap_Far(31, 12, _ITEMS[item_idx].name, item_bitmap_seg);
 
-    ITEM_GetPowerNames(item_idx, Power_Names, Power_Texts, &Power_Count);
+    Get_Item_Power_Names(item_idx, Power_Names, Power_Texts, &Power_Count);
     Draw_Picture_To_Bitmap(item_view_bullet_seg, item_icon_pict_seg);
 
     colors[0] = 46;
     colors[1] = 177;
     if(Power_Count == 5)
     {
-        Set_Font_Colors_15(1, &colors[0]);
+        Set_Remap_Font_Style(1, &colors[0]);
         Set_Font_Style_Shadow_Down(2, 15, 0, 0);
         line_space = 8;
         y_start = 34;
     }
     else
     {
-        Set_Font_Colors_15(2, &colors[0]);
+        Set_Remap_Font_Style(2, &colors[0]);
         Set_Font_Style_Shadow_Down(2, 15, 0, 0);
         line_space = 11;
         y_start = 33;
@@ -188,7 +191,7 @@ void Item_View_Prepare(int16_t item_idx, SAMB_ptr item_bitmap_seg, SAMB_ptr item
     Set_Outline_Color(47);
     for(itr_item_powers = 0; itr_item_powers < Power_Count; itr_item_powers++)
     {
-        Clipped_Copy_Bitmap(11, (34 + (itr_item_powers * line_space)), item_bitmap_seg, item_icon_pict_seg);
+        Draw_Bitmap_To_Bitmap(11, (34 + (itr_item_powers * line_space)), item_bitmap_seg, item_icon_pict_seg);
         Print_To_Bitmap(20, (y_start + (itr_item_powers * line_space)), Power_Names[itr_item_powers], item_bitmap_seg);
         Name_Width = Get_String_Width(Power_Names[itr_item_powers]);
         Print_To_Bitmap((21 + Name_Width), (y_start + (itr_item_powers * line_space)), Power_Texts[itr_item_powers], item_bitmap_seg);
@@ -201,33 +204,31 @@ void Item_View_Prepare(int16_t item_idx, SAMB_ptr item_bitmap_seg, SAMB_ptr item
 ; shows the description of the item being awarded as a
 ; dialogue window, kept on screen until clicked away
 */
-void Item_Pool_View(void)
+void Item_Pool_Popup(void)
 {
     int16_t hotkey_ESC;
     int16_t input_field_idx;
-    int16_t leave_screen;  // _SI_
+    int16_t leave_screen;
     Copy_Off_To_Back();
-    Load_Palette_From_Animation(hero_background_seg);
-    Update_Remap_Gray_Palette();
+    Draw_Palette(hero_background_seg);
+    Update_Glass_Remap_Darken_Block();
     item_view_popup_bitm = Allocate_First_Block(_screen_seg, 1200);  // 1200 PR, 19200 B
     m_item_icon_workarea = Allocate_Next_Block(_screen_seg, 60);  // 60 PR, 960 B
-    Assign_Auto_Function(Item_Pool_View_Draw, 1);
+    Assign_Auto_Function(Draw_Item_Pool_Popup, 1);
     Set_Mouse_List(1, mouse_list_default);
     leave_screen = ST_FALSE;
     while(leave_screen == ST_FALSE)
     {
         Mark_Time();
         Clear_Fields();
-        hotkey_ESC = Add_Hidden_Field(0, 0, SCREEN_XMAX, SCREEN_YMAX, "\x1B", ST_UNDEFINED);
+        // hotkey_ESC = Add_Hidden_Field(0, 0, SCREEN_XMAX, SCREEN_YMAX, "\x1B", ST_UNDEFINED);
+        /* CLAUDE */ hotkey_ESC = Add_Hidden_Field(0, 0, SCREEN_XMAX, SCREEN_YMAX, str_hotkey_ESC__ovr082, ST_UNDEFINED);
         input_field_idx = Get_Input();
-        if(input_field_idx == hotkey_ESC)
-        {
-            leave_screen = ST_UNDEFINED;
-        }
+        if(input_field_idx == hotkey_ESC) { leave_screen = ST_UNDEFINED; }
         if(leave_screen == ST_FALSE)
         {
-            Item_Pool_View_Draw();
-            PageFlip_FX();
+            Draw_Item_Pool_Popup();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
     }
@@ -241,12 +242,12 @@ void Item_Pool_View(void)
 ; being awarded into the current draw segment onto a
 ; background loaded from the third VGA frame
 */
-void Item_Pool_View_Draw(void)
+void Draw_Item_Pool_Popup(void)
 {
     Set_Page_Off();
     Copy_Back_To_Off();
-    Item_View_Prepare(item_pool_item_idx, item_view_popup_bitm, m_item_icon_workarea);
-    Draw_Picture(50, 50, item_view_popup_bitm);
+    Prepare_Item_View(item_pool_item_idx, item_view_popup_bitm, m_item_icon_workarea);
+    Draw_Bitmap_Sprite(50, 50, item_view_popup_bitm);
     Cycle_Item_Enchantment_Animation();
 }
 
@@ -266,9 +267,9 @@ icon bitmap is 17x17
 
 Draw_Picture_To_Bitmap()
     item_icons_seg ==> scratch_bitmap_seg
-Create_Picture()
+Create_Blank_Bitmap()
     item_icon_pict_seg
-Clipped_Copy_Bitmap()
+Draw_Bitmap_To_Bitmap()
     scratch_bitmap_seg ==> item_icon_pict_seg
 Outline_Bitmap_Pixels()
     item_icon_pict_seg
@@ -279,10 +280,10 @@ Bitmap_Aura_Pixels()
   but, bitmap/picture already in UnitDraw_WorkArea
 
 Draw_Unit_Picture()
-    |-> Draw_Unit_StatFig()
+    |-> Draw_Unit_Status_Figure()
         |-> Draw_Picture_To_Bitmap()
         |-> Draw_Unit_Enchantment_Outline()
-        |-> Draw_Picture()
+        |-> Draw_Bitmap_Sprite()
 
 Draw_Item_With_Name()
     |-> Draw_Item_Icon_With_Enchantment_Outline(item_idx, m_item_icon_workarea)
@@ -296,9 +297,9 @@ void Draw_Item_Icon_With_Enchantment_Outline(int16_t item_idx, SAMB_ptr item_ico
 
     Draw_Picture_To_Bitmap(item_icons_seg[_ITEMS[item_idx].icon_idx], scratch_bitmap_seg);
 
-    Create_Picture(19, 19, item_icon_bitm);
+    Create_Blank_Bitmap(19, 19, item_icon_bitm);
 
-    Clipped_Copy_Bitmap(2, 2, item_icon_bitm, scratch_bitmap_seg);
+    Draw_Bitmap_To_Bitmap(2, 2, item_icon_bitm, scratch_bitmap_seg);
 
     item_ptr = &_ITEMS[item_idx];
 
@@ -345,7 +346,9 @@ void Draw_Item_Icon_With_Enchantment_Outline(int16_t item_idx, SAMB_ptr item_ico
         else if( (item_powers & IP_RESIST_ELEMENTS   ) != 0) { magic_realm = mr_Nature;   }
         else if( (item_powers & IP_STONING           ) != 0) { magic_realm = mr_Nature;   }
         else if( (item_powers & IP_RESIST_MAGIC      ) != 0) { magic_realm  = mr_Sorcery; }
-        else if( (item_powers & IP_CLOAK_OF_FEAR     ) != 0) { magic_realm = mr_Death;    }  // BUGBUG duplicated
+        /* OGBUG: dead code -- Cloak of Fear is tested a second time (the asm has both tests). An item with it was already caught by the first test, so this one never
+           passes. It does no harm: the list still covers all 32 item powers. */
+        else if( (item_powers & IP_CLOAK_OF_FEAR     ) != 0) { magic_realm = mr_Death;    }
         else if( (item_powers & IP_BLESS             ) != 0) { magic_realm = mr_Life;     }
         else if( (item_powers & IP_ENDURANCE         ) != 0) { magic_realm = mr_Life;     }
         else if( (item_powers & IP_WATER_WALKING     ) != 0) { magic_realm = mr_Nature;   }
@@ -362,23 +365,13 @@ void Draw_Item_Icon_With_Enchantment_Outline(int16_t item_idx, SAMB_ptr item_ico
 
 
 // WZD o082p07
-// drake178: GAME_Animate_Items()
 void Cycle_Item_Enchantment_Animation(void)
 {
     item_enchantment_animation_flag++;
 
-    if(item_enchantment_animation_flag > 1)
-    {
-        item_enchantment_animation_flag = 0;
-    }
+    if(item_enchantment_animation_flag > 1) { item_enchantment_animation_flag = 0; }
 
-    if(item_enchantment_animation_flag < 1)
-    {
-        item_enchantment_animation_count++;
-    }
+    if(item_enchantment_animation_flag < 1) { item_enchantment_animation_count++; }
 
-    if(item_enchantment_animation_count > 7)
-    {
-        item_enchantment_animation_count = 0;
-    }
+    if(item_enchantment_animation_count > 7) { item_enchantment_animation_count = 0; }
 }

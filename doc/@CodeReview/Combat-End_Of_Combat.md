@@ -97,21 +97,21 @@ Three of the subfunctions (`City_Gold`, `Rampage_Combat_City`, and parts of `Com
 
 | function | production | listing | asm lines | coverage |
 | --- | --- | --- | --- | --- |
-| `End_Of_Combat` | [Combat.c:13944](../../MoM/src/Combat.c#L13944) | `ovr123/End_Of_Combat__WIP.asm` | 2493 | **full body walk — faithful** |
-| `Combat_Results_Scroll_Text` | [Combat.c:14977](../../MoM/src/Combat.c#L14977) | `ovr123/Combat_Results_Scroll_Text.asm` | 613 | **full body walk — faithful** |
-| `Rampage_Combat_City` | [Combat.c:15182](../../MoM/src/Combat.c#L15182) | `ovr123/Rampage_Combat_City.asm` | 342 | **full body walk — faithful** |
-| `Combat_Results_Scroll` | [Combat.c:14829](../../MoM/src/Combat.c#L14829) | `ovr123/Combat_Results_Scroll.asm` | 309 | **full body walk — faithful** |
-| `Find_Undead_Creator_Type` | [Combat.c:14746](../../MoM/src/Combat.c#L14746) | `ovr123/Find_Undead_Creator_Type.asm` | 171 | **full body walk — faithful** |
-| `City_Gold` | [Combat.c:15144](../../MoM/src/Combat.c#L15144) | `ovr123/City_Gold.asm` | 116 | **full body walk — faithful** |
-| `Combat_Results_Scroll_Draw` | [Combat.c:14815](../../MoM/src/Combat.c#L14815) | `ovr123/Combat_Results_Scroll_Draw.asm` | 37 | **full body walk — faithful** |
-| `Raze_Check` | [Combat.c:16478](../../MoM/src/Combat.c#L16478) | `ovr124/Raze_Check.asm` | 248 | **full body walk — faithful** |
-| `Raze_City_Prompt` | [Combat.c:16615](../../MoM/src/Combat.c#L16615) | `ovr124/Raze_City_Prompt.asm` | 205 | **full body walk — faithful** |
-| `Raze_City_Prompt_Draw` | [Combat.c:16684](../../MoM/src/Combat.c#L16684) | `ovr124/Raze_City_Prompt_Draw.asm` | 126 | **full body walk — faithful** |
-| `Player_City_At_Square` | [Combat.c:4198](../../MoM/src/Combat.c#L4198) | `ovr098/Player_City_At_Square.asm` | 67 | **full body walk — faithful** |
-| `Unit_Try_To_Move` | [Combat.c:4427](../../MoM/src/Combat.c#L4427) | `ovr098/Unit_Try_To_Move.asm` | 51 | **full body walk — faithful** |
-| `Retreat_From_Combat` | [Combat.c:3762](../../MoM/src/Combat.c#L3762) | `ovr098/Retreat_From_Combat.asm` | 1039 | **full body walk — faithful** |
-| `Process_Retreating_Units` | [Combat.c:4221](../../MoM/src/Combat.c#L4221) | `ovr098/Process_Retreating_Units.asm` | 429 | **full body walk — faithful** |
-| `Build_Flee_Loss_Message` | [Combat.c:5081](../../MoM/src/Combat.c#L5081) | `ovr098/STK_ComposeFleeLost__STUB.asm` | 231 | **full body walk — faithful** |
+| `End_Of_Combat` | [Combat.c:13925](../../MoM/src/Combat.c#L13925) | `ovr123/End_Of_Combat__WIP.asm` | 2493 | **full body walk — faithful** |
+| `Combat_Results_Scroll_Text` | [Combat.c:14958](../../MoM/src/Combat.c#L14958) | `ovr123/Combat_Results_Scroll_Text.asm` | 613 | **full body walk — faithful** |
+| `Rampage_Combat_City` | [Combat.c:15163](../../MoM/src/Combat.c#L15163) | `ovr123/Rampage_Combat_City.asm` | 342 | **full body walk — faithful** |
+| `Combat_Results_Scroll` | [Combat.c:14810](../../MoM/src/Combat.c#L14810) | `ovr123/Combat_Results_Scroll.asm` | 309 | **full body walk — faithful** |
+| `Find_Undead_Creator_Type` | [Combat.c:14727](../../MoM/src/Combat.c#L14727) | `ovr123/Find_Undead_Creator_Type.asm` | 171 | **full body walk — faithful** |
+| `City_Gold` | [Combat.c:15125](../../MoM/src/Combat.c#L15125) | `ovr123/City_Gold.asm` | 116 | **full body walk — faithful** |
+| `Combat_Results_Scroll_Draw` | [Combat.c:14796](../../MoM/src/Combat.c#L14796) | `ovr123/Combat_Results_Scroll_Draw.asm` | 37 | **full body walk — faithful** |
+| `Raze_Check` | [Combat.c:16458](../../MoM/src/Combat.c#L16458) | `ovr124/Raze_Check.asm` | 248 | **full body walk — faithful** |
+| `Raze_City_Prompt` | [Combat.c:16595](../../MoM/src/Combat.c#L16595) | `ovr124/Raze_City_Prompt.asm` | 205 | **full body walk — faithful** |
+| `Raze_City_Prompt_Draw` | [Combat.c:16664](../../MoM/src/Combat.c#L16664) | `ovr124/Raze_City_Prompt_Draw.asm` | 126 | **full body walk — faithful** |
+| `Player_City_At_Square` | [Combat.c:4184](../../MoM/src/Combat.c#L4184) | `ovr098/Player_City_At_Square.asm` | 67 | **full body walk — faithful** |
+| `Unit_Try_To_Move` | [Combat.c:4413](../../MoM/src/Combat.c#L4413) | `ovr098/Unit_Try_To_Move.asm` | 51 | **full body walk — faithful** |
+| `Retreat_From_Combat` | [Combat.c:3748](../../MoM/src/Combat.c#L3748) | `ovr098/Retreat_From_Combat.asm` | 1039 | **full body walk — faithful** |
+| `Process_Retreating_Units` | [Combat.c:4207](../../MoM/src/Combat.c#L4207) | `ovr098/Process_Retreating_Units.asm` | 429 | **full body walk — faithful** |
+| `Build_Flee_Loss_Message` | [Combat.c:5067](../../MoM/src/Combat.c#L5067) | `ovr098/STK_ComposeFleeLost__STUB.asm` | 231 | **full body walk — faithful** |
 
 The `ovr123` jump table lives in `ovr123/_misc.asm` (17 lines) and is decoded under *The battle-result switch* below.
 
@@ -133,20 +133,20 @@ Borland lays the `if` body down first and jumps to the `else`, so the physically
 
 | production | asm | the asm's `if` condition |
 | --- | --- | --- |
-| [Combat.c:14193](../../MoM/src/Combat.c#L14193) | asm:145-172 | `_UNITS[...].owner_idx == player_idx` (confusion) |
-| [Combat.c:14202](../../MoM/src/Combat.c#L14202) | asm:174-215 | `controller_idx == player_idx` (uninvolved) |
-| [Combat.c:14223](../../MoM/src/Combat.c#L14223) | asm:262-297 | `controller_idx == player_idx` (possession) |
-| [Combat.c:14225](../../MoM/src/Combat.c#L14225) | asm:280-296 | `controller_idx == _combat_attacker_player` |
-| [Combat.c:14363](../../MoM/src/Combat.c#L14363) | asm:873-876 | `winner_player_idx == _combat_attacker_player` |
-| [Combat.c:14374](../../MoM/src/Combat.c#L14374) | asm:903-940 | `player_idx == HUMAN_PLAYER_IDX` (raze) |
-| [Combat.c:14462](../../MoM/src/Combat.c#L14462) | asm:1141-1147 | `(Abilities & UA_FANTASTIC) != 0` |
-| [Combat.c:14473](../../MoM/src/Combat.c#L14473) | asm:1149-1160 | `Summoned_Unit == ST_TRUE` |
-| [Combat.c:14503](../../MoM/src/Combat.c#L14503) | asm:1213-1219 | `player_idx == NEUTRAL_PLAYER_IDX` (destruction) |
-| [Combat.c:14583](../../MoM/src/Combat.c#L14583) | asm:1424-1472 | `No_Secondaries == ST_TRUE` |
-| [Combat.c:14943](../../MoM/src/Combat.c#L14943) | `Find_Undead_Creator_Type` asm:19-45 | `controller_idx == player_idx && (LifeSteal \|\| CreateUndead)` |
-| [Combat.c:15417](../../MoM/src/Combat.c#L15417) | `Rampage_Combat_City` asm:100-125 | see R21 |
+| [Combat.c:14174](../../MoM/src/Combat.c#L14174) | asm:145-172 | `_UNITS[...].owner_idx == player_idx` (confusion) |
+| [Combat.c:14183](../../MoM/src/Combat.c#L14183) | asm:174-215 | `controller_idx == player_idx` (uninvolved) |
+| [Combat.c:14204](../../MoM/src/Combat.c#L14204) | asm:262-297 | `controller_idx == player_idx` (possession) |
+| [Combat.c:14206](../../MoM/src/Combat.c#L14206) | asm:280-296 | `controller_idx == _combat_attacker_player` |
+| [Combat.c:14344](../../MoM/src/Combat.c#L14344) | asm:873-876 | `winner_player_idx == _combat_attacker_player` |
+| [Combat.c:14355](../../MoM/src/Combat.c#L14355) | asm:903-940 | `player_idx == HUMAN_PLAYER_IDX` (raze) |
+| [Combat.c:14443](../../MoM/src/Combat.c#L14443) | asm:1141-1147 | `(Abilities & UA_FANTASTIC) != 0` |
+| [Combat.c:14454](../../MoM/src/Combat.c#L14454) | asm:1149-1160 | `Summoned_Unit == ST_TRUE` |
+| [Combat.c:14484](../../MoM/src/Combat.c#L14484) | asm:1213-1219 | `player_idx == NEUTRAL_PLAYER_IDX` (destruction) |
+| [Combat.c:14564](../../MoM/src/Combat.c#L14564) | asm:1424-1472 | `No_Secondaries == ST_TRUE` |
+| [Combat.c:14924](../../MoM/src/Combat.c#L14924) | `Find_Undead_Creator_Type` asm:19-45 | `controller_idx == player_idx && (LifeSteal \|\| CreateUndead)` |
+| [Combat.c:15397](../../MoM/src/Combat.c#L15397) | `Rampage_Combat_City` asm:100-125 | see R21 |
 
-Two rows were removed on 2026-08-25 rather than re-anchored. Their original anchors had drifted out of `End_Of_Combat` entirely, and re-derivation found no construct matching what they claimed: the cited `asm:2185-2211` is the `Undead_Created > 0` guard around the lair guard-type writes, and `asm:2380-2400` is the `cnst_Zombie_Msg_3` `strcat`. Neither contains an `if`/`else` pair. Every comparison against `_combat_attacker_player` (asm:297, 492, 874, 1126, 1217, 2104) and against `NEUTRAL_PLAYER_IDX` (asm:45, 878, 1128, 1138, 1219, 1308, 1317, 1504, 2102, 2124, 2205, 2434) was checked; the only one that is a genuine arm inversion is asm:873-876, which is now the row above at [Combat.c:14363](../../MoM/src/Combat.c#L14363). The rest are guards with no `else`, which is not what this deviation records.
+Two rows were removed on 2026-08-25 rather than re-anchored. Their original anchors had drifted out of `End_Of_Combat` entirely, and re-derivation found no construct matching what they claimed: the cited `asm:2185-2211` is the `Undead_Created > 0` guard around the lair guard-type writes, and `asm:2380-2400` is the `cnst_Zombie_Msg_3` `strcat`. Neither contains an `if`/`else` pair. Every comparison against `_combat_attacker_player` (asm:297, 492, 874, 1126, 1217, 2104) and against `NEUTRAL_PLAYER_IDX` (asm:45, 878, 1128, 1138, 1219, 1308, 1317, 1504, 2102, 2124, 2205, 2434) was checked; the only one that is a genuine arm inversion is asm:873-876, which is now the row above at [Combat.c:14344](../../MoM/src/Combat.c#L14344). The rest are guards with no `else`, which is not what this deviation records.
 
 ## D2 — ternaries reconstructed as `if`/`else`
 
@@ -154,22 +154,22 @@ Five sites where the asm computes a value into a register through two paths and 
 
 | production | asm | faithful form |
 | --- | --- | --- |
-| [Combat.c:14225-14232](../../MoM/src/Combat.c#L14225-L14232) | asm:280-296 | `controller_idx = (controller_idx == attacker) ? defender : attacker;` |
-| [Combat.c:15252-15259](../../MoM/src/Combat.c#L15252-L15259) | `..._Text` asm:355-364 | `strcat(message, (GUI_Multipurpose_Int < 0) ? cnst_ScrlFame_Msg_2 : cnst_ScrlFame_Msg_3);` |
-| [Combat.c:14700-14709](../../MoM/src/Combat.c#L14700-L14709) | asm:2124-2143 | `Kill_Unit(unit_idx, (status == bus_Gone \|\| (mutations & UM_UNDEAD)) ? kt_Disappeared : kt_Normal);` |
-| [Combat.c:14868-14874](../../MoM/src/Combat.c#L14868-L14874) | asm:2344-2352 | `strcat(GUI_NearMsgString, (Zombies_Raised > 1) ? cnst_Zombie_Msg_1 : cnst_Zombie_Msg_2);` |
-| [Combat.c:14899-14905](../../MoM/src/Combat.c#L14899-L14905) | asm:2390-2400 | `strcat(GUI_NearMsgString, (Undead_Created > 1) ? cnst_Undead_Msg_4 : cnst_Undead_Msg_5);` |
+| [Combat.c:14206-14213](../../MoM/src/Combat.c#L14206-L14213) | asm:280-296 | `controller_idx = (controller_idx == attacker) ? defender : attacker;` |
+| [Combat.c:15233-15240](../../MoM/src/Combat.c#L15233-L15240) | `..._Text` asm:355-364 | `strcat(message, (GUI_Multipurpose_Int < 0) ? cnst_ScrlFame_Msg_2 : cnst_ScrlFame_Msg_3);` |
+| [Combat.c:14681-14690](../../MoM/src/Combat.c#L14681-L14690) | asm:2124-2143 | `Kill_Unit(unit_idx, (status == bus_Gone \|\| (mutations & UM_UNDEAD)) ? kt_Disappeared : kt_Normal);` |
+| [Combat.c:14849-14855](../../MoM/src/Combat.c#L14849-L14855) | asm:2344-2352 | `strcat(GUI_NearMsgString, (Zombies_Raised > 1) ? cnst_Zombie_Msg_1 : cnst_Zombie_Msg_2);` |
+| [Combat.c:14880-14886](../../MoM/src/Combat.c#L14880-L14886) | asm:2390-2400 | `strcat(GUI_NearMsgString, (Undead_Created > 1) ? cnst_Undead_Msg_4 : cnst_Undead_Msg_5);` |
 
 ## D3 — operand order in sums
 
-The asm loads the left operand first. Four sites read the other way round: [Combat.c:15000](../../MoM/src/Combat.c#L15000) (`_scroll_text_top + _scroll_text_height`, asm loads height first), and the `Print_Centered` y-coordinates for message types 1/6, 2/7, 4 and 5 ([Combat.c:15188](../../MoM/src/Combat.c#L15188) onward) written as `25 + _scroll_text_top` where types 3 and 12 in the same switch correctly read `_scroll_text_top + 25`. Also `100 + upkeep` at [Combat.c:15199](../../MoM/src/Combat.c#L15199) where the asm loads `upkeep` and does `add ax, 100`.
+The asm loads the left operand first. Four sites read the other way round: [Combat.c:14981](../../MoM/src/Combat.c#L14981) (`_scroll_text_top + _scroll_text_height`, asm loads height first), and the `Print_Centered` y-coordinates for message types 1/6, 2/7, 4 and 5 ([Combat.c:15169](../../MoM/src/Combat.c#L15169) onward) written as `25 + _scroll_text_top` where types 3 and 12 in the same switch correctly read `_scroll_text_top + 25`. Also `100 + upkeep` at [Combat.c:15180](../../MoM/src/Combat.c#L15180) where the asm loads `upkeep` and does `add ax, 100`.
 
 ## D4 — port-model and reconstruction aids with no asm counterpart
 
 Listed for completeness, not as defects:
 
-- `static int16_t Buildings_Lost[NUM_BUILDINGS]` at [Combat.c:14130](../../MoM/src/Combat.c#L14130) — a documented HACK. The OG has it at `bp-6Eh` and hands `&Buildings_Lost` to the file-scope `combat_results_lost_buildings@`; `static` is how the port keeps that pointer valid.
-- `stu_strcpy` / `stu_strcat` for the asm's **near** string copies. `End_Of_Combat__WIP.asm` calls only the near library routines (`strcpy` twice, `strcat` seven times, no `_fstrcpy` at all), so [Combat.c:14867](../../MoM/src/Combat.c#L14867) and [Combat.c:14882](../../MoM/src/Combat.c#L14882) are faithful as near copies. The three `_fstrcpy` calls in this overlay are all in `Combat_Results_Scroll_Text.asm`, each copying a city name out of the far `_CITIES` block, and production now calls `_fstrcpy` at all three — asm:167 at [Combat.c:15221](../../MoM/src/Combat.c#L15221), asm:256 at [Combat.c:15236](../../MoM/src/Combat.c#L15236), asm:302 at [Combat.c:15243](../../MoM/src/Combat.c#L15243). The listing's destinations differ between them: asm:167 writes the DS global `GUI_NearMsgString`, while asm:256 and asm:302 write a **stack local** (`lea ax, [bp+Msg_String]`) and still pass segment 0, which works only because `SS == DS` in this model — see the *Listing notes* entry on the sentinel.
+- `static int16_t Buildings_Lost[NUM_BUILDINGS]` at [Combat.c:14111](../../MoM/src/Combat.c#L14111) — a documented HACK. The OG has it at `bp-6Eh` and hands `&Buildings_Lost` to the file-scope `combat_results_lost_buildings@`; `static` is how the port keeps that pointer valid.
+- `stu_strcpy` / `stu_strcat` for the asm's **near** string copies. `End_Of_Combat__WIP.asm` calls only the near library routines (`strcpy` twice, `strcat` seven times, no `_fstrcpy` at all), so [Combat.c:14848](../../MoM/src/Combat.c#L14848) and [Combat.c:14863](../../MoM/src/Combat.c#L14863) are faithful as near copies. The three `_fstrcpy` calls in this overlay are all in `Combat_Results_Scroll_Text.asm`, each copying a city name out of the far `_CITIES` block, and production now calls `_fstrcpy` at all three — asm:167 at [Combat.c:15202](../../MoM/src/Combat.c#L15202), asm:256 at [Combat.c:15217](../../MoM/src/Combat.c#L15217), asm:302 at [Combat.c:15224](../../MoM/src/Combat.c#L15224). The listing's destinations differ between them: asm:167 writes the DS global `GUI_NearMsgString`, while asm:256 and asm:302 write a **stack local** (`lea ax, [bp+Msg_String]`) and still pass segment 0, which works only because `SS == DS` in this model — see the *Listing notes* entry on the sentinel.
 - `= 0` initialisers on locals the OG leaves uninitialised. This is the file-wide house style and is not called out per-site; the one place it changes observable behaviour is noted under OG behaviours.
 
 ---
@@ -191,12 +191,12 @@ add     sp, 6
 
 | production | asm | third argument |
 | --- | --- | --- |
-| [Combat.c:15206](../../MoM/src/Combat.c#L15206) | `ovr123/Combat_Results_Scroll_Text.asm:129-136` | `xor ax, ax` — **0** |
-| [Combat.c:15231](../../MoM/src/Combat.c#L15231) | `asm:225-232` | 2 |
-| [Combat.c:15239](../../MoM/src/Combat.c#L15239) | `asm:278-285` | 2 |
-| [Combat.c:15246](../../MoM/src/Combat.c#L15246) | `asm:325-332` | 2 |
+| [Combat.c:15187](../../MoM/src/Combat.c#L15187) | `ovr123/Combat_Results_Scroll_Text.asm:129-136` | `xor ax, ax` — **0** |
+| [Combat.c:15212](../../MoM/src/Combat.c#L15212) | `asm:225-232` | 2 |
+| [Combat.c:15220](../../MoM/src/Combat.c#L15220) | `asm:278-285` | 2 |
+| [Combat.c:15227](../../MoM/src/Combat.c#L15227) | `asm:325-332` | 2 |
 
-The value is the paragraph print type — 0 left, 1 right, 2 centre, 3 full width, per the `switch` in `Get_Paragraph_Max_Width` at [paragrph.c:515-538](../../MoX/src/paragrph.c#L515-L538). It tracks the `Print_Paragraph` call immediately above it at each site: 0 at the first, 2 at the other three. So this is not a stray word copied from the neighbouring width call — the original passes the alignment deliberately, to a function that cannot use it. Height is `paragraph_line_y_start[max_lines - 1] + font_height`, and line breaking happens in `Mark_Paragraph`, which takes no alignment at all.
+The value is the paragraph print type — 0 left, 1 right, 2 centre, 3 full width, per the `switch` in `Get_Paragraph_Max_Width` at [paragrph.c:486-509](../../MoX/src/paragrph.c#L486-L509). It tracks the `Print_Paragraph` call immediately above it at each site: 0 at the first, 2 at the other three. So this is not a stray word copied from the neighbouring width call — the original passes the alignment deliberately, to a function that cannot use it. Height is `paragraph_line_y_start[max_lines - 1] + font_height`, and line breaking happens in `Mark_Paragraph`, which takes no alignment at all.
 
 **Not reproducible in C99.** A long-argument call is a constraint violation, exactly like the short-argument `Gradient_Fill` calls recorded elsewhere. Production passes two arguments at all four sites, which is behaviourally identical since the callee ignores the third. The comments at those four lines record the original form; they are deviation notes, not pending work.
 
@@ -206,9 +206,9 @@ The fifth site is in `ovr113/GUI_DrawNearMessage.asm:51-57`, third argument 2 �
 
 ## D6 — `Set_Font_Style` is called with three arguments
 
-The same shape as D5, and tree-wide rather than specific to this chain. Production declares `Set_Font_Style` with four parameters ([Fonts.h:209](../../MoX/src/Fonts.h#L209), defined at [Fonts.c:2135](../../MoX/src/Fonts.c#L2135)) and every call site in the port passes four. In the original, **53 of the 89 call sites across the listings push only three words and clean six bytes**; 36 push four. Both raze functions are three-word sites — `Raze_City_Prompt` asm:62-69, `Raze_City_Prompt_Draw` asm:7-14, 56-64 and 102-109 — and production supplies `ST_NULL` as the missing fourth.
+The same shape as D5, and tree-wide rather than specific to this chain. Production declares `Set_Font_Style` with four parameters ([Fonts.h:199](../../MoX/src/Fonts.h#L199), defined at [Fonts.c:2094](../../MoX/src/Fonts.c#L2094)) and every call site in the port passes four. In the original, **53 of the 89 call sites across the listings push only three words and clean six bytes**; 36 push four. Both raze functions are three-word sites — `Raze_City_Prompt` asm:62-69, `Raze_City_Prompt_Draw` asm:7-14, 56-64 and 102-109 — and production supplies `ST_NULL` as the missing fourth.
 
-That substitution is not free: `color3` is read at [Fonts.c:2141](../../MoX/src/Fonts.c#L2141) and again at [Fonts.c:2165](../../MoX/src/Fonts.c#L2165), where it selects the special-colour row. The original leaves whatever the stack happened to hold there; the port pins it to 0. Listed rather than filed as a finding because the decision is codebase-wide and predates this chain — adjudicating it belongs to whichever review owns `Set_Font_Style`, not here.
+That substitution is not free: `color3` is read at [Fonts.c:2094](../../MoX/src/Fonts.c#L2094) and again at [Fonts.c:2108](../../MoX/src/Fonts.c#L2108), where it selects the special-colour row. The original leaves whatever the stack happened to hold there; the port pins it to 0. Listed rather than filed as a finding because the decision is codebase-wide and predates this chain — adjudicating it belongs to whichever review owns `Set_Font_Style`, not here.
 
 ## D7 — field hotkeys are strings in the original, character codes in the port
 
@@ -222,7 +222,7 @@ Six statements, all matching. `Set_Window(0, 0, SCREEN_XMAX, _scroll_text_top + 
 
 ## `End_Of_Combat` — the frame
 
-The one thing this function gets exactly right, and it is worth recording because it is what made the rest of the walk tractable. Fifteen stack locals, and the declaration order in [Combat.c:14762-14772](../../MoM/src/Combat.c#L14762-L14772) matches the frame offset order one for one:
+The one thing this function gets exactly right, and it is worth recording because it is what made the rest of the walk tractable. Fifteen stack locals, and the declaration order in [Combat.c:14743-14753](../../MoM/src/Combat.c#L14743-L14753) matches the frame offset order one for one:
 
 | offset | asm name | production |
 | --- | --- | --- |
@@ -310,11 +310,11 @@ jle     short @@Done
 mov     _SI_text_height, [CMB_Scroll_MinHeight]
 ```
 
-`SETMIN(a, b)` is `if((b) > (a)) { (a) = (b); }` ([MOX_DEF.h:95](../../MoX/src/MOX_DEF.h#L95)), so `SETMIN(text_height, CMB_Scroll_MinHeight)` raises `text_height` to the floor — which is what the asm does. Correct despite the name.
+`SETMIN(a, b)` is `if((b) > (a)) { (a) = (b); }` ([MOX_DEF.h:89](../../MoX/src/MOX_DEF.h#L89)), so `SETMIN(text_height, CMB_Scroll_MinHeight)` raises `text_height` to the floor — which is what the asm does. Correct despite the name.
 
 ## `City_Gold` — the arithmetic
 
-The long multiply/divide was traced through the stack. `empire_population` is pushed as a long first, the city population second, `gold_reserve` ends up in DX:AX, `LXMUL@` takes the product and `LDIV@` divides by what was pushed first — so the expression is `(gold_reserve * city_population) / empire_population`, which is what [Combat.c:15357](../../MoM/src/Combat.c#L15357) computes. Both loops and the neutral-owner branch match.
+The long multiply/divide was traced through the stack. `empire_population` is pushed as a long first, the city population second, `gold_reserve` ends up in DX:AX, `LXMUL@` takes the product and `LDIV@` divides by what was pushed first — so the expression is `(gold_reserve * city_population) / empire_population`, which is what [Combat.c:15337](../../MoM/src/Combat.c#L15337) computes. Both loops and the neutral-owner branch match.
 
 ## `Rampage_Combat_City` — the new lair record
 
@@ -327,15 +327,15 @@ asm:274-341. Seventeen field writes in the asm's order, all correct: both guard 
 # Deviations — `ovr098`
 
 
-- **Missing redundant reset.** `Process_Retreating_Units.asm:137` writes `mov [bp+Wind_Walker], e_ST_FALSE` on entry to the troops block. The block is only reached when `Wind_Walker` is already `ST_FALSE`, so the store has no effect, but it is a store the asm makes and [Combat.c:4292](../../MoM/src/Combat.c#L4292) does not.
-- **Y-loop guard folded into the condition.** `Retreat_From_Combat.asm:913-914` tests `Checked_Y >= WORLD_HEIGHT` **inside** the body and jumps to the increment, so the loop keeps counting to `Min_Y + Diameter`. [Combat.c:4151](../../MoM/src/Combat.c#L4151) folds it into the `while` condition and exits instead. Nothing else happens in those iterations, so the outcome matches.
+- **Missing redundant reset.** `Process_Retreating_Units.asm:137` writes `mov [bp+Wind_Walker], e_ST_FALSE` on entry to the troops block. The block is only reached when `Wind_Walker` is already `ST_FALSE`, so the store has no effect, but it is a store the asm makes and [Combat.c:4278](../../MoM/src/Combat.c#L4278) does not.
+- **Y-loop guard folded into the condition.** `Retreat_From_Combat.asm:913-914` tests `Checked_Y >= WORLD_HEIGHT` **inside** the body and jumps to the increment, so the loop keeps counting to `Min_Y + Diameter`. [Combat.c:4137](../../MoM/src/Combat.c#L4137) folds it into the `while` condition and exits instead. Nothing else happens in those iterations, so the outcome matches.
 - **Return value.** `Retreat_From_Combat` is `void` in production. The asm zeroes AX on two of its three exits — the early-out at `asm:96-97` and the end of the attacker branch (`asm:702`, `jmp @@JmpDone__Return_ZERO`) — but the defender branch falls into `@@Done` with AX untouched. `End_Of_Combat` ignores the result either way, so nothing depends on it; recorded because a `void` function would not have produced the two `xor ax, ax`.
 
 ---
 
 # Verified faithful — `ovr098`
 
-**Frames.** All three match. `Retreat_From_Combat` has thirteen slotted locals and [Combat.c:3782-3796](../../MoM/src/Combat.c#L3782-L3796) declares them in frame order; `Process_Retreating_Units` has six and [Combat.c:4241-4251](../../MoM/src/Combat.c#L4241-L4251) matches; `Build_Flee_Loss_Message` has eight and [Combat.c:5203-5209](../../MoM/src/Combat.c#L5203-L5209) matches.
+**Frames.** All three match. `Retreat_From_Combat` has thirteen slotted locals and [Combat.c:3768-3782](../../MoM/src/Combat.c#L3768-L3782) declares them in frame order; `Process_Retreating_Units` has six and [Combat.c:4227-4237](../../MoM/src/Combat.c#L4227-L4237) matches; `Build_Flee_Loss_Message` has eight and [Combat.c:5189-5195](../../MoM/src/Combat.c#L5189-L5195) matches.
 
 **`Retreat_From_Combat`.** The `wp == 9` combat-summon kill; the fleeing rolls in both branches — `Random(2) == 1` for a non-hero and `Random(4) != 1` for a hero in the attacker branch, `Random(2) == 1` and `Random(4) == 1` setting `bus_Dead` in the defender branch; the Black Sleep / Confusion / Web + `Web_HP > 0` chain in both; the road-building reset (`us_Ready`, `Rd_Constr_Left = ST_UNDEFINED`) at all three sites; the `Min_Y`/`Min_X` derivation including the `WORLD_WIDTH` wrap; `Diameter = 3`; the `Square_Has_Lair` / `Player_City_At_Square` pair of `ST_UNDEFINED` tests; and both `Build_Flee_Loss_Message` call sites.
 
@@ -349,7 +349,7 @@ asm:274-341. Seventeen field writes in the asm's order, all correct: both guard 
 
 Both faithful, 331 asm lines between them, no findings. These are the two `ovr124` functions the review named in its header block and call tree from the start but never gave a coverage row; they were adjudicated on 2026-08-25.
 
-### `Raze_City_Prompt` ([Combat.c:16615](../../MoM/src/Combat.c#L16615), asm 205)
+### `Raze_City_Prompt` ([Combat.c:16595](../../MoM/src/Combat.c#L16595), asm 205)
 
 The modal confirm dialog behind the raze decision: save screen state, load the art, build four fields, spin an input loop, restore, return the choice.
 
@@ -369,13 +369,13 @@ Production declares them in exactly that order, then the two register locals `me
 
 **The listing's `Keep_City` name is the right one, and the Renames table's open question resolves in its favour.** The value is `ST_FALSE` on the raze path (asm:178) and `ST_TRUE` on the spare path (asm:184), and it is what the function returns (asm:198). `spare` says the same thing; nothing here argues for reverting beyond taste.
 
-**The two button fields carry each other's art, and that is what the listing does.** `no_button_fld` gets `confirmation_button_yes_seg` (asm:95) and `raze_button_fld` gets `confirmation_button_no_seg` (asm:112). The production comments at [Combat.c:16859-16860](../../MoM/src/Combat.c#L16859-L16860) record why: COMPIX entry 81 *is* the "no raze" button and 82 *is* the "raze" button, so the `_yes_`/`_no_` halves of those global names describe the dialog's answer, not the button's caption. Preserved, correctly.
+**The two button fields carry each other's art, and that is what the listing does.** `no_button_fld` gets `confirmation_button_yes_seg` (asm:95) and `raze_button_fld` gets `confirmation_button_no_seg` (asm:112). The production comments at [Combat.c:16839-16840](../../MoM/src/Combat.c#L16839-L16840) record why: COMPIX entry 81 *is* the "no raze" button and 82 *is* the "raze" button, so the `_yes_`/`_no_` halves of those global names describe the dialog's answer, not the button's caption. Preserved, correctly.
 
 **Loop shape.** `xor di, di / jmp short loc_A8E67` (asm:163-164) enters at the test, and `or di, di / jz loc_A8E28` (asm:191-192) is the `while(leave_screen == ST_FALSE)`. Inside, `cmp input_field_idx, -1 / jz` (asm:171-172) jumps **to** the body and `cmp ax, Raze_Button_Index / jnz` (asm:174-175) skips **past** it — `||`, matching production's two-clause guard. The second `if` is independent, not an `else`, since asm:179 is reached by fall-through.
 
 **Everything else checks out term for term:** both `LBX_Reload_Next` art loads and their two globals, `Get_Paragraph_Max_Height(166, message)`, `message_box_height = 34 + message_height`, the `(SCREEN_HEIGHT - message_box_height) / 2` centring via the signed-halve idiom at asm:85-87, all four field-add argument lists read off the push order, `Assign_Auto_Function(Raze_City_Prompt_Draw, 1)` as a far pointer plus the `1`, and the five-call teardown at asm:193-197.
 
-### `Raze_City_Prompt_Draw` ([Combat.c:16684](../../MoM/src/Combat.c#L16684), asm 126)
+### `Raze_City_Prompt_Draw` ([Combat.c:16664](../../MoM/src/Combat.c#L16664), asm 126)
 
 The dialog's redraw callback, installed by the prompt and also called directly at the bottom of each input iteration (asm:187-188).
 
@@ -401,12 +401,12 @@ Checked and correct: the neutral-owner early-out; the six-way personality switch
 
 Faithful to the disassembly; not to be "fixed".
 
-- **`Summoned_Unit` is read uninitialised.** asm:1131-1160 never writes it before the neutral-unit scan, and the scan only writes it if it finds a neutral-controlled unit. When there is none, the `Summoned_Unit == ST_TRUE` test at asm:1149 reads whatever was on the stack. Production's `= 0` initialiser at [Combat.c:14760](../../MoM/src/Combat.c#L14760) makes this deterministic — the one place the house-style initialisers change observable behaviour. Worth a comment rather than a change.
+- **`Summoned_Unit` is read uninitialised.** asm:1131-1160 never writes it before the neutral-unit scan, and the scan only writes it if it finds a neutral-controlled unit. When there is none, the `Summoned_Unit == ST_TRUE` test at asm:1149 reads whatever was on the stack. Production's `= 0` initialiser at [Combat.c:14741](../../MoM/src/Combat.c#L14741) makes this deterministic — the one place the house-style initialisers change observable behaviour. Worth a comment rather than a change.
 - **`City_Gold` divides with no zero guard** — see R25. The OG would fault on a zero-population empire; the situation cannot arise because the city being valued is counted in its own empire's total.
 - **The building-message compaction shifts only `city_idx`.** Entries are 4 bytes (`shl bx, 2`) but the copy at asm:1256-1263 moves one byte per slot. Whatever else the record holds is left behind.
 - **The hero-item slot is cleared unconditionally.** asm:1811-1854 writes `-1` even on the path that skipped the body because the slot was already `<= -1`.
 - **`_active_battle_unit` carries sentinels.** 666 (rampage, no ruins), 667 (raiders took the city), 668 (rampage, ruins created) are stashed in a variable otherwise holding a battle-unit index, and `Combat_Results_Scroll_Text` reads them back to pick messages.
-- **`Combat_Results_Scroll_Text` returns early on the raze path**, skipping the `CMB_Scroll_MinHeight` floor — asm:471 is `jmp @@Done`, past the clamp at `loc_A722B`. Production preserves this by putting the clamp inside the `else`; the in-code `¿ BUG:` note at [Combat.c:15318](../../MoM/src/Combat.c#L15318) records the observation without acting on it.
+- **`Combat_Results_Scroll_Text` returns early on the raze path**, skipping the `CMB_Scroll_MinHeight` floor — asm:471 is `jmp @@Done`, past the clamp at `loc_A722B`. Production preserves this by putting the clamp inside the `else`; the in-code `¿ BUG:` note at [Combat.c:15298](../../MoM/src/Combat.c#L15298) records the observation without acting on it.
 - **`Find_Undead_Creator_Type` indexes the wrong player's hero array** — `_players[player_idx].Heroes[_UNITS[battle_units[itr1].unit_idx].Hero_Slot]` where the unit under `itr1` may belong to someone else. Recorded as B1 in `SPLMASTR-Undead_Animation.md`; unchanged.
 - **`Rampage_Combat_City` scales guard counts by 17 and truncates to a byte.** Four or more of one guard type overflows the low nibble into the high one.
 
@@ -415,7 +415,7 @@ Faithful to the disassembly; not to be "fixed".
 # Listing notes
 
 - `Rampage_Combat_City` asm:83 renders the battle-unit stride as `mov dx, size s_BATTLE_UNIT+s_BATTLE_UNIT.melee`, and `End_Of_Combat` asm:1573 does the same. Every other one of the ~140 sites in this overlay that indexes `battle_units` uses the plain `size s_BATTLE_UNIT`, and the surrounding instruction sequence is identical at all of them. Treat these two as IDA symbolisation artifacts, not as a different computation.
-- `End_Of_Combat` asm:850 and asm:625 write `_combat_wx__som_started_anim_ctr`; production uses `_combat_wx` ([Combat.h:1414](../../MoM/src/Combat.h#L1414)). The compound label is Piethawn's, marking storage reused for a second purpose.
+- `End_Of_Combat` asm:850 and asm:625 write `_combat_wx__som_started_anim_ctr`; production uses `_combat_wx` ([Combat.h:1408](../../MoM/src/Combat.h#L1408)). The compound label is Piethawn's, marking storage reused for a second purpose.
 - The `_fstrcpy` calls in `Combat_Results_Scroll_Text.asm` (asm:167, 256, 302) push `0` as the segment of the destination. This was recorded here as looking wrong; it is not. `seg009/_fstrcpy.asm:13-21` tests both segment arguments against zero and substitutes `DS`, so **segment 0 means "near, use DS"** — a deliberate sentinel that lets a four-word interface take a near destination without the caller synthesising a segment. The calls pair it with a genuine far source (`push [word ptr _CITIES+2] / push dx` at asm:161-162). The routine is SimTex's own, not a vendor one: it sits in `seg009` and carries no `library function` attribute, whereas `strcpy`, `strcat` and `strlen` sit in `seg000` and are all FLIRT-matched as library code. It is hand-rolled because the binary is medium model — far code, near data — so the library `strcpy` cannot reach an LBX-loaded far block. All of this is moot in the port, which uses near copies.
 
 ---
@@ -436,7 +436,7 @@ Two findings were withdrawn rather than fixed. They argued a local was absent fr
 square-lookup and the actually-move-the-unit halves of the flee path this review already covers
 through `Retreat_From_Combat` and `Process_Retreating_Units`.
 
-## `Player_City_At_Square` ([Combat.c:4198](../../MoM/src/Combat.c#L4198), asm 67)
+## `Player_City_At_Square` ([Combat.c:4184](../../MoM/src/Combat.c#L4184), asm 67)
 
 Finds the caller's own city on a given world square, or `ST_UNDEFINED`.
 
@@ -455,14 +455,14 @@ jz      short loc_7F77A       ; still unfound   -> body
 ```
 
 Two conditions, both in the `for`'s continuation clause, so the loop stops on the first match rather
-than scanning on. [Combat.c:4227](../../MoM/src/Combat.c#L4227) writes
+than scanning on. [Combat.c:4213](../../MoM/src/Combat.c#L4213) writes
 `(itr_cities < _cities) && (city_idx == ST_UNDEFINED)` — same shape, same place.
 
 **The four comparisons are in a non-obvious order and production preserves it.** The listing tests
 `wp` (asm:21-23), then `owner_idx` (asm:30-32), then `wy` (asm:39-41), then `wx` (asm:49-51) — plane
 first, coordinates last. Every one is a `jnz` to the loop tail, so it is a short-circuiting `&&`
 chain. Production lists them in that order at
-[Combat.c:4230-4233](../../MoM/src/Combat.c#L4230-L4233). Re-sorting them to the more natural
+[Combat.c:4216-4219](../../MoM/src/Combat.c#L4216-L4219). Re-sorting them to the more natural
 `wx, wy, wp, owner_idx` would be a structural deviation for no gain.
 
 ### Listing note — there are two functions with this name, and only one is ours
@@ -472,7 +472,7 @@ chain. Production lists them in that order at
 `ovr098` version — the `wp, owner_idx, wy, wx` order settles it. Do not diff production against the
 `ovr097` listing and conclude the reconstruction is wrong.
 
-## `Unit_Try_To_Move` ([Combat.c:4427](../../MoM/src/Combat.c#L4427), asm 51)
+## `Unit_Try_To_Move` ([Combat.c:4413](../../MoM/src/Combat.c#L4413), asm 51)
 
 Moves one unit to a square if the destination stack has room; returns whether it moved.
 
@@ -482,12 +482,12 @@ through AX directly (`xor ax, ax` at asm:20, `mov ax, e_ST_TRUE` at asm:45) with
 variable exists only to give the `if`/`else` a single exit, and is correctly flagged as a port aid.
 
 `troop_space = MAX_STACK - troop_count` (asm:14-16); `MAX_STACK` is 9 in
-[MOM_DEF.h:119](../../MoX/src/MOM_DEF.h#L119) and `e_MAX_STACK = 9` in `WIZARDS.inc:9202`, so the
+[MOM_DEF.h:118](../../MoX/src/MOM_DEF.h#L118) and `e_MAX_STACK = 9` in `WIZARDS.inc:9202`, so the
 constant matches. The guard is `cmp troop_space, 1 / jge` (asm:17-18) — the fall-through returns
 `ST_FALSE`, so the source condition is `troop_space < 1`, which is how production writes it.
 
 The three stores go out in the order `wx`, `wy`, `wp` (asm:29-44), matching
-[Combat.c:4464-4466](../../MoM/src/Combat.c#L4464-L4466).
+[Combat.c:4450-4452](../../MoM/src/Combat.c#L4450-L4452).
 
 **A note on the parameter types.** IDA declares `wx`, `wy` and `wp` as `byte ptr` at `bp+6`, `bp+8`
 and `bp+0Ah` — but those are two-byte stack slots, and the spacing proves it. The `byte` typing is

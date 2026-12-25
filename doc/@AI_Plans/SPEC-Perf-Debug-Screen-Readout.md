@@ -27,9 +27,9 @@ Also, "window" here means a **drawn panel region of the 320×200 framebuffer**, 
 | aspect | detail |
 |---|---|
 | Draw function | `Main_Screen_Draw_Debug_Information()` — [`MainScr.c:6900`](../../MoM/src/MainScr.c#L6900) |
-| Call site | [`MainScr.c:3570`](../../MoM/src/MainScr.c#L3570), last in the Main Screen draw, after `Main_Screen_Draw_Movement_Bar()` |
+| Call site | [`MainScr.c:3552`](../../MoM/src/MainScr.c#L3552), last in the Main Screen draw, after `Main_Screen_Draw_Movement_Bar()` |
 | Gate | `if(DBG_debug_flag)` — so it draws **every frame** while enabled |
-| Toggle | **`Z`** hotkey on the Main Screen — [`MainScr.c:1110`](../../MoM/src/MainScr.c#L1110) (`DBG_debug_flag = !DBG_debug_flag`). Also toggled in Combat ([`Combat.c:2543`](../../MoM/src/Combat.c#L2543)) and the Main Menu ([`MainMenu.c:585`](../../MoM/src/MainMenu.c#L585)) |
+| Toggle | **`Z`** hotkey on the Main Screen — [`MainScr.c:1101`](../../MoM/src/MainScr.c#L1101) (`DBG_debug_flag = !DBG_debug_flag`). Also toggled in Combat ([`Combat.c:2530`](../../MoM/src/Combat.c#L2530)) and the Main Menu ([`MainMenu.c:585`](../../MoM/src/MainMenu.c#L585)) |
 | Definition | `uint8_t DBG_debug_flag = ST_FALSE;` — [`MOM_DBG.c:76`](../../MoM/src/MOM_DBG.c#L76) |
 
 Its preamble sets the text style once, then prints rows:

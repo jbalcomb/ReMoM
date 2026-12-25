@@ -21,7 +21,7 @@ extern "C" {
 void Clear_Square_Scouted_Flags(int16_t wp);
 
 // WZD o092p02
-int16_t Check_Square_Scouted(int16_t wx, int16_t wy, int16_t wp);
+int16_t Square_Is_Scouted(int16_t wx, int16_t wy, int16_t wp);
 
 // WZD o092p03
 void Set_Square_Scouted(int16_t wx, int16_t wy, int16_t wp);
@@ -39,7 +39,7 @@ void Set_Square_Scouted_Flags(int16_t wx, int16_t wy, int16_t wp, int16_t scout_
 void Contact_Other_Player(int16_t unit_idx, int16_t wp);
 
 // WZD o092p08
-int16_t Check_Square_Explored(int16_t wx, int16_t wy, int16_t world_plane);
+int16_t Square_Is_Explored(int16_t wx, int16_t wy, int16_t world_plane);
 
 
 #ifdef __cplusplus

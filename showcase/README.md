@@ -66,7 +66,7 @@ The `demo/` video test harness drives sequences like the summoning animation and
 victory directly, with no scripting — and it must **never** supply a frame of this reel.
 
 It reaches those states by calling engine functions with setup fixups the game never performs
-(clearing `magic_master_idx`, hand-allocating `GUI_String_1`, invoking `Spell_Of_Mastery()` on a save
+(clearing `magic_master_idx`, hand-allocating `temp_string1`, invoking `Spell_Of_Mastery()` on a save
 where nobody cast it). The pixels match the game's; the claim they make to a viewer does not. This
 reel is published evidence about the software, shown to people who cannot check it.
 

@@ -468,7 +468,7 @@ Next_Battle_Unit_Nearest_Available()
 OON XREF:  Next_Battle_Unit()
 
 UNITSTK.C Next_Unit_Nearest_Available()
-OON XREF:  WIZ_NextIdleStack()
+OON XREF:  Next_Idle_Stack()
 
 _human_out_of_moves
 _human_handle_immobile

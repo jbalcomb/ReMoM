@@ -13,7 +13,7 @@ Combat_Compose_Background()    ==>  Combat_Compose_Background()
 Combat_Screen__WIP()          ==>  Combat_Screen()
 BU_HasSpellAbility()          ==>  Battle_Unit_Has_Spell_Ability()
 BU_HasSpellAbility__WIP()     ==>  Battle_Unit_Has_Spell_Ability()
-sub_7EC81()                   ==>  NIU_Who_Has_More_Leadership()
+sub_7EC81()                   ==>  Who_Has_More_Leadership()
 CMB_BaseAllocs__WIP()         ==>  Allocate_Combat_Base_Blocks()
 CMB_SetNearAllocs__WIP()      ==>  Allocate_Combat_Near_Buffers()
 CMB_LoadResources__WIP()      ==>  Combat_Screen_Load_Resources()
@@ -189,15 +189,15 @@ The Production column carries the current name and line; the ASM column keeps th
 
 | Function (production) | Production | ASM (ground truth) | Result |
 | --- | --- | --- | --- |
-| `Combat_Screen` | [Combat.c:1425](../../MoM/src/Combat.c#L1425) | [ovr090/Combat_Screen__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr090/Combat_Screen__WIP.asm) (1724) | faithful |
+| `Combat_Screen` | [Combat.c:1412](../../MoM/src/Combat.c#L1412) | [ovr090/Combat_Screen__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr090/Combat_Screen__WIP.asm) (1724) | faithful |
 | `Allocate_Combat_Base_Blocks` | [Combat.c:22272](../../MoM/src/Combat.c#L22272) | [ovr163/CMB_BaseAllocs__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr163/CMB_BaseAllocs__WIP.asm) (76) | faithful |
-| `Combat_Screen_Load_Resources` | [Combat.c:6660](../../MoM/src/Combat.c#L6660) | [ovr103/CMB_LoadResources__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr103/CMB_LoadResources__WIP.asm) (386) | faithful |
-| `Allocate_Combat_Near_Buffers` | [Combat.c:6787](../../MoM/src/Combat.c#L6787) | [ovr103/CMB_SetNearAllocs__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr103/CMB_SetNearAllocs__WIP.asm) (59) | faithful |
-| `Cache_Graphics_Combat` | [LOADER.c:1832](../../MoM/src/LOADER.c#L1832) | [ovr052/Cache_Graphics_Combat.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr052/Cache_Graphics_Combat.asm) (13) | faithful |
-| `Build_Battlefield` | [Combat.c:19741](../../MoM/src/Combat.c#L19741) | [ovr154/CMB_Terrain_Init__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr154/CMB_Terrain_Init__WIP.asm) (627) | faithful |
-| `Prepare_All_Battle_Units` | [Combat.c:4809](../../MoM/src/Combat.c#L4809) | [ovr098/CMB_Units_Init__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr098/CMB_Units_Init__WIP.asm) (527) | faithful |
-| `Battle_Unit_Has_Spell_Ability` | [Combat.c:3658](../../MoM/src/Combat.c#L3658) | [ovr098/BU_HasSpellAbility__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr098/BU_HasSpellAbility__WIP.asm) (73) | faithful |
-| `NIU_Who_Has_More_Leadership` | [Combat.c:3689](../../MoM/src/Combat.c#L3689) | [ovr098/NIU_Who_Has_More_Leadership.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr098/NIU_Who_Has_More_Leadership.asm) (27) | faithful |
+| `Combat_Screen_Load_Resources` | [Combat.c:6642](../../MoM/src/Combat.c#L6642) | [ovr103/CMB_LoadResources__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr103/CMB_LoadResources__WIP.asm) (386) | faithful |
+| `Allocate_Combat_Near_Buffers` | [Combat.c:6769](../../MoM/src/Combat.c#L6769) | [ovr103/CMB_SetNearAllocs__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr103/CMB_SetNearAllocs__WIP.asm) (59) | faithful |
+| `Cache_Graphics_Combat` | [LOADER.c:1820](../../MoM/src/LOADER.c#L1820) | [ovr052/Cache_Graphics_Combat.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr052/Cache_Graphics_Combat.asm) (13) | faithful |
+| `Build_Battlefield` | [Combat.c:19721](../../MoM/src/Combat.c#L19721) | [ovr154/CMB_Terrain_Init__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr154/CMB_Terrain_Init__WIP.asm) (627) | faithful |
+| `Prepare_All_Battle_Units` | [Combat.c:4795](../../MoM/src/Combat.c#L4795) | [ovr098/CMB_Units_Init__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr098/CMB_Units_Init__WIP.asm) (527) | faithful |
+| `Battle_Unit_Has_Spell_Ability` | [Combat.c:3644](../../MoM/src/Combat.c#L3644) | [ovr098/BU_HasSpellAbility__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr098/BU_HasSpellAbility__WIP.asm) (73) | faithful |
+| `Who_Has_More_Leadership` | [Combat.c:3675](../../MoM/src/Combat.c#L3675) | [ovr098/Who_Has_More_Leadership.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr098/Who_Has_More_Leadership.asm) (27) | faithful |
 | `Load_Battle_Unit` | [COMBINIT.c:445](../../MoM/src/COMBINIT.c#L445) | [ovr116/Load_Battle_Unit.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr116/Load_Battle_Unit.asm) (286) | faithful |
 | `Unit_Gold_Upkeep` | [CITYCALC.c:242](../../MoM/src/CITYCALC.c#L242) | [ovr120/Unit_Gold_Upkeep.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr120/Unit_Gold_Upkeep.asm) (140) | faithful |
 | `Battle_Unit_Regular_Stats` | [COMBINIT.c:535](../../MoM/src/COMBINIT.c#L535) | [ovr116/Battle_Unit_Regular_Stats.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr116/Battle_Unit_Regular_Stats.asm) (478) | faithful |
@@ -211,12 +211,12 @@ The Production column carries the current name and line; the ASM column keeps th
 | `Unit_Hit_Points` | [COMBINIT.c:266](../../MoM/src/COMBINIT.c#L266) | [ovr116/Unit_Hit_Points.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr116/Unit_Hit_Points.asm) (216) | faithful |
 | `Get_Combat_Grid_Cell_X` | [Combat.c:21903](../../MoM/src/Combat.c#L21903) | [ovr154/Get_Combat_Grid_Cell_X.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr154/Get_Combat_Grid_Cell_X.asm) (25) | faithful |
 | `Get_Combat_Grid_Cell_Y` | [Combat.c:21912](../../MoM/src/Combat.c#L21912) | [ovr154/Get_Combat_Grid_Cell_Y.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr154/Get_Combat_Grid_Cell_Y.asm) (28) | faithful |
-| `Deploy_Battle_Units` | [Combat.c:11488](../../MoM/src/Combat.c#L11488) | [ovr113/Deploy_Battle_Units.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr113/Deploy_Battle_Units.asm) (375) | faithful |
+| `Deploy_Battle_Units` | [Combat.c:11469](../../MoM/src/Combat.c#L11469) | [ovr113/Deploy_Battle_Units.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr113/Deploy_Battle_Units.asm) (375) | faithful |
 
 **Two header lines need correcting.**
 
 - `BU_HasSpellAbility() ==> Battle_Unit_Has_Spell_Ability()` is backwards, and no rename is needed either way — the IDA proc is *already* `Battle_Unit_Has_Spell_Ability` (asm:2) and so is production. The `__WIP` suffix is inherited from the IDA database, not a marker somebody added here.
-- `sub_7EC81() ==> NIU_Who_Has_More_Leadership()` is already done on both sides: the listing is `ovr098/NIU_Who_Has_More_Leadership.asm` and its proc is named that.
+- `sub_7EC81() ==> Who_Has_More_Leadership()` is already done on both sides: the listing is `ovr098/Who_Has_More_Leadership.asm` and its proc is named that.
 
 **Rename ledger** — IDA name on the left, production name on the right. The first two answer the `???` in the header block:
 
@@ -230,7 +230,7 @@ Combat_Node_type               ==>  Combat_Node_Type()
 Bottom_GUI_Escape_Hotkey       ==>  escape_field
 Grid_X / Grid_Y                ==>  grid_sx / grid_sy
 combat_scan_icon_segs@.Stat.Melee@ ==>  combat_scan_icon_segs[]
-GUI_String_1@                  ==>  GUI_String_1
+temp_string1@                  ==>  temp_string1
 IDK_base_cgc2 / IDK_base_cgc1  ==>  row_start_cgx / row_start_cgy
 var_8                          ==>  niu_variable
 Charm_of_Life_Hits             ==>  charm_of_life_bonus
@@ -256,7 +256,7 @@ something_x / something_y      ==>  cgx_subcell_offset / cgy_subcell_offset
 Three of those correct a name rather than just expanding it, and the correction is the point:
 
 - **`m_unknown_variable__ovr090` is write-only in the whole executable.** 19 references in `WIZARDS.asm` — the `dw 0` at 85366 and 18 stores of `1`. Zero reads. The `niu_` prefix is the only thing that tells the next reader those 18 assignments are dead.
-- **`Highest_Melee_Unit` never held a unit.** It holds a slot within the ranged list, which is exactly what let the OGBUG at [Combat.c:11676-11679](../../MoM/src/Combat.c#L11676-L11679) hide.
+- **`Highest_Melee_Unit` never held a unit.** It holds a slot within the ranged list, which is exactly what let the OGBUG at [Combat.c:11657-11660](../../MoM/src/Combat.c#L11657-L11660) hide.
 - **`RightClick_X` / `RightClick_Y` are grid cells, not pixels.** They come out of `Get_Combat_Grid_Cell_X`/`_Y`, and the very next line subscripts `g_combat_grid_action_map` with them.
 
 `CMB_DEFR_First_CE` was also the only `DEFR` spelling in the file; everything else uses `DFNDR` or `ATTKR`.
@@ -277,33 +277,33 @@ Three of those correct a name rather than just expanding it, and the correction 
 
 | function | production | listing | asm | state |
 | --- | --- | --- | --- | --- |
-| `Combat_Screen_Draw` | [Combat.c:5159](../../MoM/src/Combat.c#L5159) | `ovr099/Combat_Screen_Draw.asm` | 644 | **full body walk — faithful** |
-| `Tactical_Combat_Draw_Buttons` | [Combat.c:5489](../../MoM/src/Combat.c#L5489) | `ovr099/Combat_Screen_Draw_Buttons.asm` | 172 | **full body walk — faithful** |
-| `Battle_Unit_Ranged_Attack_Icon` | [Combat.c:7456](../../MoM/src/Combat.c#L7456) | `ovr105/Battle_Unit_Ranged_Attack_Icon.asm` | 77 | **full body walk — faithful** |
-| `Battle_Unit_Melee_Attack_Icon` | [Combat.c:7403](../../MoM/src/Combat.c#L7403) | `ovr105/Battle_Unit_Melee_Attack_Icon.asm` | 61 | **full body walk — faithful** |
-| `Assign_Mouse_Images` | [Combat.c:4460](../../MoM/src/Combat.c#L4460) | `ovr098/Assign_Mouse_Images.asm` | 336 | **full body walk — faithful** (2026-08-25) |
-| `Ranged_Mouse_Image` | [Combat.c:4637](../../MoM/src/Combat.c#L4637) | `ovr098/BU_GetRangedCursor__WIP.asm` | 150 | **full body walk — faithful** (2026-08-25) |
-| `Draw_Combat_Unit_Display` | [Combat.c:7526](../../MoM/src/Combat.c#L7526) | `ovr105/Draw_Combat_Unit_Display.asm` | 566 | **full body walk — faithful; D8** |
+| `Combat_Screen_Draw` | [Combat.c:5145](../../MoM/src/Combat.c#L5145) | `ovr099/Combat_Screen_Draw.asm` | 644 | **full body walk — faithful** |
+| `Tactical_Combat_Draw_Buttons` | [Combat.c:5475](../../MoM/src/Combat.c#L5475) | `ovr099/Combat_Screen_Draw_Buttons.asm` | 172 | **full body walk — faithful** |
+| `Battle_Unit_Ranged_Attack_Icon` | [Combat.c:7438](../../MoM/src/Combat.c#L7438) | `ovr105/Battle_Unit_Ranged_Attack_Icon.asm` | 77 | **full body walk — faithful** |
+| `Battle_Unit_Melee_Attack_Icon` | [Combat.c:7385](../../MoM/src/Combat.c#L7385) | `ovr105/Battle_Unit_Melee_Attack_Icon.asm` | 61 | **full body walk — faithful** |
+| `Assign_Mouse_Images` | [Combat.c:4446](../../MoM/src/Combat.c#L4446) | `ovr098/Assign_Mouse_Images.asm` | 336 | **full body walk — faithful** (2026-08-25) |
+| `Ranged_Mouse_Image` | [Combat.c:4623](../../MoM/src/Combat.c#L4623) | `ovr098/BU_GetRangedCursor__WIP.asm` | 150 | **full body walk — faithful** (2026-08-25) |
+| `Draw_Combat_Unit_Display` | [Combat.c:7508](../../MoM/src/Combat.c#L7508) | `ovr105/Draw_Combat_Unit_Display.asm` | 566 | **full body walk — faithful; D8** |
 | `Load_Combat_Terrain_Pictures` | [Combat.c:22042](../../MoM/src/Combat.c#L22042) | `ovr163/Load_Combat_Terrain_Pictures.asm` | 161 | **faithful** — walk at [line 632](Combat-Combat_Screen.md#L632), spot-checked |
-| `Undeployable_Battle_Units_On_Water` | [Combat.c:15654](../../MoM/src/Combat.c#L15654) | `ovr124/Undeployable_Battle_Units_On_Water.asm` | 135 | **full body walk — faithful** |
-| `Draw_Spell_Information_Window` | [Combat.c:5549](../../MoM/src/Combat.c#L5549) | `ovr099/Draw_Spell_Information_Window.asm` | 125 | **full body walk — faithful** |
-| `Update_Combat_Enchantments_Icon_And_Help` | [Combat.c:3604](../../MoM/src/Combat.c#L3604) | `ovr098/Update_Combat_Enchantments_Icon_And_Help.asm` | 108 | **full body walk — faithful** |
-| `Add_Combat_Enchantment_Fields` | [Combat.c:4682](../../MoM/src/Combat.c#L4682) | `ovr098/Add_Combat_Enchantment_Fields.asm` | 103 | **full body walk — faithful** |
-| `Next_Battle_Unit` | [Combat.c:6373](../../MoM/src/Combat.c#L6373) | `ovr103/Next_Battle_Unit.asm` | 89 | **full body walk — faithful** |
-| `Combat_Structure` | [Combat.c:15603](../../MoM/src/Combat.c#L15603) | `ovr124/Combat_Structure.asm` | 84 | **full body walk — faithful** |
-| `Combat_Node_Type` | [Combat.c:6249](../../MoM/src/Combat.c#L6249) | `ovr103/Combat_Node_Type.asm` | 82 | **full body walk — faithful** |
-| `Move_Confused` | [Combat.c:6627](../../MoM/src/Combat.c#L6627) | `ovr103/Move_Confused.asm` | 77 | **full body walk — faithful** |
+| `Undeployable_Battle_Units_On_Water` | [Combat.c:15634](../../MoM/src/Combat.c#L15634) | `ovr124/Undeployable_Battle_Units_On_Water.asm` | 135 | **full body walk — faithful** |
+| `Draw_Spell_Information_Window` | [Combat.c:5535](../../MoM/src/Combat.c#L5535) | `ovr099/Draw_Spell_Information_Window.asm` | 125 | **full body walk — faithful** |
+| `Update_Combat_Enchantments_Icon_And_Help` | [Combat.c:3590](../../MoM/src/Combat.c#L3590) | `ovr098/Update_Combat_Enchantments_Icon_And_Help.asm` | 108 | **full body walk — faithful** |
+| `Add_Combat_Enchantment_Fields` | [Combat.c:4668](../../MoM/src/Combat.c#L4668) | `ovr098/Add_Combat_Enchantment_Fields.asm` | 103 | **full body walk — faithful** |
+| `Next_Battle_Unit` | [Combat.c:6357](../../MoM/src/Combat.c#L6357) | `ovr103/Next_Battle_Unit.asm` | 89 | **full body walk — faithful** |
+| `Combat_Structure` | [Combat.c:15583](../../MoM/src/Combat.c#L15583) | `ovr124/Combat_Structure.asm` | 84 | **full body walk — faithful** |
+| `Combat_Node_Type` | [Combat.c:6233](../../MoM/src/Combat.c#L6233) | `ovr103/Combat_Node_Type.asm` | 82 | **full body walk — faithful** |
+| `Move_Confused` | [Combat.c:6609](../../MoM/src/Combat.c#L6609) | `ovr103/Move_Confused.asm` | 77 | **full body walk — faithful** |
 | `Combat_Cache_Write` | [Combat.c:22014](../../MoM/src/Combat.c#L22014) | `ovr154/Combat_Cache_Write.asm` | 64 | **full body walk — faithful** |
 | `Combat_Cache_Read` | [Combat.c:21989](../../MoM/src/Combat.c#L21989) | `ovr154/Combat_Cache_Read.asm` | 64 | **full body walk — faithful** |
-| `Map_Tile_EMS_Page_As_Sandbox` | [Combat.c:19595](../../MoM/src/Combat.c#L19595) | `ovr153/EMM_TILEX_Init__HACK.asm` | 41 | **faithful** — walk at [line 643](Combat-Combat_Screen.md#L643), spot-checked; EMS mapper call is D4 |
-| `Auto_Cast_Spell_And_Do_Combat_Turn` | [Combat.c:3707](../../MoM/src/Combat.c#L3707) | `ovr098/Auto_Cast_Spell_And_Do_Combat_Turn.asm` | 40 | **full body walk — faithful** |
-| `Switch_Active_Battle_Unit` | [Combat.c:2710](../../MoM/src/Combat.c#L2710) | `ovr091/Switch_Active_Battle_Unit.asm` | 16 | **full body walk — faithful** |
-| `Turn_Off_Auto_Combat` | [Combat.c:5072](../../MoM/src/Combat.c#L5072) | `ovr098/Turn_Off_Auto_Combat.asm` | 12 | **full body walk — faithful** |
+| `Map_Tile_EMS_Page_As_Sandbox` | [Combat.c:19575](../../MoM/src/Combat.c#L19575) | `ovr153/EMM_TILEX_Init__HACK.asm` | 41 | **faithful** — walk at [line 643](Combat-Combat_Screen.md#L643), spot-checked; EMS mapper call is D4 |
+| `Auto_Cast_Spell_And_Do_Combat_Turn` | [Combat.c:3693](../../MoM/src/Combat.c#L3693) | `ovr098/Auto_Cast_Spell_And_Do_Combat_Turn.asm` | 40 | **full body walk — faithful** |
+| `Switch_Active_Battle_Unit` | [Combat.c:2697](../../MoM/src/Combat.c#L2697) | `ovr091/Switch_Active_Battle_Unit.asm` | 16 | **full body walk — faithful** |
+| `Turn_Off_Auto_Combat` | [Combat.c:5058](../../MoM/src/Combat.c#L5058) | `ovr098/Turn_Off_Auto_Combat.asm` | 12 | **full body walk — faithful** |
 
 **The two prose walks are now transcribed.** `Load_Combat_Terrain_Pictures` and `Map_Tile_EMS_Page_As_Sandbox` were walked in full earlier in this doc and declared faithful; both verdicts are spot-checked against their listings and carried into the table above.
 
 - `Load_Combat_Terrain_Pictures` — the `cts_Water` early return is the bare zero test `or ctt, ctt` / `jnz` at asm:15-16, returning 0 in `ax`; the first load loop bound is `cmp itr, 48` at asm:117; and the filename buffer runs `bp-20h` through `bp-3` with `temp_seg` at `bp-2`, i.e. 30 bytes, matching `LEN_STRING`.
-- `Map_Tile_EMS_Page_As_Sandbox` — four `farpokew` writes at bare `EMS_PFBA` for MemSig1, MemSig2, size **3071** and used **1**, matching the four `SET_2B_OFS` calls at [Combat.c:19844-19847](../../MoM/src/Combat.c#L19844-L19847). The `EMM_MapMulti4(0, EmmHndl_TILEXXX)` the asm opens with is replaced by flat arithmetic in production — that is deviation D4, not a finding.
+- `Map_Tile_EMS_Page_As_Sandbox` — four `farpokew` writes at bare `EMS_PFBA` for MemSig1, MemSig2, size **3071** and used **1**, matching the four `SET_2B_OFS` calls at [Combat.c:19824-19827](../../MoM/src/Combat.c#L19824-L19827). The `EMM_MapMulti4(0, EmmHndl_TILEXXX)` the asm opens with is replaced by flat arithmetic in production — that is deviation D4, not a finding.
 
 **`Combat_Grid_Screen_Coordinates` is misc, not this doc's.** Its twelve call sites span four reviews — [Combat-Combat_Screen_Map_Draw.md](Combat-Combat_Screen_Map_Draw.md) (8), [Combat-Generate_Combat_Map.md](Combat-Generate_Combat_Map.md) (2), [Combat-Battle_Unit_Attack.md](Combat-Battle_Unit_Attack.md) (1) and this one (1) — so no single review can own it. It was walked here and found faithful; the verdict is recorded in [Combat-Miscellaneous.md](Combat-Miscellaneous.md) and its row has been removed from the table above.
 
@@ -313,71 +313,71 @@ Three of those correct a name rather than just expanding it, and the correction 
 
 ## Reopened 2026-08-25 — the mouse-image pair
 
-Two functions the call graph puts squarely here and no doc had ever claimed. `Assign_Mouse_Images` has exactly one caller, `Combat_Screen` at [Combat.c:2182](../../MoM/src/Combat.c#L2182), and `Ranged_Mouse_Image` has exactly two, both inside `Assign_Mouse_Images`. They are adjacent overlay slots, `o98p10` and `o98p11`.
+Two functions the call graph puts squarely here and no doc had ever claimed. `Assign_Mouse_Images` has exactly one caller, `Combat_Screen` at [Combat.c:2169](../../MoM/src/Combat.c#L2169), and `Ranged_Mouse_Image` has exactly two, both inside `Assign_Mouse_Images`. They are adjacent overlay slots, `o98p10` and `o98p11`.
 
 The second one's listing is named for drake178's alias, `ovr098/BU_GetRangedCursor__WIP.asm` - which is why its slot showed no listing until the mapping went into the header block.
 
 ### R23 (fixed) — both enchantment chains in `Ranged_Mouse_Image` dropped the unit-type source
 
-Raised and fixed the same day. The two chains at [Combat.c:4674-4675](../../MoM/src/Combat.c#L4674-L4675) OR'd only the battle-unit and item enchantments where the listing ORs a third source - the unit-type enchantments, at asm:62-70 for the defender and asm:98-106 for the attacker, each reached through `mov ax, [es:bx+s_BATTLE_UNIT.unit_idx]` / `shl ax, 5` / `les bx, [_UNITS]`.
+Raised and fixed the same day. The two chains at [Combat.c:4660-4661](../../MoM/src/Combat.c#L4660-L4661) OR'd only the battle-unit and item enchantments where the listing ORs a third source - the unit-type enchantments, at asm:62-70 for the defender and asm:98-106 for the attacker, each reached through `mov ax, [es:bx+s_BATTLE_UNIT.unit_idx]` / `shl ax, 5` / `les bx, [_UNITS]`.
 
 It mattered: each value is tested for exactly one bit, `UE_TRUE_SIGHT` on the attacker and `UE_INVISIBILITY` on the defender, so a unit carrying either from its unit type was invisible to both tests and drew the wrong ranged cursor. Both lines now carry all three terms.
 
-### `Assign_Mouse_Images` ([Combat.c:4460](../../MoM/src/Combat.c#L4460), asm 336)
+### `Assign_Mouse_Images` ([Combat.c:4446](../../MoM/src/Combat.c#L4446), asm 336)
 
 Faithful, all 336 lines.
 
-**Frame - order matches.** `ranged_attack_type_group` `-0Ch`, `cgy` `-0Ah`, `screen_y` `-8`, `screen_x` `-6`, `range_y` `-4`, `range_x` `-2`, with `sub sp, 0Ch` reconciling at twelve bytes; [Combat.c:4407-4412](../../MoM/src/Combat.c#L4407-L4412) declares those six in that order, and `scanned_battle_unit_idx` / `cgx` are register locals.
+**Frame - order matches.** `ranged_attack_type_group` `-0Ch`, `cgy` `-0Ah`, `screen_y` `-8`, `screen_x` `-6`, `range_y` `-4`, `range_x` `-2`, with `sub sp, 0Ch` reconciling at twelve bytes; [Combat.c:4393-4398](../../MoM/src/Combat.c#L4393-L4398) declares those six in that order, and `scanned_battle_unit_idx` / `cgx` are register locals.
 
-**The pointer read is offset by four on both axes** - asm:54-59 is `call Pointer_X` / `add ax, 4` / store, then the same for Y ([Combat.c:4434-4435](../../MoM/src/Combat.c#L4434-L4435)) - and the whole body is skipped when `screen_y >= 168`.
+**The pointer read is offset by four on both axes** - asm:54-59 is `call Pointer_X` / `add ax, 4` / store, then the same for Y ([Combat.c:4420-4421](../../MoM/src/Combat.c#L4420-L4421)) - and the whole body is skipped when `screen_y >= 168`.
 
-**The grid cell dispatches three ways** on `g_combat_grid_action_map[cgy][cgx]`: `-2`, `-1`, `99` (asm:83-88), matching [Combat.c:4441-4452](../../MoM/src/Combat.c#L4441-L4452) and the cell-value constants in [CMBTDEF.h:100-103](../../MoM/src/CMBTDEF.h#L100-L103).
+**The grid cell dispatches three ways** on `g_combat_grid_action_map[cgy][cgx]`: `-2`, `-1`, `99` (asm:83-88), matching [Combat.c:4427-4438](../../MoM/src/Combat.c#L4427-L4438) and the cell-value constants in [CMBTDEF.h:100-103](../../MoM/src/CMBTDEF.h#L100-L103).
 
-**The melee/ranged split is `range_x <= 1 && range_y <= 1`** (asm:271-274, `jg` to the ranged branch). Inside melee, `Check_Attack_Melee_City_Wall` decides between the melee cursor and a ranged one; outside, it is always ranged. Both call sites push `scanned_battle_unit_idx` then `_active_battle_unit`, so the argument order is `(_active_battle_unit, scanned_battle_unit_idx)` - [Combat.c:4516-4535](../../MoM/src/Combat.c#L4516-L4535). Two IDA aliases resolve here: `j_BU_MeleeWallCheck` is `Check_Attack_Melee_City_Wall` and `BU_GetRangedCursor__WIP` is `Ranged_Mouse_Image`.
+**The melee/ranged split is `range_x <= 1 && range_y <= 1`** (asm:271-274, `jg` to the ranged branch). Inside melee, `Check_Attack_Melee_City_Wall` decides between the melee cursor and a ranged one; outside, it is always ranged. Both call sites push `scanned_battle_unit_idx` then `_active_battle_unit`, so the argument order is `(_active_battle_unit, scanned_battle_unit_idx)` - [Combat.c:4502-4521](../../MoM/src/Combat.c#L4502-L4521). Two IDA aliases resolve here: `j_BU_MeleeWallCheck` is `Check_Attack_Melee_City_Wall` and `BU_GetRangedCursor__WIP` is `Ranged_Mouse_Image`.
 
-### `Ranged_Mouse_Image` ([Combat.c:4637](../../MoM/src/Combat.c#L4637), asm 150)
+### `Ranged_Mouse_Image` ([Combat.c:4623](../../MoM/src/Combat.c#L4623), asm 150)
 
 Faithful.
 
-**Frame - order matches.** `defender_enchantments` `-0Ah` and `attacker_enchantments` `-6`, both `dword`, then `ranged_attack_group` `-2`, with `sub sp, 0Ah`; [Combat.c:4584-4586](../../MoM/src/Combat.c#L4584-L4586) declares them in that order and `image_num` is SI.
+**Frame - order matches.** `defender_enchantments` `-0Ah` and `attacker_enchantments` `-6`, both `dword`, then `ranged_attack_group` `-2`, with `sub sp, 0Ah`; [Combat.c:4570-4572](../../MoM/src/Combat.c#L4570-L4572) declares them in that order and `image_num` is SI.
 
-**The early-out is a three-way `!=` chain.** asm:28-34 sends `rag_Boulder`, `rag_Missile` and `rag_Magic` to the body and everything else to `crsr_RedCross`; production writes it as the negated `&&` chain at [Combat.c:4663-4671](../../MoM/src/Combat.c#L4663-L4671).
+**The early-out is a three-way `!=` chain.** asm:28-34 sends `rag_Boulder`, `rag_Missile` and `rag_Magic` to the body and everything else to `crsr_RedCross`; production writes it as the negated `&&` chain at [Combat.c:4649-4657](../../MoM/src/Combat.c#L4649-L4657).
 
 **The two mask tests sit in different words.** `UE_TRUESIGHT` is high-word - asm:111-112 is `and dx, 0` / `and ax, UE_TRUESIGHT` - while `UE_INVISIBILITY` is low-word at asm:120-121. Both reconstructed as plain 32-bit masks.
 
-**The invisibility branch is an `||` and then a two-way.** Either the defender's enchantment bit or its `UA_INVISIBILITY` ability sends control to the `_attacker_sees_illusions` test (asm:118-130), which picks the ranged cursor when true and the red cross when false - [Combat.c:4608-4623](../../MoM/src/Combat.c#L4608-L4623).
+**The invisibility branch is an `||` and then a two-way.** Either the defender's enchantment bit or its `UA_INVISIBILITY` ability sends control to the `_attacker_sees_illusions` test (asm:118-130), which picks the ranged cursor when true and the red cross when false - [Combat.c:4594-4609](../../MoM/src/Combat.c#L4594-L4609).
 
 ## Reopened — verified faithful
 
-### `Combat_Screen_Draw` ([Combat.c:5159](../../MoM/src/Combat.c#L5159), asm 644)
+### `Combat_Screen_Draw` ([Combat.c:5145](../../MoM/src/Combat.c#L5145), asm 644)
 
-**Frame.** Five slotted locals and two register locals, and [Combat.c:5209-5215](../../MoM/src/Combat.c#L5209-L5215) declares them in frame order — `enchantment_help_entry_base` at `bp-0Eh`, `Opponent_Type` at `-0Ch`, `Can_Split_Name` at `-0Ah`, `enchantment_strip_left_x` at `-8`, `colors[6]` at `-6`, with `itr` in SI and `string_index` in DI.
+**Frame.** Five slotted locals and two register locals, and [Combat.c:5195-5201](../../MoM/src/Combat.c#L5195-L5201) declares them in frame order — `enchantment_help_entry_base` at `bp-0Eh`, `Opponent_Type` at `-0Ch`, `Can_Split_Name` at `-0Ah`, `enchantment_strip_left_x` at `-8`, `colors[6]` at `-6`, with `itr` in SI and `string_index` in DI.
 
 **Both enchantment strips.** The compound condition is carried intact: `((first_shown + itr) < count) && (itr < 4)`, emitted as `jge` to the exit then `cmp si, 4` / `jl` back to the body (asm:87-93 and asm:138-144). `Draw(left + itr*17, 179, icon_seg)` matches the push order, and the help-entry write scales by `size s_HELP_ENTRY` off `_help_entries.help_00`. The 247/9 and 8/13 pairs, and the eight `ST_UNDEFINED` help resets, all match.
 
 **The environment chain.** `_combat_environ == 0`, `== 1`, `== 5` as a compare chain, with `jz` / `jmp` long-branch fixups carrying the source conditions un-inverted. The city-siege neutral test — `(Opponent_Type == 0) || (_combat_attacker_player != NEUTRAL_PLAYER_IDX)` to the city name, else Monsters/Raiders — matches asm:337-356 clause for clause.
 
-**The lair name split.** `stu_strcpy(GUI_String_1, TBL_EZ_Names[_LAIRS[_combat_environ_idx].type])` with the word-scaled table read; the space scan with `string_index++` and `itr++` both inside the not-a-space path and the `break` skipping both (asm:387-402); the post-loop `string_index++` then `if(Can_Split_Name == ST_FALSE) string_index = 0` where the `jnz` skips the set; and `GUI_String_1[string_index] -= 32` reloading the base on both sides of the read-modify-write, exactly as asm:409-415 does.
+**The lair name split.** `stu_strcpy(temp_string1, TBL_EZ_Names[_LAIRS[_combat_environ_idx].type])` with the word-scaled table read; the space scan with `string_index++` and `itr++` both inside the not-a-space path and the `break` skipping both (asm:387-402); the post-loop `string_index++` then `if(Can_Split_Name == ST_FALSE) string_index = 0` where the `jnz` skips the set; and `temp_string1[string_index] -= 32` reloading the base on both sides of the read-modify-write, exactly as asm:409-415 does.
 
-**The text calls.** `Set_Font_Colors_15(4, &colors[0])`, `Set_Font_Style_Shadow_Down(4, 15, 0, 0)`, `Set_Outline_Color(241)` in that order at all three sites; `Print_Centered(40, 168, ...)` for the open-field and siege banners, `(40, 167, &GUI_String_1[string_index])` for the lair, `(278, 167, _players[_current_player_idx].name)` for the human strip. `Cycle_Palette_Color(198, 0, 0, 0, 55, 0, 0, 11)` — eight words, `add sp, 10h`.
+**The text calls.** `Set_Font_Colors_15(4, &colors[0])`, `Set_Font_Style_Shadow_Down(4, 15, 0, 0)`, `Set_Outline_Color(241)` in that order at all three sites; `Print_Centered(40, 168, ...)` for the open-field and siege banners, `(40, 167, &temp_string1[string_index])` for the lair, `(278, 167, _players[_current_player_idx].name)` for the human strip. `Cycle_Palette_Color(198, 0, 0, 0, 55, 0, 0, 11)` — eight words, `add sp, 10h`.
 
 **The immobile block.** The three-clause guard is `jz` / `jz` / `jnz` to continue, so the source reads `== ST_TRUE`, `== ST_FALSE`, `!= ST_UNDEFINED` (asm:537-547). `Print_Paragraph(84, 167, 58, cnst_Cmbt_Immobile, 0)` — five words, `add sp, 0Ah`. `colors[0] = 227`, `colors[1] = 243`, and `Set_Font_LF(1)` all match.
 
 **The counters.** Vortex wraps at 5 (asm:614) against `VORTEX_ANIM_FRAME_COUNT 5`, `frame_anim_cycle` at 2 (asm:628). The cell-effect counter is the known rescaling, not a finding — see the deviation note below.
 
-### `Update_Combat_Enchantments_Icon_And_Help` ([Combat.c:3604](../../MoM/src/Combat.c#L3604), asm 108)
+### `Update_Combat_Enchantments_Icon_And_Help` ([Combat.c:3590](../../MoM/src/Combat.c#L3590), asm 108)
 
-Faithful apart from R4. `s_COMBAT_ENCHANTMENTS` is `sizeof=0x1E`, fifteen 2-byte entries, so the `cmp itr, 30` bound at asm:98 is `NUM_COMBAT_ENCHANTMENTS * 2`. The array is bytes (`db`) read through `byte ptr`, and the Counter Magic test uses `jle` — a signed compare — matching `combat_enchantments[itr] > 0` with an `if`/`else` writing `is_active` twice rather than a ternary. `idx = itr / 2` is the `cwd` / `sub ax,dx` / `sar ax,1` idiom (asm:44-47) and the even/odd split is a real `idiv` with `or dx, dx` (asm:49-53). Both branches scale by 4 into `s_COMBAT_ENCHANTMENT_ICON_DATA` and `s_COMBAT_ENCHANTMENT_ICON` — `icon_idx`/`icon_seg` at +0, `help_idx` at +2 — with `combat_enchantment_icon_segs` word-indexed via `shl bx, 1`. `e_ST_TRUE = 1` (`WIZARDS.inc:9163`), so the literal `1` at [Combat.c:3556](../../MoM/src/Combat.c#L3556) is the same constant.
+Faithful apart from R4. `s_COMBAT_ENCHANTMENTS` is `sizeof=0x1E`, fifteen 2-byte entries, so the `cmp itr, 30` bound at asm:98 is `NUM_COMBAT_ENCHANTMENTS * 2`. The array is bytes (`db`) read through `byte ptr`, and the Counter Magic test uses `jle` — a signed compare — matching `combat_enchantments[itr] > 0` with an `if`/`else` writing `is_active` twice rather than a ternary. `idx = itr / 2` is the `cwd` / `sub ax,dx` / `sar ax,1` idiom (asm:44-47) and the even/odd split is a real `idiv` with `or dx, dx` (asm:49-53). Both branches scale by 4 into `s_COMBAT_ENCHANTMENT_ICON_DATA` and `s_COMBAT_ENCHANTMENT_ICON` — `icon_idx`/`icon_seg` at +0, `help_idx` at +2 — with `combat_enchantment_icon_segs` word-indexed via `shl bx, 1`. `e_ST_TRUE = 1` (`WIZARDS.inc:9163`), so the literal `1` at [Combat.c:3542](../../MoM/src/Combat.c#L3542) is the same constant.
 
-### `Turn_Off_Auto_Combat` ([Combat.c:5072](../../MoM/src/Combat.c#L5072), asm 12)
+### `Turn_Off_Auto_Combat` ([Combat.c:5058](../../MoM/src/Combat.c#L5058), asm 12)
 
-Faithful, nothing to change. Word store of `e_ST_FALSE` to `_auto_combat_flag` ([Combat.h:1399](../../MoM/src/Combat.h#L1399), `int16_t`); one `push` and a `pop cx` for `Next_Battle_Unit(_current_player_idx)`; no push and no cleanup for `Assign_Combat_Grids()`, matching its `(void)` signature. No `sub sp` — no locals — and nothing in `ax` before `retf`.
+Faithful, nothing to change. Word store of `e_ST_FALSE` to `_auto_combat_flag` ([Combat.h:1393](../../MoM/src/Combat.h#L1393), `int16_t`); one `push` and a `pop cx` for `Next_Battle_Unit(_current_player_idx)`; no push and no cleanup for `Assign_Combat_Grids()`, matching its `(void)` signature. No `sub sp` — no locals — and nothing in `ax` before `retf`.
 
-### `Switch_Active_Battle_Unit` ([Combat.c:2710](../../MoM/src/Combat.c#L2710), asm 16)
+### `Switch_Active_Battle_Unit` ([Combat.c:2697](../../MoM/src/Combat.c#L2697), asm 16)
 
-Faithful. Two statements in the asm's order: clear `Moving` on the *outgoing* unit — indexed by `_active_battle_unit`, before it is overwritten — then store the parameter into `_active_battle_unit`. The store carries no `byte ptr` override because the struct member settles the width: `Moving dw` in `s_BATTLE_UNIT` (`WIZARDS.inc`), matching `int16_t mid_move` at [Combat.h:1290](../../MoM/src/Combat.h#L1290). No `sub sp` — no locals — and one word parameter at `bp+6`.
+Faithful. Two statements in the asm's order: clear `Moving` on the *outgoing* unit — indexed by `_active_battle_unit`, before it is overwritten — then store the parameter into `_active_battle_unit`. The store carries no `byte ptr` override because the struct member settles the width: `Moving dw` in `s_BATTLE_UNIT` (`WIZARDS.inc`), matching `int16_t mid_move` at [Combat.h:1284](../../MoM/src/Combat.h#L1284). No `sub sp` — no locals — and one word parameter at `bp+6`.
 
-### `Auto_Cast_Spell_And_Do_Combat_Turn` ([Combat.c:3707](../../MoM/src/Combat.c#L3707), asm 40)
+### `Auto_Cast_Spell_And_Do_Combat_Turn` ([Combat.c:3693](../../MoM/src/Combat.c#L3693), asm 40)
 
 Faithful. `winner` at `bp-2` is the only slotted local and production declares only that one; the parameter lives in SI, which is register allocation of the parameter itself, not an extra local.
 
@@ -393,7 +393,7 @@ The asm parameter names are misleading and worth not copying: `cgc2` at `bp+6` i
 
 ### The cache pair — `Combat_Cache_Read` ([Combat.c:22009](../../MoM/src/Combat.c#L22009)) and `Combat_Cache_Write` ([Combat.c:22034](../../MoM/src/Combat.c#L22034)), asm 64 each
 
-Mirror images: spill `World_Data` to `COMBAT.TMP` before combat and read it back after. Both call the reconstructed `seg011` wrapper in [GFILE.c](../../MoX/src/GFILE.c) — `gfopen`, `gfread`/`gfwrite` twice, `gfclose` — so both are 1:1 with the listing and neither carries a substitution.
+Mirror images: spill `World_Data` to `COMBAT.TMP` before combat and read it back after. Both call the reconstructed `seg011` wrapper in [GFILE.c](../../MoX/src/GFILE.c) — `GFile_Open`, `GFile_Read`/`GFile_Write` twice, `GFile_Close` — so both are 1:1 with the listing and neither carries a substitution.
 
 **The frame is one stack local.** `Pass_2_Paras` at `bp-2` (IDA's name in the Read listing; `more_world_data_size_PR` in the Write one) is the only slot; `world_data_size` is SI and `file_handle` is DI.
 
@@ -401,15 +401,15 @@ Mirror images: spill `World_Data` to `COMBAT.TMP` before combat and read it back
 
 **Why the clamp is at 2048.** 2048 paragraphs × 16 = 32768, which is exactly where a 16-bit offset dies. The pair reads and writes in two passes for that reason and no other.
 
-**The leading argument is a far pointer, not a file offset.** `WIZARDS/seg011/gfread.asm` declares `ptr= dword ptr 6`, `size= word ptr 0Ah`, `nitems= word ptr 0Ch`, `uu_file_handle= word ptr 0Eh`, and `gfwrite` has the identical frame. The caller's `push [World_Data]` is a single word — the **segment** half — and the `xor ax, ax` or `shl ax, 4` beside it is the **offset** half, so the first call passes offset `0` within that segment and the second passes `world_data_size_PR * 16`. `World_Data` is [`SAMB_ptr` = `unsigned char *`](../../MoX/src/MOX_TYPE.h#L26) in the port, so `World_Data + (world_data_size_pr * SZ_PARAGRAPH_B)` is the exact translation. The callee also carries the zero-segment sentinel `_fstrcpy` uses — it tests the segment half against 0 and substitutes `DS`.
+**The leading argument is a far pointer, not a file offset.** `WIZARDS/seg011/GFile_Read.asm` declares `ptr= dword ptr 6`, `size= word ptr 0Ah`, `nitems= word ptr 0Ch`, `uu_file_handle= word ptr 0Eh`, and `GFile_Write` has the identical frame. The caller's `push [World_Data]` is a single word — the **segment** half — and the `xor ax, ax` or `shl ax, 4` beside it is the **offset** half, so the first call passes offset `0` within that segment and the second passes `world_data_size_PR * 16`. `World_Data` is [`SAMB_ptr` = `unsigned char *`](../../MoX/src/MOX_TYPE.h#L26) in the port, so `World_Data + (world_data_size_pr * SZ_PARAGRAPH_B)` is the exact translation. The callee also carries the zero-segment sentinel `_fstrcpy` uses — it tests the segment half against 0 and substitutes `DS`.
 
-**The fourth argument is passed and ignored, in both the original and the port.** The caller pushes five words (`add sp, 0Ah`), but `gfread`/`gfwrite` take the handle from the `_gf_fhandle` global that `gfopen` set. [GFILE.c:52-63](../../MoX/src/GFILE.c#L52-L63) reproduces that faithfully, so passing `file_pointer` at the call site is correct rather than redundant.
+**The fourth argument is passed and ignored, in both the original and the port.** The caller pushes five words (`add sp, 0Ah`), but `GFile_Read`/`GFile_Write` take the handle from the `_gf_fhandle` global that `GFile_Open` set. [GFILE.c:52-63](../../MoX/src/GFILE.c#L52-L63) reproduces that faithfully, so passing `file_pointer` at the call site is correct rather than redundant.
 
-**No overflow in the port.** `world_data_size_pr` is clamped to 2047, so `world_data_size_pr * SZ_PARAGRAPH_B` is at most 32752 and fits `gfread`'s `int size` parameter — the two `size_t` widening locals an earlier reconstruction carried were unnecessary and are gone.
+**No overflow in the port.** `world_data_size_pr` is clamped to 2047, so `world_data_size_pr * SZ_PARAGRAPH_B` is at most 32752 and fits `GFile_Read`'s `int size` parameter — the two `size_t` widening locals an earlier reconstruction carried were unnecessary and are gone.
 
 **The second transfer runs unconditionally**, with a length of 0 when there is no second pass. That is what the listing does; there is no guard to add.
 
-### `Combat_Node_Type` ([Combat.c:6249](../../MoM/src/Combat.c#L6249), asm 82)
+### `Combat_Node_Type` ([Combat.c:6233](../../MoM/src/Combat.c#L6233), asm 82)
 
 Faithful. Both loops carry compound conditions and both are intact:
 
@@ -418,41 +418,41 @@ Faithful. Both loops carry compound conditions and both are intact:
 
 The `wp` mismatch at asm:21-22 jumps to `loc_84868`, which is the outer `inc`, so it really is a `continue` and not a skipped body. The `Aura_Xs` / `Aura_Ys` pair short-circuits — both mismatches jump to `@@Next_Node` (asm:35, asm:45). All three locals are register-allocated, so no frame ordering applies. The proc is spelled `Combat_Node_type` in IDA; the rename is already in the ledger.
 
-### `Move_Confused` ([Combat.c:6627](../../MoM/src/Combat.c#L6627), asm 77)
+### `Move_Confused` ([Combat.c:6609](../../MoM/src/Combat.c#L6609), asm 77)
 
-Faithful. The compound loop condition is carried intact — `(i < 600) && (target_found == ST_FALSE)` — with nothing jumping out of the body, matching asm:46-50. Everything else matches: `Random(21)` and `Random(22)` against `COMBAT_GRID_WIDTH 21` / `COMBAT_GRID_HEIGHT 22` ([Combat.h:143-144](../../MoM/src/Combat.h#L143-L144)), each followed by `dec ax` for the 1-based-to-0-based idiom; the cell test reads a pointer out of the row table (`shl bx, 1` then `mov bx, [g_combat_grid_action_map+bx]`, matching `int8_t * g_combat_grid_action_map[COMBAT_GRID_HEIGHT]` at [Combat.h:1421](../../MoM/src/Combat.h#L1421)) and compares the byte against `e_ST_UNDEFINED_DB`; `Move_Battle_Unit(battle_unit_idx, target_x, target_y)` matches the push order; and the two tail stores use `imul 6Eh` = 110 = `sizeof(s_BATTLE_UNIT)`.
+Faithful. The compound loop condition is carried intact — `(i < 600) && (target_found == ST_FALSE)` — with nothing jumping out of the body, matching asm:46-50. Everything else matches: `Random(21)` and `Random(22)` against `COMBAT_GRID_WIDTH 21` / `COMBAT_GRID_HEIGHT 22` ([Combat.h:143-144](../../MoM/src/Combat.h#L143-L144)), each followed by `dec ax` for the 1-based-to-0-based idiom; the cell test reads a pointer out of the row table (`shl bx, 1` then `mov bx, [g_combat_grid_action_map+bx]`, matching `int8_t * g_combat_grid_action_map[COMBAT_GRID_HEIGHT]` at [Combat.h:1415](../../MoM/src/Combat.h#L1415)) and compares the byte against `e_ST_UNDEFINED_DB`; `Move_Battle_Unit(battle_unit_idx, target_x, target_y)` matches the push order; and the two tail stores use `imul 6Eh` = 110 = `sizeof(s_BATTLE_UNIT)`.
 
 The frame confirms the declaration order exactly — `Target_Found` at `bp-0Ah`, then `cgx`, `cgy`, `Target_Y`, `Target_X` — against production's `target_found, random_x, random_y, target_y, target_x`.
 
 ## More verified faithful
 
-### `Combat_Structure` ([Combat.c:15603](../../MoM/src/Combat.c#L15603), asm 84)
+### `Combat_Structure` ([Combat.c:15583](../../MoM/src/Combat.c#L15583), asm 84)
 
-Faithful. `cs_NONE` is the `xor si, si` initialiser; `Square_Is_Sailable` is tested with `or ax, ax` / `jz`, i.e. `!= ST_FALSE`; both city-enchantment tests use `jle` for `> 0` and write **2** into the `Dfndr` byte of `True_Light` and `Darkness`. The map read is byte-addressed — `wp * 4800`, `wy * 120`, then `wx * 2` for a word cell — matching `int16_t (*p_world_map)[WORLD_HEIGHT][WORLD_WIDTH]` ([MOM_DAT.h:3931](../../MoX/src/MOM_DAT.h#L3931)) with `e_WORLD_SIZE_DB` 4800 and `e_WORLD_WIDTH_DB` 120. The three node tests are separate `if`s, not an `else if` chain, exactly as production has them.
+Faithful. `cs_NONE` is the `xor si, si` initialiser; `Square_Is_Sailable` is tested with `or ax, ax` / `jz`, i.e. `!= ST_FALSE`; both city-enchantment tests use `jle` for `> 0` and write **2** into the `Dfndr` byte of `True_Light` and `Darkness`. The map read is byte-addressed — `wp * 4800`, `wy * 120`, then `wx * 2` for a word cell — matching `int16_t (*p_world_map)[WORLD_HEIGHT][WORLD_WIDTH]` ([MOM_DAT.h:3897](../../MoX/src/MOM_DAT.h#L3897)) with `e_WORLD_SIZE_DB` 4800 and `e_WORLD_WIDTH_DB` 120. The three node tests are separate `if`s, not an `else if` chain, exactly as production has them.
 
-Two things that look like findings and are not: the modulo is emitted as unsigned `div` while production writes `%` on a signed `int16_t`, and `_combat_environ == 1` is a literal where `cnv_Enemy_City` exists ([Combat.h:579](../../MoM/src/Combat.h#L579)). Both are house-wide idioms — the modulo form appears at six sites including [MAPGEN.c:7163](../../MoM/src/MAPGEN.c#L7163), and the literal appears in already-done-done code at [Combat.c:15787](../../MoM/src/Combat.c#L15787). Changing them here alone would make this function the odd one out.
+Two things that look like findings and are not: the modulo is emitted as unsigned `div` while production writes `%` on a signed `int16_t`, and `_combat_environ == 1` is a literal where `cnv_Enemy_City` exists ([Combat.h:579](../../MoM/src/Combat.h#L579)). Both are house-wide idioms — the modulo form appears at six sites including [MAPGEN.c:7157](../../MoM/src/MAPGEN.c#L7157), and the literal appears in already-done-done code at [Combat.c:15767](../../MoM/src/Combat.c#L15767). Changing them here alone would make this function the odd one out.
 
-### `Undeployable_Battle_Units_On_Water` ([Combat.c:15654](../../MoM/src/Combat.c#L15654), asm 135)
+### `Undeployable_Battle_Units_On_Water` ([Combat.c:15634](../../MoM/src/Combat.c#L15634), asm 135)
 
-Faithful. The three-clause disqualifier short-circuits to a shared `xor ax, ax` return, and the second pass ANDs four conditions before writing `bus_Uninvolved` and bumping the count. The enchantment test is a split 32-bit compare — `and dx, 0` on the low word and `and ax, UE_WINDWALKING` on the high (asm:50-54) — which is `UE_WIND_WALKING` = `0x00010000` ([MOM_DEF.h:914](../../MoX/src/MOM_DEF.h#L914)) with its high word as the asm's mask value of 1. The unsailable path falls into the same `return unit_count` exit, and `unit_count` is still 0 there.
+Faithful. The three-clause disqualifier short-circuits to a shared `xor ax, ax` return, and the second pass ANDs four conditions before writing `bus_Uninvolved` and bumping the count. The enchantment test is a split 32-bit compare — `and dx, 0` on the low word and `and ax, UE_WINDWALKING` on the high (asm:50-54) — which is `UE_WIND_WALKING` = `0x00010000` ([MOM_DEF.h:911](../../MoX/src/MOM_DEF.h#L911)) with its high word as the asm's mask value of 1. The unsailable path falls into the same `return unit_count` exit, and `unit_count` is still 0 there.
 
-### `Draw_Spell_Information_Window` ([Combat.c:5549](../../MoM/src/Combat.c#L5549), asm 125)
+### `Draw_Spell_Information_Window` ([Combat.c:5535](../../MoM/src/Combat.c#L5535), asm 125)
 
 Faithful, and the frame settles the array sizes exactly: `colors` at `bp-10h` (4 bytes), `Range_Display_String` at `bp-0Ch` (6), `Range_Number_String` at `bp-6` (6), `sub sp, 10h` — matching production's `uint8_t colors[4]`, `char [6]`, `char [6]` in that declaration order. The `value < 10` arm is the physically-first block, so it is the source `if`; the nested `Range_Number_String[1] != '0'` test is the jump-skips-the-body idiom. All eight text calls match in order and argument order.
 
-Worth noting alongside `Combat_Screen_Draw`: `Set_Font_Colors_15` copies 16 bytes ([Fonts.c:361](../../MoX/src/Fonts.c#L361)) from a **4**-byte `colors` here, so this site over-reads further than that one does. Faithful in both.
+Worth noting alongside `Combat_Screen_Draw`: `Set_Font_Colors_15` copies 16 bytes ([Fonts.c:352](../../MoX/src/Fonts.c#L352)) from a **4**-byte `colors` here, so this site over-reads further than that one does. Faithful in both.
 
-### `Draw_Combat_Unit_Display` ([Combat.c:7526](../../MoM/src/Combat.c#L7526), asm 566)
+### `Draw_Combat_Unit_Display` ([Combat.c:7508](../../MoM/src/Combat.c#L7508), asm 566)
 
 ## Deviation
 
-**D8 — the `Gradient_Fill` call is under-supplied in the original.** `seg014/Gradient_Fill.asm` declares nine parameters (`bp+6` through `bp+16h`), and this function calls it twice, under-supplying both times. The box fill at asm:35-44 pushes **six** (`add sp, 0Ch`); the hits-bar fill at asm:331-346 pushes **five** (`add sp, 0Ah`). Either way the original leaves the trailing parameters reading whatever sits above the pushed words — its own return address and saved registers. [Combat.c:7644](../../MoM/src/Combat.c#L7644) and [Combat.c:7706](../../MoM/src/Combat.c#L7706) pass `ST_NULL` for the missing trailing parameters.
+**D8 — the `Gradient_Fill` call is under-supplied in the original.** `seg014/Gradient_Fill.asm` declares nine parameters (`bp+6` through `bp+16h`), and this function calls it twice, under-supplying both times. The box fill at asm:35-44 pushes **six** (`add sp, 0Ch`); the hits-bar fill at asm:331-346 pushes **five** (`add sp, 0Ah`). Either way the original leaves the trailing parameters reading whatever sits above the pushed words — its own return address and saved registers. [Combat.c:7626](../../MoM/src/Combat.c#L7626) and [Combat.c:7688](../../MoM/src/Combat.c#L7688) pass `ST_NULL` for the missing trailing parameters.
 
 This one cannot be reproduced 1:1 in C99 — a short-argument call was legal in K&R C and is a constraint violation now. Production's explicit `ST_NULL` padding is the established house form, used at every other `Gradient_Fill` site ([AdvsrScr.c:827](../../MoM/src/AdvsrScr.c#L827), [ArmyList.c:664](../../MoM/src/ArmyList.c#L664)). Recorded, not to be changed.
 
 ## Verified faithful
 
-**Frame.** Twelve slotted locals from `bp-1Ah` to `bp-2` in declaration order — `resist_value`, `defense_value`, `colors[2]`, `attack_strength`/`level_cursor`, `y2`, `x2`, `level_icon_count`, `battle_unit_movement_mode`, `level_icon_seg`, `unit_idx`, `unit_type`, `unit_owner_idx` — with `x1` in SI and `y1` in DI, matching [Combat.c:7979-7994](../../MoM/src/Combat.c#L7979-L7994). IDA labels the last slot `unit_hero_slot_idx__Attr_Display_Var` because the compiler shared one slot between two locals with disjoint lifetimes; production declaring `unit_hero_slot_idx`, `scan_icon_idx` and `level_tier_base` separately is correct and is not a divergence.
+**Frame.** Twelve slotted locals from `bp-1Ah` to `bp-2` in declaration order — `resist_value`, `defense_value`, `colors[2]`, `attack_strength`/`level_cursor`, `y2`, `x2`, `level_icon_count`, `battle_unit_movement_mode`, `level_icon_seg`, `unit_idx`, `unit_type`, `unit_owner_idx` — with `x1` in SI and `y1` in DI, matching [Combat.c:7961-7976](../../MoM/src/Combat.c#L7961-L7976). IDA labels the last slot `unit_hero_slot_idx__Attr_Display_Var` because the compiler shared one slot between two locals with disjoint lifetimes; production declaring `unit_hero_slot_idx`, `scan_icon_idx` and `level_tier_base` separately is correct and is not a divergence.
 
 **Entry guard.** asm:23-29 is two Borland long-branch fixups, so both surviving short jumps carry the source conditions un-inverted: `!= ST_UNDEFINED` and `< 36`.
 
@@ -464,21 +464,21 @@ This one cannot be reproduced 1:1 in C99 — a short-argument call was legal in 
 
 **The level tiers.** `Level > 0` gates the block (`jg`, else a far jump to the exit); inside, `cmp 6` / `jle` puts the `> 6` case in the fall-through and `cmp 3` / `jle` does the same for `> 3`, giving the `if` / `else if` / `else` production has, with icons 17/16/15 and start values 6/3/0.
 
-**The name row.** `unit_idx`, `unit_owner_idx`, `unit_hero_slot_idx` and `unit_type` are read in that order off `_UNITS[unit_idx]`, which is indexed `shl ax, 5` — 32 bytes per `s_UNIT`. The first three sign-extend with `cbw`; `unit_type` uses `mov ah, 0` instead, a zero-extend, matching `uint8_t type` at [MOM_DAT.h:1848](../../MoX/src/MOM_DAT.h#L1848) where the other three are signed. `unit_hero_slot_idx != ST_UNDEFINED` picks the hero name — `owner * sizeof(s_WIZARD) + slot * sizeof(s_OWNED_HERO) + offset _players.Heroes.name` — against the unit-type name otherwise, which is a word read at offset 0 of the 0x24-byte `_unit_type_table` element, i.e. the pointer production dereferences. `Print_Centered` then centres on `x1 + (x2 - x1) / 2` using the signed-halve idiom `cwd` / `sub ax, dx` / `sar ax, 1`.
+**The name row.** `unit_idx`, `unit_owner_idx`, `unit_hero_slot_idx` and `unit_type` are read in that order off `_UNITS[unit_idx]`, which is indexed `shl ax, 5` — 32 bytes per `s_UNIT`. The first three sign-extend with `cbw`; `unit_type` uses `mov ah, 0` instead, a zero-extend, matching `uint8_t type` at [MOM_DAT.h:1838](../../MoX/src/MOM_DAT.h#L1838) where the other three are signed. `unit_hero_slot_idx != ST_UNDEFINED` picks the hero name — `owner * sizeof(s_WIZARD) + slot * sizeof(s_OWNED_HERO) + offset _players.Heroes.name` — against the unit-type name otherwise, which is a word read at offset 0 of the 0x24-byte `_unit_type_table` element, i.e. the pointer production dereferences. `Print_Centered` then centres on `x1 + (x2 - x1) / 2` using the signed-halve idiom `cwd` / `sub ax, dx` / `sar ax, 1`.
 
 **The melee and ranged rows** (asm:178-247). Both have the same shape: call the icon function, store into the shared `bp-2` slot, `cmp e_ST_UNDEFINED` / `jz` to skip the row. Every coordinate matches — melee number at `(x1+9, y1+10)` and icon at `(x1+11, y1+8)`; ranged number at `(x1+9, y1+17)` and icon at `(x1+11, y1+15)`.
 
 **The hits bar and the defense/resist rows** (asm:310-422). Movement icon at `(x1+11, y1+22)`; `cnst_Hits_2` at `(x1+3, y1+32)`; the bar's `Gradient_Fill` at `(x1+19, y1+34)`-`(x1+38, y1+34)` with fill type 3, its `Line` underneath at `y1+35` in colour 1, and `Draw_Active_Unit_Damage_Bar(_scanned_battle_unit, x1+19, y1+34)`. Defense prints at `(x1+48, y1+10)` with its icon at `(x1+50, y1+8)`; resist prints at `(x1+48, y1+17)` with its icon at `(x1+50, y1+15)`.
 
-The two icon reads there are the independent confirmation of the hardcoded indices: IDA labels them `IMG_CMB_ScanIcons@.Stat.Defense@` and `IMG_CMB_ScanIcons@.Stat.Resist@`, which are entries **9** and **14** — exactly what production uses, and exactly what the `COMPIX.LBX` 61-78 comment block at [Combat.c:7166-7183](../../MoM/src/Combat.c#L7166-L7183) names "defense" and "resistance".
+The two icon reads there are the independent confirmation of the hardcoded indices: IDA labels them `IMG_CMB_ScanIcons@.Stat.Defense@` and `IMG_CMB_ScanIcons@.Stat.Resist@`, which are entries **9** and **14** — exactly what production uses, and exactly what the `COMPIX.LBX` 61-78 comment block at [Combat.c:7148-7165](../../MoM/src/Combat.c#L7148-L7165) names "defense" and "resistance".
 
 ## Reopened deviations
 
-**The cell-effect counter is rescaled on purpose.** asm:621 wraps `CMB_ChasmAnimStage` at 7; [Combat.c:5430](../../MoM/src/Combat.c#L5430) wraps `cmbt_cell_effect_frame` at `CELL_EFFECT_ANIM_FRAME_COUNT * CELL_EFFECT_ANIM_HOLD` = 49. This is the host-side slowdown already recorded at [Combat-Combat_Screen_Map_Draw.md:220](Combat-Combat_Screen_Map_Draw.md#L220), where the paired divide lives. Not a finding — but the two halves must move together if either is ever changed.
+**The cell-effect counter is rescaled on purpose.** asm:621 wraps `CMB_ChasmAnimStage` at 7; [Combat.c:5416](../../MoM/src/Combat.c#L5416) wraps `cmbt_cell_effect_frame` at `CELL_EFFECT_ANIM_FRAME_COUNT * CELL_EFFECT_ANIM_HOLD` = 49. This is the host-side slowdown already recorded at [Combat-Combat_Screen_Map_Draw.md:220](Combat-Combat_Screen_Map_Draw.md#L220), where the paired divide lives. Not a finding — but the two halves must move together if either is ever changed.
 
 **Renames not yet in the ledger.** `CMB_HumanTurn` to `m_turn_is_local`, `CMB_VortexAnimStage` to `_combat_vortex_anim_frame`, `CMB_ChasmAnimStage` to `cmbt_cell_effect_frame`, `CMB_MudAnimStage` to `_combat_mud_anim_phase`, `CMB_CityName` to `_combat_city_name`, `magic_set.Auto_Unit_Info` to `magic_set.auto_unit_information`, `Combat_Screen_Draw_Buttons` to `Tactical_Combat_Draw_Buttons`, `Combat_Grid_Entities__WIP` to `Combat_Grid_Entities`, `Cycle_Palette_Color__STUB` to `Cycle_Palette_Color`.
 
-**A debug block with no asm counterpart.** [Combat.c:5442-5447](../../MoM/src/Combat.c#L5442-L5447) calls `Combat_Screen_Draw_Debug_Information()` under `#ifdef STU_DEBUG`. Guarded, so it is a project addition rather than a divergence.
+**A debug block with no asm counterpart.** [Combat.c:5428-5433](../../MoM/src/Combat.c#L5428-L5433) calls `Combat_Screen_Draw_Debug_Information()` under `#ifdef STU_DEBUG`. Guarded, so it is a project addition rather than a divergence.
 
 
 # Findings
@@ -491,13 +491,13 @@ Five, all deliberate and all still present. Rechecked against both the listings 
 
 ## D1 — `grid_sx` / `grid_sy` are 64-bit
 
-[Combat.c:1435-1436](../../MoM/src/Combat.c#L1435-L1436). asm slots `Grid_X` / `Grid_Y` are `word ptr -0Ah` / `-0Ch`; production declares them `int64_t`, with the original `int16_t` declarations preserved directly above at [10442-10443](../../MoM/src/Combat.c#L10442-L10443), commented and marked `DOMSDOS`.
+[Combat.c:1422-1423](../../MoM/src/Combat.c#L1422-L1423). asm slots `Grid_X` / `Grid_Y` are `word ptr -0Ah` / `-0Ch`; production declares them `int64_t`, with the original `int16_t` declarations preserved directly above at [10423-10424](../../MoM/src/Combat.c#L10423-L10424), commented and marked `DOMSDOS`.
 
-Platform change, not a reconstruction difference: [`Add_Grid_Field`](../../MoM/src/Combat.c#L1671) takes their addresses and the host writes pointer-width values through them. Every read casts back through `(int16_t)` — see [Combat.c:1849](../../MoM/src/Combat.c#L1849). Leave it.
+Platform change, not a reconstruction difference: [`Add_Grid_Field`](../../MoM/src/Combat.c#L1658) takes their addresses and the host writes pointer-width values through them. Every read casts back through `(int16_t)` — see [Combat.c:1836](../../MoM/src/Combat.c#L1836). Leave it.
 
 ## D3 — the enchantment-paging loop condition is expanded into guard-breaks
 
-[Combat.c:1778-1785](../../MoM/src/Combat.c#L1778-L1785) and again at [1800-1807](../../MoM/src/Combat.c#L1800-L1807) — the attacker and defender copies.
+[Combat.c:1765-1772](../../MoM/src/Combat.c#L1765-L1772) and again at [1787-1794](../../MoM/src/Combat.c#L1787-L1794) — the attacker and defender copies.
 
 `Combat_Screen__WIP.asm:726-731` is a three-term `for` condition emitted at the bottom of the loop, in this order:
 
@@ -514,7 +514,7 @@ Production writes `for(itr = 0; itr < count; itr++)` with `if(itr >= 4) break;` 
 
 ## D4 — the EMS mapper call is replaced by flat arithmetic
 
-[Combat.c:19828](../../MoM/src/Combat.c#L19828) in `Claim_EMS_Page_For_Figure_Set`, and [Combat.c:19980](../../MoM/src/Combat.c#L19980) in `Map_Tile_EMS_Page_As_Sandbox`.
+[Combat.c:19808](../../MoM/src/Combat.c#L19808) in `Claim_EMS_Page_For_Figure_Set`, and [Combat.c:19960](../../MoM/src/Combat.c#L19960) in `Map_Tile_EMS_Page_As_Sandbox`.
 
 `EMM_FIGUREX_Init__HACK.asm:31-33` and `EMM_TILEX_Init__HACK.asm:5-8` both call `EMM_MapMulti4`. Production computes `EmmHndl_* + (logical_page * SZ_EMM_LOGICAL_PAGE)` instead and leaves the original call as a `TODO` comment on the same line. Consistent across both sites.
 
@@ -598,7 +598,7 @@ IDA's `CMB_Projectiles@` is production's `_missiles`; the sizes match and only t
 
 # Combat_Screen_Load_Resources
 
-Faithful. Production [Combat.c:6718](../../MoM/src/Combat.c#L6718).
+Faithful. Production [Combat.c:6700](../../MoM/src/Combat.c#L6700).
 
 - **The allocation sequence is 249, 6, 6, 6, 3, then 55 × 18** — nothing else (asm:7-50, asm:99-109, asm:363-376).
 - **Fifty-nine COMPIX.LBX entries across 32 call sites**, three of them loops. Every load targets `compix_lbx_file__ovr103`; nothing else is opened.
@@ -610,7 +610,7 @@ Faithful. Production [Combat.c:6718](../../MoM/src/Combat.c#L6718).
 
 # Allocate_Combat_Near_Buffers
 
-Faithful. Production [Combat.c:6772](../../MoM/src/Combat.c#L6772).
+Faithful. Production [Combat.c:6754](../../MoM/src/Combat.c#L6754).
 
 Seven allocations then a 22-iteration loop then one more: 504, 504, 1008, 60, 60, 12, `22 ×` 21, 20. The loop literals settle the grid constants outright — asm:49 is `cmp _SI_itr, 22` and asm:40 is `mov ax, 21`, matching `COMBAT_GRID_HEIGHT` 22 and `COMBAT_GRID_WIDTH` 21 ([Combat.h:143-144](../../MoM/src/Combat.h#L143-L144)). Only the first call is `Near_Allocate_First`; all others are `Near_Allocate_Next`.
 
@@ -618,14 +618,14 @@ It is called five times, not once: the tail of `Combat_Screen_Load_Resources`, a
 
 # Build_Battlefield
 
-Faithful. Production [Combat.c:20016](../../MoM/src/Combat.c#L20016).
+Faithful. Production [Combat.c:19996](../../MoM/src/Combat.c#L19996).
 
 - **`Location_Type` is resolved by four independent passes, each overwriting the last** — cities, then towers, then nodes, then lairs (asm:54-374). A square that is both a tower and a lair ends up a lair. No `else`, no early exit.
 - **The node arm subtracts, the lair arm adds** — asm:316-318 is `mov dx, 7` / `sub dx, ax`, asm:368 is `add ax, 4`. Production writes these as `clt_SorceryNode - _NODES[itr].type` and `clt_Tower + _LAIRS[itr].type`, which is the same arithmetic with the constants named. Against `nt_ {Sorcery=0, Nature=1, Chaos=2}` the subtraction yields 7, 6, 5 — the `clt_` enum is ordered to make that work ([Combat.h:618-621](../../MoM/src/Combat.h#L618-L621)).
-- **The house-style swap is two-way** — asm:159-166 tests `1` in the first arm and `2` in the second, with `jmp short loc_DF985` at asm:162 forming the `else`. The `rht_` constants ([RACETYPE.h:43-45](../../MoM/src/RACETYPE.h#L43-L45)) name what the literals mean; the swap reconciles the race table's ordering with the combat sprite bank's.
-- **The city-enchantment copy bound is inclusive.** asm:233-241 recomputes `&_CITIES[itr].NIGHTSHADE` each pass and loops while `src <=` it (`jnb`, unsigned). In `WIZARDS.inc`, `CTY_ENCH` is `sizeof=0x19` (25 named bytes) and `NIGHTSHADE db ?` is a *separate* 26th byte declared after it in `s_CITY`; production folds both into one `enchantments[NUM_CITY_ENCHANTMENTS]` with `NIGHTSHADE` as index 25 ([MOM_DEF.h:1390](../../MoX/src/MOM_DEF.h#L1390)), and `s_BATTLEFIELD` folds `city_enchantments CTY_ENCH` + `Nightshades db` the same way ([Combat.h:1044](../../MoM/src/Combat.h#L1044)). So the loop copies 26 bytes.
+- **The house-style swap is two-way** — asm:159-166 tests `1` in the first arm and `2` in the second, with `jmp short loc_DF985` at asm:162 forming the `else`. The `rht_` constants ([RACETYPE.h:42-44](../../MoM/src/RACETYPE.h#L42-L44)) name what the literals mean; the swap reconciles the race table's ordering with the combat sprite bank's.
+- **The city-enchantment copy bound is inclusive.** asm:233-241 recomputes `&_CITIES[itr].NIGHTSHADE` each pass and loops while `src <=` it (`jnb`, unsigned). In `WIZARDS.inc`, `CTY_ENCH` is `sizeof=0x19` (25 named bytes) and `NIGHTSHADE db ?` is a *separate* 26th byte declared after it in `s_CITY`; production folds both into one `enchantments[NUM_CITY_ENCHANTMENTS]` with `NIGHTSHADE` as index 25 ([MOM_DEF.h:1387](../../MoX/src/MOM_DEF.h#L1387)), and `s_BATTLEFIELD` folds `city_enchantments CTY_ENCH` + `Nightshades db` the same way ([Combat.h:1044](../../MoM/src/Combat.h#L1044)). So the loop copies 26 bytes.
 - **The copy's destination is zeroed for 30 bytes at entry** (asm:36-50), four more than the 26 copied, and reuses the same pointer local the asm reuses at slot `-20h`.
-- **The enchantment bytes are signed.** Not provable from the copy loop — a byte-to-byte move through `AL` carries no sign information — but `ovr093/Resolve_Wizard_Conquest.asm:102-107` reads the same array with `cmp byte, 0` / `jle` and then `mov al` / `cbw`, both signed forms. Production types it `int8_t` ([MOM_DAT.h:1765](../../MoX/src/MOM_DAT.h#L1765)).
+- **The enchantment bytes are signed.** Not provable from the copy loop — a byte-to-byte move through `AL` carries no sign information — but `ovr093/Resolve_Wizard_Conquest.asm:102-107` reads the same array with `cmp byte, 0` / `jle` and then `mov al` / `cbw`, both signed forms. Production types it `int8_t` ([MOM_DAT.h:1755](../../MoX/src/MOM_DAT.h#L1755)).
 - **The fortress scan runs only for populated cities** and sets `Location_Type = 3` plus a flag at `bp-18h` that is written and never read (asm:139-140). It has a real frame slot, so it is faithful-and-unused rather than phantom.
 - **The tower test checks `wx` and `wy` but not `wp`** (asm:254-273) — unlike the city, node and lair tests, which all check all three. Faithful; towers exist on both planes at the same coordinates.
 - **The road scan writes a 3×3 neighbourhood with a bounds check per cell** (asm:403-453), indexing the flat 9-element array by `(dy+1)*3 + (dx+1)`. The original bases at `&Road_Matrix[1]` with `(dy+1)*3 + dx` — same nine slots, same order.
@@ -638,7 +638,7 @@ Faithful. Production [Combat.c:20016](../../MoM/src/Combat.c#L20016).
 
 # Prepare_All_Battle_Units
 
-Faithful. Production [Combat.c:4754](../../MoM/src/Combat.c#L4754).
+Faithful. Production [Combat.c:4740](../../MoM/src/Combat.c#L4740).
 
 Clears all 36 battle-unit slots, loads the attacker's troop list, scans `_UNITS` for defenders standing on the combat square, resolves the four player-identity globals, resets the per-battle fields on every seated unit, deploys both sides, and sets each wizard's combat skill pool. Returns the defender count, which `Combat_Screen` uses to seat the first defender.
 
@@ -646,12 +646,12 @@ Clears all 36 battle-unit slots, loads the attacker's troop list, scans `_UNITS`
 
 - **The slot-clear loop bound is 36** (asm:28), matching `MAX_BATTLE_UNIT_SLOT_COUNT` ([MOM_DEF.h:67](../../MoX/src/MOM_DEF.h#L67)) — not the 18 that `Combat_Screen_Load_Resources` uses for the picture buffers.
 - **The two `Combat_Figure_Load` calls take different second arguments**, and the push order proves it: the attacker side pushes `itr` first (asm:71-84) → `(type, itr)`; the defender side pushes `_combat_total_unit_count` first (asm:247-256) → `(type, _combat_total_unit_count)`. They are only equal while the attacker loop runs.
-- **The attacker's `us_Ready` guard covers two writes**, `Status` and `Rd_Constr_Left` (asm:111-133), and fires when the controller is *not* the human. `e_ST_UNDEFINED_DB` is `0FFh`, which is `−1` in the `int8_t` `Rd_Constr_Left` ([MOM_DAT.h:1866](../../MoX/src/MOM_DAT.h#L1866)).
+- **The attacker's `us_Ready` guard covers two writes**, `Status` and `Rd_Constr_Left` (asm:111-133), and fires when the controller is *not* the human. `e_ST_UNDEFINED_DB` is `0FFh`, which is `−1` in the `int8_t` `Rd_Constr_Left` ([MOM_DAT.h:1856](../../MoX/src/MOM_DAT.h#L1856)).
 - **The defender scan matches four fields** — `wx`, `wy`, `wp`, `owner_idx` — and sets `us_Ready` *before* `Load_Battle_Unit`, not after (asm:195-222).
 - **`controller_idx` is overwritten on both sides** even though `Load_Battle_Unit` already set it from `_UNITS[].owner_idx` (asm:100-101, asm:272-273). Faithful; the production comment noting the redundancy is correct.
 - **Four `MOO_MONSTER_PLAYER_IDX` fallbacks in a fixed order** (asm:283-299): defender, attacker, then the AI-player assignment, then the AI-player fallback. The third is a plain assignment, not a fallback, and sits between two that are.
 - **The human/computer assignment swaps both operands in the `else` arm** (asm:301-313) — `_combat_human_player` takes the attacker and `_combat_computer_player` the defender, or the reverse.
-- **Fifteen fields are reset per unit, in asm order** (asm:316-406), and `Confusion_State` and `Unknown_57h` are deliberately stepped over — they sit between `action` and `gibs` in the struct. Three of the fifteen are renamed in production; `WIZARDS.inc` gives the tail as `Unknown_5A`, `Always_Animate`, `Melee_Anim`, `Image_Effect`, `Move_Bob`, and [Combat.h:1272-1276](../../MoM/src/Combat.h#L1272-L1276) has them at 0x5A, 0x5C, 0x5E, 0x60, 0x62 as `Unknown_5A`, `animate_idle`, `Melee_Anim`, `figure_effect`, `animate_move_as_idle` — same sequence, so the renames map to the right offsets.
+- **Fifteen fields are reset per unit, in asm order** (asm:316-406), and `Confusion_State` and `Unknown_57h` are deliberately stepped over — they sit between `action` and `gibs` in the struct. Three of the fifteen are renamed in production; `WIZARDS.inc` gives the tail as `Unknown_5A`, `Always_Animate`, `Melee_Anim`, `Image_Effect`, `Move_Bob`, and [Combat.h:1266-1270](../../MoM/src/Combat.h#L1266-L1270) has them at 0x5A, 0x5C, 0x5E, 0x60, 0x62 as `Unknown_5A`, `animate_idle`, `Melee_Anim`, `figure_effect`, `animate_move_as_idle` — same sequence, so the renames map to the right offsets.
 - **The city-siege exclusion needs all three of `Transport > 0`, `MV_SAILING` set, and `MV_FLYING` clear** (asm:424-439, `jle` / `jz` / `jnz`).
 - **The defender's skill branch tests `MOO_MONSTER_PLAYER_IDX` first** (asm:485), so the out-of-bounds `_players[]` write is reached only on that path. The attacker's has no such guard.
 
@@ -794,17 +794,17 @@ The `-158` and `+80` translate the screen origin to the grid origin; the `/2` no
 
 # Combat_Structure
 
-Production [Combat.c:15802](../../MoM/src/Combat.c#L15802). **One finding — R18.** Everything else faithful.
+Production [Combat.c:15782](../../MoM/src/Combat.c#L15782). **One finding — R18.** Everything else faithful.
 
 - `Square_Is_Sailable(wx, wy, wp)` argument order confirmed by push order (asm:14-17); `cs_NONE` is 0, matching `xor si,si`.
 - The two city-enchantment writes are `> 0` tests (`jle`) storing the literal 2 into the attacker/defender pair (asm:30-43).
 - The three node tests are consecutive `if`s, not `else if` (asm:66-76), so a later match overwrites an earlier one.
 
-**Deviation — `_combat_environ == 1`.** [Combat.c:15921](../../MoM/src/Combat.c#L15921) uses the literal where asm:23 names `cnv_Enemy_City`, which [Combat.h:579](../../MoM/src/Combat.h#L579) defines as 1. Same value; the enum name belongs there.
+**Deviation — `_combat_environ == 1`.** [Combat.c:15901](../../MoM/src/Combat.c#L15901) uses the literal where asm:23 names `cnv_Enemy_City`, which [Combat.h:579](../../MoM/src/Combat.h#L579) defines as 1. Same value; the enum name belongs there.
 
 # Undeployable_Battle_Units_On_Water
 
-Production [Combat.c:15838](../../MoM/src/Combat.c#L15838). **Three findings — R19, R20, R21.**
+Production [Combat.c:15818](../../MoM/src/Combat.c#L15818). **Three findings — R19, R20, R21.**
 
 The rest is faithful: two separate passes over `_combat_total_unit_count`, the first bailing with `return 0` and the second setting `bus_Uninvolved` and counting. The second pass's four-term guard — `controller_idx == player_idx`, `carry_capacity == 0`, `!MV_FLYING`, `!MV_SWIMMING` — matches asm:90-114 term for term and in order.
 
@@ -827,7 +827,7 @@ The asm returns 0 in `ax` on the water path (asm:21) while the normal exit leave
 
 # Claim_EMS_Page_For_Figure_Set and Map_Tile_EMS_Page_As_Sandbox
 
-Both faithful. Production [Combat.c:19828](../../MoM/src/Combat.c#L19828) and [Combat.c:19980](../../MoM/src/Combat.c#L19980), against `ovr153/EMM_FIGUREX_Init__HACK.asm` (77) and `ovr153/EMM_TILEX_Init__HACK.asm` (41).
+Both faithful. Production [Combat.c:19808](../../MoM/src/Combat.c#L19808) and [Combat.c:19960](../../MoM/src/Combat.c#L19960), against `ovr153/EMM_FIGUREX_Init__HACK.asm` (77) and `ovr153/EMM_TILEX_Init__HACK.asm` (41).
 
 These are two different functions and the earlier draft of this doc paired the wrong listing with the wrong name. `FIGUREX_MAP` ([Combat.h:488](../../MoM/src/Combat.h#L488)) expands to `Claim_EMS_Page_For_Figure_Set`, which is `EMM_FIGUREX_Init__HACK`; `EMM_TILEX_Init__HACK` is the no-argument `Map_Tile_EMS_Page_As_Sandbox`, called from `Load_Combat_Terrain_Pictures` and `Combat_Compose_Background`.
 
@@ -852,7 +852,7 @@ Faithful. Production [Combat.c:22401](../../MoM/src/Combat.c#L22401).
 
 # Deploy_Battle_Units
 
-Faithful. Production [Combat.c:11588](../../MoM/src/Combat.c#L11588).
+Faithful. Production [Combat.c:11569](../../MoM/src/Combat.c#L11569).
 
 Splits one player's battle units into a ranged group and a melee group, moves surplus ranged units to the front line, seats both groups on the twelve deployment squares, then points every unit at the enemy side.
 
@@ -881,15 +881,15 @@ Splits one player's battle units into a ranged group and a melee group, moves su
 
 - **All twelve deployment constants match the bytes.** `DEPLOY_DFNDR_ROW1..3` are 8, 7, 6 (asm:27-39); `DEPLOY_ATTKR_ROW1..3` are 14, 15, 16 (asm:42-53); `DEPLOY_COL1..4` are 12, 11, 13, 10 repeated three times (asm:55-66). All ten `#define`s are at [CMBTDEF.h:153-162](../../MoM/src/CMBTDEF.h#L153-L162).
 - **The return value of `Undeployable_Battle_Units_On_Water` is discarded** — asm:21-23 is `push` / `call` / `pop cx` with no use of `ax`.
-- **The two player-identity comparisons use opposite operand order, and production preserves both.** asm:24-25 loads `player_idx` first (`player_idx == _combat_defender_player`, [11603](../../MoM/src/Combat.c#L11603)); asm:180-181 and asm:246-247 load `_combat_defender_player` first (`_combat_defender_player == player_idx`, [11695](../../MoM/src/Combat.c#L11695) and [11725](../../MoM/src/Combat.c#L11725)). Same for `_combat_attacker_player` at asm:321-322.
-- **The wall-corner skip is a loop, the central-structure skip is not.** asm:190-193 `jz`s back to `inc di` and re-tests, so squares 2 and 3 are skipped repeatedly; asm:198-200 tests square 9 once. Production writes the first as `while` and the second as `if` ([11697-11716](../../MoM/src/Combat.c#L11697-L11716)).
+- **The two player-identity comparisons use opposite operand order, and production preserves both.** asm:24-25 loads `player_idx` first (`player_idx == _combat_defender_player`, [11584](../../MoM/src/Combat.c#L11584)); asm:180-181 and asm:246-247 load `_combat_defender_player` first (`_combat_defender_player == player_idx`, [11676](../../MoM/src/Combat.c#L11676) and [11706](../../MoM/src/Combat.c#L11706)). Same for `_combat_attacker_player` at asm:321-322.
+- **The wall-corner skip is a loop, the central-structure skip is not.** asm:190-193 `jz`s back to `inc di` and re-tests, so squares 2 and 3 are skipped repeatedly; asm:198-200 tests square 9 once. Production writes the first as `while` and the second as `if` ([11678-11697](../../MoM/src/Combat.c#L11678-L11697)).
 - **`ctr` is not reset between the melee and ranged placement loops.** asm:243 resets only `si`. The ranged group continues on from wherever the melee group stopped, which is what makes the whole twelve-square layout fill in order.
-- **`Clear_Structure` argument order confirmed by push order** — asm:158-163 pushes `Ranged_Count`, `2`, `&Ranged_Units`, `Highest_Melee_Unit`, so the call is `(slot, array, element_size, count)` ([11686](../../MoM/src/Combat.c#L11686)).
+- **`Clear_Structure` argument order confirmed by push order** — asm:158-163 pushes `Ranged_Count`, `2`, `&Ranged_Units`, `Highest_Melee_Unit`, so the call is `(slot, array, element_size, count)` ([11667](../../MoM/src/Combat.c#L11667)).
 - **The facing pass runs over every battle unit, not just the deployed ones**, and rewrites `target_cgx` / `target_cgy` for any unit this player controls (asm:308-368).
 
 ## OGBUG — faithful, do not fix
 
-**The highest-melee scan indexes the wrong array.** [Combat.c:11676-11679](../../MoM/src/Combat.c#L11676-L11679) iterates slots `0..ranged_battle_unit_count-1` and reads `battle_units[itr_ranged_slots].melee` — a *slot* used as a battle-unit index — then uses the winning slot as `ranged_battle_unit_idxs[...]`. asm:120-125 does exactly the same thing, with no `Ranged_Units` lookup anywhere in the block:
+**The highest-melee scan indexes the wrong array.** [Combat.c:11657-11660](../../MoM/src/Combat.c#L11657-L11660) iterates slots `0..ranged_battle_unit_count-1` and reads `battle_units[itr_ranged_slots].melee` — a *slot* used as a battle-unit index — then uses the winning slot as `ranged_battle_unit_idxs[...]`. asm:120-125 does exactly the same thing, with no `Ranged_Units` lookup anywhere in the block:
 
 ```
 mov     ax, [bp+Loop_Var]
@@ -906,19 +906,19 @@ So "the ranged unit with the highest melee strength" is actually chosen by scann
 
 Faithful.
 
-Three calls in order — `Graphics_Cache_Reset`, `Reload_Combat_Graphics_Cache`, `Spellbook_Load_Small_Pictures` (asm:5-10) — and nothing else. Production [Cache_Graphics_Combat](../../MoM/src/LOADER.c#L1832) adds a `LOG_DEBUG` on entry and exit; that is the project's logging instrumentation, not a reconstruction difference.
+Three calls in order — `Graphics_Cache_Reset`, `Reload_Combat_Graphics_Cache`, `Spellbook_Load_Small_Pictures` (asm:5-10) — and nothing else. Production [Cache_Graphics_Combat](../../MoM/src/LOADER.c#L1820) adds a `LOG_DEBUG` on entry and exit; that is the project's logging instrumentation, not a reconstruction difference.
 
 # Battle_Unit_Has_Spell_Ability
 
-Faithful. Production [Combat.c:3603](../../MoM/src/Combat.c#L3603).
+Faithful. Production [Combat.c:3589](../../MoM/src/Combat.c#L3589).
 
 Six tests, each returning `ST_TRUE` on the first hit: `Attribs_2` against `USA_HEALING`, `USA_FIREBALL`, `USA_DOOMBOLT`, `USA_WEB`, then `Attribs_1` against `USA_SUMMON_DEMON_1 or USA_SUMMON_DEMON_2` and `USA_CASTER_40` (asm:14-66). Production reproduces the order, the field switch, and the paired demon mask as a single `&`.
 
-**`USA_CASTER_20` is not tested.** asm:64 checks only `USA_CASTER_40` ([MOM_DEF.h:653-654](../../MoX/src/MOM_DEF.h#L653-L654) give 0x2000 and 0x4000), so a 20-mana caster does not count as having a spell ability here. That feeds the Spell button's condition.
+**`USA_CASTER_20` is not tested.** asm:64 checks only `USA_CASTER_40` ([MOM_DEF.h:650-651](../../MoX/src/MOM_DEF.h#L650-L651) give 0x2000 and 0x4000), so a 20-mana caster does not count as having a spell ability here. That feeds the Spell button's condition.
 
-# NIU_Who_Has_More_Leadership
+# Who_Has_More_Leadership
 
-Faithful. Production [Combat.c:3634](../../MoM/src/Combat.c#L3634).
+Faithful. Production [Combat.c:3620](../../MoM/src/Combat.c#L3620).
 
 `_battlefield_leadership[_combat_attacker_player]` against `_battlefield_leadership[_combat_defender_player]`, attacker on the left. asm:17 is `jle` — signed, matching `int16_t *` — and jumps to the defender return, so **ties go to the defender** and only a strict attacker majority returns the attacker.
 
@@ -943,9 +943,9 @@ Currently unreferenced, hence the `NIU_` prefix; the only mention is the note at
 
 **Highest-value follow-on: `Generate_Combat_Map`** (`ovr154`). It consumes `Location_Type`, the house style, both matrices and the wall flags — every value the `Build_Battlefield` findings touched — so it is where those fixes actually land. Reviewing it would also settle whether the two wall-related OGBUGs noted in its header comment are reproduced, and whether the `/` where a `%` belongs in the vortex de-phasing at the entity-create call is OG or reconstruction.
 
-**Second: `Calc_Battlefield_Bonuses`** (`ovr122`, 450 lines) — still the outstanding Tier 2 from the init review, and it produces the `_battlefield_leadership` that `NIU_Who_Has_More_Leadership` reads.
+**Second: `Calc_Battlefield_Bonuses`** (`ovr122`, 450 lines) — still the outstanding Tier 2 from the init review, and it produces the `_battlefield_leadership` that `Who_Has_More_Leadership` reads.
 
-**Third, and outside this bundle: the `s_CITY.enchantments` signedness sweep.** [MOM_DAT.h:1765](../../MoX/src/MOM_DAT.h#L1765) is now `int8_t`, which the `ovr093` evidence supports, but six consumers still reach it through a `uint8_t *`.
+**Third, and outside this bundle: the `s_CITY.enchantments` signedness sweep.** [MOM_DAT.h:1755](../../MoX/src/MOM_DAT.h#L1755) is now `int8_t`, which the `ovr093` evidence supports, but six consumers still reach it through a `uint8_t *`.
 
 ## Build state
 
@@ -953,7 +953,7 @@ Currently unreferenced, hence the `NIU_` prefix; the only mention is the note at
 
 `MOM_tests` is the only failing project, with 38 errors across four files. Pre-existing, unrelated to this review, and previously masked: `MOM_tests` never compiled while `momlib` was failing, because MSBuild skips dependents.
 
-Root cause is a missing include. These four declare `struct s_BATTLE_UNIT` **by value or as an array**, which needs the complete type, but none of them includes `Combat.h` where it is defined ([Combat.h:1192](../../MoM/src/Combat.h#L1192)):
+Root cause is a missing include. These four declare `struct s_BATTLE_UNIT` **by value or as an array**, which needs the complete type, but none of them includes `Combat.h` where it is defined ([Combat.h:1186](../../MoM/src/Combat.h#L1186)):
 
 - [test_AI_Stacks_Survey_Expedition_Forces.cpp](../../MoM/tests/test_AI_Stacks_Survey_Expedition_Forces.cpp)
 - [test_Ranged_Mouse_Image.cpp](../../MoM/tests/test_Ranged_Mouse_Image.cpp)
@@ -977,12 +977,12 @@ Outside this review, and the only thing standing between this doc and DONE-DONE.
 
 `ovr105` p11 and p12, walked 2026-08-26, 138 asm lines. Both faithful. They pick the weapon glyph
 drawn beside a unit's melee and ranged attack strengths — `combat_weapon_icon_segs[icon_idx]` in the
-active-unit panel ([Combat.c:5634](../../MoM/src/Combat.c#L5634), [Combat.c:5641](../../MoM/src/Combat.c#L5641))
-and `combat_scan_icon_segs[icon_idx]` in the scan window ([Combat.c:7606](../../MoM/src/Combat.c#L7606),
-[Combat.c:7613](../../MoM/src/Combat.c#L7613)). Both callers gate on `!= ST_UNDEFINED`, so returning
+active-unit panel ([Combat.c:5619](../../MoM/src/Combat.c#L5619), [Combat.c:5626](../../MoM/src/Combat.c#L5626))
+and `combat_scan_icon_segs[icon_idx]` in the scan window ([Combat.c:7588](../../MoM/src/Combat.c#L7588),
+[Combat.c:7595](../../MoM/src/Combat.c#L7595)). Both callers gate on `!= ST_UNDEFINED`, so returning
 `-1` means *draw no icon at all* rather than *draw a default one* — which matters for the OGBUG below.
 
-## `Battle_Unit_Melee_Attack_Icon` ([Combat.c:7403](../../MoM/src/Combat.c#L7403), asm 61)
+## `Battle_Unit_Melee_Attack_Icon` ([Combat.c:7385](../../MoM/src/Combat.c#L7385), asm 61)
 
 Faithful, all 61 lines. No `sub sp` and no stack locals: `icon_idx` is CX and `weapon_type` is DI,
 both annotated `// _CX_` / `// _DI_` in production, and SI caches the parameter.
@@ -1006,12 +1006,12 @@ then `weapon_type = Weapon_Plus1` (asm:25-27) and `or di, di / jle` for `weapon_
 The two `icon_idx = 0` arms are separate stores in the listing (asm:48 and asm:53), reached by
 different paths, and production writes both out rather than merging them.
 
-**The header comment's question has an answer.** [Combat.c:7422](../../MoM/src/Combat.c#L7422) asks
+**The header comment's question has an answer.** [Combat.c:7404](../../MoM/src/Combat.c#L7404) asks
 `¿ no weapon type 1 ?`. Correct — there is no case 1, and `Weapon_Plus1` value 1 falls to the same
 default as 5, 6 or any other unlisted positive value, giving icon 0. Nothing is missing from the
 reconstruction; the OG simply special-cases only 2, 3 and 4.
 
-## `Battle_Unit_Ranged_Attack_Icon` ([Combat.c:7456](../../MoM/src/Combat.c#L7456), asm 77)
+## `Battle_Unit_Ranged_Attack_Icon` ([Combat.c:7438](../../MoM/src/Combat.c#L7438), asm 77)
 
 Faithful, all 77 lines, and it carries a real OGBUG that production preserves correctly.
 
@@ -1048,8 +1048,8 @@ The consequence is not the default icon: a thrown- or breath-attack unit never e
 Those units get **no ranged icon at all**.
 
 Production records it in two lines above the guard — the mechanism at
-[Combat.c:7485](../../MoM/src/Combat.c#L7485) (`the guard admits only ranged_type / 10 in {1, 2, 3}`)
-and the consequence at [Combat.c:7486](../../MoM/src/Combat.c#L7486), which names all four dead
+[Combat.c:7467](../../MoM/src/Combat.c#L7467) (`the guard admits only ranged_type / 10 in {1, 2, 3}`)
+and the consequence at [Combat.c:7468](../../MoM/src/Combat.c#L7468), which names all four dead
 `srat_` cases. Between them they state the whole finding; nothing further is needed here.
 
 ### Two further observations, neither filed as a defect
@@ -1074,14 +1074,14 @@ and the consequence at [Combat.c:7486](../../MoM/src/Combat.c#L7486), which name
 
 `o99p03`, walked 2026-08-27, 172 asm lines. IDA's `Combat_Screen_Draw_Buttons`. Faithful, no findings.
 
-## `Tactical_Combat_Draw_Buttons` ([Combat.c:5489](../../MoM/src/Combat.c#L5489), asm 172)
+## `Tactical_Combat_Draw_Buttons` ([Combat.c:5475](../../MoM/src/Combat.c#L5475), asm 172)
 
 Draws the six combat-screen buttons, each either live or in its locked variant.
 
 No frame at all — no `sub sp`, no locals, no saved registers beyond `bp`.
 
 **Every coordinate checks out.** The listing pushes literal 144/168/170/178/188 and production writes
-them against `SCREEN_YBOT_CMBT`, which is 168 ([MOX_DEF.h:766](../../MoX/src/MOX_DEF.h#L766)): 168
+them against `SCREEN_YBOT_CMBT`, which is 168 ([MOX_DEF.h:758](../../MoX/src/MOX_DEF.h#L758)): 168
 itself, `+ 10` for 178 and `+ 20` for 188. All six `Draw` calls and their `Set_Animation_Frame`
 partners are present in listing order.
 
@@ -1089,7 +1089,7 @@ partners are present in listing order.
 five locked, then `jmp @@Done`.
 
 **`mana >= 3` is an unsigned compare and that is correct.** asm:63-64 is `cmp [...mana], 3 / jnb`.
-`s_BATTLE_UNIT.mana` is `uint8_t` ([Combat.h:1279](../../MoM/src/Combat.h#L1279)), so the unsigned
+`s_BATTLE_UNIT.mana` is `uint8_t` ([Combat.h:1273](../../MoM/src/Combat.h#L1273)), so the unsigned
 `jnb` and production's `>=` agree on every value.
 
 **The spell-button guard is two-tier, and the tiers matter.** asm:55-79: `cmp movement_points, 0 /
@@ -1097,6 +1097,6 @@ jle short loc_81724` skips the three unit-based tests but lands **on** the `CMB_
 test at `loc_81724`, which can still enable the button. So the condition is
 `(movement_points > 0 && (mana >= 3 || has_ability || item_charges > 0)) || wizard_cast_available` —
 the wizard-cast term is a fallback for the whole `&&`, not a fourth alternative inside it. Production
-at [Combat.c:5511-5523](../../MoM/src/Combat.c#L5511-L5523) writes exactly that, relying on `&&`
+at [Combat.c:5497-5509](../../MoM/src/Combat.c#L5497-L5509) writes exactly that, relying on `&&`
 binding tighter than `||`. Folding the fourth term into the inner group would lock the spell button
 for a unit that is out of movement while the wizard still holds a combat cast.

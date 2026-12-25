@@ -60,22 +60,22 @@ Anchors are function **start** lines. `Combat.c` has shifted repeatedly through 
 
 | Function | Production | ASM (ground truth) | Result |
 | --- | --- | --- | --- |
-| `Eliminated_Opponent` | [Combat.c:12010](../../MoM/src/Combat.c#L12010) | `ovr113/Eliminated_Opponent.asm` | 89 |
-| `Battle_Unit_Process_Attack` | [Combat.c:12531](../../MoM/src/Combat.c#L12531) | `ovr122/BU_ProcessAttack__WIP.asm` (1236 lines) | faithful (R1-R9 fixed) |
-| `Battle_Unit_Attack_Immunities` | [Combat.c:12217](../../MoM/src/Combat.c#L12217) (`static`) | `ovr122/Battle_Unit_Attack_Immunities.asm` | faithful |
-| `Battle_Unit_Attack_Magic_Realm` | [Combat.c:13157](../../MoM/src/Combat.c#L13157) | `ovr122/Battle_Unit_Attack_Magic_Realm.asm` + `_misc.asm` | faithful (R11 fixed) |
-| `Battle_Unit_Has_Ranged_Attack` | [Combat.c:13878](../../MoM/src/Combat.c#L13878) | `ovr122/Battle_Unit_Has_Ranged_Attack.asm` | faithful (R10 fixed) |
-| `Range_To_Battle_Unit` | [Combat.c:13656](../../MoM/src/Combat.c#L13656) | `ovr122/Range_To_Battle_Unit.asm` | faithful |
-| `Combat_Resistance_Check` | [Combat.c:12101](../../MoM/src/Combat.c#L12101) | `ovr122/Combat_Resistance_Check.asm` | faithful |
-| `Combat_Effective_Resistance` | [Combat.c:12141](../../MoM/src/Combat.c#L12141) | `ovr122/Combat_Effective_Resistance.asm` | faithful (R12-R15 fixed) |
-| `Battle_Unit_Defense_Special` | [Combat.c:12991](../../MoM/src/Combat.c#L12991) | `ovr122/Battle_Unit_Defense_Special.asm` | faithful (R16, R17 fixed) |
-| `Combat_Roll_Damage_Dealt` | [Combat.c:12060](../../MoM/src/Combat.c#L12060) | `ovr122/CMB_AttackRoll__SEGRAX.asm` | faithful |
-| `Combat_Roll_Damage_Blocked` | [Combat.c:12081](../../MoM/src/Combat.c#L12081) | `ovr122/CMB_DefenseRoll__SEGRAX.asm` | faithful |
-| `Battle_Unit_Heal` | [Combat.c:8327](../../MoM/src/Combat.c#L8327) | `ovr110/Battle_Unit_Heal.asm` | faithful (R18, R19 fixed) |
-| `Compute_Battle_Unit_Damage_From_Spell` | [Combat.c:11182](../../MoM/src/Combat.c#L11182) | `ovr113/Apply_Battle_Unit_Damage_From_Spell.asm` | faithful (R21-R24 fixed) |
-| `Battle_Unit_Commit_Damage` | [Combat.c:11347](../../MoM/src/Combat.c#L11347) | `ovr113/Battle_Unit_Commit_Damage.asm` | faithful (R20 fixed) |
+| `Eliminated_Opponent` | [Combat.c:11991](../../MoM/src/Combat.c#L11991) | `ovr113/Eliminated_Opponent.asm` | 89 |
+| `Battle_Unit_Process_Attack` | [Combat.c:12512](../../MoM/src/Combat.c#L12512) | `ovr122/BU_ProcessAttack__WIP.asm` (1236 lines) | faithful (R1-R9 fixed) |
+| `Battle_Unit_Attack_Immunities` | [Combat.c:12198](../../MoM/src/Combat.c#L12198) (`static`) | `ovr122/Battle_Unit_Attack_Immunities.asm` | faithful |
+| `Battle_Unit_Attack_Magic_Realm` | [Combat.c:13138](../../MoM/src/Combat.c#L13138) | `ovr122/Battle_Unit_Attack_Magic_Realm.asm` + `_misc.asm` | faithful (R11 fixed) |
+| `Battle_Unit_Has_Ranged_Attack` | [Combat.c:13859](../../MoM/src/Combat.c#L13859) | `ovr122/Battle_Unit_Has_Ranged_Attack.asm` | faithful (R10 fixed) |
+| `Range_To_Battle_Unit` | [Combat.c:13637](../../MoM/src/Combat.c#L13637) | `ovr122/Range_To_Battle_Unit.asm` | faithful |
+| `Combat_Resistance_Check` | [Combat.c:12082](../../MoM/src/Combat.c#L12082) | `ovr122/Combat_Resistance_Check.asm` | faithful |
+| `Combat_Effective_Resistance` | [Combat.c:12122](../../MoM/src/Combat.c#L12122) | `ovr122/Combat_Effective_Resistance.asm` | faithful (R12-R15 fixed) |
+| `Battle_Unit_Defense_Special` | [Combat.c:12972](../../MoM/src/Combat.c#L12972) | `ovr122/Battle_Unit_Defense_Special.asm` | faithful (R16, R17 fixed) |
+| `Combat_Roll_Damage_Dealt` | [Combat.c:12041](../../MoM/src/Combat.c#L12041) | `ovr122/CMB_AttackRoll__SEGRAX.asm` | faithful |
+| `Combat_Roll_Damage_Blocked` | [Combat.c:12062](../../MoM/src/Combat.c#L12062) | `ovr122/CMB_DefenseRoll__SEGRAX.asm` | faithful |
+| `Battle_Unit_Heal` | [Combat.c:8309](../../MoM/src/Combat.c#L8309) | `ovr110/Battle_Unit_Heal.asm` | faithful (R18, R19 fixed) |
+| `Compute_Battle_Unit_Damage_From_Spell` | [Combat.c:11163](../../MoM/src/Combat.c#L11163) | `ovr113/Apply_Battle_Unit_Damage_From_Spell.asm` | faithful (R21-R24 fixed) |
+| `Battle_Unit_Commit_Damage` | [Combat.c:11328](../../MoM/src/Combat.c#L11328) | `ovr113/Battle_Unit_Commit_Damage.asm` | faithful (R20 fixed) |
 
-**Deferred to the BU-init pass:** `Battle_Unit_Regular_Stats` and `Battle_Unit_Special_Stats`, both `ovr116`, both reached from `Battle_Unit_Heal`. `Battle_Unit_Regular_Stats`'s handling of `movement_points` is what makes the save/restore at [10733-10736](../../MoM/src/Combat.c#L10733-L10736) necessary, so it is worth taking early in that pass.
+**Deferred to the BU-init pass:** `Battle_Unit_Regular_Stats` and `Battle_Unit_Special_Stats`, both `ovr116`, both reached from `Battle_Unit_Heal`. `Battle_Unit_Regular_Stats`'s handling of `movement_points` is what makes the save/restore at [10714-10717](../../MoM/src/Combat.c#L10714-L10717) necessary, so it is worth taking early in that pass.
 
 **Already reviewed elsewhere:** `Battle_Unit_Is_Within_City` and `Combat_Grid_Cell_Has_City_Wall` in [Combat-Assign_Combat_Grids.md](Combat-Assign_Combat_Grids.md); DONE-DONE.
 
@@ -159,7 +159,7 @@ The same test clears `Move_Battle_Unit` — see [Combat-Move_Battle_Unit.md](Com
 - **Invisibility to-hit penalty** — enchantment bit **or** `UA_INVISIBILITY`, and **attacker** not `USA_IMMUNITY_ILLUSION`, then `dec` (asm:321-342).
 - **Counter suppression** — `Suppression / 2` via the signed `cwd`/`sub`/`sar` idiom (asm:344-356).
 - **Flying-melee bail** — defender flying, `attack_mode == am_Melee`, attacker not flying, `Counter != ST_TRUE`, `ranged_type < srat_Thrown` (asm:358-383).
-- **Immolation** — `Attribs_2 & Ab_Immolation` (asm:399); `USA_IMMOLATION` is `0x0008` ([MOM_DEF.h:689](../../MoX/src/MOM_DEF.h#L689)) and `Ab_Immolation` the same bit ([MOM_DAT.h:424](../../MoX/src/MOM_DAT.h#L424)). `Compute_Battle_Unit_Damage_From_Spell(spl_Fireball, defender, &new_damage_array[0], 4)` by push order (asm:401-408).
+- **Immolation** — `Attribs_2 & Ab_Immolation` (asm:399); `USA_IMMOLATION` is `0x0008` ([MOM_DEF.h:686](../../MoX/src/MOM_DEF.h#L686)) and `Ab_Immolation` the same bit ([MOM_DAT.h:423](../../MoX/src/MOM_DAT.h#L423)). `Compute_Battle_Unit_Damage_From_Spell(spl_Fireball, defender, &new_damage_array[0], 4)` by push order (asm:401-408).
 - **Stoning Gaze and Death Gaze** — both loop to `figure_cnt`, both pass `-abs(Spec_Att_Attrib)`, both take `> 0`; Stoning adds `hits` to index 2 (asm:463), Death to index 0 (asm:529). Test order is StoneGaze-then-MultiGaze, then MultiGaze-then-DeathGaze (asm:411-414, asm:477-480).
 - **Black Sleep forces Doom damage** (asm:543-552).
 - **`Battle_Unit_Defense_Special(defender, attack_type, immunities, attributes, magic_realm)`** by push order (asm:558-565).
@@ -239,7 +239,7 @@ Faithful. Six adjustments in listing order:
 | `+3` | `UE_BLESS` and (`sbr_Chaos` or `sbr_Death`) | asm:112-124 |
 | `+5` | `UE_RESIST_MAGIC` and `magic_realm >= sbr_Nature` | asm:126-134 |
 
-Every constant's word half matches the listing's split masks — `UE_ELEMENTAL_ARMOR` `0x00000400` and `UE_RESIST_ELEMENTS` `0x00000200` in the low word; `UE_BLESS` `0x02000000`, `UE_RESIST_MAGIC` `0x00040000`, `UE_RIGHTEOUSNESS` `0x40000000` and `HSA_CHARMED` `0x10000000` in the high word — so the single `uint32_t` mask is correct throughout. `sbr_Nature` is 0 and `sbr_NONE` is -1 ([MOM_DAT.h:731-737](../../MoX/src/MOM_DAT.h#L731-L737)), so `>= sbr_Nature` excludes only `sbr_NONE` and `ST_UNDEFINED`.
+Every constant's word half matches the listing's split masks — `UE_ELEMENTAL_ARMOR` `0x00000400` and `UE_RESIST_ELEMENTS` `0x00000200` in the low word; `UE_BLESS` `0x02000000`, `UE_RESIST_MAGIC` `0x00040000`, `UE_RIGHTEOUSNESS` `0x40000000` and `HSA_CHARMED` `0x10000000` in the high word — so the single `uint32_t` mask is correct throughout. `sbr_Nature` is 0 and `sbr_NONE` is -1 ([MOM_DAT.h:722-728](../../MoX/src/MOM_DAT.h#L722-L728)), so `>= sbr_Nature` excludes only `sbr_NONE` and `ST_UNDEFINED`.
 
 # Battle_Unit_Attack_Immunities
 
@@ -280,15 +280,15 @@ The Righteousness test reads the raw `_UNITS[]` and `battle_units[]` enchantment
 
 Faithful. `damage_amount_healable = damage[1] + damage[0]` — the reversible pool, excluding `damage[2]` (asm:18-35); the `overheal_flag == 0` clamp (asm:37-43); the three-element copy, `damages[0] -= healing_amount` with spillover into `damages[1]` and both floored (asm:45-78); the write-back, which **stores** rather than accumulates (asm:87-96); the byte-wise `front_figure_damage -= healing_amount` (asm:101-115); the figure-restore loop, whose test carries **both** the `healing_balance < 0` and `figure_max > figure_cnt` conditions (asm:155-172); the `> 0` write-back; the `overheal_flag == 0` surplus discard (asm:184-189); `abs`; the `figure_max <= healing_balance` Extra_Hits block (asm:195-232); and the `movement_points_saved` save/restore bracketing `Battle_Unit_Regular_Stats` and `Battle_Unit_Special_Stats` (asm:234-268).
 
-The save/restore is necessary because `Battle_Unit_Regular_Stats` rebuilds `movement_points` — see the note at [Combat.c:2679](../../MoM/src/Combat.c#L2679). The same idiom appears three more times in `Combat.c` under the name `temp_movement_points`.
+The save/restore is necessary because `Battle_Unit_Regular_Stats` rebuilds `movement_points` — see the note at [Combat.c:2666](../../MoM/src/Combat.c#L2666). The same idiom appears three more times in `Combat.c` under the name `temp_movement_points`.
 
 # Compute_Battle_Unit_Damage_From_Spell
 
 Faithful.
 
-The `damage` accumulator is the part most likely to be "tidied" back into a bug. The listing keeps it as a running register (`_SI_damage`) across the whole per-attack body: the Doom arm **assigns** it (asm:214, a `mov`), the roll path **accumulates** into it (asm:223 `add`, asm:229 `sub`), and it is **cleared at the end of every pass** (asm:327 `xor`, between the `damage_total` accumulate at asm:326 and the `figures_lost` clear at asm:328). All three are load-bearing together — switching the roll path to an assignment without the per-pass clear, or vice versa, double-counts leftover damage on every multi-attack spell (`Att_AREAFLAG`, `Att_WarpLghtn`). The zero clamp at asm:238-240 lives **inside** the roll branch; the Doom arm jumps clear of it at asm:215. Production [13539-13553](../../MoM/src/Combat.c#L13539-L13553) and [13603-13605](../../MoM/src/Combat.c#L13603-L13605).
+The `damage` accumulator is the part most likely to be "tidied" back into a bug. The listing keeps it as a running register (`_SI_damage`) across the whole per-attack body: the Doom arm **assigns** it (asm:214, a `mov`), the roll path **accumulates** into it (asm:223 `add`, asm:229 `sub`), and it is **cleared at the end of every pass** (asm:327 `xor`, between the `damage_total` accumulate at asm:326 and the `figures_lost` clear at asm:328). All three are load-bearing together — switching the roll path to an assignment without the per-pass clear, or vice versa, double-counts leftover damage on every multi-attack spell (`Att_AREAFLAG`, `Att_WarpLghtn`). The zero clamp at asm:238-240 lives **inside** the roll branch; the Doom arm jumps clear of it at asm:215. Production [13520-13534](../../MoM/src/Combat.c#L13520-L13534) and [13584-13586](../../MoM/src/Combat.c#L13584-L13586).
 
-`attack_roll` and `defense_roll` ([13473-13474](../../MoM/src/Combat.c#L13473-L13474)) are tagged `// DNE in Dasm` — deliberate debug taps so the two roll results are inspectable at a breakpoint. They do not change the emitted shape, which is still `+=` / `-=` against the accumulator.
+`attack_roll` and `defense_roll` ([13454-13455](../../MoM/src/Combat.c#L13454-L13455)) are tagged `// DNE in Dasm` — deliberate debug taps so the two roll results are inspectable at a breakpoint. They do not change the emitted shape, which is still `+=` / `-=` against the accumulator.
 
 Both early exits (Righteousness against a Chaos or Death spell, then `USA_IMMUNITY_MAGIC`) are function-level returns (asm:77-107). Spell-record field widths all match: `attributes` 16-bit from `Params2_3`, `immunities` and `strength` zero-extended bytes, `magic_realm` sign-extended. `Att_EldrWeap` decrements `toblock`; the override is taken when `> 0`, else `spell->strength`. `Battle_Unit_Defense_Special(battle_unit_idx, rat_Nat_Bolt, …)` argument order confirmed by push order (asm:159-172). The `Att_AREAFLAG` / `Att_WarpLghtn` / else attack-count chain sets `Att_DMGLIMIT` on the first arm (asm:175-196). Black Sleep forces Doom (asm:198-207). Inside the loop: the `itr == 0` front-figure fold-in (asm:241-247), the negative-`front_figure_damage` absorption (asm:248-258), the `Att_DMGLIMIT` single-figure case (asm:260-274), the `while` overkill loop with its Doom-gated defence re-roll (asm:275-314), `damage_total += damage + figures_lost × hits` (asm:316-326), and the Warp Lightning decrement (asm:329-331).
 
@@ -302,7 +302,7 @@ Both guards are function-level returns — `total_damage <= 0` (asm:31-33) and `
 
 The death block (asm:176-346) zeroes `figure_cnt`, sets `_combat_winner` from `Eliminated_Opponent()`, marks summoned units `wp = 9`, then selects the death **kind** from whichever damage type dominates — `bus_Gone` for irreversible, `bus_Drained` for undeath (or `bus_Gone` when `wp == 9`), `bus_Dead` for regular — and calls `Update_Sees_Illusions()`.
 
-`damage[3]` is `uint8_t` ([MOM_DAT.h:1967](../../MoX/src/MOM_DAT.h#L1967)), so production's comparisons are unsigned and match the listing's `jb`/`jbe` throughout, despite the 200 clamp exceeding `int8_t` range.
+`damage[3]` is `uint8_t` ([MOM_DAT.h:1957](../../MoX/src/MOM_DAT.h#L1957)), so production's comparisons are unsigned and match the listing's `jb`/`jbe` throughout, despite the 200 clamp exceeding `int8_t` range.
 
 Cosmetic only: the summoned-creature test uses `== ST_TRUE` where asm:198 is `or ax, ax` / `jz` — "non-zero", not "equals 1".
 
@@ -318,7 +318,7 @@ cd /c/STU/devel/ReMoM && cmake --build --preset MSVC-debug 2>&1 | tail -200
 
 **Balance note.** R5 changed the to-hit arithmetic: melee now rolls at `tohit + melee_tohit - toblock` and ranged at `tohit + ranged_tohit`, where the base `tohit` from the unit-type record was previously discarded. R12 and R13 restored two `+30` resistance bonuses that did nothing before. R11 stopped five Nature-realm attack types resolving as Death. R18 and R19 turned healing from damage-doubling into healing, and removed a hang. Combat outcomes will differ measurably from any pre-review baseline; that is the original behaviour, not a regression.
 
-**Rename reach — settled.** `Battle_Unit_Commit_Damage`'s ~20 call sites across `Combat.c`, `Spells129.c`, `Spells131.c` and `Spells133.c` are all renamed, as are the two prose references in `CMBTAI.c:938` and `:958` that a compile would not have caught. The header prototypes carry `resolve_for_real`; [Combat.h:1847](../../MoM/src/Combat.h#L1847) still spells its array parameter `damage_array[]` against the definition's `damage_types[]`, which is advisory and cosmetic.
+**Rename reach — settled.** `Battle_Unit_Commit_Damage`'s ~20 call sites across `Combat.c`, `Spells129.c`, `Spells131.c` and `Spells133.c` are all renamed, as are the two prose references in `CMBTAI.c:938` and `:958` that a compile would not have caught. The header prototypes carry `resolve_for_real`; [Combat.h:1840](../../MoM/src/Combat.h#L1840) still spells its array parameter `damage_array[]` against the definition's `damage_types[]`, which is advisory and cosmetic.
 
 `doc/Combat/MoX-Combat-Attack.md` still quotes `CMB_AttackRoll__SEGRAX`, `CMB_DefenseRoll__SEGRAX` and `BU_ApplyDamage` in its pseudo-code (lines 27, 29, 30, 31, 80). That file documents the **disassembly**, not production, so keeping the listing names there is defensible — noted rather than flagged.
 
@@ -338,7 +338,7 @@ Production anchors in this document were re-read against `Combat.c` on 2026-08-0
 
 `o113p16`, walked 2026-08-27, 89 asm lines. Faithful, no findings.
 
-## `Eliminated_Opponent` ([Combat.c:12010](../../MoM/src/Combat.c#L12010), asm 89)
+## `Eliminated_Opponent` ([Combat.c:11991](../../MoM/src/Combat.c#L11991), asm 89)
 
 Counts live units per side and names a winner when one side reaches zero.
 
@@ -360,7 +360,7 @@ Exits are `or si, si / jnz` for `attacker_count == 0` returning the defender, th
 ### Worth knowing — this duplicates part of `Check_For_Winner`
 
 The counting loop here is the same logic as the head of
-[Check_For_Winner](../../MoM/src/Combat.c#L6881), minus the turn-limit rule and the AI flee path.
+[Check_For_Winner](../../MoM/src/Combat.c#L6863), minus the turn-limit rule and the AI flee path.
 Two functions in different overlays doing the same count. Note the labelling is inconsistent between
 them: `Check_For_Winner` carries `OGBUG` comments on its `confusion_state == 2` tests, and this one
 carries none, though the code is identical. Whatever is decided about those labels should be applied

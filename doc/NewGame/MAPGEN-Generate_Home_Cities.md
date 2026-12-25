@@ -26,7 +26,7 @@ Verified faithful to the disassembly `Generate_Home_City.asm` — re-checked ope
 
 Runs once during map generation (after nodes/towers/lairs exist). For each of up to `NUM_PLAYERS` fortress slots it random-walks a site that is land, far enough from other fortresses / nodes / towers / lairs, and on a square whose max city size can support the start population; the distance thresholds shrink if a full pass fails. It then builds one capital per actual player (`_num_players`), assigns races (human = chosen; AI = rolled by plane + difficulty), sets fixed fields/buildings, names the city, and creates the garrison.
 
-`Random(n)` returns `1..n` ([random.c:263](../../MoX/src/random.c#L263)). **Five** call sites: `Random(54)` + `Random(34)` per location attempt, and one race roll per non-human capital (`Random(5)` Myrror, `Random(9)` Arcanus ≤Normal, `Random(5)` Arcanus >Normal).
+`Random(n)` returns `1..n` ([random.c:262](../../MoX/src/random.c#L262)). **Five** call sites: `Random(54)` + `Random(34)` per location attempt, and one race roll per non-human capital (`Random(5)` Myrror, `Random(9)` Arcanus ≤Normal, `Random(5)` Arcanus >Normal).
 
 ## How it's reached
 
@@ -73,11 +73,48 @@ Then fixed fields: `size=1`/Hamlet ([1173](../../MoM/src/MAPGEN.c#L1173)), `popu
 
 | # | Line | What |
 |---|---|---|
-| B1 | [935](../../MoM/src/MAPGEN.c#L935) | The fortress-placement loop runs `player_idx < NUM_PLAYERS` (6) though at most 5 wizards exist (asm `cmp player_idx, 6`). The capital/garrison loops correctly use `_num_players`. |
+| B1 | [926](../../MoM/src/MAPGEN.c#L926) | The fortress-placement loop runs `player_idx < NUM_PLAYERS` (6) though at most 5 wizards exist (asm `cmp player_idx, 6`). The capital/garrison loops correctly use `_num_players`. **This is the main reason capitals start next to lairs** — the extra slot (typically on Arcanus) has to fit at the same fortress spacing, the pass fails more often, and every failed pass also shrinks the lair clearance. Measured: removing it cuts capitals with an adjacent lair from 37.9% to 16.0% (Small) and 8.5% to 1.1% (Large); see [Measured placement behaviour](#measured-placement-behaviour). |
 | B2 | [993](../../MoM/src/MAPGEN.c#L993) | The **tower** distance test uses `Range()` (un-wrapped) while fortress/node/lair use `Delta_XY_With_Wrap()`. Inconsistent, but faithful (asm `call Range`). |
 | B3 | [975](../../MoM/src/MAPGEN.c#L975), [989](../../MoM/src/MAPGEN.c#L989), [1004](../../MoM/src/MAPGEN.c#L1004) | The site-distance threshold is **halved** (`minimum_site_distance / 2`, matching the asm's `sar`). Genuine OG consequence, preserved: once the distance loop shrinks `minimum_site_distance` to `1`, `1 / 2 == 0`, so `< 0` never trips and a node/tower/lair on the **same square** isn't excluded. Implemented faithfully — not a reconstruction gap. |
 | B4 | [1154](../../MoM/src/MAPGEN.c#L1154), [1156](../../MoM/src/MAPGEN.c#L1156) | The High-Elf forest test reads the leftover `wx/wy/wp` (the *last* fortress placed in the location loop), **not** this city's own square `_FORTRESSES[itr]` — so for every city except the last-placed one it tests the wrong tile. Faithful to the asm (`loc_44375` pushes `[bp+wx]/[bp+wy]/[bp+wp]`). **`__GEMINI` diverges** here — it uses `_FORTRESSES[itr].wx/.wy/.wp`, silently "fixing" the OG bug; do **not** match GEMINI. |
 | B5 | [1161](../../MoM/src/MAPGEN.c#L1161), [1162](../../MoM/src/MAPGEN.c#L1162) | Taking the High-Elf reject `goto Loop_Location_1` lands in a bad state: the location loop has already completed, so `player_idx == NUM_PLAYERS` (6) here (this loop iterates `itr`). Re-entering does a junk location pick for the nonexistent 6th slot (`_players[6]`/`_FORTRESSES[6]` — the B1 over-iteration) before the city loop restarts at `_cities=0`. Also unconditional — unlike the validity rejects it isn't gated by `tries < 1000`. Faithful to the asm (`jmp @@Loop_Location`, `player_idx` left at 6, no `tries` gate). |
+| B6 | [923](../../MoM/src/MAPGEN.c#L923), [994](../../MoM/src/MAPGEN.c#L994) | `max_pop_failures` is reset only at `Loop_Distances`, not at `Loop_MaxPopTries` (asm `@@Loop_CapitalTries` sets only `player_idx = 0`). Once a pass has had 500 population rejects, every further reject restarts placement from player 0. Measured: never triggers — a whole world averages 37-72 population rejects, so resetting it changes nothing. |
+
+## Measured placement behaviour
+
+Measured 2026-12-04 with DeMoM (`--newgame`, 4 opponents, seeds 1-300 or 1-200, 5 capitals per world), after a report that the Auto-MoM training agent started with three lairs next to its capital.
+
+**It is OG behaviour.** OG's Stage-0 world (seed `0x000DFD10`, OG-MoM in STU-DOSBox, `canonical-save1.GAM`) regenerated with the current build is byte-identical in terrain, landmasses, nodes, towers, fortresses and lairs 0-98 (guardians and loot included). Lairs 99-101 differ only in guard bytes that are never written (uninitialized). The match depends on `Generate_Towers` starting `tries` at OG's leftover 13173 ([MAPGEN-Generate_Towers.md](MAPGEN-Generate_Towers.md#og-quirk--tries-is-an-uninitialized-stack-local)), which every build now does. The frequency numbers below were measured before that seed was restored (towers at spacing 10); the mechanism and the B1 result do not depend on it.
+
+**Why capitals end up next to lairs.** One shared budget of 1000 tries covers all 6 fortress slots in a pass ([989](../../MoM/src/MAPGEN.c#L989), [1012](../../MoM/src/MAPGEN.c#L1012)). When it runs out, `Loop_Distances` lowers the fortress spacing **and** the lair clearance together, though the lairs are not what failed:
+
+| Pass | Fortress spacing | Lair/node/tower clearance (`< minimum_site_distance / 2` rejects) |
+|---|---|---|
+| 1-2 | 15, 14 | 3 |
+| 3-4 | 13, 12 | 2 |
+| 5-6 | 11, 10 | 1 (adjacent allowed) |
+| 7+ | 10 | 0 (same square allowed, [B3](#og-bugs--quirks-preserved)) |
+
+Lairs themselves are only kept 2 apart, on either plane ([MAPGEN-Generate_Lairs.md](MAPGEN-Generate_Lairs.md#og-quirk-preserved)), so a relaxed capital can collect several at once.
+
+**Frequency, OG code** (1500 capitals per land size):
+
+| Land size | Lair on the capital square | ≥1 lair adjacent | ≥3 lairs adjacent | ≥1 lair within 2 (city area) |
+|---|---|---|---|---|
+| Large | 1 | 9% | 0 | 59% |
+| Small | 7 | 36% | 8 | 84% |
+
+**Which OG bug drives it** (scratch-instrumented copy, 200 worlds each; passes = `Loop_Distances` entries):
+
+| Variant | Small: passes (most common) | Small: ≥1 adjacent / ≥3 adjacent | Large: passes (most common) | Large: ≥1 adjacent |
+|---|---|---|---|---|
+| OG | 5 | 37.9% / 5 | 3 | 8.5% |
+| [B6](#og-bugs--quirks-preserved) fixed (reset `max_pop_failures`) | unchanged | unchanged | unchanged | unchanged |
+| [B1](#og-bugs--quirks-preserved) fixed (`_num_players` slots) | 3 | 16.0% / 1 | 3 | 1.1% |
+
+B1 is the bulk of it. What remains on Small is the coupled relaxation itself: even with B1 fixed most Small worlds need 3+ passes, so 82% of capitals still have a lair within 2 squares. Under AGENTS.md these stay OG in the engine; a change belongs to a mod on `remom-mods`.
+
+**Unrelated divergence found during the matchup:** with the same seed, the current build makes 43,493 `Random()` calls before the WIZARDS reseed where OG made 43,519 (they matched on 2026-07-01). Heroes and one field in some cities differ. This is after lair and capital placement and is not chased here.
 
 ## Debug scaffolding (transitory)
 
@@ -96,7 +133,7 @@ The function is 1:1 with the asm, but its actual `Random()` *count* is input-dri
 
 ## Sub-functions / external calls
 
-- **`Random`** ([random.c:263](../../MoX/src/random.c#L263)) — returns `1..n`.
+- **`Random`** ([random.c:262](../../MoX/src/random.c#L262)) — returns `1..n`.
 - **`City_Maximum_Size_NewGame(wx,wy,wp)`** — estimated max city size (the population gate).
 - **`Square_Is_Forest_NewGame` / `GET_TERRAIN_TYPE`** — terrain tests (High-Elf forest, Ocean).
 - **`Delta_XY_With_Wrap` / `Range`** — distance tests (wrapped vs un-wrapped — B2).

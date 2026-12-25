@@ -105,6 +105,16 @@ was allocated.
 - Windows (Command Prompt, in the ReMoM folder): `set REMOM_POOL_GUARDS=1` then `ReMoM.exe`
 - Linux (terminal, in the ReMoM folder): `REMOM_POOL_GUARDS=1 ./ReMoM`
 
+**If we ask for a "poisoned" run:** some bugs come from the game reading memory that nothing
+wrote. Normally that memory reads 0, as it does in the original game; with the environment
+variable `REMOM_POOL_POISON` set to `1` it reads a pattern instead, so the bug shows up
+differently, or at all. Reproduce the problem that way and send the log and the save. A
+poisoned run is not a normal game: the original reads such memory in a few places too, so a
+new game can come out slightly different (a city's gold, for one).
+
+- Windows (Command Prompt, in the ReMoM folder): `set REMOM_POOL_POISON=1` then `ReMoM.exe`
+- Linux (terminal, in the ReMoM folder): `REMOM_POOL_POISON=1 ./ReMoM`
+
 ## Reporting a bug — please include
 
 - **What you did** — steps to reproduce, and which screen you were on.

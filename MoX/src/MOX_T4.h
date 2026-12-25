@@ -18,6 +18,8 @@ What did I mean by "T4"?
 
 #include "MOX_TYPE.h"
 
+#include <stdio.h>  /* FILE */
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -26,8 +28,8 @@ extern "C" {
 
 /*
 MOX_T4.C
-// WZD s01p03
-void PageFlip_FX(void)
+// WZD s001p03
+void Toggle_Pages_Effect(void)
 
 ; executes a VGA page flip using a special effect for
 ; screen transition set through VGA_PageFlipEffect,
@@ -39,7 +41,7 @@ void PageFlip_FX(void)
 ;   4 - grow out from a square (not used in the game)
 ;   5 - writes out the DAC, but DOES NOT do a page flip
 
-    Default: Apply_Palette(); Toggle_Pages();
+    Default: Refresh_Palette(); Toggle_Pages();
     Main Screen sets it to 4 before calling Outpost_Screen()
     NameStartingCity_Dialog_Popup sets it to 3 before returning to Main Screen
     Load Screen sets it to 2 when preparing to loop back to Main Screen
@@ -64,13 +66,10 @@ extern int16_t previous_screen;
 
 
 // WZD dseg:9992
-// drake178: GrowOutFrames
 extern int16_t _page_flip_grow_out_frames;
 // WZD dseg:9994
-// drake178: GrowOutTop
 extern int16_t _page_flip_grow_out_y;
 // WZD dseg:9996
-// drake178: GrowOutLeft
 extern int16_t _page_flip_grow_out_x;
 
 
@@ -108,37 +107,34 @@ extern char music_lbx__main[];
     WIZARDS.EXE seg001
 */
 
-// WZD s01p01
-// WZD s01p02
+// WZD s001p03
+void Toggle_Pages_Effect(void);
 
-// WZD s01p03
-void PageFlip_FX(void);
-
-// WZD s01p04
+// WZD s001p04
 void Fade_Out(void);
 
-// WZD s01p05
+// WZD s001p05
 void Fade_In(void);
 
-// WZD s01p06
-// Loaded_Game_Update__seg001()
+// WZD s001p06
+// LoadScr.c  Update_Loaded_Game2()
 
-// WZD s01p07
+// WZD s001p07
 // random.c  Get_Weighted_Choice()
-// WZD s01p08
+// WZD s001p08
 // random.c  Get_Weighted_Choice_Long()
-// WZD s01p09
+// WZD s001p09
 // random.c  Get_Weighted_Best_Choice()
-// WZD s01p10
+// WZD s001p10
 // random.c  Get_Weighted_Choice_Best_Long()
 
-// WZD s01p11
-void s01p11_empty_function(void);
+// WZD s001p11
+void s001p11_empty_function(void);
 
-// WZD s01p12
-void s01p12_empty_function(void);
+// WZD s001p12
+void s001p12_empty_function(void);
 
-// WZD s01p13
+// WZD s001p13
 void Play_Left_Click(void);
 
 /* HACK */  extern int16_t g_magic_exe_context;
@@ -146,14 +142,14 @@ void Play_Left_Click(void);
 // MGC s001p02
 void Play_Standard_Click_MGC(void);
 
-// WZD s01p14
+// WZD s001p14
 void Play_Standard_Click(void);
 
-// WZD s01p15
-void Play_Left_Click__DUPE(void);
+// WZD s001p15
+void Play_Left_Click2(void);
 
-// WZD s01p16
-void s01p16_empty_function(void);
+// WZD s001p16
+void s001p16_empty_function(void);
 
 
 
@@ -161,10 +157,26 @@ void s01p16_empty_function(void);
     WIZARDS.EXE  seg009
 */
 
-// WZD s09p07
-// void String_Copy_Far(uint16_t dst_ofst, char * dst_sgmt, uint16_t src_ofst, char * src_sgmt);
-void String_Copy_Far(char * dst, char * src);
-void _fstrcpy__Casm(unsigned short int dst_ofst, unsigned short int dst_sgmt, unsigned short int src_ofst, unsigned short int src_sgmt);
+// WZD s009p01
+FILE * lbx_open(char * lbx_name);
+
+// WZD s009p02
+void lbx_close(FILE * lbx_handle);
+
+// WZD s009p03
+int16_t lbx_seek(int32_t offset, FILE * file_handle);
+
+// WZD s009p04
+int32_t lbx_lof(FILE * lbx_handle);
+
+// WZD s009p05
+int16_t lbx_read_sgmt(SAMB_ptr dst, uint16_t nbytes, FILE * file_handle);
+
+// WZD s009p06
+int16_t lbx_read_ofst(byte_ptr ofst, uint16_t nbytes, FILE * lbx_handle);
+
+// WZD s009p07
+void far_strcpy(char * dst, char * src);
 
 
 

@@ -99,6 +99,7 @@ char aYou[] = "you";
 char specfx_lbx_file__ovr129[] = "Specfx";
 // WZD dseg:675E
 char backgrnd__ovr129[] = "BACKGRND";
+/* CLAUDE */ char str_empty_string__ovr129[] = "";
 
 // WZD dseg:6767 00                                              align 2
 
@@ -123,7 +124,7 @@ int16_t Apply_Cruel_Unminding(int16_t player_idx)
     int16_t num = 0;
     int16_t ctr = 0;
     int16_t count = 0;
-    int16_t random_skill = 0;  // _SI_
+    int16_t random_skill = 0;
 
     current_skill = Player_Base_Casting_Skill(player_idx);
 
@@ -131,17 +132,11 @@ int16_t Apply_Cruel_Unminding(int16_t player_idx)
 
     random_skill = ((current_skill * random_skill) / 100);
 
-    if(random_skill == 0)
-    {
-        random_skill = 1;
-    }
+    if(random_skill == 0) { random_skill = 1; }
 
     count = (current_skill - random_skill);
 
-    if(_players[player_idx].archmage > 0)
-    {
-        count -= 10;
-    }
+    if(_players[player_idx].archmage > 0) { count -= 10; }
 
     twos = 0;
 
@@ -167,29 +162,26 @@ int16_t Apply_Cruel_Unminding(int16_t player_idx)
 
 
 // WZD o129p02
-// drake178: OVL_ConvSpellAttack()
 /*
 ; performs a conventional spell damage attack against
 ; all units stacked with the target, returning any
 ; items from slain heroes to their owner
-; inherits all the BUGs of UNIT_ConvSpellATK
+the OGBUG it inherits is in Cast_Attack_Spell_On_Enemy_Unit(): a killed hero's item slots are cleared to 0, a valid item index, not ST_UNDEFINED
 */
 /*
 
-...not just cast spell...
-...only called in two places...
-...directly from Aplly_Call_The_Void() and Cast_Spell_Overland(), for scc_Direct_Damage_Fixed (4), Human Player Only
+called from Cast_Spell_Overland(), for the overland scc_Direct_Damage_Fixed (4) spells cast at a unit by any player, and from Apply_Call_The_Void()
 
 */
 void Cast_Attack_Spell_On_Enemy_Stack(int16_t unit_idx, int16_t spell_idx)
 {
-    int16_t item_list[(NUM_HERO_SLOTS * NUM_HERO_ITEM_SLOTS)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, };
+    int16_t item_list[(NUM_HERO_SLOTS * NUM_HERO_ITEM_SLOTS)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t item_count = 0;
     int16_t wp = 0;
     int16_t wy = 0;
     int16_t wx = 0;
     int16_t player_idx = 0;
-    int16_t itr_units = 0;  // _SI_
+    int16_t itr_units = 0;
 
     wx = _UNITS[unit_idx].wx;
     wy = _UNITS[unit_idx].wy;
@@ -206,13 +198,7 @@ void Cast_Attack_Spell_On_Enemy_Stack(int16_t unit_idx, int16_t spell_idx)
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
 
-        if(
-            (_UNITS[itr_units].wx == wx)
-            &&
-            (_UNITS[itr_units].wy == wy)
-            &&
-            (_UNITS[itr_units].wp == wp)
-        )
+        if((_UNITS[itr_units].wx == wx) && (_UNITS[itr_units].wy == wy) && (_UNITS[itr_units].wp == wp))
         {
 
             player_idx = _UNITS[itr_units].owner_idx;
@@ -229,23 +215,18 @@ void Cast_Attack_Spell_On_Enemy_Stack(int16_t unit_idx, int16_t spell_idx)
 
 
 // WZD o129p03
-// drake178: UNIT_ConvSpellATK()
 /*
 ; performs a conventional spell attack against the
 ; selected overland unit, converting it into a battle
 ; unit and then back to do so
-; BUG: scuttles the sandbox instead of using the
-;  Active_Unit@ allocation
-; BUG: allocates and clears a holy bonus array but then
-;  fails to set and use it
+the spell gets a battle_units array of its own in _screen_seg, and a holy bonus array that stays zeroed (see the notes at the two allocations in the body)
 */
 /*
 
 #XREF:
     Cast_Attack_Spell_On_Enemy_Stack()
-    j_Cast_Attack_Spell_On_Enemy_Unit()
-        CTY_ChaosRift()     ...five lightning bolts (strength eight)
-        Apply_Meteor_Storm()   ...strength four magic fire attack
+    Apply_Chaos_Rift()      ...five lightning bolts (strength eight)
+    Apply_Meteor_Storm()    ...strength four magic fire attack
 
 */
 void Cast_Attack_Spell_On_Enemy_Unit(int16_t unit_idx, int16_t spell_idx, int16_t * item_count, int16_t item_list[], int16_t attack_strength_override)
@@ -255,29 +236,20 @@ void Cast_Attack_Spell_On_Enemy_Unit(int16_t unit_idx, int16_t spell_idx, int16_
     int16_t damage_types[NUM_DAMAGE_TYPES] = { 0, 0, 0 };
     int16_t itr2 = 0;
     int16_t itr1 = 0;
-    // struct s_BATTLE_UNIT * bu_ptr;
-    /* CLAUDE */  /* REBUG */  /* asm: no bu_ptr; j_Load_Battle_Unit is passed [battle_units] (asm 69-72) */
-
 
     g_ai_recompute_needed = ST_TRUE;
 
-
-    for(itr1 = 0; itr1 < 3; itr1++)
+    for(itr1 = 0; itr1 < NUM_DAMAGE_TYPES; itr1++)
     {
 
         damage_types[itr1] = 0;
 
     }
 
-    // ; BUG: why not use Active_Unit@ instead of scuttling
-    // ; the sandbox?
-    // ...because some of the subsequent code takes battle_unit_idx and/or uses battle_units[]
-    // DOMSDOS  battle_units = SA_MK_FP0(Allocate_First_Block(_screen_seg, 8));
+    /* Load_Combat_Unit() and Apply_Battle_Unit_Damage_From_Spell() work on battle_units[], so the spell needs a battle_units array of its own here */
     battle_units = (struct s_BATTLE_UNIT *)Allocate_First_Block(_screen_seg, 8);
 
-    // ; BUG: it would take a lot more than this for a bonus
-    // ; to actually apply too
-    // DOMSDOS  _battlefield_holybonus = SA_MK_FP0(Allocate_Next_Block(_screen_seg, 3));
+    /* the array is allocated and zeroed so that Load_Combat_Unit(), which adds _battlefield_holybonus[controller_idx] to melee and defense, reads 0 outside combat; no holy bonus applies to these targets */
     _battlefield_holybonus = (int16_t *)Allocate_Next_Block(_screen_seg, 3);  // 6 2-byte values
 
     for(itr1 = 0; itr1 < _num_players; itr1++)
@@ -287,25 +259,16 @@ void Cast_Attack_Spell_On_Enemy_Unit(int16_t unit_idx, int16_t spell_idx, int16_
 
     }
 
-    // bu_ptr = &battle_units[0];
-    // Load_Battle_Unit(unit_idx, bu_ptr);
-    Load_Battle_Unit(unit_idx, &battle_units[0]);  /* CLAUDE */  /* REBUG */  /* asm: push [battle_units+2] / push [battle_units] / push di / call j_Load_Battle_Unit */
+    Load_Combat_Unit(unit_idx, &battle_units[0]);
 
-    Compute_Battle_Unit_Damage_From_Spell(spell_idx, 0, &damage_types[0], attack_strength_override);
+    Calc_Spell_Damage(spell_idx, 0, &damage_types[0], attack_strength_override);
 
-    // enchantments = (battle_units[0].enchantments | battle_units[0].item_enchantments | _UNITS[unit_idx].enchantments);
-    enchantments = (battle_units[0].enchantments | _UNITS[unit_idx].enchantments | battle_units[0].item_enchantments);  /* CLAUDE */  /* REBUG */  /* asm: s_BATTLE_UNIT.enchantments / or s_UNIT.enchantments / or s_BATTLE_UNIT.item_enchantments */
+    enchantments = (battle_units[0].enchantments | _UNITS[unit_idx].enchantments | battle_units[0].item_enchantments);
 
-    // if((enchantments & UE_REGENERATION) != 0)
-    /* CLAUDE */  /* REBUG */  /* asm: UE_REGENERATION in the enchantments, or UA_REGENERATION in battle_units[0].Abilities */
-    if(
-        ((enchantments & UE_REGENERATION) != 0)
-        ||
-        ((battle_units[0].Abilities & UA_REGENERATION) != 0)
-    )
+    if(((enchantments & UE_REGENERATION) != 0) || ((battle_units[0].Abilities & UA_REGENERATION) != 0))
     {
 
-        damage_types[0] = 0;
+        damage_types[dt_Normal] = 0;
 
     }
 
@@ -324,26 +287,16 @@ void Cast_Attack_Spell_On_Enemy_Unit(int16_t unit_idx, int16_t spell_idx, int16_
 
     battle_units[0].front_figure_damage = (damage_total % battle_units[0].hits);
 
-    // if(battle_units[0].figure_cnt > 0)
-    // {
-    //
-    //     SETMIN(battle_units[0].front_figure_damage, 0);
-    //
-    //     _UNITS[unit_idx].Damage = (((battle_units[0].figure_max - battle_units[0].figure_cnt) * battle_units[0].hits) + battle_units[0].front_figure_damage);
-    //
-    // }
-    // else  /* DEAD / DIED */
-    /* CLAUDE */  /* REBUG */  /* asm: cmp figure_cnt, 0 / jle loc_AD08F - the death block is the then-block, the damage write is the else-block (loc_AD195) */
     if(battle_units[0].figure_cnt <= 0)  /* DEAD / DIED */
     {
 
-        if(_UNITS[unit_idx].Hero_Slot > -1)
+        if(_UNITS[unit_idx].Hero_Slot > ST_UNDEFINED)
         {
 
-            for(itr2 = 0; itr2 < 3; itr2++)
+            for(itr2 = 0; itr2 < NUM_HERO_ITEM_SLOTS; itr2++)
             {
 
-                if(_players[_UNITS[unit_idx].owner_idx].Heroes[_UNITS[unit_idx].Hero_Slot].Items[itr2] > -1)
+                if(_players[_UNITS[unit_idx].owner_idx].Heroes[_UNITS[unit_idx].Hero_Slot].Items[itr2] > ST_UNDEFINED)
                 {
 
                     item_list[*item_count] = _players[_UNITS[unit_idx].owner_idx].Heroes[_UNITS[unit_idx].Hero_Slot].Items[itr2];
@@ -362,7 +315,6 @@ void Cast_Attack_Spell_On_Enemy_Unit(int16_t unit_idx, int16_t spell_idx, int16_
         Kill_Unit(unit_idx, kt_Normal);
 
     }
-    /* CLAUDE */  /* REBUG */  /* asm: loc_AD195 */
     else
     {
 
@@ -384,14 +336,13 @@ void Apply_Black_Wind(int16_t wx, int16_t wy, int16_t wp, int16_t spell_idx)
     int16_t item_count = 0;
     int16_t unit_owner = 0;
     int16_t resist_fails = 0;
-    int16_t unit_idx = 0;  // _SI_
-    int16_t itr = 0;  // _DI_
+    int16_t unit_idx = 0;
+    int16_t itr = 0;
 
     g_ai_recompute_needed = ST_TRUE;
 
     Mark_Block(_screen_seg);
 
-    // DOMSDOS  battle_units = SA_MK_FP0(Allocate_First_Block(_screen_seg, 8));
     battle_units = (struct s_BATTLE_UNIT *)Allocate_First_Block(_screen_seg, 8);
 
     item_count = 0;
@@ -411,13 +362,7 @@ void Apply_Black_Wind(int16_t wx, int16_t wy, int16_t wp, int16_t spell_idx)
     for(unit_idx = 0; unit_idx < _units; unit_idx++)
     {
 
-        if(
-            (_UNITS[unit_idx].wx == wx)
-            &&
-            (_UNITS[unit_idx].wy == wy)
-            &&
-            (_UNITS[unit_idx].wp == wp)
-        )
+        if((_UNITS[unit_idx].wx == wx) && (_UNITS[unit_idx].wy == wy) && (_UNITS[unit_idx].wp == wp))
         {
 
             unit_owner = _UNITS[unit_idx].owner_idx;
@@ -429,7 +374,7 @@ void Apply_Black_Wind(int16_t wx, int16_t wy, int16_t wp, int16_t spell_idx)
 
             }
 
-            Load_Battle_Unit(unit_idx, &battle_units[0]);
+            Load_Combat_Unit(unit_idx, &battle_units[0]);
 
             for(itr = 0; battle_units[0].figure_cnt > itr; itr++)
             {
@@ -445,14 +390,9 @@ void Apply_Black_Wind(int16_t wx, int16_t wy, int16_t wp, int16_t spell_idx)
 
             }
 
-            Battle_Unit_Commit_Damage(0, &damage_types[0]);
+            Apply_Damage_To_Combat_Unit(0, &damage_types[0]);
 
             _UNITS[unit_idx].Damage += damage_types[0];
-
-    //     }
-    //
-    // }
-    /* CLAUDE */  /* REBUG */  /* asm: the death test is inside the unit loop, once per unit on the square (loc_AD35A .. loc_AD427) */
 
             if(battle_units[0].status > bus_Active)
             {
@@ -473,8 +413,7 @@ void Apply_Black_Wind(int16_t wx, int16_t wy, int16_t wp, int16_t spell_idx)
                         }
 
                         /* OGBUG  the killed hero's item slot is cleared to 0, a valid item index, not ST_UNDEFINED (-1, empty) */
-                        // _players[_UNITS[unit_idx].owner_idx].Heroes[_UNITS[unit_idx].Hero_Slot].Items[itr] = 0;
-                        _players[unit_owner].Heroes[_UNITS[unit_idx].Hero_Slot].Items[itr] = 0;  /* CLAUDE */  /* REBUG */  /* asm: [bp+unit_owner] */
+                        _players[unit_owner].Heroes[_UNITS[unit_idx].Hero_Slot].Items[itr] = 0;
 
                     }
 
@@ -515,7 +454,7 @@ int16_t Cast_Call_The_Void(int16_t player_idx)
 
     g_ai_recompute_needed = ST_TRUE;
 
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
 
     Mark_Block(_screen_seg);
 
@@ -528,7 +467,7 @@ int16_t Cast_Call_The_Void(int16_t player_idx)
     else
     {
 
-        return_value = AITP_City_Enchantment(stt_Enemy_City, &city_idx, spl_Call_The_Void, player_idx);
+        return_value = Get_City_Target_For_Spell(stt_Enemy_City, &city_idx, spl_Call_The_Void, player_idx);
 
     }
 
@@ -553,11 +492,11 @@ int16_t Cast_Call_The_Void(int16_t player_idx)
 
             g_ai_recompute_needed = ST_TRUE;
 
-            Spell_Animation_Load_Sound_Effect(spl_Call_The_Void);
+            Load_Spell_Sound(spl_Call_The_Void);
 
-            Spell_Animation_Load_Graphics(spl_Call_The_Void);
+            Load_Spell_Anim(spl_Call_The_Void);
 
-            Spell_Animation_Screen(_CITIES[city_idx].wx, _CITIES[city_idx].wy, _CITIES[city_idx].wp);
+            Play_Spell_Anim(_CITIES[city_idx].wx, _CITIES[city_idx].wy, _CITIES[city_idx].wp);
 
         }
 
@@ -577,18 +516,18 @@ int16_t Cast_Call_The_Void(int16_t player_idx)
 
 
 // WZD o129p06
-// drake178: CTY_CallTheVoid()
 /*
 ; processes the statistical effects of the Call the
 ; Void spell cast on the target city
 ; returns the number of buildings destroyed
-;
-; inherits BUGs from UNIT_ConvSpellATK
+the OGBUG it inherits is in Cast_Attack_Spell_On_Enemy_Unit(): a killed hero's item slots are cleared to 0, a valid item index, not ST_UNDEFINED
 */
 /*
 
-Event_Twiddle()
-    EVNT_DestroyedBldngs = Apply_Call_The_Void(m_event_city_idx);
+XREF:
+    Cast_Call_The_Void()
+    Event_Twiddle()
+        EVNT_DestroyedBldngs = Apply_Call_The_Void(m_event_city_idx);
 */
 int16_t Apply_Call_The_Void(int16_t city_idx)
 {
@@ -597,13 +536,13 @@ int16_t Apply_Call_The_Void(int16_t city_idx)
     int16_t curr_wx = 0;
     int16_t buildings_lost = 0;
     int16_t troop_count = 0;
-    int16_t itr_wx = 0;  // _SI_
-    int16_t itr_wy = 0;  // _DI_
-    int16_t bldg_idx = 0;  // _SI_
-    int16_t itr_population = 0;  // _SI_
-    int16_t population_lost = 0;  // _DI_
+    int16_t itr_wx = 0;
+    int16_t itr_wy = 0;
+    int16_t bldg_idx = 0;
+    int16_t itr_population = 0;
+    int16_t population_lost = 0;
 
-    /* OGBUG  full 5x5 square, with no corner skip: corrupts the 4 corner squares outside the city's catchment area */
+    /* OGBUG  full 5x5 square, with no corner skip: the 4 corner squares outside the city's catchment area can be corrupted too */
     for(itr_wx = (_CITIES[city_idx].wx - 2); (_CITIES[city_idx].wx + 2) >= itr_wx; itr_wx++)
     {
 
@@ -636,20 +575,10 @@ int16_t Apply_Call_The_Void(int16_t city_idx)
         {
 
             /* OGBUG  off-by-one at the map edge: itr_wy == WORLD_HEIGHT (row 40) is accepted, which is past the plane */
-            if(
-                (itr_wy >= WORLD_YMIN)
-                &&
-                // (itr_wy <= WORLD_YMAX)
-                (itr_wy <= WORLD_HEIGHT)  /* CLAUDE */  /* REBUG */  /* asm: cmp di, e_WORLD_HEIGHT / jle loc_AD65C */
-            )
+            if((itr_wy >= WORLD_YMIN) && (itr_wy <= WORLD_HEIGHT))
             {
 
-                if(
-                    (Random(2) == 1)
-                    &&
-                    // (Square_Is_Sailable(curr_wx, itr_wy, _CITIES[city_idx].wp) == ST_FALSE)
-                    (Square_Is_Sailable(curr_wx, itr_wy, _CITIES[city_idx].wp) != ST_TRUE)  /* CLAUDE */  /* REBUG */  /* asm: cmp ax, e_ST_TRUE / jz loc_AD6F1 */
-                )
+                if((Random(2) == 1) && (Square_Is_Sailable(curr_wx, itr_wy, _CITIES[city_idx].wp) != ST_TRUE))
                 {
 
                     ADD_MAP_SQUARE_FLAG(curr_wx, itr_wy, _CITIES[city_idx].wp, MSF_CORRUPTION);
@@ -678,10 +607,9 @@ int16_t Apply_Call_The_Void(int16_t city_idx)
 
     }
 
-    population_lost = 0;  /* CLAUDE */  /* REBUG */  /* asm: xor di, di (asm 178) */
+    population_lost = 0;
 
-    // for(itr_population = 0; itr_population < (_CITIES[city_idx].population - 1); itr_population++)
-    for(itr_population = 0; (_CITIES[city_idx].population - 1) > itr_population; itr_population++)  /* CLAUDE */  /* REBUG */  /* asm: population / dec ax / cmp ax, si / jg loc_AD770 */
+    for(itr_population = 0; (_CITIES[city_idx].population - 1) > itr_population; itr_population++)
     {
 
         if(Random(2) == 1)
@@ -741,7 +669,6 @@ int16_t Apply_Call_The_Void(int16_t city_idx)
 
 
 // WZD o129p07
-// drake178: CTY_CounterSpell()
 /*
 ; attempts to use any relevant asset in the city to
 ; counter the selected spell if possible
@@ -787,75 +714,37 @@ int16_t Apply_Automatic_Spell_Counters(int16_t spell_idx, int16_t city_idx, int1
         )
     )
     {
-        if(show_message != ST_FALSE)
-        {
-            Fizzle_Notification(player_idx, _CITIES[city_idx].owner_idx, spell_idx, str_Consecration__ovr129);
-        }
+        if(show_message != ST_FALSE) { Fizzle_Spell_Popup(player_idx, _CITIES[city_idx].owner_idx, spell_idx, str_Consecration__ovr129); }
         success = ST_FALSE;
     }
 
-    if(
-        (_CITIES[city_idx].enchantments[DEATH_WARD] > 0)
-        &&
-        (spell_data_table[spell_idx].magic_realm == sbr_Death)
-    )
+    if((_CITIES[city_idx].enchantments[DEATH_WARD] > 0) && (spell_data_table[spell_idx].magic_realm == sbr_Death))
     {
-        if(show_message != ST_FALSE)
-        {
-            Fizzle_Notification(player_idx, _CITIES[city_idx].owner_idx, spell_idx, str_DeathWard__ovr129);
-        }
+        if(show_message != ST_FALSE) { Fizzle_Spell_Popup(player_idx, _CITIES[city_idx].owner_idx, spell_idx, str_DeathWard__ovr129); }
         success = ST_FALSE;
     }
 
-    if(
-        (_CITIES[city_idx].enchantments[LIFE_WARD] > 0)
-        &&
-        (spell_data_table[spell_idx].magic_realm == sbr_Life)
-    )
+    if((_CITIES[city_idx].enchantments[LIFE_WARD] > 0) && (spell_data_table[spell_idx].magic_realm == sbr_Life))
     {
-        if(show_message != ST_FALSE)
-        {
-            Fizzle_Notification(player_idx, _CITIES[city_idx].owner_idx, spell_idx, str_LifeWard__ovr129);
-        }
+        if(show_message != ST_FALSE) { Fizzle_Spell_Popup(player_idx, _CITIES[city_idx].owner_idx, spell_idx, str_LifeWard__ovr129); }
         success = ST_FALSE;
     }
 
-    if(
-        (_CITIES[city_idx].enchantments[NATURE_WARD] > 0)
-        &&
-        (spell_data_table[spell_idx].magic_realm == sbr_Nature)
-    )
+    if((_CITIES[city_idx].enchantments[NATURE_WARD] > 0) && (spell_data_table[spell_idx].magic_realm == sbr_Nature))
     {
-        if(show_message != ST_FALSE)
-        {
-            Fizzle_Notification(player_idx, _CITIES[city_idx].owner_idx, spell_idx, str_NatureWard__ovr129);
-        }
+        if(show_message != ST_FALSE) { Fizzle_Spell_Popup(player_idx, _CITIES[city_idx].owner_idx, spell_idx, str_NatureWard__ovr129); }
         success = ST_FALSE;
     }
 
-    if(
-        (_CITIES[city_idx].enchantments[CHAOS_WARD] > 0)
-        &&
-        (spell_data_table[spell_idx].magic_realm == sbr_Chaos)
-    )
+    if((_CITIES[city_idx].enchantments[CHAOS_WARD] > 0) && (spell_data_table[spell_idx].magic_realm == sbr_Chaos))
     {
-        if(show_message != ST_FALSE)
-        {
-            Fizzle_Notification(player_idx, _CITIES[city_idx].owner_idx, spell_idx, str_ChaosWard__ovr129);
-        }
+        if(show_message != ST_FALSE) { Fizzle_Spell_Popup(player_idx, _CITIES[city_idx].owner_idx, spell_idx, str_ChaosWard__ovr129); }
         success = ST_FALSE;
     }
 
-    if(
-        (_CITIES[city_idx].enchantments[SORCERY_WARD] > 0)
-        &&
-        (spell_data_table[spell_idx].magic_realm == sbr_Sorcery)
-    )
+    if((_CITIES[city_idx].enchantments[SORCERY_WARD] > 0) && (spell_data_table[spell_idx].magic_realm == sbr_Sorcery))
     {
-        if(show_message != ST_FALSE)
-        {
-            Fizzle_Notification(player_idx, _CITIES[city_idx].owner_idx, spell_idx, str_SorceryWard__ovr129);
-        }
+        if(show_message != ST_FALSE) { Fizzle_Spell_Popup(player_idx, _CITIES[city_idx].owner_idx, spell_idx, str_SorceryWard__ovr129); }
         success = ST_FALSE;
     }
 
@@ -865,10 +754,7 @@ int16_t Apply_Automatic_Spell_Counters(int16_t spell_idx, int16_t city_idx, int1
         chance = ((_CITIES[city_idx].enchantments[NIGHTSHADE] * 25000) / chance);
         if(Random(250) <= chance)
         {
-            if(show_message != ST_FALSE)
-            {
-                Fizzle_Notification(player_idx, _CITIES[city_idx].owner_idx, spell_idx, str_Nightshade__ovr129);
-            }
+            if(show_message != ST_FALSE) { Fizzle_Spell_Popup(player_idx, _CITIES[city_idx].owner_idx, spell_idx, str_Nightshade__ovr129); }
             success = ST_FALSE;
         }
     }
@@ -891,7 +777,7 @@ int16_t Apply_Automatic_Spell_Counters(int16_t spell_idx, int16_t city_idx, int1
 void Apply_Chaos_Channels(int16_t unit_idx)
 {
     int16_t unit_type = 0;
-    int16_t warp = 0;  // _DI_
+    int16_t warp = 0;
 
     warp = ST_UNDEFINED;
 
@@ -973,19 +859,20 @@ int16_t Cast_Chaos_Channels(int16_t player_idx)
     int16_t scsv2 = 0;
     int16_t unit_idx = 0;
     int16_t status = 0;
-    int16_t return_value = 0;  // _SI_
+    int16_t return_value = 0;
 
     if(player_idx != HUMAN_PLAYER_IDX)
     {
 
-        return_value = AITP_Unit_Enchantment(0, &unit_idx, spl_Chaos_Channels, player_idx);
+        return_value = Get_Unit_Target_For_Spell(0, &unit_idx, spl_Chaos_Channels, player_idx);
 
     }
     else
     {
 
         status = ST_FALSE;
-        // ¿ BUGBUG  the looping and conditions are invalid ? should loop on status, and something should set status back to ST_FALSE?
+        /* status is ST_FALSE only before the first pick, so the warning is shown after each unit that can't take Chaos Channels and the player picks again;
+           a unit that can take it breaks out of the loop, and a cancel ends it */
         do {
 
             if(status == ST_TRUE)
@@ -993,9 +880,9 @@ int16_t Cast_Chaos_Channels(int16_t player_idx)
 
                 Full_Draw_Main_Screen();
 
-                LBX_Load_Data_Static(message_lbx_file__ovr129, 0, (SAMB_ptr)&GUI_NearMsgString[0], 29, 1, 150);
+                Farload_Data_Static(message_lbx_file__ovr129, 0, &GUI_NearMsgString[0], 29, 1, 150);
 
-                Warn0(GUI_NearMsgString);
+                Warning_Box0(GUI_NearMsgString);
 
             }
 
@@ -1028,17 +915,17 @@ int16_t Cast_Chaos_Channels(int16_t player_idx)
         if(player_idx == HUMAN_PLAYER_IDX)
         {
 
-            Allocate_Reduced_Map();
+            Allocate_Reduced_Map_2();
 
             Mark_Block(_screen_seg);
 
             g_ai_recompute_needed = ST_TRUE;
 
-            Spell_Animation_Load_Sound_Effect(spl_Chaos_Channels);
+            Load_Spell_Sound(spl_Chaos_Channels);
 
-            Spell_Animation_Load_Graphics(spl_Chaos_Channels);
+            Load_Spell_Anim(spl_Chaos_Channels);
 
-            Spell_Animation_Screen(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp);
+            Play_Spell_Anim(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp);
 
             Full_Draw_Main_Screen();
 
@@ -1068,13 +955,13 @@ int16_t Cast_Warp_Node(int16_t player_idx)
     if(player_idx != HUMAN_PLAYER_IDX)
     {
 
-        return_value = AITP_Node(&scsv1, spl_Warp_Node);
+        return_value = Get_Node_Target_For_Spell(&scsv1, spl_Warp_Node);
 
     }
     else
     {
 
-        Allocate_Reduced_Map();
+        Allocate_Reduced_Map_2();
 
         Mark_Block(_screen_seg);
 
@@ -1093,25 +980,25 @@ int16_t Cast_Warp_Node(int16_t player_idx)
                 if((_NODES[scsv1].flags & NF_WARPED) != 0)
                 {
 
-                    LBX_Load_Data_Static(message_lbx_file__ovr129, 0, (SAMB_ptr)&GUI_NearMsgString[0], 30, 1, 150);
+                    Farload_Data_Static(message_lbx_file__ovr129, 0, &GUI_NearMsgString[0], 30, 1, 150);
 
-                    Warn0(GUI_NearMsgString);
+                    Warning_Box0(GUI_NearMsgString);
 
                 }
                 else if(_NODES[scsv1].owner_idx == ST_UNDEFINED)
                 {
 
-                    LBX_Load_Data_Static(message_lbx_file__ovr129, 0, (SAMB_ptr)&GUI_NearMsgString[0], 31, 1, 150);
+                    Farload_Data_Static(message_lbx_file__ovr129, 0, &GUI_NearMsgString[0], 31, 1, 150);
 
-                    Warn0(GUI_NearMsgString);
+                    Warning_Box0(GUI_NearMsgString);
 
                 }
                 else if(_NODES[scsv1].owner_idx == HUMAN_PLAYER_IDX)
                 {
 
-                    LBX_Load_Data_Static(message_lbx_file__ovr129, 0, (SAMB_ptr)&GUI_NearMsgString[0], 32, 1, 150);
+                    Farload_Data_Static(message_lbx_file__ovr129, 0, &GUI_NearMsgString[0], 32, 1, 150);
 
-                    Warn0(GUI_NearMsgString);
+                    Warning_Box0(GUI_NearMsgString);
 
                 }
                 else
@@ -1149,15 +1036,15 @@ int16_t Cast_Warp_Node(int16_t player_idx)
 
             g_ai_recompute_needed = ST_TRUE;
 
-            Allocate_Reduced_Map();
+            Allocate_Reduced_Map_2();
 
             Mark_Block(_screen_seg);
 
-            Spell_Animation_Load_Sound_Effect(spl_Warp_Node);
+            Load_Spell_Sound(spl_Warp_Node);
 
-            Spell_Animation_Load_Graphics(spl_Warp_Node);
+            Load_Spell_Anim(spl_Warp_Node);
 
-            Spell_Animation_Screen(_NODES[scsv1].wx, _NODES[scsv1].wy, _NODES[scsv1].wp);
+            Play_Spell_Anim(_NODES[scsv1].wx, _NODES[scsv1].wy, _NODES[scsv1].wp);
 
             Release_Block(_screen_seg);
 
@@ -1185,8 +1072,8 @@ int16_t Cast_Stasis(int16_t player_idx)
     int16_t scsv3 = 0;
     int16_t scsv2 = 0;
     int16_t scsv1 = 0;
-    int16_t itr = 0;  // _SI_
-    int16_t return_value = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t return_value = 0;
 
     // DNE  Allocate_Reduced_Map();
 
@@ -1227,13 +1114,7 @@ int16_t Cast_Stasis(int16_t player_idx)
                     for(itr = 0; ((itr < _units) && (var_10 == ST_FALSE)); itr++)
                     {
 
-                        if(
-                            (_UNITS[itr].wx == _UNITS[scsv1].wx)
-                            &&
-                            (_UNITS[itr].wy == _UNITS[scsv1].wy)
-                            &&
-                            (_UNITS[itr].wp == _UNITS[scsv1].wp)
-                        )
+                        if((_UNITS[itr].wx == _UNITS[scsv1].wx) && (_UNITS[itr].wy == _UNITS[scsv1].wy) && (_UNITS[itr].wp == _UNITS[scsv1].wp))
                         {
 
                             if((_UNITS[itr].mutations & (C_STASISINIT | C_STASISLINGER)) == 0)
@@ -1267,13 +1148,7 @@ int16_t Cast_Stasis(int16_t player_idx)
         for(itr = 0; itr < _cities; itr++)
         {
 
-            if(
-                (_CITIES[itr].wx == scsv1)
-                &&
-                (_CITIES[itr].wy == scsv2)
-                &&
-                (_CITIES[itr].wp == scsv3)
-            )
+            if((_CITIES[itr].wx == scsv1) && (_CITIES[itr].wy == scsv2) && (_CITIES[itr].wp == scsv3))
             {
 
                 return_value = Apply_Automatic_Spell_Counters(spl_Stasis, itr, player_idx, ST_TRUE);
@@ -1285,25 +1160,18 @@ int16_t Cast_Stasis(int16_t player_idx)
         if(return_value == ST_TRUE)
         {
 
-            Allocate_Reduced_Map();
+            Allocate_Reduced_Map_2();
 
             g_ai_recompute_needed = ST_TRUE;
 
             Mark_Block(_screen_seg);
 
-            // DOMSDOS  battle_units = SA_MK_FP0(Allocate_Next_Block(_screen_seg, 8));
             battle_units = (struct s_BATTLE_UNIT *)Allocate_Next_Block(_screen_seg, 8);
 
             for(itr = 0; itr < _units; itr++)
             {
 
-                if(
-                    (_UNITS[itr].wx == scsv1)
-                    &&
-                    (_UNITS[itr].wy == scsv2)
-                    &&
-                    (_UNITS[itr].wp == scsv3)
-                )
+                if((_UNITS[itr].wx == scsv1) && (_UNITS[itr].wy == scsv2) && (_UNITS[itr].wp == scsv3))
                 {
 
                     if(_UNITS[itr].owner_idx == HUMAN_PLAYER_IDX)
@@ -1328,22 +1196,24 @@ int16_t Cast_Stasis(int16_t player_idx)
         }
 
 
-        /* OGBUG  AI cast: scsv1 is the target wx (Get_Map_Square_Target_For_Spell()), not a unit_idx, so the owner test reads _UNITS[wx] */
-        /* OGBUG  inverted: the animation is skipped when the AI's target square IS scouted, and played when it is not (Cast_Black_Wind() tests != 0) */
+        /* OGBUG: two mistakes in the test for showing the AI's Stasis to the human player. The owner test was copied from a spell aimed at a unit: here
+           scsv1 is the target square's wx (from Get_Map_Square_Target_For_Spell()), not a unit index, so it tests the owner of whatever unit has that
+           number. And the scouted test is the wrong way round (Cast_Black_Wind() tests != ST_FALSE). So the human watches the AI's Stasis land on squares
+           they can't see, and, unless unit number wx happens to be theirs, misses it on the squares they can. */
         if(
             (player_idx == HUMAN_PLAYER_IDX)
             ||
-            (_UNITS[scsv1].owner_idx == HUMAN_PLAYER_IDX)  // BUGBUG  scsv1 is wx here, not unit_idx ...c&p error
+            (_UNITS[scsv1].owner_idx == HUMAN_PLAYER_IDX)
             ||
-            (Check_Square_Scouted(scsv1, scsv2, scsv3) == ST_FALSE)
+            (Square_Is_Scouted(scsv1, scsv2, scsv3) == ST_FALSE)
         )
         {
 
-            Spell_Animation_Load_Sound_Effect(spl_Stasis);
+            Load_Spell_Sound(spl_Stasis);
 
-            Spell_Animation_Load_Graphics(spl_Stasis);
+            Load_Spell_Anim(spl_Stasis);
 
-            Spell_Animation_Screen(scsv1, scsv2, scsv3);
+            Play_Spell_Anim(scsv1, scsv2, scsv3);
 
             Full_Draw_Main_Screen();
 
@@ -1365,7 +1235,7 @@ int16_t Cast_Natures_Cures(int16_t player_idx)
     int16_t scsv3 = 0;
     int16_t scsv2 = 0;
     int16_t scsv1 = 0;
-    int16_t unit_idx = 0;  // _SI_
+    int16_t unit_idx = 0;
 
     // DNE  Allocate_Reduced_Map();
 
@@ -1384,7 +1254,7 @@ int16_t Cast_Natures_Cures(int16_t player_idx)
 
     }
 
-    /* OGBUG  AI cast: scsv1 is the target wx (AITP_Natures_Cures()), not a unit_idx, so the stack healed is the one on unit #wx's square */
+    /* OGBUG  AI cast: scsv1 is the target wx (AI_Pick_Natures_Cures_Target()), not a unit_idx, so the stack healed is the one on unit #wx's square */
     scsv2 = _UNITS[scsv1].wy;
     scsv3 = _UNITS[scsv1].wp;
     scsv1 = _UNITS[scsv1].wx;
@@ -1396,21 +1266,21 @@ int16_t Cast_Natures_Cures(int16_t player_idx)
             (player_idx == HUMAN_PLAYER_IDX)
             ||
             /* OGBUG  scsv1 is already the wx here: indexes _UNITS[] a second time */
-            (Check_Square_Scouted(_UNITS[scsv1].wx, _UNITS[scsv1].wy, _UNITS[scsv1].wp) != ST_FALSE)
+            (Square_Is_Scouted(_UNITS[scsv1].wx, _UNITS[scsv1].wy, _UNITS[scsv1].wp) != ST_FALSE)
         )
         {
 
             g_ai_recompute_needed = ST_TRUE;
 
-            Allocate_Reduced_Map();
+            Allocate_Reduced_Map_2();
 
             Mark_Block(_screen_seg);
 
-            Spell_Animation_Load_Sound_Effect(spl_Natures_Cures);
+            Load_Spell_Sound(spl_Natures_Cures);
 
-            Spell_Animation_Load_Graphics(spl_Natures_Cures);
+            Load_Spell_Anim(spl_Natures_Cures);
 
-            Spell_Animation_Screen(scsv1, scsv2, scsv3);
+            Play_Spell_Anim(scsv1, scsv2, scsv3);
 
             Full_Draw_Main_Screen();
 
@@ -1421,20 +1291,10 @@ int16_t Cast_Natures_Cures(int16_t player_idx)
         for(unit_idx = 0; unit_idx < _units; unit_idx++)
         {
 
-            if(
-                (_UNITS[unit_idx].wx == scsv1)
-                &&
-                (_UNITS[unit_idx].wy == scsv2)
-                &&
-                (_UNITS[unit_idx].wp == scsv3)
-            )
+            if((_UNITS[unit_idx].wx == scsv1) && (_UNITS[unit_idx].wy == scsv2) && (_UNITS[unit_idx].wp == scsv3))
             {
 
-                if(
-                    (_unit_type_table[_UNITS[unit_idx].type].race_type != rt_Death)
-                    &&
-                    ((_UNITS[unit_idx].mutations & UM_UNDEAD) == 0)
-                )
+                if((_unit_type_table[_UNITS[unit_idx].type].race_type != rt_Death) && ((_UNITS[unit_idx].mutations & UM_UNDEAD) == 0))
                 {
 
                     _UNITS[unit_idx].Damage = 0;
@@ -1469,7 +1329,7 @@ int16_t Cast_Move_Fortress(int16_t player_idx)
     if(player_idx != HUMAN_PLAYER_IDX)
     {
 
-        return_value = AITP_City_Enchantment(stt_Friendly_City, &city_idx, spl_Move_Fortress, player_idx);
+        return_value = Get_City_Target_For_Spell(stt_Friendly_City, &city_idx, spl_Move_Fortress, player_idx);
 
     }
     else
@@ -1496,9 +1356,9 @@ int16_t Cast_Move_Fortress(int16_t player_idx)
                 )
                 {
 
-                    LBX_Load_Data_Static(message_lbx_file__ovr129, 0, (SAMB_ptr)&GUI_NearMsgString[0], 3, 1, 150);
+                    Farload_Data_Static(message_lbx_file__ovr129, 0, &GUI_NearMsgString[0], 3, 1, 150);
 
-                    Warn0(GUI_NearMsgString);
+                    Warning_Box0(GUI_NearMsgString);
 
                 }
                 else
@@ -1534,7 +1394,7 @@ int16_t Cast_Move_Fortress(int16_t player_idx)
 
             g_ai_recompute_needed = ST_TRUE;
 
-            City_Enchantment_Anim_1(city_idx, spl_Move_Fortress, player_idx);
+            Play_City_Spell_Flic(city_idx, spl_Move_Fortress, player_idx);
 
         }
 
@@ -1576,7 +1436,7 @@ int16_t Cast_Move_Fortress(int16_t player_idx)
         )
         {
 
-            City_Enchantment_Anim_2(city_idx, spl_Move_Fortress, player_idx);
+            Show_Off_City_Spell(city_idx, spl_Move_Fortress, player_idx);
 
             Release_Block(_screen_seg);
 
@@ -1612,7 +1472,7 @@ int16_t Cast_Earthquake(int16_t player_idx)
     else
     {
 
-        return_value = AITP_City_Enchantment(stt_Enemy_City, &city_idx, spl_Earthquake, player_idx);
+        return_value = Get_City_Target_For_Spell(stt_Enemy_City, &city_idx, spl_Earthquake, player_idx);
 
     }
 
@@ -1636,11 +1496,11 @@ int16_t Cast_Earthquake(int16_t player_idx)
 
             g_ai_recompute_needed = ST_TRUE;
 
-            Allocate_Reduced_Map();
+            Allocate_Reduced_Map_2();
 
             Mark_Block(_screen_seg);
 
-            City_Enchantment_Anim_1(city_idx, spl_Earthquake, player_idx);
+            Play_City_Spell_Flic(city_idx, spl_Earthquake, player_idx);
 
         }
 
@@ -1669,7 +1529,7 @@ int16_t Cast_Earthquake(int16_t player_idx)
         )
         {
 
-            City_Enchantment_Anim_2(city_idx, spl_Earthquake, player_idx);
+            Show_Off_City_Spell(city_idx, spl_Earthquake, player_idx);
 
             Release_Block(_screen_seg);
 
@@ -1690,7 +1550,6 @@ int16_t Cast_Earthquake(int16_t player_idx)
 }
 
 // WZD o129p15
-// drake178: CTY_Earthquake()
 /*
 ; processes the statistical effects of the Earthquake
 ; spell cast on the target city
@@ -1706,13 +1565,12 @@ int16_t Apply_Earthquake(int16_t city_idx, int16_t * item_count, int16_t item_li
     int16_t buildings_lost = 0;
     int16_t troop_count = 0;
     int16_t unit_idx = 0;
-    int16_t itr1 = 0;  // _SI_
-    int16_t itr2 = 0;  // _DI_
-    int16_t bldg_idx = 0;  // _SI_ & _DI_
+    int16_t itr1 = 0;
+    int16_t itr2 = 0;
+    int16_t bldg_idx = 0;  // & _DI_
 
     Mark_Block(_screen_seg);
 
-    // DOMSDOS  battle_units = SA_MK_FP0(Allocate_Next_Block(_screen_seg, 8));
     battle_units = (struct s_BATTLE_UNIT * )Allocate_Next_Block(_screen_seg, 8);
 
     Army_At_City(city_idx, &troop_count, &troops[0]);
@@ -1722,13 +1580,9 @@ int16_t Apply_Earthquake(int16_t city_idx, int16_t * item_count, int16_t item_li
     for(itr1 = 0; itr1 < troop_count; itr1++)
     {
 
-        Load_Battle_Unit(troops[itr1], &battle_units[0]);
+        Load_Combat_Unit(troops[itr1], &battle_units[0]);
 
-        if(
-            ((battle_units[0].Move_Flags & MV_FLYING) == 0)
-            &&
-            ((battle_units[0].Abilities & UA_NONCORPOREAL) == 0)
-        )
+        if(((battle_units[0].Move_Flags & MV_FLYING) == 0) && ((battle_units[0].Abilities & UA_NONCORPOREAL) == 0))
         {
 
             if(Random(4) == 1)  // 25% chance
@@ -1858,7 +1712,7 @@ int16_t Apply_Earthquake(int16_t city_idx, int16_t * item_count, int16_t item_li
  * @note The function unconditionally plays the animation regardless of whether
  *       the human player can see the affected cities.
  */
-void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
+void Apply_Natures_Wrath(int16_t player_idx)
 {
     int16_t item_list_array[18] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t bldg_list[NUM_BUILDINGS] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -1866,55 +1720,37 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
     int16_t item_list_count = 0;
     int16_t troop_count = 0;
     int16_t itr = 0;
-    int16_t itr2 = 0;  // _DI_
-    int16_t some_var = 0;  // _SI_
-    // int16_t hero_slot = 0;
-    // int16_t item_idx = 0;
-    /* CLAUDE */  /* REBUG */  /* asm: no hero_slot / item_idx - the Items element is addressed in place (asm 298-404) */
+    int16_t itr2 = 0;
+    int16_t some_var = 0;
 
     g_ai_recompute_needed = ST_TRUE;
 
     Stop_All_Sounds();
 
     /* Load and play spell music */
-    SND_Spell_Music = LBX_Reload(music_lbx_file__ovr129, MUSIC_Force_of_Nature, SND_Music_Segment);
-    if(magic_set.background_music == ST_TRUE)
-    {
-        Play_Sound(SND_Spell_Music);
-    }
+    SND_Spell_Music = Far_Reload(music_lbx_file__ovr129, MUSIC_Force_of_Nature, SND_Music_Segment);
+    if(magic_set.background_music == ST_TRUE) { Play_Sound(SND_Spell_Music); }
 
     /* Build message */
     stu_strcpy(GUI_NearMsgString, aNatureSWrathSt); /* "Nature's Wrath strikes " */
-    // if(player_idx == HUMAN_PLAYER_IDX)
-    // {
-    //     stu_strcat(GUI_NearMsgString, aYou); /* "you" */
-    // }
-    // else
-    // {
-    //     stu_strcat(GUI_NearMsgString, _players[player_idx].name);
-    // }
-    stu_strcat(GUI_NearMsgString, ((player_idx == HUMAN_PLAYER_IDX) ? aYou : _players[player_idx].name));  /* CLAUDE */  /* REBUG */  /* asm: one strcat, its source picked by cmp [bp+player_idx], e_HUMAN_PLAYER_IDX (offset aYou / offset _players.name) */
+    stu_strcat(GUI_NearMsgString, ((player_idx == HUMAN_PLAYER_IDX) ? aYou : _players[player_idx].name));
 
     /* Prepare visual effects */
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
     /* Allocate battle unit buffer */
-    // TODO  battle_units = (void far *)SA_MK_FP0(Allocate_Next_Block(_screen_seg, 8));
     battle_units = (struct s_BATTLE_UNIT * )Allocate_Next_Block(_screen_seg, 8);
     
-    spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr129, 23, _screen_seg);
-    diplomacy_mirror_seg = LBX_Reload_Next(backgrnd__ovr129, 18, _screen_seg);
+    spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr129, 23, _screen_seg);
+    diplomacy_mirror_seg = Far_Reload_Next(backgrnd__ovr129, 18, _screen_seg);
     
-    Spell_Animation_Load_Sound_Effect(26);
+    Load_Spell_Sound(26);
 
-    if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
-    {
-        Play_Sound(SND_SpellCast);
-    }
+    if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED) { Play_Sound(SND_SpellCast); }
 
     /* Initial Draw */
     Set_Page_Off();
     Reset_Map_Draw();
-    Main_Screen_Draw();
+    Draw_Main_Screen();
     Draw(58, 33, diplomacy_mirror_seg);
     Draw(68, 41, spell_animation_seg);
     
@@ -1923,39 +1759,35 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
     Print_Paragraph(45, 166, 152, GUI_NearMsgString, 2);
     
     Copy_Off_To_Back();
-    PageFlip_FX();
+    Toggle_Pages_Effect();
     Clear_Fields();
     
     /* Add a full-screen hidden field to allow clicking past animation */
-    // some_var = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "", 0); 
-    some_var = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "", ST_UNDEFINED);  /* CLAUDE */  /* REBUG */  /* asm: mov ax, 0FFFFh / push ax (help) */
+    // some_var = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, "", ST_UNDEFINED);
+    /* CLAUDE */ some_var = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_empty_string__ovr129, ST_UNDEFINED);
 
     /* Animation Loop (Screen Shaking) */
-    // for(itr = 0; itr < 120; itr++)
-    // {
-    //     if(Get_Input() != 0) break;
-    /* CLAUDE */  /* REBUG */  /* asm: loc_AEFD1: cmp [bp+itr], 120 / jge loc_AEFE3 / call Get_Input / or ax, ax / jnz loc_AEFE3 - Get_Input() is in the loop test */
     for(itr = 0; ((itr < 120) && (Get_Input() == 0)); itr++)
     {
 
         if(itr < 16)
         {
             /* Random VGA offset copy for shaking effect */
-            VGA_PartCopyFromF3(Random(4) + 1, Random(3) + 1);
+            Shake_Screen(Random(4) + 1, Random(3) + 1);
         }
         else
         {
             /* Static Refresh */
             Set_Page_Off();
             Reset_Map_Draw();
-            Main_Screen_Draw();
+            Draw_Main_Screen();
             Draw(58, 33, diplomacy_mirror_seg);
             Draw(68, 41, spell_animation_seg);
             Set_Outline_Color(0);
             Set_Font_Style_Outline(5, 0, 0, 0);
             Print_Paragraph(45, 166, 152, GUI_NearMsgString, 2);
         }
-        PageFlip_FX();
+        Toggle_Pages_Effect();
     }
 
     /* Process Cities for the target player */
@@ -1964,11 +1796,6 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
         item_list_count = 0;
         
         /* Check city owner */
-        // if(_CITIES[itr].owner_idx != (int8_t)player_idx)
-        // {
-        //     continue;
-        // }
-        /* CLAUDE */  /* REBUG */  /* asm: cmp ax, [bp+player_idx] / jz loc_AF00B / jmp loc_AF23D - another wizard's city still reaches the item-pool hand-over (loc_AF23D), not the loop increment */
         if(_CITIES[itr].owner_idx == player_idx)
         {
 
@@ -1978,22 +1805,12 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
             for(some_var = 0; some_var < troop_count; some_var++)
             {
 
-                Load_Battle_Unit(troops[some_var], battle_units);
+                Load_Combat_Unit(troops[some_var], battle_units);
             
-                if(
-                    ((battle_units[0].Move_Flags & MV_FLYING) != 0)
-                    ||
-                    ((battle_units[0].Abilities & UA_NONCORPOREAL) != 0)
-                )
-                {
-                    continue;
-                }
+                if(((battle_units[0].Move_Flags & MV_FLYING) != 0) || ((battle_units[0].Abilities & UA_NONCORPOREAL) != 0)) { continue; }
 
                 /* 15% chance of destruction */
-                if(Random(100) > 15)
-                {
-                    continue;
-                }
+                if(Random(100) > 15) { continue; }
 
                 /* Check if Hero (Hero_Slot != 0xFF) */
                 if(_UNITS[troops[some_var]].Hero_Slot > -1)
@@ -2001,16 +1818,6 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
                     /* Strip items from hero and pool them */
                     for(itr2 = 0; itr2 < 3; itr2++)
                     {
-                        // hero_slot = _UNITS[troops[some_var]].Hero_Slot;
-                        // // item_idx = _players[player_idx].Heroes[hero_slot].Items[itr2];
-                        // item_idx = _players[_UNITS[troops[some_var]].owner_idx].Heroes[hero_slot].Items[itr2];  /* CLAUDE */  /* REBUG */  /* asm: _players[_UNITS[troops[]].owner_idx] */
-                        // 
-                        // if(item_idx > -1)
-                        // {
-                        //     item_list_array[item_list_count] = item_idx;
-                        //     item_list_count++;
-                        // }
-                        /* CLAUDE */  /* REBUG */  /* asm: no hero_slot / item_idx stores - the Items element is addressed through _UNITS[troops[]].owner_idx and _UNITS[troops[]].Hero_Slot for the test, the copy and the clear (asm 298-404) */
                         if(_players[_UNITS[troops[some_var]].owner_idx].Heroes[_UNITS[troops[some_var]].Hero_Slot].Items[itr2] > -1)
                         {
                             item_list_array[item_list_count] = _players[_UNITS[troops[some_var]].owner_idx].Heroes[_UNITS[troops[some_var]].Hero_Slot].Items[itr2];
@@ -2018,9 +1825,7 @@ void Call_Forth_The_Force_Of_Nature(int16_t player_idx)
                         }
                         /* Mark item slot as empty/deleted */
                         /* OGBUG  the killed hero's item slot is cleared to 0, a valid item index, not ST_UNDEFINED (-1, empty) */
-                        // _players[player_idx].Heroes[hero_slot].Items[itr2] = 0;  /* OGBUG: empty slots are -1, not 0 */
-                        // _players[_UNITS[troops[some_var]].owner_idx].Heroes[hero_slot].Items[itr2] = 0;  /* CLAUDE */  /* REBUG */  /* asm: _players[_UNITS[troops[]].owner_idx] */
-                        _players[_UNITS[troops[some_var]].owner_idx].Heroes[_UNITS[troops[some_var]].Hero_Slot].Items[itr2] = 0;  /* CLAUDE */  /* REBUG */  /* asm: _players[_UNITS[troops[]].owner_idx].Heroes[_UNITS[troops[]].Hero_Slot] */
+                        _players[_UNITS[troops[some_var]].owner_idx].Heroes[_UNITS[troops[some_var]].Hero_Slot].Items[itr2] = 0;
                     }
                 }
             

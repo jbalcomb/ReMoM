@@ -289,5 +289,5 @@ The pushout pool is the cross-landmass bus, riding on top of the `_ai_own_stack_
 - [AIMOVE-AI_Stacks_Relocate_Roamers.md](AIMOVE-AI_Stacks_Relocate_Roamers.md) — slot 11 sibling (sends roamers OUT)
 - [AIMOVE-AI_Reevaluate_Continent.md](AIMOVE-AI_Reevaluate_Continent.md) — periodic call target (Phase A)
 - [`AI_Survey_Expedition_Forces`](AIMOVE-AI_Survey_Expedition_Forces.md) (slot 3) — populates the `G_Pushout_*` pool this function consumes
-- [MoX/src/MOM_DAT.h:524](../../MoX/src/MOM_DAT.h#L524) — `us_*` Status enum
+- [MoX/src/MOM_DAT.h:523](../../MoX/src/MOM_DAT.h#L523) — `us_*` Status enum
 - [MoM-AI-AIMOVE-Index.md](MoM-AI-AIMOVE-Index.md) — function index

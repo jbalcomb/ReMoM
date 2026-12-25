@@ -1,7 +1,7 @@
 /*
     WIZARDS.EXE
         ovr147
-            Move_Path_Find()
+            Compute_Move_Path_Costs()
 */
 
 #include "../../STU/src/STU_DBG.h"
@@ -43,7 +43,7 @@
 */
 
 /*
-    BEGIN:  WZD o147p01  Move_Path_Find()
+    BEGIN:  WZD o147p01  Compute_Move_Path_Costs()
 */
 
 int16_t wx;
@@ -213,7 +213,7 @@ static void Do_Costs_Lst(void)
                       acceleration that propagates costs both with and against the scan.
 */
 // WZD o147p01
-void Move_Path_Find(int16_t arg_wx, int16_t arg_wy, struct s_MOVE_PATH * arg_movepath_cost_map)
+void Compute_Move_Path_Costs(int16_t arg_wx, int16_t arg_wy, struct s_MOVE_PATH * arg_movepath_cost_map)
 {
     wx = arg_wx;
     wy = arg_wy;
@@ -227,7 +227,7 @@ void Move_Path_Find(int16_t arg_wx, int16_t arg_wy, struct s_MOVE_PATH * arg_mov
         movepath_cost_map->Reach_From[itr] = itr;
     movepath_cost_map->Reach_Costs[((wy * WORLD_WIDTH) + wx)] = 0;
 
-    /* [Skeleton step 3]  Relaxation sweep to fixed point — alternating down/up raster passes (Gauss-Seidel), repeated while a_cost_was_updated (MoM-MovePath-Compare.md, "Move_Path_Find — overland"). */
+    /* [Skeleton step 3]  Relaxation sweep to fixed point — alternating down/up raster passes (Gauss-Seidel), repeated while a_cost_was_updated (MoM-MovePath-Compare.md, "Compute_Move_Path_Costs — overland"). */
 /*
     BEGIN:  @@MajorBlock_1_Outer
 */
@@ -321,5 +321,5 @@ Iter_Rows_Up:
 }
 
 /*
-    END:  WZD o147p01  Move_Path_Find()
+    END:  WZD o147p01  Compute_Move_Path_Costs()
 */

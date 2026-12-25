@@ -15,10 +15,10 @@ TEST(SmlBookPageTurnTest, ExposesCallableFunctionPointer)
 {
     using sml_page_turn_fn_t = void (*)(short int, short int, short int);
 
-    sml_page_turn_fn_t page_turn_fn = &SmlBook_PageTurn;
+    sml_page_turn_fn_t page_turn_fn = &Turn_Small_Book_Page;
 
     ASSERT_NE(page_turn_fn, nullptr);
-    EXPECT_TRUE((std::is_same<decltype(&SmlBook_PageTurn), sml_page_turn_fn_t>::value));
+    EXPECT_TRUE((std::is_same<decltype(&Turn_Small_Book_Page), sml_page_turn_fn_t>::value));
 }
 
 TEST(SmlBookPageTurnTest, KeepsDirectionAndModeContractValuesDistinct)

@@ -20,16 +20,17 @@ set(LIBSTU_SOURCES
     STU_INIT.c
     STU_INT.c
     STU_JSON.c
+    STU_LBX.c
     STU_LOG.c
     STU_MSG.c
     STU_PRN.c
     STU_TST.c
     STU_UTIL.c
     STU_VLD.c
-    STU_VOC_To_WAV.c
+    STU_VOC.c
     STU_WAV.c
     STU_WRLD.c
-    STU_XMI_To_MID.c
+    STU_XMI.c
     STU_XTRC.c
     lbx_manifest.c
     ${PROJECT_SOURCE_DIR}/ext/stu_compat.c

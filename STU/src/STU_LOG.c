@@ -57,7 +57,7 @@
 
 /* CALL_TRACE rng-call ordinal.  Definition lives here in libSTU so the
    stu_compat.h CALL_TRACE wrappers (part of libSTU via stu_compat.c) link
-   cleanly even in libSTU-only targets like test_STU.  Random_at() in
+   cleanly even in libSTU-only targets like test_STU.  Random_At() in
    MoX/src/random.c increments it via the extern declaration in random.h. */
 uint64_t g_random_call_count = 0;
 

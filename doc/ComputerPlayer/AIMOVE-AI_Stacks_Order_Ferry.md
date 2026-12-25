@@ -42,14 +42,14 @@ Same shape as the other `AI_Order_*` helpers (`AI_Order_Settle`, `AI_Stacks_Orde
 
 | Source | Fields |
 |---|---|
-| `MAX_UNIT_COUNT` | Constant (1000 per [MoX/src/MOX_DEF.h:706](../../MoX/src/MOX_DEF.h#L706)) — upper bound for `unit_idx` validity check |
+| `MAX_UNIT_COUNT` | Constant (1000 per [MoX/src/MOX_DEF.h:698](../../MoX/src/MOX_DEF.h#L698)) — upper bound for `unit_idx` validity check |
 
 Defensive bounds check only — does not read any other state.
 
 ## Outputs (side effects)
 
 If `unit_idx` is in `[0, MAX_UNIT_COUNT)`:
-- `_UNITS[unit_idx].Status = us_Ferry;` (value `11` per [MoX/src/MOM_DAT.h:524](../../MoX/src/MOM_DAT.h#L524))
+- `_UNITS[unit_idx].Status = us_Ferry;` (value `11` per [MoX/src/MOM_DAT.h:523](../../MoX/src/MOM_DAT.h#L523))
 - `_UNITS[unit_idx].dst_wx = 10;` — **NOT a coordinate** (see below)
 - `_ai_own_stack_unit_list[unit_list_idx][list_unit_idx] = ST_UNDEFINED;` — consume the stack slot (consume-by-sentinel idiom)
 
@@ -85,7 +85,7 @@ This field-overloading is a common DOS-era memory optimization (no spare bytes f
 
 The `unit_idx < 0 || unit_idx >= MAX_UNIT_COUNT` guard is more defensive than typical for this codebase — most `AI_Order_*` helpers trust the caller. Possibly added because ferry-order is the only `AI_Order_*` that's invoked from contexts where `unit_idx` could be `ST_UNDEFINED` (= `-1`), e.g., from [`AI_Stacks_Setup_Ferry`](AIMOVE-AI_Stacks_Setup_Ferry.md) Phase 7b where the caller doesn't pre-check the slot for `ST_UNDEFINED` (though that path is itself unreachable).
 
-`MAX_UNIT_COUNT` is `1000` per [MoX/src/MOX_DEF.h:706](../../MoX/src/MOX_DEF.h#L706). Note this is distinct from `UNIT_COUNT_MAX` (= 1009, [MoM/src/MoM_DEF.h:89](../../MoX/src/MOM_DEF.h#L89)) — the codebase has both constants, with different values. This function uses the smaller bound.
+`MAX_UNIT_COUNT` is `1000` per [MoX/src/MOX_DEF.h:698](../../MoX/src/MOX_DEF.h#L698). Note this is distinct from `UNIT_COUNT_MAX` (= 1009, [MoM/src/MoM_DEF.h:88](../../MoX/src/MOM_DEF.h#L88)) — the codebase has both constants, with different values. This function uses the smaller bound.
 
 ## Callers
 
@@ -112,6 +112,6 @@ AI_Stacks_Order_Ferry(unit_idx, unit_list_idx, list_unit_idx)
 - [AIMOVE-AI_Stacks_Relocate_Roamers.md](AIMOVE-AI_Stacks_Relocate_Roamers.md) — entry-point of the chain that includes this function
 - [AIMOVE-AI_Stacks_Setup_Ferry.md](AIMOVE-AI_Stacks_Setup_Ferry.md) — one of three callers (in dead code path per drake178)
 - [AIMOVE-AI_Stacks_Ferry_Add_Location.md](AIMOVE-AI_Stacks_Ferry_Add_Location.md) — sibling helper that registers a pickup-point request; this function sets a unit's status, that one writes the global request list
-- [MoX/src/MOM_DAT.h:524](../../MoX/src/MOM_DAT.h#L524) — `us_Ferry` enum value
-- [MoX/src/MOX_DEF.h:706](../../MoX/src/MOX_DEF.h#L706) — `MAX_UNIT_COUNT` (1000) — the bound used by this function
+- [MoX/src/MOM_DAT.h:523](../../MoX/src/MOM_DAT.h#L523) — `us_Ferry` enum value
+- [MoX/src/MOX_DEF.h:698](../../MoX/src/MOX_DEF.h#L698) — `MAX_UNIT_COUNT` (1000) — the bound used by this function
 - [MoM-AI-AIMOVE-Index.md](MoM-AI-AIMOVE-Index.md) — function index

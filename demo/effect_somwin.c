@@ -30,7 +30,7 @@
 #include "../MoM/src/SPLMASTR.h"   /* Spell_Of_Mastery() */
 
 #include "../MoX/src/Allocate.h"   /* Near_Allocate_First() */
-#include "../MoX/src/MOM_DAT.h"    /* GUI_String_1 */
+#include "../MoX/src/MOM_DAT.h"    /* temp_string1 */
 
 #include "../src/ReMoM_Init.h"     /* ReMoM_Init_Engine() */
 
@@ -43,26 +43,26 @@ static void Effect_SomWin_Run(void)
     printf("[somwin] full engine boot; loading SAVETEST.GAM ...\n");
 
     ReMoM_Init_Engine();
-    Load_WZD_Resources();
-    Load_SAVE_GAM(ST_UNDEFINED);   /* -1 -> SAVETEST.GAM */
-    Loaded_Game_Update();
+    Load_WZD_Resources_Once();
+    Load_Game(ST_UNDEFINED);   /* -1 -> SAVETEST.GAM */
+    Update_Loaded_Game();
 
     /* Spell_Of_Mastery bails immediately if a magic master is already recorded. */
     magic_master_idx = ST_UNDEFINED;
 
     /* Spell_Of_Mastery's tail runs Win_Animation, whose Win_Animation_Draw stu_strcpy's the victory
-       text into GUI_String_1 and hands it to Print_Centered.  GUI_String_1 is the engine's shared
+       text into temp_string1 and hands it to Print_Centered.  temp_string1 is the engine's shared
        scratch string: every screen allocates its own (Near_Allocate_First(100) in AdvsrScr/CityScr/
        Combat/...), and in-game Win_Animation inherits whatever the previous screen left.  This demo
        never enters one of those screens, so allocate it the same way they do -- otherwise
        Get_String_Width dereferences NULL. */
-    if(GUI_String_1 == NULL)
+    if(temp_string1 == NULL)
     {
-        GUI_String_1 = (char *)Near_Allocate_First(100);
+        temp_string1 = (char *)Allocate_First_Block_Near(100);
     }
 
-    printf("[somwin] save loaded; running Spell_Of_Mastery (ESC advances)\n");
-    Spell_Of_Mastery(HUMAN_PLAYER_IDX);   /* real: SoM screen -> Win_Animation -> End_Of_Game_Score */
+    printf("[somwin] save loaded; running Play_Mastery_Win_Flic (ESC advances)\n");
+    Play_Mastery_Win_Flic(HUMAN_PLAYER_IDX);   /* real: SoM screen -> Win_Animation -> End_Of_Game_Score */
 }
 
 

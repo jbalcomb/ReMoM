@@ -151,7 +151,7 @@ reconstruction: VGA_WndDrawRotateImg / VGA_RotateRect / VGA_DrawTexture.)
 ## Win animation path (DONE — effect_win.c; visually confirmed)
 `demo_vga win <wizard 0-13>` calls the REAL Win_Animation() directly (like lose).  Setup beyond the
 trimmed boot: Allocate_Data_Space() (World_Data + _screen_seg, which Win_Animation needs for
-Combat_Cache_Write, _CITIES, and the RedSparkle/image loads) and GUI_String_1 (a char* the game
+Combat_Cache_Write, _CITIES, and the RedSparkle/image loads) and temp_string1 (a char* the game
 allocates during conquest-screen setup; Win_Animation_Draw strcpy's the victory text into it, else
 NULL deref).
 CORRECTION: an earlier note here called CONQUEST.c:877 `Allocate_First_Block(714, World_Data)` an
@@ -209,13 +209,13 @@ guessing at any future demo fault.
 SoM screen animation (one 60-frame pass per rival wizard) -> Combat_Cache_Read -> Win_Animation ->
 End_Of_Game_Score.  Same full_boot + save-load pattern as `score` / `mastery` / `somlose`.
   ReMoM_Init_Engine -> Load_WZD_Resources -> Load_SAVE_GAM(-1 -> SAVETEST.GAM) -> Loaded_Game_Update
-  -> magic_master_idx = ST_UNDEFINED -> GUI_String_1 alloc -> Spell_Of_Mastery(HUMAN_PLAYER_IDX)
+  -> magic_master_idx = ST_UNDEFINED -> temp_string1 alloc -> Spell_Of_Mastery(HUMAN_PLAYER_IDX)
 Two setup fixups:
 - `magic_master_idx = ST_UNDEFINED` — Spell_Of_Mastery early-returns if a magic master is recorded.
-- `GUI_String_1 = Near_Allocate_First(100)` — the engine's shared scratch string.  Every screen
+- `temp_string1 = Near_Allocate_First(100)` — the engine's shared scratch string.  Every screen
   allocates its own (AdvsrScr/CityScr/Combat/... all do `Near_Allocate_First(100)`), and in-game
   Win_Animation inherits whatever the previous screen left behind.  The demo never enters one of
-  those screens, so Win_Animation_Draw's `stu_strcpy(GUI_String_1, ...)` / `Print_Centered` hit NULL.
+  those screens, so Win_Animation_Draw's `stu_strcpy(temp_string1, ...)` / `Print_Centered` hit NULL.
   (effect_win.c does the same thing with malloc.)
 No Combat_Cache_Write fixup needed -- Spell_Of_Mastery does its own.
 Smoke: exit 0, whole sequence unattended, MAGIC.SET byte-identical, COMBAT.TMP removed.

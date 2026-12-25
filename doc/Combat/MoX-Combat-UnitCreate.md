@@ -10,7 +10,7 @@ CMB_DrawEntities__WIP()
 
 
 Prepare_All_Battle_Units()
-NIU_Battle_Unit_Load_Figure_Pictures()
+Battle_Unit_Load_Figure_Pictures()
 Prepare_Battle_Unit()
 Combat_Figure_Load()
 Combat_Figure_Compose()
@@ -48,7 +48,7 @@ loads the eight figure lbx entries in to the EMS_PFBA
 
 XREF:
     j_Combat_Figure_Load()
-        NIU_Battle_Unit_Load_Figure_Pictures+2A         call    j_Combat_Figure_Load
+        Battle_Unit_Load_Figure_Pictures+2A         call    j_Combat_Figure_Load
         Prepare_Battle_Unit+47 call    j_Combat_Figure_Load
         Prepare_All_Battle_Units+C8         call    j_Combat_Figure_Load
         Prepare_All_Battle_Units+27E        call    j_Combat_Figure_Load

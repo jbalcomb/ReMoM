@@ -525,13 +525,13 @@ int WZD_main(int argc, char * argv[])
     Apply_Palette();
     Fade_In();
     current_screen = scr_Main_Screen
-    _players[NEUTRAL_PLAYER_IDX].banner_id = 5;  // enum Banner_Color {BNR_Brown = 5 }
+    _players[NEUTRAL_PLAYER_IDX].banner_id = 5;  // enum Banner_Color {bc_Brown = 5 }
     Clear_Fields();
     Loaded_Game_Update_WZD();
     GAME_SoM_Cast_By = ST_UNDEFINED;
 
     Screen_Control();
-    s01p16_empty_function();
+    s001p16_empty_function();
     Exit_With_Size();
 }
 ```

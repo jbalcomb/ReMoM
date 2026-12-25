@@ -38,7 +38,7 @@ Resolve identity **up front** (chosen): maintain a debug-only map `pointer -> (l
 - **Instrument only the four sprite-returning loaders** — the ones that return a drawable `SAMB_ptr`
   (= `unsigned char *`, the same pointer type the draw calls receive), by call frequency:
   `LBX_Reload_Next` (**608 calls**), `LBX_Load` (118), `LBX_Reload` (89), `LBX_Load_Entry` (5)
-  ([LBX_Load.h:78-99](../../MoX/src/LBX_Load.h#L78-L99)). On each, record
+  ([LBX_Load.h:77-92](../../MoX/src/LBX_Load.h#L77-L92)). On each, record
   `map[returned_ptr] = (basename(lbx_name), entry_num)`; latest load wins (buffers are reused).
 - **Skip the data loaders** — `LBX_Load_Data_Static` (160), `LBX_Load_Data` (8),
   `LBX_Load_Library_Data` (7) load game tables/records, **not** FLIC sprites; they never feed
@@ -55,12 +55,12 @@ Resolve identity **up front** (chosen): maintain a debug-only map `pointer -> (l
 
 ### 2. The per-frame draw list — instrument `Draw` (and `Draw_Picture`)
 
-- `Draw(x, y, p_FLIC_File)` ([FLIC_Draw.h:236](../../MoX/src/FLIC_Draw.h#L236)): append
+- `Draw(x, y, p_FLIC_File)` ([FLIC_Draw.h:235](../../MoX/src/FLIC_Draw.h#L235)): append
   `{ x1=x, y1=y, x2=x+FLIC_Get_Width(p)-1, y2=y+FLIC_Get_Height(p)-1, asset=map[p] }` to a debug-only
   `g_draw_list[]`. Width/height via `FLIC_Get_Width/Height`
-  ([:257-260](../../MoX/src/FLIC_Draw.h#L257-L260)).
-- `Draw_Picture(x, y, pict_seg)` ([:275](../../MoX/src/FLIC_Draw.h#L275)): pictures also carry dims
-  (`Create_Picture(width, height, pict_seg)`, [:207](../../MoX/src/FLIC_Draw.h#L207)) — **open item:**
+  ([:256-259](../../MoX/src/FLIC_Draw.h#L256-L259)).
+- `Draw_Picture(x, y, pict_seg)` ([:274](../../MoX/src/FLIC_Draw.h#L274)): pictures also carry dims
+  (`Create_Picture(width, height, pict_seg)`, [:206](../../MoX/src/FLIC_Draw.h#L206)) — **open item:**
   confirm the picture dim offset / accessor before including pictures; FLIC sprites cover the common case.
 - **`s_FLIC_HDR` and picture buffers are byte-offset structures — do not modify them.** The bbox +
   asset live only in `g_draw_list[]`, all under `#if STU_CLOG`.
@@ -118,9 +118,9 @@ MoM runs in VGA's 256-color mode, so there is **one palette for the whole screen
 `assets.fwv`) overwrites a range of that shared palette, and every picture is shown through whatever the palette holds. So palettes are logged
 as **events with a generation number**, and each draw record carries the generation in effect:
 
-- **Base palette load** — `Load_Palette(entry, start_color, end_color)` ([Fonts.c:2949](../../MoX/src/Fonts.c#L2949)): log
+- **Base palette load** — `Load_Palette(entry, start_color, end_color)` ([Fonts.c:2887](../../MoX/src/Fonts.c#L2887)): log
   `FONTS.LBX:<entry + 2>` (entry 0 uses the embedded copy; log it as such) and the color range.
-- **Picture palette load** — `FLIC_Load_Palette(p_FLIC_Header, frame_index)` ([FLIC_Draw.c:74](../../MoX/src/FLIC_Draw.c#L74)): log the
+- **Picture palette load** — `Set_Animation_Palette(p_FLIC_Header, frame_index)` ([FLIC_Draw.c:77](../../MoX/src/FLIC_Draw.c#L77)): log the
   picture's `LBX:entry` from the §1 identity map, the frame, and the color range it wrote (`start`, `count`; header palette or per-frame palette).
   It is called from `Load_Palette_From_Animation` and the frame-draw paths in FLIC_Draw.c.
 - Each load bumps `palette_generation`; each draw record (§2) gets `pal=<generation>`.
@@ -129,16 +129,16 @@ as **events with a generation number**, and each draw record carries the generat
 
 | Kind | Applies to | Functions (where found) | Flag |
 |---|---|---|---|
-| Palette effects | the whole screen, from when they run until the palette is reloaded or reset | `Cycle_Palette_Color` / `Update_Cycle` ([Fonts.c:3174](../../MoX/src/Fonts.c#L3174)) | `cycle` |
-| | | `Cycle_Palette(percent)` — the MoO2 `Darken_Palette_` equivalent ([Fonts.c:3567](../../MoX/src/Fonts.c#L3567)) | `darken` |
-| | | `Tint_Palette` ([Fonts.c:3664](../../MoX/src/Fonts.c#L3664)) | `tint` |
-| | | `Fade_Out` / `Fade_In` ([MOX_T4.c:271](../../MoX/src/MOX_T4.c#L271)) | `fade` |
-| Picture effects | one picture's pixels, before or while it is drawn | `Remap_Draw` ([FLIC_Draw.c:280](../../MoX/src/FLIC_Draw.c#L280)), `Remap_Draw_Picture_ASM` ([:4014](../../MoX/src/FLIC_Draw.c#L4014)), the `Create_Remap_Palette*` blocks they use ([Fonts.c:4125](../../MoX/src/Fonts.c#L4125)) | `remap` |
-| | | `Gray_Scale_Bitmap` / `Inverse_Gray_Scale_Bitmap` ([FLIC_Draw.c:4415](../../MoX/src/FLIC_Draw.c#L4415)) | `gray` |
-| | | `Vanish_Bitmap` ([FLIC_Draw.c:4389](../../MoX/src/FLIC_Draw.c#L4389)) | `vanish` |
-| | | `Shear_Array_Bitmap_X` / `_Y` ([FLIC_Draw.c:766](../../MoX/src/FLIC_Draw.c#L766)) | `shear` |
-| | | `Outline_Bitmap_Pixels` ([FLIC_Draw.c:2949](../../MoX/src/FLIC_Draw.c#L2949)) | `outline` |
-| | | `Replace_Color` / `Replace_Color_All` ([FLIC_Draw.c:4132](../../MoX/src/FLIC_Draw.c#L4132)) | `recolor` |
+| Palette effects | the whole screen, from when they run until the palette is reloaded or reset | `Cycle_Palette_Color` / `Update_Cycle` ([Fonts.c:3109](../../MoX/src/Fonts.c#L3109)) | `cycle` |
+| | | `Cycle_Palette(percent)` — the MoO2 `Darken_Palette_` equivalent ([Fonts.c:3499](../../MoX/src/Fonts.c#L3499)) | `darken` |
+| | | `Tint_Palette` ([Fonts.c:3596](../../MoX/src/Fonts.c#L3596)) | `tint` |
+| | | `Fade_Out` / `Fade_In` ([MOX_T4.c:267](../../MoX/src/MOX_T4.c#L267)) | `fade` |
+| Picture effects | one picture's pixels, before or while it is drawn | `Draw_Glassed_Animated_Sprite` ([FLIC_Draw.c:300](../../MoX/src/FLIC_Draw.c#L300)), `Remap_Draw_Picture_ASM` ([:4483](../../MoX/src/FLIC_Draw.c#L4483)), the `Create_Remap_Palette*` blocks they use ([Fonts.c:4055](../../MoX/src/Fonts.c#L4055)) | `remap` |
+| | | `Gray_Scale_Bitmap` / `Inverse_Gray_Scale_Bitmap` ([FLIC_Draw.c:4339](../../MoX/src/FLIC_Draw.c#L4339)) | `gray` |
+| | | `Vanish_Bitmap` ([FLIC_Draw.c:4313](../../MoX/src/FLIC_Draw.c#L4313)) | `vanish` |
+| | | `Shear_Array_Bitmap_X` / `_Y` ([FLIC_Draw.c:733](../../MoX/src/FLIC_Draw.c#L733)) | `shear` |
+| | | `Outline_Bitmap_Pixels` ([FLIC_Draw.c:2875](../../MoX/src/FLIC_Draw.c#L2875)) | `outline` |
+| | | `Replace_Color` / `Replace_Color_All` ([FLIC_Draw.c:4056](../../MoX/src/FLIC_Draw.c#L4056)) | `recolor` |
 | Region effects | a screen rectangle, after drawing | `Tint_Fill` — the MoO2 `Darken_Fill` equivalent ([Graphics.c:1153](../../MoX/src/Graphics.c#L1153)) | `darken_fill`, on every draw record the rectangle overlaps |
 
 - Palette-effect flags are kept as state in STU_CLOG (set when the effect runs, cleared when the palette is loaded or reset) and copied onto each
@@ -177,6 +177,6 @@ each tool reads only its own data and a catalog run doesn't have to dig through 
   the sprite center; sprite alias table.
 - **B3** (optional) — `Draw_Picture` coverage; the rearrange project's placement export
   (asset → all draw sites), which the same trace already collects.
-- **B4 — palette part built.** `Load_Palette` and `FLIC_Load_Palette` call `STU_CLOG_Palette_Loaded`, which bumps the generation and (with
+- **B4 — palette part built.** `Load_Palette` and `Set_Animation_Palette` call `STU_CLOG_Palette_Loaded`, which bumps the generation and (with
   `REMOM_CLOG_DRAW=1`) writes a row to `remom_clog_palette.tsv`; each draw row carries `pal`. **Not built:** the effect flags (§6), which first need
   the copy functions to pass identity from source to destination.

@@ -751,6 +751,16 @@ void far cdecl AIL_play_VOC_file(HDRIVER driver, void far *VOC_file, int block_m
     {
         return;
     }
+    {
+        /* names the sample for the logs and the DeMoM tests: AIL is handed a bare VOC, so the first data block's type and
+           length stand in for the LBX entry (VOC header: the word at 20 is the offset of the first block; a block is a
+           type byte and a 3-byte length) */
+        const uint8_t * voc = (const uint8_t *)VOC_file;
+        uint16_t first_block_offset = (uint16_t)(voc[20] | (voc[21] << 8));
+        const uint8_t * block = voc + first_block_offset;
+        uint32_t block_length = (uint32_t)block[1] | ((uint32_t)block[2] << 8) | ((uint32_t)block[3] << 16);
+        LOG_INFO(LOG_CAT_STU_SND, "AIL: play VOC first block type %u length %u", (unsigned)block[0], (unsigned)block_length);
+    }
     Platform_Audio_Stream_Lock();
     DMASOUND_Play_VOC_File(dsp, (const uint8_t *)VOC_file, (int16_t)block_marker);
     Platform_Audio_Stream_Unlock();

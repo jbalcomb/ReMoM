@@ -41,17 +41,17 @@ static void Effect_SomLose_Run(void)
     printf("[somlose] full engine boot; loading SAVETEST.GAM ...\n");
 
     ReMoM_Init_Engine();
-    Load_WZD_Resources();
-    Load_SAVE_GAM(ST_UNDEFINED);   /* -1 -> SAVETEST.GAM */
-    Loaded_Game_Update();
+    Load_WZD_Resources_Once();
+    Load_Game(ST_UNDEFINED);   /* -1 -> SAVETEST.GAM */
+    Update_Loaded_Game();
 
     /* Point the "X has cast the Spell of Mastery" caption at a valid wizard, and create the
        combat cache Spell_Of_Mastery_Lose's Combat_Cache_Read expects. */
     m_magic_winner_idx = SOMLOSE_CASTER_IDX;
-    Combat_Cache_Write();
+    Save_World_Data();
 
-    printf("[somlose] save loaded; running Spell_Of_Mastery_Lose (ESC advances)\n");
-    Spell_Of_Mastery_Lose();       /* real: lose animation -> Lose_Animation -> End_Of_Game_Score */
+    printf("[somlose] save loaded; running Play_Mastery_Loose_Flic (ESC advances)\n");
+    Play_Mastery_Loose_Flic();       /* real: lose animation -> Lose_Animation -> End_Of_Game_Score */
 }
 
 

@@ -20,67 +20,65 @@ extern "C" {
     WIZARDS.EXE  ovr059
 */
 
-// WZD o59p01
+// WZD o059p01
 int16_t Player_Fortress_City(int16_t player_idx);
 
-// WZD o59p02
+// WZD o059p02
 int16_t Player_Summon_City(int16_t player_idx);
 
-// WZD o59p03
+// WZD o059p03
 void Army_At_City(int16_t city_idx, int16_t * troop_count, int16_t troops[]);
 
-// WZD o59p04
+// WZD o059p04
 void Player_Army_At_Square(int16_t wx, int16_t wy, int16_t wp, int16_t player_idx, int16_t * troop_count, int16_t troops[]);
 
-// WZD o59p05
+// WZD o059p05
 void Enemy_Army_At_Square(int16_t wx, int16_t wy, int16_t wp, int16_t player_idx, int16_t * troop_count, int16_t troops[]);
 
-// WZD o59p06
-// drake178: TILE_GetUnits_2()
+// WZD o059p06
 void Army_At_Square_2(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count, int16_t troops[]);
 
-// WZD o59p07
+// WZD o059p07
 void Army_At_Square_3(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count, int16_t troops[]);
 
-// WZD o59p08
-void UU_Army_At_Square_4(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count, int16_t troops[]);
+// WZD o059p08
+void Army_At_Square_4(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count, int16_t troops[]);
 
-// WZD o59p09
-int16_t Unit_Action_Special_Settle(int16_t troop_count, int16_t troops[]);
+// WZD o059p09
+int16_t Check_For_Settle_Button(int16_t troop_count, int16_t troops[]);
 
-// WZD o59p10
-void o59p10_empty_function(void);
+// WZD o059p10
+void o059p10_empty_function(void);
 
-// WZD o59p11
-// sub_520DD()
+// WZD o059p11
+void o059p11_empty_function(void);
 
-// WZD o59p12
+// WZD o059p12
 int16_t Get_Map_Square_Magic_Node(int16_t wx, int16_t wy, int16_t wp);
 
-// WZD o59p13
-void Units_In_Tower(int16_t troop_count, int16_t troops[], int16_t map_p);
+// WZD o059p13
+void Set_Stack_In_Tower(int16_t troop_count, int16_t troops[], int16_t map_p);
 
-// WZD o59p14
-void All_Units_In_Towers(void);
+// WZD o059p14
+void Update_Units_In_Towers(void);
 
-// WZD o59p15
-// drake178: UNIT_Dismiss()
+// WZD o059p15
 void Dismiss_Unit(int16_t unit_idx);
 
-// WZD o59p16
-void Cheat_Reveal(void);
+// WZD o059p16
+void Reveal_Whole_Map(void);
 
-// WZD o59p17
-// sub_5245A()
+// WZD o059p17
+void o059p17_empty_function(void);
 
-// WZD o59p18
+// WZD o059p18
 void Set_Square_Explored_Flags_Range(int16_t wx, int16_t wy, int16_t wp, int16_t scout_range);
 
-// WZD o59p19
+// WZD o059p19
 void Do_Plane_Button(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t * map_plane);
 
-// WZD o59p20
-int16_t Check_Stack_Plane_Shift(int16_t unit_idx, int16_t map_plane);
+// WZD o059p20
+int16_t Stack_Can_Shift_Plane(int16_t unit_idx, int16_t map_plane);
 
 
 

@@ -1,4 +1,4 @@
-// Combat_Screen_Assign_Mouse_Images() (WZD o113p01) and Vortex_Move_Screen_Assign_Mouse_Images() (WZD o133p16) scan the combat grid under the
+// Assign_Spell_Target_Mouse_Images() (WZD o113p01) and Set_Vortex_Move_Mouse_Images() (WZD o133p16) scan the combat grid under the
 // pointer only above the bottom GUI. Both asm guards are `mov ax, [bp+pointer_offset]; add ax, 168; cmp ax, [bp+screen_y]; jg <scan>`:
 // the scan runs for screen_y < 172 (pointer y < 168). The reconstruction had `screen_y <= 172`, so pointer y 168 still scanned the grid.
 
@@ -99,7 +99,7 @@ TEST_F(Combat_Mouse_Image_Grid_Guard_test, SpellTargetScansGridAtPointerY167)
 {
     pointer_x = TEST_POINTER_X;
     pointer_y = 167;
-    Combat_Screen_Assign_Mouse_Images();
+    Assign_Spell_Target_Mouse_Images();
     EXPECT_EQ(frame_scanned_flag, ST_TRUE);
     EXPECT_EQ(frame_scanned_cgx, TEST_CGX);
     EXPECT_EQ(frame_scanned_cgy, TEST_CGY);
@@ -109,7 +109,7 @@ TEST_F(Combat_Mouse_Image_Grid_Guard_test, SpellTargetSkipsGridAtPointerY168)
 {
     pointer_x = TEST_POINTER_X;
     pointer_y = 168;
-    Combat_Screen_Assign_Mouse_Images();
+    Assign_Spell_Target_Mouse_Images();
     EXPECT_EQ(frame_scanned_flag, ST_FALSE);  // cleared before the guard, never set: the scan did not run
 }
 
@@ -117,7 +117,7 @@ TEST_F(Combat_Mouse_Image_Grid_Guard_test, VortexMoveScansGridAtPointerY167)
 {
     pointer_x = TEST_POINTER_X;
     pointer_y = 167;
-    Vortex_Move_Screen_Assign_Mouse_Images(0);
+    Set_Vortex_Move_Mouse_Images(0);
     EXPECT_EQ(frame_scanned_flag, ST_FALSE);  // cleared inside the guard; the pointer is on the vortex's own square, so it stays clear
 }
 
@@ -125,6 +125,6 @@ TEST_F(Combat_Mouse_Image_Grid_Guard_test, VortexMoveSkipsGridAtPointerY168)
 {
     pointer_x = TEST_POINTER_X;
     pointer_y = 168;
-    Vortex_Move_Screen_Assign_Mouse_Images(0);
+    Set_Vortex_Move_Mouse_Images(0);
     EXPECT_EQ(frame_scanned_flag, TEST_FLAG_SENTINEL);  // the clear is inside the guard: untouched means the scan did not run
 }

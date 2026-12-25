@@ -42,7 +42,7 @@ Draw_Unit_StatFig()
     // TODO: add contstants for the color index and color count
     for(itr_color_remap = 0; itr_color_remap < 5; itr_color_remap++)
     {
-        Replace_Color(UnitDraw_WorkArea, 214 + itr_color_remap, COL_Banners[ ((banner_idx * 5) + itr_color_remap) ]);
+        Replace_Color(UnitDraw_WorkArea, 214 + itr_color_remap, banner_remap_colors[ ((banner_idx * 5) + itr_color_remap) ]);
     }
 // WZD dseg:00AA
 //  COL_Banners_P0  105, 106, 107, 108, 109
@@ -51,7 +51,7 @@ Draw_Unit_StatFig()
 //  COL_Banners_P3  201, 165, 203, 166,  45
 //  COL_Banners_P4  160, 161, 162, 178, 180
 //  COL_Banners_P5   48,  49,  50,  51,  52
-uint8_t COL_Banners[] = {
+uint8_t banner_remap_colors[] = {
     0x69, 0x6A, 0x6B, 0x6C, 0x6D,
     0x49, 0x4A, 0x4B, 0x4C, 0x4D,
     0x79, 0x7A, 0x7B, 0x7C, 0x7D,
@@ -201,7 +201,7 @@ Draw_Unit_Picture()
         FLIC_Set_CurrentFrame(_unit_type_table[unit_type_idx].pict_seg, 0);
         FLIC_Set_CurrentFrame(_unit_type_table[unit_type_idx].pict_seg, 1);
         Draw_Picture_To_Bitmap(_unit_type_table[unit_type_idx].pict_seg, UnitDraw_WorkArea);
-        Replace_Color(UnitDraw_WorkArea, itr_color_remap + 214, COL_Banners[ ((banner_idx * 5) + itr_color_remap) ]);
+        Replace_Color(UnitDraw_WorkArea, itr_color_remap + 214, banner_remap_colors[ ((banner_idx * 5) + itr_color_remap) ]);
         *Invisibility*
             Replace_Color_All(UnitDraw_WorkArea, 233); // sets every non-transparent pixel; 233 means use remap colors - (233-232=1) remap color block 1
             Outline_Bitmap_Pixels(UnitDraw_WorkArea, ST_BLACK);

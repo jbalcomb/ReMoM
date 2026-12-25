@@ -28,25 +28,25 @@ extern int16_t GUI_InHeroNaming;
 */
 
 // WZD o127p01
-void Merchant_Popup_Load(void);
+void Load_Merchant_Popup(void);
 
 // WZD o127p02
-void Merchant_Popup_Draw(void);
+void Draw_Merchant_Popup(void);
 
 // WZD o127p03
 void Merchant_Popup(void);
 
 // WZD o127p04
-void Hire_Hero_Load(int16_t unit_type);
+void Load_Hire_Hero_Popup(int16_t unit_type);
 
 // WZD o127p05
-void Hire_Hero_Popup_Draw(void);
+void Draw_Hire_Hero_Popup(void);
 
 // WZD o127p06
 int16_t Hire_Hero_Popup(int16_t hero_slot_idx, int16_t unit_type_idx, int16_t hire_type);
 
 // WZD o127p07
-void Hire_Merc_Popup_Draw(void);
+void Draw_Hire_Merc_Popup(void);
 
 // WZD o127p08
 int16_t Hire_Merc_Popup(int16_t type, int16_t count, int16_t level, int16_t cost);

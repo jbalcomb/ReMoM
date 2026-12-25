@@ -84,7 +84,7 @@ The `diff SAVE9.txt SAVE1.txt` output shows more changes than just the ones we a
 
 | Field | SAVE9 | SAVE1 | Cause |
 |---|---|---|---|
-| `game.unit = 0` | 0 | 5 | The game's current unit selection index. `GAME_NextHumanStack()` and the Patrol action together advance the selection to the next idle stack. Since the patrolled stack is now finished, the next `Main_Screen_Reset()` call advances the selection index. |
+| `game.unit = 0` | 0 | 5 | The game's current unit selection index. `Select_Human_Player_Next_Stack()` and the Patrol action together advance the selection to the next idle stack. Since the patrolled stack is now finished, the next `Main_Screen_Reset()` call advances the selection index. |
 | `player[0].power_base = 0` (+ players 1–4) | 0 | 9-12 | `Loaded_Game_Update()` → `All_Colony_Calculations()` recomputes per-player power from cities, nodes, and retorts. On a fresh save, power_base is zero; after load it is filled in. |
 | `city[0..4].bldg_status[0] = 0` | 0 | 1 | Building slot 0 (likely "Barracks" or another always-built starting building) gets marked as Built during load-time city recalculation. On the freshly written SAVE9.GAM, it was still Not Built. |
 | `# Source: SAVE9.GAM` → `# Source: SAVE1.GAM` | — | — | The dump file's header comment — not a game state field, just a label. |
@@ -93,7 +93,7 @@ The `diff SAVE9.txt SAVE1.txt` output shows more changes than just the ones we a
 
 - `power_base` and `bldg_status[0]` are the output of `Loaded_Game_Update()`. Any future change to how load-time recomputation works would flip these values and break the test — even though nothing the test cares about actually changed. That's exactly the brittleness we want to avoid.
 - `game.unit` is a UI-selection pointer, not a gameplay outcome. The exact value depends on the order cycles through idle stacks and could reasonably change with engine tweaks.
-- If the test needs to catch regressions in load-time recomputation, those should live in a separate dedicated test against a known-good golden reference (which is what `DeMoM_WorldGen_Golden` already does for new game creation).
+- If the test needs to catch regressions in load-time recomputation, those should live in a separate dedicated test with its own assertion file (as `DeMoM_WorldGen_Fields` does for new game creation).
 
 ---
 
@@ -178,7 +178,7 @@ This test locks down a specific, narrow slice of gameplay state. Many things rem
 **Not covered by this test:**
 
 - **Multi-turn behavior.** The scenario ends after one Patrol action. `game.turn` is still 0. None of the AI turn processing, city production, spell research, unit movement, or end-of-turn event logic has been exercised.
-- **World generation correctness.** That's already covered by `DeMoM_WorldGen_Golden` via byte-level comparison against a checked-in reference save.
+- **World generation correctness.** That's covered by `DeMoM_WorldGen_Fields` (field assertions on the seed-12345 new game) and `DeMoM_OG_Stage0_Fields` (field assertions taken from OG-MoM's save for the same seed and choices).
 - **Load-time recomputation.** The fields that change because of `Loaded_Game_Update()` (power_base, bldg_status, etc.) are *deliberately* not asserted here. A separate test — loading a known-good save and asserting its post-load derived state — would be needed to lock that down.
 - **Combat.** No combat initiation, no battle-field actions, no combat resolution. Would need a scenario that moves a unit into an enemy's square, a complete combat scripting vocabulary, and a much larger assertion surface.
 - **Spellcasting.** No overland casting, no spellbook navigation, no research selection.

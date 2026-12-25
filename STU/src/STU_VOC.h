@@ -1,5 +1,5 @@
 /*
-    STU_VOC_To_WAV -- read a Creative Voice File (.VOC): describe it, or convert it to a RIFF WAVE file.
+    STU_VOC -- read a Creative Voice File (.VOC): describe it, or convert it to a RIFF WAVE file.
 
     One home for ReMoM's VOC readers, which used to be four:
       - Convert_VOC_To_WAV in platform/sdl2/sdl2_Audio.c and platform/sdl3/sdl3_Audio.c, which fed SDL_mixer's sound-effect player until
@@ -54,7 +54,7 @@ typedef struct
 } STU_VOC_INFO;
 
 /*
-    Reads the header and walks the blocks without converting anything.  voc, voc_len as for STU_VOC_To_WAV.
+    Reads the header and walks the blocks without converting anything.  voc, voc_len as for STU_VOC.
     Returns STU_VOC_TO_WAV_OK or one of the errors above; info is filled as far as the walk got.
 */
 int STU_VOC_Info(const uint8_t * voc, uint32_t voc_len, STU_VOC_INFO * info);
@@ -68,7 +68,7 @@ int STU_VOC_Info(const uint8_t * voc, uint32_t voc_len, STU_VOC_INFO * info);
 int STU_VOC_To_WAV_Format(const uint8_t * voc, uint32_t voc_len, int format, uint8_t ** wav_out, uint32_t * wav_len_out);
 
 /* STU_VOC_To_WAV_Format(..., STU_WAV_FORMAT_U8_MONO, ...) */
-int STU_VOC_To_WAV(const uint8_t * voc, uint32_t voc_len, uint8_t ** wav_out, uint32_t * wav_len_out);
+int STU_VOC(const uint8_t * voc, uint32_t voc_len, uint8_t ** wav_out, uint32_t * wav_len_out);
 
 #ifdef __cplusplus
 }

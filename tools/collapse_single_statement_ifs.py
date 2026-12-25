@@ -137,29 +137,63 @@ def join_conditions(src, path, report):
     return ''.join(out), count
 
 
+ELSE_HEAD_RE = re.compile(r'(?:\}[ \t]*)?else\b')
+NEXT_IS_ELSE_RE = re.compile(r'\r?\n[ \t]*else\b')
+
+
 def collapse_bodies(src, path, report):
-    """Pass 2: `if(...)` / `{` / one statement / `}` -> `if(...) { statement }` when it fits."""
-    count = 0
+    """Pass 2: `if(...)` / `{` / one statement / `}` -> `if(...) { statement }` when it fits.
+
+    An `if` / `else if` / `else` chain is collapsed whole or not at all: one branch that can't be collapsed (more than one
+    statement, too long, a comment) keeps every branch of the chain a braced block."""
     spans = skip_spans(src)
 
-    def repl(m):
-        nonlocal count
-        if inside_skip(spans, m.start(), m.end()):
-            return m.group(0)
+    # every branch that could be collapsed on its own, with its one-line form
+    candidates = []
+    for m in BLOCK_RE.finditer(src):
         head = m.group('head')
         stmt = m.group('stmt')
-        if not balanced(head) or not balanced(stmt) or '//' in head or '//' in stmt:
-            return m.group(0)
         line = '{}{} {{ {} }}'.format(m.group('indent'), head, stmt)
-        if not fits(line):
-            return m.group(0)
-        count += 1
-        if report:
-            line_no = src.count('\n', 0, m.start()) + 1
-            emit('{}:{}: {}'.format(path, line_no, line.strip()))
-        return line
+        ok = (
+            not inside_skip(spans, m.start(), m.end()) and
+            balanced(head) and balanced(stmt) and
+            '//' not in head and '//' not in stmt and
+            fits(line)
+        )
+        candidates.append((m, line, ok))
 
-    return BLOCK_RE.sub(repl, src), count
+    # group the branches into chains: an `else ...` branch joins the chain of the branch whose `}` is on the line above it
+    chains = []
+    for m, line, ok in candidates:
+        is_else = ELSE_HEAD_RE.match(m.group('head')) is not None
+        if is_else and chains and re.fullmatch(r'\r?\n', src[chains[-1][-1][0].end():m.start()]):
+            chains[-1].append((m, line, ok))
+        else:
+            chains.append([(m, line, ok)])
+
+    out = []
+    count = 0
+    pos = 0
+    for chain in chains:
+        first = chain[0][0]
+        last = chain[-1][0]
+        whole = (
+            all(ok for _, _, ok in chain) and
+            ELSE_HEAD_RE.match(first.group('head')) is None and   # the branch above is a block: not collapsible
+            NEXT_IS_ELSE_RE.match(src, last.end()) is None        # the branch below is a block: not collapsible
+        )
+        if not whole:
+            continue
+        for m, line, _ in chain:
+            out.append(src[pos:m.start()])
+            out.append(line)
+            pos = m.end()
+            count += 1
+            if report:
+                line_no = src.count('\n', 0, m.start()) + 1
+                emit('{}:{}: {}'.format(path, line_no, line.strip()))
+    out.append(src[pos:])
+    return ''.join(out), count
 
 
 def transform(src, path='<src>', report=False):

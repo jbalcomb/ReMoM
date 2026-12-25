@@ -69,37 +69,34 @@ int16_t * terrtype_seg;
 */
 
 // WZD o143p01
-// drake178: TILE_MakeVolcano()
-// MoO2  DNE, but "...generate..." // "...set..."
 /*
 ; turns the square into a volcano, adjusting the flow of
 ; adjacent squares accordingly
 ;
-; BUG: fails to create minerals
+OGBUG  no mineral is created: Generate_Ore() masks the new mineral off (the OGBUG there)
 */
 void Set_Terrain_Type_Volcano_With_Owner(int16_t wx, int16_t wy, int16_t wp, int16_t player_idx)
 {
 
-    /* OGBUG  movement_mode_cost_maps is not updated: the square keeps the old terrain's movement costs for the rest of the game (the cost maps are built by MAGIC.EXE's world generation and saved with the game; in WIZARDS.EXE only Make_Road, Make_Road_Enchanted and City_Remove_Road write them) */
+    /* OGBUG  movement_mode_cost_maps is not updated: the square keeps the old terrain's movement costs for the rest of the game (the cost maps are built by MAGIC.EXE's world generation and saved with the game; in WIZARDS.EXE only Make_Road, Make_Road_Enchanted and Remove_City_Road write them) */
     SET_TERRAIN_TYPE(wx, wy, wp, tt_Volcano);
 
     _map_square_flags[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] = (_map_square_flags[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] | (player_idx + 1) );
 
     Adjust_Map_Flow(wx, wy, wp);
 
-    // NOTE: as best I can tell, it does actually do exactly this silliness
-    *(_map_square_terrain_specials + (wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx) &= 0x2F;  /* 0b00101111  clears bits 5,7,8 ...keeps TS_WILDGAME? */
+    /* OGBUG: dead store -- the mask (keeps the mineral and bit 32, clears TS_HUNTERSLODGE, TS_WILDGAME and TS_NIGHTSHADE) is overwritten with 0 on the next line */
+    *(_map_square_terrain_specials + (wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx) &= 47;  /* 0b00101111 */
     *(_map_square_terrain_specials + (wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx) = 0;
 
     // ; attempts to generate a new mineral type terrain special on the square with a 20% chance
-    // ; BUG: clears the result after setting it
     Generate_Ore(wx, wy, wp);
 
 }
 
 
 // WZD o143p02
-void Volcano_Counts(void)
+void Update_Volcano_Counts(void)
 {
     int16_t volcano_count_array[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t player_idx = 0;
@@ -118,10 +115,7 @@ void Volcano_Counts(void)
             for(itr_wx = 0; itr_wx < WORLD_WIDTH; itr_wx++)
             {
                 player_idx = (GET_MAP_SQUARE_FLAG(itr_wx, itr_wy, itr_wp) & 7 /*0b00000111*/);
-                if(player_idx > HUMAN_PLAYER_IDX)
-                {
-                    volcano_count_array[(player_idx - 1)] += 1;
-                }
+                if(player_idx > HUMAN_PLAYER_IDX) { volcano_count_array[(player_idx - 1)] += 1; }
             }
         }
     }
@@ -136,7 +130,7 @@ void Volcano_Counts(void)
 void Set_Terrain_Type_Grasslands(int16_t wx, int16_t wy, int16_t wp)
 {
 
-    /* OGBUG  movement_mode_cost_maps is not updated: the square keeps the old terrain's movement costs for the rest of the game (the cost maps are built by MAGIC.EXE's world generation and saved with the game; in WIZARDS.EXE only Make_Road, Make_Road_Enchanted and City_Remove_Road write them) */
+    /* OGBUG  movement_mode_cost_maps is not updated: the square keeps the old terrain's movement costs for the rest of the game (the cost maps are built by MAGIC.EXE's world generation and saved with the game; in WIZARDS.EXE only Make_Road, Make_Road_Enchanted and Remove_City_Road write them) */
     /* OGBUG  Random(2) - 1 is 0..1: the third entry, tte_Grasslands3 (0xAD), is never picked (Set_Terrain_Type_Forest() uses Random(3) - 1 and all three forests) */
     SET_TERRAIN_TYPE(wx, wy, wp, rnd_grasslands[(Random(2) - 1)]);
 
@@ -151,7 +145,7 @@ void Set_Terrain_Type_Grasslands(int16_t wx, int16_t wy, int16_t wp)
 void Set_Terrain_Type_Forest(int16_t wx, int16_t wy, int16_t wp)
 {
 
-    /* OGBUG  movement_mode_cost_maps is not updated: the square keeps the old terrain's movement costs for the rest of the game (the cost maps are built by MAGIC.EXE's world generation and saved with the game; in WIZARDS.EXE only Make_Road, Make_Road_Enchanted and City_Remove_Road write them) */
+    /* OGBUG  movement_mode_cost_maps is not updated: the square keeps the old terrain's movement costs for the rest of the game (the cost maps are built by MAGIC.EXE's world generation and saved with the game; in WIZARDS.EXE only Make_Road, Make_Road_Enchanted and Remove_City_Road write them) */
     SET_TERRAIN_TYPE(wx, wy, wp, rnd_forests[(Random(3) - 1)]);
 
     Adjust_Map_Flow(wx, wy, wp);
@@ -162,7 +156,6 @@ void Set_Terrain_Type_Forest(int16_t wx, int16_t wy, int16_t wp)
 
 
 // WZD o143p05
-// drake178: RP_TILE_MakeDesert()
 static void Set_Terrain_Type_Desert(int16_t wx, int16_t wy, int16_t wp)
 {
 
@@ -176,14 +169,13 @@ static void Set_Terrain_Type_Desert(int16_t wx, int16_t wy, int16_t wp)
 
 
 // WZD o143p06
-// drake178: TILE_MakeMountain()
 /*
 ; turns the square into a mountain, adjusting the flow of adjacent squares accordingly
 */
 void Set_Terrain_Type_Mountain(int16_t wx, int16_t wy, int16_t wp)
 {
 
-    /* OGBUG  movement_mode_cost_maps is not updated: the square keeps the old terrain's movement costs for the rest of the game (the cost maps are built by MAGIC.EXE's world generation and saved with the game; in WIZARDS.EXE only Make_Road, Make_Road_Enchanted and City_Remove_Road write them) */
+    /* OGBUG  movement_mode_cost_maps is not updated: the square keeps the old terrain's movement costs for the rest of the game (the cost maps are built by MAGIC.EXE's world generation and saved with the game; in WIZARDS.EXE only Make_Road, Make_Road_Enchanted and Remove_City_Road write them) */
     SET_TERRAIN_TYPE(wx, wy, wp, tte_Mountain);
 
     Adjust_Map_Flow(wx, wy, wp);
@@ -197,7 +189,7 @@ void Set_Terrain_Type_Mountain(int16_t wx, int16_t wy, int16_t wp)
 void Set_Terrain_Type_Hills(int16_t wx, int16_t wy, int16_t wp)
 {
 
-    /* OGBUG  movement_mode_cost_maps is not updated: the square keeps the old terrain's movement costs for the rest of the game (the cost maps are built by MAGIC.EXE's world generation and saved with the game; in WIZARDS.EXE only Make_Road, Make_Road_Enchanted and City_Remove_Road write them) */
+    /* OGBUG  movement_mode_cost_maps is not updated: the square keeps the old terrain's movement costs for the rest of the game (the cost maps are built by MAGIC.EXE's world generation and saved with the game; in WIZARDS.EXE only Make_Road, Make_Road_Enchanted and Remove_City_Road write them) */
     SET_TERRAIN_TYPE(wx, wy, wp, tte_Hills);
 
     Adjust_Map_Flow(wx, wy, wp);
@@ -210,70 +202,43 @@ void Set_Terrain_Type_Hills(int16_t wx, int16_t wy, int16_t wp)
 // WZD o143p08
 void Adjust_Map_Flow(int16_t wx, int16_t wy, int16_t wp)
 {
-    terrtype_seg = (int16_t *)Near_Allocate_First(2560);
+    terrtype_seg = (int16_t *)Allocate_First_Block_Near(2560);
 
-    LBX_Load_Data_Static(terrtype_lbx_file__ovr143, 0, (SAMB_ptr)terrtype_seg, 0, 5, 512);
+    Farload_Data_Static(terrtype_lbx_file__ovr143, 0, terrtype_seg, 0, 5, 512);
 
-    /* OGBUG  wx - 1 / wx + 1 are passed without wrapping: Adjacent_Flow() classifies the wrapped square but writes at (wy * WORLD_WIDTH) + wx, so for wx = 0 the blend of (59, y) lands on (59, y - 1), for wx = 59 that of (0, y) on (0, y + 1); at the plane corners it lands on the other plane's corner square or just outside _world_maps (its block header / tail slack, as in the OG) */
-    Adjacent_Flow(wx, wy, wp);
-    Adjacent_Flow(wx - 1, wy - 1, wp);
-    Adjacent_Flow(wx, wy - 1, wp);
-    Adjacent_Flow(wx + 1, wy - 1, wp);
-    Adjacent_Flow(wx - 1, wy, wp);
-    Adjacent_Flow(wx + 1, wy, wp);
-    Adjacent_Flow(wx - 1, wy + 1, wp);
-    Adjacent_Flow(wx, wy + 1, wp);
-    Adjacent_Flow(wx + 1, wy + 1, wp);
+    /* OGBUG  wx - 1 / wx + 1 are passed without wrapping: Adjust_Square_Flow() classifies the wrapped square but writes at (wy * WORLD_WIDTH) + wx, so for wx = 0 the blend of (59, y) lands on (59, y - 1), for wx = 59 that of (0, y) on (0, y + 1); at the plane corners it lands on the other plane's corner square or just outside _world_maps (its block header / tail slack, as in the OG) */
+    Adjust_Square_Flow(wx, wy, wp);
+    Adjust_Square_Flow(wx - 1, wy - 1, wp);
+    Adjust_Square_Flow(wx, wy - 1, wp);
+    Adjust_Square_Flow(wx + 1, wy - 1, wp);
+    Adjust_Square_Flow(wx - 1, wy, wp);
+    Adjust_Square_Flow(wx + 1, wy, wp);
+    Adjust_Square_Flow(wx - 1, wy + 1, wp);
+    Adjust_Square_Flow(wx, wy + 1, wp);
+    Adjust_Square_Flow(wx + 1, wy + 1, wp);
 }
 
 
 // WZD o143p09
-void Adjacent_Flow(int16_t wx, int16_t wy, int16_t wp)
+void Adjust_Square_Flow(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t adj_mask = 0;
 
-    if(wy < 0 || wy >= WORLD_HEIGHT)
-    {
-        return;
-    }
+    if(wy < 0 || wy >= WORLD_HEIGHT) { return; }
 
     /* Rough type 3: Desert */
     if(Get_Rough_Type(wx, wy, wp) == rtt_Desert)
     {
         adj_mask = 0;
 
-        if(Get_Rough_Type(wx - 1, wy - 1, wp) != rtt_Desert)
-        {
-            adj_mask++;
-        }
-        if(Get_Rough_Type(wx, wy - 1, wp) != rtt_Desert)
-        {
-            adj_mask += 0x02;
-        }
-        if(Get_Rough_Type(wx + 1, wy - 1, wp) != rtt_Desert)
-        {
-            adj_mask += 0x04;
-        }
-        if(Get_Rough_Type(wx + 1, wy, wp) != rtt_Desert)
-        {
-            adj_mask += 0x08;
-        }
-        if(Get_Rough_Type(wx + 1, wy + 1, wp) != rtt_Desert)
-        {
-            adj_mask += 0x10;
-        }
-        if(Get_Rough_Type(wx, wy + 1, wp) != rtt_Desert)
-        {
-            adj_mask += 0x20;
-        }
-        if(Get_Rough_Type(wx - 1, wy + 1, wp) != rtt_Desert)
-        {
-            adj_mask += 0x40;
-        }
-        if(Get_Rough_Type(wx - 1, wy, wp) != rtt_Desert)
-        {
-            adj_mask += 0x80;
-        }
+        if(Get_Rough_Type(wx - 1, wy - 1, wp) != rtt_Desert) { adj_mask++; }
+        if(Get_Rough_Type(wx, wy - 1, wp) != rtt_Desert) { adj_mask += 0x02; }
+        if(Get_Rough_Type(wx + 1, wy - 1, wp) != rtt_Desert) { adj_mask += 0x04; }
+        if(Get_Rough_Type(wx + 1, wy, wp) != rtt_Desert) { adj_mask += 0x08; }
+        if(Get_Rough_Type(wx + 1, wy + 1, wp) != rtt_Desert) { adj_mask += 0x10; }
+        if(Get_Rough_Type(wx, wy + 1, wp) != rtt_Desert) { adj_mask += 0x20; }
+        if(Get_Rough_Type(wx - 1, wy + 1, wp) != rtt_Desert) { adj_mask += 0x40; }
+        if(Get_Rough_Type(wx - 1, wy, wp) != rtt_Desert) { adj_mask += 0x80; }
 
         if(adj_mask > 0)
         {
@@ -291,47 +256,17 @@ void Adjacent_Flow(int16_t wx, int16_t wy, int16_t wp)
     {
         adj_mask = 0;
 
-        if(Get_Rough_Type(wx - 1, wy - 1, wp) != rtt_Tundra)
-        {
-            adj_mask++;
-        }
-        if(Get_Rough_Type(wx, wy - 1, wp) != rtt_Tundra)
-        {
-            adj_mask += 0x02;
-        }
-        if(Get_Rough_Type(wx + 1, wy - 1, wp) != rtt_Tundra)
-        {
-            adj_mask += 0x04;
-        }
-        if(Get_Rough_Type(wx + 1, wy, wp) != rtt_Tundra)
-        {
-            adj_mask += 0x08;
-        }
-        if(Get_Rough_Type(wx + 1, wy + 1, wp) != rtt_Tundra)
-        {
-            adj_mask += 0x10;
-        }
-        if(Get_Rough_Type(wx, wy + 1, wp) != rtt_Tundra)
-        {
-            adj_mask += 0x20;
-        }
-        if(Get_Rough_Type(wx - 1, wy + 1, wp) != rtt_Tundra)
-        {
-            adj_mask += 0x40;
-        }
-        if(Get_Rough_Type(wx - 1, wy, wp) != rtt_Tundra)
-        {
-            adj_mask += 0x80;
-        }
+        if(Get_Rough_Type(wx - 1, wy - 1, wp) != rtt_Tundra) { adj_mask++; }
+        if(Get_Rough_Type(wx, wy - 1, wp) != rtt_Tundra) { adj_mask += 0x02; }
+        if(Get_Rough_Type(wx + 1, wy - 1, wp) != rtt_Tundra) { adj_mask += 0x04; }
+        if(Get_Rough_Type(wx + 1, wy, wp) != rtt_Tundra) { adj_mask += 0x08; }
+        if(Get_Rough_Type(wx + 1, wy + 1, wp) != rtt_Tundra) { adj_mask += 0x10; }
+        if(Get_Rough_Type(wx, wy + 1, wp) != rtt_Tundra) { adj_mask += 0x20; }
+        if(Get_Rough_Type(wx - 1, wy + 1, wp) != rtt_Tundra) { adj_mask += 0x40; }
+        if(Get_Rough_Type(wx - 1, wy, wp) != rtt_Tundra) { adj_mask += 0x80; }
 
-        if(adj_mask > 0)
-        {
-            p_world_map[wp][wy][wx] = terrtype_seg[adj_mask] + (_Tundra00001000 - 2);
-        }
-        else
-        {
-            p_world_map[wp][wy][wx] = _AllTundra2;
-        }
+        if(adj_mask > 0) { p_world_map[wp][wy][wx] = terrtype_seg[adj_mask] + (_Tundra00001000 - 2); }
+        else { p_world_map[wp][wy][wx] = _AllTundra2; }
     }
 
     /* Rough type 5: Mountain */
@@ -339,99 +274,39 @@ void Adjacent_Flow(int16_t wx, int16_t wy, int16_t wp)
     {
         adj_mask = 0;
 
-        if(Get_Rough_Type(wx - 1, wy - 1, wp) == rtt_Mountain)
-        {
-            adj_mask++;
-        }
-        if(Get_Rough_Type(wx, wy - 1, wp) == rtt_Mountain)
-        {
-            adj_mask += 0x02;
-        }
-        if(Get_Rough_Type(wx + 1, wy - 1, wp) == rtt_Mountain)
-        {
-            adj_mask += 0x04;
-        }
-        if(Get_Rough_Type(wx + 1, wy, wp) == rtt_Mountain)
-        {
-            adj_mask += 0x08;
-        }
-        if(Get_Rough_Type(wx + 1, wy + 1, wp) == rtt_Mountain)
-        {
-            adj_mask += 0x10;
-        }
-        if(Get_Rough_Type(wx, wy + 1, wp) == rtt_Mountain)
-        {
-            adj_mask += 0x20;
-        }
-        if(Get_Rough_Type(wx - 1, wy + 1, wp) == rtt_Mountain)
-        {
-            adj_mask += 0x40;
-        }
-        if(Get_Rough_Type(wx - 1, wy, wp) == rtt_Mountain)
-        {
-            adj_mask += 0x80;
-        }
+        if(Get_Rough_Type(wx - 1, wy - 1, wp) == rtt_Mountain) { adj_mask++; }
+        if(Get_Rough_Type(wx, wy - 1, wp) == rtt_Mountain) { adj_mask += 0x02; }
+        if(Get_Rough_Type(wx + 1, wy - 1, wp) == rtt_Mountain) { adj_mask += 0x04; }
+        if(Get_Rough_Type(wx + 1, wy, wp) == rtt_Mountain) { adj_mask += 0x08; }
+        if(Get_Rough_Type(wx + 1, wy + 1, wp) == rtt_Mountain) { adj_mask += 0x10; }
+        if(Get_Rough_Type(wx, wy + 1, wp) == rtt_Mountain) { adj_mask += 0x20; }
+        if(Get_Rough_Type(wx - 1, wy + 1, wp) == rtt_Mountain) { adj_mask += 0x40; }
+        if(Get_Rough_Type(wx - 1, wy, wp) == rtt_Mountain) { adj_mask += 0x80; }
 
-        if(adj_mask > 0)
-        {
-            p_world_map[wp][wy][wx] = terrtype_seg[256 + adj_mask];
-        }
-        else
-        {
-            p_world_map[wp][wy][wx] = tte_Mountain;
-        }
+        if(adj_mask > 0) { p_world_map[wp][wy][wx] = terrtype_seg[256 + adj_mask]; }
+        else { p_world_map[wp][wy][wx] = tte_Mountain; }
     }
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     /* Rough type 4: Hills */
     if(Get_Rough_Type(wx, wy, wp) == rtt_Hill)
     {
         adj_mask = 0;
 
-        if(Get_Rough_Type(wx - 1, wy - 1, wp) == rtt_Hill)
-        {
-            adj_mask++;
-        }
-        if(Get_Rough_Type(wx, wy - 1, wp) == rtt_Hill)
-        {
-            adj_mask += 0x02;
-        }
-        if(Get_Rough_Type(wx + 1, wy - 1, wp) == rtt_Hill)
-        {
-            adj_mask += 0x04;
-        }
-        if(Get_Rough_Type(wx + 1, wy, wp) == rtt_Hill)
-        {
-            adj_mask += 0x08;
-        }
-        if(Get_Rough_Type(wx + 1, wy + 1, wp) == rtt_Hill)
-        {
-            adj_mask += 0x10;
-        }
-        if(Get_Rough_Type(wx, wy + 1, wp) == rtt_Hill)
-        {
-            adj_mask += 0x20;
-        }
-        if(Get_Rough_Type(wx - 1, wy + 1, wp) == rtt_Hill)
-        {
-            adj_mask += 0x40;
-        }
-        if(Get_Rough_Type(wx - 1, wy, wp) == rtt_Hill)
-        {
-            adj_mask += 0x80;
-        }
+        if(Get_Rough_Type(wx - 1, wy - 1, wp) == rtt_Hill) { adj_mask++; }
+        if(Get_Rough_Type(wx, wy - 1, wp) == rtt_Hill) { adj_mask += 0x02; }
+        if(Get_Rough_Type(wx + 1, wy - 1, wp) == rtt_Hill) { adj_mask += 0x04; }
+        if(Get_Rough_Type(wx + 1, wy, wp) == rtt_Hill) { adj_mask += 0x08; }
+        if(Get_Rough_Type(wx + 1, wy + 1, wp) == rtt_Hill) { adj_mask += 0x10; }
+        if(Get_Rough_Type(wx, wy + 1, wp) == rtt_Hill) { adj_mask += 0x20; }
+        if(Get_Rough_Type(wx - 1, wy + 1, wp) == rtt_Hill) { adj_mask += 0x40; }
+        if(Get_Rough_Type(wx - 1, wy, wp) == rtt_Hill) { adj_mask += 0x80; }
 
         if(adj_mask > 0)
         {
-            if(terrtype_seg[256 + adj_mask] >= _Mount0010)
-            {
-                p_world_map[wp][wy][wx] = terrtype_seg[256 + adj_mask] + (_Hills_0010 - _Mount0010);
-            }
-            else
-            {
-                p_world_map[wp][wy][wx] = tte_Hills;
-            }
+            if(terrtype_seg[256 + adj_mask] >= _Mount0010) { p_world_map[wp][wy][wx] = terrtype_seg[256 + adj_mask] + (_Hills_0010 - _Mount0010); }
+            else { p_world_map[wp][wy][wx] = tte_Hills; }
         }
         else
         {
@@ -448,83 +323,38 @@ int16_t Get_Rough_Type(int16_t wx, int16_t wy, int16_t wp)
     uint16_t tile_word = 0;
     int16_t terrain_type = 0;
 
-    if(wx >= WORLD_WIDTH)
-    {
-        wx -= WORLD_WIDTH;
-    }
+    if(wx >= WORLD_WIDTH) { wx -= WORLD_WIDTH; }
 
-    if(wx < 0)
-    {
-        wx += WORLD_WIDTH;
-    }
+    if(wx < 0) { wx += WORLD_WIDTH; }
 
-    if(wy < 0 || wy >= WORLD_HEIGHT)
-    {
-        return rtt_NONE;
-    }
+    if(wy < 0 || wy >= WORLD_HEIGHT) { return rtt_NONE; }
 
     tile_word = *(uint16_t *)(_world_maps + (wp * (WORLD_SIZE * 2)) + (wy * (WORLD_WIDTH * 2)) + (wx << 1));
     terrain_type = (tile_word % _TerType_Count);
 
-    if(terrain_type >= tt_Tundra_1st)
-    {
-        return rtt_Tundra;
-    }
+    if(terrain_type >= tt_Tundra_1st) { return rtt_Tundra; }
 
-    if(terrain_type == tt_BugGrass)
-    {
-        return rtt_Lush;
-    }
+    if(terrain_type == tt_BugGrass) { return rtt_Lush; }
 
-    if(terrain_type >= tt_Shore3_1st)
-    {
-        return rtt_Ocean;
-    }
+    if(terrain_type >= tt_Shore3_1st) { return rtt_Ocean; }
 
-    if(terrain_type >= tt_4WRiver1)
-    {
-        return rtt_Lush;
-    }
+    if(terrain_type >= tt_4WRiver1) { return rtt_Lush; }
 
-    if(terrain_type >= tt_Shore2_1st)
-    {
-        return rtt_Ocean;
-    }
+    if(terrain_type >= tt_Shore2_1st) { return rtt_Ocean; }
 
-    if(terrain_type >= tt_Desert_Fst)
-    {
-        return rtt_Desert;
-    }
+    if(terrain_type >= tt_Desert_Fst) { return rtt_Desert; }
 
-    if(terrain_type >= tt_Hills_Fst)
-    {
-        return rtt_Hill;
-    }
+    if(terrain_type >= tt_Hills_Fst) { return rtt_Hill; }
 
-    if(terrain_type >= tt_Mountains_Fst)
-    {
-        return rtt_Mountain;
-    }
+    if(terrain_type >= tt_Mountains_Fst) { return rtt_Mountain; }
 
-    if(terrain_type >= tt_Rivers_1st)
-    {
-        return rtt_Lush;
-    }
+    if(terrain_type >= tt_Rivers_1st) { return rtt_Lush; }
 
-    if(terrain_type >= tt_Lake1)
-    {
-        return rtt_Ocean;
-    }
+    if(terrain_type >= tt_Lake1) { return rtt_Ocean; }
 
-    if(terrain_type >= tt_RiverM_1st)
-    {
-        return rtt_Lush;
-    }
+    if(terrain_type >= tt_RiverM_1st) { return rtt_Lush; }
 
-    if(terrain_type < tt_Grasslands1)
-    {
-        return rtt_Ocean;
-    }
+    if(terrain_type < tt_Grasslands1) { return rtt_Ocean; }
 
     switch(terrain_type)
     {
@@ -595,20 +425,9 @@ int16_t Get_Rough_Type(int16_t wx, int16_t wy, int16_t wp)
 
 // WZD o143p11
 /*
-DEDU: Probably meant to return terrain_special?
-styled like others, with returns in the switch cases?
-...
-should use:
-#pragma warning(push)
-#pragma warning(disable : 4715)  // not all control paths return a value -- faithful to the asm: only the Random(5) early-out sets AX
-int16_t Generate_Ore(int16_t wx, int16_t wy, int16_t wp)
-{
-    ...
-}
-#pragma warning(pop)
-Other compilers:
-GCC/Clang: they'll warn with -Wreturn-type, but neither has -Werror in CMakeLists.txt, so it stays a warning.
-Clang: it may also warn about the unknown #pragma warning. That's not an error either, and the other #pragma warning lines in the repo aren't guarded with #ifdef _MSC_VER, so this matches the existing style.
+    It was not meant to return terrain_special: the only value it sets is the early exit's `xor ax, ax`; the main path ends with AL holding the byte it
+    stored, and the one caller (Set_Terrain_Type_Volcano_With_Owner()) does not read AX. The bytes cannot give the declared type
+    (doc/@Devel/Void-Or-Int-Return-Types.md); int16_t with the HACK return at the end is the default for that case.
 */
 int16_t Generate_Ore(int16_t wx, int16_t wy, int16_t wp)
 {
@@ -673,7 +492,7 @@ int16_t Generate_Ore(int16_t wx, int16_t wy, int16_t wp)
 
     /* OGBUG: & 0xE0 keeps only the flag bits (wild game / nightshade / ...); every mineral (ts_Iron..ts_Adamantium = 1-7) is masked off, so no mineral is ever created. Meant: (byte & 0xE0) + terrain_special */
     _map_square_terrain_specials[(wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx] =
-        ((_map_square_terrain_specials[(wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx] + terrain_special) & 0xE0);
+        ((_map_square_terrain_specials[(wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx] + terrain_special) & 224);
 
     /* HACK */  return ts_NONE;
 }
@@ -695,8 +514,8 @@ void Random_City_Name_By_Race(int16_t race_idx, char * name)
 
     TRACE_ENTER();
 
-    city_names_buffer = (char *)Near_Allocate_First(280);
-    LBX_Load_Data_Static(cityname_lbx_file__ovr143, 0, (SAMB_ptr)city_names_buffer, race_idx, 1, 280);
+    city_names_buffer = (char *)Allocate_First_Block_Near(280);
+    Farload_Data_Static(cityname_lbx_file__ovr143, 0, city_names_buffer, race_idx, 1, 280);
 
     attempts = 0;
     while(1)
@@ -709,21 +528,12 @@ void Random_City_Name_By_Race(int16_t race_idx, char * name)
             stu_strcpy((char *)Local_Name_String, (char *)&_CITIES[itr_cities]);
             if(stu_stricmp(Local_Name_String, (char *)(city_names_buffer + city_name_idx * LEN_CITY_NAME)) == 0)
             {
-                if(attempts >= 200)
-                {
-                    LBX_Load_Data_Static(cityname_lbx_file__ovr143, 0, (SAMB_ptr)city_names_buffer, Random(14) - 1, 1, 280);
-                }
-                else
-                {
-                    break;
-                }
+                if(attempts >= 200) { Farload_Data_Static(cityname_lbx_file__ovr143, 0, city_names_buffer, Random(14) - 1, 1, 280); }
+                else { break; }
             }
         }
 
-        if(itr_cities == _cities)
-        {
-            break;
-        }
+        if(itr_cities == _cities) { break; }
     }
 
     stu_strcpy(name, (char *)(city_names_buffer + city_name_idx * LEN_CITY_NAME));
@@ -734,15 +544,17 @@ void Random_City_Name_By_Race(int16_t race_idx, char * name)
 
 
 // WZD o143p13
-int16_t Depletion_Event(int16_t player_idx, int16_t * wx, int16_t * wy, int16_t * wp, int16_t * terrain_special)
+int16_t Get_Event_Mineral_Depletion_City(int16_t player_idx, int16_t * wx, int16_t * wy, int16_t * wp, int16_t * terrain_special)
 {
     int16_t tries = 0;
     int16_t city_idx = 0;
     int16_t result_city_idx = 0;
-    int16_t City_Tries = 0;
+    int16_t city_tries = 0;
     result_city_idx = ST_UNDEFINED;
     /* OGBUG  should use `(result_city_idx == ST_UNDEFINED)`, not `(result_city_idx == ST_FALSE)` */
-    for(City_Tries = 0; ((City_Tries < 100) && (result_city_idx == ST_FALSE)); City_Tries++)
+    /* CLAUDE */  /* confirmed in the 1.31 listing (mov [bp+var_4], 0FFFFh ... cmp [bp+var_4], 0 / jnz): result_city_idx starts at -1, so the loop never runs and the function always
+                     returns -1 without touching *wx, *wy, *wp or *terrain_special -- the event never finds a square */
+    for(city_tries = 0; ((city_tries < 100) && (result_city_idx == ST_FALSE)); city_tries++)
     {
         city_idx = Random(_cities) - 1;
         if(_CITIES[city_idx].owner_idx == player_idx)
@@ -761,29 +573,17 @@ int16_t Depletion_Event(int16_t player_idx, int16_t * wx, int16_t * wy, int16_t 
                 }
                 *wx += _CITIES[city_idx].wx;
                 *wy += _CITIES[city_idx].wy;
-                if(*wx < 0)
-                {
-                    *wx += WORLD_WIDTH;
-                }
-                if(*wx >= WORLD_WIDTH)
-                {
-                    *wx -= WORLD_WIDTH;
-                }
-                if(*wy <= 0)
-                {
-                    continue;
-                }
-                if(*wy >= WORLD_HEIGHT)
-                {
-                    continue;
-                }
+                if(*wx < 0) { *wx += WORLD_WIDTH; }
+                if(*wx >= WORLD_WIDTH) { *wx -= WORLD_WIDTH; }
+                if(*wy <= 0) { continue; }
+                if(*wy >= WORLD_HEIGHT) { continue; }
                 *wp = _CITIES[city_idx].wp;
-                if((_map_square_terrain_specials[(*wp * WORLD_SIZE) + (*wy * WORLD_WIDTH) + *wx] & 0x0F) != 0)
+                if((_map_square_terrain_specials[(*wp * WORLD_SIZE) + (*wy * WORLD_WIDTH) + *wx] & 15) != 0)
                 {
-                    if((_map_square_terrain_specials[(*wp * WORLD_SIZE) + (*wy * WORLD_WIDTH) + *wx] & 0x0F) < ts_QuorkCrystals)
+                    if((_map_square_terrain_specials[(*wp * WORLD_SIZE) + (*wy * WORLD_WIDTH) + *wx] & 15) < ts_QuorkCrystals)
                     {
                         result_city_idx = city_idx;
-                        *terrain_special = (_map_square_terrain_specials[(*wp * WORLD_SIZE) + (*wy * WORLD_WIDTH) + *wx] & 0x0F);
+                        *terrain_special = (_map_square_terrain_specials[(*wp * WORLD_SIZE) + (*wy * WORLD_WIDTH) + *wx] & 15);
                     }
                 }
             }
@@ -793,15 +593,17 @@ int16_t Depletion_Event(int16_t player_idx, int16_t * wx, int16_t * wy, int16_t 
 }
 
 // WZD o143p14
-int16_t New_Mineral_Event(int16_t player_idx, int16_t * wx, int16_t * wy, int16_t * wp, int16_t * terrain_special)
+int16_t Get_Event_Mineral_Deposit_City(int16_t player_idx, int16_t * wx, int16_t * wy, int16_t * wp, int16_t * terrain_special)
 {
     int16_t tries = 0;
     int16_t city_idx = 0;
     int16_t result_city_idx = 0;
-    int16_t City_Tries = 0;
+    int16_t city_tries = 0;
     result_city_idx = ST_UNDEFINED;
     /* OGBUG  should use `(result_city_idx == ST_UNDEFINED)`, not `(result_city_idx == ST_FALSE)` */
-    for(City_Tries = 0; ((City_Tries < 100) && (result_city_idx == ST_FALSE)); City_Tries++)
+    /* CLAUDE */  /* confirmed in the 1.31 listing (mov [bp+var_4], 0FFFFh ... cmp [bp+var_4], 0 / jnz): result_city_idx starts at -1, so the loop never runs and the function always
+                     returns -1 without touching *wx, *wy, *wp or *terrain_special -- the event never finds a square */
+    for(city_tries = 0; ((city_tries < 100) && (result_city_idx == ST_FALSE)); city_tries++)
     {
         city_idx = Random(_cities) - 1;
         if(_CITIES[city_idx].owner_idx == player_idx)
@@ -811,52 +613,25 @@ int16_t New_Mineral_Event(int16_t player_idx, int16_t * wx, int16_t * wy, int16_
                 *wx = Random(5) - 3;
                 *wy = Random(5) - 3;
                 /* Skip the 4 corner offsets of the 5x5 city catchment area */
-                if(
-                    ((*wx == -2) && (*wy == -2)) ||
-                    ((*wx ==  2) && (*wy == -2)) ||
-                    ((*wx == -2) && (*wy ==  2)) ||
-                    ((*wx ==  2) && (*wy ==  2))
-                )
+                if(((*wx == -2) && (*wy == -2)) || ((*wx ==  2) && (*wy == -2)) || ((*wx == -2) && (*wy ==  2)) || ((*wx ==  2) && (*wy ==  2)))
                 {
                     continue;
                 }
                 *wx += _CITIES[city_idx].wx;
                 *wy += _CITIES[city_idx].wy;
-                if(*wx < 0)
-                {
-                    *wx += WORLD_WIDTH;
-                }
-                if(*wx >= WORLD_WIDTH)
-                {
-                    *wx -= WORLD_WIDTH;
-                }
-                if(*wy <= 0)
-                {
-                    continue;
-                }
-                if(*wy >= WORLD_HEIGHT)
-                {
-                    continue;
-                }
+                if(*wx < 0) { *wx += WORLD_WIDTH; }
+                if(*wx >= WORLD_WIDTH) { *wx -= WORLD_WIDTH; }
+                if(*wy <= 0) { continue; }
+                if(*wy >= WORLD_HEIGHT) { continue; }
                 *wp = _CITIES[city_idx].wp;
-                if(
-                    (Get_Rough_Type(*wx, *wy, *wp) == rtt_Hill)
-                    ||
-                    (Get_Rough_Type(*wx, *wy, *wp) == rtt_Mountain)
-                )
+                if((Get_Rough_Type(*wx, *wy, *wp) == rtt_Hill) || (Get_Rough_Type(*wx, *wy, *wp) == rtt_Mountain))
                 {
-                    if((_map_square_terrain_specials[(*wp * WORLD_SIZE) + (*wy * WORLD_WIDTH) + *wx] & 0x0F) == 0)
+                    if((_map_square_terrain_specials[(*wp * WORLD_SIZE) + (*wy * WORLD_WIDTH) + *wx] & 15) == 0)
                     {
                         result_city_idx = city_idx;
 
-                        if(Random(4) == ST_TRUE)
-                        {
-                            *terrain_special = TS_COAL;
-                        }
-                        else
-                        {
-                            *terrain_special = Random(4) + TS_SILVER;
-                        }
+                        if(Random(4) == ST_TRUE) { *terrain_special = TS_COAL; }
+                        else { *terrain_special = Random(4) + TS_SILVER; }  /* Random(4) is 1..4, so TS_SILVER + 1..4: gold, gems, mithril or adamantium */
                     }
                 }
             }
@@ -867,7 +642,6 @@ int16_t New_Mineral_Event(int16_t player_idx, int16_t * wx, int16_t * wy, int16_
 
 
 // WZD o143p15
-// drake178: TILE_ReplaceMinerals()
 /*
 ; removes all minerals from the square, replacing them
 ; with the passed one, but leaving Wild Games and
@@ -876,16 +650,14 @@ int16_t New_Mineral_Event(int16_t player_idx, int16_t * wx, int16_t * wy, int16_
 /*
 
 */
-void Replace_Minerals(int16_t wx, int16_t wy, int16_t wp, int16_t terain_special)
+void Replace_Minerals(int16_t wx, int16_t wy, int16_t wp, int16_t terrain_special)
 {
-    _map_square_terrain_specials[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] = 
-        (_map_square_terrain_specials[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] & 0xF0) | terain_special;
+    _map_square_terrain_specials[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] = ((_map_square_terrain_specials[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] & 240) | terrain_special);
 
 }
 
 
 // WZD o143p16
-// drake178: TILE_RemoveMinerals()
 /*
 ; removes any minerals from the selected square (but not
 ; Wild Game or Nightshade)
@@ -894,14 +666,13 @@ void Replace_Minerals(int16_t wx, int16_t wy, int16_t wp, int16_t terain_special
 /*
     clears the low-nibble of _map_square_terrain_specials[]
 */
-void Clear_Terrain_Specials(int16_t wx, int16_t wy, int16_t wp)
+void Clear_Minerals(int16_t wx, int16_t wy, int16_t wp)
 {
     _map_square_terrain_specials[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] &= 0xF0;
 }
 
 
 // WZD o143p17
-// drake178: CTY_ResetRoadConns()
 void Reset_City_Road_Connection_Bitfields(void)
 {
     int16_t candidate_list[NUM_CITIES] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -918,9 +689,9 @@ void Reset_City_Road_Connection_Bitfields(void)
     int16_t city_wp = 0;
     int16_t city_landmass_idx = 0;
     int16_t dst_city_idx = 0;
-    int16_t itr_cities = 0;  // _DI_
+    int16_t itr_cities = 0;
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     UU_var1A = 0;
     UU_var10 = WORLD_SIZE;
@@ -928,7 +699,7 @@ void Reset_City_Road_Connection_Bitfields(void)
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
         candidate_index = 0;
-        if(((_cities / 8) + 1) > candidate_index)
+        while(((_cities / 8) + 1) > candidate_index)
         {
             _CITIES[itr_cities].road_connections[candidate_index] = 0;
             candidate_index++;
@@ -944,19 +715,16 @@ void Reset_City_Road_Connection_Bitfields(void)
         city_landmass_idx = _landmasses[((city_wp * WORLD_SIZE) + (city_wy * WORLD_WIDTH) + city_wx)];
 
         // check if city has any road connection - any adjacent square has the road bit set
-        // ¿ BUGBUG:  does not handle world wrapping ?
         has_road_connection = ST_FALSE;
         for(Y_Loop_Var = -1; Y_Loop_Var < 2; Y_Loop_Var++)
         {
             for(X_Loop_Var = -1; X_Loop_Var < 2; X_Loop_Var++)
             {
-                if(
-                    (X_Loop_Var != 0)
-                    ||
-                    (Y_Loop_Var != 0)
-                )
+                if((X_Loop_Var != 0) || (Y_Loop_Var != 0))
                 {
-                    /* OGBUG  x is not wrapped: at city_wx 0 / 59 the dx = -1 / +1 neighbours read the previous / next row */
+                    /* OGBUG: no wrap -- the map wraps east to west, but the neighbour's column is not wrapped, so for a city in column 0 the squares to its west are
+                       read from column 59 of the row above, and for a city in column 59 the squares to its east from column 0 of the row below. A road that leaves the
+                       city across the seam is missed, and a road at the far edge one row off is counted instead. */
                     if((_map_square_flags[((city_wp * WORLD_SIZE) + ((city_wy + Y_Loop_Var) * WORLD_WIDTH) + (city_wx + X_Loop_Var))] & 0x08) != 0)  // MSF_ROAD
                     {
                         has_road_connection = ST_TRUE;
@@ -986,7 +754,7 @@ void Reset_City_Road_Connection_Bitfields(void)
                 // build a movepath_cost_map
                 // map squares without a road are set to impassible (-1)
                 // map squares with a road and one the same landmass are set to 1 moves2
-                // ¿ BUGBUG:  map squares with a road but no on the same land mass ?
+                // a square with a road on another landmass keeps whatever cost it had; that is harmless, because the water around it has no road and is set to -1, so it cannot be reached
                 for(Y_Loop_Var = 0; Y_Loop_Var < WORLD_HEIGHT; Y_Loop_Var++)
                 {
                     for(X_Loop_Var = 0; X_Loop_Var < WORLD_WIDTH; X_Loop_Var++)
@@ -1001,12 +769,11 @@ void Reset_City_Road_Connection_Bitfields(void)
                             {
                                 movepath_cost_map->moves2[((Y_Loop_Var * WORLD_WIDTH) + X_Loop_Var)] = 1;
                             }
-                            // ¿ ignore roads on other landmasses ?
                         }
                     }
                 }
 
-                Move_Path_Find(city_wx, city_wy, movepath_cost_map);
+                Compute_Move_Path_Costs(city_wx, city_wy, movepath_cost_map);
 
                 for(candidate_index = 0; candidate_index < candidate_count; candidate_index++)
                 {
@@ -1032,7 +799,6 @@ void Reset_City_Road_Connection_Bitfields(void)
 
 
 // WZD o143p18
-// drake178: TILE_ResetRoadConns()
 /*
 ; resets the road connection bitfields of every city
 ; that is on the same landmass as the specified square
@@ -1056,7 +822,7 @@ void Reset_Landmass_Road_Connection_Bitfields(int16_t wx, int16_t wy, int16_t wp
     int16_t dst_city_idx = 0;
     int16_t itr_cities = 0;
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     /* OGBUG  dead store: niu_world_size is never read (asm: mov [bp+UU_var10], e_WORLD_SIZE) */
     niu_world_size = WORLD_SIZE;
@@ -1096,13 +862,11 @@ void Reset_Landmass_Road_Connection_Bitfields(int16_t wx, int16_t wy, int16_t wp
             {
                 for(itr_x = -1; itr_x < 2; itr_x++)
                 {
-                    if(
-                        (itr_x != 0)
-                        ||
-                        (itr_y != 0)
-                    )
+                    if((itr_x != 0) || (itr_y != 0))
                     {
-                        /* OGBUG  x is not wrapped: at city_wx 0 / 59 the dx = -1 / +1 neighbours read the previous / next row */
+                        /* OGBUG: no wrap -- the map wraps east to west, but the neighbour's column is not wrapped, so for a city in column 0 the squares to its west are
+                           read from column 59 of the row above, and for a city in column 59 the squares to its east from column 0 of the row below. A road that leaves the
+                           city across the seam is missed, and a road at the far edge one row off is counted instead. */
                         if((_map_square_flags[((city_wp * WORLD_SIZE) + ((city_wy + itr_y) * WORLD_WIDTH) + (city_wx + itr_x))] & MSF_ROAD) != 0)
                         {
                             has_adjacent_road = ST_TRUE;
@@ -1148,13 +912,12 @@ void Reset_Landmass_Road_Connection_Bitfields(int16_t wx, int16_t wy, int16_t wp
                     }
                 }
 
-                Move_Path_Find(city_wx, city_wy, movepath_cost_map);
+                Compute_Move_Path_Costs(city_wx, city_wy, movepath_cost_map);
 
                 for(itr = 0; itr < dst_city_count; itr++)
                 {
                     city_square_idx = ((_CITIES[dst_city_list[itr]].wy * WORLD_WIDTH) + _CITIES[dst_city_list[itr]].wx);
-                    // if(movepath_cost_map->Reach_From[city_square_idx] == city_square_idx)
-                    if(movepath_cost_map->Reach_From[city_square_idx] != city_square_idx)  /* CLAUDE */  /* REBUG */  /* asm ovr143/TILE_ResetRoadConns.asm: cmp Reach_From, city_square_idx / jz skip - the bits are set when the city square was reached */
+                    if(movepath_cost_map->Reach_From[city_square_idx] != city_square_idx)
                     {
                         Set_Bit_Field(dst_city_list[itr], (uint8_t*)&_CITIES[itr_cities].road_connections[0]);
                         Set_Bit_Field(itr_cities, (uint8_t*)&_CITIES[dst_city_list[itr]].road_connections[0]);
@@ -1171,7 +934,6 @@ void Reset_Landmass_Road_Connection_Bitfields(int16_t wx, int16_t wy, int16_t wp
 
 
 // WZD o143p19
-// drake178: OVL_GetRoadPath()
 /*
 ; calculates a road building path between the selected
 ; squares, treating roads as 1 MP, everything else as 2
@@ -1182,9 +944,9 @@ void Reset_Landmass_Road_Connection_Bitfields(int16_t wx, int16_t wy, int16_t wp
 'Main Screen'
 Move_Units()
 Prep_Road_Path:
-OVL_GetRoadPath(XPos, YPos, destination_x, destination_y, map_p, &movepath_x_array[2], &movepath_y_array[2]);
+Get_Road_Path(XPos, YPos, destination_x, destination_y, map_p, &movepath_x_array[2], &movepath_y_array[2]);
 */
-int16_t OVL_GetRoadPath(int16_t src_wx, int16_t src_wy, int16_t dst_wx, int16_t dst_wy, int16_t wp, int8_t * path_string_x, int8_t * path_string_y)
+int16_t Get_Road_Path(int16_t src_wx, int16_t src_wy, int16_t dst_wx, int16_t dst_wy, int16_t wp, int8_t * path_string_x, int8_t * path_string_y)
 {
     int16_t Tile_Offset = 0;
     int16_t itr_world_height = 0;
@@ -1192,9 +954,8 @@ int16_t OVL_GetRoadPath(int16_t src_wx, int16_t src_wy, int16_t dst_wx, int16_t 
     int16_t landmass_num = 0;
     int16_t itr1 = 0;
     int16_t itr2 = 0;
-    // _DI_itr1__path_length
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     landmass_num = _landmasses[((wp * WORLD_SIZE) + (src_wy * WORLD_WIDTH) + src_wx)];
 
@@ -1203,10 +964,7 @@ int16_t OVL_GetRoadPath(int16_t src_wx, int16_t src_wy, int16_t dst_wx, int16_t 
         return 0;
     }                
 
-    if(_landmasses[((wp * WORLD_SIZE) + (dst_wy * WORLD_WIDTH) + dst_wx)] != landmass_num)
-    {
-        return 0;
-    }
+    if(_landmasses[((wp * WORLD_SIZE) + (dst_wy * WORLD_WIDTH) + dst_wx)] != landmass_num) { return 0; }
     
     for(itr_world_height = 0; itr_world_height < WORLD_HEIGHT; itr_world_height++)
     {
@@ -1214,8 +972,7 @@ int16_t OVL_GetRoadPath(int16_t src_wx, int16_t src_wy, int16_t dst_wx, int16_t 
         {
             if(_landmasses[((wp * WORLD_SIZE) + (itr_world_height * WORLD_WIDTH) + itr_world_width)] == landmass_num)
             {
-                // if((_map_square_flags[((itr_world_height * WORLD_WIDTH) + itr_world_width)] & MSF_ROAD) != 0)
-                if((_map_square_flags[((wp * WORLD_SIZE) + (itr_world_height * WORLD_WIDTH) + itr_world_width)] & MSF_ROAD) != 0)  /* CLAUDE */  /* REBUG */  /* asm: _map_square_flags + wp * e_WORLD_SIZE */
+                if((_map_square_flags[((wp * WORLD_SIZE) + (itr_world_height * WORLD_WIDTH) + itr_world_width)] & MSF_ROAD) != 0)
                 {
                     movepath_cost_map->moves2[((itr_world_height * WORLD_WIDTH) + itr_world_width)] = 1;
                 }
@@ -1231,19 +988,15 @@ int16_t OVL_GetRoadPath(int16_t src_wx, int16_t src_wy, int16_t dst_wx, int16_t 
         }
     }
 
-    if(movepath_cost_map->moves2[((dst_wy * WORLD_WIDTH) + dst_wx)] == -1)
-    {
-        return 0;
-    }
+    if(movepath_cost_map->moves2[((dst_wy * WORLD_WIDTH) + dst_wx)] == -1) { return 0; }
 
-    Move_Path_Find(src_wx, src_wy, &movepath_cost_map[0]);
+    Compute_Move_Path_Costs(src_wx, src_wy, &movepath_cost_map[0]);
 
     itr1 = 0;
 
     Tile_Offset = ((dst_wy * WORLD_WIDTH) + dst_wx);
 
-    // while(movepath_cost_map->Reach_From[Tile_Offset] == Tile_Offset)
-    while(movepath_cost_map->Reach_From[Tile_Offset] != Tile_Offset)  /* CLAUDE */  /* REBUG */  /* asm: cmp ax, [bp+Tile_Offset] / jnz loc_CD80D */
+    while(movepath_cost_map->Reach_From[Tile_Offset] != Tile_Offset)
     {
         movepath_cost_map->Reverse_Path[itr1] = Tile_Offset;
         Tile_Offset = movepath_cost_map->Reach_From[Tile_Offset];

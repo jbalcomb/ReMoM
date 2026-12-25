@@ -38,7 +38,7 @@ Change_City_Ownership()
                                         |-> VGA_DrawTexture()
                                         |-> VGA_DrawTexture_R()
 
-(Co-consumer of Draw_Bitmap_Animation_Block outside this chain: UU_VGA_WndDrawTransform, seg030.)
+(Co-consumer of Draw_Bitmap_Animation_Block outside this chain: Draw_Window_Transformed, seg030.)
 
 ---
 
@@ -72,21 +72,21 @@ Faithful 1:1 ([972-988](../../MoM/src/CONQUEST.c#L972-L988)): `Set_Page_Off` / `
 
 | Function | Location | Mode Y asm | Verdict |
 |---|---|---|---|
-| `Draw_Bitmap_Rotated` | [FLIC_Draw.c:1101-1119](../../MoX/src/FLIC_Draw.c#L1101-L1119) | `VGA_WndDrawRotateImg.asm` | faithful — peek `w/h`, `Get_Rotated_Pixels`, `Draw_Bitmap_Animation_Block` |
-| `Get_Rotated_Pixels` | [FLIC_Draw.c:1366](../../MoX/src/FLIC_Draw.c#L1366) | `VGA_RotateRect.asm` | faithful — `Cos/Sin` corner rotation, scales `*12/10`,`*22/25` (asm `0Ch/0Ah`,`16h/19h`) |
-| `Draw_Bitmap_Animation_Block` | [FLIC_Draw.c:1128](../../MoX/src/FLIC_Draw.c#L1128) | `VGA_WndDrawImageRect.asm` | linearized texture-mapper; **B1 OGBUG preserved** |
-| `VGA_DrawTexture` | [angle.c:421](../../MoX/src/angle.c#L421) | `VGA_DrawTexture.asm` | linear column blitter; horizontal `+1`/col restored |
-| `VGA_DrawTexture_R` | [angle.c:527](../../MoX/src/angle.c#L527) | `VGA_DrawTexture_R.asm` | linear + translucency remap |
+| `Draw_Bitmap_Rotated` | [FLIC_Draw.c:1067-1084](../../MoX/src/FLIC_Draw.c#L1067-L1084) | `VGA_WndDrawRotateImg.asm` | faithful — peek `w/h`, `Get_Rotated_Pixels`, `Draw_Bitmap_Animation_Block` |
+| `Get_Rotated_Pixels` | [FLIC_Draw.c:1327](../../MoX/src/FLIC_Draw.c#L1327) | `VGA_RotateRect.asm` | faithful — `Cos/Sin` corner rotation, scales `*12/10`,`*22/25` (asm `0Ch/0Ah`,`16h/19h`) |
+| `Draw_Bitmap_Animation_Block` | [FLIC_Draw.c:1093](../../MoX/src/FLIC_Draw.c#L1093) | `VGA_WndDrawImageRect.asm` | linearized texture-mapper; **B1 OGBUG preserved** |
+| `VGA_DrawTexture` | [angle.c:417](../../MoX/src/angle.c#L417) | `VGA_DrawTexture.asm` | linear column blitter; horizontal `+1`/col restored |
+| `VGA_DrawTexture_R` | [angle.c:523](../../MoX/src/angle.c#L523) | `VGA_DrawTexture_R.asm` | linear + translucency remap |
 
 **The Mode Y → linear translation (what changed and why it's still correct):**
 - **Addressing.** Mode Y pixel `(x,y)` = byte `y*80 + x/4`, plane `x&3`. The port uses a single linear index `y*SCREEN_WIDTH + x`; down-a-row is `+= SCREEN_WIDTH` (320, not the Mode Y 80). The caller (`Draw_Bitmap_Animation_Block`) now emits all screen offsets on the 320 stride (`min/max = y*SCREEN_WIDTH`, `next_draw_line = -SCREEN_WIDTH`).
-- **Horizontal step.** Mode Y advanced X by rotating the plane mask (byte `++` every 4th column). With planes gone, that becomes an explicit `dest_pixel_index++` per column ([angle.c:505](../../MoX/src/angle.c#L505) and the `_R` twin). Without it every column would overprint the previous one.
-- **The three pointers** (asm had one param + two globals; the SDL2 refactor made them explicit): destination `vga_frame_buffer = current_video_page` ([angle.c:422](../../MoX/src/angle.c#L422)/[526](../../MoX/src/angle.c#L526)) — the video-page base, exactly `Draw_Picture`'s `screen_start` less its offset; source `params->pict_seg` — the image **past its header** (asm passed `IMG_Seg+1`); translucency table `remap_color_palettes` (a global, used only by `_R`).
-- **Translucency remap** (`_R`, [angle.c:574-577](../../MoX/src/angle.c#L574-L577)): `remap_color_palettes[(texel-232)*256 + screen_pixel]` — `232`=`0xE8`, and `256` = the asm's `(al-0xE8)*16` **paragraphs**. Guards match: skip `0`, remap `>= 0xE8`, else copy.
+- **Horizontal step.** Mode Y advanced X by rotating the plane mask (byte `++` every 4th column). With planes gone, that becomes an explicit `dest_pixel_index++` per column ([angle.c:501](../../MoX/src/angle.c#L501) and the `_R` twin). Without it every column would overprint the previous one.
+- **The three pointers** (asm had one param + two globals; the SDL2 refactor made them explicit): destination `vga_frame_buffer = current_video_page` ([angle.c:418](../../MoX/src/angle.c#L418)/[522](../../MoX/src/angle.c#L522)) — the video-page base, exactly `Draw_Picture`'s `screen_start` less its offset; source `params->pict_seg` — the image **past its header** (asm passed `IMG_Seg+1`); translucency table `remap_color_palettes` (a global, used only by `_R`).
+- **Translucency remap** (`_R`, [angle.c:570-573](../../MoX/src/angle.c#L570-L573)): `remap_color_palettes[(texel-232)*256 + screen_pixel]` — `232`=`0xE8`, and `256` = the asm's `(al-0xE8)*16` **paragraphs**. Guards match: skip `0`, remap `>= 0xE8`, else copy.
 
 ### Preserved OG bug (B1 — faithful, do NOT "fix")
 
-`Draw_Bitmap_Animation_Block` seeds the Y-extent scan `max_y = 10000; min_y = 0;` ([FLIC_Draw.c:1160](../../MoX/src/FLIC_Draw.c#L1160)) — inverted (a bounding box should seed `max = -10000`, `min = 10000`), so `if(y<min_y)`/`if(y>max_y)` can't find the true extent. This is **faithful to the asm** (`VGA_WndDrawImageRect.asm` seeds the identical `10000`/`0`) and flagged in-code as `// BUG`.
+`Draw_Bitmap_Animation_Block` seeds the Y-extent scan `max_y = 10000; min_y = 0;` ([FLIC_Draw.c:1125](../../MoX/src/FLIC_Draw.c#L1125)) — inverted (a bounding box should seed `max = -10000`, `min = 10000`), so `if(y<min_y)`/`if(y>max_y)` can't find the true extent. This is **faithful to the asm** (`VGA_WndDrawImageRect.asm` seeds the identical `10000`/`0`) and flagged in-code as `// BUG`.
 
 ## Spot note — S1 (hotkey arg representation, not a behavioral deviation)
 

@@ -1,5 +1,5 @@
 /*
-    STU_XMI_To_MID -- convert an XMIDI (.XMI) sequence to a Standard MIDI File (format 0).
+    STU_XMI -- convert an XMIDI (.XMI) sequence to a Standard MIDI File (format 0).
 
     Moved here from platform/sdl2/sdl2_Audio.c and platform/sdl3/sdl3_Audio.c, where it fed SDL_mixer's MIDI player until the AIL port
     (doc/@AI_Plans/PLAN-AIL-Port.md) replaced that path.  The conversion is 1oom's (src/fmt_mus.c, GPLv2+), by way of those files.
@@ -37,7 +37,7 @@ extern "C" {
     loops_out: may be NULL; set to 1 when the sequence ends at an AIL loop (FOR ... NEXT), else 0.
     Returns STU_XMI_TO_MID_OK or one of the errors above.
 */
-int STU_XMI_To_MID(const uint8_t * xmi, uint32_t xmi_len, uint8_t ** mid_out, uint32_t * mid_len_out, int * loops_out);
+int STU_XMI(const uint8_t * xmi, uint32_t xmi_len, uint8_t ** mid_out, uint32_t * mid_len_out, int * loops_out);
 
 #ifdef __cplusplus
 }

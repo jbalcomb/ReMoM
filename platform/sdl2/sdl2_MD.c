@@ -245,7 +245,7 @@ void Platform_HW_Cursor_Refresh(void)
         for(px = 0; px < cursor_width; px++)
         {
             int sprite_x = (px * HWCUR_DIM) / cursor_width;
-            uint8_t idx = sprite[sprite_x * HWCUR_DIM + sprite_y];   /* column-major, matching Draw_Mouse_On_Page_ */
+            uint8_t idx = sprite[sprite_x * HWCUR_DIM + sprite_y];   /* column-major, matching Draw_Mouse_On_Page_Buffer */
             uint32_t argb;
             if(idx == HWCUR_TRANSPARENT)
             {
@@ -261,7 +261,7 @@ void Platform_HW_Cursor_Refresh(void)
     }
 
     /* Hotspot (0,0): the game treats the pointer position as the sprite's top-left for hit-testing
-       (Draw_Mouse_On_Page_ draws at x,y with no offset), so a top-left hotspot lands clicks identically. */
+       (Draw_Mouse_On_Page_Buffer draws at x,y with no offset), so a top-left hotspot lands clicks identically. */
     newcur = SDL_CreateColorCursor(surf, 0, 0);
     if(hwcur_overlay_gate != 0)
     {

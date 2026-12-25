@@ -53,9 +53,9 @@ Clear slots 0..49, then for each known spell `slot = casting_cost / 10`: Nature'
 
 ### Realm-suppression scaling ([1683-1716](../../MoM/src/AISPELL.c#L1683-L1716))
 
-- `SPL_IsLifeSupressed()`: slots 2–3 (Life Force, Tranquility) → `*2/3` (asm 64-86).
-- `CRP_SPL_IsNatSuppressed()`: slot 1 (Nature's Wrath) → `*2/3` (asm 88-110).
-- `SPL_IsDthSuppressed()`: slot 4 (Evil Omens) → `<20 → 0`, `<50 → /3`, else `/2` (asm 112-159).
+- `Is_Life_Suppressed()`: slots 2–3 (Life Force, Tranquility) → `*2/3` (asm 64-86).
+- `Is_Nature_Suppressed()`: slot 1 (Nature's Wrath) → `*2/3` (asm 88-110).
+- `Is_Death_Suppressed()`: slot 4 (Evil Omens) → `<20 → 0`, `<50 → /3`, else `/2` (asm 112-159).
 
 All index ranges, thresholds, and factors match the asm.
 
@@ -70,7 +70,7 @@ None. Four contiguous slots, uniform `/10` weighting, no dead entries, no off-by
 ## Sub-functions / external calls
 
 - **`Get_Weighted_Choice(int16_t *, int16_t)`** ([random.h:31](../../MoX/src/random.h#L31)) — weighted pick over the 50-slot array.
-- **`SPL_IsLifeSupressed` / `CRP_SPL_IsNatSuppressed` / `SPL_IsDthSuppressed`** — realm-suppression predicates (implemented). Note `SPL_IsChsSuppressed` is **not** used here (no Chaos-realm suppression spell among the four).
+- **`Is_Life_Suppressed` / `Is_Nature_Suppressed` / `Is_Death_Suppressed`** — realm-suppression predicates (implemented). Note `Is_Chaos_Suppressed` is **not** used here (no Chaos-realm suppression spell among the four).
 - **Globals:** `AI_OVL_SplPriorities[50]`, `_players[].spells_list`, `spell_data_table[]`.
 
 ## Related references

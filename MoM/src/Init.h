@@ -12,10 +12,10 @@ extern "C" {
 
 
 // WZD s014p01
-void Init_Drivers(int input_type, int sound_channels, char * font_file, int midi_driver, int MIDI_IO, int MIDI_IRQ, int MIDI_DMA, int digi_driver, int Digi_IO, int Digi_IRQ, int Digi_DMA);
+void Init_Drivers(int16_t input_type, int16_t sound_channels, char * font_file, int16_t midi_driver, int16_t midi_io, int16_t midi_irq, int16_t midi_dma, int16_t digi_driver, int16_t digi_io, int16_t digi_irq, int16_t digi_dma);
 
 // WZD s014p02
-void UU_Legacy_Startup(int input_type, int midi_driver, int sound_channels, char * font_file);
+void Init_Drivers_No_Video(int16_t input_type, int16_t midi_driver, int16_t sound_channels, char * font_file);
 
 
 

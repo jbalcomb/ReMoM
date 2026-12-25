@@ -33,12 +33,12 @@ The function only acts when the stack is *over* the cap (`troop_count > MAX_STAC
 
 | Site | Context |
 |---|---|
-| [`City_Apply_Production`](../../MoM/src/NEXTTURN.c#L2181) | city finishes building a unit (the NextTurn path this doc tracks). |
-| [NEXTTURN.c:3482](../../MoM/src/NEXTTURN.c#L3482) | overland spell-cast unit summon during end-of-turn. |
-| [HIRE.c:663](../../MoM/src/HIRE.c#L663), [940](../../MoM/src/HIRE.c#L940) | hiring heroes / mercenaries at the fortress. |
-| [Combat.c:20472](../../MoM/src/Combat.c#L20472) | combat-side unit placement / summon. |
-| [OverSpel.c:843](../../MoM/src/OverSpel.c#L843) | overland summon spell. |
-| [Spells130.c:1578](../../MoM/src/Spells130.c#L1578), [Spells132.c:157](../../MoM/src/Spells132.c#L157) / [345](../../MoM/src/Spells132.c#L345) / [535](../../MoM/src/Spells132.c#L535) / [578](../../MoM/src/Spells132.c#L578) | spell-summoned units. |
+| [`City_Apply_Production`](../../MoM/src/NEXTTURN.c#L2179) | city finishes building a unit (the NextTurn path this doc tracks). |
+| [NEXTTURN.c:3478](../../MoM/src/NEXTTURN.c#L3478) | overland spell-cast unit summon during end-of-turn. |
+| [HIRE.c:662](../../MoM/src/HIRE.c#L662), [939](../../MoM/src/HIRE.c#L939) | hiring heroes / mercenaries at the fortress. |
+| [Combat.c:20452](../../MoM/src/Combat.c#L20452) | combat-side unit placement / summon. |
+| [OverSpel.c:839](../../MoM/src/OverSpel.c#L839) | overland summon spell. |
+| [Spells130.c:1578](../../MoM/src/Spells130.c#L1578), [Spells132.c:157](../../MoM/src/Spells132.c#L157) / [345](../../MoM/src/Spells132.c#L345) / [533](../../MoM/src/Spells132.c#L533) / [576](../../MoM/src/Spells132.c#L576) | spell-summoned units. |
 
 Nearly all pass `(_units - 1)` — the slot of the just-created unit.
 

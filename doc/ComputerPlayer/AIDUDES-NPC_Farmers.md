@@ -128,7 +128,7 @@ jnz short loc_D485A                              ; != Built → 2-food branch
 loc_D4805:                                        ; fall through to 3-food
 ```
 
-`ANIMISTS_GUILD = 0x0A = 10` per [MOM_DEF.h:592](../../MoX/src/MOM_DEF.h#L592) — matches the OG asm's `+0Ah` byte offset exactly. See [OG quirks](#og-quirks-preserved-faithful--do-not-fix) for the OGBUG interpretation (the OG author almost certainly meant GRANARY, coded ANIMISTS_GUILD).
+`ANIMISTS_GUILD = 0x0A = 10` per [MOM_DEF.h:589](../../MoX/src/MOM_DEF.h#L589) — matches the OG asm's `+0Ah` byte offset exactly. See [OG quirks](#og-quirks-preserved-faithful--do-not-fix) for the OGBUG interpretation (the OG author almost certainly meant GRANARY, coded ANIMISTS_GUILD).
 
 ### Phase 3 — 3-food branch (Halfling / ANIMISTS_GUILD) ([1906-1913](../../MoM/src/AIDUDES.c#L1906-L1913))
 
@@ -194,7 +194,7 @@ No RNG. No I/O. No `CONTXXX_Map`.
 ## Related references
 
 - `C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\WIZARDS\ovr145\NPC_Farmers.asm` — IDA Pro 5.5 disassembly (the authority).
-- [MOM_DEF.h:583-617](../../MoX/src/MOM_DEF.h#L583-L617) — building index enum. `ANIMISTS_GUILD = 0x0A` (used here per OG bytes), `GRANARY = 0x1D` (what the OG author probably meant).
+- [MOM_DEF.h:580-614](../../MoX/src/MOM_DEF.h#L580-L614) — building index enum. `ANIMISTS_GUILD = 0x0A` (used here per OG bytes), `GRANARY = 0x1D` (what the OG author probably meant).
 - `s_CITY` fields read/written: `owner_idx`, `race`, `bldg_status[]`, `wx`, `wy`, `wp`, `population`, `farmer_count`.
 - `NEUTRAL_PLAYER_IDX`, `rt_Halfling`, `bs_Built` — enum values used in filters.
 - `feedback_gemini_is_not_ground_truth` (memory) — GEMINI translations are not OG-truth; the OG asm is authoritative. This walkthrough's verification step recomputed against the asm rather than trusting the GEMINI-translated C.

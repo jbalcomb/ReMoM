@@ -86,6 +86,15 @@ class Fixtures(unittest.TestCase):
             'if(a == 1) { b = 2; }\nelse if(a == 2) { b = 3; }\nelse { b = 4; }\n',
         )
 
+    def test_chain_with_a_block_if_stays_whole(self):
+        self.unchanged('if(a == 1)\n{\n    x = 1;\n    y = 2;\n}\nelse\n{\n    b = 4;\n}\n')
+
+    def test_chain_with_a_block_else_stays_whole(self):
+        self.unchanged('if(a == 1)\n{\n    b = 2;\n}\nelse\n{\n    x = 1;\n    y = 2;\n}\n')
+
+    def test_chain_with_a_block_middle_branch_stays_whole(self):
+        self.unchanged('if(a == 1)\n{\n    b = 2;\n}\nelse if(a == 2)\n{\n    x = 1;\n    y = 2;\n}\nelse\n{\n    b = 4;\n}\n')
+
     def test_or_condition_on_one_line(self):
         self.check('if((a == 1) || (c == 2))\n{\n    return;\n}\n', 'if((a == 1) || (c == 2)) { return; }\n')
 

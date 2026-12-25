@@ -28,7 +28,7 @@ Called from [`AI_Set_Unit_Orders`](AIMOVE-AI_Set_Unit_Orders.md) Phase 4 dispatc
 
 ## Outputs (the side-channel arrays this function rebuilds)
 
-Per the comment block at [MoX/src/MOM_DAT.c:2685-2706](../../MoX/src/MOM_DAT.c#L2685-L2706):
+Per the comment block at [MoX/src/MOM_DAT.c:2603-2624](../../MoX/src/MOM_DAT.c#L2603-L2624):
 
 | Array | Meaning |
 |---|---|
@@ -304,5 +304,5 @@ Plus [`AI_Stacks_Assign_Target`](AIMOVE-AI_Stacks_Assign_Target.md) (called tran
 - [AIMOVE-AI_Stacks_Roamers_Target_Or_Deploy.md](AIMOVE-AI_Stacks_Roamers_Target_Or_Deploy.md) — primary consumer of Roamer stacks
 - [AIMOVE-AI_Stacks_Assign_Target.md](AIMOVE-AI_Stacks_Assign_Target.md) — transitively consumes unit_list via `_ai_own_stack_unit_count` and `_ai_own_stack_unit_list`
 - [AIMOVE-AI_Build_Target_List.md](AIMOVE-AI_Build_Target_List.md) — separate per-landmass target list (the `_ai_targets_*` arrays), built by slot 8
-- [MoX/src/MOM_DAT.c:2685-2706](../../MoX/src/MOM_DAT.c#L2685-L2706) — `_ai_own_stack_*` field comment block, including the "consume" idiom and the seven writers
+- [MoX/src/MOM_DAT.c:2603-2624](../../MoX/src/MOM_DAT.c#L2603-L2624) — `_ai_own_stack_*` field comment block, including the "consume" idiom and the seven writers
 - [MoM-AI-AIMOVE-Index.md](MoM-AI-AIMOVE-Index.md) — function index

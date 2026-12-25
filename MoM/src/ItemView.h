@@ -26,16 +26,16 @@ extern "C" {
 void Item_View_Popup(int16_t item_idx, int16_t start_x, int16_t start_y);
 
 // WZD o082p02
-void Item_View_Popup_Draw(void);
+void Draw_Item_View_Popup(void);
 
 // WZD o082p03
-void Item_View_Prepare(int16_t item_idx, SAMB_ptr item_bitmap_seg, SAMB_ptr item_icon_pict_seg);
+void Prepare_Item_View(int16_t item_idx, SAMB_ptr item_bitmap_seg, SAMB_ptr item_icon_pict_seg);
 
 // WZD o082p04
-void Item_Pool_View(void);
+void Item_Pool_Popup(void);
 
 // WZD o082p05
-void Item_Pool_View_Draw(void);
+void Draw_Item_Pool_Popup(void);
 
 // WZD o082p06
 void Draw_Item_Icon_With_Enchantment_Outline(int16_t item_idx, SAMB_ptr item_icon_pict_seg);

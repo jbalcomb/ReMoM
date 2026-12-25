@@ -24,10 +24,10 @@ add_library(Platform_Windowless STATIC
     windowless/windowless_PFL.c
     windowless/windowless_KD.c
     windowless/windowless_Timer.c
-    windowless/windowless_EMM.c
     windowless/windowless_Audio.c
     windowless/windowless_State.c
     replay/Replay.c
+    ems/PFL_EMS.c                  # the LIM EMS manager (WIZARDS.EXE seg012), emulated
     metrics/PFL_Perf.c
     viewport/PFL_Viewport.c        # Replay.c writes the scale mode into the replay header (fullscreen PLAN phase 5)
     viewport/PFL_Video_Settings.c
@@ -58,7 +58,6 @@ if(USE_WIN32)
         win32/win_KD.c
         win32/win_MD.c
         win32/win_CLK.c
-        win32/win_EMS.c
         win32/win_Exit.c
         win32/win_Video.c
         win32/win_State.c
@@ -70,7 +69,6 @@ if(USE_WIN32)
 elseif(USE_SDL3)
     set(PLATFORM_BACKEND_DIR sdl3)
     set(PLATFORM_SOURCES
-        sdl3/sdl3_EMM.c
         sdl3/sdl3_Init.c
         sdl3/sdl3_KD.c
         sdl3/sdl3_MD.c
@@ -86,7 +84,6 @@ elseif(USE_SDL3)
 else()
     set(PLATFORM_BACKEND_DIR sdl2)
     set(PLATFORM_SOURCES
-        sdl2/sdl2_EMM.c
         sdl2/sdl2_Init.c
         sdl2/sdl2_KD.c
         sdl2/sdl2_MD.c
@@ -104,6 +101,9 @@ endif()
 # In-engine A/V capture for rendering the scripted demo video.  Backend-agnostic: each backend's
 # Platform_Video_Update() feeds it frames; the SDL backends' PCM streams feed it the audio.
 list(APPEND PLATFORM_SOURCES capture/PFL_Capture.c)
+
+# The LIM EMS manager (WIZARDS.EXE seg012): the int 67h routines, emulated.  Backend-agnostic; also in Platform_Windowless above.
+list(APPEND PLATFORM_SOURCES ems/PFL_EMS.c)
 
 # Platform-Input Layer 1: input responsiveness/smoothness metrics (runtime-gated, off by default).
 # Backend-agnostic; the windowed backend feeds it ticks, cursor polls, and present timing.

@@ -1,124 +1,29 @@
 # Plan — TODO / DEDU / BUG / WIP / STUB marker cleanup
 
-Scan date 2026-11-25, `main` working tree. This covers every tracked `*.c`, `*.h` and `*.cpp`, excluding `ext/`, `out/`, `IDE/` and `frozen/`. Each marker is matched as a whole
-uppercase word, so the `BUG` inside `OGBUG`, `REBUG` and `DEBUG` doesn't count. It still matches `; BUG:`, `BUGBUG` and the `__WIP` / `__STUB` suffixes. The scanner is
-`tools/marker_scan.py` (see [Re-running the scan](#re-running-the-scan)).
+Scope: every `*.c`, `*.h` and `*.cpp` in the working tree, excluding `ext/`, `out/`, `IDE/` and `frozen/`. Each marker is matched as a whole uppercase word, so the `BUG` inside
+`OGBUG`, `REBUG` and `DEBUG` doesn't count; `; BUG:`, `BUGBUG` and the `__WIP` / `__STUB` suffixes do. The scanner is `tools/marker_scan.py` (see
+[Re-running the scan](#re-running-the-scan)).
 
-## What the scan found
+## Status — complete (2026-12-06)
 
-1,428 hits.
+The first scan (2026-11-25) found 1,428 hits: 934 comment markers and 484 `__WIP` / `__STUB` identifiers, with 46 functions still defined with a suffix and 164 open entries in
+[stub_wip_todo.md](../@TODO/stub_wip_todo.md). The scan on 2026-12-06 finds 846 hits, and every one in game code is closed:
 
-| Area | TODO | DEDU | BUG | BUGBUG | WASBUG | WTF | WIP | STUB | Total |
-|---|---|---|---|---|---|---|---|---|---|
-| MoM/src | 361 | 87 | 126 | 86 | 2 | 31 | 4 | 0 | 697 |
-| MoX/src | 164 | 13 | 2 | 5 | 0 | 7 | 0 | 0 | 191 |
-| MoX/tests | 3 | 0 | 0 | 0 | 0 | 15 | 0 | 5 | 23 |
-| STU/src | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 |
-| MoM/tests | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
-| platform/sdl2, platform/sdl3 | 8 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 10 |
-| demo, src | 2 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 5 |
+- no `__WIP` / `__STUB` function definitions; [stub_wip_todo.md](../@TODO/stub_wip_todo.md) has 0 open entries (443 ticked);
+- every `BUG` / `BUGBUG` and drake178 `; BUG:` note in MoM/src and MoX/src is tagged `OGBUG` / `REBUG` or answered by a `CLAUDE` note;
+- every `DEDU` and `WTF` in game code has a `CLAUDE` answer beside it;
+- every `TODO` in game code is answered by a `CLAUDE` note, is a commented-out original with its port (`REBUG`) below, or is marked as an open platform, style or
+  organisation task.
 
-The table counts comment markers only. The other 484 hits are `__WIP` / `__STUB` suffixes inside identifiers:
+Left on purpose (the scan still lists them):
 
-- **46 functions** are still defined with the suffix. Every one is an open entry in [stub_wip_todo.md](../@TODO/stub_wip_todo.md).
-- **About 58 more suffixed names** are still referenced, but no longer exist as functions: they were renamed and the old name lingers in comments, `XREF`s or asm quotes. Examples are `CMB_DrawMap__WIP` (12 references) and `IDK_Npc_Counteroffer__STUB` (5).
+- 9 `__WIP` / `__STUB` names in commented-out originals above `REBUG` replacements, which the REBUG rule keeps: CITYSCAP.c, DIPLOMAC.c (4), REPORT.c, Spellbook.c, Init.c,
+  UnitList.c;
+- 2 asm file paths that contain `__STUB` (DIPLOMAC.c, Spellbook.c);
+- `struct s_WTF` in [FLIC_Draw.h](../../MoX/src/FLIC_Draw.h#L41), a dummy struct for a `#pragma pack` problem;
+- the "(WIP)" text in [CMBTAI.c:1083](../../MoM/src/CMBTAI.c#L1083), which already carries a "not WIP" note.
 
-### By kind (game code, MoM/src and MoX/src)
-
-| Kind | Count | Work |
-|---|---|---|
-| `BUG` / `BUGBUG` notes, no `OGBUG`/`REBUG` within 3 lines | 136 (69 phrased as a question, `¿ ... ?`) | Check against the asm; then tag `OGBUG`, fix as `REBUG`, or add a `CLAUDE` note that it is not a bug |
-| drake178 `; BUG:` notes, untagged | 65 (7 questioned) | Same. [BUGS_AND_QUIRKS](../@CodeReview/Bugs-And-Quirks-Triage.md) is fully ticked (491 of 491), so none of these is waiting on that ledger |
-| `BUG` notes already tagged nearby | 18 | Confirm during the function's cleanup; no separate pass |
-| `DEDU` | 100 | Answer from the asm (cleanup step 8) |
-| `WTF` | 38 | Answer, or turn into `OGBUG` / `REBUG` |
-| `TODO`, free-text note | 254 | Answer, or turn into a marker |
-| `TODO`, help-list setup not ported (`_help_entries`, `HLP_`) | 85 | Port; 9 functions hold 79 of them (see Phase 3) |
-| `TODO`, commented-out call site | 76 | Port the call, or tag `HACK` / `PLATFORM` with the reason |
-| `TODO`, bare (no text) | 37 | Read the line and say what it is for, or remove the marker if nothing is left to do |
-| `TODO`, debug scaffolding (`// TODO  DLOG(...)` and similar) | 35 | **Decision needed** (D1) |
-| `TODO`, VGA/palette, EMS/EMM, sound, untranslated asm | 38 | Port, or tag `PLATFORM` |
-| `WASBUG` | 2 | Read: a fixed bug that left a note behind |
-| `WIP` comments | 4 | Resolve with their function |
-
-## Problems in stub_wip_todo.md itself
-
-It has 164 open entries. Checked against the code:
-
-- **104 are real and open.** That's the 46 suffixed functions plus 57 functions that never had a suffix. One of the 57 is listed twice.
-- **9 were renamed but never ticked.** Each needs a done-done check, then a tick:
-  - [Resource_Breakdown](../../MoM/src/City_ovr55.c#L2508) and [Resource_Breakdown_Draw](../../MoM/src/City_ovr55.c#L2822)
-  - [Vanish_Bitmap](../../MoX/src/FLIC_Draw.c#L4404)
-  - [Process_Direction_Key](../../MoX/src/Input.c#L2781)
-  - [Building_Allows_List](../../MoM/src/ProdScr.c#L714), listed twice: under ProdScr and UnitStat
-  - [Apprentice_Screen](../../MoM/src/Spellbook.c#L2626), [BigBook_Compose](../../MoM/src/Spellbook.c#L2756) and [SmlBook_Compose](../../MoM/src/Spellbook.c#L944)
-- **54 name a function that no longer exists.** Most were renamed to new names, not just suffix-dropped. `git log -S` shows the commit that removed each old name:
-
-| Old name in the todo | Now | Removed by |
-|---|---|---|
-| AI_BU_SelectAction__WIP | [Choose_Target_And_Action](../../MoM/src/CMBTAI.c#L1332) | 2b84e9d4 |
-| AI_CMB_PlayTurn__WIP | [Auto_Cast_Spell_And_Do_Combat_Turn](../../MoM/src/Combat.c#L3816) (WZD o98p04) | 003dee54 |
-| AI_Magic_Strategy__WIP | AI_Evaluate_Magic_Power_Strategy | cd60a653 "done-done AI_Evaluate_Magic_Power_Strategy()" |
-| BU_GetInstaMoveType__WIP | Battle_Unit_Instant_Movement_Mode | afe5296b |
-| BU_MoveConfused__WIP | [Move_Confused](../../MoM/src/Combat.c#L6773) (WZD o103p11) | 003dee54 |
-| CMB_CE_Refresh__WIP | [Update_Combat_Enchantments_Icon_And_Help](../../MoM/src/Combat.c#L3712) (WZD o98p01) | 003dee54 |
-| CMB_ComposeBookBG__WIP, CmbBook_Compose__WIP, CmbBook_Draw__WIP | Combat_Compose_Spellbook_Background, Combat_Spellbook_Compose, Combat_Spellbook_Draw | a2579146 |
-| CONTX_CreateChains__WIP, CONTX_CreateLChains__WIP | Build_Land_Linked_List, Build_Dock_Linked_List | 9104fa80 "done-done Landmass Land/Dock Linked Lists" |
-| EVNT_FindNewMineral__STUB, EVNT_TargetDepletion__STUB, TILE_GenerateOre__STUB, TILE_ReplaceMinerals__STUB, VGA_SlideColors__STUB | New_Mineral_Event, Depletion_Event, Generate_Ore, Replace_Minerals, Rotate_Palette_Colors | f4e8a23d |
-| Generate_Home_City__WIP | Generate_Home_City | 65815ed4 |
-| IDK_Get_Global_Enchant_Index__STUB | Overland_Enchantment_Spell_Index | 963ce29c "done-done AITP_Disjunction()" |
-| RNG_GFX_Random__WIP | Vanish_Bitmap_Dither_Seed | 58a8ee41 |
-| SBK_DrawSpellDecode__STUB | Learn_Spell_Animation_Decode_Draw | f1787ccd |
-| TILE_AI_FindEmptyLnd__WIP | folded into AI_Stacks_Do_Settle (check) | a33953c5 "done-done AI_Stacks_Do_Settle()" |
-| WIZ_GetLastRangedStr__WIP | Total_Ranged_Attack_Strength | 5839f177 |
-| WIZ_Get_Astr_ArmyStr/Power/Resrch__STUB, WIZ_Get_Nation_Size__STUB | Astrologer_Strength, Astrologer_Power, Astrologer_Research, Empire_Population_Points | d0a14448 |
-| sdl2_Play_Background_Music__WIP | Play_Background_Music | dd5635fe |
-| NEWG_FinalizeTables__WIP | [Init_Runtime](../../MoM/src/INITGAME.c#L190) (MGC o56p2) | 5038f979 |
-
-  Rows marked "check" are inferred from the commit and still need confirming. The rest have no definition anywhere, under either name:
-
-  - AI_MoveBattleUnits__WIP, RdBd_UNIT_MoveStack and TILE_NextFreeLand. The candidates from their commits are, in order, Auto_Do_Combat_Turn, AI_MoveUnits and Adjacent_Free_Square; none is confirmed.
-  - CTY_CheckSpellWard__STUB, RP_CTY_CheckSpellWard__STUB, IDK_Npc_Counteroffer__STUB, IDK_Npc_Target_Player__STUB, STK_CaptureCity__WIP and AI_Research_Picker__STUB. Each is referenced only in comments: the stub was never written.
-  - 16 Draw entries (`UU_LBX_IMG_*`, `VGA_WndDraw*`, `VGA_*EmsImg*`, `EMM_MapNextIMGPages*`, `Add_Picture_To_Bitmap_EMM`). These are unused or EMS-only drawing routines that exist only as comment headers.
-
-## Plan
-
-**Phase 0 — make the scan repeatable.** Move the scratchpad scripts into one `tools/marker_scan.py`. It writes the hit list, the per-function counts and the todo cross-check as
-`.tsv` files, so every later phase can measure progress and nothing depends on this document's numbers staying true. Add a short `doc/@Devel/` page next to
-[Standard-Cleanup.md](../@Devel/Standard-Cleanup.md) that says how to run it.
-
-**Phase 1 — fix the bookkeeping (no code changes).** Correct [stub_wip_todo.md](../@TODO/stub_wip_todo.md):
-- rename the 54 entries above to their current names;
-- move the never-written stubs to a "not reconstructed" section;
-- remove the duplicate `Building_Allows_List`;
-- re-check that every open entry maps to exactly one definition.
-
-The 9 renamed-but-unticked functions, and the renamed ones whose done-done was never recorded, join the cleanup list (List B) rather than being ticked blind.
-
-**Phase 2 — standard cleanup, one function at a time.** Work through the [ToDo list](#todo-list-standard-cleanup) below, using every step in
-[Standard-Cleanup.md](../@Devel/Standard-Cleanup.md). That step list already handles each function's own `TODO` / `DEDU` / `BUG` / `WTF` markers (step 8), its OGBUG kinds (step 9),
-the rename and the tick (step 2), and the build (step 11). Order:
-1. **List A, the 46 suffixed functions.** Do one module at a time, so each rename touches one header: the SOUND.c group, then DIPLOMAC.c, CITYSCAP.c, REPORT.c, NEXTTURN.c, SPLMASTR.c and the rest.
-2. **List B, the renamed-but-unticked functions.**
-3. **List C, the open functions with no suffix.**
-4. **List D, the hotspots.**
-
-**Phase 3 — help-list porting.** 79 of the 85 help-list `TODO`s are in 9 screen functions:
-- [Production_Screen_Draw_](../../MoM/src/ProdScr.c#L573) has 28;
-- Main_Screen_Draw_Unit_Action_Buttons, Enemy_City_Screen_Draw, Unit_List_Window_Draw, CityList_Screen, ArmyList_Screen_Draw, Production_Screen_Add_Fields, Outpost_Screen_Draw and UV_Set_Specials_Help_Fields have the rest.
-
-Each is a run of asm `mov [_help_entries+N], X` lines. Port them screen by screen, during that function's cleanup (they are all in List D), and check the help in game with an Automation Driver `rclick` scenario.
-
-**Phase 4 — the leftovers no function cleanup reaches.**
-- Markers at file scope: 35 in [SCastScr.c](../../MoM/src/SCastScr.c), plus MOM_DAT.c/.h, MOX_DEF.h and Fonts.c.
-- The stale suffixed names in comments, after decision D2.
-- The non-game areas: `STU/src`, `platform/`, `MoX/tests` (15 `WTF` in `test_Util.cpp`), `MoM/tests`, `demo`, `src`. These are not original game code, so the hard rule doesn't cover them: each marker is answered and removed, or turned into an issue.
-
-**Done when:** `tools/marker_scan.py` reports:
-- no `__WIP` / `__STUB` definitions;
-- no untagged `BUG` / `BUGBUG` in MoM/src or MoX/src;
-- no `DEDU` / `WTF` left in game code without a `CLAUDE` answer beside it;
-- every `TODO` left in game code is a tagged `HACK` / `PLATFORM` stand-in with its reason.
+The non-game areas (`STU/src`, `MoX/tests`, `MoM/tests`, `demo`, `src`) were not part of the done criteria; their markers are counted under "tests" and "non-game".
 
 ## Progress
 
@@ -144,203 +49,187 @@ Each is a run of asm `mov [_help_entries+N], X` lines. Port them screen by scree
   Three of the Draw entries were written too: Draw_Bitmap_Rotated, Draw_Bitmap_Animation_Block and Get_Rotated_Pixels. Only 12 Draw routines are truly unwritten, and they
   were never part of D3: seven `UU_` routines the original doesn't use, and five EMS draw/map paths.
 
+- **List C, done 2026-12-02:** all 57 functions. Reconstruction errors fixed (`REBUG`), with the commented-out originals kept:
+  - AI_Landmass_Values_And_Strengths: the city values were assigned, not summed; the enemy stack value was divided signed, not unsigned.
+  - AITP_EarthToMud: the own-unit block is a second `if`, not an `else`.
+  - Combat_Next_Turn: the `winner` local restored. Battle_Unit_Curse_Effects: each test returns at once (no `effect` local).
+  - Update_Scouted_And_Contacted: `curr_wp` is set once before the plane loop and passed to Clear_Square_Scouted_Flags.
+  - Create_Unit: the fortress guard was inverted (a wizard could empty his fortress city by building Settlers), and the Chaos Channels global is DOOM_MASTERY, not CHAOS_SURGE.
+  - AI_Execute_Orders: the empty `us_Purify` case. Build_Spellbook: the research-income bonus is a 32-bit multiply. Gray_Scale_Bitmap: the pixel count is unsigned.
+  - UU_LBX_IMG_GetIntensity, a `// TODO` stub, reconstructed as Get_Picture_Color_Intensities.
+  - The 12 Combat AI functions reviewed in August (Combat-Spell_Cast_AI_*.md) kept that review; five were spot-checked again and matched. Spell_Casting_Screen and Build_Connectivity_Graph were cleaned up but not re-traced line by line.
+
+- **List D, done 2026-12-02**; City_Screen, Newgame_Screen_0 and Cast_Attack_Spell_On_Enemy_Unit done 2026-12-03.
+  Reconstruction errors fixed (`REBUG`), with the commented-out originals kept; the ones that change what the game does:
+  - USW_Build_Effect_List: Legendary and the five super-ability bonuses (Constitution, Might, Arcane Power, Prayermaster, Agility) had the wrong formula; Sage / Super Sage printed " +N"
+    twice; the hero caster tested the wrong Level; Forester and Mountaineer were swapped; the scouting rank was never printed; Attribs_2 came from the unit type, not the battle unit;
+    the special ranged attacks took their help from the wrong table.
+  - Set_Square_Explored_Flags_Fix: the row clamp was WORLD_HEIGHT (one row past the plane), not WORLD_YMAX; Match_Array[32].Mark_Adj was 14, not 15.
+  - Magic_Screen_Draw: the three staff-overflow lines were `=`, not `+=`.
+  - Unit_Action_Special_Meld: the Spirit / node tests ran inside the troop loop, and any melder counted as a Guardian Spirit.
+  - Player_Fame: the Legendary / Super Legendary fame was never ported.
+  - Combat_Spellbook_Compose: the mana / multiplier quotient is 32-bit with only the low word kept.
+  - ArmyList_Screen_Draw: summoned units print their realm name ("Arcane" .. "Death"), and the race test is < 15.
+  - Help entries ported: Outpost_Screen_Draw, Main_Screen_Draw_Unit_Action_Buttons, Enemy_City_Screen_Draw, Unit_List_Window_Draw, CityList_Screen, ArmyList_Screen_Draw;
+    Draw_Fields' field-box and help-box outlines (debug overlays).
+  - Structure only: Production_Screen_Draw_, Cast_Change_Terrain, Square_Food2_NewGame, Summon_Animation_Load, CityList_Screen, the Arrow / Bullet and stasis tests.
+  The scan learned three things: a CLAUDE note within three lines answers a BUG / DEDU / WTF (one line for a TODO), a commented-out `// TODO` original counts as ported when a REBUG
+  below it names the same identifier, and a `// ... TODO` run headed by a CLAUDE note is answered.
+  Draw_Fields' switch body and the long screen functions were checked around their markers, not re-traced line by line.
+
+- **After List D, 2026-12-03:** work outside the four lists.
+  - Reconstructed from the asm: Path (s23p04); the s26/s27 page-flip transitions in [Video.c](../../MoX/src/Video.c) (Slow_Dissolve, Interleave, Cross_Slide, Split_Out, Push_Left /
+    Right, Slices, Squares, Copy_Off_Page_Square_Outline, Copy_Planar_Screen_To_Draw_Page, Copy_Back_To_Off_Shifted); the picture effects in [FLIC_Draw.c](../../MoX/src/FLIC_Draw.c)
+    (Shift_Color_Rect, Replace_Color_Rect, Clear_Picture_Outside_Rect, the three Gray_Scale_Picture variants, Draw_Box_On_Picture); the EMS draw paths (Clipped_Draw_EMM,
+    Clipped_Remap_Draw_Frame_EMM, Add_Picture_To_Bitmap_EMM and their Map_Next_Pages variants, Picture_EMM_Handle) on the EMS emulation; Mouse_Usable, Restore_Mouse_Back_Page,
+    Clear_Bit_Field_Near, Square_Terrain_Cost; the SPATH group in [MAPGEN.c](../../MoM/src/MAPGEN.c) (Find_Path_By_Segments, Find_Shortest_Path_15x15, Find_Segment_Route,
+    Segment_Border_Squares), whose shortest-path arrays now share one block laid out like the OG dseg so the original out-of-bounds reads stay inside it; AI_Fortress_Defense_Square.
+  - `REBUG`s: Clipped_Draw now calls Clipped_Remap_Draw_Frame and the EMS path; Draw_Picture_To_Bitmap's EMS branch; Copy_Back_To_Off_Shifted_Clear_Edges' Fill calls; Legacy_Startup's
+    DBG_Open_ERROR_LOG; City_Building_Can_Be_Sold; Combat_City_Capture; Vanish_Bitmap_Dither_Seed's dead store.
+  - Renamed to ReMoM style (old drake178 / IDA names out of code, headers and docs): the Input / Fields / Graphics / Fonts / Terrain / Lair / AISPELL / DIPLOMAC / CITYCALC groups, among them
+    Print_*_To_Bitmap_Far, Is_*_Suppressed, Load_Diplomacy_Pictures and Units_On_Same_Square.
+  - The 10 DOS.c / EXIT.c functions that cannot be reconstructed for a modern OS got a note saying so.
+  - GEMINI attempts replaced or deleted (an AI attempt is not a `REBUG`): Next_Idle_Stack, AI_Stack_Set_Destination, AI_Stack_Can_Mobilize, NPC_Get_Off_My_Lawn, the AISPELL and Random
+    copies, the Combat.c union sketch, Screen_Flic_Capture's file names; the angle.c tables were checked and their tags removed.
+- **Map-gen lair check, 2026-12-04:** Generate_Lairs, Generate_Home_Cities and the population gate re-checked against the asm, and the OG Stage-0 world matched byte for byte.
+  Generate_Towers' `tries` is seeded with OG's leftover 13173 in every build again (`HACK`); see [MAPGEN-Generate_Home_Cities.md](../NewGame/MAPGEN-Generate_Home_Cities.md#measured-placement-behaviour).
+- **Scan, 2026-12-04:** no `__WIP` / `__STUB` definitions and no open stub_wip_todo.md entries. 458 markers in game code are still open: 150 free-text `TODO`, 84 `DEDU`, 96 untagged
+  `BUG` notes (30 plain, 28 questioned, 37 drake178 `; BUG`, 1 `WASBUG`), 37 commented-out calls, 30 `WTF`, 26 bare `TODO`, 30 VGA / EMS / sound / untranslated-asm `TODO`s and 3 help-list
+  `TODO`s. Next: one standard-cleanup pass per file, busiest first — Fields.c (24), MainScr_Maps.c (22), MainScr.c (18), then Combat.c, SCastScr.c and Fonts.c (16 each).
+- **Fields.c, done 2026-12-04:** 0 open. `REBUG`s: Draw_Field's grid case now clamps the grid square to the last column / row and to 0, as the asm does; Draw_Fields draws an
+  ft_Button with its own inline copy of the up-state draw instead of calling Draw_Field, and has no ft_Grid case (its jump table ends at 11). The other markers were answered against
+  the asm. Follow-up, same day: Draw_Fields' and Draw_Field's cases for ft_RadioButton, ft_LockedButton and ft_MultiButton were empty and are now reconstructed
+  (`REBUG`; only NIU code creates those field types, so no test runs them). Also `REBUG`s: Draw_Fields skips the field box for a field drawn pressed, ft_Input and
+  ft_ContinuousStringInput fill from x1 - 1, ft_Scroll clamps with two separate tests, the cursor search stops at max_characters - 1, the shadow choice is a switch; in both
+  functions ft_StringList's Gradient_Fill top is y1 - half_vertical_spacing + 1 and its text prints at y1 + 1.
+- **MainScr_Maps.c, done 2026-12-04:** 0 open. `REBUG`s: Draw_Map_Terrain's debug square info (CONTXXX_Map, two Set_Font_Style and two Print_Integer calls) was commented
+  out and is back; Draw_Map_Minerals reads the explored flag through the asm's square_explored_ptr row pointer; Create_Reduced_Map_Picture (reviewed in full) sets
+  terrain_type_idx_base with an if/else, computes y before x, and reads a city's explored flag through explore_data_ptr; the unused COL_City_Banner_7x5 copy (wrong last
+  two rows) is commented out. Draw_Map_Lairs' type switch is marked `HACK`: the asm indexes the seven IMG_OVL_EZ_* words as one array. The other markers were answered
+  against the asm: outposts are cities with population 0, drawn as frame 0; the City Screen's wide Set_Window is covered by the background drawn right after.
+  Follow-up: o67p03 (a do-nothing function, OGBUG dead code) reconstructed as Copy_Argument_To_Local; every `// AKA` old-name line removed here and in Fields.c / .h.
+- **MainScr.c, done 2026-12-04:** 0 open. Missing functions reconstructed (`REBUG`): o62p07 (o062p07_empty_function, called again from Select_Unit_Stack),
+  o97p02 (Other_Player_City_At_Square) and o97p07 (Spell_Ward_Message, the "A ... Ward prevents your troops from entering the city." warning, called again from
+  Move_Units). Other `REBUG`s: Draw_Unit_Picture is a switch on flag and draws no background for an unowned unit; Draw_Unit_StatFig has both flag branches and marks
+  us_Unknown_7 with "C" like us_Casting; Print_Moves_String prints only for flag 0 or 1. New constants: MOVEMENT_MODE_FLAG_COUNT, UNIT_WINDOW_COLUMNS / CELL_WIDTH /
+  CELL_HEIGHT. AKA lines removed. o64p01 reconstructed as Reallocate_Reduced_Map (same body as o64p02); the 81 ReMoM call sites outside Main_Screen, Main_Screen_Reset and Next_Idle_Stack (the only j_Allocate_Reduced_Map__2 callers) re-pointed to it as REBUGs, across 20 files; collapse tool run on the 14 of them that needed it.
+- **Combat.c, done 2026-12-04:** 0 open (16 answered). Notes only, no code changes: _human_handle_immobile is the 'all units are immobilized' hold; the Next_Battle_Unit
+  loop runs once (OGBUG redundant); 99 in the action map is a city-wall square; the can-cast test is inline three times in the asm; 30 = sizeof(s_COMBAT_ENCHANTMENTS);
+  the -5 per damage type marks a shot that can't be made (why -5 and not 0 stays open); Spec_Att_Attrib comes from Load_Battle_Unit()'s memcpy; the AI passes 0, 0
+  to Battle_Unit_Attack(); the nature-node line in Build_Battlefield is OGBUG redundant. No AKA lines; every o090-o124 function has a definition.
+- **SCastScr.c, done 2026-12-04:** 0 open. o70p07 (UU_IDK_Entirely_On_Map, a commented-out sketch) reconstructed as Move_Map_Square_Off_Window_Edge (`REBUG`;
+  OGBUG unused: no asm caller). 12 `// drake178:` old-name lines removed. All 15 ovr070 functions defined.
+- **Fonts.c, done 2026-12-04:** 0 open. `REBUG`s: Set_Palette_Changes / Clear_Palette_Changes include end_color (asm `jle`); Load_Palette's copy flags each changed
+  color like the asm; Create_Remap_Palette_ stores only for flagged colors; UU_DAC_Save_Seg restored as saved_palette and allocated in Load_Font_File. Missing functions
+  reconstructed (all OGBUG dead code, no asm caller; MoO2 names where palette.c / fonts.c has one): s17p10 Set_Font_Highlight_Colors, s20p07-s20p10 Clear_Palette_Colors / Save_Palette / Restore_Palette /
+  Set_Palette_Colors, s20p14 Set_Palette_Gradient. PALETTE_COLOR_COUNT / PALETTE_FLAGS_OFFSET added for Apply_Palette. 86 AKA / drake178 alias lines removed.
+- **Missing seg019 function (for paragrph.c's pass):** s19p14 VGA_TextDraw_Init (called from Load_Font_File; the call is still commented out there).
+- **UnitStat.c, done 2026-12-04:** 0 open (16 answered). drake178's three Thing_View_Draw BUGs checked: the movement icon one is real (OGBUG added in Moves_Type_Icon:
+  MV_CAVALRY / MV_SAILING tested before MV_FLYING), the Allows one points at Building_Allows_List's terrain branch, the item one is item index 0 (existing OGBUG).
+  Thing_View_Draw's CalledFromFlag renamed view_type and View_Type renamed thing_type; Gold_* / Grey_* documented; 7 drake178 alias lines removed. All ovr072 functions defined.
+- **AIMOVE.c, done 2026-12-05:** 0 open (25 answered or tagged). 26 ovr162 functions with no reconstruction (24 bare `// drake178: sub_` tags, 2 empty stubs) rebuilt from the asm
+  (`REBUG`; all OGBUG dead code, no asm caller): the AI_Stack_Set_* order family (o162p01-p11, p13-p18), Nearest_Human_Unit_Distance, Nearest_Landmass_Square,
+  Nearest_Unclaimed_Landmass_Square, Square_Defender_Strength, Landmass_Has_Enemy_Stack, AI_Meld_Target_City, City_Landmass_Has_Free_Node, Adjacent_Unclaimed_Land_Square,
+  AI_Stack_Unit_Count, Units_Around_Square. dseg:8FB4 (16 bytes, read only by o162p24 / p29) declared as _ai_landmass_bit_field. New OGBUGs: settler-fallback 3x3 scan has no
+  range check; o162p07's second pass, p15's stack loop bounded by _units, p24's moving bit-field pointer, p25's unit type passed as a unit index, p27's returned city, p29's clobbered wp.
+  Purify DEDU answered: dst_wx = 20 is a progress head start (Next_Turn_Process_Purify), not a timer.
+- **MAPGEN.c, done 2026-12-05:** 0 open (18 answered or tagged). `REBUG`s: Generate_Climate_Terrain_Types read the direction table at dseg:3350 (dir_chg_start_tbl_*),
+  Make_Aura and Generate_River the one at dseg:3334 (dir_chg_step_tbl_*), checked against the asm's `[bx+3350h]` / `[bx+3334h]` reads; ReMoM's third pair dir_chg_tbl_*
+  has no asm counterpart and is commented out (values identical, no behaviour change). Get_Useable_City_Area_NewGame wraps at `>= WORLD_WIDTH` (asm `cmp dx, 3Ch / jl`).
+  Every ovr051 / ovr054 / ovr055 function is defined; 14 drake178 alias lines removed. The DeMoM_WorldGen_Golden test is disabled, so the wrap fix is not covered by a golden.
+- **Lair.c, done 2026-12-05:** 0 open (14 answered or tagged). Lair_Clear's missing `// WZD o83p02` tag restored (a drake178 line stood in its place). Lair_Confirm's
+  Label_Ctrl_Index / Box_Height renamed message_box_field / message_box_height, its UU_ parameters lose the prefix (OGBUG unused note), Do_Lair_Confirm's UU_temp_string
+  is temp_string (OGBUG dead store). drake178's "exactly 1 gold or mana" BUG confirmed (already OGBUG). 9 register annotations, 3 alias lines removed.
+- **DIPLOMAC.c, done 2026-12-05:** 0 open comment markers (the `__WIP` / `__STUB` identifier hits in comments are left for the identifier pass). o84p18 (5 bytes, empty)
+  reconstructed as o084p18_empty_function; s88p04_empty_function renamed o088p04_empty_function; Army_Strength_Random_Difference / Population_Random_Difference lose `__NIU`.
+  New OGBUGs: m_exchange_spell_values[] is one byte per spell value (research costs truncated); Diplomacy_Greeting's empty `>= DIPL_War` test; Find_Worst_Modifier's
+  `== 3` branch can never run (word_3B6E4 has no writer) and would return 0, not -1000. Declare_War's suspected parameter-passing bug checked against the asm: none.
+  31 register annotations, 6 alias lines removed. SimTex-Name-Change-List.md still lists s88p04_empty_function (generated table, not edited).
+- **Outpost.c, done 2026-12-05:** 0 open comment markers. REBUG in Create_Outpost: the second set of stores and the calls after it (asm 66DA7..66E37) belong inside the
+  Init_Outpost() success branch; ReMoM ran them on failure too, writing `_CITIES[0]` and returning ST_TRUE. The repeated stores are tagged `OGBUG: redundant`.
+  drake178's "fails to draw the altered backgrounds" is half true: Outpost_Cityscape_Draw() draws all four, but the Gaia's Blessing / Flying Fortress pictures are 1x1
+  placeholders (already OGBUG in CITYSCAP.c). 11 register annotations, 2 alias lines removed.
+- **NewGame.c / NewGame.h, done 2026-12-05:** 0 open comment markers. The `m_right_column_rows` WTF answer moved to the `*/  /* CLAUDE */  /* ... */` form.
+  Stale doc-comment notes fixed: Newgame_Screen_4 no longer handles the special-ability toggle twice; `wsa_ptr` is now `retorts_ptr` on `_players[HUMAN_PLAYER_IDX]`;
+  Newgame_Screen_5_Draw's "still WIP" note is gone (its locals were renamed). 13 old-name `__WIP` lines (3 .c, 10 .h), 1 AKA, 7 alias lines, 28 register annotations
+  removed. marker_scan.py no longer counts `non-WIP` as a WIP marker.
+- **CITYCALC.c / CITYCALC.h, done 2026-12-05:** 0 open comment markers. Two REBUGs in Unit_Mana_Upkeep(): the Torin test was `(type & 0x22) == 0` (it charged
+  mana upkeep to almost every unit), the asm is `type == ut_Chosen`; and the enchantment-bit shift sat inside `if(bit set)`, the asm shifts on every pass (so
+  enchantments after a clear bit were never charged). These change AI behaviour: DeMoM_AI_Dead_Units' six seed-12345 characterization values were re-baselined (the
+  probe_a.dead[3] checks are unchanged). drake178's Kill_Unit (Hero_Slot never cleared) and Generate_Mercenaries (gold test before charismatic) BUGs confirmed and
+  tagged OGBUG. 19 register annotations, 38 alias lines removed.
+- **Input.c (+ Mouse.c, Input.h), done 2026-12-05:** 0 open comment markers in Input.c / Input.h. The click recorder rebuilt from the asm (`REBUG`, all OGBUG dead code,
+  no asm caller): s35p41-p48 in Mouse.c (Clear_Click_Buffer, Rewind_Click_Playback, Activate_Click_Buffer, End_Click_Buffer, Find_Click_Buffer_End, Click_Buffer_Active,
+  Record_Click, Play_Click) and s36p02-p07 in Input.c (Start_Click_Recording, Start_Click_Playback, Stop_Click_Buffer, Allocate_Click_Buffer, Load_Click_File,
+  Save_Click_File); no MoO2 counterparts, so descriptive names. dseg:8240-8248 / 8292 / 8294 declared in Fields.c. New OGBUG: End_Click_Buffer writes its end marker at
+  half the record offset. REBUGs: Draw_Input_Box_Popup's I-beam colours are copied to and read from `ibeam_color_array[1]` (asm +1), Init_Mouse_Keyboard's
+  `_global_esc = ST_FALSE` has no asm counterpart. s_HELP_FIELD renamed s_HELP_ENTRY (the asm's name; 80 refs, 5 files + Rasm-Accessor-Macros.md). Mouse.c: WTF and
+  `_mouse_list_arrow` TODO answered, 12 alias lines removed. Mouse.c / Mouse.h: 0 open. Fields.h (4 open) not done yet.
+- **UnitView.c / NEXTTURN.c, done 2026-12-05:** 0 open comment markers. REBUG in Kill_Unit() (CITYCALC.c): a hero killed normally gets `Level = -(Level + 1)` in its
+  s_HERO record (asm: inc ax / neg ax), marking it dead with its level kept; ReMoM stored the plain level, the dismissed-hero value, so dead heroes looked hireable.
+  This answers NEXTTURN's two hero-level DEDUs (negative = dead, -20 = taken or gone). New OGBUGs: the Endurance and Merging item texts name spells that do not exist;
+  Determine_Offer tests gold before the charismatic half price. Checked faithful: scout_rank indexed by Sight; `unit_type > ut_Trireme` in AI_Kill_Lame_Units (harmless).
+  Header BUGs pointed at their body OGBUGs (invisibility, building messages, UNIT_GetDependants). 67 register annotations, 38 alias lines removed, 26 `/* CLAUDE: ` fixed.
+  DeMoM: 47/47 (one run had DeMoM_L61_Compare fail; it passed alone and in a full rerun on the same binary).
+- **REPORT.c / ItemScrn.c, done 2026-12-05:** 0 open comment markers. drake178's "element size should be 14" (MSG_CityLost_Names) is wrong: 20-byte names, written and read
+  at 20 (asm imul 20), 14 of them fit. ItemScrn: Move_Item's two can_equip paths differ (occupied slot also matches the held item's type); the slot test before
+  Check_Wont_Drown is needed (placing vs swapping); the window field is a click sink by design (first-added field wins in Scan_Field()). The item-slot magic numbers
+  in Item_Window_Picture_Coords stay an open style task. 21 register annotations, 1 alias line removed, 6 `/* CLAUDE: ` fixed.
+- **MOM_DAT.c / MOM_DAT.h / MOX_DEF.h, done 2026-12-05:** 0 open comment markers. Answered: scratch_bitmap_seg is only ever a bitmap; `_unit` is the active unit;
+  som_research_cost is per wizard and changes (-3000 for 11 books in a realm, minus half of each spell gained); the _ai_targets_* arrays are separate in the dseg;
+  the AI-target WTF quoted an old test (the live one in AIMOVE.c gives us_Move only to free-roaming stacks). `sold_building` renamed `just_sold_building` (the TODO's
+  own name; 14 refs, plus the gd_city_fields.h dump name, tests/golden_worldgen_seed12345.txt and STU-Debug-GameData.md; assets/SAVE9.txt left as a sample).
+  Organisation / platform TODOs (MSG module, VGAFILEH, file_animation_header, spells_list shape) noted as open tasks. 108 alias lines removed.
+- **HIRE.c / Terrain.c, done 2026-12-05:** 0 open comment markers. REBUG in Hire_Merc_Popup: the asm's Near_Allocate_Undo() after Release_Block() was a TODO; ported,
+  with drake178's "undoes an allocation it never marks" and the stray _screen_seg argument tagged OGBUG. The prisoner-eviction BUG is only partly right (any hero not
+  summoned lands on the fortress square). Square_Is_Sailable's "only checks tt_AnimOcean" was stale: sailable ranges listed. Still open, noted: what
+  Square_Terrain_Cost's values measure (dead code) and terrain special 0x20 (unused in ReMoM). 17 register annotations, 24 alias lines removed.
+- **LOADER.c / LoadScr.c / FLIC_Draw.c, done 2026-12-05:** 0 open comment markers. REBUG in Units_Upkeeps: the loop ran to NUM_UNIT_TYPES and rewrote the
+  mana upkeep of 30 summoned types (e.g. type 164 from 30 to 18); the asm stops at spell 201's unit_type (154) and truncates (`cwd / idiv`). REBUG in
+  Patch_Units_Upkeep_And_Sound: `((cost - 1) / 50) + 1` as in the asm (`dec ax / idiv / inc al`). OGBUG: the 485-paragraph spell_data_table block is lost to
+  Load_SPELLDAT(). Load_Screen's quit path calls s001p16_empty_function (REBUG, was a TODO naming s01p15); IsPassableTower() is passed a third argument (OGBUG).
+  Clear_Bitmap_Region REBUGs: `x2 >= 0` / `y2 >= 0`, and a region off the picture clears the whole picture (Clear_Memory_Far). Remap_Draw_Picture_ASM remaps
+  from 232, not 233 (REBUG). 21 alias lines and 38 register annotations removed.
+- **City_ovr55.c / CITYSCAP.c / Spells129.c / MainMenu.c / Init.c / LBX_Load.c, done 2026-12-05:** 0 open comment markers. REBUGs: LBX_Load_Library_Data's
+  record-size and record-count checks call Error_Handler() as in the asm (they were empty TODOs); MainMenu's dseg:206C frame counter (main_menu_frame_count) is
+  zeroed and counted as in the asm. OGBUGs: the outpost cityscape's four enchantment masks (CITYSCAP.LBX 86, 87, 88, 90) are 1x1 placeholders; Outpost_Cityscape's
+  seed save/restore is redundant. Not bugs: Cast_Chaos_Channels' pick loop, City_Building_Can_Be_Sold's boolean, the population row's 9-wide fields (faithful).
+  Answered: negative bldg_type_idx = "can no longer produce"; the `- 3` in Cityscape_Add_Bldg_To_Fields_Array is the three rectangles per building.
+- **AdvsrScr.c / ArmyList.c / ItemMake.c / Spells133.c / UNITSTK.c / UnitMove.c / WZD_o059.c, done 2026-12-05:** 0 open comment markers. REBUGs (calls left as
+  TODOs): TaxCollector_Window's Set_TaxCollector_Window_Help_List() and All_City_Calculations(); ArmyList_Screen's o062p01_empty_function() and its two
+  dseg:C0CE / C0D0 stores (declared, OGBUG unused). OGBUGs: Wall_Rise marks the four centre wall sections; Build_RoadBuilder_Stack ignores Non-Corporeal;
+  Init_MovePathMap fills 10080 bytes for a 2400-byte map (in bounds). Faithful: Status_Screen's auto function (stub076:62), the vortex step test (sum of
+  abs), Next_Unit_Nearest_Available reselecting a waiting unit. Check_Stack_Plane_Shift's TODOs were in the old, commented-out copy; the live code has the calls.
+- **AIDUDES.c / ALLOC.c / CMBTAI.c / MagicScr.c / Roads.c / Settings.c / Spells128.c / WZD_o143.c / LOADSAVE.c / MOX_BASE.h / Timer.c, done 2026-12-05:** notes
+  only, no code change. OGBUGs: the cancel-enchantment prompt ends in "." (WIZARDS.EXE bytes); the alchemy popup labels mana "PP"; Draw_Road_Building_Window's first
+  font colours are never used. Answered: Do_Auto_Unit_Turn makes both moves after a stomp; the 1600-word land lists; the 26 / 14 / 14 name lengths; Roads' cur_x 29
+  is the square before the seam. drake178's volcano BUGs are Generate_Ore's existing OGBUG.
+- **AIBUILD.c / AIDATA.c / CMBMAGIC.c / CONQUEST.c / CityList.c / CityScr.c / EVENTS.c / Explore.c / INITGAME.c / INTRO.c / ItemView.c / LVLMAKE.c / ProdScr.c /
+  SBookScr.c / SPLMASTR.c / Spellbook.c / Spells130.c / Spells131.c / Spells137.c / Surveyor.c / UnitList.c / UNITTYPE.h, done 2026-12-05:** REBUGs: Cast_Transmute
+  had a spell_animations test the asm does not have and animated the wrong spell (asm: spl_Transmute); LVLMAKE's Stop_All_Sounds() call was left as a TODO. OGBUGs:
+  the AI fortress plane test (AIDATA), Evil Omens (SPLMASTR), the redundant SBookScr work, ItemView's duplicate. The rest are notes answering or closing the markers.
+  Standard cleanup also run on SETTLE.c and Spells130.c. Follow-up: REBUG in Hero_LevelUp_Popup (LVLMAKE.c), the `_help_entries[itr].help_idx` store was a TODO.
+- **MoX: GENDRAW.c / Allocate.c / EXIT.c / GFILE.c / Graphics.c / Help.c / Keyboard.c / MOM_DEF.h / MOX_BITS.h / MOX_SET.h / MOX_TYPE.h / Util.c / Video.c /
+  Video2.c / angle.c, done 2026-12-05:** REBUG in Selection_Box: the up / down arrow buttons of a multi-page list were never ported (only the asm was there as
+  comments), so a long list could not scroll. drake178's BUG on them confirmed as an OGBUG: their pictures sit in `_screen_seg`, which Restore_ScreenSeg()
+  overwrites before the return, while the fields live on until the caller's Clear_Fields(). angle.c: MoM's Get_Base_Angle compares with 603 (`cmp bx, 603`). The
+  rest are notes (open platform / style tasks, Copy_On_To_Off_NM is the no-mouse half of the YM / NM pair).
+- **paragrph.c / Fields.h / identifier pass, done 2026-12-06:** s19p14 reconstructed as Allocate_Paragraph_Lines() (`REBUG`): it sets `paragraph_lines_allocated`
+  (dseg:7840, OGBUG dead store, written once and never read) and allocates the four `paragraph_line_*` tables, 8 paragraphs each; ReMoM had them as static
+  `int16_t[64]`, the asm keeps far pointers. Load_Font_File's call to it ported. Fields.h: the inline drake178 aliases on `e_Field_Type` removed; `fill_color` stays a
+  word (asm stores it whole); `auto_function_delay` stays public (Input.c reads it). Stale `__WIP` / `__STUB` names renamed in asm quotes, XREFs and the
+  commented-out DIPLOMAC.h prototypes (o85p10 is Declare_Peace, o86p03 Diplomacy_Proposal_Response); "was X" old-name lines dropped. Four map tests renamed after the
+  function they test: test_Init_Landmasses, test_Translate_Heightmap_To_Base_Terrain_Types, test_Extend_Islands, test_Build_Landmass. tools/marker_scan.py now
+  reads untracked files and skips deleted ones. Left on purpose: commented-out originals above REBUGs, two asm file paths, `struct s_WTF`, CMBTAI's "(WIP)" comment.
+
 ## Decisions (2026-11-26)
 
-- **D1 — debug scaffolding: done by the user.** The extra `// TODO  DLOG(...)` lines are gone; 11 are left, in Do_Plane_Button__WIP, Outline_Bitmap_Pixels_No_Glass,
-  Init_Video_Drivers and Main_Menu_Screen.
+- **D1 — debug scaffolding: done by the user.** The extra `// TODO  DLOG(...)` lines are gone; none is left in game code (2026-12-06).
 - **D2 — old names: update them.** ReMoM's names are used everywhere, asm-quote comments included; the IDA database is updated from ReMoM's names. drake178 alias lines
-  (`// drake178: Old_Name()`) are not renamed, because they record his name on purpose.
+  (`// drake178: Old_Name()`) are removed, not renamed (decided 2026-11-29): his names can be recovered from his IDA databases, and the cross-game names live in Piethawn's function
+  mesh. They are no longer in the code: the reference-comment cleanup (`tools/cleanup_reference_comments.py` plus a hand pass) removed them on main on 2026-12-06 (AGENTS.md,
+  *Reference comments are not kept in the code*).
 - **D3 — never-written stubs: reconstruct them.** On checking, all six already exist under new names, so there is nothing to reconstruct (see [Progress](#progress)).
-
-## ToDo list (standard cleanup)
-
-Each item is one run of [Standard-Cleanup.md](../@Devel/Standard-Cleanup.md). The counts after each name are the function's untagged markers from this scan.
-
-### List A — functions still named `__WIP` / `__STUB` (46)
-
-- [x] [Cityscape_Window](../../MoM/src/CITYSCAP.c#L159) — 133 lines
-- [x] [Cityscape_Roads_1](../../MoM/src/CITYSCAP.c#L301) — 388 lines; BUG untagged 1
-- [x] [Cityscape_Roads_2](../../MoM/src/CITYSCAP.c#L697) — 417 lines; BUG untagged 1
-- [x] [Cityscape_Roads_3](../../MoM/src/CITYSCAP.c#L1122) — 45 lines
-- [x] [Cityscape_Roads_4](../../MoM/src/CITYSCAP.c#L1176) — 45 lines
-- [x] [Cityscape_Roads_5](../../MoM/src/CITYSCAP.c#L1230) — 91 lines
-- [x] [City_Screen_Draw2](../../MoM/src/CityScr.c#L1201) — 228 lines; TODO 2
-- [x] [City_Screen_Add_Fields](../../MoM/src/CityScr.c#L1438) — 45 lines; BUG untagged 1
-- [x] [Diplomacy_Screen](../../MoM/src/DIPLOMAC.c#L598) — 183 lines
-- [x] [Diplomacy_Screen_Draw](../../MoM/src/DIPLOMAC.c#L786) — 40 lines
-- [x] [Diplomacy_Propose_Treaty](../../MoM/src/DIPLOMAC.c#L1069) — 393 lines
-- [x] [Diplomacy_Screen_Load](../../MoM/src/DIPLOMAC.c#L2472) — 96 lines
-- [x] [Npc_Proposal](../../MoM/src/DIPLOMAC.c#L3140) — 80 lines; BUG untagged 1, DEDU 1
-- [x] [Diplomacy_Exchange_Spell](../../MoM/src/DIPLOMAC.c#L4502) — 205 lines
-- [x] [Diplomacy_Proposal_Response](../../MoM/src/DIPLOMAC.c#L5342) — 88 lines
-- [x] [Lair_Combat](../../MoM/src/Lair.c#L277) — 213 lines; DEDU 3
-- [x] [EarthGateTeleport](../../MoM/src/MainScr.c#L3698) — 114 lines; TODO 4
-- [x] [Eval_Move_Path](../../MoM/src/MainScr.c#L7015) — 267 lines
-- [x] [Players_Apply_Upkeeps](../../MoM/src/NEXTTURN.c#L2736) — 96 lines
-- [x] [WIZ_MatchFoodUpkeep](../../MoM/src/NEXTTURN.c#L2852) — 67 lines
-- [x] [WIZ_MatchManaUpkeep](../../MoM/src/NEXTTURN.c#L2994) — 50 lines; TODO 3
-- [x] [GAME_WizardsLaunch](../../MoM/src/NewGame.c#L1615) — 10 lines
-- [x] [Chancellor_Screen](../../MoM/src/REPORT.c#L205) — 377 lines; BUG untagged 1, TODO 6
-- [x] [Chancellor_Screen_Scroll_Draw](../../MoM/src/REPORT.c#L740) — 473 lines; BUG untagged 1
-- [x] [Spell_Animation_Load_Sound_Effect](../../MoM/src/SBookScr.c#L1257) — 18 lines
-- [x] [Spell_Animation_Screen](../../MoM/src/SBookScr.c#L1290) — 66 lines
-- [x] [Global_Enchantment_Bind](../../MoM/src/SPLMASTR.c#L1351) — 144 lines
-- [x] [Global_Enchantment_Disjunct](../../MoM/src/SPLMASTR.c#L1503) — 109 lines
-- [x] [Player_Spell_Turns_To_Cast](../../MoM/src/Spellbook.c#L708) — 4 lines
-- [x] [WIZ_AddSpellRank](../../MoM/src/Spells128.c#L1037) — 120 lines; BUG untagged 3, DEDU 1
-- [x] [City_Enchantment_Anim_1](../../MoM/src/Spells137.c#L643) — 90 lines; TODO 1
-- [x] [City_Enchantment_Anim_2](../../MoM/src/Spells137.c#L739) — 58 lines
-- [x] [Thing_View_Draw](../../MoM/src/UnitStat.c#L781) — 135 lines
-- [x] [UNIT_GetDependants](../../MoM/src/UnitView.c#L3200) — 95 lines
-- [x] [Do_Plane_Button](../../MoM/src/WZD_o059.c#L638) — 166 lines; TODO 10
-- [x] [EMM_ReleaseAll](../../MoX/src/EMS/EMS.c#L430) — 10 lines
-- [x] [DBG_Open_ERROR_LOG](../../MoX/src/EXIT.c#L337) — 48 lines
-- [x] [DBG_Close_ERROR_LOG](../../MoX/src/EXIT.c#L403) — 50 lines
-- [x] [DOS_PrintString](../../MoX/src/Graphics.c#L711) — 8 lines
-The SOUND.c group waited for the AIL port (branch `ail-port`), which rewrote these functions; cleaned up 2026-12-01, after it landed.
-
-- [x] [Audio_Init](../../MoX/src/SOUND.c#L297) — 423 lines; TODO 1
-- [x] [Set_Music_Volume](../../MoX/src/SOUND.c#L929) — 4 lines
-- [x] [Get_Music_Volume](../../MoX/src/SOUND.c#L946) — 10 lines
-- [x] [Stop_All_Sounds](../../MoX/src/SOUND.c#L963) — 33 lines
-- [x] [Stop_Music](../../MoX/src/SOUND.c#L1030) — 46 lines; TODO 11
-- [x] [Audio_Uninit](../../MoX/src/SOUND.c#L1086) — 19 lines; TODO 1
-- [x] [Audio_Error](../../MoX/src/SOUND.c#L1225) — 84 lines
-
-### List B — renamed, but the todo entry was never ticked (done-done check, then tick)
-
-- [x] [Resource_Breakdown](../../MoM/src/City_ovr55.c#L2508) — was Resource_Breakdown__STUB
-- [x] [Resource_Breakdown_Draw](../../MoM/src/City_ovr55.c#L2822) — was Resource_Breakdown_Draw__STUB
-- [x] [Vanish_Bitmap](../../MoX/src/FLIC_Draw.c#L4404) — was Vanish_Bitmap__WIP
-- [x] [Process_Direction_Key](../../MoX/src/Input.c#L2781) — was Process_Direction_Key__STUB
-- [x] [Building_Allows_List](../../MoM/src/ProdScr.c#L714) — was Building_Allows_List__WIP (listed twice)
-- [x] [Apprentice_Screen](../../MoM/src/Spellbook.c#L2626) — was Apprentice_Screen__WIP
-- [x] [BigBook_Compose](../../MoM/src/Spellbook.c#L2756) — was BigBook_Compose__WIP
-- [x] [SmlBook_Compose](../../MoM/src/Spellbook.c#L944) — was SmlBook_Compose__WIP
-- [x] [Choose_Target_And_Action](../../MoM/src/CMBTAI.c#L1332) — was AI_BU_SelectAction__WIP (the todo's own note says "needs done-done review")
-- [x] [Auto_Cast_Spell_And_Do_Combat_Turn](../../MoM/src/Combat.c#L3816) — was AI_CMB_PlayTurn__WIP (same note)
-- [x] [Move_Confused](../../MoM/src/Combat.c#L6773) — was BU_MoveConfused__WIP
-- [x] [Update_Combat_Enchantments_Icon_And_Help](../../MoM/src/Combat.c#L3712) — was CMB_CE_Refresh__WIP
-- [x] [Init_Runtime](../../MoM/src/INITGAME.c#L190) — was NEWG_FinalizeTables__WIP
-
-The other renames in the Phase 1 table were committed as "done-done" (cd60a653, 9104fa80, 963ce29c, a33953c5). Tick those during Phase 1 rather than cleaning them up again.
-
-### List C — open in stub_wip_todo.md, no suffix (57)
-
-- [ ] [AI_Next_Turn](../../MoM/src/AIDUDES.c#L165) — 224 lines
-- [ ] [AI_Landmass_Values_And_Strengths](../../MoM/src/AIDUDES.c#L432) — 120 lines; DEDU 1
-- [ ] [CONTXXX_Map](../../MoM/src/AIDUDES.c#L2038) — 36 lines
-- [ ] [AI_Set_Unit_Orders](../../MoM/src/AIMOVE.c#L232) — 131 lines
-- [ ] [Next_Nearest_Ferry_Square](../../MoM/src/AIMOVE.c#L5981) — 59 lines
-- [ ] [AITP_Change_Terrain](../../MoM/src/AISPELL.c#L3335) — 71 lines
-- [ ] [AITP_Spell_Ward](../../MoM/src/AISPELL.c#L4277) — 100 lines
-- [ ] [AITP_City_Enchantment](../../MoM/src/AISPELL.c#L4599) — 215 lines; BUG untagged 1
-- [ ] [AITP_Unit_Enchantment](../../MoM/src/AISPELL.c#L4858) — 53 lines
-- [ ] [AITP_Disjunction](../../MoM/src/AISPELL.c#L5183) — 470 lines
-- [ ] [AITP_Attack_Wizard](../../MoM/src/AISPELL.c#L6583) — 42 lines
-- [ ] [AITP_EarthToMud](../../MoM/src/CMBMAGIC.c#L1882) — 102 lines
-- [ ] [AITP_Disrupt](../../MoM/src/CMBMAGIC.c#L1989) — 42 lines
-- [ ] [AITP_CracksCall](../../MoM/src/CMBMAGIC.c#L2036) — 96 lines
-- [ ] [AITP_RecallHero](../../MoM/src/CMBMAGIC.c#L2180) — 44 lines
-- [ ] [AI_Execute_Unit_Action](../../MoM/src/CMBTAI.c#L252) — 248 lines
-- [ ] [AI_Set_Unit_Action_Mode](../../MoM/src/CMBTAI.c#L1151) — 176 lines; TODO 1
-- [ ] [Battle_Unit_Has_Spell_Ability](../../MoM/src/Combat.c#L3766) — 27 lines
-- [ ] [Combat_Next_Turn](../../MoM/src/Combat.c#L3836) — 26 lines
-- [ ] [Battle_Unit_Curse_Effects](../../MoM/src/Combat.c#L7479) — 27 lines
-- [ ] [AITP_DarknessLight](../../MoM/src/Combat.c#L9858) — 29 lines
-- [ ] [AITP_Healing](../../MoM/src/Combat.c#L9892) — 30 lines
-- [ ] [AITP_WarpWood](../../MoM/src/Combat.c#L9927) — 35 lines
-- [ ] [AITP_WarpCreature](../../MoM/src/Combat.c#L9967) — 36 lines
-- [ ] [AITP_Disintegrate](../../MoM/src/Combat.c#L10008) — 45 lines
-- [ ] [AITP_DispelMagic](../../MoM/src/Combat.c#L10064) — 277 lines
-- [ ] [AITP_HolyWord](../../MoM/src/Combat.c#L11058) — 48 lines
-- [ ] [AI_Select_Combat_Spell](../../MoM/src/Combat.c#L18736) — 38 lines
-- [ ] [AI_Score_Combat_Spell](../../MoM/src/Combat.c#L18786) — 1393 lines
-- [ ] [AI_Prepare_Combat_Realm_Threats](../../MoM/src/Combat.c#L20215) — 54 lines
-- [ ] [AI_Build_Unit_Realm_Threat_Percentages](../../MoM/src/Combat.c#L20274) — 81 lines
-- [ ] [AI_Build_Castable_Combat_Spell_List](../../MoM/src/Combat.c#L20360) — 75 lines
-- [ ] [Combat_Compose_Background](../../MoM/src/Combat.c#L24607) — 91 lines
-- [ ] [Change_Relations](../../MoM/src/DIPLOMAC.c#L3709) — 270 lines
-- [ ] [NPC_To_NPC_Treaty_Negotiations](../../MoM/src/DIPLOMAC.c#L5154) — 179 lines
-- [ ] [NPC_To_Human_Diplomacy](../../MoM/src/DIPLOMAC.c#L5862) — 123 lines
-- [ ] [Update_Scouted_And_Contacted](../../MoM/src/Explore.c#L292) — 144 lines; BUG untagged 3
-- [ ] [Spellbook_Load_Small_Pictures](../../MoM/src/LOADER.c#L1691) — 34 lines
-- [ ] [Generate_Neutral_Cities](../../MoM/src/MAPGEN.c#L4949) — 440 lines; BUG untagged 1, WTF 1
-- [ ] [Build_Connectivity_Graphs](../../MoM/src/MAPGEN.c#L5632) — 6 lines
-- [ ] [Build_Connectivity_Graph](../../MoM/src/MAPGEN.c#L7529) — 321 lines
-- [ ] [Create_Unit](../../MoM/src/NEXTTURN.c#L1084) — 153 lines
-- [ ] [Diplomacy_Growth_For_Enchantments](../../MoM/src/NEXTTURN.c#L4652) — 98 lines
-- [ ] [Dissolve_Main_Screen](../../MoM/src/SBookScr.c#L791) — 5 lines
-- [ ] [Spell_Casting_Screen](../../MoM/src/SCastScr.c#L158) — 464 lines
-- [ ] [AI_Execute_Orders](../../MoM/src/SETTLE.c#L122) — 117 lines
-- [ ] [AI_Unit_Army_Do_Move](../../MoM/src/SETTLE.c#L411) — 49 lines; DEDU 1, WTF 1
-- [ ] [AI_Unit_Army_Do_Ferry](../../MoM/src/SETTLE.c#L748) — 40 lines
-- [ ] [AI_Unit_Army_Do_Road](../../MoM/src/SETTLE.c#L793) — 72 lines
-- [ ] [Build_Spellbook](../../MoM/src/Spellbook.c#L590) — 102 lines
-- [ ] [BigBook_Load_Spell_Descriptions](../../MoM/src/Spellbook.c#L2555) — 66 lines
-- [ ] [UU_VGA_WndDrawTransform](../../MoX/src/FLIC_Draw.c#L2033) — 44 lines
-- [ ] [UU_LBX_IMG_GetIntensity](../../MoX/src/FLIC_Draw.c#L4180) — 2 lines; TODO 1
-- [ ] [Gray_Scale_Bitmap](../../MoX/src/FLIC_Draw.c#L4430) — 58 lines
-- [ ] [UU_DBG_SetSelectSetting](../../MoX/src/Util.c#L783) — 7 lines
-- [ ] [UU_DBG_SelectDialog](../../MoX/src/Util.c#L795) — 93 lines
-- [ ] [PageFlip_Dissolve](../../MoX/src/Video.c#L341) — 58 lines
-
-### List D — hotspots not in the todo file (51)
-
-These are functions with no todo entry and a heavy load of open markers. The score is 3 per untagged BUG, 2 per DEDU or WTF, and 1 per TODO; every function scoring 6 or more is listed. Each link
-goes to the function's **first marker**, not to its definition.
-
-- [ ] [USW_Build_Effect_List](../../MoM/src/UnitView.c#L1721) — BUG untagged 14, TODO 1
-- [ ] [Production_Screen_Draw_](../../MoM/src/ProdScr.c#L605) — TODO 28
-- [ ] [Draw_Fields](../../MoX/src/Fields.c#L3383) — TODO 27
-- [ ] [Cast_Change_Terrain](../../MoM/src/Spells130.c#L900) — BUG untagged 8
-- [ ] [Draw_Map_Units](../../MoM/src/MainScr_Maps.c#L3344) — TODO 24
-- [ ] [Main_Screen](../../MoM/src/MainScr.c#L1210) — WTF 1, TODO 18
-- [ ] [Set_Square_Explored_Flags_Fix](../../MoM/src/MainScr_Maps.c#L1947) — BUG untagged 6
-- [ ] [Outpost_Screen_Draw](../../MoM/src/Outpost.c#L469) — TODO 15
-- [ ] [Main_Screen_Draw_Unit_Action_Buttons](../../MoM/src/MainScr.c#L2409) — BUG untagged 1, TODO 11
-- [ ] [Tint_Palette](../../MoX/src/Fonts.c#L3695) — TODO 14
-- [ ] [Enemy_City_Screen_Draw](../../MoM/src/City_ovr55.c#L527) — BUG untagged 1, TODO 10
-- [ ] [Square_Food2_NewGame](../../MoM/src/MAPGEN.c#L6889) — BUG untagged 4
-- [ ] [UV_Remove_Unit_Enchantment](../../MoM/src/UnitView.c#L2886) — BUG untagged 4
-- [ ] [Summon_Animation_Load](../../MoM/src/Spells137.c#L262) — DEDU 3, WTF 3
-- [ ] [Create_Unit_NewGame](../../MoM/src/MAPGEN.c#L6345) — WTF 6
-- [ ] [City_Screen](../../MoM/src/CityScr.c#L768) — BUG untagged 3, TODO 2
-- [ ] [Magic_Screen_Draw](../../MoM/src/MagicScr.c#L1276) — BUG untagged 1, DEDU 2, TODO 4
-- [ ] [Interpret_Mouse_Input](../../MoX/src/Input.c#L493) — BUG untagged 1, TODO 8
-- [ ] [Unit_List_Window_Draw](../../MoM/src/UnitList.c#L567) — DEDU 1, TODO 9
-- [ ] [CityList_Screen_Draw](../../MoM/src/CityList.c#L565) — BUG untagged 2, TODO 3
-- [ ] [Hire_Hero_Load](../../MoM/src/HIRE.c#L347) — BUG untagged 3
-- [ ] [Move_Units](../../MoM/src/MainScr.c#L5426) — BUG untagged 3
-- [ ] [Army_Movement_Modes](../../MoM/src/UnitMove.c#L245) — BUG untagged 3
-- [ ] [Outpost_Cityscape_Draw](../../MoM/src/CITYSCAP.c#L3074) — BUG untagged 3
-- [ ] [Player_Fame](../../MoM/src/CITYCALC.c#L1156) — TODO 9
-- [ ] [ArmyList_Screen_Draw](../../MoM/src/ArmyList.c#L708) — TODO 8
-- [ ] [Draw_Map_Towers](../../MoM/src/MainScr_Maps.c#L2700) — BUG untagged 2, TODO 2
-- [ ] [Interpret_Keyboard_Input](../../MoX/src/Keyboard.c#L784) — TODO 8
-- [ ] [AI_Reevaluate_Continent](../../MoM/src/AIMOVE.c#L5715) — BUG untagged 1, DEDU 2
-- [ ] [Do_All_Units_XP_Check](../../MoM/src/NEXTTURN.c#L4897) — BUG untagged 2, TODO 1
-- [ ] [AI_Choose_War_Landmass](../../MoM/src/AIMOVE.c#L7584) — BUG untagged 1, DEDU 2
-- [ ] [CityList_Screen](../../MoM/src/CityList.c#L321) — TODO 7
-- [ ] [Move_Units_Draw](../../MoM/src/MainScr.c#L6467) — BUG untagged 1, TODO 4
-- [ ] [Build_Army_List](../../MoM/src/ArmyList.c#L992) — BUG untagged 2
-- [ ] [City_Screen_Add_Fields_Resource_Window](../../MoM/src/City_ovr55.c#L1603) — BUG untagged 2
-- [ ] [City_Screen_Draw_Resource_Icons](../../MoM/src/City_ovr55.c#L1741) — BUG untagged 2
-- [ ] [Npc_Diplomacy_Screen](../../MoM/src/DIPLOMAC.c#L4828) — BUG untagged 2
-- [ ] [City_Rebel_Count](../../MoM/src/CITYCALC.c#L3735) — BUG untagged 2
-- [ ] [Break_Treaties](../../MoM/src/DIPLOMAC.c#L4119) — BUG untagged 2
-- [ ] [Item_Make_Screen](../../MoM/src/ItemMake.c#L1239) — BUG untagged 2
-- [ ] [Newgame_Screen_0](../../MoM/src/NewGame.c#L1683) — BUG untagged 2
-- [ ] [Get_Differential_Spell_List](../../MoM/src/Spells128.c#L545) — BUG untagged 2
-- [ ] [Reset_City_Road_Connection_Bitfields](../../MoM/src/WZD_o143.c#L947) — BUG untagged 2
-- [ ] [Cast_Raise_Dead](../../MoM/src/Spells131.c#L1227) — BUG untagged 2
-- [ ] [AI_Evaluate_Continents](../../MoM/src/AIMOVE.c#L6561) — DEDU 3
-- [ ] [Screen_Control](../../MoM/src/MOM_SCR.c#L213) — TODO 6
-- [ ] [Unit_Action_Special_Meld](../../MoM/src/UNITSTK.c#L1539) — TODO 6
-- [ ] [Init_Computer_Players_Spell_Library](../../MoM/src/INITGAME.c#L1485) — WTF 3
-- [ ] [Map_Square_Troops_Can_Plane_Shift](../../MoM/src/SETTLE.c#L958) — BUG untagged 2
-- [ ] [Combat_Spellbook_Compose](../../MoM/src/Spellbook.c#L1221) — BUG untagged 2
-- [ ] [Cast_Attack_Spell_On_Enemy_Unit](../../MoM/src/Spells129.c#L272) — BUG untagged 2
 
 ## Re-running the scan
 

@@ -26,16 +26,16 @@ extern "C" {
 */
 
 // WZD o126p01
-void Chancellor_Screen_Draw(void);
+void Draw_Chancellor_Screen(void);
 
 // WZD o126p02
-void Chancellor_Screen_Load(void);
+void Load_Chancellor_Screen(void);
 
 // WZD o126p03
 int16_t Chancellor_Screen(int16_t flag);
 
 // WZD o126p04
-void Chancellor_Screen_Scroll_Draw(int16_t flag);
+void Draw_Chancellor_Scroll(int16_t flag);
 
 
 

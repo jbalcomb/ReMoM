@@ -250,8 +250,8 @@ void Surveyor_Screen(void)
     int16_t reduced_map_window_wy = 0;   // ~== target_world_y
     int16_t reduced_map_window_wx = 0;  // ~== target_world_x
     int16_t scanned_field = 0;
-    int16_t leave_screen = 0;  // _DI_
-    int16_t input_field_idx = 0;  // _SI_
+    int16_t leave_screen = 0;
+    int16_t input_field_idx = 0;
 
     Set_Draw_Active_Stack_Always();
 
@@ -259,25 +259,25 @@ void Surveyor_Screen(void)
 
     Deactivate_Auto_Function();
 
-    Assign_Auto_Function(Surveyor_Screen_Draw, 1);
+    Assign_Auto_Function(Draw_Surveyor_Screen, 1);
 
     l_map_plane = _map_plane;
 
     _reduced_map_seg = Allocate_First_Block(_screen_seg, 153);
 
-    GUI_String_1             = (char *)Near_Allocate_First(100);
-    GUI_String_2             = (char *)Near_Allocate_Next( 100);
-    survey_near_alloc_1_100  = (char *)Near_Allocate_Next( 100);
-    survey_near_alloc_2_50   = (char *)Near_Allocate_Next(  50);
-    survey_near_alloc_3_50   = (char *)Near_Allocate_Next(  50);
+    temp_string1             = (char *)Allocate_First_Block_Near(100);
+    temp_string2             = (char *)Allocate_Next_Block_Near( 100);
+    survey_near_alloc_1_100  = (char *)Allocate_Next_Block_Near( 100);
+    survey_near_alloc_2_50   = (char *)Allocate_Next_Block_Near(  50);
+    survey_near_alloc_3_50   = (char *)Allocate_Next_Block_Near(  50);
 
     Set_Unit_Draw_Priority();
 
-    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+    Build_Map_Entities(_map_x, _map_y, _map_plane);
 
     Reset_Map_Draw();
 
-    MainScr_Create_Reduced_Map_Picture();
+    Update_Reduced_Map_Picture();
 
     Set_Input_Delay(1);
 
@@ -294,7 +294,7 @@ void Surveyor_Screen(void)
 
         Clear_Fields();
 
-        Surveyor_Screen_Add_Fields();
+        Add_Surveyor_Screen_Fields();
 
         hotkey_ESC_field = Add_Hot_Key(str_hotkey_ESC__ovr094);
 
@@ -302,11 +302,7 @@ void Surveyor_Screen(void)
 
         scanned_field = Scan_Input();
 
-        if(
-            (input_field_idx == main_cancel_button_field)
-            ||
-            (input_field_idx == hotkey_ESC_field)
-        )
+        if((input_field_idx == main_cancel_button_field) || (input_field_idx == hotkey_ESC_field))
         {
             Play_Left_Click();
             current_screen = scr_Main_Screen;
@@ -318,21 +314,21 @@ void Surveyor_Screen(void)
             Play_Left_Click();
             Do_Plane_Button(_current_player_idx, &_map_x, &_map_y, &_map_plane);
             Reset_Map_Draw();
-            MainScr_Create_Reduced_Map_Picture();
+            Update_Reduced_Map_Picture();
             Deactivate_Auto_Function();
-            Assign_Auto_Function(Surveyor_Screen_Draw, 1);
+            Assign_Auto_Function(Draw_Surveyor_Screen, 1);
         }
 
         if(input_field_idx == _minimap_grid_field)
         {
             Play_Left_Click();
-            Reduced_Map_Coords(&reduced_map_window_wx, &reduced_map_window_wy, ((_map_x + (MAP_WIDTH / 2)) % WORLD_WIDTH), (_map_y + (MAP_HEIGHT / 2)), REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
+            Get_Reduced_Map_Coords(&reduced_map_window_wx, &reduced_map_window_wy, ((_map_x + (MAP_WIDTH / 2)) % WORLD_WIDTH), (_map_y + (MAP_HEIGHT / 2)), REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
             _prev_world_x = (int16_t)(reduced_map_window_wx + _minimap_grid_x);  // ...is the 'wx' of the clicked square
             _prev_world_y = (int16_t)(reduced_map_window_wy + _minimap_grid_y);  // ...is the 'wy' of the clicked square
             _map_x = _prev_world_x;
             _map_y = _prev_world_y;
             Center_Map(&_map_x, &_map_y, _prev_world_x, _prev_world_y, _map_plane);
-            MainScr_Create_Reduced_Map_Picture();
+            Update_Reduced_Map_Picture();
             Set_Mouse_List_Default();
             Reset_Map_Draw();
         }
@@ -341,13 +337,13 @@ void Surveyor_Screen(void)
         {
             _prev_world_x += (int16_t)(_main_map_grid_x - (MAP_WIDTH  / 2));
             _prev_world_y += (int16_t)(_main_map_grid_y - (MAP_HEIGHT / 2));
-            Clamp_Map_Window_Position();
+            Legalize_Map_XY();
         }
 
         if(leave_screen == ST_FALSE)
         {
-            Surveyor_Screen_Draw();
-            PageFlip_FX();
+            Draw_Surveyor_Screen();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
 
@@ -364,7 +360,7 @@ void Surveyor_Screen(void)
 
 
 // WZD o094p02
-void Surveyor_Screen_Add_Fields(void)
+void Add_Surveyor_Screen_Fields(void)
 {
 
     _main_map_grid_field = INVALID_FIELD;
@@ -372,20 +368,12 @@ void Surveyor_Screen_Add_Fields(void)
 
     Add_Game_Button_Fields();
 
-    if(
-        (_map_x == _prev_world_x)
-        &&
-        (_map_y == _prev_world_y)
-    )
+    if((_map_x == _prev_world_x) && (_map_y == _prev_world_y))
     {
         _main_map_grid_field = Add_Grid_Field(MAP_SCREEN_X, MAP_SCREEN_Y, SQUARE_WIDTH, SQUARE_HEIGHT, MAP_WIDTH, MAP_HEIGHT, &_main_map_grid_x, &_main_map_grid_y, ST_UNDEFINED);
     }
 
-    if(
-        (_map_x == _prev_world_x)
-        &&
-        (_map_y == _prev_world_y)
-    )
+    if((_map_x == _prev_world_x) && (_map_y == _prev_world_y))
     {
         _minimap_grid_field = Add_Grid_Field(REDUCED_MAP_SCREEN_X, REDUCED_MAP_SCREEN_Y, REDUCED_MAP_SQUARE_WIDTH, REDUCED_MAP_SQUARE_HEIGHT, REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT, &_minimap_grid_x, &_minimap_grid_y, ST_UNDEFINED);
     }
@@ -396,7 +384,7 @@ void Surveyor_Screen_Add_Fields(void)
 
 
 // WZD o094p03
-void Surveyor_Screen_Draw(void)
+void Draw_Surveyor_Screen(void)
 {
 
     Reset_Window();
@@ -407,11 +395,11 @@ void Surveyor_Screen_Draw(void)
 
     Draw(0, 0, main_background_seg);
 
-    Draw_World_Window(REDUCED_MAP_SCREEN_X, REDUCED_MAP_SCREEN_Y, REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
+    Draw_Reduced_Map_Window(REDUCED_MAP_SCREEN_X, REDUCED_MAP_SCREEN_Y, REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
 
-    Main_Screen_Draw_Game_Buttons();
+    Draw_Game_Buttons();
 
-    Main_Screen_Draw_Status_Window();
+    Draw_Reserves_Window();
 
     Draw(242, 173, deselect_button_blockout);
 
@@ -419,7 +407,7 @@ void Surveyor_Screen_Draw(void)
 
     Draw(240, 173, cast_button_border);
 
-    Surveyor_Window_Display();
+    Draw_Surveyor_Window();
 
     Reset_Map_Draw();
 
@@ -429,7 +417,7 @@ void Surveyor_Screen_Draw(void)
 /*
     draws/prints/displays the 'Surveyor Window' information
 */
-void Surveyor_Window_Display(void)
+void Draw_Surveyor_Window(void)
 {
     int16_t is_unexplored = 0;
     int16_t have_shore = 0;
@@ -444,8 +432,8 @@ void Surveyor_Window_Display(void)
     int16_t val = 0;
     int16_t var_4 = 0;
     int16_t l_my = 0;
-    int16_t IDK = 0;  // _SI_
-    int16_t l_mx = 0;  // _DI_
+    int16_t IDK = 0;
+    int16_t l_mx = 0;
 
     l_mx = Pointer_X();
     l_my = Pointer_Y();
@@ -456,21 +444,11 @@ void Surveyor_Window_Display(void)
 
     Print_Centered(280, 80, str_Surveyor);
 
-    if(
-        (l_mx >= MOVEMENT_MAP_SCREEN_XMAX)
-        ||
-        (l_my <= MOVEMENT_MAP_SCREEN_YMIN)
-    )
-    {
-        return;
-    }
+    if((l_mx >= MOVEMENT_MAP_SCREEN_XMAX) || (l_my <= MOVEMENT_MAP_SCREEN_YMIN)) { return; }
 
-    // l_mx = (_map_x + ((l_mx / SQUARE_WIDTH) % WORLD_WIDTH));
-    l_mx = (((l_mx / SQUARE_WIDTH) + _map_x) % WORLD_WIDTH);  /* CLAUDE */  /* REBUG */  /* asm: idiv e_SQUARE_WIDTH / add [_map_x] / idiv WORLD_WIDTH */
+    l_mx = (((l_mx / SQUARE_WIDTH) + _map_x) % WORLD_WIDTH);
 
     /* OGBUG  (l_my / SQUARE_HEIGHT) - 1 stands in for (l_my - MOVEMENT_MAP_SCREEN_YMIN) / SQUARE_HEIGHT, but the bar is 20 pixels, not 18: the bottom 2 pixel rows of each map square read the square below */
-    // l_my = ((_map_y + (l_my / SQUARE_HEIGHT)) - 1);
-    /* CLAUDE */  /* REBUG */  /* asm: idiv e_SQUARE_HEIGHT / add ax, [_map_y] / dec ax (the quotient first; _map_y + quotient loads _map_y first) */
     l_my = (((l_my / SQUARE_HEIGHT) + _map_y) - 1);
 
     val = 0;
@@ -482,7 +460,7 @@ void Surveyor_Window_Display(void)
     if(SQUARE_EXPLORED(l_mx, l_my, _map_plane))
     {
 
-        Surveyor_IDK_Set_Font_Stuff__1();
+        Set_Surveyor_Heading_Font();
 
         // ; returns 0 if the square can be settled, or an error
         // ; value if not:
@@ -491,12 +469,12 @@ void Surveyor_Window_Display(void)
         // ;   3 - square has a tower of wizardry
         // ;   4 - square has a node
         // ;   5 - there's already a city within 3 squares
-        var_4 = Map_Square_Survey(l_mx, l_my, _map_plane);
+        var_4 = Check_City_Site(l_mx, l_my, _map_plane);
 
         if(var_4 == 5)
         {
             
-            IDK = Surveyor_Cities(l_mx, l_my, _map_plane);
+            IDK = Get_Surveyor_City(l_mx, l_my, _map_plane);
 
             if(IDK > 0)
             {
@@ -510,72 +488,70 @@ void Surveyor_Window_Display(void)
             case 0:
             {
 
-                Compute_Base_Values_For_Map_Square(l_mx, l_my, _map_plane, &val, &production_bonus, &gold_bonus, &unit_cost_reduction, &gold_units, &magic_units, &have_nightshade, &have_mithril, &have_adamantium, &have_shore, &is_unexplored);
+                Compute_Base_Square_Values(l_mx, l_my, _map_plane, &val, &production_bonus, &gold_bonus, &unit_cost_reduction, &gold_units, &magic_units, &have_nightshade, &have_mithril, &have_adamantium, &have_shore, &is_unexplored);
 
-                Surveyor_IDK_Set_Font_Stuff__1();
+                Set_Surveyor_Heading_Font();
 
                 Print_Centered(280, 143, str_CityResources);
 
-                Surveyor_IDK_Set_Font_Stuff__2();
+                Set_Surveyor_Body_Font();
 
                 Print(245, 151, str_MaximumPop);
                 Print_Integer_Right(306, 151, val);
 
                 Print(245, 158, str_ProdBonus);
-                stu_itoa(production_bonus, GUI_String_1, 10);
-                stu_strcpy(GUI_String_2, str_PlusSign);
-                stu_strcat(GUI_String_2, GUI_String_1);
-                stu_strcat(GUI_String_2, str_PercentSign);
-                Print_Right(312, 158, GUI_String_2);
+                stu_itoa(production_bonus, temp_string1, 10);
+                stu_strcpy(temp_string2, str_PlusSign);
+                stu_strcat(temp_string2, temp_string1);
+                stu_strcat(temp_string2, str_PercentSign);
+                Print_Right(312, 158, temp_string2);
 
                 Print(245, 165, str_GoldBonus);
-                stu_itoa(gold_bonus, GUI_String_1, 10);
-                stu_strcpy(GUI_String_2, str_PlusSign);
-                stu_strcat(GUI_String_2, GUI_String_1);
-                stu_strcat(GUI_String_2, str_PercentSign);
-                Print_Right(312, 165, GUI_String_2);
+                stu_itoa(gold_bonus, temp_string1, 10);
+                stu_strcpy(temp_string2, str_PlusSign);
+                stu_strcat(temp_string2, temp_string1);
+                stu_strcat(temp_string2, str_PercentSign);
+                Print_Right(312, 165, temp_string2);
 
             } break;
             case 1:
             {
-                stu_strcpy(GUI_String_1, str_OnWater_);
+                stu_strcpy(temp_string1, str_OnWater_);
             } break;
             case 2:
             {
-                stu_strcpy(GUI_String_1, str_OnLairs_);
+                stu_strcpy(temp_string1, str_OnLairs_);
             } break;
             case 3:
             {
-                stu_strcpy(GUI_String_1, str_OnTowers_);
+                stu_strcpy(temp_string1, str_OnTowers_);
             } break;
             case 4:
             {
-                stu_strcpy(GUI_String_1, str_OnMagicNodes_);
+                stu_strcpy(temp_string1, str_OnMagicNodes_);
             } break;
             case 5:
             {
-                stu_strcpy(GUI_String_1, str_LessThan3SquaresFromAnyOtherCity);
+                stu_strcpy(temp_string1, str_LessThan3SquaresFromAnyOtherCity);
             } break;
             
         }
 
         if(var_4 > 0)
         {
-            stu_strcpy(GUI_String_2, str_CitiesCannotBe);
+            stu_strcpy(temp_string2, str_CitiesCannotBe);
 
-            stu_strcat(GUI_String_2, GUI_String_1);
+            stu_strcat(temp_string2, temp_string1);
 
-            Print_Paragraph(246, 143, 67, GUI_String_2, 0);
+            Print_Paragraph(246, 143, 67, temp_string2, 0);
         }
 
     }
 
-    // if(SQUARE_EXPLORED(l_mx, l_my, _map_plane) == ST_TRUE)
-    /* CLAUDE */  /* REBUG */  /* asm: cmp [byte ptr es:bx], 0 / jnz short loc_7AA39 (the same test as the first one, no compare with e_ST_TRUE) */
     if(SQUARE_EXPLORED(l_mx, l_my, _map_plane))
     {
 
-        IDK = Surveyor_Cities(l_mx, l_my, _map_plane);
+        IDK = Get_Surveyor_City(l_mx, l_my, _map_plane);
 
         if(IDK == 0)
         {
@@ -584,16 +560,8 @@ void Surveyor_Window_Display(void)
         else
         {
 
-            // // test [byte ptr es:bx], TF_Corruption;  jz;
-            // if(MAP_SQUARE_UNCORRUPT(l_mx, l_my, _map_plane))
-            // {
-            //     IDK += (1000 + MAP_SQUARE_HAS_CORRUPTION(l_mx, l_my, _map_plane));
-            // }
-
             if((GET_MAP_SQUARE_FLAG(l_mx, l_my, _map_plane) & MSF_CORRUPTION) != 0)
             {
-                // IDK += (1000 + (GET_MAP_SQUARE_FLAG(l_mx, l_my, _map_plane) & MSF_CORRUPTION));
-                /* CLAUDE */  /* REBUG */  /* asm: and ax, MSF_CORRUPTION / mov dx, _SI_IDK / add dx, ax / add dx, 1000 / mov _SI_IDK, dx */
                 IDK = (IDK + (GET_MAP_SQUARE_FLAG(l_mx, l_my, _map_plane) & MSF_CORRUPTION) + 1000);
             }
 
@@ -605,85 +573,61 @@ void Surveyor_Window_Display(void)
             IDK = (GET_TERRAIN_SPECIAL(l_mx, l_my, _map_plane) & 0x0F);  // 1st nibble, 1st four bits - {0,...,15} {TS_NONE, TS_IronOre, TS_Coal, TS_SilverOre, TS_GoldOre, TS_Gems, TS_MithrilOre, TS_AdamantiumOre, TS_QuorkCrystals, TS_CrysxCrystals}
         }
 
-        if(IDK == 0)
-        {
-            IDK = (GET_TERRAIN_SPECIAL(l_mx, l_my, _map_plane) & ts_Wild_Game);
-        }
+        if(IDK == 0) { IDK = (GET_TERRAIN_SPECIAL(l_mx, l_my, _map_plane) & ts_Wild_Game); }
 
-        if(IDK == 0)
-        {
-            IDK = (GET_TERRAIN_SPECIAL(l_mx, l_my, _map_plane) & ts_Nightshade);
-        }
+        if(IDK == 0) { IDK = (GET_TERRAIN_SPECIAL(l_mx, l_my, _map_plane) & ts_Nightshade); }
 
-        if(IDK == 0)
-        {
-            IDK = Surveyor_Lairs(l_mx, l_my, _map_plane);
-        }
+        if(IDK == 0) { IDK = Get_Surveyor_Lair(l_mx, l_my, _map_plane); }
 
-        if(IDK == 0)
-        {
-            IDK = Surveyor_Nodes(l_mx, l_my, _map_plane);
-        }
+        if(IDK == 0) { IDK = Get_Surveyor_Node(l_mx, l_my, _map_plane); }
 
         if(Square_Is_Forest(l_mx, l_my, _map_plane) == ST_TRUE)
         {
-            Surveyor_IDK_Print_Terrain_And_Effect(2, IDK);
+            Print_Surveyor_Terrain(2, IDK);
         }
         else if(Square_Is_Volcano(l_mx, l_my, _map_plane) == ST_TRUE)
         {
-            Surveyor_IDK_Print_Terrain_And_Effect(13, IDK);
+            Print_Surveyor_Terrain(13, IDK);
         }
         else if(Square_Is_Mountain(l_mx, l_my, _map_plane) == ST_TRUE)
         {
-            Surveyor_IDK_Print_Terrain_And_Effect(3, IDK);
+            Print_Surveyor_Terrain(3, IDK);
         }
         else if(Square_Is_Hills(l_mx, l_my, _map_plane) == ST_TRUE)
         {
-            Surveyor_IDK_Print_Terrain_And_Effect(10, IDK);
+            Print_Surveyor_Terrain(10, IDK);
         }
         else if(Square_Is_Desert(l_mx, l_my, _map_plane) == ST_TRUE)
         {
-            Surveyor_IDK_Print_Terrain_And_Effect(4, IDK);
+            Print_Surveyor_Terrain(4, IDK);
         }
         else if(Square_Is_Swamp(l_mx, l_my, _map_plane) == ST_TRUE)
         {
-            Surveyor_IDK_Print_Terrain_And_Effect(5, IDK);
+            Print_Surveyor_Terrain(5, IDK);
         }
         else if(Square_Is_Grasslands(l_mx, l_my, _map_plane) == ST_TRUE)
         {
-            Surveyor_IDK_Print_Terrain_And_Effect(1, IDK);
+            Print_Surveyor_Terrain(1, IDK);
         }
         else if(Square_Is_Tundra(l_mx, l_my, _map_plane) == ST_TRUE)
         {
-            Surveyor_IDK_Print_Terrain_And_Effect(6, IDK);
+            Print_Surveyor_Terrain(6, IDK);
         }
         else if(Square_Is_River(l_mx, l_my, _map_plane) == ST_TRUE)
         {
-            if(Surveyor_IDK_RiverMouth(l_mx, l_my, _map_plane) == ST_TRUE)
-            {
-                Surveyor_IDK_Print_Terrain_And_Effect(8, IDK);
-            }
-            else
-            {
-                Surveyor_IDK_Print_Terrain_And_Effect(12, IDK);
-            }
+            if(Square_Has_Adjacent_Ocean(l_mx, l_my, _map_plane) == ST_TRUE) { Print_Surveyor_Terrain(8, IDK); }
+            else { Print_Surveyor_Terrain(12, IDK); }
         }
         else if(Square_Is_Sailable(l_mx, l_my, _map_plane) == ST_TRUE)
         {
-            if(Square_Is_Ocean(l_mx, l_my, _map_plane) == ST_TRUE)
-            {
-                Surveyor_IDK_Print_Terrain_And_Effect(0, IDK);
-            }
-            else
-            {
-                Surveyor_IDK_Print_Terrain_And_Effect(7, IDK);
-            }
+            if(Square_Is_Ocean(l_mx, l_my, _map_plane) == ST_TRUE) { Print_Surveyor_Terrain(0, IDK); }
+            else { Print_Surveyor_Terrain(7, IDK); }
         }
         else
         {
             if(IDK == 201)  /* (200 + node_idx) */
             {
-                Surveyor_IDK_Print_Terrain_And_Effect(2, IDK);
+                Print_Surveyor_Terrain(2, IDK);
             }
         }
 
@@ -727,15 +671,15 @@ IDK_IDK:
     100, 104, 105, 106, 107, 108, 109, 110: Lairs (_LAIRS[].type)
 
 */
-void Surveyor_IDK_Print_Terrain_And_Effect(int16_t IDK_type, int16_t IDK_IDK)
+void Print_Surveyor_Terrain(int16_t IDK_type, int16_t IDK_IDK)
 {
     int16_t var_2 = 0;
 
-    Surveyor_IDK_Set_Font_Stuff__1();
+    Set_Surveyor_Heading_Font();
 
-    stu_strcpy(GUI_String_1, str_empty_string__094);
+    stu_strcpy(temp_string1, str_empty_string__094);
 
-    stu_strcpy(GUI_String_2, str_empty_string__094);
+    stu_strcpy(temp_string2, str_empty_string__094);
 
     switch(IDK_type)
     {
@@ -743,51 +687,51 @@ void Surveyor_IDK_Print_Terrain_And_Effect(int16_t IDK_type, int16_t IDK_IDK)
         case 0:
         {
             Print_Centered(280, 91, aOcean);
-            stu_strcpy(GUI_String_1, str_empty_string__094);
-            stu_strcpy(GUI_String_2, str_empty_string__094);
+            stu_strcpy(temp_string1, str_empty_string__094);
+            stu_strcpy(temp_string2, str_empty_string__094);
         } break;
         case 1:
         {
             Print_Centered(280, 91, aGrasslands);
-            stu_strcpy(GUI_String_1, a112Food);
+            stu_strcpy(temp_string1, a112Food);
         } break;
         case 2:
         {
             Print_Centered(280, 91, aForest);
-            stu_strcpy(GUI_String_1, a12Food);
-            stu_strcpy(GUI_String_2, a3Production);
+            stu_strcpy(temp_string1, a12Food);
+            stu_strcpy(temp_string2, a3Production);
         } break;
         case 3:
         {
             Print_Centered(280, 91, aMountain);
-            stu_strcpy(GUI_String_1, a5Production);
+            stu_strcpy(temp_string1, a5Production);
         } break;
         case 4:
         {
             Print_Centered(280, 91, aDesert);
-            stu_strcpy(GUI_String_1, a3Production);
+            stu_strcpy(temp_string1, a3Production);
         } break;
         case 5:
         {
             Print_Centered(280, 91, aSwamp);
-            stu_strcpy(GUI_String_1, a12Food);
+            stu_strcpy(temp_string1, a12Food);
         } break;
         case 6:
         {
             Print_Centered(280, 91, aTundra);
-            stu_strcpy(GUI_String_1, str_empty_string__094);
+            stu_strcpy(temp_string1, str_empty_string__094);
         } break;
         case 7:
         {
             Print_Centered(280, 91, aShore);
-            stu_strcpy(GUI_String_1, a12Food);
-            stu_strcpy(GUI_String_2, a10Gold);
+            stu_strcpy(temp_string1, a12Food);
+            stu_strcpy(temp_string2, a10Gold);
         } break;
         case 8:
         {
             Print_Centered(280, 91, aRiverMouth);
-            stu_strcpy(GUI_String_1, a12Food);
-            stu_strcpy(GUI_String_2, a30Gold);
+            stu_strcpy(temp_string1, a12Food);
+            stu_strcpy(temp_string2, a30Gold);
         } break;
         case 9:
         {
@@ -796,58 +740,51 @@ void Surveyor_IDK_Print_Terrain_And_Effect(int16_t IDK_type, int16_t IDK_IDK)
         case 10:
         {
             Print_Centered(280, 91, aHills);
-            stu_strcpy(GUI_String_1, a12Food);
-            stu_strcpy(GUI_String_2, a3Production);
+            stu_strcpy(temp_string1, a12Food);
+            stu_strcpy(temp_string2, a3Production);
         } break;
         case 11:
         {
             Print_Centered(280, 91, aPlains);
-            stu_strcpy(GUI_String_1, a1Food);
+            stu_strcpy(temp_string1, a1Food);
         } break;
         case 12:
         {
             Print_Centered(280, 91, aRiver);
-            stu_strcpy(GUI_String_1, a2Food);
-            stu_strcpy(GUI_String_2, a20Gold);
+            stu_strcpy(temp_string1, a2Food);
+            stu_strcpy(temp_string2, a20Gold);
         } break;
         case 13:
         {
             Print_Centered(280, 91, aVolcano);
-            stu_strcpy(GUI_String_1, str_empty_string__094);
+            stu_strcpy(temp_string1, str_empty_string__094);
         } break;
 
     }
 
-    Surveyor_IDK_Set_Font_Stuff__2();
+    Set_Surveyor_Body_Font();
 
-    if(
-        (IDK_IDK == 32)
-        ||
-        (IDK_IDK > 1000)
-    )
+    if((IDK_IDK == 32) || (IDK_IDK > 1000))
     {
 
-        stu_strcpy(GUI_String_1, aCorruption);
+        stu_strcpy(temp_string1, aCorruption);
 
-        stu_strcpy(GUI_String_2, str_empty_string__094);
+        stu_strcpy(temp_string2, str_empty_string__094);
 
-        if(IDK_IDK > 1000)
-        {
-            IDK_IDK -= 1032;
-        }
+        if(IDK_IDK > 1000) { IDK_IDK -= 1032; }
 
     }
 
-    Print_Centered(280, 98, GUI_String_1);
+    Print_Centered(280, 98, temp_string1);
 
-    Print_Centered(280, 105, GUI_String_2);
+    Print_Centered(280, 105, temp_string2);
 
-    Surveyor_IDK_Set_Font_Stuff__1();
+    Set_Surveyor_Heading_Font();
 
     if(IDK_IDK < 300)
     {
 
-        stu_strcpy(GUI_String_1, str_empty_string__094);
+        stu_strcpy(temp_string1, str_empty_string__094);
 
 
         var_2 = IDK_IDK;
@@ -865,57 +802,57 @@ void Surveyor_IDK_Print_Terrain_And_Effect(int16_t IDK_type, int16_t IDK_IDK)
             case 1:
             {
                 Print_Centered(280, 114, aIronOre);
-                stu_strcpy(GUI_String_1, aReducesNormalU);
+                stu_strcpy(temp_string1, aReducesNormalU);
             } break;
             case 2:
             {
                 Print_Centered(280, 114, aCoal);
-                stu_strcpy(GUI_String_1, aReducesNorma_0);
+                stu_strcpy(temp_string1, aReducesNorma_0);
             } break;
             case 3:
             {
                 Print_Centered(280, 114, aSilverOre);
-                stu_strcpy(GUI_String_1, a2Gold);
+                stu_strcpy(temp_string1, a2Gold);
             } break;
             case 4:
             {
                 Print_Centered(280, 114, aGoldOre);
-                stu_strcpy(GUI_String_1, a3Gold);
+                stu_strcpy(temp_string1, a3Gold);
             } break;
             case 5:
             {
                 Print_Centered(280, 114, aGems);
-                stu_strcpy(GUI_String_1, a5Gold);
+                stu_strcpy(temp_string1, a5Gold);
             } break;
             case 6:
             {
                 Print_Centered(280, 114, aMithrilOre);
-                stu_strcpy(GUI_String_1, a1Power);
+                stu_strcpy(temp_string1, a1Power);
             } break;
             case 7:
             {
                 Print_Centered(280, 114, aAdamantiumOre);
-                stu_strcpy(GUI_String_1, a2Power);
+                stu_strcpy(temp_string1, a2Power);
             } break;
             case 8:
             {
                 Print_Centered(280, 114, aQuorkCrystals);
-                stu_strcpy(GUI_String_1, a3Power);
+                stu_strcpy(temp_string1, a3Power);
             } break;
             case 9:
             {
                 Print_Centered(280, 114, aCrysxCrystals);
-                stu_strcpy(GUI_String_1, a5Power);
+                stu_strcpy(temp_string1, a5Power);
             } break;
             case 0x40:
             {
                 Print_Centered(280, 114, aWildGame);
-                stu_strcpy(GUI_String_1, a2Food_0);
+                stu_strcpy(temp_string1, a2Food_0);
             } break;
             case 0x80:
             {
                 Print_Centered(280, 114, str_Nightshade__ovr094);
-                stu_strcpy(GUI_String_1, aProtectsCityFr);
+                stu_strcpy(temp_string1, aProtectsCityFr);
             } break;
             /* Lairs */
             case 100:
@@ -928,10 +865,10 @@ void Surveyor_IDK_Print_Terrain_And_Effect(int16_t IDK_type, int16_t IDK_IDK)
             case 110:
             {
                 Print_Centered(280, 114, survey_near_alloc_1_100);
-                Surveyor_IDK_Set_Font_Stuff__2();
+                Set_Surveyor_Body_Font();
                 Print_Centered(280, 121, survey_near_alloc_2_50);
                 Print_Centered(280, 128, survey_near_alloc_3_50);
-                Surveyor_IDK_Set_Font_Stuff__1();
+                Set_Surveyor_Heading_Font();
             } break;
 
         }
@@ -942,7 +879,7 @@ void Surveyor_IDK_Print_Terrain_And_Effect(int16_t IDK_type, int16_t IDK_IDK)
 
             Print_Centered(280, 114, survey_near_alloc_1_100);
 
-            Surveyor_IDK_Set_Font_Stuff__2();
+            Set_Surveyor_Body_Font();
 
             Print_Centered(280, 121, survey_near_alloc_2_50);
 
@@ -950,9 +887,9 @@ void Surveyor_IDK_Print_Terrain_And_Effect(int16_t IDK_type, int16_t IDK_IDK)
 
         }
 
-        Surveyor_IDK_Set_Font_Stuff__2();
+        Set_Surveyor_Body_Font();
 
-        Print_Paragraph(247, 121, 66, GUI_String_1, 2);
+        Print_Paragraph(247, 121, 66, temp_string1, 2);
 
     }
     else
@@ -960,15 +897,15 @@ void Surveyor_IDK_Print_Terrain_And_Effect(int16_t IDK_type, int16_t IDK_IDK)
 
         IDK_IDK -= 300;
 
-        stu_strcpy(GUI_String_1, _city_size_names[_CITIES[IDK_IDK].size]);
+        stu_strcpy(temp_string1, _city_size_names[_CITIES[IDK_IDK].size]);
 
-        stu_strcat(GUI_String_1, aOf_0);
+        stu_strcat(temp_string1, aOf_0);
 
-        Print_Centered(280, 114, GUI_String_1);
+        Print_Centered(280, 114, temp_string1);
 
-        String_Copy_Far(GUI_String_1, _CITIES[IDK_IDK].name);
+        far_strcpy(temp_string1, _CITIES[IDK_IDK].name);
 
-        Print_Centered(280, 121, GUI_String_1);
+        Print_Centered(280, 121, temp_string1);
 
     }
 
@@ -976,15 +913,14 @@ void Surveyor_IDK_Print_Terrain_And_Effect(int16_t IDK_type, int16_t IDK_IDK)
 
 
 // WZD o094p06
-// drake178: sub_7B24B()
 /*
     IDK/IDGI
         returns (100 + _LAIRS[itr_lairs].type)
 */
-int16_t Surveyor_Lairs(int16_t wx, int16_t wy, int16_t wp)
+int16_t Get_Surveyor_Lair(int16_t wx, int16_t wy, int16_t wp)
 {
-    int16_t itr_lairs = 0;  // _SI_
-    int16_t IDK = 0;  // _DI_
+    int16_t itr_lairs = 0;
+    int16_t IDK = 0;
 
     IDK = ST_FALSE;
 
@@ -1056,11 +992,7 @@ int16_t Surveyor_Lairs(int16_t wx, int16_t wy, int16_t wp)
 
                 stu_strcpy(survey_near_alloc_2_50, *_unit_type_table[_LAIRS[itr_lairs].guard1_unit_type].name);
 
-                if(
-                    (Test_Bit_Field(2, &_LAIRS[itr_lairs].Misc_Flags) != ST_FALSE)
-                    &&
-                    ((_LAIRS[itr_lairs].guard2_count & 0x0F) > 0)
-                )
+                if((Test_Bit_Field(2, &_LAIRS[itr_lairs].Misc_Flags) != ST_FALSE) && ((_LAIRS[itr_lairs].guard2_count & 0x0F) > 0))
                 {
                     stu_strcpy(survey_near_alloc_3_50, *_unit_type_table[_LAIRS[itr_lairs].guard2_unit_type].name);
                 }
@@ -1079,26 +1011,19 @@ int16_t Surveyor_Lairs(int16_t wx, int16_t wy, int16_t wp)
 
 
 // WZD o094p07
-// drake178: sub_7B451()
-int16_t Surveyor_Nodes(int16_t wx, int16_t wy, int16_t wp)
+int16_t Get_Surveyor_Node(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t var_4 = 0;
     int16_t IDK = 0;
-    int16_t itr_nodes = 0;  // _DI_
-    int16_t itr_lairs = 0;  // _SI_
+    int16_t itr_nodes = 0;
+    int16_t itr_lairs = 0;
 
     IDK = ST_FALSE;
 
     for(itr_nodes = 0; ((itr_nodes < NUM_NODES) && (IDK = ST_FALSE)); itr_nodes++)
     {
 
-        if(
-            (_NODES[itr_nodes].wp == wp)
-            &&
-            (_NODES[itr_nodes].wx == wx)
-            &&
-            (_NODES[itr_nodes].wy == wy)
-        )
+        if((_NODES[itr_nodes].wp == wp) && (_NODES[itr_nodes].wx == wx) && (_NODES[itr_nodes].wy == wy))
         {
 
             switch(_NODES[itr_nodes].type)
@@ -1125,18 +1050,9 @@ int16_t Surveyor_Nodes(int16_t wx, int16_t wy, int16_t wp)
             if(_NODES[itr_nodes].owner_idx != ST_UNDEFINED)
             {
 
-                if((_NODES[itr_nodes].flags & NF_WARPED) != 0)
-                {
-                    stu_strcpy(survey_near_alloc_2_50, aWarped);
-                }
-                else if((_NODES[itr_nodes].flags & NF_GUARDIAN) != 0)
-                {
-                    stu_strcpy(survey_near_alloc_2_50, aGuardianSpir_0);
-                }
-                else
-                {
-                    stu_strcpy(survey_near_alloc_2_50, aMagicSpirit_0);
-                }
+                if((_NODES[itr_nodes].flags & NF_WARPED) != 0) { stu_strcpy(survey_near_alloc_2_50, aWarped); }
+                else if((_NODES[itr_nodes].flags & NF_GUARDIAN) != 0) { stu_strcpy(survey_near_alloc_2_50, aGuardianSpir_0); }
+                else { stu_strcpy(survey_near_alloc_2_50, aMagicSpirit_0); }
 
             }
             else
@@ -1171,11 +1087,7 @@ int16_t Surveyor_Nodes(int16_t wx, int16_t wy, int16_t wp)
 
                             stu_strcpy(survey_near_alloc_2_50, *_unit_type_table[_LAIRS[itr_lairs].guard1_unit_type].name);
 
-                            if(
-                                (Test_Bit_Field(2, &_LAIRS[itr_lairs].Misc_Flags) != ST_FALSE)
-                                &&
-                                ((_LAIRS[itr_lairs].guard2_count & 0x0F) > 0)
-                            )
+                            if((Test_Bit_Field(2, &_LAIRS[itr_lairs].Misc_Flags) != ST_FALSE) && ((_LAIRS[itr_lairs].guard2_count & 0x0F) > 0))
                             {
                                 stu_strcpy(survey_near_alloc_3_50, *_unit_type_table[_LAIRS[itr_lairs].guard2_unit_type].name);
                             }
@@ -1200,31 +1112,21 @@ int16_t Surveyor_Nodes(int16_t wx, int16_t wy, int16_t wp)
 
 
 // WZD o094p08
-// drake178: sub_7B6EA()
 /*
     IDK/IDGI
         returns (300 + itr_cities)
 */
-int16_t Surveyor_Cities(int16_t wx, int16_t wy, int16_t wp)
+int16_t Get_Surveyor_City(int16_t wx, int16_t wy, int16_t wp)
 {
-    int16_t itr_cities = 0;  // _CX_
-    int16_t return_value = 0;  // _SI_
+    int16_t itr_cities = 0;
+    int16_t return_value = 0;
 
     return_value = ST_FALSE;
 
     for(itr_cities = 0; ((itr_cities < _cities) && (return_value == ST_FALSE)); itr_cities++)
     {
 
-        if(
-            (_CITIES[itr_cities].wp == wp)
-            &&
-            (_CITIES[itr_cities].wy == wy)
-            &&
-            (_CITIES[itr_cities].wx == wx)
-        )
-        {
-            return_value = (300 + itr_cities);
-        }
+        if((_CITIES[itr_cities].wp == wp) && (_CITIES[itr_cities].wy == wy) && (_CITIES[itr_cities].wx == wx)) { return_value = (300 + itr_cities); }
 
     }
 
@@ -1233,7 +1135,7 @@ int16_t Surveyor_Cities(int16_t wx, int16_t wy, int16_t wp)
 
 
 // WZD o094p09
-void Surveyor_IDK_Set_Font_Stuff__1(void)
+void Set_Surveyor_Heading_Font(void)
 {
     uint8_t colors[4] = { 0, 0, 0, 0 };
 
@@ -1241,7 +1143,7 @@ void Surveyor_IDK_Set_Font_Stuff__1(void)
     colors[1] = 161;
     colors[2] = 161;
 
-    Set_Font_Colors_15(1, &colors[0]);
+    Set_Remap_Font_Style(1, &colors[0]);
 
     Set_Font_Style_Shadow_Down(1, 15, 0, 0);
 
@@ -1255,8 +1157,7 @@ void Surveyor_IDK_Set_Font_Stuff__1(void)
 
 
 // WZD o094p10
-// drake178: sub_7B7AB()
-void Surveyor_IDK_Set_Font_Stuff__2(void)
+void Set_Surveyor_Body_Font(void)
 {
 
     Set_Font_Style_Shadow_Down(1, 0, 0, 0);
@@ -1271,42 +1172,40 @@ void Surveyor_IDK_Set_Font_Stuff__2(void)
 
 
 // WZD o094p11
-// drake178: sub_7B7E3()
 /*
-    IDK, IDGI, WTF
+returns ST_TRUE when the square has an ocean-like neighbour to the north, south, east or west (the map wraps east to west, and rows off the map are skipped);
+the Surveyor then shows a river square as "River Mouth" instead of "River"
 
-    off the map?
-
-Surveyor_Window_Display()
-    if(Surveyor_IDK_RiverMouth(l_mx, l_my, _map_plane) == ST_TRUE)
+Draw_Surveyor_Window()
+    if(Square_Has_Adjacent_Ocean(l_mx, l_my, _map_plane) == ST_TRUE)
     {
-        Surveyor_IDK_Print_Terrain_And_Effect(8, IDK)
+        Print_Surveyor_Terrain(8, IDK)
     }
     else
     {
-        Surveyor_IDK_Print_Terrain_And_Effect(12, IDK)
+        Print_Surveyor_Terrain(12, IDK)
     }
 ...
 st_08:                                  ; case 0x8
     Print_Centered(280, 91, aRiverMouth);
-    stu_strcpy(GUI_String_1, a12Food);
-    stu_strcpy(GUI_String_2, a30Gold);
+    stu_strcpy(temp_string1, a12Food);
+    stu_strcpy(temp_string2, a30Gold);
 st_12:                                  ; case 0x8
     Print_Centered(280, 91, aRiver);
-    stu_strcpy(GUI_String_1, a2Food);
-    stu_strcpy(GUI_String_2, a20Gold);
+    stu_strcpy(temp_string1, a2Food);
+    stu_strcpy(temp_string2, a20Gold);
 
 */
-int16_t Surveyor_IDK_RiverMouth(int16_t wx, int16_t wy, int16_t wp)
+int16_t Square_Has_Adjacent_Ocean(int16_t wx, int16_t wy, int16_t wp)
 {
-    int16_t wx_alt;  // _DI_
+    int16_t wx_alt;
 
 /* CLAUDE  original reconstruction (tested (wx, wy) for north / south, had no east test, and wrapped west to WORLD_WIDTH); replaced below to match the asm (ovr094/Surveyor_IDK_RiverMouth.asm)
     if(
         (
             ((wy - 1) > 0)
             &&
-            (Square_Is_OceanLike(wx, wy, wp) == ST_TRUE)
+            (Square_Is_Water(wx, wy, wp) == ST_TRUE)
         )
     )
     {
@@ -1316,7 +1215,7 @@ int16_t Surveyor_IDK_RiverMouth(int16_t wx, int16_t wy, int16_t wp)
     if(
         ((wy + 1) < WORLD_HEIGHT)
         &&
-        (Square_Is_OceanLike(wx, wy, wp) == ST_TRUE)
+        (Square_Is_Water(wx, wy, wp) == ST_TRUE)
     )
     {
         return ST_TRUE;
@@ -1329,7 +1228,7 @@ int16_t Surveyor_IDK_RiverMouth(int16_t wx, int16_t wy, int16_t wp)
         wx_alt = WORLD_WIDTH;
     }
 
-    if(Square_Is_OceanLike(wx_alt, wy, wp) == ST_TRUE)
+    if(Square_Is_Water(wx_alt, wy, wp) == ST_TRUE)
     {
         return ST_TRUE;
     }
@@ -1338,42 +1237,19 @@ int16_t Surveyor_IDK_RiverMouth(int16_t wx, int16_t wy, int16_t wp)
 */
 
     /* OGBUG  the north test needs (wy - 1) > 0, so a river square on row 1 next to sea on row 0 is not a river mouth; the south test allows up to row WORLD_HEIGHT - 1 */
-    if(
-        ((wy - 1) > 0)
-        &&
-        (Square_Is_OceanLike(wx, (wy - 1), wp) == ST_TRUE)
-    )
-    {
-        return ST_TRUE;
-    }
+    if(((wy - 1) > 0) && (Square_Is_Water(wx, (wy - 1), wp) == ST_TRUE)) { return ST_TRUE; }
 
-    if(
-        ((wy + 1) < WORLD_HEIGHT)
-        &&
-        (Square_Is_OceanLike(wx, (wy + 1), wp) == ST_TRUE)
-    )
-    {
-        return ST_TRUE;
-    }
+    if(((wy + 1) < WORLD_HEIGHT) && (Square_Is_Water(wx, (wy + 1), wp) == ST_TRUE)) { return ST_TRUE; }
 
     wx_alt = ((wx + 1) % WORLD_WIDTH);
 
-    if(Square_Is_OceanLike(wx_alt, wy, wp) == ST_TRUE)
-    {
-        return ST_TRUE;
-    }
+    if(Square_Is_Water(wx_alt, wy, wp) == ST_TRUE) { return ST_TRUE; }
 
     wx_alt = (wx - 1);
 
-    if(wx_alt < 0)
-    {
-        wx_alt = WORLD_XMAX;
-    }
+    if(wx_alt < 0) { wx_alt = WORLD_XMAX; }
 
-    if(Square_Is_OceanLike(wx_alt, wy, wp) == ST_TRUE)
-    {
-        return ST_TRUE;
-    }
+    if(Square_Is_Water(wx_alt, wy, wp) == ST_TRUE) { return ST_TRUE; }
 
     return ST_FALSE;
 }

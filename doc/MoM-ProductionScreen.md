@@ -49,7 +49,7 @@ Specials List
 
 Production_Screen()
     |-> GFX_Swap_Overland()
-    |-> GFX_Swap_AppendUView()
+    |-> Reload_Unit_View_Graphics_Cache()
         145 unit specials icons
         special_seg[itr] = LBX_Reload_Next(special_lbx_file, itr, GFX_Swap_Seg);
     |-> GFX_Swap_AppendItems__WIP()

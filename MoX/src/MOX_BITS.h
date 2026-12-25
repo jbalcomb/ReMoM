@@ -30,6 +30,7 @@ A nibble is four consecutive binary digits, or half of an 8-bit byte. It can be 
 // C:\STU\developp\1oom\src\bits.h
 
 // DEDU  ¿ should case to (void *) ?
+/* CLAUDE */  /* no: the (uint8_t *) cast is what makes + _ofs_ count bytes; arithmetic on a void * is not standard C */
 #define GET_1B_OFS(_ptr_,_ofs_) (                              \
   ( (uint8_t)  ( (uint8_t) *( (uint8_t *)(_ptr_) + (_ofs_) + 0) )       )   \
 )

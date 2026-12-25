@@ -20,7 +20,7 @@
  *
  * Palette:
  *   The base palette is FONTS.LBX entry (PALETTE + 2), first 768 bytes -- the same entry and bytes Load_Palette() (MoX/src/Fonts.c) copies into current_palette.  Draw() then overlays the
- *   entry's own palette range, when it has one, through FLIC_Load_Palette().  6-bit VGA components expand to 8-bit with << 2, exactly as Platform_Palette_Update() does
+ *   entry's own palette range, when it has one, through Set_Animation_Palette().  6-bit VGA components expand to 8-bit with << 2, exactly as Platform_Palette_Update() does
  *   (platform/sdl2/sdl2_Video.c, platform/win32/win_PFL.cpp), so the RGBA output is byte-for-byte what the game presents.
  *
  * Outputs per entry (stem and index from the archive, e.g. LOAD_000):
@@ -28,7 +28,7 @@
  *                              marked transparent with a tRNS chunk, unless index 0 is also drawn opaque somewhere in the entry; that conflict is reported and the indexed file then has no tRNS.
  *   <STEM>_<NNN>_rgba.png      32-bit RGBA PNG under that palette; transparent pixels have alpha 0.
  *
- * Tracer-bullet limits (deliberate; see PLAN Phase 1b): frame 0 only; remap-flagged entries are refused (Remap_Draw() reads the background, so they are not plain sprites); entries larger
+ * Tracer-bullet limits (deliberate; see PLAN Phase 1b): frame 0 only; glass-flagged entries are refused (Draw_Glassed_Animated_Sprite() reads the background, so they are not plain sprites); entries larger
  * than 320x200 are refused (Draw() asserts on them).  A missing archive or entry exits through the engine's LBX error handler.
  *
  * PNG encoding is dependency-free: a zlib stream of "stored" (uncompressed) deflate blocks.  Files are larger than they need to be; compression is a Phase 1e concern.
@@ -44,6 +44,7 @@
 #include "../MoX/src/LBX_Load.h"
 #include "../MoX/src/Video.h"
 #include "../STU/src/STU_GRAF.h"
+#include "../STU/src/STU_LBX.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -361,7 +362,7 @@ static int Export_Entry(const char * stem, int entry_num, const uint8_t * base_p
     int16_t height;
     int16_t frame_count;
     int16_t palette_header_offset;
-    uint8_t remap_flag;
+    uint8_t glass_flag;
     uint32_t frame_zero_offset;
     uint8_t * page_a;
     uint8_t * page_b;
@@ -382,8 +383,8 @@ static int Export_Entry(const char * stem, int entry_num, const uint8_t * base_p
     char own_palette_text[32];
     int ok;
 
-    picture = LBX_Load((char *)stem, (int16_t)entry_num);
-    entry_length = lbxload_entry_length;
+    picture = Farload((char *)stem, (int16_t)entry_num);
+    entry_length = STU_LBX_Loaded_Entry_Length((int16_t)entry_num);
     if((picture == NULL) || (entry_length < (uint32_t)(FLIC_HDR_POS_FRAME_OFFSET_TABLE + 4)))
     {
         fprintf(stderr, "lbx_image_export: %s entry %d is %lu bytes, too short to hold a FLIC header plus one frame offset\n", stem, entry_num, (unsigned long)entry_length);
@@ -394,7 +395,7 @@ static int Export_Entry(const char * stem, int entry_num, const uint8_t * base_p
     height = FLIC_GET_HEIGHT(picture);
     frame_count = FLIC_GET_FRAME_COUNT(picture);
     palette_header_offset = FLIC_GET_PALETTE_HEADER_OFFSET(picture);
-    remap_flag = FLIC_GET_REMAP_FLAG(picture);
+    glass_flag = FLIC_GET_GLASS_FLAG(picture);
     frame_zero_offset = FLIC_GET_FRAME_OFFSET(picture, 0);
 
     if((width < 1) || (width > SCREEN_WIDTH) || (height < 1) || (height > SCREEN_HEIGHT))
@@ -407,9 +408,9 @@ static int Export_Entry(const char * stem, int entry_num, const uint8_t * base_p
         fprintf(stderr, "lbx_image_export: %s entry %d declares frame_count %d; not a picture entry\n", stem, entry_num, frame_count);
         return 0;
     }
-    if(remap_flag != 0)
+    if(glass_flag != 0)
     {
-        fprintf(stderr, "lbx_image_export: %s entry %d has the remap flag set (0x%02X); remap entries draw through Remap_Draw() and are deferred to Phase 1b\n", stem, entry_num, remap_flag);
+        fprintf(stderr, "lbx_image_export: %s entry %d has the glass flag set (0x%02X); glass entries draw through Draw_Glassed_Animated_Sprite() and are deferred to Phase 1b\n", stem, entry_num, glass_flag);
         return 0;
     }
     if((frame_zero_offset + 1) >= entry_length)
@@ -573,6 +574,7 @@ int main(int argc, char ** argv)
     int arg_index;
     char stem[MAX_STEM_LEN];
     SAMB_ptr palette_entry;
+    uint32_t palette_entry_length;
     uint8_t base_palette[PALETTE_BYTES];
     int failures = 0;
 
@@ -630,7 +632,7 @@ int main(int argc, char ** argv)
         STU_GRAF_Add_Search_Dir(data_dir);
     }
 
-    /* FLIC_Load_Palette() writes current_palette[0..767] and the change flags at [768..1023]; the game allocates this block in Fonts.c, so a standalone tool provides its own. */
+    /* Set_Animation_Palette() writes current_palette[0..767] and the change flags at [768..1023]; the game allocates this block in Fonts.c, so a standalone tool provides its own. */
     current_palette = (uint8_t *)calloc(1, PALETTE_BLOCK_BYTES);
     if(current_palette == NULL)
     {
@@ -638,10 +640,11 @@ int main(int argc, char ** argv)
         return 1;
     }
 
-    palette_entry = LBX_Load("FONTS", (int16_t)(base_palette_num + FONTS_PALETTE_ENTRY_BASE));
-    if((palette_entry == NULL) || (lbxload_entry_length < PALETTE_BYTES))
+    palette_entry = Farload("FONTS", (int16_t)(base_palette_num + FONTS_PALETTE_ENTRY_BASE));
+    palette_entry_length = STU_LBX_Loaded_Entry_Length((int16_t)(base_palette_num + FONTS_PALETTE_ENTRY_BASE));
+    if((palette_entry == NULL) || (palette_entry_length < PALETTE_BYTES))
     {
-        fprintf(stderr, "lbx_image_export: FONTS.LBX entry %d (palette %d) is %lu bytes, smaller than a %d-byte palette\n", base_palette_num + FONTS_PALETTE_ENTRY_BASE, base_palette_num, (unsigned long)lbxload_entry_length, PALETTE_BYTES);
+        fprintf(stderr, "lbx_image_export: FONTS.LBX entry %d (palette %d) is %lu bytes, smaller than a %d-byte palette\n", base_palette_num + FONTS_PALETTE_ENTRY_BASE, base_palette_num, (unsigned long)palette_entry_length, PALETTE_BYTES);
         return 1;
     }
     memcpy(base_palette, palette_entry, PALETTE_BYTES);
@@ -655,6 +658,7 @@ int main(int argc, char ** argv)
         long palette_from_entry;
         char * end_ptr = NULL;
         SAMB_ptr palette_picture;
+        uint32_t palette_picture_length;
 
         colon = strrchr(palette_from_arg, ':');
         if((colon == NULL) || (colon == palette_from_arg) || ((size_t)(colon - palette_from_arg) >= sizeof(palette_from_archive)))
@@ -671,14 +675,15 @@ int main(int argc, char ** argv)
             fprintf(stderr, "lbx_image_export: --palette-from entry '%s' is not an entry number\n", colon + 1);
             return 2;
         }
-        palette_picture = LBX_Load(palette_from_stem, (int16_t)palette_from_entry);
-        if((palette_picture == NULL) || (lbxload_entry_length < (uint32_t)SZ_FLIC_HDR) || (FLIC_GET_PALETTE_HEADER_OFFSET(palette_picture) == 0))
+        palette_picture = Farload(palette_from_stem, (int16_t)palette_from_entry);
+        palette_picture_length = STU_LBX_Loaded_Entry_Length((int16_t)palette_from_entry);
+        if((palette_picture == NULL) || (palette_picture_length < (uint32_t)SZ_FLIC_HDR) || (FLIC_GET_PALETTE_HEADER_OFFSET(palette_picture) == 0))
         {
-            fprintf(stderr, "lbx_image_export: --palette-from %s entry %ld carries no palette (%lu bytes, palette_header_offset %d)\n", palette_from_stem, palette_from_entry, (unsigned long)lbxload_entry_length, (palette_picture != NULL) ? FLIC_GET_PALETTE_HEADER_OFFSET(palette_picture) : 0);
+            fprintf(stderr, "lbx_image_export: --palette-from %s entry %ld carries no palette (%lu bytes, palette_header_offset %d)\n", palette_from_stem, palette_from_entry, (unsigned long)palette_picture_length, (palette_picture != NULL) ? FLIC_GET_PALETTE_HEADER_OFFSET(palette_picture) : 0);
             return 1;
         }
         memcpy(current_palette, base_palette, PALETTE_BYTES);
-        FLIC_Load_Palette(palette_picture, 0);
+        Set_Animation_Palette(palette_picture, 0);
         memcpy(base_palette, current_palette, PALETTE_BYTES);
     }
 

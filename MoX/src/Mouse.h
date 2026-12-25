@@ -67,16 +67,12 @@ extern struct s_mouse_list mouse_list_none[];
 // WZD dseg:78BA previous_pointer_image_number dw 0
 
 // WZD dseg:78BC
-// drake178: MOUSE_CursorDraw
 extern int16_t mouse_enabled;
 
 // WZD dseg:78BE
-// drake178 MOUSE_DriverPresent
-// MoO2 mouse_driver_installed
 extern int16_t mouse_driver_installed;
 
 // WZD dseg:78C0 MOUSE_Usable dw 0
-// drake178: MOUSE_Usable
 extern int16_t mouse_usable;
 
 // WZD dseg:78C2
@@ -103,7 +99,6 @@ extern int16_t mouse_buffer_button;
 extern int16_t mouse_buffer_flag2;
 
 // WZD dseg:78D4
-// drake178: MOUSE_INT_Process
 extern int16_t mouse_interrupt_active;
 
 
@@ -118,96 +113,96 @@ extern int16_t mouse_interrupt_active;
 */
 
 
-// WZD s35p01
+// WZD s035p01
 void Set_Mouse_List(int16_t count, struct s_mouse_list * list);
 
-// WZD s35p02
+// WZD s035p02
 void Check_Mouse_Shape(int16_t x, int16_t y);
 
-// WZD s35p03
+// WZD s035p03
 int16_t Get_Pointer_Image_Number(void);
 
-// WZD s35p04
+// WZD s035p04
 int16_t Get_Pointer_Offset(void);
 
-// WZD s35p05
+// WZD s035p05
 int16_t Mouse_Button(void);
 
-// WZD s35p06
+// WZD s035p06
 void Mouse_Wait(void);
 
-// WZD s35p07
+// WZD s035p07
 int16_t Init_Mouse_Driver(void);
 
-// WZD s35p08
-// drake178: RP_MOUSE_SetUsable()
-void Set_Mouse_Usable(void);
+// WZD s035p08
+void Enable_Mouse(void);
 
-// WZD s35p09
+// WZD s035p09
 void Reset_System_Mouse(void);
 
-// WZD s35p10
+// WZD s035p10
 void Mouse_Movement_Handler(void);
 
-// WZD s35p11
+// WZD s035p11
 void Mouse_Button_Handler(void);
 
-// WZD s35p12
-// drake178: MOUSE_INT_Handler()
+// WZD s035p12
 // void User_Mouse_Handler(int16_t max, int16_t buttons, int16_t mcx, int16_t mdx);;
 /* PLATFORM */  void User_Mouse_Handler(int16_t buttons, int16_t mx, int16_t my);
 
-// WZD s35p13
+// WZD s035p13
 void Save_Mouse_State(void);
 
-// WZD s35p14
+// WZD s035p14
 void Restore_Mouse_State(void);
 
+// WZD s035p15
+int16_t Mouse_Active(void);
 
-// WZD s35p18
+
+// WZD s035p18
 int16_t Pointer_X(void);
 
-// WZD s35p19
+// WZD s035p19
 int16_t Pointer_Y(void);
 
-// WZD s35p20
+// WZD s035p20
 // MD_MoveCursor
 void Set_Pointer_Position(int16_t x, int16_t y);
 
-// WZD s35p21
-// AKA MD_MoveCursorINT() AKA MOUSE_MoveCursorINT()
+// WZD s035p21
 void Set_Mouse_Position(int16_t x, int16_t y);
 
 
 
-// WZD s35p22
+// WZD s035p22
 int16_t Mouse_Buffer_X(void);
 
-// WZD s35p23
+// WZD s035p23
 int16_t Mouse_Buffer_Y(void);
 
-// WZD s35p24
+// WZD s035p24
 int16_t Mouse_Buffer_Button(void);
 
-// WZD s35p25
+// WZD s035p25
 int16_t Mouse_Buffer(void);
 
-// WZD s35p26
+// WZD s035p26
 int16_t Mouse_Buffer2(void);
 
-// WZD s35p27
+// WZD s035p27
 void Set_Buffer_2(int16_t x, int16_t y);
 
-// WZD s35p28
+// WZD s035p28
 void Set_Mouse_Buffer(int16_t x, int16_t y, int16_t buttons);
 
-// WZD s35p29
+// WZD s035p29
 void Check_Mouse_Buffer(int16_t x, int16_t y, int16_t buttons);
 
 
-// WZD s35p30  Save_Mouse_On_Page   CRL_Save_RSP  GUI_SaveCursorArea
-// WZD s35p31  Save_Mouse_Off_Page  CRL_Save_DSP  GUI_SaveDrawCrsrArea
-// WZD s35p32  IN_CRL_Save_RSP  VGA_SaveCursorArea
+// WZD s035p30  Save_Mouse_On_Page()
+// WZD s035p31  Save_Mouse_Off_Page()
+// WZD s035p32  Save_Mouse_On_Page2()
 
 /*
     [draw_page_num -> mouse_background_buffer
@@ -223,19 +218,19 @@ void Save_Mouse_Off_Page(int16_t x, int16_t y);
     [draw_page_num -> mouse_background_buffer
     nearly same as Save_Mouse_On_Page(), without none/save check
 */
-void Save_Mouse_On_Page_(int16_t x, int16_t y);
+void Save_Mouse_On_Page2(int16_t x, int16_t y);
 
 
-// WZD s35p33  Copy_Mouse_Off_To_Mouse_Back  CRL_Copy_DSP2RSP  GUI_CursorCopy_Bkup2Main
+// WZD s035p33
 /*
     mouse_off_page_buffer -> mouse_background_buffer
 */
-void Copy_Mouse_Off_To_Mouse_Back(void);
+void Copy_Mouse_Off_To_On(void);
 
 
-// WZD s35p34  Restore_Mouse_On_Page   CRL_Restore_RSP     VGA_RestoreCursrArea
-// WZD s35p35  Restore_Mouse_Off_Page  CRL_Restore_DSP     VGA_RestoreDrawCArea
-// WZD s35p36  ???                     UU_CRL_Restore_SP3  UU_VGA_RestoreCursorArea_SP3
+// WZD s035p34  Restore_Mouse_On_Page()
+// WZD s035p35  Restore_Mouse_Off_Page()
+// WZD s035p36  Restore_Mouse_Back_Page()
 
 /*
     mouse_background_buffer -> [draw_page_num]
@@ -247,11 +242,16 @@ void Restore_Mouse_On_Page(void);
 */
 void Restore_Mouse_Off_Page(void);
 
+/*
+    mouse_background_buffer -> [2]  (the back page)
+*/
+void Restore_Mouse_Back_Page(void);
 
-// WZD s35p37  Draw_Mouse_On_Page    CRH_Draw_RSP  GUI_DisplayCursor
-// WZD s35p38  Draw_Mouse_Off_Page   CRH_Draw_DSP  GUI_DrawCursor
-// WZD s35p39  Draw_Mouse_On_Page_   CRL_Draw_RSP  VGA_DisplayCursor
-// WZD s35p40  Draw_Mouse_Off_Page_  CRL_Draw_DSP  VGA_DrawCursor
+
+// WZD s035p37  Draw_Mouse_On_Page()
+// WZD s035p38  Draw_Mouse_Off_Page()
+// WZD s035p39  Draw_Mouse_On_Page_Buffer()
+// WZD s035p40  Draw_Mouse_Off_Page_Buffer()
 
 /*
     mouse_palette -> [draw_page_num]
@@ -266,12 +266,43 @@ void Draw_Mouse_Off_Page(int16_t x, int16_t y);
 /*
     mouse_palette -> [draw_page_num]
 */
-void Draw_Mouse_On_Page_(int16_t x, int16_t y);
+void Draw_Mouse_On_Page_Buffer(int16_t x, int16_t y);
 
 /*
     mouse_palette -> [1 - draw_page_num]
 */
-void Draw_Mouse_Off_Page_(int16_t x, int16_t y);
+void Draw_Mouse_Off_Page_Buffer(int16_t x, int16_t y);
+
+/* (defined in Fields.c) */
+extern int16_t click_record_offset;
+extern int16_t click_playback_offset;
+extern int16_t click_buffer_active;
+extern SAMB_ptr click_buffer_seg;
+extern int16_t click_buffer_count;
+
+// WZD s035p41
+void Clear_Click_Buffer(void);
+
+// WZD s035p42
+void Rewind_Click_Playback(void);
+
+// WZD s035p43
+void Activate_Click_Buffer(void);
+
+// WZD s035p44
+void End_Click_Buffer(void);
+
+// WZD s035p45
+int16_t Find_Click_Buffer_End(void);
+
+// WZD s035p46
+int16_t Click_Buffer_Active(void);
+
+// WZD s035p47
+void Record_Click(int16_t x, int16_t y, int16_t buttons);
+
+// WZD s035p48
+void Play_Click(void);
 
 
 

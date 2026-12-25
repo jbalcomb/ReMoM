@@ -218,18 +218,18 @@ enum e_UNIT_TYPE
 2-Byte, Signed
 "Special"   {100, 101, 102, 103, 104, 105}
 
-in Battle_Unit_Process_Attack()
+in Combat_Unit_Process_Attack()
 attake type 0 is Melee
 
-Ranged_Animation() thinks Bow and Sling are 26 and 27
+Ranged_Attack_Anim() thinks Bow and Sling are 26 and 27
 
 */
 enum e_RANGED_ATTACK_TYPE
 {
-    rat_UNDEF        =  -1,     /* ¿ out of ammo / not enough mana ? Battle_Unit_Attack() */
+    rat_UNDEF        =  -1,     /* ¿ out of ammo / not enough mana ? Combat_Unit_Attack() */
     rat_NONE         =   0,     /* sbr_ NONE  AKA rat_MELEE? */
         /* BU_IsRangedUnit() checks ranged_type > 0 */
-        /* Check_Attack_Melee() checks ranged_type > 0 */
+        /* Combat_Unit_Can_Melee() checks ranged_type > 0 */
 
     rat_Rock         =  10,     /* sbr_ NONE   */
     rat_Cannon       =  11,     /* sbr_ NONE   */
@@ -249,7 +249,7 @@ enum e_RANGED_ATTACK_TYPE
     rat_Pr_Shaman    =  35,     /* sbr_Nature  */
     rat_Drow         =  36,     /* sbr_Chaos   */
     rat_Sprite       =  37,     /* sbr_Nature  */
-    rat_Nat_Bolt     =  38,     /* sbr_Nature  */ /* hard-coded in conventional spell damage call to Battle_Unit_Defense_Special() */
+    rat_Nat_Bolt     =  38,     /* sbr_Nature  */ /* hard-coded in conventional spell damage call to Combat_Unit_Defense_Special() */
 
     srat_Thrown      = 100,     /* Thrown Attack    sbr_NONE   */
     srat_FireBreath  = 101,     /* Breath Attack    sbr_Chaos  */  /* "Fiery Breath"     */
@@ -294,7 +294,7 @@ struct s_UNIT_TYPE
     union
     {
         int8_t   reqd_bldg_2;
-        int8_t   hero_type;  /* used by Hero_Slot_Types() to determine the 3 item slots slot type */
+        int8_t   hero_type;  /* used by Get_Hero_Slot_Types() to determine the 3 item slots slot type */
     };
     /* 10 */  SAMB_ptr pict_seg;                /* segment pointers to LBX_Alloc_Space headers for reserved EMM file links */
     /* 12 */  int8_t   Hits;
@@ -304,8 +304,9 @@ struct s_UNIT_TYPE
     /* 16 */  int8_t   Construction;            /* {0: , 1: , 2: } 'Build Roads'  ¿ Build Outposts ? */
     /* 17 */  int8_t   Spec_Att_Attr;
     /* 18 */  uint16_t Move_Flags;              /* enum MOVEFLAGS */  /* TODO: check the data-type - UnitHasFlying() uses `byte ptr` and `CBW` */
+    /* CLAUDE */  /* a word (Attribs_1 starts at 1Ah); that test reads only its low byte, where the movement flags it needs live */
     /* 1A */  uint16_t Attribs_1;               /* enum ATTRIB_1 */
-    /* 1C */  uint8_t  Attribs_2;               /* enum ATTRIB_2 */  /* ¿ AITP_Unit_Enchantment() uses this field to test for 'summoned unit' ? */
+    /* 1C */  uint8_t  Attribs_2;               /* enum ATTRIB_2 */  /* ¿ Get_Unit_Target_For_Spell() uses this field to test for 'summoned unit' ? */
     /* 1B */  // 2-byte alignment padding
     /* 1E */  uint16_t Abilities;               /* enum ABL_FLAGS */  // macros - UA_...
     /* 20 */  uint16_t attack_attributes;       /* enum ATK_FLAGS */  // Att_ArmorPrc, etc.

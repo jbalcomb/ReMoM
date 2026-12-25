@@ -61,10 +61,10 @@ if(best_node_idx == ST_UNDEFINED) return ST_FALSE;                 // asm  cmp d
 | `_NODES[i]` stride | `imul 30h` | `sizeof(s_NODE) = 0x30 = 48`. |
 | `_NODES[i].owner_idx` | `[es:bx+3]` (cbw) | `int8_t` at `+3`. |
 | `_NODES[i].power` | `[es:bx+4]` (cbw) | `int8_t` at `+4`. |
-| `_NODES[i].flags` | `[es:bx+2Eh]` | `int8_t` at `+2Eh` ([MOM_DAT.h:1803](../../MoX/src/MOM_DAT.h#L1803)). |
-| `NF_WARPED` | `and ax,1 / cmp ax,1` | `1` ([MOM_DAT.h:452](../../MoX/src/MOM_DAT.h#L452)). |
-| `NUM_NODES` | `cmp si,1Eh` | `30` ([MOM_DEF.h:111](../../MoX/src/MOM_DEF.h#L111)). |
-| `HUMAN_PLAYER_IDX` | `mov var_2,0` | `0` ([MOM_DEF.h:392](../../MoX/src/MOM_DEF.h#L392)) — production names the literal `0` owner. |
+| `_NODES[i].flags` | `[es:bx+2Eh]` | `int8_t` at `+2Eh` ([MOM_DAT.h:1793](../../MoX/src/MOM_DAT.h#L1793)). |
+| `NF_WARPED` | `and ax,1 / cmp ax,1` | `1` ([MOM_DAT.h:451](../../MoX/src/MOM_DAT.h#L451)). |
+| `NUM_NODES` | `cmp si,1Eh` | `30` ([MOM_DEF.h:110](../../MoX/src/MOM_DEF.h#L110)). |
+| `HUMAN_PLAYER_IDX` | `mov var_2,0` | `0` ([MOM_DEF.h:391](../../MoX/src/MOM_DEF.h#L391)) — production names the literal `0` owner. |
 | `Random(n)` / `_cp_hostile_opponent_count` | `call Random` | hostile-opponent count drives the random owner pick. |
 
 ## B1 (OGBUG) — random owner index ignores the hostile-opponents list (can self-target)
@@ -86,7 +86,7 @@ The 50% branch hard-codes owner `0` (`HUMAN_PLAYER_IDX`) — same "ignore the li
 
 ## Sub-functions / external calls
 
-- **`Random(2)`**, **`Random(_cp_hostile_opponent_count)`** — `Random(n)` returns `1..n` ([random.c:296](../../MoX/src/random.c#L296)).
+- **`Random(2)`**, **`Random(_cp_hostile_opponent_count)`** — `Random(n)` returns `1..n` ([random.c:295](../../MoX/src/random.c#L295)).
 - Reads `_NODES[]`, `_cp_hostile_opponent_count`; writes through `*targeted_node_idx`. Note it does **not** read the companion `_cp_hostile_opponents[]` list (built by `Player_Hostile_Opponents`, [AIDUDES.c:1678](../../MoM/src/AIDUDES.c#L1678)) — see [B1](#b1-ogbug--random-owner-index-ignores-the-hostile-opponents-list-can-self-target).
 
 ## Related references

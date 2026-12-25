@@ -12,7 +12,7 @@ Init_New_Game()
 
 | Function | Location | Role |
 |---|---|---|
-| `Simtex_Autotiling` | [MAPGEN.c:3904-4568](../../MoM/src/MAPGEN.c#L3904-L4568) | Lays the base coastline/edge tiling: four independent 8-neighbor bitmask-autotile passes (Ocean shores, Mountain ranges, Tundra edges, Hills ranges), each mapping a neighbor mask through `TERRTYPE.LBX` to an edge-variant tile. |
+| `Simtex_Autotiling` | [MAPGEN.c:3903-4564](../../MoM/src/MAPGEN.c#L3903-L4564) | Lays the base coastline/edge tiling: four independent 8-neighbor bitmask-autotile passes (Ocean shores, Mountain ranges, Tundra edges, Hills ranges), each mapping a neighbor mask through `TERRTYPE.LBX` to an edge-variant tile. |
 
 ## Purpose
 
@@ -22,7 +22,7 @@ it builds an 8-bit mask of which neighbors "match" (per a pass-specific predicat
 looks the mask up in the loaded `terrtype` table, and writes the resulting
 edge-variant tile.
 
-**RNG-neutral: zero `Random()` calls** ([3904-4568](../../MoM/src/MAPGEN.c#L3904-L4568)). Does not affect new-game `Random()` alignment. (The following pass, `Shuffle_Terrains`, is the RNG-consuming one.)
+**RNG-neutral: zero `Random()` calls** ([3903-4564](../../MoM/src/MAPGEN.c#L3903-L4564)). Does not affect new-game `Random()` alignment. (The following pass, `Shuffle_Terrains`, is the RNG-consuming one.)
 
 ## How it's reached
 
@@ -32,7 +32,7 @@ edge-variant tile.
 
 ## The shared shape
 
-The table is loaded once (`Near_Allocate_First(5*512)` + `LBX_Load_Data_Static(…,5,512)`, [3921-3922](../../MoM/src/MAPGEN.c#L3921-L3922)), then four passes run. Each pass, per matching square, accumulates an 8-bit `mask`:
+The table is loaded once (`Near_Allocate_First(5*512)` + `LBX_Load_Data_Static(…,5,512)`, [3920-3921](../../MoM/src/MAPGEN.c#L3920-L3921)), then four passes run. Each pass, per matching square, accumulates an 8-bit `mask`:
 
 | bit | 1 | 2 | 4 | 8 | 16 | 32 | 64 | 128 |
 |---|---|---|---|---|---|---|---|---|
@@ -42,17 +42,17 @@ The table is loaded once (`Near_Allocate_First(5*512)` + `LBX_Load_Data_Static(�
 
 | pass | base type | neighbor matches when… | X-wrap | write | guard / write |
 |---|---|---|---|---|---|
-| **Ocean** | `tte_Ocean` | land: `>= tte_Grasslands && <= tte_Hills` | yes (`adj_wx`) | `terrtype[mask]` | [3933](../../MoM/src/MAPGEN.c#L3933) / [4034](../../MoM/src/MAPGEN.c#L4034) |
-| **Mountain** | `tte_Mountain` | `== tte_Mountain` or `_Mount0010.._Mount1001` | no | `terrtype[256 + mask]` | [4054](../../MoM/src/MAPGEN.c#L4054) / [4209](../../MoM/src/MAPGEN.c#L4209) |
-| **Tundra** | `tte_Tundra` | `!= tte_Tundra && (< _Tundra00001000 \|\| > _TerType_Count)` | yes | `600 + terrtype[mask]` | [4227](../../MoM/src/MAPGEN.c#L4227) / [4385](../../MoM/src/MAPGEN.c#L4385) |
-| **Hills** | `tte_Hills` | `== tte_Hills` or `_Hills_0010.._1Hills2` | no | `16 + terrtype[256 + mask]` | [4403](../../MoM/src/MAPGEN.c#L4403) / [4556](../../MoM/src/MAPGEN.c#L4556) |
+| **Ocean** | `tte_Ocean` | land: `>= tte_Grasslands && <= tte_Hills` | yes (`adj_wx`) | `terrtype[mask]` | [3932](../../MoM/src/MAPGEN.c#L3932) / [4033](../../MoM/src/MAPGEN.c#L4033) |
+| **Mountain** | `tte_Mountain` | `== tte_Mountain` or `_Mount0010.._Mount1001` | no | `terrtype[256 + mask]` | [4053](../../MoM/src/MAPGEN.c#L4053) / [4207](../../MoM/src/MAPGEN.c#L4207) |
+| **Tundra** | `tte_Tundra` | `!= tte_Tundra && (< _Tundra00001000 \|\| > _TerType_Count)` | yes | `600 + terrtype[mask]` | [4224](../../MoM/src/MAPGEN.c#L4224) / [4381](../../MoM/src/MAPGEN.c#L4381) |
+| **Hills** | `tte_Hills` | `== tte_Hills` or `_Hills_0010.._1Hills2` | no | `16 + terrtype[256 + mask]` | [4399](../../MoM/src/MAPGEN.c#L4399) / [4552](../../MoM/src/MAPGEN.c#L4552) |
 
 `256+mask` is the asm's `[si+200h]` displacement (0x200 = 512 bytes = 256 words). Each pass writes only when `mask > 0`.
 
 ## OG bugs preserved (do **not** "fix" in baseline ReMoM)
 
 - **B1 — south-edge bound is `wy < WORLD_HEIGHT` instead of `(wy+1) < WORLD_HEIGHT`** (all four passes — the S / SE / SW neighbor checks). At `wy == WORLD_HEIGHT-1` these read `p_world_map[wp][40][x]`, one row past the map. Faithful to the asm (which has the same always-true guard); the OOB read lands in the static pool that backs `_world_maps` — addressable, sentinel-initialized, deterministic — so it neither faults nor reads heap garbage (same mechanism as Animate_Oceans / Generate_Terrain_Specials).
-- **B2 — Hills "no cardinal neighbor" → Grasslands4** ([4553-4556](../../MoM/src/MAPGEN.c#L4553-L4556)). Mountain and Hills share the `terrtype[256+mask]` table, which holds **Mountain** tile indices. Hills adds `+16` to remap a mountain *variant* (`_Mount0010..1001` = 0x103..0x112) to the aligned hills variant (`_Hills_0010..` = 0x113..) — the two blocks are exactly 16 apart (`_Hills_0010` = `_Mount0010` + 16). But when a tile has **no cardinal same-type neighbor**, the table returns the *base* `tte_Mountain` (0xA4) rather than a variant, and:
+- **B2 — Hills "no cardinal neighbor" → Grasslands4** ([4549-4552](../../MoM/src/MAPGEN.c#L4549-L4552)). Mountain and Hills share the `terrtype[256+mask]` table, which holds **Mountain** tile indices. Hills adds `+16` to remap a mountain *variant* (`_Mount0010..1001` = 0x103..0x112) to the aligned hills variant (`_Hills_0010..` = 0x113..) — the two blocks are exactly 16 apart (`_Hills_0010` = `_Mount0010` + 16). But when a tile has **no cardinal same-type neighbor**, the table returns the *base* `tte_Mountain` (0xA4) rather than a variant, and:
 
   ```
   16 + tte_Mountain  =  0x10 + 0xA4  =  0xB4  =  tt_Grasslands4
@@ -62,7 +62,7 @@ The table is loaded once (`Near_Allocate_First(5*512)` + `LBX_Load_Data_Static(�
 
 ## OOB backing note (not in the OG)
 
-The B1 south-edge OOB read is backed by the **static pool** (see [PLAN-Static-Pool-Allocator](../%23AI_Plans/PLAN-Static-Pool-Allocator.md)): the read lands in addressable, `0xCC`-sentinel pool memory, so it neither faults under a sanitizer nor reads process-heap garbage, and is deterministic run-to-run. Earlier ReMoM used a `WORLD_OVERFLOW` over-allocation padding plus a `gd_ci_inject_world_overrun` CI hook to stamp OG's exact bytes into that padding; **both were retired in Phase 5a** once the pool made the read safe on its own. (Neither the OOB read's backing nor the pool is in the Dasm — the pool is a ReMoM platform accommodation.)
+The B1 south-edge OOB read is backed by the **static pool** (see [PLAN-Static-Pool-Allocator](../%23AI_Plans/PLAN-Static-Pool-Allocator.md)): the read lands in addressable, `0xCC`-sentinel pool memory, so it neither faults under a sanitizer nor reads process-heap garbage, and is deterministic run-to-run. Earlier ReMoM used a `WORLD_OVERFLOW` over-allocation padding plus a `gd_ci_inject_world_overrun` CI hook to stamp OG's exact bytes into that padding; **both were retired in Phase 5a** once the pool made the read safe on its own. Since 2026-12-23 the bytes past `_world_maps` are set at the start of every New Game to what a fresh OG process has there, 0 except the next block's header (`Clear_World_Maps_Overrun()`, ALLOC.c; [PLAN-Static-Pool-Allocator](../@AI_Plans/PLAN-Static-Pool-Allocator.md), Phase 6). (Neither the OOB read's backing nor the pool is in the Dasm — the pool is a ReMoM platform accommodation.)
 
 ## Verification against the asm
 

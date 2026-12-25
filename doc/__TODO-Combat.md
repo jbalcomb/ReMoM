@@ -103,6 +103,6 @@ Combat now has deterministic characterization tests (seed 12345); reconstruction
 
 ## Notes
 
-- **Rename applied:** `CMB_ProgressTurnFlow__WIP` → `Combat_Next_Turn` ([Combat.c:4528](../MoM/src/Combat.c#L4528)). (AI-layer renames — `AI_CMB_PlayTurn__WIP` → `Auto_Cast_Spell_And_Do_Combat_Turn`, `AI_BU_SelectAction__WIP` → `Choose_Target_And_Action` — are recorded in [__TODO-Combat-AI.md](__TODO-Combat-AI.md).)
+- **Rename applied:** `CMB_ProgressTurnFlow__WIP` → `Combat_Next_Turn` ([Combat.c:4514](../MoM/src/Combat.c#L4514)). (AI-layer renames — `AI_CMB_PlayTurn__WIP` → `Auto_Cast_Spell_And_Do_Combat_Turn`, `AI_BU_SelectAction__WIP` → `Choose_Target_And_Action` — are recorded in [__TODO-Combat-AI.md](__TODO-Combat-AI.md).)
 - Authoritative per-function checkboxes remain in [stub_wip_todo.md](@TODO/stub_wip_todo.md); these three `__TODO-Combat*` docs are the navigable overview layered on top of it. When a function is done-done, check it there **and** update the relevant subsystem/table row here.
 - The AI spell path (bottom of the tree) is intentionally the most complete — combat spellcasting was reconstructed first so the CP can act; the surrounding battlefield mechanics are the larger remaining body of work.

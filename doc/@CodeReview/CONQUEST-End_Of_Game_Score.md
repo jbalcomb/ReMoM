@@ -33,7 +33,7 @@ The end-of-game Hall-of-Fame flow: `Resolve_Wizard_Conquest` (win or lose) calls
 
 ### `End_Of_Game_Score`
 - **Setup** ([468-486](../../MoM/src/SCORE.c#L468-L486)) — `m_new_score = 0` (asm `GAME_Total_Score = 0`); stop sounds / mouse none / deactivate auto-fn / clear fields / fade / `Fill(0,0,319,199,0)` / toggle / page-off; `LBX_Reload(HALOFAM,0)` + `Draw(0,0)`; apply/clear/set palette, `Calculate_Remap_Colors`, `Copy_Off_To_Back`, `Copy_Off_To_Page4`, mouse default.
-- **String buffers** ([487-488](../../MoM/src/SCORE.c#L487-L488)) — `GUI_String_1 = Near_Allocate_First(100)`; `GUI_String_2 = Near_Allocate_Next(100)` (First then Next — correct, unlike the `Conquest_Animation` R1 bug).
+- **String buffers** ([487-488](../../MoM/src/SCORE.c#L487-L488)) — `temp_string1 = Near_Allocate_First(100)`; `temp_string2 = Near_Allocate_Next(100)` (First then Next — correct, unlike the `Conquest_Animation` R1 bug).
 - **HoF images** ([489-493](../../MoM/src/SCORE.c#L489-L493)) — `LBX_Reload(HALOFAM,29)` Time, `_Next(30)` Book, `_Next(31)` Fame, `_Next(32)` SoM, `_Next(capital_race+15)` Pop.
 - **Auto-fn** ([494](../../MoM/src/SCORE.c#L494)) — `Assign_Auto_Function(End_Of_Game_Score_Draw, 2)`.
 - **SoM-winner marking** ([495-504](../../MoM/src/SCORE.c#L495-L504)) — if `GAME_SoM_Cast_By == _current_player_idx`, mark every still-active fortress's wizard into `Defeated_Wizards` (`Set_Bit_Field_Near`).
@@ -63,4 +63,4 @@ The end-of-game Hall-of-Fame flow: `Resolve_Wizard_Conquest` (win or lose) calls
 
 - `…\ovr107\GAME_OVER.asm` + `…\ovr107\GAME_DrawScoreBrkdwn.asm` — IDA Pro 5.5 disassembly (**the authority**); Gemini `.c` files are a second opinion.
 - [`Resolve_Wizard_Conquest`](CONQUEST-Resolve_Wizard_Conquest.md) — sole caller; invokes `End_Of_Game_Score` after the win (`Win_Animation`) or lose (`Lose_Animation`) cut-scene.
-- Shares `GUI_String_1`/`GUI_String_2` (`Near_Allocate_First`/`_Next`) and `IMG_GAME_HoF_OppWiz[]` with the conquest cut-scenes; `Hall_Of_Fame_Screen` renders the persisted `magic_set.hof_*` table this function upserts into.
+- Shares `temp_string1`/`temp_string2` (`Near_Allocate_First`/`_Next`) and `IMG_GAME_HoF_OppWiz[]` with the conquest cut-scenes; `Hall_Of_Fame_Screen` renders the persisted `magic_set.hof_*` table this function upserts into.

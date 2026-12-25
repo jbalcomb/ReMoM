@@ -27,7 +27,8 @@ class AllocatePoolTest : public ::testing::Test {
 protected:
     void SetUp() override {
         // Guard mode explicitly off: Pool_Init() would read REMOM_POOL_GUARDS from the environment, and the packed-layout tests below assume no padding.
-        Pool_Init_Guard_Mode(0);
+        // Poison mode explicitly on, so the fill is POOL_SENTINEL_BYTE; AllocatePoolZeroFillTest checks the default.
+        Pool_Init_Modes(0, 1);
     }
 };
 
@@ -36,7 +37,16 @@ class AllocatePoolGuardTest : public ::testing::Test
 protected:
     void SetUp() override
     {
-        Pool_Init_Guard_Mode(1);
+        Pool_Init_Modes(1, 1);
+    }
+};
+
+class AllocatePoolZeroFillTest : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        Pool_Init_Modes(0, 0);
     }
 };
 
@@ -58,12 +68,31 @@ TEST_F(AllocatePoolTest, Init_Fills_Entire_Pool_With_Sentinel)
     }
 }
 
+TEST_F(AllocatePoolZeroFillTest, Init_Fills_Entire_Pool_With_Zero)
+{
+    uint8_t * first = Pool_Carve(16);
+    const uint8_t * pool_base = first - POOL_LEADING_GUARD;
+
+    EXPECT_EQ(0, Pool_Poison_Enabled());
+    EXPECT_EQ(POOL_ZERO_BYTE, Pool_Fill_Byte());
+    for (uint32_t ofst = 0; ofst < POOL_SIZE; ofst++)
+    {
+        ASSERT_EQ(POOL_ZERO_BYTE, pool_base[ofst]) << "offset " << ofst;
+    }
+}
+
+TEST_F(AllocatePoolTest, Poison_Mode_Reports_Its_Fill_Byte)
+{
+    EXPECT_NE(0, Pool_Poison_Enabled());
+    EXPECT_EQ(POOL_SENTINEL_BYTE, Pool_Fill_Byte());
+}
+
 TEST_F(AllocatePoolTest, Init_Resets_After_Writes)
 {
     uint8_t * p = Pool_Carve(64);
     std::memset(p, 0xAB, 64);
 
-    Pool_Init();
+    Pool_Init_Modes(0, 1);
 
     uint8_t * q = Pool_Carve(64);
     EXPECT_EQ(p, q);  // cursor reset to just past the leading guard

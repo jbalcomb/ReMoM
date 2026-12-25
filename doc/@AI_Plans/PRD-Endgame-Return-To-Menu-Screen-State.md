@@ -18,7 +18,7 @@ The trace (2026-07-19) sharpened the design in three ways:
 
 ## Problem
 
-Same root cause as option A: the DOS end-game ends in [`Respawn()`](../../MoX/src/EXIT.c#L137) → `execl("MAGIC.EXE", …)`, discarding the whole stack. ReMoM can't relaunch an EXE, and the four `Respawn` sites sit deep under `Screen_Control()`. Re-calling the menu nests a new game beneath the unfinished turn → eventual stack overflow; merely setting `current_screen` keeps a finished game processing as each frame returns.
+Same root cause as option A: the DOS end-game ends in [`Respawn()`](../../MoX/src/EXIT.c#L116) → `execl("MAGIC.EXE", …)`, discarding the whole stack. ReMoM can't relaunch an EXE, and the four `Respawn` sites sit deep under `Screen_Control()`. Re-calling the menu nests a new game beneath the unfinished turn → eventual stack overflow; merely setting `current_screen` keeps a finished game processing as each frame returns.
 
 **Prior art.** MoO2 resolves the winner inside its Next-Turn code, so a game-over there falls back into the screen loop; its net-code `Client_Next_Turn_` just sets `_current_screen`. MoO2 does **not** appear to handle "the current player destroys the last opponent during their own turn" in `Change_Colony_Ownership_` — the interactive/human-initiated case. MoM needs that case, which is exactly why the design has a second (human-side) boundary in `Main_Screen`.
 
@@ -28,7 +28,7 @@ Same root cause as option A: the DOS end-game ends in [`Respawn()`](../../MoX/sr
 
 | Case on stack | What reaches the trigger under it | Boundary / return point |
 |---|---|---|
-| `scr_Main_Screen` | **Interactive human conquest only** — human moves a stack onto the last enemy fortress | `Main_Screen`'s `while (leave_screen_flag == ST_FALSE)` — [MainScr.c:921](../../MoM/src/MainScr.c#L921) |
+| `scr_Main_Screen` | **Interactive human conquest only** — human moves a stack onto the last enemy fortress | `Main_Screen`'s `while (leave_screen_flag == ST_FALSE)` — [MainScr.c:912](../../MoM/src/MainScr.c#L912) |
 | `scr_NextTurn` | **Everything else** — all AI conquest, all neutral rampage capture, and **all** Spell-of-Mastery completion (human *and* AI) | `Next_Turn_Proc` — [NEXTTURN.c:300](../../MoM/src/NEXTTURN.c#L300) → back to the `scr_NextTurn` case |
 
 Because the stack context selects the boundary, each SET site just records `magic_master_idx = Get_Winner()`; each boundary checks it independently and only the one actually executing can react. No initiator detection required.
@@ -45,8 +45,8 @@ Line-verified 2026-07-19. **Model:** [`Get_Winner()`](../../MoM/src/NEXTTURN.c#L
 
 | Condition | Site | Covers |
 |---|---|---|
-| Overland combat resolves | `Move_Units`, right after `combat_result = Combat__WIP(...)` — [MainScr.c:5413](../../MoM/src/MainScr.c#L5413) | **all** combat captures — human interactive, AI, neutral, and rampage (rampage runs *inside* `Combat__WIP`). Call unconditionally — either the attacker-won (Combat.c:4184) or defender (4248) branch can eliminate. |
-| Rebellion event | `Event_Twiddle`, right after `Change_City_Ownership` — [EVENTS.c:996](../../MoM/src/EVENTS.c#L996) | a wizard losing their fortress/last city to rebellion |
+| Overland combat resolves | `Move_Units`, right after `combat_result = Combat__WIP(...)` — [MainScr.c:5387](../../MoM/src/MainScr.c#L5387) | **all** combat captures — human interactive, AI, neutral, and rampage (rampage runs *inside* `Combat__WIP`). Call unconditionally — either the attacker-won (Combat.c:4184) or defender (4248) branch can eliminate. |
+| Rebellion event | `Event_Twiddle`, right after `Change_City_Ownership` — [EVENTS.c:994](../../MoM/src/EVENTS.c#L994) | a wizard losing their fortress/last city to rebellion |
 | Human SoM completes | after `Cast_Spell_Overland(_current_player_idx)` — [NEXTTURN.c:461](../../MoM/src/NEXTTURN.c#L461) | human Spell-of-Mastery win (`GAME_SoM_Cast_By` set inside `Spell_Of_Mastery`) |
 | AI SoM completes | after `Cast_Spell_Overland(player_idx)` — [AIDUDES.c:267](../../MoM/src/AIDUDES.c#L267) | AI Spell-of-Mastery win/loss |
 
@@ -54,7 +54,7 @@ The `Move_Units` combat set is shared by the human and AI/neutral combat paths (
 
 ### REACT sites (the two boundaries)
 
-- **HP — `Main_Screen`.** After the input-handling block closes ([MainScr.c:1917](../../MoM/src/MainScr.c#L1917)), before the redraw guard: `if (magic_master_idx != ST_UNDEFINED) { current_screen = scr_Main_Menu_Screen; leave_screen_flag = ST_TRUE; }`. Must live here — `leave_screen_flag` is a `Main_Screen` local. Catches the human's interactive conquest (the only trigger under `scr_Main_Screen`).
+- **HP — `Main_Screen`.** After the input-handling block closes ([MainScr.c:1908](../../MoM/src/MainScr.c#L1908)), before the redraw guard: `if (magic_master_idx != ST_UNDEFINED) { current_screen = scr_Main_Menu_Screen; leave_screen_flag = ST_TRUE; }`. Must live here — `leave_screen_flag` is a `Main_Screen` local. Catches the human's interactive conquest (the only trigger under `scr_Main_Screen`).
 - **CP/NP — end of `Next_Turn_Proc`.** [NEXTTURN.c:465](../../MoM/src/NEXTTURN.c#L465): `if(magic_master_idx != ST_UNDEFINED) { current_screen = scr_Main_Menu_Screen; } else { current_screen = scr_Main_Screen; }` — this *replaces* the original `current_screen = scr_Main_Screen` (preserved commented at NEXTTURN.c:436) and must sit **after** the human-SoM SET at :461, so it sees every SET. Catches everything else — AI/neutral conquest, rebellion, human & AI SoM — since all complete within this `Next_Turn_Proc` call. (No dispatcher-side check at MOM_SCR.c:394 is needed; 465 sets `current_screen` before the function returns.)
 
 ### GUARD — no double presentation [correctness]
@@ -124,8 +124,8 @@ All sites wired (`/* EOG_HACK */` markers) and `momlib` compiles/links clean:
 
 1. **Winner state.** Global `int16_t magic_master_idx` ([NEXTTURN.c:86](../../MoM/src/NEXTTURN.c#L86)) — default `ST_UNDEFINED` (game ongoing), else the winning player index. Reset to `ST_UNDEFINED` at New Game and Continue/Load entry (alongside `GAME_SoM_Cast_By = ST_UNDEFINED` at [MOM_SCR.c:176](../../MoM/src/MOM_SCR.c#L176)/:207).
 2. **`Get_Winner()` body** ([NEXTTURN.c:4756](../../MoM/src/NEXTTURN.c#L4756)). Per the MoM win/loss rules: return `GAME_SoM_Cast_By` if a Spell-of-Mastery winner is set (MoO2's `_council_winner` short-circuit); else the human if all opponents are eliminated (a win); else a loss indicator if the human is eliminated; else `ST_UNDEFINED`. Pure function of game state — no side effects.
-3. **SET sites** (`magic_master_idx = Get_Winner();`). The four condition sites from the checklist: `Move_Units` after `Combat__WIP` @[MainScr.c:5403](../../MoM/src/MainScr.c#L5403) (all combat — human/AI/neutral/rampage), `Event_Twiddle` after `Change_City_Ownership` @[EVENTS.c:994](../../MoM/src/EVENTS.c#L994) (rebellion), and after `Cast_Spell_Overland` at [NEXTTURN.c:449](../../MoM/src/NEXTTURN.c#L449) (human SoM) and [AIDUDES.c:262](../../MoM/src/AIDUDES.c#L262) (AI SoM).
-4. **REACT boundaries.** HP — `Main_Screen`, between [MainScr.c:1911](../../MoM/src/MainScr.c#L1911) and :1915: `if (magic_master_idx != ST_UNDEFINED) { current_screen = scr_Main_Menu_Screen; leave_screen_flag = ST_TRUE; }`. CP/NP — `scr_NextTurn` case after `Next_Turn_Proc` returns ([MOM_SCR.c:382](../../MoM/src/MOM_SCR.c#L382)): `if (magic_master_idx != ST_UNDEFINED) current_screen = scr_Main_Menu_Screen;`.
+3. **SET sites** (`magic_master_idx = Get_Winner();`). The four condition sites from the checklist: `Move_Units` after `Combat__WIP` @[MainScr.c:5377](../../MoM/src/MainScr.c#L5377) (all combat — human/AI/neutral/rampage), `Event_Twiddle` after `Change_City_Ownership` @[EVENTS.c:992](../../MoM/src/EVENTS.c#L992) (rebellion), and after `Cast_Spell_Overland` at [NEXTTURN.c:449](../../MoM/src/NEXTTURN.c#L449) (human SoM) and [AIDUDES.c:262](../../MoM/src/AIDUDES.c#L262) (AI SoM).
+4. **REACT boundaries.** HP — `Main_Screen`, between [MainScr.c:1902](../../MoM/src/MainScr.c#L1902) and :1915: `if (magic_master_idx != ST_UNDEFINED) { current_screen = scr_Main_Menu_Screen; leave_screen_flag = ST_TRUE; }`. CP/NP — `scr_NextTurn` case after `Next_Turn_Proc` returns ([MOM_SCR.c:380](../../MoM/src/MOM_SCR.c#L380)): `if (magic_master_idx != ST_UNDEFINED) current_screen = scr_Main_Menu_Screen;`.
 5. **GUARD (no double presentation).** `Resolve_Wizard_Conquest` entry ([CONQUEST.c:191](../../MoM/src/CONQUEST.c#L191)) and the two SoM presenters: `if (magic_master_idx != ST_UNDEFINED) return;`. Covers every capture route (combat, rampage, rebellion) since all funnel through `Resolve_Wizard_Conquest`.
 6. **Trigger sites (deep).** Comment out OG `Respawn(…)` at the four sites; presentation stays (B1) and the site just `return;`s — routing is the boundaries' job. Do **not** set `current_screen` deep.
 7. **State lifecycle.** `magic_master_idx` cleared to `ST_UNDEFINED` exactly where a new game begins, so it can't suppress the next game's first turn.

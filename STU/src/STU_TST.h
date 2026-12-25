@@ -11,7 +11,7 @@ extern "C" {
 /*
     Scenario patching -- see doc/@Devel/Scenario-Patching.md
 
-    TST_Patch_Game_Data() runs from Loaded_Game_Update(), immediately after every save load, in EVERY
+    TST_Patch_Game_Data() runs from Update_Loaded_Game(), immediately after every save load, in EVERY
     build including Release.  That is deliberate: the demo reel is filmed from the Release binary an
     end user downloads, so a STU_DEBUG gate would mean the setup never runs in the build being filmed.
 

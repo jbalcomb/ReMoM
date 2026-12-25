@@ -8,7 +8,7 @@
 */
 /*
 
-USW_HeroAbilities is XREF'd by ovr102 Hero_Build_Specials_List
+USW_HeroAbilities is XREF'd by ovr102 Build_Hero_Specials_List
 
 */
 /*
@@ -38,6 +38,7 @@ USW_Attributes_1
 #include "../../MoX/src/LBX_Load.h"
 #include "../../MoX/src/MOX_DAT.h"  /* _screen_seg */
 #include "../../MoX/src/MOX_DEF.h"
+#include "../../MoX/src/Util.h"  /* Copy_Memory() */
 #include "../../MoX/src/MOX_TYPE.h"
 
 #include "Combat.h"                 /* struct s_BATTLE_UNIT */
@@ -56,11 +57,20 @@ USW_Attributes_1
 
 #include "UnitView.h"
 
-// TODO  WTF  SRSLY #include <intrin.h>
+
+
+/* entries in the unit-view tables below */
+#define NUM_HERO_ABILITIES          23  /* USW_HeroAbilities */
+#define NUM_UNIT_ABILITIES          15  /* USW_Abilities */
+#define NUM_UNIT_ATTRIBUTES_1       10  /* USW_Attributes_1 */
+#define NUM_UNIT_ATTRIBUTES_2        8  /* USW_Attributes_2 */
+#define NUM_UNIT_ATTACK_FLAGS       11  /* USW_ATK_Flags */
+#define NUM_SPECIAL_RANGED_ATTACKS   6  /* USW_SR_Attacks */
+#define NUM_COMBAT_EFFECTS          15  /* USW_Combat_FX */
+#define NUM_ITEM_ENCHANTMENTS       21  /* USW_Item_UEs: the item powers that are unit enchantment bits */
 
 
 
-// drake178: USW_Ability
 // sizeof:  08h  8d
 struct USW_Ability
 {
@@ -73,7 +83,6 @@ struct USW_Ability
 };
 
 
-// drake178: USW_Attribute_1
 // sizeof:  08h  8d
 struct USW_Attribute_1
 {
@@ -86,7 +95,6 @@ struct USW_Attribute_1
 };
 
 
-// drake178: USW_Attribute_2
 // sizeof:  08h  8d
 struct USW_Attribute_2
 {
@@ -99,7 +107,6 @@ struct USW_Attribute_2
 };
 
 
-// drake178: USW_AttackFlag
 // sizeof:  08h  8d
 struct USW_AttackFlag
 {
@@ -126,7 +133,6 @@ struct s_UNIT_MUTATION
 #pragma pack(pop)
 
 
-// drake178: USW_SR_Attack
 // sizeof:  06h  6d
 struct USW_SR_Attack
 {
@@ -179,6 +185,7 @@ char cnst_WindWalking[] = "Wind Walking";
 char cnst_Regeneration[] = "Regeneration";
 char cnst_Purify[] = "Purify";
 char cnst_Negate1stStrike[] = "Negate First Strike";
+char cnst_FirstStrike[] = "First Strike";
 
 char cnst_Lucky[] = "Lucky";
 char cnst_PoisonImmunity[] = "Poison Immunity";
@@ -235,9 +242,9 @@ char cnst_DeathGaze[] = "Death Gaze";
 /*
 XREF'd by all three functions in ovr078
 so, this is the boundary of the code module for the compiler's string optimizer/deduper
-USW_Build_Effect_List:loc_679A8 mov     ax, offset cnst_ZeroString_18
-Prod_Build_Specials_List+B      mov     ax, offset cnst_ZeroString_18
-ITEM_GetPowerNames:loc_69DAA    mov     ax, offset cnst_ZeroString_18
+Build_Unit_Specials_List:loc_679A8 mov     ax, offset cnst_ZeroString_18
+Build_Unit_Type_Specials_List+B      mov     ax, offset cnst_ZeroString_18
+Get_Item_Power_Names:loc_69DAA    mov     ax, offset cnst_ZeroString_18
 */
 char empty_string_ovr078[] = "";
 
@@ -484,7 +491,8 @@ char cnst_Doom[] = "Doom";
 // WZD dseg:476F
 char cnst_DoomText[] = ", ignores armor";
 // WZD dseg:477F
-char cnst_EnduranceText[] = ", as swiftness spell";  // ; BUG: there is no swiftness spell in the game
+/* OGBUG  the Endurance item power's text names a "swiftness" spell; the spell is Endurance (spl_Endurance) */
+char cnst_EnduranceText[] = ", as swiftness spell";
 // WZD dseg:4794
 char cnst_HasteText[] = ", doubles attacks";
 // WZD dseg:47A6
@@ -526,7 +534,8 @@ char cnst_StoningText[] = ", resist at -1 or be stoned";
 // WZD dseg:4911
 char cnst_PlanarTrvlText[] = ", as planar travel spell";
 // WZD dseg:492A
-char cnst_MergingText[] = ", as merging spell";  // ; BUG: there is no merging spell in the game
+/* OGBUG  the Merging item power's text names a "merging" spell; there is no such spell */
+char cnst_MergingText[] = ", as merging spell";
 // WZD dseg:493D
 char cnst_RightsnssText[] = ", as righteousness spell";
 // WZD dseg:4956
@@ -559,8 +568,7 @@ char cnst_Space_SAVE[] = " Spell Save";
 // WZD dseg:3A50                                                 ¿ BEGIN:  ovr078  UV / USW ?
 
 // WZD dseg:3A50
-// drake178: struct USW_HeroAbl USW_HeroAbilities
-struct USW_HeroAbl USW_HeroAbilities[23] =
+struct USW_HeroAbl USW_HeroAbilities[NUM_HERO_ABILITIES] =
 {
 /*    flags        pict  help               */
     { 0x00000001,   43,  HLP_LEADERSHIP   },
@@ -609,8 +617,7 @@ char * unit_ability_names[15] =
 
 
 // WZD dseg:3B08
-// drake178: struct USW_Ability USW_Abilities
-struct USW_Ability USW_Abilities[15] =
+struct USW_Ability USW_Abilities[NUM_UNIT_ABILITIES] =
 {
 /*   name                      flags    pict  help    */
     {&unit_ability_names[ 0],  0x0002,   14,  396},
@@ -647,8 +654,7 @@ char * unit_attribute_1_names[10] =
 };
 
 // WZD dseg:3B80
-// drake178: struct USW_Attribute_1 USW_Attributes_1
-struct USW_Attribute_1 USW_Attributes_1[10] =
+struct USW_Attribute_1 USW_Attributes_1[NUM_UNIT_ATTRIBUTES_1] =
 {
     { &unit_attribute_1_names[0],  0x0400,  0x007F,  0x019B },
     { &unit_attribute_1_names[1],  0x0080,  0x0005,  0x019C },
@@ -675,7 +681,7 @@ char * unit_attribute_2_names[8] =
 };
 
 // WZD dseg:3BD0
-struct USW_Attribute_2 USW_Attributes_2[8] =
+struct USW_Attribute_2 USW_Attributes_2[NUM_UNIT_ATTRIBUTES_2] =
 {
     { &unit_attribute_2_names[0],  0x0001,  0x0026,  0x01A5 },
     { &unit_attribute_2_names[1],  0x0002,  0x0027,  0x01A6 },
@@ -698,6 +704,7 @@ struct USW_Attribute_2 USW_Attributes_2[8] =
 char * unit_attack_flag_names[11] =
 {
     cnst_ArmorPiercing,
+    cnst_FirstStrike,
     cnst_Poison,
     cnst_LifeSteal,
     cnst_AutomaticDmg,
@@ -710,7 +717,7 @@ char * unit_attack_flag_names[11] =
 };
 
 // WZD dseg:3C10
-struct USW_AttackFlag USW_ATK_Flags[11] = 
+struct USW_AttackFlag USW_ATK_Flags[NUM_UNIT_ATTACK_FLAGS] = 
 {
     { &unit_attack_flag_names[ 0],  0x0001,  0x001C,  0x01AD },
     { &unit_attack_flag_names[ 1],  0x0002,  0x001D,  0x01AE },
@@ -734,7 +741,7 @@ char * unit_mutation_names[] =
 
 // WZD dseg:3C68
 // { name, flag, icon_idx, help_idx }
-struct s_UNIT_MUTATION _unit_mutation_data[3] =
+struct s_UNIT_MUTATION _unit_mutation_data[NUM_UNIT_MUTATIONS] =
 {
     { &unit_mutation_names[0],  0x04,  SPECIAL_ICON_WARPED_DEFENSE,  HLP_WARPED_DEFENSE },
     { &unit_mutation_names[0],  0x08,  SPECIAL_ICON_WARPED_FLIGHT,   HLP_WARPED_FLIGHT  },
@@ -753,7 +760,7 @@ char * unit_sr_attack_names[] =
 };
 
 // WZD dseg:3C7A
-struct USW_SR_Attack USW_SR_Attacks[] =
+struct USW_SR_Attack USW_SR_Attacks[NUM_SPECIAL_RANGED_ATTACKS] =
 {
     { &unit_sr_attack_names[0], srat_Thrown,      SPECIAL_ICON_THROWN,            HLP_THROWN           },
     { &unit_sr_attack_names[1], srat_FireBreath,  SPECIAL_ICON_FIRE_BREATH,       HLP_FIRE_BREATH      },
@@ -949,7 +956,6 @@ s_UNIT_ENCHANTMENT <offset cnst_Invulnerability, 80000000h, 5Eh, 0, HLP_INVULNER
 
 
 // WZD dseg:3DDE
-// drake178: USW_Combat_FX USW_CombatEffect
 // sizeof:  0Ah  10d
 struct USW_CombatEffect
 {
@@ -980,7 +986,7 @@ char * battle_unit_combat_effect_names[15] =
     cnst_Possession
 };
 
-struct USW_CombatEffect USW_Combat_FX[15] =
+struct USW_CombatEffect USW_Combat_FX[NUM_COMBAT_EFFECTS] =
 {
 { &battle_unit_combat_effect_names[ 0],  0x0001,  0x65,  HLP_VERTIGO            },
 { &battle_unit_combat_effect_names[ 1],  0x0002,  0x6F,  HLP_CONFUSION          },
@@ -1056,67 +1062,36 @@ struct USW_ItemPower
 {
 /* 00 */  char * name;
 /* 02 */  uint32_t bit_idx;
-/* 06 */ SAMB_INT icon_idx;  // index into specials, starting at 102
-/* 08 */ int16_t help_idx;  //  enum HELP_TXT
+/* 06 */ SAMB_INT icon_idx;
+/* 08 */ int16_t help_idx;
 /* 0A */
 };
 
-
 // WZD dseg:3E74
-// USW_Item_UEs
-struct USW_ItemPower USW_Item_UEs[21] =
+struct USW_ItemPower USW_Item_UEs[NUM_ITEM_ENCHANTMENTS] =
 {
-{ cnst_MagicImmunity,    0x80000000,   0,  HLP_MAGIC_IMMUNITY_I },
-{ cnst_Regenerate,       0x00000040,   1,  HLP_REGENERATE_I },
-{ cnst_Haste,            0x00004000,   2,  HLP_HASTE_I },
-{ cnst_TrueSight,        0x00400000,   3,  HLP_TRUE_SIGHT_I },
-{ cnst_PathFinding,      0x00000080,   4,  HLP_PATH_FINDING },
-{ cnst_WaterWalking,     0x00000100,   5,  HLP_WATER_WALKING_I },
-{ cnst_Bless,            0x02000000,   6,  HLP_BLESS_I },
-{ cnst_LionHeart,        0x04000000,   7,  HLP_LION_HEART_I },
-{ cnst_Invisibility,     0x00008000,   8,  HLP_INVISIBILITY_I },
-{ cnst_PlanarTravel,     0x10000000,   9,  HLP_PLANAR_TRAVEL_I },
-{ cnst_Endurance,        0x00002000,  10,  HLP_ENDURANCE_I },
-{ cnst_Righteousness,    0x40000000,  11,  HLP_RIGHTEOUSNESS_I },
-{ cnst_Invulnerability,  0x80000000,  12,  HLP_INVULNERABILITY_I },
-{ cnst_ResistElements,   0x00000200,  13,  HLP_RESIST_ELEMENTS_I },
-{ cnst_ElementalArmor,   0x00000400,  14,  HLP_ELEMENTAL_ARMOR_I },
-{ cnst_CloakOfFear,      0x00000008,  15,  HLP_CLOAK_OF_FEAR_I },
-{ cnst_Flight,           0x20000000,  16,  HLP_FLIGHT_I },
-{ cnst_ResistMagic,      0x40000000,  17,  HLP_RESIST_MAGIC_I },
-{ cnst_GuardianWind,     0x00000002,  21,  HLP_GUARDIAN_WIND_I },
-{ cnst_GiantStrength,    0x08000000,  20,  HLP_GIANT_STRENGTH_I },
-{ cnst_Merging,          0x20000000,  18,  HLP_MERGING_I }
+    { cnst_MagicImmunity,    0x00080000,   0,  HLP_MAGIC_IMMUNITY_I  },
+    { cnst_Regenerate,       0x00000040,   1,  HLP_REGENERATE_I      },
+    { cnst_Haste,            0x00004000,   2,  HLP_HASTE_I           },
+    { cnst_TrueSight,        0x00400000,   3,  HLP_TRUE_SIGHT_I      },
+    { cnst_PathFinding,      0x00000080,   4,  HLP_PATH_FINDING      },
+    { cnst_WaterWalking,     0x00000100,   5,  HLP_WATER_WALKING_I   },
+    { cnst_Bless,            0x02000000,   6,  HLP_BLESS_I           },
+    { cnst_LionHeart,        0x04000000,   7,  HLP_LION_HEART_I      },
+    { cnst_Invisibility,     0x00008000,   8,  HLP_INVISIBILITY_I    },
+    { cnst_PlanarTravel,     0x10000000,   9,  HLP_PLANAR_TRAVEL_I   },
+    { cnst_Endurance,        0x00002000,  10,  HLP_ENDURANCE_I       },
+    { cnst_Righteousness,    0x40000000,  11,  HLP_RIGHTEOUSNESS_I   },
+    { cnst_Invulnerability,  0x80000000,  12,  HLP_INVULNERABILITY_I },
+    { cnst_ResistElements,   0x00000200,  13,  HLP_RESIST_ELEMENTS_I },
+    { cnst_ElementalArmor,   0x00000400,  14,  HLP_ELEMENTAL_ARMOR_I },
+    { cnst_CloakOfFear,      0x00000008,  15,  HLP_CLOAK_OF_FEAR_I   },
+    { cnst_Flight,           0x00020000,  16,  HLP_FLIGHT_I          },
+    { cnst_ResistMagic,      0x00040000,  17,  HLP_RESIST_MAGIC_I    },
+    { cnst_GuardianWind,     0x00000002,  21,  HLP_GUARDIAN_WIND_I   },
+    { cnst_GiantStrength,    0x08000000,  20,  HLP_GIANT_STRENGTH_I  },
+    { cnst_Merging,          0x20000000,  18,  HLP_MERGING_I         }
 };
-
-/*
-A0 41 00 00 08 00 00 00 2C 02 33 43 40 00 00 00 01 00 2D 02 A6 44 00 40 00 00 02 00 2E 02 D3 43 00 00 40 00 03 00 2F 02 3E 43 80 00 00 00 04 00 30 02 4B 43 00 01 00 00 05 00 31 02 F2 43 00 00 00 02 06 00 32 02 F8 43 00 00 00 04 07 00 33 02 A0 40 00 80 00 00 08 00 34 02 12 44 00 00 00 10 09 00 35 02 8E 43 00 20 00 00 0A 00 36 02 2B 44 00 00 00 40 0B 00 37 02 39 44 00 00 00 80 0C 00 38 02 69 43 00 02 00 00 0D 00 39 02 59 43 00 04 00 00 0E 00 3A 02 0A 43 08 00 00 00 0F 00 3B 02 A3 43 00 00 02 00 10 00 3C 02 AA 43 00 00 04 00 11 00 3D 02 F4 42 02 00 00 00 15 00 3E 02 03 44 00 00 00 08 14 00 3F 02 CB 44 00 00 00 20 12 00 40 02                                            
-
-USW_ItemPower <offset cnst_MagicImmunity, 0, 8, 0, HLP_MAGIC_IMMUNITY_I>
-USW_ItemPower <offset cnst_Regenerate, 40h, 0, 1, HLP_REGENERATE_I>
-USW_ItemPower <offset cnst_Haste, 4000h, 0, 2, HLP_HASTE_I>
-USW_ItemPower <offset cnst_TrueSight, 0, 40h, 3, HLP_TRUE_SIGHT_I>
-USW_ItemPower <offset cnst_PathFinding, 80h, 0, 4, HLP_PATH_FINDING>
-USW_ItemPower <offset cnst_WaterWalking, 100h, 0, 5, HLP_WATER_WALKING_I>
-USW_ItemPower <offset cnst_Bless, 0, 200h, 6, HLP_BLESS_I>
-USW_ItemPower <offset cnst_LionHeart, 0, 400h, 7, HLP_LION_HEART_I>
-USW_ItemPower <offset cnst_Invisibility, 8000h, 0, 8, HLP_INVISIBILITY_I>
-USW_ItemPower <offset cnst_PlanarTravel, 0, 1000h, 9, HLP_PLANAR_TRAVEL_I>
-USW_ItemPower <offset cnst_Endurance, 2000h, 0, 0Ah, HLP_ENDURANCE_I>
-USW_ItemPower <offset cnst_Righteousness, 0, 4000h, 0Bh, HLP_RIGHTEOUSNESS_I>
-USW_ItemPower <offset cnst_Invulnerability, 0, 8000h, 0Ch, HLP_INVULNERABILITY_I>
-USW_ItemPower <offset cnst_ResistElements, 200h, 0, 0Dh, HLP_RESIST_ELEMENTS_I>
-USW_ItemPower <offset cnst_ElementalArmor, 400h, 0, 0Eh, HLP_ELEMENTAL_ARMOR_I>
-USW_ItemPower <offset cnst_CloakOfFear, 8, 0, 0Fh, HLP_CLOAK_OF_FEAR_I>
-USW_ItemPower <offset cnst_Flight, 0, 2, 10h, HLP_FLIGHT_I>
-USW_ItemPower <offset cnst_ResistMagic, 0, 4, 11h, HLP_RESIST_MAGIC_I>
-USW_ItemPower <offset cnst_GuardianWind, 2, 0, 15h, HLP_GUARDIAN_WIND_I>
-USW_ItemPower <offset cnst_GiantStrength, 0, 800h, 14h, HLP_GIANT_STRENGTH_I>
-USW_ItemPower <offset cnst_Merging, 0, 2000h, 12h, HLP_MERGING_I>
-
-*/
-
-
 
 // WZD dseg:3F46
 char * USW_UnitLevels[6] = 
@@ -1146,8 +1121,7 @@ char * USW_HeroLevels[9] =
 
 
 // WZD dseg:3F64
-// ; DATA XREF: ITEM_GetPowerNames+4E4vr ...
-// ; BUG: there is no swiftness spell in the game
+/* tagged OGBUG at cnst_EnduranceText - there is no swiftness spell in the game */
 // ITEM_ViewTexts
 // IVIEW_TEXT <offset cnst_Vampiric, offset cnst_VampiricText, <IP_Vampiric, 0>>
 // IVIEW_TEXT <offset cnst_Lightning, offset cnst_LightningText, <IP_Lightning, 0>>
@@ -1222,35 +1196,26 @@ struct s_ITEM_VIEW_TEXT ITEM_ViewTexts[] =
 
 
 
-// WZD dseg:500A                                                 BEGIN:  ovr089 - Strings
+// WZD dseg:500A                                                 BEGIN:  ovr089 - Initialied Data
 
-// WZD dseg:500A 46 49 47 55 52 45 00                            cnst_FIGFile_Base db 'FIGURE',0
-// WZD dseg:5011 53 00                                           cnst_FIGFile_S db 'S',0
-// WZD dseg:5013 2E 4C 42 58 00                                  cnst_LBX_Ext db '.LBX',0
-
+// WZD dseg:500A
+char str_FIGURE__ovr089[] = "FIGURE";
+// WZD dseg:5011
+char str_S__ovr089[] = "S";
+// WZD dseg:5013
+char str_dot_LBX__ovr089[] = ".LBX";
 // WZD dseg:5018
-// 44 6F 20 79 6F 75 20 77 69 73 68 20 74 6F 20 74 75 72 6E 20 6F 66 66 20 74 68 65 20 02 00
 char cnst_SpellCncl_Msg_4a[] = "Do you wish to turn off the \x02";
-
 // WZD dseg:5036
-// 01 20 73 70 65 6C 6C 3F 00
 char cnst_SpellCnclMsg_4b[] = "\x01 spell?";
-
 // WZD dseg:503F
 char cnst_CnclDrown_Msg1[] = "  This unit will die if the spell is removed!";
-
 // WZD dseg:506D
 char cnst_CnclDrown_Msg2[] = "  This unit and other units will die if the spell is removed!";
 
 // WZD dseg:50AB 00                                              align 2
 
-// WZD dseg:50AB                                                 END:  ovr089 - Strings
-
-
-
-
-
-
+// WZD dseg:50AB                                                 END:  ovr089 - Initialied Data
 
 
 
@@ -1267,22 +1232,21 @@ char cnst_CnclDrown_Msg2[] = "  This unit and other units will die if the spell 
     WIZARDS.EXE  ovr078
 */
 
-// WZD o78p01
+// WZD o078p01
 /*
     assumes global_battle_unit
     
 Page 77 (PDF Page 82)
 Special Abilities and Enchantments
 Any special abilities and unit enchantments appear as icons in the bottom half of the unit statistics window.
-
 */
-void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, int16_t * specials_count)
+void Build_Unit_Specials_List(int16_t unit_idx, struct s_UV_List * specials_list, int16_t * specials_count)
 {
     char scout_rank[5][5] = { { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 } };
     char temp_string[LEN_TEMP_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     uint32_t hero_ability_flag = 0;
     int16_t ranged_attack_group = 0;
-    int16_t Unit_Mutations = 0;
+    uint8_t unit_mutations = 0;
     int16_t unit_type = 0;
     uint32_t hero_abilities_flags = 0;
     uint32_t unit_enchantments = 0;
@@ -1292,7 +1256,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     int16_t itr = 0;
     int16_t ability_value = 0;
     int16_t specials_index = 0;
-    int16_t item_slot_type = 0;  // DNE in Dasm
+    int16_t item_slot_type = 0;
 
     stu_strcpy(scout_rank[0], empty_string_ovr078);  // ""
     stu_strcpy(scout_rank[1], cnst_Rank_I);          // "I"
@@ -1308,38 +1272,28 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
 
 
     /*
-        BEGIN:  
+        BEGIN:  Level
     */
+    /* s_UNIT.Level is never negative: every writer stores 0 or more, and the negative hero levels are kept in _HEROES2, so the Level >= 0 tests in this function always pass */
+    /* an Undead unit gains no more experience, so its level line is left out; it keeps its XP and Level */
     if(
-        (_UNITS[unit_idx].Level >= 0)  /* TODO:  Can/If/When is level negative? What does it mean? */
+        (_UNITS[unit_idx].Level >= 0)
         &&
         (unit_type < ut_Magic_Spirit)  /* Non-Fantastic ~ Normal/Recruit */
         &&
-        ((_UNITS[unit_idx].mutations & UM_UNDEAD) == 0)  // ¿ ; BUG: this should either not be a condition here, or should be the same for Chaos Channeled units ?
+        ((_UNITS[unit_idx].mutations & UM_UNDEAD) == 0)
     )
     {
-        if(_UNITS[unit_idx].Hero_Slot == -1)
-        {
-            stu_strcpy(specials_list->names[specials_index], USW_UnitLevels[_UNITS[unit_idx].Level]);
-        }
-        else
-        {
-            stu_strcpy(specials_list->names[specials_index], USW_HeroLevels[_UNITS[unit_idx].Level]);
-        }
+        if(_UNITS[unit_idx].Hero_Slot == ST_UNDEFINED) { stu_strcpy(specials_list->names[specials_index], USW_UnitLevels[_UNITS[unit_idx].Level]); }
+        else { stu_strcpy(specials_list->names[specials_index], USW_HeroLevels[_UNITS[unit_idx].Level]); }
         stu_strcat(specials_list->names[specials_index], cnst_SpaceOpenBrace2);
         stu_itoa(_UNITS[unit_idx].XP, temp_string, 10);
         stu_strcat(specials_list->names[specials_index], temp_string);
         stu_strcat(specials_list->names[specials_index], cnst_ExperiencePts);
         specials_list->flags[specials_index] = -1;
         specials_list->picts[specials_index] = (SAMB_INT)special_seg[(SPECIAL_ICON_LEVEL_MEDALS + _UNITS[unit_idx].Level)];
-        if(_UNITS[unit_idx].Hero_Slot == -1)
-        {
-            specials_list->helps[specials_index] = (HLP_UNIT_LEVEL_0 + _UNITS[unit_idx].Level);
-        }
-        else
-        {
-            specials_list->helps[specials_index] = (HLP_HERO_LEVEL_0 + _UNITS[unit_idx].Level);
-        }
+        if(_UNITS[unit_idx].Hero_Slot == ST_UNDEFINED) { specials_list->helps[specials_index] = (HLP_UNIT_LEVEL_0 + _UNITS[unit_idx].Level); }
+        else { specials_list->helps[specials_index] = (HLP_HERO_LEVEL_0 + _UNITS[unit_idx].Level); }
         specials_index++;
     }
 
@@ -1358,8 +1312,8 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
 
             if(item_idx > -1)
             {
-                // String_Copy_Far(specials_list->names[specials_index], 0, _ITEMS[item_idx].name);
-                stu_strcpy(specials_list->names[specials_index], _ITEMS[item_idx].name);
+                // far_strcpy(specials_list->names[specials_index], 0, _ITEMS[item_idx].name);
+                /* HACK */ stu_strcpy(specials_list->names[specials_index], _ITEMS[item_idx].name);  /* far_strcpy() copies from a far address; ReMoM's memory is flat */
                 specials_list->flags[specials_index] = -99;
                 specials_list->picts[specials_index] = (SAMB_INT)item_icons_seg[_ITEMS[item_idx].icon_idx];
                 specials_list->helps[specials_index] = item_idx;
@@ -1370,6 +1324,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                 specials_list->flags[specials_index] = -99;
                 // specials_list->picts[specials_index] = (SAMB_INT)itemtile_icons_seg[_players[hero_owner_idx].Heroes[hero_slot_idx].Item_Slots[itr]];
                 item_slot_type = _players[hero_owner_idx].Heroes[hero_slot_idx].Item_Slots[itr];
+                /* the slot types are 1-based, so the asm reads itemtile_icons_seg[] from the word before its first entry */
                 specials_list->picts[specials_index] = (SAMB_INT)itemtile_icons_seg[(item_slot_type - 1)];
                 specials_list->helps[specials_index] = -(HLP_MERGING_I + _players[hero_owner_idx].Heroes[hero_slot_idx].Item_Slots[itr]);
             }
@@ -1380,7 +1335,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         /*
             BEGIN:  Item Powers
         */
-        for(itr = 0; itr < 21; itr++)
+        for(itr = 0; itr < NUM_ITEM_ENCHANTMENTS; itr++)
         {
             if((global_battle_unit->item_enchantments & USW_Item_UEs[itr].bit_idx) != 0)
             {
@@ -1400,7 +1355,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         /*
             BEGIN:  Hero Special Abilities
         */
-        for(itr = 0; itr < 23; itr++)
+        for(itr = 0; itr < NUM_HERO_ABILITIES; itr++)
         {
             hero_abilities_flags = (_HEROES2[hero_owner_idx]->heroes[unit_type].abilities & USW_HeroAbilities[itr].flags);
 
@@ -1428,7 +1383,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     case HSA_LEGENDARY:
                     {
                         stu_strcpy(specials_list->names[specials_index], cnst_Legendary);
-                        ability_value = ((_UNITS[unit_idx].Level + 1) / 3);
+                        ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
                     } break;
                     case HSA_LEGENDARY2:
                     {
@@ -1467,7 +1422,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     {
                         stu_strcpy(specials_list->names[specials_index], cnst_Constitution);
                         stu_strcat(specials_list->names[specials_index], cnst_SuperAbStar);
-                        ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        ability_value = (((_UNITS[unit_idx].Level + 1) * 3) / 2);
                     } break;
                     case HSA_MIGHT:
                     {
@@ -1478,7 +1433,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     {
                         stu_strcpy(specials_list->names[specials_index], cnst_Might);
                         stu_strcat(specials_list->names[specials_index], cnst_SuperAbStar);
-                        ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        ability_value = (((_UNITS[unit_idx].Level + 1) * 3) / 2);
                     } break;
                     case HSA_ARCANE_POWER:
                     {
@@ -1489,7 +1444,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     {
                         stu_strcpy(specials_list->names[specials_index], cnst_ArcanePower);
                         stu_strcat(specials_list->names[specials_index], cnst_SuperAbStar);
-                        ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        ability_value = (((_UNITS[unit_idx].Level + 1) * 3) / 2);
                     } break;
                     case HSA_SAGE:
                     {
@@ -1499,6 +1454,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                         stu_itoa(ability_value, temp_string, 10);
                         stu_strcat(specials_list->names[specials_index], temp_string);
                         stu_strcat(specials_list->names[specials_index], cnst_ResearchPoints);
+                        ability_value = -1;
                     } break;
                     case HSA_SAGE2:
                     {
@@ -1509,6 +1465,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                         stu_itoa(ability_value, temp_string, 10);
                         stu_strcat(specials_list->names[specials_index], temp_string);
                         stu_strcat(specials_list->names[specials_index], cnst_ResearchPoints);
+                        ability_value = -1;
                     } break;
                     case HSA_PRAYERMASTER:
                     {
@@ -1519,13 +1476,15 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     {
                         stu_strcpy(specials_list->names[specials_index], cnst_Prayermaster);
                         stu_strcat(specials_list->names[specials_index], cnst_SuperAbStar);
-                        ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        // ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        ability_value = (((_UNITS[unit_idx].Level + 1) * 3) / 2);
                     } break;
                     case HSA_AGILITY2:
                     {
                         stu_strcpy(specials_list->names[specials_index], cnst_Agility);
                         stu_strcat(specials_list->names[specials_index], cnst_SuperAbStar);
-                        ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        // ability_value = ((_UNITS[unit_idx].Level + 1) * 3);
+                        ability_value = (((_UNITS[unit_idx].Level + 1) * 3) / 2);
                     } break;
                     case HSA_LUCKY:
                     {
@@ -1544,18 +1503,14 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     } break;
                 }
 
-                if(
-                    (_UNITS[unit_idx].Level >= 0)
-                    &&
-                    (ability_value > 0)
-                )
+                if((_UNITS[unit_idx].Level >= 0) && (ability_value > 0))
                 {
                     stu_itoa(ability_value, temp_string, 10);
                     stu_strcat(specials_list->names[specials_index], cnst_SpacePlus);
                     stu_strcat(specials_list->names[specials_index], temp_string);
                 }
 
-                specials_list->flags[specials_index] = ST_UNDEFINED;
+                specials_list->flags[specials_index] = -1;
 
                 specials_list->picts[specials_index] = (SAMB_INT)special_seg[USW_HeroAbilities[itr].icon_idx];
 
@@ -1575,7 +1530,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
             if(_HEROES2[hero_owner_idx]->heroes[unit_type].Casting_Skill > 0)
             {
                 stu_strcpy(specials_list->names[specials_index], cnst_Caster);
-                if(_HEROES2[hero_owner_idx]->heroes[unit_type].Level >= 0)
+                if(_UNITS[unit_idx].Level >= 0)
                 {
                     stu_strcat(specials_list->names[specials_index], cnst_Space_3);
                     if(global_battle_unit->mana_max > global_battle_unit->mana)
@@ -1618,56 +1573,28 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     */
     {
         ranged_attack_group = (global_battle_unit->ranged_type / 10);
-        if(
-            (ranged_attack_group == rag_Boulder)
-            ||
-            (ranged_attack_group == rag_Missile)
-            ||
-            (ranged_attack_group == rag_Magic)
-        )
+        if((ranged_attack_group == rag_Boulder) || (ranged_attack_group == rag_Missile) || (ranged_attack_group == rag_Magic))
         {
             if(
                 (ranged_attack_group != rag_Magic)
                 ||
-                /* ((battle_units[unit_type].Attribs_1 & (USA_CASTER_20 | USA_CASTER_40)) == 0) */
-                /* ¿ typo: ~ combat_data vs. global_combat_data ? */
-                // ((global_battle_unit->Attribs_1 & (USA_CASTER_20 | USA_CASTER_40)) == 0)
-                /* OGBUG  the caster test reads battle_units[unit_type] (asm: [bp+unit_type] * size s_BATTLE_UNIT + [battle_units]), indexing the combat battle-unit array with a unit TYPE, so it tests a stale combat record or memory past it, not this unit; whether a non-hero magic shooter gets the "Spell x N" line depends on that leftover data */
-                /* HACK */  /* CLAUDE */  // ReMoM reads the record only inside the largest battle_units allocation (4 * MAX_STACK); past it, or before any battle_units exists, it uses stack-garbage stand-in data
+                /* OGBUG: the caster test reads battle_units[unit_type], indexing the combat battle-unit array with a unit TYPE, so it tests a stale combat record or memory past it, not this unit; whether a non-hero magic shooter gets the "Spell x N" line depends on that leftover data */
+                /* HACK */  // ReMoM reads the record only inside the largest battle_units allocation (4 * MAX_STACK); past it, or before any battle_units exists, it uses stack-garbage stand-in data
                 (((((battle_units != NULL) && (unit_type < (4 * MAX_STACK))) ? battle_units[unit_type].Attribs_1 : Stack_Garbage()) & (USA_CASTER_20 | USA_CASTER_40)) == 0)
             )
             {
-                if(
-                    (_UNITS[unit_idx].Hero_Slot == -1)
-                    ||
-                    (_HEROES2[_UNITS[unit_idx].owner_idx]->heroes[unit_type].Casting_Skill <= 0)
-                )
+                if((_UNITS[unit_idx].Hero_Slot == ST_UNDEFINED) || (_HEROES2[_UNITS[unit_idx].owner_idx]->heroes[unit_type].Casting_Skill <= 0))
                 {
-                    if(ranged_attack_group == rag_Boulder)
-                    {
-                        stu_strcpy(specials_list->names[specials_index], cnst_Rock);
-                    }
+                    if(ranged_attack_group == rag_Boulder) { stu_strcpy(specials_list->names[specials_index], cnst_Rock); }
                     if(ranged_attack_group == rag_Missile)
                     {
-                        if(global_battle_unit->ranged_type != rat_Bow)
-                        {
-                            stu_strcpy(specials_list->names[specials_index], cnst_Bullet);
-                        }
-                        else
-                        {
-                            stu_strcpy(specials_list->names[specials_index], cnst_Arrow);
-                        }
+                        if(global_battle_unit->ranged_type == rat_Bow) { stu_strcpy(specials_list->names[specials_index], cnst_Arrow); }
+                        else { stu_strcpy(specials_list->names[specials_index], cnst_Bullet); }
                     }
-                    if(ranged_attack_group == rag_Magic)
-                    {
-                        stu_strcpy(specials_list->names[specials_index], cnst_Spell_2);
-                    }
+                    if(ranged_attack_group == rag_Magic) { stu_strcpy(specials_list->names[specials_index], cnst_Spell_2); }
                     ability_value = global_battle_unit->ammo;
                     stu_itoa(ability_value, temp_string, 10);
-                    if(ability_value > 1)
-                    {
-                        stu_strcat(specials_list->names[specials_index], cnst_Ammo_Plural);
-                    }
+                    if(ability_value > 1) { stu_strcat(specials_list->names[specials_index], cnst_Ammo_Plural); }
                     stu_strcat(specials_list->names[specials_index], cnst_TimesSign);
                     stu_strcat(specials_list->names[specials_index], temp_string);
                     specials_list->flags[specials_index] = -1;
@@ -1718,7 +1645,6 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Construction
     */
     {
-        // ¿ BUG: ignores the ability value ?
         if(global_battle_unit->Construction > 0)
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Construction);
@@ -1737,14 +1663,14 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Scouting
     */
     {
-        // ¿ ; BUG: this should be checked in the unit type to avoid double display for the item power ?
-        // ¿ BUG: misrepresents the souting range by ranking it based on the value rather than the actual increase ?
+        /* the rank is scout_rank[scout_range]: range 2 shows "II", 3 "III", 4 "IV" */
         if(global_battle_unit->scout_range > 1)
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Scouting);
             ability_value = global_battle_unit->scout_range;
             stu_strcpy(temp_string, scout_rank[ability_value]);
             stu_strcat(specials_list->names[specials_index], cnst_Space_3);
+            stu_strcat(specials_list->names[specials_index], temp_string);
             specials_list->flags[specials_index] = -1;
             specials_list->picts[specials_index] = (SAMB_INT)special_seg[SPECIAL_ICON_SCOUTING];
             specials_list->helps[specials_index] = HLP_SCOUTING;
@@ -1760,7 +1686,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Merging
     */
     {
-        // ; BUG: this should be checked in the unit type to avoid double display for the item power
+        /* the Merging item power is only an item_enchantments bit (it never sets MV_MERGING), so a hero with the item gets the item-power line above and not this one */
         if((global_battle_unit->Move_Flags & MV_MERGING) != 0)
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Merging);
@@ -1779,7 +1705,6 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Teleporting
     */
     {
-        // ; BUG: this should be checked in the unit type to avoid double display for the item power
         if((global_battle_unit->Move_Flags & MV_TELEPORT) != 0)
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Teleporting);
@@ -1798,11 +1723,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Pathfinding, Mountaineer, Forester
     */
     {
-        if(
-            ((global_battle_unit->Move_Flags & MV_FORESTER) != 0)
-            &&
-            ((global_battle_unit->Move_Flags & MV_MOUNTAINEER) != 0)
-        )
+        if(((global_battle_unit->Move_Flags & MV_FORESTER) != 0) && ((global_battle_unit->Move_Flags & MV_MOUNTAINEER) != 0))
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Pathfinding);
             specials_list->flags[specials_index] = -1;
@@ -1810,21 +1731,24 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
             specials_list->helps[specials_index] = HLP_PATHFINDING_Ab;
             specials_index++;
         }
-        else if((global_battle_unit->Move_Flags & MV_FORESTER) != 0)
+        else
         {
-            stu_strcpy(specials_list->names[specials_index], cnst_Mountaineer);
-            specials_list->flags[specials_index] = -1;
-            specials_list->picts[specials_index] = (SAMB_INT)special_seg[SPECIAL_ICON_MOUNTAINEER];
-            specials_list->helps[specials_index] = HLP_MOUNTAINEER_Ab;
-            specials_index++;
-        }
-        else if((global_battle_unit->Move_Flags & MV_MOUNTAINEER) != 0)
-        {
-            stu_strcpy(specials_list->names[specials_index], cnst_Forester);
-            specials_list->flags[specials_index] = -1;
-            specials_list->picts[specials_index] = (SAMB_INT)special_seg[SPECIAL_ICON_FORESTER];
-            specials_list->helps[specials_index] = HLP_FORESTER_Ab;
-            specials_index++;
+            if((global_battle_unit->Move_Flags & MV_MOUNTAINEER) != 0)
+            {
+                stu_strcpy(specials_list->names[specials_index], cnst_Mountaineer);
+                specials_list->flags[specials_index] = -1;
+                specials_list->picts[specials_index] = (SAMB_INT)special_seg[SPECIAL_ICON_MOUNTAINEER];
+                specials_list->helps[specials_index] = HLP_MOUNTAINEER_Ab;
+                specials_index++;
+            }
+            if((global_battle_unit->Move_Flags & MV_FORESTER) != 0)
+            {
+                stu_strcpy(specials_list->names[specials_index], cnst_Forester);
+                specials_list->flags[specials_index] = -1;
+                specials_list->picts[specials_index] = (SAMB_INT)special_seg[SPECIAL_ICON_FORESTER];
+                specials_list->helps[specials_index] = HLP_FORESTER_Ab;
+                specials_index++;
+            }
         }
     }
     /*
@@ -1836,10 +1760,9 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Unit Special Abilities - Unit Type
     */
     {
-        // ¿ s_BATTLE_UNIT.Abilities is just copied from s_UNIT_TYPE.Abilities ?
         // LargeShield, PlaneShift, WallCrusher, Healer, CreateOutpost, Invisibility, CreateUndead, LongRange, LandCorruption, MeldWithNode, NonCorporeal, WindWalking, Regeneration, Purify, Negate1stStrike
-        // ¿ BUG: these should be taken from the unit type to avoid double display of abilities granted by spells ?
-        for(itr = 0; ((itr < 15) && (specials_index < 39)); itr++)
+        /* OGBUG: these are read from global_battle_unit->Abilities, the unit type's abilities with the enchantments' ORed in (Wraith Form adds Non Corporeal), so such a unit lists the ability and the enchantment both */
+        for(itr = 0; ((itr < NUM_UNIT_ABILITIES) && (specials_index < (NUM_UNIT_VIEW_LIST_ITEMS - 1))); itr++)
         {
             if((USW_Abilities[itr].bit_idx & global_battle_unit->Abilities) != 0)
             {
@@ -1860,21 +1783,14 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Summon Demons
     */
     {
-        // ¿ BUG: checks the unit type data rather than the battle unit, and will thus always show the maximum value instead of the current ?
-        // ¿ BUG? does not have the record limit check from above ?
+        /* only the loops stop at 39 entries; the single entries (level, items, caster, quiver, to-hit, ...) don't check it */
         // "Creature Summoning"
         if((_unit_type_table[unit_type].Attribs_1 & (USA_SUMMON_DEMON_1 | USA_SUMMON_DEMON_2)) != 0)
         {
             stu_strcpy(specials_list->names[specials_index], cnst_SummonDemons);
             ability_value = 0;
-            if((_unit_type_table[unit_type].Attribs_1 & USA_SUMMON_DEMON_2) != 0)
-            {
-                ability_value = 2;
-            }
-            if((_unit_type_table[unit_type].Attribs_1 & USA_SUMMON_DEMON_1) != 0)
-            {
-                ability_value++;
-            }
+            if((_unit_type_table[unit_type].Attribs_1 & USA_SUMMON_DEMON_2) != 0) { ability_value = 2; }
+            if((_unit_type_table[unit_type].Attribs_1 & USA_SUMMON_DEMON_1) != 0) { ability_value++; }
             stu_itoa(ability_value, temp_string, 10);
             stu_strcat(specials_list->names[specials_index], cnst_Space_3);
             stu_strcat(specials_list->names[specials_index], temp_string);
@@ -1885,7 +1801,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         }
     }
     /*
-        BEGIN:  Summon Demons
+        END:  Summon Demons
     */
 
 
@@ -1893,8 +1809,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Spell Caster
     */
     {
-        // ¿ BUG? does not have the record limit check from above ?
-        if((_unit_type_table[unit_type].Attribs_1 & (USA_CASTER_20 | USA_CASTER_40)) != 0)  /* (Sum_Demon_1 || Sum_Demon_2) */
+        if((_unit_type_table[unit_type].Attribs_1 & (USA_CASTER_20 | USA_CASTER_40)) != 0)
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Caster);
             stu_strcat(specials_list->names[specials_index], cnst_Space_3);
@@ -1934,7 +1849,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     */
     {
         // Lucky, PoisonImmunity, FireImmunity, StoningImmunity, WeaponImmunity, MissileImmunity, IllusionsImm, ColdImmunity, MagicImmunity, DeathImmunity
-        for(itr = 0; ((itr < 10) && (specials_index < 39)); itr++)
+        for(itr = 0; ((itr < NUM_UNIT_ATTRIBUTES_1) && (specials_index < (NUM_UNIT_VIEW_LIST_ITEMS - 1))); itr++)
         {
             if((USW_Attributes_1[itr].bit_idx & _unit_type_table[unit_type].Attribs_1) != 0)
             {
@@ -1956,9 +1871,9 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     */
     {
         // HealingSpell, FireBallSpell, DoomboltSpell, Immolation, CauseFearSpell, WebSpell, ResistanceToAll, HolyBonus
-        for(itr = 0; ((itr < 8) && (specials_index < 39)); itr++)
+        for(itr = 0; ((itr < NUM_UNIT_ATTRIBUTES_2) && (specials_index < (NUM_UNIT_VIEW_LIST_ITEMS - 1))); itr++)
         {
-            if((USW_Attributes_2[itr].bit_idx & _unit_type_table[unit_type].Attribs_2) != 0)
+            if((USW_Attributes_2[itr].bit_idx & global_battle_unit->Attribs_2) != 0)
             {
                 stu_strcpy(specials_list->names[specials_index], *USW_Attributes_2[itr].name);
                 specials_list->flags[specials_index] = -1;
@@ -1969,7 +1884,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         }
     }
     /*
-        END:  Unit Type Attributes 1
+        END:  Unit Type Attributes 2
     */
 
 
@@ -1977,18 +1892,13 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Attack Flags - Battle Unit
     */
     {
-        // ¿ BUG: Life Steal does not show its -Save modifier (neither do Destruction and Death Touch if fixed) ?
-        // ¿ BUG: only considers universal attack flags - those that apply only to melee or ranged are ignored ?
-        // ArmorPiercing, Poison, LifeSteal, AutomaticDmg, Destruction, Illusion, StoningTouch, DeathTouch, PowerDrain, DispelEvil
-        for(itr = 0; ((itr < 11) && (specials_index < 39)); itr++)
+        /* only Poison (Poison_Strength) and Stoning Touch (Spec_Att_Attrib) get a value; Life Steal, Destruction and Death Touch show none */
+        // ArmorPiercing, FirstStrike, Poison, LifeSteal, AutomaticDmg, Destruction, Illusion, StoningTouch, DeathTouch, PowerDrain, DispelEvil
+        for(itr = 0; ((itr < NUM_UNIT_ATTACK_FLAGS) && (specials_index < (NUM_UNIT_VIEW_LIST_ITEMS - 1))); itr++)
         {
             if((USW_ATK_Flags[itr].bit_idx & global_battle_unit->attack_attributes) != 0)
             {
-				const char* pcszName = *USW_ATK_Flags[itr].name;
-				if(pcszName)
-	                stu_strcpy(specials_list->names[specials_index], pcszName);
-				else
-					specials_list->names[specials_index][0] = '\0';
+                stu_strcpy(specials_list->names[specials_index], *USW_ATK_Flags[itr].name);
                 if(USW_ATK_Flags[itr].bit_idx == Att_Poison)
                 {
                     ability_value = global_battle_unit->Poison_Strength;
@@ -2017,23 +1927,18 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
 
     /*
         BEGIN:  Special Ranged Attacks
-        IDA  Green
     */
     {
-        // ¿ BUG: these should be taken from the unit type to avoid double display of chaos channels fire breath ?
-        // ¿ BUG: Multi-Gaze shows the inverse modifier for its special damage gaze attacks ?
+        /* OGBUG: matched on global_battle_unit->ranged_type, so a Chaos Channels Fire Breath is listed here and again in the mutation list */
+        /* the Doom Gaze row (srat_MultiGaze) also adds the Stoning Gaze and Death Gaze lines, both with Spec_Att_Attrib */
         // Thrown, FireBreath, Lightning, StoningGaze, DoomGaze, DeathGaze
-        for(itr = 0; ((itr < 6) && (specials_index < 39)); itr++)
+        for(itr = 0; ((itr < NUM_SPECIAL_RANGED_ATTACKS) && (specials_index < (NUM_UNIT_VIEW_LIST_ITEMS - 1))); itr++)
         {
             if(global_battle_unit->ranged_type == USW_SR_Attacks[itr].Ranged_Type)
             {
                 stu_strcpy(specials_list->names[specials_index], *USW_SR_Attacks[itr].name);
                 ability_value = global_battle_unit->ranged;
-                if(
-                    (USW_SR_Attacks[itr].Ranged_Type == srat_StoneGaze)
-                    ||
-                    (USW_SR_Attacks[itr].Ranged_Type == srat_DeathGaze)
-                )
+                if((USW_SR_Attacks[itr].Ranged_Type == srat_StoneGaze) || (USW_SR_Attacks[itr].Ranged_Type == srat_DeathGaze))
                 {
                     ability_value = global_battle_unit->Spec_Att_Attrib;
                 }
@@ -2042,7 +1947,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                 stu_strcat(specials_list->names[specials_index], temp_string);
                 specials_list->flags[specials_index] = -1;
                 specials_list->picts[specials_index] = (SAMB_INT)special_seg[USW_SR_Attacks[itr].icon_idx];
-                specials_list->helps[specials_index] = USW_ATK_Flags[itr].help_idx;
+                specials_list->helps[specials_index] = USW_SR_Attacks[itr].help_idx;
                 specials_index++;
 
                 // just added srat_MultiGaze (104), now add both srat_StoneGaze (103) and srat_DeathGaze (105)
@@ -2055,7 +1960,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     stu_strcat(specials_list->names[specials_index], temp_string);
                     specials_list->flags[specials_index] = -1;
                     specials_list->picts[specials_index] = (SAMB_INT)special_seg[USW_SR_Attacks[(itr + 1)].icon_idx];
-                    specials_list->helps[specials_index] = USW_ATK_Flags[(itr + 1)].help_idx;
+                    specials_list->helps[specials_index] = USW_SR_Attacks[(itr + 1)].help_idx;
                     specials_index++;
 
                     stu_strcpy(specials_list->names[specials_index], *USW_SR_Attacks[(itr - 1)].name);
@@ -2065,7 +1970,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
                     stu_strcat(specials_list->names[specials_index], temp_string);
                     specials_list->flags[specials_index] = -1;
                     specials_list->picts[specials_index] = (SAMB_INT)special_seg[USW_SR_Attacks[(itr - 1)].icon_idx];
-                    specials_list->helps[specials_index] = USW_ATK_Flags[(itr - 1)].help_idx;
+                    specials_list->helps[specials_index] = USW_SR_Attacks[(itr - 1)].help_idx;
                     specials_index++;
                 }
             }
@@ -2080,7 +1985,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Battle Unit Combat Effects
     */
     {
-        for(itr = 0; ((itr < 15) && (specials_index < 39)); itr++)
+        for(itr = 0; ((itr < NUM_COMBAT_EFFECTS) && (specials_index < (NUM_UNIT_VIEW_LIST_ITEMS - 1))); itr++)
         {
             if((global_battle_unit->combat_effects & USW_Combat_FX[itr].CEff_Flags) != 0)
             {
@@ -2101,10 +2006,10 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Unit Mutations
     */
     {
-        Unit_Mutations = _UNITS[unit_idx].mutations;
-        for(itr = 0; ((itr < 3) && (specials_index < 39)); itr++)
+        unit_mutations = _UNITS[unit_idx].mutations;
+        for(itr = 0; ((itr < NUM_UNIT_MUTATIONS) && (specials_index < (NUM_UNIT_VIEW_LIST_ITEMS - 1))); itr++)
         {
-            if((_unit_mutation_data[itr].flag & Unit_Mutations) != 0)
+            if((_unit_mutation_data[itr].flag & unit_mutations) != 0)
             {
                 stu_strcpy(specials_list->names[specials_index], *_unit_mutation_data[itr].name);
                 specials_list->flags[specials_index] = -1;
@@ -2122,8 +2027,8 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Undead
     */
     {
-        Unit_Mutations = _UNITS[unit_idx].mutations;
-        if((Unit_Mutations & UM_UNDEAD) != 0)
+        unit_mutations = _UNITS[unit_idx].mutations;
+        if((unit_mutations & UM_UNDEAD) != 0)
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Undead);
             specials_list->flags[specials_index] = -1;
@@ -2141,12 +2046,8 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
         BEGIN:  Stasis
     */
     {
-        Unit_Mutations = _UNITS[unit_idx].mutations;
-        if(
-            ((Unit_Mutations & C_STASISINIT) != 0)
-            ||
-            ((Unit_Mutations & C_STASISLINGER) != 0)
-        )
+        unit_mutations = _UNITS[unit_idx].mutations;
+        if((unit_mutations & (C_STASISINIT | C_STASISLINGER)) != 0)
         {
             stu_strcpy(specials_list->names[specials_index], cnst_Stasis);
             specials_list->flags[specials_index] = -1;
@@ -2166,7 +2067,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     {
         unit_enchantments = _UNITS[unit_idx].enchantments;
 
-        for(itr = 0; ((itr < 32) && (specials_index < 39)); itr++)
+        for(itr = 0; ((itr < NUM_UNIT_ENCHANTMENTS) && (specials_index < (NUM_UNIT_VIEW_LIST_ITEMS - 1))); itr++)
         {
             if((unit_enchantments & _unit_enchantment_data[itr].flag) != 0)
             {
@@ -2186,7 +2087,7 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
 
 }
 
-// WZD o78p02
+// WZD o078p02
 /*
     only called from 'Production Screen'
     therefore, no Unit Enchantments, no Hero Items
@@ -2200,10 +2101,10 @@ void USW_Build_Effect_List(int16_t unit_idx, struct s_UV_List * specials_list, i
     USW_ATK_Flags
     USW_SR_Attacks
 
-    ¿ ~== Hero_Build_Specials_List() ?
+    the unit-type counterpart of Build_Unit_Specials_List() and Build_Hero_Specials_List()
 
 */
-void Prod_Build_Specials_List(int16_t unit_type, struct s_UV_List * specials_list, int16_t * specials_count)
+void Build_Unit_Type_Specials_List(int16_t unit_type, struct s_UV_List * specials_list, int16_t * specials_count)
 {
     char scout_rank[5][5] = { {0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, {0, 0, 0, 0, 0} };
     int16_t value = 0;
@@ -2211,14 +2112,14 @@ void Prod_Build_Specials_List(int16_t unit_type, struct s_UV_List * specials_lis
     int16_t itr = 0;
     int16_t specials_index = 0;
 
-    stu_strcpy(scout_rank[0], "");   // if > 1, so never used
-    stu_strcpy(scout_rank[1], "I");  // if > 1, so never used
-    stu_strcpy(scout_rank[2], "II");
-    stu_strcpy(scout_rank[3], "III");
-    stu_strcpy(scout_rank[4], "IV");
+    // stu_strcpy(scout_rank[0], "");   // if > 1, so never used
+    /* CLAUDE */ stu_strcpy(scout_rank[0], empty_string_ovr078);   // if > 1, so never used
+    /* CLAUDE */ stu_strcpy(scout_rank[1], cnst_Rank_I);  // if > 1, so never used
+    /* CLAUDE */ stu_strcpy(scout_rank[2], cnst_Rank_II);
+    /* CLAUDE */ stu_strcpy(scout_rank[3], cnst_Rank_III);
+    /* CLAUDE */ stu_strcpy(scout_rank[4], cnst_Rank_IV);
 
-    /* OGBUG  dead store: *specials_count is set to 0 here and overwritten with specials_index at the end, with no read in between */
-    /* CLAUDE */  /* REBUG */  /* asm: mov bx, [bp+specials_count@] / mov [word ptr bx], 0 (missing in the reconstruction) */
+    /* OGBUG: dead store -- *specials_count is set to 0 here and overwritten with specials_index at the end, with no read in between */
     *specials_count = 0;
 
     specials_index = 0;
@@ -2236,7 +2137,7 @@ void Prod_Build_Specials_List(int16_t unit_type, struct s_UV_List * specials_lis
     {
         stu_strcpy(specials_list->names[specials_index], cnst_Scouting);
         value = _unit_type_table[unit_type].Sight;
-        stu_strcpy(temp_buffer, scout_rank[value]);  // BUGBUG: should use index, not value  Sight == 1 is not 'Special', so 2 should be "I"
+        stu_strcpy(temp_buffer, scout_rank[value]);  /* the rank is the sight range itself, so Sight 2 shows "Scouting II"; "I" is never shown, because a Sight of 1 is not a special */
         stu_strcat(specials_list->names[specials_index], cnst_Space_3);
         stu_strcat(specials_list->names[specials_index], temp_buffer);
         specials_list->flags[specials_index] = -1;
@@ -2272,7 +2173,7 @@ void Prod_Build_Specials_List(int16_t unit_type, struct s_UV_List * specials_lis
         specials_index++;
     }
 
-    for(itr = 0; itr < NUM_UNIT_ATTRIBUTES; itr++)
+    for(itr = 0; itr < NUM_UNIT_ABILITIES; itr++)
     {
         if((_unit_type_table[unit_type].Abilities & USW_Abilities[itr].bit_idx) != 0)
         {
@@ -2284,7 +2185,7 @@ void Prod_Build_Specials_List(int16_t unit_type, struct s_UV_List * specials_lis
         }
     }
 
-    for(itr = 0; itr < 10; itr++)
+    for(itr = 0; itr < NUM_UNIT_ATTRIBUTES_1; itr++)
     {
         if((_unit_type_table[unit_type].Attribs_1 & USW_Attributes_1[itr].bit_idx) != 0)
         {
@@ -2296,10 +2197,8 @@ void Prod_Build_Specials_List(int16_t unit_type, struct s_UV_List * specials_lis
         }
     }
 
-    for(itr = 0; itr < 8; itr++)
+    for(itr = 0; itr < NUM_UNIT_ATTRIBUTES_2; itr++)
     {
-        // if((_unit_type_table[unit_type].Attribs_2 & USW_Attributes_2[itr].bit_idx) != 0)
-        /* CLAUDE */  /* REBUG */  /* asm: mov al, [byte ptr _unit_type_table.Attribs_2+bx] / cbw / test [USW_Attributes_2.bit_idx+bx], ax (the byte is sign-extended) */
         if(((int8_t)_unit_type_table[unit_type].Attribs_2 & USW_Attributes_2[itr].bit_idx) != 0)
         {
             stu_strcpy(specials_list->names[specials_index], *USW_Attributes_2[itr].name);
@@ -2310,27 +2209,25 @@ void Prod_Build_Specials_List(int16_t unit_type, struct s_UV_List * specials_lis
         }
     }
 
-    for(itr = 0; itr < 11; itr++)
+    for(itr = 0; itr < NUM_UNIT_ATTACK_FLAGS; itr++)
     {
         if((_unit_type_table[unit_type].attack_attributes & USW_ATK_Flags[itr].bit_idx) != 0)
         {
             stu_strcpy(specials_list->names[specials_index], *USW_ATK_Flags[itr].name);
 
-            // if((USW_ATK_Flags[itr].bit_idx & Att_Poison) != 0)  /* Att_Poison */
-            /* CLAUDE */  /* REBUG */  if(USW_ATK_Flags[itr].bit_idx == Att_Poison)  /* asm: cmp [USW_ATK_Flags.bit_idx+bx], Att_Poison / jnz */
+            if(USW_ATK_Flags[itr].bit_idx == Att_Poison)
             {
                 value = global_battle_unit->Poison_Strength;
                 stu_itoa(value, temp_buffer, 10);
-                stu_strcat(specials_list->names[specials_index], " ");
+                /* CLAUDE */ stu_strcat(specials_list->names[specials_index], cnst_Space_3);
                 stu_strcat(specials_list->names[specials_index], temp_buffer);
             }
 
-            // if((USW_ATK_Flags[itr].bit_idx & Att_StnTouch) != 0)  /* Att_StnTouch */
-            /* CLAUDE */  /* REBUG */  if(USW_ATK_Flags[itr].bit_idx == Att_StnTouch)  /* asm: cmp [USW_ATK_Flags.bit_idx+bx], Att_StnTouch / jnz */
+            if(USW_ATK_Flags[itr].bit_idx == Att_StnTouch)
             {
                 value = global_battle_unit->Spec_Att_Attrib;
                 stu_itoa(value, temp_buffer, 10);
-                stu_strcat(specials_list->names[specials_index], " ");
+                /* CLAUDE */ stu_strcat(specials_list->names[specials_index], cnst_Space_3);
                 stu_strcat(specials_list->names[specials_index], temp_buffer);
             }
 
@@ -2341,7 +2238,7 @@ void Prod_Build_Specials_List(int16_t unit_type, struct s_UV_List * specials_lis
         }
     }
 
-    for(itr = 0; ((itr < 6) && (specials_index < 39)); itr++)
+    for(itr = 0; ((itr < NUM_SPECIAL_RANGED_ATTACKS) && (specials_index < (NUM_UNIT_VIEW_LIST_ITEMS - 1))); itr++)
     {
         if(global_battle_unit->ranged_type == USW_SR_Attacks[itr].Ranged_Type)
         {
@@ -2349,17 +2246,13 @@ void Prod_Build_Specials_List(int16_t unit_type, struct s_UV_List * specials_lis
 
             value = global_battle_unit->ranged;
 
-            if(
-                (USW_SR_Attacks[itr].Ranged_Type == srat_StoneGaze)
-                ||
-                (USW_SR_Attacks[itr].Ranged_Type == srat_DeathGaze)
-            )
+            if((USW_SR_Attacks[itr].Ranged_Type == srat_StoneGaze) || (USW_SR_Attacks[itr].Ranged_Type == srat_DeathGaze))
             {
                 value = global_battle_unit->Spec_Att_Attrib;
             }
 
             stu_itoa(value, temp_buffer, 10);
-            stu_strcat(specials_list->names[specials_index], " ");
+            /* CLAUDE */ stu_strcat(specials_list->names[specials_index], cnst_Space_3);
             stu_strcat(specials_list->names[specials_index], temp_buffer);
 
             specials_list->flags[specials_index] = -1;
@@ -2372,9 +2265,9 @@ void Prod_Build_Specials_List(int16_t unit_type, struct s_UV_List * specials_lis
                 stu_strcpy(specials_list->names[specials_index], *USW_SR_Attacks[(itr + 1)].name);
                 value = global_battle_unit->Spec_Att_Attrib;
                 stu_itoa(value, temp_buffer, 10);
-                stu_strcat(specials_list->names[specials_index], " ");
+                /* CLAUDE */ stu_strcat(specials_list->names[specials_index], cnst_Space_3);
                 stu_strcat(specials_list->names[specials_index], temp_buffer);
-                specials_list->flags[specials_index] = ST_UNDEFINED;
+                specials_list->flags[specials_index] = -1;
                 specials_list->picts[specials_index] = (SAMB_INT)special_seg[USW_SR_Attacks[(itr + 1)].icon_idx];
                 specials_list->helps[specials_index] = USW_SR_Attacks[(itr + 1)].help_idx;
                 specials_index++;
@@ -2382,9 +2275,9 @@ void Prod_Build_Specials_List(int16_t unit_type, struct s_UV_List * specials_lis
                 stu_strcpy(specials_list->names[specials_index], *USW_SR_Attacks[(itr - 1)].name);
                 value = global_battle_unit->Spec_Att_Attrib;
                 stu_itoa(value, temp_buffer, 10);
-                stu_strcat(specials_list->names[specials_index], " ");
+                /* CLAUDE */ stu_strcat(specials_list->names[specials_index], cnst_Space_3);
                 stu_strcat(specials_list->names[specials_index], temp_buffer);
-                specials_list->flags[specials_index] = ST_UNDEFINED;
+                specials_list->flags[specials_index] = -1;
                 specials_list->picts[specials_index] = (SAMB_INT)special_seg[USW_SR_Attacks[(itr - 1)].icon_idx];
                 specials_list->helps[specials_index] = USW_SR_Attacks[(itr - 1)].help_idx;
                 specials_index++;
@@ -2397,92 +2290,91 @@ void Prod_Build_Specials_List(int16_t unit_type, struct s_UV_List * specials_lis
 }
 
 
-// WZD o78p03
-// drake178: ITEM_GetPowerNames()
+// WZD o078p03
 /*
     like UV/USW effect_list
 
 */
-void ITEM_GetPowerNames(int16_t item_idx, char power_names[5][20], char power_descriptions[5][40], int16_t * power_count)
+void Get_Item_Power_Names(int16_t item_idx, char power_names[5][20], char power_descriptions[5][40], int16_t * power_count)
 {
-    char Temp_String[30];
-    int16_t itr;
-    int16_t display_count;  // _SI_
+    char temp_string[LEN_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t itr = 0;
+    int16_t display_count = 0;
 
     *power_count = 0;
     display_count = 0;
 
     for(itr = 0; itr < 5; itr++)
     {
-        stu_strcpy(power_descriptions[itr], "");
+        // stu_strcpy(power_descriptions[itr], "");
+        /* CLAUDE */ stu_strcpy(power_descriptions[itr], empty_string_ovr078);
     }
 
     if(_ITEMS[item_idx].attack > 0)
     {
         stu_strcpy(power_names[display_count], cnst_Plus_1);
-        stu_itoa(_ITEMS[item_idx].attack, Temp_String, 10);
-        stu_strcat(power_names[display_count], Temp_String);
+        stu_itoa(_ITEMS[item_idx].attack, temp_string, 10);
+        stu_strcat(power_names[display_count], temp_string);
         stu_strcat(power_names[display_count], cnst_Space_ATK);
         display_count++;
     }
     if((_ITEMS[item_idx].tohit > 0) && (display_count < 5))
     {
         stu_strcpy(power_names[display_count], cnst_Plus_1);
-        stu_itoa(_ITEMS[item_idx].tohit, Temp_String, 10);
-        stu_strcat(power_names[display_count], Temp_String);
+        stu_itoa(_ITEMS[item_idx].tohit, temp_string, 10);
+        stu_strcat(power_names[display_count], temp_string);
         stu_strcat(power_names[display_count], cnst_ToHit);
         display_count++;
     }
     if((_ITEMS[item_idx].defense > 0) && (display_count < 5))
     {
         stu_strcpy(power_names[display_count], cnst_Plus_1);
-        stu_itoa(_ITEMS[item_idx].defense, Temp_String, 10);
-        stu_strcat(power_names[display_count], Temp_String);
+        stu_itoa(_ITEMS[item_idx].defense, temp_string, 10);
+        stu_strcat(power_names[display_count], temp_string);
         stu_strcat(power_names[display_count], cnst_Space_DEF);
         display_count++;
     }
     if((_ITEMS[item_idx].moves2 > 0) && (display_count < 5))
     {
         stu_strcpy(power_names[display_count], cnst_Plus_1);
-        stu_itoa(_ITEMS[item_idx].moves2, Temp_String, 10);
-        stu_strcat(power_names[display_count], Temp_String);
+        stu_itoa((_ITEMS[item_idx].moves2 / 2), temp_string, 10);
+        stu_strcat(power_names[display_count], temp_string);
         stu_strcat(power_names[display_count], cnst_Space_Moves);
         display_count++;
     }
     if((_ITEMS[item_idx].resistance > 0) && (display_count < 5))
     {
         stu_strcpy(power_names[display_count], cnst_Plus_1);
-        stu_itoa(_ITEMS[item_idx].resistance, Temp_String, 10);
-        stu_strcat(power_names[display_count], Temp_String);
+        stu_itoa(_ITEMS[item_idx].resistance, temp_string, 10);
+        stu_strcat(power_names[display_count], temp_string);
         stu_strcat(power_names[display_count], cnst_Space_RES);
         display_count++;
     }
     if((_ITEMS[item_idx].spell_skill > 0) && (display_count < 5))
     {
         stu_strcpy(power_names[display_count], cnst_Plus_1);
-        stu_itoa(_ITEMS[item_idx].spell_skill, Temp_String, 10);
-        stu_strcat(power_names[display_count], Temp_String);
+        stu_itoa(_ITEMS[item_idx].spell_skill, temp_string, 10);
+        stu_strcat(power_names[display_count], temp_string);
         stu_strcat(power_names[display_count], cnst_Space_Skill);
         display_count++;
     }
     if((_ITEMS[item_idx].spell_save > 0) && (display_count < 5))
     {
         stu_strcpy(power_names[display_count], cnst_MinusSign);
-        stu_itoa(_ITEMS[item_idx].spell_save, Temp_String, 10);
-        stu_strcat(power_names[display_count], Temp_String);
+        stu_itoa(_ITEMS[item_idx].spell_save, temp_string, 10);
+        stu_strcat(power_names[display_count], temp_string);
         stu_strcat(power_names[display_count], cnst_Space_SAVE);
         display_count++;
     }
 
     if((_ITEMS[item_idx].embed_spell_idx > 0) && (display_count < 5))
     {
-        // TODO  String_Copy_Far(Temp_String, 0, spell_data_table[_ITEMS[item_idx].embed_spell_idx].name)
-        stu_strcpy(Temp_String, spell_data_table[_ITEMS[item_idx].embed_spell_idx].name);
-        stu_strcpy(power_names[display_count], Temp_String);
+        stu_strcpy(temp_string, spell_data_table[_ITEMS[item_idx].embed_spell_idx].name);
+        stu_strcpy(power_names[display_count], temp_string);
         stu_strcat(power_names[display_count], cnst_TimesSign);
-        stu_itoa(_ITEMS[item_idx].embed_spell_cnt, Temp_String, 10);
+        stu_itoa(_ITEMS[item_idx].embed_spell_cnt, temp_string, 10);
         stu_strcat(power_names[display_count], cnst_Space_3);
-        stu_strcat(power_names[display_count], Temp_String);
+        stu_strcat(power_names[display_count], temp_string);
         display_count++;
     }
 
@@ -2513,12 +2405,10 @@ void ITEM_GetPowerNames(int16_t item_idx, char power_names[5][20], char power_de
     WIZARDS.EXE  ovr089
 */
 
-// WZD o89p01
-// ¿ MoO2  Load_Display_Combat_Ship_() ?
-void Prod_Load_Battle_Unit(int16_t unit_type, struct s_BATTLE_UNIT * battle_unit)
+// WZD o089p01
+void Load_Combat_Unit_From_Type(int16_t unit_type, struct s_BATTLE_UNIT * battle_unit)
 {
-    //MoO2  Module: struct  Copy_Structure_()
-    memcpy(battle_unit, &_unit_type_table[unit_type].Melee, sizeof(struct s_UNIT_TYPE));
+    Copy_Memory((uint8_t *)battle_unit, (uint8_t *)&_unit_type_table[unit_type].Melee, sizeof(struct s_UNIT_TYPE));
     /* OGBUG  melee_tohit / ranged_tohit / toblock (+0x24 / +0x25 / +0x26) are not cleared: the production preview shows whatever To Hit / To Block bonuses the last unit loaded into this battle-unit buffer had */
     battle_unit->front_figure_damage = 0;
     battle_unit->Weapon_Plus1 = 0;
@@ -2531,50 +2421,42 @@ void Prod_Load_Battle_Unit(int16_t unit_type, struct s_BATTLE_UNIT * battle_unit
     battle_unit->Grey_Ranged = 0;
     battle_unit->Grey_Defense = 0;
     battle_unit->Grey_Resist = 0;
-    // in Load_Battle_Unit(), tests s_BATTLE_UNIT.attack_attributes & Att_Poison
+    // in Load_Combat_Unit(), tests s_BATTLE_UNIT.attack_attributes & Att_Poison
     battle_unit->Poison_Strength = _unit_type_table[unit_type].Spec_Att_Attr;
 }
 
 
-// WZD o89p02
+// WZD o089p02
 /*
 ; resets the near allocation buffer, creates a 100
-; byte GUI_String_1@ in it followed by an 1520 byte
+; byte temp_string1@ in it followed by an 1520 byte
 ; uv_specials_list_array@, and finishes with a 480 byte
 ; LBX_Alloc_Next into the sandbox for an item icon
 ; work area
 */
-void Unit_View_Allocate(void)
+void Allocate_Unit_View(void)
 {
-    GUI_String_1 = (char *)Near_Allocate_First(100);  // 100 bytes
-    /*HACK */  // picts[] pointer is 64-bit, ReMoM needs 1760;  uv_specials_list_array = (struct s_UV_List *)Near_Allocate_Next(1520);  // 1,520 bytes  40 * sizeof(s_UV_List)
-    uv_specials_list_array = (struct s_UV_List *)Near_Allocate_Next(sizeof(struct s_UV_List));
+    temp_string1 = (char *)Allocate_First_Block_Near(100);  // 100 bytes
+    /*HACK */  // picts[] pointer is 64-bit, ReMoM needs 1760;  uv_specials_list_array = (struct s_UV_List *)Allocate_Next_Block_Near(1520);  // 1,520 bytes  40 * sizeof(s_UV_List)
+    uv_specials_list_array = (struct s_UV_List *)Allocate_Next_Block_Near(sizeof(struct s_UV_List));
     UV_item_icon_pict_seg = Allocate_Next_Block(_screen_seg, 30);  // 30 paragraphs, 480 bytes  19 x 19 pict
 }
 
-// WZD o89p03
+// WZD o089p03
 /*
-    loads a unit figure picture
+    loads a unit figure picture into _screen_seg
+    use_type:  ST_FALSE: type_or_unit is a unit_idx  ST_TRUE: type_or_unit is a unit_type
 
-*/
-// void USW_LoadFigureImage(int16_t unit_idx, int16_t TypePass)
-/*
-    Loads a 'Unit Figure' entry into the screen_seg
-    takes unit_idx or unit_type
-    type_flag:  0 == unit_idx  1 == unit_type
+Combat_Unit_Statistics_Popup(), Overland_Unit_Statistics_Popup() and Unit_Statistics_Popup() pass a unit_idx
+Allocate_City_Screen_Block(), Allocate_Production_Screen_Block() and Load_Hire_Hero_Popup() pass a unit_type
 
-Overland_Unit_Statistics_Window() calls this with the 'Type Flag' unset
-USW_LoadHireScreen calls this with the 'Type Flag' set
-City_Screen_Allocate_First_Block() calls this with the 'Type Flag' set
-
-    // AKA Unit_Figure_Load()
 */
 void Load_Unit_Figure(int16_t type_or_unit, int16_t use_type)
 {
-    char file_name[LEN_FILE_NAME];
-    char buffer[6];
-    int16_t entry_num;
-    int16_t figure_num;  // _SI_
+    char file_name[LEN_FILE_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    char buffer[6] = { 0, 0, 0, 0, 0, 0 };
+    int16_t entry_num = 0;
+    int16_t figure_num = 0;
 
     if(use_type != ST_TRUE)
     {
@@ -2586,25 +2468,27 @@ void Load_Unit_Figure(int16_t type_or_unit, int16_t use_type)
     }
 
     stu_itoa(((figure_num / 15) + 1), buffer, 10);
-    stu_strcpy(file_name, "FIGURE");
-    if(((figure_num / 15) + 1) < 10)
-    {
-        stu_strcat(file_name, "S");
-    }
+    // stu_strcpy(file_name, "FIGURE");
+    // if(((figure_num / 15) + 1) < 10) { stu_strcat(file_name, "S"); }
+    /* BEGIN:   CLAUDE */
+    stu_strcpy(file_name, str_FIGURE__ovr089);
+    if(((figure_num / 15) + 1) < 10) { stu_strcat(file_name, str_S__ovr089); }
+    /* END:     CLAUDE */
     stu_strcat(file_name, buffer);
-    stu_strcat(file_name, ".LBX");
+    // stu_strcat(file_name, ".LBX");
+    /* CLAUDE */ stu_strcat(file_name, str_dot_LBX__ovr089);
 
-    // DEDU  ¿ + 2 here is for facing/direction ?
-    entry_num = (((figure_num % 15) * 8) + 2);  // TODO  document this algo to the unit figure picture  (knows how many figures are in each figure lbx)
+    /* each FIGUREnn.LBX holds 15 unit types (file (figure_num / 15) + 1) with 8 entries each, one per facing; + 2 picks the facing the unit screens show */
+    entry_num = (((figure_num % 15) * 8) + 2);
 
-    unit_figure_seg = LBX_Reload_Next(file_name, entry_num, _screen_seg);
+    unit_figure_seg = Far_Reload_Next(file_name, entry_num, _screen_seg);
 
 }
 
-// WZD o89p04
+// WZD o089p04
 /*
 OON XREF:
-    ArmyList_Screen_Draw() |-> j_Get_Unit_Enchantment_Names() |-> Get_Unit_Enchantment_Names()
+    Draw_Army_List_Screen() |-> j_Get_Unit_Enchantment_Names() |-> Get_Unit_Enchantment_Names()
 
 */
 void Get_Unit_Enchantment_Names(int16_t unit_idx, char ** unit_enchantment_names, int16_t * unit_enchantment_count)
@@ -2641,13 +2525,12 @@ void Get_Unit_Enchantment_Names(int16_t unit_idx, char ** unit_enchantment_names
 }
 
 
-// WZD o89p05
+// WZD o089p05
 /*
-    CalledFromFlag is passed from Thing_View_Draw()
+    CalledFromFlag is passed from Draw_Unit_Or_Building_Info()
     if CalledFromFlag == 0, assumes _current_player_idx
     if CalledFromFlag != 0, gets figure count from *combat data*, instead of _unit_type_table
 
-    // AKA Unit_Figure_Draw
 */
 void Draw_Unit_Figure(int16_t x_start, int16_t y_start, int16_t unit_or_type, int16_t CalledFromFlag)
 {
@@ -2668,10 +2551,7 @@ void Draw_Unit_Figure(int16_t x_start, int16_t y_start, int16_t unit_or_type, in
         unit_owner_idx = _UNITS[unit_or_type].owner_idx;
         unit_owner_banner_idx = _players[unit_owner_idx].banner_id;
         // 'Hydra' manual override of figure count, because 'figure_cnt' is actually 'Heads'
-        if(spell_data_table[SPL_HYDRA].unit_type == unit_type)
-        {
-            unit_figure_count = 1;
-        }
+        if(spell_data_table[SPL_HYDRA].unit_type == unit_type) { unit_figure_count = 1; }
     }
     else
     {
@@ -2687,33 +2567,27 @@ void Draw_Unit_Figure(int16_t x_start, int16_t y_start, int16_t unit_or_type, in
         Set_Animation_Frame(unit_figure_seg, 2);
         Draw_Picture_To_Bitmap(unit_figure_seg, UnitDraw_WorkArea);
 
-        // HERE: ~ Combat_Figure_Banner_Color()
+        // HERE: ~ Remap_Figure_Banner_Colors()
         for(itr_banner_colors = 0; itr_banner_colors < NUM_BANNER_REMAP_COLORS; itr_banner_colors++)
         {
             // Draw_Map_Towers()
-            // Replace_Color(map_square_scratchpad_seg, 224 + itr_color_remap, *(COL_Banners + (_players[tower_owner_idx].banner_id * 5)));
-            Replace_Color(UnitDraw_WorkArea, (BANNER_REMAP_COLOR_BASE + itr_banner_colors), COL_Banners[((unit_owner_banner_idx * NUM_BANNER_REMAP_COLORS) + itr_banner_colors)]);
+            // Replace_Color(map_square_scratchpad_seg, 224 + itr_color_remap, *(banner_remap_colors + (_players[tower_owner_idx].banner_id * 5)));
+            Replace_Color(UnitDraw_WorkArea, (BANNER_REMAP_COLOR_BASE + itr_banner_colors), banner_remap_colors[((unit_owner_banner_idx * NUM_BANNER_REMAP_COLORS) + itr_banner_colors)]);
         }
 
         if(CalledFromFlag == uvt_Prod)
         {
-            if( (_unit_type_table[unit_type].Abilities & UA_INVISIBILITY) != 0)
-            {
-                Replace_Color_All(UnitDraw_WorkArea, 233);
-            }
+            if( (_unit_type_table[unit_type].Abilities & UA_INVISIBILITY) != 0) { Replace_Color_All(UnitDraw_WorkArea, 233); }
         }
         else
         {
-            if(Unit_Has_Invisibility(unit_or_type) == ST_TRUE)
-            {
-                Replace_Color_All(UnitDraw_WorkArea, 233);
-            }
+            if(Unit_Has_Invisibility(unit_or_type) == ST_TRUE) { Replace_Color_All(UnitDraw_WorkArea, 233); }
             Draw_Unit_Enchantment_Outline(unit_or_type);
         }
 
-        FLIC_Set_LoopFrame_1(UnitDraw_WorkArea);
-        Unit_Figure_Position(unit_figure_count, itr_figure_count, &fig_x, &fig_y);
-        Draw_Picture((x_start + fig_x), (y_start + fig_y), UnitDraw_WorkArea);
+        Set_Picture_Glassed(UnitDraw_WorkArea);
+        Get_Unit_Figure_Position(unit_figure_count, itr_figure_count, &fig_x, &fig_y);
+        Draw_Bitmap_Sprite((x_start + fig_x), (y_start + fig_y), UnitDraw_WorkArea);
 
     }
 
@@ -2721,12 +2595,12 @@ void Draw_Unit_Figure(int16_t x_start, int16_t y_start, int16_t unit_or_type, in
 
 }
 
-// WZD o89p06
+// WZD o089p06
 /*
-~ Spawn_Figure_Entity()
-~ Battle_Unit_Figure_Position()
+~ Add_Figure_Entity()
+~ Get_Combat_Unit_Figure_Position()
 */
-void Unit_Figure_Position(int16_t figure_count, int16_t current_figure, int16_t * figure_x, int16_t * figure_y)
+void Get_Unit_Figure_Position(int16_t figure_count, int16_t current_figure, int16_t * figure_x, int16_t * figure_y)
 {
     int16_t fig_x = 0;
     int16_t fig_y = 0;
@@ -2828,7 +2702,7 @@ void Unit_Figure_Position(int16_t figure_count, int16_t current_figure, int16_t 
 }
 
 
-// WZD o89p07
+// WZD o089p07
 /*
     returns ST_TRUE if unit was dismissed as a consequence of the enchantment removal
 
@@ -2836,7 +2710,7 @@ void Unit_Figure_Position(int16_t figure_count, int16_t current_figure, int16_t 
 Page 77  (PDF Page 82)
 "Clicking on the enchantments removes them (if they were cast by your wizard)."
 */
-int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char * message_buffer)
+int16_t Do_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char * message_buffer)
 {
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t multiple_deaths = 0;
@@ -2846,7 +2720,6 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
     int16_t troop_count = 0;
     int16_t unit_will_die = 0;
     int16_t enchantment_idx = 0;
-    /* ¿ bogus ? */ // int16_t unit_idx;  // _DI_
     int16_t itr = 0;
 
     enchantment_idx = ST_UNDEFINED;
@@ -2856,14 +2729,11 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
         if(_unit_enchantment_data[itr].flag == enchantment)
         {
             enchantment_idx = itr;
-            /* CLAUDE */  /* REBUG */  break;  /* asm: mov [bp+enchantment_idx], si / jmp loc_7562A */
+            break;
         }
     }
 
-    if(enchantment_idx == ST_UNDEFINED)
-    {
-        return ST_FALSE;
-    }
+    if(enchantment_idx == ST_UNDEFINED) { return ST_FALSE; }
 
     stu_strcpy(message_buffer, cnst_SpellCncl_Msg_4a);  // "Do you wish to turn off the \x02";
     stu_strcat(message_buffer, *_unit_enchantment_data[enchantment_idx].name);
@@ -2872,22 +2742,13 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
     unit_will_die = 0;
     multiple_deaths = 0;
 
-    if(
-        ((enchantment & UE_FLIGHT) != 0)
-        ||
-        ((enchantment & UE_WATER_WALKING) != 0)
-        ||
-        ((enchantment & UE_WIND_WALKING) != 0)
-    )
+    if(((enchantment & UE_FLIGHT) != 0) || ((enchantment & UE_WATER_WALKING) != 0) || ((enchantment & UE_WIND_WALKING) != 0))
     {
 
         water_hazard = Square_Is_Sailable(UNITX(), UNITY(), UNITP());
 
-        // ¿ BUG: does not check transport capacity ?
-        if(_unit_type_table[_UNITS[unit_idx].type].Transport > 0)
-        {
-            water_hazard = ST_FALSE;
-        }
+        /* OGBUG  transport capacity is not checked: any unit with Transport > 0 counts as carrying the stack, even a full ship */
+        if(_unit_type_table[_UNITS[unit_idx].type].Transport > 0) { water_hazard = ST_FALSE; }
 
         if(water_hazard == ST_TRUE)
         {
@@ -2897,11 +2758,8 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
             {
                 if(troops[itr] != unit_idx)
                 {
-                    // ¿ BUG: does not check transport capacity ?
-                    if(_unit_type_table[_UNITS[troops[itr]].type].Transport > 0)
-                    {
-                        water_hazard = ST_FALSE;
-                    }
+                    /* OGBUG  transport capacity is not checked: any unit with Transport > 0 counts as carrying the stack, even a full ship */
+                    if(_unit_type_table[_UNITS[troops[itr]].type].Transport > 0) { water_hazard = ST_FALSE; }
                 }
             }
         }
@@ -2909,11 +2767,7 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
         if(water_hazard == ST_TRUE)
         {
             unit_has_windwalking = ST_FALSE;
-            // DONT  if((Unit_Has_WindWalking(unit_idx) == ST_TRUE) || (j_o71p08_Empty_pFxn(unit_idx) == ST_TRUE))
-            if(Unit_Has_WindWalking(unit_idx) == ST_TRUE)
-            {
-                unit_has_windwalking = ST_TRUE;
-            }
+            if((Unit_Has_Wind_Walking(unit_idx) == ST_TRUE) || (Unit_Has_Wind_Walking_Item(unit_idx) == ST_TRUE)) { unit_has_windwalking = ST_TRUE; }  /* asm: push di  call j_Unit_Has_WindWalking  cmp ax, 1  jz  push di  call j_Unit_Has_WindWalkingItem  cmp ax, 1  jnz */
 
             stack_has_windwalking = ST_FALSE;
 
@@ -2921,15 +2775,11 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
             {
                 if(troops[itr] != unit_idx)
                 {
-                    // DONT  if((Unit_Has_WindWalking(troops[itr]) == ST_TRUE) || (j_o71p08_Empty_pFxn(troops[itr]) == ST_TRUE))
-                    if(Unit_Has_WindWalking(troops[itr]) == ST_TRUE)
-                    {
-                        stack_has_windwalking = ST_TRUE;
-                    }
+                    if((Unit_Has_Wind_Walking(troops[itr]) == ST_TRUE) || (Unit_Has_Wind_Walking_Item(troops[itr]) == ST_TRUE)) { stack_has_windwalking = ST_TRUE; }  /* asm: push [word ptr bx]  call j_Unit_Has_WindWalking ... push [word ptr bx]  call j_Unit_Has_WindWalkingItem */
                 }
             }
 
-            /* OGBUG  the keep tests ignore the unit's own movement of the kind being removed: losing Flight is survived only with water travel (Unit_Has_WaterTravel / _Item) or Wind Walking, losing Water Walking only with air travel (Unit_Has_AirTravel / _Item) or Wind Walking, so a natural flyer losing a cast Flight, or a natural swimmer losing Water Walking, is warned 'This unit will die' and dismissed; losing Wind Walking keeps unit_will_die set whatever the unit can do, and after the removal every stack unit without air or water travel is dismissed */
+            /* OGBUG  the keep tests ignore the unit's own movement of the kind being removed: losing Flight is survived only with water travel (Unit_Has_Water_Travel / _Item) or Wind Walking, losing Water Walking only with air travel (Unit_Has_Air_Travel / _Item) or Wind Walking, so a natural flyer losing a cast Flight, or a natural swimmer losing Water Walking, is warned 'This unit will die' and dismissed; losing Wind Walking keeps unit_will_die set whatever the unit can do, and after the removal every stack unit without air or water travel is dismissed */
             if(stack_has_windwalking == ST_FALSE)
             {
                 unit_will_die = ST_TRUE;
@@ -2938,12 +2788,11 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
                     ((enchantment & UE_FLIGHT) != 0)
                     &&
                     (
-                        (Unit_Has_WaterTravel(unit_idx) == ST_TRUE)
+                        (Unit_Has_Water_Travel(unit_idx) == ST_TRUE)
                         ||
-                        (Unit_Has_WaterTravel_Item(unit_idx) == ST_TRUE)
+                        (Unit_Has_Water_Travel_Item(unit_idx) == ST_TRUE)
                         ||
-                        // (unit_has_windwalking = ST_TRUE)
-                        /* CLAUDE */  /* REBUG */  (unit_has_windwalking == ST_TRUE)  /* asm: cmp [bp+unit_has_windwalking], e_ST_TRUE / jnz */
+                        (unit_has_windwalking == ST_TRUE)
                     )
                 )
                 {
@@ -2954,20 +2803,18 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
                     ((enchantment & UE_WATER_WALKING) != 0)
                     &&
                     (
-                        (Unit_Has_AirTravel(unit_idx) == ST_TRUE)
+                        (Unit_Has_Air_Travel(unit_idx) == ST_TRUE)
                         ||
-                        (Unit_Has_AirTravel_Item(unit_idx) == ST_TRUE)
+                        (Unit_Has_Air_Travel_Item(unit_idx) == ST_TRUE)
                         ||
-                        // (unit_has_windwalking = ST_TRUE)
-                        /* CLAUDE */  /* REBUG */  (unit_has_windwalking == ST_TRUE)  /* asm: cmp [bp+unit_has_windwalking], e_ST_TRUE / jnz */
+                        (unit_has_windwalking == ST_TRUE)
                     )
                 )
                 {
                     unit_will_die = ST_FALSE;
                 }
 
-                // if((enchantment & UE_WATER_WALKING) != 0)
-                /* CLAUDE */  /* REBUG */  if((enchantment & UE_WIND_WALKING) != 0)  /* asm: and ax, UE_WINDWALKING (high word) */
+                if((enchantment & UE_WIND_WALKING) != 0)
                 {
                     multiple_deaths = ST_TRUE;
                 }
@@ -2980,15 +2827,6 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
 
     if(unit_will_die == ST_TRUE)
     {
-        // if(multiple_deaths != ST_FALSE)
-        // {
-        //     stu_strcat(message_buffer, cnst_CnclDrown_Msg2);  // "  This unit and other units will die if the spell is removed!"
-        // }
-        // else
-        // {
-        //     stu_strcat(message_buffer, cnst_CnclDrown_Msg1);  // "  This unit will die if the spell is removed!"
-        // }
-        /* CLAUDE */  /* REBUG */  /* asm loc_758B3: cmp [bp+multiple_deaths], e_ST_FALSE / jnz -> Msg2; the fall-through is Msg1 */
         if(multiple_deaths == ST_FALSE)
         {
             stu_strcat(message_buffer, cnst_CnclDrown_Msg1);  // "  This unit will die if the spell is removed!"
@@ -3001,35 +2839,8 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
 
     if(Confirmation_Box(message_buffer) == ST_TRUE)
     {
-        Unit_Remove_Enchantment(unit_idx, enchantment);
+        Remove_Unit_Enchantment(unit_idx, enchantment);
 
-        // if(unit_will_die == ST_TRUE)
-        // {
-        //     if(multiple_deaths != ST_FALSE)
-        //     {
-        //         // ¿ BUG: fails to consider natural wind walking as well as non-corporeals of any kind, and will dismiss them too, although the former should prevent entering this branch, so shouldn't cause problems in practice ?
-        //         for(itr = 0; itr < troop_count; itr++)
-        //         {
-        //             if(
-        //                 (Unit_Has_AirTravel(troops[itr]) != ST_TRUE)
-        //                 &&
-        //                 (Unit_Has_AirTravel_Item(troops[itr]) != ST_TRUE)
-        //                 &&
-        //                 (Unit_Has_WaterTravel(troops[itr]) != ST_TRUE)
-        //                 &&
-        //                 (Unit_Has_WaterTravel_Item(troops[itr]) != ST_TRUE)
-        //             )
-        //             {
-        //                 Dismiss_Unit(troops[itr]);
-        //             }
-        //         }
-        //     }
-        //     else
-        //     {
-        //         Dismiss_Unit(unit_idx);
-        //     }
-        // }
-        /* CLAUDE */  /* REBUG */  /* asm loc_758FB: cmp [bp+multiple_deaths], e_ST_FALSE / jnz loop -- the single dismiss is the if-branch; both branches go on to j_Select_Stack_At_Summon (loc_7597D) */
         if(unit_will_die == ST_TRUE)
         {
             if(multiple_deaths == ST_FALSE)
@@ -3038,17 +2849,17 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
             }
             else
             {
-                // ¿ BUG: fails to consider natural wind walking as well as non-corporeals of any kind, and will dismiss them too, although the former should prevent entering this branch, so shouldn't cause problems in practice ?
+                /* OGBUG  the dismiss test asks only for air or water travel (Unit_Has_Air_Travel / _Item, Unit_Has_Water_Travel / _Item), so a unit with natural Wind Walking or a non-corporeal unit is dismissed too; another stack unit with Wind Walking keeps the stack out of this branch, so only the enchanted unit itself can hit the first case */
                 for(itr = 0; itr < troop_count; itr++)
                 {
                     if(
-                        (Unit_Has_AirTravel(troops[itr]) != ST_TRUE)
+                        (Unit_Has_Air_Travel(troops[itr]) != ST_TRUE)
                         &&
-                        (Unit_Has_AirTravel_Item(troops[itr]) != ST_TRUE)
+                        (Unit_Has_Air_Travel_Item(troops[itr]) != ST_TRUE)
                         &&
-                        (Unit_Has_WaterTravel(troops[itr]) != ST_TRUE)
+                        (Unit_Has_Water_Travel(troops[itr]) != ST_TRUE)
                         &&
-                        (Unit_Has_WaterTravel_Item(troops[itr]) != ST_TRUE)
+                        (Unit_Has_Water_Travel_Item(troops[itr]) != ST_TRUE)
                     )
                     {
                         Dismiss_Unit(troops[itr]);
@@ -3060,30 +2871,23 @@ int16_t UV_Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment, char 
 
     }
 
-    if(_UNITS[unit_idx].owner_idx == ST_UNDEFINED)
-    {
-        return ST_TRUE;
-    }
-    else
-    {
-        return ST_FALSE;
-    }
+    if(_UNITS[unit_idx].owner_idx == ST_UNDEFINED) { return ST_TRUE; }
+    else { return ST_FALSE; }
 
 }
 
-// WZD o89p08
-void Unit_Remove_Enchantment(int16_t unit_idx, uint32_t enchantment)
+// WZD o089p08
+void Remove_Unit_Enchantment(int16_t unit_idx, uint32_t enchantment)
 {
     _UNITS[unit_idx].enchantments ^= enchantment;
 }
 
 
-// WZD o89p09
-// drake178: sub_759DE()
+// WZD o089p09
 /*
 Not In-Use
 */
-void IDK_Drown_Units(int16_t unit_idx)
+void Drown_Units(int16_t unit_idx)
 {
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t var_10 = 0;
@@ -3098,10 +2902,7 @@ void IDK_Drown_Units(int16_t unit_idx)
     drowned = ST_FALSE;
     var_C = ST_FALSE;
     water_hazard = Square_Is_Sailable(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp);
-    if(_unit_type_table[_UNITS[unit_idx].type].Transport > 0)
-    {
-        water_hazard = ST_FALSE;
-    }
+    if(_unit_type_table[_UNITS[unit_idx].type].Transport > 0) { water_hazard = ST_FALSE; }
     if(water_hazard == ST_TRUE)
     {
         Player_Army_At_Square(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp, _UNITS[unit_idx].owner_idx, &troop_count, &troops[0]);
@@ -3121,24 +2922,13 @@ void IDK_Drown_Units(int16_t unit_idx)
     if(water_hazard == ST_TRUE)
     {
         var_A = ST_FALSE;
-        if(
-            Unit_Has_WindWalking(unit_idx) == ST_TRUE
-            ||
-            Unit_Has_WindWalkingItem(unit_idx) == ST_TRUE
-        )
-        {
-            var_A = ST_TRUE ;
-        }
+        if(Unit_Has_Wind_Walking(unit_idx) == ST_TRUE || Unit_Has_Wind_Walking_Item(unit_idx) == ST_TRUE) { var_A = ST_TRUE ; }
         stack_has_windwalking = ST_FALSE;
         for(itr = 0; itr < troop_count; itr++)
         {
             if(troops[itr] != unit_idx)
             {
-                if(
-                    (Unit_Has_WindWalking(troops[itr]) == ST_TRUE)
-                    ||
-                    (Unit_Has_WindWalkingItem(troops[itr]) == ST_TRUE)
-                )
+                if((Unit_Has_Wind_Walking(troops[itr]) == ST_TRUE) || (Unit_Has_Wind_Walking_Item(troops[itr]) == ST_TRUE))
                 {
                     stack_has_windwalking = ST_TRUE ;
                 }
@@ -3147,10 +2937,10 @@ void IDK_Drown_Units(int16_t unit_idx)
         if(stack_has_windwalking == ST_FALSE && var_A == ST_FALSE)
         {
             drowned = ST_TRUE ;
-            if(Unit_Has_WaterTravel(unit_idx) == ST_TRUE ||
-                Unit_Has_WaterTravel_Item(unit_idx) == ST_TRUE ||
-                Unit_Has_AirTravel(unit_idx) == ST_TRUE ||
-                Unit_Has_AirTravel_Item(unit_idx) == ST_TRUE)
+            if(Unit_Has_Water_Travel(unit_idx) == ST_TRUE ||
+                Unit_Has_Water_Travel_Item(unit_idx) == ST_TRUE ||
+                Unit_Has_Air_Travel(unit_idx) == ST_TRUE ||
+                Unit_Has_Air_Travel_Item(unit_idx) == ST_TRUE)
             {
                 drowned = ST_FALSE;
             }
@@ -3166,13 +2956,13 @@ void IDK_Drown_Units(int16_t unit_idx)
                     if(var_10 > var_E)
                     {
                         if(
-                            Unit_Has_WaterTravel(troops[itr]) == ST_TRUE
+                            Unit_Has_Water_Travel(troops[itr]) == ST_TRUE
                             ||
-                            Unit_Has_WaterTravel_Item(troops[itr]) == ST_TRUE
+                            Unit_Has_Water_Travel_Item(troops[itr]) == ST_TRUE
                             ||
-                            Unit_Has_AirTravel(troops[itr]) == ST_TRUE
+                            Unit_Has_Air_Travel(troops[itr]) == ST_TRUE
                             ||
-                            Unit_Has_AirTravel_Item(troops[itr]) == ST_TRUE
+                            Unit_Has_Air_Travel_Item(troops[itr]) == ST_TRUE
                         )
                         {
                             Dismiss_Unit(troops[itr]);
@@ -3183,23 +2973,12 @@ void IDK_Drown_Units(int16_t unit_idx)
             }
         }
     }
-    if(drowned == ST_TRUE)
-    {
-        Dismiss_Unit(unit_idx);
-    }
+    if(drowned == ST_TRUE) { Dismiss_Unit(unit_idx); }
 }
 
 
-// WZD o89p10
-/*
-    this function looks terribly broken in the Dasm
-    ¿ l_troop_count & l_troops should be troop_count & troops ?
-    ¿ there should be a call out to populate l_troop_count & l_troops ?
-    ¿ Unit_Count should be troop_count ? OR ¿ Unit_Count should be initialized ?
-    CLAUDE: the asm never stores to Unit_Count or l_troops (their only uses are reads), so all three are right: the OG loops over uninitialised stack -- the OGBUG and HACK at the top of the body
-*/
-// void UNIT_GetDependants(int16_t unit_idx, int16_t * troop_count, int16_t troops[])
-/* CLAUDE */ /* REBUG */ int16_t UNIT_GetDependants(int16_t unit_idx, int16_t * troop_count, int16_t troops[])  /* asm: xor ax, ax / jmp @@Done -- returns a value */
+// WZD o089p10
+int16_t Get_Unit_Dependants(int16_t unit_idx, int16_t * troop_count, int16_t troops[])
 {
     int16_t l_troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t l_troop_count = 0;
@@ -3217,73 +2996,30 @@ void IDK_Drown_Units(int16_t unit_idx)
     /* HACK */  }
     l_troop_count = 0;
     *troop_count = 0;
-    // if(_UNITS[unit_idx].owner_idx != ST_UNDEFINED)
-    // {
-/* BEGIN:   REBUG */
-/* asm: cmp [es:bx+s_UNIT.owner_idx], -1 / jnz / xor ax, ax / jmp @@Done -- an early return, and the rest runs at the top level */
-    if(_UNITS[unit_idx].owner_idx == ST_UNDEFINED)
+    if(_UNITS[unit_idx].owner_idx == ST_UNDEFINED) { return 0; }
     {
-        return 0;
-    }
-    {
-/* END:     REBUG */
         have_dependants = ST_FALSE;
-        if(
-            (Unit_Has_WindWalking(unit_idx) == ST_TRUE)
-            ||
-            (Unit_Has_WindWalkingItem(unit_idx) == ST_TRUE)
-        )
+        if((Unit_Has_Wind_Walking(unit_idx) == ST_TRUE) || (Unit_Has_Wind_Walking_Item(unit_idx) == ST_TRUE))
         {
             on_ocean_square = Square_Is_Sailable(UNITX(), UNITY(), UNITP());
-            if(_unit_type_table[_UNITS[unit_idx].type].Transport > 0)
-            {
-                on_ocean_square = ST_FALSE;
-            }
+            if(_unit_type_table[_UNITS[unit_idx].type].Transport > 0) { on_ocean_square = ST_FALSE; }
             if(on_ocean_square == ST_TRUE)
             {
                 windwalking_unit = ST_FALSE;
-                if(
-                    Unit_Has_WindWalking(unit_idx) == ST_TRUE
-                    ||
-                    Unit_Has_WindWalkingItem(unit_idx) == ST_TRUE
-                )
-                {
-                    windwalking_unit = ST_TRUE;
-                }
+                if(Unit_Has_Wind_Walking(unit_idx) == ST_TRUE || Unit_Has_Wind_Walking_Item(unit_idx) == ST_TRUE) { windwalking_unit = ST_TRUE; }
                 stack_has_windwalker = ST_FALSE;
-
-                // ovr089:0C94                                                 unit_count= word ptr -2
-                // ovr089:0C94                                                 _SI_itr_Unit_Count = si
-                // ovr089:0C97 83 EC 1E                                        sub     sp, 1Eh
-                // ovr089:0DBB 3B 76 FE                                        cmp     _SI_itr_Unit_Count, [bp+Unit_Count]
-                // ¿ cmp ?
-                // ¿ SI ?
-                // ¿ BP + -2 ? ... -2d FEh
-                // ~== ```CMP SI,BP+FE```
-                /* CLAUDE: it is this loop's test, itr_units < unit_count (cmp si, [bp+Unit_Count]); unit_count is the uninitialised local at [bp-2] */
                 
                 for(itr_units = 0; itr_units < unit_count; itr_units++)
                 {
                     if(l_troops[itr_units] != unit_idx)
                     {
-                        if(
-                            Unit_Has_WindWalking(l_troops[itr_units]) == ST_TRUE
-                            ||
-                            Unit_Has_WindWalkingItem(l_troops[itr_units]) == ST_TRUE
-                        )
+                        if(Unit_Has_Wind_Walking(l_troops[itr_units]) == ST_TRUE || Unit_Has_Wind_Walking_Item(l_troops[itr_units]) == ST_TRUE)
                         {
                             stack_has_windwalker = ST_TRUE;
                         }
                     }
                 }
-                if(
-                    (stack_has_windwalker == ST_FALSE)
-                    &&
-                    (windwalking_unit == ST_TRUE)
-                )
-                {
-                    have_dependants = ST_TRUE;
-                }
+                if((stack_has_windwalker == ST_FALSE) && (windwalking_unit == ST_TRUE)) { have_dependants = ST_TRUE; }
             }
         }
         if(have_dependants == ST_TRUE)
@@ -3291,10 +3027,10 @@ void IDK_Drown_Units(int16_t unit_idx)
             for(itr_units = 0; itr_units < unit_count; itr_units++)
             {
                 if(
-                    (Unit_Has_AirTravel(l_troops[itr_units]) != ST_TRUE) &&
-                    (Unit_Has_AirTravel_Item(l_troops[itr_units]) != ST_TRUE) &&
-                    (Unit_Has_WaterTravel(l_troops[itr_units]) != ST_TRUE) &&
-                    (Unit_Has_WaterTravel_Item(l_troops[itr_units]) != ST_TRUE)
+                    (Unit_Has_Air_Travel(l_troops[itr_units]) != ST_TRUE) &&
+                    (Unit_Has_Air_Travel_Item(l_troops[itr_units]) != ST_TRUE) &&
+                    (Unit_Has_Water_Travel(l_troops[itr_units]) != ST_TRUE) &&
+                    (Unit_Has_Water_Travel_Item(l_troops[itr_units]) != ST_TRUE)
                 )
                 {
                     troops[l_troop_count] = l_troops[itr_units];
@@ -3304,5 +3040,5 @@ void IDK_Drown_Units(int16_t unit_idx)
         }
         *troop_count = l_troop_count;
     }
-    /* HACK */ return l_troop_count;  /* CLAUDE: no return statement in the asm here; AX is l_troop_count, loaded for the *troop_count store; no caller reads it */
+    /* HACK */ return l_troop_count;  /* no return statement in the asm here; AX is l_troop_count, loaded for the *troop_count store; no caller reads it */
 }

@@ -5,8 +5,6 @@
 #include "RACETYPE.h"
 
 
-// drake178: struct RACE_DATA 
-// drake178: TBL_Races
 
 
 char race_type_name_000[] = "Barbarian";

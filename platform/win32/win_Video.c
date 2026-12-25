@@ -5,4 +5,4 @@
  * in win_PFL.cpp. This file exists for future Win32-specific video code.
  */
 
-/* WZD s28p04 — Page_Flip() is in MoX/src/Video.c, calls Pump_Paints() and Platform_Video_Update(). */
+/* WZD s028p04 — Page_Flip() is in MoX/src/Video.c, calls Pump_Paints() and Platform_Video_Update(). */

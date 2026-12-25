@@ -23,13 +23,13 @@ extern "C" {
 */
 
 // WZD o102p01
-void Hero_LevelUp_Popup(int16_t unit_idx);
+void Hero_Level_Up_Popup(int16_t unit_idx);
 
 // WZD o102p02
-void Hero_LevelUp_Popup_Draw(void);
+void Draw_Hero_Level_Up_Popup(void);
 
 // WZD o102p03
-void Hero_Build_Specials_List(int16_t unit_idx, struct s_UV_List * specials_list, int16_t * specials_count);
+void Build_Hero_Specials_List(int16_t unit_idx, struct s_UV_List * specials_list, int16_t * specials_count);
 
 
 

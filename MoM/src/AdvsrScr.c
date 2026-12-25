@@ -23,6 +23,7 @@
 
 #include "Explore.h"
 #include "MainScr_Maps.h"
+#include "NEXTTURN.h"  /* CLAUDE */  /* All_City_Calculations() */
 #include "MOM_SCR.h"
 #include "REPORT.h"
 #include "Spellbook.h"
@@ -41,14 +42,12 @@
 
 // WZD dseg:37C0
 char cnst_Info_Msg_0[] = " (F";
-
-// WZD dseg:37C4 53 75 72 76 65 79 6F 72 00                      
+// WZD dseg:37C3
+char cnst_null_terminator[] = "";
+// WZD dseg:37C4
 char cnst_Info_Msg_1[] = "Surveyor";
-
 // WZD dseg:37CD
-char text_0x1D[] = "\x1D";
-
-// WZD dseg:37CE 51 00                                           aQ_0 db 'Q',0
+char ctrl_TAB[] = "\035Q";
 // WZD dseg:37D0
 char cnst_Info_Msg_1_2[] = "1)";
 // WZD dseg:37D3
@@ -128,43 +127,9 @@ char a3_0[] = "3";
 // WZD dseg:3894
 char a75[] = "75";
 // WZD dseg:3897
-/*
-
-TaxCollector_Window()
-mov     ax, offset str_TaxPerPopulation ; " Tax Per Population "
-push    ax                              ; Msg@
-xor     ax, ax
-push    ax                              ; MultiPg
-lea     ax, [bp+str_list@]
-push    ax                              ; List@
-loc_6549B:
-mov     ax, 7
-push    ax                              ; Disp_Count
-call    j_Selection_Box
-add     sp, 8
-mov     [bp+selection], ax
-
-Powergraph_Screen_Draw()
-mov     ax, (offset str_TaxPerPopulation+13h)
-push    ax                              ; src
-lea     ax, [bp+dest]
-push    ax                              ; dest
-call    strcpy
-pop     cx
-pop     cx
-
-Status_Screen_Draw()
-mov     ax, (offset str_TaxPerPopulation+13h)
-push    ax                              ; src
-lea     ax, [bp+dest]
-push    ax                              ; dest
-call    strcpy
-pop     cx
-pop     cx
-
-*/
-// Selection Box - Title Text
 char str_TaxPerPopulation[] = " Tax Per Population ";
+// WZD dseg:38AA
+char str_space__ovr076[] = " ";
 /*
     END: Tax Collector
 */
@@ -243,16 +208,13 @@ char str_Myrror__ovr076[] = "Myrror";
 char str_Plane__ovr076[] = " Plane";
 
 // WZD dseg:3983
-char str_DoYouWishToAllowTheGrandVizierToSelectWhatBuildingsYourCitiesCreate[] = "Do you wish to allow the Grand Vizier to select what buildings your cities create?";
+char aDoYouWishToAllowThe[] = "Do you wish to allow the Grand Vizier to select what buildings your cities create?";
 
 // WZD dseg:3983                                                 END: ovr076 - Initialized Data  (Advisor Screen)
 
 
 
 
-// WZD dseg:3983
-// Confirmation Box - Message Text
-char aDoYouWishToAllowThe[] = "Do you wish to allow the Grand Vizier to select what buildings your cities create?";
 
 
 
@@ -291,19 +253,9 @@ SAMB_ptr powergraph_screen_seg;
     WIZARDS.EXE  ovr076
 */
 
-// WZD o76p01
+// WZD o076p01
 void Advisor_Screen(int16_t advisor_idx)
 {
-    char str0_Surveyor[26]      = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    char str1_Cartographer[26]  = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    char str2_Apprentice[26]    = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    char str3_Historian[26]     = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    char str4_Astrologer[26]    = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    char str5_Chancellor[26]    = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    char str6_TaxCollector[26]  = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    char str7_GrandVizier[26]   = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    char str8_Mirror[26]        = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    char str9_EoT[26]           = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     char box_list_stings[10][26] = {
                                   { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
                                   { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
@@ -316,167 +268,71 @@ void Advisor_Screen(int16_t advisor_idx)
                                   { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
                                   { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
     };
-    // char box_list_stings[260];
-    // int16_t str_list[10];
-    char* str_list[10] = { 0,0,0,0,0,0,0,0,0,0 };
+    char * str_list[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     char fkey_string[4] = { 0, 0, 0, 0 };
     int16_t input_advisor_idx = 0;
-
     int16_t itr = 0;
 
-    stu_strcpy(fkey_string, cnst_Info_Msg_0); // " (F"
+    stu_strcpy(fkey_string, cnst_Info_Msg_0);  // " (F"
 
     if(advisor_idx == ST_UNDEFINED)
     {
-        stu_strcpy(str0_Surveyor, cnst_Info_Msg_1);  // "Surveyor"
-        // stu_strcat(str0_Surveyor, text_0x1D);
-        stu_strcat(str0_Surveyor, "\t");
-        stu_strcat(str0_Surveyor, fkey_string);
-        stu_strcat(str0_Surveyor, cnst_Info_Msg_1_2);
-
-        stu_strcpy(str1_Cartographer, cnst_Info_Msg_2);  // "Cartographer"
-        // stu_strcat(str1_Cartographer, text_0x1D);
-        stu_strcat(str1_Cartographer, "\t");
-        stu_strcat(str1_Cartographer, fkey_string);
-        stu_strcat(str1_Cartographer, cnst_Info_Msg_2_2);
-
-        stu_strcpy(str2_Apprentice, cnst_Info_Msg_3);  // "Apprentice"
-        // stu_strcat(str2_Apprentice, text_0x1D);
-        stu_strcat(str2_Apprentice, "\t");
-        stu_strcat(str2_Apprentice, fkey_string);
-        stu_strcat(str2_Apprentice, cnst_Info_Msg_3_2);
-
-        stu_strcpy(str3_Historian, cnst_Info_Msg_4);  // "Historian"
-        // stu_strcat(str3_Historian, text_0x1D);
-        stu_strcat(str3_Historian, "\t");
-        stu_strcat(str3_Historian, fkey_string);
-        stu_strcat(str3_Historian, cnst_Info_Msg_4_2);
-
-        stu_strcpy(str4_Astrologer, cnst_Info_Msg_5);  // "Astrologer"
-        // stu_strcat(str4_Astrologer, text_0x1D);
-        stu_strcat(str4_Astrologer, "\t");
-        stu_strcat(str4_Astrologer, fkey_string);
-        stu_strcat(str4_Astrologer, cnst_Info_Msg_5_2);
-
-        stu_strcpy(str5_Chancellor, cnst_Info_Msg_6);  // "Chancellor"
-        // stu_strcat(str5_Chancellor, text_0x1D);
-        stu_strcat(str5_Chancellor, "\t");
-        stu_strcat(str5_Chancellor, fkey_string);
-        stu_strcat(str5_Chancellor, cnst_Info_Msg_6_2);
-
-        stu_strcpy(str6_TaxCollector, cnst_Info_Msg_7);  // "Tax Collector"
-        // stu_strcat(str6_TaxCollector, text_0x1D);
-        stu_strcat(str6_TaxCollector, "\t");
-        stu_strcat(str6_TaxCollector, fkey_string);
-        stu_strcat(str6_TaxCollector, cnst_Info_Msg_7_2);
-
-        stu_strcpy(str7_GrandVizier, cnst_Info_Msg_8);  // "Grand Vizier"
-        if(grand_vizier == ST_TRUE)
-        {
-            stu_strcat(str7_GrandVizier, cnst_Info_Msg_0_2);
-        }
-        // stu_strcat(str7_GrandVizier, text_0x1D);
-        stu_strcat(str7_GrandVizier, "\t");
-        stu_strcat(str7_GrandVizier, fkey_string);
-        stu_strcat(str7_GrandVizier, cnst_Info_Msg_8_2);
-
-        stu_strcpy(str8_Mirror, cnst_Info_Msg_9);  // "Mirror"
-        // stu_strcat(str8_Mirror, text_0x1D);
-        stu_strcat(str8_Mirror, "\t");
-        stu_strcat(str8_Mirror, fkey_string);
-        stu_strcat(str8_Mirror, cnst_Info_Msg_9_2);
-
-        // stu_strcpy(str9_EoT, 0);  // (offset cnst_Info_Msg_0+3)
-        stu_strcpy(str9_EoT, "");
-
         stu_strcpy(box_list_stings[0], cnst_Info_Msg_1);  // "Surveyor"
-        // stu_strcat(str0_Surveyor, text_0x1D);  // ASCII  1Dh  29d  GS  (group separator)
-        stu_strcat(box_list_stings[0], "\x1D\x51");
+        stu_strcat(box_list_stings[0], ctrl_TAB);
         stu_strcat(box_list_stings[0], fkey_string);
         stu_strcat(box_list_stings[0], cnst_Info_Msg_1_2);
 
         stu_strcpy(box_list_stings[1], cnst_Info_Msg_2);  // "Cartographer"
-        // stu_strcat(str1_Cartographer, text_0x1D);
-        stu_strcat(box_list_stings[1], "\x1D\x51");
+        stu_strcat(box_list_stings[1], ctrl_TAB);
         stu_strcat(box_list_stings[1], fkey_string);
         stu_strcat(box_list_stings[1], cnst_Info_Msg_2_2);
 
         stu_strcpy(box_list_stings[2], cnst_Info_Msg_3);  // "Apprentice"
-        // stu_strcat(str2_Apprentice, text_0x1D);
-        stu_strcat(box_list_stings[2], "\x1D\x51");
+        stu_strcat(box_list_stings[2], ctrl_TAB);
         stu_strcat(box_list_stings[2], fkey_string);
         stu_strcat(box_list_stings[2], cnst_Info_Msg_3_2);
 
         stu_strcpy(box_list_stings[3], cnst_Info_Msg_4);  // "Historian"
-        // stu_strcat(str3_Historian, text_0x1D);
-        stu_strcat(box_list_stings[3], "\x1D\x51");
+        stu_strcat(box_list_stings[3], ctrl_TAB);
         stu_strcat(box_list_stings[3], fkey_string);
         stu_strcat(box_list_stings[3], cnst_Info_Msg_4_2);
 
         stu_strcpy(box_list_stings[4], cnst_Info_Msg_5);  // "Astrologer"
-        // stu_strcat(str4_Astrologer, text_0x1D);
-        stu_strcat(box_list_stings[4], "\x1D\x51");
+        stu_strcat(box_list_stings[4], ctrl_TAB);
         stu_strcat(box_list_stings[4], fkey_string);
         stu_strcat(box_list_stings[4], cnst_Info_Msg_5_2);
 
         stu_strcpy(box_list_stings[5], cnst_Info_Msg_6);  // "Chancellor"
-        // stu_strcat(str5_Chancellor, text_0x1D);
-        stu_strcat(box_list_stings[5], "\x1D\x51");
+        stu_strcat(box_list_stings[5], ctrl_TAB);
         stu_strcat(box_list_stings[5], fkey_string);
         stu_strcat(box_list_stings[5], cnst_Info_Msg_6_2);
 
         stu_strcpy(box_list_stings[6], cnst_Info_Msg_7);  // "Tax Collector"
-        // stu_strcat(str6_TaxCollector, text_0x1D);
-        stu_strcat(box_list_stings[6], "\x1D\x51");
+        stu_strcat(box_list_stings[6], ctrl_TAB);
         stu_strcat(box_list_stings[6], fkey_string);
         stu_strcat(box_list_stings[6], cnst_Info_Msg_7_2);
 
         stu_strcpy(box_list_stings[7], cnst_Info_Msg_8);  // "Grand Vizier"
-        if(grand_vizier == ST_TRUE)
-        {
-            stu_strcat(box_list_stings[7], cnst_Info_Msg_0_2);
-        }
-        // stu_strcat(str7_GrandVizier, text_0x1D);
-        stu_strcat(box_list_stings[7], "\x1D\x51");
+        if(grand_vizier == ST_TRUE) { stu_strcat(box_list_stings[7], cnst_Info_Msg_0_2); }
+        stu_strcat(box_list_stings[7], ctrl_TAB);
         stu_strcat(box_list_stings[7], fkey_string);
         stu_strcat(box_list_stings[7], cnst_Info_Msg_8_2);
 
         stu_strcpy(box_list_stings[8], cnst_Info_Msg_9);  // "Mirror"
-        // stu_strcat(str8_Mirror, text_0x1D);
-        // stu_strcat(box_list_stings[8], "\t");
-        stu_strcat(box_list_stings[8], "\x1D\x51");
+        stu_strcat(box_list_stings[8], ctrl_TAB);
         stu_strcat(box_list_stings[8], fkey_string);
         stu_strcat(box_list_stings[8], cnst_Info_Msg_9_2);
 
-        // stu_strcpy(str9_EoT, 0);  // (offset cnst_Info_Msg_0+3)
-        stu_strcpy(box_list_stings[9], "");
+        stu_strcpy(box_list_stings[9], cnst_null_terminator);
 
         for(itr = 0; itr < 10; itr++)
         {
-            str_list[itr] = (char *)(str0_Surveyor + (26 * itr));  // sizeof 26
-            // ¿ array of char * ?
-            // ¿ ~2D array || array of struct sizeof 26 ?
-            // str_list[itr] = box_list_stings[itr];
-            // str_list[itr] = (box_list_stings + 26 * itr);
-        }
-
-
-        for(itr = 0; itr < 10; itr++)
-        {
-            // str_list[itr] = (char *)(str0_Surveyor + (26 * itr));  // sizeof 26
-            // ¿ array of char * ?
-            // ¿ ~2D array || array of struct sizeof 26 ?
             str_list[itr] = box_list_stings[itr];
-            // str_list[itr] = (box_list_stings + 26 * itr);
         }
 
         Set_Advisor_Screen_Help_List();
 
-
-        // input_advisor_idx = GUI_ListSelect_Dlg(9, &List@[0], 0, cnst_Info_Msg_0_3);  // "Select An Advisor"
-        input_advisor_idx = Selection_Box(9, &str_list[0], ST_FALSE, "Select An Advisor");
-        // input_advisor_idx = Selection_Box(9, box_list_stings, ST_FALSE, "Select An Advisor");
-        // returns -1 for ESC
+        input_advisor_idx = Generic_Replacement_Box(9, &str_list[0], ST_FALSE, cnst_Info_Msg_0_3);
 
         Deactivate_Help_List();
     }
@@ -493,21 +349,19 @@ void Advisor_Screen(int16_t advisor_idx)
         } break;
         case 1:  /* Cartographer  (F2) */
         {
-            assert(_map_x >= WORLD_XMIN && _map_x <= WORLD_XMAX);  /*  0 & 59 */
-            assert(_map_y >= WORLD_YMIN && _map_y <= WORLD_YMAX);  /*  0 & 39 */
             Cartographer_Screen();
         } break;
         case 2:  /* Apprentice    (F3) */
         {
             Apprentice_Screen();
         } break;
-        case 3:  /* history     (F4) */
+        case 3:  /* Historian     (F4) */
         {
-            Powergraph_Screen();
+            Historian_Screen();
         } break;
         case 4:  /* Astrologer    (F5) */
         {
-            Status_Screen();
+            Astrologer_Screen();
         } break;
         case 5:  /* Chancellor    (F6) */
         {
@@ -515,25 +369,26 @@ void Advisor_Screen(int16_t advisor_idx)
         } break;
         case 6:  /* Tax Collector (F7) */
         {
-            TaxCollector_Window();
+            Tax_Rate_Popup();
         } break;
         case 7:  /* Grand Vizier  (F8) */
         {
-            Grand_Vizier_Window();
+            Grand_Vizier_Popup();
         } break;
-        case 8:  /* Mirror        (F9 )*/
+        case 8:  /* Mirror        (F9) */
         {
             Mirror_Screen(HUMAN_PLAYER_IDX, 150, 60, 180, 90);
-        } break;        
+        } break;
     }
 
-    _page_flip_effect = 3;
+    _page_flip_effect = pfe_Dissolve;
 
     current_screen = scr_Main_Screen;
 
 }
 
-// WZD o76p02
+
+// WZD o076p02
 /*
     Tax Collector - Advisor
     "Tax Per Population"
@@ -547,16 +402,8 @@ same for UU_IDK_var_20
     ¿ some other string piece ? would have been after "unrest", if the 'compiler reverses order' theory holds
     ¿ someone designed it with hot-keys ?
 */
-void TaxCollector_Window(void)
+void Tax_Rate_Popup(void)
 {
-// box_list_stings__00= byte ptr -1B6h
-// box_list_stings__01= byte ptr -198h
-// box_list_stings__02= byte ptr -17Ah
-// box_list_stings__03= byte ptr -15Ch
-// box_list_stings__04= byte ptr -13Eh
-// box_list_stings__05= byte ptr -120h
-// box_list_stings__06= byte ptr -102h
-// box_list_stings__07= byte ptr -0E4h
     char box_list_stings[10][26] = {
                                   { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
                                   { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
@@ -568,142 +415,90 @@ void TaxCollector_Window(void)
                                   { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
                                   { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
     };
-// NX_line9= byte ptr -0C6h
-// NX_line10= byte ptr -0A8h
-// NX_line11= byte ptr -8Ah
-// NX_line12= byte ptr -6Ch
-// NX_line13= byte ptr -4Eh
     char * str_list[8]   = { 0, 0, 0, 0, 0, 0, 0, 0 };
-// UU_IDK_var_20= byte ptr -20h
     char str_unrest[10]  = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     char str_gold[10]    = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t selection = 0;
-
     int16_t tax_rate = 0;
     int16_t itr_list = 0;
-
     stu_strcpy(str_gold, cnst_Info_Msg_7_3); // " gold,"
-
     stu_strcpy(str_unrest, cnst_Info_Msg_7_4); // "% unrest"
-
-
     tax_rate = _players[_current_player_idx].tax_rate;
-
-
-
-    // tax_rate: 0  "0 gold,    0% unrest "
-    // tax_rate: 1  ".5 gold,  10% unrest "
-    // tax_rate: 2  "1 gold,   20% unrest "
-    // tax_rate: 3  "1.5 gold, 30% unrest*"
-    // tax_rate: 4  "2 gold,   45% unrest "
-    // tax_rate: 5  "2.5 gold, 60% unrest "
-    // tax_rate: 6  "3 gold,   75% unrest "
-
     stu_strcpy(box_list_stings[0], str_0);
     stu_strcat(box_list_stings[0], str_gold);
     stu_strcat(box_list_stings[0], tab_59);
     stu_strcat(box_list_stings[0], str_0);
     stu_strcat(box_list_stings[0], str_unrest);
-
     stu_strcpy(box_list_stings[1], cnst_Half);
     stu_strcat(box_list_stings[1], str_gold);
     stu_strcat(box_list_stings[1], tab_54);
     stu_strcat(box_list_stings[1], a10);
     stu_strcat(box_list_stings[1], str_unrest);
-
     stu_strcpy(box_list_stings[2], a1_0);
     stu_strcat(box_list_stings[2], str_gold);
     stu_strcat(box_list_stings[2], tab_52);
     stu_strcat(box_list_stings[2], a20);
     stu_strcat(box_list_stings[2], str_unrest);
-
     stu_strcpy(box_list_stings[3], a1_5);
     stu_strcat(box_list_stings[3], str_gold);
     stu_strcat(box_list_stings[3], tab_52);
     stu_strcat(box_list_stings[3], a30);
     stu_strcat(box_list_stings[3], str_unrest);
-
     stu_strcpy(box_list_stings[4], a2_0);
     stu_strcat(box_list_stings[4], str_gold);
     stu_strcat(box_list_stings[4], tab_52);
     stu_strcat(box_list_stings[4], a45);
     stu_strcat(box_list_stings[4], str_unrest);
-
     stu_strcpy(box_list_stings[5], a2_5);
     stu_strcat(box_list_stings[5], str_gold);
     stu_strcat(box_list_stings[5], tab_52);
     stu_strcat(box_list_stings[5], a60);
     stu_strcat(box_list_stings[5], str_unrest);
-
     stu_strcpy(box_list_stings[6], a3_0);
     stu_strcat(box_list_stings[6], str_gold);
     stu_strcat(box_list_stings[6], tab_52);
     stu_strcat(box_list_stings[6], a75);
     stu_strcat(box_list_stings[6], str_unrest);
-
-
-
-    // DELETEME  if(tax_rate > 6)
-    // DELETEME  {
-    // DELETEME      tax_rate = 6;
-    // DELETEME  }
     SETMAX(tax_rate, 6);
-
     for(itr_list = 0; itr_list < 7; itr_list++)
     {
-        if(itr_list == tax_rate)
-        {
-            stu_strcat(box_list_stings[itr_list], cnst_Info_Msg_0_2);
-        }
+        if(itr_list == tax_rate) { stu_strcat(box_list_stings[itr_list], cnst_Info_Msg_0_2); }
         str_list[itr_list] = box_list_stings[itr_list];
     }
-
-    // ¿ why not set before and included in the loop like in 'Advisor Screen'
-    // stu_strcpy(box_list_stings[7] = *(asc_3A261 + 2));  // '\x00' BCPP3 string optimizer
-    stu_strcpy(box_list_stings[7], "");
-    // str_list[7] = &box_list_stings[7];
-    // str_list[7] = (char *)(box_list_stings + (30 * 7));  // sizeof(box_list_stings[0])
+    // ¿ why not set before and included in the loop like in 'Advisor Screen' ?
+    stu_strcpy(box_list_stings[7], cnst_null_terminator);
     str_list[7] = box_list_stings[7];
-
-    // TODO  Set_TaxCollector_Window_Help_List();
-
-    selection = Selection_Box(7, &str_list[0], ST_FALSE, str_TaxPerPopulation);
-
+    Set_Tax_Collector_Help_List();
+    selection = Generic_Replacement_Box(7, &str_list[0], ST_FALSE, str_TaxPerPopulation);
     Deactivate_Help_List();
-
-    if(selection != ST_UNDEFINED)
-    {
-        _players[_current_player_idx].tax_rate = selection;
-    }
-
-    // TODO  CTY_RecalculateAll();
-
+    if(selection != ST_UNDEFINED) { _players[_current_player_idx].tax_rate = selection; }
+    All_City_Calculations();
 }
 
-// WZD o76p03
+// WZD o076p03
 /*
     "history"
     "History of Wizards Power"
 OON XREF:
-Powergraph_Screen()
-    |-> Powergraph_Screen_Draw()
-        |-> Powergraph_Draw_Wizard_History()
+Historian_Screen()
+    |-> Draw_Historian_Screen()
+        |-> Draw_Wizard_Power_History()
 */
-void Powergraph_Screen(void)
+void Historian_Screen(void)
 {
     int16_t input_field_idx = 0;
     int16_t full_screen_esc_field = 0;
     int16_t leave_screen = 0;
-    GUI_String_1 = (char *)Near_Allocate_First(100);
-    GUI_String_2 = (char *)Near_Allocate_Next(100);
+    temp_string1 = (char *)Allocate_First_Block_Near(100);
+    temp_string2 = (char *)Allocate_Next_Block_Near(100);
     // RELOAD.LBX, 000  STATBACK
-    powergraph_screen_seg = LBX_Reload(reload_lbx_file__ovr076, 0, _screen_seg);
+    powergraph_screen_seg = Far_Reload(reload_lbx_file__ovr076, 0, _screen_seg);
     Set_Page_Off();
-    Load_Palette_From_Animation(powergraph_screen_seg);
+    Draw_Palette(powergraph_screen_seg);
     Set_Palette_Changes(0, 255);
-    Update_Remap_Gray_Palette();
+    Update_Glass_Remap_Darken_Block();
     // DNE Copy_Back_To_Off();
-    Assign_Auto_Function(Powergraph_Screen_Draw, 1);
+    Assign_Auto_Function(Draw_Historian_Screen, 1);
     Deactivate_Help_List();
     Set_Powergraph_Screen_Help_List();
     leave_screen = ST_FALSE;
@@ -720,8 +515,8 @@ void Powergraph_Screen(void)
         }
         if(leave_screen == ST_FALSE)
         {
-            Powergraph_Screen_Draw();
-            PageFlip_FX();
+            Draw_Historian_Screen();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
     }
@@ -732,14 +527,14 @@ void Powergraph_Screen(void)
 }
 
 
-// WZD o76p04
+// WZD o076p04
 /*
 OON XREF:
-Powergraph_Screen()
-    |-> Powergraph_Screen_Draw()
-        |-> Powergraph_Draw_Wizard_History()
+Historian_Screen()
+    |-> Draw_Historian_Screen()
+        |-> Draw_Wizard_Power_History()
 */
-void Powergraph_Screen_Draw(void)
+void Draw_Historian_Screen(void)
 {
     char months[12][12] = {
         { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
@@ -766,9 +561,9 @@ void Powergraph_Screen_Draw(void)
     int16_t turns_months = 0;
     uint8_t banner_colors[6] = { 0, 0, 0, 0, 0, 0 };
     uint8_t colors[6] = { 0, 0, 0, 0, 0, 0 };
-    int16_t year = 0;  // _SI_  ¿ used as 'first year' ?
-    int16_t months_count = 0;  // _DI_
-    stu_strcpy(dest, &str_TaxPerPopulation[19]);
+    int16_t year = 0;  // ¿ used as 'first year' ?
+    int16_t months_count = 0;
+    stu_strcpy(dest, str_space__ovr076);
     stu_strcpy(months[0],  str_January__ovr076);
     stu_strcpy(months[1],  str_February__ovr076);
     stu_strcpy(months[2],  str_March__ovr076);
@@ -792,20 +587,20 @@ void Powergraph_Screen_Draw(void)
     {
         colors[itr_players] = (177 + itr_players);
     }
-    Set_Font_Colors_15(4, &colors[0]);
+    Set_Remap_Font_Style(4, &colors[0]);
     Set_Font_Style_Shadow_Down(4, 15, 0, 0);
     Set_Alias_Color(246);
     Set_Outline_Color(254);
     Print_Centered(160, 10, str_HistoryOfWizardsPower__ovr076);  // "History Of Wizards Power"
     turns_years = (_turn / 12);
     turns_months = (_turn % 12);
-    stu_strcpy(GUI_String_1, months[turns_months]);
-    stu_itoa((1400 + turns_years), GUI_String_2, 10);
-    stu_strcat(GUI_String_1, dest);
-    stu_strcat(GUI_String_1, GUI_String_2);
+    stu_strcpy(temp_string1, months[turns_months]);
+    stu_itoa((1400 + turns_years), temp_string2, 10);
+    stu_strcat(temp_string1, dest);
+    stu_strcat(temp_string1, temp_string2);
     Set_Font_Style_Shadow_Down(2, 15, 0, 0);
     Set_Outline_Color(254);
-    Print_Right(309, 11, GUI_String_1);
+    Print_Right(309, 11, temp_string1);
     Line(16, 183, 303, 183, 180);
     Gradient_Fill(16, 184, 303, 184, 3, ST_NULL, ST_NULL, ST_NULL, ST_NULL);  // ...remap_block, Slope, Scale, Seed
     year = 0;
@@ -824,15 +619,9 @@ void Powergraph_Screen_Draw(void)
     Set_Outline_Color(254);
     Print_Integer(10, 186, (1400 + year));  // the actual/first year on the time-line
     months_count = 1;
-    /* OGBUG  from turn 288 on the count is 287 and Powergraph_Draw_Wizard_History() draws samples [month, 287), so the newest sample (slot 287) is never drawn */
-    if(_turn < 288)
-    {
-        turns_count = _turn;
-    }
-    else
-    {
-        turns_count = 287;
-    }
+    /* OGBUG  from turn 288 on the count is 287 and Draw_Wizard_Power_History() draws samples [month, 287), so the newest sample (slot 287) is never drawn */
+    if(_turn < 288) { turns_count = _turn; }
+    else { turns_count = 287; }
     for(itr_turns = 0; itr_turns < turns_count; itr_turns++)
     {
         if((months_count % 12) == 0)
@@ -853,18 +642,18 @@ void Powergraph_Screen_Draw(void)
         {
             if(_players[_current_player_idx].Dipl.Contacted[itr_players] == ST_TRUE)
             {
-                Powergraph_Draw_Wizard_History(itr_players, turns_count, month);
+                Draw_Wizard_Power_History(itr_players, turns_count, month);
             }
         }
     }
-    Powergraph_Draw_Wizard_History(_current_player_idx, turns_count, month);
+    Draw_Wizard_Power_History(_current_player_idx, turns_count, month);
     colors[0] = banner_colors[(_players[HUMAN_PLAYER_IDX].banner_id)];
     colors[1] = banner_colors[(_players[HUMAN_PLAYER_IDX].banner_id)];
     colors[2] = banner_colors[(_players[HUMAN_PLAYER_IDX].banner_id)];
     colors[3] = banner_colors[(_players[HUMAN_PLAYER_IDX].banner_id)];
     colors[4] = banner_colors[(_players[HUMAN_PLAYER_IDX].banner_id)];
     colors[5] = banner_colors[(_players[HUMAN_PLAYER_IDX].banner_id)];
-    Set_Font_Colors_15(3, &colors[0]);
+    Set_Remap_Font_Style(3, &colors[0]);
     Set_Font_Style_Shadow_Down(3, 15, 0, 0);
     Set_Outline_Color(254);
     Print(10, 23, _players[HUMAN_PLAYER_IDX].name);
@@ -879,7 +668,7 @@ void Powergraph_Screen_Draw(void)
             colors[3] = banner_colors[(_players[itr_players].banner_id)];
             colors[4] = banner_colors[(_players[itr_players].banner_id)];
             colors[5] = banner_colors[(_players[itr_players].banner_id)];
-            Set_Font_Colors_15(3, &colors[0]);
+            Set_Remap_Font_Style(3, &colors[0]);
             Set_Font_Style_Shadow_Down(3, 15, 0, 0);
             Set_Outline_Color(254);
             Print(10, (23 + (itr_players * 9)), _players[itr_players].name);
@@ -888,14 +677,14 @@ void Powergraph_Screen_Draw(void)
 }
 
 
-// WZD o76p05
+// WZD o076p05
 /*
 OON XREF:
-Powergraph_Screen()
-    |-> Powergraph_Screen_Draw()
-        |-> Powergraph_Draw_Wizard_History()
+Historian_Screen()
+    |-> Draw_Historian_Screen()
+        |-> Draw_Wizard_Power_History()
 */
-void Powergraph_Draw_Wizard_History(int16_t player_idx, int16_t last_turn, int16_t first_turn)
+void Draw_Wizard_Power_History(int16_t player_idx, int16_t last_turn, int16_t first_turn)
 {
     uint8_t banner_colors[5] = {0, 0, 0, 0, 0};
     int16_t var_B = 0;
@@ -904,8 +693,8 @@ void Powergraph_Draw_Wizard_History(int16_t player_idx, int16_t last_turn, int16
     int16_t y2 = 0;
     int16_t x2 = 00 ;
     int16_t x1 = 0 ;
-    int16_t y1 = 0;  // _DI_
-    int16_t itr_turn_data = 0;  // _SI_
+    int16_t y1 = 0;
+    int16_t itr_turn_data = 0;
     struct s_WIZARD * ptr_player = 0;
     uint8_t * ptr_Historian = 0;
     banner_colors[0] = BANNER_COLOR_BLUE;
@@ -937,40 +726,36 @@ void Powergraph_Draw_Wizard_History(int16_t player_idx, int16_t last_turn, int16
     }
 }
 
-// WZD o76p06
-// drake178: 
-/*
-
-*/
-void Status_Screen(void)
+// WZD o076p06
+void Astrologer_Screen(void)
 {
     int16_t input_field_idx;
     int16_t full_screen_esc_field;
-    int16_t leave_screen;  // _SI_
+    int16_t leave_screen;
 
-    GUI_String_1 = (char *)Near_Allocate_First(100);
-    GUI_String_2 = (char *)Near_Allocate_Next(100);
+    temp_string1 = (char *)Allocate_First_Block_Near(100);
+    temp_string2 = (char *)Allocate_Next_Block_Near(100);
 
     // RELOAD.LBX, 000  STATBACK
     // RELOAD.LBX, 001  STATUS
-    status_screen_seg = LBX_Reload(reload_lbx_file__ovr076, 1, _screen_seg);
+    status_screen_seg = Far_Reload(reload_lbx_file__ovr076, 1, _screen_seg);
 
     Clear_Fields();
     Set_Page_Off();
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
     Copy_Off_To_Back();
-    PageFlip_FX();
+    Toggle_Pages_Effect();
     Set_Page_Off();
 
-    Load_Palette_From_Animation(status_screen_seg);
+    Draw_Palette(status_screen_seg);
 
     Set_Palette_Changes(0, 255);
 
-    Update_Remap_Gray_Palette();
+    Update_Glass_Remap_Darken_Block();
 
     Copy_Back_To_Off();
 
-    Assign_Auto_Function(Status_Screen_Draw, 1);  // DEDU  looks weird
+    Assign_Auto_Function(Draw_Astrologer_Screen, 1);  // the asm passes the overlay thunk for Draw_Astrologer_Screen() (stub076:62), as the other advisor screens do
 
     Deactivate_Help_List();
 
@@ -999,8 +784,8 @@ void Status_Screen(void)
 
         if(leave_screen == ST_FALSE)
         {
-            Status_Screen_Draw();
-            PageFlip_FX();
+            Draw_Astrologer_Screen();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
     }
@@ -1013,8 +798,8 @@ void Status_Screen(void)
 }
 
 
-// WZD o76p07
-void Status_Screen_Draw(void)
+// WZD o076p07
+void Draw_Astrologer_Screen(void)
 {
     char dest[4] = { 0, 0, 0, 0 };
     uint8_t banner_colors[6] = {0, 0, 0, 0, 0, 0};
@@ -1025,7 +810,7 @@ void Status_Screen_Draw(void)
     uint8_t colors[6] = {0, 0, 0, 0, 0, 0};
     int16_t itr_scores = 0;
     int16_t IDK_y = 0;
-    stu_strcpy(dest, &str_TaxPerPopulation[19]);
+    stu_strcpy(dest, str_space__ovr076);
     banner_colors[0] = 172;
     banner_colors[1] = 216;
     banner_colors[2] = 124;
@@ -1037,7 +822,7 @@ void Status_Screen_Draw(void)
     {
         colors[itr_players] = (177 + itr_players);
     }
-    Set_Font_Colors_15(4, &colors[0]);
+    Set_Remap_Font_Style(4, &colors[0]);
     Set_Font_Style_Shadow_Down(4, 15, 0, 0);
     Set_Alias_Color(246);
     Set_Outline_Color(254);
@@ -1045,18 +830,18 @@ void Status_Screen_Draw(void)
     Set_Font_Style_Shadow_Down(2, 3, 0, 0);
     Set_Alias_Color(246);
     Set_Outline_Color(254);
-    stu_strcpy(GUI_String_1, str_Army__ovr076);
-    stu_strcat(GUI_String_1, dest);
-    stu_strcat(GUI_String_1, str_Strength__ovr076);
-    Print_Centered((status_screen_x + 138), (status_screen_y + 23), GUI_String_1);
-    stu_strcpy(GUI_String_1, str_Magic__ovr076);
-    stu_strcat(GUI_String_1, dest);
-    stu_strcat(GUI_String_1, str_Power);
-    Print_Centered((status_screen_x + 138), (status_screen_y + 72), GUI_String_1);
-    stu_strcpy(GUI_String_1, str_Spell__ovr076);
-    stu_strcat(GUI_String_1, dest);
-    stu_strcat(GUI_String_1, str_Research);
-    Print_Centered((status_screen_x + 138), (status_screen_y + 121), GUI_String_1);
+    stu_strcpy(temp_string1, str_Army__ovr076);
+    stu_strcat(temp_string1, dest);
+    stu_strcat(temp_string1, str_Strength__ovr076);
+    Print_Centered((status_screen_x + 138), (status_screen_y + 23), temp_string1);
+    stu_strcpy(temp_string1, str_Magic__ovr076);
+    stu_strcat(temp_string1, dest);
+    stu_strcat(temp_string1, str_Power);
+    Print_Centered((status_screen_x + 138), (status_screen_y + 72), temp_string1);
+    stu_strcpy(temp_string1, str_Spell__ovr076);
+    stu_strcat(temp_string1, dest);
+    stu_strcat(temp_string1, str_Research);
+    Print_Centered((status_screen_x + 138), (status_screen_y + 121), temp_string1);
     Set_Font_Style_Shadow_Down(0, 15, 0, 0);
     Set_Alias_Color(246);
     Set_Outline_Color(254);
@@ -1085,7 +870,7 @@ void Status_Screen_Draw(void)
 }
 
 
-// WZD o76p08
+// WZD o076p08
 void Cartographer_Screen(void)
 {
     int16_t hotkey_escape = 0;
@@ -1094,12 +879,12 @@ void Cartographer_Screen(void)
     int64_t grid_column = 0;  // int16_t in Dasm
     int16_t hotkey_next = 0;
     int16_t hotkey_close = 0;
-    int16_t leave_screen = 0;  // _SI_
-    int16_t input_field_idx = 0;  // _DI_
+    int16_t leave_screen = 0;
+    int16_t input_field_idx = 0;
 
-    GUI_String_1 = (char *)Near_Allocate_First(100);
+    temp_string1 = (char *)Allocate_First_Block_Near(100);
 
-    Assign_Auto_Function(Cartographer_Screen_Draw, 1);
+    Assign_Auto_Function(Draw_Cartographer_Screen, 1);
 
     Deactivate_Help_List();
 
@@ -1110,9 +895,9 @@ void Cartographer_Screen(void)
 
     Set_Cartographer_Screen_Help_List();
 
-    Cartograph_Screen_Draw_Map(0);
+    Draw_Cartographer_Map(0);
 
-    Cartograph_Screen_Draw_Map(1);
+    Draw_Cartographer_Map(1);
 
     leave_screen = ST_FALSE;
 
@@ -1128,7 +913,7 @@ void Cartographer_Screen(void)
 
         hotkey_escape = Add_Hot_Key(str_hotkey_esc__ovr076);
 
-        /* MainScr.C#L2147  Main_Screen_Add_Fields() */  // _main_map_grid_field = Add_Grid_Field(MAP_SCREEN_X, MAP_SCREEN_Y, SQUARE_WIDTH, SQUARE_HEIGHT, MAP_WIDTH, MAP_HEIGHT, &_main_map_grid_x, &_main_map_grid_y, ST_UNDEFINED);
+        /* MainScr.C#L2147  Add_Main_Map_Fields() */  // _main_map_grid_field = Add_Grid_Field(MAP_SCREEN_X, MAP_SCREEN_Y, SQUARE_WIDTH, SQUARE_HEIGHT, MAP_WIDTH, MAP_HEIGHT, &_main_map_grid_x, &_main_map_grid_y, ST_UNDEFINED);
         cartograph_dot_grid = Add_Grid_Field(m_cartograph_x, m_cartograph_y, 4, 4, WORLD_WIDTH, WORLD_HEIGHT, &grid_column, &grid_row, ST_UNDEFINED);
 
         input_field_idx = Get_Input();
@@ -1139,11 +924,7 @@ void Cartographer_Screen(void)
             m_cartograph_plane = (1 - m_cartograph_plane);
         }
 
-        if(
-            (input_field_idx == hotkey_close)
-            ||
-            (input_field_idx == hotkey_escape)
-        )
+        if((input_field_idx == hotkey_close) || (input_field_idx == hotkey_escape))
         {
             Play_Left_Click();
             leave_screen = ST_TRUE;
@@ -1172,7 +953,7 @@ void Cartographer_Screen(void)
             Set_Unit_Draw_Priority();
             Reset_Stack_Draw_Priority();
 
-            Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+            Build_Map_Entities(_map_x, _map_y, _map_plane);
 
             Reset_Map_Draw();
 
@@ -1180,8 +961,8 @@ void Cartographer_Screen(void)
         
         if(leave_screen == ST_FALSE)
         {
-            Cartographer_Screen_Draw();
-            PageFlip_FX();
+            Draw_Cartographer_Screen();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
 
@@ -1192,11 +973,12 @@ void Cartographer_Screen(void)
     Reset_Window();
     Clear_Fields();
     _page_flip_effect = pfe_TogglePagesFadeIn;  /* DEDU: only usage ofpfe_TogglePagesFadeIn (2) in the whole game? */
+    /* CLAUDE */  /* no: also DIPLOMAC.c, LoadScr.c and Spellbook.c */
 }
 
 
-// WZD o76p09
-void Cartographer_Screen_Draw(void)
+// WZD o076p09
+void Draw_Cartographer_Screen(void)
 {
     int16_t banner_colors[NUM_BANNER_COLORS] = { 0, 0, 0, 0, 0, 0 };
     int16_t city_dot_y = 0;
@@ -1204,14 +986,14 @@ void Cartographer_Screen_Draw(void)
     uint8_t colors [4] = { 0, 0, 0, 0 };
     int16_t l_my = 0;
     int16_t l_mx = 0;
-    int16_t itr_cities = 0;  // _DI_
+    int16_t itr_cities = 0;
 
     banner_colors[0] = BANNER_COLOR_BLUE;
-    banner_colors[1] = COL_Banners2[1];
-    banner_colors[2] = COL_Banners2[2];
+    banner_colors[1] = banner_flat_colors[1];
+    banner_colors[2] = banner_flat_colors[2];
     banner_colors[3] = BANNER_COLOR_RED;
-    banner_colors[4] = COL_Banners2[4];
-    banner_colors[5] = COL_Banners2[5];
+    banner_colors[4] = banner_flat_colors[4];
+    banner_colors[5] = banner_flat_colors[5];
 
     Set_Page_Off();
 
@@ -1223,7 +1005,7 @@ void Cartographer_Screen_Draw(void)
         } break;
         case 1:
         {
-            Copy_Page4_To_Off();
+            Copy_Back2_To_Off();
         } break;
     }
 
@@ -1271,7 +1053,7 @@ void Cartographer_Screen_Draw(void)
 
                 colors[1] = (uint8_t)banner_colors[_players[_CITIES[itr_cities].owner_idx].banner_id];
 
-                Set_Font_Colors_15(0, &colors[0]);
+                Set_Remap_Font_Style(0, &colors[0]);
 
                 Set_Outline_Color(1);
 
@@ -1289,38 +1071,37 @@ void Cartographer_Screen_Draw(void)
 }
 
 
-// WZD o76p10
-void Cartograph_Screen_Draw_Map(int16_t flag)
+// WZD o076p10
+void Draw_Cartographer_Map(int16_t flag)
 {
     int16_t banner_colors[NUM_PLAYERS] = { 0, 0, 0, 0, 0, 0 };
     SAMB_ptr mapflags_segs[NUM_PLAYERS] = { 0, 0, 0, 0, 0, 0 };
     uint8_t colors[14] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    // int16_t uu__legend_row__drew_neutral_city = 0;  /* reused as "drew a neutral city" flag; never read */
     int16_t legend_row = 0;
     int16_t uu_drew_neutral_city = 0;
     int16_t y = 0;
     int16_t x = 0;
     SAMB_ptr worldmap_seg = 0;
-    int16_t itr_legend = 0;  // _DI_
-    int16_t itr_players = 0;  // _DI_
-    int16_t itr_colors = 0;  // _DI_
-    int16_t itr_nodes = 0;  // _DI_
-    int16_t itr_lairs = 0;  // _DI_
-    int16_t itr_towers = 0;  // _DI_
-    int16_t itr_units = 0;  // _DI_
-    int16_t itr_cities = 0;  // _DI_
+    int16_t itr_legend = 0;
+    int16_t itr_players = 0;
+    int16_t itr_colors = 0;
+    int16_t itr_nodes = 0;
+    int16_t itr_lairs = 0;
+    int16_t itr_towers = 0;
+    int16_t itr_units = 0;
+    int16_t itr_cities = 0;
 
     banner_colors[0] = BANNER_COLOR_BLUE;
-    banner_colors[1] = COL_Banners2[1];
-    banner_colors[2] = COL_Banners2[2];
+    banner_colors[1] = banner_flat_colors[1];
+    banner_colors[2] = banner_flat_colors[2];
     banner_colors[3] = BANNER_COLOR_RED;
-    banner_colors[4] = COL_Banners2[4];
-    banner_colors[5] = COL_Banners2[5];
+    banner_colors[4] = banner_flat_colors[4];
+    banner_colors[5] = banner_flat_colors[5];
 
     Set_Page_Off();
 
     // RELOAD.LBX, 002  WORLDMAP
-    worldmap_seg = LBX_Reload(reload_lbx_file__ovr076, 2, _screen_seg);
+    worldmap_seg = Far_Reload(reload_lbx_file__ovr076, 2, _screen_seg);
 
     Draw(0, 0, worldmap_seg);
 
@@ -1334,12 +1115,12 @@ void Cartograph_Screen_Draw_Map(int16_t flag)
     // RELOAD.LBX, 008  MAPFLAGS
     for(itr_legend = 0; itr_legend < NUM_PLAYERS; itr_legend++)
     {
-        mapflags_segs[itr_legend] = LBX_Reload_Next(reload_lbx_file__ovr076, (3 + itr_legend), _screen_seg);
+        mapflags_segs[itr_legend] = Far_Reload_Next(reload_lbx_file__ovr076, (3 + itr_legend), _screen_seg);
     }
 
-    Cartograph_Screen_Draw_Map_Terrain(flag, cartograph_seg);
+    Draw_Cartographer_Map_Terrain(flag, cartograph_seg);
 
-    Draw_Picture(m_cartograph_x, m_cartograph_y, (cartograph_seg + (16 * SZ_PARAGRAPH_B)));
+    Draw_Bitmap_Sprite(m_cartograph_x, m_cartograph_y, (cartograph_seg + (16 * SZ_PARAGRAPH_B)));
 
     Set_Font_Style(1, 1, 0, 0);
 
@@ -1370,7 +1151,7 @@ void Cartograph_Screen_Draw_Map(int16_t flag)
         colors[itr_colors] = 1;
     }
 
-    Set_Font_Colors_15(0, &colors[0]);
+    Set_Remap_Font_Style(0, &colors[0]);
 
     Set_Alias_Color(25);
 
@@ -1382,16 +1163,16 @@ void Cartograph_Screen_Draw_Map(int16_t flag)
 
     if(flag == 0)
     {
-        stu_strcpy(GUI_String_1, str_Arcanus__ovr076);  // "Arcanus"
+        stu_strcpy(temp_string1, str_Arcanus__ovr076);  // "Arcanus"
     }
     else
     {
-        stu_strcpy(GUI_String_1, str_Myrror__ovr076);  // "Myrror"
+        stu_strcpy(temp_string1, str_Myrror__ovr076);  // "Myrror"
     }
 
-    stu_strcat(GUI_String_1, str_Plane__ovr076);  // " Plane"
+    stu_strcat(temp_string1, str_Plane__ovr076);  // " Plane"
 
-    Print_Centered(160, 12, GUI_String_1);
+    Print_Centered(160, 12, temp_string1);
 
     for(itr_nodes = 0; itr_nodes < NUM_NODES; itr_nodes++)
     {
@@ -1434,13 +1215,9 @@ void Cartograph_Screen_Draw_Map(int16_t flag)
 
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
-        if(
-            (_UNITS[itr_units].wp == flag)
-            ||
-            (_UNITS[itr_units].in_tower == ST_TRUE)
-        )
+        if((_UNITS[itr_units].wp == flag) || (_UNITS[itr_units].in_tower == ST_TRUE))
         {
-            if(Check_Square_Scouted(_UNITS[itr_units].wx, _UNITS[itr_units].wy, _UNITS[itr_units].wp) == ST_TRUE)
+            if(Square_Is_Scouted(_UNITS[itr_units].wx, _UNITS[itr_units].wy, _UNITS[itr_units].wp) == ST_TRUE)
             {
                 x = (m_cartograph_x + (_UNITS[itr_units].wx * 4) + 2);
                 y = (m_cartograph_y + (_UNITS[itr_units].wy * 4) + 1);
@@ -1476,8 +1253,7 @@ void Cartograph_Screen_Draw_Map(int16_t flag)
             (_CITIES[itr_cities].wp == 2)  /* IDGI, but *means* city is *accessible* from both planes/either plane */
         )
         {
-            // if(GET_SQUARE_EXPLORED(_CITIES[itr_cities].wx, _CITIES[itr_cities].wy, flag) != UNEXPLORED)
-            if(GET_SQUARE_EXPLORED(_CITIES[itr_cities].wx, _CITIES[itr_cities].wy, _CITIES[itr_cities].wp) != UNEXPLORED)  /* CLAUDE */  /* REBUG */  // asm: [_square_explored] + (s_CITY.wp * e_WORLD_SIZE)
+            if(GET_SQUARE_EXPLORED(_CITIES[itr_cities].wx, _CITIES[itr_cities].wy, _CITIES[itr_cities].wp) != UNEXPLORED)
             {
                 x = (m_cartograph_x + (_CITIES[itr_cities].wx * 4));
                 y = (m_cartograph_y + (_CITIES[itr_cities].wy * 4));
@@ -1490,7 +1266,6 @@ void Cartograph_Screen_Draw_Map(int16_t flag)
                 {
                     Fill(x, y, (x + 2), (y + 2), ST_BROWN);
                     uu_drew_neutral_city = ST_TRUE;
-                    uu_drew_neutral_city = LO_BYTE(uu_drew_neutral_city);  /* super-duper weird */
                 }
             }
         }
@@ -1504,31 +1279,22 @@ void Cartograph_Screen_Draw_Map(int16_t flag)
         } break;
         case MYRROR_PLANE:
         {
-            Copy_Off_To_Page4();
+            Copy_Off_To_Back2();
         } break;
     }
 
 }
 
 
-// WZD o76p11
-void Grand_Vizier_Window(void)
+// WZD o076p11
+void Grand_Vizier_Popup(void)
 {
     if(grand_vizier != ST_FALSE)
     {
-
         grand_vizier = ST_FALSE;
-
     }
     else
     {
-
-        if(Confirmation_Box(aDoYouWishToAllowThe) == ST_TRUE)
-        {
-
-            grand_vizier = ST_TRUE;
-
-        }
-
+        if(Confirmation_Box(aDoYouWishToAllowThe) == ST_TRUE) { grand_vizier = ST_TRUE; }
     }
 }

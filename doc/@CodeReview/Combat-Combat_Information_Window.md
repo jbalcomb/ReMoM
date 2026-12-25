@@ -29,11 +29,11 @@ Combat_Information_Window()
 
 | function | production | listing | asm | state |
 | --- | --- | --- | --- | --- |
-| `Combat_Information_Window_Draw` | [Combat.c:5871](../../MoM/src/Combat.c#L5871) | `ovr103/Combat_Information_Window_Draw.asm` | 328 | **full body walk — faithful** |
-| `Combat_Information_Window` | [Combat.c:5761](../../MoM/src/Combat.c#L5761) | `ovr103/Combat_Information_Window.asm` | 288 | **full body walk — faithful** |
-| `Combat_Info_Effects_Base` | [Combat.c:6064](../../MoM/src/Combat.c#L6064) | `ovr103/Combat_Info_Effects_Base.asm` | 271 | **full body walk — faithful** |
-| `Combat_Info_Effects` | [Combat.c:5989](../../MoM/src/Combat.c#L5989) | `ovr103/Combat_Info_Effects.asm` | 171 | **full body walk — faithful** |
-| `Combat_Info_Effects_Count` | [Combat.c:6165](../../MoM/src/Combat.c#L6165) | `ovr103/Combat_Info_Effects_Count.asm` | 139 | **full body walk — faithful** |
+| `Combat_Information_Window_Draw` | [Combat.c:5855](../../MoM/src/Combat.c#L5855) | `ovr103/Combat_Information_Window_Draw.asm` | 328 | **full body walk — faithful** |
+| `Combat_Information_Window` | [Combat.c:5745](../../MoM/src/Combat.c#L5745) | `ovr103/Combat_Information_Window.asm` | 288 | **full body walk — faithful** |
+| `Combat_Info_Effects_Base` | [Combat.c:6048](../../MoM/src/Combat.c#L6048) | `ovr103/Combat_Info_Effects_Base.asm` | 271 | **full body walk — faithful** |
+| `Combat_Info_Effects` | [Combat.c:5973](../../MoM/src/Combat.c#L5973) | `ovr103/Combat_Info_Effects.asm` | 171 | **full body walk — faithful** |
+| `Combat_Info_Effects_Count` | [Combat.c:6149](../../MoM/src/Combat.c#L6149) | `ovr103/Combat_Info_Effects_Count.asm` | 139 | **full body walk — faithful** |
 
 ## What belongs here, and why
 
@@ -53,70 +53,70 @@ None outstanding. Two were raised during the walk and both are fixed: the Charm 
 
 ### D1 - one reused stack slot is split into five named locals
 
-The listing gives `Combat_Information_Window_Draw` a single word at `bp-2`, and IDA names it `mid_y2__bot_y1__bot_start_y` because it holds three different values at three points; the DI register does the same duty twice more. [Combat.c:5969-5973](../../MoM/src/Combat.c#L5969-L5973) declares five separate locals - `top_y2`, `mid_start_y`, `mid_y2`, `bot_y1`, `bot_start_y` - each commented with which of the originals it stands in for.
+The listing gives `Combat_Information_Window_Draw` a single word at `bp-2`, and IDA names it `mid_y2__bot_y1__bot_start_y` because it holds three different values at three points; the DI register does the same duty twice more. [Combat.c:5953-5957](../../MoM/src/Combat.c#L5953-L5957) declares five separate locals - `top_y2`, `mid_start_y`, `mid_y2`, `bot_y1`, `bot_start_y` - each commented with which of the originals it stands in for.
 
 Recorded rather than proposed for change. Register and slot sharing is not evidence of how many variables the source declared, the arithmetic is identical either way, and the reuse is documented in place. The same function keeps its superseded single-local version commented out directly above the split, which is the house convention.
 
 ## Verified faithful
 
-### `Combat_Info_Effects_Count` ([Combat.c:6165](../../MoM/src/Combat.c#L6165), asm 139)
+### `Combat_Info_Effects_Count` ([Combat.c:6149](../../MoM/src/Combat.c#L6149), asm 139)
 
 Faithful, all 139 lines. **No stack frame at all** - `push bp` / `mov bp, sp` with no `sub sp` - and production's four locals are all register-resident, `battle_effects_count` in CX, `player_idx` in DI, and `itr_combatants`/`itr_players` sharing SI at different points.
 
 It counts what the other two build, in the same order: the four per-wizard globals across both combatants (asm:21-47), the central-structure node test, the `_combat_node_type` test, the city-siege pair, then the two all-player global scans.
 
-**Both three-way tests are `||` chains that converge on one increment.** asm:55-69 sends `CS_SorceryNode`, `CS_ChaosNode` and `CS_NatureNode` to the same `inc` through two intermediate `jmp`s, and asm:71-85 does the same for node type 0, 1 and 2. [Combat.c:6287-6303](../../MoM/src/Combat.c#L6287-L6303) writes both as `||`.
+**Both three-way tests are `||` chains that converge on one increment.** asm:55-69 sends `CS_SorceryNode`, `CS_ChaosNode` and `CS_NatureNode` to the same `inc` through two intermediate `jmp`s, and asm:71-85 does the same for node type 0, 1 and 2. [Combat.c:6271-6287](../../MoM/src/Combat.c#L6271-L6287) writes both as `||`.
 
 **The node chain shows the `cnt_` label swap again and is again correct.** asm:74 tests `cnt_Chaos` and asm:76 tests `cnt_Nature`, which under IDA's enum are values 1 and 2; production tests `cnt_Sorcery`, `cnt_Nature`, `cnt_Chaos`, which under its own corrected enum are 0, 1, 2. Both sides cover exactly {0, 1, 2}, so the set is identical and only the spelling differs.
 
-**It already has the early exits that R2 was about.** asm:109 `jmp short loc_847B6` and asm:126 `jmp short @@Done` leave their loops on the first hit, and [Combat.c:6322](../../MoM/src/Combat.c#L6322) and [Combat.c:6330](../../MoM/src/Combat.c#L6330) both carry `break;`. That is worth knowing beside `Combat_Info_Effects_Base`, which performs the identical scan: the two functions must agree or the window is sized for a different number of rows than it draws.
+**It already has the early exits that R2 was about.** asm:109 `jmp short loc_847B6` and asm:126 `jmp short @@Done` leave their loops on the first hit, and [Combat.c:6306](../../MoM/src/Combat.c#L6306) and [Combat.c:6314](../../MoM/src/Combat.c#L6314) both carry `break;`. That is worth knowing beside `Combat_Info_Effects_Base`, which performs the identical scan: the two functions must agree or the window is sized for a different number of rows than it draws.
 
-**The `OGBUG: missing Evil Omens` note at [Combat.c:6254](../../MoM/src/Combat.c#L6254) is faithful, and it is not this function's alone.** Neither listing mentions Evil Omens - `Combat_Info_Effects_Base` does not scan for it either, so the enchantment is absent from both the tally and the item list. The note would read better on both functions, or on neither with a single note at the cohort level.
+**The `OGBUG: missing Evil Omens` note at [Combat.c:6238](../../MoM/src/Combat.c#L6238) is faithful, and it is not this function's alone.** Neither listing mentions Evil Omens - `Combat_Info_Effects_Base` does not scan for it either, so the enchantment is absent from both the tally and the item list. The note would read better on both functions, or on neither with a single note at the cohort level.
 
-### `Combat_Information_Window` ([Combat.c:5761](../../MoM/src/Combat.c#L5761), asm 288)
+### `Combat_Information_Window` ([Combat.c:5745](../../MoM/src/Combat.c#L5745), asm 288)
 
 Faithful, all 288 lines.
 
-**Frame - order matches.** `full_screen_esc_field` `-6`, `input_field_idx` `-4`, `leave_screen` `-2`, with `sub sp, 6`; [Combat.c:5853-5855](../../MoM/src/Combat.c#L5853-L5855) declares those three in that order, and `itr`/`window_height` are register locals.
+**Frame - order matches.** `full_screen_esc_field` `-6`, `input_field_idx` `-4`, `leave_screen` `-2`, with `sub sp, 6`; [Combat.c:5837-5839](../../MoM/src/Combat.c#L5837-L5839) declares those three in that order, and `itr`/`window_height` are register locals.
 
-**The two allocation sizes are exact.** asm:54-56 is `Near_Allocate_First(80)` for `GUI_String_1`; asm:62-64 is `Near_Allocate_Next(30)` fourteen times. Production writes the second as `sizeof(struct s_CMB_InfoItem)` at [Combat.c:5870](../../MoM/src/Combat.c#L5870) - the struct is 2 + 2 + 26 = **30** bytes ([Combat.h:1188](../../MoM/src/Combat.h#L1188)), and IDA's `struc s_CMB_InfoItem` carries `sizeof=0x1E` to match. The literal-30 version is kept commented directly above it.
+**The two allocation sizes are exact.** asm:54-56 is `Near_Allocate_First(80)` for `temp_string1`; asm:62-64 is `Near_Allocate_Next(30)` fourteen times. Production writes the second as `sizeof(struct s_CMB_InfoItem)` at [Combat.c:5854](../../MoM/src/Combat.c#L5854) - the struct is 2 + 2 + 26 = **30** bytes ([Combat.h:1182](../../MoM/src/Combat.h#L1182)), and IDA's `struc s_CMB_InfoItem` carries `sizeof=0x1E` to match. The literal-30 version is kept commented directly above it.
 
-**The geometry arithmetic matches term for term.** `((count / 2) * 19) + 9` else `4` (asm:145-156, the `cwd`/`sub`/`sar` signed halve); then `+ (_combat_per_side_effect_rows * 20) + start_y` with `+ 21` only on the positive branch (asm:160-175); then `start_y = 100 - (offset / 2)` (asm:178-183). [Combat.c:5904-5922](../../MoM/src/Combat.c#L5904-L5922).
+**The geometry arithmetic matches term for term.** `((count / 2) * 19) + 9` else `4` (asm:145-156, the `cwd`/`sub`/`sar` signed halve); then `+ (_combat_per_side_effect_rows * 20) + start_y` with `+ 21` only on the positive branch (asm:160-175); then `start_y = 100 - (offset / 2)` (asm:178-183). [Combat.c:5888-5906](../../MoM/src/Combat.c#L5888-L5906).
 
 **Both bounded loops match their constants:** fourteen icon reloads from LBX slots 42..55 (asm:114-129), and twenty help entries cleared to `ST_UNDEFINED`/0/0/0/0 (asm:198-223).
 
-### `Combat_Information_Window_Draw` ([Combat.c:5871](../../MoM/src/Combat.c#L5871), asm 328)
+### `Combat_Information_Window_Draw` ([Combat.c:5855](../../MoM/src/Combat.c#L5855), asm 328)
 
 Faithful, all 328 lines - see D1 for the local split.
 
-**Frame - order matches.** `in_per_side_section` `-0Eh`, `colors` `-0Ch` (four bytes), `section_top_offset` `-8`, `cell_y` `-6`, `cell_x` `-4`, the shared slot `-2`; `sub sp, 0Eh` reconciles at fourteen bytes. [Combat.c:5963-5967](../../MoM/src/Combat.c#L5963-L5967) plus the D1 group.
+**Frame - order matches.** `in_per_side_section` `-0Eh`, `colors` `-0Ch` (four bytes), `section_top_offset` `-8`, `cell_y` `-6`, `cell_x` `-4`, the shared slot `-2`; `sub sp, 0Eh` reconciles at fourteen bytes. [Combat.c:5947-5951](../../MoM/src/Combat.c#L5947-L5951) plus the D1 group.
 
-**Three windowed draws, in order:** top strip clipped to `(0, 0, 319, top_y2)`, middle to `(0, 0, 319, mid_y2)`, bottom to `(0, bot_y1, 319, 199)` - and the bottom's `Set_Window` is skipped entirely when `_combat_per_side_effect_rows > 0`, which is the `jg`/`Reset_Window` split at asm:78-93. [Combat.c:5979-6010](../../MoM/src/Combat.c#L5979-L6010).
+**Three windowed draws, in order:** top strip clipped to `(0, 0, 319, top_y2)`, middle to `(0, 0, 319, mid_y2)`, bottom to `(0, bot_y1, 319, 199)` - and the bottom's `Set_Window` is skipped entirely when `_combat_per_side_effect_rows > 0`, which is the `jg`/`Reset_Window` split at asm:78-93. [Combat.c:5963-5994](../../MoM/src/Combat.c#L5963-L5994).
 
-**The font setup is four calls with exact constants** - outline 254, `Set_Font_Colors_15(2, &colors[0])` with `colors[0] = 250` and `colors[1] = 177`, shadow-down `(2, 15, 0, 0)`, spacing width 2. asm:100-125, [Combat.c:6012-6015](../../MoM/src/Combat.c#L6012-L6015).
+**The font setup is four calls with exact constants** - outline 254, `Set_Font_Colors_15(2, &colors[0])` with `colors[0] = 250` and `colors[1] = 177`, shadow-down `(2, 15, 0, 0)`, spacing width 2. asm:100-125, [Combat.c:5996-5999](../../MoM/src/Combat.c#L5996-L5999).
 
-**`section_top_offset` takes four different values** depending on where it is set: `15 + (count / 2) * 19` or `11` for the side headings (asm:131-143), then `10` or `26` for the item grid (asm:197-202), then `31` when the loop crosses into the per-side section. All four reproduced at [Combat.c:6022-6044](../../MoM/src/Combat.c#L6022-L6044) and [Combat.c:6058](../../MoM/src/Combat.c#L6058).
+**`section_top_offset` takes four different values** depending on where it is set: `15 + (count / 2) * 19` or `11` for the side headings (asm:131-143), then `10` or `26` for the item grid (asm:197-202), then `31` when the loop crosses into the per-side section. All four reproduced at [Combat.c:6006-6028](../../MoM/src/Combat.c#L6006-L6028) and [Combat.c:6042](../../MoM/src/Combat.c#L6042).
 
-**The item loop is bounded by a computed expression**, `((_combat_per_side_effect_rows / 2) + _combat_info_item_count) > cell_idx` (asm:314-320), and the `in_per_side_section` flip needs all three of `itr >= count`, `count > 0` and `Drawing_Sides == 0` (asm:208-215). [Combat.c:6047-6058](../../MoM/src/Combat.c#L6047-L6058). Cell placement is `start_x + (itr % 2) * 112 + 11` across and `start_y + section_top_offset + (itr / 2) * 19` down.
+**The item loop is bounded by a computed expression**, `((_combat_per_side_effect_rows / 2) + _combat_info_item_count) > cell_idx` (asm:314-320), and the `in_per_side_section` flip needs all three of `itr >= count`, `count > 0` and `Drawing_Sides == 0` (asm:208-215). [Combat.c:6031-6042](../../MoM/src/Combat.c#L6031-L6042). Cell placement is `start_x + (itr % 2) * 112 + 11` across and `start_y + section_top_offset + (itr / 2) * 19` down.
 
-### `Combat_Info_Effects_Base` ([Combat.c:6064](../../MoM/src/Combat.c#L6064), asm 271)
+### `Combat_Info_Effects_Base` ([Combat.c:6048](../../MoM/src/Combat.c#L6048), asm 271)
 
 Faithful apart from R2. No stack frame at all - `itr` and `idx` are both register locals, matching the listing.
 
-**All ten icon indices check out**, read out of the listing as byte offsets and halved: node dispel Sorcery `+18h`→12, Chaos `+0Ah`→5, Nature `+14h`→10; node aura Sorcery `+1Ah`→13, `+16h`→11, `+0Ch`→6; Cloud of Darkness `+10h`→8, Holy Light `+4`→2, Chaos Surge `+8`→4, Eternal Night `+0Eh`→7. Every one matches [Combat.c:6165-6237](../../MoM/src/Combat.c#L6165-L6237).
+**All ten icon indices check out**, read out of the listing as byte offsets and halved: node dispel Sorcery `+18h`→12, Chaos `+0Ah`→5, Nature `+14h`→10; node aura Sorcery `+1Ah`→13, `+16h`→11, `+0Ch`→6; Cloud of Darkness `+10h`→8, Holy Light `+4`→2, Chaos Surge `+8`→4, Eternal Night `+0Eh`→7. Every one matches [Combat.c:6149-6221](../../MoM/src/Combat.c#L6149-L6221).
 
-**The node-aura block looks swapped in the listing and is not.** asm:81-84 pairs `cnt_Chaos` with the Nature aura and `cnt_Nature` with the Chaos aura - because IDA's enum has those two backwards (`WIZARDS.inc`: `cnt_Chaos = 1`, `cnt_Nature = 2`). Production redefines `cnt_` with the **correct** values at [MOM_DAT.h:834-836](../../MoX/src/MOM_DAT.h#L834-L836) - `cnt_Nature = 1`, `cnt_Chaos = 2` - so [Combat.c:6184-6203](../../MoM/src/Combat.c#L6184-L6203) pairs value 1 with the Nature aura and value 2 with the Chaos aura, matching the listing **by value**. This is the documented `cnt_` trap; the reconstruction already navigates it, and there is no defect here.
+**The node-aura block looks swapped in the listing and is not.** asm:81-84 pairs `cnt_Chaos` with the Nature aura and `cnt_Nature` with the Chaos aura - because IDA's enum has those two backwards (`WIZARDS.inc`: `cnt_Chaos = 1`, `cnt_Nature = 2`). Production redefines `cnt_` with the **correct** values at [MOM_DAT.h:825-827](../../MoX/src/MOM_DAT.h#L825-L827) - `cnt_Nature = 1`, `cnt_Chaos = 2` - so [Combat.c:6168-6187](../../MoM/src/Combat.c#L6168-L6187) pairs value 1 with the Nature aura and value 2 with the Chaos aura, matching the listing **by value**. This is the documented `cnt_` trap; the reconstruction already navigates it, and there is no defect here.
 
-**The tail pads to an even count**: if `idx` is odd, one more item gets `icon_seg = ST_UNDEFINED` and `idx` advances, then `_combat_info_item_count = idx` (asm:259-266, [Combat.c:6244-6249](../../MoM/src/Combat.c#L6244-L6249)). The window's two-column layout depends on that.
+**The tail pads to an even count**: if `idx` is odd, one more item gets `icon_seg = ST_UNDEFINED` and `idx` advances, then `_combat_info_item_count = idx` (asm:259-266, [Combat.c:6228-6233](../../MoM/src/Combat.c#L6228-L6233)). The window's two-column layout depends on that.
 
-### `Combat_Info_Effects` ([Combat.c:5989](../../MoM/src/Combat.c#L5989), asm 171)
+### `Combat_Info_Effects` ([Combat.c:5973](../../MoM/src/Combat.c#L5973), asm 171)
 
 Faithful apart from R1.
 
-**Frame - order matches.** `computer_player_battle_effect_count` `-4`, `itr_combatants` `-2`; [Combat.c:6081-6082](../../MoM/src/Combat.c#L6081-L6082). `info_common_count` is SI and `player_idx` is DI, both named in the listing's own register aliases.
+**Frame - order matches.** `computer_player_battle_effect_count` `-4`, `itr_combatants` `-2`; [Combat.c:6065-6066](../../MoM/src/Combat.c#L6065-L6066). `info_common_count` is SI and `player_idx` is DI, both named in the listing's own register aliases.
 
-**The two-combatant loop runs the AI player first, then the human.** `player_idx` starts at `_combat_ai_player` (asm:18) and is unconditionally reassigned to `_current_player_idx` at the bottom of each pass (asm:140), with `info_common_count` reset to `_combat_info_item_count + 1` - the odd-column start. The AI's running total is captured on the first pass only, `itr_combatants == 0` (asm:144-147). [Combat.c:6089-6131](../../MoM/src/Combat.c#L6089-L6131).
+**The two-combatant loop runs the AI player first, then the human.** `player_idx` starts at `_combat_ai_player` (asm:18) and is unconditionally reassigned to `_current_player_idx` at the bottom of each pass (asm:140), with `info_common_count` reset to `_combat_info_item_count + 1` - the odd-column start. The AI's running total is captured on the first pass only, `itr_combatants == 0` (asm:144-147). [Combat.c:6073-6115](../../MoM/src/Combat.c#L6073-L6115).
 
-**`_combat_per_side_effect_rows` takes the larger of the two sides**: `(total - ai_count) > ai_count ? (total - ai_count) : ai_count` (asm:155-165), which [Combat.c:6134-6141](../../MoM/src/Combat.c#L6134-L6141) writes out as the same if/else.
+**`_combat_per_side_effect_rows` takes the larger of the two sides**: `(total - ai_count) > ai_count ? (total - ai_count) : ai_count` (asm:155-165), which [Combat.c:6118-6125](../../MoM/src/Combat.c#L6118-L6125) writes out as the same if/else.
 
-**The `< NEUTRAL_PLAYER_IDX` guard is a long-branch fixup** - asm:22-24 is `jl short` to the body with a `jmp` past it, so the surviving `jl` reads un-inverted. [Combat.c:6092](../../MoM/src/Combat.c#L6092).
+**The `< NEUTRAL_PLAYER_IDX` guard is a long-branch fixup** - asm:22-24 is `jl short` to the body with a `jmp` past it, so the surviving `jl` reads un-inverted. [Combat.c:6076](../../MoM/src/Combat.c#L6076).

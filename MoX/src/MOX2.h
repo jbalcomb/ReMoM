@@ -20,7 +20,7 @@ extern "C" {
 /*
     Command-line seed override.  Default 0 = "use Randomize() / system clock"
     (the original behaviour).  When non-zero, sites that would otherwise call
-    Randomize() (PreInit_Overland, etc.) honour this seed via Set_Random_Seed
+    Randomize() (Pre_Init_Overland, etc.) honour this seed via Set_Random_Seed
     so subsequent Random() calls are deterministic.
 
     MoO2 has this declared in MOX2; we mirror that placement here.
@@ -29,7 +29,7 @@ extern int32_t _cmd_line_seed;
 
 /*
     Second command-line seed override, for the SECOND reseed point in the
-    new-game->load flow: PreInit_Overland (the Load-Game code) re-Randomize()s
+    new-game->load flow: Pre_Init_Overland (the Load-Game code) re-Randomize()s
     off the system clock in OG, producing a value independent of the first
     (Init_Drivers) seed.  --seed1 alone cannot reproduce it, so the matchup
     harness captures OG's second seed_set and injects it here via --seed2.

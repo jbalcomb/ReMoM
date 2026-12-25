@@ -8,7 +8,7 @@ Play_Left_Click()
 Play_Standard_Click()
 
 // WZD s01p15
-Play_Left_Click__DUPE()
+Play_Left_Click2()
 
 
 
@@ -23,7 +23,7 @@ SOUNDFX.LBX, 002    OKBUTTN     left button click
 
 
 
-## Can we deduce the reason for the existence of Play_Left_Click__DUPE()?
+## Can we deduce the reason for the existence of Play_Left_Click2()?
 
 usages:
     Main_Screen()
@@ -83,7 +83,7 @@ XREF:  (2)
 
 
 
-## Play_Left_Click__DUPE()
+## Play_Left_Click2()
 
 XREF:  (17)
     Main_Screen()

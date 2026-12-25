@@ -59,8 +59,8 @@ the plan text below calls `rt_needed`.
 2. **Constant folder** (`constants.py`) — the coordinate macros live in
    [MoX/src/MOM_DEF.h](../../MoX/src/MOM_DEF.h) and [MoX/src/MOX_DEF.h](../../MoX/src/MOX_DEF.h). It
    loads 593 defines and pins the **320×200 branch**: several macros are defined more than once behind
-   resolution `#ifdef`s — `SCREEN_XMAX` is `319` ([MOX_DEF.h:767](../../MoX/src/MOX_DEF.h#L767)) **and**
-   `639` ([:777](../../MoX/src/MOX_DEF.h#L777)) — so it accepts `VIDEO_MODE_MODE_Y` and rejects the
+   resolution `#ifdef`s — `SCREEN_XMAX` is `319` ([MOX_DEF.h:759](../../MoX/src/MOX_DEF.h#L759)) **and**
+   `639` ([:769](../../MoX/src/MOX_DEF.h#L769)) — so it accepts `VIDEO_MODE_MODE_Y` and rejects the
    `_2x` branches. Coord expressions fold via a whitelisted `ast` evaluator (arithmetic + name
    resolution + cast stripping); unresolvable names (loop/state vars, popup origins) leave the row
    `runtime=1`.
@@ -149,7 +149,7 @@ One-line-per-hit change to the replay field-hit callback, in both targets.
    ([Fields.c](../../MoX/src/Fields.c), populated in `Clog_Field_Added` at the single Add_* choke
    point, cleared in `Clear_Fields`, read via `STU_CLOG_Field_Origin_File/_Line`). Captured **independent of
    `g_clog_fields_trace`** so recording gets origins without the FIELDADD trace on. **`s_Field`
-   untouched** (byte-offset-faithful, [Fields.h:90-154](../../MoX/src/Fields.h#L90-L154)) — the origin
+   untouched** (byte-offset-faithful, [Fields.h:87-151](../../MoX/src/Fields.h#L87-L151)) — the origin
    lives in a parallel array, all under `#ifdef STU_DEBUG`.
 2. **DONE** — `DeMoM_Replay_Log_Field_Hit` ([DeMoM.c:795](../../src/DeMoM.c#L795)) and the ReMoM
    equivalent ([ReMoM.c:191](../../src/ReMoM.c#L191)) append `@<basename>:<line>` to the hit line under
@@ -255,7 +255,7 @@ Matches the filed proposal at [__TODO-Test.md:695](../__TODO-Test.md#L695) (`act
    holds or the deadline passes; no busy state added to the wall-clock `wait` path):
    - `wait_screen NAME [timeout]` — `current_screen == scr_NAME`
      ([current_screen, MOX_T4.h:61](../../MoX/src/MOX_T4.h#L61)).
-   - `wait_turn N [timeout]` — `_turn >= N` ([_turn, MOM_DAT.h:4235](../../MoX/src/MOM_DAT.h#L4235),
+   - `wait_turn N [timeout]` — `_turn >= N` ([_turn, MOM_DAT.h:4200](../../MoX/src/MOM_DAT.h#L4200),
      reached via a lean `extern`).
    - `wait_field Screen.Alias [timeout]` — a `p_fields[]` entry covers the alias's resolved point
      (uses the same `alias_points.fwv` the `click` names use).

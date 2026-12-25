@@ -29,7 +29,7 @@ being asked to believe something.
 
 The harness was built to observe rendering paths in isolation. It reaches that state by calling
 engine functions directly and applying setup fixups the game never performs — `effect_somwin.c`
-clears `magic_master_idx`, hand-allocates `GUI_String_1` (a buffer every real screen allocates for
+clears `magic_master_idx`, hand-allocates `temp_string1` (a buffer every real screen allocates for
 itself), and invokes `Spell_Of_Mastery()` on a save where nobody cast it. The pixels it emits are
 identical to the game's. **The claim they make is not.**
 

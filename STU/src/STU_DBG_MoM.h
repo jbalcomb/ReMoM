@@ -36,7 +36,7 @@ void Test_Run(void);
 extern int16_t DBG_atk_active, DBG_atk_dead, DBG_atk_gone, DBG_def_active, DBG_def_dead, DBG_def_gone;
 void DBG_Count_Battle_Units(void);
 
-/* combat: battle_units[] snapshot and the field-by-field compare against it, called from Combat_Screen around Combat_Cache_Read() */
+/* combat: battle_units[] snapshot and the field-by-field compare against it, called from Tactical_Combat around Restore_World_Data() */
 extern struct s_BATTLE_UNIT DBG_battle_units[MAX_BATTLE_UNIT_SLOT_COUNT];
 void DBG_Snapshot_Battle_Units(void);
 void DBG_Compare_Battle_Units(const char * label);

@@ -15,7 +15,7 @@ Next_Turn_Proc()
 
 **Location:** [CITYCALC.c:1740-1797](../../MoM/src/CITYCALC.c#L1740-L1797) (~58 lines, ends [line 1797](../../MoM/src/CITYCALC.c#L1797)).
 **WZD overlay:** ovr142, p08.
-**Called from:** the city-catchment scanners — [`City_Food_Terrain`](../../MoM/src/CITYCALC.c#L1655), `City_Food_WildGame`, [`All_Outpost_Population_Growth`](../../MoM/src/CITYCALC.c#L3255), and other city-area food/production calcs.
+**Called from:** the city-catchment scanners — [`City_Food_Terrain`](../../MoM/src/CITYCALC.c#L1655), `City_Food_WildGame`, [`All_Outpost_Population_Growth`](../../MoM/src/CITYCALC.c#L3254), and other city-area food/production calcs.
 
 > Verified against the **`.asm`** (117 lines). The `.c` is a Gemini translation of that asm; the asm bytes decide. Production is now 1:1 with the asm — the one divergence found during review (the east-edge wrap `>` vs `>=`) is fixed, and the Doxygen comment that mischaracterized it as "preserved historical behavior" has been corrected.
 

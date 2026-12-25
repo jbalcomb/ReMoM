@@ -1,8 +1,8 @@
 
 #include "Platform.h"
-#include "Platform_Perf.h"  /* CLAUDE: live frame-time readout base title */
+#include "Platform_Perf.h"  /* live frame-time readout base title */
 
-#include "../include/Platform_Input_Metrics.h"  /* CLAUDE: Platform-Input Layer 1 metrics */
+#include "../include/Platform_Input_Metrics.h"  /* Platform-Input Layer 1 metrics */
 
 #include "../../STU/src/STU_DBG.h"
 #include "../../STU/src/STU_LOG.h"
@@ -47,7 +47,7 @@ void Startup_Platform(void)
     SDL_WindowFlags sdl3_window_flags;
 
 #if defined(__linux__)
-    /* CLAUDE: on a Wayland desktop, SDL's own Wayland driver first, X11 (XWayland) if it can't start -- as in sdl2_Init.c. Under
+    /* on a Wayland desktop, SDL's own Wayland driver first, X11 (XWayland) if it can't start -- as in sdl2_Init.c. Under
        XWayland SDL cannot tell where the real pointer is: the captured mouse wandered onto the other monitor and the first click
        went to another window. Wayland reports the pointer entering and leaving truthfully and locks it once it is over the game.
        SDL3 has its own default order; this makes the choice explicit. An explicit SDL_VIDEO_DRIVER (or the old SDL_VIDEODRIVER)
@@ -63,7 +63,7 @@ void Startup_Platform(void)
     }
 #endif
 
-    /* CLAUDE: a captured mouse (relative mode) moves with the desktop's pointer acceleration, as the pointer does everywhere else. SDL3's
+    /* a captured mouse (relative mode) moves with the desktop's pointer acceleration, as the pointer does everywhere else. SDL3's
        default is raw, unaccelerated motion, which on Linux felt slow and laggy next to SDL2. */
     SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
 
@@ -92,7 +92,7 @@ void Startup_Platform(void)
     sdl3_window = SDL_CreateWindow(NULL, w, h, sdl3_window_flags);
     assert(sdl3_window != NULL);
 
-    /* CLAUDE: register the real title so the live readout appends to it, not to a default. */
+    /* register the real title so the live readout appends to it, not to a default. */
     Perf_Live_Set_Base_Title(sdl3_window_title);
     {
         int actual_w, actual_h;
@@ -107,7 +107,6 @@ void Startup_Platform(void)
     assert(sdl3_renderer != NULL);
     SDL_SetRenderVSync(sdl3_renderer, 1);
 
-    // SDL_SetWindowTitle(sdl3_window, "Game Title - FPS: 0"); // Initial title
     SDL_SetWindowTitle(sdl3_window, sdl3_window_title);
 
     // Create the 8-bit paletted and the 32-bit RGBA screenbuffer surfaces.
@@ -115,12 +114,10 @@ void Startup_Platform(void)
     sdl3_surface_RGB666 = SDL_CreateSurface(PLATFORM_SCREEN_WIDTH, PLATFORM_SCREEN_HEIGHT, SDL_PIXELFORMAT_INDEX8);
     assert(sdl3_surface_RGB666 != NULL);
 
-    /* CLAUDE: SDL3 does not auto-create a palette for INDEX8 surfaces (SDL2 did). */
+    /* SDL3 does not auto-create a palette for INDEX8 surfaces (SDL2 did). */
     {
         SDL_Palette *pal = SDL_CreatePalette(256);
         assert(pal != NULL);
-        // assert(SDL_SetSurfacePalette(sdl3_surface_RGB666, pal));
-        /* CLAUDE: the call must run in Release too -- inside assert() it compiled away under NDEBUG, leaving the surface with no palette. */
         {
             bool palette_set = SDL_SetSurfacePalette(sdl3_surface_RGB666, pal);
             if(palette_set == false)
@@ -149,15 +146,20 @@ void Startup_Platform(void)
         sdl3_Viewport_Log();
     }
 
-    /* CLAUDE: [Video] startup_window = fullscreen (ReMoM.ini, the default): start fullscreen, exactly as if Alt+Enter had been
-       pressed. Windowed is the window just created; leaving fullscreen comes back to it. */
+    /*
+        [Video] startup_window = fullscreen (ReMoM.ini, the default):
+        start fullscreen, exactly as if Alt+Enter had been pressed.
+        Windowed is the window just created; leaving fullscreen comes back to it.
+    */
     sdl3_Set_Window_State(Platform_Video_Startup_Window());
 
-    /* CLAUDE: take the focus at startup, as sdl2_Init.c does. Without it the window came up fullscreen on Linux (GNOME) with the
-       keyboard still going to whatever had it before: ESC did nothing, and the game saw no input until clicked.
-       SDL_HINT_FORCE_RAISEWINDOW makes the raise a real activation request, which window managers honour where a plain raise is
-       treated as focus stealing. (SDL3 has no SDL_SetWindowInputFocus; SDL_RaiseWindow takes the focus.) SDL3, unlike SDL2,
-       already prefers its Wayland driver on a Wayland desktop. */
+    /*
+        take the focus at startup, as sdl2_Init.c does. Without it the window came up fullscreen on Linux (GNOME) with the
+        keyboard still going to whatever had it before: ESC did nothing, and the game saw no input until clicked.
+        SDL_HINT_FORCE_RAISEWINDOW makes the raise a real activation request, which window managers honour where a plain raise is
+        treated as focus stealing. (SDL3 has no SDL_SetWindowInputFocus; SDL_RaiseWindow takes the focus.) SDL3, unlike SDL2,
+        already prefers its Wayland driver on a Wayland desktop.
+    */
 #ifdef SDL_HINT_FORCE_RAISEWINDOW
     SDL_SetHint(SDL_HINT_FORCE_RAISEWINDOW, "1");
 #endif
@@ -166,7 +168,7 @@ void Startup_Platform(void)
         LOG_INFO(LOG_CAT_PFL, "graphics: could not raise the window at startup: %s", SDL_GetError());
     }
 
-    /* CLAUDE: HW-cursor prototype shows the OS cursor; the default path hides it and software-draws. */
+    /* HW-cursor prototype shows the OS cursor; the default path hides it and software-draws. */
     if(Platform_HW_Cursor_Active())
     {
         SDL_ShowCursor();
@@ -175,8 +177,6 @@ void Startup_Platform(void)
     {
         SDL_HideCursor();
     }
-
-    // SDL_EventState(SDL_MOUSEMOTION, SDL_IGNORE);
 
     Build_Key_Xlat();
 
@@ -206,13 +206,10 @@ void Startup_Platform(void)
 
 void Shutdown_Platform(void)
 {
-    Input_Metrics_Shutdown();  /* CLAUDE: flush the input-metrics .fwv (also runs via atexit) */
+    Input_Metrics_Shutdown();  /* flush the input-metrics .fwv (also runs via atexit) */
     SDL_ShowCursor();
-
     SDL_DestroyRenderer(sdl3_renderer);
-
     SDL_DestroyWindow(sdl3_window);
-
     SDL_Quit();
 }
 

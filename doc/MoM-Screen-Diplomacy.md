@@ -63,13 +63,13 @@ Diplomacy_Proposal_Response_Draw()
 
 
 
-_sub_6ED5D_Draw() vs. _sub_6F90E_Draw()
-~ same, but _sub_6ED5D_Draw() checks Get_Paragraph_Max_Height() and reduces Set_Font_LF(), from 1 to 0
+Diplomacy_Message_Draw() vs. _sub_6F90E_Draw()
+~ same, but Diplomacy_Message_Draw() checks Get_Paragraph_Max_Height() and reduces Set_Font_LF(), from 1 to 0
 
-## _sub_6ED5D_Draw()
+## Diplomacy_Message_Draw()
 
 XREF:
-    j__sub_6ED5D_Draw()
+    j_Diplomacy_Message_Draw()
 
 
 ## _sub_6F90E_Draw()

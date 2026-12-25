@@ -135,8 +135,8 @@ Set only for the three movement enchantments (Water Walking, Flight, Planar Trav
 | `_UNITS[i]` | `shl 5` | stride `0x20`; `.type` at `+5`, `.enchantments` (int32) at `+18h`. |
 | `_unit_type_table[t]` | `imul 24h` | stride `0x24`; `Upkeep +1A8h`, `Attribs_2 +1B0h`, `Move_Flags +1B4h`, `Abilities +1BAh`. |
 | `ut_Magic_Spirit` / `ut_BarbSwordsmen` / `ut_Floating_Island` | `9Ah` / `28h` / `0BEh` | `154` / `40` / `190` ([UNITTYPE.h:167](../../MoM/src/UNITTYPE.h#L167), [53](../../MoM/src/UNITTYPE.h#L53), [203](../../MoM/src/UNITTYPE.h#L203)). |
-| `UA_CREATEOUTPOST` / `UA_MELD` | `20h` / `400h` | ([MOM_DEF.h:705](../../MoX/src/MOM_DEF.h#L705), [710](../../MoX/src/MOM_DEF.h#L710)). |
-| `MV_FLYING` / `MV_SWIMMING` | `8` / `4` | ([MOM_DEF.h:524](../../MoX/src/MOM_DEF.h#L524), [523](../../MoX/src/MOM_DEF.h#L523)). |
+| `UA_CREATEOUTPOST` / `UA_MELD` | `20h` / `400h` | ([MOM_DEF.h:702](../../MoX/src/MOM_DEF.h#L702), [707](../../MoX/src/MOM_DEF.h#L707)). |
+| `MV_FLYING` / `MV_SWIMMING` | `8` / `4` | ([MOM_DEF.h:522](../../MoX/src/MOM_DEF.h#L522), [521](../../MoX/src/MOM_DEF.h#L521)). |
 
 ## OG quirks (preserve when reconstructing)
 

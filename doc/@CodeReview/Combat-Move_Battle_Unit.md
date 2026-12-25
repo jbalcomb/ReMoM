@@ -19,7 +19,6 @@ CMB_BaseAnimFrame     ==>  combat_idle_anim_frame
 CMB_MoveAnimFrame     ==>  combat_walk_anim_frame
 CMB_MoveAnimDir       ==>  combat_walk_anim_dir
 SND_CMB_Silence       ==>  sound_silent_seg
-SND_CMB_Silence_size  ==>  sound_silent_seg_size
 GfxBuf_2400B          ==>  scratch_bitmap_seg
 
 C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\WIZARDS\ovr091\Move_Battle_Unit.asm
@@ -75,16 +74,16 @@ Move_Battle_Unit()
 
 | Function | Production | ASM (ground truth) |
 | --- | --- | --- |
-| `Reload_Battle_Unit_Move_Sound` | [Combat.c:15794](../../MoM/src/Combat.c#L15794) | `ovr124/Reload_Battle_Unit_Move_Sound.asm` | 63 |
-| `Move_Battle_Unit` | [Combat.c:2550](../../MoM/src/Combat.c#L2550) | `ovr091/Move_Battle_Unit.asm` |
-| `Get_Battle_Unit_Move_Sound_Buffer` | [Combat.c:5057](../../MoM/src/Combat.c#L5057) | `ovr098/Get_Battle_Unit_Move_Sound_Buffer.asm` |
-| `Check_Wall_Of_Fire_Attack` | [Combat.c:15878](../../MoM/src/Combat.c#L15878) | `ovr124/Check_Wall_Of_Fire_Attack.asm` |
+| `Reload_Battle_Unit_Move_Sound` | [Combat.c:15774](../../MoM/src/Combat.c#L15774) | `ovr124/Reload_Battle_Unit_Move_Sound.asm` | 63 |
+| `Move_Battle_Unit` | [Combat.c:2537](../../MoM/src/Combat.c#L2537) | `ovr091/Move_Battle_Unit.asm` |
+| `Get_Battle_Unit_Move_Sound_Buffer` | [Combat.c:5043](../../MoM/src/Combat.c#L5043) | `ovr098/Get_Battle_Unit_Move_Sound_Buffer.asm` |
+| `Check_Wall_Of_Fire_Attack` | [Combat.c:15858](../../MoM/src/Combat.c#L15858) | `ovr124/Check_Wall_Of_Fire_Attack.asm` |
 | `Battle_Unit_Teleport` | [Spells133.c:706](../../MoM/src/Spells133.c#L706) | `ovr133/BU_Teleport.asm` |
 | `Battle_Unit_Tunnel` | [Spells133.c:796](../../MoM/src/Spells133.c#L796) | `ovr133/BU_TunnelTo.asm` |
-| `Battle_Unit_Compose_Bitmap` | [Combat.c:6283](../../MoM/src/Combat.c#L6283) | `ovr103/BU_CreateImage__SEGRAX.asm` |
-| `Battle_Unit_Set_Animation_Flags` | [Combat.c:7365](../../MoM/src/Combat.c#L7365) | `ovr105/BU_SetBaseAnims__WIP.asm` |
-| `Battle_Unit_Is_Airborne` | [Combat.c:4964](../../MoM/src/Combat.c#L4964) | `ovr098/BU_CheckFlight__WIP.asm` |
-| `Battle_Unit_Set_Invisibility_Effect` | [Combat.c:7260](../../MoM/src/Combat.c#L7260) | `ovr105/BU_SetVisibility__WIP.asm` |
+| `Battle_Unit_Compose_Bitmap` | [Combat.c:6267](../../MoM/src/Combat.c#L6267) | `ovr103/BU_CreateImage__SEGRAX.asm` |
+| `Battle_Unit_Set_Animation_Flags` | [Combat.c:7347](../../MoM/src/Combat.c#L7347) | `ovr105/BU_SetBaseAnims__WIP.asm` |
+| `Battle_Unit_Is_Airborne` | [Combat.c:4950](../../MoM/src/Combat.c#L4950) | `ovr098/BU_CheckFlight__WIP.asm` |
+| `Battle_Unit_Set_Invisibility_Effect` | [Combat.c:7242](../../MoM/src/Combat.c#L7242) | `ovr105/BU_SetVisibility__WIP.asm` |
 
 **Deliberately out of scope:** `Apply_Battle_Unit_Damage_From_Spell` and `BU_ApplyDamage`, called from `Check_Wall_Of_Fire_Attack` — held for the attack-functions review.
 
@@ -92,7 +91,7 @@ Move_Battle_Unit()
 
 **Engine/platform, not compared:** `Play_Sound`, `Mark_Time`, `Release_Time`, `Combat_Screen_Draw`, `PageFlip_FX`, `Create_Picture`, `Vanish_Bitmap`, `Set_Window`, `Draw_Picture_Windowed`. `Copy_Bitmap_To_Bitmap` is engine code, but `seg030/Copy_Bitmap_To_Bitmap.asm` was read to establish its parameter order, since the FX callers depend on it.
 
-**Macro-hidden, not compared:** `BATTLE_UNIT_FACING_DRECTION`, `FIGUREX_MAP`, `FIGUREX_OFFSET`, `FIGUREX_POINTER` in `Battle_Unit_Compose_Bitmap` ([Combat.c:8142-8145](../../MoM/src/Combat.c#L8142-L8145)) stand in for `asm:187-266` — the facing decision tree and the EMS figure-set pointer setup. Their expansions were not read against the listing.
+**Macro-hidden, not compared:** `BATTLE_UNIT_FACING_DRECTION`, `FIGUREX_MAP`, `FIGUREX_OFFSET`, `FIGUREX_POINTER` in `Battle_Unit_Compose_Bitmap` ([Combat.c:8124-8127](../../MoM/src/Combat.c#L8124-L8127)) stand in for `asm:187-266` — the facing decision tree and the EMS figure-set pointer setup. Their expansions were not read against the listing.
 
 `asm:N` refers to the listing named in the row above.
 
@@ -102,7 +101,7 @@ Move_Battle_Unit()
 
 # Divergences
 
-## D1 — reconstruction conventions: pacing calls and size parameters
+## D1 — reconstruction conventions: pacing calls
 
 Deliberate additions, tagged in the source, recorded so they aren't mistaken for reconstruction errors later.
 
@@ -113,11 +112,10 @@ asm:248  call    j_Combat_Screen_Draw
 asm:249  call    PageFlip_FX
 ```
 
-Production ([3159](../../MoM/src/Combat.c#L3159), [3163](../../MoM/src/Combat.c#L3163)) wraps them in `Mark_Time()` / `Release_Time(1)`, both tagged `/* HACK  pacing */`. The OG ran at VGA retrace speed with no explicit delay.
+Production ([3146](../../MoM/src/Combat.c#L3146), [3150](../../MoM/src/Combat.c#L3150)) wraps them in `Mark_Time()` / `Release_Time(1)`, both tagged `/* HACK  pacing */`. The OG ran at VGA retrace speed with no explicit delay.
 
-**Sound-size parameters.** Every `Play_Sound` in these listings takes one argument and pops one `cx` (`Move_Battle_Unit.asm:224-225`, `asm:267-268`; `BU_Teleport.asm:84-86`, `asm:95-97`; `BU_TunnelTo.asm:76-78`, `asm:87-89`). Production passes a size argument at all of them — [3153](../../MoM/src/Combat.c#L3153), [3174](../../MoM/src/Combat.c#L3174), [6104](../../MoM/src/Combat.c#L6104), [Spells133.c:996](../../MoM/src/Spells133.c#L996), [1000](../../MoM/src/Spells133.c#L1000), [1075](../../MoM/src/Spells133.c#L1075), [1079](../../MoM/src/Spells133.c#L1079). `Get_Battle_Unit_Move_Sound_Buffer` likewise carries an extra `/* HACK */ uint32_t * sound_buffer_size` out-parameter ([6098](../../MoM/src/Combat.c#L6098)) against the listing's one-argument form. The supporting locals and globals are tagged `// DNE in Dasm` — [3081](../../MoM/src/Combat.c#L3081), [Combat.c:680](../../MoM/src/Combat.c#L680).
 
-**Debug asserts.** The four `assert()` calls at [3184-3187](../../MoM/src/Combat.c#L3184-L3187) have no counterpart.
+**Debug asserts.** The four `assert()` calls at [3171-3174](../../MoM/src/Combat.c#L3171-L3174) have no counterpart.
 
 **Not a divergence — the `xor ax, ax` at `Move_Battle_Unit.asm:147` is a compiler artifact.** `@@Done` (asm:521) drops straight into `pop`/`pop`/`mov sp, bp`/`pop bp`/`retf` with no load of `ax`, so the normal exit returns nothing at all; every other `mov ax, …` in the listing is intermediate array-index or field-load work, not a return value. Neither caller reads the result — `Battle_Unit_Action.asm:249-251` discards it, and `Move_Confused.asm:57-60` overwrites `ax` on the next instruction. Production's `void` is correct.
 
@@ -134,7 +132,7 @@ pop     cx
 pop     cx
 ```
 
-The callee's frame declares only `battle_unit_idx = word ptr 6` and never reads `bp+8` — the second argument is dead on arrival, the signature of a call made without a prototype in scope. Production calls with one argument ([9420](../../MoM/src/Combat.c#L9420)).
+The callee's frame declares only `battle_unit_idx = word ptr 6` and never reads `bp+8` — the second argument is dead on arrival, the signature of a call made without a prototype in scope. Production calls with one argument ([9402](../../MoM/src/Combat.c#L9402)).
 
 Reproducing the listing would mean giving `Battle_Unit_Is_Airborne` a parameter it must not read, which is worse than the divergence. Left as-is; this closes the `// TODO  is that 0 really there?` question that stood at that call site.
 
@@ -162,25 +160,25 @@ Reproducing the listing would mean giving `Battle_Unit_Is_Airborne` a parameter 
 | `di` | `_DI_itr` | `itr` |
 | `si` | `_SI_battle_unit_idx` | (the parameter, used directly) |
 
-`battle_unit_owner_idx` is written once (asm:30-31, production [3082](../../MoM/src/Combat.c#L3082)) and never read — a faithful write-only local.
+`battle_unit_owner_idx` is written once (asm:30-31, production [3069](../../MoM/src/Combat.c#L3069)) and never read — a faithful write-only local.
 
 ## Faithful — verified, leave alone
 
-- **Cost-map seeding is the same sequence as `Assign_Combat_Grids`** — `Set_Movement_Cost_Map` (asm:32-35) -> active-unit `INF` loop (asm:36-69) -> vortex `INF` loop (asm:70-95) -> central structure (asm:96-100) -> walled/flying-fortress gate (asm:101-111). Production [3083](../../MoM/src/Combat.c#L3083), [3084](../../MoM/src/Combat.c#L3084), [3091](../../MoM/src/Combat.c#L3091), [3096](../../MoM/src/Combat.c#L3096), [3100](../../MoM/src/Combat.c#L3100). The gate uses `jle` on `FLYING_FORTRESS` (asm:107), matching `> 0`.
-- **Instant-move detection short-circuits the pathfinder** — mode 6 or 7 sets `movement_path_grid_cell_count = 0` and the flag, and skips `Combat_Move_Path_Find` entirely (asm:113-127). Otherwise the path is found and a zero-length result returns immediately (asm:128-148). Production [3108-3126](../../MoM/src/Combat.c#L3108-L3126).
-- **`Combat_Move_Path_Find(cgx, cgy, target_cgx, target_cgy)` argument order** — asm:129-143 pushes target_cgy, target_cgx, cgy, cgx, so cdecl right-to-left gives source first. Production [3121](../../MoM/src/Combat.c#L3121).
-- **Pre-move state** — `Origin_X`/`Origin_Y` from the unit's current cell (asm:149-163), `uu_combat_movement_variable = 0` (asm:164), `Moving = ST_TRUE` (asm:165-170), then the sound buffer (asm:171-174). Production [3127-3131](../../MoM/src/Combat.c#L3127-L3131).
-- **Teleport dispatch** — mode 6 -> `Battle_Unit_Teleport`, otherwise `Battle_Unit_Tunnel`, both `(battle_unit_idx, target_cgx, target_cgy)` (asm:323-337). Production [3132-3142](../../MoM/src/Combat.c#L3132-L3142).
-- **Walk loop** — `target_cgx`/`target_cgy` seeded from the parameters before the loop (asm:178-192), then per step from `_cmbt_mvpth_x`/`_y` with `shl ax, 1` word indexing (asm:195-221). Production [3145-3150](../../MoM/src/Combat.c#L3145-L3150). The word scaling matches the `int16_t` element type established in [Combat-Combat_Move_Path_Find.md](Combat-Combat_Move_Path_Find.md).
-- **Sound gating** — `magic_set.sound_effects == ST_TRUE` before the move sound (asm:222-226) and again before the silence buffer after the animation (asm:265-269). Production [3151](../../MoM/src/Combat.c#L3151), [3172](../../MoM/src/Combat.c#L3172).
-- **Wall-of-fire check runs after the animation, before the cell commit** (asm:271-273). Production [3176](../../MoM/src/Combat.c#L3176). The listing reaches it through a thunk labelled `j_BU_WallofFire__NOOP`; the `proc` it lands on is `Check_Wall_Of_Fire_Attack` and it does real work, so the `__NOOP` in the thunk label is misleading.
-- **Death check breaks the walk** (asm:279-281). The listing tests `cmp [status], bus_Active` / `jle` — continue while `status <= bus_Active`. Production [3177](../../MoM/src/Combat.c#L3177) tests `!= bus_Active`. `bus_Active` is 0 ([Combat.h:803](../../MoM/src/Combat.h#L803)) and the enum has no negative members, so the two select identically over every defined value.
-- **Cell commit after the death check** — `move_anim_ctr = 0`, then `cgx`/`cgy` from the path arrays (asm:282-314). Production [3181-3183](../../MoM/src/Combat.c#L3181-L3183).
-- **Post-move teardown** — `move_anim_ctr = 0`, `Moving = ST_FALSE` (asm:338-350). Production [3190-3191](../../MoM/src/Combat.c#L3190-L3191).
-- **Facing derivation** — `movement_path_grid_cell_count > 1` takes `Origin` from step `count-2` and `Last_Facing` from `count-1`; otherwise `Last_Facing` comes from the target parameters (asm:351-386). `Facing_Diff` is then `Last_Facing - Origin` on both axes (asm:387-392). Production [3192-3205](../../MoM/src/Combat.c#L3192-L3205).
-- **Instant-move deduction is a flat 2 points, not a cost-map lookup** — `loc_77D22`, asm:476-506: `movement_points > 2` subtracts 2, else clamps to 0. Production [3206-3216](../../MoM/src/Combat.c#L3206-L3216).
-- **Normal-move deduction** — `cgx`/`cgy` copied from `target_cgx`/`target_cgy`, `target_*` advanced by `Last_Facing + Facing_Diff`, then `movement_points -= _cmbt_mvpth_c[cgy * 21 + cgx]` as byte arithmetic (asm:396-474). Production [3219-3223](../../MoM/src/Combat.c#L3219-L3223).
-- **Final clamp** — `if (movement_points < 0) movement_points = 0` (asm:507-520). Production's `SETMIN(..., 0)` at [3225](../../MoM/src/Combat.c#L3225) has that sense ([MOX_DEF.h:95](../../MoX/src/MOX_DEF.h#L95)).
+- **Cost-map seeding is the same sequence as `Assign_Combat_Grids`** — `Set_Movement_Cost_Map` (asm:32-35) -> active-unit `INF` loop (asm:36-69) -> vortex `INF` loop (asm:70-95) -> central structure (asm:96-100) -> walled/flying-fortress gate (asm:101-111). Production [3070](../../MoM/src/Combat.c#L3070), [3071](../../MoM/src/Combat.c#L3071), [3078](../../MoM/src/Combat.c#L3078), [3083](../../MoM/src/Combat.c#L3083), [3087](../../MoM/src/Combat.c#L3087). The gate uses `jle` on `FLYING_FORTRESS` (asm:107), matching `> 0`.
+- **Instant-move detection short-circuits the pathfinder** — mode 6 or 7 sets `movement_path_grid_cell_count = 0` and the flag, and skips `Combat_Move_Path_Find` entirely (asm:113-127). Otherwise the path is found and a zero-length result returns immediately (asm:128-148). Production [3095-3113](../../MoM/src/Combat.c#L3095-L3113).
+- **`Combat_Move_Path_Find(cgx, cgy, target_cgx, target_cgy)` argument order** — asm:129-143 pushes target_cgy, target_cgx, cgy, cgx, so cdecl right-to-left gives source first. Production [3108](../../MoM/src/Combat.c#L3108).
+- **Pre-move state** — `Origin_X`/`Origin_Y` from the unit's current cell (asm:149-163), `uu_combat_movement_variable = 0` (asm:164), `Moving = ST_TRUE` (asm:165-170), then the sound buffer (asm:171-174). Production [3114-3118](../../MoM/src/Combat.c#L3114-L3118).
+- **Teleport dispatch** — mode 6 -> `Battle_Unit_Teleport`, otherwise `Battle_Unit_Tunnel`, both `(battle_unit_idx, target_cgx, target_cgy)` (asm:323-337). Production [3119-3129](../../MoM/src/Combat.c#L3119-L3129).
+- **Walk loop** — `target_cgx`/`target_cgy` seeded from the parameters before the loop (asm:178-192), then per step from `_cmbt_mvpth_x`/`_y` with `shl ax, 1` word indexing (asm:195-221). Production [3132-3137](../../MoM/src/Combat.c#L3132-L3137). The word scaling matches the `int16_t` element type established in [Combat-Combat_Move_Path_Find.md](Combat-Combat_Move_Path_Find.md).
+- **Sound gating** — `magic_set.sound_effects == ST_TRUE` before the move sound (asm:222-226) and again before the silence buffer after the animation (asm:265-269). Production [3138](../../MoM/src/Combat.c#L3138), [3159](../../MoM/src/Combat.c#L3159).
+- **Wall-of-fire check runs after the animation, before the cell commit** (asm:271-273). Production [3163](../../MoM/src/Combat.c#L3163). The listing reaches it through a thunk labelled `j_BU_WallofFire__NOOP`; the `proc` it lands on is `Check_Wall_Of_Fire_Attack` and it does real work, so the `__NOOP` in the thunk label is misleading.
+- **Death check breaks the walk** (asm:279-281). The listing tests `cmp [status], bus_Active` / `jle` — continue while `status <= bus_Active`. Production [3164](../../MoM/src/Combat.c#L3164) tests `!= bus_Active`. `bus_Active` is 0 ([Combat.h:803](../../MoM/src/Combat.h#L803)) and the enum has no negative members, so the two select identically over every defined value.
+- **Cell commit after the death check** — `move_anim_ctr = 0`, then `cgx`/`cgy` from the path arrays (asm:282-314). Production [3168-3170](../../MoM/src/Combat.c#L3168-L3170).
+- **Post-move teardown** — `move_anim_ctr = 0`, `Moving = ST_FALSE` (asm:338-350). Production [3177-3178](../../MoM/src/Combat.c#L3177-L3178).
+- **Facing derivation** — `movement_path_grid_cell_count > 1` takes `Origin` from step `count-2` and `Last_Facing` from `count-1`; otherwise `Last_Facing` comes from the target parameters (asm:351-386). `Facing_Diff` is then `Last_Facing - Origin` on both axes (asm:387-392). Production [3179-3192](../../MoM/src/Combat.c#L3179-L3192).
+- **Instant-move deduction is a flat 2 points, not a cost-map lookup** — `loc_77D22`, asm:476-506: `movement_points > 2` subtracts 2, else clamps to 0. Production [3193-3203](../../MoM/src/Combat.c#L3193-L3203).
+- **Normal-move deduction** — `cgx`/`cgy` copied from `target_cgx`/`target_cgy`, `target_*` advanced by `Last_Facing + Facing_Diff`, then `movement_points -= _cmbt_mvpth_c[cgy * 21 + cgx]` as byte arithmetic (asm:396-474). Production [3206-3209](../../MoM/src/Combat.c#L3206-L3209).
+- **Final clamp** — `if (movement_points < 0) movement_points = 0` (asm:507-520). Production's `SETMIN(..., 0)` at [3211](../../MoM/src/Combat.c#L3211) has that sense ([MOX_DEF.h:89](../../MoX/src/MOX_DEF.h#L89)).
 
 ---
 
@@ -188,7 +186,7 @@ Reproducing the listing would mean giving `Battle_Unit_Is_Airborne` a parameter 
 
 Faithful. `if (magic_set.sound_effects == ST_TRUE) Play_Sound(silence)`, then `Mark_Block(World_Data)`, `Reload_Battle_Unit_Move_Sound(battle_unit_idx)` into the local, `Release_Block(World_Data)`, return the segment. One stack local (`sound_seg`, `word ptr -2`, `sub sp, 2`).
 
-Production [6098-6114](../../MoM/src/Combat.c#L6098-L6114), plus the size out-parameter under D1.
+Production [6082-6098](../../MoM/src/Combat.c#L6082-L6098).
 
 ---
 
@@ -206,9 +204,9 @@ Faithful. The listing is a chain of early exits to `@@Done`, in this order:
 8. `target_cgy >= 10`
 9. `target_cgy <= 13`
 
-Production [21342-21360](../../MoM/src/Combat.c#L21342-L21360) expresses the same nine tests as one `&&` chain in the same order, with `MIN`/`MAX_CGX_CITY` and `MIN`/`MAX_CGY_CITY` evaluating to the listing's literals.
+Production [21319-21337](../../MoM/src/Combat.c#L21319-L21337) expresses the same nine tests as one `&&` chain in the same order, with `MIN`/`MAX_CGX_CITY` and `MIN`/`MAX_CGY_CITY` evaluating to the listing's literals.
 
-The damage call takes `(spl_Fireball, battle_unit_idx, &damage_array[0], 0)` — the listing pushes `0`, the array address, the index, then `spl_Fireball`, which is that order under cdecl. `damage_array` is `word ptr -6` with `sub sp, 6`, i.e. three words, matching production's `int16_t damage_array[3]` at [21341](../../MoM/src/Combat.c#L21341).
+The damage call takes `(spl_Fireball, battle_unit_idx, &damage_array[0], 0)` — the listing pushes `0`, the array address, the index, then `spl_Fireball`, which is that order under cdecl. `damage_array` is `word ptr -6` with `sub sp, 6`, i.e. three words, matching production's `int16_t damage_array[3]` at [21318](../../MoM/src/Combat.c#L21318).
 
 Note this function tests the unit's **`target_cgx`/`target_cgy`**, not its current cell — which is why `Move_Battle_Unit` calls it after setting the step target but before committing `cgx`/`cgy`. The ordering in the caller is load-bearing.
 
@@ -231,7 +229,7 @@ Both faithful apart from D1.
 | `Origin_Draw_Y` / `Origin_Draw_X` | `src_screen_y` / `src_screen_x` | same |
 | `di` | `i` | same |
 
-Production adds `sound_seg_size` (D1) in both, and `temp_y` in Tunnel. The listing computes Tunnel's Y in registers and pushes `dx` directly (`BU_TunnelTo.asm:144-150`, `asm:211-217`) with no store to a named slot — that says nothing either way about whether the source declared a temp, so it is not recorded as a divergence.
+Production adds `temp_y` in Tunnel. The listing computes Tunnel's Y in registers and pushes `dx` directly (`BU_TunnelTo.asm:144-150`, `asm:211-217`) with no store to a named slot — that says nothing either way about whether the source declared a temp, so it is not recorded as a divergence.
 
 ## Faithful — verified, leave alone
 
@@ -254,13 +252,13 @@ Cosmetic only: [994](../../MoM/src/Spells133.c#L994) tests `sound_effects == ST_
 
 Faithful.
 
-- **Allocate before the status check.** `Allocate_Next_Block(World_Data, 124)` runs first, then `cmp [status], bus_Active` bails to `@@Done` (asm:29-43). An inactive unit still leaves an allocated block for the caller to release. Production [8097-8101](../../MoM/src/Combat.c#L8097-L8101).
-- **`Create_Picture(47, 42, …)`** (asm:45-51) — note the 47 here against the 45 used by the two FX callers. Production [8102](../../MoM/src/Combat.c#L8102).
-- **Figure counts read as bytes** with `cbw` (asm:57-67), then the Hydra collapse to a single figure (asm:81-84). Production [8104-8110](../../MoM/src/Combat.c#L8104-L8110). The comparison is `cmp ax, es:[bx+(spl_Hydra*24h)+…]` — indexed by **spell**, `spl_Hydra` = 111 ([Spellbook.h:137](../../MoM/src/Spellbook.h#L137)), not by unit type. The operand is a 16-bit read of 0x20-0x21 regardless of the `Param0` label IDA attached to the offset, and Hydra is a summoning spell, so `int16_t unit_type` is the live union arm ([MOM_DAT.h:1072](../../MoX/src/MOM_DAT.h#L1072)).
-- **State refresh in order** — outline, animation flags, invisibility effect (asm:86-94). Production [8111-8113](../../MoM/src/Combat.c#L8111-L8113).
-- **`frame_num` selection** — `Always_Animate` first, else `Moving` with `Move_Bob` choosing between the two frame counters, else literal 1 (asm:129-158). Production [8119-8137](../../MoM/src/Combat.c#L8119-L8137).
-- **The computed facing index is discarded.** The listing builds `_DI_figure_set_idx` through the full nine-way decision tree (asm:187-238) and then overwrites it with `mov _DI_figure_set_idx, 7` immediately before use (asm:267). Production's `figure_set_idx = 7;` at [8146](../../MoM/src/Combat.c#L8146) is faithful, and the tree above it is what the `FIGUREX_*` macros stand in for. **OGBUG** — the facing computation is dead in the original.
-- **Compose then stamp** — `Set_Animation_Frame`, `Draw_Picture_To_Bitmap`, banner colour, enchantment outline, figure effect (asm:268-294), then the per-figure loop calling `Battle_Unit_Figure_Position(max_figs, itr, &fig_x, &fig_y)` and `Clipped_Copy_Bitmap(fig_x, fig_y - 4, IMG_CMB_FX_Figure, GfxBuf_2400B)` (asm:295-318). Both argument orders confirmed by push order. Production [8147-8157](../../MoM/src/Combat.c#L8147-L8157).
+- **Allocate before the status check.** `Allocate_Next_Block(World_Data, 124)` runs first, then `cmp [status], bus_Active` bails to `@@Done` (asm:29-43). An inactive unit still leaves an allocated block for the caller to release. Production [8079-8083](../../MoM/src/Combat.c#L8079-L8083).
+- **`Create_Picture(47, 42, …)`** (asm:45-51) — note the 47 here against the 45 used by the two FX callers. Production [8084](../../MoM/src/Combat.c#L8084).
+- **Figure counts read as bytes** with `cbw` (asm:57-67), then the Hydra collapse to a single figure (asm:81-84). Production [8086-8092](../../MoM/src/Combat.c#L8086-L8092). The comparison is `cmp ax, es:[bx+(spl_Hydra*24h)+…]` — indexed by **spell**, `spl_Hydra` = 111 ([Spellbook.h:137](../../MoM/src/Spellbook.h#L137)), not by unit type. The operand is a 16-bit read of 0x20-0x21 regardless of the `Param0` label IDA attached to the offset, and Hydra is a summoning spell, so `int16_t unit_type` is the live union arm ([MOM_DAT.h:1063](../../MoX/src/MOM_DAT.h#L1063)).
+- **State refresh in order** — outline, animation flags, invisibility effect (asm:86-94). Production [8093-8095](../../MoM/src/Combat.c#L8093-L8095).
+- **`frame_num` selection** — `Always_Animate` first, else `Moving` with `Move_Bob` choosing between the two frame counters, else literal 1 (asm:129-158). Production [8101-8119](../../MoM/src/Combat.c#L8101-L8119).
+- **The computed facing index is discarded.** The listing builds `_DI_figure_set_idx` through the full nine-way decision tree (asm:187-238) and then overwrites it with `mov _DI_figure_set_idx, 7` immediately before use (asm:267). Production's `figure_set_idx = 7;` at [8128](../../MoM/src/Combat.c#L8128) is faithful, and the tree above it is what the `FIGUREX_*` macros stand in for. **OGBUG** — the facing computation is dead in the original.
+- **Compose then stamp** — `Set_Animation_Frame`, `Draw_Picture_To_Bitmap`, banner colour, enchantment outline, figure effect (asm:268-294), then the per-figure loop calling `Battle_Unit_Figure_Position(max_figs, itr, &fig_x, &fig_y)` and `Clipped_Copy_Bitmap(fig_x, fig_y - 4, IMG_CMB_FX_Figure, GfxBuf_2400B)` (asm:295-318). Both argument orders confirmed by push order. Production [8129-8139](../../MoM/src/Combat.c#L8129-L8139).
 
 ---
 
@@ -268,19 +266,19 @@ Faithful.
 
 Faithful apart from D2.
 
-Initialise both flags false; `Attribs_1 & USA_FLYING` sets the move flag true and calls `Battle_Unit_Is_Airborne` for the idle flag; the Great Wyrm / Fire Elemental comparison forces the idle flag true; store idle then move (asm:13-76). Production [9411-9432](../../MoM/src/Combat.c#L9411-L9432).
+Initialise both flags false; `Attribs_1 & USA_FLYING` sets the move flag true and calls `Battle_Unit_Is_Airborne` for the idle flag; the Great Wyrm / Fire Elemental comparison forces the idle flag true; store idle then move (asm:13-76). Production [9393-9414](../../MoM/src/Combat.c#L9393-L9414).
 
-Both spell comparisons read the 16-bit `unit_type` arm — `cmp ax, es:[bx+(spl_*×24h)+s_SPELL_DATA.Params0_1]` (asm:44, asm:59) — matching production's `.unit_type` at [9423](../../MoM/src/Combat.c#L9423) and [9425](../../MoM/src/Combat.c#L9425).
+Both spell comparisons read the 16-bit `unit_type` arm — `cmp ax, es:[bx+(spl_*×24h)+s_SPELL_DATA.Params0_1]` (asm:44, asm:59) — matching production's `.unit_type` at [9405](../../MoM/src/Combat.c#L9405) and [9407](../../MoM/src/Combat.c#L9407).
 
-Note the flags are gated on `USA_FLYING` in `Attribs_1`, which arrives only via the wholesale unit-type `memcpy` in `Load_Battle_Unit` ([15414](../../MoM/src/Combat.c#L15414)) and is never set afterwards. Spell-granted flight sets `Move_Flags |= MV_FLYING` instead ([15779](../../MoM/src/Combat.c#L15779), [15909](../../MoM/src/Combat.c#L15909)), so an enchanted flier keeps its walk cycle. **OGBUG** — faithful, do not fix.
+Note the flags are gated on `USA_FLYING` in `Attribs_1`, which arrives only via the wholesale unit-type `memcpy` in `Load_Battle_Unit` ([15394](../../MoM/src/Combat.c#L15394)) and is never set afterwards. Spell-granted flight sets `Move_Flags |= MV_FLYING` instead ([15759](../../MoM/src/Combat.c#L15759), [15889](../../MoM/src/Combat.c#L15889)), so an enchanted flier keeps its walk cycle. **OGBUG** — faithful, do not fix.
 
 ---
 
 # Battle_Unit_Is_Airborne
 
-Faithful. Three `test`/`jz` blocks in listing order — `Move_Flags & MV_FLYING` sets true, `Combat_Effects & bue_Web` clears it, `Combat_Effects & bue_Black_Sleep` clears it — with the result accumulated in `cx` from an initial `xor` (asm:10-38). Production [5938-5955](../../MoM/src/Combat.c#L5938-L5955).
+Faithful. Three `test`/`jz` blocks in listing order — `Move_Flags & MV_FLYING` sets true, `Combat_Effects & bue_Web` clears it, `Combat_Effects & bue_Black_Sleep` clears it — with the result accumulated in `cx` from an initial `xor` (asm:10-38). Production [5922-5939](../../MoM/src/Combat.c#L5922-L5939).
 
-Distinct from `Battle_Unit_Has_Flight` ([5974](../../MoM/src/Combat.c#L5974)), which additionally ORs in `UE_WIND_WALKING`, `UE_FLIGHT`, and the unit-type table's `MV_FLYING`. The two are not interchangeable.
+Distinct from `Battle_Unit_Has_Flight` ([5958](../../MoM/src/Combat.c#L5958)), which additionally ORs in `UE_WIND_WALKING`, `UE_FLIGHT`, and the unit-type table's `MV_FLYING`. The two are not interchangeable.
 
 ---
 
@@ -288,9 +286,9 @@ Distinct from `Battle_Unit_Has_Flight` ([5974](../../MoM/src/Combat.c#L5974)), w
 
 Faithful.
 
-- Combined enchantments `battle_units[].enchantments | _UNITS[].enchantments` (asm:29-48), then the gate: `UE_INVISIBILITY` in the low word — the listing masks the high word with `and ax, 0` — or `Abilities & UA_INVISIBILITY`; neither means an immediate `jmp @@Done` (asm:49-63). Production [9295-9303](../../MoM/src/Combat.c#L9295-L9303).
-- Three reveals, each writing `Image_Effect = 4`: defender's unit against `_attacker_sees_illusions`, attacker's unit against `_defender_sees_illusions`, then any unit owned by `_combat_human_player` (asm:64-101). Production [9307-9329](../../MoM/src/Combat.c#L9307-L9329).
-- If still hidden, `Image_Effect = 5` and the proximity scan: `status == bus_Active`, controller differs, `Range_To_Battle_Unit(battle_unit_idx, itr) < 2` (`cmp [bp+distance], 2 / jge` to skip), setting `Image_Effect = 4` (asm:103-149). Production [9331-9351](../../MoM/src/Combat.c#L9331-L9351).
+- Combined enchantments `battle_units[].enchantments | _UNITS[].enchantments` (asm:29-48), then the gate: `UE_INVISIBILITY` in the low word — the listing masks the high word with `and ax, 0` — or `Abilities & UA_INVISIBILITY`; neither means an immediate `jmp @@Done` (asm:49-63). Production [9277-9285](../../MoM/src/Combat.c#L9277-L9285).
+- Three reveals, each writing `Image_Effect = 4`: defender's unit against `_attacker_sees_illusions`, attacker's unit against `_defender_sees_illusions`, then any unit owned by `_combat_human_player` (asm:64-101). Production [9289-9311](../../MoM/src/Combat.c#L9289-L9311).
+- If still hidden, `Image_Effect = 5` and the proximity scan: `status == bus_Active`, controller differs, `Range_To_Battle_Unit(battle_unit_idx, itr) < 2` (`cmp [bp+distance], 2 / jge` to skip), setting `Image_Effect = 4` (asm:103-149). Production [9313-9333](../../MoM/src/Combat.c#L9313-L9333).
 - The loop does not break early once revealed — it runs to `_combat_total_unit_count`. Faithful; production carries a comment saying so.
 
 ---
@@ -314,7 +312,7 @@ Production anchors in this document were re-read against `Combat.c` and `Spells1
 
 `o124p07`, walked 2026-08-27, 63 asm lines. Faithful, no findings.
 
-## `Reload_Battle_Unit_Move_Sound` ([Combat.c:15794](../../MoM/src/Combat.c#L15794), asm 63)
+## `Reload_Battle_Unit_Move_Sound` ([Combat.c:15774](../../MoM/src/Combat.c#L15774), asm 63)
 
 Loads the movement sound for a unit from its unit-type `Sound` field.
 
@@ -328,6 +326,3 @@ SOUNDFX (asm:48-51). The listing cross-jumps the last two into a shared `push ax
 LBX_Reload_Next / add sp, 6` tail at `loc_A7E70`; production writes each call out in full, which is
 correct.
 
-The `*sound_seg_size = lbxload_entry_length;` on all three paths has no asm counterpart — the OG
-reads that global at the call site instead. It is a port-side out-parameter and is marked
-`/* HACK */` in the signature.

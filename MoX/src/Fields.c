@@ -125,7 +125,7 @@ dseg:8254 FF FF                                           down_y dw -1          
 dseg:8254                                                 ? END: Mouse - Initialized Data ?       ; offset added to 'down' button field text
 dseg:8256 FF FF                                           GUI_EmptyTitleHelp dw 0FFFFh            ; DATA XREF: UU_GUI_ScrollableTxtDlg+1BE^r ...
 dseg:8258 00 00                                           GUI_DialogDirections dw 0               ; DATA XREF: Interpret_Mouse_Input:loc_26BD8^r ...
-dseg:825A 02 00                                           GUI_Redraw_Timer dw 2                   ; DATA XREF: Draw_Input_Box_Popup+3D7^r ...
+dseg:825A 02 00                                           GUI_Redraw_Timer dw 2                   ; DATA XREF: Display_Input_Field+3D7^r ...
 dseg:825C                                                 ; #314 mouse_list_none_init
 dseg:825C 00 00 00 00 00 00 3F 01 C7 00 00 00             mouse_list_none_init s_MOUSE_LIST <0, 0, 0, 319, 199, 0>
 dseg:825C                                                                                         ; DATA XREF: Init_Mouse_Keyboard:loc_2D1C5^o
@@ -138,7 +138,7 @@ dseg:8272 00 00                                           _global_esc dw 0      
 dseg:8274 00 00                                           GUI_ClickActivate dw 0                  ; DATA XREF: Interpret_Mouse_Input+2FC^r ...
 dseg:8276 4E 4F 54 20 49 4E 20 55 53 45 00                aNotInUse db 'NOT IN USE',0
 dseg:8281 00                                              db    0
-dseg:8282 00 00                                           GUI_Edit_Position dw 0                  ; DATA XREF: Input_Box_Popup:loc_29A23^w ...
+dseg:8282 00 00                                           GUI_Edit_Position dw 0                  ; DATA XREF: Input_String:loc_29A23^w ...
 dseg:8284 00 00                                           GUI_EditAnimStage dw 0                  ; DATA XREF: Interpret_Mouse_Input+35A^w ...
 dseg:8286 00 00                                           GUI_EditCursorOn dw 0                   ; DATA XREF: Interpret_Mouse_Input+360^w ...
 dseg:8288 00 00                                           input_field_active dw 0                 ; DATA XREF: Interpret_Mouse_Input:loc_26941^r ...
@@ -155,12 +155,12 @@ dseg:8298                                                 ¿ END: Help - Initial
 dseg:829A                                                 ? BEGIN: Mouse Buffer ?
 dseg:829A 00 00                                           multi_hotkey_active_field dw 0                ; DATA XREF: Interpret_Keyboard_Input:loc_27F9B^r ...
 dseg:829C 72 62                                           UU_cnst_RB7 db 'rb'                     ; DATA XREF: UU_GUI_LoadClickFile+E^o
-dseg:829E 00                                              str_empty_string__seg036 db 0                 ; DATA XREF: Setup_Input_Box_Popup+3B^o ...
+dseg:829E 00                                              str_empty_string__seg036 db 0                 ; DATA XREF: Get_Input_String+3B^o ...
 dseg:829F 77 62 00                                        UU_cnst_WB8 db 'wb',0                   ; DATA XREF: UU_GUI_SaveClickFile+B^o
 dseg:829F                                                 ? END: Mouse Buffer ?
 dseg:82A2 05 00                                           UU_GUI_Up_Hotkey db 5, 0                ; DATA XREF: UU_GUI_ScrollableTxtDlg+21D^o ...
 dseg:82A4 06 00                                           UU_GUI_Down_Hotkey db 6, 0              ; DATA XREF: UU_GUI_ScrollableTxtDlg+240^o ...
-dseg:82A6 5F 00                                           GUI_EditCursor db '_',0                 ; DATA XREF: Draw_Fields+117D^o
+dseg:82A6 5F 00                                           GUI_EditCursor db '_',0                 ; DATA XREF: Draw_Visible_Fields+117D^o
 dseg:82A6
 dseg:82A6                                                 END: seg036 - Uninitialized Data (Fields, Input, Mouse, Keyboard)
 */
@@ -204,20 +204,22 @@ char str_empty_string__seg036[] = "";
 // WZD dseg:78DE current_mouse_list_0 dw 0               
 // WZD dseg:78E0 mouse_background_buffer dw 600 dup(0)
 // WZD dseg:7D90 mouse_off_page_buffer dw 600 dup(0) 
-// WZD dseg:8240 UU_GUI_ClickBufferX dw 0                
-// WZD dseg:8242 UU_GUI_ClickBuffNext dw 0               
-// WZD dseg:8244 UU_GUI_ClickBuffVar1 dw 0               
-// WZD dseg:8246 UU_GUI_ClickBuffer@ dw 0                
-// WZD dseg:8248 UU_GUI_ClickBufCount dw 0               
-
+// WZD dseg:8240
+/* byte offset of the next x to record (s35p45, s35p47) */
+int16_t click_record_offset = 0;
+// WZD dseg:8242
+/* byte offset of the next x to play back (s35p48) */
+int16_t click_playback_offset = 0;
+// WZD dseg:8244
+int16_t click_buffer_active = ST_FALSE;
+// WZD dseg:8246
+SAMB_ptr click_buffer_seg = 0;
+// WZD dseg:8248
+/* how many clicks the buffer holds */
+int16_t click_buffer_count = 0;
 
 // WZD dseg:824A
-// drake178: GUI_RedrawFn_Present
-// AKA g_SCRN_RedrawFn_Present
-// AKA redraw_function_flag
-// MoO2  Module: fields  auto_active_flag
 uint16_t auto_active_flag = ST_FALSE;
-
 
 // WZD dseg:824C KD_prev_field_idx dw 0                  
 
@@ -234,43 +236,31 @@ int16_t down_x = 1;
 int16_t down_y = -1;
 
 // WZD dseg:8256
-// drake178: GUI_EmptyTitleHelp
-// MoO2  Module: fields  default_help_entry
 int16_t default_help_entry = ST_UNDEFINED;
 
 
 // WZD dseg:8258
-// drake178; GUI_DialogDirections
-// MoO2  Module: fields  list_field_on
 /*
 
 */
 int16_t list_field_on = 0;
 
 // WZD dseg:825A
-// MoO2  Module: fields  auto_function_delay
 uint16_t auto_function_delay = 2;
 
 
 // WZD dseg:825C
-// AKA mouse_list_none_init s_MOUSE_LIST <0, 0, 0, 319, 199, 0>
 // ¿ int16_t mouse_list_init_count = 1; ?
 // WZD dseg:825C
 // DEDUCE: only XREF in Init_Mouse_Keyboard() ?
-// MoO2  default_mouse
 struct s_mouse_list mouse_list_init[1] = {
     {0, 0, 0, 0, 319, 199}
 };
 
 // WZD dseg:8268
-// drake178: GUI_MouseFocusCtrl
-// AKA mouse_field
-// MoO2  Module: fields  auto_input_variable
 int16_t auto_input_variable = 0;
 
 // WZD dseg:826A
-// drake178: GUI_MouseHighlight
-// MoO2  Module: fields  list_field_scan_flag
 int16_t list_field_scan_flag = ST_TRUE;
 
 // WZD dseg:826C GUI_NoDialogWrap dw 0                   
@@ -299,14 +289,6 @@ int16_t mouse_cancel_disabled = ST_FALSE;
 int16_t mouse_auto_exit = ST_FALSE;
 
 // WZD dseg:8276
-// drake178: aNotInUse
-/*
-    MoO2
-    Module: fields
-    array (12 bytes) default_string
-    Address: 02:0017C4B8
-    Num elements:   12, Type:        unsigned integer (4 bytes) 
-*/
 /*
     NIU in MGC, WZD, and MoO2
 */
@@ -326,11 +308,9 @@ int16_t input_field_active = ST_FALSE;
 
 // WZD dseg:828A
 // DBG_ControlHighlight
-// MoO2  Module: fields  field_box_mode
 int16_t field_box_mode = ST_FALSE;
 // WZD dseg:828C
 // DBG_HelpHighlight
-// MoO2  Module: fields  help_box_mode
 int16_t help_box_mode = ST_FALSE;
 
 // WZD dseg:828E
@@ -340,8 +320,14 @@ int16_t help_box_mode = ST_FALSE;
 int16_t active_input_field_number = ST_UNDEFINED;
 
 // WZD dseg:8290 GUI_EditTimeOutType dw 0                
-// WZD dseg:8292 UU_GUI_UUClickBufVar dw 0               
-// WZD dseg:8294 UU_GUI_ClickBuffer dw 0                 
+
+// WZD dseg:8292
+/* OGBUG: dead store -- Allocate_Click_Buffer() writes its second argument here; nothing reads it */
+int16_t click_buffer_setting = 0;
+
+// WZD dseg:8294
+/* set once Allocate_Click_Buffer() has run; the record / play / file functions do nothing until then */
+int16_t click_buffer_allocated = ST_FALSE;
 
 // WZD dseg:8296
 // HELP  int16_t help_list_active = ST_FALSE;
@@ -369,34 +355,24 @@ char GUI_EditCursor[] = "_";
 */
 
 // WZD dseg:E872
-// AKA _help_list
 // HELP  help_struct_pointer
 
 // WZD dseg:E874
-// drake178: GUI_Processed_Btns
-// MoO2  Module: fields  last_button_number
 int16_t last_button_number;
 // WZD dseg:E876
-// drake178: GUI_Processed_LastY
-// MoO2  Module: fields  last_button_y
 int16_t last_button_y;
 // WZD dseg:E878
-// drake178: GUI_Processed_LastX
-// MoO2  Module: fields  last_button_x
 int16_t last_button_x;
 
 // WZD dseg:E87A
-// drake178: GUI_EditString
 char continuous_string[30];
 
 // WZD dseg:E898
 int16_t input_delay;
 
 // WZD dseg:E89A
-// drake178: emulated_pointer_Y
 int16_t emulated_pointer_y;
 // WZD dseg:E89C
-// drake178: emulated_pointer_X
 int16_t emulated_pointer_x;
 
 // WZD dseg:E89E
@@ -409,20 +385,9 @@ int16_t temp_field_count;
 int16_t fields_count;
 
 // WZD dseg:E8A4 
-// drake178: GUI_Prev_Redraw_Fn
-// AKA gfp_GUI_Prev_Redraw_Fn
-// AKA gfp_CTRL_Prev_Redraw_Fn
-// MoO2  Module: fields  function2
 void (*function2)(void);
 
 // WZD dseg:E8A8
-// drake178: GUI_Redraw_Fn
-// AKA GUI_Redraw_Function
-// AKA gfp_GUI_Redraw_Function
-// AKA gfp_SCRN_Redraw_Function
-// AKA Redraw_Function
-// 1oom  void (*uiobj_callback)(void *) = NULL;
-// MoO2  Module: fields  function
 void (*function)(void);
 
 // WZD dseg:E8AC
@@ -445,152 +410,148 @@ struct s_Field * p_fields;  // "p_fields dd 0" ? Far Pointer?
 /*
     WIZARDS.EXE  seg036
 */
-// WZD s36p01
+// WZD s036p01
 // INPUT  int16_t Interpret_Mouse_Input(void);
-// WZD s36p08
+// WZD s036p08
 void Enable_Cancel(void);
-// WZD s36p09
+// WZD s036p09
 void Disable_Cancel(void);
-// WZD s36p10
+// WZD s036p10
 // Disable_Mouse_Wait()
-// WZD s36p11
+// WZD s036p11
 // Enable_Mouse_Wait()
-// WZD s36p12
+// WZD s036p12
 // HELP  void Set_Help_List(struct s_Help_Entry * help_pointer, int16_t count);
-// WZD s36p13
+// WZD s036p13
 // HELP  void Deactivate_Help_List(void);
-// WZD s36p14
+// WZD s036p14
 // HELP  void Check_Help_List(void);
 // WZD o159p01
 // HELP Draw_Help_Entry_()
-// WZD s36p20
+// WZD s036p20
 int16_t Auto_Input(void);
-// WZD s36p22
+// WZD s036p22
 // KD int16_t Interpret_Keyboard_Input(char  * character);
-// WZD s36p25
+// WZD s036p25
 // INPUT  int16_t Scan_Input(void);
-// WZD s36p26
+// WZD s036p26
 // INPUT  int16_t Scan_Field(void);
-// WZD s36p27
+// WZD s036p27
 // INPUT  UU_GUI_KeyWaitLoop()
-// WZD s36p28
+// WZD s036p28
 // INPUT  G_GUI_ClearInput()
-// WZD s36p29
+// WZD s036p29
 // INPUT  G_GUI_PressAnyKey()
-// WZD s36p30
-// WZD s36p31
-// WZD s36p32
-// WZD s36p33
-// WZD s36p34
+// WZD s036p30
+// WZD s036p31
+// WZD s036p32
+// WZD s036p33
+// WZD s036p34
 int16_t Add_Input_Field(int16_t xmin, int16_t ymin, int16_t width, char * string, int16_t max_characters, int16_t fill_color, int16_t justification, int16_t cursor_type, uint8_t color_array[], char * select_char, int16_t help);
 #if STU_CLOG
 static void Clog_Field_Added(int16_t idx, const char * origin);
 #endif
-// WZD s36p35
+// WZD s036p35
 int16_t Add_Continuous_String_Input_Field(int16_t xmin, int16_t ymin, int16_t width, char * string, int16_t max_characters, int16_t fill_color, SAMB_ptr marker_picture, int16_t help, int16_t shadow);
-// WZD s36p36
-void Decrement_Field_Height__NIU(int16_t field_idx);
-// WZD s36p37
+// WZD s036p36
+void Shrink_Field_Bottom(int16_t field_idx);
+// WZD s036p37
 static int16_t Add_String_List_Field(int16_t x1, int16_t y1, int16_t width, char * string, int16_t active_flag, int16_t * variable, int16_t set_value, int16_t fill_type, int16_t fill_param1, int16_t fill_param2, int16_t fill_param3, int16_t fill_param4, char * hotkey, int16_t help_entry);
-// WZD s36p38
+// WZD s036p38
 int16_t Add_Multi_Hot_Key_Field(char * string);
-// WZD s36p39
+// WZD s036p39
 int16_t Add_Picture_Field(int16_t xmin, int16_t ymin, SAMB_ptr pict_seg, char * hotkey, int16_t help);
-// WZD s36p40
-int16_t Add_Clipped_Picture_Field__NIU(int16_t xmin, int16_t ymin, SAMB_ptr pict_seg, char * hotkey, int16_t help);
-// WZD s36p41
+// WZD s036p40
+int16_t Add_Clipped_Picture_Field(int16_t xmin, int16_t ymin, SAMB_ptr pict_seg, char * hotkey, int16_t help);
+// WZD s036p41
 void Set_Button_Down_Offsets(int16_t x_offset, int16_t y_offset);
-// WZD s36p42
+// WZD s036p42
 void Add_Button_Info(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, char * hotkey, int16_t help);
-// WZD s36p43
+// WZD s036p43
 int16_t Add_Button_Field(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, char * hotkey, int16_t help);
-// WZD s36p44
-int16_t Add_Toggle_Button_Field__NIU(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, int16_t * state, char * hotkey, int16_t help);
-// WZD s36p45
-int16_t Add_Locked_Button_Field__NIU(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, int16_t * state, char * hotkey, int16_t help);
-// WZD s36p46
-int16_t Add_Multi_Button_Field__NIU(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, int16_t * state, int16_t state_count, char * hotkey, int16_t help);
-// WZD s36p47
+// WZD s036p44
+int16_t Add_Radio_Button_Field(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, int16_t * state, char * hotkey, int16_t help);
+// WZD s036p45
+int16_t Add_Locked_Button_Field(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, int16_t * state, char * hotkey, int16_t help);
+// WZD s036p46
+int16_t Add_Multi_Button_Field(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, int16_t * state, int16_t state_count, char * hotkey, int16_t help);
+// WZD s036p47
 int16_t Add_Hidden_Field(int16_t xmin, int16_t ymin, int16_t xmax, int16_t ymax, char * hotkey, int16_t help);
-// WZD s36p48
-int16_t Add_Clipped_Hidden_Field__NIU(int16_t xmin, int16_t ymin, int16_t xmax, int16_t ymax, char * hotkey, int16_t help);
-// WZD s36p49
+// WZD s036p48
+int16_t Add_Clipped_Hidden_Field(int16_t xmin, int16_t ymin, int16_t xmax, int16_t ymax, char * hotkey, int16_t help);
+// WZD s036p49
 int16_t Add_Hot_Key(char * select_char);
-// WZD s36p50
-int16_t Add_Click_Link_Field__NIU(int16_t parent_field_idx, int16_t * variable, int16_t link_number, int16_t x1, int16_t y1, int16_t x2, int16_t y2, char * hotkey, int16_t help);
-// WZD s36p51
+// WZD s036p50
+int16_t Add_Hidden_Value_Field(int16_t parent_field_idx, int16_t * variable, int16_t link_number, int16_t x1, int16_t y1, int16_t x2, int16_t y2, char * hotkey, int16_t help);
+// WZD s036p51
 int16_t Add_Grid_Field(int16_t xmin, int16_t ymin, int16_t box_width, int16_t box_height, int16_t horizontal_count, int16_t vertical_count, int64_t *xpos, int64_t *ypos, int16_t help);
-// WZD s36p52
+// WZD s036p52
 int16_t Add_Scroll_Field(int16_t xmin, int16_t ymin, int16_t min_value, int16_t max_value, int16_t min_valid, int16_t max_valid, int16_t width, int16_t height, int16_t * variable, char * hotkey, int16_t help);
-// WZD s36p53
-int16_t Add_Scroll_Field_Far(int16_t xmin, int16_t ymin, int16_t min_value, int16_t max_value, int16_t min_valid, int16_t max_valid, int16_t width, int16_t height, int16_t * variable, char * hotkey, int16_t help);
-// WZD s36p54
+// WZD s036p53
+int16_t Add_Far_Scroll_Field(int16_t xmin, int16_t ymin, int16_t min_value, int16_t max_value, int16_t min_valid, int16_t max_valid, int16_t width, int16_t height, int16_t * variable, char * hotkey, int16_t help);
+// WZD s036p54
 int16_t Find_Bar_Position(int16_t field_num);
-// WZD s36p55
+// WZD s036p55
 void Increment_Scroll_Bar(int16_t field_num);
-// WZD s36p56
+// WZD s036p56
 void Decrement_Scroll_Bar(int16_t field_num);
-// WZD s36p57
+// WZD s036p57
 void Clear_Fields(void);
-// WZD s36p58
-void Set_Unselectable_Text_Color__NIU(int16_t color_set);
-// WZD s36p59
-int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, char * title_string, char * list_strings, int16_t string_size, int16_t * variable, int16_t * selectable, int16_t page_lines, int16_t up_x, int16_t up_y, SAMB_ptr up_pict, int16_t down_x, int16_t down_y, SAMB_ptr down_pict, int16_t select_fill_type, int16_t sfill1, int16_t sfill2, int16_t sfill3, int16_t sfill4, int16_t help);
-// WZD s36p60
+// WZD s036p58
+void Set_List_Highlight_Color(int16_t color_set);
+// WZD s036p59
+int16_t Get_Scrolling_List_Field(int16_t x1, int16_t y1, int16_t width, char * title_string, char * list_strings, int16_t string_size, int16_t * variable, int16_t * selectable, int16_t page_lines, int16_t up_x, int16_t up_y, SAMB_ptr up_pict, int16_t down_x, int16_t down_y, SAMB_ptr down_pict, int16_t select_fill_type, int16_t sfill1, int16_t sfill2, int16_t sfill3, int16_t sfill4, int16_t help);
+// WZD s036p60
 int16_t Get_List_Field(int16_t title_x1, int16_t title_y1, int16_t fill_width, char * title_string, char * text_string[], int16_t string_width, int16_t * variable, int16_t * active_flag, int16_t select_fill_type, int16_t sfill1, int16_t sfill2, int16_t sfill3, int16_t sfill4, int16_t help_entry);
-// WZD s36p61
-// drake178: UU_GUI_NoMouseHighlight()
-void Disable_List_Field_Mouse_Scan(void);
-// WZD s36p62
-// drake178: GUI_MoveDlgHighlight()
-int16_t Move_Dialog_Highlight(int16_t y_direction);
-// WZD s36p63
+// WZD s036p61
+void Disable_List_Field_Scan(void);
+// WZD s036p62
+int16_t Move_List_Field_Selection(int16_t y_direction);
+// WZD s036p63
 void Clear_Fields_Above(int16_t field_num);
-// WZD s36p64
+// WZD s036p64
 // GUI_GetControlCount();
-// WZD s36p65  AKA GUI_Init()  AKA IN_Init()
+// WZD s036p65
 // INPUT  void Init_Mouse_Keyboard(int16_t input_type);
-// WZD s36p66
+// WZD s036p66
 // INPUT  int16_t Get_Input(void);
-// WZD s36p67
+// WZD s036p67
 // INPUT  void Set_Input_Delay(int16_t input_delay);
-// WZD s36p68
+// WZD s036p68
 // UU_Get_Input_Delay();
-// WZD s36p69
-// drake178: UU_GUI_ClearSelectable()
+// WZD s036p69
 // INPUT  void Disable_String_List_Field(int16_t field_num);
-// WZD s36p70
-// drake178: UU_GUI_SetSelectable()
+// WZD s036p70
 // INPUT  void Enable_String_List_Field(int16_t field_num);
-// WZD s36p71
-void Draw_Fields(void);
-// WZD s36p72
+// WZD s036p71
+void Draw_Visible_Fields(void);
+// WZD s036p72
 void Draw_Field(int16_t field_num, int16_t up_down_flag);
-// WZD s36p73
+// WZD s036p73
 void Push_Field_Down(int16_t field_num, int16_t mouse_x, int16_t mouse_y);
-// WZD s36p74
-// UU_GUI_SetDlgTitleHelp()
-// WZD s36p75
-// UU_GUI_ClearTitleHelp()
-// WZD s36p76
+// WZD s036p74
+// Set_Default_Help_Entry()
+// WZD s036p75
+// Clear_Default_Help_Entry()
+// WZD s036p76
 void Assign_Auto_Function(void (*auto_function)(void), uint16_t delay);
-// WZD s36p77
+// WZD s036p77
 void Save_Auto_Function(void);
-// WZD s36p78
+// WZD s036p78
 void Restore_Auto_Function(void);
-// WZD s36p79
+// WZD s036p79
 void Deactivate_Auto_Function(void);
-// WZD s36p80
+// WZD s036p80
 void Activate_Auto_Function(void);
-// WZD s36p81
+// WZD s036p81
 void Invoke_Auto_Function(void);
-// WZD s36p82
+// WZD s036p82
 void Quick_Call_Auto_Function(void);
-// WZD s36p83
+// WZD s036p83
 void Call_Auto_Function(void);
-// WZD s36p84
-void UU_GUI_ExtClear(void);
-// WZD s36p85
+// WZD s036p84
+void Reset_Fields(void);
+// WZD s036p85
 // INPUT  void Toggle_Pages(void);
 /*
     END:  Forward Declarations
@@ -603,8 +564,7 @@ void UU_GUI_ExtClear(void);
     WIZARDS.EXE     seg036
 */
 
-// WZD s36p08
-// AKA Set_Global_Esc()
+// WZD s036p08
 void Enable_Cancel(void)
 {
     TRACE_ENTER();
@@ -613,31 +573,28 @@ void Enable_Cancel(void)
 }
 
 
-// WZD s36p09
-// drake178: UU_GUI_ClearEscOverride()
+// WZD s036p09
 void Disable_Cancel(void)
 {
     mouse_cancel_disabled = ST_FALSE;
 }
 
 
-// WZD s36p10
+// WZD s036p10
 void Disable_Mouse_Wait(void)
 {
     mouse_auto_exit = ST_TRUE;
 }
 
 
-// WZD s36p11
+// WZD s036p11
 void Enable_Mouse_Wait(void)
 {
     mouse_auto_exit = ST_FALSE;
 }
 
 
-// WZD s36p20
-// drake178: GUI_GetMouseFocus()
-// AKA Get_Mouse_Field()
+// WZD s036p20
 /*
 
 What does this do on New Game Screen 1?
@@ -650,12 +607,12 @@ int16_t Auto_Input(void)
 
 
 
-// WZD s36p30
-// WZD s36p31
-// WZD s36p32
-// WZD s36p33
+// WZD s036p30
+// WZD s036p31
+// WZD s036p32
+// WZD s036p33
 
-// WZD s36p34
+// WZD s036p34
 /*
     function (0 bytes) Add_Input_Field
     Address: 01:00115E3B
@@ -693,7 +650,7 @@ int16_t Add_Input_Field(int16_t xmin, int16_t ymin, int16_t width, char * string
     p_fields[fields_count].x1 = xmin;
     p_fields[fields_count].y1 = ymin;
     p_fields[fields_count].font_style_num = Get_Current_Font_Style();
-    p_fields[fields_count].font_normal_color = Get_Current_Normal_Color();
+    p_fields[fields_count].font_normal_color = Get_Current_Font_Color();
     p_fields[fields_count].font_highlight_color = Get_Current_Highlight_Color();
     p_fields[fields_count].x2 = (xmin + width);
     p_fields[fields_count].y2 = (ymin + Get_Font_Height());
@@ -715,9 +672,8 @@ int16_t Add_Input_Field(int16_t xmin, int16_t ymin, int16_t width, char * string
 }
 
 
-// WZD s36p35
+// WZD s036p35
 /*
-; drake178: GUI_CreateEditSelect()
 ; creates a custom edit box with the passed attributes,
 ; returns the index of the created control:
 ;   Text@  - pointer to the edit string
@@ -740,7 +696,7 @@ int16_t Add_Continuous_String_Input_Field(int16_t xmin, int16_t ymin, int16_t wi
     p_fields[fields_count].x1 = xmin;
     p_fields[fields_count].y1 = ymin;
     p_fields[fields_count].font_style_num = Get_Current_Font_Style();
-    p_fields[fields_count].font_normal_color = Get_Current_Normal_Color();
+    p_fields[fields_count].font_normal_color = Get_Current_Font_Color();
     p_fields[fields_count].font_highlight_color = Get_Current_Highlight_Color();
     p_fields[fields_count].x2 = (xmin + width);
     p_fields[fields_count].y2 = (ymin + Get_Font_Height());
@@ -759,13 +715,12 @@ int16_t Add_Continuous_String_Input_Field(int16_t xmin, int16_t ymin, int16_t wi
     return (fields_count - 1);
 }
 
-// WZD s36p36
-// drake178: UU_GUI_Ctrl_DecHeight()
+// WZD s036p36
 /*
-NIU  nothing in WIZARDS.EXE calls it
+OGBUG: dead code -- no caller
 moves the bottom edge of field field_idx up one pixel
 */
-void Decrement_Field_Height__NIU(int16_t field_idx)
+void Shrink_Field_Bottom(int16_t field_idx)
 {
 
     p_fields[field_idx].y2 = (p_fields[field_idx].y2 - 1);
@@ -773,8 +728,7 @@ void Decrement_Field_Height__NIU(int16_t field_idx)
 }
 
 
-// WZD s36p37
-// drake178: GUI_CreateDialogLine();
+// WZD s036p37
 /*
 ; creates a dialog line with the passed attributes,
 ; returns the index of the created control:
@@ -798,7 +752,7 @@ static int16_t Add_String_List_Field(int16_t x1, int16_t y1, int16_t width, char
 
     p_fields[fields_count].font_style_num = Get_Current_Font_Style();
 
-    p_fields[fields_count].font_normal_color = Get_Current_Normal_Color();
+    p_fields[fields_count].font_normal_color = Get_Current_Font_Color();
 
     p_fields[fields_count].font_highlight_color = Get_Current_Highlight_Color();
 
@@ -841,7 +795,7 @@ static int16_t Add_String_List_Field(int16_t x1, int16_t y1, int16_t width, char
 
 }
 
-// WZD s36p38
+// WZD s036p38
 int16_t Add_Multi_Hot_Key_Field(char * string)
 {
     char hotkey_string[LEN_STRING];
@@ -857,7 +811,7 @@ int16_t Add_Multi_Hot_Key_Field(char * string)
     p_fields[fields_count].string = string;
     p_fields[fields_count].string_pos = 0;
     p_fields[fields_count].string_len = itr_string_length;
-    p_fields[fields_count].hotkey = hotkey_string[0];  // TODO(JimBalcomb,20230612): fix hotkey - ? need char * ?
+    p_fields[fields_count].hotkey = hotkey_string[0];
     UPPERCASE(p_fields[fields_count].hotkey);
     fields_count += 1;
 #if STU_CLOG
@@ -867,13 +821,13 @@ int16_t Add_Multi_Hot_Key_Field(char * string)
 }
 
 
-// WZD s36p39
+// WZD s036p39
 int16_t Add_Picture_Field(int16_t xmin, int16_t ymin, SAMB_ptr pict_seg, char * hotkey, int16_t help)
 {
     p_fields[fields_count].x1 = xmin;
     p_fields[fields_count].y1 = ymin;
-    p_fields[fields_count].x2 = p_fields[fields_count].x1 + FLIC_Get_Width(pict_seg);
-    p_fields[fields_count].y2 = p_fields[fields_count].y1 + FLIC_Get_Height(pict_seg);
+    p_fields[fields_count].x2 = p_fields[fields_count].x1 + Get_Picture_Width(pict_seg);
+    p_fields[fields_count].y2 = p_fields[fields_count].y1 + Get_Picture_Height(pict_seg);
     p_fields[fields_count].help = help;
     p_fields[fields_count].pict_seg = pict_seg;
     p_fields[fields_count].type = ft_Picture;
@@ -887,37 +841,28 @@ int16_t Add_Picture_Field(int16_t xmin, int16_t ymin, SAMB_ptr pict_seg, char * 
 }
 
 
-// WZD s36p40
-// drake178: UU_GUI_CreateWndImgLbl()
+// WZD s036p40
 /*
-NIU  nothing in WIZARDS.EXE calls it
+OGBUG: dead code -- no caller
 Add_Picture_Field() clipped to the current window: -10000 if the picture is entirely outside it
 */
-int16_t Add_Clipped_Picture_Field__NIU(int16_t xmin, int16_t ymin, SAMB_ptr pict_seg, char * hotkey, int16_t help)
+int16_t Add_Clipped_Picture_Field(int16_t xmin, int16_t ymin, SAMB_ptr pict_seg, char * hotkey, int16_t help)
 {
     int16_t ymax = 0;
     int16_t xmax = 0;
 
-    xmax = (xmin + FLIC_Get_Width(pict_seg));
+    xmax = (xmin + Get_Picture_Width(pict_seg));
 
-    ymax = (ymin + FLIC_Get_Height(pict_seg));
+    ymax = (ymin + Get_Picture_Height(pict_seg));
 
-    if(
-        (xmax < screen_window_x1)
-        ||
-        (xmin > screen_window_x2)
-    )
+    if((xmax < screen_window_x1) || (xmin > screen_window_x2))
     {
 
         return -10000;
 
     }
 
-    if(
-        (ymax < screen_window_y1)
-        ||
-        (ymin > screen_window_y2)
-    )
+    if((ymax < screen_window_y1) || (ymin > screen_window_y2))
     {
 
         return -10000;
@@ -960,7 +905,7 @@ int16_t Add_Clipped_Picture_Field__NIU(int16_t xmin, int16_t ymin, SAMB_ptr pict
 }
 
 
-// WZD s36p41
+// WZD s036p41
 void Set_Button_Down_Offsets(int16_t x, int16_t y)
 {
     down_x = x;
@@ -1003,28 +948,25 @@ void Dump_Fields_CSV(const char * screen_tag)
 */
 
 
-// WZD s36p42
+// WZD s036p42
 void Add_Button_Info(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, char * hotkey, int16_t help)
 {
     p_fields[fields_count].x1 = xmin;
     p_fields[fields_count].y1 = ymin;
     p_fields[fields_count].string = string;
-    p_fields[fields_count].x2 = p_fields[fields_count].x1 + FLIC_Get_Width(pict_seg) - 1;
-    p_fields[fields_count].y2 = p_fields[fields_count].y1 + FLIC_Get_Height(pict_seg) - 1;
+    p_fields[fields_count].x2 = p_fields[fields_count].x1 + Get_Picture_Width(pict_seg) - 1;
+    p_fields[fields_count].y2 = p_fields[fields_count].y1 + Get_Picture_Height(pict_seg) - 1;
     p_fields[fields_count].font_style_num = Get_Current_Font_Style();
-    p_fields[fields_count].font_normal_color = Get_Current_Normal_Color();
+    p_fields[fields_count].font_normal_color = Get_Current_Font_Color();
     p_fields[fields_count].help = help;
     p_fields[fields_count].pict_seg = pict_seg;
     p_fields[fields_count].Param3 = Get_Full_Store_Flag(pict_seg);
     p_fields[fields_count].hotkey = hotkey[0];
-    if((p_fields[fields_count].hotkey > 96) && (p_fields[fields_count].hotkey < 123) )
-    {
-        p_fields[fields_count].hotkey -= 32;
-    }
+    if((p_fields[fields_count].hotkey > 96) && (p_fields[fields_count].hotkey < 123) ) { p_fields[fields_count].hotkey -= 32; }
 }
 
 
-// WZD s36p43
+// WZD s036p43
 int16_t Add_Button_Field(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, char * hotkey, int16_t help)
 {
     Add_Button_Info(xmin, ymin, string, pict_seg, hotkey, help);
@@ -1036,13 +978,12 @@ int16_t Add_Button_Field(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pic
     return (fields_count - 1);
 }
 
-// WZD s36p44
-// drake178: UU_GUI_CreateToggleBtn
+// WZD s036p44
 /*
-NIU  nothing in WIZARDS.EXE calls it
+OGBUG: dead code -- no caller
 a button field (Add_Button_Info()) that toggles *state on each click
 */
-int16_t Add_Toggle_Button_Field__NIU(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, int16_t * state, char * hotkey, int16_t help)
+int16_t Add_Radio_Button_Field(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, int16_t * state, char * hotkey, int16_t help)
 {
 
     Add_Button_Info(xmin, ymin, string, pict_seg, hotkey, help);
@@ -1058,13 +999,12 @@ int16_t Add_Toggle_Button_Field__NIU(int16_t xmin, int16_t ymin, char * string, 
 }
 
 
-// WZD s36p45
-// drake178: UU_GUI_CreateLockblBtn
+// WZD s036p45
 /*
-NIU  only Get_Scrolling_List_Field__NIU() calls it, and nothing calls that
+OGBUG: dead code -- only Get_Scrolling_List_Field() calls it, and nothing calls that
 a button field (Add_Button_Info()) that sets *state to 1 on a click and then stays locked
 */
-int16_t Add_Locked_Button_Field__NIU(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, int16_t * state, char * hotkey, int16_t help)
+int16_t Add_Locked_Button_Field(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, int16_t * state, char * hotkey, int16_t help)
 {
 
     Add_Button_Info(xmin, ymin, string, pict_seg, hotkey, help);
@@ -1080,13 +1020,12 @@ int16_t Add_Locked_Button_Field__NIU(int16_t xmin, int16_t ymin, char * string, 
 }
 
 
-// WZD s36p46
-// drake178: UU_GUI_CreateMStateBtn
+// WZD s036p46
 /*
-NIU  nothing in WIZARDS.EXE calls it
+OGBUG: dead code -- no caller
 a button field (Add_Button_Info()) with state_count states, *state the current one
 */
-int16_t Add_Multi_Button_Field__NIU(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, int16_t * state, int16_t state_count, char * hotkey, int16_t help)
+int16_t Add_Multi_Button_Field(int16_t xmin, int16_t ymin, char * string, SAMB_ptr pict_seg, int16_t * state, int16_t state_count, char * hotkey, int16_t help)
 {
 
     Add_Button_Info(xmin, ymin, string, pict_seg, hotkey, help);
@@ -1104,7 +1043,7 @@ int16_t Add_Multi_Button_Field__NIU(int16_t xmin, int16_t ymin, char * string, S
 }
 
 
-// WZD s36p47
+// WZD s036p47
 int16_t Add_Hidden_Field(int16_t xmin, int16_t ymin, int16_t xmax, int16_t ymax, char * hotkey, int16_t help)
 {
     p_fields[fields_count].x1 = xmin;
@@ -1123,31 +1062,22 @@ int16_t Add_Hidden_Field(int16_t xmin, int16_t ymin, int16_t xmax, int16_t ymax,
 }
 
 
-// WZD s36p48
-// drake178: UU_GUI_CreateWndLabel
+// WZD s036p48
 /*
-NIU  nothing in WIZARDS.EXE calls it
+OGBUG: dead code -- no caller
 Add_Hidden_Field() clipped to the current window: -10000 if the rectangle is entirely outside it
 */
-int16_t Add_Clipped_Hidden_Field__NIU(int16_t xmin, int16_t ymin, int16_t xmax, int16_t ymax, char * hotkey, int16_t help)
+int16_t Add_Clipped_Hidden_Field(int16_t xmin, int16_t ymin, int16_t xmax, int16_t ymax, char * hotkey, int16_t help)
 {
 
-    if(
-        (xmax < screen_window_x1)
-        ||
-        (xmin > screen_window_x2)
-    )
+    if((xmax < screen_window_x1) || (xmin > screen_window_x2))
     {
 
         return -10000;
 
     }
 
-    if(
-        (ymax < screen_window_y1)
-        ||
-        (ymin > screen_window_y2)
-    )
+    if((ymax < screen_window_y1) || (ymin > screen_window_y2))
     {
 
         return -10000;
@@ -1199,7 +1129,7 @@ int16_t Add_Clipped_Hidden_Field__NIU(int16_t xmin, int16_t ymin, int16_t xmax, 
 }
 
 
-// WZD s36p49
+// WZD s036p49
 int16_t Add_Hot_Key(char * select_char)
 {
     p_fields[fields_count].x1 = OFF_SCREEN;
@@ -1218,15 +1148,14 @@ int16_t Add_Hot_Key(char * select_char)
 }
 
 
-// WZD s36p50
-// drake178: UU_GUI_CreateHelpLink
+// WZD s036p50
 /*
-NIU  only Add_Paragraph_Link_Fields__NIU() calls it, and nothing calls that
+OGBUG: dead code -- only Add_Paragraph_Fields() calls it, and nothing calls that
 adds an ft_ClickLink field over (x1, y1, x2, y2): link link_number of the paragraph whose fields start at parent_field_idx; clicking it is meant to set *variable to link_number
     the field handlers for ft_ClickLink are not reconstructed (// DONT in Interpret_Mouse_Input())
 returns the new field's index
 */
-int16_t Add_Click_Link_Field__NIU(int16_t parent_field_idx, int16_t * variable, int16_t link_number, int16_t x1, int16_t y1, int16_t x2, int16_t y2, char * hotkey, int16_t help)
+int16_t Add_Hidden_Value_Field(int16_t parent_field_idx, int16_t * variable, int16_t link_number, int16_t x1, int16_t y1, int16_t x2, int16_t y2, char * hotkey, int16_t help)
 {
 
     p_fields[fields_count].x1 = x1;
@@ -1258,7 +1187,7 @@ int16_t Add_Click_Link_Field__NIU(int16_t parent_field_idx, int16_t * variable, 
 }
 
 
-// WZD s36p51
+// WZD s036p51
 // DEDUCE: What happens with the xpos,ypos here? How does it get used? How does that work?
 // int16_t Add_Grid_Field(int16_t xmin, int16_t ymin, int16_t box_width, int16_t box_height, int16_t horizontal_count, int16_t vertical_count, int16_t *xpos, int16_t *ypos, int16_t help)
 int16_t Add_Grid_Field(int16_t xmin, int16_t ymin, int16_t box_width, int16_t box_height, int16_t horizontal_count, int16_t vertical_count, int64_t *xpos, int64_t *ypos, int16_t help)
@@ -1288,16 +1217,14 @@ int16_t Add_Grid_Field(int16_t xmin, int16_t ymin, int16_t box_width, int16_t bo
 }
 
 
-// WZD s36p52
+// WZD s036p52
 int16_t Add_Scroll_Field(int16_t xmin, int16_t ymin, int16_t min_value, int16_t max_value, int16_t min_valid, int16_t max_valid, int16_t width, int16_t height, int16_t * variable, char * hotkey, int16_t help)
 {
-    return Add_Scroll_Field_Far(xmin, ymin, min_value, max_value, min_valid, max_valid, width, height, variable, hotkey, help);
+    return Add_Far_Scroll_Field(xmin, ymin, min_value, max_value, min_valid, max_valid, width, height, variable, hotkey, help);
 }
 
 
-// WZD s36p53
-// 1oom  uiobj.c  uiobj_add_slider_int() / uiobj_add_slider_func()
-// 1oom: int16_t uiobj_add_slider_func(uint16_t x0, uint16_t y0, uint16_t vmin, uint16_t vmax, uint16_t w, uint16_t h, int16_t *vptr, void (*cb)(void *ctx, uint8_t slideri, int16_t value), void *ctx, uint8_t slideri)
+// WZD s036p53
 // STARMAP.EXE: uiobj_add_slider_noseg(); uiobj_add_slider();
 /*
 MoO2  Module: fields  Add_Scroll_Field()
@@ -1326,7 +1253,7 @@ MoO2  Module: fields  Add_Scroll_Field()
 ;   Max_V  - maximum represented value
 ;   Pos@   - near pointer to the position state
 */
-int16_t Add_Scroll_Field_Far(int16_t xmin, int16_t ymin, int16_t min_value, int16_t max_value, int16_t min_valid, int16_t max_valid, int16_t width, int16_t height, int16_t * variable, char * hotkey, int16_t help)
+int16_t Add_Far_Scroll_Field(int16_t xmin, int16_t ymin, int16_t min_value, int16_t max_value, int16_t min_valid, int16_t max_valid, int16_t width, int16_t height, int16_t * variable, char * hotkey, int16_t help)
 {
     p_fields[fields_count].x1 = xmin;
     p_fields[fields_count].y1 = ymin;
@@ -1342,7 +1269,6 @@ int16_t Add_Scroll_Field_Far(int16_t xmin, int16_t ymin, int16_t min_value, int1
     p_fields[fields_count].variable = variable;
     p_fields[fields_count].hotkey = hotkey[0];
     UPPERCASE(p_fields[fields_count].hotkey);
-    // TODO  SET_HOTKEY(hotkey);
     fields_count += 1;
 #if STU_CLOG
     Clog_Field_Added(fields_count - 1, "Add_Scroll_Field");
@@ -1351,22 +1277,7 @@ int16_t Add_Scroll_Field_Far(int16_t xmin, int16_t ymin, int16_t min_value, int1
 }
 
 
-// WZD s36p54
-// GUI_SliderUpdate()
-// 1oom  uiobj_handle_t6_slider_input()
-/*
-    function (0 bytes) Find_Bar_Position
-    Address: 01:001156E2
-        Num params: 1
-        Return type: void (1 bytes) 
-        signed integer (2 bytes) 
-        Locals:
-            signed integer (2 bytes) field_num
-            signed integer (2 bytes) pos
-            signed integer (2 bytes) width
-            signed integer (2 bytes) bar_value
-            signed integer (4 bytes) value
-*/
+// WZD s036p54
 int16_t Find_Bar_Position(int16_t field_num)
 {
     int16_t pos;
@@ -1379,18 +1290,9 @@ int16_t Find_Bar_Position(int16_t field_num)
         width = (p_fields[field_num].x2 - p_fields[field_num].x1);
         pos = Pointer_X() + pointer_offset;
         value = (((pos - p_fields[field_num].x1) * (p_fields[field_num].max_value - p_fields[field_num].min_value)) / width);
-        if(p_fields[field_num].x2 <= pos)
-        {
-            bar_value = p_fields[field_num].max_value;
-        }
-        else if(p_fields[field_num].x1 >= pos)
-        {
-            bar_value = p_fields[field_num].min_value;
-        }
-        else
-        {
-            bar_value = p_fields[field_num].min_value + value;
-        }
+        if(p_fields[field_num].x2 <= pos) { bar_value = p_fields[field_num].max_value; }
+        else if(p_fields[field_num].x1 >= pos) { bar_value = p_fields[field_num].min_value; }
+        else { bar_value = p_fields[field_num].min_value + value; }
     }
     else  /* vertical B->T */
     {
@@ -1421,33 +1323,14 @@ int16_t Find_Bar_Position(int16_t field_num)
     return bar_value;
 }
 
-// WZD s36p55
-// GUI_SlideUp();
-// uiobj_slider_plus()
-/*
-    function (0 bytes) Increment_Scroll_Bar
-    Address: 01:00115994
-        Num params: 1
-        Return type: void (1 bytes) 
-        signed integer (2 bytes) 
-        Locals:
-            signed integer (2 bytes) field_num
-            signed integer (2 bytes) percent
-            signed integer (2 bytes) width
-            signed integer (2 bytes) bar_value
-            signed integer (4 bytes) value
-*/
+// WZD s036p55
 void Increment_Scroll_Bar(int16_t field_num)
 {
     int32_t bar_value;
-    // uint16_t ofst_variable;
-    // uint16_t sgmt_variable;
     int16_t value;
     int16_t width;
     int16_t percent;
     
-    // sgmt_variable = p_fields[field_num].Param2
-    // ofst_variable = p_fields[field_num].Param6
     value = *p_fields[field_num].variable;
 
     width = (p_fields[field_num].max_value - p_fields[field_num].min_value);
@@ -1464,42 +1347,20 @@ void Increment_Scroll_Bar(int16_t field_num)
         value = (p_fields[field_num].min_value + bar_value);
     }
 
-    if(p_fields[field_num].max_valid < value)
-    {
-        value = p_fields[field_num].max_valid;
-    }
+    if(p_fields[field_num].max_valid < value) { value = p_fields[field_num].max_valid; }
 
     *p_fields[field_num].variable = value;
 
 }
 
-// WZD s36p56
-// GUI_SlideDown();
-// 1oom  uiobj_slider_minus()
-/*
-    function (0 bytes) Decrement_Scroll_Bar
-    Address: 01:00115AC0
-        Num params: 1
-        Return type: void (1 bytes) 
-        signed integer (2 bytes) 
-        Locals:
-            signed integer (2 bytes) field_num
-            signed integer (2 bytes) percent
-            signed integer (2 bytes) width
-            signed integer (2 bytes) bar_value
-            signed integer (4 bytes) value
-*/
+// WZD s036p56
 void Decrement_Scroll_Bar(int16_t field_num)
 {
     int32_t bar_value = 0;
-    // uint16_t ofst_variable;
-    // uint16_t sgmt_variable;
     int16_t value = 0;
     int16_t width = 0;
     int16_t percent = 0;
     
-    // sgmt_variable = p_fields[field_num].Param2
-    // ofst_variable = p_fields[field_num].Param6
     value = *p_fields[field_num].variable;
 
     width = (p_fields[field_num].max_value - p_fields[field_num].min_value);
@@ -1516,17 +1377,14 @@ void Decrement_Scroll_Bar(int16_t field_num)
         value = (p_fields[field_num].min_value + bar_value);
     }
 
-    if(p_fields[field_num].min_valid > value)
-    {
-        value = p_fields[field_num].min_valid;
-    }
+    if(p_fields[field_num].min_valid > value) { value = p_fields[field_num].min_valid; }
 
     *p_fields[field_num].variable = value;
 
 }
 
 
-// WZD s36p57
+// WZD s036p57
 /*
 MoO1
     fields_count = 1;
@@ -1573,7 +1431,6 @@ void Clear_Fields(void)
     /* 24 */  p_fields[itr].hotkey = 0;
     }
 #if STU_CLOG
-    /* CLAUDE 2026-07-22: clear the origin shadow for the fields just cleared. */
     STU_CLOG_Field_Origins_Clear(fields_count);
 #endif
     fields_count = 1;
@@ -1584,46 +1441,33 @@ void Clear_Fields(void)
     /* CLAUDE */ Hw_Textinput_Stop();
 }
 
-// WZD s36p58
-// drake178: UU_GUI_NoSelectColor();
-// JimBalcomb: NX_UU_GUI_NoSelectColor()
+// WZD s036p58
 /*
-NIU  nothing in WIZARDS.EXE calls it
+OGBUG: dead code -- no caller
 sets GUI_NoTxtSelectColor, the color set that list fields pass to Set_Font_Style() for their text; 0 unless color_set is 1 .. 14
 */
-void Set_Unselectable_Text_Color__NIU(int16_t color_set)
+void Set_List_Highlight_Color(int16_t color_set)
 {
-
-    if(
-        (color_set > 0)
-        &&
-        (color_set < 15)
-    )
+    if((color_set > 0) && (color_set < 15))
     {
-
         GUI_NoTxtSelectColor = color_set;
-
     }
     else
     {
-
         GUI_NoTxtSelectColor = 0;
-
     }
-
 }
 
 
-// WZD s36p59
-// drake178: UU_GUI_ScrollableTxtDlg()
+// WZD s036p59
 /*
-NIU  nothing in WIZARDS.EXE calls it
+OGBUG: dead code -- no caller
 a list field of page_lines lines from list_strings (string_size bytes apart, ends at an empty string) under a title line, with up / down arrow buttons that page it
     selectable[] (NULL = every line) marks the lines that can be picked; *variable is the picked line
 returns the picked line (input field - 1 + first line), or -1 (and *variable put back) when cancelled
 (the never-ending GUI_OnLastDialogLine loops are in the asm: OGBUG)
 */
-int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, char * title_string, char * list_strings, int16_t string_size, int16_t * variable, int16_t * selectable, int16_t page_lines, int16_t up_x, int16_t up_y, SAMB_ptr up_pict, int16_t down_x, int16_t down_y, SAMB_ptr down_pict, int16_t select_fill_type, int16_t sfill1, int16_t sfill2, int16_t sfill3, int16_t sfill4, int16_t help)
+int16_t Get_Scrolling_List_Field(int16_t x1, int16_t y1, int16_t width, char * title_string, char * list_strings, int16_t string_size, int16_t * variable, int16_t * selectable, int16_t page_lines, int16_t up_x, int16_t up_y, SAMB_ptr up_pict, int16_t down_x, int16_t down_y, SAMB_ptr down_pict, int16_t select_fill_type, int16_t sfill1, int16_t sfill2, int16_t sfill3, int16_t sfill4, int16_t help)
 {
     uint8_t local_buffer[6] = { 0, 0, 0, 0, 0, 0 };
     int16_t scroll_down = 0;
@@ -1649,7 +1493,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
     int16_t line_height = 0;
     int16_t total_lines = 0;
     int16_t leave_list = 0;
-    int16_t itr_lines = 0;  // _SI_
+    int16_t itr_lines = 0;
 
     list_field_on = ST_TRUE;
 
@@ -1689,7 +1533,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
     while(leave_list == ST_FALSE)
     {
 
-        Copy_Memory_Near(&local_buffer[0], (uint8_t *)line_text, 2);
+        Copy_Structure(&local_buffer[0], (uint8_t *)line_text, 2);
 
         if(local_buffer[0] != 0)
         {
@@ -1698,11 +1542,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
             {
 
                 /* OGBUG  reads selectable[itr_lines] before the NULL test (asm: cmp [word ptr bx], 0 / jnz, then cmp [bp+Sel@], 0) - here and in every selectable test below */
-                if(
-                    (selectable[itr_lines] != 0)
-                    ||
-                    (selectable == NULL)
-                )
+                if((selectable[itr_lines] != 0) || (selectable == NULL))
                 {
 
                     selection_idx = itr_lines;
@@ -1731,11 +1571,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
     itr_lines = 0;
 
-    if(
-        (*variable >= 0)
-        &&
-        (*variable < total_lines)
-    )
+    if((*variable >= 0) && (*variable < total_lines))
     {
 
         itr_lines = *variable;
@@ -1797,19 +1633,11 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
     /* OGBUG  dead store - line_count is read only in the GUI_OnLastDialogLine == 1 branch, which sets it first */
     line_count = lines_created;
 
-    if(
-        (*variable < 0)
-        ||
-        (*variable >= total_lines)
-    )
+    if((*variable < 0) || (*variable >= total_lines))
     {
 
         /* OGBUG  selection_idx is the first selectable line, but *variable is set to first_line; and a first selectable line of 0 fails the > 0 test */
-        if(
-            (selection_idx > 0)
-            &&
-            (selection_idx < total_lines)
-        )
+        if((selection_idx > 0) && (selection_idx < total_lines))
         {
 
             *variable = first_line;
@@ -1824,7 +1652,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
     }
 
-    Set_Font_Style(Get_Current_Font_Style(), Get_Current_Normal_Color(), special_color, ST_NULL);  /* asm: pushes three words; ReMoM's fourth (color set 3) is ST_NULL */
+    Set_Font_Style(Get_Current_Font_Style(), Get_Current_Font_Color(), special_color, ST_NULL);  /* asm: pushes three words; ReMoM's fourth (color set 3) is ST_NULL */
 
     title_state = 0;
 
@@ -1856,9 +1684,9 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
     }
 
-    up_arrow_field = Add_Locked_Button_Field__NIU(up_x, up_y, str_empty_string__seg036, up_pict, &scroll_up, str_hotkey_up__seg036, ST_UNDEFINED);
+    up_arrow_field = Add_Locked_Button_Field(up_x, up_y, str_empty_string__seg036, up_pict, &scroll_up, str_hotkey_up__seg036, ST_UNDEFINED);
 
-    down_arrow_field = Add_Locked_Button_Field__NIU(down_x, down_y, str_empty_string__seg036, down_pict, &scroll_down, str_hotkey_down__seg036, ST_UNDEFINED);
+    down_arrow_field = Add_Locked_Button_Field(down_x, down_y, str_empty_string__seg036, down_pict, &scroll_down, str_hotkey_down__seg036, ST_UNDEFINED);
 
     leave_list = ST_FALSE;
 
@@ -1875,15 +1703,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
         selection_idx = Get_Input();
 
-        if(
-            (selection_idx < 0)
-            ||
-            (
-                (selection_idx > 0)
-                &&
-                (selection_idx < up_arrow_field)
-            )
-        )
+        if((selection_idx < 0) || ((selection_idx > 0) && (selection_idx < up_arrow_field)))
         {
 
             leave_list = ST_TRUE;
@@ -1912,7 +1732,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
             Clear_Fields();
 
-            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Normal_Color(), highlight_color, ST_NULL);
+            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Font_Color(), highlight_color, ST_NULL);
 
             itr_lines = (first_line - page_lines);
 
@@ -1927,11 +1747,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
             *variable = ST_UNDEFINED;
 
-            if(
-                (selectable[itr_lines] != 0)
-                ||
-                (selectable == NULL)
-            )
+            if((selectable[itr_lines] != 0) || (selectable == NULL))
             {
 
                 *variable = first_line;
@@ -1943,11 +1759,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
                 while((first_line + page_lines) > itr_lines)
                 {
 
-                    if(
-                        (selectable[itr_lines] != 0)
-                        ||
-                        (selectable == NULL)
-                    )
+                    if((selectable[itr_lines] != 0) || (selectable == NULL))
                     {
 
                         *variable = itr_lines;
@@ -2004,7 +1816,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
             line_count = lines_created;
 
-            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Normal_Color(), special_color, ST_NULL);
+            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Font_Color(), special_color, ST_NULL);
 
             title_state = 0;
 
@@ -2036,9 +1848,9 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
             }
 
-            up_arrow_field = Add_Locked_Button_Field__NIU(up_x, up_y, str_empty_string__seg036, up_pict, &scroll_up, str_hotkey_up__seg036, ST_UNDEFINED);
+            up_arrow_field = Add_Locked_Button_Field(up_x, up_y, str_empty_string__seg036, up_pict, &scroll_up, str_hotkey_up__seg036, ST_UNDEFINED);
 
-            down_arrow_field = Add_Locked_Button_Field__NIU(down_x, down_y, str_empty_string__seg036, down_pict, &scroll_down, str_hotkey_down__seg036, ST_UNDEFINED);
+            down_arrow_field = Add_Locked_Button_Field(down_x, down_y, str_empty_string__seg036, down_pict, &scroll_down, str_hotkey_down__seg036, ST_UNDEFINED);
 
         }
         else if(selection_idx == down_arrow_field)
@@ -2046,7 +1858,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
             Clear_Fields();
 
-            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Normal_Color(), highlight_color, ST_NULL);
+            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Font_Color(), highlight_color, ST_NULL);
 
             itr_lines = (first_line + page_lines);
 
@@ -2075,11 +1887,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
             *variable = ST_UNDEFINED;
 
-            if(
-                (selectable[first_line] != 0)
-                ||
-                (selectable == NULL)
-            )
+            if((selectable[first_line] != 0) || (selectable == NULL))
             {
 
                 *variable = first_line;
@@ -2091,11 +1899,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
                 while((first_line + page_lines) > itr_lines)
                 {
 
-                    if(
-                        (selectable[itr_lines] != 0)
-                        ||
-                        (selectable == NULL)
-                    )
+                    if((selectable[itr_lines] != 0) || (selectable == NULL))
                     {
 
                         *variable = itr_lines;
@@ -2152,7 +1956,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
             line_count = lines_created;
 
-            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Normal_Color(), special_color, ST_NULL);
+            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Font_Color(), special_color, ST_NULL);
 
             title_state = 0;
 
@@ -2184,9 +1988,9 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
             }
 
-            up_arrow_field = Add_Locked_Button_Field__NIU(up_x, up_y, str_empty_string__seg036, up_pict, &scroll_up, str_hotkey_up__seg036, ST_UNDEFINED);
+            up_arrow_field = Add_Locked_Button_Field(up_x, up_y, str_empty_string__seg036, up_pict, &scroll_up, str_hotkey_up__seg036, ST_UNDEFINED);
 
-            down_arrow_field = Add_Locked_Button_Field__NIU(down_x, down_y, str_empty_string__seg036, down_pict, &scroll_down, str_hotkey_down__seg036, ST_UNDEFINED);
+            down_arrow_field = Add_Locked_Button_Field(down_x, down_y, str_empty_string__seg036, down_pict, &scroll_down, str_hotkey_down__seg036, ST_UNDEFINED);
 
         }
 
@@ -2209,7 +2013,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
             Clear_Fields();
 
-            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Normal_Color(), highlight_color, ST_NULL);
+            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Font_Color(), highlight_color, ST_NULL);
 
             itr_lines = (first_line + 1);
 
@@ -2296,18 +2100,14 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
             line_count = lines_created;
 
-            if(
-                (selectable[(itr_lines - 1)] != 0)
-                ||
-                (selectable == NULL)
-            )
+            if((selectable[(itr_lines - 1)] != 0) || (selectable == NULL))
             {
 
                 *p_fields[line_count].variable1 = p_fields[line_count].Param1;  /* asm: the last line's field (field line_count) */
 
             }
 
-            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Normal_Color(), special_color, ST_NULL);
+            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Font_Color(), special_color, ST_NULL);
 
             title_state = 0;
 
@@ -2339,9 +2139,9 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
             }
 
-            up_arrow_field = Add_Locked_Button_Field__NIU(up_x, up_y, str_empty_string__seg036, up_pict, &scroll_up, str_hotkey_up__seg036, ST_UNDEFINED);
+            up_arrow_field = Add_Locked_Button_Field(up_x, up_y, str_empty_string__seg036, up_pict, &scroll_up, str_hotkey_up__seg036, ST_UNDEFINED);
 
-            down_arrow_field = Add_Locked_Button_Field__NIU(down_x, down_y, str_empty_string__seg036, down_pict, &scroll_down, str_hotkey_down__seg036, ST_UNDEFINED);
+            down_arrow_field = Add_Locked_Button_Field(down_x, down_y, str_empty_string__seg036, down_pict, &scroll_down, str_hotkey_down__seg036, ST_UNDEFINED);
 
         }
 
@@ -2350,7 +2150,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
             Clear_Fields();
 
-            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Normal_Color(), highlight_color, ST_NULL);
+            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Font_Color(), highlight_color, ST_NULL);
 
             itr_lines = (first_line - 1);
 
@@ -2421,7 +2221,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
             *variable = p_fields[1].Param1;  /* asm: mov ax, es:[bx+s_Field.Param1+26h] - field 1, the first line */
 
-            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Normal_Color(), special_color, ST_NULL);
+            Set_Font_Style(Get_Current_Font_Style(), Get_Current_Font_Color(), special_color, ST_NULL);
 
             title_state = 0;
 
@@ -2453,9 +2253,9 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
             }
 
-            up_arrow_field = Add_Locked_Button_Field__NIU(up_x, up_y, str_empty_string__seg036, up_pict, &scroll_up, str_hotkey_up__seg036, ST_UNDEFINED);
+            up_arrow_field = Add_Locked_Button_Field(up_x, up_y, str_empty_string__seg036, up_pict, &scroll_up, str_hotkey_up__seg036, ST_UNDEFINED);
 
-            down_arrow_field = Add_Locked_Button_Field__NIU(down_x, down_y, str_empty_string__seg036, down_pict, &scroll_down, str_hotkey_down__seg036, ST_UNDEFINED);
+            down_arrow_field = Add_Locked_Button_Field(down_x, down_y, str_empty_string__seg036, down_pict, &scroll_down, str_hotkey_down__seg036, ST_UNDEFINED);
 
         }
 
@@ -2463,14 +2263,14 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
         Invoke_Auto_Function();
 
-        Apply_Palette();
+        Refresh_Palette();
 
         Toggle_Pages();
 
         if(first_draw_done == ST_FALSE)
         {
 
-            Copy_On_To_Off_Page();
+            Copy_On_To_Off();
 
             first_draw_done = ST_TRUE;
 
@@ -2511,8 +2311,7 @@ int16_t Get_Scrolling_List_Field__NIU(int16_t x1, int16_t y1, int16_t width, cha
 
 
 
-// WZD s36p60
-// drake178: GUI_CreateTextDialog();
+// WZD s036p60
 /*
 ; creates a multi-selection text response dialog based
 ; on the passed parameters, then loops event handling,
@@ -2540,7 +2339,7 @@ int16_t Get_List_Field(int16_t title_x1, int16_t title_y1, int16_t fill_width, c
     int16_t total_items = 0;
     int16_t itr = 0;
     int16_t esc = 0;
-    int16_t choice = 0;  // _DI_
+    int16_t choice = 0;
     int64_t * DBG_buffer_ptr = 0;
     char * DBG_string_ptr = 0;
 
@@ -2572,7 +2371,7 @@ int16_t Get_List_Field(int16_t title_x1, int16_t title_y1, int16_t fill_width, c
     {
 
         // copy two characters of the string, to test if the first one is not null
-        Copy_Memory_Near((uint8_t *)&buffer[0], (uint8_t *)string_address, 2);
+        Copy_Structure((uint8_t *)&buffer[0], (uint8_t *)string_address, 2);
 
         if(buffer[0] == '\0')
         {
@@ -2586,16 +2385,7 @@ int16_t Get_List_Field(int16_t title_x1, int16_t title_y1, int16_t fill_width, c
             /* NOTE:  active_flags can be NULL, so these conditions can't be as seen in the Dasm */
             /* OGBUG  the OG reads active_flag[itr] BEFORE testing active_flag for NULL ('cmp [word ptr bx], e_ST_FALSE / jnz' then 'cmp [bp+active_flag], e_ST_NULL'): with a NULL list it reads DS:itr*2 and the result is ignored */
             /* HACK */  /* the NULL test is moved first so ReMoM never dereferences NULL; the outcome is the OG's */
-            if(
-                (total_items == 0)
-
-                &&
-                (
-                    (active_flag == ST_NULL)
-                    ||
-                    (active_flag[itr] != ST_FALSE)
-                )
-            )
+            if((total_items == 0) && ((active_flag == ST_NULL) || (active_flag[itr] != ST_FALSE)))
             {
 
                 choice = itr;
@@ -2646,7 +2436,7 @@ int16_t Get_List_Field(int16_t title_x1, int16_t title_y1, int16_t fill_width, c
 
     total_items = itr;
 
-    Set_Font_Style(Get_Current_Font_Style(), Get_Current_Normal_Color(), Get_Current_Special_Color(), ST_NULL);
+    Set_Font_Style(Get_Current_Font_Style(), Get_Current_Font_Color(), Get_Current_Special_Color(), ST_NULL);
 
     title_var = 0;
 
@@ -2667,20 +2457,10 @@ int16_t Get_List_Field(int16_t title_x1, int16_t title_y1, int16_t fill_width, c
         default_help_entry
     );
 
-    if(
-        (*variable < 0)
-        ||
-        (*variable >= total_items)
-        ||
-        (*variable < choice)
-    )
+    if((*variable < 0) || (*variable >= total_items) || (*variable < choice))
     {
 
-        if(
-            (choice < 0)
-            ||
-            (choice >= total_items)
-        )
+        if((choice < 0) || (choice >= total_items))
         {
 
             *variable = ST_UNDEFINED;
@@ -2721,16 +2501,7 @@ int16_t Get_List_Field(int16_t title_x1, int16_t title_y1, int16_t fill_width, c
             /* NOTE:  active_flags can be NULL, so these conditions can't be as seen in the Dasm */
             /* OGBUG  as above: the OG reads active_flag[choice - 1] before the NULL test; with a NULL list the result is ignored */
             /* HACK */  /* NULL test first so ReMoM never dereferences NULL; the outcome is the OG's */
-            if(
-                (
-                    (active_flag != ST_NULL)
-
-                    &&
-                    (active_flag[(choice - 1)] == ST_FALSE)
-                )
-                ||
-                (choice == title_field)
-            )
+            if(((active_flag != ST_NULL) && (active_flag[(choice - 1)] == ST_FALSE)) || (choice == title_field))
             {
 
                 esc = ST_FALSE;
@@ -2758,14 +2529,14 @@ int16_t Get_List_Field(int16_t title_x1, int16_t title_y1, int16_t fill_width, c
 
             }
 
-            Apply_Palette();
+            Refresh_Palette();
 
             Toggle_Pages();
 
             if(copy_flag == ST_FALSE)
             {
 
-                Copy_On_To_Off_Page();
+                Copy_On_To_Off();
 
                 copy_flag = ST_TRUE;
 
@@ -2792,21 +2563,18 @@ int16_t Get_List_Field(int16_t title_x1, int16_t title_y1, int16_t fill_width, c
 }
 
 
-// WZD s36p61
-// drake178: UU_GUI_NoMouseHighlight()
+// WZD s036p61
 /*
-    turns off the list fields' mouse tracking: with list_field_scan_flag ST_FALSE, Get_Scrolling_List_Field__NIU() and Get_List_Field() do not
+    turns off the list fields' mouse tracking: with list_field_scan_flag ST_FALSE, Get_Scrolling_List_Field() and Get_List_Field() do not
     Scan_Input() for the item under the pointer (Get_List_Field() sets it back to ST_TRUE); no caller in WIZARDS or MAGIC
 */
-void Disable_List_Field_Mouse_Scan(void)
+void Disable_List_Field_Scan(void)
 {
     list_field_scan_flag = ST_FALSE;
 }
 
 
-// WZD s36p62
-// drake178: GUI_MoveDlgHighlight()
-// AKA GUI_MoveDlgHighlight__STUB()
+// WZD s036p62
 /*
 ; moves the currently selected dialog option up or down
 ; if possible, along with the mouse pointer, and sets
@@ -2819,10 +2587,10 @@ void Disable_List_Field_Mouse_Scan(void)
     first selectable field. It then centres the pointer on the new field and stores the field's set_value in *variable1 (Param1 / Param2). Returns the new field index, 0 for none.
     CLAUDE: BCC 3.1 -mm -a -d compiles this body to the asm's instruction stream (377 instructions; the two field_idx++ of each down-step merge into its single inc si)
 */
-int16_t Move_Dialog_Highlight(int16_t y_direction)
+int16_t Move_List_Field_Selection(int16_t y_direction)
 {
-    int16_t scanned_field = 0;  // _DI_
-    int16_t field_idx = 0;  // _SI_
+    int16_t scanned_field = 0;
+    int16_t field_idx = 0;
     int16_t itr_fields = 0;
 
     scanned_field = Scan_Input();
@@ -2836,10 +2604,7 @@ int16_t Move_Dialog_Highlight(int16_t y_direction)
             field_idx++;
             while(((fields_count - 1) > field_idx) && (p_fields[field_idx].type == ft_StringList))
             {
-                if(p_fields[field_idx].active_flag != ST_FALSE)
-                {
-                    break;
-                }
+                if(p_fields[field_idx].active_flag != ST_FALSE) { break; }
                 field_idx++;
             }
             if(((fields_count - 1) <= field_idx) || (p_fields[field_idx].type != ft_StringList))
@@ -2851,10 +2616,7 @@ int16_t Move_Dialog_Highlight(int16_t y_direction)
                     {
                         field_idx++;
                     }
-                    if((fields_count - 1) <= field_idx)
-                    {
-                        field_idx = scanned_field;
-                    }
+                    if((fields_count - 1) <= field_idx) { field_idx = scanned_field; }
                 }
                 else
                 {
@@ -2872,24 +2634,15 @@ int16_t Move_Dialog_Highlight(int16_t y_direction)
             }
             else
             {
-                if(field_idx > 1)
-                {
-                    field_idx--;
-                }
-                else
-                {
-                    field_idx = (fields_count - 2);
-                }
+                if(field_idx > 1) { field_idx--; }
+                else { field_idx = (fields_count - 2); }
                 while((p_fields[field_idx].type != ft_StringList) && (field_idx > 0))
                 {
                     field_idx--;
                 }
                 while(field_idx > 0)
                 {
-                    if(p_fields[field_idx].active_flag != ST_FALSE)
-                    {
-                        break;
-                    }
+                    if(p_fields[field_idx].active_flag != ST_FALSE) { break; }
                     field_idx--;
                 }
                 if(field_idx <= 0)
@@ -2910,10 +2663,7 @@ int16_t Move_Dialog_Highlight(int16_t y_direction)
                         {
                             field_idx--;
                         }
-                        if(field_idx == 0)
-                        {
-                            field_idx = scanned_field;
-                        }
+                        if(field_idx == 0) { field_idx = scanned_field; }
                     }
                 }
             }
@@ -2924,20 +2674,14 @@ int16_t Move_Dialog_Highlight(int16_t y_direction)
         if(*p_fields[1].variable1 >= 0)
         {
             scanned_field = (*p_fields[1].variable1 + 1);
-            if((scanned_field < 0) || ((fields_count - 1) < scanned_field))
-            {
-                scanned_field = 0;
-            }
+            if((scanned_field < 0) || ((fields_count - 1) < scanned_field)) { scanned_field = 0; }
             field_idx = scanned_field;
             if(y_direction == 1)
             {
                 field_idx++;
                 while(((fields_count - 1) > field_idx) && (p_fields[field_idx].type == ft_StringList))
                 {
-                    if(p_fields[field_idx].active_flag != ST_FALSE)
-                    {
-                        break;
-                    }
+                    if(p_fields[field_idx].active_flag != ST_FALSE) { break; }
                     field_idx++;
                 }
                 /* OGBUG  unlike the pointer-on-a-field branch above, a step that ends on a field that is not a list line (field_idx < fields_count - 1) only wraps when
@@ -2953,10 +2697,7 @@ int16_t Move_Dialog_Highlight(int16_t y_direction)
                     {
                         field_idx++;
                     }
-                    if((fields_count - 1) <= field_idx)
-                    {
-                        field_idx = scanned_field;
-                    }
+                    if((fields_count - 1) <= field_idx) { field_idx = scanned_field; }
                 }
             }
             else
@@ -2967,21 +2708,12 @@ int16_t Move_Dialog_Highlight(int16_t y_direction)
                 }
                 else
                 {
-                    if(field_idx > 1)
-                    {
-                        field_idx--;
-                    }
-                    else
-                    {
-                        field_idx = (fields_count - 2);
-                    }
+                    if(field_idx > 1) { field_idx--; }
+                    else { field_idx = (fields_count - 2); }
                     /* OGBUG  no ft_StringList test on the up-step here (the pointer-on-a-field branch above has one): the highlight can stop on any selectable field */
                     while(field_idx > 0)
                     {
-                        if(p_fields[field_idx].active_flag != ST_FALSE)
-                        {
-                            break;
-                        }
+                        if(p_fields[field_idx].active_flag != ST_FALSE) { break; }
                         field_idx--;
                     }
                     if(field_idx == 0)
@@ -2991,10 +2723,7 @@ int16_t Move_Dialog_Highlight(int16_t y_direction)
                         {
                             field_idx--;
                         }
-                        if(field_idx == 0)
-                        {
-                            field_idx = scanned_field;
-                        }
+                        if(field_idx == 0) { field_idx = scanned_field; }
                     }
                 }
             }
@@ -3009,17 +2738,11 @@ int16_t Move_Dialog_Highlight(int16_t y_direction)
                     break;
                 }
             }
-            if(itr_fields >= fields_count)
-            {
-                field_idx = 0;
-            }
+            if(itr_fields >= fields_count) { field_idx = 0; }
         }
     }
 
-    if((field_idx < 0) || ((fields_count - 1) < field_idx))
-    {
-        field_idx = 0;
-    }
+    if((field_idx < 0) || ((fields_count - 1) < field_idx)) { field_idx = 0; }
 
     if(field_idx > 0)
     {
@@ -3045,7 +2768,7 @@ int16_t Move_Dialog_Highlight(int16_t y_direction)
 }
 
 
-// WZD s36p63
+// WZD s036p63
 void Clear_Fields_Above(int16_t field_num)
 {
     fields_count = field_num + 1;
@@ -3053,19 +2776,18 @@ void Clear_Fields_Above(int16_t field_num)
 }
 
 
-// WZD s36p64
+// WZD s036p64
 int16_t Get_Field_Counter(void)
 {
     return fields_count;
 }
 
 
-// WZD s36p65  AKA GUI_Init()  AKA IN_Init()
+// WZD s036p65
 // INPUT  void Init_Mouse_Keyboard(int16_t input_type);
 
 
-// WZD s36p71
-// MoO2: Draw_Visible_Fields()
+// WZD s036p71
 /*
 Moo2
 function (0 bytes) Draw_Visible_Fields
@@ -3086,27 +2808,26 @@ signed integer (2 bytes) old_window_x2
 signed integer (2 bytes) old_window_y1
 signed integer (2 bytes) old_window_y2
 */
-void Draw_Fields()
+void Draw_Visible_Fields()
 {
-    int16_t old_windows_x1 = 0;
-    int16_t old_windows_x2 = 0;
-    int16_t old_windows_y1 = 0;
-    int16_t old_windows_y2 = 0;
-    int16_t Text_Change = 0;
-    int16_t State_Pointer1 = 0;
-    int16_t State_Pointer2 = 0;
+    int16_t old_window_x1 = 0;
+    int16_t old_window_x2 = 0;
+    int16_t old_window_y1 = 0;
+    int16_t old_window_y2 = 0;
+    int16_t text_change = 0;
+    int16_t var_offset = 0;  /* asm: State_Pointer1 = ft_Scroll Param6, the offset of the far `variable` pointer; ReMoM's `variable` is one flat pointer, so this goes unused */
+    int16_t var_segment = 0;  /* asm: State_Pointer2 = ft_Scroll Param2, the segment of the far `variable` pointer; ReMoM's `variable` is one flat pointer, so this goes unused */
     int16_t bar_position = 0;
-    int16_t Half_V_Spacing = 0;
-    int16_t Half_Font_Height = 0;
-    int16_t itr_fields_count = 0;  // _SI_
-    int16_t itr_help_list_count = 0;  // _SI_
-    int16_t itr_continuous_string = 0;  // _DI_
-    int16_t IDK_InputField_ShadowType = 0;  // _AX_ ... DNE in MoM Dasm, but in MoO2 Dasm
+    int16_t half_vertical_spacing = 0;
+    int16_t half_font_height = 0;
+    int16_t itr_fields_count = 0;
+    int16_t itr_continuous_string = 0;
+    int16_t shadow_type = 0;
 
-    old_windows_x1 = screen_window_x1;
-    old_windows_x2 = screen_window_x2;
-    old_windows_y1 = screen_window_y1;
-    old_windows_y2 = screen_window_y2;
+    old_window_x1 = screen_window_x1;
+    old_window_x2 = screen_window_x2;
+    old_window_y1 = screen_window_y1;
+    old_window_y2 = screen_window_y2;
 
     Reset_Window();
 
@@ -3121,28 +2842,100 @@ void Draw_Fields()
         else
         {
 
-            // DEDUCE: ¿ does this not include field types 05, 07, 08, 09, and 12 ?
             switch(p_fields[itr_fields_count].type)
             {
-                case ft_Button:                 /*  0  0x00 */  // drake178: TODO
+                case ft_Button:                 /*  0  0x00 */
                 {
-                    Draw_Field(itr_fields_count, 0);
+                    Reset_Animation_Frame((SAMB_ptr)p_fields[itr_fields_count].pict_seg);
+                    Draw(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, (SAMB_ptr)p_fields[itr_fields_count].pict_seg);
+                    Set_Font_Style(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, ST_NULL, ST_NULL);
+                    half_font_height = ((Get_Font_Height() - 1) / 2);
+                    Print_Centered((((p_fields[itr_fields_count].x2 - p_fields[itr_fields_count].x1) / 2) + p_fields[itr_fields_count].x1), (((p_fields[itr_fields_count].y2 - p_fields[itr_fields_count].y1) / 2) + p_fields[itr_fields_count].y1 - half_font_height), (char *)p_fields[itr_fields_count].string);
 
                 } break;
-                case ft_RadioButton:            /*  1  0x01 */  // drake178: ToggleButton
+                case ft_RadioButton:            /*  1  0x01 */
                 {
-
+                    if(*p_fields[itr_fields_count].state == 0)
+                    {
+                        Reset_Animation_Frame((SAMB_ptr)p_fields[itr_fields_count].pict_seg);
+                        Draw(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, (SAMB_ptr)p_fields[itr_fields_count].pict_seg);
+                        Set_Font_Style(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, ST_NULL, ST_NULL);
+                        half_font_height = ((Get_Font_Height() - 1) / 2);
+                        Print_Centered((((p_fields[itr_fields_count].x2 - p_fields[itr_fields_count].x1) / 2) + p_fields[itr_fields_count].x1), (((p_fields[itr_fields_count].y2 - p_fields[itr_fields_count].y1) / 2) + p_fields[itr_fields_count].y1 - half_font_height), (char *)p_fields[itr_fields_count].string);
+                    }
+                    else
+                    {
+                        if(p_fields[itr_fields_count].Param3 == 0)
+                        {
+                            Reset_Animation_Frame((SAMB_ptr)p_fields[itr_fields_count].pict_seg);
+                            Draw(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, (SAMB_ptr)p_fields[itr_fields_count].pict_seg);  /* OGBUG: redundant -- the picture is drawn again just below */
+                        }
+                        else
+                        {
+                            Set_Animation_Frame((SAMB_ptr)p_fields[itr_fields_count].pict_seg, 1);
+                        }
+                        Draw(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, (SAMB_ptr)p_fields[itr_fields_count].pict_seg);
+                        Set_Font_Style(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, ST_NULL, ST_NULL);
+                        half_font_height = ((Get_Font_Height() - 1) / 2);
+                        Print_Centered((((p_fields[itr_fields_count].x2 - p_fields[itr_fields_count].x1) / 2) + p_fields[itr_fields_count].x1 + down_x), (((p_fields[itr_fields_count].y2 - p_fields[itr_fields_count].y1) / 2) + p_fields[itr_fields_count].y1 + down_y - half_font_height), (char *)p_fields[itr_fields_count].string);
+                    }
                 } break;
-                case ft_LockedButton:           /*  2  0x02 */  // drake178: LockableButton
+                case ft_LockedButton:           /*  2  0x02 */
                 {
-
+                    if(*p_fields[itr_fields_count].state == 0)
+                    {
+                        Reset_Animation_Frame((SAMB_ptr)p_fields[itr_fields_count].pict_seg);
+                        Draw(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, (SAMB_ptr)p_fields[itr_fields_count].pict_seg);
+                        Set_Font_Style(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, ST_NULL, ST_NULL);
+                        half_font_height = ((Get_Font_Height() - 1) / 2);
+                        Print_Centered((((p_fields[itr_fields_count].x2 - p_fields[itr_fields_count].x1) / 2) + p_fields[itr_fields_count].x1), (((p_fields[itr_fields_count].y2 - p_fields[itr_fields_count].y1) / 2) + p_fields[itr_fields_count].y1 - half_font_height), (char *)p_fields[itr_fields_count].string);
+                    }
+                    else
+                    {
+                        if(p_fields[itr_fields_count].Param3 == 0)
+                        {
+                            Reset_Animation_Frame((SAMB_ptr)p_fields[itr_fields_count].pict_seg);
+                            Draw(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, (SAMB_ptr)p_fields[itr_fields_count].pict_seg);  /* OGBUG: redundant -- the picture is drawn again just below */
+                        }
+                        else
+                        {
+                            Set_Animation_Frame((SAMB_ptr)p_fields[itr_fields_count].pict_seg, 1);
+                        }
+                        Draw(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, (SAMB_ptr)p_fields[itr_fields_count].pict_seg);
+                        Set_Font_Style(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, ST_NULL, ST_NULL);
+                        half_font_height = ((Get_Font_Height() - 1) / 2);
+                        Print_Centered((((p_fields[itr_fields_count].x2 - p_fields[itr_fields_count].x1) / 2) + p_fields[itr_fields_count].x1 + down_x), (((p_fields[itr_fields_count].y2 - p_fields[itr_fields_count].y1) / 2) + p_fields[itr_fields_count].y1 + down_y - half_font_height), (char *)p_fields[itr_fields_count].string);
+                    }
                 } break;
-                case ft_MultiButton:            /*  3  0x03 */  // drake178: MStateButton
+                case ft_MultiButton:            /*  3  0x03 */
                 {
-
+                    if(*p_fields[itr_fields_count].state != p_fields[itr_fields_count].Param1)
+                    {
+                        Reset_Animation_Frame((SAMB_ptr)p_fields[itr_fields_count].pict_seg);
+                        Draw(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, (SAMB_ptr)p_fields[itr_fields_count].pict_seg);
+                        Set_Font_Style(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, ST_NULL, ST_NULL);
+                        half_font_height = ((Get_Font_Height() - 1) / 2);
+                        Print_Centered((((p_fields[itr_fields_count].x2 - p_fields[itr_fields_count].x1) / 2) + p_fields[itr_fields_count].x1), (((p_fields[itr_fields_count].y2 - p_fields[itr_fields_count].y1) / 2) + p_fields[itr_fields_count].y1 - half_font_height), (char *)p_fields[itr_fields_count].string);
+                    }
+                    else
+                    {
+                        if(p_fields[itr_fields_count].Param3 == 0)
+                        {
+                            Reset_Animation_Frame((SAMB_ptr)p_fields[itr_fields_count].pict_seg);
+                            Draw(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, (SAMB_ptr)p_fields[itr_fields_count].pict_seg);  /* OGBUG: redundant -- the picture is drawn again just below */
+                        }
+                        else
+                        {
+                            Set_Animation_Frame((SAMB_ptr)p_fields[itr_fields_count].pict_seg, 1);
+                        }
+                        Draw(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, (SAMB_ptr)p_fields[itr_fields_count].pict_seg);
+                        Set_Font_Style(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, ST_NULL, ST_NULL);
+                        half_font_height = ((Get_Font_Height() - 1) / 2);
+                        Print_Centered((((p_fields[itr_fields_count].x2 - p_fields[itr_fields_count].x1) / 2) + p_fields[itr_fields_count].x1 + down_x), (((p_fields[itr_fields_count].y2 - p_fields[itr_fields_count].y1) / 2) + p_fields[itr_fields_count].y1 + down_y - half_font_height), (char *)p_fields[itr_fields_count].string);
+                    }
                 } break;
 
-                case ft_Input:                  /*  4  0x04 */  // drake178: EditBox
+                case ft_Input:                  /*  4  0x04 */
                 {
 
                     if(down_mouse_button != itr_fields_count)
@@ -3153,7 +2946,7 @@ void Draw_Fields()
                         if(p_fields[itr_fields_count].fill_color != 0)
                         {
 
-                            Fill(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].x2, p_fields[itr_fields_count].y2, (uint8_t)p_fields[itr_fields_count].fill_color);
+                            Fill((p_fields[itr_fields_count].x1 - 1), p_fields[itr_fields_count].y1, p_fields[itr_fields_count].x2, p_fields[itr_fields_count].y2, (uint8_t)p_fields[itr_fields_count].fill_color);
 
                         }
 
@@ -3174,61 +2967,47 @@ void Draw_Fields()
 
                 } break;
 
-                case ft_Picture:                /*  5  0x05 */  // drake178: ImageLabel      DNE/NIU in MoO2
+                case ft_Picture:                /*  5  0x05 */
                 {
 
                 } break;
-                case ft_Scroll:                 /*  6  0x06 */  // drake178: SlideBar
+                case ft_Scroll:                 /*  6  0x06 */
                 {
                     // ~== MoO2  Module: fields  Find_Bar_Position()
                     bar_position = *p_fields[itr_fields_count].variable;
-                    SETRANGE(bar_position, p_fields[itr_fields_count].min_valid, p_fields[itr_fields_count].max_valid);
+                    if(p_fields[itr_fields_count].min_valid > bar_position) { bar_position = p_fields[itr_fields_count].min_valid; }
+                    if(p_fields[itr_fields_count].max_valid < bar_position) { bar_position = p_fields[itr_fields_count].max_valid; }
                     *p_fields[itr_fields_count].variable = bar_position;
                 } break;
-                case ft_HotKey:                 /*  7  0x07 */  // drake178: Label
+                case ft_HotKey:                 /*  7  0x07 */
                 {
 
                 } break;
-                case ft_MultiHotKey:            /*  8  0x08 */  // drake178: Ctrl_AltString
+                case ft_MultiHotKey:            /*  8  0x08 */
                 {
 
                 } break;
-                case ft_ClickLink:              /*  9  0x09 */  // drake178: ClickLink       DNE/NIU in MoO2
+                case ft_ClickLink:              /*  9  0x09 */
                 {
                     /* asm: field_type_05_07_08_09 - shares the empty branch of ft_Picture / ft_HotKey / ft_MultiHotKey */
                 } break;
-                case ft_StringList:             /* 10  0x0A */  // drake178: DialogLine
+                case ft_StringList:             /* 10  0x0A */
                 {
 
                     Set_Font_Style(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, GUI_NoTxtSelectColor, ST_NULL);
 
-                    Half_V_Spacing = (Get_Font_Vertical_Spacing() / 2);
+                    half_vertical_spacing = (Get_Font_Vertical_Spacing() / 2);
 
-                    if(Half_V_Spacing == 0)
-                    {
+                    if(half_vertical_spacing == 0) { half_vertical_spacing = 1; }
 
-                        Half_V_Spacing = 1;
-
-                    }
-
-                    Half_Font_Height = Get_Font_Height();
+                    half_font_height = Get_Font_Height();  /* asm: the full font height, in the same stack slot */
 
                     if(*p_fields[itr_fields_count].variable1 == p_fields[itr_fields_count].set_value)
                     {
 
-                        Gradient_Fill(
-                            (p_fields[itr_fields_count].x1 - 1), 
-                            (p_fields[itr_fields_count].y1 + Half_V_Spacing + 1), 
-                            p_fields[itr_fields_count].x2, 
-                            (p_fields[itr_fields_count].y1 + Half_Font_Height + 1), 
-                            p_fields[itr_fields_count].fill_type, 
-                            p_fields[itr_fields_count].fill_param1, 
-                            p_fields[itr_fields_count].fill_param2, 
-                            p_fields[itr_fields_count].fill_param3, 
-                            p_fields[itr_fields_count].fill_param4
-                        );
+                        Gradient_Fill((p_fields[itr_fields_count].x1 - 1), (p_fields[itr_fields_count].y1 - half_vertical_spacing + 1), p_fields[itr_fields_count].x2, (p_fields[itr_fields_count].y1 + half_font_height + 1), p_fields[itr_fields_count].fill_type, p_fields[itr_fields_count].fill_param1, p_fields[itr_fields_count].fill_param2, p_fields[itr_fields_count].fill_param3, p_fields[itr_fields_count].fill_param4);
 
-                        Print(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].string);
+                        Print(p_fields[itr_fields_count].x1, (p_fields[itr_fields_count].y1 + 1), p_fields[itr_fields_count].string);
 
                     }
                     else
@@ -3241,59 +3020,45 @@ void Draw_Fields()
 
                         }
 
-                        Print(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].string);
+                        Print(p_fields[itr_fields_count].x1, (p_fields[itr_fields_count].y1 + 1), p_fields[itr_fields_count].string);
 
                     }
 
-
                 } break;
-                case ft_ContinuousStringInput:  /* 11  0x0B */  // drake178: EditSelect
+                case ft_ContinuousStringInput:  /* 11  0x0B */
                 {
                     if(active_input_field_number == itr_fields_count)
                     {
-                        IDK_InputField_ShadowType = p_fields[itr_fields_count].shadow;
-                        if(IDK_InputField_ShadowType == -1)
+
+                        shadow_type = p_fields[itr_fields_count].shadow;
+                        switch(shadow_type)
                         {
-                            Set_Font_Style_Shadow_Down(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, p_fields[itr_fields_count].font_highlight_color, ST_NULL);
-                        }
-                        else if(IDK_InputField_ShadowType == 1)
-                        {
-                            Set_Font_Style_Shadow_Up(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, p_fields[itr_fields_count].font_highlight_color, ST_NULL);
-                        }
-                        else
-                        {
-                            Set_Font_Style(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, p_fields[itr_fields_count].font_highlight_color, ST_NULL);
+                            case ST_UNDEFINED: { Set_Font_Style_Shadow_Down(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, p_fields[itr_fields_count].font_highlight_color, ST_NULL); } break;
+                            case 0:
+                            default: { Set_Font_Style(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, p_fields[itr_fields_count].font_highlight_color, ST_NULL); } break;
+                            case 1: { Set_Font_Style_Shadow_Up(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, p_fields[itr_fields_count].font_highlight_color, ST_NULL); } break;
                         }
 
                         Set_Highlight_Colors_On();
 
                         if(p_fields[itr_fields_count].fill_color != 0)
                         {
-                            Fill(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].x2, p_fields[itr_fields_count].y2, (uint8_t)p_fields[itr_fields_count].fill_color);
-                        }
-                        
-                        Text_Change = ST_FALSE;
-                        if((GUI_EditAnimStage / 2) != GUI_EditCursorOn)
-                        {
-                            Text_Change = ST_TRUE;
-                        }
-                        GUI_EditCursorOn = (GUI_EditAnimStage / 2);
-                        GUI_EditAnimStage++;
-                        if(GUI_EditAnimStage > 3)
-                        {
-                            GUI_EditAnimStage = 0;
+                            Fill((p_fields[itr_fields_count].x1 - 1), p_fields[itr_fields_count].y1, p_fields[itr_fields_count].x2, p_fields[itr_fields_count].y2, (uint8_t)p_fields[itr_fields_count].fill_color);
                         }
 
-                        if(Text_Change != ST_FALSE)
+                        text_change = ST_FALSE;
+                        if((GUI_EditAnimStage / 2) != GUI_EditCursorOn) { text_change = ST_TRUE; }
+                        GUI_EditCursorOn = (GUI_EditAnimStage / 2);
+                        GUI_EditAnimStage++;
+                        if(GUI_EditAnimStage > 3) { GUI_EditAnimStage = 0; }
+
+                        if(text_change != ST_FALSE)
                         {
                             if(GUI_EditCursorOn != 0)
                             {
                                 itr_continuous_string = 0;
-                                while(
-                                    (continuous_string[itr_continuous_string] != '\0')
-                                    &&
-                                    (itr_continuous_string < p_fields[itr_fields_count].max_characters)
-                                )
+
+                                while((continuous_string[itr_continuous_string] != '\0') && ((p_fields[itr_fields_count].max_characters - 1) > itr_continuous_string))
                                 {
                                     itr_continuous_string++;
                                 }
@@ -3329,116 +3094,71 @@ void Draw_Fields()
                     }
                     else
                     {
-                        IDK_InputField_ShadowType = p_fields[itr_fields_count].shadow;
-                        if(IDK_InputField_ShadowType == -1)
+                        shadow_type = p_fields[itr_fields_count].shadow;
+                        switch(shadow_type)
                         {
-                            Set_Font_Style_Shadow_Down(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, p_fields[itr_fields_count].font_highlight_color, ST_NULL);
-                        }
-                        else if(IDK_InputField_ShadowType == 1)
-                        {
-                            Set_Font_Style_Shadow_Up(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, p_fields[itr_fields_count].font_highlight_color, ST_NULL);
-                        }
-                        else
-                        {
-                            Set_Font_Style(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, p_fields[itr_fields_count].font_highlight_color, ST_NULL);
+                            case ST_UNDEFINED: { Set_Font_Style_Shadow_Down(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, p_fields[itr_fields_count].font_highlight_color, ST_NULL); } break;
+                            case 0:
+                            default: { Set_Font_Style(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, p_fields[itr_fields_count].font_highlight_color, ST_NULL); } break;
+                            case 1: { Set_Font_Style_Shadow_Up(p_fields[itr_fields_count].font_style_num, p_fields[itr_fields_count].font_normal_color, p_fields[itr_fields_count].font_highlight_color, ST_NULL); } break;
                         }
 
                         if(p_fields[itr_fields_count].fill_color != 0)
                         {
-                            Fill(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].x2, p_fields[itr_fields_count].y2, (uint8_t)p_fields[itr_fields_count].fill_color);
+                            Fill((p_fields[itr_fields_count].x1 - 1), p_fields[itr_fields_count].y1, p_fields[itr_fields_count].x2, p_fields[itr_fields_count].y2, (uint8_t)p_fields[itr_fields_count].fill_color);
                         }
 
                         Print((p_fields[itr_fields_count].x1 + 10), p_fields[itr_fields_count].y1, p_fields[itr_fields_count].string);
 
-                        
+
                     }
                 } break;
-                case ft_Grid:                   /* 12  0x0C */  // drake178: TODO
-                {
-                    // N/A; Manually Excluded
-                } break;
+
+            }
+
+            if((field_box_mode != ST_FALSE) && (p_fields[itr_fields_count].type != ft_MultiHotKey))
+            {
+
+                Clipped_Line(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].x2, p_fields[itr_fields_count].y1, 14);
+                Clipped_Line(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y2, 14);
+                Clipped_Line(p_fields[itr_fields_count].x1, p_fields[itr_fields_count].y2, p_fields[itr_fields_count].x2, p_fields[itr_fields_count].y2, 14);
+                Clipped_Line(p_fields[itr_fields_count].x2, p_fields[itr_fields_count].y1, p_fields[itr_fields_count].x2, p_fields[itr_fields_count].y2, 14);
 
             }
 
         }
 
-        if( (field_box_mode != ST_FALSE) && (p_fields[itr_fields_count].type != ft_MultiHotKey) )
-        {
-            /*
-                Draw Rectangle
-            */
-
-            // color = 0x0E  14
-
-            // p_fields[itr_fields_count].x1
-            // p_fields[itr_fields_count].y1
-            // p_fields[itr_fields_count].x2
-            // p_fields[itr_fields_count].y2
-
-            // TODO  VGA_WndDrawLine()
-            // TODO  VGA_WndDrawLine()
-            // TODO  VGA_WndDrawLine()
-            // TODO  VGA_WndDrawLine()
-        }
-
     }
 
+    if((help_box_mode != 0) && (help_list_count != 0))
+    {
+        for(itr_fields_count = 0; itr_fields_count < help_list_count; itr_fields_count++)
+        {
+            itr_continuous_string = (itr_fields_count * 5);
+            if(help_struct_pointer[itr_continuous_string] != ST_UNDEFINED)
+            {
+                Clipped_Line(help_struct_pointer[(itr_continuous_string + 1)], help_struct_pointer[(itr_continuous_string + 2)], help_struct_pointer[(itr_continuous_string + 3)], help_struct_pointer[(itr_continuous_string + 2)], 180);
+                Clipped_Line(help_struct_pointer[(itr_continuous_string + 1)], help_struct_pointer[(itr_continuous_string + 2)], help_struct_pointer[(itr_continuous_string + 1)], help_struct_pointer[(itr_continuous_string + 4)], 180);
+                Clipped_Line(help_struct_pointer[(itr_continuous_string + 1)], help_struct_pointer[(itr_continuous_string + 4)], help_struct_pointer[(itr_continuous_string + 3)], help_struct_pointer[(itr_continuous_string + 4)], 180);
+                Clipped_Line(help_struct_pointer[(itr_continuous_string + 3)], help_struct_pointer[(itr_continuous_string + 2)], help_struct_pointer[(itr_continuous_string + 3)], help_struct_pointer[(itr_continuous_string + 4)], 180);
+            }
+        }
+    }
 
-// TODO      if( (help_box_mode != ST_FALSE) && (help_list_count != 0) )
-// TODO      {
-// TODO          for(itr_help_list_count = 1; itr_help_list_count < help_list_count; itr_help_list_count++)
-// TODO          {
-// TODO              if(help_struct_pointer[itr_help_list_count]->help_idx != ST_UNDEFINED)
-// TODO              {
-// TODO              /*
-// TODO                  Draw Rectangle
-// TODO              */
-// TODO              // color = 0xB4 180
-// TODO              // p_fields[itr_fields_count].x1
-// TODO              // p_fields[itr_fields_count].y1
-// TODO              // p_fields[itr_fields_count].x2
-// TODO              // p_fields[itr_fields_count].y2
-// TODO              // VGA_WndDrawLine()
-// TODO              // VGA_WndDrawLine()
-// TODO              // VGA_WndDrawLine()
-// TODO              // VGA_WndDrawLine()
-// TODO              }
-// TODO          }
-// TODO      }
-
-
-    Set_Window(old_windows_x1, old_windows_y1, old_windows_x2, old_windows_y2);
+    Set_Window(old_window_x1, old_window_y1, old_window_x2, old_window_y2);
 
 }
 
 
-// WZD s36p72
-/*
-MoO2
-function (0 bytes) Draw_Field
-Address: 01:0011B05A
-Num params: 2
-Return type: void (1 bytes) 
-signed integer (2 bytes) 
-signed integer (2 bytes) 
-Locals:
-signed integer (2 bytes) field_num
-signed integer (2 bytes) up_down_flag
-signed integer (2 bytes) i
-signed integer (2 bytes) height
-signed integer (2 bytes) space
-signed integer (2 bytes) var_segment
-signed integer (2 bytes) var_offset
-signed integer (2 bytes) temp_value
-*/
+// WZD s036p72
 // ¿ Is the code here for `case ft_Grid` the same as in Scan_Input() ?
 /*
 up_down_flag    {0: Up, 1: Down}  ~== Down: {F,T}
 */
 void Draw_Field(int16_t field_num, int16_t up_down_flag)
 {
-    int16_t Half_V_Spacing = 0;
-    int16_t Half_Font_Height = 0;
+    int16_t half_vertical_spacing = 0;
+    int16_t half_font_height = 0;
     int16_t screen_x = 0;
     int16_t screen_y = 0;
     int16_t field_x = 0;
@@ -3448,17 +3168,17 @@ void Draw_Field(int16_t field_num, int16_t up_down_flag)
 
     switch(p_fields[field_num].type)
     {
-        case ft_Button:                 /*  0  0x00 */  // drake178: TODO
+        case ft_Button:                 /*  0  0x00 */
         {
             if(up_down_flag == 0)  /* up */
             {
                 Reset_Animation_Frame((SAMB_ptr)p_fields[field_num].pict_seg);
                 Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);
                 Set_Font_Style(p_fields[field_num].font_style_num, p_fields[field_num].font_normal_color, ST_NULL, ST_NULL);
-                Half_Font_Height = ((Get_Font_Height() - 1) / 2);
+                half_font_height = ((Get_Font_Height() - 1) / 2);
                 Print_Centered(
                     (((p_fields[field_num].x2 - p_fields[field_num].x1) / 2) + p_fields[field_num].x1),
-                    (((p_fields[field_num].y2 - p_fields[field_num].y1) / 2) + p_fields[field_num].y1 - Half_Font_Height),
+                    (((p_fields[field_num].y2 - p_fields[field_num].y1) / 2) + p_fields[field_num].y1 - half_font_height),
                     (char *)p_fields[field_num].string
                 );
             }
@@ -3475,57 +3195,125 @@ void Draw_Field(int16_t field_num, int16_t up_down_flag)
                 }
                 Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);
                 Set_Font_Style(p_fields[field_num].font_style_num, p_fields[field_num].font_normal_color, ST_NULL, ST_NULL);
-                Half_Font_Height = ((Get_Font_Height() - 1) / 2);
+                half_font_height = ((Get_Font_Height() - 1) / 2);
                 Print_Centered(
                     ((((p_fields[field_num].x2 - p_fields[field_num].x1) / 2) + p_fields[field_num].x1) + down_x),
-                    ((((p_fields[field_num].y2 - p_fields[field_num].y1) / 2) + p_fields[field_num].y1 - Half_Font_Height) + down_y),
+                    ((((p_fields[field_num].y2 - p_fields[field_num].y1) / 2) + p_fields[field_num].y1 - half_font_height) + down_y),
                     (char *)p_fields[field_num].string
                 );
             }
         } break;
-        case ft_RadioButton:            /*  1  0x01 */  // drake178: ToggleButton
+        case ft_RadioButton:            /*  1  0x01 */
         {
-
-        } break;
-        case ft_LockedButton:           /*  2  0x02 */  // drake178: LockableButton
-        {
-
-        } break;
-        case ft_MultiButton:            /*  3  0x03 */  // drake178: MStateButton
-        {
-
-        } break;
-
-        case ft_Input:                  /*  4  0x04 */  // drake178: EditBox
-        {
-
-            Input_Box_Popup(field_num);
-
-        } break;
-
-        case ft_Picture:                /*  5  0x05 */  // drake178: ImageLabel      DNE/NIU in MoO2
-        {
-            // default
-        } break;
-        case ft_Scroll:                 /*  6  0x06 */  // drake178: SlideBar
-        {
-            if(up_down_flag == 1)
+            if((up_down_flag == 0) || (*p_fields[field_num].state == 1))
             {
-                Find_Bar_Position(field_num);
+                Reset_Animation_Frame((SAMB_ptr)p_fields[field_num].pict_seg);
+                Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);
+                Set_Font_Style(p_fields[field_num].font_style_num, p_fields[field_num].font_normal_color, ST_NULL, ST_NULL);
+                half_font_height = ((Get_Font_Height() - 1) / 2);
+                Print_Centered((((p_fields[field_num].x2 - p_fields[field_num].x1) / 2) + p_fields[field_num].x1), (((p_fields[field_num].y2 - p_fields[field_num].y1) / 2) + p_fields[field_num].y1 - half_font_height), (char *)p_fields[field_num].string);
+            }
+            else
+            {
+                if(p_fields[field_num].Param3 == 0)
+                {
+                    Reset_Animation_Frame((SAMB_ptr)p_fields[field_num].pict_seg);
+                    Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);  /* OGBUG: redundant -- the picture is drawn again just below */
+                }
+                else
+                {
+                    Set_Animation_Frame((SAMB_ptr)p_fields[field_num].pict_seg, 1);
+                }
+                Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);
+                Set_Font_Style(p_fields[field_num].font_style_num, p_fields[field_num].font_normal_color, ST_NULL, ST_NULL);
+                half_font_height = ((Get_Font_Height() - 1) / 2);
+                Print_Centered((((p_fields[field_num].x2 - p_fields[field_num].x1) / 2) + p_fields[field_num].x1 + down_x), (((p_fields[field_num].y2 - p_fields[field_num].y1) / 2) + p_fields[field_num].y1 + down_y - half_font_height), (char *)p_fields[field_num].string);
             }
         } break;
-        case ft_HotKey:                 /*  7  0x07 */  // drake178: Label
+        case ft_LockedButton:           /*  2  0x02 */
         {
-            // default
+            if((*p_fields[field_num].state == 0) && (up_down_flag != 1))
+            {
+                Reset_Animation_Frame((SAMB_ptr)p_fields[field_num].pict_seg);
+                Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);
+                Set_Font_Style(p_fields[field_num].font_style_num, p_fields[field_num].font_normal_color, ST_NULL, ST_NULL);
+                half_font_height = ((Get_Font_Height() - 1) / 2);
+                Print_Centered((((p_fields[field_num].x2 - p_fields[field_num].x1) / 2) + p_fields[field_num].x1), (((p_fields[field_num].y2 - p_fields[field_num].y1) / 2) + p_fields[field_num].y1 - half_font_height), (char *)p_fields[field_num].string);
+            }
+            else
+            {
+                if(p_fields[field_num].Param3 == 0)
+                {
+                    Reset_Animation_Frame((SAMB_ptr)p_fields[field_num].pict_seg);
+                    Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);  /* OGBUG: redundant -- the picture is drawn again just below */
+                }
+                else
+                {
+                    Set_Animation_Frame((SAMB_ptr)p_fields[field_num].pict_seg, 1);
+                }
+                Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);
+                Set_Font_Style(p_fields[field_num].font_style_num, p_fields[field_num].font_normal_color, ST_NULL, ST_NULL);
+                half_font_height = ((Get_Font_Height() - 1) / 2);
+                Print_Centered((((p_fields[field_num].x2 - p_fields[field_num].x1) / 2) + p_fields[field_num].x1 + down_x), (((p_fields[field_num].y2 - p_fields[field_num].y1) / 2) + p_fields[field_num].y1 + down_y - half_font_height), (char *)p_fields[field_num].string);
+            }
         } break;
-        case ft_MultiHotKey:            /*  8  0x08 */  // drake178: Ctrl_AltString
+        case ft_MultiButton:            /*  3  0x03 */
         {
-            // default
+            if(up_down_flag == 0) { *p_fields[field_num].state = -1000; }
+            else { *p_fields[field_num].state = p_fields[field_num].Param1; }
+            if(*p_fields[field_num].state != p_fields[field_num].Param1)
+            {
+                Reset_Animation_Frame((SAMB_ptr)p_fields[field_num].pict_seg);
+                Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);
+                Set_Font_Style(p_fields[field_num].font_style_num, p_fields[field_num].font_normal_color, ST_NULL, ST_NULL);
+                half_font_height = ((Get_Font_Height() - 1) / 2);
+                Print_Centered((((p_fields[field_num].x2 - p_fields[field_num].x1) / 2) + p_fields[field_num].x1), (((p_fields[field_num].y2 - p_fields[field_num].y1) / 2) + p_fields[field_num].y1 - half_font_height), (char *)p_fields[field_num].string);
+            }
+            else
+            {
+                if(p_fields[field_num].Param3 == 0)
+                {
+                    Reset_Animation_Frame((SAMB_ptr)p_fields[field_num].pict_seg);
+                    Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);  /* OGBUG: redundant -- the picture is drawn again just below */
+                }
+                else
+                {
+                    Set_Animation_Frame((SAMB_ptr)p_fields[field_num].pict_seg, 1);
+                }
+                Draw(p_fields[field_num].x1, p_fields[field_num].y1, (SAMB_ptr)p_fields[field_num].pict_seg);
+                Set_Font_Style(p_fields[field_num].font_style_num, p_fields[field_num].font_normal_color, ST_NULL, ST_NULL);
+                half_font_height = ((Get_Font_Height() - 1) / 2);
+                Print_Centered((((p_fields[field_num].x2 - p_fields[field_num].x1) / 2) + p_fields[field_num].x1 + down_x), (((p_fields[field_num].y2 - p_fields[field_num].y1) / 2) + p_fields[field_num].y1 + down_y - half_font_height), (char *)p_fields[field_num].string);
+            }
         } break;
-        case ft_ClickLink:              /*  9  0x09 */  // drake178: ClickLink       DNE/NIU in MoO2
+
+        case ft_Input:                  /*  4  0x04 */
         {
 
-            if(up_down_flag == 1)  /* CLAUDE */  /* asm: FieldType_09 - was empty */
+            Input_String(field_num);
+
+        } break;
+
+        case ft_Picture:                /*  5  0x05 */
+        {
+            // default
+        } break;
+        case ft_Scroll:                 /*  6  0x06 */
+        {
+            if(up_down_flag == 1) { Find_Bar_Position(field_num); }
+        } break;
+        case ft_HotKey:                 /*  7  0x07 */
+        {
+            // default
+        } break;
+        case ft_MultiHotKey:            /*  8  0x08 */
+        {
+            // default
+        } break;
+        case ft_ClickLink:              /*  9  0x09 */
+        {
+
+            if(up_down_flag == 1)
             {
 
                 *p_fields[field_num].variable1 = p_fields[field_num].Param1;
@@ -3533,7 +3321,7 @@ void Draw_Field(int16_t field_num, int16_t up_down_flag)
             }
 
         } break;
-        case ft_StringList:             /* 10  0x0A */  // drake178: DialogLine
+        case ft_StringList:             /* 10  0x0A */
         {
 
             if(up_down_flag == 0)
@@ -3556,33 +3344,17 @@ void Draw_Field(int16_t field_num, int16_t up_down_flag)
 
             Set_Font_Style(p_fields[field_num].font_style_num, p_fields[field_num].font_normal_color, GUI_NoTxtSelectColor, ST_NULL);
 
-            Half_V_Spacing = (Get_Font_Vertical_Spacing() / 2);
+            half_vertical_spacing = (Get_Font_Vertical_Spacing() / 2);
 
-            if(Half_V_Spacing == 0)
-            {
+            if(half_vertical_spacing == 0) { half_vertical_spacing = 1; }
 
-                Half_V_Spacing = 1;
-
-            }
-
-            Half_Font_Height = Get_Font_Height();
+            half_font_height = Get_Font_Height();  /* asm: the full font height, in the same stack slot */
 
             if(*p_fields[field_num].variable1 == p_fields[field_num].set_value)
             {
 
-                Gradient_Fill(
-                    (p_fields[field_num].x1 - 1), 
-                    (p_fields[field_num].y1 + Half_V_Spacing + 1), 
-                    p_fields[field_num].x2, 
-                    (p_fields[field_num].y1 + Half_Font_Height + 1), 
-                    p_fields[field_num].fill_type, 
-                    p_fields[field_num].fill_param1, 
-                    p_fields[field_num].fill_param2, 
-                    p_fields[field_num].fill_param3, 
-                    p_fields[field_num].fill_param4
-                );
-
-                Print(p_fields[field_num].x1, p_fields[field_num].y1, p_fields[field_num].string);
+                Gradient_Fill((p_fields[field_num].x1 - 1), (p_fields[field_num].y1 - half_vertical_spacing + 1), p_fields[field_num].x2, (p_fields[field_num].y1 + half_font_height + 1), p_fields[field_num].fill_type, p_fields[field_num].fill_param1, p_fields[field_num].fill_param2, p_fields[field_num].fill_param3, p_fields[field_num].fill_param4);
+                Print(p_fields[field_num].x1, (p_fields[field_num].y1 + 1), p_fields[field_num].string);
 
             }
             else
@@ -3591,16 +3363,14 @@ void Draw_Field(int16_t field_num, int16_t up_down_flag)
                 if(p_fields[field_num].active_flag != ST_FALSE)
                 {
 
-                    Print(p_fields[field_num].x1, p_fields[field_num].y1, p_fields[field_num].string);
-                    
+                    Print(p_fields[field_num].x1, (p_fields[field_num].y1 + 1), p_fields[field_num].string);
+
                 }
                 else
                 {
 
                     Set_Font_Style(p_fields[field_num].font_style_num, p_fields[field_num].font_highlight_color, GUI_NoTxtSelectColor, ST_NULL);
-
-                    Print(p_fields[field_num].x1, p_fields[field_num].y1, p_fields[field_num].string);
-
+                    Print(p_fields[field_num].x1, (p_fields[field_num].y1 + 1), p_fields[field_num].string);
                     Set_Normal_Colors_On();
                     
                 }
@@ -3608,11 +3378,11 @@ void Draw_Field(int16_t field_num, int16_t up_down_flag)
             }
 
         } break;
-        case ft_ContinuousStringInput:  /* 11  0x0B */  // drake178: EditSelect
+        case ft_ContinuousStringInput:  /* 11  0x0B */
         {
             // default
         } break;
-        case ft_Grid:                   /* 12  0x0C */  // drake178: TODO
+        case ft_Grid:                   /* 12  0x0C */
         {
             if(up_down_flag == 1)  /* ¿ field up/down state: down ? */
             {
@@ -3631,6 +3401,10 @@ void Draw_Field(int16_t field_num, int16_t up_down_flag)
                 // *( (int16_t *) ( (uint16_t) p_fields[field_num].Param4 ) ) = grid_y;
                 *((int64_t *)p_fields[field_num].Param3) = grid_x;
                 *((int64_t *)p_fields[field_num].Param4) = grid_y;
+                if(((p_fields[field_num].x2 - p_fields[field_num].x1) / p_fields[field_num].Param1) < *((int64_t *)p_fields[field_num].Param3)) { *((int64_t *)p_fields[field_num].Param3) = ((p_fields[field_num].x2 - p_fields[field_num].x1) / p_fields[field_num].Param1); }
+                if(((p_fields[field_num].y2 - p_fields[field_num].y1) / p_fields[field_num].Param2) < *((int64_t *)p_fields[field_num].Param4)) { *((int64_t *)p_fields[field_num].Param4) = ((p_fields[field_num].y2 - p_fields[field_num].y1) / p_fields[field_num].Param2); }
+                if(*((int64_t *)p_fields[field_num].Param3) < 0) { *((int64_t *)p_fields[field_num].Param3) = 0; }
+                if(*((int64_t *)p_fields[field_num].Param4) < 0) { *((int64_t *)p_fields[field_num].Param4) = 0; }
             }
         } break;
 
@@ -3638,14 +3412,11 @@ void Draw_Field(int16_t field_num, int16_t up_down_flag)
 
 }
 
-// WZD s36p73
+// WZD s036p73
 void Push_Field_Down(int16_t field_num, int16_t l_mx, int16_t l_my)
 {
 
-    if( (l_mx < 0) || (l_mx >= SCREEN_WIDTH) || (l_my < 0) || (l_my >= SCREEN_HEIGHT) )
-    {
-        return;
-    }
+    if( (l_mx < 0) || (l_mx >= SCREEN_WIDTH) || (l_my < 0) || (l_my >= SCREEN_HEIGHT) ) { return; }
 
     if(mouse_installed)
     {
@@ -3718,49 +3489,43 @@ void Push_Field_Down(int16_t field_num, int16_t l_mx, int16_t l_my)
 
 
 
-// WZD s36p74
-// UU_GUI_SetDlgTitleHelp()
-
-// WZD s36p75
-// UU_GUI_ClearTitleHelp()
-
-
-
-// WZD s36p76
-// drake178: 
-// AKA Set_Redraw_Function()
-// AKA SCRN_Set_Redraw_Function()
-// AKA GUI_Set_Redraw_Function()
-void Assign_Auto_Function(void (*auto_function)(void), uint16_t delay)
+// WZD s036p74
+/* Sets default_help_entry, the help entry Add_String_List_Field() gives a dialog's title field. */
+/* OGBUG: dead code -- no caller */
+void Set_Default_Help_Entry(int16_t help_entry)
 {
-
-    function = auto_function;  // in MoG, this works, as `void (*fxnptr)(void);` ... `fxnptr = &fxn;`
-
-    auto_active_flag = ST_TRUE;
-
-    if( (delay <= 0) || (delay >= 10) )
-    {
-        auto_function_delay = 2;
-    }
-    else
-    {
-        auto_function_delay = delay;
-    }
-
+    default_help_entry = help_entry;
 }
 
 
-// WZD s36p77
-// drake178: GUI_SaveRedrawFn()
-// AKA SCRN_SaveRedrawFn()
+// WZD s036p75
+/* Clears default_help_entry (ST_UNDEFINED). */
+/* OGBUG: dead code -- no caller */
+void Clear_Default_Help_Entry(void)
+{
+    default_help_entry = ST_UNDEFINED;
+}
+
+
+
+// WZD s036p76
+void Assign_Auto_Function(void (*auto_function)(void), uint16_t delay)
+{
+    function = auto_function;  // in MoG, this works, as `void (*fxnptr)(void);` ... `fxnptr = &fxn;`
+    auto_active_flag = ST_TRUE;
+    if( (delay <= 0) || (delay >= 10) ) { auto_function_delay = 2; }
+    else { auto_function_delay = delay; }
+}
+
+
+// WZD s036p77
 void Save_Auto_Function(void)
 {
     function2 = function;
 }
 
-// WZD s36p78
-// drake178: GUI_LoadRedrawFn
-// AKA SCRN_LoadRedrawFn()
+
+// WZD s036p78
 void Restore_Auto_Function(void)
 {
     function = function2;
@@ -3768,37 +3533,28 @@ void Restore_Auto_Function(void)
 }
 
 
-// WZD s36p79
-// drake178: GUI_DisableRedraw()
-// AKA Disable_Redraw_Function()
-// AKA SCRN_DisableRedraw()
+// WZD s036p79
 void Deactivate_Auto_Function(void)
 {
     auto_active_flag = ST_FALSE;
 }
 
-// WZD s36p80
-// drake178: UU_GUI_EnableRedraw(void)
+
+// WZD s036p80
 void Activate_Auto_Function(void)
 {
     auto_active_flag = ST_TRUE;
 }
 
 
-// WZD s36p81
-// drake178: GUI_CallRedrawFn
-// AKA Call_Redraw_Function()
-// AKA SCRN_CallRedrawFn()
+// WZD s036p81
 void Invoke_Auto_Function(void)
 {
-    if(auto_active_flag == ST_TRUE)
-    {
-        function();
-    }
+    if(auto_active_flag == ST_TRUE) { function(); }
 }
 
 
-// WZD s36p82
+// WZD s036p82
 void Quick_Call_Auto_Function(void)
 {
     if(auto_active_flag == ST_TRUE)
@@ -3806,22 +3562,19 @@ void Quick_Call_Auto_Function(void)
         Mark_Time();
         Set_Page_Off();
         Invoke_Auto_Function();
-        Apply_Palette();
+        Refresh_Palette();
         Toggle_Pages();
         Release_Time(1);
     }
     else
     {
-        Apply_Palette();
+        Refresh_Palette();
         Toggle_Pages();
     }
 }
 
 
-// WZD s36p83
-// drake178: GUI_NormalRedraw()
-// AKA GUI_Redraw_WaitTimer
-// AKA SCRN_Redraw_WaitTimer
+// WZD s036p83
 void Call_Auto_Function(void)
 {
 
@@ -3830,13 +3583,13 @@ void Call_Auto_Function(void)
         Mark_Time();
         Set_Page_Off();
         Invoke_Auto_Function();
-        Apply_Palette();
+        Refresh_Palette();
         Toggle_Pages();
         Release_Time(auto_function_delay);
     }
     else
     {
-        Apply_Palette();
+        Refresh_Palette();
         Toggle_Pages();
     }
 
@@ -3844,15 +3597,14 @@ void Call_Auto_Function(void)
 
 
 
-// WZD s36p84
-// drake178: UU_GUI_ExtClear()
-void UU_GUI_ExtClear(void)
+// WZD s036p84
+/* OGBUG: dead code -- no caller */
+void Reset_Fields(void)
 {
     Clear_Fields();
     Set_Input_Delay(1);
 }
 
 
-
-// WZD s36p85
+// WZD s036p85
 // INPUT  void Toggle_Pages(void);

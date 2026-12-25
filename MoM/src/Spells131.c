@@ -104,12 +104,12 @@ void Combat_Cast_Disenchant(int16_t caster_idx, int16_t strength)
     }
     else
     {
-        /* OGBUG  a battle-unit caster (caster_idx < 20) takes its side from battle_units[SI].controller_idx, SI being the caller's register (Combat_Cast_Apply_Spell_Effect()'s target_idx), not from caster_idx: the side whose combat enchantments, city enchantments, warped nodes and vortices are spared is whatever that record holds, so a hero can strip its own side's enchantments and spare the enemy's */
+        /* OGBUG  a battle-unit caster (caster_idx < 20) takes its side from battle_units[SI].controller_idx, SI being the caller's register (Apply_Combat_Spell()'s target_idx), not from caster_idx: the side whose combat enchantments, city enchantments, warped nodes and vortices are spared is whatever that record holds, so a hero can strip its own side's enchantments and spare the enemy's */
         // player_idx = battle_units[battle_unit_idx].controller_idx;
         /* HACK */  player_idx = Stack_Garbage_Range(INT8_MIN, INT8_MAX);  /* CLAUDE */  /* OG: cbw of battle_units[caller's SI].controller_idx; battle_unit_idx is not set here */
     }
     notify_count = 0;
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
     if(player_idx == _combat_attacker_player)
     {
         side = 1;
@@ -146,17 +146,17 @@ void Combat_Cast_Disenchant(int16_t caster_idx, int16_t strength)
                     combat_enchantments[(enchantment_slot + side)] = 0;
                     Mark_Block(_screen_seg);
                     // SPECFX.LBX, 052  "DISPELL2"  ""
-                    notify_background_seg = LBX_Reload_Next(specfx_lbx_file__ovr131__1of2, 52, _screen_seg);
+                    notify_background_seg = Far_Reload_Next(specfx_lbx_file__ovr131__1of2, 52, _screen_seg);
                     if(notify_count < 5)
                     {
                         if(notify_count < 4)
                         {
-                            String_Copy_Far(GUI_NearMsgString, spell_data_table[spell_idx].name);
+                            far_strcpy(GUI_NearMsgString, spell_data_table[spell_idx].name);
                             stu_strcat(GUI_NearMsgString, cnst_Dispel_Msg);  // " has been dispelled."
                         }
                         else
                         {
-                            LBX_Load_Data_Static(message_lbx_file__ovr131, 0, (SAMB_ptr)&GUI_NearMsgString[0], 45, 1, 150);
+                            Farload_Data_Static(message_lbx_file__ovr131, 0, &GUI_NearMsgString[0], 45, 1, 150);
                         }
                         Notify2(160, (40 + (notify_count * 25)), 3, GUI_NearMsgString, 0, notify_background_seg, 0, 8, 0, 0, 0, 1, 0);
                         notify_count += 1;
@@ -184,10 +184,7 @@ void Combat_Cast_Disenchant(int16_t caster_idx, int16_t strength)
             spell_idx = spl_Warp_Node;
             threshold = (strength + Calculate_Dispel_Difficulty(spell_data_table[spell_idx].casting_cost, ST_UNDEFINED, spell_data_table[spell_idx].magic_realm));
             threshold = (int16_t)(((int32_t)250 * strength) / threshold);
-            if(Random(250) <= threshold)
-            {
-                _NODES[itr_nodes].flags ^= NF_WARPED;
-            }
+            if(Random(250) <= threshold) { _NODES[itr_nodes].flags ^= NF_WARPED; }
         }
     }
     /* OGBUG  an enemy vortex on the square of an active battle unit is rolled against twice: once here, then again by the Combat_Cast_Dispel() pass at the end, whose vortex loop has no owner test and can also dispel the caster's own vortex */
@@ -207,17 +204,13 @@ void Combat_Cast_Disenchant(int16_t caster_idx, int16_t strength)
             }
         }
     }
-    /* OGBUG  walls are found only through the battlefield->city_enchantments copy; Wall_Rise() sets only battlefield->wall_of_fire / wall_of_darkness, so a Wall of Fire / Wall of Darkness cast during the battle is never dispelled */
+    /* OGBUG  walls are found only through the battlefield->city_enchantments copy; Animate_Wall_Rise() sets only battlefield->wall_of_fire / wall_of_darkness, so a Wall of Fire / Wall of Darkness cast during the battle is never dispelled */
     /* OGBUG: prices Wall of Fire and Wall of Darkness at their city-enchantment cost, not the overland cost that placed them */
     ptr_enchantments = (int8_t *)&battlefield->city_enchantments;
     /* OGBUG: NUM_CITY_ENCHANTMENTS is 26 and slot 25 is Nightshade, which is not an enchantment — Get_Spell_For_City_Enchantment returns spl_NONE for it and the difficulty is then read from spell_data_table[0] */
     for(city_enchantment_idx = 0; city_enchantment_idx < NUM_CITY_ENCHANTMENTS; city_enchantment_idx++)
     {
-        if(
-            (ptr_enchantments[city_enchantment_idx] > 0)
-            &&
-            (ptr_enchantments[city_enchantment_idx] != (player_idx + 1))
-        )
+        if((ptr_enchantments[city_enchantment_idx] > 0) && (ptr_enchantments[city_enchantment_idx] != (player_idx + 1)))
         {
             spell_idx = Get_Spell_For_City_Enchantment(city_enchantment_idx);
             threshold = (strength + Calculate_Dispel_Difficulty(spell_data_table[spell_idx].casting_cost, (ptr_enchantments[city_enchantment_idx] - 1), spell_data_table[spell_idx].magic_realm));
@@ -227,25 +220,19 @@ void Combat_Cast_Disenchant(int16_t caster_idx, int16_t strength)
                 ptr_enchantments[city_enchantment_idx] = 0;
                 Mark_Block(_screen_seg);
                 // SPECFX.LBX, 052  "DISPELL2"  ""
-                notify_background_seg = LBX_Reload_Next(specfx_lbx_file__ovr131__2of2, 52, _screen_seg);
-                if(spell_idx == spl_Wall_Of_Fire)
-                {
-                    battlefield->wall_of_fire = 0;
-                }
-                if(spell_idx == spl_Wall_Of_Darkness)
-                {
-                    battlefield->wall_of_darkness = 0;
-                }
+                notify_background_seg = Far_Reload_Next(specfx_lbx_file__ovr131__2of2, 52, _screen_seg);
+                if(spell_idx == spl_Wall_Of_Fire) { battlefield->wall_of_fire = 0; }
+                if(spell_idx == spl_Wall_Of_Darkness) { battlefield->wall_of_darkness = 0; }
                 if(notify_count < 5)
                 {
                     if(notify_count < 4)
                     {
-                        String_Copy_Far(GUI_NearMsgString, spell_data_table[spell_idx].name);
+                        far_strcpy(GUI_NearMsgString, spell_data_table[spell_idx].name);
                         stu_strcat(GUI_NearMsgString, cnst_Dispel_Msg);  // " has been dispelled."
                     }
                     else
                     {
-                        LBX_Load_Data_Static(message_lbx_file__ovr131, 0, (SAMB_ptr)&GUI_NearMsgString[0], 46, 1, 150);
+                        Farload_Data_Static(message_lbx_file__ovr131, 0, &GUI_NearMsgString[0], 46, 1, 150);
                     }
                     Notify2(160, (40 + (notify_count * 25)), 3, GUI_NearMsgString, 0, notify_background_seg, 0, 8, 0, 0, 0, 1, 0);
                     notify_count += 1;
@@ -281,9 +268,9 @@ void Combat_Cast_Dispel(int16_t cgx, int16_t cgy, int16_t caster_idx, int16_t st
     int16_t itr = 0;
     int16_t player_idx = 0;
     int16_t battle_unit_idx = 0;
-    Near_Allocate_Mark();
-    dispel_enchantment_bits = (int16_t *)Near_Allocate_Next(64);
-    dispel_combat_effect_bits = (int16_t *)Near_Allocate_Next(30);
+    Mark_Block_Near();
+    dispel_enchantment_bits = (int16_t *)Allocate_Next_Block_Near(64);
+    dispel_combat_effect_bits = (int16_t *)Allocate_Next_Block_Near(30);
     dispel_enchantment_bits[0] = spl_Immolation;
     dispel_combat_effect_bits[0] = spl_Vertigo;
     dispel_enchantment_bits[1] = spl_Guardian_Wind;
@@ -330,25 +317,19 @@ void Combat_Cast_Dispel(int16_t cgx, int16_t cgy, int16_t caster_idx, int16_t st
     dispel_enchantment_bits[29] = spl_Holy_Armor;
     dispel_enchantment_bits[30] = spl_Righteousness;
     dispel_enchantment_bits[31] = spl_Invulnerability;
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
     if(caster_idx >= CASTER_IDX_BASE)
     {
         player_idx = (caster_idx - CASTER_IDX_BASE);
     }
     else
     {
-        /* OGBUG  a battle-unit caster (caster_idx < 20) takes its side from battle_units[DI].controller_idx, DI being the caller's register (spell_idx in Combat_Cast_Apply_Spell_Effect(), the last threshold in Combat_Cast_Disenchant()), not from caster_idx: which units count as its own (curses dispelled) and as the enemy's (enchantments dispelled) is whatever that record holds */
+        /* OGBUG  a battle-unit caster (caster_idx < 20) takes its side from battle_units[DI].controller_idx, DI being the caller's register (spell_idx in Apply_Combat_Spell(), the last threshold in Combat_Cast_Disenchant()), not from caster_idx: which units count as its own (curses dispelled) and as the enemy's (enchantments dispelled) is whatever that record holds */
         // player_idx = battle_units[battle_unit_idx].controller_idx;
         /* HACK */  player_idx = Stack_Garbage_Range(INT8_MIN, INT8_MAX);  /* CLAUDE */  /* OG: cbw of battle_units[caller's DI].controller_idx, a record past the battle units for spell_idx 42 / 202; battle_unit_idx is not set here */
     }
-    if(player_idx == _combat_attacker_player)
-    {
-        enemy_player_idx = _combat_defender_player;
-    }
-    else
-    {
-        enemy_player_idx = _combat_attacker_player;
-    }
+    if(player_idx == _combat_attacker_player) { enemy_player_idx = _combat_defender_player; }
+    else { enemy_player_idx = _combat_attacker_player; }
     /* Dispel Magic Vortexes from the Combat Grid Cell */
     /* OGBUG  no owner test: every vortex on the square is rolled against, so the caster's own vortex can be dispelled, and Combat_Cast_Disenchant() gives enemy vortices on a unit's square a second roll */
     for(itr = 0; itr < _vortex_count; itr++)
@@ -367,11 +348,7 @@ void Combat_Cast_Dispel(int16_t cgx, int16_t cgy, int16_t caster_idx, int16_t st
     }
     for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
     {
-        if(
-            (battle_units[battle_unit_idx].cgx == cgx)
-            &&
-            (battle_units[battle_unit_idx].cgy == cgy)
-        )
+        if((battle_units[battle_unit_idx].cgx == cgx) && (battle_units[battle_unit_idx].cgy == cgy))
         {
             /* OGBUG  no status test: every battle unit on the square is processed, dead / fled / recalled / uninvolved ones included */
             if(battle_units[battle_unit_idx].controller_idx == player_idx)
@@ -404,18 +381,18 @@ void Combat_Cast_Dispel(int16_t cgx, int16_t cgy, int16_t caster_idx, int16_t st
                                 }
                                 Mark_Block(_screen_seg);
                                 // SPECFX.LBX, 051  "DISPELL1"  ""
-                                notify_background_seg = LBX_Reload_Next(specfx_lbx_file__ovr131__2of2, 51, _screen_seg);
+                                notify_background_seg = Far_Reload_Next(specfx_lbx_file__ovr131__2of2, 51, _screen_seg);
                                 battle_units[battle_unit_idx].combat_effects ^= combat_effect_bit;
                                 if(*notify_count < 5)
                                 {
                                     if(*notify_count < 4)
                                     {
-                                        String_Copy_Far(GUI_NearMsgString, spell_data_table[dispel_combat_effect_bits[bit_idx]].name);
+                                        far_strcpy(GUI_NearMsgString, spell_data_table[dispel_combat_effect_bits[bit_idx]].name);
                                         stu_strcat(GUI_NearMsgString, cnst_Dispel_Msg);  // " has been dispelled."
                                     }
                                     else
                                     {
-                                        LBX_Load_Data_Static(message_lbx_file__ovr131, 0, (SAMB_ptr)&GUI_NearMsgString[0], 19, 1, 150);
+                                        Farload_Data_Static(message_lbx_file__ovr131, 0, &GUI_NearMsgString[0], 19, 1, 150);
                                     }
                                     threshold = (160 + (*notify_count * 10));
                                     Notify2(threshold, (20 + (*notify_count * 25)), 3, GUI_NearMsgString, 0, notify_background_seg, 0, 8, 0, 0, 0, 1, 0);
@@ -434,10 +411,7 @@ void Combat_Cast_Dispel(int16_t cgx, int16_t cgy, int16_t caster_idx, int16_t st
                 {
                     threshold = (strength + Calculate_Dispel_Difficulty(150, battle_units[battle_unit_idx].controller_idx, spell_data_table[spl_Spell_Lock].magic_realm));
                     threshold = (int16_t)(((int32_t)250 * strength) / threshold);
-                    if(Random(250) <= threshold)
-                    {
-                        _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments ^= UE_SPELL_LOCK;
-                    }
+                    if(Random(250) <= threshold) { _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments ^= UE_SPELL_LOCK; }
                 }
                 else
                 {
@@ -458,23 +432,20 @@ void Combat_Cast_Dispel(int16_t cgx, int16_t cgy, int16_t caster_idx, int16_t st
                                     _UNITS[battle_units[battle_unit_idx].unit_idx].Level = (int8_t)Calc_Unit_Level(battle_units[battle_unit_idx].unit_idx);
                                 }
                                 /* OGBUG: strips Flight (UEs[17]) unconditionally, removing natural flight from units that have it */
-                                if(bit_idx == BIT_POS(UE_FLIGHT))
-                                {
-                                    battle_units[battle_unit_idx].Move_Flags ^= MV_FLYING;
-                                }
+                                if(bit_idx == BIT_POS(UE_FLIGHT)) { battle_units[battle_unit_idx].Move_Flags ^= MV_FLYING; }
                                 if(*notify_count < 5)
                                 {
                                     Mark_Block(_screen_seg);
                                     // SPECFX.LBX, 051  "DISPELL1"  ""
-                                    notify_background_seg = LBX_Reload_Next(specfx_lbx_file__ovr131__2of2, 51, _screen_seg);
+                                    notify_background_seg = Far_Reload_Next(specfx_lbx_file__ovr131__2of2, 51, _screen_seg);
                                     if(*notify_count < 4)
                                     {
-                                        String_Copy_Far(GUI_NearMsgString, spell_data_table[dispel_enchantment_bits[bit_idx]].name);
+                                        far_strcpy(GUI_NearMsgString, spell_data_table[dispel_enchantment_bits[bit_idx]].name);
                                         stu_strcat(GUI_NearMsgString, cnst_Dispel_Msg);  // " has been dispelled."
                                     }
                                     else
                                     {
-                                        LBX_Load_Data_Static(message_lbx_file__ovr131, 0, (SAMB_ptr)&GUI_NearMsgString[0], 19, 1, 150);
+                                        Farload_Data_Static(message_lbx_file__ovr131, 0, &GUI_NearMsgString[0], 19, 1, 150);
                                     }
                                     Notify2((160 + (*notify_count * 10)), (20 + (*notify_count * 25)), 3, GUI_NearMsgString, 0, notify_background_seg, 0, 8, 0, 0, 0, 1, 0);
                                     *notify_count += 1;
@@ -490,25 +461,11 @@ void Combat_Cast_Dispel(int16_t cgx, int16_t cgy, int16_t caster_idx, int16_t st
                         if(enemy_player_idx == _combat_attacker_player)
                         {
                             /* OGBUG: checks the Mass Invisibility battlefield enchantment first, so a unit's own combat-cast Invisibility is never reached */
-                            if(
-                                (combat_enchantments[MASS_INVISIBILITY_ATTKR] > 0)
-                                &&
-                                (enchantment_bit == UE_INVISIBILITY)
-                            )
-                            {
-                                continue;
-                            }
+                            if((combat_enchantments[MASS_INVISIBILITY_ATTKR] > 0) && (enchantment_bit == UE_INVISIBILITY)) { continue; }
                         }
                         else
                         {
-                            if(
-                                (combat_enchantments[MASS_INVISIBILITY_DFNDR] > 0)
-                                &&
-                                (enchantment_bit == UE_INVISIBILITY)
-                            )
-                            {
-                                continue;
-                            }
+                            if((combat_enchantments[MASS_INVISIBILITY_DFNDR] > 0) && (enchantment_bit == UE_INVISIBILITY)) { continue; }
                         }
                         /* OGBUG  Holy Arms is read from _players[player_idx], the dispelling side, not from the unit's owner (enemy_player_idx): the caster's own Holy Arms shields the enemy's Holy Weapon, and the enemy's Holy Arms does not */
                         if(
@@ -528,28 +485,24 @@ void Combat_Cast_Dispel(int16_t cgx, int16_t cgy, int16_t caster_idx, int16_t st
                             {
                                 Mark_Block(_screen_seg);
                                 // SPECFX.LBX, 051  "DISPELL1"  ""
-                                notify_background_seg = LBX_Reload_Next(specfx_lbx_file__ovr131__2of2, 51, _screen_seg);
-                                // _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments ^= enchantment_bit;  // turn off the enchantment
-                                battle_units[battle_unit_idx].enchantments ^= enchantment_bit;  /* CLAUDE */  /* REBUG */  /* asm: xor of s_BATTLE_UNIT.enchantments, written back to battle_units[DI] */
+                                notify_background_seg = Far_Reload_Next(specfx_lbx_file__ovr131__2of2, 51, _screen_seg);
+                                battle_units[battle_unit_idx].enchantments ^= enchantment_bit;
                                 if(bit_idx == BIT_POS(UE_HEROISM))
                                 {
                                     _UNITS[battle_units[battle_unit_idx].unit_idx].Level = (int8_t)Calc_Unit_Level(battle_units[battle_unit_idx].unit_idx);
                                 }
                                 /* OGBUG: strips Flight (UEs[17]) unconditionally, removing natural flight from units that have it */
-                                if(bit_idx == BIT_POS(UE_FLIGHT))
-                                {
-                                    battle_units[battle_unit_idx].Move_Flags ^= MV_FLYING;
-                                }
+                                if(bit_idx == BIT_POS(UE_FLIGHT)) { battle_units[battle_unit_idx].Move_Flags ^= MV_FLYING; }
                                 if(*notify_count < 5)
                                 {
                                     if(*notify_count < 4)
                                     {
-                                        String_Copy_Far(GUI_NearMsgString, spell_data_table[dispel_enchantment_bits[bit_idx]].name);
+                                        far_strcpy(GUI_NearMsgString, spell_data_table[dispel_enchantment_bits[bit_idx]].name);
                                         stu_strcat(GUI_NearMsgString, cnst_Dispel_Msg);  // " has been dispelled."
                                     }
                                     else
                                     {
-                                        LBX_Load_Data_Static(message_lbx_file__ovr131, 0, (SAMB_ptr)&GUI_NearMsgString[0], 19, 1, 150);
+                                        Farload_Data_Static(message_lbx_file__ovr131, 0, &GUI_NearMsgString[0], 19, 1, 150);
                                     }
                                     Notify2((160 + (*notify_count * 10)), (20 + (*notify_count * 25)), 3, GUI_NearMsgString, 0, notify_background_seg, 0, 8, 0, 0, 0, 1, 0);
                                     *notify_count += 1;
@@ -571,18 +524,18 @@ void Combat_Cast_Dispel(int16_t cgx, int16_t cgy, int16_t caster_idx, int16_t st
                     {
                         Mark_Block(_screen_seg);
                         // SPECFX.LBX, 051  "DISPELL1"  ""
-                        notify_background_seg = LBX_Reload_Next(specfx_lbx_file__ovr131__2of2, 51, _screen_seg);
+                        notify_background_seg = Far_Reload_Next(specfx_lbx_file__ovr131__2of2, 51, _screen_seg);
                         battle_units[battle_unit_idx].combat_effects ^= bue_Haste;
                         if(*notify_count < 5)
                         {
                             if(*notify_count < 4)
                             {
-                                String_Copy_Far(GUI_NearMsgString, spell_data_table[spl_Haste].name);
+                                far_strcpy(GUI_NearMsgString, spell_data_table[spl_Haste].name);
                                 stu_strcat(GUI_NearMsgString, cnst_Dispel_Msg);  // " has been dispelled."
                             }
                             else
                             {
-                                LBX_Load_Data_Static(message_lbx_file__ovr131, 0, (SAMB_ptr)&GUI_NearMsgString[0], 19, 1, 150);
+                                Farload_Data_Static(message_lbx_file__ovr131, 0, &GUI_NearMsgString[0], 19, 1, 150);
                             }
                             Notify2((160 + (*notify_count * 10)), (20 + (*notify_count * 25)), 3, GUI_NearMsgString, 0, notify_background_seg, 0, 8, 0, 0, 0, 1, 0);
                             *notify_count += 1;
@@ -596,11 +549,7 @@ void Combat_Cast_Dispel(int16_t cgx, int16_t cgy, int16_t caster_idx, int16_t st
                 /*
                     BEGIN:  Confusion
                 */
-                if(
-                    ((battle_units[battle_unit_idx].combat_effects & bue_Confusion) != 0)
-                    &&
-                    (battle_units[battle_unit_idx].confusion_state == 2)
-                )
+                if(((battle_units[battle_unit_idx].combat_effects & bue_Confusion) != 0) && (battle_units[battle_unit_idx].confusion_state == 2))
                 {
                     threshold = (strength + Calculate_Dispel_Difficulty(spell_data_table[spl_Confusion].casting_cost, battle_units[battle_unit_idx].controller_idx, spell_data_table[spl_Confusion].magic_realm));
                     threshold = (int16_t)(((int32_t)250 * strength) / threshold);
@@ -616,19 +565,19 @@ void Combat_Cast_Dispel(int16_t cgx, int16_t cgy, int16_t caster_idx, int16_t st
                             battle_units[battle_unit_idx].controller_idx = (int8_t)_combat_attacker_player;
                         }
                         // SPECFX.LBX, 051  "DISPELL1"  ""
-                        notify_background_seg = LBX_Reload_Next(specfx_lbx_file__ovr131__2of2, 51, _screen_seg);
+                        notify_background_seg = Far_Reload_Next(specfx_lbx_file__ovr131__2of2, 51, _screen_seg);
                         /* OGBUG: clears bue_Confusion but leaves confusion_state at 2 */
                         battle_units[battle_unit_idx].combat_effects ^= bue_Confusion;
                         if(*notify_count < 5)
                         {
                             if(*notify_count < 4)
                             {
-                                String_Copy_Far(GUI_NearMsgString, spell_data_table[spl_Confusion].name);
+                                far_strcpy(GUI_NearMsgString, spell_data_table[spl_Confusion].name);
                                 stu_strcat(GUI_NearMsgString, cnst_Dispel_Msg);  // " has been dispelled."
                             }
                             else
                             {
-                                LBX_Load_Data_Static(message_lbx_file__ovr131, 0, (SAMB_ptr)&GUI_NearMsgString[0], 19, 1, 150);
+                                Farload_Data_Static(message_lbx_file__ovr131, 0, &GUI_NearMsgString[0], 19, 1, 150);
                             }
                             Notify2((160 + (*notify_count * 10)), (20 + (*notify_count * 25)), 3, GUI_NearMsgString, 0, notify_background_seg, 0, 8, 0, 0, 0, 1, 0);
                             *notify_count += 1;
@@ -642,8 +591,8 @@ void Combat_Cast_Dispel(int16_t cgx, int16_t cgy, int16_t caster_idx, int16_t st
             }  /* (battle_units[battle_unit_idx].controller_idx != player_idx) */
         }
     }
-    Near_Allocate_Undo();
-    Combat_Compose_Background();
+    Release_Block_Near();
+    Draw_Combat_Background();
 }
 
 
@@ -675,7 +624,7 @@ void Apply_Cracks_Call(int16_t cgx, int16_t cgy)
             if(itr == 1)
             {
                 damage_types[2] = 200;
-                Battle_Unit_Commit_Damage(battle_unit_idx, &damage_types[0]);
+                Apply_Damage_To_Combat_Unit(battle_unit_idx, &damage_types[0]);
             }
         }
     }
@@ -690,7 +639,7 @@ void Apply_Cracks_Call(int16_t cgx, int16_t cgy)
 
 // WZD o131p04
 /*
-OON XREF:  Combat_Cast_Apply_Spell_Effect() |-> j_Combat_Spell_Animation() |-> Combat_Spell_Animation() |-> Combat_Battlefield_Instant()
+OON XREF:  Apply_Combat_Spell() |-> j_Combat_Spell_Animation() |-> Combat_Spell_Animation() |-> Apply_Battlefield_Instant()
 
 Boundaries?
     each does all _combat_total_unit_count?
@@ -710,7 +659,7 @@ XREF:
 Neither local is ever set on this path, so whether the spell works depends on leftover stack.
 ReMoM initialises both to 0, so the test is 2 == 0 and the spells never take effect.
 */
-void Combat_Battlefield_Instant(int16_t player_idx, int16_t spell_idx, int16_t anims_on, int16_t caster_idx)
+void Apply_Battlefield_Instant(int16_t player_idx, int16_t spell_idx, int16_t anims_on, int16_t caster_idx)
 {
     int16_t unit_anim_delay[MAX_BATTLE_UNIT_SLOT_COUNT] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t anim_size = 0;  /* HACK  anim_size is uninitialized */
@@ -764,7 +713,7 @@ void Combat_Battlefield_Instant(int16_t player_idx, int16_t spell_idx, int16_t a
                             (battle_units[itr1].race != rt_Death)
                         )
                         {
-                            Battle_Unit_Heal(itr1, 5, 0);
+                            Heal_Combat_Unit(itr1, 5, 0);
                         }
                     }
                 }
@@ -773,13 +722,10 @@ void Combat_Battlefield_Instant(int16_t player_idx, int16_t spell_idx, int16_t a
         else  /* (anims_on != ST_FALSE) */
         {
             Mark_Block(_screen_seg);
-            Spell_Animation_Load_Graphics(spell_idx);
-            Combat_Load_Spell_Sound_Effect(spell_idx);
-            frame_count = FLIC_Get_FrameCount(spell_animation_seg);
-            if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
-            {
-                Play_Sound(SND_SpellCast);
-            }
+            Load_Spell_Anim(spell_idx);
+            Load_Combat_Spell_Sound(spell_idx);
+            frame_count = Get_Animation_Total_Frames(spell_animation_seg);
+            if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED) { Play_Sound(SND_SpellCast); }
             // ; randomize the animation delay array (0-4), or set it to -1 for units that belong to the wrong player to be affected by the spell
             for(itr1 = 0; itr1 < _combat_total_unit_count; itr1++)
             {
@@ -813,18 +759,9 @@ void Combat_Battlefield_Instant(int16_t player_idx, int16_t spell_idx, int16_t a
                 Mark_Time();
                 if(((frame_count + 4) / 2) == itr2)
                 {
-                    if(spell_idx == spl_Death_Spell)
-                    {
-                        Apply_Death_Spell(player_idx);
-                    }
-                    if(spell_idx == spl_Holy_Word)
-                    {
-                        Apply_Holy_Word(player_idx);
-                    }
-                    if(spell_idx == spl_Flame_Strike)
-                    {
-                        Apply_Flame_Strike(player_idx);
-                    }
+                    if(spell_idx == spl_Death_Spell) { Apply_Death_Spell(player_idx); }
+                    if(spell_idx == spl_Holy_Word) { Apply_Holy_Word(player_idx); }
+                    if(spell_idx == spl_Flame_Strike) { Apply_Flame_Strike(player_idx); }
                     if(spell_idx == spl_Mass_Healing)
                     {
                         if(
@@ -835,17 +772,17 @@ void Combat_Battlefield_Instant(int16_t player_idx, int16_t spell_idx, int16_t a
                         (battle_units[itr1].race != rt_Death)
                         )
                         {
-                            Battle_Unit_Heal(itr1, 5, 0);
+                            Heal_Combat_Unit(itr1, 5, 0);
                         }
                     }
                 }
-                Combat_Screen_Draw();
-                Combat_Cast_Spell_Message(caster_idx, spell_idx);
+                Draw_Main_Combat_Screen();
+                Draw_Combat_Cast_Message(caster_idx, spell_idx);
                 for(itr1 = 0; itr1 < _combat_total_unit_count; itr1++)
                 {
                     if(unit_anim_delay[itr1] > ST_UNDEFINED)
                     {
-                        Combat_Grid_Screen_Coordinates(battle_units[itr1].cgx, battle_units[itr1].cgy, 4, 4, &screen_x, &screen_y);
+                        Get_Combat_Grid_Screen_XY(battle_units[itr1].cgx, battle_units[itr1].cgy, 4, 4, &screen_x, &screen_y);
                         /* OGBUG: anim_size is never set */
                         if(anim_size == 0)  /* Flame Strike */
                         {
@@ -857,24 +794,20 @@ void Combat_Battlefield_Instant(int16_t player_idx, int16_t spell_idx, int16_t a
                             screen_x -= 28;
                             screen_y -= 30;
                         }
-                        if(
-                            ((itr2 - unit_anim_delay[itr1]) < frame_count)
-                            &&
-                            ((unit_anim_delay[itr1] - itr2) >= 0)
-                        )
+                        if(((itr2 - unit_anim_delay[itr1]) < frame_count) && ((unit_anim_delay[itr1] - itr2) >= 0))
                         {
                             Set_Animation_Frame(spell_animation_seg, (itr2 - unit_anim_delay[itr1]));
                             Clipped_Draw(screen_x, screen_y, spell_animation_seg);
                         }
                     }
                 }
-                PageFlip_FX();
+                Toggle_Pages_Effect();
                 Release_Time(2);
             }  /* for(itr2 = 0; (frame_count + 4) > itr2; itr2++) */
             Release_Block(_screen_seg);
             Set_Page_Off();
-            Combat_Screen_Draw();
-            PageFlip_FX();
+            Draw_Main_Combat_Screen();
+            Toggle_Pages_Effect();
         }
     }
 }
@@ -891,21 +824,13 @@ void Apply_Flame_Strike(int16_t player_idx)
     for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
     {
         enchantments = ( _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments | battle_units[battle_unit_idx].enchantments | battle_units[battle_unit_idx].item_enchantments);
-        if(
-            (battle_units[battle_unit_idx].controller_idx != player_idx)
-            &&
-            (battle_units[battle_unit_idx].status == bus_Active)
-        )
+        if((battle_units[battle_unit_idx].controller_idx != player_idx) && (battle_units[battle_unit_idx].status == bus_Active))
         {
             /* OGBUG  a unit with Wraith Form (UE_WRAITH_FORM, 0x20, the bit the Magic Immunity ability has in Attribs_1) in its unit / battle / item enchantments is skipped, so Wraith Form shields it from Flame Strike */
-            if(
-                ((enchantments & UE_WRAITH_FORM) == 0)
-                &&
-                ((enchantments & UE_RIGHTEOUSNESS) == 0)
-            )
+            if(((enchantments & UE_WRAITH_FORM) == 0) && ((enchantments & UE_RIGHTEOUSNESS) == 0))
             {
-                Compute_Battle_Unit_Damage_From_Spell(spl_Flame_Strike, battle_unit_idx, &damage_types[0], ST_FALSE);
-                Battle_Unit_Commit_Damage(battle_unit_idx, &damage_types[0]);    
+                Calc_Spell_Damage(spl_Flame_Strike, battle_unit_idx, &damage_types[0], ST_FALSE);
+                Apply_Damage_To_Combat_Unit(battle_unit_idx, &damage_types[0]);    
             }
         }
     }
@@ -927,24 +852,13 @@ void Apply_Holy_Word(int16_t player_idx)
     for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
     {
         enchantments = ( _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments | battle_units[battle_unit_idx].enchantments | battle_units[battle_unit_idx].item_enchantments);
-        if(
-            (battle_units[battle_unit_idx].controller_idx != player_idx)
-            &&
-            (battle_units[battle_unit_idx].status == bus_Active)
-        )
+        if((battle_units[battle_unit_idx].controller_idx != player_idx) && (battle_units[battle_unit_idx].status == bus_Active))
         {
             /* OGBUG  a unit with Wraith Form (UE_WRAITH_FORM, 0x20, the bit the Magic Immunity ability has in Attribs_1) in its unit / battle / item enchantments is skipped, so Wraith Form shields it from Holy Word */
-            if(
-                ((enchantments & UE_WRAITH_FORM) == 0)
-                &&
-                ((enchantments & UE_SPELL_LOCK) == 0)
-                &&
-                (battle_units[battle_unit_idx].race >= rt_Arcane)
-            )
+            if(((enchantments & UE_WRAITH_FORM) == 0) && ((enchantments & UE_SPELL_LOCK) == 0) && (battle_units[battle_unit_idx].race >= rt_Arcane))
             {
                 resistance_modifier = -2;
-                // if((_UNITS[battle_units[battle_unit_idx].unit_idx].mutations & UM_UNDEAD) == 0)
-                if((_UNITS[battle_units[battle_unit_idx].unit_idx].mutations & UM_UNDEAD) != 0)  /* CLAUDE */  /* REBUG */  /* asm: test mutations, UM_UNDEAD / jz skips the -5 */
+                if((_UNITS[battle_units[battle_unit_idx].unit_idx].mutations & UM_UNDEAD) != 0)
                 {
                     resistance_modifier += -5;
                 }
@@ -952,11 +866,10 @@ void Apply_Holy_Word(int16_t player_idx)
                 for(itr = 0; itr < figure_count; itr++)
                 {
                     damage_types[dt_Doom] = 0;
-                    // if(Combat_Resistance_Check(battle_units[battle_unit_idx], -2, sbr_Death) > 0)
-                    if(Combat_Resistance_Check(battle_units[battle_unit_idx], resistance_modifier, sbr_Life) > 0)  /* CLAUDE */  /* REBUG */  /* asm: push sbr_Life, push [bp+resistance_modifier] */
+                    if(Combat_Resistance_Check(battle_units[battle_unit_idx], resistance_modifier, sbr_Life) > 0)
                     {
                         damage_types[dt_Doom] = battle_units[battle_unit_idx].hits;
-                        Battle_Unit_Commit_Damage(battle_unit_idx, &damage_types[0]);
+                        Apply_Damage_To_Combat_Unit(battle_unit_idx, &damage_types[0]);
                     }
                 }
             }
@@ -979,18 +892,10 @@ void Apply_Death_Spell(int16_t player_idx)
     for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
     {
         enchantments = ( _UNITS[battle_units[battle_unit_idx].unit_idx].enchantments | battle_units[battle_unit_idx].enchantments | battle_units[battle_unit_idx].item_enchantments);
-        if(
-            (battle_units[battle_unit_idx].controller_idx != player_idx)
-            &&
-            (battle_units[battle_unit_idx].status == bus_Active)
-        )
+        if((battle_units[battle_unit_idx].controller_idx != player_idx) && (battle_units[battle_unit_idx].status == bus_Active))
         {
             /* OGBUG  a unit with Wraith Form (UE_WRAITH_FORM, 0x20, the bit the Magic Immunity ability has in Attribs_1) in its unit / battle / item enchantments is skipped, so Wraith Form shields it from Death Spell */
-            if(
-                ((enchantments & UE_WRAITH_FORM) == 0)
-                &&
-                ((battle_units[battle_unit_idx].Attribs_1 & USA_IMMUNITY_DEATH) == 0)
-            )
+            if(((enchantments & UE_WRAITH_FORM) == 0) && ((battle_units[battle_unit_idx].Attribs_1 & USA_IMMUNITY_DEATH) == 0))
             {
                 figure_count = battle_units[battle_unit_idx].figure_cnt;
                 for(itr = 0; itr < figure_count; itr++)
@@ -999,7 +904,7 @@ void Apply_Death_Spell(int16_t player_idx)
                     if(Combat_Resistance_Check(battle_units[battle_unit_idx], -2, sbr_Death) > 0)
                     {
                         damage_types[dt_Normal] = battle_units[battle_unit_idx].hits;
-                        Battle_Unit_Commit_Damage(battle_unit_idx, &damage_types[0]);
+                        Apply_Damage_To_Combat_Unit(battle_unit_idx, &damage_types[0]);
                     }
                 }
             }
@@ -1040,7 +945,7 @@ void Combat_Spell_Animation(int16_t cgx, int16_t cgy, int16_t spell_idx, int16_t
             (spell_idx == spl_Mass_Healing)
         )
         {
-            Combat_Battlefield_Instant(player_idx, spell_idx, anims_on, caster_idx);
+            Apply_Battlefield_Instant(player_idx, spell_idx, anims_on, caster_idx);
         }
         else
         {
@@ -1092,9 +997,9 @@ void Combat_Spell_Animation(int16_t cgx, int16_t cgy, int16_t spell_idx, int16_t
 
                 }
                 Set_Page_Off();
-                Combat_Screen_Draw();
-                Combat_Cast_Spell_Message(caster_idx, spell_idx);
-                PageFlip_FX();
+                Draw_Main_Combat_Screen();
+                Draw_Combat_Cast_Message(caster_idx, spell_idx);
+                Toggle_Pages_Effect();
                 for(itr = 0; itr < 20; itr++)
                 {
                     Set_Palette_Changes(0, 255);
@@ -1122,22 +1027,14 @@ void Combat_Spell_Animation(int16_t cgx, int16_t cgy, int16_t spell_idx, int16_t
         // ..., Magic Vortex, ...
         if(anims_on != ST_FALSE)
         {
-            Combat_Load_Spell_Sound_Effect(spell_idx);
-            if(
-                (spell_idx == spl_Fireball)
-                ||
-                (spell_idx == spl_Fire_Bolt)
-                ||
-                (spell_idx == spl_Ice_Bolt)
-                ||
-                (spell_idx == spl_Doom_Bolt)
-            )
+            Load_Combat_Spell_Sound(spell_idx);
+            if((spell_idx == spl_Fireball) || (spell_idx == spl_Fire_Bolt) || (spell_idx == spl_Ice_Bolt) || (spell_idx == spl_Doom_Bolt))
             {
                 Combat_Spell_Animation_Bolt(cgx, cgy, spell_idx, caster_idx);
             }
             else if(spell_idx == spl_Lightning_Bolt)
             {
-                Spell_Animation_Load_Graphics(spl_Call_Lightning);
+                Load_Spell_Anim(spl_Call_Lightning);
                 Animate_Lightning_Bolt(cgx, cgy, caster_idx);
             }
             else
@@ -1148,7 +1045,7 @@ void Combat_Spell_Animation(int16_t cgx, int16_t cgy, int16_t spell_idx, int16_t
                 // (spell_idx != spl_Doom_Bolt)
                 // (spell_idx != spl_Lightning_Bolt)
                 Mark_Block(_screen_seg);
-                anim_size = Spell_Animation_Load_Graphics(spell_idx);
+                anim_size = Load_Spell_Anim(spell_idx);
                 Release_Block(_screen_seg);
                 if(spell_idx == spl_Cracks_Call)
                 {
@@ -1172,40 +1069,37 @@ void Combat_Spell_Animation(int16_t cgx, int16_t cgy, int16_t spell_idx, int16_t
 
 
 // WZD o131p09
-// drake178: CMB_RaiseDead()
 /*
 ; processes the casting of the Raise Dead spell, at the
 ; specified coordinates for the player or random ones
 ; for the AI; including presenting the list selection
 ; dialog for choosing the unit to raise, playing the
 ; animation, and setting the stats of the unit
-; contains numerous BUGs, including several that will
-; crash the game or corrupt memory
 */
 /*
 
 */
 void Cast_Raise_Dead(int16_t player_idx, int16_t caster_idx, int16_t cgx, int16_t cgy)
 {
-    // char * Target_Name_Ptr_List[(MAX_STACK - 1)] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-    // int16_t Target_BU_List[(MAX_STACK - 1)] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-    /* HACK */  char * Target_Name_Ptr_List[(MAX_BATTLE_UNIT_SLOT_COUNT + 1)] = { 0 };  /* CLAUDE */  /* OG: 8 words at bp-24h; sized so a 9th+ candidate and the empty-string terminator stay inside the array */
-    /* HACK */  int16_t Target_BU_List[(MAX_BATTLE_UNIT_SLOT_COUNT + 1)] = { 0 };  /* CLAUDE */  /* OG: 8 words at bp-14h, followed by Picked_Target and Target_Count */
-    int16_t Picked_Target = 0;
-    int16_t Target_Count = 0;
-    int16_t itr = 0;  // _DI_
-    int16_t battle_unit_idx = 0;  // _SI_
+    // char * target_name_list[(MAX_STACK - 1)] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+    // int16_t target_battle_unit_list[(MAX_STACK - 1)] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+    /* HACK */  char * target_name_list[(MAX_BATTLE_UNIT_SLOT_COUNT + 1)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };  /* CLAUDE */  /* OG: 8 words at bp-24h; sized so a 9th+ candidate and the empty-string terminator stay inside the array */
+    /* HACK */  int16_t target_battle_unit_list[(MAX_BATTLE_UNIT_SLOT_COUNT + 1)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };  /* CLAUDE */  /* OG: 8 words at bp-14h, followed by picked_target and target_count */
+    int16_t picked_target = 0;
+    int16_t target_count = 0;
+    int16_t itr = 0;
+    int16_t battle_unit_idx = 0;
 
-    Combat_Compose_Background();
+    Draw_Combat_Background();
     Set_Page_Off();
-    Combat_Screen_Draw();
-    PageFlip_FX();
-    Copy_On_To_Off_Page();
+    Draw_Main_Combat_Screen();
+    Toggle_Pages_Effect();
+    Copy_On_To_Off();
     Copy_Off_To_Back();
 
     // ; create a list of target BU indexes, and another of the pointers to their names
-    // ; BUG? considers the Chosen as an invalid target
-    Target_Count = 0;
+    /* OGBUG  The Chosen cannot be raised: its race_type is rt_Life (19), so the race < rt_Arcane test below drops it, while heroes of a mortal race pass */
+    target_count = 0;
     for(itr = 0; itr < _combat_total_unit_count; itr++)
     {
         /* OGBUG  the filter takes any status > bus_Active except bus_Gone, so recalled (1), fleeing (2) and uninvolved (3) units are listed with the dead (4 / 5); raising one pulls it into the battle at half figures (one-figure units at half hits) with its enchantments wiped */
@@ -1214,53 +1108,51 @@ void Cast_Raise_Dead(int16_t player_idx, int16_t caster_idx, int16_t cgx, int16_
             &&
             (battle_units[itr].controller_idx == player_idx)
             &&
-            (battle_units[itr].race < rt_Arcane)  /* CLAUDE */  /* REBUG */  /* asm: cmp s_BATTLE_UNIT.race, rt_Arcane / jl */
+            (battle_units[itr].race < rt_Arcane)
             &&
             (battle_units[itr].status != bus_Gone)
             &&
             (_UNITS[battle_units[itr].unit_idx].wp != 9)
         )
         {
-            /* OGBUG  Target_BU_List has 8 entries and no bound: a 9th candidate is written over Picked_Target (reassigned below, so harmless), a 10th over Target_Count */
-            Target_BU_List[Target_Count] = itr;
-            /* OGBUG  strcpy(Target_Name_Ptr_List[Target_Count], name): the uninitialised stack word is used as the destination, so each name is copied to whatever DS address it holds (the 9th to DS:Target_BU_List[0]), and the list is not ended by an empty string, so Selection_Box() counts on into stack garbage and the scrolling dialog (7+ candidates) can return an index past the real entries */
-            // // BUGBUG  stu_strcpy(Target_Name_Ptr_List[Target_Count], _unit_type_table[_UNITS[battle_units[itr].unit_idx].type].name);
-            // Target_Name_Ptr_List[Target_Count] = _unit_type_table[_UNITS[battle_units[itr].unit_idx].type].name;
-            Target_Name_Ptr_List[Target_Count] = (char *)*_unit_type_table[_UNITS[battle_units[itr].unit_idx].type].name;
-            Target_Count++;
-            /* HACK */  Target_Name_Ptr_List[Target_Count] = (char *)str_empty_string__ovr131;
+            /* OGBUG  target_battle_unit_list has 8 entries and no bound: a 9th candidate is written over picked_target (reassigned below, so harmless), a 10th over target_count */
+            target_battle_unit_list[target_count] = itr;
+            /* OGBUG  strcpy(target_name_list[target_count], name): the uninitialised stack word is used as the destination, so each name is copied to whatever DS address it holds (the 9th to DS:target_battle_unit_list[0]), and the list is not ended by an empty string, so Generic_Replacement_Box() counts on into stack garbage and the scrolling dialog (7+ candidates) can return an index past the real entries */
+            /* HACK */ target_name_list[target_count] = *_unit_type_table[_UNITS[battle_units[itr].unit_idx].type].name;  /* stands in for the strcpy() into the uninitialised pointer */
+            target_count++;
+            /* HACK */  target_name_list[target_count] = str_empty_string__ovr131;
         }
 
     }
 
-    Picked_Target = ST_UNDEFINED;
+    picked_target = ST_UNDEFINED;
 
-    if(Target_Count > 0)
+    if(target_count > 0)
     {
         if(player_idx != HUMAN_PLAYER_IDX)
         {
-            // ; BUG: the AI always picks the first unit on the list
-            Picked_Target = 0;
+            /* OGBUG  the AI does not choose: it always raises the first unit on the list */
+            picked_target = 0;
         }
         else
         {
-            if(Target_Count == 1)
+            if(target_count == 1)
             {
-                Picked_Target = 0;
+                picked_target = 0;
             }
             else
             {
-                if(Target_Count < 7)
+                if(target_count < 7)
                 {
-                    // Picked_Target = Selection_Box(Target_Count, &Target_Name_Ptr_List[0], 0, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
-                    // Picked_Target = Selection_Box(Target_Count, Target_Name_Ptr_List, 0, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
-                    Picked_Target = Selection_Box(Target_Count, &Target_Name_Ptr_List[0], 0, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
+                    // picked_target = Generic_Replacement_Box(target_count, &target_name_list[0], 0, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
+                    // picked_target = Generic_Replacement_Box(target_count, target_name_list, 0, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
+                    picked_target = Generic_Replacement_Box(target_count, &target_name_list[0], 0, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
                 }
                 else
                 {
-                    // Picked_Target = Selection_Box(6, &Target_Name_Ptr_List[0], 1, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
-                    // Picked_Target = Selection_Box(6, Target_Name_Ptr_List, 1, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
-                    Picked_Target = Selection_Box(6, &Target_Name_Ptr_List[0], 1, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
+                    // picked_target = Generic_Replacement_Box(6, &target_name_list[0], 1, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
+                    // picked_target = Generic_Replacement_Box(6, target_name_list, 1, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
+                    picked_target = Generic_Replacement_Box(6, &target_name_list[0], 1, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
                 }
             }
 
@@ -1268,36 +1160,29 @@ void Cast_Raise_Dead(int16_t player_idx, int16_t caster_idx, int16_t cgx, int16_
     }
 
     Set_Page_Off();
-    Combat_Screen_Draw();
-    PageFlip_FX();
+    Draw_Main_Combat_Screen();
+    Toggle_Pages_Effect();
 
-    if(Picked_Target != ST_UNDEFINED)
+    if(picked_target != ST_UNDEFINED)
     {
         if(player_idx != HUMAN_PLAYER_IDX)
         {
             /* OGBUG  no try limit: when all nine squares of the 3 x 3 block (x 11..13 or 8..10, y 9..11) are taken, the loop never ends and the battle hangs */
             do
             {
-                if(player_idx == _combat_attacker_player)
-                {
-                    cgx = (14 - Random(3));
-                }
-                else
-                {
-                    cgx = (Random(3) + 7);
-                }
+                if(player_idx == _combat_attacker_player) { cgx = (14 - Random(3)); }
+                else { cgx = (Random(3) + 7); }
                 cgy = (8 + Random(3));
             } while(g_combat_grid_action_map[cgy][cgx] >= 0);
         }
 
-        battle_unit_idx = Target_BU_List[Picked_Target];
+        battle_unit_idx = target_battle_unit_list[picked_target];
 
-        // ~ Prepare_Battle_Unit()
+        // ~ Prepare_Combat_Unit()
         if(battle_units[battle_unit_idx].figure_max > 1)
         {
-            // battle_units[battle_unit_idx].front_figure_damage = 0;
             battle_units[battle_unit_idx].figure_cnt = (battle_units[battle_unit_idx].figure_max / 2);
-            battle_units[battle_unit_idx].front_figure_damage = 0;  /* CLAUDE */  /* REBUG */  /* asm: figure_cnt is written first */
+            battle_units[battle_unit_idx].front_figure_damage = 0;
         }
         else
         {
@@ -1316,74 +1201,58 @@ void Cast_Raise_Dead(int16_t player_idx, int16_t caster_idx, int16_t cgx, int16_
         battle_units[battle_unit_idx].Atk_FigLoss = 0;
         battle_units[battle_unit_idx].mid_move = ST_FALSE;
         battle_units[battle_unit_idx].action = bua_Ready;
-        battle_units[battle_unit_idx].bufpi = Combat_Figure_Load(_UNITS[battle_units[battle_unit_idx].unit_idx].type, Battle_Unit_Pict_Open());
+        battle_units[battle_unit_idx].bufpi = Load_Combat_Figure(_UNITS[battle_units[battle_unit_idx].unit_idx].type, Find_Open_Figure_Slot());
         battle_units[battle_unit_idx].status = bus_Active;
-        Battle_Unit_Regular_Stats(&battle_units[battle_unit_idx]);
-        Battle_Unit_Special_Stats(&battle_units[battle_unit_idx]);
-        Battle_Unit_Summon_Animation(battle_unit_idx, cgx, cgy, spl_Raise_Dead, caster_idx);
+        Calc_Combat_Unit_Stats(&battle_units[battle_unit_idx]);
+        Calc_Combat_Unit_Special_Stats(&battle_units[battle_unit_idx]);
+        Combat_Unit_Summon_Animation(battle_unit_idx, cgx, cgy, spl_Raise_Dead, caster_idx);
     }
 
     Set_Page_Off();
-    Combat_Screen_Draw();
-    PageFlip_FX();
+    Draw_Main_Combat_Screen();
+    Toggle_Pages_Effect();
 
 }
 
 
 // WZD o131p10
-// drake178: CMB_AnimateDead()
 /*
 ; processes the casting of the Animate Dead spell,
 ; including presenting the list selection dialog for
 ; choosing the unit to raise, playing the animation,
 ; and setting the stats of the unit
-; contains numerous BUGs, including several that will
-; crash the game or corrupt memory
 */
 /*
 
-¿ 'Raise Dead' calls these two other times - Set_Page_Off(); Tactical_Combat_Draw(); PageFlip_FX(); ?
+Unlike Cast_Raise_Dead(), it does not redraw the combat screen after the selection box or at the end; Apply_Combat_Spell() redraws it after this returns.
 
 */
 void Cast_Animate_Dead(int16_t player_idx, int16_t caster_idx)
 {
-    // char * Target_Name_Ptr_List[(MAX_BATTLE_UNIT_COUNT - 1)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    // int16_t Target_BU_List[(MAX_BATTLE_UNIT_COUNT - 1)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    /* HACK */  char * Target_Name_Ptr_List[(MAX_BATTLE_UNIT_SLOT_COUNT + 1)] = { 0 };  /* CLAUDE */  /* OG: 17 words at bp-4Ch; sized so an 18th+ candidate and the empty-string terminator stay inside the array */
-    /* HACK */  int16_t Target_BU_List[(MAX_BATTLE_UNIT_SLOT_COUNT + 1)] = { 0 };  /* CLAUDE */  /* OG: 17 words at bp-2Ah, followed by cgy, cgx, Picked_Target and Target_Count */
+    // char * target_name_list[(MAX_BATTLE_UNIT_COUNT - 1)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    // int16_t target_battle_unit_list[(MAX_BATTLE_UNIT_COUNT - 1)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    /* HACK */  char * target_name_list[(MAX_BATTLE_UNIT_SLOT_COUNT + 1)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };  /* CLAUDE */  /* OG: 17 words at bp-4Ch; sized so an 18th+ candidate and the empty-string terminator stay inside the array */
+    /* HACK */  int16_t target_battle_unit_list[(MAX_BATTLE_UNIT_SLOT_COUNT + 1)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };  /* CLAUDE */  /* OG: 17 words at bp-2Ah, followed by cgy, cgx, picked_target and target_count */
     int16_t cgx = 0;
     int16_t cgy = 0;
-    int16_t Picked_Target = 0;
-    int16_t Target_Count = 0;
-    int16_t itr = 0;  // _DI_
-    int16_t battle_unit_idx = 0;  // _SI_
+    int16_t picked_target = 0;
+    int16_t target_count = 0;
+    int16_t itr = 0;
+    int16_t battle_unit_idx = 0;
 
-    Target_Count = 0;
+    target_count = 0;
 
-    Combat_Compose_Background();
+    Draw_Combat_Background();
     Set_Page_Off();
-    Combat_Screen_Draw();
-    PageFlip_FX();
-    Copy_On_To_Off_Page();
+    Draw_Main_Combat_Screen();
+    Toggle_Pages_Effect();
+    Copy_On_To_Off();
     Copy_Off_To_Back();
 
-    // ; create a list of target BU indexes, and another of
-    // ; the pointers to their names
+    // ; create a list of target BU indexes, and another of the pointers to their names
     for(itr = 0; itr < _combat_total_unit_count; itr++)
     {
         /* OGBUG  the filter takes any status > bus_Active except bus_Gone, so recalled (1), fleeing (2) and uninvolved (3) units are listed with the dead (4 / 5); animating one pulls it into the battle with its enchantments wiped and makes it Undead */
-        // if(
-        //     (battle_units[itr].status > bus_Active)
-        //     &&
-        //     (battle_units[itr].status != bus_Gone)
-        //     &&
-        //     (battle_units[itr].controller_idx == player_idx)
-        //     &&
-        //     (_UNITS[battle_units[itr].unit_idx].Hero_Slot == -1)
-        //     &&
-        //     (_UNITS[battle_units[itr].unit_idx].wp != 9)
-        // )
-        /* CLAUDE */  /* REBUG */  /* asm: status > bus_Active, != bus_Gone, race != rt_Death, a Magic Immune unit only if it is the caster's, Hero_Slot == -1, wp != 9 */
         if(
             (battle_units[itr].status > bus_Active)
             &&
@@ -1402,56 +1271,39 @@ void Cast_Animate_Dead(int16_t player_idx, int16_t caster_idx)
             (_UNITS[battle_units[itr].unit_idx].wp != 9)
         )
         {
-            /* OGBUG  Target_BU_List has 17 entries and no bound: an 18th / 19th / 20th candidate is written over cgy / cgx / Picked_Target (all reassigned below, so harmless), a 21st over Target_Count */
-            Target_BU_List[Target_Count] = itr;
-            /* OGBUG  strcpy(Target_Name_Ptr_List[Target_Count], name): the uninitialised stack word is used as the destination, so each name is copied to whatever DS address it holds, and the list is not ended by an empty string, so Selection_Box() counts on into stack garbage and the scrolling dialog (7+ candidates) can return an index past the real entries */
-            // BUGBUG  stu_strcpy(Target_Name_Ptr_List[Target_Count], _unit_type_table[_UNITS[battle_units[itr].unit_idx].type].name);
-            // Target_Name_Ptr_List[Target_Count] = _unit_type_table[_UNITS[battle_units[itr].unit_idx].type].name;
-            Target_Name_Ptr_List[Target_Count] = (char *)*_unit_type_table[_UNITS[battle_units[itr].unit_idx].type].name;
-            Target_Count++;
-            /* HACK */  Target_Name_Ptr_List[Target_Count] = (char *)str_empty_string__ovr131;
+            /* OGBUG  target_battle_unit_list has 17 entries and no bound: an 18th / 19th / 20th candidate is written over cgy / cgx / picked_target (all reassigned below, so harmless), a 21st over target_count */
+            target_battle_unit_list[target_count] = itr;
+            /* OGBUG  strcpy(target_name_list[target_count], name): the uninitialised stack word is used as the destination, so each name is copied to whatever DS address it holds, and the list is not ended by an empty string, so Generic_Replacement_Box() counts on into stack garbage and the scrolling dialog (7+ candidates) can return an index past the real entries */
+            /* HACK */ target_name_list[target_count] = *_unit_type_table[_UNITS[battle_units[itr].unit_idx].type].name;  /* stands in for the strcpy() into the uninitialised pointer */
+            target_count++;
+            /* HACK */  target_name_list[target_count] = str_empty_string__ovr131;
         }
     }
 
-    if(Target_Count < 7)
+    /* unlike Cast_Raise_Dead(), there is no computer-player branch and no target_count > 0 test; neither is needed: only the human casts Animate Dead (AI_Select_Combat_Spell_Target() has no case for it and returns ST_UNDEFINED), and Do_Legal_Spell_Check() refuses it when there is no dead unit to animate */
+    if(target_count < 7)
     {
-        // Picked_Target = Selection_Box(Target_Count, &Target_Name_Ptr_List[0], 0, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
-        // Picked_Target = Selection_Box(Target_Count, Target_Name_Ptr_List, 0, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
-        // Picked_Target = Selection_Box(Target_Count, &Target_Name_Ptr_List[0], 0, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
-        Picked_Target = Selection_Box(Target_Count, &Target_Name_Ptr_List[0], 0, cnst_AnimDead_Msg);  /* CLAUDE */  /* REBUG */  // "Select a unit to Animate"
+        picked_target = Generic_Replacement_Box(target_count, &target_name_list[0], 0, cnst_AnimDead_Msg);
     }
     else
     {
-        // Picked_Target = Selection_Box(6, &Target_Name_Ptr_List[0], 1, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
-        // Picked_Target = Selection_Box(6, Target_Name_Ptr_List, 1, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
-        // Picked_Target = Selection_Box(6, &Target_Name_Ptr_List[0], 1, cnst_RaiseDead_Msg);  // "Select a unit to Raise"
-        Picked_Target = Selection_Box(6, &Target_Name_Ptr_List[0], 1, cnst_AnimDead_Msg);  /* CLAUDE */  /* REBUG */  // "Select a unit to Animate"
+        picked_target = Generic_Replacement_Box(6, &target_name_list[0], 1, cnst_AnimDead_Msg);
     }
 
-    if(Picked_Target != ST_UNDEFINED)
+    if(picked_target != ST_UNDEFINED)
     {
         /* OGBUG  no try limit: when all nine squares of the 3 x 3 block (x 11..13 or 8..10, y 9..11) are taken, the loop never ends and the battle hangs */
         do
         {
-            if(player_idx == _combat_attacker_player)
-            {
-                cgx = (14 - Random(3));
-            }
-            else
-            {
-                cgx = (Random(3) + 7);
-            }
+            if(player_idx == _combat_attacker_player) { cgx = (14 - Random(3)); }
+            else { cgx = (Random(3) + 7); }
             cgy = (8 + Random(3));
         }
         while(g_combat_grid_action_map[cgy][cgx] >= 0);
-    // }  /* CLAUDE */  /* asm: Picked_Target == ST_UNDEFINED jumps to @@Done, past all of the below */
 
-    // Severity Code Description Project File Line Suppression State Details
-    //     Warning C6385 Reading invalid data from 'Target_BU_List'.sdl2_ReMoM C :\STU\devel\ReMoM\src\Spells131.C 344		
-        // if(Picked_Target > ST_UNDEFINED)
-        battle_unit_idx = Target_BU_List[Picked_Target];
+        battle_unit_idx = target_battle_unit_list[picked_target];
 
-        // ~ Prepare_Battle_Unit()
+        // ~ Prepare_Combat_Unit()
         /* OGBUG  only battle_units[].controller_idx is set to the caster; _UNITS[].owner_idx is not written, so an animated enemy unit keeps its former owner in the overland record */
         battle_units[battle_unit_idx].controller_idx = (int8_t)player_idx;
         battle_units[battle_unit_idx].figure_cnt = battle_units[battle_unit_idx].figure_max;
@@ -1467,12 +1319,12 @@ void Cast_Animate_Dead(int16_t player_idx, int16_t caster_idx)
         _UNITS[battle_units[battle_unit_idx].unit_idx].mutations |= UM_UNDEAD;
         battle_units[battle_unit_idx].cgx = cgx;
         battle_units[battle_unit_idx].cgy = cgy;
-        // ¿ BUGBUG  doesn't set target_cgx,cgy, like 'Raise Dead' ?
-        battle_units[battle_unit_idx].bufpi = Combat_Figure_Load(_UNITS[battle_units[battle_unit_idx].unit_idx].type, Battle_Unit_Pict_Open());
+        /* OGBUG  target_cgx / target_cgy are not set, as Cast_Raise_Dead() sets them: they keep the square the unit last faced before it died, so the animated unit is drawn facing toward that square until it next moves, attacks or is attacked */
+        battle_units[battle_unit_idx].bufpi = Load_Combat_Figure(_UNITS[battle_units[battle_unit_idx].unit_idx].type, Find_Open_Figure_Slot());
         battle_units[battle_unit_idx].status = bus_Active;
-        Battle_Unit_Regular_Stats(&battle_units[battle_unit_idx]);
-        Battle_Unit_Special_Stats(&battle_units[battle_unit_idx]);
-        Battle_Unit_Summon_Animation(battle_unit_idx, cgx, cgy, spl_Animate_Dead, caster_idx);
-    }  /* CLAUDE */  /* (Picked_Target != ST_UNDEFINED) */
+        Calc_Combat_Unit_Stats(&battle_units[battle_unit_idx]);
+        Calc_Combat_Unit_Special_Stats(&battle_units[battle_unit_idx]);
+        Combat_Unit_Summon_Animation(battle_unit_idx, cgx, cgy, spl_Animate_Dead, caster_idx);
+    }
 
 }

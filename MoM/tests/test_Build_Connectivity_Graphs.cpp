@@ -25,7 +25,7 @@ extern "C" {
     via Build_Connectivity_Graph(). No Random() -> deterministic.
 
     Backing the globals for a unit test:
-    - EMMDATAH_Map() early-returns NULL when _EMMDATAH_seg == NULL (EMS.c), and the wrapper
+    - Map_EMM_Data() early-returns NULL when _EMMDATAH_seg == NULL (EMS.c), and the wrapper
       ignores its return, so nulling that seg lets movement_mode_cost_maps be a plain malloc
       rather than EMM-paged.
     - movement_mode_cost_maps gets WORLD_OVERFLOW of trailing slack for the OG out-of-bounds
@@ -55,7 +55,7 @@ protected:
         saved_uu2   = connectivity_grid_sea;
         saved_datah = _EMMDATAH_seg;
 
-        _EMMDATAH_seg = NULL;   /* EMMDATAH_Map() becomes a harmless no-op in the wrapper */
+        _EMMDATAH_seg = NULL;   /* Map_EMM_Data() becomes a harmless no-op in the wrapper */
 
         const size_t mmcm_bytes = (sizeof(struct s_MOVE_MODE_COST_MAPS) * NUM_PLANES) + WORLD_OVERFLOW;
         movement_mode_cost_maps = static_cast<struct s_MOVE_MODE_COST_MAPS *>(malloc(mmcm_bytes));

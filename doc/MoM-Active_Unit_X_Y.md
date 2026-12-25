@@ -35,7 +35,7 @@ GAME_Overland_Init()
 
     calls Center_Map () with &_map_x, &_map_y, _FORTRESSES[0].world_x, _FORTRESSES[0].world_y, _map_plane
         ¿ this changes _map_x, _map_y ?
-    calls WIZ_NextIdleStack() with _current_player_idx, &_map_x, &_map_y, &_map_plane
+    calls Next_Idle_Stack() with _current_player_idx, &_map_x, &_map_y, &_map_plane
         ¿ this changes _unit, _active_world_x, _active_world_y ?
 
 
@@ -83,16 +83,16 @@ Main_Screen+F74                        mov     ax, [_unit]
 Main_Screen_Draw_Unit_Window:loc_517E8 cmp     [_unit], e_ST_UNDEFINED                                                            
 IDK_DoMoveStack_s5336C+33              mov     [_unit], ax                                                                        
 IDK_DoMoveStack_s5336C+78              mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack:loc_5388C            mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack+AB                   mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack:loc_538FA            mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack+DA                   mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack+F5                   mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack+10B                  mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack+122                  mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack+136                  mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack+15D                  push    [_unit]                         ; Unit_Index                                       
-WIZ_NextIdleStack+185                  mov     ax, [_unit]                                                                        
+Next_Idle_Stack:loc_5388C            mov     ax, [_unit]                                                                        
+Next_Idle_Stack+AB                   mov     ax, [_unit]                                                                        
+Next_Idle_Stack:loc_538FA            mov     ax, [_unit]                                                                        
+Next_Idle_Stack+DA                   mov     ax, [_unit]                                                                        
+Next_Idle_Stack+F5                   mov     ax, [_unit]                                                                        
+Next_Idle_Stack+10B                  mov     ax, [_unit]                                                                        
+Next_Idle_Stack+122                  mov     ax, [_unit]                                                                        
+Next_Idle_Stack+136                  mov     ax, [_unit]                                                                        
+Next_Idle_Stack+15D                  push    [_unit]                         ; Unit_Index                                       
+Next_Idle_Stack+185                  mov     ax, [_unit]                                                                        
 WIZ_NextUnit+1A6                       mov     [_unit], ax                                                                        
 WIZ_NextUnit+1AE                       mov     ax, [_unit]                                                                        
 WIZ_NextUnit+1C2                       mov     ax, [_unit]                                                                        

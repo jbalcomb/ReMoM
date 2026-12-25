@@ -6,12 +6,12 @@
     WIZARDS.EXE
         ovr106
             Hall_Of_Fame_Screen()
-            Hall_Of_Fame_Screen_Draw()
+            Draw_Hall_Of_Fame_Screen()
     
     WIZARDS.EXE
         ovr107
-            End_Of_Game_Score()
-            End_Of_Game_Score_Draw()
+            End_Of_Game_Hi_Score()
+            Draw_End_Of_Game_Score()
 
     MoO2:
         Module: SCORE
@@ -55,24 +55,8 @@ extern int16_t m_magic_winner_idx;
 
 
 
-// MGC dseg:3BEE 0A 3C 15 3C 1E 3C 29 3C 34 3C 3C 3C 43 3C 4D 3C+TBL_HoF_RaceStrings@ dw offset cnst_Race00,offset cnst_Race01,offset cnst_Race02,offset cnst_Race03,offset cnst_Race04,offset cnst_Race05,offset cnst_Race06,offset cnst_Race07,offset cnst_Race08,offset cnst_Race09,offset cnst_Race0A,offset cnst_Race0B,offset cnst_Race0C,offset cnst_Race0D
-// MGC dseg:3BEE 58 3C 61 3C 6A 3C 74 3C 7B 3C 80 3C                                                     ; DATA XREF: Draw_Hall_Of_Fame_Screen+1CBvr
 // MGC dseg:3BEE                                                                                         ; "Barbarians"
-// MGC dseg:3C0A 42 61 72 62 61 72 69 61 6E 73 00                cnst_Race00 db 'Barbarians',0           ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
-// MGC dseg:3C15 42 65 61 73 74 6D 65 6E 00                      cnst_Race01 db 'Beastmen',0             ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
-// MGC dseg:3C1E 44 61 72 6B 20 45 6C 76 65 73 00                cnst_Race02 db 'Dark Elves',0           ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
-// MGC dseg:3C29 44 72 61 63 6F 6E 69 61 6E 73 00                cnst_Race03 db 'Draconians',0           ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
-// MGC dseg:3C34 44 77 61 72 76 65 73 00                         cnst_Race04 db 'Dwarves',0              ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
-// MGC dseg:3C3C 47 6E 6F 6C 6C 73 00                            cnst_Race05 db 'Gnolls',0               ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
-// MGC dseg:3C43 48 61 6C 66 6C 69 6E 67 73 00                   cnst_Race06 db 'Halflings',0            ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
-// MGC dseg:3C4D 48 69 67 68 20 45 6C 76 65 73 00                cnst_Race07 db 'High Elves',0           ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
-// MGC dseg:3C58 48 69 67 68 20 4D 65 6E 00                      cnst_Race08 db 'High Men',0             ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
-// MGC dseg:3C61 4B 6C 61 63 6B 6F 6E 73 00                      cnst_Race09 db 'Klackons',0             ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
-// MGC dseg:3C6A 4C 69 7A 61 72 64 6D 65 6E 00                   cnst_Race0A db 'Lizardmen',0            ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
-// MGC dseg:3C74 4E 6F 6D 61 64 73 00                            cnst_Race0B db 'Nomads',0               ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
-// MGC dseg:3C7B 4F 72 63 73 00                                  cnst_Race0C db 'Orcs',0                 ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
-// MGC dseg:3C80 54 72 6F 6C 6C 73 00                            cnst_Race0D db 'Trolls',0               ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
-char TBL_HoF_RaceStrings[NUM_RACES][LEN_RACE_NAME] =
+char * TBL_HoF_RaceStrings[NUM_RACES] =
 {
     "Barbarians",
     "Beastmen",
@@ -89,8 +73,6 @@ char TBL_HoF_RaceStrings[NUM_RACES][LEN_RACE_NAME] =
     "Orcs",
     "Trolls"
 };
-
-// MGC  dseg:3C80 54 72 6F 6C 6C 73 00                            cnst_Race0D db 'Trolls',0
 
 /*
                                             BEGIN: ovr061  (Hall Of Fame)
@@ -140,7 +122,7 @@ char cnst_HoF_String_E[] = "%)";
 // WZD dseg:59B4                                                 BEGIN:  ovr106 - Initialized Data
 
 // WZD dseg:59B4 D0 59 DB 59 E4 59 EF 59 FA 59 02 5A 09 5A 13 5A+TBL_HoF_RaceStrings@ dw offset cnst_Race00, offset cnst_Race01, offset cnst_Race02, offset cnst_Race03, offset cnst_Race04, offset cnst_Race05, offset cnst_Race06, offset cnst_Race07, offset cnst_Race08, offset cnst_Race09, offset cnst_Race0A, offset cnst_Race0B, offset cnst_Race0C
-// WZD dseg:59B4 1E 5A 27 5A 30 5A 3A 5A 41 5A 46 5A                                                     ; DATA XREF: Hall_Of_Fame_Screen_Draw+1CBvr
+// WZD dseg:59B4 1E 5A 27 5A 30 5A 3A 5A 41 5A 46 5A                                                     ; DATA XREF: Draw_Hall_Of_Fame_Screen+1CBvr
 // WZD dseg:59B4                                                 dw offset cnst_Race0D                   ; "Barbarians"
 // WZD dseg:59D0 42 61 72 62 61 72 69 61 6E 73 00                cnst_Race00 db 'Barbarians',0           ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
 // WZD dseg:59DB 42 65 61 73 74 6D 65 6E 00                      cnst_Race01 db 'Beastmen',0             ; DATA XREF: dseg:TBL_HoF_RaceStrings@^o
@@ -159,19 +141,19 @@ char cnst_HoF_String_E[] = "%)";
 // WZD dseg:5A4D 48 41 4C 4F 46 41 4D 00                         hof_lbx_file db 'HALOFAM',0             ; DATA XREF: Hall_Of_Fame_Screen+54vo
 // WZD dseg:5A55 1B 00                                           cnst_HOTKEY_Esc14 db 1Bh,0              ; DATA XREF: Hall_Of_Fame_Screen+C8vo
 // WZD dseg:5A55                                                                                         ; should use dseg:2c56
-// WZD dseg:5A57 20 00                                           cnst_HoF_Space db ' ',0                 ; DATA XREF: Hall_Of_Fame_Screen_Draw:loc_86C0Avo
+// WZD dseg:5A57 20 00                                           cnst_HoF_Space db ' ',0                 ; DATA XREF: Draw_Hall_Of_Fame_Screen:loc_86C0Avo
 // WZD dseg:5A57                                                                                         ; (could use dseg:2ad9)
-// WZD dseg:5A59 48 61 6C 6C 00                                  cnst_HoF_String_B db 'Hall',0           ; DATA XREF: Hall_Of_Fame_Screen_Draw+95vo
-// WZD dseg:5A5E 4F 66 00                                        cnst_Of db 'Of',0                       ; DATA XREF: Hall_Of_Fame_Screen_Draw+B3vo
-// WZD dseg:5A61 46 61 6D 65 00                                  cnst_Fame_2 db 'Fame',0                 ; DATA XREF: Hall_Of_Fame_Screen_Draw+D1vo
+// WZD dseg:5A59 48 61 6C 6C 00                                  cnst_HoF_String_B db 'Hall',0           ; DATA XREF: Draw_Hall_Of_Fame_Screen+95vo
+// WZD dseg:5A5E 4F 66 00                                        cnst_Of db 'Of',0                       ; DATA XREF: Draw_Hall_Of_Fame_Screen+B3vo
+// WZD dseg:5A61 46 61 6D 65 00                                  cnst_Fame_2 db 'Fame',0                 ; DATA XREF: Draw_Hall_Of_Fame_Screen+D1vo
 // WZD dseg:5A61                                                                                         ; should use dseg:367b
-// WZD dseg:5A66 4D 61 73 74 65 72 00                            cnst_HoF_String_C db 'Master',0         ; DATA XREF: Hall_Of_Fame_Screen_Draw+154vo
-// WZD dseg:5A6D 29 00                                           cnst_ClosingBrace_5 db ')',0            ; DATA XREF: Hall_Of_Fame_Screen_Draw+17Dvo
+// WZD dseg:5A66 4D 61 73 74 65 72 00                            cnst_HoF_String_C db 'Master',0         ; DATA XREF: Draw_Hall_Of_Fame_Screen+154vo
+// WZD dseg:5A6D 29 00                                           cnst_ClosingBrace_5 db ')',0            ; DATA XREF: Draw_Hall_Of_Fame_Screen+17Dvo
 // WZD dseg:5A6D                                                                                         ; should use dseg:3428
-// WZD dseg:5A6F 20 6F 66 20 74 68 65 20 00                      cnst_HoF_String_D db ' of the ',0       ; DATA XREF: Hall_Of_Fame_Screen_Draw+1B2vo
-// WZD dseg:5A78 28 00                                           cnst_OpeningBrace_3 db '(',0            ; DATA XREF: Hall_Of_Fame_Screen_Draw+241vo
+// WZD dseg:5A6F 20 6F 66 20 74 68 65 20 00                      cnst_HoF_String_D db ' of the ',0       ; DATA XREF: Draw_Hall_Of_Fame_Screen+1B2vo
+// WZD dseg:5A78 28 00                                           cnst_OpeningBrace_3 db '(',0            ; DATA XREF: Draw_Hall_Of_Fame_Screen+241vo
 // WZD dseg:5A78                                                                                         ; should use dseg:3426
-// WZD dseg:5A7A 25 29 00                                        cnst_HoF_String_E db '%)',0             ; DATA XREF: Hall_Of_Fame_Screen_Draw+25Fvo
+// WZD dseg:5A7A 25 29 00                                        cnst_HoF_String_E db '%)',0             ; DATA XREF: Draw_Hall_Of_Fame_Screen+25Fvo
 
 // WZD dseg:5A7D 00                                              align 2
 
@@ -274,15 +256,15 @@ void Hall_Of_Fame_Screen(void)
     Toggle_Pages();
     Set_Page_Off();
     // HALOFAM.LBX, 000  HALOFAM     hof background
-    hof_background_seg = LBX_Reload(halofam_lbx_file__ovr106, 0, _screen_seg);
+    hof_background_seg = Far_Reload(halofam_lbx_file__ovr106, 0, _screen_seg);
     Draw(0, 0, hof_background_seg);
-    Apply_Palette();
+    Refresh_Palette();
     Copy_Off_To_Back();
-    Copy_Off_To_Page4();
-    GUI_String_1 = (char *)Near_Allocate_First(100);
-    GUI_String_2 = (char *)Near_Allocate_Next(100);
+    Copy_Off_To_Back2();
+    temp_string1 = (char *)Allocate_First_Block_Near(100);
+    temp_string2 = (char *)Allocate_Next_Block_Near(100);
     Deactivate_Help_List();
-    Assign_Auto_Function(Hall_Of_Fame_Screen_Draw, 1);
+    Assign_Auto_Function(Draw_Hall_Of_Fame_Screen, 1);
     leave_screen_flag = ST_FALSE;
     while(leave_screen_flag == ST_FALSE)
     {
@@ -296,9 +278,9 @@ void Hall_Of_Fame_Screen(void)
         }
         if(leave_screen_flag == ST_FALSE)
         {
-            Hall_Of_Fame_Screen_Draw();
-            /* MGC */  //  PageFlip_FX_MGC();
-            /* WZD */  PageFlip_FX();
+            Draw_Hall_Of_Fame_Screen();
+            /* MGC */  //  Toggle_Pages2();
+            /* WZD */  Toggle_Pages_Effect();
             Release_Time(2);
         }
     }
@@ -312,17 +294,17 @@ void Hall_Of_Fame_Screen(void)
     Reset_Cycle_Palette_Color();
     Clear_Palette_Changes(0, 255);
     Set_Palette_Changes(0, 223);
-    Calculate_Remap_Colors();
+    Update_Glass_Remap_Colors();
     Set_Page_Off();
     Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_TRANSPARENT);
     Toggle_Pages();
-    Apply_Palette();
+    Refresh_Palette();
     Set_Mouse_List(1, mouse_list_default);
 }
 
 // MGC o061p02
 // WZD o106p02
-void Hall_Of_Fame_Screen_Draw(void)
+void Draw_Hall_Of_Fame_Screen(void)
 {
     uint8_t color_array[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t score_percent = 0;
@@ -351,21 +333,21 @@ void Hall_Of_Fame_Screen_Draw(void)
     Set_Page_Off();
     Reset_Window();
     Copy_Back_To_Off();
-    Set_Font_Colors_15(2, &color_array[0]);
+    Set_Remap_Font_Style(2, &color_array[0]);
     Set_Font_Style_Shadow_Down(5, 15, 0, 0);
     Set_Outline_Color(250);
-    stu_strcpy(GUI_String_1, cnst_HoF_String_B);  // "Hall"
-    stu_strcat(GUI_String_1, str_SPACE);          // " "
-    stu_strcat(GUI_String_1, cnst_Of);            // "Of"
-    stu_strcat(GUI_String_1, str_SPACE);          // " "
-    stu_strcat(GUI_String_1, cnst_Fame);          // "Fame"
-    Print_Centered(160, 7, GUI_String_1);
+    stu_strcpy(temp_string1, cnst_HoF_String_B);  // "Hall"
+    stu_strcat(temp_string1, str_SPACE);          // " "
+    stu_strcat(temp_string1, cnst_Of);            // "Of"
+    stu_strcat(temp_string1, str_SPACE);          // " "
+    stu_strcat(temp_string1, cnst_Fame);          // "Fame"
+    Print_Centered(160, 7, temp_string1);
     for(itr_color_array = 0; itr_color_array < 16; itr_color_array++)
     {
         color_array[itr_color_array] = 179;
     }
     color_array[0] = 246;
-    Set_Font_Colors_15(2, &color_array[0]);
+    Set_Remap_Font_Style(2, &color_array[0]);
     Set_Font_Style_Shadow_Down(2, 15, 0, 0);
     Set_Outline_Color(250);
     print_x = 72;
@@ -380,22 +362,22 @@ void Hall_Of_Fame_Screen_Draw(void)
             }
             else
             {
-                stu_itoa((itr_scores+1), GUI_String_2, 10);
-                stu_strcpy(GUI_String_1, GUI_String_2);
-                stu_strcat(GUI_String_1, str_PAREN_CLOSE);  // ")"
-                Print_Right(print_x, print_y, GUI_String_1);
+                stu_itoa((itr_scores+1), temp_string2, 10);
+                stu_strcpy(temp_string1, temp_string2);
+                stu_strcat(temp_string1, str_PAREN_CLOSE);  // ")"
+                Print_Right(print_x, print_y, temp_string1);
             }
-            stu_strcpy(GUI_String_1, magic_set.hof_names[itr_scores]);
-            stu_strcat(GUI_String_1, cnst_HoF_String_D);  // " of the "
-            stu_strcat(GUI_String_1, TBL_HoF_RaceStrings[magic_set.hof_races[itr_scores]]);
-            Print((print_x + 9), print_y, GUI_String_1);  // ¿ 9 is ~ x offset for title column ?
+            stu_strcpy(temp_string1, magic_set.hof_names[itr_scores]);
+            stu_strcat(temp_string1, cnst_HoF_String_D);  // " of the "
+            stu_strcat(temp_string1, TBL_HoF_RaceStrings[magic_set.hof_races[itr_scores]]);
+            Print((print_x + 9), print_y, temp_string1);  // ¿ 9 is ~ x offset for title column ?
             Print_Integer_Right((print_x + 170), print_y, magic_set.hof_scores[itr_scores]);  // ¿ 9 is ~ x offset for score column ?
             score_percent = (((int32_t)magic_set.hof_scores[itr_scores] * 100) / 8000);
-            stu_itoa(score_percent, GUI_String_2, 10);
-            stu_strcpy(GUI_String_1, str_PAREN_OPEN);  // "("
-            stu_strcat(GUI_String_1, GUI_String_2);
-            stu_strcat(GUI_String_1, cnst_HoF_String_E);  // "%)"
-            Print_Right((print_x + 198), print_y, GUI_String_1);  // ¿ 198 is ~ x offset for  column ?
+            stu_itoa(score_percent, temp_string2, 10);
+            stu_strcpy(temp_string1, str_PAREN_OPEN);  // "("
+            stu_strcat(temp_string1, temp_string2);
+            stu_strcat(temp_string1, cnst_HoF_String_E);  // "%)"
+            Print_Right((print_x + 198), print_y, temp_string1);  // ¿ 198 is ~ x offset for  column ?
             print_y += 13;
         }
     }
@@ -408,7 +390,7 @@ void Hall_Of_Fame_Screen_Draw(void)
 */
 
 // WZD o107p01
-void End_Of_Game_Score(void)
+void End_Of_Game_Hi_Score(void)
 {
     FILE * fp;
     int conquests_ctr;
@@ -429,25 +411,25 @@ void End_Of_Game_Score(void)
     Toggle_Pages();
     Set_Page_Off();
     // HALOFAM, 000  "HALOFAM"  "hof background"
-    hof_flic = LBX_Reload(halofam_lbx_file__ovr107, 0, _screen_seg);
+    hof_flic = Far_Reload(halofam_lbx_file__ovr107, 0, _screen_seg);
     Draw(0, 0, hof_flic);
-    Apply_Palette();
+    Refresh_Palette();
     Clear_Palette_Changes(0, 255);
     Set_Palette_Changes(0, 255);
-    Calculate_Remap_Colors();
+    Update_Glass_Remap_Colors();
     Copy_Off_To_Back();
-    Copy_Off_To_Page4();
+    Copy_Off_To_Back2();
     Set_Mouse_List(1, mouse_list_default);
-    GUI_String_1 = (char *)Near_Allocate_First(100);
-    GUI_String_2 = (char *)Near_Allocate_Next(100);
+    temp_string1 = (char *)Allocate_First_Block_Near(100);
+    temp_string2 = (char *)Allocate_Next_Block_Near(100);
     // HALOFAM, 029  "HOFPIX"   "hourglass"
     // HALOFAM, 030  "HOFPIX"   "spell book"
     // HALOFAM, 031  "HOFPIX"   "fame"
     // HALOFAM, 032  "HOFPIX"   "spell master"
-    IMG_GAME_HoF_Time = LBX_Reload(halofam_lbx_file__ovr107, 29, _screen_seg);
-    IMG_GAME_HoF_Book = LBX_Reload_Next(halofam_lbx_file__ovr107, 30, _screen_seg);
-    IMG_GAME_HoF_Fame = LBX_Reload_Next(halofam_lbx_file__ovr107, 31, _screen_seg);
-    IMG_GAME_HoF_SoM = LBX_Reload_Next(halofam_lbx_file__ovr107, 32, _screen_seg);
+    IMG_GAME_HoF_Time = Far_Reload(halofam_lbx_file__ovr107, 29, _screen_seg);
+    IMG_GAME_HoF_Book = Far_Reload_Next(halofam_lbx_file__ovr107, 30, _screen_seg);
+    IMG_GAME_HoF_Fame = Far_Reload_Next(halofam_lbx_file__ovr107, 31, _screen_seg);
+    IMG_GAME_HoF_SoM = Far_Reload_Next(halofam_lbx_file__ovr107, 32, _screen_seg);
     // HALOFAM, 015  "HOFPIX"   ""
     // HALOFAM, 016  "HOFPIX"   ""
     // HALOFAM, 017  "HOFPIX"   ""
@@ -462,8 +444,8 @@ void End_Of_Game_Score(void)
     // HALOFAM, 026  "HOFPIX"   ""
     // HALOFAM, 027  "HOFPIX"   ""
     // HALOFAM, 028  "HOFPIX"   ""
-    IMG_GAME_HoF_Pop = LBX_Reload_Next(halofam_lbx_file__ovr107, (15 + _players[_current_player_idx].capital_race), _screen_seg);
-    Assign_Auto_Function(End_Of_Game_Score_Draw, 2);
+    IMG_GAME_HoF_Pop = Far_Reload_Next(halofam_lbx_file__ovr107, (15 + _players[_current_player_idx].capital_race), _screen_seg);
+    Assign_Auto_Function(Draw_End_Of_Game_Score, 2);
     /* If SoM Win, make all other Wizards as Banished */
     if(m_magic_winner_idx == _current_player_idx)
     {
@@ -494,7 +476,7 @@ void End_Of_Game_Score(void)
             // HALOFAM, 012  "HOFPIX"   "ariel"
             // HALOFAM, 013  "HOFPIX"   "aztec"
             // HALOFAM, 014  "HOFPIX"   "kali"
-            hof_banished_seg[conquests_ctr] = LBX_Reload_Next(halofam_lbx_file__ovr107, (1 + _players[itr].wizard_id), _screen_seg);
+            hof_banished_seg[conquests_ctr] = Far_Reload_Next(halofam_lbx_file__ovr107, (1 + _players[itr].wizard_id), _screen_seg);
             conquests_ctr++;
         }
     }
@@ -513,8 +495,8 @@ void End_Of_Game_Score(void)
         }
         if(leave_screen == ST_FALSE)
         {
-            End_Of_Game_Score_Draw();
-            PageFlip_FX();
+            Draw_End_Of_Game_Score();
+            Toggle_Pages_Effect();
             Release_Time(2);
         }
     }
@@ -553,17 +535,17 @@ void End_Of_Game_Score(void)
     Reset_Cycle_Palette_Color();
     Clear_Palette_Changes(0, 255);
     Set_Palette_Changes(0, 223);
-    Calculate_Remap_Colors();
+    Update_Glass_Remap_Colors();
     Set_Page_Off();
     Fill(0, 0, 319, 199, 0);
     Toggle_Pages();
-    Apply_Palette();
+    Refresh_Palette();
     Set_Mouse_List(1, mouse_list_default);
 }
 
 
 // WZD o107p02
-void End_Of_Game_Score_Draw(void)
+void Draw_End_Of_Game_Score(void)
 {
     char space[2] = { 0, 0 };
     char Bonus_Pts_String[6] = { 0, 0, 0, 0, 0, 0, };
@@ -576,8 +558,6 @@ void End_Of_Game_Score_Draw(void)
     int16_t itr = 0;
     int16_t score = 0;
     int16_t temp_val = 0;
-    // int16_t quotient = 0;
-    /* CLAUDE */  /* REBUG */  /* asm: no quotient; (itr + 1) / 25 is recomputed for each test (idiv bx at 293, 300, 307) */
     stu_strcpy(Bonus_Pts_String, cnst_HoF_String_0);  // ": "
     stu_strcpy(space, str_SPACE__ovr107);  // " "
     for(itr = 0; itr < 4; itr++)
@@ -610,13 +590,13 @@ void End_Of_Game_Score_Draw(void)
     Set_Font_Style_Shadow_Down(2, 4, 0, 0);
     Set_Outline_Color(250);
     Set_Alias_Color(246);
-    stu_itoa(temp_val, GUI_String_2, 10);
-    stu_strcpy(GUI_String_1, GUI_String_2);
-    stu_strcat(GUI_String_1, space);
-    stu_strcat(GUI_String_1, cnst_HoF_String_2);
-    stu_strcat(GUI_String_1, Bonus_Pts_String);
-    stu_strcat(GUI_String_1, GUI_String_2);
-    Print(xstart, 15, GUI_String_1);
+    stu_itoa(temp_val, temp_string2, 10);
+    stu_strcpy(temp_string1, temp_string2);
+    stu_strcat(temp_string1, space);
+    stu_strcat(temp_string1, cnst_HoF_String_2);
+    stu_strcat(temp_string1, Bonus_Pts_String);
+    stu_strcat(temp_string1, temp_string2);
+    Print(xstart, 15, temp_string1);
     draw_x = xstart;
     draw_y = 25;
     for(itr = 0; itr < temp_val && itr < 50; itr++)
@@ -634,20 +614,18 @@ void End_Of_Game_Score_Draw(void)
     {
         if(_CITIES[itr].owner_idx == _current_player_idx)
         {
-            // temp_val += _CITIES[itr].population;
-            /* CLAUDE */  /* REBUG */  /* asm: mov dx, si / add dx, ax / mov si, dx */
             temp_val = temp_val + _CITIES[itr].population;
         }
     }
-    stu_itoa(temp_val, GUI_String_2, 10);
-    stu_strcpy(GUI_String_1, GUI_String_2);
-    stu_strcat(GUI_String_1, space);
-    stu_strcat(GUI_String_1, cnst_HoF_String_3);  // "Townsfolk"
-    stu_strcat(GUI_String_1, Bonus_Pts_String);
+    stu_itoa(temp_val, temp_string2, 10);
+    stu_strcpy(temp_string1, temp_string2);
+    stu_strcat(temp_string1, space);
+    stu_strcat(temp_string1, cnst_HoF_String_3);  // "Townsfolk"
+    stu_strcat(temp_string1, Bonus_Pts_String);
     temp_val = temp_val / 2;
-    stu_itoa(temp_val, GUI_String_2, 10);
-    stu_strcat(GUI_String_1, GUI_String_2);
-    Print(xstart, 37, GUI_String_1);
+    stu_itoa(temp_val, temp_string2, 10);
+    stu_strcat(temp_string1, temp_string2);
+    Print(xstart, 37, temp_string1);
     score += temp_val;
     draw_x = xstart;
     draw_y = 46;
@@ -657,9 +635,6 @@ void End_Of_Game_Score_Draw(void)
         draw_x += 9;
         if(itr > 0 && (itr + 1) % 25 == 0)
         {
-            // quotient = (itr + 1) / 25;
-            // if(quotient == 1 || quotient == 3)
-            /* CLAUDE */  /* REBUG */  /* asm: inc ax / mov bx, 19h / cwd / idiv bx / cmp ax, 1 ... (same idiv again) / cmp ax, 3 */
             if(((itr + 1) / 25) == 1 || ((itr + 1) / 25) == 3)
             {
                 draw_x = xstart + 4;
@@ -672,7 +647,6 @@ void End_Of_Game_Score_Draw(void)
         }
     }
     /* OGBUG  dead store: temp_val is set to 0 here and overwritten with conquests_count before it is read */
-    /* CLAUDE */  /* REBUG */  /* asm: xor si, si (missing in the reconstruction) */
     temp_val = 0;
     conquests_count = 0;
     for(itr = 0; itr < _num_players; itr++)
@@ -685,22 +659,22 @@ void End_Of_Game_Score_Draw(void)
     temp_val = conquests_count;
     if(temp_val == 0)
     {
-        stu_strcpy(GUI_String_1, cnst_HoF_String_4);  // "No"
+        stu_strcpy(temp_string1, cnst_HoF_String_4);  // "No"
     }
     else
     {
-        stu_itoa(temp_val, GUI_String_2, 10);
-        stu_strcpy(GUI_String_1, GUI_String_2);
+        stu_itoa(temp_val, temp_string2, 10);
+        stu_strcpy(temp_string1, temp_string2);
     }
-    stu_strcat(GUI_String_1, space);
-    stu_strcat(GUI_String_1, cnst_HoF_String_5);  // "Banished"
-    stu_strcat(GUI_String_1, space);
-    stu_strcat(GUI_String_1, cnst_HoF_String_6);  // "Wizards"
-    stu_strcat(GUI_String_1, Bonus_Pts_String);
+    stu_strcat(temp_string1, space);
+    stu_strcat(temp_string1, cnst_HoF_String_5);  // "Banished"
+    stu_strcat(temp_string1, space);
+    stu_strcat(temp_string1, cnst_HoF_String_6);  // "Wizards"
+    stu_strcat(temp_string1, Bonus_Pts_String);
     temp_val = temp_val * 50;
-    stu_itoa(temp_val, GUI_String_2, 10);
-    stu_strcat(GUI_String_1, GUI_String_2);
-    Print(xstart, 78, GUI_String_1);
+    stu_itoa(temp_val, temp_string2, 10);
+    stu_strcat(temp_string1, temp_string2);
+    Print(xstart, 78, temp_string1);
     score += temp_val;
     draw_x = xstart;
     draw_y = 87;
@@ -710,24 +684,24 @@ void End_Of_Game_Score_Draw(void)
         draw_x += 35;
     }
     temp_val = Player_Fame(_current_player_idx);
-    stu_itoa(temp_val, GUI_String_2, 10);
-    stu_strcpy(GUI_String_1, GUI_String_2);
-    stu_strcat(GUI_String_1, space);
-    stu_strcat(GUI_String_1, cnst_Fame_3);
-    stu_strcat(GUI_String_1, Bonus_Pts_String);
+    stu_itoa(temp_val, temp_string2, 10);
+    stu_strcpy(temp_string1, temp_string2);
+    stu_strcat(temp_string1, space);
+    stu_strcat(temp_string1, cnst_Fame_3);
+    stu_strcat(temp_string1, Bonus_Pts_String);
     temp_val = temp_val * 2;
-    stu_itoa(temp_val, GUI_String_2, 10);
-    stu_strcat(GUI_String_1, GUI_String_2);
+    stu_itoa(temp_val, temp_string2, 10);
+    stu_strcat(temp_string1, temp_string2);
     Draw(xstart, 123, IMG_GAME_HoF_Fame);
-    Print(xstart + 18, 128, GUI_String_1);
+    Print(xstart + 18, 128, temp_string1);
     score += temp_val;
     temp_val = _turn / 12 + 1400;
-    stu_strcpy(GUI_String_1, cnst_HoF_String_7);
-    stu_strcat(GUI_String_1, space);
-    stu_itoa(temp_val, GUI_String_2, 10);
-    stu_strcat(GUI_String_1, GUI_String_2);
-    stu_strcat(GUI_String_1, cnst_HoF_String_8);
-    stu_strcat(GUI_String_1, space);
+    stu_strcpy(temp_string1, cnst_HoF_String_7);
+    stu_strcat(temp_string1, space);
+    stu_itoa(temp_val, temp_string2, 10);
+    stu_strcat(temp_string1, temp_string2);
+    stu_strcat(temp_string1, cnst_HoF_String_8);
+    stu_strcat(temp_string1, space);
     temp_val = 0;
     if(
         _FORTRESSES[_current_player_idx].active == ST_TRUE
@@ -744,34 +718,31 @@ void End_Of_Game_Score_Draw(void)
     }
     if(temp_val >= 0)
     {
-        stu_strcat(GUI_String_1, cnst_HoF_String_1);
+        stu_strcat(temp_string1, cnst_HoF_String_1);
     }
-    /* CLAUDE */  /* REBUG */  /* asm: jmp short $+2 (an empty else; BCC 3.1 emits it for else { }) */
     else
     {
     }
-    stu_itoa(temp_val, GUI_String_2, 10);
-    stu_strcat(GUI_String_1, GUI_String_2);
+    stu_itoa(temp_val, temp_string2, 10);
+    stu_strcat(temp_string1, temp_string2);
     Draw(xstart, 142, IMG_GAME_HoF_Time);
-    Print(xstart + 18, 147, GUI_String_1);
-    // score += temp_val;
-    /* CLAUDE */  /* REBUG */  /* asm: mov ax, total_score / add ax, si / mov total_score, ax */
+    Print(xstart + 18, 147, temp_string1);
     score = score + temp_val;
-    stu_strcpy(GUI_String_1, cnst_Spell_3);
-    stu_strcat(GUI_String_1, space);
-    stu_strcat(GUI_String_1, cnst_Of_2);
-    stu_strcat(GUI_String_1, space);
-    stu_strcat(GUI_String_1, cnst_HoF_String_9);
-    stu_strcat(GUI_String_1, Bonus_Pts_String);
+    stu_strcpy(temp_string1, cnst_Spell_3);
+    stu_strcat(temp_string1, space);
+    stu_strcat(temp_string1, cnst_Of_2);
+    stu_strcat(temp_string1, space);
+    stu_strcat(temp_string1, cnst_HoF_String_9);
+    stu_strcat(temp_string1, Bonus_Pts_String);
     temp_val = 0;
     if(m_magic_winner_idx == _current_player_idx)
     {
         temp_val = 250;
     }
-    stu_itoa(temp_val, GUI_String_2, 10);
-    stu_strcat(GUI_String_1, GUI_String_2);
+    stu_itoa(temp_val, temp_string2, 10);
+    stu_strcat(temp_string1, temp_string2);
     Draw(xstart, 161, IMG_GAME_HoF_SoM);
-    Print(xstart + 18, 166, GUI_String_1);
+    Print(xstart + 18, 166, temp_string1);
     score += temp_val;
     switch(_difficulty)
     {
@@ -789,15 +760,12 @@ void End_Of_Game_Score_Draw(void)
         case god_Impossible:
             score = score * 3;
             break;
-        // default:
-        //     break;
-        /* CLAUDE */  /* REBUG */  /* asm: no default (ja short loc_87958 straight past the switch; default: break; adds a jmp) */
     }
-    stu_strcpy(GUI_String_1, cnst_HoF_String_A);
-    stu_strcat(GUI_String_1, space);
-    stu_itoa(score, GUI_String_2, 10);
-    stu_strcat(GUI_String_1, GUI_String_2);
-    Print(xstart, 180, GUI_String_1);
+    stu_strcpy(temp_string1, cnst_HoF_String_A);
+    stu_strcat(temp_string1, space);
+    stu_itoa(score, temp_string2, 10);
+    stu_strcat(temp_string1, temp_string2);
+    Print(xstart, 180, temp_string1);
     temp_val = score / 40;
     if(temp_val > 200)
     {

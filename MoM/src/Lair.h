@@ -30,68 +30,53 @@ extern "C" {
 
 
 
-// WZD o83p01
+// WZD o083p01
 int16_t Square_Has_Lair(int16_t world_x, int16_t world_y, int16_t map_plane);
 
-// WZD o83p02
-void Lair_Clear(int16_t lair_idx);
+// WZD o083p02
+void Clear_Lair(int16_t lair_idx);
 
-// WZD o83p03
-int16_t UU_Player_Maybe_Lair_Combat(int16_t player_idx, int16_t wx, int16_t wy, int16_t wp);
+// WZD o083p03
+int16_t Lair_Combat_At_Square(int16_t player_idx, int16_t wx, int16_t wy, int16_t wp);
 
-// WZD o83p04
+// WZD o083p04
 int16_t Lair_Combat(int16_t lair_idx, int16_t player_idx);
 
-// WZD o83p05
+// WZD o083p05
 int16_t Do_Lair_Confirm(int16_t lair_idx);
 
-// WZD o83p06
+// WZD o083p06
 /*
-
 ; composes and displays the treasure notification dialog from the passed parameters
-; BUG: gold or mana rewards of exactly 1 won't be included
+a gold or mana reward of exactly 1 is not listed: the gold and mana tests are `> 1` (the OGBUGs in the body, Lair.c)
 
-
-lea     ax, [bp+Reward_Specials]
-push    ax                              ; Spec@
-push    [bp+Reward_Special_Count]       ; SpCnt
-push    [bp+Total_Rewards]              ; Count
-push    [bp+Hero_Slot]                  ; HSlot
-push    [bp+Reward_Spell]               ; Spell
-lea     ax, [bp+item_list]
-push    ax                              ; Items@
-push    [bp+Dlg_Window_Top]             ; WndTop
-push    _SI_lair_idx                    ; Zone_Index
-nop
-push    cs
-Lair_Treasure_Popup()
-
+XREF:  Lair_Combat()
 */
-void Lair_Treasure_Popup(int16_t lair_idx, int16_t window_y, int16_t item_list[], int16_t spell, int16_t hero_slot, int16_t Total_Rewards, int16_t Reward_Special_Count, int16_t Reward_Specials[]);
+void Lair_Treasure_Popup(int16_t lair_idx, int16_t window_y, int16_t item_list[], int16_t spell, int16_t hero_slot, int16_t total_rewards, int16_t reward_special_count, int16_t reward_specials[]);
 
-// WZD o83p07
-void Lair_Loot_Gold_And_Mana(int16_t lair_idx, int16_t player_idx);
+// WZD o083p07
+void Give_Lair_Gold_And_Mana(int16_t lair_idx, int16_t player_idx);
 
-// WZD o83p08
+// WZD o083p08
 void Add_Comma_Or_And(int16_t * size, int16_t count, char * list);
 
-// WZD o83p09
+// WZD o083p09
 char * An(char * word);
 
-// WZD o83p10
-void Lair_Generate_Treasure(int16_t player_idx, int16_t lair_idx, int16_t items[], int16_t * spell, int16_t * hero, int16_t * hero_slot, int16_t * total_rewards, int16_t * reward_special_count, int16_t reward_specials[]);
+// WZD o083p10
+void Generate_Lair_Treasure(int16_t player_idx, int16_t lair_idx, int16_t items[], int16_t * spell, int16_t * hero, int16_t * hero_slot, int16_t * total_rewards, int16_t * reward_special_count, int16_t reward_specials[]);
 
-// WZD o83p11
-int16_t Lair_Confirm(int16_t UU_lair_confirm_start_x, int16_t UU_lair_confirm_start_y, char * lair_message_box_text, SAMB_ptr lair_confirm_pict, int16_t UU_lair_confirm_pict_x, int16_t UU_lair_confirm_pict_y, int16_t lair_has_guardians, int16_t lair_is_node);
+// WZD o083p11
+int16_t Lair_Confirm_Popup(int16_t lair_confirm_start_x, int16_t lair_confirm_start_y, char * lair_message_box_text, SAMB_ptr lair_confirm_pict, int16_t lair_confirm_pict_x, int16_t lair_confirm_pict_y, int16_t lair_has_guardians, int16_t lair_is_node);
 
-// WZD o83p12
-void Lair_Confirm_Draw(void);
+// WZD o083p12
+void Draw_Lair_Confirm_Popup(void);
 
-// WZD o83p13
-void EZ_SpecialTreasure(int16_t player_idx, int16_t lair_idx, int16_t points, int16_t * reward_special_count, int16_t reward_specials[]);
+// WZD o083p13
+void Give_Special_Treasure(int16_t player_idx, int16_t lair_idx, int16_t points, int16_t * reward_special_count, int16_t reward_specials[]);
 
-// WZD o83p14
-int16_t Lair_Magic_Realm(int16_t lair_idx);
+// WZD o083p14
+int16_t Get_Lair_Magic_Realm(int16_t lair_idx);
 
 
 

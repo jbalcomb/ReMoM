@@ -33,41 +33,41 @@ extern int16_t item_pool_item_idx;
     WIZARDS.EXE  ovr075
 */
 
-// WZD o75p01
+// WZD o075p01
 void Item_Screen(void);
 
-// WZD o75p02
-void Item_Screen_Draw_Do(void);
+// WZD o075p02
+void Redraw_Item_Screen(void);
 
-// WZD o75p03
-void Item_Screen_Draw(void);
+// WZD o075p03
+void Draw_Item_Screen(void);
 
-// WZD o75p04
-void Item_Screen_Load(void);
+// WZD o075p04
+void Load_Item_Screen(void);
 
-// WZD o75p05
-int16_t Check_Same_Location(int16_t item_slot_idx, int16_t hero_idx);
+// WZD o075p05
+int16_t Hero_Slots_At_Same_Square(int16_t item_slot_idx, int16_t hero_idx);
 
-// WZD o75p06
+// WZD o075p06
 void Draw_Item_With_Name(int16_t x, int16_t y, int16_t item_idx);
 
-// WZD o75p07
+// WZD o075p07
 void Destroy_Item(void);
 
-// WZD o75p08
+// WZD o075p08
 void Move_Item(int16_t hero_slot_idx, int16_t item_slot_idx);
 
-// WZD o75p09
-void Item_Screen_Add_Fields(void);
+// WZD o075p09
+void Add_Item_Screen_Fields(void);
 
-// WZD o75p10
+// WZD o075p10
 void Process_Item_Pool(int16_t item_count, int16_t item_list[]);
 
-// WZD o75p11
+// WZD o075p11
 void Item_Window_Picture_Coords(int16_t hero_idx, int16_t * x1, int16_t * y1, int16_t * x2, int16_t * y2);
 
-// WZD o75p12
-int16_t Check_Wont_Drown(int16_t hero_slot_idx, int16_t item_slot);
+// WZD o075p12
+int16_t Hero_Can_Remove_Item(int16_t hero_slot_idx, int16_t item_idx);
 
 
 

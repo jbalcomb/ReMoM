@@ -1,4 +1,4 @@
-// STU_XMI_To_MID: synthetic XMIDI files, converted and compared byte for byte with the Standard MIDI File expected.
+// STU_XMI: synthetic XMIDI files, converted and compared byte for byte with the Standard MIDI File expected.
 
 #include <gtest/gtest.h>
 
@@ -7,7 +7,7 @@
 #include <vector>
 
 extern "C" {
-#include "../src/STU_XMI_To_MID.h"
+#include "../src/STU_XMI.h"
 }
 
 namespace {
@@ -65,20 +65,20 @@ std::vector<uint8_t> Track_Of(const uint8_t * mid, uint32_t mid_len)
 
 }  // namespace
 
-TEST(STU_XMI_To_MID, HeaderIsFormat0OneTrack60Ticks)
+TEST(STU_XMI, HeaderIsFormat0OneTrack60Ticks)
 {
     std::vector<uint8_t> xmi = Make_XMI({ 0xFF, 0x2F, 0x00 }, false);
     uint8_t * mid = nullptr;
     uint32_t mid_len = 0;
 
-    ASSERT_EQ(STU_XMI_To_MID(xmi.data(), (uint32_t)xmi.size(), &mid, &mid_len, nullptr), STU_XMI_TO_MID_OK);
+    ASSERT_EQ(STU_XMI(xmi.data(), (uint32_t)xmi.size(), &mid, &mid_len, nullptr), STU_XMI_TO_MID_OK);
     ASSERT_EQ(mid_len, 22u + 4u);
     const uint8_t header[] = { 'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 60, 'M', 'T', 'r', 'k', 0, 0, 0, 4 };
     EXPECT_EQ(0, memcmp(mid, header, sizeof(header)));
     free(mid);
 }
 
-TEST(STU_XMI_To_MID, NoteDurationsBecomeNoteOffs)
+TEST(STU_XMI, NoteDurationsBecomeNoteOffs)
 {
     const std::vector<uint8_t> events = {
         0xC0, 0x00,                     // program change
@@ -101,13 +101,13 @@ TEST(STU_XMI_To_MID, NoteDurationsBecomeNoteOffs)
     uint32_t mid_len = 0;
     int loops = -1;
 
-    ASSERT_EQ(STU_XMI_To_MID(xmi.data(), (uint32_t)xmi.size(), &mid, &mid_len, &loops), STU_XMI_TO_MID_OK);
+    ASSERT_EQ(STU_XMI(xmi.data(), (uint32_t)xmi.size(), &mid, &mid_len, &loops), STU_XMI_TO_MID_OK);
     EXPECT_EQ(Track_Of(mid, mid_len), expected);
     EXPECT_EQ(loops, 0);
     free(mid);
 }
 
-TEST(STU_XMI_To_MID, LongDelaysUseMultiByteDeltas)
+TEST(STU_XMI, LongDelaysUseMultiByteDeltas)
 {
     const std::vector<uint8_t> events = {
         0x90, 0x3C, 0x64, 0x81, 0x00,   // note on, 128 ticks (two-byte duration)
@@ -123,12 +123,12 @@ TEST(STU_XMI_To_MID, LongDelaysUseMultiByteDeltas)
     uint8_t * mid = nullptr;
     uint32_t mid_len = 0;
 
-    ASSERT_EQ(STU_XMI_To_MID(xmi.data(), (uint32_t)xmi.size(), &mid, &mid_len, nullptr), STU_XMI_TO_MID_OK);
+    ASSERT_EQ(STU_XMI(xmi.data(), (uint32_t)xmi.size(), &mid, &mid_len, nullptr), STU_XMI_TO_MID_OK);
     EXPECT_EQ(Track_Of(mid, mid_len), expected);
     free(mid);
 }
 
-TEST(STU_XMI_To_MID, AilLoopEndsTheTrackAndReportsLoop)
+TEST(STU_XMI, AilLoopEndsTheTrackAndReportsLoop)
 {
     const std::vector<uint8_t> events = {
         0xB0, 0x74, 0x01,               // FOR (dropped)
@@ -147,13 +147,13 @@ TEST(STU_XMI_To_MID, AilLoopEndsTheTrackAndReportsLoop)
     uint32_t mid_len = 0;
     int loops = 0;
 
-    ASSERT_EQ(STU_XMI_To_MID(xmi.data(), (uint32_t)xmi.size(), &mid, &mid_len, &loops), STU_XMI_TO_MID_OK);
+    ASSERT_EQ(STU_XMI(xmi.data(), (uint32_t)xmi.size(), &mid, &mid_len, &loops), STU_XMI_TO_MID_OK);
     EXPECT_EQ(Track_Of(mid, mid_len), expected);
     EXPECT_EQ(loops, 1);
     free(mid);
 }
 
-TEST(STU_XMI_To_MID, TempoAndAilControllersAreDropped)
+TEST(STU_XMI, TempoAndAilControllersAreDropped)
 {
     const std::vector<uint8_t> events = {
         0xFF, 0x51, 0x03, 0x07, 0xA1, 0x20,     // set tempo
@@ -169,26 +169,26 @@ TEST(STU_XMI_To_MID, TempoAndAilControllersAreDropped)
     uint8_t * mid = nullptr;
     uint32_t mid_len = 0;
 
-    ASSERT_EQ(STU_XMI_To_MID(xmi.data(), (uint32_t)xmi.size(), &mid, &mid_len, nullptr), STU_XMI_TO_MID_OK);
+    ASSERT_EQ(STU_XMI(xmi.data(), (uint32_t)xmi.size(), &mid, &mid_len, nullptr), STU_XMI_TO_MID_OK);
     EXPECT_EQ(Track_Of(mid, mid_len), expected);
     free(mid);
 }
 
-TEST(STU_XMI_To_MID, BadInputIsRejected)
+TEST(STU_XMI, BadInputIsRejected)
 {
     uint8_t * mid = (uint8_t *)1;
     uint32_t mid_len = 1;
     const uint8_t not_xmi[32] = { 'R', 'I', 'F', 'F' };
 
-    EXPECT_EQ(STU_XMI_To_MID(not_xmi, sizeof(not_xmi), &mid, &mid_len, nullptr), STU_XMI_TO_MID_BAD_HEADER);
+    EXPECT_EQ(STU_XMI(not_xmi, sizeof(not_xmi), &mid, &mid_len, nullptr), STU_XMI_TO_MID_BAD_HEADER);
     EXPECT_EQ(mid, nullptr);
     EXPECT_EQ(mid_len, 0u);
 
     std::vector<uint8_t> note_off = Make_XMI({ 0x80, 0x3C, 0x00 }, false);
-    EXPECT_EQ(STU_XMI_To_MID(note_off.data(), (uint32_t)note_off.size(), &mid, &mid_len, nullptr), STU_XMI_TO_MID_BAD_EVENT);
+    EXPECT_EQ(STU_XMI(note_off.data(), (uint32_t)note_off.size(), &mid, &mid_len, nullptr), STU_XMI_TO_MID_BAD_EVENT);
 
     std::vector<uint8_t> truncated = Make_XMI({ 0x90, 0x3C }, false);
-    EXPECT_EQ(STU_XMI_To_MID(truncated.data(), (uint32_t)truncated.size(), &mid, &mid_len, nullptr), STU_XMI_TO_MID_BAD_EVENT);
+    EXPECT_EQ(STU_XMI(truncated.data(), (uint32_t)truncated.size(), &mid, &mid_len, nullptr), STU_XMI_TO_MID_BAD_EVENT);
 
     std::vector<uint8_t> chord;
     for(int note = 0; note < 33; note++)
@@ -196,5 +196,5 @@ TEST(STU_XMI_To_MID, BadInputIsRejected)
         chord.insert(chord.end(), { 0x90, (uint8_t)(0x20 + note), 0x64, 0x10 });
     }
     std::vector<uint8_t> too_many = Make_XMI(chord, false);
-    EXPECT_EQ(STU_XMI_To_MID(too_many.data(), (uint32_t)too_many.size(), &mid, &mid_len, nullptr), STU_XMI_TO_MID_TOO_MANY_NOTES);
+    EXPECT_EQ(STU_XMI(too_many.data(), (uint32_t)too_many.size(), &mid, &mid_len, nullptr), STU_XMI_TO_MID_TOO_MANY_NOTES);
 }

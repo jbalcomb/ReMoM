@@ -8,7 +8,7 @@ SEEALSO:  Combat-End_Of_Combat.md
 SEEALSO:  C:\STU\devel\ReMoM\doc\Combat\MoM-CombatScreen-Grid.md
 
 BU_CreateImage__SEGRAX()              ==>  Battle_Unit_Compose_Bitmap()
-UU_BU_LoadFigureGFX()                 ==>  NIU_Battle_Unit_Load_Figure_Pictures()
+UU_BU_LoadFigureGFX()                 ==>  Battle_Unit_Load_Figure_Pictures()
 LBX_IMG_RevGrayscale()                ==>  Inverse_Gray_Scale_Bitmap()
 UU_DUP_RevGrayscale()                 ==>  DUPE_Inverse_Gray_Scale_Bitmap()
 Combat_Figure_Effect__WIP()           ==>  Combat_Figure_Effect()
@@ -28,7 +28,7 @@ C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\WIZARDS\seg033\Gray_Scale_Bitmap.a
 C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\WIZARDS\seg033\LBX_IMG_RevGrayscale.asm
 C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\WIZARDS\seg030\Replace_Color_All.asm
 
-NIU_Battle_Unit_Load_Figure_Pictures()
+Battle_Unit_Load_Figure_Pictures()
     |-> Combat_Figure_Load()
 
 Combat_Screen_Map_Compose_Figures()
@@ -159,16 +159,16 @@ The Production column carries the current name and line; the ASM column keeps th
 
 | Function (production) | Production | ASM (ground truth) | Lines |
 | --- | --- | --- | --- |
-| `Next_Battle_Unit_Nearest_Available` | [Combat.c:6441](../../MoM/src/Combat.c#L6441) | `ovr103/Next_Battle_Unit_Nearest_Available.asm` | 208 |
-| `Draw_Active_Unit_Stats_And_Icons` | [Combat.c:5596](../../MoM/src/Combat.c#L5596) | `ovr099/Draw_Active_Unit_Stats_And_Icons.asm` | 167 |
-| `Draw_Active_Unit_Damage_Bar` | [Combat.c:5714](../../MoM/src/Combat.c#L5714) | `ovr099/Draw_Active_Unit_Damage_Bar.asm` | 122 |
-| `Draw_Active_Unit_Window` | [Combat.c:5406](../../MoM/src/Combat.c#L5406) | `ovr099/Draw_Active_Unit_Window.asm` | 347 |
-| `Battle_Unit_Compose_Bitmap` | [Combat.c:6283](../../MoM/src/Combat.c#L6283) | `ovr103/BU_CreateImage__SEGRAX.asm` | 325 |
-| `Combat_Screen_Map_Compose_Figures` | [Combat.c:19616](../../MoM/src/Combat.c#L19616) | `ovr153/Combat_Figure_Compose_USEFULL.asm` | 284 |
+| `Next_Battle_Unit_Nearest_Available` | [Combat.c:6424](../../MoM/src/Combat.c#L6424) | `ovr103/Next_Battle_Unit_Nearest_Available.asm` | 208 |
+| `Draw_Active_Unit_Stats_And_Icons` | [Combat.c:5581](../../MoM/src/Combat.c#L5581) | `ovr099/Draw_Active_Unit_Stats_And_Icons.asm` | 167 |
+| `Draw_Active_Unit_Damage_Bar` | [Combat.c:5699](../../MoM/src/Combat.c#L5699) | `ovr099/Draw_Active_Unit_Damage_Bar.asm` | 122 |
+| `Draw_Active_Unit_Window` | [Combat.c:5392](../../MoM/src/Combat.c#L5392) | `ovr099/Draw_Active_Unit_Window.asm` | 347 |
+| `Battle_Unit_Compose_Bitmap` | [Combat.c:6267](../../MoM/src/Combat.c#L6267) | `ovr103/BU_CreateImage__SEGRAX.asm` | 325 |
+| `Combat_Screen_Map_Compose_Figures` | [Combat.c:19596](../../MoM/src/Combat.c#L19596) | `ovr153/Combat_Figure_Compose_USEFULL.asm` | 284 |
 | `Combat_Figure_Load` | [Combat.c:22401](../../MoM/src/Combat.c#L22401) | `ovr163/Combat_Figure_Load.asm` | 142 |
-| `Claim_EMS_Page_For_Figure_Set` | [Combat.c:19580](../../MoM/src/Combat.c#L19580) | `ovr153/EMM_FIGUREX_Init__HACK.asm` | 77 |
-| `Combat_Figure_Compose` | [Combat.c:19268](../../MoM/src/Combat.c#L19268) | `ovr153/USELESS_Combat_Figure_Load_Compose.asm` | 77 |
-| `NIU_Battle_Unit_Load_Figure_Pictures` | [Combat.c:2266](../../MoM/src/Combat.c#L2266) | `ovr091/UU_BU_LoadFigureGFX.asm` | 46 |
+| `Claim_EMS_Page_For_Figure_Set` | [Combat.c:19560](../../MoM/src/Combat.c#L19560) | `ovr153/EMM_FIGUREX_Init__HACK.asm` | 77 |
+| `Combat_Figure_Compose` | [Combat.c:19248](../../MoM/src/Combat.c#L19248) | `ovr153/USELESS_Combat_Figure_Load_Compose.asm` | 77 |
+| `Battle_Unit_Load_Figure_Pictures` | [Combat.c:2253](../../MoM/src/Combat.c#L2253) | `ovr091/UU_BU_LoadFigureGFX.asm` | 46 |
 
 Everything not listed under Findings matched: declaration order in all seven frames, every field width and signedness (`cbw` versus `mov ah,0`), every argument order, every literal, and both branch tables.
 
@@ -186,7 +186,7 @@ None open.
 
 All four asm call sites agree — `ovr153/USELESS_Combat_Figure_Load_Compose.asm:34`, `ovr153/Combat_Figure_Compose_USEFULL.asm:217`, `ovr163/Combat_Figure_Load.asm:33` and `ovr103/BU_CreateImage__SEGRAX.asm:253` are all `mov ax, 2`. [Combat.h:588-590](../../MoM/src/Combat.h#L588-L590) passes 5.
 
-Keep the 5. The argument is a paragraph count — in [Allocate.c:424](../../MoX/src/Allocate.c#L424) `size` scales the 16-byte header offsets and the payload is `size * 16` bytes. The block holds `SAMB_ptr figure_pict_set_seg[8]`, and `SAMB_ptr` is a real `unsigned char *` in this port ([MOX_TYPE.h:26](../../MoX/src/MOX_TYPE.h#L26)), not the OG's 2-byte handle. Eight 8-byte pointers plus the 16-byte sub-block header is 80 bytes — 5 paragraphs. The OG's 2 gives 32 bytes and overflows by half the table.
+Keep the 5. The argument is a paragraph count — in [Allocate.c:405](../../MoX/src/Allocate.c#L405) `size` scales the 16-byte header offsets and the payload is `size * 16` bytes. The block holds `SAMB_ptr figure_pict_set_seg[8]`, and `SAMB_ptr` is a real `unsigned char *` in this port ([MOX_TYPE.h:26](../../MoX/src/MOX_TYPE.h#L26)), not the OG's 2-byte handle. Eight 8-byte pointers plus the 16-byte sub-block header is 80 bytes — 5 paragraphs. The OG's 2 gives 32 bytes and overflows by half the table.
 
 The prose block above the macros matches neither value: [Combat.h:511](../../MoM/src/Combat.h#L511), [525](../../MoM/src/Combat.h#L525), [539](../../MoM/src/Combat.h#L539) and [556](../../MoM/src/Combat.h#L556) all write `33`, and the comment on line 539 then derives 5 in its own arithmetic. Reconcile those four to 5 so nobody "fixes" the macro back to 2.
 
@@ -194,27 +194,27 @@ The prose block above the macros matches neither value: [Combat.h:511](../../MoM
 
 Every asm composer stores `Allocate_First_Block`'s return into a word local and then converts it with `SA_MK_FP0` into the far pointer it actually indexes — `Fig_IMGSeg_Table@` / `Fig_IMGSeg_Table_Full@`, `figure_pointer_seg` / `ptr_figure_pointer_seg`, `p_FIGUREX` / `fp_FIGUREX`, `temp_figure_pict_set_seg` / `figure_pict_set_seg`. Since `SAMB_ptr` is already a real pointer in this port there is nothing to convert, and `FIGUREX_POINTER` collapses the pair into one assignment.
 
-Correct, but recorded inconsistently. `Battle_Unit_Compose_Bitmap` preserves the dropped word local as a comment at [Combat.c:6840](../../MoM/src/Combat.c#L6840); the other three drop it silently. Add the same commented-out line to `Combat_Screen_Map_Compose_Figures`, `Combat_Figure_Compose` and `Combat_Figure_Load` so all four frames read the same way against their listings.
+Correct, but recorded inconsistently. `Battle_Unit_Compose_Bitmap` preserves the dropped word local as a comment at [Combat.c:6822](../../MoM/src/Combat.c#L6822); the other three drop it silently. Add the same commented-out line to `Combat_Screen_Map_Compose_Figures`, `Combat_Figure_Compose` and `Combat_Figure_Load` so all four frames read the same way against their listings.
 
 ## D3 — `EMM_MapMulti4` is replaced by pointer arithmetic
 
-`ovr153/EMM_FIGUREX_Init__HACK.asm:31-33` calls `EMM_MapMulti4(logical_page, EmmHndl_FIGUREX)`. [Combat.c:20976](../../MoM/src/Combat.c#L20976) computes `EMS_PFBA` directly and already carries the `TODO` naming the call it replaced. The four `farpokew` stores that follow are faithful, `1591` block size included.
+`ovr153/EMM_FIGUREX_Init__HACK.asm:31-33` calls `EMM_MapMulti4(logical_page, EmmHndl_FIGUREX)`. [Combat.c:20954](../../MoM/src/Combat.c#L20954) computes `EMS_PFBA` directly and already carries the `TODO` naming the call it replaced. The four `farpokew` stores that follow are faithful, `1591` block size included.
 
 ---
 
 # Notes worth keeping
 
-## `NIU_Battle_Unit_Load_Figure_Pictures` is dead in the OG, and is a one-liner
+## `Battle_Unit_Load_Figure_Pictures` is dead in the OG, and is a one-liner
 
 Nothing calls it. The only other reference anywhere in the disassembly is its own unreached stub thunk, `stub091/NX_j_UU_BU_LoadFigureGFX.asm` — which is what the `UU_` prefix records.
 
 What it does: load a battle unit's eight figure pictures into the EMS figure cache using the unit's own index as the cache slot, and write that slot back to `.bufpi`. Since `Combat_Figure_Load` returns its `bufpi` argument unchanged (`ovr163/Combat_Figure_Load.asm:135`), the round trip is the identity — the store amounts to `battle_units[i].bufpi = i`.
 
-Renamed to `NIU_Battle_Unit_Load_Figure_Pictures`, matching the `NIU_Gibs_Frames` precedent for OG-dead code. The listing keeps its IDA name, `ovr091/UU_BU_LoadFigureGFX.asm`.
+Renamed to `Battle_Unit_Load_Figure_Pictures`, matching the `Randomize_Gibs_Frames` precedent for OG-dead code. The listing keeps its IDA name, `ovr091/UU_BU_LoadFigureGFX.asm`.
 
 ## `Battle_Unit_Compose_Bitmap` computes a facing and throws it away
 
-[Combat.c:6901](../../MoM/src/Combat.c#L6901) expands `BATTLE_UNIT_FACING_DRECTION`, which resolves `figure_set_idx` from the unit's position versus its target. [Combat.c:6906](../../MoM/src/Combat.c#L6906) then overwrites it with `7` unconditionally. That is exactly the asm: the whole branch table at `ovr103/BU_CreateImage__SEGRAX.asm:187-238` writes `DI`, and asm:267 is `mov _DI_figure_set_idx, 7` — placed before `DI`'s only two uses, at asm:269 and asm:278. The computed facing is provably dead.
+[Combat.c:6883](../../MoM/src/Combat.c#L6883) expands `BATTLE_UNIT_FACING_DRECTION`, which resolves `figure_set_idx` from the unit's position versus its target. [Combat.c:6888](../../MoM/src/Combat.c#L6888) then overwrites it with `7` unconditionally. That is exactly the asm: the whole branch table at `ovr103/BU_CreateImage__SEGRAX.asm:187-238` writes `DI`, and asm:267 is `mov _DI_figure_set_idx, 7` — placed before `DI`'s only two uses, at asm:269 and asm:278. The computed facing is provably dead.
 
 **OGBUG — faithful, do not fix.** `Combat_Screen_Map_Compose_Figures` has no such override and does use its computed facing (`ovr153/Combat_Figure_Compose_USEFULL.asm:232`), so the discard is unique to the summon / teleport / tunnel path.
 
@@ -240,7 +240,7 @@ Both 2s are real — the table is not a typo.
 
 `Combat_Screen_Map_Compose_Figures` is also the only one that consults `Melee_Anim` for the frame (`ovr153/Combat_Figure_Compose_USEFULL.asm:106-120`) and the only one that redirects `scratch_bitmap_seg` to the per-unit cached bitmap mid-sequence, between `Set_Animation_Frame` and `Draw_Picture_To_Bitmap` (asm:240-248). Production has that redirect in exactly that position, and re-reads `battle_units[i].bufpi` there rather than reusing the cached copy — also faithful.
 
-`Battle_Unit_Compose_Bitmap` is the only one that allocates its own destination — `Allocate_Next_Block(World_Data, 124)` at [Combat.c:6856](../../MoM/src/Combat.c#L6856), 124 paragraphs for a 47×42 picture — and the only one that then tiles the composed figure `figure_cnt` times through `Battle_Unit_Figure_Position`.
+`Battle_Unit_Compose_Bitmap` is the only one that allocates its own destination — `Allocate_Next_Block(World_Data, 124)` at [Combat.c:6838](../../MoM/src/Combat.c#L6838), 124 paragraphs for a 47×42 picture — and the only one that then tiles the composed figure `figure_cnt` times through `Battle_Unit_Figure_Position`.
 
 ## The LBX filename `Combat_Figure_Load` builds
 
@@ -253,17 +253,17 @@ So each `FIGURE*.LBX` holds 15 units of 8 facings each. The three string globals
 
 ## `spell_data_table[spl_Hydra].unit_type` reads a word, not `Param0`
 
-`ovr103/BU_CreateImage__SEGRAX.asm:81` symbolises the operand as `s_SPELL_DATA.Param0`, but the instruction is `cmp ax, es:[...]` — a 16-bit compare, so it reads the whole word at `0x20`. That is the `unit_type` arm of the union, which is what [Combat.c:6865](../../MoM/src/Combat.c#L6865) uses. Same situation as `spell_data_table[spl_Magic_Spirit].unit_type` in the Map_Draw review; the union is documented at [MOM_DAT.h:1071](../../MoX/src/MOM_DAT.h#L1071).
+`ovr103/BU_CreateImage__SEGRAX.asm:81` symbolises the operand as `s_SPELL_DATA.Param0`, but the instruction is `cmp ax, es:[...]` — a 16-bit compare, so it reads the whole word at `0x20`. That is the `unit_type` arm of the union, which is what [Combat.c:6847](../../MoM/src/Combat.c#L6847) uses. Same situation as `spell_data_table[spl_Magic_Spirit].unit_type` in the Map_Draw review; the union is documented at [MOM_DAT.h:1062](../../MoX/src/MOM_DAT.h#L1062).
 
 The effect: a Hydra composes as a single figure regardless of its real `figure_cnt`.
 
 ## `Set_Font_Colors_15` reads 16 bytes out of a 4-byte array
 
-[Combat.c:5609](../../MoM/src/Combat.c#L5609) declares `uint8_t colors[4]` and sets only `[0]` and `[1]`, then both arms hand `&colors[0]` to `Set_Font_Colors_15`, which copies **16** bytes into font colour block 15 ([Fonts.c:368-372](../../MoX/src/Fonts.c#L368-L372)).
+[Combat.c:5594](../../MoM/src/Combat.c#L5594) declares `uint8_t colors[4]` and sets only `[0]` and `[1]`, then both arms hand `&colors[0]` to `Set_Font_Colors_15`, which copies **16** bytes into font colour block 15 ([Fonts.c:359-363](../../MoX/src/Fonts.c#L359-L363)).
 
 The 4 is not a reconstruction slip. `Draw_Active_Unit_Window.asm:3-4` puts `colors` at `bp-14h` and the next local, `unit_owner_idx`, at `bp-10h` — four bytes apart. The whole frame is `sub sp, 14h` = 20 bytes, and eight more word locals have to fit in it, so a 16-byte array is impossible. The OG really does over-read 12 bytes of adjacent stack into colour slots 2-15.
 
-**OGBUG — faithful, do not fix.** It is also SimTex's habit rather than a one-off: the same call takes a `colors[2]` at [INTRO.c:113](../../MoM/src/INTRO.c#L113), `colors[4]` at [Combat.c:5750](../../MoM/src/Combat.c#L5750) and [CREDITS.c:256](../../MoM/src/CREDITS.c#L256), `colors[5]` at [AdvsrScr.c:945](../../MoM/src/AdvsrScr.c#L945), and `colors[6]` at [Combat.c:5368](../../MoM/src/Combat.c#L5368) — every size taken from its own IDA frame.
+**OGBUG — faithful, do not fix.** It is also SimTex's habit rather than a one-off: the same call takes a `colors[2]` at [INTRO.c:113](../../MoM/src/INTRO.c#L113), `colors[4]` at [Combat.c:5734](../../MoM/src/Combat.c#L5734) and [CREDITS.c:255](../../MoM/src/CREDITS.c#L255), `colors[5]` at [AdvsrScr.c:945](../../MoM/src/AdvsrScr.c#L945), and `colors[6]` at [Combat.c:5354](../../MoM/src/Combat.c#L5354) — every size taken from its own IDA frame.
 
 ## Two redundancies in `Draw_Active_Unit_Window` that are faithful
 
@@ -295,7 +295,7 @@ The single failure, `DeMoM_Combat_Strategic_Assertions`, is **pre-existing at HE
 Three slots this document named in its call tree and never adjudicated. Walked 2026-08-26, 497 asm
 lines. All three faithful; one structural deviation, recorded below as D-next.
 
-## `Draw_Active_Unit_Stats_And_Icons` ([Combat.c:5596](../../MoM/src/Combat.c#L5596), asm 167)
+## `Draw_Active_Unit_Stats_And_Icons` ([Combat.c:5581](../../MoM/src/Combat.c#L5581), asm 167)
 
 Draws the melee and ranged strength numbers with their weapon glyphs, the movement-point string, and
 the movement-mode glyph, into the active-unit panel.
@@ -337,16 +337,16 @@ jnz     short loc_81A9D
 
 After the `== 2` arm stores its value it **falls through** into the `== 4 || == 5` test — there is no
 jump past it. So the source is two independent `if` statements. Production at
-[Combat.c:5657](../../MoM/src/Combat.c#L5657) writes `else if`. Behaviour is identical, since
+[Combat.c:5642](../../MoM/src/Combat.c#L5642) writes `else if`. Behaviour is identical, since
 `move_type` cannot be both 2 and 4, but the structure is not the same. Contrast
 `Draw_Active_Unit_Damage_Bar` below, where the listing really is a chain and each arm jumps past the
 rest — the two functions are a clean side-by-side of the two shapes.
 
 **Rename:** IDA's `Battle_Unit_Movement_Icon` (`ovr098`) is production's
-[Battle_Unit_Movement_Mode](../../MoM/src/Combat.c#L4715). The production name is the better one — it
+[Battle_Unit_Movement_Mode](../../MoM/src/Combat.c#L4701). The production name is the better one — it
 returns a `bumm_` mode and the icon index is derived from it afterwards.
 
-## `Draw_Active_Unit_Damage_Bar` ([Combat.c:5714](../../MoM/src/Combat.c#L5714), asm 122)
+## `Draw_Active_Unit_Damage_Bar` ([Combat.c:5699](../../MoM/src/Combat.c#L5699), asm 122)
 
 Faithful, all 122 lines. Four stack locals from `bp-8` up — `bar_color`, `damage_hits`,
 `current_hits`, `max_hits` — declared in production in exactly that order, then `bar_length` in DI.
@@ -362,11 +362,11 @@ which a 16-bit `int` does anyway, so no cast is needed.
 
 **This one is a genuine `if`/`else if` chain.** asm:95-104: each arm ends `jmp short loc_81DCA`,
 jumping past the remaining tests. Thresholds are `>= 13` then `>= 6`, and the colours match
-[MOX_DEF.h:821-823](../../MoX/src/MOX_DEF.h#L821-L823) — `DAMAGE_BAR_GREEN` 0xD9 (217),
+[MOX_DEF.h:813-815](../../MoX/src/MOX_DEF.h#L813-L815) — `DAMAGE_BAR_GREEN` 0xD9 (217),
 `DAMAGE_BAR_YELLOW` 0xD3 (211), `DAMAGE_BAR_RED` 0xCA (202) — against the listing's literal 217, 211,
 202. `Line(x, y, x + bar_length, y, bar_color)` closes it, five args, `add sp, 0Ah`.
 
-## `Next_Battle_Unit_Nearest_Available` ([Combat.c:6441](../../MoM/src/Combat.c#L6441), asm 208)
+## `Next_Battle_Unit_Nearest_Available` ([Combat.c:6424](../../MoM/src/Combat.c#L6424), asm 208)
 
 Faithful, all 208 lines. Picks the next unit to activate: nearest one with moves left, preferring a
 non-waiting unit, and falling back to waking the whole waiting set.
@@ -378,7 +378,7 @@ non-waiting unit, and falling back to waking the whole waiting set.
 `battle_unit_idx` (DI), both annotated.
 
 **`uu_flag` is dead in the original.** asm:68 stores `ST_UNDEFINED` into it and nothing ever reads it.
-Production keeps the single write at [Combat.c:6468](../../MoM/src/Combat.c#L6468) rather than
+Production keeps the single write at [Combat.c:6451](../../MoM/src/Combat.c#L6451) rather than
 dropping the local — correct, since the slot is in the frame.
 
 **`processed_units++` sits where the listing puts it, which is the subtle part.** The increment is at
@@ -391,8 +391,8 @@ that set of paths. Getting this wrong would make the loop miscount and either sp
 **The two `Switch_Active_Battle_Unit` calls are ordered differently and production preserves the
 asymmetry.** The active branch sets `done = ST_TRUE` *before* the call (asm:192-194); the waiting
 branch calls *first* and sets `done` after (asm:164-167). Production matches at
-[Combat.c:6569-6571](../../MoM/src/Combat.c#L6569-L6571) and
-[Combat.c:6577-6579](../../MoM/src/Combat.c#L6577-L6579). No behavioural difference, but it is what
+[Combat.c:6552-6554](../../MoM/src/Combat.c#L6552-L6554) and
+[Combat.c:6560-6561](../../MoM/src/Combat.c#L6560-L6561). No behavioural difference, but it is what
 the listing does.
 
 The waiting branch then walks every unit resetting `bua_Wait` to `bua_Ready` (asm:170-188), the

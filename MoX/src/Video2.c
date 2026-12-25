@@ -32,32 +32,12 @@ int window_pixel_size = 256000;
 
 
 
-/*
-    MoO2
-        Module: animate
-            Draw_No_Glass()
-            Draw()
-            |->
-                Module: animate
-                    Draw_Screen_Background_On()
-                    Draw_Screen_Background_Off()
-                    Draw_No_Glassed_Animated_Sprite()
-                    Draw_No_Glassed_Bitmap_Sprite()
-                    Draw_Animated_Sprite_()
-                    Draw_Bitmap_Sprite_()
-                Module: clipped
-                    Clipped_Draw_Animated_Sprite()
-                    Clipped_Draw_Bitmap_Sprite()
-                    Clipped_Draw_Glassed_Animated_Sprite()
-                    Clipped_Draw_Glassed_Bitmap_Sprite()
-                    Clipped_Draw_Stenciled_Animated_Sprite()
-*/
 
-// // ~== WZD s30p11  Draw()
+// // ~== WZD s030p11  Draw()
 // void (*Draw)(int16_t x_start, int16_t y_start, SAMB_ptr p_FLIC_File);
 // void (*Draw_Frame)(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data);
 // 
-// // ~== WZD s29p01  FLIC_Draw_Frame()
+// // ~== WZD s029p01  Draw_No_Glassed_Animated_Sprite()
 // void Draw_Frame_Data_Hi_Res(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data);
 // 
 // void Save_Mouse_Hi_Res(void);
@@ -302,15 +282,15 @@ void Assign_Video_Function_Pointers(int mode_num)
         case vm_Mode_Y:
         {
             // Draw = FLIC_Draw_1x;
-            // Draw_Frame = FLIC_Draw_Frame;
+            // Draw_Frame = Draw_No_Glassed_Animated_Sprite;
 
         } break;
         case vm_Hi_Res:
         {
             // Draw = FLIC_Draw_2x;
+            /* CLAUDE */  /* open platform task (the TODO line below) */
             // TODO  different paramters  Draw_Frame = FLIC_Draw_Frame_2x;
 
-            // MoO2
             // Full_Screen_Dump = Full_Screen_Dump_Hi_Res;
             // Partial_Screen_Dump = Partial_Screen_Dump_Hi_Res;
             // Masked_Screen_Dump = Masked_Screen_Dump_Hi_Res;

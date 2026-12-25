@@ -15,10 +15,10 @@ TEST(BigBookPageTurnTest, ExposesCallableFunctionPointer)
 {
     using page_turn_fn_t = void (*)(short int);
 
-    page_turn_fn_t page_turn_fn = &BigBook_PageTurn;
+    page_turn_fn_t page_turn_fn = &Turn_Big_Book_Page;
 
     ASSERT_NE(page_turn_fn, nullptr);
-    EXPECT_TRUE((std::is_same<decltype(&BigBook_PageTurn), page_turn_fn_t>::value));
+    EXPECT_TRUE((std::is_same<decltype(&Turn_Big_Book_Page), page_turn_fn_t>::value));
 }
 
 TEST(BigBookPageTurnTest, KeepsDirectionContractValuesDistinct)

@@ -85,16 +85,16 @@ The Production column carries the current name and line; the ASM column keeps th
 
 | Function (production) | Production | ASM (ground truth) | Lines | Coverage |
 | --- | --- | --- | --- | --- |
-| `Generate_Combat_Map` | [Combat.c:20015](../../MoM/src/Combat.c#L20015) | `ovr154/Generate_Combat_Map.asm` | 907 | **full body walk — R1-R4** |
-| `Set_Terrain_Tile_Types` | [Combat.c:21255](../../MoM/src/Combat.c#L21255) | `ovr154/CMB_TileGen__WIP.asm` | 815 | **full body walk — faithful** |
-| `Build_Road_Network` | [Combat.c:20743](../../MoM/src/Combat.c#L20743) | `ovr154/CMB_RoadGen.asm` | 759 | frame + walk logic + phase split |
-| `Scatter_Tree_Scenery` | [Combat.c:20422](../../MoM/src/Combat.c#L20422) | `ovr154/CMB_TreeGen.asm` | 452 | frame + seed/scatter + guards |
+| `Generate_Combat_Map` | [Combat.c:19995](../../MoM/src/Combat.c#L19995) | `ovr154/Generate_Combat_Map.asm` | 907 | **full body walk — R1-R4** |
+| `Set_Terrain_Tile_Types` | [Combat.c:21232](../../MoM/src/Combat.c#L21232) | `ovr154/CMB_TileGen__WIP.asm` | 815 | **full body walk — faithful** |
+| `Build_Road_Network` | [Combat.c:20723](../../MoM/src/Combat.c#L20723) | `ovr154/CMB_RoadGen.asm` | 759 | frame + walk logic + phase split |
+| `Scatter_Tree_Scenery` | [Combat.c:20402](../../MoM/src/Combat.c#L20402) | `ovr154/CMB_TreeGen.asm` | 452 | frame + seed/scatter + guards |
 | `Set_Movement_Cost_Maps` | [Combat.c:21696](../../MoM/src/Combat.c#L21696) | `ovr154/Set_Movement_Cost_Maps.asm` | 408 | **full body walk — faithful** |
-| `Scatter_Rock_Scenery` | [Combat.c:20622](../../MoM/src/Combat.c#L20622) | `ovr154/CMB_RockGen.asm` | 341 | **full body walk — faithful** |
-| `Carve_River_Terrain` | [Combat.c:21053](../../MoM/src/Combat.c#L21053) | `ovr154/CMB_RiverGen.asm` | 210 | frame + walk 1 + both tails |
-| `Remove_Rough_Terrain` | [Combat.c:21190](../../MoM/src/Combat.c#L21190) | `ovr154/CMB_RemoveRough.asm` | 181 | both nests, one gap at asm:75-95 |
+| `Scatter_Rock_Scenery` | [Combat.c:20602](../../MoM/src/Combat.c#L20602) | `ovr154/CMB_RockGen.asm` | 341 | **full body walk — faithful** |
+| `Carve_River_Terrain` | [Combat.c:21031](../../MoM/src/Combat.c#L21031) | `ovr154/CMB_RiverGen.asm` | 210 | frame + walk 1 + both tails |
+| `Remove_Rough_Terrain` | [Combat.c:21167](../../MoM/src/Combat.c#L21167) | `ovr154/CMB_RemoveRough.asm` | 181 | both nests, one gap at asm:75-95 |
 | `Scatter_Terrain_Patches` | [Combat.c:21823](../../MoM/src/Combat.c#L21823) | `ovr154/Patch_Terrain_Group.asm` | 124 | **full body walk — faithful** |
-| `Merge_Dirt_Patches` | [Combat.c:21153](../../MoM/src/Combat.c#L21153) | `ovr154/CMB_MergeDirt.asm` | 98 | **full body walk — faithful** |
+| `Merge_Dirt_Patches` | [Combat.c:21130](../../MoM/src/Combat.c#L21130) | `ovr154/CMB_MergeDirt.asm` | 98 | **full body walk — faithful** |
 
 `Generate_Combat_Map` is the sole caller of all eight subfunctions — verified by grepping `call` across every listing in the overlay. Each is called once, except `Scatter_Terrain_Patches`, which is called twice.
 

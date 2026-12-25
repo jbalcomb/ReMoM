@@ -292,7 +292,7 @@ void Platform_Maybe_Move_Mouse(void)
     /* No cursor to draw in windowless mode. */
 }
 
-/* CLAUDE: HW-cursor prototype interface (Platform-Input follow-on).  MoX's Draw_Mouse_On_Page_ now
+/* CLAUDE: HW-cursor prototype interface (Platform-Input follow-on).  MoX's Draw_Mouse_On_Page_Buffer now
    asks the platform whether the OS renders the cursor; windowless has no OS cursor, so it never does. */
 int Platform_HW_Cursor_Active(void)
 {

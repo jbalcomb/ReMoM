@@ -15,7 +15,10 @@ MoO2  Module: fonts     Load_Font_File()
 
 #include "Init.h"
 
+#include "../../MoX/src/EMS/EMS.h"  /* Init_EMS() */
+#include "../../MoX/src/EXIT.h"  /* Open_Error_Log() */
 #include "../../MoX/src/Fonts.h"
+#include "../../MoX/src/Graphics.h"  /* Set_Video_Mode() */  /* CLAUDE */
 #include "../../MoX/src/Input.h"
 #include "../../MoX/src/MOX_DEF.h"
 #include "../../MoX/src/SOUND.h"
@@ -30,119 +33,74 @@ MoO2  Module: fonts     Load_Font_File()
 
 
 char DEFAULT_FONT_FILE[] = "FONTS.LBX";
+/* CLAUDE */  /* the two TODOs below: the asm uses the literal (push 1 / call Init_Mouse_Keyboard) and ReMoM takes the video mode from VIDEO_MODE (MOX_DEF.h); open style task */
 // TODO  #define DEFAULT_INPUT_TYPE  1  // Keyboard & Mouse
 // TODO  #define DEFAULT_VIDEO_MODE  3  // vm_Mode_Y
 
 
 // WZD s014p01
-void Init_Drivers(int input_type, int sound_channels, char * font_file, int midi_driver, int MIDI_IO, int MIDI_IRQ, int MIDI_DMA, int digi_driver, int Digi_IO, int Digi_IRQ, int Digi_DMA)
+void Init_Drivers(int16_t input_type, int16_t sound_channels, char * font_file, int16_t midi_driver, int16_t midi_io, int16_t midi_irq, int16_t midi_dma, int16_t digi_driver, int16_t digi_io, int16_t digi_irq, int16_t digi_dma)
 {
     TRACE_ENTER();
-
-    /* NEWCODE */  // DBG_Open_ERROR_LOG();  // from MoO1
-
-    EMS_Startup();
-
-    // TODO  Create_IO_Buffer();  /* MoO2 */
-
-    // VGA_SetModeY()  // MoO2  Init_Video_Drivers() ... |-> Set_Video_Mode()
-    Init_Video_Drivers(VIDEO_MODE);
-
+    Open_Error_Log();
+    Init_EMS();
+    /* HACK */ Init_Video_Drivers(VIDEO_MODE);  /* ReMoM's screen buffers; Set_Video_Mode() clears video_memory, so this comes first */
+    Set_Video_Mode();
     if(input_type == ST_UNDEFINED)
     {
-
-        // MoO2  Load_System_Font()
         Load_Font_File(DEFAULT_FONT_FILE);
-
-        // Audio_Init__STUB(0, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1);  // IDGI two parameters too many
-        // TODO  Audio_Init(0, 0, -1, -1, -1, -1, -1, -1, -1);
-        /* CLAUDE */ /* REBUG */ Audio_Init(0, 0, -1, -1, -1, -1, -1, -1, -1);  /* asm: push 9 x 0FFFFh, 0, 0 / call Audio_Init (the two extra words are never read) */
-
-        Init_Mouse_Keyboard(1);  // ¿ 1 is what now ?
-
+        // Audio_Init(0, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1);
+        /* OGBUG  passes 11 arguments; Audio_Init() takes 9, so the last two are never read */
+        /* HACK */ Audio_Init(0, 0, -1, -1, -1, -1, -1, -1, -1);
+        Init_Mouse_Keyboard(1);  /* 1: mouse and keyboard */
     }
     else
     {
-
         Load_Font_File(font_file);
-
-        // TODO  Audio_Init(midi_driver, sound_channels, MIDI_IO, MIDI_IRQ, MIDI_DMA, digi_driver, Digi_IO, Digi_IRQ, Digi_DMA);
-        /* CLAUDE */ /* REBUG */ Audio_Init(midi_driver, sound_channels, MIDI_IO, MIDI_IRQ, MIDI_DMA, digi_driver, Digi_IO, Digi_IRQ, Digi_DMA);  /* asm: push arg_14 .. arg_8, arg_2, arg_6 / call Audio_Init */
-
+        Audio_Init(midi_driver, sound_channels, midi_io, midi_irq, midi_dma, digi_driver, digi_io, digi_irq, digi_dma);
         Init_Mouse_Keyboard(input_type);
-
     }
-
-    /* set the random seed for the new game path, with support for deterministic behavior */
-    // if(_cmd_line_seed != 0)
-    // {
-    //     Set_Random_Seed((uint32_t)_cmd_line_seed);
-    // }
-    // else
-    // {
-    //     Randomize();
-    // }
-    /* CLAUDE */  /* REBUG */  /* asm: call Randomize -- always, not only when no CLI seed */
     Randomize();
-    /* CLAUDE: --seed1 (_cmd_line_seed) is layered AFTER the OG Randomize(), so it overrides the timer seed without replacing the call */
-    /* CLAUDE */  if(_cmd_line_seed != 0)
-    /* CLAUDE */  {
-    /* CLAUDE */      Set_Random_Seed((uint32_t)_cmd_line_seed);
-    /* CLAUDE */  }
-
+    /* --seed1 (_cmd_line_seed) is layered AFTER the OG Randomize(), so it overrides the timer seed without replacing the call */
+    if(_cmd_line_seed != 0)
+    {
+        Set_Random_Seed((uint32_t)_cmd_line_seed);
+    }
     Set_Page_Off();  // initializes `current_video_page`
-
     TRACE_EXIT();
 }
 
+
 // WZD s014p02
 /*
-also in MoO1, but also unused
-seems like maybe a debug init, without video or audio ... windowless?
+    Init_Drivers() without Set_Video_Mode() or Set_Page_Off(), and with a 2-argument Audio_Init() call
+    also in MoO1, where it is also unused
 */
-void UU_Legacy_Startup(int input_type, int midi_driver, int sound_channels, char * font_file)
+/* OGBUG: dead code -- no caller */
+void Init_Drivers_No_Video(int16_t input_type, int16_t midi_driver, int16_t sound_channels, char * font_file)
 {
-
-    /* NEWCODE */  // DBG_Open_ERROR_LOG();  // from MoO1
-
-    EMS_Startup();
-
+    TRACE_ENTER();
+    Open_Error_Log();
+    Init_EMS();
     if(input_type == ST_UNDEFINED)
     {
-
         Load_Font_File(DEFAULT_FONT_FILE);
-
-        // TODO  Audio_init(2, 2);
-
-        Init_Mouse_Keyboard(1);
-
+        // Audio_Init(2, 2);
+        /* OGBUG  passes 2 of Audio_Init()'s 9 arguments, so the other 7 are whatever is on the stack; left out, as C can't call it that way */
+        Init_Mouse_Keyboard(1);  /* 1: mouse and keyboard */
     }
     else
     {
-
         Load_Font_File(font_file);
-
-        // TODO  Audio_Init(sound_channels, midi_driver);
-
+        // Audio_Init(midi_driver, sound_channels);
+        /* OGBUG  passes 2 of Audio_Init()'s 9 arguments, as above; left out */
         Init_Mouse_Keyboard(input_type);
-
     }
-
-    /* set the random seed for the new game path, with support for deterministic behavior */
-    // if(_cmd_line_seed != 0)
-    // {
-    //     Set_Random_Seed((uint32_t)_cmd_line_seed);
-    // }
-    // else
-    // {
-    //     Randomize();
-    // }
-    /* CLAUDE */  /* REBUG */  /* asm: call Randomize -- always, not only when no CLI seed */
     Randomize();
-    /* CLAUDE: --seed1 (_cmd_line_seed) is layered AFTER the OG Randomize(), so it overrides the timer seed without replacing the call */
-    /* CLAUDE */  if(_cmd_line_seed != 0)
-    /* CLAUDE */  {
-    /* CLAUDE */      Set_Random_Seed((uint32_t)_cmd_line_seed);
-    /* CLAUDE */  }
-
+    /* --seed1 (_cmd_line_seed) is layered AFTER the OG Randomize(), so it overrides the timer seed without replacing the call */
+    if(_cmd_line_seed != 0)
+    {
+        Set_Random_Seed((uint32_t)_cmd_line_seed);
+    }
+    TRACE_EXIT();
 }

@@ -346,10 +346,10 @@ void ReMoM_Init_Engine(void)
     }
     /* END:     CLAUDE */
 
-    Load_MAGIC_SET();
+    Load_Game_Settings();
 
 #ifdef STU_DEBUG
-    DBG_Print_MAGIC_SET("ReMoM_Init_Engine after Load_MAGIC_SET");
+    DBG_Print_MAGIC_SET("ReMoM_Init_Engine after Load_Game_Settings");
 #endif
 
     MIDI_IO = config_mom.MIDI_IO;
@@ -436,7 +436,7 @@ void ReMoM_Init_Engine(void)
     }
     if(MIDI_DRV == SND_Roland)
     {
-        DOS_PrintString(str_Initializing_Roland_Drivers);
+        Dos_Print_String(str_Initializing_Roland_Drivers);
         Mark_Time();
         Release_Time(2);
     }
@@ -542,8 +542,8 @@ void ReMoM_Init_Engine(void)
         }
     }
 
-    EMM_Set_Minimum(2700);
-    RAM_Set_Minimum(583);
+    Set_EMM_Minimum(2700);
+    Set_RAM_Minimum(583);
     magic_set.input_type = 1;
     magic_set.sound_channels = 2;
     Init_Drivers(magic_set.input_type, magic_set.sound_channels, MOM_FONT_FILE, MIDI_DRV, MIDI_IO, MIDI_IRQ, MIDI_DMA, DIGI_DRV, DIGI_IO, DIGI_IRQ, DIGI_DMA);
@@ -552,19 +552,18 @@ void ReMoM_Init_Engine(void)
 
     Allocate_Data_Space(6100);
 
-    // Disable_Cancel();
-    /* CLAUDE */ /* REBUG */ Enable_Cancel();  /* asm: MAGIC _main  call j_Allocate_Data_Space / call Enable_Cancel / call Load_Palette -- MAGIC.EXE never calls Disable_Cancel; with it, ESC returned -1 from Get_Input and could not skip the logos or the intro */
+    Enable_Cancel();
 
     Load_Palette(0, ST_UNDEFINED, 0);
-    Apply_Palette();
+    Refresh_Palette();
 
-    Load_MGC_Resources();
+    Load_Magic_Pictures();
 
-    Load_TERRSTAT();
-    Load_SPELLDAT();
+    Load_Terrain_Stats();
+    Load_Spell_Data();
 
     /*
-        Load_WZD_Resources() relocated -- this is the line that turned the MGC path into the merged path.
+        Load_Pictures() relocated -- this is the line that turned the MGC path into the merged path.
         It belongs in a WIZARDS.EXE-path function that --load/--continue will
         dispatch to. Until that Run_WIZARDS() split lands, --load/--continue
         are broken: no WZD resources loaded.

@@ -117,106 +117,106 @@ int16_t AI_Spell_Research_Select(int16_t player_idx);
 void AI_Spell_Select(int16_t player_idx);
 
 // WZD o156p03
-int16_t AI_Select_Spell_Group(int16_t player_idx);
+int16_t AI_Pick_Spell_Group(int16_t player_idx);
 
 // WZD o156p04
-void AI_Compute_Spells_Info(int16_t player_idx);
+void AI_Build_Spell_List(int16_t player_idx);
 
 // WZD o156p05
-int16_t AI_Select_Spell_Group_Summon(int16_t player_idx);
+int16_t AI_Pick_Summon_Spell(int16_t player_idx);
 
 // WZD o156p06
-int16_t AI_Select_Spell_Group_Unit_Enchantment(int16_t player_idx);
+int16_t AI_Pick_Unit_Enchantment_Spell(int16_t player_idx);
 
 // WZD o156p07
-int16_t AI_Select_Spell_Group_Suppression(int16_t player_idx);
+int16_t AI_Pick_Suppression_Spell(int16_t player_idx);
 
 // WZD o156p08
-int16_t AI_Select_Spell_Group_Global(int16_t player_idx);
+int16_t AI_Pick_Global_Spell(int16_t player_idx);
 
 // WZD o156p09
-int16_t AI_Select_Spell_Group_Attack(int16_t player_idx);
+int16_t AI_Pick_Attack_Spell(int16_t player_idx);
 
 // WZD o156p10
-int16_t AI_Select_Spell_Group_City_Enchantment(int16_t player_idx);
+int16_t AI_Pick_City_Enchantment_Spell(int16_t player_idx);
 
 // WZD o156p11
-int16_t SPL_IsLifeSupressed(void);
+int16_t Life_Is_Suppressed(void);
 
 // WZD o156p12
-int16_t SPL_IsChsSuppressed(void);
+int16_t Chaos_Is_Suppressed(void);
 
 // WZD o156p13
-int16_t SPL_IsDthSuppressed(void);
+int16_t Death_Is_Suppressed(void);
 
 // WZD o156p14
-int16_t CRP_SPL_IsNatSuppressed(void);
+int16_t Nature_Is_Suppressed(void);
 
 // WZD o156p15
-int16_t AI_Select_Spell_Group_Disenchant(int16_t player_idx);
+int16_t AI_Pick_Disenchant_Spell(int16_t player_idx);
 
 // WZD o156p16
-int16_t AI_Select_Spell_Group_Disjunction(int16_t player_idx);
+int16_t AI_Pick_Disjunction_Spell(int16_t player_idx);
 
 // WZD o156p17
-int16_t AITP_Wall_Of_Stone(int16_t player_idx, int16_t * city_idx);
+int16_t AI_Pick_Wall_Of_Stone_Target(int16_t player_idx, int16_t * city_idx);
 
 // WZD o156p18
-int16_t AITP_Transmute(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp);
+int16_t AI_Pick_Transmute_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp);
 
 // WZD o156p19
-int16_t AITP_Change_Terrain(int16_t player_idx, int16_t * wx, int16_t * wy, int16_t * wp);
+int16_t AI_Pick_Change_Terrain_Target(int16_t player_idx, int16_t * wx, int16_t * wy, int16_t * wp);
 
 // WZD o156p20
-int16_t AITP_Move_Fortress(int16_t player_idx, int16_t * targeted_city_idx);
+int16_t AI_Pick_Move_Fortress_Target(int16_t player_idx, int16_t * targeted_city_idx);
 
 // WZD o156p21
-int16_t AITP_Flying_Fortress(int16_t player_idx, int16_t * city_idx);
+int16_t AI_Pick_Flying_Fortress_Target(int16_t player_idx, int16_t * city_idx);
 
 // WZD o156p22
-int16_t AITP_Earth_Gate(int16_t player_idx, int16_t * targeted_city_idx);
+int16_t AI_Pick_Earth_Gate_Target(int16_t player_idx, int16_t * targeted_city_idx);
 
 // WZD o156p23
-int16_t AITP_Gaias_Blessing(int16_t player_idx, int16_t * city_idx);
+int16_t AI_Pick_Gaias_Blessing_Target(int16_t player_idx, int16_t * city_idx);
 
 // WZD o156p24
-int16_t AITP_Wall_Of_Fire(int16_t player_idx, int16_t * targeted_city_idx);
+int16_t AI_Pick_Wall_Of_Fire_Target(int16_t player_idx, int16_t * targeted_city_idx);
 
 // WZD o156p25
-int16_t AITP_Wall_Of_Darkness(int16_t player_idx, int16_t * city_idx);
+int16_t AI_Pick_Wall_Of_Darkness_Target(int16_t player_idx, int16_t * city_idx);
 
 // WZD o156p26
-int16_t AITP_Heavenly_Light(int16_t player_idx, int16_t * targeted_city_idx);
+int16_t AI_Pick_Heavenly_Light_Target(int16_t player_idx, int16_t * targeted_city_idx);
 
 // WZD o156p27
-int16_t AITP_Altar_Of_Battle(int16_t player_idx, int16_t * targeted_city_idx);
+int16_t AI_Pick_Altar_Of_Battle_Target(int16_t player_idx, int16_t * targeted_city_idx);
 
 // WZD o156p28
-int16_t AITP_Stream_Of_Life(int16_t player_idx, int16_t * targeted_city_idx);
+int16_t AI_Pick_Stream_Of_Life_Target(int16_t player_idx, int16_t * targeted_city_idx);
 
 // WZD o156p29
-int16_t AITP_Inspirations(int16_t player_idx, int16_t * targeted_city_idx);
+int16_t AI_Pick_Inspirations_Target(int16_t player_idx, int16_t * targeted_city_idx);
 
 // WZD o156p30
-int16_t AITP_Prosperity(int16_t player_idx, int16_t * city_idx);
+int16_t AI_Pick_Prosperity_Target(int16_t player_idx, int16_t * city_idx);
 
 // WZD o156p31
-int16_t AITP_Astral_Gate(int16_t player_idx, int16_t * city_idx);
+int16_t AI_Pick_Astral_Gate_Target(int16_t player_idx, int16_t * city_idx);
 
 // WZD o156p32
-int16_t AITP_Dark_Rituals(int16_t player_idx, int16_t * city_idx);
+int16_t AI_Pick_Dark_Rituals_Target(int16_t player_idx, int16_t * city_idx);
 
 // WZD o156p33
-int16_t AITP_Cloud_Of_Shadow(int16_t player_idx, int16_t * city_idx);
+int16_t AI_Pick_Cloud_Of_Shadow_Target(int16_t player_idx, int16_t * city_idx);
 
 // WZD o156p34
-int16_t AITP_Spell_Ward(int16_t player_idx, int16_t * city_idx, int16_t * magic_realm);
+int16_t AI_Pick_Spell_Ward_Target(int16_t player_idx, int16_t * city_idx, int16_t * magic_realm);
 
 // WZD o156p35
-int16_t AITP_Consecration(int16_t player_idx, int16_t * city_idx);
+int16_t AI_Pick_Consecration_Target(int16_t player_idx, int16_t * city_idx);
 
 // WZD o156p36
-void DBG_Disp_PSTR_Known_Spells(int16_t player_idx);
+void Debug_Print_Known_Spells(int16_t player_idx);
 
 // WZD o156p37
 void Cast_Spell_Target_Error(int16_t spell_idx);
@@ -225,55 +225,55 @@ void Cast_Spell_Target_Error(int16_t spell_idx);
 void AI_Sanity_Check_Overland_Enchantments(int16_t player_idx);
 
 // WZD o156p39
-int16_t AITP_City_Enchantment(int16_t spell_target_type, int16_t * city_idx, int16_t spell_idx, int16_t player_idx);
+int16_t Get_City_Target_For_Spell(int16_t spell_target_type, int16_t * city_idx, int16_t spell_idx, int16_t player_idx);
 
 // WZD o156p40
 int16_t AI_Has_Targetable_City(int16_t player_idx);
 
 // WZD o156p41
-int16_t AITP_Unit_Enchantment(int16_t spell_target_type, int16_t * unit_idx, int16_t spell_idx, int16_t player_idx);
+int16_t Get_Unit_Target_For_Spell(int16_t spell_target_type, int16_t * unit_idx, int16_t spell_idx, int16_t player_idx);
 
 // WZD o156p42
 int16_t Select_Unit_For_Enchantment(int16_t player_idx, int32_t unit_enchantment, int16_t * targeted_unit_idx, int16_t flag1, int16_t flag2, int16_t flag3, int16_t flag4, int16_t flag5);
 
 // WZD o156p43
-int16_t AITP_Node(int16_t * targeted_node_idx, int16_t spell_idx);
+int16_t Get_Node_Target_For_Spell(int16_t * targeted_node_idx, int16_t spell_idx);
 
 // WZD o156p44
-int16_t AITP_Disjunction(int16_t * targeted_player_idx, int16_t * targeted_spell_idx, int16_t spell_idx, int16_t player_idx);
+int16_t AI_Pick_Disjunction_Target(int16_t * targeted_player_idx, int16_t * targeted_spell_idx, int16_t spell_idx, int16_t player_idx);
 
 // WZD o156p45
 int16_t Get_Map_Square_Target_For_Spell(int16_t spell_target_type, int16_t * wx, int16_t * wy, int16_t * wp, int16_t spell_idx, int16_t player_idx);
 
 // WZD o156p46
-int16_t AITP_Attack_Stack(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp);
+int16_t AI_Pick_Attack_Stack_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp);
 
 // WZD o156p47
-int16_t AITP_Floating_Island(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp);
+int16_t AI_Pick_Floating_Island_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp);
 
 // WZD o156p48
-int16_t AITP_Enchant_Road(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp);
+int16_t AI_Pick_Enchant_Road_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp);
 
 // WZD o156p49
-int16_t AITP_Disenchant(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp);
+int16_t AI_Pick_Disenchant_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp);
 
 // WZD o156p50
-int16_t AITP_Attack_Terrain(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp, int16_t spell_idx);
+int16_t AI_Pick_Attack_Terrain_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp, int16_t spell_idx);
 
 // WZD o156p51
-int16_t AITP_Corruption(int16_t player_idx, int16_t * arg_2, int16_t * arg_4, int16_t * arg_6);
+int16_t AI_Pick_Corruption_Target(int16_t player_idx, int16_t * arg_2, int16_t * arg_4, int16_t * arg_6);
 
 // WZD o156p52
-int16_t AITP_Plane_Shift(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp);
+int16_t AI_Pick_Plane_Shift_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp);
 
 // WZD o156p53
-int16_t AITP_Natures_Cures(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp);
+int16_t AI_Pick_Natures_Cures_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp);
 
 // WZD o156p54
-int16_t AITP_Attack_Wizard(int16_t * targeted_player_idx, int16_t spell_idx, int16_t player_idx);
+int16_t Get_Wizard_Target_For_Spell(int16_t * targeted_player_idx, int16_t spell_idx, int16_t player_idx);
 
 // WZD o156p55
-int16_t AITP_Spell_Ward_Wrapper(int16_t * city_idx, int16_t * magic_realm, int16_t player_idx);
+int16_t Get_Spell_Ward_Target(int16_t * city_idx, int16_t * magic_realm, int16_t player_idx);
 
 // WZD o156p56
 int16_t AI_Has_More_Myrror_Cities(int16_t player_idx);
@@ -282,7 +282,7 @@ int16_t AI_Has_More_Myrror_Cities(int16_t player_idx);
 int16_t Square_Is_Legal_For_Floating_Island(int16_t wx, int16_t wy, int16_t wp);
 
 // WZD o156p58
-int16_t AITP_Summoning_Circle(int16_t player_idx, int16_t * city_idx);
+int16_t AI_Pick_Summoning_Circle_Target(int16_t player_idx, int16_t * city_idx);
 
 // WZD o156p59
 int16_t Player_Summon_City_Is_Fortress_City(int16_t player_idx);

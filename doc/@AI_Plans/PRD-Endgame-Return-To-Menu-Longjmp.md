@@ -13,7 +13,7 @@ Replace the four DOS `Respawn(MAGIC.EXE, …)` end-game calls with a non-local j
 
 ## Problem
 
-In DOS, an end-of-game outcome ends by calling [`Respawn()`](../../MoX/src/EXIT.c#L137), which finishes with `execl("MAGIC.EXE", …)` — replacing the running process image. `execl` never returns, so the entire call stack (mid-turn AI, combat resolution, city-ownership transfer) is discarded and the game restarts from the menu on a fresh stack.
+In DOS, an end-of-game outcome ends by calling [`Respawn()`](../../MoX/src/EXIT.c#L116), which finishes with `execl("MAGIC.EXE", …)` — replacing the running process image. `execl` never returns, so the entire call stack (mid-turn AI, combat resolution, city-ownership transfer) is discarded and the game restarts from the menu on a fresh stack.
 
 ReMoM cannot relaunch an EXE. The four sites that call `Respawn` are all reached ~6+ frames deep:
 

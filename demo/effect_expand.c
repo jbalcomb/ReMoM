@@ -29,8 +29,8 @@
 #include "../MoX/src/MOX_SET.h"    /* magic_set.expanding_help */
 #include "../MoX/src/MOM_DAT.h"    /* World_Data */
 #include "../MoX/src/Video.h"      /* Set_Page_Off */
-#include "../MoX/src/Graphics.h"   /* Fill, Set_Window, Reset_Window, UU_VGA_DrawRect */
-#include "../MoX/src/FLIC_Draw.h"  /* Draw, Clipped_Draw, Load_Palette_From_Animation */
+#include "../MoX/src/Graphics.h"   /* Fill, Set_Window, Reset_Window, Box */
+#include "../MoX/src/FLIC_Draw.h"  /* Draw, Clipped_Draw, Draw_Palette */
 #include "../MoX/src/Fonts.h"      /* Load_Palette, Calculate_Remap_Colors, Set_Font_Style_Shadow_Down, Print, Print_Centered */
 #include "../MoX/src/Input.h"      /* Toggle_Pages */
 #include "../MoX/src/Keyboard.h"   /* Keyboard_Status, Read_Key */
@@ -88,7 +88,7 @@ static void Expand_Hold(uint64_t millies)
 static void Expand_Main_Palette(void)
 {
     Load_Palette(0, -1, 0);
-    Calculate_Remap_Colors();
+    Update_Glass_Remap_Colors();
 }
 
 
@@ -105,7 +105,7 @@ static void Expand_Draw_Background(int16_t origin_x1, int16_t origin_y1, int16_t
     }
     if(origin_x2 >= origin_x1)
     {
-        UU_VGA_DrawRect(origin_x1, origin_y1, ((origin_x2 - origin_x1) + 1), ((origin_y2 - origin_y1) + 1), EXPAND_MARKER_COLOR);
+        Box(origin_x1, origin_y1, ((origin_x2 - origin_x1) + 1), ((origin_y2 - origin_y1) + 1), EXPAND_MARKER_COLOR);
     }
     Fill(0, EXPAND_CAPTION_Y, 319, 199, EXPAND_CAPTION_COLOR);   /* color set 15 prints dark - needs a light strip */
     Set_Font_Style_Shadow_Down(1, 15, 0, 0);
@@ -131,8 +131,8 @@ static void Expand_Show_Background(int16_t origin_x1, int16_t origin_y1, int16_t
 static void Expand_Draw_Panel(int16_t x1, int16_t y1, int16_t x2, int16_t y2, const char * title, const char * body)
 {
     Fill(x1, y1, x2, y2, EXPAND_CAPTION_COLOR);
-    UU_VGA_DrawRect(x1, y1, ((x2 - x1) + 1), ((y2 - y1) + 1), 186);
-    UU_VGA_DrawRect((x1 + 2), (y1 + 2), ((x2 - x1) - 3), ((y2 - y1) - 3), 180);
+    Box(x1, y1, ((x2 - x1) + 1), ((y2 - y1) + 1), 186);
+    Box((x1 + 2), (y1 + 2), ((x2 - x1) - 3), ((y2 - y1) - 3), 180);
     Set_Font_Style_Shadow_Down(4, 15, 0, 0);
     Print_Centered(((x1 + x2) / 2), (y1 + 10), (char *)title);
     Set_Font_Style_Shadow_Down(1, 15, 0, 0);
@@ -221,8 +221,8 @@ static void Expand_Scene_Unit_Statistics(void)
     int16_t y2 = (y1 + 16);
 
     Expand_Main_Palette();
-    Load_Palette_From_Animation(expand_unitview_background_seg);
-    Calculate_Remap_Colors();
+    Draw_Palette(expand_unitview_background_seg);
+    Update_Glass_Remap_Colors();
     Expand_Show_Background(x1, y1, x2, y2, "unitstat: Draw_Expanding_Box_Picture", "picture 282w, box 217w");
     Draw(UV_x_start, UV_y_start, expand_unitview_background_seg);
 
@@ -334,7 +334,7 @@ static void Expand_Scene_Lines(void)
                     Draw_Expanding_Box_Lines(ox, oy, (ox + 19), (oy + 16), box_x1, box_y1, box_x2, box_y2, 198, 15, 201, 202, 214, 15);
                 }
 
-                UU_VGA_DrawRect(box_x1, box_y1, ((box_x2 - box_x1) + 1), ((box_y2 - box_y1) + 1), 15);
+                Box(box_x1, box_y1, ((box_x2 - box_x1) + 1), ((box_y2 - box_y1) + 1), 15);
                 Toggle_Pages();
                 Expand_Hold(EXPAND_LINES_MILLIES);
             }

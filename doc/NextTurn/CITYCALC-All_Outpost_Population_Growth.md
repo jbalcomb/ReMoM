@@ -11,7 +11,7 @@ Next_Turn_Proc()
 
 # `All_Outpost_Population_Growth` — Walkthrough
 
-**Location:** [CITYCALC.c:3225-3304](../../MoM/src/CITYCALC.c#L3225-L3304) (~80 lines, ends [line 3304](../../MoM/src/CITYCALC.c#L3304)).
+**Location:** [CITYCALC.c:3224-3303](../../MoM/src/CITYCALC.c#L3224-L3303) (~80 lines, ends [line 3304](../../MoM/src/CITYCALC.c#L3303)).
 **WZD overlay:** ovr142, p21 (drake178 IDA label: `CTY_OutpostGrowth`).
 **Called from:** [`Next_Turn_Calc`](../../MoM/src/NEXTTURN.c#L829) — normal end-of-turn (Wave 9A).
 
@@ -33,20 +33,20 @@ void All_Outpost_Population_Growth(void)
 
 Line refs are production [CITYCALC.c](../../MoM/src/CITYCALC.c); cross-checked against `All_Outpost_Population_Growth.asm`.
 
-1. **`EMMDATAH_Map()` + city loop** ([3236-3237](../../MoM/src/CITYCALC.c#L3236-L3237), asm:18-20) — maps the EMM page frame, then iterates `_CITIES`.
-2. **Outpost filter** ([3239-3243](../../MoM/src/CITYCALC.c#L3239-L3243), asm:28-30) — `if(population != 0) continue;` — process only outposts (`population == 0`); `jz` → process in the asm.
-3. **`grow` accrual** ([3244-3276](../../MoM/src/CITYCALC.c#L3244-L3276), asm:33-146):
-   - `City_Food_Terrain` + racial `outpost_growth_rate` ([3244-3245](../../MoM/src/CITYCALC.c#L3244-L3245)).
-   - Gaia's Blessing +20, Stream of Life +10 ([3246-3253](../../MoM/src/CITYCALC.c#L3246-L3253)).
-   - `Get_Useable_City_Area` → arrays, then per useable square: `+5` for Iron/Silver, else `+10` for any other special ([3254-3276](../../MoM/src/CITYCALC.c#L3254-L3276)). **OGBUG here — see quirks.**
-4. **`shrink` accrual** ([3277-3293](../../MoM/src/CITYCALC.c#L3277-L3293), asm:147-182) — base 5 + Evil Presence (+5) + Pestilence (+10) + Famine (+10) + Chaos Rift (+10).
-5. **Difficulty scale + rolls** ([3294-3302](../../MoM/src/CITYCALC.c#L3294-L3302), asm:184-240) — `grow = (int32_t)outpost_growth_modifier * grow / 100`; `Random(100) <= grow` → `Pop_10s += Random(3)`; `Random(100) <= shrink` → `Pop_10s -= Random(2)`.
+1. **`EMMDATAH_Map()` + city loop** ([3235-3236](../../MoM/src/CITYCALC.c#L3235-L3236), asm:18-20) — maps the EMM page frame, then iterates `_CITIES`.
+2. **Outpost filter** ([3238-3242](../../MoM/src/CITYCALC.c#L3238-L3242), asm:28-30) — `if(population != 0) continue;` — process only outposts (`population == 0`); `jz` → process in the asm.
+3. **`grow` accrual** ([3243-3275](../../MoM/src/CITYCALC.c#L3243-L3275), asm:33-146):
+   - `City_Food_Terrain` + racial `outpost_growth_rate` ([3243-3244](../../MoM/src/CITYCALC.c#L3243-L3244)).
+   - Gaia's Blessing +20, Stream of Life +10 ([3245-3252](../../MoM/src/CITYCALC.c#L3245-L3252)).
+   - `Get_Useable_City_Area` → arrays, then per useable square: `+5` for Iron/Silver, else `+10` for any other special ([3253-3275](../../MoM/src/CITYCALC.c#L3253-L3275)). **OGBUG here — see quirks.**
+4. **`shrink` accrual** ([3276-3292](../../MoM/src/CITYCALC.c#L3276-L3292), asm:147-182) — base 5 + Evil Presence (+5) + Pestilence (+10) + Famine (+10) + Chaos Rift (+10).
+5. **Difficulty scale + rolls** ([3293-3301](../../MoM/src/CITYCALC.c#L3293-L3301), asm:184-240) — `grow = (int32_t)outpost_growth_modifier * grow / 100`; `Random(100) <= grow` → `Pop_10s += Random(3)`; `Random(100) <= shrink` → `Pop_10s -= Random(2)`.
 
 ## OG quirks preserved (faithful — do not "fix")
 
-- **Terrain scan indexes `[itr_cities]`, not `[itr]`** ([3258-3260](../../MoM/src/CITYCALC.c#L3258-L3260)) — the inner loop counts with `itr`, but the asm indexes the city-area arrays with the *outer* counter `_SI_itr_cities` (asm:104-108, 119-123). OG therefore re-checks the single square `wx_array[itr_cities]`/`wy_array[itr_cities]` every iteration, and reads out of bounds once `itr_cities >= CITY_AREA_SIZE (25)`. Preserved with the `/* OGBUG should use itr… */` and `/* OGBUG OOB… */` comments. Do not change to `itr`.
-- **Ignores Wild Games; difficulty modifier applied to human outposts too** ([3222-3223 header](../../MoM/src/CITYCALC.c#L3222)) — preserved drake178 BUG notes; OG behavior.
-- **Asymmetric roll amounts** ([3297](../../MoM/src/CITYCALC.c#L3297), [3301](../../MoM/src/CITYCALC.c#L3301)) — grow uses `Random(3)`, shrink uses `Random(2)` (asm:210 vs asm:229); matches the header comment `grow {3}` / `shrink {2}`. Faithful.
+- **Terrain scan indexes `[itr_cities]`, not `[itr]`** ([3257-3259](../../MoM/src/CITYCALC.c#L3257-L3259)) — the inner loop counts with `itr`, but the asm indexes the city-area arrays with the *outer* counter `_SI_itr_cities` (asm:104-108, 119-123). OG therefore re-checks the single square `wx_array[itr_cities]`/`wy_array[itr_cities]` every iteration, and reads out of bounds once `itr_cities >= CITY_AREA_SIZE (25)`. Preserved with the `/* OGBUG should use itr… */` and `/* OGBUG OOB… */` comments. Do not change to `itr`.
+- **Ignores Wild Games; difficulty modifier applied to human outposts too** ([3222-3223 header](../../MoM/src/CITYCALC.c#L3221)) — preserved drake178 BUG notes; OG behavior.
+- **Asymmetric roll amounts** ([3296](../../MoM/src/CITYCALC.c#L3296), [3300](../../MoM/src/CITYCALC.c#L3300)) — grow uses `Random(3)`, shrink uses `Random(2)` (asm:210 vs asm:229); matches the header comment `grow {3}` / `shrink {2}`. Faithful.
 
 ## Related references
 

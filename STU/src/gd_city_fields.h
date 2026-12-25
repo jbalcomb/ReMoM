@@ -12,7 +12,7 @@ static const gd_field_t city_fields[] = {
     { 0x0013, GD_I8   ,   1, "size" },
     { 0x0014, GD_I8   ,   1, "population" },
     { 0x0015, GD_I8   ,   1, "farmer_count" },
-    { 0x0016, GD_I8   ,   1, "sold_building" },
+    { 0x0016, GD_I8   ,   1, "just_sold_building" },
     { 0x0017, GD_I8   ,   1, "pad2B_17h" },
     { 0x0018, GD_I16  ,   1, "Pop_10s" },
     { 0x001A, GD_U8   ,   1, "contacts" },

@@ -16,9 +16,9 @@ Dependencies:
         _TOWERS[]
         _LAIRS[]
         _CITIES[]
-        ...Random_City_Name_By_Race_NewGame()
+        ...Random_City_Name_By_Race_MGC()
         _cities
-        LBX_Load_Data_Static(cityname_lbx_file__MGC_ovr051, 0, (SAMB_ptr)city_names_buffer, race_idx, 1, 280);
+        Farload_Data_Static(cityname_lbx_file__MGC_ovr051, 0, city_names_buffer, race_idx, 1, 280);
         
     Generate_Neutral_Cities()
         _UNITS[]
@@ -78,7 +78,7 @@ Module: MAPGEN
 #include "STU_DBG.h"
 #endif
 
-#include "../../MoM/src/MAPGEN.h"       /* Square_Has_Tower_NewGame() */
+#include "../../MoM/src/MAPGEN.h"       /* Square_Has_Tower() */
 #include "../../MoM/src/NewGame.h"      /* NEWG_Clicked_Race */
 #include "../../MoM/src/RACETYPE.h"     /* rt_High_Men */
 #include "../../MoM/src/Terrain.h"      /* TS_NONE, TS_IRON, TS_WILDGAME, ... */
@@ -86,7 +86,7 @@ Module: MAPGEN
 
 #include "../../MoX/src/Allocate.h"     /* Allocate_Space() */
 #include "../../MoX/src/EXIT.h"         /* Exit_With_Message() */
-#include "../../MoX/src/LBX_Load.h"     /* LBX_Load_Data() */
+#include "../../MoX/src/LBX_Load.h"     /* Farload_Data() */
 #include "../../MoX/src/MOX_BITS.h"     /* GET_2B_OFS() */
 #include "../../MoX/src/MOM_DAT.h"     /* _landmasses, _world_maps */
 #include "../../MoX/src/MOM_DEF.h"      /* WORLD_WIDTH, WORLD_HEIGHT */
@@ -540,7 +540,7 @@ static void Worldmap_Statistics(int sim_idx, int16_t wp)
     {
         for(wx = 0; wx < WORLD_WIDTH; wx++)
         {
-            if(Square_Has_Tower_NewGame(wx, wy) == ST_TRUE)
+            if(Square_Has_Tower(wx, wy) == ST_TRUE)
             {
                 simulation_data[sim_idx].tower_stats[wp].tower_count++;
             }
@@ -655,7 +655,7 @@ static void Print_Worldmap_Map(int sim_idx, int16_t wp)
         {
             terrain_idx = Get_Terrain(wx, wy, wp);
             ch = Terrain_Type_To_Char(terrain_idx);
-            if(Square_Has_Tower_NewGame(wx, wy) == ST_TRUE)
+            if(Square_Has_Tower(wx, wy) == ST_TRUE)
             {
                 ch = 'T';
             }
@@ -1438,7 +1438,7 @@ static void Gather_Stats(int32_t sim_idx)
         {
             for(wx = 0; wx < WORLD_WIDTH; wx++)
             {
-                if(Square_Has_Tower_NewGame(wx, wy) == ST_TRUE)
+                if(Square_Has_Tower(wx, wy) == ST_TRUE)
                 {
                     simulation_data[sim_idx].tower_stats[wp].wx[tower_idx] = wx;
                     simulation_data[sim_idx].tower_stats[wp].wy[tower_idx] = wy;
@@ -1741,7 +1741,7 @@ static void New_Game_Screen_Mock(void)
     FILE * file_pointer = 0;
     char builddat_lbx_file[] = "BUILDDAT.LBX";
 
-    bldg_data_table = (struct s_BLDG_DATA *)LBX_Load_Data(builddat_lbx_file, 0, 0, 36, 52);
+    bldg_data_table = (struct s_BLDG_DATA *)Farload_Data(builddat_lbx_file, 0, 0, 36, 52);
     assert(bldg_data_table != NULL);
     assert(bldg_data_table[bt_NONE].name != NULL);
     assert(bldg_data_table[bt_NONE].maintenance_cost == 0);
@@ -1859,7 +1859,7 @@ void Simulate_World_Map_Generation(void)
         Generate_Roads(ARCANUS_PLANE);
         Generate_Roads(MYRROR_PLANE);
 
-        Simtex_Autotiling();
+        Set_Edge_Terrain_Types();
 
         for(rivers = 0; rivers < NUM_RIVERS; rivers++)
         {
@@ -1867,14 +1867,14 @@ void Simulate_World_Map_Generation(void)
             for(tries = 0; ((tries < 2000) && (Generate_River(MYRROR_PLANE)  != 0)); tries++) { }
         }
 
-        River_Autotile(ARCANUS_PLANE);
-        River_Autotile(MYRROR_PLANE);
+        Set_River_Terrain_Types(ARCANUS_PLANE);
+        Set_River_Terrain_Types(MYRROR_PLANE);
 
-        Desert_Autotile();
+        Set_Desert_Terrain_Types();
 
-        Shuffle_Terrains();
+        Randomize_Terrain_Types();
 
-        // Movement_Mode_Cost_Maps(ARCANUS_PLANE);
+        // Build_Movement_Cost_Maps(ARCANUS_PLANE);
 
         // Build_Connectivity_Graphs(MYRROR_PLANE);
 

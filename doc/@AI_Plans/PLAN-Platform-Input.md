@@ -16,7 +16,7 @@ Measure input responsiveness (latency) and smoothness (jitter) for the SDL2 back
 ### Input path (SDL2)
 
 - **`Platform_Event_Handler()`** ([`sdl2_PFL.c:452`](../../platform/sdl2/sdl2_PFL.c#L452)) is the once-per-logical-frame input tick: `SDL_PumpEvents` → per-event switch → a single `SDL_GetMouseState` poll ([`:605`](../../platform/sdl2/sdl2_PFL.c#L605)) → `platform_frame_callback` → replay capture. The `SDL_MOUSEMOTION` case is empty ([`:572`](../../platform/sdl2/sdl2_PFL.c#L572)) — **position is polled, not evented**.
-- **`Platform_Pump_Events()`** ([`sdl2_PFL.c:446`](../../platform/sdl2/sdl2_PFL.c#L446)) is the lighter spin-wait tick: `SDL_PumpEvents` + `Platform_Maybe_Move_Mouse()`. Called from `Release_Time`'s wait loop ([`Timer.c:87`](../../MoX/src/Timer.c#L87)) every ~1 ms via `Platform_Sleep_Millies(1)` (= `SDL_Delay(1)`).
+- **`Platform_Pump_Events()`** ([`sdl2_PFL.c:446`](../../platform/sdl2/sdl2_PFL.c#L446)) is the lighter spin-wait tick: `SDL_PumpEvents` + `Platform_Maybe_Move_Mouse()`. Called from `Release_Time`'s wait loop ([`Timer.c:86`](../../MoX/src/Timer.c#L86)) every ~1 ms via `Platform_Sleep_Millies(1)` (= `SDL_Delay(1)`).
 - **The cursor is software-drawn.** `Platform_Maybe_Move_Mouse()` ([`sdl2_PFL.c:128`](../../platform/sdl2/sdl2_PFL.c#L128)) polls the OS position, and on a move does `Restore/Save/Draw_Mouse_On_Page` + `Platform_Video_Update()` ([`:184`](../../platform/sdl2/sdl2_PFL.c#L184)). Cursor latency == render+present latency.
 - **VSync-blocked present.** `SDL_RENDERER_PRESENTVSYNC` ([`sdl2_Init.c:99`](../../platform/sdl2/sdl2_Init.c#L99)); the single `SDL_RenderPresent` is at [`sdl2_Video.c:132`](../../platform/sdl2/sdl2_Video.c#L132). Multiple call paths reach it per frame (main render, `Maybe_Move_Mouse`, `Fonts.c`, `Video.c`).
 
@@ -115,7 +115,7 @@ Environment: SDL2 / X11 / 4× scale / 60 Hz. 1455 presents over 83.3 s, clean ex
 
 ### The breakage it resolved (verified before/after)
 
-The shared suppression in `Mouse.c` (`Draw_Mouse_On_Page_`/`Draw_Mouse_Off_Page_`, [`MoX/src/Mouse.c:750,788`](../../MoX/src/Mouse.c#L750)) calls `Platform_HW_Cursor_Active()`. `Mouse.c` links into every backend's player exe, but before this port no `win32/` file defined that symbol (windowless got a stub, Win32 did not). A clean `USE_WIN32` build failed at link:
+The shared suppression in `Mouse.c` (`Draw_Mouse_On_Page_`/`Draw_Mouse_Off_Page_`, [`MoX/src/Mouse.c:745,788`](../../MoX/src/Mouse.c#L745)) calls `Platform_HW_Cursor_Active()`. `Mouse.c` links into every backend's player exe, but before this port no `win32/` file defined that symbol (windowless got a stub, Win32 did not). A clean `USE_WIN32` build failed at link:
 
 ```
 MOX.lib(Mouse.obj) : error LNK2019: unresolved external symbol Platform_HW_Cursor_Active

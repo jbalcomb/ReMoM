@@ -7,15 +7,16 @@
 `Simtex_Autotiling` computes each square's autotile subtype from its eight
 neighbours. For the south neighbours it reads `p_world_map[wp][wy + 1][wx]`
 guarded only by the always-true `(wy < WORLD_HEIGHT)`
-([MAPGEN.c:3987/3998/4011](../MoM/src/MAPGEN.c#L3987)). At the last row
+([MAPGEN.c:3986/3998/4011](../MoM/src/MAPGEN.c#L3986)). At the last row
 `wy = 39` this reads `p_world_map[wp][40][wx]` — one row **past** the
 `[2][40][60]` world-map array (`WORLD_HEIGHT = 40`). For plane 1 (Myrror) that
 address is `_world_maps + 4800` — one row past the array: an OG-faithful
 out-of-bounds read.
 
 Under the old per-arena `malloc`, that read could fault under ASan or
-page-protection. With the static pool it lands in addressable, `0xCC`-sentinel
-pool memory (the neighbouring arena / trailing margin), so it no longer crashes
+page-protection. With the static pool it lands in addressable pool memory (the
+neighbouring arena / trailing margin; 0 there, as in the OG, or `0xCC` with
+`REMOM_POOL_POISON=1`), so it no longer crashes
 and is deterministic run-to-run — which is what makes the generated world
 reproducible. (Phase 5a retired the earlier `WORLD_OVERFLOW` padding and the
 `gd_ci_inject_world_overrun` CI hook; the pool alone backs the read now.)
@@ -32,10 +33,12 @@ perturbs the OOB read and therefore these values, failing the test.
 
 Scope note: the wy=40 slack itself is never written to the save, so this harness
 proves the read is **crash-free and deterministic end-to-end** (the pool makes
-the OOB land on stable, sentinel-backed memory) rather than diffing raw slack
-bytes. It does not assert OG-*value* fidelity at the OOB site: Phase 5a
-deliberately dropped that — the OOB now reads pool content, not OG's captured
-bytes — so the pinned values are the pool-backed deterministic output.
+the OOB land on stable pool memory) rather than diffing raw slack
+bytes. It does not assert OG-*value* fidelity at the OOB site. Phase 5a dropped
+that; since 2026-12-23 `Clear_World_Maps_Overrun()` (ALLOC.c) writes what a
+fresh OG process has there (0, except the next block's header) at the start of
+every New Game, and `DeMoM_OG_Stage0_Fields` checks the resulting world against
+OG-MoM's own save (PLAN-Static-Pool-Allocator.md, Phase 6).
 
 ## Running it standalone
 

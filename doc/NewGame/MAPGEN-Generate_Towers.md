@@ -59,7 +59,7 @@ flowchart TD
 
 ## Code walk
 
-Line refs are production [MAPGEN.c](../../MoM/src/MAPGEN.c); cross-checked against `Generate_Towers.asm` (the authority). `Random(n)` returns `1..n` ([random.c:263](../../MoX/src/random.c#L263)).
+Line refs are production [MAPGEN.c](../../MoM/src/MAPGEN.c); cross-checked against `Generate_Towers.asm` (the authority). `Random(n)` returns `1..n` ([random.c:262](../../MoX/src/random.c#L262)).
 
 ### Retry loop ([749-817](../../MoM/src/MAPGEN.c#L749-L817))
 
@@ -104,7 +104,7 @@ Write `wx`/`wy`/`owner_idx = ST_UNDEFINED` into `_TOWERS[itr1]`, `Build_Landmass
 
 Why it isn't reliably `0`: the EXE's BSS zero-fill (Borland's `C0` startup) only covers **static-duration** storage — uninitialized *globals/statics*. A stack frame is **not** zeroed at load: `sub sp, 8` just moves `SP`, it doesn't write those bytes, and nothing (loader, startup, or the function) initializes an automatic local. So `Tries` holds whatever a previous call left on the stack at that depth — *indeterminate* (deterministic for a given run, but not guaranteed `0`). A `static`/global would instead appear as a named data symbol (e.g. `_Tries`), not `[bp-8]`.
 
-The OG's leftover value, captured from DosBox, is **13173** — and it is decisive, not harmless. On the very first attempt `tries++` → 13174 `> 500`, so `tries` resets to 450 and `min_distance` drops 10 → 9 immediately (and again every ~51 attempts). The OG therefore places towers at `min_distance = 9` — one tile closer — and retries *fewer* times. Production's old `tries = 0` pinned `min_distance` at 10: stricter, more retries, **extra `Random()` calls** — which was the observed Generate_Towers RNG divergence. Production now seeds `int16_t tries = 13173;` ([738](../../MoM/src/MAPGEN.c#L738)) to reproduce OG exactly. The value is **path-dependent** — it's whatever the prior call left at `[bp-8]`, so it's only valid for this new-game call sequence/build; a change upstream of `Generate_Towers` could shift it. (This corrects an earlier guess that an uninitialized `tries` would be `0` / a non-factor — the actual leftover was already well past 500, so it relaxes `min_distance` from the first attempt.)
+The OG's leftover value, captured from DosBox, is **13173** — and it is decisive, not harmless. On the very first attempt `tries++` → 13174 `> 500`, so `tries` resets to 450 and `min_distance` drops 10 → 9 immediately (and again every ~51 attempts). The OG therefore places towers at `min_distance = 9` — one tile closer — and retries *fewer* times. Production's old `tries = 0` pinned `min_distance` at 10: stricter, more retries, **extra `Random()` calls** — which was the observed Generate_Towers RNG divergence. Production seeds `/* HACK */ tries = 13173;` in every build ([781](../../MoM/src/MAPGEN.c#L781)); a `STU_GD_CAPTURE` build that finds an `og-game-data-capture.fwv` holding a `tries gen_towers` record replaces it with the captured value ([782-789](../../MoM/src/MAPGEN.c#L782-L789)). All three captured OG runs (seeds `0x000C8FCB`, `0x000CD47F`, `0x000DFD10`) leave 13173, so the value does not depend on the seed. From 2026-06-24 (`96838ce5`) to 2026-12-04 the seed lived only in the capture file, so Release and plain Debug runs placed towers at `min_distance = 10` and diverged from OG from tower placement onward (Stage-0 seed `0x000DFD10` diverged at tower 3: OG accepts (44,8), 9 squares from tower 2). With the seed restored, that world matches OG byte-for-byte without any capture file ([MAPGEN-Generate_Home_Cities.md](MAPGEN-Generate_Home_Cities.md#measured-placement-behaviour)). The value is **path-dependent** — it's whatever the prior call left at `[bp-8]`, so it's only valid for this new-game call sequence/build; a change upstream of `Generate_Towers` could shift it. (This corrects an earlier guess that an uninitialized `tries` would be `0` / a non-factor — the actual leftover was already well past 500, so it relaxes `min_distance` from the first attempt.)
 
 ## Notes vs `__GEMINI`
 
@@ -112,7 +112,7 @@ The in-file `#if 0 __GEMINI` copy has been removed. The Piethawn `Generate_Tower
 
 ## Sub-functions / external calls
 
-- **`Random`** ([random.c:263](../../MoX/src/random.c#L263)) — returns `1..n`.
+- **`Random`** ([random.c:262](../../MoX/src/random.c#L262)) — returns `1..n`.
 - **`Delta_XY_With_Wrap(x1, y1, x2, y2, width)`** — toroidal distance; used for both spacing tests.
 - **`Build_Landmass(wp, wx, wy)`** — forces land under the tower (called per plane).
 - **`_TOWERS[]`** (`NUM_TOWERS` = 6), **`_NODES[]`** (`NUM_NODES` = 30), **`p_world_map`** — globals read/written.

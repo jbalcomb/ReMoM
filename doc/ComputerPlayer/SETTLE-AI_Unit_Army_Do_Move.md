@@ -21,7 +21,7 @@ The leaf that **actually moves a unit's stack** during the AI turn. The dispatch
 ## Pipeline position
 
 ```
-human:  WIZ_NextIdleStack → Move_Units            → Stack_Move_To
+human:  Next_Idle_Stack → Move_Units            → Stack_Move_To
 AI:     AI_Execute_Orders → AI_Unit_Army_Do_Move  → Stack_Move_To   ◄── this
 ```
 

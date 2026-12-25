@@ -137,12 +137,12 @@ static void Scast_Draw_Without_Locked_Buttons(void)
     Reset_Map_Draw();
     Draw_Maps(MAP_SCREEN_X, MAP_SCREEN_Y, MAP_WIDTH, MAP_HEIGHT, &_map_x, &_map_y, _map_plane, _prev_world_x, _prev_world_y, _current_player_idx);
     Draw(0, 0, main_background_seg);
-    Draw_World_Window(REDUCED_MAP_SCREEN_X, REDUCED_MAP_SCREEN_Y, REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
+    Draw_Reduced_Map_Window(REDUCED_MAP_SCREEN_X, REDUCED_MAP_SCREEN_Y, REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
     /* Main_Screen_Draw_Unit_Action_Locked_Buttons();  -- left out */
-    Main_Screen_Draw_Game_Buttons();
-    Main_Screen_Draw_Status_Window();
-    Spell_Casting_Screen_Draw_Panel();
-    Spell_Casting_Screen_Assign_Mouse_Images();
+    Draw_Game_Buttons();
+    Draw_Reserves_Window();
+    Draw_Spell_Casting_Panel();
+    Assign_Spell_Casting_Mouse_Images();
     Set_Animation_Frame(cast_cancel_button, 0);
     Draw(263, 181, cast_cancel_button);
 }
@@ -172,12 +172,12 @@ static void Effect_Scast_Run(void)
     printf("[scast] full engine boot; loading save slot %d (-1 = SAVETEST.GAM) ...\n", save_slot);
 
     ReMoM_Init_Engine();
-    Load_WZD_Resources();
-    Load_SAVE_GAM((int16_t)save_slot);
-    Loaded_Game_Update();
+    Load_WZD_Resources_Once();
+    Load_Game((int16_t)save_slot);
+    Update_Loaded_Game();
 
     Load_Palette(0, ST_UNDEFINED, ST_NULL);  /* EMPERATO - main game palette, as LoadScr does before the main screen */
-    Calculate_Remap_Colors();
+    Update_Glass_Remap_Colors();
 
     /* Spell_Casting_Screen() up to its input loop */
     _osc_color_cycle_down = 0;
@@ -189,17 +189,17 @@ static void Effect_Scast_Run(void)
     _osc_map_plane = _map_plane;
     Set_Draw_Active_Stack_Always();
     Set_Outline_Color(ST_TRANSPARENT);
-    Spell_Casting_Screen_Allocate();
+    Allocate_Spell_Casting_Screen();
     Build_Select_Target_String(_osc_spell_target_type, spell_name);
     Set_Unit_Draw_Priority();
-    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
-    Spell_Casting_Screen_Assign_Mouse_Images();
+    Build_Map_Entities(_map_x, _map_y, _map_plane);
+    Assign_Spell_Casting_Mouse_Images();
     Reset_Map_Draw();
-    MainScr_Create_Reduced_Map_Picture();
+    Update_Reduced_Map_Picture();
 
     /* A: the real draw */
     Scast_Reset_Cycle();
-    Spell_Casting_Screen_Draw();
+    Draw_Spell_Casting_Screen();
     memcpy(page_real, current_video_page, SCAST_PAGE_SIZE);
 
     /* B: without the locked buttons */
@@ -209,8 +209,8 @@ static void Effect_Scast_Run(void)
 
     /* C: the real draw, then the locked buttons on top */
     Scast_Reset_Cycle();
-    Spell_Casting_Screen_Draw();
-    Main_Screen_Draw_Unit_Action_Locked_Buttons();
+    Draw_Spell_Casting_Screen();
+    Draw_Locked_Unit_Action_Buttons();
     memcpy(page_on_top, current_video_page, SCAST_PAGE_SIZE);
 
     memcpy(page_diff, page_real, SCAST_PAGE_SIZE);
@@ -239,11 +239,11 @@ static void Effect_Scast_Run(void)
     printf("[scast] RESULT: %ld pixel(s) differ in the button area (x>=%d, y>=%d); %ld on the whole screen\n", diff_area, SCAST_AREA_X1, SCAST_AREA_Y1, diff_total);
     if(diff_area == 0)
     {
-        printf("[scast] RESULT: Main_Screen_Draw_Unit_Action_Locked_Buttons() is COMPLETELY HIDDEN in Spell_Casting_Screen_Draw()\n");
+        printf("[scast] RESULT: Draw_Locked_Unit_Action_Buttons() is COMPLETELY HIDDEN in Draw_Spell_Casting_Screen()\n");
     }
     else
     {
-        printf("[scast] RESULT: Main_Screen_Draw_Unit_Action_Locked_Buttons() is VISIBLE in Spell_Casting_Screen_Draw() (%ld pixels)\n", diff_area);
+        printf("[scast] RESULT: Draw_Locked_Unit_Action_Buttons() is VISIBLE in Draw_Spell_Casting_Screen() (%ld pixels)\n", diff_area);
     }
 
     /* show A until the window is closed */

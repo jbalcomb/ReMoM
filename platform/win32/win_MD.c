@@ -133,7 +133,7 @@ void Platform_HW_Cursor_Refresh(void)
         for (px = 0; px < cursor_width; px++)
         {
             int      sprite_x = (px * HWCUR_DIM) / cursor_width;
-            uint8_t  idx = sprite[sprite_x * HWCUR_DIM + sprite_y];   /* column-major, matching Draw_Mouse_On_Page_ */
+            uint8_t  idx = sprite[sprite_x * HWCUR_DIM + sprite_y];   /* column-major, matching Draw_Mouse_On_Page_Buffer */
             uint32_t argb;
             if(idx == HWCUR_TRANSPARENT)
             {

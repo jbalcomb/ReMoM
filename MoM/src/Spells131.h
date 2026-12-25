@@ -33,7 +33,7 @@ void Combat_Cast_Dispel(int16_t cgx, int16_t cgy, int16_t caster_idx, int16_t st
 void Apply_Cracks_Call(int16_t cgx, int16_t cgy);
 
 // WZD o131p04
-void Combat_Battlefield_Instant(int16_t player_idx, int16_t spell_idx, int16_t Anims, int16_t caster_idx);
+void Apply_Battlefield_Instant(int16_t player_idx, int16_t spell_idx, int16_t Anims, int16_t caster_idx);
 
 // WZD o131p05
 void Apply_Flame_Strike(int16_t player_idx);

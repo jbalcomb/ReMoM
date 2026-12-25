@@ -13,6 +13,7 @@ specific test scenario:
 | File | Used by | What it asserts |
 |---|---|---|
 | `assert_worldgen.txt`             | `DeMoM_WorldGen_Fields`         | Post-newgame state for seed=12345 |
+| `assert_og_stage0_newgame.txt`    | `DeMoM_OG_Stage0_Fields`        | Stage 0 New Game, values read from OG-MoM's save |
 | `assert_continue_save.txt`        | `DeMoM_Continue_Assertions`     | Post-`test_continue_save.hms` state |
 | `assert_continue_next_turn.txt`   | `DeMoM_NextTurn_Assertions`     | Post-NextTurn state |
 | `assert_ai_5turns.txt`            | `DeMoM_AIBehavior_Evaluate`     | AI metrics CSV (separate format) |
@@ -132,7 +133,8 @@ allocations, or only serialize the in-use range of each pool), at which
 point the commented-out assertions can be reactivated.
 
 See also:
-- `tools/regenerate_goldens.sh` — regenerates the binary `.GAM` golden plus
-  its text dump, used by `DeMoM_WorldGen_Golden` (currently DISABLED — the
-  binary comparison was found to be non-determinism-sensitive even after
-  filtering).  Kept for diagnostic dump generation.
+- `tools/regenerate_goldens.sh` — regenerates the seed-12345 world-gen text
+  dump `tests/golden_worldgen_seed12345.txt`, the reference to read values from
+  when writing or reviewing `assert_worldgen.txt`.  No test compares against it
+  directly: a whole-file comparison of a save can never pass reliably, because
+  of the never-written regions above.

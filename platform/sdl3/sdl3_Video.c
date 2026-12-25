@@ -272,17 +272,13 @@ void Platform_Video_Update(void)
     {
         SDL_Palette *pal = SDL_GetSurfacePalette(sdl3_surface_RGB666);
         assert(pal != NULL && "8-bit surface must have a palette");
-        // assert(SDL_SetPaletteColors(pal, (SDL_Color *)platform_palette_buffer, 0, 256));
-        /* CLAUDE */ sdl3_Video_Check(SDL_SetPaletteColors(pal, (SDL_Color *)platform_palette_buffer, 0, 256), SDL3_VIDEO_CALL_SET_PALETTE_COLORS);
+        sdl3_Video_Check(SDL_SetPaletteColors(pal, (SDL_Color *)platform_palette_buffer, 0, 256), SDL3_VIDEO_CALL_SET_PALETTE_COLORS);
     }
 
-    // assert(SDL_LockSurface(sdl3_surface_RGB666));
-    /* BEGIN:   CLAUDE */
     if(sdl3_Video_Check(SDL_LockSurface(sdl3_surface_RGB666), SDL3_VIDEO_CALL_LOCK_SURFACE) == false)
     {
         return;  /* no pixels to copy into: drop this frame */
     }
-    /* END:     CLAUDE */
 
     pitch = sdl3_surface_RGB666->pitch;
     dst = (uint8_t *)sdl3_surface_RGB666->pixels;
@@ -299,32 +295,25 @@ void Platform_Video_Update(void)
 
     SDL_UnlockSurface(sdl3_surface_RGB666);
 
-    // assert(SDL_LockTexture(sdl3_texture, &sdl3_blit_rect, &sdl3_surface_ARGB8888->pixels, &sdl3_surface_ARGB8888->pitch));
-    /* BEGIN:   CLAUDE */
     if(sdl3_Video_Check(SDL_LockTexture(sdl3_texture, &sdl3_blit_rect, &sdl3_surface_ARGB8888->pixels, &sdl3_surface_ARGB8888->pitch), SDL3_VIDEO_CALL_LOCK_TEXTURE) == false)
     {
         return;  /* the texture is not open for writing: drop this frame rather than blit through a stale pointer */
     }
-    /* END:     CLAUDE */
     assert(sdl3_surface_ARGB8888->pixels != NULL);
 
     sdl3_surface_ARGB8888->w = sdl3_blit_rect.w;
     sdl3_surface_ARGB8888->h = sdl3_blit_rect.h;
 
-    // assert(SDL_BlitSurface(sdl3_surface_RGB666, &sdl3_blit_rect, sdl3_surface_ARGB8888, NULL));
-    /* CLAUDE */ sdl3_Video_Check(SDL_BlitSurface(sdl3_surface_RGB666, &sdl3_blit_rect, sdl3_surface_ARGB8888, NULL), SDL3_VIDEO_CALL_BLIT_SURFACE);
+    sdl3_Video_Check(SDL_BlitSurface(sdl3_surface_RGB666, &sdl3_blit_rect, sdl3_surface_ARGB8888, NULL), SDL3_VIDEO_CALL_BLIT_SURFACE);
 
     SDL_UnlockTexture(sdl3_texture);
 
-    // assert(SDL_RenderTexture(sdl3_renderer, sdl3_texture, NULL, NULL));
     /* PLAN-Fullscreen.md phase 7: the image in the viewport's rect, black bars around it. Cleared every frame so the bars never keep
        stale pixels after a resize. */
     sdl3_Viewport_Refresh();
     sdl3_Present_Image();
     sdl3_Cursor_Overlay_Draw();  /* CLAUDE: captured with the cursor drawn by ReMoM (the Linux default) -- no-op otherwise */
 
-    // assert(SDL_RenderPresent(sdl3_renderer));
-    // /* CLAUDE */ sdl3_Video_Check(SDL_RenderPresent(sdl3_renderer), SDL3_VIDEO_CALL_RENDER_PRESENT);
     /* CLAUDE: metrics -- bracket the present so block time (vsync stall) and inter-present interval are both measured, as in
        sdl2_Video.c. Off path is one branch; the two SDL_GetTicks() only run when enabled. */
     if(Input_Metrics_Active())
@@ -338,9 +327,9 @@ void Platform_Video_Update(void)
         sdl3_Video_Check(SDL_RenderPresent(sdl3_renderer), SDL3_VIDEO_CALL_RENDER_PRESENT);
     }
 
-    /* CLAUDE: live frame-time readout -- see Platform_Perf.h. */
+    /* live frame-time readout -- see Platform_Perf.h. */
     Perf_Live_Note_Present();
 
-    /* CLAUDE */  DBG_Frame_Reset();
+    DBG_Frame_Reset();
 
 }

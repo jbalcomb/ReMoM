@@ -1,0 +1,11 @@
+# assert_og_continue_next_turn.txt -- DeMoM_OG_Continue_Run reached the end of its scenario.
+#
+# The run loads the save OG-MoM wrote at Stage 0 (assets/SAVE_OG_STAGE0.GAM) as WIZARDS.EXE would,
+# names the home city, patrols, ends one turn and saves.  These fields show each step happened, so
+# DeMoM_Pool_Poison_Continue_Differences can't pass on two runs that both stopped early.  They are not
+# OG values: there is no OG capture of this run.  unit[0].status 1 is us_Patrol.
+
+game.turn = 1
+city[0].name = Claudesville
+unit[0].status = 1
+unit[0].finished = 1

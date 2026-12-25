@@ -23,7 +23,7 @@
 #include "../../MoX/src/random.h"
 #include "../../MoX/src/SOUND.h"
 #include "../../MoX/src/special.h"
-#include "../../MoX/src/Util.h"  /* Copy_Memory_Near() */
+#include "../../MoX/src/Util.h"  /* Copy_Structure() */
 
 #include "AISPELL.h"
 #include "City_ovr55.h"
@@ -103,7 +103,7 @@ void Cast_Summon_Hero(int16_t player_idx, int16_t type)
 {
     int16_t hired = 0;
     int16_t hero_slot_idx = 0;
-    int16_t unit_type = 0;  // _DI_
+    int16_t unit_type = 0;
 
     hero_slot_idx = Hero_Slot_Open(player_idx);
 
@@ -115,9 +115,9 @@ void Cast_Summon_Hero(int16_t player_idx, int16_t type)
 
             Full_Draw_Main_Screen();
 
-            LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 47, 1, 150);
+            Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 47, 1, 150);
 
-            Warn0(GUI_NearMsgString);
+            Warning_Box0(GUI_NearMsgString);
 
         }
 
@@ -127,17 +127,7 @@ void Cast_Summon_Hero(int16_t player_idx, int16_t type)
 
         unit_type = Pick_Random_Hero(player_idx, 1, type);
 
-        if(
-            (unit_type != ST_UNDEFINED)
-            &&
-            (
-                (_units < 950)
-                ||
-                (player_idx == HUMAN_PLAYER_IDX)
-            )
-            &&
-            (_units < 980)
-        )
+        if((unit_type != ST_UNDEFINED) && ((_units < 950) || (player_idx == HUMAN_PLAYER_IDX)) && (_units < 980))
         {
 
             if(player_idx == HUMAN_PLAYER_IDX)
@@ -149,13 +139,13 @@ void Cast_Summon_Hero(int16_t player_idx, int16_t type)
                     if(type == 1)
                     {
 
-                        Summon_Animation(-3, 3, player_idx);
+                        Play_Summon_Flic(-3, 3, player_idx);
 
                     }
                     else  /* type == 2 */
                     {
 
-                        Summon_Animation(-30, 3, player_idx);
+                        Play_Summon_Flic(-30, 3, player_idx);
 
                     }
 
@@ -166,19 +156,19 @@ void Cast_Summon_Hero(int16_t player_idx, int16_t type)
                     if(type == 1)
                     {
 
-                        Summon_Animation(-2, 3, player_idx);
+                        Play_Summon_Flic(-2, 3, player_idx);
 
                     }
                     else  /* type == 2 */
                     {
 
-                        Summon_Animation(-20, 3, player_idx);
+                        Play_Summon_Flic(-20, 3, player_idx);
 
                     }
 
                 }
 
-                Allocate_Reduced_Map();
+                Allocate_Reduced_Map_2();
 
                 if(type == 1)
                 {
@@ -222,13 +212,13 @@ void Cast_Summon_Hero(int16_t player_idx, int16_t type)
                     if((_HEROES2[player_idx]->heroes[unit_type].abilities & HSA_FEMALE) != 0)
                     {
 
-                        Summon_Animation(-3, 3, player_idx);
+                        Play_Summon_Flic(-3, 3, player_idx);
 
                     }
                     else
                     {
 
-                        Summon_Animation(-2, 3, player_idx);
+                        Play_Summon_Flic(-2, 3, player_idx);
 
                     }
 
@@ -251,9 +241,9 @@ void Cast_Summon_Hero(int16_t player_idx, int16_t type)
 
                 Full_Draw_Main_Screen();
 
-                LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 48, 1, 150);
+                Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 48, 1, 150);
 
-                Warn0(GUI_NearMsgString);
+                Warning_Box0(GUI_NearMsgString);
 
             }
 
@@ -269,7 +259,7 @@ void Cast_Incarnation(int16_t player_idx)
 {
     int16_t hired = 0;
     int16_t hero_slot_idx = 0;
-    int16_t unit_type = 0;  // _DI_
+    int16_t unit_type = 0;
 
     hero_slot_idx = Hero_Slot_Open(player_idx);
 
@@ -281,9 +271,9 @@ void Cast_Incarnation(int16_t player_idx)
 
             Full_Draw_Main_Screen();
 
-            LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 49, 1, 150);
+            Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 49, 1, 150);
 
-            Warn0(GUI_NearMsgString);
+            Warning_Box0(GUI_NearMsgString);
 
         }
 
@@ -304,15 +294,7 @@ void Cast_Incarnation(int16_t player_idx)
 
         }
 
-        if(
-            (_units < 980)
-            &&
-            (
-                (_units < 950)
-                ||
-                (player_idx == HUMAN_PLAYER_IDX)
-            )
-        )
+        if((_units < 980) && ((_units < 950) || (player_idx == HUMAN_PLAYER_IDX)))
         {
 
             if(unit_type == ST_UNDEFINED)
@@ -323,9 +305,9 @@ void Cast_Incarnation(int16_t player_idx)
 
                     Full_Draw_Main_Screen();
 
-                    LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 51, 1, 150);
+                    Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 51, 1, 150);
 
-                    Warn0(GUI_NearMsgString);
+                    Warning_Box0(GUI_NearMsgString);
 
                 }
 
@@ -336,7 +318,7 @@ void Cast_Incarnation(int16_t player_idx)
                 if(player_idx == HUMAN_PLAYER_IDX)
                 {
 
-                    Allocate_Reduced_Map();
+                    Allocate_Reduced_Map_2();
 
                     hired = Hire_Hero_Popup(hero_slot_idx, unit_type, 1);
 
@@ -375,9 +357,9 @@ void Cast_Incarnation(int16_t player_idx)
 
                 Full_Draw_Main_Screen();
 
-                LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 50, 1, 150);
+                Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 50, 1, 150);
 
-                Warn0(GUI_NearMsgString);
+                Warning_Box0(GUI_NearMsgString);
 
             }
 
@@ -389,7 +371,6 @@ void Cast_Incarnation(int16_t player_idx)
 
 
 // WZD o132p03
-// drake178: CTY_ChaosRift()
 /*
 Chaos Rift, each turn (Apply_City_Changes()): up to five strength-8 Lightning Bolts at random units in the city, then a 5% chance to destroy each building
 items from killed heroes go to the city owner's item pool; the human gets 'unit killed' and 'building lost' notices
@@ -405,14 +386,14 @@ void Apply_Chaos_Rift(int16_t city_idx)
     int16_t original_unit_list[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t item_list[(NUM_HEROES * NUM_HERO_ITEMS)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t building_list[NUM_BUILDINGS] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t itr_buildings = 0;  // _SI_
-    int16_t itr = 0;  // _DI_
+    int16_t itr_buildings = 0;
+    int16_t itr = 0;
 
     Army_At_City(city_idx, &unit_count, &unit_list[0]);
 
     original_unit_count = unit_count;
 
-    Copy_Memory_Near((uint8_t *)&original_unit_list[0], (uint8_t *)&unit_list[0], sizeof(unit_list));
+    Copy_Structure((uint8_t *)&original_unit_list[0], (uint8_t *)&unit_list[0], sizeof(unit_list));
 
     item_count = 0;
 
@@ -442,11 +423,7 @@ void Apply_Chaos_Rift(int16_t city_idx)
 
     Player_Process_Item_Pool(_CITIES[city_idx].owner_idx, item_count, &item_list[0]);
 
-    if(
-        (unit_count != original_unit_count)
-        &&
-        (_CITIES[city_idx].owner_idx == HUMAN_PLAYER_IDX)
-    )
+    if((unit_count != original_unit_count) && (_CITIES[city_idx].owner_idx == HUMAN_PLAYER_IDX))
     {
 
         surviving_list_idx = 0;
@@ -498,11 +475,7 @@ void Apply_Chaos_Rift(int16_t city_idx)
         for(itr_buildings = 0; itr_buildings < NUM_BUILDINGS; itr_buildings++)
         {
 
-            if(
-                (building_list[itr_buildings] > 0)
-                &&
-                (MSG_BldLost_Count < 20)
-            )
+            if((building_list[itr_buildings] > 0) && (MSG_BldLost_Count < 20))
             {
 
                 MSG_BldLost_Array[MSG_BldLost_Count].city_idx = (int8_t)city_idx;
@@ -521,9 +494,8 @@ void Apply_Chaos_Rift(int16_t city_idx)
 
 
 // WZD o132p04
-// drake178: WIZ_MeteorStorm()
 /*
-Meteor Storm, each turn (Next_Turn_Proc()):
+Meteor Storm, each turn (Next_Turn()):
     every city not owned by the caster takes Apply_Damage_To_City(city_idx, 0, 1, ...), unless countered
     every unit that is NOT in a city (of anyone's) takes the spl_Call_Chaos conventional spell attack
 NOTE:  the asm passes spl_Call_Chaos, not spl_Meteor_Storms, to Cast_Attack_Spell_On_Enemy_Unit(); the killed-unit message still says spl_Meteor_Storms
@@ -537,10 +509,10 @@ void Apply_Meteor_Storm(int16_t player_idx)
     int16_t unit_owner_idx = 0;
     int16_t unit_count = 0;
     int16_t itr_units = 0;  // also the city iterator
-    uint8_t * unit_in_city = NULL;  // _DI_
-    int16_t itr = 0;  // _SI_
+    uint8_t * unit_in_city = NULL;
+    int16_t itr = 0;
 
-    unit_in_city = Near_Allocate_First(_units);
+    unit_in_city = Allocate_First_Block_Near(_units);
 
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
@@ -611,7 +583,6 @@ void Apply_Meteor_Storm(int16_t player_idx)
 
 
 // WZD o132p05
-// drake178: CTY_StreamOfLife()
 /*
 Stream of Life, each turn (Apply_City_Changes()): every unit in the city that is neither Death-realm nor undead is fully healed (Damage = 0)
 */
@@ -619,18 +590,14 @@ void Apply_Stream_Of_Life(int16_t city_idx)
 {
     int16_t unit_count = 0;
     int16_t unit_list[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
 
     Army_At_City(city_idx, &unit_count, &unit_list[0]);
 
     for(itr = 0; itr < unit_count; itr++)
     {
 
-        if(
-            (_unit_type_table[_UNITS[unit_list[itr]].type].race_type != rt_Death)
-            &&
-            ((_UNITS[unit_list[itr]].mutations & UM_UNDEAD) == 0)
-        )
+        if((_unit_type_table[_UNITS[unit_list[itr]].type].race_type != rt_Death) && ((_UNITS[unit_list[itr]].mutations & UM_UNDEAD) == 0))
         {
 
             _UNITS[unit_list[itr]].Damage = 0;
@@ -643,11 +610,10 @@ void Apply_Stream_Of_Life(int16_t city_idx)
 
 
 // WZD o132p06
-// drake178: WIZ_HireHero()
-// Hire_Officer_() |-> Set_Officer_To_Player_()  ...Hire_Officer_() handles the officer cost
 /*
 
-    assumes (_units - 1)
+    Create_Unit()'s result is not checked: everything below works on _UNITS[(_units - 1)], which is the new hero only when Create_Unit() succeeded.
+    DEDU  Cast_Summon_Hero(), Cast_Incarnation() and Cast_Resurrection() test the unit count before calling; whether every path into Hire_Hero_Popup() and AI_Accept_Hero() does is not known (check their callers against Create_Unit()'s 950 / 980 / MAX_UNIT_COUNT limits).
 
 unit_type_idx is passed over all the way from Hire_Hero_Popup()
 so, not quite 'Generate Random Hero'
@@ -682,7 +648,7 @@ int16_t Hire_Hero(int16_t player_idx, int16_t unit_type_idx, int16_t hero_slot_i
 
     _players[player_idx].Heroes[hero_slot_idx].unit_idx = (_units - 1);
 
-    Hero_Slot_Types(unit_type_idx, _players[player_idx].Heroes[hero_slot_idx].Item_Slots);
+    Get_Hero_Slot_Types(unit_type_idx, _players[player_idx].Heroes[hero_slot_idx].Item_Slots);
 
     for(itr = 0; itr < NUM_HERO_ITEM_SLOTS; itr++)
     {
@@ -706,7 +672,7 @@ int16_t Hire_Hero(int16_t player_idx, int16_t unit_type_idx, int16_t hero_slot_i
         else
         {
 
-            LBX_Load_Data_Static(names_lbx_file__ovr132, 0, (SAMB_ptr)_players[player_idx].Heroes[hero_slot_idx].name, ((player_idx * NUM_HERO_TYPES) + unit_type_idx), 1, 13);
+            Farload_Data_Static(names_lbx_file__ovr132, 0, _players[player_idx].Heroes[hero_slot_idx].name, ((player_idx * NUM_HERO_TYPES) + unit_type_idx), 1, 13);
 
             _UNITS[(_units - 1)].Level = (abs(_HEROES2[player_idx]->heroes[unit_type_idx].Level) - 1);
 
@@ -718,7 +684,7 @@ int16_t Hire_Hero(int16_t player_idx, int16_t unit_type_idx, int16_t hero_slot_i
     else
     {
 
-        LBX_Load_Data_Static(names_lbx_file__ovr132, 0, (SAMB_ptr)_players[player_idx].Heroes[hero_slot_idx].name, ((player_idx * NUM_HERO_TYPES) + unit_type_idx), 1, 13);
+        Farload_Data_Static(names_lbx_file__ovr132, 0, _players[player_idx].Heroes[hero_slot_idx].name, ((player_idx * NUM_HERO_TYPES) + unit_type_idx), 1, 13);
 
         SETMAX(_HEROES2[player_idx]->heroes[unit_type_idx].Level, HL_GRANDLORD);
 
@@ -728,46 +694,30 @@ int16_t Hire_Hero(int16_t player_idx, int16_t unit_type_idx, int16_t hero_slot_i
 
     }
 
-    // BUG  Did this used to do something different? What tests it?
-    // may be is/was success status as in cast the spell
-    // NOTE(JimBalcomb,202409090905): AI_Accept_Hero() tests this
-    /* CLAUDE */  /* NOTE  asm: mov ax, e_ST_TRUE  ...the OG always returns ST_TRUE; there is no failure path */
+    /* always ST_TRUE: there is no failure path, though AI_Accept_Hero() tests the result */
     return ST_TRUE;
 
 }
 
 
 // WZD o132p07
-// int16_t Cast_Resurrection(int16_t player_idx)
 void Cast_Resurrection(int16_t player_idx)
 {
     int16_t hero_list[NUM_HERO_TYPES] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t hero_slot_idx = 0;
     int16_t unit_type = 0;
     int16_t itr = 0;
-    int16_t hero_ctr = 0;  // _DI_
+    int16_t hero_ctr = 0;
 
     hero_ctr = 0;
 
-    if(
-        (_units < 980)
-        ||
-        (
-            (_units < 950)
-            &&
-            (player_idx == HUMAN_PLAYER_IDX)
-        )
-    )
+    if((_units < 980) && ((_units < 950) || (player_idx == HUMAN_PLAYER_IDX)))
     {
 
         for(itr = 0; itr < (NUM_HERO_TYPES - 1); itr++)
         {
 
-            if(
-                (_HEROES2[player_idx]->heroes[itr].Level < 0)
-                &&
-                (_HEROES2[player_idx]->heroes[itr].Level != -20)
-            )
+            if((_HEROES2[player_idx]->heroes[itr].Level < 0) && (_HEROES2[player_idx]->heroes[itr].Level != -20))
             {
 
                 hero_list[(1 + hero_ctr)] = itr;
@@ -783,11 +733,7 @@ void Cast_Resurrection(int16_t player_idx)
         if(player_idx != HUMAN_PLAYER_IDX)
         {
 
-            if(
-                (hero_ctr != 0)
-                &&
-                (hero_slot_idx != ST_UNDEFINED)
-            )
+            if((hero_ctr != 0) && (hero_slot_idx != ST_UNDEFINED))
             {
 
                 unit_type = hero_list[hero_ctr];
@@ -802,20 +748,16 @@ void Cast_Resurrection(int16_t player_idx)
         else
         {
 
-            if(
-                (hero_ctr != 0)
-                &&
-                (hero_slot_idx != ST_UNDEFINED)
-            )
+            if((hero_ctr != 0) && (hero_slot_idx != ST_UNDEFINED))
             {
 
-                Allocate_Reduced_Map();
+                Allocate_Reduced_Map_2();
 
                 Set_Page_Off();
 
-                Main_Screen_Draw();
+                Draw_Main_Screen();
 
-                PageFlip_FX();
+                Toggle_Pages_Effect();
 
 
                 if(hero_ctr == 1)
@@ -827,7 +769,7 @@ void Cast_Resurrection(int16_t player_idx)
                 else
                 {
 
-                    unit_type = Select_Hero_To_Ressurect(hero_ctr, &hero_list[1]);
+                    unit_type = Select_Hero_To_Resurrect(hero_ctr, &hero_list[1]);
 
                 }
 
@@ -839,11 +781,11 @@ void Cast_Resurrection(int16_t player_idx)
 
                 Evict_Weakest_Unit((_units - 1));
 
-                Spell_Animation_Load_Graphics(spl_Resurrection);
+                Load_Spell_Anim(spl_Resurrection);
 
-                Spell_Animation_Load_Sound_Effect(spl_Resurrection);
+                Load_Spell_Sound(spl_Resurrection);
 
-                Spell_Animation_Screen(_players[player_idx].summon_wx, _players[player_idx].summon_wy, _players[player_idx].summon_wp);
+                Play_Spell_Anim(_players[player_idx].summon_wx, _players[player_idx].summon_wy, _players[player_idx].summon_wp);
 
                 _UNITS[(_units - 1)].Finished = ST_FALSE;
 
@@ -874,9 +816,9 @@ void Cast_Resurrection(int16_t player_idx)
 
         Full_Draw_Main_Screen();
 
-        LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 50, 1, 150);
+        Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 50, 1, 150);
 
-        Warn0(GUI_NearMsgString);
+        Warning_Box0(GUI_NearMsgString);
 
     }
 
@@ -887,8 +829,8 @@ void Cast_Resurrection(int16_t player_idx)
     returns {0,1,2,3}
     {0: Success, 1: Failure - Water, 2: Failure - Enemy Stack, 3: Falure - Too Many Units}
 
-¿ vs. WZD_o059.C  Check_Stack_Plane_Shift() ?
-        stack_plane_shift = Check_Stack_Plane_Shift(_unit_stack[0].unit_idx, *map_plane);
+¿ vs. WZD_o059.C  Stack_Can_Shift_Plane() ?
+        stack_plane_shift = Stack_Can_Shift_Plane(_unit_stack[0].unit_idx, *map_plane);
 
 */
 int16_t Cast_Plane_Shift_Check(int16_t wx, int16_t wy, int16_t wp)
@@ -899,28 +841,22 @@ int16_t Cast_Plane_Shift_Check(int16_t wx, int16_t wy, int16_t wp)
     int16_t wp2 = 0;
     int16_t troop_count = 0;
     int16_t troops2_count = 0;
-    int16_t return_value = 0;  // _SI_
+    int16_t return_value = 0;
     
     return_value = 0;
 
     wp2 = (1 - wp);
 
-    Army_At_Square_1(wx, wy, wp, &troops2_count, &troops2[0]);
+    Army_At_Square(wx, wy, wp, &troops2_count, &troops2[0]);
 
-    Army_Movement_Modes(&move_modes[0], &troops2[0], troops2_count);
+    Get_Army_Movement_Modes(&move_modes[0], &troops2[0], troops2_count);
 
     if(Square_Is_Sailable(wx, wy, wp2) != ST_FALSE)
     {
 
         return_value = 1;
 
-        if(
-            (move_modes[MM_SWIMMING] > 0)
-            ||
-            (move_modes[MM_SAILING] > 0)
-            ||
-            (move_modes[MM_FLYING] > 0)
-        )
+        if((move_modes[MM_SWIMMING] > 0) || (move_modes[MM_SAILING] > 0) || (move_modes[MM_FLYING] > 0))
         {
 
             return_value = 0;
@@ -931,16 +867,12 @@ int16_t Cast_Plane_Shift_Check(int16_t wx, int16_t wy, int16_t wp)
 
     troop_count = 0;
 
-    Army_At_Square_1(wx, wy, wp2, &troop_count, &troops[0]);
+    Army_At_Square(wx, wy, wp2, &troop_count, &troops[0]);
 
     if(troop_count > 0)
     {
 
-        if(
-            (_UNITS[troops[0]].owner_idx == _UNITS[troops2[0]].owner_idx)
-            &&
-            ((troops2_count + troop_count) > MAX_STACK)
-        )
+        if((_UNITS[troops[0]].owner_idx == _UNITS[troops2[0]].owner_idx) && ((troops2_count + troop_count) > MAX_STACK))
         {
 
             return_value = 3;
@@ -961,20 +893,20 @@ int16_t Cast_Plane_Shift_Check(int16_t wx, int16_t wy, int16_t wp)
 
 
 // WZD o132p09
-void Cast_Plane_Shift_Draw(int16_t wx, int16_t wy, int16_t wp)
+void Draw_Plane_Shift(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0};
     int16_t y1 = 0;
     int16_t x1 = 0;
     int16_t troop_count = 0;
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
 
     x1 = wx;
     y1 = wy;
 
-    World_To_Screen(_map_x, _map_y, &x1, &y1);
+    Get_Square_Draw_Coords(_map_x, _map_y, &x1, &y1);
 
-    Army_At_Square_1(wx, wy, wp, &troop_count, &troops[0]);
+    Army_At_Square(wx, wy, wp, &troop_count, &troops[0]);
 
     for(itr = 0; itr < troop_count; itr++)
     {
@@ -983,13 +915,13 @@ void Cast_Plane_Shift_Draw(int16_t wx, int16_t wy, int16_t wp)
 
     }
 
-    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+    Build_Map_Entities(_map_x, _map_y, _map_plane);
 
     Set_Page_Off();
 
-    Main_Screen_Draw();
+    Draw_Main_Screen();
 
-    Screen_Picture_Capture(x1, y1, (x1 + SQUARE_WIDTH), (y1 + SQUARE_HEIGHT), spell_animation_seg);
+    Screen_Bitmap_Capture(x1, y1, (x1 + SQUARE_WIDTH), (y1 + SQUARE_HEIGHT), spell_animation_seg);
 
     for(itr = 0; itr < troop_count; itr++)
     {
@@ -998,7 +930,7 @@ void Cast_Plane_Shift_Draw(int16_t wx, int16_t wy, int16_t wp)
 
     }
 
-    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+    Build_Map_Entities(_map_x, _map_y, _map_plane);
 
     Set_Page_On();
 
@@ -1029,7 +961,7 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
     int16_t scsv3 = 0;
     int16_t scsv2 = 0;
     int16_t scsv1 = 0;
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
 
     IDK_map_x = _map_x;
     IDK_map_y = _map_y;
@@ -1046,9 +978,9 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
             if(player_idx == HUMAN_PLAYER_IDX)
             {
 
-                LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 54, 1, 150);
+                Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 54, 1, 150);
 
-                Warn0(GUI_NearMsgString);
+                Warning_Box0(GUI_NearMsgString);
 
             }
 
@@ -1080,28 +1012,20 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
     if(return_value == ST_TRUE)
     {
 
-        Army_At_Square_1(scsv1, scsv2, scsv3, &troop_count, &troops[0]);
+        Army_At_Square(scsv1, scsv2, scsv3, &troop_count, &troops[0]);
 
         plane_shift_status = Cast_Plane_Shift_Check(scsv1, scsv2, scsv3);
 
-        if(
-            (player_idx == HUMAN_PLAYER_IDX)
-            ||
-            (
-                (plane_shift_status == 0)
-                &&
-                (Check_Square_Scouted(scsv1, scsv2, scsv3) != ST_FALSE)
-            )
-        )
+        if((player_idx == HUMAN_PLAYER_IDX) || ((plane_shift_status == 0) && (Square_Is_Scouted(scsv1, scsv2, scsv3) != ST_FALSE)))
         {
 
-            Allocate_Reduced_Map();
+            Allocate_Reduced_Map_2();
 
             Mark_Block(_screen_seg);
 
-            sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr132, 106, _screen_seg);
+            sound_buffer = Far_Reload_Next(soundfx_lbx_file__ovr132, 106, _screen_seg);
 
-            Spell_Animation_Load_Sound_Effect(spl_Plane_Shift);
+            Load_Spell_Sound(spl_Plane_Shift);
 
             spell_animation_seg = Allocate_Next_Block(_screen_seg, 30);
 
@@ -1113,20 +1037,13 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
             scsv4 = scsv1;
             scsv5 = scsv2;
 
-            World_To_Screen(_map_x, _map_y, &scsv4, &scsv5);
+            Get_Square_Draw_Coords(_map_x, _map_y, &scsv4, &scsv5);
 
-            if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
-            {
-                Play_Sound(SND_SpellCast);
-            }
+            if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED) { Play_Sound(SND_SpellCast); }
 
-            Cast_Plane_Shift_Draw(scsv1, scsv2, scsv3);
+            Draw_Plane_Shift(scsv1, scsv2, scsv3);
 
-            if(
-                (player_idx == HUMAN_PLAYER_IDX)
-                ||
-                (Check_Square_Scouted(scsv1, scsv2, scsv3) != ST_FALSE)
-            )
+            if((player_idx == HUMAN_PLAYER_IDX) || (Square_Is_Scouted(scsv1, scsv2, scsv3) != ST_FALSE))
             {
 
                 for(itr = 0; itr < 101; itr += 5)
@@ -1136,15 +1053,15 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
 
                     Set_Page_Off();
 
-                    Main_Screen_Draw();
+                    Draw_Main_Screen();
 
                     Vanish_Bitmap(bitmap, itr);
 
-                    Draw_Picture(scsv4, scsv5, bitmap);
+                    Draw_Bitmap_Sprite(scsv4, scsv5, bitmap);
 
-                    Apply_Palette();
+                    Refresh_Palette();
 
-                    PageFlip_FX();
+                    Toggle_Pages_Effect();
 
                 }
 
@@ -1167,22 +1084,22 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
 
                 _map_plane = ((_map_plane + 1) % 2);
 
-                range = Player_Units_Max_Range(player_idx, scsv1, scsv2, _map_plane);
+                range = Max_Scout_Range_At_Square(player_idx, scsv1, scsv2, _map_plane);
 
                 // TODO  DIPLO  AI_ContactWizards(player_idx, scsv1, scsv2, _map_plane, range);
-                Contact_Players_In_Scouting_Range(player_idx, scsv1, scsv2, _map_plane, range);  /* CLAUDE */  /* asm 332: call j_AI_ContactWizards; the return value is dropped */
+                Contact_Players_In_Scouting_Range(player_idx, scsv1, scsv2, _map_plane, range);
 
                 Set_Square_Explored_Flags(scsv1, scsv2, _map_plane);
 
                 Update_Scouted_And_Contacted();
 
-                Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+                Build_Map_Entities(_map_x, _map_y, _map_plane);
 
             }
             else
             {
 
-                if(Check_Square_Scouted(scsv1, scsv2, plane) != ST_FALSE)  /* CLAUDE */  /* REBUG */  /* asm: loc_B55D1: push [bp+plane] / push scsv2 / push scsv1 / call j_Check_Square_Scouted / or ax, ax / jz loc_B55F4 */
+                if(Square_Is_Scouted(scsv1, scsv2, plane) != ST_FALSE)
                 {
 
                     _map_plane = ((_map_plane + 1) % 2);
@@ -1208,31 +1125,29 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
                 if(
                     (player_idx == HUMAN_PLAYER_IDX)
                     ||
-                    // (Check_Square_Scouted(scsv1, scsv2, scsv3) != ST_FALSE)
-                    (Check_Square_Scouted(scsv1, scsv2, plane) != ST_FALSE)  /* CLAUDE */  /* REBUG */  /* asm: push [bp+plane] / push [bp+scsv2] / push [bp+scsv1] / call j_Check_Square_Scouted */
+                    (Square_Is_Scouted(scsv1, scsv2, plane) != ST_FALSE)
                 )
                 {
 
                     _map_plane = ((_map_plane + 1) % 2);
 
-                    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+                    Build_Map_Entities(_map_x, _map_y, _map_plane);
 
                     Set_Square_Explored_Flags(scsv1, scsv2, _map_plane);
 
-                    // _page_flip_effect = pfe_TogglePagesFadeIn;
-                    _page_flip_effect = pfe_Dissolve;  /* CLAUDE */  /* REBUG */  /* asm: mov [_page_flip_effect], 3 */
+                    _page_flip_effect = pfe_Dissolve;
 
                     Set_Page_Off();
 
-                    Main_Screen_Draw();
+                    Draw_Main_Screen();
 
-                    PageFlip_FX();
+                    Toggle_Pages_Effect();
 
                     _page_flip_effect = pfe_Default;
 
                     Update_Scouted_And_Contacted();
 
-                    Cast_Plane_Shift_Draw(scsv1, scsv2, _map_plane);
+                    Draw_Plane_Shift(scsv1, scsv2, _map_plane);
 
                     for(itr = 100; itr >= 50; itr -= 10)
                     {
@@ -1243,15 +1158,15 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
 
                         Reset_Map_Draw();
 
-                        Main_Screen_Draw();
+                        Draw_Main_Screen();
 
                         Vanish_Bitmap(bitmap, itr);
 
-                        Draw_Picture(scsv4, scsv5, bitmap);
+                        Draw_Bitmap_Sprite(scsv4, scsv5, bitmap);
 
-                        Apply_Palette();
+                        Refresh_Palette();
 
-                        PageFlip_FX();
+                        Toggle_Pages_Effect();
 
                     }
 
@@ -1267,15 +1182,15 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
 
                             Reset_Map_Draw();
                             
-                            Main_Screen_Draw();
+                            Draw_Main_Screen();
 
                             Vanish_Bitmap(bitmap, itr);
 
-                            Draw_Picture(scsv4, scsv5, bitmap);
+                            Draw_Bitmap_Sprite(scsv4, scsv5, bitmap);
 
-                            Apply_Palette();
+                            Refresh_Palette();
 
-                            PageFlip_FX();
+                            Toggle_Pages_Effect();
 
                         }
 
@@ -1297,27 +1212,27 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
                             case 1:
                             {
 
-                                LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 55, 1, 150);
+                                Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 55, 1, 150);
 
-                                Warn0(GUI_NearMsgString);
+                                Warning_Box0(GUI_NearMsgString);
 
                             } break;
 
                             case 2:
                             {
 
-                                LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 56, 1, 150);
+                                Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 56, 1, 150);
 
-                                Warn0(GUI_NearMsgString);
+                                Warning_Box0(GUI_NearMsgString);
 
                             } break;
 
                             case 3:
                             {
                                 
-                                LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 57, 1, 150);
+                                Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 57, 1, 150);
 
-                                Warn0(GUI_NearMsgString);
+                                Warning_Box0(GUI_NearMsgString);
 
                             } break;
 
@@ -1348,8 +1263,7 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
             (
                 (plane_shift_status == 0)
                 &&
-                // (Check_Square_Scouted(scsv1, scsv2, scsv3) != ST_FALSE)
-                (Check_Square_Scouted(scsv1, scsv2, _map_plane) != ST_FALSE)  /* CLAUDE */  /* REBUG */  /* asm: loc_B580F: push [_map_plane] / push [bp+scsv2] / push [bp+scsv1] / call j_Check_Square_Scouted */
+                (Square_Is_Scouted(scsv1, scsv2, _map_plane) != ST_FALSE)
             )
         )
         {
@@ -1359,18 +1273,15 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
             scsv4 = scsv1;
             scsv5 = scsv2;
 
-            World_To_Screen(_map_x, _map_y, &scsv4, &scsv5);
+            Get_Square_Draw_Coords(_map_x, _map_y, &scsv4, &scsv5);
 
             _map_plane = _UNITS[troops[0]].wp;
 
-            Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+            Build_Map_Entities(_map_x, _map_y, _map_plane);
 
-            Cast_Plane_Shift_Draw(scsv1, scsv2, _map_plane);
+            Draw_Plane_Shift(scsv1, scsv2, _map_plane);
 
-            if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
-            {
-                Play_Sound(SND_SpellCast);
-            }
+            if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED) { Play_Sound(SND_SpellCast); }
 
             for(itr = 100; itr >= 0; itr -= 5)
             {
@@ -1381,15 +1292,15 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
 
                 Reset_Map_Draw();
 
-                Main_Screen_Draw();
+                Draw_Main_Screen();
 
                 Vanish_Bitmap(bitmap, itr);
 
-                Draw_Picture(scsv4, scsv5, bitmap);
+                Draw_Bitmap_Sprite(scsv4, scsv5, bitmap);
 
-                Apply_Palette();
+                Refresh_Palette();
 
-                PageFlip_FX();
+                Toggle_Pages_Effect();
 
             }
 
@@ -1412,9 +1323,8 @@ int16_t Cast_Plane_Shift(int16_t player_idx)
 
 
 // WZD o132p11
-// drake178: WIZ_GreatWasting()
 /*
-Great Wasting, each turn (Next_Turn_Proc()): 3..5 attempts, each trying up to 50 random squares, to corrupt one land square
+Great Wasting, each turn (Next_Turn()): 3..5 attempts, each trying up to 50 random squares, to corrupt one land square
 that is not within 2 squares of one of the caster's own cities and is not already corrupted
 NOTE:  an attempt counts even when all 50 tries fail
 */
@@ -1428,10 +1338,10 @@ void Apply_Great_Wasting(int16_t player_idx)
     int16_t wp = 0;
     uint8_t * niu_array_1 = NULL;  /* OGBUG */  /* allocated and never used */
     uint8_t * niu_array_2 = NULL;  /* OGBUG */  /* allocated and never used */
-    int16_t itr_cities = 0;  // _SI_
-    int16_t square_ok = 0;  // _DI_
-    niu_array_1 = Near_Allocate_First(50);
-    niu_array_2 = Near_Allocate_Next(50);
+    int16_t itr_cities = 0;
+    int16_t square_ok = 0;
+    niu_array_1 = Allocate_First_Block_Near(50);
+    niu_array_2 = Allocate_Next_Block_Near(50);
     squares_to_corrupt = Random(3) + 3;
     squares_corrupted = 0;
     while(squares_corrupted < squares_to_corrupt)
@@ -1449,24 +1359,12 @@ void Apply_Great_Wasting(int16_t player_idx)
             {
                 if(_CITIES[itr_cities].wp == wp && _CITIES[itr_cities].owner_idx == player_idx)
                 {
-                    if(Delta_XY_With_Wrap(_CITIES[itr_cities].wx, _CITIES[itr_cities].wy, wx, wy, WORLD_WIDTH) <= 2)
-                    {
-                        square_ok = ST_FALSE;
-                    }
+                    if(Delta_XY_With_Wrap(_CITIES[itr_cities].wx, _CITIES[itr_cities].wy, wx, wy, WORLD_WIDTH) <= 2) { square_ok = ST_FALSE; }
                 }
             }
-            if(Square_Is_Sailable(wx, wy, wp) != ST_FALSE)
-            {
-                square_ok = ST_FALSE;
-            }
-            if(Square_Has_Corruption(wx, wy, wp) != ST_FALSE)
-            {
-                square_ok = ST_FALSE;
-            }
-            if(square_ok == ST_TRUE)
-            {
-                _map_square_flags[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] |= MSF_CORRUPTION;
-            }
+            if(Square_Is_Sailable(wx, wy, wp) != ST_FALSE) { square_ok = ST_FALSE; }
+            if(Square_Has_Corruption(wx, wy, wp) != ST_FALSE) { square_ok = ST_FALSE; }
+            if(square_ok == ST_TRUE) { _map_square_flags[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] |= MSF_CORRUPTION; }
         }
         squares_corrupted++;
     }
@@ -1474,7 +1372,6 @@ void Apply_Great_Wasting(int16_t player_idx)
 
 
 // WZD o132p12
-// drake178: CTY_GaiasBlessing()
 /*
 Gaia's Blessing, each turn (Apply_City_Changes()): over the 5x5 squares around the city,
     a desert becomes grasslands (10%), a volcano becomes hills (10%), corruption is cleared (20%)
@@ -1483,8 +1380,8 @@ void Apply_Gaias_Blessing(int16_t city_idx)
 {
     int16_t wp = 0;
     int16_t square_wx = 0;
-    int16_t itr_wy = 0;  // _SI_
-    int16_t itr_wx = 0;  // _DI_
+    int16_t itr_wy = 0;
+    int16_t itr_wx = 0;
 
     wp = _CITIES[city_idx].wp;
 
@@ -1514,22 +1411,14 @@ void Apply_Gaias_Blessing(int16_t city_idx)
         for(itr_wy = (_CITIES[city_idx].wy - 2); itr_wy <= (_CITIES[city_idx].wy + 2); itr_wy++)
         {
 
-            if(
-                (itr_wy < 0)
-                ||
-                (itr_wy >= WORLD_HEIGHT)
-            )
+            if((itr_wy < 0) || (itr_wy >= WORLD_HEIGHT))
             {
 
                 continue;
 
             }
 
-            if(
-                (Square_Is_Desert(square_wx, itr_wy, wp) != ST_FALSE)
-                &&
-                (Random(100) <= 10)
-            )
+            if((Square_Is_Desert(square_wx, itr_wy, wp) != ST_FALSE) && (Random(100) <= 10))
             {
 
                 Set_Terrain_Type_Grasslands(square_wx, itr_wy, wp);
@@ -1537,25 +1426,17 @@ void Apply_Gaias_Blessing(int16_t city_idx)
             }
 
             /* OGBUG  Square_Is_Volcano() is also true for tt_ChaosNode (asm: cmp cx, tt_ChaosNode / jz), so a Chaos Node square in the city area can become ordinary hills; the node record is not touched */
-            if(
-                (Square_Is_Volcano(square_wx, itr_wy, wp) != ST_FALSE)
-                &&
-                (Random(100) <= 10)
-            )
+            if((Square_Is_Volcano(square_wx, itr_wy, wp) != ST_FALSE) && (Random(100) <= 10))
             {
 
                 Set_Terrain_Type_Hills(square_wx, itr_wy, wp);
 
             }
 
-            if(
-                (Square_Has_Corruption(square_wx, itr_wy, wp) != ST_FALSE)
-                &&
-                (Random(100) <= 20)
-            )
+            if((Square_Has_Corruption(square_wx, itr_wy, wp) != ST_FALSE) && (Random(100) <= 20))
             {
 
-                Square_Clear_Corruption(square_wx, itr_wy, wp);
+                Clear_Square_Corruption(square_wx, itr_wy, wp);
 
             }
 
@@ -1567,9 +1448,8 @@ void Apply_Gaias_Blessing(int16_t city_idx)
 
 
 // WZD o132p13
-// drake178: WIZ_Armageddon()
 /*
-Armageddon, each turn (Next_Turn_Proc()): 3..5 attempts, each trying up to 50 random squares, to raise a volcano (owned by the caster)
+Armageddon, each turn (Next_Turn()): 3..5 attempts, each trying up to 50 random squares, to raise a volcano (owned by the caster)
 on a land square that is not a volcano, river or magic node, and is not within 2 squares of one of the caster's own cities
 NOTE:  an attempt counts even when all 50 tries fail
 */
@@ -1582,8 +1462,8 @@ void Apply_Armageddon(int16_t player_idx)
     int16_t wy = 0;
     int16_t wp = 0;
     int16_t terrain_type = 0;
-    int16_t square_ok = 0;  // _SI_
-    int16_t itr_cities = 0;  // _DI_
+    int16_t square_ok = 0;
+    int16_t itr_cities = 0;
     volcanoes_to_create = Random(3) + 3;
     volcanoes_created = 0;
     while(volcanoes_created < volcanoes_to_create)
@@ -1597,46 +1477,27 @@ void Apply_Armageddon(int16_t player_idx)
             wx = Random(WORLD_WIDTH) - 1;
             wy = Random(WORLD_HEIGHT) - 1;
             wp = Random(NUM_PLANES) - 1;
-            if(Square_Is_Sailable(wx, wy, wp) != ST_FALSE)
-            {
-                square_ok = ST_FALSE;
-            }
-            if(Square_Is_Volcano(wx, wy, wp) != ST_FALSE)
-            {
-                square_ok = ST_FALSE;
-            }
-            if(Square_Is_River(wx, wy, wp) != ST_FALSE)
-            {
-                square_ok = ST_FALSE;
-            }
+            if(Square_Is_Sailable(wx, wy, wp) != ST_FALSE) { square_ok = ST_FALSE; }
+            if(Square_Is_Volcano(wx, wy, wp) != ST_FALSE) { square_ok = ST_FALSE; }
+            if(Square_Is_River(wx, wy, wp) != ST_FALSE) { square_ok = ST_FALSE; }
             terrain_type = (p_world_map[wp][wy][wx] % NUM_TERRAIN_TYPES);
-            if(terrain_type == tt_ChaosNode || terrain_type == tt_SorceryNode || terrain_type == tt_NatureNode)
-            {
-                square_ok = ST_FALSE;
-            }
+            if(terrain_type == tt_ChaosNode || terrain_type == tt_SorceryNode || terrain_type == tt_NatureNode) { square_ok = ST_FALSE; }
             for(itr_cities = 0; itr_cities < _cities; itr_cities++)
             {
                 if(_CITIES[itr_cities].wp == wp && _CITIES[itr_cities].owner_idx == player_idx)
                 {
-                    if(Delta_XY_With_Wrap(_CITIES[itr_cities].wx, _CITIES[itr_cities].wy, wx, wy, WORLD_WIDTH) <= 2)
-                    {
-                        square_ok = ST_FALSE;
-                    }
+                    if(Delta_XY_With_Wrap(_CITIES[itr_cities].wx, _CITIES[itr_cities].wy, wx, wy, WORLD_WIDTH) <= 2) { square_ok = ST_FALSE; }
                 }
             }
-            if(square_ok == ST_TRUE)
-            {
-                Set_Terrain_Type_Volcano_With_Owner(wx, wy, wp, player_idx);
-            }
+            if(square_ok == ST_TRUE) { Set_Terrain_Type_Volcano_With_Owner(wx, wy, wp, player_idx); }
         }
         volcanoes_created++;
     }
-    Volcano_Counts();
+    Update_Volcano_Counts();
 }
 
 
 // WZD o132p14
-// drake178: sub_B5D8E()
 /*
 
 */
@@ -1650,7 +1511,7 @@ void Cast_Floating_Island(int16_t player_idx)
     int16_t wp = 0;
     int16_t wy = 0;
     int16_t wx = 0;
-    int16_t valid_cast = 0;  // _DI_
+    int16_t valid_cast = 0;
 
     if(player_idx != HUMAN_PLAYER_IDX)
     {
@@ -1669,7 +1530,8 @@ void Cast_Floating_Island(int16_t player_idx)
         {
 
             // if(valid_cast = IDK_Spell_Casting_Screen_s5C500(4, &wx, &wy, &wp, &var_8, &var_A, aFloatingIsla_0) == ST_TRUE)
-            /* SPELLY */  if((valid_cast = Spell_Casting_Screen(stt_Map_Square, &wx, &wy, &wp, &target_wx, &target_wy, "Floating Island")) == ST_TRUE)
+            // /* SPELLY */  if((valid_cast = Spell_Casting_Screen(stt_Map_Square, &wx, &wy, &wp, &target_wx, &target_wy, "Floating Island")) == ST_TRUE)
+            /* CLAUDE */ if((valid_cast = Spell_Casting_Screen(stt_Map_Square, &wx, &wy, &wp, &target_wx, &target_wy, str_Floating_Island__ovr132)) == ST_TRUE)
             {
 
                 valid_target = ST_TRUE;
@@ -1679,13 +1541,13 @@ void Cast_Floating_Island(int16_t player_idx)
 
                     valid_target = ST_FALSE;
 
-                    LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 58, 1, 150);
+                    Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 58, 1, 150);
 
-                    Warn0(GUI_NearMsgString);
+                    Warning_Box0(GUI_NearMsgString);
 
                 }
 
-                Army_At_Square_1(wx, wy, wp, &troop_count, &troops[0]);
+                Army_At_Square(wx, wy, wp, &troop_count, &troops[0]);
 
                 if(troop_count > 0)
                 {
@@ -1695,9 +1557,9 @@ void Cast_Floating_Island(int16_t player_idx)
 
                         valid_target = ST_FALSE;
 
-                        LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 59, 1, 150);
+                        Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 59, 1, 150);
 
-                        Warn0(GUI_NearMsgString);
+                        Warning_Box0(GUI_NearMsgString);
 
                     }
                     else
@@ -1708,9 +1570,9 @@ void Cast_Floating_Island(int16_t player_idx)
 
                             valid_target = ST_FALSE;
 
-                            LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 60, 1, 150);
+                            Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 60, 1, 150);
 
-                            Warn0(GUI_NearMsgString);
+                            Warning_Box0(GUI_NearMsgString);
 
                         }
 
@@ -1724,34 +1586,22 @@ void Cast_Floating_Island(int16_t player_idx)
 
     }
 
-    if(valid_cast != ST_TRUE)
-    {
-        return;
-    }
+    if(valid_cast != ST_TRUE) { return; }
 
-    if(
-        (
-            (player_idx == HUMAN_PLAYER_IDX)
-            ||
-            (Check_Square_Scouted(wx, wy, wp) != ST_FALSE)
-        )
-        &&
-        (magic_set.spell_animations == ST_TRUE)
-    )
+    if(((player_idx == HUMAN_PLAYER_IDX) || (Square_Is_Scouted(wx, wy, wp) != ST_FALSE)) && (magic_set.spell_animations == ST_TRUE))
     {
         
         g_ai_recompute_needed = ST_TRUE;
 
-        // DOMSDOS  Allocate_Reduced_Map__1();
-        Allocate_Reduced_Map();
+        Allocate_Reduced_Map_2();
 
         Mark_Block(_screen_seg);
 
-        Spell_Animation_Load_Graphics(spl_Floating_Island);
+        Load_Spell_Anim(spl_Floating_Island);
 
-        Spell_Animation_Load_Sound_Effect(spl_Floating_Island);
+        Load_Spell_Sound(spl_Floating_Island);
 
-        Spell_Animation_Screen(wx, wy, wp);
+        Play_Spell_Anim(wx, wy, wp);
 
         Full_Draw_Main_Screen();
 
@@ -1765,7 +1615,6 @@ void Cast_Floating_Island(int16_t player_idx)
 
 
 // WZD o132p15
-// drake178: CTY_NightshadeDispel()
 /*
 Nightshade, each turn (Apply_City_Changes()): every enchantment on the city not cast by its owner may be dispelled
     chance in 250:  (nightshade_count x 25000) / (Calculate_Dispel_Difficulty() + nightshade_count x 100)
@@ -1776,19 +1625,15 @@ void Apply_Nightshade_Dispel(int16_t city_idx)
     int16_t caster_idx = 0;
     int8_t * city_enchantments = NULL;
     int16_t spell_idx = 0;
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
 
     city_enchantments = &_CITIES[city_idx].enchantments[0];
 
-    /* OGBUG  loops all NUM_CITY_ENCHANTMENTS slots, including enchantments[NIGHTSHADE], which holds a count of Nightshade squares, not an owner + 1: unless the count equals owner_idx + 1, it is treated as an enemy enchantment of player count - 1, Get_Spell_For_City_Enchantment() returns spl_NONE, and the difficulty is read from spell_data_table[0] - a dispelled count is put back by All_City_Nightshade_Count() later in Next_Turn_Calc() */
+    /* OGBUG  loops all NUM_CITY_ENCHANTMENTS slots, including enchantments[NIGHTSHADE], which holds a count of Nightshade squares, not an owner + 1: unless the count equals owner_idx + 1, it is treated as an enemy enchantment of player count - 1, Get_Spell_For_City_Enchantment() returns spl_NONE, and the difficulty is read from spell_data_table[0] - a dispelled count is put back by Update_City_Nightshades() later in Next_Turn_Calc() */
     for(itr = 0; itr < NUM_CITY_ENCHANTMENTS; itr++)
     {
 
-        if(
-            (city_enchantments[itr] > 0)
-            &&
-            (city_enchantments[itr] != (_CITIES[city_idx].owner_idx + 1))
-        )
+        if((city_enchantments[itr] > 0) && (city_enchantments[itr] != (_CITIES[city_idx].owner_idx + 1)))
         {
 
             spell_idx = Get_Spell_For_City_Enchantment(itr);
@@ -1814,7 +1659,7 @@ void Apply_Nightshade_Dispel(int16_t city_idx)
 
 
 // WZD o132p16
-int16_t Cast_Lycantrophy(int16_t player_idx)
+int16_t Cast_Lycanthropy(int16_t player_idx)
 {
     int16_t status = 0;
     int16_t scsv5 = 0;
@@ -1822,16 +1667,16 @@ int16_t Cast_Lycantrophy(int16_t player_idx)
     int16_t scsv3 = 0;
     int16_t scsv2 = 0;
     int16_t unit_idx = 0;
-    int16_t return_value = 0;  // _SI_
+    int16_t return_value = 0;
 
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
 
     Mark_Block(_screen_seg);
 
     if(player_idx != HUMAN_PLAYER_IDX)
     {
 
-        return_value = AITP_Unit_Enchantment(stt_Friendly_Unit, &unit_idx, spl_Lycanthropy, player_idx);
+        return_value = Get_Unit_Target_For_Spell(stt_Friendly_Unit, &unit_idx, spl_Lycanthropy, player_idx);
 
     }
     else
@@ -1854,9 +1699,9 @@ int16_t Cast_Lycantrophy(int16_t player_idx)
 
                     Full_Draw_Main_Screen();
 
-                    LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 62, 1, 150);
+                    Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 62, 1, 150);
 
-                    Warn0(GUI_NearMsgString);
+                    Warning_Box0(GUI_NearMsgString);
 
                 }
                 else if((_unit_type_table[_UNITS[unit_idx].type].Abilities & UA_FANTASTIC) != 0)
@@ -1864,9 +1709,9 @@ int16_t Cast_Lycantrophy(int16_t player_idx)
                     
                     Full_Draw_Main_Screen();
 
-                    LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 63, 1, 150);
+                    Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 63, 1, 150);
 
-                    Warn0(GUI_NearMsgString);
+                    Warning_Box0(GUI_NearMsgString);
 
                 }
                 else if((_UNITS[unit_idx].mutations & (CC_ARMOR | CC_ARMOR | CC_BREATH | UM_UNDEAD)) != 0)
@@ -1874,9 +1719,9 @@ int16_t Cast_Lycantrophy(int16_t player_idx)
 
                     Full_Draw_Main_Screen();
 
-                    LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 64, 1, 150);
+                    Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 64, 1, 150);
 
-                    Warn0(GUI_NearMsgString);
+                    Warning_Box0(GUI_NearMsgString);
 
                 }
                 else
@@ -1893,18 +1738,14 @@ int16_t Cast_Lycantrophy(int16_t player_idx)
         if(return_value == ST_TRUE)
         {
 
-            if(
-                (player_idx == HUMAN_PLAYER_IDX)
-                ||
-                (Check_Square_Scouted(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp) != ST_FALSE)
-            )
+            if((player_idx == HUMAN_PLAYER_IDX) || (Square_Is_Scouted(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp) != ST_FALSE))
             {
 
-                Spell_Animation_Load_Sound_Effect(spl_Lycanthropy);
+                Load_Spell_Sound(spl_Lycanthropy);
 
-                Spell_Animation_Load_Graphics(spl_Lycanthropy);
+                Load_Spell_Anim(spl_Lycanthropy);
 
-                Spell_Animation_Screen(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp);
+                Play_Spell_Anim(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp);
 
                 Full_Draw_Main_Screen();
 
@@ -1937,14 +1778,14 @@ int16_t Cast_Wall_Of_Stone(int16_t player_idx)
     int16_t wy = 0;
     int16_t city_idx = 0;
 
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
 
     Mark_Block(_screen_seg);
 
     if(player_idx != HUMAN_PLAYER_IDX)
     {
 
-        return_value = AITP_City_Enchantment(stt_Friendly_City, &city_idx, spl_Wall_Of_Stone, player_idx);
+        return_value = Get_City_Target_For_Spell(stt_Friendly_City, &city_idx, spl_Wall_Of_Stone, player_idx);
 
     }
     else
@@ -1965,9 +1806,9 @@ int16_t Cast_Wall_Of_Stone(int16_t player_idx)
                 if(_CITIES[city_idx].bldg_status[bt_CityWalls] > bs_Replaced)
                 {
 
-                    LBX_Load_Data_Static(message_lbx_file__ovr132, 0, (SAMB_ptr)&GUI_NearMsgString[0], 65, 1, 150);
+                    Farload_Data_Static(message_lbx_file__ovr132, 0, &GUI_NearMsgString[0], 65, 1, 150);
 
-                    Warn0(GUI_NearMsgString);
+                    Warning_Box0(GUI_NearMsgString);
 
                 }
                 else
@@ -1997,7 +1838,7 @@ int16_t Cast_Wall_Of_Stone(int16_t player_idx)
         )
         {
 
-            City_Enchantment_Anim_1(city_idx, spl_Wall_Of_Stone, player_idx);
+            Play_City_Spell_Flic(city_idx, spl_Wall_Of_Stone, player_idx);
 
         }
 
@@ -2016,7 +1857,7 @@ int16_t Cast_Wall_Of_Stone(int16_t player_idx)
         )
         {
 
-            City_Enchantment_Anim_2(city_idx, spl_Wall_Of_Stone, player_idx);
+            Show_Off_City_Spell(city_idx, spl_Wall_Of_Stone, player_idx);
 
         }
 
@@ -2036,9 +1877,9 @@ int16_t Cast_Spell_Of_Return(int16_t player_idx)
     int16_t scsv3 = 0;
     int16_t scsv2 = 0;
     int16_t scsv1 = 0;
-    int16_t return_value = 0;  // _DI_
+    int16_t return_value = 0;
 
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
 
     Mark_Block(_screen_seg);
 
@@ -2053,13 +1894,13 @@ int16_t Cast_Spell_Of_Return(int16_t player_idx)
     else
     {
 
-        return_value = AITP_City_Enchantment(stt_Friendly_City, &scsv1, spl_Move_Fortress, player_idx);
+        return_value = Get_City_Target_For_Spell(stt_Friendly_City, &scsv1, spl_Move_Fortress, player_idx);
 
     }
 
     if(return_value == ST_TRUE)
     {
-        City_Enchantment_Anim_1(scsv1, spl_Spell_Of_Return, player_idx);
+        Play_City_Spell_Flic(scsv1, spl_Spell_Of_Return, player_idx);
         _players[player_idx].summon_wx = _CITIES[scsv1].wx;
         _players[player_idx].summon_wy = _CITIES[scsv1].wy;
         _players[player_idx].summon_wp = _CITIES[scsv1].wp;
@@ -2068,7 +1909,7 @@ int16_t Cast_Spell_Of_Return(int16_t player_idx)
         _FORTRESSES[player_idx].wp = _CITIES[scsv1].wp;
         _FORTRESSES[player_idx].active = ST_TRUE;
         _players[player_idx].capital_race = _CITIES[scsv1].race;
-        City_Enchantment_Anim_2(scsv1, spl_Spell_Of_Return, player_idx);
+        Show_Off_City_Spell(scsv1, spl_Spell_Of_Return, player_idx);
     }
 
     Release_Block(_screen_seg);

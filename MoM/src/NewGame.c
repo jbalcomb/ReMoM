@@ -26,6 +26,7 @@
 #include "../../MoX/src/MOX_SET.h"
 #include "../../MoX/src/MOX_TYPE.h"
 #include "../../MoX/src/random.h"
+#include "../../MoX/src/SOUND.h"
 #include "../../MoX/src/Timer.h"
 
 #include "MOM_SCR.h"
@@ -33,7 +34,7 @@
 #include "Settings.h"
 #include "../../STU/src/STU_DBG_MoM.h"  /* DBG_Print_MAGIC_SET(), DBG_Compare_MAGIC_SET() */  /* CLAUDE */
 #include "Spellbook.h"
-#include "INITGAME.h"   /* Init_Computer_Players_Spell_Library(), Init_Runtime(), Initialize_Events() */
+#include "INITGAME.h"   /* Init_Spell_Libraries(), Init_New_Game_Data(), Initialize_Events() */
 
 #include <assert.h>
 #include <stdio.h>      /* FILE; fclose(), fread(), frite(), fseek(); */
@@ -54,11 +55,10 @@ extern SAMB_ptr m_warning_box_bottom_seg;
 extern SAMB_ptr m_warning_box_top_seg;
 
 // WZD o149p04
-// drake178: GUI_WarningType0()
-void Warn0(char * msg);
+void Warning_Box0(char * msg);
 
 // paragrph.c
-// WZD s19p01
+// WZD s019p01
 void Print_Paragraph(int16_t x, int16_t y, int16_t max_width, char * string, int16_t print_type);
 
 
@@ -131,11 +131,11 @@ cnst_Artificer__NEWGAME
 
 
 
-// MGC o51p01
+// MGC o051p01
 void Init_New_Game(void);
-// MGC o56p2
-void Init_Runtime(void);
-// MGC o56p11
+// MGC o056p02
+void Init_New_Game_Data(void);
+// MGC o056p11
 void Initialize_Events(void);
 
 
@@ -185,8 +185,8 @@ But, also, why 770? world_map terrain_type offset is 762 ?
 */
 
 /*
-Load_TERRSTAT()
-terrain_stats_table = SA_MK_FP0( LBXR_LoadSingle("TERRSTAT", 0, 0, 770, 6) )
+Load_Terrain_Stats()
+terrain_stats_table = Segment_To_Far_Pointer( LBXR_LoadSingle("TERRSTAT", 0, 0, 770, 6) )
 
     XREF NEWG_SetMoveMaps+61  les     si, [terrain_stats_table]
     XREF NEWG_SetMoveMaps+94  les     si, [terrain_stats_table]
@@ -197,8 +197,8 @@ terrain_stats_table = SA_MK_FP0( LBXR_LoadSingle("TERRSTAT", 0, 0, 770, 6) )
 */
 
 /*
-Load_SPELLDAT()
-spell_data_table    = SA_MK_FP0( LBXR_LoadSingle("SPELLDAT", 0, 0, 215, 36) )
+Load_Spell_Data()
+spell_data_table    = Segment_To_Far_Pointer( LBXR_LoadSingle("SPELLDAT", 0, 0, 215, 36) )
 
 */
 
@@ -207,14 +207,14 @@ spell_data_table    = SA_MK_FP0( LBXR_LoadSingle("SPELLDAT", 0, 0, 215, 36) )
 
 
 // MGC  dseg:354C 00 00 01 00 01 00 01 00 05 00 02 00 01 00 02 00+TBL_AI_Realm_PER AI_PERS_Modifiers <0, 1, 1, 1, 5, 2>    ; 0
-// MGC  dseg:354C 03 00 01 00 02 00 01 00 01 00 02 00 02 00 05 00+                                        ; DATA XREF: Init_Magic_Personalities_Objectives+2A7vr
+// MGC  dseg:354C 03 00 01 00 02 00 01 00 01 00 02 00 02 00 05 00+                                        ; DATA XREF: Init_NPC_Personalities_Objectives+2A7vr
 // MGC  dseg:354C 00 00 00 00 00 00 01 00 02 00 00 00 02 00 05 00+AI_PERS_Modifiers <1, 2, 3, 1, 2, 1>    ; 1
 // MGC  dseg:354C 03 00 03 00 02 00 01 00 01 00 00 00 00 00 00 00+AI_PERS_Modifiers <1, 2, 2, 5, 0, 0>    ; 2
 // MGC  dseg:354C 00 00 00 00 00 00 00 00                         AI_PERS_Modifiers <0, 1, 2, 0, 2, 5>    ; 3
 // MGC  dseg:354C                                                 AI_PERS_Modifiers <3, 3, 2, 1, 1, 0>    ; 4
 // MGC  dseg:354C                                                 AI_PERS_Modifiers  <0>
 // MGC  dseg:3594 00 00 02 00 02 00 04 00 02 00 00 00 01 00 04 00+TBL_AI_Realm_OBJ AI_OBJ_Modifiers <0, 2, 2, 4, 2>        ; 0
-// MGC  dseg:3594 02 00 03 00 00 00 03 00 02 00 02 00 03 00 00 00+                                        ; DATA XREF: Init_Magic_Personalities_Objectives+2D0vr
+// MGC  dseg:3594 02 00 03 00 00 00 03 00 02 00 02 00 03 00 00 00+                                        ; DATA XREF: Init_NPC_Personalities_Objectives+2D0vr
 // MGC  dseg:3594 02 00 03 00 04 00 01 00 00 00 04 00 01 00 01 00+AI_OBJ_Modifiers <0, 1, 4, 2, 3>        ; 1
 // MGC  dseg:3594 04 00 00 00 00 00 00 00 00 00 00 00             AI_OBJ_Modifiers <0, 3, 2, 2, 3>        ; 2
 // MGC  dseg:3594                                                 AI_OBJ_Modifiers <0, 2, 3, 4, 1>        ; 3
@@ -342,6 +342,18 @@ struct S_HERO_TEMPLATE _hero_premade_table[NUM_HERO_TYPES] = {
 // MainMenu.c  int16_t _quit_button = 0;
 extern int16_t _quit_button;
 
+// MGC  dseg:290A
+// Settings.c  int16_t loadsave_settings_flag = ST_UNDEFINED;
+extern int16_t loadsave_settings_flag;
+
+// MGC  dseg:52B6
+// MainMenu.c  int16_t _load_button;
+extern int16_t _load_button;
+
+// MGC  dseg:52FE
+// MainMenu.c  int16_t save_game_count;
+extern int16_t save_game_count;
+
 // MGC  dseg:5CB0
 SAMB_ptr newgame_ok_button_seg = 0;
 
@@ -359,23 +371,23 @@ int16_t _ok_button = 0;
 
 // MGC  dseg:52B2                                                 ? BEGIN: Main Menu Screen ?
 // MGC  dseg:52B2
-// MGC  dseg:52B2                                                 ; char *GUI_String_2
-// MGC  dseg:52B2 00 00                                           GUI_String_2 dw 0                       ; DATA XREF: start+C7^o ...
+// MGC  dseg:52B2                                                 ; char *temp_string2
+// MGC  dseg:52B2 00 00                                           temp_string2 dw 0                       ; DATA XREF: start+C7^o ...
 // MGC  dseg:52B2                                                                                         ; _bdata_start
 // MGC  dseg:52B2                                                                                         ; 100 LBX_NearAlloc_Next bytes
-// MGC  dseg:52B4                                                 ; char *GUI_String_1
-// MGC  dseg:52B4 00 00                                           GUI_String_1 dw 0                       ; DATA XREF: Hall_Of_Fame_Screen+8Dvw ...
+// MGC  dseg:52B4                                                 ; char *temp_string1
+// MGC  dseg:52B4 00 00                                           temp_string1 dw 0                       ; DATA XREF: Hall_Of_Fame_Screen+8Dvw ...
 // MGC  dseg:52B4                                                                                         ; 100 LBX_NearAlloc_First bytes
 // MGC  dseg:52B6 00 00                                           _load_button dw 0                       ; DATA XREF: Main_Menu_Screen+19F^w ...
 // MGC  dseg:52B8 00 00                                           _background_seg dw 0                    ; DATA XREF: Load_Screen+1Bvw ...
 SAMB_ptr newgame_background_seg = 0;
-// MGC  dseg:52BA 00 00                                           menu_quit_button dw 0                   ; DATA XREF: Load_MGC_Resources+76^w ...
+// MGC  dseg:52BA 00 00                                           menu_quit_button dw 0                   ; DATA XREF: Load_Magic_Pictures+76^w ...
 // MGC  dseg:52BA                                                                                         ; single-loaded 2-frame image
 // MGC  dseg:52BC 00 00                                           _halloffame_button dw 0                 ; DATA XREF: Main_Menu_Screen+29E^w ...
-// MGC  dseg:52BE 00 00                                           menu_hof_button dw 0                    ; DATA XREF: Load_MGC_Resources+40^w ...
+// MGC  dseg:52BE 00 00                                           menu_hof_button dw 0                    ; DATA XREF: Load_Magic_Pictures+40^w ...
 // MGC  dseg:52BE                                                                                         ; single-loaded 2-frame image
 // MGC  dseg:52C0 00 00                                           _quit_button dw 0                       ; DATA XREF: Main_Menu_Screen+2DF^w ...
-// MGC  dseg:52C2 00 00                                           menu_load_button dw 0                   ; DATA XREF: Load_MGC_Resources+52^w ...
+// MGC  dseg:52C2 00 00                                           menu_load_button dw 0                   ; DATA XREF: Load_Magic_Pictures+52^w ...
 
 // MGC  dseg:52C4 00 00                                           current_menu_screen dw 0                ; DATA XREF: Main_Menu_Screen+32^w ...
 int16_t auto_input_field_idx = 0;
@@ -383,31 +395,34 @@ int16_t auto_input_field_idx = 0;
 // MGC  dseg:52C4                                                                                         ; 0 - continue, 1 -load, 2 - new, 3 - quit, 4 - HoF
 // MGC  dseg:52C4                                                                                         ; holds the mouse focus control instead during the
 // MGC  dseg:52C4                                                                                         ;  redraw functions of other screens
-// MGC  dseg:52C6 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+wizard_portrait_segs dw 14 dup(    0)   ; DATA XREF: Load_MGC_Resources+A9^w ...
+// MGC  dseg:52C6 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+wizard_portrait_segs dw 14 dup(    0)   ; DATA XREF: Load_Magic_Pictures+A9^w ...
 // MGC  dseg:52C6 00 00 00 00 00 00 00 00 00 00 00 00                                                     ; array of 14 single-loaded images
 // MGC  dseg:52E2 00 00                                           IMG_NewG_BtnBorder@ dw 0                ; used by the map customizer and profile reloader
 // MGC  dseg:52E4 00 00                                           load_flag dw 0                          ; DATA XREF: Main_Menu_Screen+38^w ...
 // MGC  dseg:52E4                                                                                         ; OXRB:Menu,MenuDraw.:.static?module-scoped?private?
 // MGC  dseg:52E4                                                                                         ; Da-Funk? "OXRB"? "only x-ref'd by"? if so, nowadays, use "OON XREF"
 // MGC  dseg:52E6 00 00                                           NEWG_HaveLastProfile dw 0               ; used by the profile reloader
-// MGC  dseg:52E8 00 00                                           mainmenu_top dw 0                       ; DATA XREF: Load_MGC_Resources+1C^w ...
+// MGC  dseg:52E8 00 00                                           mainmenu_top dw 0                       ; DATA XREF: Load_Magic_Pictures+1C^w ...
 // MGC  dseg:52E8                                                                                         ; single-loaded 20 frame animation
 // MGC  dseg:52E8                                                                                         ; includes the background for the top of the screen too
 // MGC  dseg:52EA 00 00                                           _newgame_button dw 0                    ; DATA XREF: Main_Menu_Screen+25D^w ...
-// MGC  dseg:52EC 00 00                                           menu_new_button dw 0                    ; DATA XREF: Load_MGC_Resources+64^w ...
+// MGC  dseg:52EC 00 00                                           menu_new_button dw 0                    ; DATA XREF: Load_Magic_Pictures+64^w ...
 // MGC  dseg:52EC                                                                                         ; single-loaded 2-frame image
 // MGC  dseg:52EE 00 00                                           _continue_button dw 0                   ; DATA XREF: Main_Menu_Screen+204^w ...
-// MGC  dseg:52F0 00 00                                           menu_continue_button dw 0               ; DATA XREF: Load_MGC_Resources+2E^w ...
+// MGC  dseg:52F0 00 00                                           menu_continue_button dw 0               ; DATA XREF: Load_Magic_Pictures+2E^w ...
 // MGC  dseg:52F0                                                                                         ; single-loaded 2-frame image
 // MGC  dseg:52F2 00 00                                           cont_flag dw 0                          ; DATA XREF: Main_Menu_Screen+2C^w ...
 // MGC  dseg:52F2                                                                                         ; OXRB:Menu,MenuDraw.:.static?module-scoped?private?
-// MGC  dseg:52F4 00 00                                           mainmenu_bottom dw 0                    ; DATA XREF: Load_MGC_Resources+88^w ...
+// MGC  dseg:52F4 00 00                                           mainmenu_bottom dw 0                    ; DATA XREF: Load_Magic_Pictures+88^w ...
 // MGC  dseg:52F4                                                                                         ; single-loaded image
 // MGC  dseg:52F6 00 00                                           mainmenu_bot dw 0                       ; used by the map customizer to indicate which screen
 // MGC  dseg:52F6                                                                                         ; is currently active (basic/patch/world/world2)
 // MGC  dseg:52F8 00 00                                           _load_inactive_seg dw 0                 ; DATA XREF: Load_Screen+60vw ...
+SAMB_ptr _load_inactive_seg = 0;
 // MGC  dseg:52FA 00 00                                           NEWG_LastRetorts@ dw 0                  ; used by the profile reloader
-// MGC  dseg:52FC 00 00                                           g_GUI_MainScreenJump dw 0               ; DATA XREF: Menu_Screen_Control+5A^w ...
+// MGC  dseg:52FC
+/* the selection Main_Menu_Screen() returns at once, without running the menu; ST_UNDEFINED for none -- Mainmenu_Load_Screen() sets 1 (Load) on leaving for the settings screen */
+/* HACK */ int16_t main_menu_forced_selection = ST_UNDEFINED;  /* the OG's Menu_Screen_Control() sets ST_UNDEFINED before its loop; ReMoM has no Menu_Screen_Control() */
 // MGC  dseg:52FE 00 00                                           save_game_count dw 0                    ; DATA XREF: Main_Menu_Screen+C6^w ...
 // MGC  dseg:5300 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 save_game_slots dw 8 dup(     0)        ; DATA XREF: Main_Menu_Screen+137^w ...
 // MGC  dseg:5300
@@ -542,7 +557,7 @@ int16_t m_select_count_rare[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 };
 
 // /*
 //     BEGIN: take 2 - defaults spells and wizard profiles
-// Human_Player_Wizard_Profile()
+// Copy_Preset_Wizard()
 // iters over 13 ... TBL_Spells_Nature.Common[itr] = 0
 // so, just an array of 13
 // uses `word ptr`
@@ -720,8 +735,10 @@ int16_t wsa_picklist_order[NUM_WIZARD_SPECIAL_ABILITIES] =
     wsa_Node_Mastery     /* 17 */
 };
 
-// MGC  dseg:2E0C 66 66 66 66                                     COL_SaveLoad1 db 4 dup( 66h)            ; DATA XREF: Load_Screen_Draw+Bvr ...
-// MGC  dseg:2E10 60 61 60 61                                     COL_SaveLoad2 db  60h, 61h, 60h, 61h    ; DATA XREF: Load_Screen_Draw+18vr ...
+// MGC  dseg:2E0C
+uint8_t load_screen_selected_colors[4] = { 102, 102, 102, 102 };
+// MGC  dseg:2E10
+uint8_t load_screen_normal_colors[4] = { 96, 97, 96, 97 };
 
 // MGC  dseg:2E14
 uint8_t RP_COL_NEWG_4Shadow[4] = { 31, 31, 31, 31 };
@@ -815,9 +832,9 @@ uint8_t RP_COL_NEWG_Font3[8] = { 187, 187, 187, 187, 187, 187, 187, 187 };
 
 // MGC  dseg:2ECD
 /*
-used for player name in Newgame_Screen_7_Draw()
-    Set_Font_Colors_15(4, &shadow_colors[0]);
-    Set_Font_Colors_15(4, &text_colors[0]);
+used for player name in Draw_Flag_Screen()
+    Set_Remap_Font_Style(4, &shadow_colors[0]);
+    Set_Remap_Font_Style(4, &text_colors[0]);
 */
 uint8_t RP_COL_NEWG_5Shadow[5] = { 31, 31, 31, 31, 31 };
 uint8_t RP_COL_NEWG_5Font[5] = { 187, 187, 187, 187, 187 };
@@ -971,13 +988,14 @@ char m_realm_strings[5][10] =
     { 'D','e','a','t','h',  0,  0,  0,  0,  0 }
 };
 
-// MGC  dseg:303E 57 49 5A 41 52 44 53 2E 45 58 45                cnst_EXESwap_File db 'WIZARDS.EXE'      ; DATA XREF: GAME_WizardsLaunch+38vo
+// MGC  dseg:303E 57 49 5A 41 52 44 53 2E 45 58 45                cnst_EXESwap_File db 'WIZARDS.EXE'      ; DATA XREF: Run_Game_Program+38vo
 
 // MGC  dseg:3049
 char empty_string__ovr050[] = "";
 
-// MGC  dseg:304A 4A 45 4E 4E 59 00                               cnst_EXESwap_Arg db 'JENNY',0           ; DATA XREF: GAME_WizardsLaunch+30vo ...
+// MGC  dseg:304A 4A 45 4E 4E 59 00                               cnst_EXESwap_Arg db 'JENNY',0           ; DATA XREF: Run_Game_Program+30vo ...
 // MGC  dseg:3050 4C 4F 41 44 2E 4C 42 58 00                      load_lbx_file db 'LOAD.LBX',0           ; DATA XREF: Load_Screen+Fvo ...
+/* CLAUDE */ char load_lbx_file__ovr050[] = "LOAD.LBX";  /* an array, not a literal at the call sites: the loader upper-cases the name and cuts it at the '.' in place (Strip_File_Extension()), and a literal is read-only in a Release build */
 
 // MGC  dseg:3059
 char str_ESC__ovr050[] = "\x1B";
@@ -986,18 +1004,23 @@ char str_ESC__ovr050[] = "\x1B";
 // MGC  dseg:305D 53 41 56 45 00                                  cnst_SAVE3 db 'SAVE',0                  ; DATA XREF: Load_Screen:@@Loop_SaveSlotsvo
 // MGC  dseg:3062 2E 47 41 4D 00                                  cnst_SAVE_ext3 db '.GAM',0              ; DATA XREF: Load_Screen+1FDvo
 // MGC  dseg:3067 43 6F 70 79 72 69 67 68 74 20 20 53 69 6D 74 65+load_screen_copyright db 'Copyright  Simtex Software, 1995   V1.31',0
+/* CLAUDE */ char cnst_HOTKEY_L_2[] = "L";
+/* CLAUDE */ char cnst_SAVE3__ovr050[] = "SAVE";
+/* CLAUDE */ char cnst_SAVE_ext3__ovr050[] = ".GAM";
+/* CLAUDE */ char load_screen_copyright__ovr050[] = "Copyright  Simtex Software, 1995   V1.31";
+/* CLAUDE */ char str_comma_space__ovr050[] = ", ";
 
 // MGC  dseg:3090
 char newgame_lbx_file__ovr050[] = "NEWGAME.LBX";
 
 // MGC  dseg:309C
-char str_MAGIC_SET__ovr050[] = "MAGIC.SET";
+char str_MAGIC_SET__MGC_ovr050[] = "MAGIC.SET";
 
 // MGC  dseg:30A6
-char str_rb__ovr050[] = "rb";
+char str_rb__MGC_ovr050[] = "rb";
 
 // MGC  dseg:30A9
-char str_wb__ovr050[] = "wb";
+char str_wb__MGC_ovr050[] = "wb";
 
 // MGC  dseg:30AC
 char cnst_Wiz_Select[] = "Select Wizard";
@@ -1063,6 +1086,10 @@ char cnst_And__ovr050[] = " and ";
 // MGC  dseg:3333                                                 END:  ovr050 - Initialized Data
 
 
+
+// MGC  dseg:8A12
+/* MAGIC.EXE's Mainmenu_Load_Screen() keeps its own list of the save slots that hold a game, apart from Main_Menu_Screen()'s save_game_slots[] (dseg:5300); both use save_game_count */
+int16_t save_game_slots__ovr050[NUM_SAVE_SLOTS];
 
 // MGC  dseg:8A42                                                 BEGIN:  ovr050 - Uninitialized Data
 
@@ -1159,16 +1186,14 @@ int16_t m_bookshelf_life;
 
 // MGC  dseg:8DE2
 /*
-set to 8 in Newgame_Screen_1() set-up portion
+set to 8 in Wizard_Select_Screen() set-up portion
 
 "Select Wizard" vs. "Select Picture"
 
 WTF?
 init'd to 0, defaulted to 8, never changed
-
-CLAUDE:  corrected: it does change - 8 in Newgame_Screen_1() (Select Wizard: 7 presets + Custom in the right column), 7 in Newgame_Screen_2() (Select Picture:
-              7 portraits), 0 in Newgame_Screen_3_Draw() (neither list). It is the right column's row count, which also tells the screens which list they are on.
-*/
+*/  /* CLAUDE */  /* corrected: it does change - 8 in Wizard_Select_Screen() (Select Wizard: 7 presets + Custom in the right column), 7 in Picture_Select_Screen() (Select Picture:
+              7 portraits), 0 in Draw_Wizard_Name_Screen() (neither list). It is the right column's row count, which also tells the screens which list they are on. */
 // int16_t NEWG_PortraitSelType = 0;
 int16_t m_right_column_rows = 0;
 
@@ -1193,7 +1218,6 @@ MoO2  _race_button_seg
 used for Wizard and Race
 */
 int16_t m_newgame_fields[30] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-// drake178: NEWG_Moused_Wizard
 /*
 ~== MoO2 _displayed_race
 */
@@ -1205,13 +1229,13 @@ SAMB_ptr m_shared_pict_segs[15] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 
 // MGC  dseg:8E68
 /*
 
-Newgame_Screen_0()
+Newgame_Screen()
 NEWGAME.LBX, 001  NEWGAMP2    New game border
-IMG_NewG_RgtOverlay = LBX_Reload_Next(newgame_lbx_file__ovr050, 1, _screen_seg);
+IMG_NewG_RgtOverlay = Far_Reload_Next(newgame_lbx_file__ovr050, 1, _screen_seg);
 
-Newgame_Screen_3()
+Wizard_Name_Screen()
 NEWGAME.LBX, 040  NEWGMNAM   Name box
-IMG_NewG_RgtOverlay = LBX_Reload_Next(newgame_lbx_file__ovr050, 40, _screen_seg);
+IMG_NewG_RgtOverlay = Far_Reload_Next(newgame_lbx_file__ovr050, 40, _screen_seg);
 */
 SAMB_ptr IMG_NewG_RgtOverlay = 0;
 
@@ -1219,7 +1243,8 @@ SAMB_ptr IMG_NewG_RgtOverlay = 0;
 int16_t wsa_picklist_fields[NUM_WIZARD_SPECIAL_ABILITIES];
 
 // MGC  dseg:8E8E 00 00                                           _quit_active_seg dw 0                   ; DATA XREF: Load_Screen+32vw ...
-// MGC  dseg:8E90 00 00                                           _load_active_seg dw 0                   ; DATA XREF: Load_Screen+49vw ...
+// MGC  dseg:8E90
+SAMB_ptr _load_active_seg;
 // MGC  dseg:8E92 00 00                                           _ok_button dw 0                         ; DATA XREF: Load_Screen+1BDvw ...
 // MGC  dseg:8E94
 int16_t spellpicks_count;
@@ -1237,9 +1262,14 @@ extern int16_t selected_load_game_slot_idx;
 // MGC  dseg:8E9C
 int16_t m_select_spells_realm;
 
-// MGC  dseg:8E9E 00 00                                           _settings_button dw 0                   ; DATA XREF: Load_Screen+2D5vw ...
-// MGC  dseg:8EA0 00 00                                           _settings_button_seg dw 0               ; DATA XREF: Load_Screen+BCvw ...
-// MGC  dseg:8EA2 00 00                                           _text_fill_seg dw 0                     ; DATA XREF: Load_Screen+A5vw ...
+// MGC  dseg:8E9E
+int16_t _settings_button;
+
+// MGC  dseg:8EA0
+SAMB_ptr _settings_button_seg;
+
+// MGC  dseg:8EA2
+SAMB_ptr _text_fill_seg;
 
 // MGC  dseg:8EA4
 /*
@@ -1247,13 +1277,13 @@ int16_t m_select_spells_realm;
  *
  * Holds the enum_RACE_BYTE value of the race the human player (player 0) selected on New Game Screen 6 ("Select Race").
  *
- * Written by Newgame_Screen_6() when the player clicks one of the 14 race-name labels in the race list panel.  If the clicked
+ * Written by Race_Selection_Screen() when the player clicks one of the 14 race-name labels in the race list panel.  If the clicked
  * label index falls in [0..8], the value is looked up from the local Arcanus_Races[9] table (Barbarian, Gnoll, Halfling, High Elf,
  * High Man, Klackon, Lizardman, Nomad, Orc).  If the index falls in [9..13] AND the player has the Myrran special ability, the value is
  * looked up from the local Myrran_Races[5] table (Beastman, Dark Elf, Draconian, Dwarf, Troll); otherwise the click is rejected
  * and a warning dialog is shown ("You can not select a Myrran race unless you have the Myrran special.").
  *
- * After the selection loop exits, Newgame_Screen_6() uses NEWG_Clicked_Race to drive the four-iteration "blink" animation:
+ * After the selection loop exits, Race_Selection_Screen() uses NEWG_Clicked_Race to drive the four-iteration "blink" animation:
  * the chosen race name is redrawn in alternating highlight/dim colors so the player gets visual feedback before advancing to the
  * next new-game screen (Screen 7 -- "Select Banner").
  *
@@ -1281,7 +1311,8 @@ NEWGAME.LBX, 043  MAGICOK    non selectable ok
 */
 SAMB_ptr _ok_inactive_seg;
 
-// MGC  dseg:8EAE 00 00                                           _save_inactive_seg dw 0                 ; DATA XREF: Load_Screen+77vw ...
+// MGC  dseg:8EAE
+SAMB_ptr _save_inactive_seg;
 
 // MGC  dseg:8EAE                                                 END:  ovr050 - Uninitialized Data
 
@@ -1365,9 +1396,9 @@ SAMB_ptr _ok_inactive_seg;
 // MGC  dseg:90C2                                                                                         ; appended into the LBX_Sandbox_Segment
 // MGC  dseg:90C4 00 00                                           m_warning2_box_top_seg dw 0             ; DATA XREF: Warning_Message+51vw ...
 // MGC  dseg:90C4                                                                                         ; appended into the LBX_Sandbox_Segment
-// MGC  dseg:90C6 00 00                                           m_warning_box_bottom_seg dw 0           ; DATA XREF: Newgame_Screen_6+BFvw ...
+// MGC  dseg:90C6 00 00                                           m_warning_box_bottom_seg dw 0           ; DATA XREF: Race_Selection_Screen+BFvw ...
 // MGC  dseg:90C6                                                                                         ; appended into the LBX_Sandbox_Segment
-// MGC  dseg:90C8 00 00                                           m_warning_box_top_seg dw 0              ; DATA XREF: Newgame_Screen_6+A8vw ...
+// MGC  dseg:90C8 00 00                                           m_warning_box_top_seg dw 0              ; DATA XREF: Race_Selection_Screen+A8vw ...
 // MGC  dseg:90C8                                                                                         ; LBXE_LoadReplace into the LBX_Sandbox_Segment
 /*
     END:  Warning Box
@@ -1415,8 +1446,7 @@ SAMB_ptr _ok_inactive_seg;
     ovr050
 */
 
-// MGC  o50p01
-// drake178: GAME_New_Create()
+// MGC o050p01
 /*
 ; displays and processes the series of screens that
 ; control the creation of a new game, from generic
@@ -1429,17 +1459,17 @@ SAMB_ptr _ok_inactive_seg;
 /*
 HACK returns {F,T} did create new game
 
-Newgame_Control();  // MAGIC.EXE  ovr050  o050p001
+Start_New_Game();  // MAGIC.EXE  ovr050  o050p01
 
 NOTE(JimBalcomb,20251221): definitely done-done, non-WIP
 */
-// void Newgame_Control(void)
-/* HACK */  int16_t Newgame_Control(void)
+// void Start_New_Game(void)
+/* HACK */  int16_t Start_New_Game(void)
 {
     int16_t Create_State = 0;
     int16_t Can_Create = 0;
-    int16_t custom_game_flag = 0;  // _DI_
-    int16_t newgame_state = 0;  // _SI_
+    int16_t custom_game_flag = 0;
+    int16_t newgame_state = 0;
 
     TRACE_ENTER();
 
@@ -1469,27 +1499,21 @@ NOTE(JimBalcomb,20251221): definitely done-done, non-WIP
             } break;
             case ngscr_Options:
             {
-                newgame_state = Newgame_Screen_0();  // returns 1 on input field is ok button, -1 on quit
+                newgame_state = Newgame_Screen();  // returns 1 on input field is ok button, -1 on quit
             } break;
             case ngscr_Wizard:
             {
-                newgame_state = Newgame_Screen_1();  // returns {0,2,3} - {0:cancel,2:custom,3:prefab}
-                if(newgame_state == 2)
-                {
-                    custom_game_flag = ST_TRUE;
-                }
-                else
-                {
-                    custom_game_flag = ST_FALSE;
-                }
+                newgame_state = Wizard_Select_Screen();  // returns {0,2,3} - {0:cancel,2:custom,3:prefab}
+                if(newgame_state == 2) { custom_game_flag = ST_TRUE; }
+                else { custom_game_flag = ST_FALSE; }
             } break;
             case ngscr_Portrait:
             {
-                newgame_state = Newgame_Screen_2();
+                newgame_state = Picture_Select_Screen();
             } break;
             case ngscr_Name:
             {
-                newgame_state = Newgame_Screen_3();
+                newgame_state = Wizard_Name_Screen();
                 if(custom_game_flag != ST_FALSE)
                 {
                     if(newgame_state == ST_UNDEFINED)  // cancelled, go back a screen
@@ -1515,18 +1539,18 @@ NOTE(JimBalcomb,20251221): definitely done-done, non-WIP
             } break;
             case ngscr_Creation:  //  (Custom Wizard) ..."spell pick screen"
             {
-                newgame_state = Newgame_Screen_4();
+                newgame_state = Wizard_Creation_Screen();
             } break;
             case ngscr_Spells:  //  (Custom Wizard) ..."select spells screen"
             {
-                newgame_state = Newgame_Screen_5();
+                newgame_state = Spell_Select_Screen();
             } break;
             case ngscr_Race:  // Wizard's Race
             {
-                newgame_state = Newgame_Screen_6();
+                newgame_state = Race_Selection_Screen();
                 if(newgame_state == ST_UNDEFINED)  // Cancel Wizards Race
                 {
-                    /* OGBUG  Esc on the race screen goes back to the spell-selection state (5), but for a custom wizard with no realm of 2+ books Newgame_Screen_5() returns ngscr_Race (6) at once, so Esc only bounces between the two and the custom picks screen cannot be reached again */
+                    /* OGBUG  Esc on the race screen goes back to the spell-selection state (5), but for a custom wizard with no realm of 2+ books Spell_Select_Screen() returns ngscr_Race (6) at once, so Esc only bounces between the two and the custom picks screen cannot be reached again */
                     if(custom_game_flag != ST_FALSE)
                     {
                         newgame_state = ngscr_Spells;
@@ -1539,7 +1563,7 @@ NOTE(JimBalcomb,20251221): definitely done-done, non-WIP
             } break;
             case ngscr_Banner:
             {
-                newgame_state = Newgame_Screen_7();
+                newgame_state = Flag_Screen();
                 STU_GD_DO(STU_GD_Dump_Players("000_Newgame_Screen_7_P"));  /* CLAUDE */
             } break;
             case 99:  /* What sets 99? */
@@ -1551,16 +1575,14 @@ NOTE(JimBalcomb,20251221): definitely done-done, non-WIP
         
     }
 
-    // ¿ MoO2  Module: HOMEGEN  Generate_Home_Worlds_() ?
-    // ¿ MoO2  Module: INITGAME  Init_New_Game_() ?
     Init_New_Game();  /* GD series 100 */
 
     Initialize_Events();
 
-    Init_Runtime();  /* GD series 200 */  // ... wrap it up ... 100%!
+    Init_New_Game_Data();  /* GD series 200 */  // ... wrap it up ... 100%!
 
     // save new game as continue save
-    Save_SAVE_GAM(8);
+    Save_Game(8);
 
     // printf("PLATFORM: %s\n", PLATFORM);
 
@@ -1579,7 +1601,7 @@ NOTE(JimBalcomb,20251221): definitely done-done, non-WIP
     /* HACK */  return ST_TRUE;
 
 #if   (PLATFORM == DOS16)
-    GAME_WizardsLaunch(8);
+    Run_Game_Program(8);
 #elif (PLATFORM == SDL2)
     current_screen = scr_Main_Screen;
 #elif (PLATFORM == LIN64)
@@ -1589,15 +1611,14 @@ NOTE(JimBalcomb,20251221): definitely done-done, non-WIP
 #elif (PLATFORM == WIN64)
     current_screen = scr_Main_Screen;
 #else
-    LOG_INFO(LOG_CAT_NEWGAME, "FAILURE: BAD_PLATFORM_VALUE: Newgame_Control()");
+    LOG_INFO(LOG_CAT_NEWGAME, "FAILURE: BAD_PLATFORM_VALUE: Start_New_Game()");
 #endif
 
     /* HACK */  return ST_UNDEFINED;
 }
 
 
-// MGC  o50p02
-// drake178: GAME_WizardsLaunch()
+// MGC o050p02
 /*
 ; fades out the screen, if the passed save index is not
 ; that of the continue save (index 8), loads that game
@@ -1609,31 +1630,296 @@ NOTE(JimBalcomb,20251221): definitely done-done, non-WIP
 Menu_Screen_Control()
     fid0_Continue:                            ; case 0x0
         Stop_Music()
-        j_GAME_WizardsLaunch(e_SAVE9GAM)
+        j_Run_Game_Program(e_SAVE9GAM)
 
 */
-void GAME_WizardsLaunch(int16_t save_gam_idx)
+void Run_Game_Program(int16_t save_gam_idx)
 {
     Fade_Out();
-    // NEWCODE  Stop_Music();
-    // NEWCODE  Audio_Uninit();
-    /* CLAUDE: the asm calls Stop_Music() and Audio_Uninit() here and GAME_EXE_Swap() at the end; ReMoM is one program, so the game carries on in the same process and keeps its audio */
+    Stop_Music();
+    // Audio_Uninit();
+    /* HACK */  /* Audio_Uninit(); -- there is no Execute_Program(), and nothing on the Continue path starts the sound driver again (WIZARDS.EXE's Init_Drivers() did) */
     if(save_gam_idx != 8)
     {
-        Load_SAVE_GAM(save_gam_idx);
-        Save_SAVE_GAM(8);
+        Load_Game(save_gam_idx);
+        Save_Game(8);
     }
-    /* EOG_HACK */  // DONT  Respawn(cnst_EXESwap_File, cnst_EXESwap_Arg, cnst_EXESwap_Arg, empty_string__ovr050);
+    /* EOG_HACK */  // DONT  Execute_Program(cnst_EXESwap_File, cnst_EXESwap_Arg, cnst_EXESwap_Arg, empty_string__ovr050);
+    /* HACK */ current_screen = scr_Continue;  /* in place of Execute_Program(): WIZARDS.EXE starts by loading SAVE9.GAM, which is ReMoM's Continue */
 }
 
 
-// MGC  o50p03
-// Load_Screen()
+// MGC o050p03
+/*
+MAGIC.EXE's load screen, from the main menu's Load Game: it only loads (Save and OK are drawn inactive).
+Loading a game hands it to WIZARDS.EXE through Run_Game_Program(); Settings leaves this screen and sets main_menu_forced_selection, so the main menu comes straight back here.
+*/
+void Mainmenu_Load_Screen(void)
+{
+    char found_file[LEN_FILE_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    char save_number_string[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    char match_string[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t save_slot_fields[NUM_SAVE_SLOTS] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t first_draw_done_flag = 0;
+    int16_t input_field_idx = 0;
+    int16_t hotkey_ESC = 0;
+    int16_t y_start = 0;
+    int16_t x_start = 0;
+    int16_t itr_save_game_count = 0;
+    int16_t itr = 0;
+    int16_t leave_screen_flag = 0;
 
-// MGC  o50p04
-// Load_Screen_Draw()
+    // LOAD.LBX, 000  LOADSAVE    Load & Save back
+    // LOAD.LBX, 001  LOADSAVE    Load active
+    // LOAD.LBX, 002  LOADSAVE    Quit active
+    // LOAD.LBX, 005  LOAD_BUT    Load inactive
+    // LOAD.LBX, 007  LOAD_BUT    Save inactive
+    // LOAD.LBX, 008  LOAD_BUT    Ok   inactive
+    // LOAD.LBX, 009  LOADSAVE    Text Fill
+    // LOAD.LBX, 010  LOADBACK    selection marker
+    // LOAD.LBX, 012  LOADSAVE    Settings button
+    /* BEGIN:   CLAUDE */
+    newgame_background_seg = Far_Reload(load_lbx_file__ovr050, 0, _screen_seg);
+    _quit_active_seg = Far_Reload_Next(load_lbx_file__ovr050, 2, _screen_seg);
+    _load_active_seg = Far_Reload_Next(load_lbx_file__ovr050, 1, _screen_seg);
+    _load_inactive_seg = Far_Reload_Next(load_lbx_file__ovr050, 5, _screen_seg);
+    _save_inactive_seg = Far_Reload_Next(load_lbx_file__ovr050, 7, _screen_seg);
+    _ok_inactive_seg = Far_Reload_Next(load_lbx_file__ovr050, 8, _screen_seg);
+    _text_fill_seg = Far_Reload_Next(load_lbx_file__ovr050, 9, _screen_seg);
+    _settings_button_seg = Far_Reload_Next(load_lbx_file__ovr050, 12, _screen_seg);
+    _selection_marker_seg = Far_Reload_Next(load_lbx_file__ovr050, 10, _screen_seg);
+    /* END:     CLAUDE */
 
-// MGC  o50p05
+    screen_changed = ST_FALSE;
+    leave_screen_flag = ST_FALSE;
+    first_draw_done_flag = ST_FALSE;
+
+    if(loadsave_settings_flag != 3)  /* 3 indicates returning from the settings screen */
+    {
+        screen_changed = ST_TRUE;
+        Fade_Out();
+        Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_TRANSPARENT);
+        Set_Page_On();
+        Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_TRANSPARENT);
+        Set_Page_Off();
+        Load_Palette(1, -1, ST_NULL);  // LOADSAVE - load save palette
+    }
+
+    x_start = 43;   // start X for Quit, Load buttons
+    y_start = 171;  // start Y for Quit, Load buttons
+
+    Set_Mouse_List(1, mouse_list_newgame);
+
+    Clear_Fields();
+
+    hotkey_ESC = Add_Hot_Key(str_ESC__ovr050);
+
+    _quit_button = Add_Hidden_Field(x_start, y_start, (x_start + 39), (y_start + 13), str_ESC__ovr050, ST_UNDEFINED);
+
+    // _load_button = Add_Hidden_Field((x_start + 40), y_start, (x_start + 78), (y_start + 13), "L", ST_UNDEFINED);
+    /* CLAUDE */ _load_button = Add_Hidden_Field((x_start + 40), y_start, (x_start + 78), (y_start + 13), cnst_HOTKEY_L_2, ST_UNDEFINED);
+
+    _ok_button = INVALID_FIELD;
+
+    save_game_count = 0;
+
+    for(itr = 1; itr < NUM_SAVE_GAME_FILES; itr++)
+    {
+        // stu_strcpy(match_string, "SAVE");
+        /* CLAUDE */ stu_strcpy(match_string, cnst_SAVE3__ovr050);
+        stu_itoa(itr, save_number_string, 10);
+        stu_strcat(match_string, save_number_string);
+        // stu_strcat(match_string, ".GAM");
+        /* CLAUDE */ stu_strcat(match_string, cnst_SAVE_ext3__ovr050);
+        // if(DIR(match_string, found_file) != ST_FAILURE)
+        /* CLAUDE */ if(STU_GRAF_User_DIR(match_string, found_file) != ST_FAILURE)  /* ReMoM keeps the save games in the user-data folder, not the game folder */
+        {
+            save_game_slots__ovr050[save_game_count] = (itr - 1);
+            save_game_count++;
+        }
+        else
+        {
+            save_game_slots__ovr050[save_game_count] = ST_UNDEFINED;
+        }
+    }
+
+    for(itr = 0; itr < NUM_SAVE_SLOTS; itr++)
+    {
+        save_slot_fields[itr] = INVALID_FIELD;
+    }
+
+    for(itr = 0; itr < save_game_count; itr++)
+    {
+        save_slot_fields[save_game_slots__ovr050[itr]] = Add_Hidden_Field(x_start, ((save_game_slots__ovr050[itr] * 15) + 47), (x_start + 220), ((save_game_slots__ovr050[itr] * 15) + 56), empty_string__ovr050, ST_UNDEFINED);
+    }
+
+    _settings_button = Add_Hidden_Field(172, y_start, 229, (y_start + 13), empty_string__ovr050, ST_UNDEFINED);
+
+    selected_load_game_slot_idx = ST_UNDEFINED;
+
+    leave_screen_flag = ST_FALSE;  /* OGBUG: redundant -- already ST_FALSE */
+
+    Assign_Auto_Function(Draw_Mainmenu_Load_Screen, 1);
+
+    Set_Mainmenu_Load_Screen_Help_List();
+
+    while(leave_screen_flag == ST_FALSE)
+    {
+        input_field_idx = Get_Input();
+
+        Mark_Time();
+
+        for(itr = 0; itr < NUM_SAVE_SLOTS; itr++)
+        {
+            if(save_slot_fields[itr] == input_field_idx)
+            {
+                for(itr_save_game_count = 0; itr_save_game_count < save_game_count; itr_save_game_count++)
+                {
+                    if(save_game_slots__ovr050[itr_save_game_count] == itr) { selected_load_game_slot_idx = itr; }
+                }
+            }
+        }
+
+        if((input_field_idx == _quit_button) || (input_field_idx == hotkey_ESC))
+        {
+            leave_screen_flag = ST_TRUE;
+            Play_Standard_Click_MGC();
+        }
+
+        if((input_field_idx == _load_button) && (selected_load_game_slot_idx >= 0))
+        {
+            Deactivate_Help_List();
+            Run_Game_Program(selected_load_game_slot_idx);
+            leave_screen_flag = ST_TRUE;
+        }
+
+        if(input_field_idx == _settings_button)
+        {
+            Deactivate_Help_List();
+            Settings_Screen();
+            main_menu_forced_selection = 1;  /* Load: the main menu comes straight back to this screen */
+            leave_screen_flag = ST_TRUE;
+        }
+
+        if(leave_screen_flag == ST_FALSE)
+        {
+            Draw_Mainmenu_Load_Screen();
+            Toggle_Pages();
+            if((screen_changed != ST_FALSE) && (first_draw_done_flag == ST_FALSE))
+            {
+                Copy_On_To_Off();
+                Fade_In();
+                first_draw_done_flag = ST_TRUE;
+            }
+            Release_Time(2);
+        }
+    }
+
+    Deactivate_Auto_Function();
+    Deactivate_Help_List();
+
+}
+
+// MGC o050p04
+void Draw_Mainmenu_Load_Screen(void)
+{
+    /* CLAUDE */  /* the OG's color arrays are 2 and 4 bytes; Set_Remap_Font_Style() reads 16, so the OG fills the rest of each set from whatever follows on its stack -- ReMoM sizes them COLOR_SET_COUNT, as in Draw_Newgame_Screen() */
+    uint8_t copyright_colors[COLOR_SET_COUNT] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t y_start = 0;
+    uint8_t normal_colors[COLOR_SET_COUNT] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    uint8_t selected_colors[COLOR_SET_COUNT] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t x_start = 0;
+    int16_t itr = 0;
+
+    memcpy(&selected_colors[0], &load_screen_selected_colors[0], 4);
+    memcpy(&normal_colors[0], &load_screen_normal_colors[0], 4);
+
+    copyright_colors[0] = 34;
+    copyright_colors[1] = 43;
+
+    auto_input_field_idx = Auto_Input();
+
+    x_start = 43;
+
+    y_start = 171;  /* OGBUG: dead store -- y_start is never read */
+
+    Set_Page_Off();
+
+    Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_TRANSPARENT);
+
+    Draw(0, 0, newgame_background_seg);
+
+    Fill(42, 170, 123, 184, ST_TRANSPARENT);
+
+    Fill(171, 170, 271, 184, ST_TRANSPARENT);
+
+    for(itr = 0; itr < save_game_count; itr++)
+    {
+        Draw(x_start, ((save_game_slots__ovr050[itr] * 15) + 47), _text_fill_seg);
+        if(save_game_slots__ovr050[itr] == selected_load_game_slot_idx)
+        {
+            Set_Remap_Font_Style(3, &selected_colors[0]);
+            /* OGBUG: the OG pushes 2 arguments: Color_2 and Color_3 are the next stack words, the caller's saved DI and SI; ReMoM passes 0 */
+            Set_Font_Style_Shadow_Up(3, 15, 0, 0);
+            Draw(x_start, ((save_game_slots__ovr050[itr] * 15) + 46), _selection_marker_seg);
+        }
+        else
+        {
+            Set_Remap_Font_Style(3, &normal_colors[0]);
+            /* OGBUG: the OG pushes 2 arguments: Color_2 and Color_3 are the next stack words, the caller's saved DI and SI; ReMoM passes 0 */
+            Set_Font_Style_Shadow_Up(3, 15, 0, 0);
+        }
+        Print((x_start + 10), ((save_game_slots__ovr050[itr] * 15) + 47), magic_set.Save_Names[save_game_slots__ovr050[itr]]);
+    }
+
+    if(auto_input_field_idx == _quit_button)
+    {
+        // manually, draw in the down-state
+        Draw(44, 172, _quit_active_seg);
+    }
+    else
+    {
+        Draw(43, 171, _quit_active_seg);
+    }
+
+    if(auto_input_field_idx == _settings_button)
+    {
+        // manually, draw in the down-state
+        Draw(173, 172, _settings_button_seg);
+    }
+    else
+    {
+        Draw(172, 171, _settings_button_seg);
+    }
+
+    if(selected_load_game_slot_idx >= 0)
+    {
+        if(auto_input_field_idx == _load_button)
+        {
+            // manually, draw in the down-state
+            Draw(84, 172, _load_active_seg);
+        }
+        else
+        {
+            Draw(83, 171, _load_active_seg);
+        }
+    }
+    else
+    {
+        Draw(83, 171, _load_inactive_seg);
+    }
+
+    Draw(231, 171, _ok_inactive_seg);
+
+    Draw(122, 171, _save_inactive_seg);
+
+    Set_Remap_Font_Style(0, &copyright_colors[0]);
+    // Print_Centered(160, 193, "Copyright  Simtex Software, 1995   V1.31");
+    /* CLAUDE */ Print_Centered(160, 193, load_screen_copyright__ovr050);
+
+}
+
+// MGC o050p05
 /**
  * @brief Runs the New Game options controller screen (screen 0).
  *
@@ -1645,11 +1931,11 @@ void GAME_WizardsLaunch(int16_t save_gam_idx)
  * Main flow:
  * 1) Prepares display pages/palette and loads required LBX assets (background,
  *    frame, action buttons, and option-row button images).
- * 2) Loads `MAGIC.SET` if present/non-empty; otherwise applies default game
- *    settings.
+ * 2) Loads `MAGIC.SET` if it is present and 466 bytes long; otherwise applies
+ *    the default game settings.
  * 3) Clamps loaded `magic_set` fields to valid ranges.
  * 4) Creates input fields for OK/Cancel and four option rows, then installs
- *    draw callback (`Newgame_Screen_0_Draw`) and help list.
+ *    draw callback (`Draw_Newgame_Screen`) and help list.
  * 5) Runs input loop:
  *    - Cancel returns `ST_UNDEFINED`.
  *    - OK writes `magic_set` to disk, deactivates handlers, randomizes book
@@ -1669,23 +1955,20 @@ void GAME_WizardsLaunch(int16_t save_gam_idx)
  *       `_landsize`, `_magic`, `_num_players`, `_difficulty`, and input field
  *       globals for this screen.
  *
- * @see Newgame_Screen_0_Draw
+ * @see Draw_Newgame_Screen
  * @see Randomize_Book_Heights
  */
-int16_t Newgame_Screen_0(void)
+int16_t Newgame_Screen(void)
 {
     char file_found[LEN_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t leave_screen = 0;
-    int16_t First_Draw_Done = 0;
-    int16_t input_field_idx = 0;  // _SI_
+    int16_t first_draw_done = 0;
+    int16_t input_field_idx = 0;
     FILE * file_pointer = 0;
     TRACE_ENTER();
     screen_changed = ST_TRUE;
-    // ¿ BUG  conflicting condition - will never jump ?
-    if(screen_changed != ST_FALSE)
-    {
-        Fade_Out();
-    }
+    /* OGBUG: redundant -- screen_changed was set to ST_TRUE on the line above, so the test is always true */
+    if(screen_changed != ST_FALSE) { Fade_Out(); }
     Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_TRANSPARENT);
     Set_Page_On();
     Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_TRANSPARENT);
@@ -1701,60 +1984,28 @@ int16_t Newgame_Screen_0(void)
     NEWGAME.LBX, 006  NEWGMBT3    Land Size button
     NEWGAME.LBX, 007  NEWGMBT3    Magic buton
     */
-    newgame_background_seg = LBX_Reload(newgame_lbx_file__ovr050, 0, _screen_seg);
-    IMG_NewG_RgtOverlay = LBX_Reload_Next(newgame_lbx_file__ovr050, 1, _screen_seg);
-    newgame_ok_button_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 2, _screen_seg);
-    _quit_active_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 3, _screen_seg);
-    m_shared_pict_segs[0] = LBX_Reload_Next(newgame_lbx_file__ovr050, 4, _screen_seg);
-    m_shared_pict_segs[1] = LBX_Reload_Next(newgame_lbx_file__ovr050, 5, _screen_seg);
-    m_shared_pict_segs[2] = LBX_Reload_Next(newgame_lbx_file__ovr050, 6, _screen_seg);
-    m_shared_pict_segs[3] = LBX_Reload_Next(newgame_lbx_file__ovr050, 7, _screen_seg);
-    if(
-        (STU_GRAF_User_DIR(str_MAGIC_SET__ovr050, file_found) == 0)
-        ||
-        (STU_GRAF_User_LOF(str_MAGIC_SET__ovr050) == 0)
-    )
+    newgame_background_seg = Far_Reload(newgame_lbx_file__ovr050, 0, _screen_seg);
+    IMG_NewG_RgtOverlay = Far_Reload_Next(newgame_lbx_file__ovr050, 1, _screen_seg);
+    newgame_ok_button_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 2, _screen_seg);
+    _quit_active_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 3, _screen_seg);
+    m_shared_pict_segs[0] = Far_Reload_Next(newgame_lbx_file__ovr050, 4, _screen_seg);
+    m_shared_pict_segs[1] = Far_Reload_Next(newgame_lbx_file__ovr050, 5, _screen_seg);
+    m_shared_pict_segs[2] = Far_Reload_Next(newgame_lbx_file__ovr050, 6, _screen_seg);
+    m_shared_pict_segs[3] = Far_Reload_Next(newgame_lbx_file__ovr050, 7, _screen_seg);
+    if((STU_GRAF_User_DIR(str_MAGIC_SET__MGC_ovr050, file_found) == 0) || (STU_GRAF_User_LOF(str_MAGIC_SET__MGC_ovr050) != sizeof(struct s_MAGIC_SET)))
     {
         Set_Default_Game_Settings();
     }
     else
     {
-        file_pointer = STU_GRAF_Open_User(str_MAGIC_SET__ovr050, str_rb__ovr050);
+        file_pointer = STU_GRAF_Open_User(str_MAGIC_SET__MGC_ovr050, str_rb__MGC_ovr050);
         fread(&magic_set, sizeof(struct s_MAGIC_SET), 1, file_pointer);
         fclose(file_pointer);
     }
-    if(
-        (magic_set.Difficulty < 0)
-        ||
-        (magic_set.Difficulty > 4)
-    )
-    {
-        magic_set.Difficulty = 0;
-    }
-    if(
-        (magic_set.Opponents < 0)
-        ||
-        (magic_set.Opponents > 4)
-    )
-    {
-        magic_set.Opponents = 1;
-    }
-    if(
-        (magic_set.LandSize < 0)
-        ||
-        (magic_set.LandSize > 2)
-    )
-    {
-        magic_set.LandSize = 0;
-    }
-    if(
-        (magic_set.MagicPower < 0)
-        ||
-        (magic_set.MagicPower > 2)
-    )
-    {
-        magic_set.MagicPower = 0;
-    }
+    if((magic_set.Difficulty < 0) || (magic_set.Difficulty > 4)) { magic_set.Difficulty = 0; }
+    if((magic_set.Opponents < 1) || (magic_set.Opponents > 4)) { magic_set.Opponents = 1; }
+    if((magic_set.LandSize < 0) || (magic_set.LandSize > 2)) { magic_set.LandSize = 0; }
+    if((magic_set.MagicPower < 0) || (magic_set.MagicPower > 2)) { magic_set.MagicPower = 0; }
     Set_Mouse_List(1, mouse_list_newgame);
     Clear_Fields();
     Set_Page_On();
@@ -1768,9 +2019,9 @@ int16_t Newgame_Screen_0(void)
     newgame_landsize_button_field = Add_Hidden_Field(250, 92, 315, 108, empty_string__ovr050, ST_UNDEFINED);
     newgame_magic_button_field = Add_Hidden_Field(250, 119, 315, 135, empty_string__ovr050, ST_UNDEFINED);
     leave_screen = ST_FALSE;
-    First_Draw_Done = ST_FALSE;
-    Assign_Auto_Function(Newgame_Screen_0_Draw, 1);
-    Set_Newgame_Screen_0_Help_List();
+    first_draw_done = ST_FALSE;
+    Assign_Auto_Function(Draw_Newgame_Screen, 1);
+    Set_Newgame_Options_Screen_Help_List();
     while(leave_screen == ST_FALSE)
     {
         input_field_idx = Get_Input();
@@ -1783,13 +2034,13 @@ int16_t Newgame_Screen_0(void)
         }
         if(input_field_idx == _ok_button)
         {
-            file_pointer = STU_GRAF_Open_User(str_MAGIC_SET__ovr050, str_wb__ovr050);
+            file_pointer = STU_GRAF_Open_User(str_MAGIC_SET__MGC_ovr050, str_wb__MGC_ovr050);
             stu_fwrite(&magic_set, sizeof(struct s_MAGIC_SET), 1, file_pointer);
             stu_fclose(file_pointer);
             Deactivate_Auto_Function();
             Deactivate_Help_List();
             Randomize_Book_Heights();
-            _landsize = magic_set.LandSize;  /* ~== NewGame.c  Line 1820 */
+            _landsize = magic_set.LandSize;
             _magic = magic_set.MagicPower;
             _num_players = (magic_set.Opponents + 1);
             _difficulty = magic_set.Difficulty;
@@ -1798,47 +2049,36 @@ int16_t Newgame_Screen_0(void)
         if(input_field_idx == newgame_difficulty_button_field)
         {
             magic_set.Difficulty++;
-            if(magic_set.Difficulty > god_Impossible)
-            {
-                magic_set.Difficulty = god_Intro;
-            }
+            if(magic_set.Difficulty > god_Impossible) { magic_set.Difficulty = god_Intro; }
         }
         if(input_field_idx == newgame_opponents_button_field)
         {
             magic_set.Opponents++;
-            if(magic_set.Opponents > goo_Four)
-            {
-                magic_set.Opponents = goo_One;
-            }
+            if(magic_set.Opponents > goo_Four) { magic_set.Opponents = goo_One; }
         }
         if(input_field_idx == newgame_landsize_button_field)
         {
             magic_set.LandSize++;
-            if(magic_set.LandSize > gol_Large)
-            {
-                magic_set.LandSize = gol_Small;
-            }
+            if(magic_set.LandSize > gol_Large) { magic_set.LandSize = gol_Small; }
         }
         if(input_field_idx == newgame_magic_button_field)
         {
             magic_set.MagicPower++;
-            if(magic_set.MagicPower > gom_Powerful)
-            {
-                magic_set.MagicPower = gom_Weak;
-            }
+            if(magic_set.MagicPower > gom_Powerful) { magic_set.MagicPower = gom_Weak; }
         }
         if(leave_screen == ST_FALSE)
         {
-            Newgame_Screen_0_Draw();
+            Draw_Newgame_Screen();
             Toggle_Pages();
-            // ¿ BUG ; conflicting condition - will never jump ?
+            /* OGBUG: redundant -- nothing in this screen or its callees writes screen_changed after the ST_TRUE at the top (in MAGIC.EXE only Load_Screen, Main_Menu_Screen
+               and Menu_Screen_Control do), so the test is always true; only first_draw_done decides */
             if(screen_changed != ST_FALSE)
             {
-                if(First_Draw_Done == ST_FALSE)
+                if(first_draw_done == ST_FALSE)
                 {
-                    Copy_On_To_Off_Page();
+                    Copy_On_To_Off();
                     Fade_In();
-                    First_Draw_Done = ST_TRUE;
+                    first_draw_done = ST_TRUE;
                 }
             }
             Release_Time(2);
@@ -1849,7 +2089,7 @@ int16_t Newgame_Screen_0(void)
 /* HACK */  return 0;
 }
 
-// MGC  o50p06
+// MGC o050p06
 /**
  * @brief Draws the New Game options screen frame (screen 0).
  *
@@ -1878,12 +2118,12 @@ int16_t Newgame_Screen_0(void)
  * @return void
  *
  * @note Draw-only routine; option value mutation and navigation are handled by
- *       the enclosing controller loop (`Newgame_Screen_0`).
+ *       the enclosing controller loop (`Newgame_Screen`).
  * @note Writes to global `auto_input_field_idx` as part of input focus state.
  *
- * @see Newgame_Screen_0
+ * @see Newgame_Screen
  */
-void Newgame_Screen_0_Draw(void)
+void Draw_Newgame_Screen(void)
 {
     uint8_t shadow_colors[COLOR_SET_COUNT] = { 31, 31, 31, 31 };
     uint8_t text_colors[COLOR_SET_COUNT] = { 187, 187, 187, 187 };
@@ -1904,70 +2144,70 @@ void Newgame_Screen_0_Draw(void)
     if(auto_input_field_idx != newgame_difficulty_button_field)
     {
         Draw(251, 39, m_shared_pict_segs[0]);
-        Set_Font_Colors_15(3, shadow_colors);
+        Set_Remap_Font_Style(3, shadow_colors);
         Print_Centered(283, 43, difficulty_names[magic_set.Difficulty].name);
-        Set_Font_Colors_15(3, text_colors);
+        Set_Remap_Font_Style(3, text_colors);
         Print_Centered(282, 42, difficulty_names[magic_set.Difficulty].name);
     }
     else
     {
         Draw(252, 40, m_shared_pict_segs[0]);
-        Set_Font_Colors_15(3, shadow_colors);
+        Set_Remap_Font_Style(3, shadow_colors);
         Print_Centered(284, 44, difficulty_names[magic_set.Difficulty].name);
-        Set_Font_Colors_15(3, text_colors);
+        Set_Remap_Font_Style(3, text_colors);
         Print_Centered(283, 43, difficulty_names[magic_set.Difficulty].name);
     }
     if(auto_input_field_idx != newgame_opponents_button_field)
     {
         Draw(251, 66, m_shared_pict_segs[1]);
-        Set_Font_Colors_15(3, shadow_colors);
+        Set_Remap_Font_Style(3, shadow_colors);
         Print_Centered(283, 71, opponent_count_names[(magic_set.Opponents - 1)].name);
-        Set_Font_Colors_15(3, text_colors);
+        Set_Remap_Font_Style(3, text_colors);
         Print_Centered(282, 70, opponent_count_names[(magic_set.Opponents - 1)].name);
     }
     else
     {
         Draw(252, 67, m_shared_pict_segs[1]);
-        Set_Font_Colors_15(3, shadow_colors);
+        Set_Remap_Font_Style(3, shadow_colors);
         Print_Centered(284, 72, opponent_count_names[(magic_set.Opponents - 1)].name);
-        Set_Font_Colors_15(3, text_colors);
+        Set_Remap_Font_Style(3, text_colors);
         Print_Centered(283, 71, opponent_count_names[(magic_set.Opponents - 1)].name);
     }
     if(auto_input_field_idx != newgame_landsize_button_field)
     {
         Draw(251, 93, m_shared_pict_segs[2]);
-        Set_Font_Colors_15(3, shadow_colors);
+        Set_Remap_Font_Style(3, shadow_colors);
         Print_Centered(283, 97, land_size_names[magic_set.LandSize].name);
-        Set_Font_Colors_15(3, text_colors);
+        Set_Remap_Font_Style(3, text_colors);
         Print_Centered(282, 96, land_size_names[magic_set.LandSize].name);
     }
     else
     {
         Draw(252, 94, m_shared_pict_segs[2]);
-        Set_Font_Colors_15(3, shadow_colors);
+        Set_Remap_Font_Style(3, shadow_colors);
         Print_Centered(284, 98, land_size_names[magic_set.LandSize].name);
-        Set_Font_Colors_15(3, text_colors);
+        Set_Remap_Font_Style(3, text_colors);
         Print_Centered(283, 97, land_size_names[magic_set.LandSize].name);
     }
     if(auto_input_field_idx != newgame_magic_button_field)
     {
         Draw(251, 120, m_shared_pict_segs[3]);
-        Set_Font_Colors_15(3, shadow_colors);
+        Set_Remap_Font_Style(3, shadow_colors);
         Print_Centered(283, 124, magic_strength_names[magic_set.MagicPower].name);
-        Set_Font_Colors_15(3, text_colors);
+        Set_Remap_Font_Style(3, text_colors);
         Print_Centered(282, 123, magic_strength_names[magic_set.MagicPower].name);
     }
     else
     {
         Draw(252, 121, m_shared_pict_segs[3]);
-        Set_Font_Colors_15(3, shadow_colors);
+        Set_Remap_Font_Style(3, shadow_colors);
         Print_Centered(284, 125, magic_strength_names[magic_set.MagicPower].name);
-        Set_Font_Colors_15(3, text_colors);
+        Set_Remap_Font_Style(3, text_colors);
         Print_Centered(283, 124, magic_strength_names[magic_set.MagicPower].name);
     }
 }
 
-// MGC  o50p07
+// MGC o050p07
 /**
  * @brief Randomizes spellbook sprite variation offsets for New Game shelves.
  *
@@ -2019,8 +2259,7 @@ void Randomize_Book_Heights(void)
 
 }
 
-// MGC  o50p08
-// drake178: GAME_New_Screen_1()
+// MGC o050p08
 /*
 "Select Wizard"
 
@@ -2043,12 +2282,12 @@ returns {0,2,3} - {0:cancel,2:custom,3:prefab}
  * 3) Sets mouse/input state, clears fields, initializes display globals
  *    (`m_displayed_wizard`, `m_right_column_rows`), and creates clickable
  *    list fields for left column + variable right column.
- * 4) Installs ESC hotkey, assigns `Newgame_Screen_1_2_Draw`, configures help
+ * 4) Installs ESC hotkey, assigns `Draw_Wizard_Select_Screen`, configures help
  *    list based on difficulty, and sets input delay.
  * 5) Runs input loop:
  *    - ESC returns `ngscr_Options`.
  *    - Preset click (indices 0..13) copies wizard defaults via
- *      `Human_Player_Wizard_Profile` and returns `3`.
+ *      `Copy_Preset_Wizard` and returns `3`.
  *    - "Custom" click (`m_newgame_fields[14]` when present) returns `2`.
  *    - Otherwise performs per-frame draw/palette/page/timing updates.
  *
@@ -2062,31 +2301,24 @@ returns {0,2,3} - {0:cancel,2:custom,3:prefab}
  * @note Mutates global new-game UI/profile state and depends on preloaded game
  *       data tables for wizard presets, colors, and string resources.
  *
- * @see Newgame_Screen_1_2_Draw
- * @see Human_Player_Wizard_Profile
+ * @see Draw_Wizard_Select_Screen
+ * @see Copy_Preset_Wizard
  */
-// Newgame_Screen_1__WIP()
-int16_t Newgame_Screen_1(void)
+int16_t Wizard_Select_Screen(void)
 {
     int16_t first_draw_done = 0;
     int16_t leave_screen = 0;
     int16_t input_field_idx = 0;
     int16_t hotkey_esc = 0;
-    int16_t right_column_rows = 0;  // _DI_
-    int16_t itr = 0;  // _SI_
+    int16_t right_column_rows = 0;
+    int16_t itr = 0;
 
     right_column_rows = 0;
 
-    if(magic_set.Difficulty < god_Easy)
-    {
-        right_column_rows = WIZARD_COLUMN_ROWS;
-    }
-    else
-    {
-        right_column_rows = RIGHT_COLUMN_ROWS_CUSTOM;
-    }
+    if(magic_set.Difficulty < god_Easy) { right_column_rows = WIZARD_COLUMN_ROWS; }
+    else { right_column_rows = RIGHT_COLUMN_ROWS_CUSTOM; }
 
-    newgame_background_seg = LBX_Reload(newgame_lbx_file__ovr050, 0, _screen_seg);
+    newgame_background_seg = Far_Reload(newgame_lbx_file__ovr050, 0, _screen_seg);
 
     /*
     NEWGAME.LBX, 009  NEWGMWBT    Wizards button1
@@ -2107,19 +2339,19 @@ int16_t Newgame_Screen_1(void)
     */
     for(itr = 0; itr < NUM_WIZARD_PRESETS; itr++)
     {
-        m_shared_pict_segs[itr] = LBX_Reload_Next(newgame_lbx_file__ovr050, (9 + itr), _screen_seg);
+        m_shared_pict_segs[itr] = Far_Reload_Next(newgame_lbx_file__ovr050, (9 + itr), _screen_seg);
     }
 
     /* OGBUG  right_column_rows (IDK) is 7 or 8 here, never 0: entry 39 (NEWPICS) is always loaded and entry 8 (NEWGMWZ2, "Wizards border") never is */
     if(right_column_rows == 0)
     {
         // NEWGAME.LBX, 008  NEWGMWZ2    Wizards border
-        IMG_NewG_RgtOverlay = LBX_Reload_Next(newgame_lbx_file__ovr050, 8, _screen_seg);
+        IMG_NewG_RgtOverlay = Far_Reload_Next(newgame_lbx_file__ovr050, 8, _screen_seg);
     }
     else
     {
         // NEWGAME.LBX, 039  NEWPICS     
-        IMG_NewG_RgtOverlay = LBX_Reload_Next(newgame_lbx_file__ovr050, 39, _screen_seg);
+        IMG_NewG_RgtOverlay = Far_Reload_Next(newgame_lbx_file__ovr050, 39, _screen_seg);
     }
 
     /*
@@ -2141,7 +2373,7 @@ int16_t Newgame_Screen_1(void)
     */
     for(itr = 0; itr < (NUM_MAGIC_TYPES * NUM_BOOK_PICTS_PER_REALM); itr++)
     {
-        m_spellbook_pict_segs[itr] = LBX_Reload_Next(newgame_lbx_file__ovr050, (24 + itr), _screen_seg);
+        m_spellbook_pict_segs[itr] = Far_Reload_Next(newgame_lbx_file__ovr050, (24 + itr), _screen_seg);
     }
 
     Set_Mouse_List(1, mouse_list_newgame);
@@ -2174,16 +2406,10 @@ int16_t Newgame_Screen_1(void)
 
     hotkey_esc = Add_Hot_Key(str_ESC__ovr050);
 
-    Assign_Auto_Function(Newgame_Screen_1_2_Draw, 1);
+    Assign_Auto_Function(Draw_Wizard_Select_Screen, 1);
 
-    if(magic_set.Difficulty < god_Easy)
-    {
-        Set_Newgame_Screen_1_Help_List(ST_FALSE);
-    }
-    else
-    {
-        Set_Newgame_Screen_1_Help_List(ST_TRUE);
-    }
+    if(magic_set.Difficulty < god_Easy) { Set_Wizard_Select_Screen_Help_List(ST_FALSE); }
+    else { Set_Wizard_Select_Screen_Help_List(ST_TRUE); }
 
     Set_Input_Delay(2);
 
@@ -2194,10 +2420,7 @@ int16_t Newgame_Screen_1(void)
 
         Mark_Time();
 
-        if(input_field_idx == hotkey_esc)
-        {
-            return ngscr_Options;
-        }
+        if(input_field_idx == hotkey_esc) { return ngscr_Options; }
 
         for(itr = 0; itr < NUM_PRESET_WIZARDS; itr++)
         {
@@ -2205,7 +2428,7 @@ int16_t Newgame_Screen_1(void)
             {
                 Deactivate_Auto_Function();
                 Deactivate_Help_List();
-                Human_Player_Wizard_Profile(itr);
+                Copy_Preset_Wizard(itr);
                 return ngscr_Name;
             }
         }
@@ -2219,13 +2442,13 @@ int16_t Newgame_Screen_1(void)
 
         if(leave_screen == ST_FALSE)
         {
-            Newgame_Screen_1_2_Draw();
-            Apply_Palette();
+            Draw_Wizard_Select_Screen();
+            Refresh_Palette();
             Toggle_Pages();
             if(first_draw_done == ST_FALSE)
             {
                 first_draw_done = ST_TRUE;
-                Copy_On_To_Off_Page();
+                Copy_On_To_Off();
             }
             Release_Time(2);
         }
@@ -2236,7 +2459,7 @@ int16_t Newgame_Screen_1(void)
 
 }
 
-// MGC  o50p09
+// MGC o050p09
 /**
  * @brief Draws the shared wizard-selection / portrait-selection screen frame.
  *
@@ -2270,26 +2493,23 @@ int16_t Newgame_Screen_1(void)
  * @note Assumes wizard list fields/assets are already initialized by the caller
  *       and that `m_newgame_fields` indices map to the expected list layout.
  *
- * @see Newgame_Screen_1
- * @see Newgame_Screen_2
+ * @see Wizard_Select_Screen
+ * @see Picture_Select_Screen
  * @see Draw_Default_Bookshelf
  */
-void Newgame_Screen_1_2_Draw(void)
+void Draw_Wizard_Select_Screen(void)
 {
-    int16_t l_auto_input_field_idx = 0;  // _DI_
+    int16_t l_auto_input_field_idx = 0;
     int16_t Right_Column_Count = 0;
     uint8_t shadow_colors[COLOR_SET_COUNT] = { 31, 31, 31, 31, 31, 31, 31 };
     uint8_t font_colors[COLOR_SET_COUNT] = { 187, 187, 187, 187, 187, 187, 187, 187 };
     uint8_t retort_text_colors[COLOR_SET_COUNT] = { 183, 178 };
     char retort_string[30] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
 
     l_auto_input_field_idx = Auto_Input();
 
-    if(Scan_Input() != ST_NULL)
-    {
-        m_displayed_wizard = (Scan_Input() - 1);
-    }
+    if(Scan_Input() != ST_NULL) { m_displayed_wizard = (Scan_Input() - 1); }
 
     Draw(0, 0, newgame_background_seg);
 
@@ -2321,14 +2541,7 @@ void Newgame_Screen_1_2_Draw(void)
     Fill(244, 136, 313, 152, ST_TRANSPARENT);
     Fill(244, 158, 313, 174, ST_TRANSPARENT);
 
-    if(
-        (m_right_column_rows == RIGHT_COLUMN_ROWS_CUSTOM)
-        &&
-        (magic_set.Difficulty > god_Intro)
-    )
-    {
-        Fill(244, 180, 313, 196, ST_TRANSPARENT);
-    }
+    if((m_right_column_rows == RIGHT_COLUMN_ROWS_CUSTOM) && (magic_set.Difficulty > god_Intro)) { Fill(244, 180, 313, 196, ST_TRANSPARENT); }
 
     if(m_displayed_wizard < 14)  // "Custom"
     {
@@ -2343,17 +2556,17 @@ void Newgame_Screen_1_2_Draw(void)
         if(m_newgame_fields[itr] != l_auto_input_field_idx)
         {
             Draw(169, (27 + (22 * itr)), m_shared_pict_segs[itr]);
-            Set_Font_Colors_15(3, shadow_colors);
+            Set_Remap_Font_Style(3, shadow_colors);
             Print_Centered(203, (31 + (22 * itr)), _wizard_presets_table[itr].name);
-            Set_Font_Colors_15(3, font_colors);
+            Set_Remap_Font_Style(3, font_colors);
             Print_Centered(202, (30 + (22 * itr)), _wizard_presets_table[itr].name);
         }
         else
         {
             Draw(170, (28 + (22 * itr)), m_shared_pict_segs[itr]);
-            Set_Font_Colors_15(3, shadow_colors);
+            Set_Remap_Font_Style(3, shadow_colors);
             Print_Centered(204, (32 + (22 * itr)), _wizard_presets_table[itr].name);
-            Set_Font_Colors_15(3, font_colors);
+            Set_Remap_Font_Style(3, font_colors);
             Print_Centered(203, (31 + (22 * itr)), _wizard_presets_table[itr].name);
         }
 
@@ -2361,10 +2574,7 @@ void Newgame_Screen_1_2_Draw(void)
 
     Right_Column_Count = m_right_column_rows;
 
-    if(magic_set.Difficulty < god_Easy)
-    {
-        Right_Column_Count = 7;
-    }
+    if(magic_set.Difficulty < god_Easy) { Right_Column_Count = 7; }
 
     for(itr = 0; itr < Right_Column_Count; itr++)
     {
@@ -2372,17 +2582,17 @@ void Newgame_Screen_1_2_Draw(void)
         if(m_newgame_fields[(7+itr)] == l_auto_input_field_idx)
         {
             Draw(246, (28 + (22 * itr)), m_shared_pict_segs[(7 + itr)]);
-            Set_Font_Colors_15(3, shadow_colors);
+            Set_Remap_Font_Style(3, shadow_colors);
             Print_Centered(280, (32 + (22 * itr)), _wizard_presets_table[(7 + itr)].name);
-            Set_Font_Colors_15(3, font_colors);
+            Set_Remap_Font_Style(3, font_colors);
             Print_Centered(279, (31 + (22 * itr)), _wizard_presets_table[(7 + itr)].name);
         }
         else
         {
             Draw(245, (27 + (22 * itr)), m_shared_pict_segs[(7 + itr)]);
-            Set_Font_Colors_15(3, shadow_colors);
+            Set_Remap_Font_Style(3, shadow_colors);
             Print_Centered(279, (31 + (22 * itr)), _wizard_presets_table[(7 + itr)].name);
-            Set_Font_Colors_15(3, font_colors);
+            Set_Remap_Font_Style(3, font_colors);
             Print_Centered(278, (30 + (22 * itr)), _wizard_presets_table[(7 + itr)].name);
         }
 
@@ -2398,33 +2608,30 @@ void Newgame_Screen_1_2_Draw(void)
     )
     {
         Set_Font_Style(0, 15, ST_NULL, ST_NULL);
-        Set_Font_Colors_15(0, font_colors);
+        Set_Remap_Font_Style(0, font_colors);
         stu_strcpy(retort_string, wsa_names[_wizard_presets_table[m_displayed_wizard].special]);  // 1 + {-1,0,1,2,...}
         stu_strcat(retort_string, cnst_DOT__ovr050);
         Print(13, 181, retort_string);
-        Set_Font_Colors_15(0, retort_text_colors);
+        Set_Remap_Font_Style(0, retort_text_colors);
         Print(12, 180, retort_string);
     }
 
-    if(m_right_column_rows == RIGHT_COLUMN_ROWS_CUSTOM)
-    {
-        Draw_Default_Bookshelf(m_displayed_wizard);
-    }
+    if(m_right_column_rows == RIGHT_COLUMN_ROWS_CUSTOM) { Draw_Default_Bookshelf(m_displayed_wizard); }
 
     /* Print Wizard Name */
     if(m_displayed_wizard < 14)  // "Custom"
     {
         Set_Font_Style(4, 15, ST_NULL, ST_NULL);
-        Set_Font_Colors_15(4, shadow_colors);
+        Set_Remap_Font_Style(4, shadow_colors);
         Print_Centered(78, 120, _wizard_presets_table[m_displayed_wizard].name);
         Print_Centered(77, 120, _wizard_presets_table[m_displayed_wizard].name);
-        Set_Font_Colors_15(4, font_colors);
+        Set_Remap_Font_Style(4, font_colors);
         Print_Centered(77, 119, _wizard_presets_table[m_displayed_wizard].name);
     }
 
 }
 
-// MGC  o50p10
+// MGC o050p10
 /**
  * @brief Runs custom wizard creation screen 2 (wizard portrait selection).
  *
@@ -2439,7 +2646,7 @@ void Newgame_Screen_1_2_Draw(void)
  *    display globals (`m_displayed_wizard`, `m_right_column_rows`).
  * 3) Creates clickable hidden fields for two columns of wizard entries
  *    (7 + 7 selectable slots in current implementation).
- * 4) Installs ESC hotkey, assigns `Newgame_Screen_1_2_Draw` as auto draw
+ * 4) Installs ESC hotkey, assigns `Draw_Wizard_Select_Screen` as auto draw
  *    callback, sets help list, and enables input delay.
  * 5) Runs input loop:
  *    - ESC returns `ngscr_Wizard`.
@@ -2459,18 +2666,18 @@ void Newgame_Screen_1_2_Draw(void)
  * @note Mutates global new-game state including selected wizard id, wizard
  *       name, draw/help callbacks, and screen interaction fields.
  *
- * @see Newgame_Screen_1_2_Draw
- * @see Set_Newgame_Screen_2_Help_List
+ * @see Draw_Wizard_Select_Screen
+ * @see Set_Picture_Select_Screen_Help_List
  */
-int16_t Newgame_Screen_2(void)
+int16_t Picture_Select_Screen(void)
 {
     int16_t input_field_idx = 0;
     int16_t itr = 0;
     int16_t hotkey_esc = 0;
-    int16_t leave_screen = 0;  // _SI_
-    int16_t first_draw_done = 0;  // _DI_
+    int16_t leave_screen = 0;
+    int16_t first_draw_done = 0;
 
-    newgame_background_seg = LBX_Reload(newgame_lbx_file__ovr050, 0, _screen_seg);
+    newgame_background_seg = Far_Reload(newgame_lbx_file__ovr050, 0, _screen_seg);
 
     /*
     NEWGAME.LBX, 009  NEWGMWBT    Wizards button1
@@ -2491,11 +2698,11 @@ int16_t Newgame_Screen_2(void)
     */
     for(itr = 0; itr < NUM_WIZARD_PRESETS; itr++)
     {
-        m_shared_pict_segs[itr] = LBX_Reload_Next(newgame_lbx_file__ovr050, (9 + itr), _screen_seg);
+        m_shared_pict_segs[itr] = Far_Reload_Next(newgame_lbx_file__ovr050, (9 + itr), _screen_seg);
     }
 
     // NEWGAME.LBX, 039  NEWPICS     
-    IMG_NewG_RgtOverlay = LBX_Reload_Next(newgame_lbx_file__ovr050, 39, _screen_seg);
+    IMG_NewG_RgtOverlay = Far_Reload_Next(newgame_lbx_file__ovr050, 39, _screen_seg);
 
     Set_Mouse_List(1, mouse_list_newgame);
 
@@ -2521,9 +2728,9 @@ int16_t Newgame_Screen_2(void)
 
     hotkey_esc = Add_Hot_Key(str_ESC__ovr050);
 
-    Assign_Auto_Function(Newgame_Screen_1_2_Draw, 1);
+    Assign_Auto_Function(Draw_Wizard_Select_Screen, 1);
 
-    Set_Newgame_Screen_2_Help_List();
+    Set_Picture_Select_Screen_Help_List();
 
     Set_Input_Delay(2);
 
@@ -2534,10 +2741,7 @@ int16_t Newgame_Screen_2(void)
 
         Mark_Time();
 
-        if(input_field_idx == hotkey_esc)
-        {
-            return ngscr_Wizard;
-        }
+        if(input_field_idx == hotkey_esc) { return ngscr_Wizard; }
 
         for(itr = 0; itr < NUM_PRESET_WIZARDS; itr++)
         {
@@ -2553,13 +2757,13 @@ int16_t Newgame_Screen_2(void)
 
         if(leave_screen == ST_FALSE)
         {
-            Newgame_Screen_1_2_Draw();
-            Apply_Palette();
+            Draw_Wizard_Select_Screen();
+            Refresh_Palette();
             Toggle_Pages();
             if(first_draw_done == ST_FALSE)
             {
                 first_draw_done = ST_TRUE;
-                Copy_On_To_Off_Page();
+                Copy_On_To_Off();
             }
             Release_Time(2);
         }
@@ -2571,7 +2775,7 @@ int16_t Newgame_Screen_2(void)
 }
 
 
-// MGC  o50p11
+// MGC o050p11
 /**
  * @brief Runs custom wizard creation screen 3 (wizard name input).
  *
@@ -2583,9 +2787,9 @@ int16_t Newgame_Screen_2(void)
  * Processing steps:
  * 1) Loads background and name-box overlay assets.
  * 2) Sets mouse list, clears fields, and registers/draws
- *    `Newgame_Screen_3_Draw`.
+ *    `Draw_Wizard_Name_Screen`.
  * 3) Applies palette/pages, configures input font style, and calls
- *    `Setup_Input_Box_Popup(...)` with a 10-character limit.
+ *    `Get_Input_String(...)` with a 10-character limit.
  * 4) Trims the resulting string and restores prior name when the trimmed input
  *    is empty.
  * 5) Updates `_players[0].name`, deactivates auto draw callback, and returns
@@ -2600,28 +2804,28 @@ int16_t Newgame_Screen_2(void)
  * @note Mutates `_players[0].name` and uses global UI/draw state for the New
  *       Game flow.
  *
- * @see Newgame_Screen_3_Draw
+ * @see Draw_Wizard_Name_Screen
  */
-int16_t Newgame_Screen_3(void)
+int16_t Wizard_Name_Screen(void)
 {
     int16_t input_box_return_value = 0;
     char name[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 
     // NEWGAME.LBX, 000  BACKGRND    Main screen back
-    newgame_background_seg = LBX_Reload(newgame_lbx_file__ovr050, 0, _screen_seg);
+    newgame_background_seg = Far_Reload(newgame_lbx_file__ovr050, 0, _screen_seg);
 
     // NEWGAME.LBX, 040  NEWGMNAM   Name box
-    IMG_NewG_RgtOverlay = LBX_Reload_Next(newgame_lbx_file__ovr050, 40, _screen_seg);
+    IMG_NewG_RgtOverlay = Far_Reload_Next(newgame_lbx_file__ovr050, 40, _screen_seg);
 
     Set_Mouse_List(1, mouse_list_newgame);
 
     Clear_Fields();
 
-    Assign_Auto_Function(Newgame_Screen_3_Draw, 1);
+    Assign_Auto_Function(Draw_Wizard_Name_Screen, 1);
 
-    Newgame_Screen_3_Draw();
+    Draw_Wizard_Name_Screen();
 
-    Apply_Palette();
+    Refresh_Palette();
 
     Toggle_Pages();
 
@@ -2629,14 +2833,11 @@ int16_t Newgame_Screen_3(void)
 
     stu_strcpy(name, _players[HUMAN_PLAYER_IDX].name);
 
-    input_box_return_value = Setup_Input_Box_Popup(195, 36, 80, name, WIZARD_NAME_INPUT_MAX, 0, 0, 1, wziards_name_colors, ST_UNDEFINED);
+    input_box_return_value = Get_Input_String(195, 36, 80, name, WIZARD_NAME_INPUT_MAX, 0, 0, 1, wziards_name_colors, ST_UNDEFINED);
 
     Trim(name);
 
-    if(strlen(name) < 1)
-    {
-        stu_strcpy(name, _players[HUMAN_PLAYER_IDX].name);
-    }
+    if(strlen(name) < 1) { stu_strcpy(name, _players[HUMAN_PLAYER_IDX].name); }
 
     stu_strcpy(_players[HUMAN_PLAYER_IDX].name, name);
 
@@ -2654,7 +2855,7 @@ int16_t Newgame_Screen_3(void)
 }
 
 
-// MGC  o50p12
+// MGC o050p12
 /**
  * @brief Draws the New Game wizard-name screen frame (screen 3).
  *
@@ -2682,11 +2883,11 @@ int16_t Newgame_Screen_3(void)
  * @note Mutates global `m_right_column_rows` when the deferred shelf/ability
  *       draw path is executed.
  *
- * @see Newgame_Screen_3
+ * @see Wizard_Name_Screen
  * @see Draw_Default_Bookshelf
  * @see Draw_Special_Abilities_String
  */
-void Newgame_Screen_3_Draw(void)
+void Draw_Wizard_Name_Screen(void)
 {
     uint8_t shadow_colors[COLOR_SET_COUNT] = { 31, 31, 31, 31, 31, 31, 31 };
     uint8_t text_colors[COLOR_SET_COUNT] = { 187, 187, 187, 187, 187, 187, 187, 187 };
@@ -2696,10 +2897,10 @@ void Newgame_Screen_3_Draw(void)
     Print_Centered(242, 1, cnst_Name_Select);
     Draw(24, 10, wizard_portrait_segs[_players[HUMAN_PLAYER_IDX].wizard_id]);
     Set_Font_Style(4, 15, ST_NULL, ST_NULL);
-    Set_Font_Colors_15(4, shadow_colors);
+    Set_Remap_Font_Style(4, shadow_colors);
     Print_Centered(78, 120, _players[HUMAN_PLAYER_IDX].name);
     Print_Centered(77, 120, _players[HUMAN_PLAYER_IDX].name);
-    Set_Font_Colors_15(4, text_colors);
+    Set_Remap_Font_Style(4, text_colors);
     Print_Centered(77, 119, _players[HUMAN_PLAYER_IDX].name);
     if(m_right_column_rows != WIZARD_COLUMN_ROWS)
     {
@@ -2710,7 +2911,7 @@ void Newgame_Screen_3_Draw(void)
 }
 
 
-// MGC  o50p13
+// MGC o050p13
 /**
  * @brief Runs custom wizard creation screen 7 (banner selection).
  *
@@ -2726,7 +2927,7 @@ void Newgame_Screen_3_Draw(void)
  * 3) Runs input loop until exit:
  *    - ESC returns `6` (back to race screen).
  *    - Clicking a banner row maps index 0..4 to `_players[0].banner_id`
- *      (`BNR_Green`, `BNR_Blue`, `BNR_Red`, `BNR_Purple`, `BNR_Yellow`) and
+ *      (`bc_Green`, `bc_Blue`, `bc_Red`, `bc_Purple`, `bc_Yellow`) and
  *      ends the loop.
  *    - While waiting, performs per-frame draw/palette/page/timing updates.
  * 4) Deactivates auto draw and help handlers before returning.
@@ -2741,23 +2942,23 @@ void Newgame_Screen_3_Draw(void)
  *       player profile state (`_players[0].banner_id`).
  * @note Requires LBX resources and shared New Game globals to be initialized.
  *
- * @see Newgame_Screen_7_Draw
- * @see Set_Newgame_Screen_7_Help_List
+ * @see Draw_Flag_Screen
+ * @see Set_Flag_Screen_Help
  */
-int16_t Newgame_Screen_7(void)
+int16_t Flag_Screen(void)
 {
     int16_t first_draw_done = 0;
     int16_t input_field_idx = 0;
     uint8_t niu_colors[8] = { 187, 187, 187, 187, 187, 187, 187, 187 };  /* OGBUG  dead store: initialised (SCOPY@ from RP_COL_NEWG_Font3) and never read */
     int16_t hotkey_esc = 0;
-    int16_t leave_screen = 0;  // _DI_
-    int16_t itr = 0;  // _SI_
+    int16_t leave_screen = 0;
+    int16_t itr = 0;
 
     // NEWGAME.LBX, 000  BACKGRND    Main screen back
-    newgame_background_seg = LBX_Reload(newgame_lbx_file__ovr050, 0, _screen_seg);
+    newgame_background_seg = Far_Reload(newgame_lbx_file__ovr050, 0, _screen_seg);
 
     // NEWGAME.LBX, 046  FLAGSNEW
-    IMG_NewG_RgtOverlay = LBX_Reload_Next(newgame_lbx_file__ovr050, 46, _screen_seg);
+    IMG_NewG_RgtOverlay = Far_Reload_Next(newgame_lbx_file__ovr050, 46, _screen_seg);
 
     for(itr = 0; itr < (NUM_MAGIC_TYPES * NUM_BOOK_PICTS_PER_REALM); itr++)
     {
@@ -2780,12 +2981,12 @@ int16_t Newgame_Screen_7(void)
         NEWGAME.LBX, 038  BOOKS      Red book 3
         */
         // ; 5 groups of 3 images each (L - S - N - D - C)
-        m_spellbook_pict_segs[itr] = LBX_Reload_Next(newgame_lbx_file__ovr050, (24 + itr), _screen_seg);
+        m_spellbook_pict_segs[itr] = Far_Reload_Next(newgame_lbx_file__ovr050, (24 + itr), _screen_seg);
 
     }
 
     // NEWGAME.LBX, 053  BUILDWOR   map build bar
-    newgame_BUILDWOR_map_build_bar_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 53, _screen_seg);
+    newgame_BUILDWOR_map_build_bar_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 53, _screen_seg);
 
     Set_Mouse_List(1, mouse_list_newgame);
 
@@ -2807,9 +3008,9 @@ int16_t Newgame_Screen_7(void)
 
     hotkey_esc = Add_Hot_Key(str_ESC__ovr050);
 
-    Assign_Auto_Function(Newgame_Screen_7_Draw, 1);
+    Assign_Auto_Function(Draw_Flag_Screen, 1);
 
-    Set_Newgame_Screen_7_Help_List();
+    Set_Flag_Screen_Help();
 
     while(leave_screen == ST_FALSE)
     {
@@ -2835,26 +3036,26 @@ int16_t Newgame_Screen_7(void)
                 {
                     case 0:
                     {
-                        _players[HUMAN_PLAYER_IDX].banner_id = BNR_Green;
+                        _players[HUMAN_PLAYER_IDX].banner_id = bc_Green;
                     } break;
                     case 1:
                     {
-                        _players[HUMAN_PLAYER_IDX].banner_id = BNR_Blue;
+                        _players[HUMAN_PLAYER_IDX].banner_id = bc_Blue;
 
                     } break;
                     case 2:
                     {
-                        _players[HUMAN_PLAYER_IDX].banner_id = BNR_Red;
+                        _players[HUMAN_PLAYER_IDX].banner_id = bc_Red;
 
                     } break;
                     case 3:
                     {
-                        _players[HUMAN_PLAYER_IDX].banner_id = BNR_Purple;
+                        _players[HUMAN_PLAYER_IDX].banner_id = bc_Purple;
 
                     } break;
                     case 4:
                     {
-                        _players[HUMAN_PLAYER_IDX].banner_id = BNR_Yellow;
+                        _players[HUMAN_PLAYER_IDX].banner_id = bc_Yellow;
 
                     } break;
 
@@ -2869,9 +3070,9 @@ int16_t Newgame_Screen_7(void)
         if(leave_screen == ST_FALSE)
         {
 
-            Newgame_Screen_7_Draw();
+            Draw_Flag_Screen();
 
-            Apply_Palette();
+            Refresh_Palette();
 
             Toggle_Pages();
 
@@ -2880,7 +3081,7 @@ int16_t Newgame_Screen_7(void)
                 
                 first_draw_done = ST_TRUE;
 
-                Copy_On_To_Off_Page();
+                Copy_On_To_Off();
 
             }
 
@@ -2899,7 +3100,7 @@ int16_t Newgame_Screen_7(void)
 }
 
 
-// MGC  o50p14
+// MGC o050p14
 /**
  * @brief Draws the New Game banner-selection screen (screen 7) frame.
  *
@@ -2929,12 +3130,12 @@ int16_t Newgame_Screen_7(void)
  *
  * @see Draw_Special_Abilities_String
  */
-void Newgame_Screen_7_Draw(void)
+void Draw_Flag_Screen(void)
 {
     uint8_t shadow_colors[COLOR_SET_COUNT] = { 31, 31, 31, 31, 31 };
     uint8_t text_colors[COLOR_SET_COUNT] = { 187, 187, 187, 187, 187 };
-    int16_t itr = 0;  // _SI_
-    int16_t bookshelf_x = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t bookshelf_x = 0;
 
     Draw(0, 0, newgame_background_seg);
 
@@ -2948,11 +3149,11 @@ void Newgame_Screen_7_Draw(void)
 
     Set_Font_Style(4, 15, ST_NULL, ST_NULL);
 
-    Set_Font_Colors_15(4, shadow_colors);
+    Set_Remap_Font_Style(4, shadow_colors);
     Print_Centered(78, 120, _players[HUMAN_PLAYER_IDX].name);
     Print_Centered(77, 120, _players[HUMAN_PLAYER_IDX].name);
 
-    Set_Font_Colors_15(4, text_colors);
+    Set_Remap_Font_Style(4, text_colors);
     Print_Centered(77, 119, _players[HUMAN_PLAYER_IDX].name);
 
     /*
@@ -3000,7 +3201,7 @@ void Newgame_Screen_7_Draw(void)
 }
 
 
-// MGC  o50p15
+// MGC o050p15
 /*
 
 Module: MOX
@@ -3041,9 +3242,9 @@ Module: RACESEL
  *    - Arcanus label click selects race immediately.
  *    - Myrran label click selects race only when Myrran retort is active
  *      (`_players[0].alchemy[rtt_Myrran] == 1`); otherwise shows warning
- *      dialog (`Warn0(cnst_Race_Error)`) and resumes draw/help handlers.
+ *      dialog (`Warning_Box0(cnst_Race_Error)`) and resumes draw/help handlers.
  * 4) While waiting for selection, performs manual frame updates
- *    (`Newgame_Screen_6_Draw`, palette apply, page toggle, timing).
+ *    (`Draw_Race_Select_Screen`, palette apply, page toggle, timing).
  * 5) After selection, redraws selected race label in a short 4-step blink
  *    sequence, then deactivates auto/help handlers.
  *
@@ -3057,11 +3258,10 @@ Module: RACESEL
  *       and active draw/help callbacks.
  * @note Requires initialized wizard/profile globals and valid LBX resources.
  *
- * @see Newgame_Screen_6_Draw
- * @see Set_Newgame_Screen_6_Help_List
+ * @see Draw_Race_Select_Screen
+ * @see Set_Race_Select_Screen_Help_List
  */
-// Newgame_Screen_6__WIP()
-int16_t Newgame_Screen_6(void)
+int16_t Race_Selection_Screen(void)
 {
     int16_t first_draw_done = 0;
     int16_t leave_screen = 0;
@@ -3074,23 +3274,23 @@ int16_t Newgame_Screen_6(void)
     uint8_t shadow_colors[COLOR_SET_COUNT] = { 2, 2 };
     int8_t * retorts_ptr = 0;
     int16_t hotkey_esc = 0;
-    int16_t itr = 0;  // _SI_
-    int16_t itr2 = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t itr2 = 0;
 
     // NEWGAME.LBX, 000  BACKGRND    Main screen back
-    newgame_background_seg = LBX_Reload(newgame_lbx_file__ovr050, 0, _screen_seg);
+    newgame_background_seg = Far_Reload(newgame_lbx_file__ovr050, 0, _screen_seg);
     // NEWGAME.LBX, 054  NEWGMWZ2   Wizards border
-    IMG_NewG_RgtOverlay = LBX_Reload_Next(newgame_lbx_file__ovr050, 54, _screen_seg);
+    IMG_NewG_RgtOverlay = Far_Reload_Next(newgame_lbx_file__ovr050, 54, _screen_seg);
     // NEWGAME.LBX, 055  RACES      Races dark region
-    m_shared_pict_segs[0] = LBX_Reload_Next(newgame_lbx_file__ovr050, 55, _screen_seg);
+    m_shared_pict_segs[0] = Far_Reload_Next(newgame_lbx_file__ovr050, 55, _screen_seg);
     // NEWGAME.LBX, 044  WARNBACK   Warning box top
-    m_warning_box_top_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 44, _screen_seg);
+    m_warning_box_top_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 44, _screen_seg);
     // NEWGAME.LBX, 045  WARNBACK   Warning box buttom
-    m_warning_box_bottom_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 45, _screen_seg);
+    m_warning_box_bottom_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 45, _screen_seg);
 
     for(itr = 0; itr < (NUM_MAGIC_TYPES * NUM_BOOK_PICTS_PER_REALM); itr++)
     {
-        m_spellbook_pict_segs[itr] = LBX_Reload_Next(newgame_lbx_file__ovr050, (24 + itr), _screen_seg);
+        m_spellbook_pict_segs[itr] = Far_Reload_Next(newgame_lbx_file__ovr050, (24 + itr), _screen_seg);
     }
 
     Set_Mouse_List(1, mouse_list_newgame);
@@ -3115,9 +3315,9 @@ int16_t Newgame_Screen_6(void)
 
     hotkey_esc = Add_Hot_Key(str_ESC__ovr050);
 
-    Assign_Auto_Function(Newgame_Screen_6_Draw, 1);
+    Assign_Auto_Function(Draw_Race_Select_Screen, 1);
 
-    Set_Newgame_Screen_6_Help_List();
+    Set_Race_Select_Screen_Help_List();
 
     while(leave_screen == ST_FALSE)
     {
@@ -3165,11 +3365,11 @@ int16_t Newgame_Screen_6(void)
                     
                     Deactivate_Help_List();
 
-                    Warn0(cnst_Race_Error);  // "You can not select a Myrran race unless you have the Myrran special."
+                    Warning_Box0(cnst_Race_Error);  // "You can not select a Myrran race unless you have the Myrran special."
 
-                    Assign_Auto_Function(Newgame_Screen_6_Draw, 1);
+                    Assign_Auto_Function(Draw_Race_Select_Screen, 1);
 
-                    Set_Help_List(_help_entries, NUM_RACES);  /* one help entry per race field, as Set_Newgame_Screen_6_Help_List() */
+                    Set_Help_List(_help_entries, NUM_RACES);  /* one help entry per race field, as Set_Race_Select_Screen_Help_List() */
 
                 }
 
@@ -3180,9 +3380,9 @@ int16_t Newgame_Screen_6(void)
         if(leave_screen == ST_FALSE)
         {
 
-            Newgame_Screen_6_Draw();
+            Draw_Race_Select_Screen();
 
-            Apply_Palette();
+            Refresh_Palette();
 
             Toggle_Pages();
 
@@ -3191,7 +3391,7 @@ int16_t Newgame_Screen_6(void)
                 
                 first_draw_done = ST_TRUE;
 
-                Copy_On_To_Off_Page();
+                Copy_On_To_Off();
 
             }
  
@@ -3208,9 +3408,9 @@ int16_t Newgame_Screen_6(void)
         {
             if(arcanus_races[itr2] == NEWG_Clicked_Race)
             {
-                Set_Font_Colors_15(2, shadow_colors);
+                Set_Remap_Font_Style(2, shadow_colors);
                 Print(221, ((itr2 * 10) + 39), *_race_type_table[arcanus_races[itr2]].name);
-                Set_Font_Colors_15(2, (((itr == 0) || (itr == 2)) ? normal_colors : highlight_colors));
+                Set_Remap_Font_Style(2, (((itr == 0) || (itr == 2)) ? normal_colors : highlight_colors));
                 Print(220, ((itr2 * 10) + 38), *_race_type_table[arcanus_races[itr2]].name);
                 itr2 = NUM_RACES_ARCANUS;
             }
@@ -3219,19 +3419,19 @@ int16_t Newgame_Screen_6(void)
         {
             if(myrran_races[(itr2 - NUM_RACES_ARCANUS)] == NEWG_Clicked_Race)
             {
-                Set_Font_Colors_15(2, shadow_colors);
+                Set_Remap_Font_Style(2, shadow_colors);
                 Print(221, (((itr2 - NUM_RACES_ARCANUS) * 10) + 148), *_race_type_table[myrran_races[(itr2 - NUM_RACES_ARCANUS)]].name);
-                Set_Font_Colors_15(2, (((itr == 0) || (itr == 2)) ? highlight_colors : normal_colors));
+                Set_Remap_Font_Style(2, (((itr == 0) || (itr == 2)) ? highlight_colors : normal_colors));
                 Print(220, (((itr2 - NUM_RACES_ARCANUS) * 10) + 147), *_race_type_table[myrran_races[(itr2 - NUM_RACES_ARCANUS)]].name);
                 itr2 = NUM_RACES;
             }
         }
-        Apply_Palette();
+        Refresh_Palette();
         Toggle_Pages();
         if(first_draw_done == ST_FALSE)
         {
             first_draw_done = ST_TRUE;
-            Copy_On_To_Off_Page();
+            Copy_On_To_Off();
         }
         Release_Time(1);
     }
@@ -3245,7 +3445,7 @@ int16_t Newgame_Screen_6(void)
 }
 
 
-// MGC  o50p16
+// MGC o050p16
 /**
  * @brief Draws and updates the New Game race-selection screen (screen 6).
  *
@@ -3276,7 +3476,7 @@ int16_t Newgame_Screen_6(void)
  *
  * @see Draw_Special_Abilities_String
  */
-void Newgame_Screen_6_Draw(void)
+void Draw_Race_Select_Screen(void)
 {
     int16_t bookshelf_x = 0;
     int16_t moused_control = 0;
@@ -3294,16 +3494,16 @@ void Newgame_Screen_6_Draw(void)
     int16_t itr_races = 0;
     Draw(0, 0, newgame_background_seg);
     Draw(164, 18, IMG_NewG_RgtOverlay);
-    /* NEWGAME.LBX 055 RACES "Races dark region", loaded into m_shared_pict_segs[0] by Newgame_Screen_6(): the dark panel behind the race lists */
+    /* NEWGAME.LBX 055 RACES "Races dark region", loaded into m_shared_pict_segs[0] by Race_Selection_Screen(): the dark panel behind the race lists */
     Draw(208, 34, m_shared_pict_segs[0]);
     Set_Font_Style_Shadow_Down(5, 5, ST_NULL, ST_NULL);
     Print_Centered(242, 1, cnst_Race_Select);  // "Select Race"
     Draw(24, 10, wizard_portrait_segs[_players[HUMAN_PLAYER_IDX].wizard_id]);
     Set_Font_Style(4, 15, ST_NULL, ST_NULL);
-    Set_Font_Colors_15(4, name_shadow_colors);
+    Set_Remap_Font_Style(4, name_shadow_colors);
     Print_Centered(78, 120, _players[HUMAN_PLAYER_IDX].name);
     Print_Centered(77, 120, _players[HUMAN_PLAYER_IDX].name);
-    Set_Font_Colors_15(4, name_colors);
+    Set_Remap_Font_Style(4, name_colors);
     Print_Centered(77, 119, _players[HUMAN_PLAYER_IDX].name);
     moused_control = Scan_Input();
     retorts_ptr = &_players[HUMAN_PLAYER_IDX].alchemy;
@@ -3340,51 +3540,39 @@ void Newgame_Screen_6_Draw(void)
     /*
         END: same on Screen 6 & 7
     */
-    Set_Font_Colors_15(3, race_title_colors);
+    Set_Remap_Font_Style(3, race_title_colors);
     Set_Font_Style_Shadow_Down(3, 15, ST_NULL, ST_NULL);
     Print(198, 25, cnst_Arcanian_Races);  // "Arcanian Races:"
     for(itr_races = 0; itr_races < NUM_RACES_ARCANUS; itr_races++)
     {
-        Set_Font_Colors_15(2, shadow_colors);
+        Set_Remap_Font_Style(2, shadow_colors);
         Print(221, (39 + (10 * itr_races)), *_race_type_table[arcanus_races[itr_races]].name);
-        if(m_newgame_fields[itr_races] == moused_control)
-        {
-            Set_Font_Colors_15(2, highlight_colors);
-        }
-        else
-        {
-            Set_Font_Colors_15(2, available_colors);
-        }
+        if(m_newgame_fields[itr_races] == moused_control) { Set_Remap_Font_Style(2, highlight_colors); }
+        else { Set_Remap_Font_Style(2, available_colors); }
         Print(220, (38 + (10 * itr_races)), *_race_type_table[arcanus_races[itr_races]].name);
     }
-    Set_Font_Colors_15(3, race_title_colors);
+    Set_Remap_Font_Style(3, race_title_colors);
     Set_Font_Style_Shadow_Down(3, 15, ST_NULL, ST_NULL);
     Print(202, 134, cnst_Myrran_Races);  // "Myrran Races:"
     for(itr_races = 0; itr_races < NUM_RACES_MYRROR; itr_races++)
     {
-        Set_Font_Colors_15(2, shadow_colors);
+        Set_Remap_Font_Style(2, shadow_colors);
         Print(221, (148 + (10 * itr_races)), *_race_type_table[myrran_races[itr_races]].name);
         if(retorts_ptr[rtt_Myrran] == ST_TRUE)
         {
-            if(m_newgame_fields[(NUM_RACES_ARCANUS + itr_races)] == moused_control)
-            {
-                Set_Font_Colors_15(2, highlight_colors);
-            }
-            else
-            {
-                Set_Font_Colors_15(2, available_colors);
-            }
+            if(m_newgame_fields[(NUM_RACES_ARCANUS + itr_races)] == moused_control) { Set_Remap_Font_Style(2, highlight_colors); }
+            else { Set_Remap_Font_Style(2, available_colors); }
         }
         else
         {
-            Set_Font_Colors_15(2, unavailable_colors);
+            Set_Remap_Font_Style(2, unavailable_colors);
         }
         Print(220, (147 + (10 * itr_races)), *_race_type_table[myrran_races[itr_races]].name);
     }
 }
 
 
-// MGC  o50p17
+// MGC o050p17
 /**
  * @brief Builds and draws the selected-special abilities text block on the New Game UI.
  *
@@ -3395,7 +3583,7 @@ void Newgame_Screen_6_Draw(void)
  *
  * Processing flow:
  * 1) Initializes local buffers, color pointers, and special ability state counters.
- * 2) Points `wsa_ptr` at `_players[0].alchemy`, then treats the next 18 bytes
+ * 2) Points `retorts_ptr` at `_players[HUMAN_PLAYER_IDX].alchemy`, then treats the next 18 bytes
  *    as the contiguous special ability-flag array.
  * 3) Counts enabled special abilities (`== 1`) into `retort_count`.
  * 4) Rebuilds `string` by iterating enabled special abilities and calling
@@ -3434,8 +3622,8 @@ void Draw_Special_Abilities_String(void)
     int16_t start_y = 0;
     char string[126] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t niu_list[6] = { -1, -1, -1, -1, -1, -1 };  /* OGBUG  dead store: initialised and never read */
-    int16_t itr = 0;  // _SI_
-    int16_t ability_count = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t ability_count = 0;
 
     niu_flag = 0;
     list_size = 0;
@@ -3445,10 +3633,7 @@ void Draw_Special_Abilities_String(void)
 
     for(itr = 0; itr < NUM_WIZARD_SPECIAL_ABILITIES; itr++)
     {
-        if(retorts_ptr[itr] == 1)
-        {
-            ability_count++;
-        }
+        if(retorts_ptr[itr] == 1) { ability_count++; }
     }
     stu_strcpy(string, empty_string__ovr050);
     list_size = 0;
@@ -3460,29 +3645,20 @@ void Draw_Special_Abilities_String(void)
             stu_strcat(string, wsa_names[itr]);
         }
     }
-    if(ability_count > 0)
-    {
-        stu_strcat(string, cnst_DOT__ovr050);
-    }
-    if(ability_count > 5)
-    {
-        start_y = 178;
-    }
-    else
-    {
-        start_y = 180;
-    }
+    if(ability_count > 0) { stu_strcat(string, cnst_DOT__ovr050); }
+    if(ability_count > 5) { start_y = 178; }
+    else { start_y = 180; }
     Set_Font_Style(0, 15, ST_NULL, ST_NULL);
-    Set_Font_Colors_15(0, shadow_colors);
+    Set_Remap_Font_Style(0, shadow_colors);
     Set_Font_LF(1);
     Print_Paragraph(13, (start_y + 1), 138, &string[0], 0);
-    Set_Font_Colors_15(0, text_colors);
+    Set_Remap_Font_Style(0, text_colors);
     Set_Font_LF(1);
     Print_Paragraph(12, start_y, 138, &string[0], 0);
 }
 
 
-// MGC  o50p18
+// MGC o050p18
 /**
  * @brief Draws preset wizard spellbooks on the default wizard shelf.
  *
@@ -3518,8 +3694,8 @@ void Draw_Default_Bookshelf(int16_t wizard_id)
     int16_t second_book_count = 0;
     int16_t niu_first_book_realm = 0;  /* OGBUG  dead store: set and never read */
     int16_t niu_second_book_realm = 0;  /* OGBUG  dead store: set and never read */
-    int16_t itr = 0;  // _SI_
-    int16_t book_x = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t book_x = 0;
 
     first_book_picts = ST_UNDEFINED;
     second_book_picts = ST_UNDEFINED;
@@ -3570,7 +3746,7 @@ void Draw_Default_Bookshelf(int16_t wizard_id)
 
 }
 
-// MGC  o50p19
+// MGC o050p19
 /*
 "Wizard Creation"  (Custom Wizard)
 */
@@ -3588,18 +3764,17 @@ void Draw_Default_Bookshelf(int16_t wizard_id)
  *    label hitboxes, ESC hotkey, and OK field).
  * 3) Resets mutable state for this screen, including spell ranks, special ability flags,
  *    remaining picks, and error state.
- * 4) Registers `Newgame_Screen_4_Draw` as auto draw/update callback.
+ * 4) Registers `Draw_Wizard_Creation_Screen` as auto draw/update callback.
  * 5) Runs input loop until exit:
  *    - ESC returns `ngscr_Name`.
  *    - OK leaves only when `m_all_picks_made` is true.
  *    - Slider/special ability input updates profile picks and may set `NEWG_PickError`.
- *    - On error, builds warning text, shows `Warn0()`, and restores draw/help.
+ *    - On error, builds warning text, shows `Warning_Box0()`, and restores draw/help.
  * 6) Deactivates auto/help handlers and returns `ngscr_Spells`.
  *
  * Notes:
- * - Special ability toggle handling appears twice in the loop in the current WIP code;
- *   this comment reflects implemented behavior rather than intended cleanup.
- * - Special ability flags are accessed through `_players[0].alchemy` via `wsa_ptr`.
+ * - Each pass counts the selected special abilities, then toggles the one clicked (`wsa_picklist_fields`).
+ * - Special ability flags are accessed through `_players[HUMAN_PLAYER_IDX].alchemy` via `retorts_ptr`.
  *
  * @param void This function accepts no parameters.
  *
@@ -3610,10 +3785,9 @@ void Draw_Default_Bookshelf(int16_t wizard_id)
  * @note This function mutates global new-game creation state and UI globals and
  *       depends on loaded resource segments and input/draw subsystems.
  *
- * @see Newgame_Screen_4_Draw
+ * @see Draw_Wizard_Creation_Screen
  */
-// Newgame_Screen_4__WIP()
-int16_t Newgame_Screen_4(void)
+int16_t Wizard_Creation_Screen(void)
 {
     int16_t first_draw_done = 0;
     int16_t leave_screen = 0;
@@ -3627,15 +3801,15 @@ int16_t Newgame_Screen_4(void)
     int16_t hotkey_esc = 0;
     char message[LEN_MESSAGE_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     char realm_names[NUM_MAGIC_TYPES][10] = { "Life", "Death", "Chaos", "Nature", "Sorcery" };
-    int16_t itr = 0;  // _SI_
-    int16_t itr2 = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t itr2 = 0;
 
     // NEWGAME.LBX, 041  NEWSPELL   Magic pick screen
     // NEWGAME.LBX, 042  MAGICPIK   ok button
     // NEWGAME.LBX, 043  MAGICOK    non selectable ok
-    newgame_background_seg = LBX_Reload(newgame_lbx_file__ovr050, 41, _screen_seg);
-    newgame_ok_button_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 42, _screen_seg);
-    _ok_inactive_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 43, _screen_seg);
+    newgame_background_seg = Far_Reload(newgame_lbx_file__ovr050, 41, _screen_seg);
+    newgame_ok_button_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 42, _screen_seg);
+    _ok_inactive_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 43, _screen_seg);
 
     for(itr = 0; itr < (NUM_MAGIC_TYPES * NUM_BOOK_PICTS_PER_REALM); itr++)
     {
@@ -3654,24 +3828,23 @@ int16_t Newgame_Screen_4(void)
         // NEWGAME.LBX, 036  BOOKS      Red book 1
         // NEWGAME.LBX, 037  BOOKS      Red book 2
         // NEWGAME.LBX, 038  BOOKS      Red book 3
-        m_spellbook_pict_segs[itr] = LBX_Reload_Next(newgame_lbx_file__ovr050, (24 + itr), _screen_seg);
+        m_spellbook_pict_segs[itr] = Far_Reload_Next(newgame_lbx_file__ovr050, (24 + itr), _screen_seg);
     }
 
     // NEWGAME.LBX, 044  WARNBACK   Warning box top
     // NEWGAME.LBX, 045  WARNBACK   Warning box buttom
-    m_warning_box_top_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 44, _screen_seg);
-    m_warning_box_bottom_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 45, _screen_seg);
+    m_warning_box_top_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 44, _screen_seg);
+    m_warning_box_bottom_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 45, _screen_seg);
 
     // NEWGAME.LBX, 052  CHECKMRK
-    _selection_marker_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 52, _screen_seg);
+    _selection_marker_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 52, _screen_seg);
 
 
     Set_Mouse_List(1, mouse_list_newgame);
 
     Clear_Fields();
 
-    // Disable_Cancel();
-    /* CLAUDE */ /* REBUG */ Enable_Cancel();  /* asm: Newgame_Screen_4  call Clear_Fields / call Enable_Cancel */
+    Enable_Cancel();
 
     retorts_ptr = &_players[HUMAN_PLAYER_IDX].alchemy;
 
@@ -3722,9 +3895,9 @@ int16_t Newgame_Screen_4(void)
     _players[HUMAN_PLAYER_IDX].spellranks[sbr_Life] = 0;
     _players[HUMAN_PLAYER_IDX].spellranks[sbr_Death] = 0;
 
-    Assign_Auto_Function(Newgame_Screen_4_Draw, 1);
+    Assign_Auto_Function(Draw_Wizard_Creation_Screen, 1);
 
-    Set_Newgame_Screen_4_Help_List();
+    Set_Wizard_Creation_Screen_Help_List();
 
     while(leave_screen == ST_FALSE)
     {
@@ -3733,26 +3906,17 @@ int16_t Newgame_Screen_4(void)
 
         Mark_Time();
 
-        if(input_field_idx == hotkey_esc)
-        {
-            return ngscr_Name;
-        }
+        if(input_field_idx == hotkey_esc) { return ngscr_Name; }
 
         if(input_field_idx == _ok_button)
         {
-            if(m_all_picks_made != ST_FALSE)
-            {
-                leave_screen = ST_TRUE;
-            }
+            if(m_all_picks_made != ST_FALSE) { leave_screen = ST_TRUE; }
         }
         
         ability_count = 0;
         for(itr = 0; itr < NUM_WIZARD_SPECIAL_ABILITIES; itr++)
         {
-            if(retorts_ptr[itr] == ST_TRUE)
-            {
-                ability_count++;
-            }
+            if(retorts_ptr[itr] == ST_TRUE) { ability_count++; }
         }
 
         if(
@@ -3807,14 +3971,8 @@ int16_t Newgame_Screen_4(void)
                             stu_itoa(p_wsa_prerequisites[NEWG_PickAttempt][0], buffer, 10);
                             stu_strcat(message, buffer);
                             stu_strcat(message, cnst_Pick_Error_24);  /* " pick"*/
-                            if(p_wsa_prerequisites[NEWG_PickAttempt][0] > 1)
-                            {
-                                stu_strcat(message, cnst_Pick_Error_25);  /* "s in any " */
-                            }
-                            else
-                            {
-                                stu_strcat(message, cnst_Pick_Error_26);  /* " in any " */
-                            }
+                            if(p_wsa_prerequisites[NEWG_PickAttempt][0] > 1) { stu_strcat(message, cnst_Pick_Error_25);  /* "s in any " */ }
+                            else { stu_strcat(message, cnst_Pick_Error_26);  /* " in any " */ }
                             if(p_wsa_prerequisites[NEWG_PickAttempt][1] > 1)
                             {
                                 stu_itoa(p_wsa_prerequisites[NEWG_PickAttempt][1], buffer, 10);
@@ -3833,10 +3991,7 @@ int16_t Newgame_Screen_4(void)
                             {
                                 if(p_wsa_prerequisites[NEWG_PickAttempt][(2 + itr2)] > 0)
                                 {
-                                    if(realms_added > 0)
-                                    {
-                                        stu_strcat(message, cnst_Pick_Error_29);
-                                    }
+                                    if(realms_added > 0) { stu_strcat(message, cnst_Pick_Error_29); }
                                     stu_itoa(p_wsa_prerequisites[NEWG_PickAttempt][(2 + itr2)], buffer, 10);
                                     stu_strcat(message, buffer);
                                     stu_strcat(message, cnst_Pick_Error_2A);
@@ -3854,8 +4009,8 @@ int16_t Newgame_Screen_4(void)
             }
             Deactivate_Auto_Function();
             Deactivate_Help_List();
-            Warn0(message);
-            Assign_Auto_Function(Newgame_Screen_4_Draw, 1);
+            Warning_Box0(message);
+            Assign_Auto_Function(Draw_Wizard_Creation_Screen, 1);
             Set_Help_List(_help_entries, NUM_NEWGAME_SCREEN_4_HELP_ENTRIES);
             NEWG_PickError = PICK_ERROR_NONE;
         }
@@ -3927,13 +4082,13 @@ int16_t Newgame_Screen_4(void)
 
         if(leave_screen == ST_FALSE)
         {
-            Newgame_Screen_4_Draw();
-            Apply_Palette();
+            Draw_Wizard_Creation_Screen();
+            Refresh_Palette();
             Toggle_Pages();
             if(first_draw_done == ST_FALSE)
             {
                 first_draw_done = ST_TRUE;
-                Copy_On_To_Off_Page();
+                Copy_On_To_Off();
             }
             Release_Time(2);
         }
@@ -3948,7 +4103,7 @@ int16_t Newgame_Screen_4(void)
 }
 
 
-// MGC  o50p20
+// MGC o050p20
 /**
  * @brief Draw/update callback for custom wizard screen 4.
  *
@@ -3972,7 +4127,7 @@ int16_t Newgame_Screen_4(void)
  * 8) Finishes by drawing special ability description text (`Draw_Special_Abilities_String`).
  *
  * Key data:
- * - Special ability flags are `_players[0].alchemy` (`wsa_ptr`).
+ * - Special ability flags are `_players[HUMAN_PLAYER_IDX].alchemy` (`retorts_ptr`).
  * - `selected_load_game_slot_idx` is updated with the current focused control.
  * - `NEWG_PickError` may be set here for invalid immediate interactions.
  *
@@ -3985,10 +4140,10 @@ int16_t Newgame_Screen_4(void)
  * @note Designed to be called repeatedly (auto-function draw callback) while
  *       the Spells & Special Abilities screen is active.
  *
- * @see Newgame_Screen_4
+ * @see Wizard_Creation_Screen
  * @see Draw_Special_Abilities_String
  */
-void Newgame_Screen_4_Draw(void)
+void Draw_Wizard_Creation_Screen(void)
 {
     int16_t mouse_focus_control = 0;
     int16_t picks_before_slider_check = 0;
@@ -4007,8 +4162,8 @@ void Newgame_Screen_4_Draw(void)
     int8_t * retorts_ptr = NULL;
     char spellpicks_count_string[20] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int8_t picklist[NUM_WIZARD_SPECIAL_ABILITIES] = { 1, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0 };
-    int16_t itr = 0;  // _SI_
-    int16_t itr2 = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t itr2 = 0;
 
     retorts_ptr = &_players[HUMAN_PLAYER_IDX].alchemy;
 
@@ -4030,15 +4185,9 @@ void Newgame_Screen_4_Draw(void)
     retorts_cost_total = ability_count;
     for(itr = 0; itr < NUM_TWO_PICK_ABILITIES; itr++)
     {
-        if(retorts_ptr[wsa_picklist_order[two_pick_label_indices[itr]]] == ST_TRUE)
-        {
-            retorts_cost_total += (TWO_PICK_ABILITY_COST - 1);
-        }
+        if(retorts_ptr[wsa_picklist_order[two_pick_label_indices[itr]]] == ST_TRUE) { retorts_cost_total += (TWO_PICK_ABILITY_COST - 1); }
     }
-    if(retorts_ptr[wsa_Myrran] == ST_TRUE)
-    {
-        retorts_cost_total += (MYRRAN_PICK_COST - 1);
-    }
+    if(retorts_ptr[wsa_Myrran] == ST_TRUE) { retorts_cost_total += (MYRRAN_PICK_COST - 1); }
 
     spellpicks_count = (
         CUSTOM_WIZARD_PICKS
@@ -4063,14 +4212,8 @@ void Newgame_Screen_4_Draw(void)
                     spellpicks_count += _players[HUMAN_PLAYER_IDX].spellranks[sbr_Life];
                     for(itr2 = 0; ((m_bookshelf_life / BOOKSHELF_BOOK_WIDTH) > itr2); itr2++)  /* spellbook count = scroll position / spellbook picture width */
                     {
-                        if(_players[HUMAN_PLAYER_IDX].spellranks[sbr_Death] != 0)
-                        {
-                            break;
-                        }
-                        if(spellpicks_count == 0)
-                        {
-                            break;
-                        }
+                        if(_players[HUMAN_PLAYER_IDX].spellranks[sbr_Death] != 0) { break; }
+                        if(spellpicks_count == 0) { break; }
                         spellpicks_count -= 1;
                     }
                     _players[HUMAN_PLAYER_IDX].spellranks[sbr_Life] = itr2;  /* update spell rank based on slider position */
@@ -4078,10 +4221,7 @@ void Newgame_Screen_4_Draw(void)
                     {
                         if(spellpicks_count == picks_before_slider_check)
                         {
-                            if(spellpicks_count == 0)
-                            {
-                                spellpicks_count = -1;
-                            }
+                            if(spellpicks_count == 0) { spellpicks_count = -1; }
                         }
                     }
                 } break;
@@ -4090,14 +4230,8 @@ void Newgame_Screen_4_Draw(void)
                     spellpicks_count += _players[HUMAN_PLAYER_IDX].spellranks[sbr_Death];
                     for(itr2 = 0; ((m_bookshelf_death / BOOKSHELF_BOOK_WIDTH) > itr2); itr2++)
                     {
-                        if(_players[HUMAN_PLAYER_IDX].spellranks[sbr_Life] != 0)
-                        {
-                            break;
-                        }
-                        if(spellpicks_count == 0)
-                        {
-                            break;
-                        }
+                        if(_players[HUMAN_PLAYER_IDX].spellranks[sbr_Life] != 0) { break; }
+                        if(spellpicks_count == 0) { break; }
                         spellpicks_count -= 1;
                     }
                     _players[HUMAN_PLAYER_IDX].spellranks[sbr_Death] = itr2;
@@ -4105,10 +4239,7 @@ void Newgame_Screen_4_Draw(void)
                     {
                         if(spellpicks_count == picks_before_slider_check)
                         {
-                            if(spellpicks_count == 0)
-                            {
-                                spellpicks_count = -1;
-                            }
+                            if(spellpicks_count == 0) { spellpicks_count = -1; }
                         }
                     }
                 } break;
@@ -4117,10 +4248,7 @@ void Newgame_Screen_4_Draw(void)
                     spellpicks_count += _players[HUMAN_PLAYER_IDX].spellranks[sbr_Chaos];
                     for(itr2 = 0; ((m_bookshelf_chaos / BOOKSHELF_BOOK_WIDTH) > itr2); itr2++)
                     {
-                        if(spellpicks_count == 0)
-                        {
-                            break;
-                        }
+                        if(spellpicks_count == 0) { break; }
                         spellpicks_count -= 1;
                     }
                     _players[HUMAN_PLAYER_IDX].spellranks[sbr_Chaos] = itr2;
@@ -4128,10 +4256,7 @@ void Newgame_Screen_4_Draw(void)
                     {
                         if(spellpicks_count == picks_before_slider_check)
                         {
-                            if(spellpicks_count == 0)
-                            {
-                                spellpicks_count = -1;
-                            }
+                            if(spellpicks_count == 0) { spellpicks_count = -1; }
                         }
                     }
                 } break;
@@ -4140,10 +4265,7 @@ void Newgame_Screen_4_Draw(void)
                     spellpicks_count += _players[HUMAN_PLAYER_IDX].spellranks[sbr_Nature];
                     for(itr2 = 0; ((m_bookshelf_nature / BOOKSHELF_BOOK_WIDTH) > itr2); itr2++)
                     {
-                        if(spellpicks_count == 0)
-                        {
-                            break;
-                        }
+                        if(spellpicks_count == 0) { break; }
                         spellpicks_count -= 1;
                     }
                     _players[HUMAN_PLAYER_IDX].spellranks[sbr_Nature] = itr2;
@@ -4151,10 +4273,7 @@ void Newgame_Screen_4_Draw(void)
                     {
                         if(spellpicks_count == picks_before_slider_check)
                         {
-                            if(spellpicks_count == 0)
-                            {
-                                spellpicks_count = -1;
-                            }
+                            if(spellpicks_count == 0) { spellpicks_count = -1; }
                         }
                     }
                 } break;
@@ -4163,10 +4282,7 @@ void Newgame_Screen_4_Draw(void)
                     spellpicks_count += _players[HUMAN_PLAYER_IDX].spellranks[sbr_Sorcery];
                     for(itr2 = 0; ((m_bookshelf_sorcery / BOOKSHELF_BOOK_WIDTH) > itr2); itr2++)
                     {
-                        if(spellpicks_count == 0)
-                        {
-                            break;
-                        }
+                        if(spellpicks_count == 0) { break; }
                         spellpicks_count -= 1;
                     }
                     _players[HUMAN_PLAYER_IDX].spellranks[sbr_Sorcery] = itr2;
@@ -4174,28 +4290,16 @@ void Newgame_Screen_4_Draw(void)
                     {
                         if(spellpicks_count == picks_before_slider_check)
                         {
-                            if(spellpicks_count == 0)
-                            {
-                                spellpicks_count = -1;
-                            }
+                            if(spellpicks_count == 0) { spellpicks_count = -1; }
                         }
                     }
                 } break;
             }
-            if(
-                (spellpicks_count == 0)
-                &&
-                (picks_before_slider_check == spellpicks_count)
-                &&
-                (selected_load_game_slot_idx != mouse_focus_control)
-            )
+            if((spellpicks_count == 0) && (picks_before_slider_check == spellpicks_count) && (selected_load_game_slot_idx != mouse_focus_control))
             {
                 NEWG_PickError = PICK_ERROR_NO_PICKS_LEFT;
             }
-            if(spellpicks_count < 0)
-            {
-                spellpicks_count = 0;
-            }
+            if(spellpicks_count < 0) { spellpicks_count = 0; }
         }
     }
 
@@ -4234,22 +4338,13 @@ void Newgame_Screen_4_Draw(void)
 
     if(m_all_picks_made != ST_FALSE)
     {
-        if(mouse_focus_control == _ok_button)
-        {
-            Draw(253, 183, newgame_ok_button_seg);
-        }
-        else
-        {
-            Draw(252, 182, newgame_ok_button_seg);
-        }
+        if(mouse_focus_control == _ok_button) { Draw(253, 183, newgame_ok_button_seg); }
+        else { Draw(252, 182, newgame_ok_button_seg); }
     }
     else
     {
         Draw(252, 182, _ok_inactive_seg);
-        if(mouse_focus_control == _ok_button)
-        {
-            NEWG_PickError = PICK_ERROR_PICKS_LEFT;
-        }
+        if(mouse_focus_control == _ok_button) { NEWG_PickError = PICK_ERROR_PICKS_LEFT; }
     }
 
     if(_players[HUMAN_PLAYER_IDX].spellranks[sbr_Nature] > 3)
@@ -4286,20 +4381,11 @@ void Newgame_Screen_4_Draw(void)
     two_book_realm_count = 0;
     for(itr = 0; itr < NUM_MAGIC_TYPES; itr++)
     {
-        if(_players[HUMAN_PLAYER_IDX].spellranks[itr] > 0)
-        {
-            possessed_realm_count++;
-        }
-        if(_players[HUMAN_PLAYER_IDX].spellranks[itr] > 1)
-        {
-            two_book_realm_count++;
-        }   
+        if(_players[HUMAN_PLAYER_IDX].spellranks[itr] > 0) { possessed_realm_count++; }
+        if(_players[HUMAN_PLAYER_IDX].spellranks[itr] > 1) { two_book_realm_count++; }
     }
 
-    if(possessed_realm_count > 1)
-    {
-        picklist[6] = ST_TRUE;
-    }
+    if(possessed_realm_count > 1) { picklist[6] = ST_TRUE; }
 
     if(two_book_realm_count > 2)  /* 2+ picks in 3+ realms */
     {
@@ -4310,19 +4396,13 @@ void Newgame_Screen_4_Draw(void)
     {
         if(retorts_ptr[wsa_picklist_order[two_pick_label_indices[itr]]] != ST_TRUE)
         {
-            if(spellpicks_count < TWO_PICK_ABILITY_COST)
-            {
-                picklist[two_pick_label_indices[itr]] = ST_FALSE;
-            }
+            if(spellpicks_count < TWO_PICK_ABILITY_COST) { picklist[two_pick_label_indices[itr]] = ST_FALSE; }
         }
     }
 
     if(retorts_ptr[wsa_Myrran] != ST_TRUE)
     {
-        if(spellpicks_count < MYRRAN_PICK_COST)
-        {
-            picklist[MYRRAN_PICKLIST_SLOT] = ST_FALSE;
-        }
+        if(spellpicks_count < MYRRAN_PICK_COST) { picklist[MYRRAN_PICKLIST_SLOT] = ST_FALSE; }
     }
 
     if(
@@ -4350,9 +4430,9 @@ void Newgame_Screen_4_Draw(void)
                 (spellpicks_count >= 0)
             )
             {
-                Set_Font_Colors_15(0, retort_shadow_colors);
+                Set_Remap_Font_Style(0, retort_shadow_colors);
                 Print((172 + (itr2 * 39)), (6 + (itr * 7)), wsa_names[wsa_picklist_order[(itr + (itr2 * 6))]]);
-                Set_Font_Colors_15(0, known_retort_colors);
+                Set_Remap_Font_Style(0, known_retort_colors);
                 Print((171 + (itr2 * 39)), (5 + (itr * 7)), wsa_names[wsa_picklist_order[(itr + (itr2 * 6))]]);
                 Draw((165 + (itr2 * 39)), (6 + (itr * 7)), _selection_marker_seg);  // check mark
             }
@@ -4367,27 +4447,18 @@ void Newgame_Screen_4_Draw(void)
                     }
                     retorts_ptr[wsa_picklist_order[(itr + (itr2 * 6))]] = ST_FALSE;
                 }
-                if(
-                    (picklist[(itr + (itr2 * 6))] == ST_TRUE)
-                    &&
-                    (ability_count < MAX_SPECIAL_ABILITIES)
-                    &&
-                    (spellpicks_count > 0)
-                )
+                if((picklist[(itr + (itr2 * 6))] == ST_TRUE) && (ability_count < MAX_SPECIAL_ABILITIES) && (spellpicks_count > 0))
                 {
-                    Set_Font_Colors_15(0, retort_shadow_colors);
+                    Set_Remap_Font_Style(0, retort_shadow_colors);
                     Print((172 + (itr2 * 39)), (6 + (itr * 7)), wsa_names[wsa_picklist_order[(itr + (itr2 * 6))]]);
-                    Set_Font_Colors_15(0, available_retort_colors);
+                    Set_Remap_Font_Style(0, available_retort_colors);
                 }
                 else
                 {
-                    if(picklist[(itr + (itr2 * 6))] == ST_TRUE)
-                    {
-                        picklist[(itr + (itr2 * 6))] = ST_FALSE;
-                    }
-                    Set_Font_Colors_15(0, retort_shadow_colors);
+                    if(picklist[(itr + (itr2 * 6))] == ST_TRUE) { picklist[(itr + (itr2 * 6))] = ST_FALSE; }
+                    Set_Remap_Font_Style(0, retort_shadow_colors);
                     Print((172 + (itr2 * 39)), (6 + (itr * 7)), wsa_names[wsa_picklist_order[(itr + (itr2 * 6))]]);
-                    Set_Font_Colors_15(0, unavailable_retort_colors);
+                    Set_Remap_Font_Style(0, unavailable_retort_colors);
                 }
                 Print((171 + (itr2 * 39)), (5 + (itr * 7)), wsa_names[wsa_picklist_order[(itr + (itr2 * 6))]]);
             }
@@ -4396,17 +4467,11 @@ void Newgame_Screen_4_Draw(void)
 
     for(itr = 0; itr < 6; itr++)
     {
-        if(
-            (retorts_ptr[wsa_picklist_order[(12 + itr)]] == ST_TRUE)
-            &&
-            (picklist[(12 + itr)] == ST_TRUE)
-            &&
-            (spellpicks_count >= 0)
-        )
+        if((retorts_ptr[wsa_picklist_order[(12 + itr)]] == ST_TRUE) && (picklist[(12 + itr)] == ST_TRUE) && (spellpicks_count >= 0))
         {
-            Set_Font_Colors_15(0, retort_shadow_colors);
+            Set_Remap_Font_Style(0, retort_shadow_colors);
             Print(261, (6 + (itr * 7)), wsa_names[wsa_picklist_order[(12 + itr)]]);
-            Set_Font_Colors_15(0, known_retort_colors);
+            Set_Remap_Font_Style(0, known_retort_colors);
             Print(260, (5 + (itr * 7)), wsa_names[wsa_picklist_order[(12 + itr)]]);
             Draw(254, (6 + (itr * 7)), _selection_marker_seg);  // check mark
         }
@@ -4421,27 +4486,18 @@ void Newgame_Screen_4_Draw(void)
                 }
                 retorts_ptr[wsa_picklist_order[(12 + itr)]] = ST_FALSE;
             }
-            if(
-                (picklist[(12 + itr)] == ST_TRUE)
-                &&
-                (ability_count < MAX_SPECIAL_ABILITIES)
-                &&
-                (spellpicks_count > 0)
-            )
+            if((picklist[(12 + itr)] == ST_TRUE) && (ability_count < MAX_SPECIAL_ABILITIES) && (spellpicks_count > 0))
             {
-                Set_Font_Colors_15(0, retort_shadow_colors);
+                Set_Remap_Font_Style(0, retort_shadow_colors);
                 Print(261, (6 + (itr * 7)), wsa_names[wsa_picklist_order[(12 + itr)]]);
-                Set_Font_Colors_15(0, available_retort_colors);
+                Set_Remap_Font_Style(0, available_retort_colors);
             }
             else
             {
-                if(picklist[(12 + itr)] == ST_TRUE)
-                {
-                    picklist[(12 + itr)] = ST_FALSE;
-                }
-                Set_Font_Colors_15(0, retort_shadow_colors);
+                if(picklist[(12 + itr)] == ST_TRUE) { picklist[(12 + itr)] = ST_FALSE; }
+                Set_Remap_Font_Style(0, retort_shadow_colors);
                 Print(261, (6 + (itr * 7)), wsa_names[wsa_picklist_order[(12 + itr)]]);
-                Set_Font_Colors_15(0, unavailable_retort_colors);
+                Set_Remap_Font_Style(0, unavailable_retort_colors);
             }
                 Print(260, (5 + (itr * 7)), wsa_names[wsa_picklist_order[(12 + itr)]]);
         }
@@ -4451,28 +4507,22 @@ void Newgame_Screen_4_Draw(void)
 
     stu_strcat(spellpicks_count_string, cnst_Picks);
 
-    if(spellpicks_count == 0)
-    {
-        m_all_picks_made = ST_TRUE;
-    }
-    else
-    {
-        m_all_picks_made = ST_FALSE;
-    }
+    if(spellpicks_count == 0) { m_all_picks_made = ST_TRUE; }
+    else { m_all_picks_made = ST_FALSE; }
 
     Set_Font_Style(3, 15, ST_NULL, ST_NULL);
-    Set_Font_Colors_15(3, wizard_name_font_colors);
+    Set_Remap_Font_Style(3, wizard_name_font_colors);
     Print_Centered(222, 186, spellpicks_count_string);
 
-    Set_Font_Colors_15(3, wizard_name_shadow_colors);
+    Set_Remap_Font_Style(3, wizard_name_shadow_colors);
     Print_Centered(221, 185, spellpicks_count_string);
 
     Set_Font_Style(4, 15, ST_NULL, ST_NULL);
-    Set_Font_Colors_15(4, wizard_name_shadow_colors);
+    Set_Remap_Font_Style(4, wizard_name_shadow_colors);
     Print_Centered(78, 120, _players[HUMAN_PLAYER_IDX].name);
     Print_Centered(77, 120, _players[HUMAN_PLAYER_IDX].name);
 
-    Set_Font_Colors_15(4, wizard_name_font_colors);
+    Set_Remap_Font_Style(4, wizard_name_font_colors);
     Print_Centered(77, 119, _players[HUMAN_PLAYER_IDX].name);
 
     Draw_Special_Abilities_String();
@@ -4480,7 +4530,7 @@ void Newgame_Screen_4_Draw(void)
 }
 
 
-// MGC  o50p21
+// MGC o050p21
 /**
  * @brief Runs custom wizard creation screen 5 (starting spell selection).
  *
@@ -4502,7 +4552,7 @@ void Newgame_Screen_4_Draw(void)
  *    - OK exits loop only when `m_all_picks_made` is true.
  *    - Handles common-spell label clicks (toggle/add/remove) and raises
  *      `NEWG_PickError` when selection constraints fail.
- *    - Repeatedly calls `Newgame_Screen_5_Draw`, palette/page updates, and
+ *    - Repeatedly calls `Draw_Spell_Select_Screen`, palette/page updates, and
  *      frame timing while active.
  *
  * @param void This function accepts no parameters.
@@ -4514,10 +4564,10 @@ void Newgame_Screen_4_Draw(void)
  * @note Mutates global New Game state, including spell selection buffers,
  *       active input fields, and profile-complete/error flags.
  *
- * @see Newgame_Screen_5_Draw
- * @see Newgame_Screen_5_Spell_Fields
+ * @see Draw_Spell_Select_Screen
+ * @see Add_Spell_Select_Fields
  */
-int16_t Newgame_Screen_5(void)
+int16_t Spell_Select_Screen(void)
 {
     int16_t first_draw_done = 0;
     int16_t leave_screen = 0;
@@ -4534,27 +4584,27 @@ int16_t Newgame_Screen_5(void)
     int16_t * p_default_spells = 0;
     int16_t realm_order[NUM_MAGIC_TYPES] = { sbr_Life, sbr_Death, sbr_Chaos, sbr_Nature, sbr_Sorcery };
     char message[LEN_MESSAGE_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t itr = 0;  // _SI_  the 2 columns of spell labels, and the setup loops
-    int16_t itr_picks = 0;  // _DI_  the realm's pick slots of one rarity
+    int16_t itr = 0;  // the 2 columns of spell labels, and the setup loops
+    int16_t itr_picks = 0;  // the realm's pick slots of one rarity
 
     // NEWGAME.LBX, 000  BACKGRND    Main screen back
-    newgame_background_seg = LBX_Reload(newgame_lbx_file__ovr050, 0, _screen_seg);
+    newgame_background_seg = Far_Reload(newgame_lbx_file__ovr050, 0, _screen_seg);
 
     // NEWGAME.LBX, 047  SPELLS2    Title underline
     // NEWGAME.LBX, 048  SPELLS2    First dark region
     // NEWGAME.LBX, 049  SPELLS2    Second dark region
     // NEWGAME.LBX, 050  SPELLS2    Third dark region
     // NEWGAME.LBX, 051  PIKMAGIC   Ok & picks back
-    IMG_NewG_RgtOverlay = LBX_Reload_Next(newgame_lbx_file__ovr050, 47, _screen_seg);
-    m_shared_pict_segs[0] = LBX_Reload_Next(newgame_lbx_file__ovr050, 48, _screen_seg);
-    m_shared_pict_segs[1] = LBX_Reload_Next(newgame_lbx_file__ovr050, 49, _screen_seg);
-    m_shared_pict_segs[2] = LBX_Reload_Next(newgame_lbx_file__ovr050, 50, _screen_seg);
-    m_shared_pict_segs[3] = LBX_Reload_Next(newgame_lbx_file__ovr050, 51, _screen_seg);
+    IMG_NewG_RgtOverlay = Far_Reload_Next(newgame_lbx_file__ovr050, 47, _screen_seg);
+    m_shared_pict_segs[0] = Far_Reload_Next(newgame_lbx_file__ovr050, 48, _screen_seg);
+    m_shared_pict_segs[1] = Far_Reload_Next(newgame_lbx_file__ovr050, 49, _screen_seg);
+    m_shared_pict_segs[2] = Far_Reload_Next(newgame_lbx_file__ovr050, 50, _screen_seg);
+    m_shared_pict_segs[3] = Far_Reload_Next(newgame_lbx_file__ovr050, 51, _screen_seg);
 
     // NEWGAME.LBX, 042  MAGICPIK   ok button
     // NEWGAME.LBX, 043  MAGICOK    non selectable ok
-    newgame_ok_button_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 42, _screen_seg);
-    _ok_inactive_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 43, _screen_seg);
+    newgame_ok_button_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 42, _screen_seg);
+    _ok_inactive_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 43, _screen_seg);
 
     /*
     NEWGAME.LBX, 024  BOOKS      White book 1
@@ -4575,22 +4625,22 @@ int16_t Newgame_Screen_5(void)
     */
     for(itr = 0; itr < (NUM_MAGIC_TYPES * NUM_BOOK_PICTS_PER_REALM); itr++)
     {
-        m_spellbook_pict_segs[itr] = LBX_Reload_Next(newgame_lbx_file__ovr050, (24 + itr), _screen_seg);
+        m_spellbook_pict_segs[itr] = Far_Reload_Next(newgame_lbx_file__ovr050, (24 + itr), _screen_seg);
     }
 
     // NEWGAME.LBX, 044  WARNBACK   Warning box top
     // NEWGAME.LBX, 045  WARNBACK   Warning box buttom
-    m_warning_box_top_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 44, _screen_seg);
-    m_warning_box_bottom_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 45, _screen_seg);
+    m_warning_box_top_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 44, _screen_seg);
+    m_warning_box_bottom_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 45, _screen_seg);
 
     // NEWGAME.LBX, 052  CHECKMRK
-    _selection_marker_seg = LBX_Reload_Next(newgame_lbx_file__ovr050, 52, _screen_seg);
+    _selection_marker_seg = Far_Reload_Next(newgame_lbx_file__ovr050, 52, _screen_seg);
 
     spellpicks_count = 0;
 
     NEWG_PickError = PICK_ERROR_NONE;
 
-    Assign_Auto_Function(Newgame_Screen_5_Draw, 1);
+    Assign_Auto_Function(Draw_Spell_Select_Screen, 1);
 
     for(itr = 0; itr < NUM_START_SPELLS; itr++)
     {
@@ -4602,7 +4652,7 @@ int16_t Newgame_Screen_5(void)
     }
 
     // HLPENTRY.LBX, 036  ""  "Select Spells Help"
-    LBX_Load_Data_Static(hlpentry_lbx_file__MGC_ovr050, 36, (SAMB_ptr)_help_entries, 0, 30, 10);
+    Farload_Data_Static(hlpentry_lbx_file__MGC_ovr050, 36, _help_entries, 0, 30, 10);
 
     for(itr_realms = 0; itr_realms < NUM_MAGIC_TYPES; itr_realms++)
     {
@@ -4631,7 +4681,7 @@ int16_t Newgame_Screen_5(void)
         if(_players[HUMAN_PLAYER_IDX].spellranks[m_select_spells_realm] > 1)
         {
 
-            Newgame_Screen_5_Spell_Fields();
+            Add_Spell_Select_Fields();
 
             leave_screen = ST_FALSE;
 
@@ -4688,16 +4738,10 @@ int16_t Newgame_Screen_5(void)
         {
             Mark_Time();
             input_field_idx = Get_Input();
-            if(input_field_idx == _quit_button)
-            {
-                return ngscr_Creation;
-            }
+            if(input_field_idx == _quit_button) { return ngscr_Creation; }
             if(input_field_idx == _ok_button)
             {
-                if(m_all_picks_made != ST_FALSE)
-                {
-                    leave_screen = ST_TRUE;
-                }
+                if(m_all_picks_made != ST_FALSE) { leave_screen = ST_TRUE; }
             }
             if(spellrank_cnt > 0)
             {
@@ -4707,11 +4751,7 @@ int16_t Newgame_Screen_5(void)
                     {
                         section_idx = 0;
                         spellrank_idx = (spellrank_cnt - 1);
-                        if(
-                            (m_select_count_common[spellrank_idx] > 0)
-                            &&
-                            (m_select_count_common[spellrank_idx] < NUM_START_SPELLS_COMMON)
-                        )
+                        if((m_select_count_common[spellrank_idx] > 0) && (m_select_count_common[spellrank_idx] < NUM_START_SPELLS_COMMON))
                         {
                             for(itr = 0; itr < SPELL_LIST_COLUMNS; itr++)
                             {
@@ -4751,10 +4791,7 @@ int16_t Newgame_Screen_5(void)
                                                 }
                                             }
                                         }
-                                        if(click_processed == ST_FALSE)
-                                        {
-                                            NEWG_PickError = SPELL_PICK_ERROR_SECTION_FULL;
-                                        }
+                                        if(click_processed == ST_FALSE) { NEWG_PickError = SPELL_PICK_ERROR_SECTION_FULL; }
                                     }
                                 }
                             }
@@ -4803,10 +4840,7 @@ int16_t Newgame_Screen_5(void)
                                                 }
                                             }
                                         }
-                                        if(click_processed == ST_FALSE)
-                                        {
-                                            NEWG_PickError = SPELL_PICK_ERROR_SECTION_FULL;
-                                        }
+                                        if(click_processed == ST_FALSE) { NEWG_PickError = SPELL_PICK_ERROR_SECTION_FULL; }
                                     }
                                 }
                             }
@@ -4858,10 +4892,7 @@ int16_t Newgame_Screen_5(void)
                                                 }
                                             }
                                         }
-                                        if(click_processed == ST_FALSE)
-                                        {
-                                            NEWG_PickError = SPELL_PICK_ERROR_SECTION_FULL;
-                                        }
+                                        if(click_processed == ST_FALSE) { NEWG_PickError = SPELL_PICK_ERROR_SECTION_FULL; }
                                     }
                                 }
                             }
@@ -4884,20 +4915,20 @@ int16_t Newgame_Screen_5(void)
                     case SPELL_PICK_ERROR_SECTION_FULL: { stu_strcpy(message, cnst_Pick_Error_6); } break;
                 }
                 Deactivate_Auto_Function();
-                Warn0(message);
-                Assign_Auto_Function(Newgame_Screen_5_Draw, 1);
+                Warning_Box0(message);
+                Assign_Auto_Function(Draw_Spell_Select_Screen, 1);
                 NEWG_PickError = PICK_ERROR_NONE;
             }
 
             if(leave_screen == ST_FALSE)
             {
-                Newgame_Screen_5_Draw();
-                Apply_Palette();
+                Draw_Spell_Select_Screen();
+                Refresh_Palette();
                 Toggle_Pages();
                 if(first_draw_done == ST_FALSE)
                 {
                     first_draw_done = ST_TRUE;
-                    Copy_On_To_Off_Page();
+                    Copy_On_To_Off();
                 }
                 Release_Time(2);
             }
@@ -4908,13 +4939,13 @@ int16_t Newgame_Screen_5(void)
 
     Deactivate_Auto_Function();
 
-    /* OGBUG  with no realm of 2+ books every pass of the realm loop leaves leave_screen ST_TRUE, so the screen loop never runs and this returns ngscr_Race at once; Newgame_Control() sends Esc on the race screen back to ngscr_Spells for a custom wizard, so Esc bounces between the two and the custom picks screen (ngscr_Creation) cannot be reached again */
+    /* OGBUG  with no realm of 2+ books every pass of the realm loop leaves leave_screen ST_TRUE, so the screen loop never runs and this returns ngscr_Race at once; Start_New_Game() sends Esc on the race screen back to ngscr_Spells for a custom wizard, so Esc bounces between the two and the custom picks screen (ngscr_Creation) cannot be reached again */
     return ngscr_Race;
 
 }
 
 
-// MGC  o50p22
+// MGC o050p22
 /**
  * @brief Builds spell-label input fields and help mapping for screen 5.
  *
@@ -4943,10 +4974,10 @@ int16_t Newgame_Screen_5(void)
  * @note The copied `l_niu_*` layout arrays are currently not consumed further
  *       in this implementation.
  *
- * @see Newgame_Screen_5
+ * @see Spell_Select_Screen
  * @see Set_Help_List
  */
-void Newgame_Screen_5_Spell_Fields(void)
+void Add_Spell_Select_Fields(void)
 {
     int16_t l_niu_box_start_y[3] = { 0, 0, 0, };
     int16_t l_niu_title_start_y[3] = { 0, 0, 0, };
@@ -4962,26 +4993,11 @@ void Newgame_Screen_5_Spell_Fields(void)
     memcpy(l_niu_title_start_y, m_niu_title_start_y, 6);
     memcpy(l_niu_box_start_y, m_niu_box_start_y, 6);
 
-    if(m_select_spells_realm == sbr_Chaos)
-    {
-        Selection_Realm = sbr_Chaos;
-    }
-    if(m_select_spells_realm == sbr_Sorcery)
-    {
-        Selection_Realm = sbr_Sorcery;
-    }
-    if(m_select_spells_realm == sbr_Nature)
-    {
-        Selection_Realm = sbr_Nature;
-    }
-    if(m_select_spells_realm == sbr_Life)
-    {
-        Selection_Realm = sbr_Life;
-    }
-    if(m_select_spells_realm == sbr_Death)
-    {
-        Selection_Realm = sbr_Death;
-    }
+    if(m_select_spells_realm == sbr_Chaos) { Selection_Realm = sbr_Chaos; }
+    if(m_select_spells_realm == sbr_Sorcery) { Selection_Realm = sbr_Sorcery; }
+    if(m_select_spells_realm == sbr_Nature) { Selection_Realm = sbr_Nature; }
+    if(m_select_spells_realm == sbr_Life) { Selection_Realm = sbr_Life; }
+    if(m_select_spells_realm == sbr_Death) { Selection_Realm = sbr_Death; }
 
     spellrank_cnt = (_players[0].spellranks[m_select_spells_realm] - 1);
 
@@ -5001,11 +5017,7 @@ void Newgame_Screen_5_Spell_Fields(void)
     if(spellrank_cnt > 0)
     {
         spellrank_idx = (spellrank_cnt - 1);
-        if(
-            (m_select_count_common[spellrank_idx] > 0)
-            &&
-            (m_select_count_common[spellrank_idx] < 10)
-        )
+        if((m_select_count_common[spellrank_idx] > 0) && (m_select_count_common[spellrank_idx] < 10))
         {
             for(itr = 0; itr < 2; itr++)
             {
@@ -5066,7 +5078,6 @@ void Newgame_Screen_5_Spell_Fields(void)
 
 
 // MGC o050p23
-// BinAlgo: SelectSpells_Redraw
 /**
  * @brief Draws one frame of custom-wizard screen 5 (spell selection).
  *
@@ -5085,27 +5096,25 @@ void Newgame_Screen_5_Spell_Fields(void)
  * 6) Builds and prints picks-remaining text from `spellpicks_count` and
  *    updates `m_all_picks_made` when picks reach zero.
  * 7) Draws selected-abilities summary and delegates extra screen-5 detail draw
- *    to `Newgame_Screen_5_Draw_Spells()`.
+ *    to `Draw_Spell_Select_List()`.
  *
  * @param void This function accepts no parameters.
  *
  * @return void
  *
- * @note This routine is still WIP and currently contains rough edges in local
- *       temporary usage (`buffer`, `Font_Colors`, `Shadow_Colors`) in source.
- * @note Intended to be called repeatedly from `Newgame_Screen_5` during
+ * @note Intended to be called repeatedly from `Spell_Select_Screen` during
  *       the interactive selection loop.
  *
- * @see Newgame_Screen_5
- * @see Newgame_Screen_5_Draw_Spells
+ * @see Spell_Select_Screen
+ * @see Draw_Spell_Select_List
  */
-void Newgame_Screen_5_Draw(void)
+void Draw_Spell_Select_Screen(void)
 {
     uint8_t shadow_colors[COLOR_SET_COUNT] = { 31, 31, 31, 31, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     uint8_t text_colors[COLOR_SET_COUNT] = { 187, 187, 187, 187, 187, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     char buffer[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t bookshelf_x = 0;  // _DI_
-    int16_t itr = 0;  // _SI_
+    int16_t bookshelf_x = 0;
+    int16_t itr = 0;
     auto_input_field_idx = Auto_Input();
     Draw(0, 0, newgame_background_seg);
     Draw(181, 18, IMG_NewG_RgtOverlay);  /* ((360 / 2) + 1); 18 is the start of the rope */
@@ -5115,10 +5124,10 @@ void Newgame_Screen_5_Draw(void)
         BEGIN:  Player Name
     */
     Set_Font_Style(4, 15, ST_NULL, ST_NULL);
-    Set_Font_Colors_15(4, shadow_colors);
+    Set_Remap_Font_Style(4, shadow_colors);
     Print_Centered(78, 120, _players[HUMAN_PLAYER_IDX].name);
     Print_Centered(77, 120, _players[HUMAN_PLAYER_IDX].name);
-    Set_Font_Colors_15(4, text_colors);
+    Set_Remap_Font_Style(4, text_colors);
     Print_Centered(77, 119, _players[HUMAN_PLAYER_IDX].name);
     /*
         END:  Player Name
@@ -5157,48 +5166,33 @@ void Newgame_Screen_5_Draw(void)
     */
     if(m_all_picks_made != ST_FALSE)
     {
-        if(auto_input_field_idx == _ok_button)
-        {
-            Draw(253, 183, newgame_ok_button_seg);
-        }
-        else
-        {
-            Draw(252, 182, newgame_ok_button_seg);
-        }
+        if(auto_input_field_idx == _ok_button) { Draw(253, 183, newgame_ok_button_seg); }
+        else { Draw(252, 182, newgame_ok_button_seg); }
     }
     else
     {
         Draw(252, 182, _ok_inactive_seg);
-        if(auto_input_field_idx == _ok_button)
-        {
-            NEWG_PickError = SPELL_PICK_ERROR_PICKS_LEFT;
-        }
+        if(auto_input_field_idx == _ok_button) { NEWG_PickError = SPELL_PICK_ERROR_PICKS_LEFT; }
     }
     stu_itoa(spellpicks_count, buffer, 10);
     stu_strcat(buffer, cnst_Picks);
-    if(spellpicks_count == 0)
-    {
-        m_all_picks_made = ST_TRUE;
-    }
-    else
-    {
-        m_all_picks_made = ST_FALSE;
-    }
+    if(spellpicks_count == 0) { m_all_picks_made = ST_TRUE; }
+    else { m_all_picks_made = ST_FALSE; }
     Set_Font_Style(3, 15, ST_NULL, ST_NULL);
-    Set_Font_Colors_15(3, text_colors);
+    Set_Remap_Font_Style(3, text_colors);
     Print_Centered(222, 186, buffer);
-    Set_Font_Colors_15(3, shadow_colors);
+    Set_Remap_Font_Style(3, shadow_colors);
     Print_Centered(221, 185, buffer);
 
     Draw_Special_Abilities_String();
 
-    Newgame_Screen_5_Draw_Spells();
+    Draw_Spell_Select_List();
 
 }
 
 
-// MGC  o50p24
-void Newgame_Screen_5_Draw_Spells(void)
+// MGC o050p24
+void Draw_Spell_Select_List(void)
 {
     int16_t itr_rows = 0;
     int16_t selection_idx = 0;
@@ -5223,7 +5217,7 @@ void Newgame_Screen_5_Draw_Spells(void)
     char rarity_strings[4][10] = { "Common", "Uncommon", "Rare", "Very Rare" };
     char realm_strings[5][10] = { "Nature", "Sorcery", "Chaos", "Life", "Death" };
     char section_title_string[30] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t itr = 0;  // _DI_
+    int16_t itr = 0;
     
 // Severity	Code	Description	Project	File	Line	Suppression State	Details
 // Warning	C6011	Dereferencing NULL pointer 'p_start_spells'. 	003_MoM	C:\STU\devel\ReMoM\MoM\src\NewGame.c	5618		
@@ -5270,7 +5264,7 @@ void Newgame_Screen_5_Draw_Spells(void)
     stu_strcpy(section_title_string, cnst_Spell_Select_0);
     stu_strcat(section_title_string, realm_strings[selection_realm]);
     stu_strcat(section_title_string, cnst_Spell_Select_1);
-    Set_Font_Colors_15(4, &realm_colors[0]);
+    Set_Remap_Font_Style(4, &realm_colors[0]);
     Set_Font_Style_Shadow_Down(4, 15, ST_NULL, ST_NULL);
     Print_Centered(241, 6, section_title_string);  /* "Select " [] " Spells" */
 
@@ -5292,31 +5286,21 @@ void Newgame_Screen_5_Draw_Spells(void)
         /*
             BEGIN:  Common
         */
-        if(m_select_count_common[spellrank_idx] < NUM_START_SPELLS_COMMON)
-        {
-            p_start_spells[m_select_count_common[spellrank_idx]] = spl_NONE;
-        }
+        if(m_select_count_common[spellrank_idx] < NUM_START_SPELLS_COMMON) { p_start_spells[m_select_count_common[spellrank_idx]] = spl_NONE; }
         // ; copy the common spell selection to the display array, marking empty slots as -1s instead of 0s
         for(itr = 0; itr < NUM_START_SPELLS_COMMON; itr++)
         {
             selected_spells[itr] = p_start_spells[itr];
-            if(selected_spells[itr] == spl_NONE)
-            {
-                selected_spells[itr] = ST_UNDEFINED;
-            }
+            if(selected_spells[itr] == spl_NONE) { selected_spells[itr] = ST_UNDEFINED; }
         }
-        if(
-            (m_select_count_common[spellrank_idx] > 0)
-            &&
-            (m_select_count_common[spellrank_idx] < NUM_START_SPELLS_COMMON)
-        )
+        if((m_select_count_common[spellrank_idx] > 0) && (m_select_count_common[spellrank_idx] < NUM_START_SPELLS_COMMON))
         {
             spellpicks_count += m_select_count_common[spellrank_idx];
             stu_strcpy(section_title_string, rarity_strings[0]);
             stu_strcat(section_title_string, cnst_Spell_Select_2);
             stu_itoa(m_select_count_common[spellrank_idx], buffer, 10);
             stu_strcat(section_title_string, buffer);
-            Set_Font_Colors_15(3, &realm_colors[0]);
+            Set_Remap_Font_Style(3, &realm_colors[0]);
             Set_Font_Style_Shadow_Down(3, 15, ST_NULL, ST_NULL);
             Print(167, section_title_start_y[section_idx], section_title_string);
             Draw(167, section_box_start_y[section_idx], m_shared_pict_segs[section_idx]);
@@ -5326,7 +5310,7 @@ void Newgame_Screen_5_Draw_Spells(void)
                 for(itr_rows = 0; itr_rows < SPELL_LIST_ROWS; itr_rows++)
                 {
                     spell_idx = ((selection_realm * NUM_SPELLS_PER_MAGIC_REALM) + itr_rows + (itr * SPELL_LIST_ROWS) + 1);
-                    Set_Font_Colors_15(0, shadow_colors);
+                    Set_Remap_Font_Style(0, shadow_colors);
                     Print_Far((176 + (74 * itr)), (label_box_y + (7 * itr_rows) + 1), spell_data_table[spell_idx].name);
                     display_type = ST_UNDEFINED;
                     // ; if the spell is in the display array, remove it from there, change the display type, and increase the selection count
@@ -5342,13 +5326,13 @@ void Newgame_Screen_5_Draw_Spells(void)
                     }
                     if(display_type != ST_UNDEFINED)
                     {
-                        Set_Font_Colors_15(0, selected_colors);
+                        Set_Remap_Font_Style(0, selected_colors);
                         Draw((169 + (74 * itr)), (label_box_y + (itr_rows * 7) + 1), _selection_marker_seg);
                         spellpicks_count--;
                     }
                     else
                     {
-                        Set_Font_Colors_15(0, deselected_colors);
+                        Set_Remap_Font_Style(0, deselected_colors);
                     }
                     Print_Far((175 + (74 * itr)), (label_box_y + (7 * itr_rows)), spell_data_table[spell_idx].name);
                 }
@@ -5369,10 +5353,7 @@ void Newgame_Screen_5_Draw_Spells(void)
         for(itr = 0; itr < NUM_START_SPELLS_UNCOMMON; itr++)
         {
             selected_spells[itr] = p_start_spells[(START_SPELLS_UNCOMMON + itr)];
-            if(selected_spells[itr] == spl_NONE)
-            {
-                selected_spells[itr] = ST_UNDEFINED;
-            }
+            if(selected_spells[itr] == spl_NONE) { selected_spells[itr] = ST_UNDEFINED; }
         }
         if(m_select_count_uncommon[spellrank_idx] > 0)
         {
@@ -5383,7 +5364,7 @@ void Newgame_Screen_5_Draw_Spells(void)
             stu_strcat(section_title_string, cnst_Spell_Select_2);
             stu_itoa(m_select_count_uncommon[spellrank_idx], buffer, 10);
             stu_strcat(section_title_string, buffer);
-            Set_Font_Colors_15(3, &realm_colors[0]);
+            Set_Remap_Font_Style(3, &realm_colors[0]);
             Set_Font_Style_Shadow_Down(3, 15, ST_NULL, ST_NULL);
             Print(167, section_title_start_y[section_idx], section_title_string);
             Draw(167, section_box_start_y[section_idx], m_shared_pict_segs[section_idx]);
@@ -5393,7 +5374,7 @@ void Newgame_Screen_5_Draw_Spells(void)
                 for(itr_rows = 0; itr_rows < SPELL_LIST_ROWS; itr_rows++)
                 {
                     spell_idx = ((selection_realm * NUM_SPELLS_PER_MAGIC_REALM) + itr_rows + (itr * SPELL_LIST_ROWS) + (NUM_SPELLS_PER_MAGIC_RARITY + 1));
-                    Set_Font_Colors_15(0, shadow_colors);
+                    Set_Remap_Font_Style(0, shadow_colors);
                     Print_Far((176 + (74 * itr)), (label_box_y + (7 * itr_rows) + 1), spell_data_table[spell_idx].name);
                     display_type = ST_UNDEFINED;
                     // ; if the spell is in the display array, remove it from there, change the display type, and increase the selection count
@@ -5409,13 +5390,13 @@ void Newgame_Screen_5_Draw_Spells(void)
                     }
                     if(display_type != ST_UNDEFINED)
                     {
-                        Set_Font_Colors_15(0, selected_colors);
+                        Set_Remap_Font_Style(0, selected_colors);
                         Draw((169 + (74 * itr)), (label_box_y + (itr_rows * 7) + 1), _selection_marker_seg);
                         spellpicks_count--;
                     }
                     else
                     {
-                        Set_Font_Colors_15(0, deselected_colors);
+                        Set_Remap_Font_Style(0, deselected_colors);
                     }
                     Print_Far((175 + (74 * itr)), (label_box_y + (7 * itr_rows)), spell_data_table[spell_idx].name);
                 }
@@ -5436,10 +5417,7 @@ void Newgame_Screen_5_Draw_Spells(void)
         for(itr = 0; itr < NUM_START_SPELLS_RARE; itr++)
         {
             selected_spells[itr] = p_start_spells[(START_SPELLS_RARE + itr)];
-            if(selected_spells[itr] == spl_NONE)
-            {
-                selected_spells[itr] = ST_UNDEFINED;
-            }
+            if(selected_spells[itr] == spl_NONE) { selected_spells[itr] = ST_UNDEFINED; }
         }
         if(m_select_count_rare[spellrank_idx] > 0)
         {
@@ -5450,7 +5428,7 @@ void Newgame_Screen_5_Draw_Spells(void)
             stu_strcat(section_title_string, cnst_Spell_Select_2);
             stu_itoa(m_select_count_rare[spellrank_idx], buffer, 10);
             stu_strcat(section_title_string, buffer);
-            Set_Font_Colors_15(3, &realm_colors[0]);
+            Set_Remap_Font_Style(3, &realm_colors[0]);
             Set_Font_Style_Shadow_Down(3, 15, ST_NULL, ST_NULL);
             Print(167, section_title_start_y[section_idx], section_title_string);
             Draw(167, section_box_start_y[section_idx], m_shared_pict_segs[section_idx]);
@@ -5460,7 +5438,7 @@ void Newgame_Screen_5_Draw_Spells(void)
                 for(itr_rows = 0; itr_rows < SPELL_LIST_ROWS; itr_rows++)
                 {
                     spell_idx = ((selection_realm * NUM_SPELLS_PER_MAGIC_REALM) + itr_rows + (itr * SPELL_LIST_ROWS) + ((2 * NUM_SPELLS_PER_MAGIC_RARITY) + 1));
-                    Set_Font_Colors_15(0, shadow_colors);
+                    Set_Remap_Font_Style(0, shadow_colors);
                     Print_Far((176 + (74 * itr)), (label_box_y + (7 * itr_rows) + 1), spell_data_table[spell_idx].name);
                     display_type = ST_UNDEFINED;
                     // ; if the spell is in the display array, remove it from there, change the display type, and increase the selection count
@@ -5476,13 +5454,13 @@ void Newgame_Screen_5_Draw_Spells(void)
                     }
                     if(display_type != ST_UNDEFINED)
                     {
-                        Set_Font_Colors_15(0, selected_colors);
+                        Set_Remap_Font_Style(0, selected_colors);
                         Draw((169 + (74 * itr)), (label_box_y + (itr_rows * 7) + 1), _selection_marker_seg);
                         spellpicks_count--;
                     }
                     else
                     {
-                        Set_Font_Colors_15(0, deselected_colors);
+                        Set_Remap_Font_Style(0, deselected_colors);
                     }
                     Print_Far((175 + (74 * itr)), (label_box_y + (7 * itr_rows)), spell_data_table[spell_idx].name);
                 }
@@ -5497,7 +5475,7 @@ void Newgame_Screen_5_Draw_Spells(void)
 }
 
 
-// MGC  o50p25
+// MGC o050p25
 /**
  * @brief Copies a preset wizard profile into the human player record.
  *
@@ -5525,11 +5503,11 @@ void Newgame_Screen_5_Draw_Spells(void)
  * @note Assumes `wizard_id` is a valid preset index and global spell tables are
  *       initialized.
  */
-void Human_Player_Wizard_Profile(int16_t wizard_id)
+void Copy_Preset_Wizard(int16_t wizard_id)
 {
     int8_t * wsa_ptr = 0;
-    int16_t itr = 0;  // _SI_
-    int16_t spellranks = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t spellranks = 0;
 
     _players[0].wizard_id = (uint8_t)wizard_id;
 
@@ -5544,14 +5522,8 @@ void Human_Player_Wizard_Profile(int16_t wizard_id)
     for(itr = 0; itr < NUM_RETORTS; itr++)
     {
 
-        if(_wizard_presets_table[wizard_id].special == itr)
-        {
-            wsa_ptr[itr] = 1;
-        }
-        else
-        {
-            wsa_ptr[itr] = 0;
-        }
+        if(_wizard_presets_table[wizard_id].special == itr) { wsa_ptr[itr] = 1; }
+        else { wsa_ptr[itr] = 0; }
 
     }
 
@@ -5567,7 +5539,7 @@ void Human_Player_Wizard_Profile(int16_t wizard_id)
     spellranks = _players[0].spellranks[sbr_Nature];
     if(spellranks > 1)
     {
-        /* OGBUG  a preset reads the count tables one entry late ([spellranks - 1]; Newgame_Screen_5() reads [spellranks - 2]): b books store b commons instead of b - 1, and 10 books store all 10 commons, 2 uncommons and 1 rare (the 11-book set); latent: below 11 books Init_Computer_Players_Spell_Library() makes known only picks 0 .. spellranks - 2 */
+        /* OGBUG  a preset reads the count tables one entry late ([spellranks - 1]; Spell_Select_Screen() reads [spellranks - 2]): b books store b commons instead of b - 1, and 10 books store all 10 commons, 2 uncommons and 1 rare (the 11-book set); latent: below 11 books Init_Spell_Libraries() makes known only picks 0 .. spellranks - 2 */
         for(itr = 0; m_select_count_common[(spellranks - 1)] > itr; itr++)
         {
             _player_start_spells[0].realms[sbr_Nature].spells[( 0 + itr)] = _default_spells[sbr_Nature].spells[(0 + itr)];
@@ -5627,10 +5599,7 @@ void Human_Player_Wizard_Profile(int16_t wizard_id)
         {
             _player_start_spells[0].realms[sbr_Life].spells[(10 + itr)] = _default_spells[sbr_Life].spells[(10 + itr)];
         }
-        if(m_select_count_rare[(spellranks - 1)] > 0)
-        {
-            _player_start_spells[0].realms[sbr_Life].spells[12] = _default_spells[sbr_Life].spells[12];
-        }
+        if(m_select_count_rare[(spellranks - 1)] > 0) { _player_start_spells[0].realms[sbr_Life].spells[12] = _default_spells[sbr_Life].spells[12]; }
     }
 
     spellranks = _players[0].spellranks[sbr_Death];
@@ -5655,73 +5624,78 @@ void Human_Player_Wizard_Profile(int16_t wizard_id)
 }
 
 
-// MGC  o50p26
+// MGC o050p26
 // Fade_Out()
 
 
-// MGC  o50p27
+// MGC o050p27
 // VGA_Fade_In()
 
 
-// MGC  o50p28
-// Set_Load_Screen_Help_List_MGC()
+// MGC o050p28
+void Set_Mainmenu_Load_Screen_Help_List(void)
+{
+    // HLPENTRY.LBX, 26  Load Screen Help
+    Farload_Data_Static(hlpentry_lbx_file__MGC_ovr050, 26, _help_entries, 0, 4, 10);
+    Set_Help_List(_help_entries, 4);
+}
 
 
-// MGC  o50p29
-void Set_Newgame_Screen_0_Help_List(void)
+// MGC o050p29
+void Set_Newgame_Options_Screen_Help_List(void)
 {
     // HLPENTRY.LBX, 29  Options Screen Help
-    LBX_Load_Data_Static(hlpentry_lbx_file__MGC_ovr050, 29, (SAMB_ptr)_help_entries, 0, 6, 10);
+    Farload_Data_Static(hlpentry_lbx_file__MGC_ovr050, 29, _help_entries, 0, 6, 10);
     Set_Help_List(_help_entries, 6);
 }
 
 
-// MGC  o50p30
-void Set_Newgame_Screen_7_Help_List(void)
+// MGC o050p30
+void Set_Flag_Screen_Help(void)
 {
     // HLPENTRY.LBX, 030  ""  "Banner Selection Help"
-    LBX_Load_Data_Static(hlpentry_lbx_file__MGC_ovr050, 30, (SAMB_ptr)_help_entries, 0, 1, 10);
+    Farload_Data_Static(hlpentry_lbx_file__MGC_ovr050, 30, _help_entries, 0, 1, 10);
     Set_Help_List(_help_entries, 1);
 }
 
 
-// MGC  o50p31
-void Set_Newgame_Screen_2_Help_List(void)
+// MGC o050p31
+void Set_Picture_Select_Screen_Help_List(void)
 {
     // HLPENTRY.LBX, 031  ""  "Wizard Picture Select"
-    LBX_Load_Data_Static(hlpentry_lbx_file__MGC_ovr050, 31, (SAMB_ptr)_help_entries, 0, 1, 10);
+    Farload_Data_Static(hlpentry_lbx_file__MGC_ovr050, 31, _help_entries, 0, 1, 10);
     Set_Help_List(_help_entries, 1);
 }
 
 
-// MGC  o50p32
-void Set_Newgame_Screen_1_Help_List(int16_t has_custom)
+// MGC o050p32
+void Set_Wizard_Select_Screen_Help_List(int16_t has_custom)
 {
     // HLPENTRY.LBX, 032  ""  "Wizard Selection Help"
-    LBX_Load_Data_Static(hlpentry_lbx_file__MGC_ovr050, 32, (SAMB_ptr)_help_entries, 0, 15, 10);
+    Farload_Data_Static(hlpentry_lbx_file__MGC_ovr050, 32, _help_entries, 0, 15, 10);
     if(has_custom != ST_FALSE) { _help_entries[14].help_idx = HLP_CUSTOM; }
     Set_Help_List(_help_entries, 15);
 
 }
 
 
-// MGC  o50p33
-void Set_Newgame_Screen_4_Help_List(void)
+// MGC o050p33
+void Set_Wizard_Creation_Screen_Help_List(void)
 {
     // HLPENTRY.LBX, 033  ""  "Wizard Creation Help"
-    LBX_Load_Data_Static(hlpentry_lbx_file__MGC_ovr050, 33, (SAMB_ptr)_help_entries, 0, 25, 10);
+    Farload_Data_Static(hlpentry_lbx_file__MGC_ovr050, 33, _help_entries, 0, 25, 10);
     Set_Help_List(_help_entries, 25);
 }
 
-// MGC  o50p34
-void Set_Newgame_Screen_6_Help_List(void)
+// MGC o050p34
+void Set_Race_Select_Screen_Help_List(void)
 {
     // HLPENTRY.LBX, 035  ""  "Wizard Race Help"
-    LBX_Load_Data_Static(hlpentry_lbx_file__MGC_ovr050, 35, (SAMB_ptr)_help_entries, 0, 14, 10);
+    Farload_Data_Static(hlpentry_lbx_file__MGC_ovr050, 35, _help_entries, 0, 14, 10);
     Set_Help_List(_help_entries, 14);
 }
 
-// MGC  o50p35
+// MGC o050p35
 /**
  * @brief Appends a human-readable separator before the next list item.
  *
@@ -5735,7 +5709,7 @@ void Set_Newgame_Screen_6_Help_List(void)
  * - If `*size == count` and there is more than one item, appends
  *   `cnst_And__ovr050`.
  * - If `*size < count` and there is more than one item, appends
- *   `cnst_Pick_Error_29` (comma-style list separator).
+ *   `str_comma_space__ovr050` (", ").
  * - Appends nothing for the first item.
  *
  * @param size Pointer to running count of items already processed; updated
@@ -5754,29 +5728,23 @@ void Add_Comma_Or_And_MGC(int16_t * size, int16_t count, char * list)
     *size = (*size + 1);
     if(*size == count)
     {
-        if(*size > 1)
-        {
-            stu_strcat(list, " and ");
-        }
+        /* CLAUDE */ if(*size > 1) { stu_strcat(list, cnst_And__ovr050); }
     }
     else
     {
-        if(*size > 1)
-        {
-            stu_strcat(list, ", ");
-        }
+        // if(*size > 1) { stu_strcat(list, ", "); }
+        /* CLAUDE */ if(*size > 1) { stu_strcat(list, str_comma_space__ovr050); }
     }
 }
 
 
-// MGC  o50p36
-// drake178: CRP_Empty_Dialog_Fn2()
+// MGC o050p36
 /*
-appears to be a copy of s01p12_empty_function() from the seg001 code for WIZARDS.EXE
+appears to be a copy of s001p12_empty_function() from the seg001 code for WIZARDS.EXE
 so other code in the MAGIC.EXE can use the same function name
 FYI, s01p11 and s01p12 are part of the 'Expanding Help'
 */
-void s01p12_empty_function_MGC(void)
+void s001p12_empty_function_MGC(void)
 {
 // push    bp
 // mov     bp, sp
@@ -5785,14 +5753,13 @@ void s01p12_empty_function_MGC(void)
 }
 
 
-// MGC  o50p37
-// drake178: CRP_Empty_Dialog_Fn1()
+// MGC o050p37
 /*
-appears to be a copy of s01p11_empty_function() from the seg001 code for WIZARDS.EXE
+appears to be a copy of s001p11_empty_function() from the seg001 code for WIZARDS.EXE
 so other code in the MAGIC.EXE can use the same function name
 FYI, s01p11 and s01p12 are part of the 'Expanding Help'
 */
-void s01p11_empty_function_MGC(void)
+void s001p11_empty_function_MGC(void)
 {
 // push    bp
 // mov     bp, sp
@@ -5801,21 +5768,20 @@ void s01p11_empty_function_MGC(void)
 }
 
 
-// MGC  o50p38
-// AKA Do_Toggle_Pages()
+// MGC o050p38
 /*
-appears to be a stripped down replacement for PageFlip_FX() in the code for WIZARDS.EXE
+appears to be a stripped down replacement for Toggle_Pages_Effect() in the code for WIZARDS.EXE
 so other code in the MAGIC.EXE can use the same function name
 */
 /*
 XREF:
-PageFlip_FX_MGC
-    |-> j_PageFlip_FX_MGC()
+Toggle_Pages2
+    |-> j_Toggle_Pages2()
         |-> UU_GUI_Confirm_Dialog()
         |-> UU_GUI_ListSelect_Dlg()
         |-> Hall_Of_Fame_Screen()
 */
-void PageFlip_FX_MGC(void)
+void Toggle_Pages_Effect_MGC(void)
 {
     Toggle_Pages();
 }

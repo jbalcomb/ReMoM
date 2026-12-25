@@ -213,7 +213,7 @@ extern int screen_pixel_height;
 /** 256-color palette: 768 bytes (256 * 3, 6-bit VGA DAC values). */
 extern uint8_t *current_palette;
 
-/** EMS/VGA file buffer — allocated by EMS_Startup(). */
+/** The VGAFILEH EMM handle (5 pages) — opened by MoX's Init_EMS(). */
 extern uint8_t *_VGAFILEH_seg;
 
 /** Mouse cursor position in game coordinates. */
@@ -381,13 +381,40 @@ void Hw_Textinput_Stop(void);
 
 
 /* ========================================================================= */
-/*  Mouse                                                                    */
+/*  EMS — the LIM EMS manager (WIZARDS.EXE seg012)                           */
+/*                                                                           */
+/*  The routines that call int 67h, emulated in platform/ems/PFL_EMS.c and   */
+/*  shared by every backend.  An EMM handle is the address of its pages; a   */
+/*  handle number is what the EMM driver would have handed out.               */
 /* ========================================================================= */
 
-/**
- * Allocate memory for the VGA file buffer (historical name from DOS EMS).
- */
-void EMS_Startup(void);
+/** The page frame: the first of the 4 logical pages last mapped. */
+extern uint8_t * EMS_PFBA;
+
+int16_t Test_For_EMM(void);
+int16_t Get_Open_EMM_Handle_Count(void);
+int16_t Get_Remaining_EMM_Blocks(void);
+int16_t Get_EMM_Handle_Blocks(uint8_t * emm_handle);
+uint8_t * Allocate_EMM_Space(int16_t pages, const char * name);
+int16_t Get_EMM_Handle_Name(char * dest, int16_t handle_number);
+void Release_EMM_Handle(uint8_t * handle);
+void Copy_EMM_To_Far(uint16_t target_offset, uint8_t * target_seg, uint32_t emm_data_offset, uint16_t byte_count, uint8_t * emm_handle);
+void Copy_Far_To_EMM(uint16_t target_offset, uint8_t * target_seg, uint32_t emm_data_offset, uint16_t byte_count, uint8_t * emm_handle);
+uint8_t * Get_EMM_Frame_Seg(void);
+void Map_EMM_Frame(uint8_t * emm_handle, uint16_t emm_first);
+void Fast_Map_EMM_Frame(int16_t emm_first, uint8_t * emm_handle);
+
+/** The handle with handle number handle_number, or NULL if there is none. */
+uint8_t * Platform_EMM_Handle_Address(int16_t handle_number);
+
+/** The handle number of emm_handle, or 0 if it is not an open handle. */
+int16_t Platform_EMM_Handle_Number(uint8_t * emm_handle);
+
+
+
+/* ========================================================================= */
+/*  Mouse                                                                    */
+/* ========================================================================= */
 
 /**
  * Query the current mouse button state from the platform.

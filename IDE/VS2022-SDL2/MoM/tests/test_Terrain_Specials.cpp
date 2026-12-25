@@ -35,7 +35,7 @@ TEST_F(Terrain_Special_test, Desert_Arcanus_ReturnsGems)
     for (int i = 0; i < 100; i++)
     {
         Seed_Random(i);
-        int16_t special = Desert_Terrain_Special(ARCANUS_PLANE);
+        int16_t special = Generate_Desert_Special(ARCANUS_PLANE);
         if(special == ts_Gems) gems_count++;
         if(special == ts_QuorkCrystals) quork_count++;
     }
@@ -56,7 +56,7 @@ TEST_F(Terrain_Special_test, Desert_Myrror_ReturnsValidSpecial)
     for (int i = 0; i < 100; i++)
     {
         Seed_Random(i);
-        int16_t special = Desert_Terrain_Special(MYRROR_PLANE);
+        int16_t special = Generate_Desert_Special(MYRROR_PLANE);
         
         if(special == ts_Gems) found_gems = true;
         if(special == ts_QuorkCrystals) found_quork = true;
@@ -82,7 +82,7 @@ TEST_F(Terrain_Special_test, Hills_Arcanus_ReturnsValidSpecial)
     for (int i = 0; i < 200; i++)
     {
         Seed_Random(i);
-        int16_t special = Hills_Terrain_Special(ARCANUS_PLANE);
+        int16_t special = Generate_Hills_Special(ARCANUS_PLANE);
         
         if(special == ts_Iron) found_iron = true;
         if(special == ts_Coal) found_coal = true;
@@ -110,7 +110,7 @@ TEST_F(Terrain_Special_test, Hills_Myrror_ReturnsValidSpecial)
     for (int i = 0; i < 200; i++)
     {
         Seed_Random(i + 1000);
-        int16_t special = Hills_Terrain_Special(MYRROR_PLANE);
+        int16_t special = Generate_Hills_Special(MYRROR_PLANE);
         
         if(special == ts_Adamantium) found_adamantium = true;
         if(special == ts_Mithril) found_mithril = true;
@@ -134,7 +134,7 @@ TEST_F(Terrain_Special_test, Mountain_Arcanus_ReturnsValidSpecial)
     for (int i = 0; i < 200; i++)
     {
         Seed_Random(i);
-        int16_t special = Mountain_Terrain_Special(ARCANUS_PLANE);
+        int16_t special = Generate_Mountain_Special(ARCANUS_PLANE);
         
         if(special == ts_Iron) found_iron = true;
         if(special == ts_Coal) found_coal = true;
@@ -161,7 +161,7 @@ TEST_F(Terrain_Special_test, Mountain_Myrror_CanReturnAdamantium)
     for (int i = 0; i < 200; i++)
     {
         Seed_Random(i + 2000);
-        int16_t special = Mountain_Terrain_Special(MYRROR_PLANE);
+        int16_t special = Generate_Mountain_Special(MYRROR_PLANE);
         
         if(special == ts_Adamantium) found_adamantium = true;
     }
@@ -179,7 +179,7 @@ TEST_F(Terrain_Special_test, Mountain_Coal_MoreCommonThanSilver)
     for (int i = 0; i < 200; i++)
     {
         Seed_Random(i);
-        int16_t special = Mountain_Terrain_Special(ARCANUS_PLANE);
+        int16_t special = Generate_Mountain_Special(ARCANUS_PLANE);
         if(special == ts_Coal) coal_count++;
         if(special == ts_Silver) silver_count++;
     }

@@ -34,14 +34,14 @@ extern SAMB_ptr file_animation_header;
     WIZARDS.EXE  seg025
 */
 
-// WZD s25p01
+// WZD s025p01
 void Draw_File_Animation_Frame_ASM(int16_t x, int16_t y, SAMB_ptr file_animation, int16_t frame_num);
 
-// WZD s25p02
+// WZD s025p02
 // Map_File_Animation_Frame_ASM()
 
-// WZD s25p03
-void Remap_Draw_File_Animation_Frame_ASM(int16_t x, int16_t y, SAMB_ptr file_animation, uint16_t frame_data_offset);
+// WZD s025p03
+void Draw_Glassed_File_Animation_Frame_ASM(int16_t x, int16_t y, SAMB_ptr file_animation, uint16_t frame_data_offset);
 
 
 

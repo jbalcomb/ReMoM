@@ -37,6 +37,7 @@
         Specific to MoM, not MoX (SimTex *Game-Engine*)
 
 WTF
+*/  /* CLAUDE */  /* the list below: these counts have two names each (PLANE_COUNT_MAX / NUM_PLANES, PLAYER_COUNT_MAX / NUM_PLAYERS, ...), both defined in this header; picking one is an open style task */  /*
 PLANE_COUNT_MAX
 NUM_PLANES
 PLAYER_COUNT_MAX
@@ -72,7 +73,6 @@ ITEM_MAX_POWERS
 
 
 
-// MoO2: _NUM_SHIPS, _NUM_COLONIES, _NUM_PLAYERS, _NUM_STARS, _NUM_NEBULAS
 // NUM_PLANES  #define PLANE_COUNT_MAX             2
 #define PLAYER_COUNT_MAX            6
 #define MIN_HOME_POP                7
@@ -188,10 +188,10 @@ ITEM_MAX_POWERS
 // Units - 5 color indices
 // 214 + {0,1,2,3,4} = {214,215,216,218,219}
 // Different than array remap colors for other things - e.g., Towers(Owned,Unowned)
-//     Draw_Unit_StatFig()
-//         FLIC_Remap_Color(UnitDraw_WorkArea, itr_color_remap + 214, COL_Banners[ ((banner_idx * 5) + itr_color_remap) ]);
+//     Draw_Unit_Status_Figure()
+//         FLIC_Remap_Color(UnitDraw_WorkArea, itr_color_remap + 214, banner_remap_colors[ ((banner_idx * 5) + itr_color_remap) ]);
 
-//     Draw_Unit_StatFig()
+//     Draw_Unit_Status_Figure()
 //         if(UNIT_HasInvisibility(unit_idx) == ST_TRUE)
 //             Replace_Color_All(UnitDraw_WorkArea, 233);
 //             Outline_Picture_Pixels(UnitDraw_WorkArea, 1);
@@ -385,6 +385,7 @@ Generate_Terrain_Specials() goes as far out as wx=63,wy=45,p=1,offset = 5163; 24
 
 
 #define NUM_TERRAIN_TYPES   762  // TODO  move to Terrain Code/Data area ... logic: MoM has Terrain, and this is part of that domain/namespace
+/* CLAUDE */  /* open organisation task */
 
 #define STATFIG_WIDTH       18  // in Pixels
 #define STATFIG_HEIGHT      16  // in Pixels
@@ -486,10 +487,9 @@ PS.  'MoM Demo' looks to have an array of strings for the defines / enum
     data and code looks like a bitfield
 
     movement_modes_array = { 0x0001, 0x0020, 0x0040, 0x0004, 0x0002, 0x0008 }; { CAVALRY, FORESTER, MOUNTAINEER, SWIMMING, SAILING, FLYING }
-    this is what is tested against in Army_Movement_Modes()
+    this is what is tested against in Get_Army_Movement_Modes()
         so, this is probably what should be MM_
         and, the current MM_ should be an enum
-        drake178 has these as enum MOVEFLAGS, which is used for s_UNIT_TYPE.Move_Flags
 
     UnitView & UnitList
         Movement Type |-> Movement Type Icon  UNITVIEW.LBX, {11,12,13}
@@ -551,6 +551,12 @@ PS. 'MoM Demo' has "Forest Walk", "Mountain Walk", "Pathfinding"
 #define MM_FLYING           5
 #define MM_PLANARTRAVEL     6
 #define MM_WALKING          7
+#define MOVEMENT_MODE_FLAG_COUNT  9  /* CLAUDE */  /* the word count of the movement-mode flag arrays Draw_Movement_Mode_Icons() clears and fills; the asm loop runs to 9 */
+
+/* CLAUDE */  /* the Main Screen unit window: 3 figures per row, each cell 23 x 29 pixels (Get_Unit_Window_Picture_XY()) */
+#define UNIT_WINDOW_COLUMNS       3
+#define UNIT_WINDOW_CELL_WIDTH   23
+#define UNIT_WINDOW_CELL_HEIGHT  29
 
 
 
@@ -559,7 +565,6 @@ PS. 'MoM Demo' has "Forest Walk", "Mountain Walk", "Pathfinding"
 /*
     Buildings
 */
-// drake178: struc BLD_LIST
 #define NONE                0x00
 #define HOUSING             0x01
 #define TRADE_GOODS         0x02
@@ -1330,7 +1335,7 @@ Awareness  = 209
 Disjunction  = 210
 Create_Artifact  = 211
 Summon_Champion  = 212
-Spell_Of_Mastery  = 213
+Play_Mastery_Win_Flic  = 213
 Spell_Of_Return  = 214
 */
 
@@ -1444,7 +1449,7 @@ Next Turn Button
     Draw(240, 173, next_turn_background_seg);
     Draw(246, 178, next_turn_button_seg);  // ? offset by 6,5 to support the 3-D illusion of being depressed
 
-Main_Screen_Draw_Unit_Action_Buttons()
+Draw_Unit_Action_Buttons()
     push    [main_done_button]      
     mov     ax, 176
     mov     ax, 246

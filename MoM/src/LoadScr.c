@@ -7,12 +7,12 @@
 
 WZD
     Load_Screen
-    Load_Screen_Draw
+    Draw_Load_Screen
     Set_Load_Screen_Help_List
-    Loaded_Game_Update
+    Update_Loaded_Game
 MGC
     Load_Screen
-    Load_Screen_Draw
+    Draw_Load_Screen
 
 MoO2  Module: LOADSAVE
 
@@ -41,7 +41,7 @@ MoO2  Module: LOADSAVE
 #include "../../MoX/src/Timer.h"
 #include "../../MoX/src/capture.h"
 #include "../../MoX/src/random.h"
-#include "../../MoX/src/MOX2.h"  /* CLAUDE: _cmd_line_seed for the MoO2 PreInit_Overland pattern */
+#include "../../MoX/src/MOX2.h"  /* CLAUDE */  /* _cmd_line_seed for the MoO2 Pre_Init_Overland pattern */
 
 #include "AIDUDES.h"
 #include "CITYCALC.h"
@@ -51,6 +51,7 @@ MoO2  Module: LOADSAVE
 #include "LOADER.h"
 #include "MainScr.h"
 #include "MainScr_Maps.h"
+#include "WZD_o108.h"  /* o108p02_empty_function() */
 #include "MOM_SCR.h"
 #include "NEXTTURN.h"
 #include "Settings.h"
@@ -64,7 +65,7 @@ MoO2  Module: LOADSAVE
 #include <string.h>
 
 
-#include "../../platform/include/Platform.h"  /* CLAUDE: MOUSE_LOG for load screen timestamps */
+#include "../../platform/include/Platform.h"  /* CLAUDE */  /* MOUSE_LOG for load screen timestamps */
 
 #include "LoadScr.h"
 
@@ -139,8 +140,8 @@ int16_t loadsave_settings_button;
 SAMB_ptr save_inactive;
 
 // WZD dseg:C99C
-// AKA IDK_SaveSlots_Array
-int16_t save_game_slots__ovr160[NUM_SAVE_SLOTS];  // BUGBUG  why is this clashing with the one over in MainMenu?
+/* MAGIC.EXE has its own copy, save_game_slots in MainMenu.c; ReMoM links both programs into one binary, so WIZARDS.EXE's is named __ovr160 */
+int16_t save_game_slots__ovr160[NUM_SAVE_SLOTS];
 
 // WZD dseg:C9AC
 int16_t loadsave_save_button;
@@ -163,11 +164,11 @@ WZD  ovr160  dseg:C9B2 00 00                                           selected_
 Down w Load_Screen+32F                mov     [selected_load_game_slot_idx], _SI_itr_save_slot_fields
 Down r Load_Screen+367                cmp     [selected_load_game_slot_idx], 0                       
 Down r Load_Screen+373                push    [selected_load_game_slot_idx]     ; save_gam_idx       
-Down r Load_Screen_Draw+1BB           cmp     [selected_load_game_slot_idx], 0                       
-Down r Load_Screen_Draw+CB            cmp     ax, [selected_load_game_slot_idx]                      
-Down r Newgame_Screen_4_Draw+31D mov     ax, [selected_load_game_slot_idx]                      
-Down w Newgame_Screen_4_Draw+344 mov     [selected_load_game_slot_idx], ax                      
-Down w Newgame_Screen_4+161      mov     [selected_load_game_slot_idx], 0                       
+Down r Draw_Load_Screen+1BB           cmp     [selected_load_game_slot_idx], 0                       
+Down r Draw_Load_Screen+CB            cmp     ax, [selected_load_game_slot_idx]                      
+Down r Draw_Wizard_Creation_Screen+31D mov     ax, [selected_load_game_slot_idx]                      
+Down w Draw_Wizard_Creation_Screen+344 mov     [selected_load_game_slot_idx], ax                      
+Down w Wizard_Creation_Screen+161      mov     [selected_load_game_slot_idx], 0                       
 
 Up   w Load_Screen+1E4      mov     [selected_load_game_slot_idx], ST_UNDEFINED   
      w Load_Screen+32D      mov     [selected_load_game_slot_idx], ST_UNDEFINED   
@@ -175,7 +176,7 @@ Down w Load_Screen+379      mov     [selected_load_game_slot_idx], ST_UNDEFINED
 Down w Load_Screen+391      mov     [selected_load_game_slot_idx], itr              
 Down r Load_Screen+407      cmp     [selected_load_game_slot_idx], 0                
 Down r Load_Screen+419      push    [selected_load_game_slot_idx]   ; SaveGame_Index
-Down r Load_Screen_Draw+100 cmp     [selected_load_game_slot_idx], 0                
+Down r Draw_Load_Screen+100 cmp     [selected_load_game_slot_idx], 0                
 
 */
 int16_t selected_load_game_slot_idx;
@@ -196,7 +197,8 @@ SAMB_ptr load_inactive;
 SAMB_ptr selection_marker;
 
 // WZD dseg:C9BE
-int16_t save_game_count__ovr160;  // BUGBUG  why is this clashing with the one over in MainMenu?
+/* MAGIC.EXE has its own copy, save_game_count in MainMenu.c; ReMoM links both programs into one binary, so WIZARDS.EXE's is named __ovr160 */
+int16_t save_game_count__ovr160;
 
 // WZD dseg:C9C0
 SAMB_ptr settings_button;
@@ -244,9 +246,12 @@ SAMB_ptr save_active;
 */
 
 // WZD o101p01  [1 of 1]
-void GAME_NextHumanStack(void)
+/*
+    Called after a game loads: puts the unit window back at its place, clears the combat location, and selects the human player's next idle stack.
+*/
+void Select_Human_Player_Next_Stack(void)
 {
-    
+
     _unit_window_start_x = 247;
     _unit_window_start_y = 79;
 
@@ -255,10 +260,9 @@ void GAME_NextHumanStack(void)
 
     Update_Scouted_And_Contacted();
 
-    // ; does nothing and returns zero; at some point must have been some wizard data refresh function
-    o62p01_empty_function(_current_player_idx);
+    o062p01_empty_function(_current_player_idx);
 
-    WIZ_NextIdleStack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
+    Next_Idle_Stack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
 
     Update_Scouted_And_Contacted();
 
@@ -284,10 +288,10 @@ void Load_Screen(void)
     int16_t hotkey_ESC = 0;
     int16_t itr_save_game_count = 0;
     int16_t leave_screen_flag = 0;
-    int16_t itr_save_slot_fields = 0;  // _SI_
-    int16_t y_start = 0;  // _DI_
-    int16_t itr = 0;  // _SI_
-    int16_t itr_save_slot_input_field_array = 0;  // _SI_
+    int16_t itr_save_slot_fields = 0;
+    int16_t y_start = 0;
+    int16_t itr = 0;
+    int16_t itr_save_slot_input_field_array = 0;
 
     LOG_DEBUG(LOG_CAT_LOADSCR, "DEBUG: [%s, %d]: BEGIN: Load_Screen()", __FILE__, __LINE__);
     LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: Load_Screen()", __FILE__, __LINE__);
@@ -297,7 +301,6 @@ void Load_Screen(void)
 
     load_screen_fade_in_flag = ST_TRUE;  // set to 0 on entering the settings screen
 
-    // TODO: maybe, someday, come to terms with the way this logic looks in the Dasm. Pretty sure it's testing for a specific/known valid value and resetting on anything else
 #ifdef MOUSE_DEBUG
     MOUSE_LOG("SCR t=%llu LOAD fade_out\n", (unsigned long long)Platform_Get_Millies());
 #endif
@@ -312,12 +315,10 @@ void Load_Screen(void)
     }
     else
     {
-        // loadsave_settings_flag = ST_UNDEFINED;
-        /* CLAUDE */  /* REBUG */  /* asm @@Yay_Flag_3: cmp [loadsave_settings_flag], 3 / jz loc_F29B9 / mov [loadsave_settings_flag], -1 -- reached only when the flag is 3, so the reset never runs and the flag stays 3 (no Fade_In on the first draw) */
-        /* CLAUDE */  if(loadsave_settings_flag != 3)
-        /* CLAUDE */  {
-        /* CLAUDE */      loadsave_settings_flag = ST_UNDEFINED;
-        /* CLAUDE */  }
+        if(loadsave_settings_flag != 3)
+        {
+            loadsave_settings_flag = ST_UNDEFINED;
+        }
     }
 
     // LOAD.LBX, 000  LOADSAVE    Load & Save back
@@ -337,19 +338,18 @@ void Load_Screen(void)
 #ifdef MOUSE_DEBUG
     MOUSE_LOG("SCR t=%llu LOAD loading resources\n", (unsigned long long)Platform_Get_Millies());
 #endif
-    loadsave_background     = LBX_Reload(     load_lbx_file__ovr160,  0, _screen_seg);
-    quit_active             = LBX_Reload_Next(load_lbx_file__ovr160,  2, _screen_seg);
-    load_active             = LBX_Reload_Next(load_lbx_file__ovr160,  1, _screen_seg);
-    save_active             = LBX_Reload_Next(load_lbx_file__ovr160,  3, _screen_seg);
-    ok_active               = LBX_Reload_Next(load_lbx_file__ovr160,  4, _screen_seg);
+    loadsave_background     = Far_Reload(     load_lbx_file__ovr160,  0, _screen_seg);
+    quit_active             = Far_Reload_Next(load_lbx_file__ovr160,  2, _screen_seg);
+    load_active             = Far_Reload_Next(load_lbx_file__ovr160,  1, _screen_seg);
+    save_active             = Far_Reload_Next(load_lbx_file__ovr160,  3, _screen_seg);
+    ok_active               = Far_Reload_Next(load_lbx_file__ovr160,  4, _screen_seg);
     // DNE  Quit inactive
-    load_inactive           = LBX_Reload_Next(load_lbx_file__ovr160,  6, _screen_seg);  // MGC uses entry 5 for load_inactive
-    save_inactive           = LBX_Reload_Next(load_lbx_file__ovr160,  7, _screen_seg);
+    load_inactive           = Far_Reload_Next(load_lbx_file__ovr160,  6, _screen_seg);  // MGC uses entry 5 for load_inactive
+    save_inactive           = Far_Reload_Next(load_lbx_file__ovr160,  7, _screen_seg);
     // DNE  Ok   inactive
-    loadsave_text_fill_seg  = LBX_Reload_Next(load_lbx_file__ovr160,  9, _screen_seg);
-    selection_marker        = LBX_Reload_Next(load_lbx_file__ovr160, 10, _screen_seg);
-    settings_button         = LBX_Reload_Next(load_lbx_file__ovr160, 12, _screen_seg);
-
+    loadsave_text_fill_seg  = Far_Reload_Next(load_lbx_file__ovr160,  9, _screen_seg);
+    selection_marker        = Far_Reload_Next(load_lbx_file__ovr160, 10, _screen_seg);
+    settings_button         = Far_Reload_Next(load_lbx_file__ovr160, 12, _screen_seg);
 
 #ifdef MOUSE_DEBUG
     MOUSE_LOG("SCR t=%llu LOAD resources loaded\n", (unsigned long long)Platform_Get_Millies());
@@ -363,7 +363,7 @@ void Load_Screen(void)
         stu_itoa(itr, buffer2, 10);
         stu_strcat(match_string, buffer2);
         stu_strcat(match_string, cnst_SAVE_ext3);
-        if(STU_GRAF_User_DIR(match_string, found_file) == ST_FAILURE)  /* File Not Found */  /* CLAUDE: save-scan -> user-data */
+        if(STU_GRAF_User_DIR(match_string, found_file) == ST_FAILURE)  /* File Not Found */  /* CLAUDE */  /* save-scan -> user-data */
         {
             save_game_slots__ovr160[save_game_count__ovr160] = ST_UNDEFINED;
         }
@@ -399,7 +399,7 @@ void Load_Screen(void)
 
     for(itr_save_slot_fields = 0; itr_save_slot_fields < NUM_SAVE_SLOTS; itr_save_slot_fields++)
     {
-        /* OGBUG  the OG pushes 8 arguments (asm add sp, 10h): there is no shadow argument, so Add_Continuous_String_Input_Field() stores the next stack word - Load_Screen's saved DI, the caller's DI - as the field's shadow mode, which Draw_Fields() reads as -1 shadow down / 1 shadow up / anything else plain; ReMoM passes ST_NULL (plain) */
+        /* OGBUG  the OG pushes 8 arguments (asm add sp, 10h): there is no shadow argument, so Add_Continuous_String_Input_Field() stores the next stack word - Load_Screen's saved DI, the caller's DI - as the field's shadow mode, which Draw_Visible_Fields() reads as -1 shadow down / 1 shadow up / anything else plain; ReMoM passes ST_NULL (plain) */
         save_slot_fields[itr_save_slot_fields] = Add_Continuous_String_Input_Field(x_start, (47 + (itr_save_slot_fields * 15)), 260, magic_set.Save_Names[itr_save_slot_fields], (LEN_SAVE_DESCRIPTION - 1), ST_TRANSPARENT, selection_marker, ST_UNDEFINED, ST_NULL);
     }
 
@@ -407,7 +407,7 @@ void Load_Screen(void)
 
     leave_screen_flag = ST_FALSE;  // OGBUG: set above
 
-    Assign_Auto_Function(Load_Screen_Draw, 1);
+    Assign_Auto_Function(Draw_Load_Screen, 1);
 
     Set_Load_Screen_Help_List();
 
@@ -436,10 +436,7 @@ void Load_Screen(void)
                 selected_load_game_slot_idx = ST_UNDEFINED;
                 for(itr_save_game_count = 0; itr_save_game_count < save_game_count__ovr160; itr_save_game_count++)
                 {
-                    if(save_game_slots__ovr160[itr_save_game_count] == itr_save_slot_fields)
-                    {
-                        selected_load_game_slot_idx = itr_save_slot_fields;
-                    }
+                    if(save_game_slots__ovr160[itr_save_game_count] == itr_save_slot_fields) { selected_load_game_slot_idx = itr_save_slot_fields; }
                 }
             }
         }
@@ -463,20 +460,18 @@ void Load_Screen(void)
         {
             // ~== current_screen = scr_Main_Menu_Screen
             loadsave_settings_flag = ST_UNDEFINED;
-            // TODO  s01p15_Empty_pFxn();
-            Save_SAVE_GAM(8);
-            /* EOG_HACK */  // DONT  Respawn("MAGIC.EXE", "JENNY", str_empty_string__ovr160, str_empty_string__ovr160);
+            s001p16_empty_function();
+            Save_Game(8);
+            /* EOG_HACK */  // DONT  Execute_Program("MAGIC.EXE", "JENNY", str_empty_string__ovr160, str_empty_string__ovr160);
             current_screen = scr_Main_Menu_Screen;
             leave_screen_flag = ST_TRUE;
         }
-
 
         if( (input_field_idx == loadsave_ok_button) || (input_field_idx == hotkey_ESC) )
         {
             loadsave_settings_flag = ST_UNDEFINED;
             leave_screen_flag = ST_TRUE;
         }
-
 
         if( (input_field_idx == loadsave_load_button) && (selected_load_game_slot_idx >= 0) )
         {
@@ -485,7 +480,7 @@ void Load_Screen(void)
 #ifdef MOUSE_DEBUG
             MOUSE_LOG("SCR t=%llu LOAD loading_savegame slot=%d\n", (unsigned long long)Platform_Get_Millies(), selected_load_game_slot_idx);
 #endif
-            Load_SAVE_GAM(selected_load_game_slot_idx);
+            Load_Game(selected_load_game_slot_idx);
 #ifdef MOUSE_DEBUG
             MOUSE_LOG("SCR t=%llu LOAD savegame loaded\n", (unsigned long long)Platform_Get_Millies());
 #endif
@@ -501,7 +496,7 @@ void Load_Screen(void)
             /* 400-series: snapshot every save-written array at the canonical
              * slot-1 save entry (selected_save_game_slot_idx 0 -> SAVE1.GAM),
              * mirroring the 300-series (load) set so save-time state diffs
-             * against load-time.  Matches OG's stub050:j_Save_SAVE_GAM trigger
+             * against load-time.  Matches OG's stub050:j_Save_Game trigger
              * gated on save_gam_idx==0. */
             if(selected_save_game_slot_idx == 0)
             {
@@ -521,7 +516,7 @@ void Load_Screen(void)
             }
             /* 900-series: same snapshot at Stage 2's slot-5 save
              * (selected_save_game_slot_idx 4 -> SAVE5.GAM) -- the post-Next-Turn
-             * state.  Matches OG's stub050:j_Save_SAVE_GAM trigger gated on
+             * state.  Matches OG's stub050:j_Save_Game trigger gated on
              * save_gam_idx==4. */
             if(selected_save_game_slot_idx == 4)
             {
@@ -539,7 +534,7 @@ void Load_Screen(void)
                 STU_GD_DO(STU_GD_Dump_Terrain_Specials("912_Save_Terrain_Specials_T"));  /* CLAUDE */
                 STU_GD_DO(STU_GD_Dump_Map_Square_Flags("913_Save_Map_Flags_M"));  /* CLAUDE */
             }
-            Save_SAVE_GAM(selected_save_game_slot_idx);
+            Save_Game(selected_save_game_slot_idx);
             leave_screen_flag = ST_TRUE;
         }
 
@@ -557,11 +552,11 @@ void Load_Screen(void)
 
         if(leave_screen_flag == ST_FALSE)
         {
-            Load_Screen_Draw();
+            Draw_Load_Screen();
             Toggle_Pages();
             if( (load_screen_fade_in_flag != ST_FALSE) && (first_draw_done_flag == ST_FALSE) )
             {
-                Copy_On_To_Off_Page();
+                Copy_On_To_Off();
                 if(loadsave_settings_flag != 3)  /* ; 3 indicates returning from the settings screen */
                 {
                     Fade_In();
@@ -586,14 +581,12 @@ void Load_Screen(void)
         if(loadsave_settings_flag == ST_UNDEFINED)
         {
             // TODO  WZD vs. MGC
+            /* CLAUDE */  /* the HACK below is the answer: MGC and WZD Load_Screen() are one function in ReMoM, so quitting goes back to the screen it came from */
             // current_screen = scr_Main_Screen;
             // HACK: merge MGC Load_Screen() and WZD Load_Screen()
             current_screen = previous_screen;
         }
-        if(loaded_game_flag == ST_TRUE)
-        {
-            current_screen = scr_Main_Screen;
-        }
+        if(loaded_game_flag == ST_TRUE) { current_screen = scr_Main_Screen; }
     }
 
     if(current_screen == scr_Main_Screen)
@@ -607,14 +600,11 @@ void Load_Screen(void)
         // HERE: set the palette back to the /normal/ palette
         Load_Palette(0, ST_UNDEFINED, ST_NULL);  // EMPERATO - main game palette
         Set_Palette_Changes(0, 255);
-        Calculate_Remap_Colors();
+        Update_Glass_Remap_Colors();
         Cycle_Palette_Color(198, 40, 0, 0, 63, 0, 0, 1);
     }
 
-    if(loaded_game_flag == ST_TRUE)
-    {
-        Loaded_Game_Update();
-    }
+    if(loaded_game_flag == ST_TRUE) { Update_Loaded_Game(); }
 
     LOG_DEBUG(LOG_CAT_LOADSCR, "DEBUG: [%s, %d]: END: Load_Screen()", __FILE__, __LINE__);
     LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: END: Load_Screen()", __FILE__, __LINE__);
@@ -623,7 +613,7 @@ void Load_Screen(void)
 }
 
 // WZD o160p02
-void Load_Screen_Draw(void)
+void Draw_Load_Screen(void)
 {
     /*
         MGC
@@ -753,7 +743,7 @@ void Load_Screen_Draw(void)
         Draw(231, 171, ok_active);
     }
 
-    Set_Font_Colors_15(0, &color_array[0]);
+    Set_Remap_Font_Style(0, &color_array[0]);
     Print_Centered(160, 193, load_screen_copyright);  // "Copyright  Simtex Software, 1995   V1.31"
 
 }
@@ -763,26 +753,21 @@ void Load_Screen_Draw(void)
 // HLPENTRY.LBX,  27  "Save Screen Help"
 void Set_Load_Screen_Help_List(void)
 {
-    LBX_Load_Data_Static(hlpentry_lbx_file__ovr160, 27, (SAMB_ptr)_help_entries, 0, 6, 10);
+    Farload_Data_Static(hlpentry_lbx_file__ovr160, 27, _help_entries, 0, 6, 10);
     /* OGBUG  27 is the HLPENTRY.LBX entry number, not the count: 6 entries are loaded, but Set_Help_List() is given 27, so help entries 6..26 keep whatever the previous screen left in _help_entries and stay active on the load / save screen */
     Set_Help_List((char *)&_help_entries[0], 27);
 }
 
-// WZD o160p04
+// WZD s001p06
 /*
-main_()
-    |-> Loaded_Game_Update__seg001()
-Load_Screen()
-    |-> Loaded_Game_Update__ovr160()
+WIZARDS.EXE main()'s copy of Update_Loaded_Game(): it also clears destroy_combat_city and each player's average_unit_cost.
+Called when the game starts on Continue; Load_Screen() calls the ovr160 copy, Update_Loaded_Game(), below.
 */
-void Loaded_Game_Update(void)
+void Update_Loaded_Game2(void)
 {
-    int16_t itr = 0;
     int16_t itr_players = 0;
 
-    TRACE_ENTER();
-
-    /* seg001 */ destroy_combat_city = ST_FALSE;
+    destroy_combat_city = ST_FALSE;
 
     _current_player_idx = HUMAN_PLAYER_IDX;
 
@@ -792,14 +777,13 @@ void Loaded_Game_Update(void)
 
     Init_Overland();
 
-    Patch_Units_Upkeep_And_Sound();
+    Init_Unit_Type_Upkeep_And_Sound();
 
-    // DONT  o142p04  NOOP_Current_Player_All_City_Areas() |-> empty_fxn_o142p03()
+    Update_Human_City_Areas();
 
-    // DONT  o142p19  LD_MAP_TFUnk40_Eval()
-    Record_Unknown_40H_Squares();  /* CLAUDE */  /* asm: call j_LD_MAP_TFUnk40_Eval (Loaded_Game_Update__ovr160.asm 13) - was a DONT comment */
+    o142p19_dead_function();
 
-    All_Colony_Calculations();
+    Do_City_Calculations();
 
     _unit_stack_count = 0;
 
@@ -811,27 +795,99 @@ void Loaded_Game_Update(void)
 
     Delete_Dead_Units();
 
-    All_AI_Refresh_Units_Movement();
+    Init_AI_Units_For_Start_Of_Turn();
 
-    /* seg001 */  for(itr = 1; itr < NUM_PLAYERS; itr++)
-    /* seg001 */  {
-    /* seg001 */      _players[itr].average_unit_cost = 0;
-    /* seg001 */  }
-
-    GAME_NextHumanStack();
-
-    if(_difficulty == god_Intro)
+    for(itr_players = 1; itr_players < _num_players; itr_players++)
     {
-        magic_set.random_events = ST_FALSE;
+        _players[itr_players].average_unit_cost = 0;
     }
 
+    Select_Human_Player_Next_Stack();
+
+    if(_difficulty == god_Intro) { magic_set.random_events = ST_FALSE; }
+
+    // OGBUG: only clears 100 out of the 140 elements
+    for(itr_players = 0; itr_players < 100; itr_players++)
+    {
+        _ai_move_path_table[itr_players].src_wx = ST_UNDEFINED;
+    }
+
+    _ai_move_path_idx = ST_UNDEFINED;
+
+    Build_Land_Linked_List();
+
+    Build_Dock_Linked_List();
+
+    for(itr_players = 0; itr_players < _num_players; itr_players++)
+    {
+        _ai_reevaluate_continents_countdown[itr_players] = 0;
+    }
+
+    g_timestop_player_num = ST_NONE;
+
+    for(itr_players = 0; itr_players < _num_players; itr_players++)
+    {
+        if(_players[itr_players].Globals[TIME_STOP] > 0) { g_timestop_player_num = (itr_players + 1); }
+    }
+
+/* BEGIN:   CLAUDE */
+    /* the same STU Debug block as Update_Loaded_Game(): a --patch scenario is applied when the game starts on Continue too */
+#ifdef STU_DEBUG
+    if(Validate_All_Neutral_Cities() != ST_TRUE)
+    {
+        // Generate_Neutral_Cities();
+    }
+    if(Validate_All_Cities() != ST_TRUE)
+    {
+        // Generate_Home_Cities();
+    }
+#endif
+    TST_Patch_Game_Data();  /* every build: --patch is inert unless asked for (STU_TST.h) */
+/* END:     CLAUDE */
+
+}
+
+
+// WZD o160p04
+/*
+main_()
+    |-> Update_Loaded_Game2()
+Load_Screen()
+    |-> Update_Loaded_Game()
+*/
+void Update_Loaded_Game(void)
+{
+    int16_t itr = 0;
+    int16_t itr_players = 0;
+    TRACE_ENTER();
+    /* in seg001, not in ovr160 */  // destroy_combat_city = ST_FALSE;
+    _current_player_idx = HUMAN_PLAYER_IDX;
+    _page_flip_effect = pfe_Default;
+    Reset_City_Area_Bitfields();
+    Init_Overland();
+    Init_Unit_Type_Upkeep_And_Sound();
+    Update_Human_City_Areas();
+    o142p19_dead_function();
+    Do_City_Calculations();
+    _unit_stack_count = 0;
+    Play_Background_Music();
+    Cache_Graphics_Overland();
+    Reset_City_Road_Connection_Bitfields();
+    Delete_Dead_Units();
+    Init_AI_Units_For_Start_Of_Turn();
+    /* in seg001, not in ovr160 */  for(itr = 1; itr < NUM_PLAYERS; itr++)
+    /* in seg001, not in ovr160 */  {
+    /* in seg001, not in ovr160 */      _players[itr].average_unit_cost = 0;
+    /* in seg001, not in ovr160 */  }
+    Select_Human_Player_Next_Stack();
+    if(_difficulty == god_Intro) { magic_set.random_events = ST_FALSE; }
     /*
         BEGIN:  AI CONT / MOVE
     */
     // OGBUG: only clears 100 out of the 140 elements
     for(itr = 0; itr < 100; itr++)
     {
-        _ai_move_path_table[itr].src_wx = -1;  // DEDU - INF / ST_UNDEFINED?
+        _ai_move_path_table[itr].src_wx = ST_UNDEFINED;
     }
     _ai_move_path_idx = ST_UNDEFINED;
     /* BEGIN:   CONTX */
@@ -842,74 +898,60 @@ void Loaded_Game_Update(void)
     /*
         END:  AI CONT / MOVE
     */
-
     g_timestop_player_num = ST_NONE;
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
-        if(_players[itr_players].Globals[TIME_STOP] > 0)
-        {
-            g_timestop_player_num = (itr_players + 1);
-        }
+        if(_players[itr_players].Globals[TIME_STOP] > 0) { g_timestop_player_num = (itr_players + 1); }
     }
-
     /*
         BEGIN:  STU Debug
     */
-
+#ifdef STU_DEBUG
         // TST_Validate_GameData();
         // if(Validate_All_Lairs() != ST_TRUE)
         // {
         //     Generate_Lairs();
         // }
-#ifdef STU_DEBUG
         if(Validate_All_Neutral_Cities() != ST_TRUE)
         {
             // Generate_Neutral_Cities();
         }
-#endif
-#ifdef STU_DEBUG
         if(Validate_All_Cities() != ST_TRUE)
         {
             // Generate_Home_Cities();
         }
 #endif
-
-        TST_Patch_Game_Data();
-
+        TST_Patch_Game_Data();  /* every build: --patch is inert unless asked for (STU_TST.h) */
     /*
         END:  STU Debug
     */
-
-    /* CLAUDE: GD point 317 -- _ai_reevaluate_continents_countdown at
-     * Loaded_Game_Update return (the AI_Evaluate_Continents throttle, initialized
+    /* CLAUDE */  /* GD point 317 -- _ai_reevaluate_continents_countdown at
+     * Update_Loaded_Game return (the AI_Evaluate_Continents throttle, initialized
      * at load).  ReMoM stores it as int16_t[]; the OG probe reads uint8_t[] @ 0x8FAA
      * -- the sign/width mismatch is a suspect for the throttle divergence.  Fire once. */
     STU_GD_ONCE("317_Loaded_Game_Update_Countdown", STU_GD_Dump_Csv("317_Loaded_Game_Update_Countdown", "_ai_reevaluate_continents_countdown", _ai_reevaluate_continents_countdown, GD_I16, NUM_PLAYERS));  /* CLAUDE */
-
     TRACE_EXIT();
-
 }
 
 
-// WZD o51p01
-// drake178: GAME_Overland_Init()
+// WZD o051p01
 /*
-OON XREF: Loaded_Game_Update()
+OON XREF: Update_Loaded_Game()
 
-_main()     |-> Loaded_Game_Update_WZD()          |-> Init_Overland() |-> PreInit_Overland()
-Load_Screen |-> [WZD ovr160] Loaded_Game_Update() |-> Init_Overland() |-> PreInit_Overland()
+_main()     |-> Update_Loaded_Game2()          |-> Init_Overland() |-> Pre_Init_Overland()
+Load_Screen |-> [WZD ovr160] Update_Loaded_Game() |-> Init_Overland() |-> Pre_Init_Overland()
 
 SEEALSO:  MoM-Init.md
 */
 void Init_Overland(void)
 {
-    int16_t itr_cities = 0;  // _SI_
-    int16_t itr_units = 0;  // _SI_
+    int16_t itr_cities = 0;
+    int16_t itr_units = 0;
 
     TRACE_ENTER();
 
 
-    PreInit_Overland();
+    Pre_Init_Overland();
 
 
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
@@ -920,22 +962,18 @@ void Init_Overland(void)
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
 
-        if(_UNITS[itr_units].wp == 2)
-        {
-            _UNITS[itr_units].wp = 0;
-        }
+        if(_UNITS[itr_units].wp == 2) { _UNITS[itr_units].wp = 0; }
 
-        // NOTE: the DASM thinks world_plane is passed here as well, but IsPassableTower() makes no xref to it
-        // TODO  if(IsPassableTower(_UNITS[itr_units].wx, _UNITS[itr_units].wy, _UNITS[itr_units].wp) == ST_TRUE)
-        if(IsPassableTower(_UNITS[itr_units].wx, _UNITS[itr_units].wy) == ST_TRUE)
+        // if(Square_Has_Passable_Tower(_UNITS[itr_units].wx, _UNITS[itr_units].wy, _UNITS[itr_units].wp) == ST_TRUE)
+        /* CLAUDE */  /* not portable as written: C will not pass a third argument to the 2-parameter prototype; see the OGBUG */
+        /* OGBUG  Square_Has_Passable_Tower() takes 2 parameters and is passed 3 (asm: push wp / push wy / push wx / call / add sp, 6); the plane is never read */
+        if(Square_Has_Passable_Tower(_UNITS[itr_units].wx, _UNITS[itr_units].wy) == ST_TRUE)
         {
-            // DELETEME  _UNITS[itr_units].in_tower = ST_TRUE;
-            UNITS_IN_TOWER(itr_units, ST_TRUE);
+            _UNITS[itr_units].in_tower = ST_TRUE;
         }
         else
         {
-            // DELETEME  _UNITS[itr_units].in_tower = ST_FALSE;
-            UNITS_IN_TOWER(itr_units, ST_FALSE);
+            _UNITS[itr_units].in_tower = ST_FALSE;
         }
 
     }
@@ -945,19 +983,16 @@ void Init_Overland(void)
     research_staff_locked = 0;
     _players[HUMAN_PLAYER_IDX].Nominal_Skill = Player_Base_Casting_Skill(HUMAN_PLAYER_IDX);
 
-    // NIU?  CRP_OVL_MapWindowX = 0;
-    // NIU?  CRP_OVL_MapWindowY = 0;
-    niu_map_window_x = 0;  /* CLAUDE */  /* asm: mov [CRP_OVL_MapWindowX], 0 - see the OGBUG on niu_map_window_x */
-    niu_map_window_y = 0;  /* CLAUDE */  /* asm: mov [CRP_OVL_MapWindowY], 0 */
+    map_window_pixel_x = 0;
+    map_window_pixel_y = 0;
     _prev_world_x = 0;
     _prev_world_y = 0;
     _map_x = 0;
     _map_y = 0;
 
-    // DONT  j_o62p01_empty_function(_current_player_idx)
+    o062p01_empty_function(_current_player_idx);
 
-    { int16_t _prev_unit_dbg = _unit; _unit = 0;  /* 0: None / No Unit */
-      LOG_INFO(LOG_CAT_GENERAL, "[_unit ASSIGN] %d -> %d", _prev_unit_dbg, _unit); }
+    _unit = 0;
 
     _active_world_x = _FORTRESSES[HUMAN_PLAYER_IDX].wx;
     _active_world_y = _FORTRESSES[HUMAN_PLAYER_IDX].wy;
@@ -967,9 +1002,9 @@ void Init_Overland(void)
 
     _map_plane = _FORTRESSES[HUMAN_PLAYER_IDX].wp;
 
-    All_AI_Players_Contacted();
+    Compute_Contacts();
 
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
 
     Center_Map(&_map_x, &_map_y, _FORTRESSES[HUMAN_PLAYER_IDX].wx, _FORTRESSES[HUMAN_PLAYER_IDX].wy, _map_plane);
 
@@ -977,38 +1012,36 @@ void Init_Overland(void)
 
     Reset_Stack_Draw_Priority();
 
-    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+    Build_Map_Entities(_map_x, _map_y, _map_plane);
 
     Cache_Graphics_Overland();
 
-    WIZ_NextIdleStack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
+    Next_Idle_Stack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
 
-    // DONT  j_o108p02_empty_function()
+    o108p02_empty_function();
 
     All_City_Calculations();
 
     if(Check_Release_Version() == ST_FALSE)
     {
-        // STU_DEBUG_BREAK();  NOTE(JimBalcomb,20250713): I don't why I thought I should break on this...  (I just did all the PSTR stuff and I'm testing it)
-        Set_Random_Seed(10039);  // 0x2737
+        Set_Random_Seed(10039);
     }
 
     TRACE_EXIT();
 
 }
 
-// WZD o51p02
-// drake178: G_WLD_StaticAssetRfrsh()
+// WZD o051p02
 /*
-OON XREF: Loaded_Game_Update() |-> Init_Overland()
+OON XREF: Update_Loaded_Game() |-> Init_Overland()
 
-Loaded_Game_Update()
+Update_Loaded_Game()
     |-> Init_Overland()
-        |-> PreInit_Overland()
+        |-> Pre_Init_Overland()
 
 SEEALSO:  MoM-Init.md
 */
-void PreInit_Overland(void)
+void Pre_Init_Overland(void)
 {
     uint32_t debug_random_seed = 0;
     int16_t itr_cities = 0;
@@ -1016,65 +1049,32 @@ void PreInit_Overland(void)
 
     TRACE_ENTER();
 
-/*
-MoO2
-    _main()
-        call    Check_Release_Version
-        cmp     _cmd_line_seed, 0
-        jz      short loc_101B7
-        mov     eax, _cmd_line_seed
-        call    Set_Random_Seed
-        jmp     short loc_101BC
-        loc_101B7:
-        call    Randomize
-        loc_101BC:
-        ...
-*/
-    /* NOTE  not a bug: the OG re-seeds from the timer on every load (Randomize()), so reloading a save does not repeat the same rolls.  The fixed seed 1000 is set only when Check_Release_Version() is false, and in ReMoM it never is -- ReMoM_Init_Engine() calls Release_Version(). */
-    // Randomize();
-    // debug_random_seed = 1000;
-    // if(!Check_Release_Version())
-    // {
-    //     Set_Random_Seed(debug_random_seed);
-    // }
-    /* CLAUDE: matches MoO2's pattern (see disassembly comment above) -- honour
+    /*
+        NOTE  not a bug: the OG re-seeds from the timer on every load (Randomize()),
+        so reloading a save does not repeat the same rolls.  
+        The fixed seed 1000 is set only when Check_Release_Version() is false, 
+        and in ReMoM it never is -- ReMoM_Init_Engine() calls Release_Version().
+    */
+    /* matches MoO2's pattern (see disassembly comment above) -- honour
        a CLI-provided seed when non-zero, otherwise fall back to the original
        Randomize() behaviour.  This is the minimum-divergence way to make
        --continue runs deterministic when the test harness passes --seed1 / --seed2.
-
-       PreInit_Overland is the SECOND reseed point: OG re-Randomize()s here off
+       Pre_Init_Overland is the SECOND reseed point: OG re-Randomize()s here off
        the system clock, producing a value independent of Init_Drivers' seed.
        So prefer _cmd_line_seed2 (--seed2, OG's captured second seed_set) here; fall back
-       to _cmd_line_seed (--seed1), then Randomize().  See MOX2.h / OG seed_set #2. */
-    // /* CLAUDE */  if(_cmd_line_seed2 != 0)
-    // /* CLAUDE */  {
-    // /* CLAUDE */      Set_Random_Seed((uint32_t)_cmd_line_seed2);
-    // /* CLAUDE */  }
-    // /* CLAUDE */  else if(_cmd_line_seed != 0)
-    // /* CLAUDE */  {
-    // /* CLAUDE */      Set_Random_Seed((uint32_t)_cmd_line_seed);
-    // /* CLAUDE */  }
-    // /* CLAUDE */  else
-    // /* CLAUDE */  {
-    // /* CLAUDE */      Randomize();
-    // /* CLAUDE */  }
-    /* CLAUDE */  /* REBUG */  /* asm: call Randomize; debug_random_seed = 1000; call Check_Release_Version / or ax, ax / jnz skip; call Set_Random_Seed -- always, not only when no CLI seed */
+       to _cmd_line_seed (--seed1), then Randomize().  See MOX2.h / OG seed_set #2.
+    */
     Randomize();
     debug_random_seed = 1000;
-    if(Check_Release_Version() == ST_FALSE)
+    if(Check_Release_Version() == ST_FALSE) { Set_Random_Seed(debug_random_seed); }
+    if(_cmd_line_seed2 != 0)
     {
-        Set_Random_Seed(debug_random_seed);
+        Set_Random_Seed((uint32_t)_cmd_line_seed2);
     }
-    /* CLAUDE: the CLI seed is layered AFTER the OG seeding, so it overrides it without replacing it: --seed2 (_cmd_line_seed2, OG's captured second
-       seed_set) first, else --seed1 (_cmd_line_seed).  With neither, the OG Randomize() above stands. */
-    /* CLAUDE */  if(_cmd_line_seed2 != 0)
-    /* CLAUDE */  {
-    /* CLAUDE */      Set_Random_Seed((uint32_t)_cmd_line_seed2);
-    /* CLAUDE */  }
-    /* CLAUDE */  else if(_cmd_line_seed != 0)
-    /* CLAUDE */  {
-    /* CLAUDE */      Set_Random_Seed((uint32_t)_cmd_line_seed);
-    /* CLAUDE */  }
+    else if(_cmd_line_seed != 0)
+    {
+        Set_Random_Seed((uint32_t)_cmd_line_seed);
+    }
 
 
     all_units_moved = ST_FALSE;
@@ -1086,17 +1086,17 @@ MoO2
     // === All_City_Calculations()
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
-        Do_City_Calculations(itr_cities);
+        City_Calculation(itr_cities);
     }
 
 
-    Players_Update_Magic_Power();  /* first set of _players[].Power_Base */
+    Update_Players_Magic_Power();  /* first set of _players[].Power_Base */
     g_spellbook_last_left_page = 0;
     g_combat_spellbook_left_page = 0;
     g_first_research_page = 0;
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
-        Player_Research_Spells(itr_players);
+        Update_Research_List(itr_players);
     }
 
     TRACE_EXIT();

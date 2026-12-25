@@ -14,34 +14,34 @@
 */
 
 // WZD o108p01
-void o108p1_empty_function(void)
+void o108p01_empty_function(void)
 {
-// proc o108p1_empty_function far
+// proc o108p01_empty_function far
 // push    bp
 // mov     bp, sp
 // pop     bp
 // retf
-// endp o108p1_empty_function
+// endp o108p01_empty_function
 }
 
 // WZD o108p02
-void o108p2_empty_function(void)
+void o108p02_empty_function(void)
 {
-// proc o108p2_empty_function far
+// proc o108p02_empty_function far
 // push    bp
 // mov     bp, sp
 // pop     bp
 // retf
-// endp o108p2_empty_function
+// endp o108p02_empty_function
 }
 
 // WZD o108p03
-void o108p3_empty_function(void)
+void o108p03_empty_function(void)
 {
-// proc o108p3_empty_function far
+// proc o108p03_empty_function far
 // push    bp
 // mov     bp, sp
 // pop     bp
 // retf
-// endp o108p3_empty_function
+// endp o108p03_empty_function
 }

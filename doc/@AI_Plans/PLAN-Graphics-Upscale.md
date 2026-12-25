@@ -22,7 +22,7 @@ Make ReMoM present sharper than 320×200 without ceasing to look like Master of 
 ### The sprite format and its decoder
 
 - A graphic entry begins `int16 width @0; int16 height @2;` then encoded palette-indexed pixel data with transparency and, for some entries, multiple animation frames.
-- LBX graphic entries are FLIC animations. The authoritative decoder is **`Draw(x, y, picture)`**: it loads the entry's palette when it has one (`FLIC_Load_Palette()`), then decodes the current frame with **`FLIC_Draw_Frame()`** — column-major RLE, skipped pixels stay transparent — or `Remap_Draw()` when the remap flag is set (`MoX/src/FLIC_Draw.c`). `Draw_Picture()` / `Draw_Picture_ASM()` are a separate path that draws already-decoded bitmaps. `Cache_Graphics_*` (`MoM/src/LOADER.c`) are the callers that load archives into memory for drawing.
+- LBX graphic entries are FLIC animations. The authoritative decoder is **`Draw(x, y, picture)`**: it loads the entry's palette when it has one (`Set_Animation_Palette()`), then decodes the current frame with **`Draw_No_Glassed_Animated_Sprite()`** — column-major RLE, skipped pixels stay transparent — or `Draw_Glassed_Animated_Sprite()` when the glass flag is set (`MoX/src/FLIC_Draw.c`). `Draw_Picture()` / `Draw_Picture_ASM()` are a separate path that draws already-decoded bitmaps. `Cache_Graphics_*` (`MoM/src/LOADER.c`) are the callers that load archives into memory for drawing.
 - Runtime recolouring is applied at draw time via palette remap primitives (`Gradient_Fill`, `Tint_Fill`, `remap_block` in `MoX/src/Graphics.h:95,130`) and `colortbl`/`remap` code across ~20 `MoM/src/` files — the sprite bytes are indices, not colours.
 
 ### The container reader and extraction tooling
@@ -51,16 +51,16 @@ Make ReMoM present sharper than 320×200 without ceasing to look like Master of 
 Prove the whole pipeline on the least-ambiguous content before scaling out.
 
 - Take the existing `lbx_extract` container reader; add a pixel decoder for **one** simple, single-frame archive (a full-screen UI/background like `MAINSCRN.LBX` or a portrait from `PORTRAIT.LBX` — fixed size, no animation, minimal recolouring).
-- Decide the reuse mechanism here: lift `FLIC_Draw_Frame()`'s decode into a standalone tool, or link `momlib`/`MOX` and render into an off-screen 320×200 buffer via `Platform_Windowless` (`platform/windowless/`)? Pick the one that keeps a **single** authoritative decoder.
+- Decide the reuse mechanism here: lift `Draw_No_Glassed_Animated_Sprite()`'s decode into a standalone tool, or link `momlib`/`MOX` and render into an off-screen 320×200 buffer via `Platform_Windowless` (`platform/windowless/`)? Pick the one that keeps a **single** authoritative decoder.
 - Output: an index-map PNG (or index array + palette) **and** an RGB PNG under the entry's palette.
 - **Validation:** compare the RGB PNG against a screenshot of the same asset in-game; assert exported dimensions equal the `w@0 / h@2` header. This is the go/no-go for the approach.
 
 **1a outcome (2026-10-29).** `tools/lbx_image_export.c` (CMake-only, like every other tool) links `STU MOX momlib Platform_Windowless` and calls the engine's `Draw()` into its own 320×200 page — the reuse mechanism is "link the engine", and there is one FLIC reader. Built and run in WSL (`clang-nosound-debug`, no warnings); the MSVC presets are blocked while the Windows SDK is missing.
 
-- **Entry:** LOAD.LBX entry 0 — 320×200, one frame, its own full 0..255 palette, no remap flag. Exported image is the Load/Save screen with correct colours.
+- **Entry:** LOAD.LBX entry 0 — 320×200, one frame, its own full 0..255 palette, no glass flag. Exported image is the Load/Save screen with correct colours.
 - **Transparency** is recovered by drawing twice onto pages pre-filled `0x00` and `0xFF`: pixels that differ were never written. A write outside the declared box is counted as a decode error (none seen).
 - **PNG check:** an independent stdlib-`python3` reader verified every chunk CRC and the zlib stream, and that the indexed (+PLTE/tRNS) and RGBA files agree on every pixel, for LOAD 0/1, WIZARDS 0, BACKGRND 3, MAINSCRN 0/5.
-- **Refusals work:** empty entries (BACKGRND 1, 0 bytes) and remap-flagged entries exit non-zero with a reason; multi-frame entries export frame 0 and say so.
+- **Refusals work:** empty entries (BACKGRND 1, 0 bytes) and glass-flagged entries exit non-zero with a reason; multi-frame entries export frame 0 and say so.
 - **Not yet done — in-game oracle.** `assets/capture_load_screen.hms` drives `ReMoM --capture` to the Load screen, but no runnable binary could execute it: the MSVC Debug exe needs `ucrtbased.dll` (gone with the SDK), the 2026-08-09 Release exe never registered the `L` hotkey from its saves, and WSL has no display (no WSLg, no Xvfb). Re-run once MSVC builds again.
 
 Findings that feed 1b/1c:
@@ -75,11 +75,11 @@ Findings that feed 1b/1c:
 - Multi-frame entries (unit walk cycles in `FIGURES*`/`UNITS*`): export each frame as a numbered PNG **and** a horizontal sprite sheet; record frame count and shared origin.
 - Transparency: preserve the transparent index as PNG alpha in the RGB export; keep it as its index value in the index-preserving export.
 - Palettes: capture which palette an entry is drawn under (embedded vs. a shared game palette). Where an entry is recoloured at runtime, note it — the catalogue flag in 1c depends on this.
-- **Banner/team-colour mask (BRA §11).** For entries that use the reserved banner indices 214–218, emit a base image with those indices neutralised plus a per-pixel ramp-position (0–4) mask. Reference the `COL_Banners` ramp table (`MoM/src/UnitView.c:2683`) for validation. Validation: base+mask re-tinted by a player ramp must reproduce the in-game banner colouring at native resolution (the go/no-go for the mask approach, before any upscaling is involved).
+- **Banner/team-colour mask (BRA §11).** For entries that use the reserved banner indices 214–218, emit a base image with those indices neutralised plus a per-pixel ramp-position (0–4) mask. Reference the `banner_remap_colors` ramp table (`MoM/src/UnitView.c:2683`) for validation. Validation: base+mask re-tinted by a player ramp must reproduce the in-game banner colouring at native resolution (the go/no-go for the mask approach, before any upscaling is involved).
 
 ### 1b-hook. Optional runtime remap-capture
 
-An optional, read-only, `/* CLAUDE */`-marked, env/debug-gated hook on `Draw()` / `Remap_Draw()` (LBX entries) and `Draw_Picture()` / `Remap_Draw_Picture_ASM()` (decoded bitmaps) that logs, per draw, the archive+entry and the active 256-entry `picture_remap_color_list` LUT. This turns the catalogue's recolour columns from heuristic to authoritative and separates banner-recoloured entries from globally-tinted ones. It changes nothing about what is drawn; it is the single permitted engine touch in Phase 1 (Decisions 1, 6).
+An optional, read-only, `/* CLAUDE */`-marked, env/debug-gated hook on `Draw()` / `Draw_Glassed_Animated_Sprite()` (LBX entries) and `Draw_Picture()` / `Remap_Draw_Picture_ASM()` (decoded bitmaps) that logs, per draw, the archive+entry and the active 256-entry `picture_remap_color_list` LUT. This turns the catalogue's recolour columns from heuristic to authoritative and separates banner-recoloured entries from globally-tinted ones. It changes nothing about what is drawn; it is the single permitted engine touch in Phase 1 (Decisions 1, 6).
 
 ### 1c. The catalogue
 

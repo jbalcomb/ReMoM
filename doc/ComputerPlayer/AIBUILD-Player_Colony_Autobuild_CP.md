@@ -23,7 +23,7 @@ Player_All_Colony_Autobuild()
 
 Chooses the next construction project for one Computer-Player city. It counts the player's trade-goods cities to derive a `Trade_Chance`, decides whether the city needs a settler / engineer / military units, applies early forced-building picks off the fortress landmass, and otherwise builds a weighted product list (buildings + units) and calls `Get_Weighted_Choice` to pick one, storing it in `_CITIES[city_idx].construction`.
 
-One of three siblings — `_CP` (this, AI wizards 1-4), `_HP` (human, [AIBUILD.c:600](../../MoM/src/AIBUILD.c#L600)), `_NP` (neutral, [AIBUILD.c:399](../../MoM/src/AIBUILD.c#L399)). The `/* HP … */` inline comments mark where the CP tuning differs from the HP variant (transports gate on `_turn/40` and `>8` here vs `/30` and `>10` in HP).
+One of three siblings — `_CP` (this, AI wizards 1-4), `_HP` (human, [AIBUILD.c:599](../../MoM/src/AIBUILD.c#L599)), `_NP` (neutral, [AIBUILD.c:399](../../MoM/src/AIBUILD.c#L399)). The `/* HP … */` inline comments mark where the CP tuning differs from the HP variant (transports gate on `_turn/40` and `>8` here vs `/30` and `>10` in HP).
 
 ## Signature
 
@@ -69,7 +69,7 @@ Line refs are production [AIBUILD.c](../../MoM/src/AIBUILD.c); cross-checked aga
 
 - `…\ovr157\Player_Colony_Autobuild_CP.asm` — IDA Pro 5.5 disassembly (ground truth, 846 lines).
 - `…\ovr157\Player_Colony_Autobuild_CP.c` — Gemini translation of the asm (agrees with the asm; production now matches both).
-- Siblings: [`Player_Colony_Autobuild_NP`](../../MoM/src/AIBUILD.c#L399) (neutral), [`Player_Colony_Autobuild_HP`](../../MoM/src/AIBUILD.c#L600) (human) — **not yet reviewed**; HP still carries the same-shaped patterns this review fixed in CP (e.g. the `wp*SIZE + wx*WIDTH + wp` landmass index at [651](../../MoM/src/AIBUILD.c#L651), both-branches-`ST_TRUE` at [704-711](../../MoM/src/AIBUILD.c#L704-L711), unit weight without `-100`/square at [736](../../MoM/src/AIBUILD.c#L736)). Verify against the HP asm before touching.
+- Siblings: [`Player_Colony_Autobuild_NP`](../../MoM/src/AIBUILD.c#L399) (neutral), [`Player_Colony_Autobuild_HP`](../../MoM/src/AIBUILD.c#L599) (human) — **not yet reviewed**; HP still carries the same-shaped patterns this review fixed in CP (e.g. the `wp*SIZE + wx*WIDTH + wp` landmass index at [650](../../MoM/src/AIBUILD.c#L650), both-branches-`ST_TRUE` at [704-711](../../MoM/src/AIBUILD.c#L704-L711), unit weight without `-100`/square at [736](../../MoM/src/AIBUILD.c#L736)). Verify against the HP asm before touching.
 - Dispatcher [`Player_All_Colony_Autobuild`](../../MoM/src/AIBUILD.c#L33); `Calculate_Product_Array`, `Get_Weighted_Choice`, `Map_Square_Unit_Count` — separate reviews.
 - Weight tables `ai_build_base_weights_table[Category]`, `ai_build_objective_weights_table[Category][Objective]` (Builder = idx 9, Combat_Unit = idx 8); local weight buffer `product_weights[]`.
 - Constants: `WORLD_SIZE = 2400`, `WORLD_WIDTH = 60`, `bt_Barracks = 3`, `bt_Smithy = 8`, `bt_Shrine = 22`, `bt_Granary = 29`, `bt_BuildersHall = 32`, `UA_CREATEOUTPOST = 0x20`, `bs_NotBuilt = 255`.

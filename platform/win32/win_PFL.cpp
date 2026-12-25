@@ -1246,7 +1246,7 @@ static LRESULT CALLBACK Win_Window_Proc(HWND hWnd, UINT message, WPARAM wParam, 
             }
             /* CLAUDE: Backspace, Enter, and Tab leave mox_character at 0 so Read_Key()
                returns the MoX key code (e.g., ST_KEY_BACKSPACE = 0x0B), not the ASCII
-               character (e.g., '\b' = 0x08). Setup_Input_Box_Popup() and other input
+               character (e.g., '\b' = 0x08). Get_Input_String() and other input
                loops switch on the MoX key code, not the ASCII byte.
                Escape happens to work either way: ST_KEY_ESCAPE == 0x1B == ASCII ESC. */
             else if(vk_code == VK_ESCAPE)

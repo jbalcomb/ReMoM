@@ -50,8 +50,8 @@ The **Small Spellbook** — the overland casting book reached from the Main Scre
 | `Spellbook_Screen_Draw` | [SBookScr.c:132-136](../../MoM/src/SBookScr.c#L132-L136) | `Spellbook_Screen_Draw.asm` (WZD 134p02) | Per-frame auto-draw: `Copy_Back_To_Off` then `SmlBook_Draw(16,10)`. |
 | `Spellbook_Screen` | [SBookScr.c:140-418](../../MoM/src/SBookScr.c#L140-L418) | `Spellbook_Screen.asm` (WZD 134p03) | Screen owner: build book, locate casting page, per-frame help, input loop, abort/cast dispatch. |
 | `Questionable_Spell_Cast` | [SBookScr.c:605-703](../../MoM/src/SBookScr.c#L605-L703) | `IDK_Check_Spell_Cast.asm` (WZD 134p05) | Six wasted/redundant-cast confirmation gates before a spell is committed. |
-| `SmlBook_Compose` | [Spellbook.c:1118-1270](../../MoM/src/Spellbook.c#L1118-L1270) | `SmlBook_Compose__WIP.asm` (WZD 117p07) | Compose one small-book page (name, MP cost, turns-to-cast icon row) into a bitmap. |
-| `SmlBook_PageTurn` | [Spellbook.c:1630-1831](../../MoM/src/Spellbook.c#L1630-L1831) | `SmlBook_PageTurn__WIP.asm` (WZD 117p11) | 4-stage shear/scale page-flip animation for the small/combat book. |
+| `SmlBook_Compose` | [Spellbook.c:1102-1254](../../MoM/src/Spellbook.c#L1102-L1254) | `SmlBook_Compose__WIP.asm` (WZD 117p07) | Compose one small-book page (name, MP cost, turns-to-cast icon row) into a bitmap. |
+| `SmlBook_PageTurn` | [Spellbook.c:1614-1815](../../MoM/src/Spellbook.c#L1614-L1815) | `SmlBook_PageTurn__WIP.asm` (WZD 117p11) | 4-stage shear/scale page-flip animation for the small/combat book. |
 
 > **Status: DONE-DONE — all six faithful to the asm 1:1.** Cross-checked phase-for-phase and arg-for-arg against the disassembly; no open items (S1 fixed), no OG-faithful quirks (B-items). Three reconstruction errors were found and corrected (below); builds clean (MSVC-debug). `Questionable_Spell_Cast` is the production rename of the asm's `IDK_Check_Spell_Cast` (the asm proc carries no drake178 alias); `SmlBook_Compose`/`SmlBook_PageTurn` dropped their `__WIP` suffixes on completion.
 
@@ -61,9 +61,9 @@ Three reconstruction errors — production diverged from the disassembly — sur
 
 | Fix | File | Divergence → correction | asm authority |
 |---|---|---|---|
-| `Reduce_Bitmap` vertical resample | [FLIC_Draw.c:3869](../../MoX/src/FLIC_Draw.c#L3869) | `Vert_Remainder` never masked → added `Vert_Remainder &= 0x00FF;` (the asm's `xor bh,bh`). Without it `src` ran away and punched transparent holes → magenta (small) / dark (big) specks in **both** page-turns; isolated with a synthetic `Scale_Bitmap`-on-opaque harness. | `seg031/Reduce_Bitmap.asm` `loc_232B6` |
-| `SmlBook_PageTurn` block-3 first shear | [Spellbook.c:1799](../../MoM/src/Spellbook.c#L1799) | `Shear_Bitmap_Y(0, 0, 9, -25, …)` → `shear1 = -16`; the innermost fold's top columns weren't lifted into the curl. | `ovr117/SmlBook_PageTurn__WIP.asm` `loc_9C443` |
-| `Print_String` + `Print_String_To_Bitmap` CR/`0x14` handler | [Fonts.c:964](../../MoX/src/Fonts.c#L964) | `print_xpos += x;` → `print_xpos = x;` (asm `mov [g_VGA_TextDraw_X], [Left]` — SET, not add). The `+=` drifted CR/`0x14` lines rightward, so the `0x14`-separated spell-help stat fields (Target/Casting Cost/Upkeep) redrew at growing X — "printed multiple times at different coordinates". | `seg017/Print_String.asm` `loc_19C48`, `Print_String_To_Bitmap.asm` |
+| `Reduce_Bitmap` vertical resample | [FLIC_Draw.c:3793](../../MoX/src/FLIC_Draw.c#L3793) | `Vert_Remainder` never masked → added `Vert_Remainder &= 0x00FF;` (the asm's `xor bh,bh`). Without it `src` ran away and punched transparent holes → magenta (small) / dark (big) specks in **both** page-turns; isolated with a synthetic `Scale_Bitmap`-on-opaque harness. | `seg031/Reduce_Bitmap.asm` `loc_232B6` |
+| `SmlBook_PageTurn` block-3 first shear | [Spellbook.c:1783](../../MoM/src/Spellbook.c#L1783) | `Shear_Bitmap_Y(0, 0, 9, -25, …)` → `shear1 = -16`; the innermost fold's top columns weren't lifted into the curl. | `ovr117/SmlBook_PageTurn__WIP.asm` `loc_9C443` |
+| `Print_String` + `Print_String_To_Bitmap` CR/`0x14` handler | [Fonts.c:954](../../MoX/src/Fonts.c#L954) | `print_xpos += x;` → `print_xpos = x;` (asm `mov [g_VGA_TextDraw_X], [Left]` — SET, not add). The `+=` drifted CR/`0x14` lines rightward, so the `0x14`-separated spell-help stat fields (Target/Casting Cost/Upkeep) redrew at growing X — "printed multiple times at different coordinates". | `seg017/Print_String.asm` `loc_19C48`, `Print_String_To_Bitmap.asm` |
 
 ## Phase map (asm ↔ production)
 
@@ -89,7 +89,7 @@ Three reconstruction errors — production diverged from the disassembly — sur
 | `Assign_Auto_Function(Spellbook_Screen_Draw,2)`, fonts, `Clear_Fields`, `Set_Help_List(15)` | `loc_B8C44`-149 | [196-200](../../MoM/src/SBookScr.c#L196-L200) | faithful |
 | add 6 left + 6 right spell fields, ESC/F/B fields | `loc_B8C8A`-289 | [203-213](../../MoM/src/SBookScr.c#L203-L213) | faithful (left edge = literal `137`) |
 | per-frame left (`help[3+itr]`) + right (`help[9+itr]`) `_help_entries` population, `HLP_PAGE_BACK`→`HLP_SPELL_OF_RETURN` | `loc_B8DBB`-`loc_B8EED` | [218-253](../../MoM/src/SBookScr.c#L218-L253) | faithful |
-| ESC → click + leave; `F`/`B` → `Play_Left_Click__DUPE`, `SmlBook_PageTurn`, `g_spellbook_left_page ±= 2` | `loc_B8EED`-`loc_B8F59` | [257-285](../../MoM/src/SBookScr.c#L257-L285) | faithful |
+| ESC → click + leave; `F`/`B` → `Play_Left_Click2`, `SmlBook_PageTurn`, `g_spellbook_left_page ±= 2` | `loc_B8EED`-`loc_B8F59` | [257-285](../../MoM/src/SBookScr.c#L257-L285) | faithful |
 | left(<6)/right(≥6) field click, abort-current-cast confirm, `Questionable_Spell_Cast`, set cast | `loc_B8F5E`-`loc_B91DD` | [289-378](../../MoM/src/SBookScr.c#L289-L378) | faithful |
 | re-`Assign_Auto_Function`; if not leaving, rebuild fields + `Set_Page_Off`/draw/`PageFlip_FX` | `loc_B91E6`-`loc_B9347` | [382-402](../../MoM/src/SBookScr.c#L382-L402) | faithful |
 | teardown: `current_screen`, save page, `Clear_Fields`, income-warning off, help off; cast-or-dissolve | `@@LeaveScreen`-`@@Done` | [404-417](../../MoM/src/SBookScr.c#L404-L417) | faithful |
@@ -109,37 +109,37 @@ Reads `*confirm_result` in, runs six wasted/redundant-cast gates, writes the (po
 ### `SmlBook_Compose` — faithful
 | Phase | asm | production | fidelity |
 |---|---|---|---|
-| `Draw_Picture_To_Bitmap(_spellbook_small_text,...)`; `for(itr1 < 6)` | 21-27 | [1130-1133](../../MoM/src/Spellbook.c#L1130-L1133) | faithful |
-| per-spell colors, `casting_cost` (remaining if casting else `Casting_Cost`), `Turns_To_Cast` clamp 40 | `loc_B9096`-`loc_9B119` | [1135-1168](../../MoM/src/Spellbook.c#L1135-L1168) | faithful |
-| `Turns_To_Cast<1`: Instant/Special (`type!=11`→Instant) + realm icon | `loc_9B122`-`loc_9B25F` | [1170-1191](../../MoM/src/Spellbook.c#L1170-L1191) | faithful |
-| `Turns_To_Cast≥1`: clear region, icon row (wrap at 20 → second line y+13) | `loc_9B25F`-`loc_9B379` | [1192-1226](../../MoM/src/Spellbook.c#L1192-L1226) | faithful |
-| name colors (198 if casting else 184/187), print name, MP-cost right-aligned (`?`/`N MP`) | `loc_9B379`-`loc_9B512` | [1228-1262](../../MoM/src/Spellbook.c#L1228-L1262) | faithful |
-| empty-slot branch: clear full row | `loc_9B512` | [1264-1266](../../MoM/src/Spellbook.c#L1264-L1266) | faithful |
+| `Draw_Picture_To_Bitmap(_spellbook_small_text,...)`; `for(itr1 < 6)` | 21-27 | [1114-1117](../../MoM/src/Spellbook.c#L1114-L1117) | faithful |
+| per-spell colors, `casting_cost` (remaining if casting else `Casting_Cost`), `Turns_To_Cast` clamp 40 | `loc_B9096`-`loc_9B119` | [1119-1152](../../MoM/src/Spellbook.c#L1119-L1152) | faithful |
+| `Turns_To_Cast<1`: Instant/Special (`type!=11`→Instant) + realm icon | `loc_9B122`-`loc_9B25F` | [1154-1175](../../MoM/src/Spellbook.c#L1154-L1175) | faithful |
+| `Turns_To_Cast≥1`: clear region, icon row (wrap at 20 → second line y+13) | `loc_9B25F`-`loc_9B379` | [1176-1210](../../MoM/src/Spellbook.c#L1176-L1210) | faithful |
+| name colors (198 if casting else 184/187), print name, MP-cost right-aligned (`?`/`N MP`) | `loc_9B379`-`loc_9B512` | [1212-1246](../../MoM/src/Spellbook.c#L1212-L1246) | faithful |
+| empty-slot branch: clear full row | `loc_9B512` | [1248-1250](../../MoM/src/Spellbook.c#L1248-L1250) | faithful |
 
 ### `SmlBook_PageTurn` — faithful
 | Phase | asm | production | fidelity |
 |---|---|---|---|
-| widths `{85,55,55,85}`, `Deactivate_Auto_Function`, `Open_File_Animation__HACK(book,0)`, `Allocate_Reduced_Map` (non-combat) | 20-38 | [1632-1652](../../MoM/src/Spellbook.c#L1632-L1652) | faithful (`__HACK`) |
-| `Mark_Block`, alloc 1040 page bitmap + 1400 turning bitmap, decode 6 realm icons, `Cycle_Palette_Color` | `loc_9BE1A`-99 | [1653-1662](../../MoM/src/Spellbook.c#L1653-L1662) | faithful |
-| stage loop `0..3`: left bg page (`+0`/`−2`), left dog-ear, compose, `Draw_Picture(+16,+21)`, title | `loc_9BEB8`-`loc_9BFC7` | [1663-1693](../../MoM/src/Spellbook.c#L1663-L1693) | faithful |
-| right bg page (`+3`/`+1`), right dog-ear, compose, `Draw_Picture(+148,+21)`, title-if-category-differs | `loc_9BFC7`-`loc_9C0ED` | [1694-1724](../../MoM/src/Spellbook.c#L1694-L1724) | faithful |
-| `Set_File_Animation_Frame(3−stage)` (backward), `Draw_File_Animation__HACK`, turning-page index | `loc_9C0ED`-`loc_9C133` | [1725-1751](../../MoM/src/Spellbook.c#L1725-L1751) | faithful (`__HACK`) |
-| compose turning page, `Create_Picture(122,175)`, `Clipped_Copy_Bitmap(0,48,…)`, title-on-turning-page | `loc_9C133`-`loc_9C248` | [1752-1773](../../MoM/src/Spellbook.c#L1752-L1773) | faithful |
-| `Scale_Bitmap(…,Stage_Text_Widths[stage],100)`, four stage-keyed `Shear_Bitmap_Y` cascades + `Draw_Picture_Windowed` | `loc_9C248`-`loc_9C5D0` | [1774-1817](../../MoM/src/Spellbook.c#L1774-L1817) | faithful (block-3 first shear `shear1=-16` — see fixes) |
-| `PageFlip_FX`; after loop `Release_Block`, re-`Assign_Auto_Function` (combat/overland) | `loc_9C5D0`-`@@Done` | [1818-1830](../../MoM/src/Spellbook.c#L1818-L1830) | faithful |
+| widths `{85,55,55,85}`, `Deactivate_Auto_Function`, `Open_File_Animation__HACK(book,0)`, `Allocate_Reduced_Map` (non-combat) | 20-38 | [1616-1636](../../MoM/src/Spellbook.c#L1616-L1636) | faithful (`__HACK`) |
+| `Mark_Block`, alloc 1040 page bitmap + 1400 turning bitmap, decode 6 realm icons, `Cycle_Palette_Color` | `loc_9BE1A`-99 | [1637-1646](../../MoM/src/Spellbook.c#L1637-L1646) | faithful |
+| stage loop `0..3`: left bg page (`+0`/`−2`), left dog-ear, compose, `Draw_Picture(+16,+21)`, title | `loc_9BEB8`-`loc_9BFC7` | [1647-1677](../../MoM/src/Spellbook.c#L1647-L1677) | faithful |
+| right bg page (`+3`/`+1`), right dog-ear, compose, `Draw_Picture(+148,+21)`, title-if-category-differs | `loc_9BFC7`-`loc_9C0ED` | [1678-1708](../../MoM/src/Spellbook.c#L1678-L1708) | faithful |
+| `Set_File_Animation_Frame(3−stage)` (backward), `Draw_File_Animation__HACK`, turning-page index | `loc_9C0ED`-`loc_9C133` | [1709-1735](../../MoM/src/Spellbook.c#L1709-L1735) | faithful (`__HACK`) |
+| compose turning page, `Create_Picture(122,175)`, `Clipped_Copy_Bitmap(0,48,…)`, title-on-turning-page | `loc_9C133`-`loc_9C248` | [1736-1757](../../MoM/src/Spellbook.c#L1736-L1757) | faithful |
+| `Scale_Bitmap(…,Stage_Text_Widths[stage],100)`, four stage-keyed `Shear_Bitmap_Y` cascades + `Draw_Picture_Windowed` | `loc_9C248`-`loc_9C5D0` | [1758-1801](../../MoM/src/Spellbook.c#L1758-L1801) | faithful (block-3 first shear `shear1=-16` — see fixes) |
+| `PageFlip_FX`; after loop `Release_Block`, re-`Assign_Auto_Function` (combat/overland) | `loc_9C5D0`-`@@Done` | [1802-1814](../../MoM/src/Spellbook.c#L1802-L1814) | faithful |
 
 ## Platform notes (accepted — consistent with prior reviews)
 
 - **`Gradient_Fill`** — asm is 5-arg (`x0,y0,x1,y1,3`, `add sp,0Ah`); production is 9-arg with four trailing `ST_NULL` (`remap_block, Slope, Scale, Seed`) at [SBookScr.c:123](../../MoM/src/SBookScr.c#L123) — the expanded ReMoM signature, same as the padded `Load_Palette`/`Play_Sound` conventions elsewhere.
 - **Renamed platform reimplementations** (same call/args): `SmlBook_Draw__WIP`→`SmlBook_Draw`; `Open_File_Animation`→`Open_File_Animation__HACK` and `Draw_File_Animation`→`Draw_File_Animation__HACK` (both in `SmlBook_PageTurn`, matching `BigBook_PageTurn`); `Cycle_Palette_Color__STUB`→`Cycle_Palette_Color`.
 - **`SmlBook_Compose` vestigial 3rd param** — the asm frame declares `Caster_ID = word ptr 26h` but never reads it; the small-book call site pushes only 2 args (`add sp, 20h`). Production's 2-arg signature `(spell_book_page, spellbook_bitmap)` is faithful to the actual behavior (the phantom param is correctly omitted, unlike the shared `CmbBook_Compose__WIP`, which does take `caster_idx`).
-- **`Shear_Bitmap_Y` arg order** — signature is `(x1, shear1, x2, shear2, byte_ptr bitmap)` ([FLIC_Draw.h:210](../../MoX/src/FLIC_Draw.h#L210)); the asm pushes the bitmap first (so it is the last C arg). `SmlBook_PageTurn` and `BigBook_PageTurn` both pass it last — matching.
-- **`Play_Left_Click__DUPE`** — the ESC/`F`/`B` paths use the `__DUPE` click helper; the spell-field click uses `Play_Left_Click`. The two are byte-identical OG duplicates (drake178: `RP_SND_LeftClickSound2`, "should not exist"); which copy a site calls is an OG link artifact — preserved as distinct symbols for fidelity.
+- **`Shear_Bitmap_Y` arg order** — signature is `(x1, shear1, x2, shear2, byte_ptr bitmap)` ([FLIC_Draw.h:209](../../MoX/src/FLIC_Draw.h#L209)); the asm pushes the bitmap first (so it is the last C arg). `SmlBook_PageTurn` and `BigBook_PageTurn` both pass it last — matching.
+- **`Play_Left_Click2`** — the ESC/`F`/`B` paths use the `__DUPE` click helper; the spell-field click uses `Play_Left_Click`. The two are byte-identical OG duplicates (drake178: `RP_SND_LeftClickSound2`, "should not exist"); which copy a site calls is an OG link artifact — preserved as distinct symbols for fidelity.
 
 ## Related references
 
 - Callers / dispatch: `Spellbook_Screen` is the human overland spell-select entry; its exit calls `Cast_Spell_Overland_Do` ([SBookScr.c:448](../../MoM/src/SBookScr.c#L448)) or `Dissolve_Main_Screen`. `Spellbook_Screen_Draw` is registered via `Assign_Auto_Function` and also called directly by `SmlBook_PageTurn` teardown.
-- Siblings: `SmlBook_Draw` ([Spellbook.c:1496](../../MoM/src/Spellbook.c#L1496)) draws the two composed pages; `BigBook_PageTurn` ([Spellbook.c:2112](../../MoM/src/Spellbook.c#L2112)) is the big-book twin of `SmlBook_PageTurn`; `CmbBook_Compose__WIP`/`CmbBook_Draw__WIP` are the combat-book counterparts.
+- Siblings: `SmlBook_Draw` ([Spellbook.c:1480](../../MoM/src/Spellbook.c#L1480)) draws the two composed pages; `BigBook_PageTurn` ([Spellbook.c:2095](../../MoM/src/Spellbook.c#L2095)) is the big-book twin of `SmlBook_PageTurn`; `CmbBook_Compose__WIP`/`CmbBook_Draw__WIP` are the combat-book counterparts.
 - `…\ovr134\*.asm` + `…\ovr117\*.asm` — IDA Pro 5.5 disassembly (**the authority**); the sibling `.c` files are Gemini second opinions.
 
 ---

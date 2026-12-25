@@ -20,7 +20,7 @@ Verified faithful to the disassembly `Player_All_Colony_Autobuild.asm` throughou
 
 The build-order automation driver, called once per AI player per turn plus once for the neutral player. For each owned city:
 
-- **`bt_AUTOBUILD`** (value `-4`, per [MOM_DAT.h:593](../../MoX/src/MOM_DAT.h#L593)) is the "auto-assign" placeholder — the city's current construction slot is empty / awaiting decision, so hand off to the per-city auto-assigner immediately.
+- **`bt_AUTOBUILD`** (value `-4`, per [MOM_DAT.h:592](../../MoX/src/MOM_DAT.h#L592)) is the "auto-assign" placeholder — the city's current construction slot is empty / awaiting decision, so hand off to the per-city auto-assigner immediately.
 - **`bt_Housing`** or **`bt_TradeGoods`** — the city is currently producing "no building" (Housing = passive population growth, TradeGoods = gold conversion). Roll `Random(6)`; on `1` (16.67% chance), re-decide the build order. On the other 5-in-6, leave the city alone.
 - **Anything else** (a real building or a unit) — leave the construction alone, but if the player is AI (not neutral), try to buy the current project via `AI_Player_City_Buy_Production`.
 
@@ -242,5 +242,5 @@ No I/O. No `CONTXXX_Map`.
 - `C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\WIZARDS\ovr157\Player_All_Colony_Autobuild.asm` — IDA Pro 5.5 disassembly (the authority).
 - [AIBUILD.c](../../MoM/src/AIBUILD.c) — this function is the entry point of the file; `Player_Colony_Autobuild_CP` follows at [AIBUILD.c:138](../../MoM/src/AIBUILD.c#L138); `Player_Colony_Autobuild_NP` further down.
 - `s_CITY` fields read/written: `owner_idx` (read), `construction` (read; mutated by the callee auto-assigners).
-- `bt_AUTOBUILD = -4` (`0xFFFC`) at [MOM_DAT.h:593](../../MoX/src/MOM_DAT.h#L593).
+- `bt_AUTOBUILD = -4` (`0xFFFC`) at [MOM_DAT.h:592](../../MoX/src/MOM_DAT.h#L592).
 - `bt_Housing`, `bt_TradeGoods` — the two "passive" construction placeholders that get the 1-in-6 re-decide roll.

@@ -57,7 +57,7 @@ void Hall_Of_Fame_Screen(void);
 
 // MGC o061p02
 // WZD o106p02
-void Hall_Of_Fame_Screen_Draw(void);
+void Draw_Hall_Of_Fame_Screen(void);
 
 
 
@@ -67,10 +67,10 @@ void Hall_Of_Fame_Screen_Draw(void);
 */
 
 // WZD o107p01
-void End_Of_Game_Score(void);
+void End_Of_Game_Hi_Score(void);
 
 // WZD o107p02
-void End_Of_Game_Score_Draw(void);
+void Draw_End_Of_Game_Score(void);
 
 
 

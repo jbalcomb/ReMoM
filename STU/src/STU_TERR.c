@@ -158,19 +158,19 @@ void Find_Generate_River_Candidates(int16_t wp)
         {
             // 2. validate location
             if(_map_square_terrain_specials[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)] != 0) { continue; }
-            if(Square_Is_Ocean_NewGame((wx - 1), (wy - 1), wp) == ST_TRUE) { continue; } /* NW */
-            if(Square_Is_Ocean_NewGame((wx - 1), (wy    ), wp) == ST_TRUE) { continue; } /* W  */
-            if(Square_Is_Ocean_NewGame((wx - 1), (wy + 1), wp) == ST_TRUE) { continue; } /* SW */
-            if(Square_Is_Ocean_NewGame((wx    ), (wy - 1), wp) == ST_TRUE) { continue; } /* N */
-            if(Square_Is_Ocean_NewGame((wx    ), (wy    ), wp) == ST_TRUE) { continue; } /* C */
-            if(Square_Is_Ocean_NewGame((wx    ), (wy + 1), wp) == ST_TRUE) { continue; } /* S  */
-            if(Square_Is_Ocean_NewGame((wx + 1), (wy - 1), wp) == ST_TRUE) { continue; } /* NE */
-            if(Square_Is_Ocean_NewGame((wx + 1), (wy    ), wp) == ST_TRUE) { continue; } /* W */
-            if(Square_Is_Ocean_NewGame((wx + 1), (wy + 1), wp) == ST_TRUE) { continue; } /* SE */
-            if(Square_Is_Mountain_NewGame(wx, wy, wp) == ST_TRUE) { continue; }
-            if(Square_Is_Hills_NewGame(wx, wy, wp) == ST_TRUE) { continue; }
-            if(Square_Is_Node_NewGame(wx, wy, wp) == ST_TRUE) { continue; }
-            if(Square_Is_River_NewGame(wx, wy, wp) == ST_TRUE) { continue; }
+            if(Square_Is_Sailable2_MGC((wx - 1), (wy - 1), wp) == ST_TRUE) { continue; } /* NW */
+            if(Square_Is_Sailable2_MGC((wx - 1), (wy    ), wp) == ST_TRUE) { continue; } /* W  */
+            if(Square_Is_Sailable2_MGC((wx - 1), (wy + 1), wp) == ST_TRUE) { continue; } /* SW */
+            if(Square_Is_Sailable2_MGC((wx    ), (wy - 1), wp) == ST_TRUE) { continue; } /* N */
+            if(Square_Is_Sailable2_MGC((wx    ), (wy    ), wp) == ST_TRUE) { continue; } /* C */
+            if(Square_Is_Sailable2_MGC((wx    ), (wy + 1), wp) == ST_TRUE) { continue; } /* S  */
+            if(Square_Is_Sailable2_MGC((wx + 1), (wy - 1), wp) == ST_TRUE) { continue; } /* NE */
+            if(Square_Is_Sailable2_MGC((wx + 1), (wy    ), wp) == ST_TRUE) { continue; } /* W */
+            if(Square_Is_Sailable2_MGC((wx + 1), (wy + 1), wp) == ST_TRUE) { continue; } /* SE */
+            if(Square_Is_Mountain_MGC(wx, wy, wp) == ST_TRUE) { continue; }
+            if(Square_Is_Hills_MGC(wx, wy, wp) == ST_TRUE) { continue; }
+            if(Square_Has_Node(wx, wy, wp) == ST_TRUE) { continue; }
+            if(Square_Is_River_MGC(wx, wy, wp) == ST_TRUE) { continue; }
             terrain_type = p_world_map[wp][wy][wx];
 
         }

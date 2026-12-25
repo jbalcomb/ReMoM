@@ -11,10 +11,10 @@ Next_Turn_Proc()
                 |-> AI_Compute_Spells_Info()
                 |-> AI_Select_Spell_Group()
                 |-> AI_Select_Spell_Group_Summon()
-                    |-> SPL_IsLifeSupressed()
-                    |-> CRP_SPL_IsNatSuppressed()
-                    |-> SPL_IsDthSuppressed()
-                    |-> SPL_IsChsSuppressed()
+                    |-> Is_Life_Suppressed()
+                    |-> Is_Nature_Suppressed()
+                    |-> Is_Death_Suppressed()
+                    |-> Is_Chaos_Suppressed()
 
 ---
 
@@ -84,10 +84,10 @@ Clear slots 0..49, then for each known creature set `slot = casting_cost / 10`. 
 
 ### Realm-suppression scaling ([1252-1299](../../MoM/src/AISPELL.c#L1252-L1299))
 
-- `SPL_IsLifeSupressed()`: scale slots 23,24,25,26,35,36,40 by `*2/3` (asm 553-601).
-- `CRP_SPL_IsNatSuppressed()`: scale slots 1-10 and 43 by `*2/3` (asm 603-676).
-- `SPL_IsDthSuppressed()`: slots 27-34 — `<20 → 0`, `<50 → /3`, else `/2` (asm 677-724).
-- `SPL_IsChsSuppressed()`: slots 14-22 — same `<20/<50/else` banding (asm 725-772).
+- `Is_Life_Suppressed()`: scale slots 23,24,25,26,35,36,40 by `*2/3` (asm 553-601).
+- `Is_Nature_Suppressed()`: scale slots 1-10 and 43 by `*2/3` (asm 603-676).
+- `Is_Death_Suppressed()`: slots 27-34 — `<20 → 0`, `<50 → /3`, else `/2` (asm 677-724).
+- `Is_Chaos_Suppressed()`: slots 14-22 — same `<20/<50/else` banding (asm 725-772).
 
 All four index ranges, thresholds, and scale factors match the asm.
 
@@ -97,7 +97,7 @@ All four index ranges, thresholds, and scale factors match the asm.
 
 ## Build status
 
-`cmake --build --preset MSVC-debug` builds clean (0 errors, 0 warnings in this function). The four realm-suppression predicates (`SPL_IsLifeSupressed`, `CRP_SPL_IsNatSuppressed`, `SPL_IsDthSuppressed`, `SPL_IsChsSuppressed`) are implemented ([AISPELL.c:1388+](../../MoM/src/AISPELL.c#L1388)), `Player_Dead_Hero_Count` is linkable, and the unit-type check uses the production constant `ut_BarbSpearmen` ([UNITTYPE.h:52](../../MoM/src/UNITTYPE.h#L52)).
+`cmake --build --preset MSVC-debug` builds clean (0 errors, 0 warnings in this function). The four realm-suppression predicates (`Is_Life_Suppressed`, `Is_Nature_Suppressed`, `Is_Death_Suppressed`, `Is_Chaos_Suppressed`) are implemented ([AISPELL.c:1388+](../../MoM/src/AISPELL.c#L1388)), `Player_Dead_Hero_Count` is linkable, and the unit-type check uses the production constant `ut_BarbSpearmen` ([UNITTYPE.h:52](../../MoM/src/UNITTYPE.h#L52)).
 
 ## OG quirks (preserve when reconstructing)
 
@@ -113,7 +113,7 @@ All four index ranges, thresholds, and scale factors match the asm.
 
 - **`Get_Weighted_Choice(int16_t *, int16_t)`** ([random.h:31](../../MoX/src/random.h#L31)) — weighted pick over the 50-slot array.
 - **`Player_Hero_Count`** ([NEXTTURN.h:84](../../MoM/src/NEXTTURN.h#L84)), **`Player_Dead_Hero_Count`** ([NEXTTURN.h:87](../../MoM/src/NEXTTURN.h#L87)) — hero gating.
-- **`SPL_IsLifeSupressed` / `CRP_SPL_IsNatSuppressed` / `SPL_IsDthSuppressed` / `SPL_IsChsSuppressed`** — realm-suppression predicates ([AISPELL.c:1388+](../../MoM/src/AISPELL.c#L1388)).
+- **`Is_Life_Suppressed` / `Is_Nature_Suppressed` / `Is_Death_Suppressed` / `Is_Chaos_Suppressed`** — realm-suppression predicates ([AISPELL.c:1388+](../../MoM/src/AISPELL.c#L1388)).
 - **Globals:** `AI_OVL_SplPriorities[50]`, `AI_NodeOpportunity`, `ai_transport_count`, `_players[]`, `_UNITS`/`_units`, `spell_data_table[]`, `_turn`.
 
 ## Related references

@@ -32,7 +32,18 @@
 extern "C" {
 #endif
 
-/* Every byte of the pool is set to this by Pool_Init(); accidental OOB reads see visible garbage, not silent zero. */
+/*
+    What a byte of the pool holds before anything writes it.
+
+    By default Pool_Init() sets every byte to 0, which is what OG-MoM's never-written memory holds in a fresh process: the DOSBox captures read 0 there (see
+    PLAN-Static-Pool-Allocator.md, "Phase 7"), so code that reads memory nothing wrote, as some of the original's does, gets the value it got in the original.
+
+    Poison mode sets every byte to POOL_SENTINEL_BYTE instead, and Allocate_Space() and the block allocators fill each new header with 0xAAAA / 0xBBBB / 0xCCCC
+    before writing its fields. A read of never-written memory then shows up as a visible pattern instead of a plausible 0, and a run with poison mode on that
+    differs from a run with it off has read memory nothing wrote: the DeMoM_Pool_Poison_* tests compare the two. Pool_Init() turns poison mode on when the
+    environment variable REMOM_POOL_POISON is set to a non-zero value; tests call Pool_Init_Modes() directly.
+*/
+#define POOL_ZERO_BYTE      0x00
 #define POOL_SENTINEL_BYTE  0xCC
 
 /* Reserved ahead of the first carve - absorbs -1-style underruns off the first arena. */
@@ -48,7 +59,7 @@ extern "C" {
     allocator never frees, so every arena is permanent by design and the pool
     only has to cover that persistent footprint - it is NOT stressed by
     repeated loads: in-game graphics reuse g_graphics_cache_seg via
-    Graphics_Cache_Reset(), and the STU world-gen loop reuses its arenas via
+    Reset_Graphics_Cache(), and the STU world-gen loop reuses its arenas via
     Clear_Game_Data(). Each of the two top-level sequences (the full-game
     Allocate_Data_Space path and the STU world-gen Allocate_Game_Data path)
     runs once per process.
@@ -75,7 +86,7 @@ extern "C" {
 
 #define POOL_SIZE           (POOL_LEADING_GUARD + POOL_ARENA_CAPACITY + POOL_FIXED_MARGIN)
 
-/* Fill the entire pool (guard and margin included) with POOL_SENTINEL_BYTE and reset the carve cursor to just past the leading guard. Calling it again resets the pool - the carve sequence is deterministic after every init. */
+/* Fill the entire pool (guard and margin included) with Pool_Fill_Byte() and reset the carve cursor to just past the leading guard. Calling it again resets the pool - the carve sequence is deterministic after every init. Guard mode and poison mode come from REMOM_POOL_GUARDS and REMOM_POOL_POISON. */
 void Pool_Init(void);
 
 /* Hand out the next `bytes` bytes of the pool. Consecutive carves return adjacent addresses; the first carve after Pool_Init() returns pool_base + POOL_LEADING_GUARD. A request that will not fit ahead of the trailing margin is fatal via Allocation_Error() - the caller never sees NULL. */
@@ -98,7 +109,7 @@ uint32_t Pool_Bytes_Peak(void);
     Tight packing means an overrun off one arena silently lands in the next one. Guard mode puts POOL_GUARD_BYTES of
     POOL_GUARD_BYTE after every arena and records each arena's call site; Pool_Check_Guards() then reports every guard
     whose bytes changed, naming the arena that overran its end - the writer, not the victim. It also checks the leading
-    guard and trailing margin.
+    guard and trailing margin, which hold Pool_Fill_Byte().
 
     Off by default: the padding moves where OG-faithful overruns land, so the normal layout must stay the packed one.
     Pool_Init() turns it on when the environment variable REMOM_POOL_GUARDS is set to a non-zero value; tests call
@@ -106,7 +117,7 @@ uint32_t Pool_Bytes_Peak(void);
 */
 
 #define POOL_GUARD_BYTES 64
-#define POOL_GUARD_BYTE 0xFD    /* distinct from POOL_SENTINEL_BYTE so an overrun copying sentinel-filled memory still shows */
+#define POOL_GUARD_BYTE 0xFD    /* distinct from POOL_ZERO_BYTE and POOL_SENTINEL_BYTE so an overrun copying never-written memory still shows */
 #define POOL_MAX_TRACKED_ARENAS 4096
 #define POOL_CARVE_LABEL_LEN 16
 
@@ -128,8 +139,17 @@ uint32_t Pool_Bytes_Peak(void);
         uint32_t bad_byte_count;                    /* changed bytes in the guard */
     };
 
-/* Same as Pool_Init(), with guard mode set explicitly instead of from REMOM_POOL_GUARDS. */
+/* Same as Pool_Init(), with guard mode set explicitly instead of from REMOM_POOL_GUARDS (poison mode still comes from REMOM_POOL_POISON). */
     void Pool_Init_Guard_Mode(int guard_mode);
+
+/* Same as Pool_Init(), with guard mode and poison mode both set explicitly instead of from the environment. */
+    void Pool_Init_Modes(int guard_mode, int poison_mode);
+
+/* Non-zero when poison mode is on. */
+    int Pool_Poison_Enabled(void);
+
+/* What Pool_Init() filled the pool with: POOL_SENTINEL_BYTE in poison mode, POOL_ZERO_BYTE otherwise. Code that resets memory to its never-written state uses it. */
+    uint8_t Pool_Fill_Byte(void);
 
 /* Non-zero when guard mode is on. */
     int Pool_Guards_Enabled(void);

@@ -39,11 +39,11 @@ The second goal is the one that will shape every decision, exactly as timbre fid
 |---|---|
 | 103 `.LBX` archives ship in `assets/` | `ls assets/*.LBX` |
 | Graphics live in archives like `FIGURES1..16`, `UNITS1..2`, `MONSTER`, `TERRAIN`, `PORTRAIT`, `WIZARDS`, `CITYSCAP`, `CMB*` combat tilesets, `SPECFX`, `ITEMS`, `BOOK`, `MAIN`/`MAINSCRN` UI | `assets/` listing |
-| A graphic entry is a FLIC animation: a 16-byte header (`int16 width @0; int16 height @2;` frame count, loop frame, palette-header offset), a frame-type byte and remap flag at `0x10`/`0x11`, a table of 4-byte frame offsets, an optional palette, then column-major RLE frames (per column: `0xFF` skip, `0x80` decode with bytes ≥ 224 as repeat ops, `0x00` copy); pixels the RLE never writes are transparent | `s_FLIC_HDR` and the `FLIC_HDR_POS_*` offsets in `MoX/src/FLIC_Draw.h`; the RLE in `FLIC_Draw_Frame()` |
-| The engine **already decodes** these to draw them | `Draw()` loads the entry's palette (`FLIC_Load_Palette()`), then decodes the current frame with `FLIC_Draw_Frame()`, or `Remap_Draw()` when the remap flag is set (`MoX/src/FLIC_Draw.c`). `Draw_Picture()` / `Draw_Picture_ASM()` are a different path: they draw an already-decoded in-memory *bitmap* (raw column-major indices, `ST_TRANSPARENT` = 0 skipped), not an LBX entry |
+| A graphic entry is a FLIC animation: a 16-byte header (`int16 width @0; int16 height @2;` frame count, loop frame, palette-header offset), a frame-type byte and glass flag at `0x10`/`0x11`, a table of 4-byte frame offsets, an optional palette, then column-major RLE frames (per column: `0xFF` skip, or a 16-bit packet count whose sign bit marks a decode packet, where bytes ≥ 224 are runs, and otherwise a copy packet); pixels the RLE never writes are transparent | `s_FLIC_HDR` and the `FLIC_HDR_POS_*` offsets in `MoX/src/FLIC_Draw.h`; the RLE in `Draw_No_Glassed_Animated_Sprite()` |
+| The engine **already decodes** these to draw them | `Draw()` loads the entry's palette (`Set_Animation_Palette()`), then decodes the current frame with `Draw_No_Glassed_Animated_Sprite()`, or `Draw_Glassed_Animated_Sprite()` when the glass flag is set (`MoX/src/FLIC_Draw.c`). `Draw_Picture()` / `Draw_Picture_ASM()` are a different path: they draw an already-decoded in-memory *bitmap* (raw column-major indices, `ST_TRANSPARENT` = 0 skipped), not an LBX entry |
 | There is **no offline image exporter** | `tools/lbx_extract.c` handles only the 0xDEAF sound wrapper (XMI/VOC); every graphic entry is dumped as opaque `.BIN` (`lbx_extract.c:426` default `extension = "BIN"`) |
 
-**Consequence:** we are about to choose an upscaling strategy for art nobody on this project can currently look at as images. That is backwards, and it is why Phase 1 is "build the library," not "pick a tool." The in-engine decoder (`Draw()` → `FLIC_Draw_Frame()`) is the authority for the format; the offline exporter should **reuse that decode, not re-derive it** from scratch.
+**Consequence:** we are about to choose an upscaling strategy for art nobody on this project can currently look at as images. That is backwards, and it is why Phase 1 is "build the library," not "pick a tool." The in-engine decoder (`Draw()` → `Draw_No_Glassed_Animated_Sprite()`) is the authority for the format; the offline exporter should **reuse that decode, not re-derive it** from scratch.
 
 ### 2.3 Sprites are recoloured at runtime — flattening to RGB throws that away
 
@@ -196,8 +196,8 @@ Recolouring is the one property that a naïve "export to RGB and upscale" pipeli
 
 | Mechanism | What it does | Evidence |
 |---|---|---|
-| **Reserved-index replacement — banner / team colour** | A unit's banner is **5 reserved palette indices (214–218)**, overwritten with the owning player's 5-colour ramp in a work area before the sprite is drawn | `MoM/src/UnitView.c:2683` — `Replace_Color(UnitDraw_WorkArea, 214 + i, COL_Banners[banner_id*5 + i])`, loop `i = 0..4` |
-| **256-entry remap LUT — general tint** | Every source index is mapped through a 256-entry lookup at blit time; the path for spell tints, fog/night dimming, and shading | `picture_remap_color_list[256]` (`MoX/src/FLIC_Draw.c:261`) via `Remap_Draw_Picture_ASM` (`:3521`) / `Remap_Draw` (`:295`) |
+| **Reserved-index replacement — banner / team colour** | A unit's banner is **5 reserved palette indices (214–218)**, overwritten with the owning player's 5-colour ramp in a work area before the sprite is drawn | `MoM/src/UnitView.c:2683` — `Replace_Color(UnitDraw_WorkArea, 214 + i, banner_remap_colors[banner_id*5 + i])`, loop `i = 0..4` |
+| **256-entry remap LUT — general tint** | Every source index is mapped through a 256-entry lookup at blit time; the path for spell tints, fog/night dimming, and shading | `picture_remap_color_list[256]` (`MoX/src/FLIC_Draw.c:261`) via `Remap_Draw_Picture_ASM` (`:4483`) / `Draw_Glassed_Animated_Sprite` (`:300`) |
 
 The two are different problems and want different solutions:
 
@@ -225,8 +225,8 @@ HD detail wants **RGB** (what ML/generative upscalers emit); recolouring wants *
 The mask approach needs data that only the exporter can produce, so it is folded into the Phase 1 library requirements (see the PRD/PLAN):
 
 1. **Reserved-index roles per sprite** — which pixels use indices 214–218 (banner), emitted as a mask alongside the base image.
-2. **The palette(s)** an entry is drawn under (already in scope), plus the banner ramp table `COL_Banners` for reference.
-3. **Which entries actually go through the remap LUT path at runtime** — best captured by an optional hook on both draw paths — `Draw()` (LBX entries; `Remap_Draw()` when remapped) and `Draw_Picture()` (decoded bitmaps; `Remap_Draw_Picture_ASM()` when remapped) — that logs the entry and the LUT in use. This answers the catalogue's `recoloured_runtime` column authoritatively instead of by heuristic, and tells us which sprites are tinted globally vs. recoloured by banner.
+2. **The palette(s)** an entry is drawn under (already in scope), plus the banner ramp table `banner_remap_colors` for reference.
+3. **Which entries actually go through the remap LUT path at runtime** — best captured by an optional hook on both draw paths — `Draw()` (LBX entries; `Draw_Glassed_Animated_Sprite()` when remapped) and `Draw_Picture()` (decoded bitmaps; `Remap_Draw_Picture_ASM()` when remapped) — that logs the entry and the LUT in use. This answers the catalogue's `recoloured_runtime` column authoritatively instead of by heuristic, and tells us which sprites are tinted globally vs. recoloured by banner.
 
 ### 11.5 Open sub-questions
 

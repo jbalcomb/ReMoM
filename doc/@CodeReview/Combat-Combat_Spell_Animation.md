@@ -72,7 +72,7 @@ Combat_Spell_Animation()
 | `Wall_Rise_Load` | [Combat.c:22227](../../MoM/src/Combat.c#L22227) | `ovr163/Wall_Rise_Load.asm` | 109 | **full body walk — faithful** |
 | `Wall_Rise` | [Spells133.c:319](../../MoM/src/Spells133.c#L319) | `ovr133/Wall_Rise.asm` | 101 | **full body walk — faithful** |
 | `Combat_Spell_Animation_Default` | [Spells133.c:671](../../MoM/src/Spells133.c#L671) | `ovr133/Combat_Spell_Animation_Generic__WIP.asm` | 78 | **full body walk — faithful** |
-| `Combat_Load_Spell_Sound_Effect` | [Combat.c:15852](../../MoM/src/Combat.c#L15852) | `ovr124/Combat_Load_Spell_Sound_Effect.asm` | 64 | **full body walk — faithful** |
+| `Combat_Load_Spell_Sound_Effect` | [Combat.c:15832](../../MoM/src/Combat.c#L15832) | `ovr124/Combat_Load_Spell_Sound_Effect.asm` | 64 | **full body walk — faithful** |
 | `Animate_Cracks_Call` | [Spells133.c:514](../../MoM/src/Spells133.c#L514) | `ovr133/Animate_Cracks_Call.asm` | 47 | **full body walk — faithful** |
 
 ## What belongs here, and why
@@ -94,7 +94,7 @@ Most of them had no owner before this doc:
 - **`Spell_Animation_Load_Graphics`** ([SBookScr.c:961](../../MoM/src/SBookScr.c#L961)), even though the dispatcher calls it. It has 26 call sites across eight files — `OverSpel.c`, `SPLMASTR.c`, `SBookScr.c` and `Spells129.c` / `130` / `131` / `132` / `133` / `137` — so this cohort is a small minority of its consumers and the function belongs with the spell-graphics layer, not here.
 - **`Battle_Unit_Summon_Animation`**, covered by [Combat-Combat_Summon.md](Combat-Combat_Summon.md).
 - **`Combat_Cast_Spell_Message`**, covered by [Combat-Spell_Cast.md](Combat-Spell_Cast.md), which records that it sits there by decision rather than by call graph.
-- **`Apply_Call_Lightning`** and **`Apply_Wrack`** ([Spells133.c:238](../../MoM/src/Spells133.c#L238), [Spells133.c:148](../../MoM/src/Spells133.c#L148)). Both call into this layer, but both are driven from the combat-turn path at [Combat.c:2298-2310](../../MoM/src/Combat.c#L2298-L2310) rather than from the animation dispatcher. They are per-turn enchantment effects that happen to animate, not animations.
+- **`Apply_Call_Lightning`** and **`Apply_Wrack`** ([Spells133.c:238](../../MoM/src/Spells133.c#L238), [Spells133.c:148](../../MoM/src/Spells133.c#L148)). Both call into this layer, but both are driven from the combat-turn path at [Combat.c:2285-2297](../../MoM/src/Combat.c#L2285-L2297) rather than from the animation dispatcher. They are per-turn enchantment effects that happen to animate, not animations.
 - **`Combat_Screen_Draw`**, owned by [Combat-Combat_Screen.md](Combat-Combat_Screen.md).
 
 ## Findings
@@ -130,7 +130,7 @@ jg      short loc_B7187
 
 so the source condition is `FLIC_Get_FrameCount(spell_animation_seg) > frame`, with the call inside the `for`. [Spells133.c:526](../../MoM/src/Spells133.c#L526) hoists it into a `frame_count` local - correctly marked `DNE in Dasm` - and [Spells133.c:527](../../MoM/src/Spells133.c#L527) then scales the bound by `CELL_EFFECT_ANIM_HOLD`.
 
-**This is a deliberate project-wide timing adaptation, not a local hack.** `CELL_EFFECT_ANIM_HOLD` is 7 ([CMBTDEF.h:23](../../MoM/src/CMBTDEF.h#L23)), and the consumer divides by the same constant when it picks the frame to display - [Combat.c:19071](../../MoM/src/Combat.c#L19071) is `Set_Animation_Frame(cmbt_cell_effect_seg, (cmbt_cell_effect_frame / CELL_EFFECT_ANIM_HOLD))`, with the matching wrap at [Combat.c:5427](../../MoM/src/Combat.c#L5427). The loop has to count seven times as far to show the same number of frames. Change one of the three and the animation breaks; they only make sense together.
+**This is a deliberate project-wide timing adaptation, not a local hack.** `CELL_EFFECT_ANIM_HOLD` is 7 ([CMBTDEF.h:23](../../MoM/src/CMBTDEF.h#L23)), and the consumer divides by the same constant when it picks the frame to display - [Combat.c:19051](../../MoM/src/Combat.c#L19051) is `Set_Animation_Frame(cmbt_cell_effect_seg, (cmbt_cell_effect_frame / CELL_EFFECT_ANIM_HOLD))`, with the matching wrap at [Combat.c:5413](../../MoM/src/Combat.c#L5413). The loop has to count seven times as far to show the same number of frames. Change one of the three and the animation breaks; they only make sense together.
 
 Recorded so the hoist is not "corrected" back into the loop condition without also unwinding the other two sites.
 
@@ -208,23 +208,23 @@ Faithful. This is the `Combat_Spell_Animation` arm for the five battlefield-wide
 
 **The epilogue.** `Release_Block(_screen_seg)`, `Set_Page_Off`, `Combat_Screen_Draw`, `PageFlip_FX` - all inside the animation arm, matching [Spells131.c:861](../../MoM/src/Spells131.c#L861) onward. The `Mark_Block` at the top of that arm is the pair.
 
-### `Combat_Load_Spell_Sound_Effect` ([Combat.c:15852](../../MoM/src/Combat.c#L15852), asm 64)
+### `Combat_Load_Spell_Sound_Effect` ([Combat.c:15832](../../MoM/src/Combat.c#L15832), asm 64)
 
 Faithful. No findings.
 
 **No stack frame.** `push bp` / `mov bp, sp` / `push si` with no `sub sp` - `spell_idx` is promoted into SI and there are no locals. Production uses the parameter directly.
 
-**The whole body is one guard.** asm:9-10 is `cmp [magic_set.sound_effects], e_ST_TRUE` / `jnz`, so the else arm is the single store `SND_SpellCast = ST_UNDEFINED` at asm:59 - [Combat.c:16456](../../MoM/src/Combat.c#L16456) and [Combat.c:16474](../../MoM/src/Combat.c#L16474). That store is what every caller in this cohort then tests before playing, which is why the sound guards elsewhere read `SND_SpellCast != ST_UNDEFINED`.
+**The whole body is one guard.** asm:9-10 is `cmp [magic_set.sound_effects], e_ST_TRUE` / `jnz`, so the else arm is the single store `SND_SpellCast = ST_UNDEFINED` at asm:59 - [Combat.c:16436](../../MoM/src/Combat.c#L16436) and [Combat.c:16454](../../MoM/src/Combat.c#L16454). That store is what every caller in this cohort then tests before playing, which is why the sound guards elsewhere read `SND_SpellCast != ST_UNDEFINED`.
 
-**A silence sample is played first.** asm:11-13 pushes `SND_CMB_Silence@` into `Play_Sound` before anything is loaded - [Combat.c:16458](../../MoM/src/Combat.c#L16458), production's `sound_silent_seg`, itself loaded once at [Combat.c:1490](../../MoM/src/Combat.c#L1490). It stops whatever is currently playing before the buffer is reused.
+**A silence sample is played first.** asm:11-13 pushes `SND_CMB_Silence@` into `Play_Sound` before anything is loaded - [Combat.c:16438](../../MoM/src/Combat.c#L16438), production's `sound_silent_seg`, itself loaded once at [Combat.c:1477](../../MoM/src/Combat.c#L1477). It stops whatever is currently playing before the buffer is reused.
 
-**The `Mark_Block` / `Release_Block` pair is on `World_Data`, not `_screen_seg`** - asm:14-16 and asm:54-56, [Combat.c:16459](../../MoM/src/Combat.c#L16459) and [Combat.c:16470](../../MoM/src/Combat.c#L16470). Worth stating because every other block pairing in this cohort uses the screen segment.
+**The `Mark_Block` / `Release_Block` pair is on `World_Data`, not `_screen_seg`** - asm:14-16 and asm:54-56, [Combat.c:16439](../../MoM/src/Combat.c#L16439) and [Combat.c:16450](../../MoM/src/Combat.c#L16450). Worth stating because every other block pairing in this cohort uses the screen segment.
 
-**The sign of `.Sound` selects the archive.** asm:22-23 is `cmp [es:bx+s_SPELL_DATA.Sound], -1` / `jle`, so a positive value takes `soundfx_lbx_file__ovr124__2of2` with the raw index and a negative one takes `newsound_lbx_file__ovr124__2of2` with `abs()` - [Combat.c:16460](../../MoM/src/Combat.c#L16460), [Combat.c:16462](../../MoM/src/Combat.c#L16462) and [Combat.c:16467](../../MoM/src/Combat.c#L16467). That matches the field's documented meaning: positive is SOUNDFX.LBX, `abs(negative)` is NEWSOUND.LBX. The `abs` call appears only on the negative arm in the listing, and production matches.
+**The sign of `.Sound` selects the archive.** asm:22-23 is `cmp [es:bx+s_SPELL_DATA.Sound], -1` / `jle`, so a positive value takes `soundfx_lbx_file__ovr124__2of2` with the raw index and a negative one takes `newsound_lbx_file__ovr124__2of2` with `abs()` - [Combat.c:16440](../../MoM/src/Combat.c#L16440), [Combat.c:16442](../../MoM/src/Combat.c#L16442) and [Combat.c:16447](../../MoM/src/Combat.c#L16447). That matches the field's documented meaning: positive is SOUNDFX.LBX, `abs(negative)` is NEWSOUND.LBX. The `abs` call appears only on the negative arm in the listing, and production matches.
 
 **The two `LBX_Reload_Next` calls share a tail in the listing.** asm:34 jumps from the positive arm into `loc_A7F59`, so one `call LBX_Reload_Next` / `add sp, 6` serves both - Borland's cross-jump. Writing the call out in each arm is the correct reconstruction, not a duplication to collapse.
 
-**The `SND_SpellCast_size` stores are the host-audio addition.** [Combat.c:16463](../../MoM/src/Combat.c#L16463) and its sibling have no asm counterpart; `lbxload_entry_length` is marked `/* HACK */ ... because SDL Mixed needs the sound buffer size` at [LBX_Load.h:61](../../MoX/src/LBX_Load.h#L61). Same family as the two-argument `Play_Sound` seen throughout this cohort - a platform adaptation, not a reconstruction error.
+**The `SND_SpellCast_size` stores are the host-audio addition.** [Combat.c:16443](../../MoM/src/Combat.c#L16443) and its sibling have no asm counterpart; `lbxload_entry_length` is marked `/* HACK */ ... because SDL Mixed needs the sound buffer size` at [LBX_Load.h:61](../../MoX/src/LBX_Load.h#L61). Same family as the two-argument `Play_Sound` seen throughout this cohort - a platform adaptation, not a reconstruction error.
 
 ### `Combat_Spell_Animation_Default` ([Spells133.c:671](../../MoM/src/Spells133.c#L671), asm 78)
 
@@ -294,21 +294,19 @@ Faithful. No findings.
 
 **The frame loop.** `Mark_Time`, then the three-way animation-frame choice: `frame_num` for Fireball, `frame_num / 4` for Doom Bolt (`idiv 4`), else 3 on the last frame or `frame_num % 3` (`idiv 3`, `push dx` taking the remainder). Then `Set_Page_Off` / `Copy_Back_To_Off`, and the `frame_num > 10` split - `cmp [bp+frame_num], 10` / `jle` - drawing at the fixed `screen_x` / `screen_y` with `Release_Time(2)` above the threshold, or at the travelling `cgx` / `cgy` with the `cgx_add` / `cgy_add` step and `Release_Time(1)` below it. [Spells133.c:611](../../MoM/src/Spells133.c#L611)-[Spells133.c:648](../../MoM/src/Spells133.c#L648) matches statement for statement.
 
-**`Play_Sound` takes two arguments here and one in the listing.** asm:115-117 pushes only `[SND_SpellCast@]` and cleans one word; [Spells133.c:609](../../MoM/src/Spells133.c#L609) passes `SND_SpellCast_size` as well. That is the project-wide host-audio adaptation, not a reconstruction error - `Play_Sound(X, X_size)` is the form at every call site in the tree.
-
 ### `Combat_Spell_Animation` ([Spells131.c:994](../../MoM/src/Spells131.c#L994), asm 248)
 
 **Frame — exact match.** `blue` at `bp-8`, `green` at `bp-6`, `red` at `bp-4`, `anim_size` at `bp-2`, `sub sp, 8`, with `spell_idx` promoted into SI and `itr` in DI. [Spells131.c:996-1000](../../MoM/src/Spells131.c#L996-L1000) declares the four stack locals in that order — note the colour triple runs blue, green, red rather than the reading order.
 
 **The top-level split is a five-way `||` whose body sits far below.** asm:26-54 is five `cmp` / `jnz short <next>` / `jmp loc_B3927` pairs — `scc_Battlefield_Spell`, `scc_Counter_Spell`, `scc_Disenchant_Spell`, `spl_Raise_Dead`, `spl_Animate_Dead`. Each match short-circuits straight to `loc_B3927`, so that block is the `then` and the fall-through is the `else`. [Spells131.c:1001-1011](../../MoM/src/Spells131.c#L1001-L1011) has it that way round.
 
-The two enum names differ from the listing and are the same values: IDA's `scc_Counter_Spell` is production's `scc_Combat_Counter_Magic` = 21 and `scc_Disenchant_Spell` is `scc_Disenchants` = 19 ([MOM_DAT.h:773](../../MoX/src/MOM_DAT.h#L773), [MOM_DAT.h:775](../../MoX/src/MOM_DAT.h#L775)).
+The two enum names differ from the listing and are the same values: IDA's `scc_Counter_Spell` is production's `scc_Combat_Counter_Magic` = 21 and `scc_Disenchant_Spell` is `scc_Disenchants` = 19 ([MOM_DAT.h:764](../../MoX/src/MOM_DAT.h#L764), [MOM_DAT.h:766](../../MoX/src/MOM_DAT.h#L766)).
 
 **The inner split at `loc_B3927`.** Another five-way `||` — Flame Strike, Holy Word, Death Spell, Call Chaos, Mass Healing — with `jz` to the shared body at `loc_B3943`, which calls `Combat_Battlefield_Instant`. Four words pushed right to left with `add sp, 8` gives `Combat_Battlefield_Instant(player_idx, spell_idx, anims_on, caster_idx)`, matching [Spells131.c:1025](../../MoM/src/Spells131.c#L1025). The call goes through the `push cs` / `call near ptr` same-segment idiom because both functions live in `ovr131`.
 
 **The `anims_on` early-out.** asm:56-60 is `cmp [bp+anims_on], e_ST_FALSE` / `jnz`, falling into `xor ax, ax` and a jump to the epilogue — so the source tests `anims_on != ST_FALSE` and the function returns without animating when animations are off. `loc_B3957` is the same test again on the other branch, sharing the same `@@JmpDone__Return_FALSE` target.
 
-**The realm-to-colour mapping is a six-entry jump table.** asm:159-162 is `cmp bx, 5` / `ja loc_B39C3` / `shl bx, 1` / `jmp [cs:off_B3A41+bx]`, and the table itself is in `ovr131/_misc.asm`: `loc_B3980`, `loc_B3998`, `loc_B3991`, `loc_B39A4`, `loc_B39A6`, `loc_B39B2` for realms 0 to 5. Following each entry through the cross-jumps at `loc_B398A`, `loc_B39AB` and `loc_B39BC` gives Nature `(0, 63, 0)`, Sorcery `(0, 0, 63)`, Chaos `(63, 0, 0)`, Life `(63, 63, 63)`, Death `(0, 0, 0)` and Arcane `(63, 63, 63)`. All six match the `switch` on `spell_data_table[spell_idx].magic_realm` at [Spells131.c:1032](../../MoM/src/Spells131.c#L1032)-[Spells131.c:1075](../../MoM/src/Spells131.c#L1075) constant for constant, including the enum order (`sbr_Nature` = 0 through `sbr_Arcane` = 5, [MOM_DAT.h:732-737](../../MoX/src/MOM_DAT.h#L732-L737)), which is what the `cmp bx, 5` bound confirms.
+**The realm-to-colour mapping is a six-entry jump table.** asm:159-162 is `cmp bx, 5` / `ja loc_B39C3` / `shl bx, 1` / `jmp [cs:off_B3A41+bx]`, and the table itself is in `ovr131/_misc.asm`: `loc_B3980`, `loc_B3998`, `loc_B3991`, `loc_B39A4`, `loc_B39A6`, `loc_B39B2` for realms 0 to 5. Following each entry through the cross-jumps at `loc_B398A`, `loc_B39AB` and `loc_B39BC` gives Nature `(0, 63, 0)`, Sorcery `(0, 0, 63)`, Chaos `(63, 0, 0)`, Life `(63, 63, 63)`, Death `(0, 0, 0)` and Arcane `(63, 63, 63)`. All six match the `switch` on `spell_data_table[spell_idx].magic_realm` at [Spells131.c:1032](../../MoM/src/Spells131.c#L1032)-[Spells131.c:1075](../../MoM/src/Spells131.c#L1075) constant for constant, including the enum order (`sbr_Nature` = 0 through `sbr_Arcane` = 5, [MOM_DAT.h:723-728](../../MoX/src/MOM_DAT.h#L723-L728)), which is what the `cmp bx, 5` bound confirms.
 
 The shared colour stores are Borland's tail-merge, so writing the triple out in each case is the correct reconstruction rather than a duplication — and `loc_B39A4` is a bare `jmp short loc_B39B2`, the Life body cross-jumped onto the identical Arcane body. The `jmp short $+2` at asm:188 is the degenerate trailing `break` that confirms this is a `switch` and not an `if` chain.
 

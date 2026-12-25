@@ -86,7 +86,7 @@ extern "C" {
 
     /* CALL_TRACE rng-call ordinal -- read by the [FN-ENTER]/[FN-EXIT] log lines.
        Defined in STU_LOG.c so libSTU's CALL_TRACE wrappers (stu_compat.c) link
-       without dragging libMOX in.  Random_at() in MoX/src/random.c increments it. */
+       without dragging libMOX in.  Random_At() in MoX/src/random.c increments it. */
     extern uint64_t g_random_call_count;
 
     /* Preferred log-output directory, applied by the *next* STU_Log_Startup().  Call

@@ -249,7 +249,7 @@ State-machine mapping (production `if/else` predicate is the inverse of OG's loo
 
 **Search-body branch** (`if` at line 197-228 → asm:97-247):
 
-- Random-lair roll: `Random(102) - 1` (asm:98-103) — production line 203. `NUM_LAIRS = 102` verified at [MOM_DEF.h:113](../../MoX/src/MOM_DEF.h#L113).
+- Random-lair roll: `Random(102) - 1` (asm:98-103) — production line 203. `NUM_LAIRS = 102` verified at [MOM_DEF.h:112](../../MoX/src/MOM_DEF.h#L112).
 - Three filters: `intact == TRUE` (asm:109), `guard1_unit_type != 0` (asm:119), `race_type != rt_Life` (asm:134) — production lines 204, 204, 206. ✓
 - City-scan (asm:139-247): iterates `_cities`, checks `owner_idx != NEUTRAL` (asm:148), `city.wp == lair.wp` (asm:158-167), and landmass-idx match (asm:170-236). On match, sets `lair_idx = rolled_idx` (asm:238-239) and breaks inner loop. Early-exit condition on outer city-scan at asm:243-246 → production `break;` on line 220.
 - `tries++` at line 227 → asm:250 `inc [bp+tries]` at loc_F9B33.

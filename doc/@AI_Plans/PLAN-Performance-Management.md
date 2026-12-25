@@ -22,7 +22,7 @@ flowchart TB
         DEMOM["DeMoM windowless runner<br/>src/DeMoM.c --seed1 / --load"]
     end
     subgraph MOM["MoM/ — game logic (the usual sink)"]
-        NEXT["Next_Turn_Proc<br/>NEXTTURN.c (PHASE stages)"]
+        NEXT["Next_Turn_Calc<br/>NEXTTURN.c (PERF_CALL stages)"]
         AI["AI_Next_Turn / All_City_Calculations"]
         CITY["City / Combat / Spellbook screens"]
     end

@@ -305,7 +305,7 @@ void Reset_Stack_Draw_Priority(void)
         UNITS_DRAW_PRIORITY(unit_idx, 0);
     }
 }
-This sets Draw_Priority = 0 for ALL units in _unit_stack — not just the player's active units. After WIZ_NextIdleStack is called, the stack is rebuilt. But what if _unit_stack includes enemy units that were in the same place?
+This sets Draw_Priority = 0 for ALL units in _unit_stack — not just the player's active units. After Next_Idle_Stack is called, the stack is rebuilt. But what if _unit_stack includes enemy units that were in the same place?
 
 Grep "void Select_Unit_Stack|_unit_stack_count|_unit_stack\[" (in c:\STU\devel\ReMoM\MoM\src\UNITSTK.c)
 16 lines of output
@@ -366,14 +366,14 @@ Move_Stack(...)       // line 1668 — rebuilds entities inside
 Main_Screen_Reset()   // line 1675 — rebuilds entities again
 Both rebuild entities. The final state should be correct. Unless...
 
-Let me look at WIZ_NextIdleStack:
+Let me look at Next_Idle_Stack:
 
-Grep "void WIZ_NextIdleStack" (glob: **/*.c)
+Grep "void Next_Idle_Stack" (glob: **/*.c)
 1 line of output
 Read c:\STU\devel\ReMoM\MoM\src\UNITSTK.c (lines 473-582)
 Line 569-570: When all_units_moved == ST_TRUE, it calls Set_Draw_Active_Stack_Always() (flag = -1) then Set_Entities_On_Map_Window without calling Set_Unit_Draw_Priority() first.
 
-But this is after Move_Stack at line 277 already called WIZ_NextIdleStack, which then returns. Then Move_Stack at line 284 calls Set_Unit_Draw_Priority() → Reset_Stack_Draw_Priority() → Set_Entities_On_Map_Window(). So the entities are rebuilt with fresh priorities.
+But this is after Move_Stack at line 277 already called Next_Idle_Stack, which then returns. Then Move_Stack at line 284 calls Set_Unit_Draw_Priority() → Reset_Stack_Draw_Priority() → Set_Entities_On_Map_Window(). So the entities are rebuilt with fresh priorities.
 
 OK, I've been going deep. Let me step back and look at the most suspicious code path from a higher level. Let me check Move_Stack_DirKey since that's a common way to move:
 
@@ -408,7 +408,7 @@ There's no Main_Screen_Reset() after Move_Stack_DirKey! The left-click move path
 
 But Move_Stack internally does Set_Unit_Draw_Priority + Reset_Stack_Draw_Priority + Set_Entities_On_Map_Window + Reset_Draw_Active_Stack. So the entity map should be correct after Move_Stack_DirKey returns.
 
-Let me re-examine the Move_Stack internal flow one more time. After Move_Units runs, the stack might have moved. Then Select_Unit_Stack rebuilds _unit_stack at the new position. Then if movement points are exhausted, WIZ_NextIdleStack finds the next stack. Then:
+Let me re-examine the Move_Stack internal flow one more time. After Move_Units runs, the stack might have moved. Then Select_Unit_Stack rebuilds _unit_stack at the new position. Then if movement points are exhausted, Next_Idle_Stack finds the next stack. Then:
 
 
 Set_Unit_Draw_Priority();      // all units get priorities
@@ -421,14 +421,14 @@ But since the active stack has Draw_Priority == 0, the only way they get into th
 
 If draw_active_stack_flag is NOT -1 (e.g., it's 0 from a previous reset), then active stack units don't get placed in the entity map. This is correct — they'll be drawn by the blinking code.
 
-Hmm. Let me look at an entirely different theory. What if the problem is in Set_Entities_On_Map_Window being called with the wrong *map_x, *map_y? After WIZ_NextIdleStack, the map might have centered on the new stack's position, but what if *map_x still represents the old position?
+Hmm. Let me look at an entirely different theory. What if the problem is in Set_Entities_On_Map_Window being called with the wrong *map_x, *map_y? After Next_Idle_Stack, the map might have centered on the new stack's position, but what if *map_x still represents the old position?
 
 Actually, let me look at Move_Stack lines 261 vs 277 again:
 
 
 Select_Unit_Stack(player_idx, map_x, map_y, *map_p, unit_x, unit_y);  // line 261
 ...
-WIZ_NextIdleStack(player_idx, map_x, map_y, map_p);  // line 277
+Next_Idle_Stack(player_idx, map_x, map_y, map_p);  // line 277
 Both of these call Select_Unit_Stack which may update *map_x, *map_y to center on the new stack. Then line 286: Set_Entities_On_Map_Window(*map_x, *map_y, *map_p) uses the updated values. That should be correct.
 
 OK let me look at the problem from a completely different angle. Let me check Check_Square_Scouted — specifically whether square_scouted_p0/p1 is being updated correctly after movement. If scouting data is stale...
@@ -524,9 +524,9 @@ Set_Entities_On_Map_Window(*map_x, *map_y, *map_p);
 Reset_Draw_Active_Stack();
 At this point, draw_active_stack_flag was set by Reset_Draw_Active_Stack() at line 5488. If all_units_moved == ST_FALSE && _unit_stack_count > 0, it becomes 0. If all_units_moved == ST_TRUE or _unit_stack_count == 0, it stays unchanged (still -2 from Set_Draw_Active_Stack_Never at line 5735).
 
-Wait — Reset_Draw_Active_Stack at line 5488 is called BEFORE WIZ_NextIdleStack (which is at Move_Stack line 277). At line 5488, _unit_stack might still have the old stack. And all_units_moved might not be TRUE yet. So draw_active_stack_flag could become 0 at line 5488.
+Wait — Reset_Draw_Active_Stack at line 5488 is called BEFORE Next_Idle_Stack (which is at Move_Stack line 277). At line 5488, _unit_stack might still have the old stack. And all_units_moved might not be TRUE yet. So draw_active_stack_flag could become 0 at line 5488.
 
-But then at Move_Stack line 277, WIZ_NextIdleStack is called which rebuilds _unit_stack. And at line 288, another Reset_Draw_Active_Stack() is called.
+But then at Move_Stack line 277, Next_Idle_Stack is called which rebuilds _unit_stack. And at line 288, another Reset_Draw_Active_Stack() is called.
 
 OK, this is getting very complex. Let me take a step back and think about the most likely cause of the reported bug: "enemy stacks not drawn after human player moves."
 
@@ -545,7 +545,7 @@ Actually no, step 8 recomputes all priorities. At step 9 (line 286), Set_Entitie
 
 With flag = 0 and all non-active units having proper priorities from Set_Unit_Draw_Priority, enemy units should be added normally at line 788 (Draw_Priority > 0). This should work.
 
-With flag = -2 (if all_units_moved was already TRUE before WIZ_NextIdleStack), then... at Move_Stack line 277 WIZ_NextIdleStack is called. If the result is all_units_moved = TRUE, then at line 569 Set_Draw_Active_Stack_Always() sets flag = -1, and line 570 Set_Entities_On_Map_Window is called. But then Move_Stack line 284 calls Set_Unit_Draw_Priority() (resetting priorities to combat values) and line 286 calls Set_Entities_On_Map_Window again. At this point flag = -1. With flag = -1, line 796 allows priority-0 units. And Set_Unit_Draw_Priority gave all live units priority >= 1 (or -1 for dead). So at line 788, everyone with priority > 0 gets in. This should work.
+With flag = -2 (if all_units_moved was already TRUE before Next_Idle_Stack), then... at Move_Stack line 277 Next_Idle_Stack is called. If the result is all_units_moved = TRUE, then at line 569 Set_Draw_Active_Stack_Always() sets flag = -1, and line 570 Set_Entities_On_Map_Window is called. But then Move_Stack line 284 calls Set_Unit_Draw_Priority() (resetting priorities to combat values) and line 286 calls Set_Entities_On_Map_Window again. At this point flag = -1. With flag = -1, line 796 allows priority-0 units. And Set_Unit_Draw_Priority gave all live units priority >= 1 (or -1 for dead). So at line 788, everyone with priority > 0 gets in. This should work.
 
 Hmm. Let me look at a completely different possibility. What if the entities_on_movement_map array is simply too small, or the index calculation goes out of bounds and corrupts adjacent memory?
 
@@ -606,7 +606,7 @@ Move_Stack_DirKey calls Move_Stack
 Inside Move_Stack:
 Move_Units runs (moves units, updates scouting at line 5492)
 Select_Unit_Stack rebuilds _unit_stack for the new/next stack
-If out of moves: WIZ_NextIdleStack finds next idle stack
+If out of moves: Next_Idle_Stack finds next idle stack
 Set_Unit_Draw_Priority() — all priorities set
 Reset_Stack_Draw_Priority() — active stack → 0
 Set_Entities_On_Map_Window() — entity map rebuilt with correct scouting
@@ -618,9 +618,9 @@ This sequence seems correct. All enemy units that are scouted and in the visible
 
 Unless... the map hasn't scrolled to center on the new stack yet, and the old window position's entity map doesn't include newly-visible enemies.
 
-Wait — that's it! After Move_Stack at line 286, Set_Entities_On_Map_Window(*map_x, *map_y, *map_p) is called with map_x/map_y that may have been updated by WIZ_NextIdleStack to center on the NEXT idle stack. But Draw_Maps at line 3476 is called with _prev_world_x, _prev_world_y as the target position, and the map scrolls one square per frame toward it. If the next idle stack is several squares away, the map is still showing the OLD area, but entities_on_movement_map was built for the NEW area!
+Wait — that's it! After Move_Stack at line 286, Set_Entities_On_Map_Window(*map_x, *map_y, *map_p) is called with map_x/map_y that may have been updated by Next_Idle_Stack to center on the NEXT idle stack. But Draw_Maps at line 3476 is called with _prev_world_x, _prev_world_y as the target position, and the map scrolls one square per frame toward it. If the next idle stack is several squares away, the map is still showing the OLD area, but entities_on_movement_map was built for the NEW area!
 
-Let me verify — at Move_Stack line 286, *map_x, *map_y point to _map_x, _map_y (from Move_Stack_DirKey's call at line 2279). After WIZ_NextIdleStack at line 277, _map_x, _map_y have been updated to center on the next idle stack.
+Let me verify — at Move_Stack line 286, *map_x, *map_y point to _map_x, _map_y (from Move_Stack_DirKey's call at line 2279). After Next_Idle_Stack at line 277, _map_x, _map_y have been updated to center on the next idle stack.
 
 Then Set_Entities_On_Map_Window(_map_x, _map_y, _map_p) builds the entity map for the NEW map window position. But the screen is still showing the OLD map window position (scrolling hasn't happened yet).
 
@@ -671,13 +671,13 @@ Most likely: display_moves = ST_TRUE HACK at line 5626 — This forces ALL AI mo
 
 Second candidate: Missing Update_Scouted_And_Contacted__WIP on some paths — When the player moves via direction keys, scouting IS updated inside Move_Units (line 5492), but only for the human player. The entity map rebuild at Move_Stack line 286 uses the scouting state at that moment, which should be correct.
 
-Third candidate: The Move_Stack entity refresh order — Set_Entities_On_Map_Window is called at line 286 with potentially the NEW map position (after WIZ_NextIdleStack recentered), while Reset_Draw_Active_Stack at line 288 happens AFTER. There's a brief inconsistency window but it's overwritten by the next draw cycle.
+Third candidate: The Move_Stack entity refresh order — Set_Entities_On_Map_Window is called at line 286 with potentially the NEW map position (after Next_Idle_Stack recentered), while Reset_Draw_Active_Stack at line 288 happens AFTER. There's a brief inconsistency window but it's overwritten by the next draw cycle.
 
 Actually, let me re-examine the simplest explanation. The user says "might be just after the human player moves." After Move_Stack via direction keys or left-click, the flow is:
 
-Move_Stack → Move_Units → movement animation → scouting update → Select_Unit_Stack on new position → maybe WIZ_NextIdleStack → Set_Unit_Draw_Priority → Reset_Stack_Draw_Priority → Set_Entities_On_Map_Window → Reset_Draw_Active_Stack
+Move_Stack → Move_Units → movement animation → scouting update → Select_Unit_Stack on new position → maybe Next_Idle_Stack → Set_Unit_Draw_Priority → Reset_Stack_Draw_Priority → Set_Entities_On_Map_Window → Reset_Draw_Active_Stack
 
-The Set_Entities_On_Map_Window call at Move_Stack:286 uses *map_x, *map_y which may have been shifted by WIZ_NextIdleStack to center on a completely different stack. But Draw_Maps scrolls toward this new position one square at a time, calling Set_Entities_On_Map_Window each frame with the intermediate position. So the first frame after Move_Stack returns still has the entity map built for the FINAL position, not the current display position. The draw code reads entities at the current scroll position — which may not match the entity map's window.
+The Set_Entities_On_Map_Window call at Move_Stack:286 uses *map_x, *map_y which may have been shifted by Next_Idle_Stack to center on a completely different stack. But Draw_Maps scrolls toward this new position one square at a time, calling Set_Entities_On_Map_Window each frame with the intermediate position. So the first frame after Move_Stack returns still has the entity map built for the FINAL position, not the current display position. The draw code reads entities at the current scroll position — which may not match the entity map's window.
 
 Wait, that's the exact flow. After Move_Stack returns:
 
@@ -742,7 +742,7 @@ Set_Entities_On_Map_Window() — flag is still -2
 Active stack units: priority 0, line 796 checks flag == -1, FALSE → NOT placed
 BUT this is correct! The active stack shouldn't be in the entity map when it's blinking
 Reset_Draw_Active_Stack() at line 288 — if all_units_moved == FALSE && _unit_stack_count > 0, flag → 0. Now blinking works.
-But what if WIZ_NextIdleStack (line 277) set all_units_moved = TRUE? Then:
+But what if Next_Idle_Stack (line 277) set all_units_moved = TRUE? Then:
 
 At line 569: Set_Draw_Active_Stack_Always() → flag = -1
 At line 570: Set_Entities_On_Map_Window() — flag is -1, active stack (priority 0) placed

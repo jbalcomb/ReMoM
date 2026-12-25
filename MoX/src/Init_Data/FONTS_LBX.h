@@ -41,7 +41,7 @@ typedef char FONTS_LBX_assert_entry0_size[(sizeof(struct s_FONTS_LBX_ENTRY_0) ==
 
 /*
     FONTS.LBX Entry [2] — Palette Block
-    Loaded by Load_Palette() into palette_block via LBX_Reload().
+    Loaded by Load_Palette() into palette_block via Far_Reload().
     Contains the VGA palette, font colour sets, mouse cursor images, and
     colour remap parameters.
 */
