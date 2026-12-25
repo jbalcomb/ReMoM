@@ -132,7 +132,7 @@ for(itr_stacks = 0; itr_stacks < _ai_own_stack_count; itr_stacks++)
 
 ### Note on sparse `_ai_own_stack_unit_list[][]`
 
-`_ai_own_stack_unit_list[stack][slot]` is **NOT a contiguous list terminated by a single ST_UNDEFINED.** Per the comment block at [MoX/src/MOM_DAT.c:2697](../../MoX/src/MOM_DAT.c#L2697), the pattern is the same as the `_ai_targets_value[picked] = 0` "consume" idiom used by `AI_Stacks_Assign_Target` — every per-unit order-issuer in the AI dispatch consumes the unit's slot by writing `ST_UNDEFINED`, marking it processed so subsequent passes skip it. The drake178 header on `AI_Order_Settle` says it plainly: `"replaces its index in the stack with -1, marking it processed"`.
+`_ai_own_stack_unit_list[stack][slot]` is **NOT a contiguous list terminated by a single ST_UNDEFINED.** Per the comment block at [MoX/src/MOM_DAT.c:2615](../../MoX/src/MOM_DAT.c#L2615), the pattern is the same as the `_ai_targets_value[picked] = 0` "consume" idiom used by `AI_Stacks_Assign_Target` — every per-unit order-issuer in the AI dispatch consumes the unit's slot by writing `ST_UNDEFINED`, marking it processed so subsequent passes skip it. The drake178 header on `AI_Order_Settle` says it plainly: `"replaces its index in the stack with -1, marking it processed"`.
 
 The seven consumers (per the MOM_DAT.c comment):
 - `AI_Stacks_Init_Build_Target_Order` ...ial empty state)

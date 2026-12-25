@@ -638,7 +638,7 @@ def _debt_is_preserved_original(body, i):
     couple of lines below, after any further comment lines in the same stack.
 
     Deliberately NOT keyed on the identifier matching: the platform substitutions rename as they
-    replace (`gfopen` -> `stu_fopen_ci`, `gfread` -> `fread`), and an identifier test scores those
+    replace (`GFile_Open` -> `stu_fopen_ci`, `GFile_Read` -> `fread`), and an identifier test scores those
     as reviewable while passing the genuinely dead ones.  That mistake hid a corrupted half-typed
     comment inside Combat_Cache_Read for a month.
     """

@@ -250,7 +250,7 @@ enum OVL_Tiles_Extended
     tte_Mountain = 0xA4,
     /* 164  AKA tt_Mountain1 */ /* type used by Set_Terrain_Type_Mountain() */
     _AllDesert1 = 0xA5,
-    /* 165  AKA tt_Desert1   */ /* dont know what drake178 meant by "All", this is the base Desert terrain type */
+    /* 165  AKA tt_Desert1   */ /* this is the base Desert terrain type */
     tte_Swamp1 = 0xA6,
     tte_Tundra = 0xA7,
     _SorceryLake = 0xA8,
@@ -856,6 +856,18 @@ enum OVL_Tiles_Extended
     tte_River_Placeholder = TT_RIVER_PLACEHOLDER
 
 };
+
+enum Rough_Terrain_Type
+{
+    rtt_NONE        = 0,
+    rtt_Ocean       = 1,
+    rtt_Lush        = 2,
+    rtt_Desert      = 3,
+    rtt_Hill        = 4,
+    rtt_Mountain    = 5,
+    rtt_Tundra      = 6
+};
+
 
 
 #endif  /* TERRTYPE_H */

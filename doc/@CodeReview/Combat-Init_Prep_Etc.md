@@ -27,7 +27,7 @@ BU_Apply_Item_Powers()               ==>  Battle_Unit_Item_Stats()
 BU_Apply_Item_Enchantments()         ==>  Item_Powers_To_Unit_Enchantments()
 BU_Apply_Item_Attack_Specials()      ==>  Item_Powers_To_Attack_Attributes()
 BU_Init_Hero_Unit()                  ==>  Battle_Unit_Hero_Skill_Stats()
-NX_Unit_Has_Spell_As_Enchantment_Or_Item_Power()  ==>  NIU_Unit_Has_Spell_Enchantment()
+NX_Unit_Has_Spell_As_Enchantment_Or_Item_Power()  ==>  Unit_Has_Spell_Enchantment()
 
 
 CMB_WizCastAvailable  ==>  m_wizard_cast_available
@@ -107,7 +107,7 @@ void Update_Combat_Enchantments_Icon_And_Help(void);
 int16_t Battle_Unit_Has_Spell_Ability(int16_t battle_unit_idx);
 
 // WZD o98p03
-// NIU  int16_t NIU_Who_Has_More_Leadership(void);
+// NIU  int16_t Who_Has_More_Leadership(void);
 
 // WZD o98p04
 void Auto_Cast_Spell_And_Do_Combat_Turn(int16_t player_idx);
@@ -158,7 +158,7 @@ int16_t Battle_Unit_Has_Flight(int16_t battle_unit_idx);
 int16_t Check_Attack_Melee(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx);
 
 // WZD o98p20
-SAMB_ptr Get_Battle_Unit_Move_Sound_Buffer(int16_t battle_unit_idx, /* HACK */ uint32_t * sound_buffer_size);
+SAMB_ptr Get_Battle_Unit_Move_Sound_Buffer(int16_t battle_unit_idx);
 
 // WZD o98p21
 void Turn_Off_Auto_Combat(void);
@@ -245,10 +245,10 @@ Since this review began, `ovr116` has been split out of `Combat.c` into its own 
 
 | Function (production) | Production | ASM (ground truth) | Result |
 | --- | --- | --- | --- |
-| `Apply_Mana_Leak` | [Combat.c:11768](../../MoM/src/Combat.c#L11768) | `ovr113/Apply_Mana_Leak.asm` | 223 |
-| `Begin_Combat_Turn` | [Combat.c:2290](../../MoM/src/Combat.c#L2290) | [ovr091/CMB_PrepareTurn__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr091/CMB_PrepareTurn__WIP.asm) (555) | faithful (R4 fixed) |
-| `Add_City_Damage_From_Battle_Units_Within` | [Combat.c:3031](../../MoM/src/Combat.c#L3031) | [ovr091/Add_City_Damage_From_Battle_Units_Within.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr091/Add_City_Damage_From_Battle_Units_Within.asm) (46) | faithful |
-| `Prepare_All_Battle_Units` | [Combat.c:4809](../../MoM/src/Combat.c#L4809) | [ovr098/Prepare_All_Battle_Units.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr098/Prepare_All_Battle_Units.asm) (527) | faithful (R3 fixed) |
+| `Apply_Mana_Leak` | [Combat.c:11749](../../MoM/src/Combat.c#L11749) | `ovr113/Apply_Mana_Leak.asm` | 223 |
+| `Begin_Combat_Turn` | [Combat.c:2277](../../MoM/src/Combat.c#L2277) | [ovr091/CMB_PrepareTurn__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr091/CMB_PrepareTurn__WIP.asm) (555) | faithful (R4 fixed) |
+| `Add_City_Damage_From_Battle_Units_Within` | [Combat.c:3018](../../MoM/src/Combat.c#L3018) | [ovr091/Add_City_Damage_From_Battle_Units_Within.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr091/Add_City_Damage_From_Battle_Units_Within.asm) (46) | faithful |
+| `Prepare_All_Battle_Units` | [Combat.c:4795](../../MoM/src/Combat.c#L4795) | [ovr098/Prepare_All_Battle_Units.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr098/Prepare_All_Battle_Units.asm) (527) | faithful (R3 fixed) |
 | `Battle_Unit_Item_Stats` | [COMBINIT.c:39](../../MoM/src/COMBINIT.c#L39) | [ovr116/BU_Apply_Item_Powers.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr116/BU_Apply_Item_Powers.asm) (467) | faithful |
 | `Item_Powers_To_Unit_Enchantments` | [COMBINIT.c:135](../../MoM/src/COMBINIT.c#L135) | [ovr116/BU_Apply_Item_Enchantments.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr116/BU_Apply_Item_Enchantments.asm) (469) | faithful |
 | `Item_Powers_To_Attack_Attributes` | [COMBINIT.c:224](../../MoM/src/COMBINIT.c#L224) | [ovr116/BU_Apply_Item_Attack_Specials.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr116/BU_Apply_Item_Attack_Specials.asm) (194) | faithful |
@@ -260,7 +260,7 @@ Since this review began, `ovr116` has been split out of `Combat.c` into its own 
 | `Battle_Unit_Level_Stats` | [COMBINIT.c:893](../../MoM/src/COMBINIT.c#L893) | [ovr116/BU_Apply_Level.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr116/BU_Apply_Level.asm) (275) | faithful |
 | `Battle_Unit_Hero_Skill_Stats` | [COMBINIT.c:1067](../../MoM/src/COMBINIT.c#L1067) | [ovr116/BU_Init_Hero_Unit.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr116/BU_Init_Hero_Unit.asm) (394) | faithful (R6 fixed) |
 | `Battle_Unit_Special_Stats` | [COMBINIT.c:1154](../../MoM/src/COMBINIT.c#L1154) | [ovr116/BU_Apply_Battlefield_Effects__WIP.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr116/BU_Apply_Battlefield_Effects__WIP.asm) (1137) | faithful |
-| `NIU_Unit_Has_Spell_Enchantment` | [COMBINIT.c:1458](../../MoM/src/COMBINIT.c#L1458) | [ovr116/NX_Unit_Has_Spell_As_Enchantment_Or_Item_Power.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr116/NX_Unit_Has_Spell_As_Enchantment_Or_Item_Power.asm) (56) | faithful |
+| `Unit_Has_Spell_Enchantment` | [COMBINIT.c:1458](../../MoM/src/COMBINIT.c#L1458) | [ovr116/NX_Unit_Has_Spell_As_Enchantment_Or_Item_Power.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr116/NX_Unit_Has_Spell_As_Enchantment_Or_Item_Power.asm) (56) | faithful |
 
 `Add_City_Damage_From_Battle_Units_Within` was pulled in because `Begin_Combat_Turn` reaches it by a *near* call (asm:53-55) — same overlay, so it is part of the same translation unit and cost nothing to cover.
 
@@ -278,7 +278,7 @@ BU_Init_Hero_Unit                               ==>  Battle_Unit_Hero_Skill_Stat
 BU_Apply_Item_Powers                            ==>  Battle_Unit_Item_Stats()
 BU_Apply_Item_Enchantments                      ==>  Item_Powers_To_Unit_Enchantments()
 BU_Apply_Item_Attack_Specials                   ==>  Item_Powers_To_Attack_Attributes()
-NX_Unit_Has_Spell_As_Enchantment_Or_Item_Power  ==>  NIU_Unit_Has_Spell_Enchantment()
+NX_Unit_Has_Spell_As_Enchantment_Or_Item_Power  ==>  Unit_Has_Spell_Enchantment()
 
 CMB_WizCastAvailable                            ==>  m_wizard_cast_available
 s_UNIT_TYPE.Move_Halves                         ==>  s_UNIT_TYPE.moves2_base
@@ -291,7 +291,7 @@ Out of scope, and the `faithful` verdicts do not extend to them: `Combat_Figure_
 
 **Enum values come from `WIZARDS.inc`**, not from the listings — the `ovr*/` files print only symbol names. Values used below: `bus_Active = 0` (5524), `bus_Uninvolved = 3` (5527), `bus_Gone = 6` (5530), `us_Ready = 0` (5532), `bua_Ready = 0` (5564), `bua_Finished = 4` (5565), `UE_REGENERATION = 40h` (5679), `UE_FLIGHT = 2` (5691), `UE_HOLYWEAPON = 80h` (5697), `UM_UNDEAD = 20h` (5714), `Att_Poison = 4` (5720), `UA_FANTASTIC = 1` (5735), `USA_LUCKY = 400h` (5771), `USA_CASTER_20 = 2000h` (5774), `USA_CASTER_40 = 4000h` (5775), `cnt_Sorcery = 0` (5932), `cnt_Chaos = 1` (5933), `cnt_Nature = 2` (5934), `MV_SAILING = 2` (5942), `MV_FLYING = 8` (5944), `rt_Arcane = 0Fh` (6871), `rt_Nature = 10h` (6872), `rt_Sorcery = 11h` (6873), `rt_Chaos = 12h` (6874), `rt_Life = 13h` (6875), `rt_Death = 14h` (6876), `srat_Thrown = 100` (6905), `rag_Boulder = 1` (6917), `rag_Missile = 2` (6918), `e_MOO_MONSTER_PLAYER_IDX = 6` (9192).
 
-`UE_*` values in `WIZARDS.inc` are **high-word** masks — the listings pair them with `and dx, 0`. So `UE_HOLYWEAPON = 80h` is `0x00800000`, matching [MOM_DEF.h:919](../../MoX/src/MOM_DEF.h#L919), and `UE_FLIGHT = 2` is `0x00020000`. `UE_REGENERATION = 40h` is the exception in this bundle: `Begin_Combat_Turn` asm:491 pairs it with `and ax, 0`, so it is a **low**-word mask, `0x00000040`, matching [MOM_DEF.h:902](../../MoX/src/MOM_DEF.h#L902).
+`UE_*` values in `WIZARDS.inc` are **high-word** masks — the listings pair them with `and dx, 0`. So `UE_HOLYWEAPON = 80h` is `0x00800000`, matching [MOM_DEF.h:916](../../MoX/src/MOM_DEF.h#L916), and `UE_FLIGHT = 2` is `0x00020000`. `UE_REGENERATION = 40h` is the exception in this bundle: `Begin_Combat_Turn` asm:491 pairs it with `and ax, 0`, so it is a **low**-word mask, `0x00000040`, matching [MOM_DEF.h:899](../../MoX/src/MOM_DEF.h#L899).
 
 ---
 
@@ -303,19 +303,19 @@ None open. The thirteen raised during this review are all fixed; the roster belo
 | --- | --- | --- |
 | R1 | [Battle_Unit_Regular_Stats](../../MoM/src/COMBINIT.c#L535) | Holy Arms' `\|\|` was reconstructed as nested `&&` with two tests inverted, so the normal units it exists to bless got nothing |
 | R2 | [Battle_Unit_Regular_Stats](../../MoM/src/COMBINIT.c#L535) | Chaos Surge's loop bound was the constant `NUM_PLAYERS`, not the live `_num_players` |
-| R3 | [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809) | the defender-side `us_Ready` reset was inverted and read `HUMAN_PLAYER_IDX` instead of `_current_player_idx` |
-| R4 | [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290) | the Web block was hoisted out of its guard and dropped `action = bua_Finished` |
+| R3 | [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795) | the defender-side `us_Ready` reset was inverted and read `HUMAN_PLAYER_IDX` instead of `_current_player_idx` |
+| R4 | [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277) | the Web block was hoisted out of its guard and dropped `action = bua_Finished` |
 | R5 | [Battle_Unit_Hit_Points](../../MoM/src/COMBINIT.c#L351) | `_unit_type_table` was indexed by *unit* index instead of unit *type* — an out-of-bounds read on almost every unit |
 | R6 | [Unit_Hit_Points](../../MoM/src/COMBINIT.c#L266), [Battle_Unit_Hero_Skill_Stats](../../MoM/src/COMBINIT.c#L1067) | four phantom `Random()` guards with no asm counterpart, injecting RNG into a stat calculation that runs once per unit per turn |
 | R7 | [Battle_Unit_Hit_Points](../../MoM/src/COMBINIT.c#L351) | Charm of Life read `controller_idx` where the original reads `_UNITS[unit_idx].owner_idx` |
 | R8 | [Unit_Hit_Points](../../MoM/src/COMBINIT.c#L266) | `unit_level` was `int8_t`; the asm frame slot is `word ptr` |
 | R9 | [Battle_Unit_Hit_Points](../../MoM/src/COMBINIT.c#L351) | the hero test was `Hero_Slot != ST_UNDEFINED` where the original is `>` |
-| R10 | [`Combat.h:1255`](../../MoM/src/Combat.h#L1255) | `mana_max` was `int8_t`; its guard is an unsigned byte compare (`cmp` + `jbe`) |
+| R10 | [`Combat.h:1249`](../../MoM/src/Combat.h#L1249) | `mana_max` was `int8_t`; its guard is an unsigned byte compare (`cmp` + `jbe`) |
 | R11 | [Apply_Enchantment_And_Mutation_Effects](../../MoM/src/COMBINIT.c#L705) | Black Channels tested `ranged != ST_UNDEFINED` where the original tests `ranged_type != rat_UNDEF` |
 | R12 | [Apply_Enchantment_And_Mutation_Effects](../../MoM/src/COMBINIT.c#L705) | Berserk's melee doubling lost its `melee > 0` guard |
 | R13 | [Apply_Enchantment_And_Mutation_Effects](../../MoM/src/COMBINIT.c#L705) | Berserk wrote `Gold_Melee =` where the original adds, discarding every earlier melee credit |
 
-`D1` — the four `MOO_MONSTER_PLAYER_IDX` fallbacks in [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809) — was closed the same way, by restoring them.
+`D1` — the four `MOO_MONSTER_PLAYER_IDX` fallbacks in [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795) — was closed the same way, by restoring them.
 
 # Divergences
 
@@ -333,9 +333,9 @@ The original uses **both** views of the same 30 bytes, and production is wired t
 
 The first two matter most: **`s_SPELL_DATA.Param0` holds the flat slot number**, so the 0..29 numbering is baked into the spell table data, not an artifact of the reconstruction. Any named-members-only representation would break those call sites.
 
-Production declares `combat_enchantments` as `int8_t *` ([MOM_DAT.h:2952](../../MoX/src/MOM_DAT.h#L2952), [MOM_DAT.c:1195](../../MoX/src/MOM_DAT.c#L1195)) and reaches it through the flat indices at [Combat.h:52-81](../../MoM/src/Combat.h#L52-L81), whose order matches the struct's member order exactly. So the *flat* half is faithful and load-bearing; what is missing is a typed path to the named half. `struct s_COMBAT_ENCHANTMENTS` is already declared at [Combat.h:959](../../MoM/src/Combat.h#L959) — it simply is not what the pointer is typed as.
+Production declares `combat_enchantments` as `int8_t *` ([MOM_DAT.h:2935](../../MoX/src/MOM_DAT.h#L2935), [MOM_DAT.c:1190](../../MoX/src/MOM_DAT.c#L1190)) and reaches it through the flat indices at [Combat.h:52-81](../../MoM/src/Combat.h#L52-L81), whose order matches the struct's member order exactly. So the *flat* half is faithful and load-bearing; what is missing is a typed path to the named half. `struct s_COMBAT_ENCHANTMENTS` is already declared at [Combat.h:959](../../MoM/src/Combat.h#L959) — it simply is not what the pointer is typed as.
 
-No behavioural effect. The fix, when someone wants it, is a second pointer of the struct type aliasing the same block (the commented-out `(struct s_COMBAT_ENCHANTMENTS *)` casts at the two allocation sites, [Combat.c:8151](../../MoM/src/Combat.c#L8151) and [Combat.c:9466](../../MoM/src/Combat.c#L9466), show the original intent) — migrating effect-code call sites to `->Terror.Attkr` while the spell/AI sites keep the flat view. Both views are permanent; this is not an either/or.
+No behavioural effect. The fix, when someone wants it, is a second pointer of the struct type aliasing the same block (the commented-out `(struct s_COMBAT_ENCHANTMENTS *)` casts at the two allocation sites, [Combat.c:8133](../../MoM/src/Combat.c#L8133) and [Combat.c:9448](../../MoM/src/Combat.c#L9448), show the original intent) — migrating effect-code call sites to `->Terror.Attkr` while the spell/AI sites keep the flat view. Both views are permanent; this is not an either/or.
 
 ---
 
@@ -353,26 +353,26 @@ No behavioural effect. The fix, when someone wants it, is a second pointer of th
 
 ## Faithful — verified, leave alone
 
-- **The prologue order is exact** (asm:10-15): `_human_handle_immobile = ST_TRUE`, `_ai_immobile_counter++`, `_combat_turn++`, `CMB_WizCastAvailable = ST_TRUE`, `_scanned_battle_unit = ST_UNDEFINED`, then the flag IDA calls `CMB_AIGoesFirst` set to `ST_FALSE`. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290); the last is `m_cp_took_turn`, documented at [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290).
-- **`_active_battle_unit` is saved and restored around `Vortex_Combat_Round`** (asm:45-49), because the vortex walk reassigns it. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290).
-- **`Suppression = 0` happens before the `status` filter** (asm:64 then asm:70), so it clears on every slot including inactive ones. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290) keeps the order.
-- **`action = bus_Active`** at asm:111 — the *status* enum used for the *action* field. Both are `0`, so this is a source-level oddity with no effect, and IDA shows the `bus_` symbol. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290) reproduces it.
-- **Terror and Entangle share one side-selection shape** (asm:112-142, asm:188-213): attacker-side enchantment hits units controlled by the *defender*, and vice versa. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290) and [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290).
-- **`Combat_Resistance_Check` takes the battle unit by value.** asm:161-172 sets `cx = size s_BATTLE_UNIT` and calls `SPUSH@` to block-copy the struct onto the stack, then unwinds with `add sp, 72h`. The other two arguments are `_battlefield_resistall[controller_idx] + 1` and `spell_data_table[spl_Terror].magic_realm`, pushed in that order. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290).
-- **Entangle's floor test is outside its own decrement guard.** asm:221 `jle loc_77447` and the fallthrough both land on the `movement_points < 1` test at asm:237-250, so the clamp runs whether or not the `-2` was applied. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290) matches. (This is the shape R4 gets wrong two blocks later.)
-- **Regeneration checks four independent sources** (asm:489-528) — `battle_unit->enchantments`, `battle_unit->item_enchantments`, `_UNITS[].enchantments`, then `Abilities & UA_REGENERATION`. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290). `Battle_Unit_Heal(itr, 1, 0)` from the push order at asm:537-542, production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290).
-- **Confusion result 3 swaps the controller** (asm:452-482), reading `[byte ptr _combat_defender_player]` — the low byte of a word global. Production's `(int8_t)` casts at [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290) and [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290) are right.
+- **The prologue order is exact** (asm:10-15): `_human_handle_immobile = ST_TRUE`, `_ai_immobile_counter++`, `_combat_turn++`, `CMB_WizCastAvailable = ST_TRUE`, `_scanned_battle_unit = ST_UNDEFINED`, then the flag IDA calls `CMB_AIGoesFirst` set to `ST_FALSE`. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277); the last is `m_cp_took_turn`, documented at [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277).
+- **`_active_battle_unit` is saved and restored around `Vortex_Combat_Round`** (asm:45-49), because the vortex walk reassigns it. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277).
+- **`Suppression = 0` happens before the `status` filter** (asm:64 then asm:70), so it clears on every slot including inactive ones. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277) keeps the order.
+- **`action = bus_Active`** at asm:111 — the *status* enum used for the *action* field. Both are `0`, so this is a source-level oddity with no effect, and IDA shows the `bus_` symbol. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277) reproduces it.
+- **Terror and Entangle share one side-selection shape** (asm:112-142, asm:188-213): attacker-side enchantment hits units controlled by the *defender*, and vice versa. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277) and [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277).
+- **`Combat_Resistance_Check` takes the battle unit by value.** asm:161-172 sets `cx = size s_BATTLE_UNIT` and calls `SPUSH@` to block-copy the struct onto the stack, then unwinds with `add sp, 72h`. The other two arguments are `_battlefield_resistall[controller_idx] + 1` and `spell_data_table[spl_Terror].magic_realm`, pushed in that order. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277).
+- **Entangle's floor test is outside its own decrement guard.** asm:221 `jle loc_77447` and the fallthrough both land on the `movement_points < 1` test at asm:237-250, so the clamp runs whether or not the `-2` was applied. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277) matches. (This is the shape R4 gets wrong two blocks later.)
+- **Regeneration checks four independent sources** (asm:489-528) — `battle_unit->enchantments`, `battle_unit->item_enchantments`, `_UNITS[].enchantments`, then `Abilities & UA_REGENERATION`. Production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277). `Battle_Unit_Heal(itr, 1, 0)` from the push order at asm:537-542, production [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277).
+- **Confusion result 3 swaps the controller** (asm:452-482), reading `[byte ptr _combat_defender_player]` — the low byte of a word global. Production's `(int8_t)` casts at [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277) and [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277) are right.
 
 ## OGBUGs — faithful, do not fix
 
-- **The Regeneration `status == bus_Active` test can never fail** (asm:535). The loop already `continue`d on any non-active unit at asm:70. Annotated at [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290).
-- **Confusion resets `Confusion_State` without returning a swapped unit to its original owner** (asm:411, and the swap at asm:482). Once result 3 has flipped `controller_idx`, nothing flips it back — the unit stays with the enemy for the rest of the battle. The `¿ NOBUG ?` at [Begin_Combat_Turn](../../MoM/src/Combat.c#L2290) reasons that `Battle_Unit_Regular_Stats` re-initialises the unit each turn, but it does not: `Battle_Unit_Regular_Stats` never writes `controller_idx` (its 478 lines contain no such store), and `Load_Battle_Unit` — which does, at asm:86 — is not called from this path. The `; BUG` above it is correct and the `¿ NOBUG ?` beneath it is not.
+- **The Regeneration `status == bus_Active` test can never fail** (asm:535). The loop already `continue`d on any non-active unit at asm:70. Annotated at [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277).
+- **Confusion resets `Confusion_State` without returning a swapped unit to its original owner** (asm:411, and the swap at asm:482). Once result 3 has flipped `controller_idx`, nothing flips it back — the unit stays with the enemy for the rest of the battle. The `¿ NOBUG ?` at [Begin_Combat_Turn](../../MoM/src/Combat.c#L2277) reasons that `Battle_Unit_Regular_Stats` re-initialises the unit each turn, but it does not: `Battle_Unit_Regular_Stats` never writes `controller_idx` (its 478 lines contain no such store), and `Load_Battle_Unit` — which does, at asm:86 — is not called from this path. The `; BUG` above it is correct and the `¿ NOBUG ?` beneath it is not.
 
 # Add_City_Damage_From_Battle_Units_Within
 
 Faithful.
 
-Early-returns unless `_combat_environ == cnv_Enemy_City` (asm:7, `cnv_Enemy_City = 1` at [Combat.h:653](../../MoM/src/Combat.h#L653)), then increments `_combat_city_damage` once per battle unit that is `bus_Active`, controlled by `_combat_attacker_player`, and inside the city walls (asm:20-36). Production [Add_City_Damage_From_Battle_Units_Within](../../MoM/src/Combat.c#L3031).
+Early-returns unless `_combat_environ == cnv_Enemy_City` (asm:7, `cnv_Enemy_City = 1` at [Combat.h:653](../../MoM/src/Combat.h#L653)), then increments `_combat_city_damage` once per battle unit that is `bus_Active`, controlled by `_combat_attacker_player`, and inside the city walls (asm:20-36). Production [Add_City_Damage_From_Battle_Units_Within](../../MoM/src/Combat.c#L3018).
 
 `void` is the right return type. asm:9 is `xor ax, ax` on the early-exit path, but nothing else in the 46 lines writes `AX` for return purposes — asm:32's `call j_Battle_Unit_Is_Within_City` loads it and asm:34 consumes it immediately in a `cmp` — and the one caller, `Begin_Combat_Turn` asm:53-55, discards it. Compiler artifact.
 
@@ -382,18 +382,18 @@ Faithful apart from R3 and D1.
 
 ## Faithful — verified, leave alone
 
-- **The clear loop runs to a literal 36** (asm:28), setting `status = bus_Gone` and `bufpi = ST_UNDEFINED` — not to `_combat_total_unit_count`, which is only zeroed afterwards at asm:30. Production [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809); `MAX_BATTLE_UNIT_SLOT_COUNT` is 36 ([MOM_DEF.h:67](../../MoX/src/MOM_DEF.h#L67)).
-- **`Combat_Figure_Load`'s second argument differs between the two loops** — `itr` for the attacker (asm:71) but `_combat_total_unit_count` for the defender (asm:247). They coincide only while the attacker loop is running. Production [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809) and [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809) keep the asymmetry.
-- **The Floating Island flags are set with different literals** — `mov [ATKR_FloatingIsland], 1` (asm:63) but `mov [DEFR_FloatingIsland], e_ST_TRUE` (asm:239). Production [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809) and [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809) preserve the `1` / `ST_TRUE` split rather than normalising it.
-- **`controller_idx` is overwritten after `Load_Battle_Unit` already set it.** `Load_Battle_Unit` asm:84-86 stores `_UNITS[unit_idx].owner_idx`; this function then stores the side index over it (asm:100-101, asm:272-273). Redundant for most units, load-bearing for any whose owner differs from the side they are fighting on. Production [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809) and [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809), the latter with the question already noted in-source.
-- **The reset loop's field order is exact** (asm:322-406): `cgx`, `cgy`, `target_cgx`, `target_cgy`, `move_anim_ctr`, `outline_magic_realm`, `Atk_FigLoss`, `Moving`, `action`, `gibs`, `Unknown_5A`, `Always_Animate`, `Melee_Anim`, `Image_Effect`, `Move_Bob`. Production [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809) matches, with `Always_Animate` → `animate_idle`, `Image_Effect` → `figure_effect`, `Move_Bob` → `animate_move_as_idle`.
-- **`count` is incremented only in the defender loop** (asm:274) and is the return value (asm:521). Production [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809), [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809).
-- **`_combat_wx` appears as `_combat_wx__som_started_anim_ctr`** in the listing (asm:159) — one storage location IDA has labelled for two uses. Production's `_combat_wx` at [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809) is right.
-- **`spell_data_table[spl_Floating_Island].unit_type` is `Params0_1` in the listings** (asm:61, asm:237), IDA's generic name for the word at offset `0x20`. Production names it `unit_type` ([MOM_DAT.h:1071](../../MoX/src/MOM_DAT.h#L1071)).
+- **The clear loop runs to a literal 36** (asm:28), setting `status = bus_Gone` and `bufpi = ST_UNDEFINED` — not to `_combat_total_unit_count`, which is only zeroed afterwards at asm:30. Production [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795); `MAX_BATTLE_UNIT_SLOT_COUNT` is 36 ([MOM_DEF.h:67](../../MoX/src/MOM_DEF.h#L67)).
+- **`Combat_Figure_Load`'s second argument differs between the two loops** — `itr` for the attacker (asm:71) but `_combat_total_unit_count` for the defender (asm:247). They coincide only while the attacker loop is running. Production [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795) and [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795) keep the asymmetry.
+- **The Floating Island flags are set with different literals** — `mov [ATKR_FloatingIsland], 1` (asm:63) but `mov [DEFR_FloatingIsland], e_ST_TRUE` (asm:239). Production [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795) and [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795) preserve the `1` / `ST_TRUE` split rather than normalising it.
+- **`controller_idx` is overwritten after `Load_Battle_Unit` already set it.** `Load_Battle_Unit` asm:84-86 stores `_UNITS[unit_idx].owner_idx`; this function then stores the side index over it (asm:100-101, asm:272-273). Redundant for most units, load-bearing for any whose owner differs from the side they are fighting on. Production [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795) and [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795), the latter with the question already noted in-source.
+- **The reset loop's field order is exact** (asm:322-406): `cgx`, `cgy`, `target_cgx`, `target_cgy`, `move_anim_ctr`, `outline_magic_realm`, `Atk_FigLoss`, `Moving`, `action`, `gibs`, `Unknown_5A`, `Always_Animate`, `Melee_Anim`, `Image_Effect`, `Move_Bob`. Production [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795) matches, with `Always_Animate` → `animate_idle`, `Image_Effect` → `figure_effect`, `Move_Bob` → `animate_move_as_idle`.
+- **`count` is incremented only in the defender loop** (asm:274) and is the return value (asm:521). Production [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795), [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795).
+- **`_combat_wx` appears as `_combat_wx__som_started_anim_ctr`** in the listing (asm:159) — one storage location IDA has labelled for two uses. Production's `_combat_wx` at [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795) is right.
+- **`spell_data_table[spl_Floating_Island].unit_type` is `Params0_1` in the listings** (asm:61, asm:237), IDA's generic name for the word at offset `0x20`. Production names it `unit_type` ([MOM_DAT.h:1062](../../MoX/src/MOM_DAT.h#L1062)).
 
 ## OGBUGs — faithful, do not fix
 
-- **Transports with Wraith Form are not excluded from city defence.** The city-siege filter (asm:407-445) requires `Transport > 0` **and** `MV_SAILING` **and** not `MV_FLYING`; a Wraith Form transport carries `MV_SWIMMING` rather than `MV_SAILING`, so it slips through and defends the city as a combat unit. Annotated at [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809) and [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4809).
+- **Transports with Wraith Form are not excluded from city defence.** The city-siege filter (asm:407-445) requires `Transport > 0` **and** `MV_SAILING` **and** not `MV_FLYING`; a Wraith Form transport carries `MV_SWIMMING` rather than `MV_SAILING`, so it slips through and defends the city as a combat unit. Annotated at [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795) and [Prepare_All_Battle_Units](../../MoM/src/Combat.c#L4795).
 
 # Load_Battle_Unit
 
@@ -455,9 +455,9 @@ Faithful apart from R1 and R2.
 
   This is also why fixing the loop bound (R2, `NUM_PLAYERS` → `_num_players`, asm:300) changed nothing observable: the body ignores the induction variable.
 
-- **The Flight movement floor can never fire.** asm:456-465 forces `movement_points = 6` for a flying unit below 3, after `Unit_Moves2` has already applied every modifier. drake178's notes are right that the check is redundant — [NEXTTURN.c:1566-1572](../../MoM/src/NEXTTURN.c#L1566-L1572) already floors Flight at 6 — and that the threshold is in whole moves while the field holds halves.
+- **The Flight movement floor can never fire.** asm:456-465 forces `movement_points = 6` for a flying unit below 3, after `Unit_Moves2` has already applied every modifier. drake178's notes are right that the check is redundant — [NEXTTURN.c:1565-1571](../../MoM/src/NEXTTURN.c#L1565-L1571) already floors Flight at 6 — and that the threshold is in whole moves while the field holds halves.
 
-  Beyond that, it appears to be dead code. `Unit_Moves2` floors a flying unit at 6 halves *before* Wind Mastery; everything between only adds; and the sole reducer is `moves2 / 2`, so the minimum a flying unit can reach is `6 / 2 = 3` — and `3 < 3` is false. The scenario drake178 says could trigger it lands exactly one short. Confirmed by `Item_Powers_To_Unit_Enchantments`: `ip_Flight → UE_FLIGHT` is in the table, so `item_enchantments` and the mask `Unit_Moves2` builds from `_ITEMS[].Powers` agree on Flight and both see it.
+  Beyond that, it appears to be dead code. `Unit_Moves2` floors a flying unit at 6 halves *before* Wind Mastery; everything between only adds; and the sole reducer is `moves2 / 2`, so the minimum a flying unit can reach is `6 / 2 = 3` — and `3 < 3` is false. The scenario drake178 says could trigger it lands exactly one short. Confirmed by `Item_Powers_To_Unit_Enchantments`: `ip_Flight → UE_FLIGHT` is in the table, so `item_enchantments` and the mask `Unit_Moves2` builds from `_ITEMS[].powers` agree on Flight and both see it.
 
   Were it reachable, the damage would be a display discrepancy only — `movement_points` is a `s_BATTLE_UNIT` field that overland movement never reads, while the unit panels render `movement_points / 2` ([UnitList.c:454](../../MoM/src/UnitList.c#L454), [UnitStat.c:1154](../../MoM/src/UnitStat.c#L1154)).
 
@@ -469,20 +469,20 @@ Thirty effect blocks, applied in a fixed order to one battle unit. Order is load
 
 ## Faithful — verified, leave alone
 
-- **The node aura pairs value 1 with `rt_Nature` and value 2 with `rt_Chaos` — and the IDA labels say the opposite.** `WIZARDS.inc` names value 1 `cnt_Chaos` (5933) and value 2 `cnt_Nature` (5934), so asm:27-30 reads as "`cnt_Nature` ↔ `rt_Chaos`" and asm:35-38 as "`cnt_Chaos` ↔ `rt_Nature`". Those labels are wrong. The real node enum is `nt_ { Sorcery = 0, Nature = 1, Chaos = 2 }` ([MOM_DAT.h:821-826](../../MoX/src/MOM_DAT.h#L821-L826)), and `_combat_node_type` is assigned straight from `_NODES[].type` at [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154), so the bytes are correct game logic. [ovr103/Combat_Info_Effects_Base.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr103/Combat_Info_Effects_Base.asm) confirms it from an unrelated function: value 0 → `HLP_SORCERY_NODE_AURA` (asm:95), value 1 → `HLP_NATURE_NODE_AURA` (asm:118), value 2 → `HLP_CHAOS_NODE_AURA` (asm:130). Production's `e_COMBAT_NODE_TYPE` ([MOM_DAT.h:834-836](../../MoX/src/MOM_DAT.h#L834-L836)) is defined to match the numbers, not the labels, which is what makes [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) and [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) come out right. **Do not "correct" the enum to agree with the IDA symbol names.** Also ignore [ovr120/Players_Update_Magic_Power.c](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr120/Players_Update_Magic_Power.c), which annotates a third numbering (`== 3 /* cnt_Nature */`) — it is a translated `.c`, not a listing.
+- **The node aura pairs value 1 with `rt_Nature` and value 2 with `rt_Chaos` — and the IDA labels say the opposite.** `WIZARDS.inc` names value 1 `cnt_Chaos` (5933) and value 2 `cnt_Nature` (5934), so asm:27-30 reads as "`cnt_Nature` ↔ `rt_Chaos`" and asm:35-38 as "`cnt_Chaos` ↔ `rt_Nature`". Those labels are wrong. The real node enum is `nt_ { Sorcery = 0, Nature = 1, Chaos = 2 }` ([MOM_DAT.h:812-817](../../MoX/src/MOM_DAT.h#L812-L817)), and `_combat_node_type` is assigned straight from `_NODES[].type` at [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154), so the bytes are correct game logic. [ovr103/Combat_Info_Effects_Base.asm](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr103/Combat_Info_Effects_Base.asm) confirms it from an unrelated function: value 0 → `HLP_SORCERY_NODE_AURA` (asm:95), value 1 → `HLP_NATURE_NODE_AURA` (asm:118), value 2 → `HLP_CHAOS_NODE_AURA` (asm:130). Production's `e_COMBAT_NODE_TYPE` ([MOM_DAT.h:825-827](../../MoX/src/MOM_DAT.h#L825-L827)) is defined to match the numbers, not the labels, which is what makes [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) and [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) come out right. **Do not "correct" the enum to agree with the IDA symbol names.** Also ignore [ovr120/Players_Update_Magic_Power.c](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr120/Players_Update_Magic_Power.c), which annotates a third numbering (`== 3 /* cnt_Nature */`) — it is a translated `.c`, not a listing.
 - **Leadership melee and Leadership ranged carry different guards.** Melee needs `melee > 0 && race < rt_Arcane` (asm:92, asm:95). Ranged adds a third — `(ranged_type / 10) != rag_Magic` (asm:136) — so a magic ranged attack gets no leadership. Production [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154).
 - **Leadership applies to ranged at half value, signed.** asm:144-147 is `mov ax, [es:bx]` / `cwd` / `sub ax, dx` / `sar ax, 1` — the Borland idiom for `/2` truncating toward zero, which matters because leadership can be negative. Production's `/ 2` at [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) is the same operation, not a shift.
 - **The holy bonus and the resist-all bonus have different guards from each other.** Holy-to-melee is gated on `melee > 0` with **no** race test (asm:170); resist-all (asm:198-224) and holy-to-defense (asm:225-250) are unconditional. Production [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) keeps all three as written.
 - **The hero-item Haste scan covers every slot.** asm:260-311 loops `_DI_itr_hero_items` over `e_NUM_HERO_ITEMS` (3), reading `_players[owner].Heroes[Hero_Slot].Items[itr]`. Production [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154). Worth contrasting with the OGBUG in `Load_Battle_Unit`, which reads slot `[0]` only — the original really is inconsistent between the two functions.
-- **`_ITEMS[].Powers` is IDA's `s_ITEM.enchantments`.** Byte-checked, not assumed: `WIZARDS.inc:280-297` places `enchantments dd` at offset `0x2E` in a `0x32`-byte struct, and production declares `/* 2E */ uint32_t Powers` ([MOM_DAT.h:1221](../../MoX/src/MOM_DAT.h#L1221)). Same offset, same width — a field-name rename only. asm:298-299 masks the **low** word, and `IP_HASTE` is `0x00004000` ([MOM_DEF.h:1029](../../MoX/src/MOM_DEF.h#L1029)), matching `IP_Haste = 4000h`.
+- **`_ITEMS[].powers` is IDA's `s_ITEM.enchantments`.** Byte-checked, not assumed: `WIZARDS.inc:280-297` places `enchantments dd` at offset `0x2E` in a `0x32`-byte struct, and production declares `/* 2E */ uint32_t Powers` ([MOM_DAT.h:1212](../../MoX/src/MOM_DAT.h#L1212)). Same offset, same width — a field-name rename only. asm:298-299 masks the **low** word, and `IP_HASTE` is `0x00004000` ([MOM_DEF.h:1026](../../MoX/src/MOM_DEF.h#L1026)), matching `IP_Haste = 4000h`.
 - **High Prayer and Prayer test `== 1`, not `!= 0`** (asm:322, asm:331, asm:399, asm:408) — unlike True Light, Darkness, Metal Fires, Mass Invisibility, Warp Reality and Black Prayer, which all test `!= 0`. Production [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) and [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) keep the `== 1` for exactly these two.
 - **High Prayer suppresses Prayer.** asm:396 is `jmp short loc_99C51`, jumping clear over the Prayer block. Production's `else if` at [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) is the right reconstruction — the two never stack. This is the function's **only** real `else if`; the `rt_Life` / `rt_Death` pair below it looks like one and is not.
 - **High Prayer raises resist twice.** `resist++` / `Gold_Resist++` at asm:352-361, then `resist += 2` / `Gold_Resist += 2` at asm:376-385 — `+3` in total, from two separately emitted store pairs. Production [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) and [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) reproduce both rather than folding them.
 - **The `rt_Life` / `rt_Death` blocks are exact mirrors** — True Light buffs Life and penalises Death, Darkness the reverse (asm:441-497, 498-545, 551-607, 608-655). The buff arms guard `melee > 0` and `ranged > 0`; the penalty arms guard nothing and decrement unconditionally. Production [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154).
 - **The two race blocks are separate `if`s, not an `else if`.** asm:436-440 tests `rt_Life`; the block it guards ends at asm:545, and asm:546 is `loc_99D9B:` — the `rt_Death` test — with no `jmp` between them. Borland 3.0 always emits one to skip the second test of an `else if`, so the source had two independent statements; the `rt_Life` Darkness block's own skip at asm:504 targets `loc_99D9B` directly for the same reason. Production [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) and [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) are both bare `if`. It cannot matter at runtime — `race` holds one value — but the form is the one the bytes show.
 - **`enchantments` is computed twice with two different formulas.** asm:663-669 is `_UNITS[].enchantments | battle_unit->enchantments`, consumed only by the Metal Fires Flame Blade test. asm:978-991 is `(_UNITS[].enchantments ^ battle_unit->enchantments) & battle_unit->enchantments` — the bits set on the battle unit but *not* on the strategic unit, i.e. combat-only enchantments — and that is what `Apply_Enchantment_And_Mutation_Effects` receives. Production [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) and [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154). Collapsing these two into one variable would be wrong.
-- **Metal Fires has three separate guards and skips if Flame Blade is already up** (asm:690-701): own side, not `UA_FANTASTIC`, and `!(enchantments & UE_FLAME_BLADE)`. Production [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154). `UE_FLAME_BLADE` is `0x00100000` ([MOM_DEF.h:916](../../MoX/src/MOM_DEF.h#L916)), matching the **high**-word `UE_Flame_Blade = 10h` and asm:698-699's `and dx, 0`.
-- **Mass Invisibility writes a low-word bit.** asm:766-767 is `or dx, UE_INVISIBILITY` / `or ax, 0`; `UE_INVISIBILITY` is `0x00008000` ([MOM_DEF.h:911](../../MoX/src/MOM_DEF.h#L911)), matching `8000h`. The opposite word from `UE_FLAME_BLADE` two blocks earlier — easy to get backwards, and production has it right.
+- **Metal Fires has three separate guards and skips if Flame Blade is already up** (asm:690-701): own side, not `UA_FANTASTIC`, and `!(enchantments & UE_FLAME_BLADE)`. Production [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154). `UE_FLAME_BLADE` is `0x00100000` ([MOM_DEF.h:913](../../MoX/src/MOM_DEF.h#L913)), matching the **high**-word `UE_Flame_Blade = 10h` and asm:698-699's `and dx, 0`.
+- **Mass Invisibility writes a low-word bit.** asm:766-767 is `or dx, UE_INVISIBILITY` / `or ax, 0`; `UE_INVISIBILITY` is `0x00008000` ([MOM_DEF.h:908](../../MoX/src/MOM_DEF.h#L908)), matching `8000h`. The opposite word from `UE_FLAME_BLADE` two blocks earlier — easy to get backwards, and production has it right.
 - **Both side tests read `_combat_attacker_player` in both arms.** Black Prayer (asm:794, asm:805) and Mass Invisibility (asm:751, asm:760) never load `_combat_defender_player`; the *jump senses* are flipped instead. Black Prayer's attacker arm applies when `controller != attacker`, its defender arm when `controller == attacker`. Production [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) and [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) reproduce the operand rather than "correcting" it to the defender global. Deliberate in the original, not an oversight.
 - **Mind Twist lowers `resist` but raises `Gold_Resist`** (asm:857-866) — a penalty crediting the *gold* counter where every other penalty in the function credits `Grey_*`. Production [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) keeps it.
 - **Mind Storm's grey counters run in an odd order** — Defense, Melee, Ranged, Resist (asm:951-970), not matching the order of the four penalties above them. Production [Battle_Unit_Special_Stats](../../MoM/src/COMBINIT.c#L1154) preserves it.
@@ -525,7 +525,7 @@ Loops the hero's three item slots and applies each item's **numeric fields** —
 - **The melee gate is `type <= it_Axe || type == it_Misc`** (asm:176-188); the ranged gate is a five-way test — Bow+missile, Staff+magic, Wand+magic, Axe+thrown, or Misc (asm:280-347).
 - **Item powers split three ways.** Twenty go to unit enchantments via the translator below, nine to attack attributes via the other, and exactly two — `ip_Flaming` (+3) and `ip_Giant_Strength` (+1) — are applied inline as stat bumps (asm:222-267, asm:399-433) and appear in neither table. Flaming grants `+3` here where the `UE_Flame_Blade` enchantment grants `+2`.
 - **It returns a value its only caller discards.** asm:451-459 ORs the accumulated mask with `battle_unit->item_enchantments` and returns it in `DX:AX`; `Battle_Unit_Regular_Stats` asm:185-186 unwinds without reading it. Production types it `uint32_t`, which is right — the computation is real even if nothing consumes it.
-- **The `mana_max += spell_skill` guard is an unsigned byte compare** (asm:117-119, `cmp` + `jbe`), which is why `mana_max` is `uint8_t` at [Combat.h:1255](../../MoM/src/Combat.h#L1255).
+- **The `mana_max += spell_skill` guard is an unsigned byte compare** (asm:117-119, `cmp` + `jbe`), which is why `mana_max` is `uint8_t` at [Combat.h:1249](../../MoM/src/Combat.h#L1249).
 
 # Item_Powers_To_Unit_Enchantments
 
@@ -604,15 +604,15 @@ Twenty-one enchantment and mutation effects, applied to whatever bits the caller
 
 ## OGBUGs — faithful, do not fix
 
-- **Black Channels withholds its `+1` ranged only from an exhausted attack, not from a melee-only unit.** asm:113-115 tests `ranged_type != rat_None` — that is `255`, which in a signed byte is `rat_UNDEF`, the out-of-ammo marker set by paths such as [Combat.c:11698](../../MoM/src/Combat.c#L11698) and [Combat.c:15714](../../MoM/src/Combat.c#L15714). A melee-only unit carries `ranged_type == rat_NONE` (0) and still receives the bonus.
+- **Black Channels withholds its `+1` ranged only from an exhausted attack, not from a melee-only unit.** asm:113-115 tests `ranged_type != rat_None` — that is `255`, which in a signed byte is `rat_UNDEF`, the out-of-ammo marker set by paths such as [Combat.c:11679](../../MoM/src/Combat.c#L11679) and [Combat.c:15694](../../MoM/src/Combat.c#L15694). A melee-only unit carries `ranged_type == rat_NONE` (0) and still receives the bonus.
 
-# NIU_Unit_Has_Spell_Enchantment
+# Unit_Has_Spell_Enchantment
 
 Faithful.
 
 Answers "is this spell's enchantment already on this unit?", spanning both the unit's own enchantments and those granted by its hero items. Production [COMBINIT.c:1458](../../MoM/src/COMBINIT.c#L1458).
 
-`spell_data_table[].Param0` and `.Params2_3` are the low and high words of the spell's 32-bit effect mask ([MOM_DAT.h:1060](../../MoX/src/MOM_DAT.h#L1060)), so the spell index is really a lookup for *which* `UE_*` bit to test (asm:32-41).
+`spell_data_table[].Param0` and `.Params2_3` are the low and high words of the spell's 32-bit effect mask ([MOM_DAT.h:1051](../../MoX/src/MOM_DAT.h#L1051)), so the spell index is really a lookup for *which* `UE_*` bit to test (asm:32-41).
 
 **It clobbers `global_battle_unit`.** asm:14-19 calls `Load_Battle_Unit(unit_idx, global_battle_unit)` for exactly one reason — to populate `item_enchantments`, which `_UNITS[].enchantments` does not carry. That is why this is not a one-line mask test, and it destroys the buffer the unit-view and army-list panels draw from.
 
@@ -627,7 +627,7 @@ Nothing further in `ovr116` — the bundle is complete. The overlay's twelve fun
 
 **Tier 3 — the rest of `Prepare_All_Battle_Units`'s callees.** `Deploy_Battle_Units` (`ovr113`, 375) and `Combat_Figure_Load` (`ovr163`, 142). Deployment is squarely "init/prep", but both are self-contained and neither feeds a finding above.
 
-**Not this bundle.** `Unit_Moves2` (`ovr121`, 244) and `Battle_Unit_Moves2` (`ovr124`, 300) are movement, reachable from a dozen places, and belong with the movement functions. `Prod_Init_Battle_Unit` (`ovr089`, 73) and `Prod_Load_Battle_Unit` ([UnitView.c:2505](../../MoM/src/UnitView.c#L2505)) are the production-screen analogues of `Battle_Unit_Regular_Stats` and `Load_Battle_Unit` — worth a short comparison pass someday, but not on any path reviewed here.
+**Not this bundle.** `Unit_Moves2` (`ovr121`, 244) and `Battle_Unit_Moves2` (`ovr124`, 300) are movement, reachable from a dozen places, and belong with the movement functions. `Prod_Init_Battle_Unit` (`ovr089`, 73) and `Prod_Load_Battle_Unit` ([UnitView.c:2501](../../MoM/src/UnitView.c#L2501)) are the production-screen analogues of `Battle_Unit_Regular_Stats` and `Load_Battle_Unit` — worth a short comparison pass someday, but not on any path reviewed here.
 
 ## One question left open
 
@@ -641,7 +641,7 @@ Nothing further in `ovr116` — the bundle is complete. The overlay's twelve fun
 
 **The tree as a whole does not build**, for reasons outside this review — three structural moves in the working tree that predate or parallel the `ovr116` split and have never been compiled:
 
-- `struct s_BATTLE_UNIT` moved from [MOM_DAT.h](../../MoX/src/MOM_DAT.h) to [Combat.h:1193](../../MoM/src/Combat.h#L1193). [MOM_DAT.c:1181](../../MoX/src/MOM_DAT.c#L1181) and [UnitView.c](../../MoM/src/UnitView.c) still expect it from the old home — 1 and 56 errors.
+- `struct s_BATTLE_UNIT` moved from [MOM_DAT.h](../../MoX/src/MOM_DAT.h) to [Combat.h:1187](../../MoM/src/Combat.h#L1187). [MOM_DAT.c:1177](../../MoX/src/MOM_DAT.c#L1177) and [UnitView.c](../../MoM/src/UnitView.c) still expect it from the old home — 1 and 56 errors.
 - Five globals — `_battlefield_leadership`, `_battlefield_resistall`, `_battlefield_holybonus`, `CMB_IDK_4PR`, `_combat_spell_target_type` — moved from `Combat.c` to [CMBMAGIC.c:132-139](../../MoM/src/CMBMAGIC.c#L132-L139). No header declares them, so `Combat.c` no longer sees the ones it uses — 91 errors.
 - Nothing includes [COMBINIT.h](../../MoM/src/COMBINIT.h). Ten files call the moved functions with no prototype in scope; `/WX` turns each C4013 into an error — `Combat.c`, `HIRE.c`, `LVLMAKE.c`, `MainScr.c`, `NEXTTURN.c`, `Spells129.c`, `Spells131.c`, `UnitList.c`, `UnitMove.c`, `UnitStat.c`.
 
@@ -653,7 +653,7 @@ None of these touch the reconstruction fidelity recorded above, and none are dec
 - [Combat-Battle_Unit_Attack.md](Combat-Battle_Unit_Attack.md) — the Wind Mastery finding R2 mirrors, and the source of the `Battle_Unit_Item_Stats` ordering assumption; DONE-DONE.
 - [Combat-Battle_Unit_Action.md](Combat-Battle_Unit_Action.md) — DONE-DONE.
 - [Combat-Combat_Summon.md](Combat-Combat_Summon.md) — `Prepare_Battle_Unit` calls `Load_Battle_Unit`, reviewed there as out of scope and covered here; DONE-DONE.
-- [MOM_DAT.h:831-837](../../MoX/src/MOM_DAT.h#L831-L837) — `e_COMBAT_NODE_TYPE`, whose values feed the node-aura test. See the note under `Battle_Unit_Special_Stats` before touching them.
+- [MOM_DAT.h:822-828](../../MoX/src/MOM_DAT.h#L822-L828) — `e_COMBAT_NODE_TYPE`, whose values feed the node-aura test. See the note under `Battle_Unit_Special_Stats` before touching them.
 
 ---
 
@@ -661,7 +661,7 @@ None of these touch the reconstruction fidelity recorded above, and none are dec
 
 `o113p12`, walked 2026-08-27, 223 asm lines. Faithful, no findings.
 
-## `Apply_Mana_Leak` ([Combat.c:11768](../../MoM/src/Combat.c#L11768), asm 223)
+## `Apply_Mana_Leak` ([Combat.c:11749](../../MoM/src/Combat.c#L11749), asm 223)
 
 Drains 5 mana from every unit on the leaking side each combat turn, spends a ranged charge, and
 disarms a caster that has run dry.
@@ -687,7 +687,7 @@ loc_91B62 / jmp loc_91BE8`, and `loc_91BE8` is the loop tail — so a non-magic 
 that follows. Inside the gate are two independent tests: `cmp ammo, 0 / jle` guarding the decrement
 (asm:104-105), then `cmp ammo, 0 / jnz` and `cmp mana, 3 / jnb` guarding the disarm (asm:127-135).
 Production nests both inside the `rag_Magic` `if` at
-[Combat.c:11817-11832](../../MoM/src/Combat.c#L11817-L11832), which is the listing's shape. Hoisting
+[Combat.c:11798-11813](../../MoM/src/Combat.c#L11798-L11813), which is the listing's shape. Hoisting
 the disarm out would strip the ranged attack from any non-magic unit sitting at `ammo == 0` and
 `mana < 3` -- a bow unit out of arrows, for instance -- which the original never touches. `mana` is
 `uint8_t`, so the unsigned `jnb` and a plain `< 3` agree on every value.

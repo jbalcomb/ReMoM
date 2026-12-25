@@ -468,7 +468,7 @@ Next_Battle_Unit_Nearest_Available()
 OON XREF:  Next_Battle_Unit()
 
 UNITSTK.C Next_Unit_Nearest_Available()
-OON XREF:  WIZ_NextIdleStack()
+OON XREF:  Next_Idle_Stack()
 
 _human_out_of_moves
 _human_handle_immobile
@@ -482,7 +482,7 @@ in Next_Battle_Unit()
 
 
 Move_Units()
-    Eval_Move_Path__WIP(..., &attack_flag, ...)
+    Eval_Move_Path(..., &attack_flag, ...)
     if((attack_flag == ST_TRUE) || (UU_flag_FALSE == ST_TRUE))
         goto Combat_Handlers;
 Combat_Handlers:

@@ -37,10 +37,10 @@ Returns `spells_cnt` (final candidate count).
 
 | Caller | Site | Notes |
 |---|---|---|
-| `PreInit_Overland` (New/Load Game) | [LoadScr.c:1030](../../MoM/src/LoadScr.c#L1030) | Per-player loop during overland init — first population of `research_spells[]`. |
-| `Next_Turn` (per-turn) | [NEXTTURN.c:3751](../../MoM/src/NEXTTURN.c#L3751) | Refreshes candidates each turn; return value used. |
-| `Next_Turn` (post-learn) | [NEXTTURN.c:3773](../../MoM/src/NEXTTURN.c#L3773) | After a spell is learned and `research_spells[]` is cleared. |
-| `WIZ_AddSpellRank__WIP` | [Spells128.c:1098](../../MoM/src/Spells128.c#L1098) | After granting a spell rank. |
+| `PreInit_Overland` (New/Load Game) | [LoadScr.c:1016](../../MoM/src/LoadScr.c#L1016) | Per-player loop during overland init — first population of `research_spells[]`. |
+| `Next_Turn` (per-turn) | [NEXTTURN.c:3746](../../MoM/src/NEXTTURN.c#L3746) | Refreshes candidates each turn; return value used. |
+| `Next_Turn` (post-learn) | [NEXTTURN.c:3768](../../MoM/src/NEXTTURN.c#L3768) | After a spell is learned and `research_spells[]` is cleared. |
+| `WIZ_AddSpellRank` | [Spells128.c:1098](../../MoM/src/Spells128.c#L1098) | After granting a spell rank. |
 
 On turn 1 the auto-select branch is skipped (`_turn > 1` guard), so the New-Game pass only populates and sorts the list.
 
@@ -148,7 +148,7 @@ if((researching_spell_idx == spl_NONE) && (spells_cnt > 0) && (_turn > 1)) {
 return spells_cnt;   // [233]
 ```
 
-If nothing is being researched and there are candidates (turn ≥ 2), prompt the human dialog or run the AI picker, then initialize `research_cost_remaining` ([MOM_DAT.h:1503](../../MoX/src/MOM_DAT.h#L1503)) for the just-selected spell — SoM uses the wizard's `som_research_cost`, everything else the spell's `research_cost`. Matches the OG ([asm:252-284](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr128/Player_Research_Spells.asm#L252-L284)).
+If nothing is being researched and there are candidates (turn ≥ 2), prompt the human dialog or run the AI picker, then initialize `research_cost_remaining` ([MOM_DAT.h:1494](../../MoX/src/MOM_DAT.h#L1494)) for the just-selected spell — SoM uses the wizard's `som_research_cost`, everything else the spell's `research_cost`. Matches the OG ([asm:252-284](../../../STU-Extras/Piethawn/Piethawn/out/WIZARDS/ovr128/Player_Research_Spells.asm#L252-L284)).
 
 ---
 

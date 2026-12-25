@@ -1,0 +1,51 @@
+# test_prod_specials_help.hms -- DeMoM_ProdScr_Specials_Help: right-click help for a unit's special on the Production Screen (GitHub issue #35).
+#
+# Production_Screen_Draw_ and Production_Screen_Add_Fields set the help list's help_idx values (asm: ovr056), which ReMoM had left as TODO
+# comments, so the static HLPENTRY.LBX entry 12 list stayed as loaded: entry 28 (HLP_BUILDING_DESCRIPTION, (80,103)-(238,174)) covers the
+# specials rects 38-41 ((86,108)-(170,174)), and right-clicking a unit's special showed the building description help.
+#
+# SAVECMBT.GAM: the human hero is unit 75 (hero slot 1), in Bremen (14,13); New Haven (19,12) builds High Men Pikemen
+# (unit type 112, 2 specials).  Route as in test_prod_after_hero.hms, without the hero's unit window.
+wait_screen Main_Screen
+wait 1s
+
+# Armies screen; left-click hero portrait 1: selects the hero's stack and returns to the Main Screen
+key a
+wait_screen Armies_Screen
+wait 1s
+click 293 21
+wait_screen Main_Screen
+wait 1s
+
+# C: Center_Map on the stack at (14,13) -> map view origin (8,8)
+key c
+wait 1s
+
+# right-click New Haven (19,12) -> City Screen
+rclick 230 101
+wait_screen City_Screen
+wait 1s
+
+# C (Change) -> Production Screen, with the Pikemen selected
+key c
+wait 2s
+
+# right-click the first special's description (help entry 38: (86,108)-(170,123)) -> HLP_NEGATE_FIRST_STRIKE (410)
+rclick 120 115
+wait 2s
+escape
+wait 1s
+
+# right-click the unit's Melee line (help entry 33: (85,46)-(237,56)) -> HLP_MELEE (383)
+rclick 150 50
+wait 2s
+escape
+wait 1s
+
+# leave the Production Screen, then the City Screen
+escape
+wait 1s
+key o
+wait_screen Main_Screen
+wait 1s
+quit

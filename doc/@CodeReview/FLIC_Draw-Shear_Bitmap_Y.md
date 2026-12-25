@@ -52,22 +52,22 @@ asm frame: `x1= bp+6 ; shear1= bp+8 ; x2= bp+0Ah ; shear2= bp+0Ch ; bitmap= bp+0
 - neg shear (`<0`, shift up): copy `[ofst .. ofst+New_Height-1] = [.. − current_shear]`, clear `ofst+New_Height .. ofst+height-1`; `New_Height = height + current_shear`.
 - pos shear (`>0`, shift down): copy **bottom-up** `ofst+height-1 .. ofst+current_shear`, clear `ofst .. ofst+current_shear-1`; `New_Height = height − current_shear`.
 
-## `Shear_Bitmap_Y` ([FLIC_Draw.c:546](../../MoX/src/FLIC_Draw.c#L546)) — DONE-DONE ✓
+## `Shear_Bitmap_Y` ([FLIC_Draw.c:513](../../MoX/src/FLIC_Draw.c#L513)) — DONE-DONE ✓
 
 > **Status: DONE-DONE (2026-07-20) — faithful to `Shear_Bitmap_Y` 1:1; builds clean (MSVC-debug); sole implementation.**
 
 Verified 1:1 against `Shear_Bitmap_Y`:
 - Signature `(int16_t x1, int16_t shear1, int16_t x2, int16_t shear2, byte_ptr bitmap)` matches the frame (bitmap last). ✓
 - `shear = shear1 * 1000`, `shear_add = (shear2-shear1)*1000 / (x2-x1)`, `current_shear = shear/1000`. ✓
-- Pixel base `SZ_FLIC_HDR` = **16** ([FLIC_Draw.h:64](../../MoX/src/FLIC_Draw.h#L64)) ≡ `SZ_PARAGRAPH_B` **16** ([MOX_BASE.h:82](../../MoX/src/MOX_BASE.h#L82)) ≡ the asm's `bitmap+1` paragraph. ✓ The two constants are deliberately equal — the header slot occupies a full paragraph.
-- Two-variable structure mirrors the asm: `bitmap_array` ([:590](../../MoX/src/FLIC_Draw.c#L590)) = `bitmap + SZ_FLIC_HDR` is the pixel-data base (asm `bitmap_data`); `ofst` ([:593](../../MoX/src/FLIC_Draw.c#L593)) = `x1 * height` is the column offset (asm `ofst`, `+= height` per column). Every access is `bitmap_array[ofst + …]`. ✓
+- Pixel base `SZ_FLIC_HDR` = **16** ([FLIC_Draw.h:63](../../MoX/src/FLIC_Draw.h#L63)) ≡ `SZ_PARAGRAPH_B` **16** ([MOX_BASE.h:82](../../MoX/src/MOX_BASE.h#L82)) ≡ the asm's `bitmap+1` paragraph. ✓ The two constants are deliberately equal — the header slot occupies a full paragraph.
+- Two-variable structure mirrors the asm: `bitmap_array` ([:557](../../MoX/src/FLIC_Draw.c#L557)) = `bitmap + SZ_FLIC_HDR` is the pixel-data base (asm `bitmap_data`); `ofst` ([:560](../../MoX/src/FLIC_Draw.c#L560)) = `x1 * height` is the column offset (asm `ofst`, `+= height` per column). Every access is `bitmap_array[ofst + …]`. ✓
 - Both shear paths equivalent to `loc_20912` / `loc_20984` — copy `bitmap_array[ofst + i] = bitmap_array[ofst + i - current_shear]`; the positive path copies bottom-up to avoid overwriting un-shifted source; both pad the vacated end with `ST_TRANSPARENT`. ✓
 
 ## Sole implementation & callers
 
 The old `Shear_Bitmap_Yconstruction has been deleted; `Shear_Bitmap_Y` is the only copy, and every caller now uses it:
 - `Spell_Of_Mastery_Lose_Draw` — the SoM-loss sphere-wobble ([SPLMASTR.c:1780-1799](../../MoM/src/SPLMASTR.c#L1780)).
-- `SmlBook_PageTurn__WIP` / `BigBook_PageTurn` — the spellbook page-turn shear ([Spellbook.c:2155-2198](../../MoM/src/Spellbook.c#L2155)).
+- `SmlBook_PageTurn__WIP` / `BigBook_PageTurn` — the spellbook page-turn shear ([Spellbook.c:2138](../../MoM/src/Spellbook.c#L2138)).
 
 END:  Claude's Notes
 

@@ -9,7 +9,7 @@ Specific places in the current tree that either **cost frame time**, **can pertu
 
 ---
 
-## DZ-1 — `Release_Time` busy-ish wait ([`MoX/src/Timer.c:76`](../../MoX/src/Timer.c#L76))
+## DZ-1 — `Release_Time` busy-ish wait ([`MoX/src/Timer.c:75`](../../MoX/src/Timer.c#L75))
 
 The frame-pacing wait spins `while (Platform_Get_Millies() < tick_end) { Platform_Pump_Events(); Platform_Sleep_Millies(1); }`. ~110 call sites.
 
@@ -60,7 +60,7 @@ Asset opens walk the search path and `fopen` per request.
 The loop's responsiveness is *defined by* logic completing within the tick. There is no frame-drop/decouple mechanism: overrunning logic directly stretches wall-clock frames.
 
 - **Risk:** late-game AI turns that exceed 55 ms cannot be "hidden" — they *are* the slowdown. The fix space (spread AI over frames, background it, optimize the algorithm) all touches reconstructed logic and pacing.
-- **Status:** this is the core perf question the system exists to quantify. Measure first (Mode A headless logic timing), then decide.
+- **Status:** this is the core perf question the system exists to quantify. Measure first (Mode A windowless logic timing), then decide.
 - **Fidelity:** any decoupling/spreading is a deliberate divergence from the DOS single-tick model — marked, justified, and likely opt-in.
 
 ## DZ-8 — Measurement observer effect (the meta danger)

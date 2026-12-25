@@ -30,21 +30,15 @@
 /*
 ; WARNING: can't produce settlers or engineers in more than one city simultaneously
 */
-void Player_All_Colony_Autobuild(int16_t player_idx)
+void Player_All_City_Autobuild(int16_t player_idx)
 {
     int16_t assign_new_building = 0;
     int16_t itr_cities = 0;
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
-        if(_CITIES[itr_cities].owner_idx != player_idx)
-        {
-            continue;
-        }
+        if(_CITIES[itr_cities].owner_idx != player_idx) { continue; }
         assign_new_building = ST_FALSE;
-        if(_CITIES[itr_cities].construction == bt_AUTOBUILD)
-        {
-            assign_new_building = ST_TRUE;
-        }
+        if(_CITIES[itr_cities].construction == bt_AUTOBUILD) { assign_new_building = ST_TRUE; }
         if(
             ((_CITIES[itr_cities].construction == bt_Housing) || (_CITIES[itr_cities].construction == bt_TradeGoods))
             &&
@@ -55,14 +49,8 @@ void Player_All_Colony_Autobuild(int16_t player_idx)
         }
         if(assign_new_building == ST_TRUE)
         {
-            if(player_idx == NEUTRAL_PLAYER_IDX)
-            {
-                Player_Colony_Autobuild_NP(itr_cities);
-            }
-            else
-            {
-                Player_Colony_Autobuild_CP(player_idx, itr_cities);
-            }
+            if(player_idx == NEUTRAL_PLAYER_IDX) { Neutral_City_Autobuild(itr_cities); }
+            else { AI_City_Autobuild(player_idx, itr_cities); }
         }
         else
         {
@@ -74,7 +62,7 @@ void Player_All_Colony_Autobuild(int16_t player_idx)
                 (player_idx != NEUTRAL_PLAYER_IDX)
             )
             {
-                AI_Player_City_Buy_Production(player_idx, itr_cities);
+                AI_City_Buy_Product(player_idx, itr_cities);
             }
         }
     }
@@ -85,7 +73,6 @@ void Player_All_Colony_Autobuild(int16_t player_idx)
 /*
 ; WARNING: can't produce settlers or engineers in more than one city simultaneously
 */
-// MoO2  Module: AIBUILD  Player_Colony_Autobuild_()  |->  Assign_Colony_New_Building_()
 /*
 ¿ HP vs. CP vs. NP ?
 */
@@ -102,7 +89,7 @@ void Player_All_Colony_Autobuild(int16_t player_idx)
  * High-level flow:
  * 1. Count owned cities and estimate whether Trade Goods should be favored.
  * 2. Determine the city's plane/landmass and compare it to the human fortress landmass.
- * 3. Build the candidate product list via @c Calculate_Product_Array().
+ * 3. Build the candidate product list via @c Calculate_Building_Array().
  * 4. Detect whether the player already has, or is already producing, a settler or engineer
  *    on the same landmass / empire-wide production set.
  * 5. Estimate local defense need from current stack size and frontier status.
@@ -123,7 +110,7 @@ void Player_All_Colony_Autobuild(int16_t player_idx)
  *
  * @return This function returns no value.
  *
- * @note Candidate products are supplied by @c Calculate_Product_Array(), which includes
+ * @note Candidate products are supplied by @c Calculate_Building_Array(), which includes
  *       both buildings and units encoded as construction ids.
  * @note Unit candidates are encoded as values >= 100 and are converted back to unit type
  *       ids by subtracting 100 during evaluation.
@@ -139,10 +126,10 @@ void Player_All_Colony_Autobuild(int16_t player_idx)
  * @note The routine intentionally avoids producing more than one settler or engineer
  *       simultaneously across the player's cities.
  *
- * @see Player_All_Colony_Autobuild(), Calculate_Product_Array(), AI_Player_City_Buy_Production(),
+ * @see Player_All_City_Autobuild(), Calculate_Building_Array(), AI_City_Buy_Product(),
  *      Get_Weighted_Choice(), AI_Metrics_Emit_Build()
  */
-void Player_Colony_Autobuild_CP(int16_t player_idx, int16_t city_idx)
+void AI_City_Autobuild(int16_t player_idx, int16_t city_idx)
 {
     int16_t product_weights[(NUM_BUILDINGS + 14)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t product_array[(NUM_BUILDINGS + 14)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -174,6 +161,7 @@ void Player_Colony_Autobuild_CP(int16_t player_idx, int16_t city_idx)
     {
         if(_CITIES[itr].owner_idx == player_idx)
         {
+            /* OGBUG  tests the construction of city_idx (this city), not of _CITIES[itr]: tradegoods_city_count is the number of own cities when this city already builds Trade Goods and 0 otherwise, so the Trade Goods chance (40 + ((cities / 8) - count) * 10) is 40% + 10% per 8 cities for a city not on Trade Goods, and for one re-choosing from Trade Goods drops by 10 per own city (<= 0 from 4 cities) */
             if(_CITIES[city_idx].construction == bt_TradeGoods)  /* OGBUG: should be itr, not city_Idx */
             {
                 tradegoods_city_count++;
@@ -182,10 +170,7 @@ void Player_Colony_Autobuild_CP(int16_t player_idx, int16_t city_idx)
         }
     }
     tradegoods_percentage_chance = (40 + (((total_city_count / 8) - tradegoods_city_count) * 10));
-    if(player_idx == HUMAN_PLAYER_IDX)
-    {
-        tradegoods_percentage_chance = 0;
-    }
+    if(player_idx == HUMAN_PLAYER_IDX) { tradegoods_percentage_chance = 0; }
     if(_turn > 200)
     {
         fortress_landmass = ST_UNDEFINED;
@@ -197,7 +182,7 @@ void Player_Colony_Autobuild_CP(int16_t player_idx, int16_t city_idx)
     city_wp = _CITIES[city_idx].wp;
     city_wx = _CITIES[city_idx].wx;
     city_wy = _CITIES[city_idx].wy;
-    Calculate_Product_Array(city_idx, &product_count, &uu_depr_count, &uu_unit_count, &product_array[0]);
+    Calculate_Building_Array(city_idx, &product_count, &uu_depr_count, &uu_unit_count, &product_array[0]);
     city_landmass = _landmasses[((city_wp * WORLD_SIZE) + (city_wy * WORLD_WIDTH) + city_wx)];
     need_settler = ST_TRUE;
     need_engineer = ST_TRUE;
@@ -212,14 +197,8 @@ void Player_Colony_Autobuild_CP(int16_t player_idx, int16_t city_idx)
             (_landmasses[((_UNITS[itr_units].wp * WORLD_SIZE) + (_UNITS[itr_units].wy * WORLD_WIDTH) + _UNITS[itr_units].wx)] == city_landmass)
         )
         {
-            if((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_CREATEOUTPOST) != 0)
-            {
-                need_settler = ST_FALSE;
-            }
-            if(_unit_type_table[_UNITS[itr_units].type].Construction > 0)
-            {
-                need_engineer = ST_FALSE;
-            }
+            if((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_CREATEOUTPOST) != 0) { need_settler = ST_FALSE; }
+            if(_unit_type_table[_UNITS[itr_units].type].Construction > 0) { need_engineer = ST_FALSE; }
         }
     }
     // test for settler or engineer in-production
@@ -227,91 +206,50 @@ void Player_Colony_Autobuild_CP(int16_t player_idx, int16_t city_idx)
     {
         if(_CITIES[itr_cities].owner_idx == player_idx)
         {
-            if(itr_cities == city_idx)
-            {
-                continue;
-            }
+            if(itr_cities == city_idx) { continue; }
             product_idx = _CITIES[itr_cities].construction;
             assert(_CITIES[city_idx].construction >= -4);  // min -1 is grand vizier
             assert(_CITIES[city_idx].construction <= 298);  // 100 buildings + 198 units
             if(product_idx >= 100)
             {
                 product_idx -= 100;
-                if((_unit_type_table[product_idx].Abilities & UA_CREATEOUTPOST) != 0)
-                {
-                    need_settler = ST_FALSE;
-                }
-                if(_unit_type_table[product_idx].Construction > 0)
-                {
-                    need_engineer = ST_FALSE;
-                }
+                if((_unit_type_table[product_idx].Abilities & UA_CREATEOUTPOST) != 0) { need_settler = ST_FALSE; }
+                if(_unit_type_table[product_idx].Construction > 0) { need_engineer = ST_FALSE; }
             }
         }
     }
-    city_unit_count = Map_Square_Unit_Count(city_wx, city_wy, city_wp);
+    city_unit_count = N_Units_At_Square(city_wx, city_wy, city_wp);
     if(city_landmass == fortress_landmass)
     {
-        if(Random(30) > city_unit_count)
-        {
-            need_units = ST_TRUE;
-        }
-        else
-        {
-            need_units = ST_FALSE;
-        }
+        if(Random(30) > city_unit_count) { need_units = ST_TRUE; }
+        else { need_units = ST_FALSE; }
     }
     else
     {
-        if(Random(15) > city_unit_count)
-        {
-            need_units = ST_TRUE;
-        }
-        else
-        {
-            need_units = ST_FALSE;
-        }
+        if(Random(15) > city_unit_count) { need_units = ST_TRUE; }
+        else { need_units = ST_FALSE; }
         /* DNE */ /* if((_turn < 20) && (city_unit_count > 1) ) { need_units = ST_FALSE; } */
-        if(
-            (city_unit_count > 0)
-            &&
-            (_CITIES[city_idx].bldg_status[bt_Barracks] == bs_NotBuilt)
-        )
+        if((city_unit_count > 0) && (_CITIES[city_idx].bldg_status[bt_Barracks] == bs_NotBuilt))
         {
             _CITIES[city_idx].construction = bt_Barracks;
             return;
         }
-        if(
-            (city_unit_count > 1)
-            &&
-            (_CITIES[city_idx].bldg_status[bt_BuildersHall] == bs_NotBuilt)
-        )
+        if((city_unit_count > 1) && (_CITIES[city_idx].bldg_status[bt_BuildersHall] == bs_NotBuilt))
         {
             _CITIES[city_idx].construction = bt_BuildersHall;
             return;
         }
-        if(
-            (city_unit_count > 2)
-            &&
-            (_CITIES[city_idx].bldg_status[bt_Shrine] == bs_NotBuilt)
-        )
+        if((city_unit_count > 2) && (_CITIES[city_idx].bldg_status[bt_Shrine] == bs_NotBuilt))
         {
             _CITIES[city_idx].construction = bt_Shrine;
             return;
         }
-        if(
-            (city_unit_count > 3)
-            &&
-            (_CITIES[city_idx].bldg_status[bt_Smithy] == bs_NotBuilt)
-        )
+        if((city_unit_count > 3) && (_CITIES[city_idx].bldg_status[bt_Smithy] == bs_NotBuilt))
         {
             _CITIES[city_idx].construction = bt_Smithy;
             return;
         }
-        if(
-            (city_unit_count > 4)
-            &&
-            (_CITIES[city_idx].bldg_status[bt_Granary] == bs_NotBuilt)
-        )
+        if((city_unit_count > 4) && (_CITIES[city_idx].bldg_status[bt_Granary] == bs_NotBuilt))
         {
             _CITIES[city_idx].construction = bt_Granary;
             return;
@@ -324,53 +262,34 @@ void Player_Colony_Autobuild_CP(int16_t player_idx, int16_t city_idx)
     }
     for(itr = 0; itr < product_count; itr++)
     {
-        if(product_array[itr] < 100)
+        if(product_array[itr] >= 100)
         {
-            product_weights[itr] = (ai_build_base_weights_table[bldg_data_table[product_array[itr]].Category] + ai_build_objective_weights_table[bldg_data_table[product_array[itr]].Category][_players[player_idx].Objective]);
+            product_weights[itr] = (_unit_type_table[(product_array[itr] - 100)].cost / 10);
+            product_weights[itr] = (product_weights[itr] * product_weights[itr]);
         }
         else
         {
-            product_weights[itr] = (
-                (_unit_type_table[(product_array[itr] - 100)].cost / 10)
-                *
-                (_unit_type_table[(product_array[itr] - 100)].cost / 10)
-            );
+            product_weights[itr] = (ai_build_base_weights_table[bldg_data_table[product_array[itr]].Category] + ai_build_objective_weights_table[bldg_data_table[product_array[itr]].Category][_players[player_idx].Objective]);
         }
     }
+    /* OGBUG  reads _CITIES[itr] with itr left over from the loop above (= product_count, the number of build options), not city_idx: the size of an unrelated city decides whether Housing gets the x2 weight */
     if(_CITIES[itr].population < 5)  /* OGBUG: should use city_idx, not itr */
     {
         for(itr = 0; itr < product_count; itr++)
         {
-            if(product_array[itr] == bt_Housing)
-            {
-                product_weights[itr] *= 2;
-            }
+            if(product_array[itr] == bt_Housing) { product_weights[itr] *= 2; }
         }
     }
     for(itr = 0; itr < product_count; itr++)
     {
-        if(product_array[itr] < 100)
-        {
-            if(need_units == ST_TRUE)
-            {
-                product_weights[itr] = 0;
-            }
-        }
-        else
+        if(product_array[itr] >= 100)
         {
             unit_type = (product_array[itr] - 100);
             if((_unit_type_table[unit_type].Abilities & UA_CREATEOUTPOST) != 0)
             {
-                if(
-                    (need_settler == ST_TRUE)
-                    &&
-                    (_CITIES[city_idx].population > 2)
-                )
+                if((need_settler == ST_TRUE) && (_CITIES[city_idx].population > 2))
                 {
-                    if(_turn < 50)
-                    {
-                        product_weights[itr] = ((product_weights[itr] * 3) / 2);
-                    }
+                    if(_turn < 50) { product_weights[itr] = ((product_weights[itr] * 3) / 2); }
                     product_weights[itr] = ((product_weights[itr] * (ai_build_objective_weights_table[9][_players[player_idx].Objective] + 10)) / 10);
                 }
                 else
@@ -382,10 +301,7 @@ void Player_Colony_Autobuild_CP(int16_t player_idx, int16_t city_idx)
             {
                 if(need_engineer == ST_TRUE)
                 {
-                    if(_turn < 50)
-                    {
-                        product_weights[itr] = ((product_weights[itr] * 3) / 2);
-                    }
+                    if(_turn < 50) { product_weights[itr] = ((product_weights[itr] * 3) / 2); }
                     product_weights[itr] = ((product_weights[itr] * (ai_build_objective_weights_table[9][_players[player_idx].Objective] + 10)) / 10);
                 }
                 else
@@ -395,32 +311,30 @@ void Player_Colony_Autobuild_CP(int16_t player_idx, int16_t city_idx)
             }
             else if(_unit_type_table[unit_type].Transport > 0)
             {
-                /* HP  (_turn / 30) < ai_transport_count || (ai_transport_count > 10) */
-                if(
-                    ((_turn / 40) < ai_transport_count)
-                    ||
-                    (ai_transport_count > 8)
-                )
+                if(((_turn / 40) >= ai_transport_count) && (ai_transport_count <= 8))
                 {
-                    product_weights[itr] = 0;
+                    product_weights[itr] = (product_weights[itr] * ((_turn / 40) - ai_transport_count));
                 }
                 else
                 {
-                    /* HP  product_weights[itr] = (product_weights[itr] * ((_turn / 30) - ai_transport_count)); */
-                    product_weights[itr] = (product_weights[itr] * ((_turn / 40) - ai_transport_count));
+                    product_weights[itr] = 0;
                 }
             }
             else
             {
-                if(need_units != ST_FALSE)
-                {
-                    product_weights[itr] = ((product_weights[itr] * (ai_build_objective_weights_table[8][_players[player_idx].Objective] + 10)) / 10);
-                }
-                else
+                if(need_units == ST_FALSE)
                 {
                     product_weights[itr] = 0;
                 }
+                else
+                {
+                    product_weights[itr] = ((product_weights[itr] * (ai_build_objective_weights_table[8][_players[player_idx].Objective] + 10)) / 10);
+                }
             }
+        }
+        else
+        {
+            if(need_units == ST_TRUE) { product_weights[itr] = 0; }
         }
     }
     product_choice = Get_Weighted_Choice(&product_weights[0], product_count);
@@ -435,7 +349,6 @@ void Player_Colony_Autobuild_CP(int16_t player_idx, int16_t city_idx)
 
 
 // WZD o157p03
-// MoO2  Module: AIBUILD  Player_Colony_Autobuild_()  |->  Assign_Colony_New_Building_()
 /*
 ¿ HP vs. CP vs. NP ?
 */
@@ -447,7 +360,7 @@ void Player_Colony_Autobuild_CP(int16_t player_idx, int16_t city_idx)
  * It constructs the producible candidate list, assigns baseline weights, then
  * applies neutral-specific filters that emphasize straightforward garrisoning:
  *
- * 1. Build candidate list via @c Calculate_Product_Array().
+ * 1. Build candidate list via @c Calculate_Building_Array().
  * 2. Estimate whether local military production is needed using a random
  *    threshold against current stack size on the city square.
  * 3. Assign initial weights:
@@ -470,11 +383,11 @@ void Player_Colony_Autobuild_CP(int16_t player_idx, int16_t city_idx)
  *       to unit type indices by subtracting 100.
  * @note Final output is written to @c _CITIES[city_idx].construction.
  *
- * @see Player_All_Colony_Autobuild(), Player_Colony_Autobuild_CP(),
- *      Player_Colony_Autobuild_HP(), Calculate_Product_Array(),
+ * @see Player_All_City_Autobuild(), AI_City_Autobuild(),
+ *      Player_City_Autobuild(), Calculate_Building_Array(),
  *      Get_Weighted_Choice()
  */
-void Player_Colony_Autobuild_NP(int16_t city_idx)
+void Neutral_City_Autobuild(int16_t city_idx)
 {
     int16_t product_weights[(NUM_BUILDINGS + 14)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t product_array[(NUM_BUILDINGS + 14)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -485,16 +398,10 @@ void Player_Colony_Autobuild_NP(int16_t city_idx)
     int16_t uu_unit_count = 0;
     int16_t uu_depr_count = 0;
     int16_t itr = 0;
-    Calculate_Product_Array(city_idx, &product_count, &uu_depr_count, &uu_unit_count, &product_array[0]);
+    Calculate_Building_Array(city_idx, &product_count, &uu_depr_count, &uu_unit_count, &product_array[0]);
     uu_city_landmass = _landmasses[((_CITIES[city_idx].wp * WORLD_SIZE) + (_CITIES[city_idx].wy * WORLD_WIDTH) + _CITIES[city_idx].wx)];
-    if((5 + Random(15)) <= Map_Square_Unit_Count(_CITIES[city_idx].wx, _CITIES[city_idx].wy, _CITIES[city_idx].wp))
-    {
-        need_units = ST_FALSE;
-    }
-    else
-    {
-        need_units = ST_TRUE;
-    }
+    if((5 + Random(15)) <= N_Units_At_Square(_CITIES[city_idx].wx, _CITIES[city_idx].wy, _CITIES[city_idx].wp)) { need_units = ST_FALSE; }
+    else { need_units = ST_TRUE; }
     for(itr = 0; itr < product_count; itr++)
     {
         if(product_array[itr] >= 100)
@@ -514,10 +421,7 @@ void Player_Colony_Autobuild_NP(int16_t city_idx)
     {
         if(product_array[itr] < 100)
         {
-            if(need_units == ST_TRUE)
-            {
-                product_weights[itr] = 0;
-            }
+            if(need_units == ST_TRUE) { product_weights[itr] = 0; }
         }
         else
         {
@@ -533,23 +437,14 @@ void Player_Colony_Autobuild_NP(int16_t city_idx)
             }
             else
             {
-                if(need_units == ST_FALSE)
-                {
-                    product_weights[itr] = 0;
-                }
+                if(need_units == ST_FALSE) { product_weights[itr] = 0; }
             }
         }
     }
     for(itr = 0; itr < product_count; itr++)
     {
-        if(product_array[itr] == bt_ShipWrightsGuild)
-        {
-            product_weights[itr] = 0;
-        }
-        if(product_array[itr] == bt_MaritimeGuild)
-        {
-            product_weights[itr] = 0;
-        }
+        if(product_array[itr] == bt_ShipWrightsGuild) { product_weights[itr] = 0; }
+        if(product_array[itr] == bt_MaritimeGuild) { product_weights[itr] = 0; }
     }
     if(_CITIES[city_idx].bldg_status[bt_Barracks] == bs_NotBuilt)  /* {-1:NotBuilt,0:Replaced,1:Built,2:Removed} */
     {
@@ -565,23 +460,9 @@ void Player_Colony_Autobuild_NP(int16_t city_idx)
 }
 
 // WZD o157p04
-// drake178: AI_BuyCityProd()
-// MoO2  Module: COLCALC  Colony_Buy_Outright_()
-/*
-; determines whether the current production of the
-; selected city is worth buying out, and does so if it
-; is
-*/
-/*
-
-XREF:
-    Player_All_Colony_Autobuild()
-    NX_j_AI_BuyCityProd()
-
-*/
-void AI_Player_City_Buy_Production(int16_t player_idx, int16_t city_idx)
+void AI_City_Buy_Product(int16_t player_idx, int16_t city_idx)
 {
-    int16_t cost_to_buy_product = 0;  // _DI_
+    int16_t cost_to_buy_product = 0;
 
     if(_CITIES[city_idx].construction < 100)
     {
@@ -609,7 +490,7 @@ void AI_Player_City_Buy_Production(int16_t player_idx, int16_t city_idx)
     if(_players[player_idx].gold_reserve > cost_to_buy_product)
     {
 
-        Player_City_Buy_Production(player_idx, city_idx);
+        City_Buy_Outright(player_idx, city_idx);
 
     }
 
@@ -617,13 +498,12 @@ void AI_Player_City_Buy_Production(int16_t player_idx, int16_t city_idx)
 
 
 // WZD o157p05
-// MoO2  Module: AIBUILD  Player_Colony_Autobuild_()  |->  Assign_Colony_New_Building_()
 /*
 
 XREF:
-    j_CTY_GrandVizier__STUB()
+    j_Player_City_Autobuild()
         Next_Turn_Calc()
-        City_Apply_Production()
+        Apply_Production()
             Apply_City_Changes()
             NX_j_CTY_ProdProgress()
 
@@ -633,7 +513,7 @@ Next_Turn_Calc()
 ¿ HP vs. CP vs. NP ?
 
 */
-void Player_Colony_Autobuild_HP(int16_t city_idx)
+void Player_City_Autobuild(int16_t city_idx)
 {
     int16_t product_weights[(NUM_BUILDINGS + 14)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t product_array[(NUM_BUILDINGS + 14)] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -655,15 +535,12 @@ void Player_Colony_Autobuild_HP(int16_t city_idx)
     int16_t itr = 0;
     int16_t itr_units = 0;
     int16_t itr_cities = 0;
-    if(_CITIES[city_idx].population == 0)
-    {
-        return;
-    }
+    if(_CITIES[city_idx].population == 0) { return; }
     player_idx = HUMAN_PLAYER_IDX;
     city_wp = _CITIES[city_idx].wp;
     city_wx = _CITIES[city_idx].wx;
     city_wy = _CITIES[city_idx].wy;
-    Calculate_Product_Array(city_idx, &product_count, &uu_depr_count, &uu_unit_count, &product_array[0]);
+    Calculate_Building_Array(city_idx, &product_count, &uu_depr_count, &uu_unit_count, &product_array[0]);
     city_landmass = _landmasses[((city_wp * WORLD_SIZE) + (city_wy * WORLD_WIDTH) + city_wx)];
     need_settler = ST_TRUE;
     need_engineer = ST_TRUE;
@@ -679,19 +556,10 @@ void Player_Colony_Autobuild_HP(int16_t city_idx)
             (_landmasses[((_UNITS[itr_units].wp * WORLD_SIZE) + (_UNITS[itr_units].wy * WORLD_WIDTH) + _UNITS[itr_units].wx)] == city_landmass)
         )
         {
-            if((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_CREATEOUTPOST) != 0)
-            {
-                need_settler = ST_FALSE;
-            }
-            if(_unit_type_table[_UNITS[itr_units].type].Construction > 0)
-            {
-                need_engineer = ST_FALSE;
-            }
-            // drake178:  ; BUG: unless wind walking, flying, or in dry dock, transport units won't be on a landmass
-            if(_unit_type_table[_UNITS[itr_units].type].Transport > 0)
-            {
-                ai_transport_count += 1;
-            }
+            if((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_CREATEOUTPOST) != 0) { need_settler = ST_FALSE; }
+            if(_unit_type_table[_UNITS[itr_units].type].Construction > 0) { need_engineer = ST_FALSE; }
+            /* OGBUG  a transport at sea is on no landmass (landmass 0), so it fails the same-landmass test above; only ships in port or flying over land are counted */
+            if(_unit_type_table[_UNITS[itr_units].type].Transport > 0) { ai_transport_count += 1; }
         }
     }
     // test for settle or engineer in-production
@@ -699,42 +567,20 @@ void Player_Colony_Autobuild_HP(int16_t city_idx)
     {
         if(_CITIES[itr_cities].owner_idx == player_idx)
         {
-            if(itr_cities == city_idx)
-            {
-                continue;
-            }
+            if(itr_cities == city_idx) { continue; }
             product_idx = _CITIES[itr_cities].construction;
             if(product_idx >= 100)
             {
                 product_idx -= 100;
-                if((_unit_type_table[product_idx].Abilities & UA_CREATEOUTPOST) != 0)
-                {
-                    need_settler = ST_FALSE;
-                }
-                if(_unit_type_table[product_idx].Construction > 0)
-                {
-                    need_engineer = ST_FALSE;
-                }
+                if((_unit_type_table[product_idx].Abilities & UA_CREATEOUTPOST) != 0) { need_settler = ST_FALSE; }
+                if(_unit_type_table[product_idx].Construction > 0) { need_engineer = ST_FALSE; }
             }
         }
     }
-    city_unit_count = Map_Square_Unit_Count(city_wx, city_wy, city_wp);
-    if(Random(15) > city_unit_count)
-    {
-        need_units = ST_TRUE;
-    }
-    else
-    {
-        need_units = ST_FALSE;
-    }
-    if(
-        (_turn < 20)
-        &&
-        (city_unit_count > 1)
-    )
-    {
-        need_units = ST_FALSE;
-    }
+    city_unit_count = N_Units_At_Square(city_wx, city_wy, city_wp);
+    if(Random(15) > city_unit_count) { need_units = ST_TRUE; }
+    else { need_units = ST_FALSE; }
+    if((_turn < 20) && (city_unit_count > 1)) { need_units = ST_FALSE; }
     if( (city_unit_count > 0) && (_CITIES[city_idx].bldg_status[bt_Barracks]      == bs_NotBuilt) ) { _CITIES[city_idx].construction = bt_Barracks;      return; }
     if( (city_unit_count > 1) && (_CITIES[city_idx].bldg_status[bt_BuildersHall]  == bs_NotBuilt) ) { _CITIES[city_idx].construction = bt_BuildersHall;  return; }
     if( (city_unit_count > 2) && (_CITIES[city_idx].bldg_status[bt_Shrine]        == bs_NotBuilt) ) { _CITIES[city_idx].construction = bt_Shrine;        return; }
@@ -759,36 +605,23 @@ void Player_Colony_Autobuild_HP(int16_t city_idx)
     {
         for(itr = 0; itr < product_count; itr++)
         {
-            if(product_array[itr] == bt_Housing)
-            {
-                product_weights[itr] *= 2;
-            }
+            if(product_array[itr] == bt_Housing) { product_weights[itr] *= 2; }
         }
     }
     for(itr = 0; itr < product_count; itr++)
     {
         if(product_array[itr] < 100)
         {
-            if(need_units == ST_TRUE)
-            {
-                product_weights[itr] = 0;
-            }
+            if(need_units == ST_TRUE) { product_weights[itr] = 0; }
         }
         else
         {
             unit_type = (product_array[itr] - 100);
             if((_unit_type_table[unit_type].Abilities & UA_CREATEOUTPOST) != 0)
             {
-                if(
-                    (need_settler == ST_TRUE)
-                    &&
-                    (_CITIES[city_idx].population > 2)
-                )
+                if((need_settler == ST_TRUE) && (_CITIES[city_idx].population > 2))
                 {
-                    if(_turn < 50)
-                    {
-                        product_weights[itr] = ((product_weights[itr] * 3) / 2);
-                    }
+                    if(_turn < 50) { product_weights[itr] = ((product_weights[itr] * 3) / 2); }
                     product_weights[itr] = ((product_weights[itr] * (ai_build_objective_weights_table[9][_players[player_idx].Objective] + 10)) / 10);
                 }
                 else
@@ -800,10 +633,7 @@ void Player_Colony_Autobuild_HP(int16_t city_idx)
             {
                 if(need_engineer == ST_TRUE)
                 {
-                    if(_turn < 50)
-                    {
-                        product_weights[itr] = ((product_weights[itr] * 3) / 2);
-                    }
+                    if(_turn < 50) { product_weights[itr] = ((product_weights[itr] * 3) / 2); }
                     product_weights[itr] = ((product_weights[itr] * (ai_build_objective_weights_table[9][_players[player_idx].Objective] + 10)) / 10);
                 }
                 else

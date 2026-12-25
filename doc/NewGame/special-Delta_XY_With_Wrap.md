@@ -28,7 +28,7 @@ This is a pure Chebyshev metric — the longer of the two axes, with no diagonal
 int16_t Delta_XY_With_Wrap(int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t wrap_x);
 ```
 
-Every production caller passes `WORLD_WIDTH` (= `60`, [MOX_DEF.h:734](../../MoX/src/MOX_DEF.h#L734)) for `wrap_x`. The parameter exists in the OG signature so it stays parameterized.
+Every production caller passes `WORLD_WIDTH` (= `60`, [MOX_DEF.h:726](../../MoX/src/MOX_DEF.h#L726)) for `wrap_x`. The parameter exists in the OG signature so it stays parameterized.
 
 ## Algorithm
 
@@ -67,11 +67,11 @@ Used everywhere distance-on-the-overland matters. Selected call sites (full list
 
 | Caller | Site | Use |
 |---|---|---|
-| `Init_New_Game` map-gen helpers | [MAPGEN.c:778](../../MoM/src/MAPGEN.c#L778), [789](../../MoM/src/MAPGEN.c#L789), [952](../../MoM/src/MAPGEN.c#L952), [975](../../MoM/src/MAPGEN.c#L975), [1021](../../MoM/src/MAPGEN.c#L1021), [2141](../../MoM/src/MAPGEN.c#L2141), [2199](../../MoM/src/MAPGEN.c#L2199), [2664](../../MoM/src/MAPGEN.c#L2664), [2703](../../MoM/src/MAPGEN.c#L2703), [5119](../../MoM/src/MAPGEN.c#L5119) | Site-spacing tests (towers, nodes, fortresses, lairs, cities). |
+| `Init_New_Game` map-gen helpers | [MAPGEN.c:778](../../MoM/src/MAPGEN.c#L778), [789](../../MoM/src/MAPGEN.c#L789), [952](../../MoM/src/MAPGEN.c#L952), [975](../../MoM/src/MAPGEN.c#L975), [1021](../../MoM/src/MAPGEN.c#L1021), [2140](../../MoM/src/MAPGEN.c#L2140), [2198](../../MoM/src/MAPGEN.c#L2198), [2663](../../MoM/src/MAPGEN.c#L2663), [2702](../../MoM/src/MAPGEN.c#L2702), [5115](../../MoM/src/MAPGEN.c#L5115) | Site-spacing tests (towers, nodes, fortresses, lairs, cities). |
 | AI strategic eval | [AIMOVE.c:721](../../MoM/src/AIMOVE.c#L721), [747](../../MoM/src/AIMOVE.c#L747), [894](../../MoM/src/AIMOVE.c#L894), [1196](../../MoM/src/AIMOVE.c#L1196), [1477](../../MoM/src/AIMOVE.c#L1477), [1695](../../MoM/src/AIMOVE.c#L1695), [2616](../../MoM/src/AIMOVE.c#L2616), [3001](../../MoM/src/AIMOVE.c#L3001), [4029](../../MoM/src/AIMOVE.c#L4029), [4519](../../MoM/src/AIMOVE.c#L4519), [4568](../../MoM/src/AIMOVE.c#L4568), [4988](../../MoM/src/AIMOVE.c#L4988), [5522](../../MoM/src/AIMOVE.c#L5522), [5588](../../MoM/src/AIMOVE.c#L5588), [5859](../../MoM/src/AIMOVE.c#L5859), [6560](../../MoM/src/AIMOVE.c#L6560), [6618](../../MoM/src/AIMOVE.c#L6618), [6683](../../MoM/src/AIMOVE.c#L6683), [6745](../../MoM/src/AIMOVE.c#L6745), [7273](../../MoM/src/AIMOVE.c#L7273) | Distance scoring (fortress/dock/ferry/centroid). |
 | AI target-value | [AIDATA.c:649](../../MoM/src/AIDATA.c#L649), [656](../../MoM/src/AIDATA.c#L656), [693](../../MoM/src/AIDATA.c#L693) | `10 - troop_count - distance` formula. |
 | Unit selection | [UNITSTK.c:704](../../MoM/src/UNITSTK.c#L704), [851](../../MoM/src/UNITSTK.c#L851) | Distance from active square. |
-| Combat | [Combat.c:8623](../../MoM/src/Combat.c#L8623) | Distance from `Selected_Unit_*` to a battle unit. |
+| Combat | [Combat.c:8605](../../MoM/src/Combat.c#L8605) | Distance from `Selected_Unit_*` to a battle unit. |
 | Outpost | [Outpost.c:772](../../MoM/src/Outpost.c#L772) | Distance to nearest city. |
 
 ## Structure
@@ -161,7 +161,7 @@ Two sites in MAPGEN.c are flagged in-source as misuses of the unwrapped `Range()
   ```c
   if(Range(...) < minimum_site_distance)  // BUGBUG  should be Delta_XY_With_Wrap()
   ```
-- [MAPGEN.c:5609](../../MoM/src/MAPGEN.c#L5609) — `Range(src_wx, src_wy, dst_wx, dst_wy)` in a `>= 11` test.
+- [MAPGEN.c:5603](../../MoM/src/MAPGEN.c#L5603) — `Range(src_wx, src_wy, dst_wx, dst_wy)` in a `>= 11` test.
   ```c
   (Range(...) >= 11)  // BUGBUG  should used Delta_XY_With_Wrap()
   ```

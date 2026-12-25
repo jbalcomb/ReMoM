@@ -6,10 +6,10 @@ SEEALSO:  Combat-Combat_Screen.md
 SEEALSO:  Combat-End_Of_Combat.md
 
 NX_EmptyFxn_o153p22()         ==>  o153p22_empty_function()
-NX_IDK_CombatInit_Tactical()  ==>  NIU_Allocate_And_Build_Battlefield()
+NX_IDK_CombatInit_Tactical()  ==>  Allocate_And_Build_Battlefield()
 AI_RestrictToCity__WIP()      ==>  Update_Move_Map_City_Perimeter_Restrictions()
-UU_IDK_Main_Screen_Draw()     ==>  NIU_Combat_Redraw_Main_Screen()
-UU_IDK_CMB_s7DE08()           ==>  NIU_Enemy_Stack_Combat()
+UU_IDK_Main_Screen_Draw()     ==>  Combat_Redraw_Main_Screen()
+UU_IDK_CMB_s7DE08()           ==>  Enemy_Stack_Combat()
 
 OVL_Action_OriginX   ==>  _combat_attacker_wx
 OVL_Action_OriginY   ==>  _combat_attacker_wy
@@ -38,13 +38,13 @@ C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\WIZARDS\ovr154\Combat_Grid_Screen_
 
 | function | production | listing | asm | state |
 | --- | --- | --- | --- | --- |
-| `Update_Move_Map_City_Perimeter_Restrictions` | [Combat.c:15540](../../MoM/src/Combat.c#L15540) | `ovr124/AI_RestrictToCity__WIP.asm` | 77 | **full body walk — faithful** |
-| `Get_Effective_Hits` | [Combat.c:8397](../../MoM/src/Combat.c#L8397) | `ovr110/Get_Effective_Hits.asm` | 74 | **full body walk — faithful** |
-| `NIU_Enemy_Stack_Combat` | [Combat.c:3493](../../MoM/src/Combat.c#L3493) | `ovr096/UU_IDK_CMB_s7DE08.asm` | 72 | **full body walk — faithful** |
-| `NIU_Combat_Redraw_Main_Screen` | [Combat.c:3551](../../MoM/src/Combat.c#L3551) | `ovr096/UU_IDK_Main_Screen_Draw.asm` | 60 | **full body walk — faithful** |
+| `Update_Move_Map_City_Perimeter_Restrictions` | [Combat.c:15520](../../MoM/src/Combat.c#L15520) | `ovr124/AI_RestrictToCity__WIP.asm` | 77 | **full body walk — faithful** |
+| `Get_Effective_Hits` | [Combat.c:8379](../../MoM/src/Combat.c#L8379) | `ovr110/Get_Effective_Hits.asm` | 74 | **full body walk — faithful** |
+| `Enemy_Stack_Combat` | [Combat.c:3479](../../MoM/src/Combat.c#L3479) | `ovr096/UU_IDK_CMB_s7DE08.asm` | 72 | **full body walk — faithful** |
+| `Combat_Redraw_Main_Screen` | [Combat.c:3537](../../MoM/src/Combat.c#L3537) | `ovr096/UU_IDK_Main_Screen_Draw.asm` | 60 | **full body walk — faithful** |
 | `Combat_Grid_Screen_Coordinates` | [Combat.c:21862](../../MoM/src/Combat.c#L21862) | `ovr154/Combat_Grid_Screen_Coordinates.asm` | 44 | **full body walk — faithful** |
-| `NIU_Allocate_And_Build_Battlefield` | [Combat.c:18189](../../MoM/src/Combat.c#L18189) | `ovr153/NX_IDK_CombatInit_Tactical.asm` | 19 | **full body walk — faithful** |
-| `o153p22_empty_function` | [Combat.c:19606](../../MoM/src/Combat.c#L19606) | `ovr153/NX_EmptyFxn_o153p22.asm` | 7 | **full body walk — faithful** |
+| `Allocate_And_Build_Battlefield` | [Combat.c:18169](../../MoM/src/Combat.c#L18169) | `ovr153/NX_IDK_CombatInit_Tactical.asm` | 19 | **full body walk — faithful** |
+| `o153p22_empty_function` | [Combat.c:19586](../../MoM/src/Combat.c#L19586) | `ovr153/NX_EmptyFxn_o153p22.asm` | 7 | **full body walk — faithful** |
 
 ## What belongs here, and why
 
@@ -62,17 +62,17 @@ The value of doing them together is that they are the tail. Clearing this list t
 
 ## Findings
 
-None outstanding. Two were raised against the `ovr096` pair and both are fixed: `NIU_Enemy_Stack_Combat` declared three locals in reverse frame order and was missing a fourth (the `Plane` slot at `bp-6`, a copy of the plane parameter), and `NIU_Combat_Redraw_Main_Screen` declared all four in reverse frame order.
+None outstanding. Two were raised against the `ovr096` pair and both are fixed: `Enemy_Stack_Combat` declared three locals in reverse frame order and was missing a fourth (the `Plane` slot at `bp-6`, a copy of the plane parameter), and `Combat_Redraw_Main_Screen` declared all four in reverse frame order.
 
 ## Verified faithful
 
-### `Get_Effective_Hits` ([Combat.c:8397](../../MoM/src/Combat.c#L8397), asm 74)
+### `Get_Effective_Hits` ([Combat.c:8379](../../MoM/src/Combat.c#L8379), asm 74)
 
-Faithful, all 74 lines. It converts a unit's per-figure hit points into an arbitrary "effective health" score scaled by defense, for the strategic-combat estimator - [Strategic_Combat](../../MoM/src/Combat.c#L7699) sums it over the attacker's units at [Combat.c:7945](../../MoM/src/Combat.c#L7945) and the defender's at [Combat.c:7968](../../MoM/src/Combat.c#L7968).
+Faithful, all 74 lines. It converts a unit's per-figure hit points into an arbitrary "effective health" score scaled by defense, for the strategic-combat estimator - [Strategic_Combat](../../MoM/src/Combat.c#L7681) sums it over the attacker's units at [Combat.c:7927](../../MoM/src/Combat.c#L7927) and the defender's at [Combat.c:7950](../../MoM/src/Combat.c#L7950).
 
 **Frame.** Far call, so the parameters sit at `bp+6` and `bp+8`: `hits` first, `defense` second, matching the production signature. No `sub sp` and no stack locals - `effective_hits` is SI and the `defense` parameter is cached into DI, both register locals. Production declares exactly one local, `int16_t effective_hits`, and leaves it uninitialised; the listing's first write to SI is the `hits * 3` at asm:15, so that is correct.
 
-**The `defense > 3` arm.** asm:16 tests `cmp di, 3 / jle` - signed, and the surviving `jle` sends control to the switch, so the fall-through path is `defense > 3` un-inverted. asm:18-21 build `(defense - 2)` twice from `add ax, -2` / `add dx, -2`, which is where production's `(defense + -2)` spelling comes from. asm:22 `imul dx`; asm:23-25 is the signed-halve idiom `cwd / sub ax,dx / sar ax,1`, whose `cwd` also truncates the product to 16 bits - immaterial here, since a 16-bit C `int` already truncates it. asm:27-29 then multiplies SI by that result in that operand order. Production's single expression at [Combat.c:8491](../../MoM/src/Combat.c#L8491) reproduces it term for term.
+**The `defense > 3` arm.** asm:16 tests `cmp di, 3 / jle` - signed, and the surviving `jle` sends control to the switch, so the fall-through path is `defense > 3` un-inverted. asm:18-21 build `(defense - 2)` twice from `add ax, -2` / `add dx, -2`, which is where production's `(defense + -2)` spelling comes from. asm:22 `imul dx`; asm:23-25 is the signed-halve idiom `cwd / sub ax,dx / sar ax,1`, whose `cwd` also truncates the product to 16 bits - immaterial here, since a 16-bit C `int` already truncates it. asm:27-29 then multiplies SI by that result in that operand order. Production's single expression at [Combat.c:8473](../../MoM/src/Combat.c#L8473) reproduces it term for term.
 
 **The switch is a bounded jump table**, `mov bx, di / cmp bx, 3 / ja loc_89F41 / shl bx,1 / jmp [cs:off_89F4A+bx]` (asm:33-37). The table is in `ovr110/_misc.asm:6-9` and reads `loc_89F13, loc_89F1E, loc_89F27, loc_89F33` - defense 0, 1, 2, 3 in order, exactly production's four cases:
 
@@ -90,13 +90,13 @@ Case 3's `shl ax, cl` with `cl = 2` is the compiler's strength reduction of `* 4
 **Negative `defense` falls through to the return.** The outer `jle` is signed so a negative reaches the switch, but the table's bounds check is the *unsigned* `ja`, which sends it straight to `loc_89F41` with SI still holding `hits * 3`. Production's `switch` has no `default`, so it exits with `effective_hits` unchanged - identical behaviour.
 
 
-### `Update_Move_Map_City_Perimeter_Restrictions` ([Combat.c:15540](../../MoM/src/Combat.c#L15540), asm 77)
+### `Update_Move_Map_City_Perimeter_Restrictions` ([Combat.c:15520](../../MoM/src/Combat.c#L15520), asm 77)
 
-Faithful, all 77 lines. It seals the one-square band immediately outside the city block by writing `INF` (`0xFF`, [MOX_TYPE.h:36](../../MoX/src/MOX_TYPE.h#L36)) into `_cmbt_movepath_cost_map`, so the combat path solver cannot route across it and a defender inside has no legal exit. Called twice, from [CMBTAI.c:1426](../../MoM/src/CMBTAI.c#L1426) and [CMBTAI.c:1632](../../MoM/src/CMBTAI.c#L1632), in both cases immediately after [Update_Move_Map_City_Area_Restrictions](../../MoM/src/Combat.c#L15363) and under a guard requiring the defender, `_ai_stay_in_city`, a Wall of Fire or Wall of Darkness, and the unit already being inside the city.
+Faithful, all 77 lines. It seals the one-square band immediately outside the city block by writing `INF` (`0xFF`, [MOX_TYPE.h:36](../../MoX/src/MOX_TYPE.h#L36)) into `_cmbt_movepath_cost_map`, so the combat path solver cannot route across it and a defender inside has no legal exit. Called twice, from [CMBTAI.c:1426](../../MoM/src/CMBTAI.c#L1426) and [CMBTAI.c:1632](../../MoM/src/CMBTAI.c#L1632), in both cases immediately after [Update_Move_Map_City_Area_Restrictions](../../MoM/src/Combat.c#L15343) and under a guard requiring the defender, `_ai_stay_in_city`, a Wall of Fire or Wall of Darkness, and the unit already being inside the city.
 
 **No frame.** No `sub sp`; both loop counters are register locals - SI and CX - and only SI is preserved. Both loops are bounded at 4 (asm:64, asm:70).
 
-**Four independent `if`s, not a chain.** Each block falls through into the next test - asm:32, 37, 56 and 61 are all reached by fall-through, with no jump past the remaining tests. Production writes four separate `if` statements at [Combat.c:15730](../../MoM/src/Combat.c#L15730), [15742](../../MoM/src/Combat.c#L15742), [15746](../../MoM/src/Combat.c#L15746) and [15758](../../MoM/src/Combat.c#L15758), in the listing's order. The `or reg, reg / jnz` at asm:14, 23, 33 and 47 is the `== 0` test.
+**Four independent `if`s, not a chain.** Each block falls through into the next test - asm:32, 37, 56 and 61 are all reached by fall-through, with no jump past the remaining tests. Production writes four separate `if` statements at [Combat.c:15710](../../MoM/src/Combat.c#L15710), [15722](../../MoM/src/Combat.c#L15722), [15726](../../MoM/src/Combat.c#L15726) and [15738](../../MoM/src/Combat.c#L15738), in the listing's order. The `or reg, reg / jnz` at asm:14, 23, 33 and 47 is the `== 0` test.
 
 **All six hard-coded offsets are exact.** The listing writes raw byte offsets where production writes row/column arithmetic. Every one reconciles at `COMBAT_GRID_WIDTH` = 21 ([Combat.h:143](../../MoM/src/Combat.h#L143)) with the city bounds from [CMBTDEF.h:83-86](../../MoM/src/CMBTDEF.h#L83-L86) - `MIN_CGX_CITY` 5, `MAX_CGX_CITY` 8, `MIN_CGY_CITY` 10, `MAX_CGY_CITY` 13:
 
@@ -113,35 +113,35 @@ The two `si`-indexed forms are the top and bottom edges walked by `cgx`; the two
 
 **Two notes on the constant spelling.** `MIN_CGY_CITY + 4` is 14 and `MIN_CGX_CITY + 4` is 9, which are `MAX_CGY_CITY + 1` and `MAX_CGX_CITY + 1`; the `+ 4` form ties the expression to the loop's 0..3 span instead of to the far edge, which reads oddly next to the `- 1` on the near edge. Separately, `cgx` and `cgy` name the loop counters here, but everywhere else in this file those identifiers mean absolute combat-grid coordinates (`battle_units[].cgx`); here they are 0..3 offsets within the ring. Neither affects fidelity - the listing has no names to be faithful to, since both counters are registers.
 
-### `NIU_Allocate_And_Build_Battlefield` ([Combat.c:18189](../../MoM/src/Combat.c#L18189), asm 19)
+### `Allocate_And_Build_Battlefield` ([Combat.c:18169](../../MoM/src/Combat.c#L18169), asm 19)
 
 Faithful, all 19 lines. No locals and no `sub sp` - just a prologue, two calls, and an epilogue.
 
-`j_CMB_BaseAllocs__WIP` at asm:9 is production's `Allocate_Combat_Base_Blocks()`, and `j_CMB_Terrain_Init__WIP` at asm:15 is `Build_Battlefield()`; both renames are recorded in [Combat-Combat_Screen.md](Combat-Combat_Screen.md)'s header block, where those two functions are adjudicated. Push order at asm:11-14 is `wp`, `wy`, `wx`, so the call is `Build_Battlefield(wx, wy, wp)` - [Combat.c:18415](../../MoM/src/Combat.c#L18415).
+`j_CMB_BaseAllocs__WIP` at asm:9 is production's `Allocate_Combat_Base_Blocks()`, and `j_CMB_Terrain_Init__WIP` at asm:15 is `Build_Battlefield()`; both renames are recorded in [Combat-Combat_Screen.md](Combat-Combat_Screen.md)'s header block, where those two functions are adjudicated. Push order at asm:11-14 is `wp`, `wy`, `wx`, so the call is `Build_Battlefield(wx, wy, wp)` - [Combat.c:18395](../../MoM/src/Combat.c#L18395).
 
-The commented block directly above the function at [Combat.c:18405-18415](../../MoM/src/Combat.c#L18405-L18415) is reference material, not this listing - it shows a fuller initialisation that sets `_combat_wp`, the two player indices and calls `Cache_Graphics_Combat()`. None of that is in `ovr153/NX_IDK_CombatInit_Tactical.asm`, which does exactly two things.
+The commented block directly above the function at [Combat.c:18385-18395](../../MoM/src/Combat.c#L18385-L18395) is reference material, not this listing - it shows a fuller initialisation that sets `_combat_wp`, the two player indices and calls `Cache_Graphics_Combat()`. None of that is in `ovr153/NX_IDK_CombatInit_Tactical.asm`, which does exactly two things.
 
-### `o153p22_empty_function` ([Combat.c:19606](../../MoM/src/Combat.c#L19606), asm 7)
+### `o153p22_empty_function` ([Combat.c:19586](../../MoM/src/Combat.c#L19586), asm 7)
 
-Faithful. The listing is a bare frame - `push bp` / `mov bp, sp` / `pop bp` / `retf` - with no body at all, and [Combat.c:19854-19857](../../MoM/src/Combat.c#L19854-L19857) is an empty function with those four instructions quoted in comments so the reader can see there is nothing missing.
+Faithful. The listing is a bare frame - `push bp` / `mov bp, sp` / `pop bp` / `retf` - with no body at all, and [Combat.c:19834-19837](../../MoM/src/Combat.c#L19834-L19837) is an empty function with those four instructions quoted in comments so the reader can see there is nothing missing.
 
-Nothing calls it. The only other reference in the tree is its prototype at [Combat.h:2243](../../MoM/src/Combat.h#L2243). Its sibling `o153p24_empty_function` at [Combat.c:19951](../../MoM/src/Combat.c#L19951) is identical in form and *is* called, from [Combat.c:3423](../../MoM/src/Combat.c#L3423) - so the empty-function shape is real in this overlay, not an artifact of a missing reconstruction.
+Nothing calls it. The only other reference in the tree is its prototype at [Combat.h:2243](../../MoM/src/Combat.h#L2243). Its sibling `o153p24_empty_function` at [Combat.c:19931](../../MoM/src/Combat.c#L19931) is identical in form and *is* called, from [Combat.c:3409](../../MoM/src/Combat.c#L3409) - so the empty-function shape is real in this overlay, not an artifact of a missing reconstruction.
 
-### `NIU_Enemy_Stack_Combat` ([Combat.c:3493](../../MoM/src/Combat.c#L3493), asm 72)
+### `Enemy_Stack_Combat` ([Combat.c:3479](../../MoM/src/Combat.c#L3479), asm 72)
 
 Body faithful; see R1 for the frame. A thin entry point that opens combat against an enemy stack standing on the map.
 
-**Which parameter feeds which read is easy to get backwards, and production has it right.** asm:19-26 reads `_UNITS[si].wx` where SI is `unit_idx` at `bp+8`, the **second** parameter; asm:37-44 reads `_UNITS[arg_0].owner_idx` from `bp+6`, the **first**. [Combat.c:3519-3521](../../MoM/src/Combat.c#L3519-L3521) matches - position from the attacker, owner from the defender.
+**Which parameter feeds which read is easy to get backwards, and production has it right.** asm:19-26 reads `_UNITS[si].wx` where SI is `unit_idx` at `bp+8`, the **second** parameter; asm:37-44 reads `_UNITS[arg_0].owner_idx` from `bp+6`, the **first**. [Combat.c:3505-3507](../../MoM/src/Combat.c#L3505-L3507) matches - position from the attacker, owner from the defender.
 
-**Both call argument orders confirmed from push order.** `Player_Army_At_Square(wx, wy, wp, _current_player_idx, &troop_count, troops)` at asm:49-58, and `Combat(_current_player_idx, combat_defender_player_idx, troop_count, troops)` at asm:59-66. `Combat__WIP` in the listing is production's `Combat` at [Combat.c:3103](../../MoM/src/Combat.c#L3103).
+**Both call argument orders confirmed from push order.** `Player_Army_At_Square(wx, wy, wp, _current_player_idx, &troop_count, troops)` at asm:49-58, and `Combat(_current_player_idx, combat_defender_player_idx, troop_count, troops)` at asm:59-66. `Combat__WIP` in the listing is production's `Combat` at [Combat.c:3090](../../MoM/src/Combat.c#L3090).
 
-**`_combat_environ = 0` is `cnv_Enemy_Stack`** ([Combat.h:578](../../MoM/src/Combat.h#L578)) - the named form at [Combat.c:3525](../../MoM/src/Combat.c#L3525) is the same value.
+**`_combat_environ = 0` is `cnv_Enemy_Stack`** ([Combat.h:578](../../MoM/src/Combat.h#L578)) - the named form at [Combat.c:3511](../../MoM/src/Combat.c#L3511) is the same value.
 
-### `NIU_Combat_Redraw_Main_Screen` ([Combat.c:3551](../../MoM/src/Combat.c#L3551), asm 60)
+### `Combat_Redraw_Main_Screen` ([Combat.c:3537](../../MoM/src/Combat.c#L3537), asm 60)
 
 Body faithful; see R2 for the frame. It saves the map scroll position, brings the combat square into view, redraws the main screen, holds briefly, and restores the scroll position.
 
-**The save/restore bracket is exact** - `_map_x`/`_map_y` into the two `tmp_curr_world_*` locals at asm:10-13 and back at asm:53-56, with everything else between them. [Combat.c:3575-3576](../../MoM/src/Combat.c#L3575-L3576) and [Combat.c:3592-3593](../../MoM/src/Combat.c#L3592-L3593).
+**The save/restore bracket is exact** - `_map_x`/`_map_y` into the two `tmp_curr_world_*` locals at asm:10-13 and back at asm:53-56, with everything else between them. [Combat.c:3561-3562](../../MoM/src/Combat.c#L3561-L3562) and [Combat.c:3578-3579](../../MoM/src/Combat.c#L3578-L3579).
 
 **Two six-argument calls, both confirmed from push order.** `OVL_BringIntoView(&wx, &wy, _combat_wx, _combat_wy, _combat_wp)` at asm:14-22, and `Main_Screen_Draw_Do_Draw(&wx, &wy, _combat_wp, wx, wy, _current_player_idx)` at asm:35-44 - note that one passes `wx`/`wy` **both** by address and by value, which is faithful.
 
@@ -174,7 +174,7 @@ These do not change what the code does. They are listed because the target is 1:
 
 ### D1 - zero-initialised locals
 
-`Get_Effective_Hits` declares `int16_t effective_hits = 0` ([Combat.c:8487](../../MoM/src/Combat.c#L8487)) and `Update_Move_Map_City_Perimeter_Restrictions` declares `int16_t cgx = 0` / `int16_t cgy = 0` ([Combat.c:15726-15727](../../MoM/src/Combat.c#L15726-L15727)). Neither listing emits those stores - in both functions the counters and the accumulator live in registers, and the first write in each is the real one (`mov si, ax` after the `imul` at asm:15 in `Get_Effective_Hits`; the loop initialisers in the other). The initialisers are dead in every path and cost nothing observable. This is the same house-style deviation recorded as D1 in [Combat-Spell_Cast_AI_Select.md](Combat-Spell_Cast_AI_Select.md).
+`Get_Effective_Hits` declares `int16_t effective_hits = 0` ([Combat.c:8469](../../MoM/src/Combat.c#L8469)) and `Update_Move_Map_City_Perimeter_Restrictions` declares `int16_t cgx = 0` / `int16_t cgy = 0` ([Combat.c:15706-15707](../../MoM/src/Combat.c#L15706-L15707)). Neither listing emits those stores - in both functions the counters and the accumulator live in registers, and the first write in each is the real one (`mov si, ax` after the `imul` at asm:15 in `Get_Effective_Hits`; the loop initialisers in the other). The initialisers are dead in every path and cost nothing observable. This is the same house-style deviation recorded as D1 in [Combat-Spell_Cast_AI_Select.md](Combat-Spell_Cast_AI_Select.md).
 
 ## A note on this function's prior coverage
 

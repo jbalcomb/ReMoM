@@ -22,7 +22,7 @@ Main_Menu_Control()
             NEWG_ClearEvents__WIP()
             NEWG_FinalizeTables__WIP()
             Save_SAVE_GAM(8)
-            GAME_WizardsLaunch__WIP(8)
+            GAME_WizardsLaunch(8)
 
 
 
@@ -40,14 +40,14 @@ Init_New_Game()
     Initialize_Events();
     NEWG_FinalizeTables__WIP();  // ... wrap it up ... 100%!
     Save_SAVE_GAM(8);
-    GAME_WizardsLaunch__WIP(8);
+    GAME_WizardsLaunch(8);
 
 
 
 
-MGC  dseg:89C6 00 00 00 00                                     TBL_Scouting dd 0                       ; DATA XREF: Save_SAVE_GAM+304r ...
+MGC  dseg:89C6 00 00 00 00                                     TBL_Scouting dd 0                       ; DATA XREF: Save_SAVE_GAM+304vr ...
 
-WZD  dseg:9CB0 00 00 00 00                                     _square_explored dd 0                   ; DATA XREF: Save_SAVE_GAM+304r ...
+WZD  dseg:9CB0 00 00 00 00                                     _square_explored dd 0                   ; DATA XREF: Save_SAVE_GAM+304vr ...
 
 
 
@@ -81,8 +81,8 @@ AI_WIZ_StrategyReset()
 
 ## GAME_WizardsLaunch()
     Fade_Out();
-    Stop_Music__STUB();
-    Audio_Uninit__STUB();
+    Stop_Music();
+    Audio_Uninit();
     if(save_gam_idx != 8)
         Load_SAVE_GAM(save_gam_idx);
         Save_SAVE_GAM(8);

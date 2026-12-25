@@ -43,7 +43,7 @@ reversed back-trace buffer  Reverse_Path                (reuses cost map)       
 
 | Function | Location | Role |
 |---|---|---|
-| `Build_Connectivity_Graphs` | [MAPGEN.c:6099-6105](../../MoM/src/MAPGEN.c#L6099-L6105) | Per-plane wrapper. Refreshes the EMM map window, then builds two section-connectivity grids for plane `wp`: walking → `connectivity_grid_land[wp]`, sailing → `connectivity_grid_sea[wp]`. |
+| `Build_Connectivity_Graphs` | [MAPGEN.c:6093-6099](../../MoM/src/MAPGEN.c#L6093-L6099) | Per-plane wrapper. Refreshes the EMM map window, then builds two section-connectivity grids for plane `wp`: walking → `connectivity_grid_land[wp]`, sailing → `connectivity_grid_sea[wp]`. |
 | `Build_Connectivity_Graph` | [MAPGEN.c:8074-8388](../../MoM/src/MAPGEN.c#L8074-L8388) | Slices the 60×40 movement-cost map into an 8×12 grid of 5×5 sections and writes one byte per section — a bitflag of which of the 4 cardinal directions you can path *out of* that section — then a second pass adds the reciprocal "into" bits on neighbors. |
 | `Find_Shortest_Path` | [MAPGEN.c:7686-8031](../../MoM/src/MAPGEN.c#L7686-L8031) | Brute-force shortest path on a small (≤225-tile) sub-map. Returns the path length in tiles (0 if none), and fills caller-supplied X/Y coordinate arrays with the route. Called once per section edge by the `__STUB`. |
 
@@ -62,7 +62,7 @@ No `Random()` call appears in any of the three function bodies:
 
 - `Find_Shortest_Path` — [MAPGEN.c:7686-8031](../../MoM/src/MAPGEN.c#L7686-L8031): grep for `Random(` in this range returns nothing.
 - `Build_Connectivity_Graph` — [MAPGEN.c:8074-8388](../../MoM/src/MAPGEN.c#L8074-L8388): grep for `Random(` returns nothing.
-- `Build_Connectivity_Graphs` — [MAPGEN.c:6099-6105](../../MoM/src/MAPGEN.c#L6099-L6105): only an `EMMDATAH_Map()` call and the two `__STUB` calls.
+- `Build_Connectivity_Graphs` — [MAPGEN.c:6093-6099](../../MoM/src/MAPGEN.c#L6093-L6099): only an `EMMDATAH_Map()` call and the two `__STUB` calls.
 
 These are pure deterministic transforms of the movement-cost maps. They can be reordered, stubbed, or skipped without affecting the new-game `Random()` sequence.
 
@@ -70,9 +70,9 @@ These are pure deterministic transforms of the movement-cost maps. They can be r
 
 | Lifecycle stage | Site | Notes |
 |---|---|---|
-| Declared | [MOM_DAT.h:4092-4093](../../MoX/src/MOM_DAT.h#L4092-L4093) | `extern SAMB_ptr connectivity_grid_land/2;` Record size `2*96` ([MOM_DAT.h:304-305](../../MoX/src/MOM_DAT.h#L304-L305)) = `NUM_PLANES`(2) × 96. |
-| Allocated | [ALLOC.c:98-99](../../MoM/src/ALLOC.c#L98-L99) | Carved out of the `World_Data` save block. |
-| **Written** | [MAPGEN.c:6103-6104](../../MoM/src/MAPGEN.c#L6103-L6104) | **Only** here (via the `__STUB`). Nothing else writes them. |
+| Declared | [MOM_DAT.h:4057-4058](../../MoX/src/MOM_DAT.h#L4057-L4058) | `extern SAMB_ptr connectivity_grid_land/2;` Record size `2*96` ([MOM_DAT.h:303-304](../../MoX/src/MOM_DAT.h#L303-L304)) = `NUM_PLANES`(2) × 96. |
+| Allocated | [ALLOC.c:97-98](../../MoM/src/ALLOC.c#L97-L98) | Carved out of the `World_Data` save block. |
+| **Written** | [MAPGEN.c:6097-6098](../../MoM/src/MAPGEN.c#L6097-L6098) | **Only** here (via the `__STUB`). Nothing else writes them. |
 | Saved | [LOADSAVE.c:100-101](../../MoX/src/LOADSAVE.c#L100-L101) | `stu_fwrite(connectivity_grid_land, NUM_PLANES, 96, ...)` — 96 bytes/plane = the 8×12 grid. |
 | Loaded | [LOADSAVE.c:294-295](../../MoX/src/LOADSAVE.c#L294-L295) | `stu_fread(...)` — round-trips the dead bytes. |
 | **Read for gameplay** | — | **None.** Only other reference is the debug dumper ([MOM_DBG.c:96-97](../../MoM/src/MOM_DBG.c#L96-L97)). |
@@ -81,7 +81,7 @@ The data is produced, serialized, and deserialized, but no movement / AI / pathi
 
 ## `Build_Connectivity_Graphs` — code walk
 
-[MAPGEN.c:6099-6105](../../MoM/src/MAPGEN.c#L6099-L6105). **Verified 1:1 with `ovr051` asm.**
+[MAPGEN.c:6093-6099](../../MoM/src/MAPGEN.c#L6093-L6099). **Verified 1:1 with `ovr051` asm.**
 
 ```
 EMMDATAH_Map();                                                                            // map the EMM data window
@@ -161,9 +161,9 @@ The lighter audit on the two large callees is justified: both are **RNG-neutral*
 ## Sub-functions / external calls
 
 - **`EMMDATAH_Map`** — maps the EMM data window before the grid build.
-- **`Find_Shortest_Path`** ([MAPGEN.c:7686](../../MoM/src/MAPGEN.c#L7686)) — per-edge shortest-path test.
+- **`Find_Shortest_Path`** ([MAPGEN.c:7680](../../MoM/src/MAPGEN.c#L7680)) — per-edge shortest-path test.
 - **`movement_mode_cost_maps[wp].walking/sailing.moves2`** — per-tile movement-cost source maps (input).
-- **`connectivity_grid_land` / `connectivity_grid_sea`** ([MOM_DAT.h:4092-4093](../../MoX/src/MOM_DAT.h#L4092-L4093)) — the NIU output tables.
+- **`connectivity_grid_land` / `connectivity_grid_sea`** ([MOM_DAT.h:4057-4058](../../MoX/src/MOM_DAT.h#L4057-L4058)) — the NIU output tables.
 
 ## Related references
 

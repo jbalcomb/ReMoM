@@ -48,15 +48,18 @@ static char g_search_dirs[STU_GRAF_MAX_DIRS][STU_GRAF_PATH_MAX];
 static int  g_search_dir_count = 0;
 
 /* Selected by STU_GRAF_Init(); gates the writable user-family.  Defaults to
-   HEADLESS so any code that never calls STU_GRAF_Init() -- HeMoM, the unit-test
+   WINDOWLESS so any code that never calls STU_GRAF_Init() -- DeMoM, the unit-test
    binaries, the matchup harness -- keeps the original CWD-relative behavior.
    The user-data redirect is therefore inert until ReMoM opts in with
    STU_GRAF_Init(STU_GRAF_PLAYER). */
-static STU_GRAF_Profile g_profile = STU_GRAF_HEADLESS;
+static STU_GRAF_Profile g_profile = STU_GRAF_WINDOWLESS;
 
 /* ReMoM.ini [Paths] save_dir override for the per-user data dir.  Empty = use the platform
    default.  See STU_GRAF_Set_User_Data_Dir(). */
 static char g_user_data_dir_override[STU_GRAF_PATH_MAX] = { 0 };
+
+/* The settings file [Paths] game_data is read from.  Empty = <config dir>/ReMoM.ini.  See STU_GRAF_Set_Settings_Ini(). */
+static char g_settings_ini_path[STU_GRAF_PATH_MAX] = { 0 };
 
 /* True if the name is already a path (absolute or contains a separator), in
    which case STU_GRAF must not prepend a search directory. */
@@ -605,6 +608,11 @@ static int graf_mkpath(const char * dir)
     return graf_mkdir_one(tmp);
 }
 
+int STU_GRAF_Make_Path(const char * dir)
+{
+    return graf_mkpath(dir);
+}
+
 int STU_GRAF_User_State_Dir(char * out, size_t cap)
 {
     /* Placed after graf_mkpath so it can create the dir on resolution -- the log
@@ -670,9 +678,9 @@ FILE * STU_GRAF_Open_User(const char * name, const char * mode)
         return file_pointer;
     }
 
-    /* HEADLESS (HeMoM / tests / matchup) keeps the original CWD-relative
+    /* WINDOWLESS (DeMoM / tests / matchup) keeps the original CWD-relative
        behavior so the determinism tooling is byte-for-byte unaffected. */
-    if(g_profile == STU_GRAF_HEADLESS)
+    if(g_profile == STU_GRAF_WINDOWLESS)
     {
         return stu_fopen_ci(name, mode);
     }
@@ -771,8 +779,8 @@ int STU_GRAF_Seed_User_File(const char * name)
     FILE * dst;
     int ok;
 
-    /* No seeding under HEADLESS: reads already resolve to the CWD copy. */
-    if(g_profile == STU_GRAF_HEADLESS)
+    /* No seeding under WINDOWLESS: reads already resolve to the CWD copy. */
+    if(g_profile == STU_GRAF_WINDOWLESS)
     {
         return 1;
     }
@@ -829,7 +837,7 @@ int STU_GRAF_Backup_And_Reseed_User_File(const char * name, const char * backup_
     FILE * dst;
     int ok;
 
-    if(g_profile == STU_GRAF_HEADLESS)
+    if(g_profile == STU_GRAF_WINDOWLESS)
     {
         return 0;
     }
@@ -976,13 +984,26 @@ int STU_GRAF_Read_Game_Data_From_Ini(const char * ini_path, char * out, size_t c
     return found;
 }
 
-/* Add the user's configured game-data dir (from <config>/ReMoM.ini) if present. */
+void STU_GRAF_Set_Settings_Ini(const char * ini_path)
+{
+    snprintf(g_settings_ini_path, sizeof(g_settings_ini_path), "%s", (ini_path != NULL) ? ini_path : "");
+}
+
+/* Add the user's configured game-data dir (from the settings file, else <config>/ReMoM.ini) if present. */
 static void graf_add_config_game_data(void)
 {
     char cfg_dir[STU_GRAF_PATH_MAX];
     char ini_path[STU_GRAF_PATH_MAX];
     char game_data[STU_GRAF_PATH_MAX];
 
+    if(g_settings_ini_path[0] != '\0')
+    {
+        if(STU_GRAF_Read_Game_Data_From_Ini(g_settings_ini_path, game_data, sizeof(game_data)))
+        {
+            STU_GRAF_Add_Search_Dir(game_data);
+        }
+        return;
+    }
     if(!STU_GRAF_User_Config_Dir(cfg_dir, sizeof(cfg_dir)))
     {
         return;
@@ -1165,12 +1186,12 @@ void STU_GRAF_Init(STU_GRAF_Profile profile)
     }
 
     /* Current working directory (legacy default; last so it never shadows an
-       explicit override).  For HEADLESS this is the only entry besides an
+       explicit override).  For WINDOWLESS this is the only entry besides an
        optional REMOM_DATA_DIR -- keeps the test / matchup harness deterministic. */
     STU_GRAF_Add_Search_Dir(".");
 
     LOG_INFO(LOG_CAT_GENERAL, "STU_GRAF: %s profile, %d search dir(s)",
-             (profile == STU_GRAF_PLAYER) ? "PLAYER" : "HEADLESS",
+             (profile == STU_GRAF_PLAYER) ? "PLAYER" : "WINDOWLESS",
              g_search_dir_count);
 }
 

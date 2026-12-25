@@ -25,11 +25,11 @@ Why do it like this?
 MGC seg011
 WZD seg011
 
-gfopen();
-gfread();
-gfwrite();
-gfseek();
-gfclose();
+GFile_Open();
+GFile_Read();
+GFile_Write();
+GFile_Seek();
+GFile_Close();
 
 ## _gf_bsize
 XREF:

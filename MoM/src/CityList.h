@@ -25,30 +25,30 @@ extern "C" {
     WIZARDS.EXE  ovr065
 */
 
-// WZD o65p01
-void CityList_Screen(void);
+// WZD o065p01
+void Colony_Summary_Screen(void);
 
-// WZD o65p02
-void CityList_Draw_Reduced_Map(void);
+// WZD o065p02
+void Draw_City_List_Reduced_Map(void);
 
-// WZD o65p03
-void CityList_Screen_Load(void);
+// WZD o065p03
+void Load_City_Sum_Anims(void);
 
-// WZD o65p04
-void CityList_Screen_Draw(void);
+// WZD o065p04
+void Draw_City_Summary_Screen(void);
 
-// WZD o65p05
+// WZD o065p05
 // ~ MoO2 Build_Global_Colony_List_()
-void Build_City_List(void);
+void Build_Global_Colony_List(void);
 
-// WZD o65p06
-void Update_Cities_List(void);
+// WZD o065p06
+void Update_Col_List(void);
 
-// WZD o65p07
-void CityList_Add_List_Fields(void);
+// WZD o065p07
+void Add_Fields__COLSUM(void);
 
-// WZD o65p08
-void CityList_Set_List_Item_Count(void);
+// WZD o065p08
+void Set_City_List_Count(void);
 
 
 #ifdef __cplusplus

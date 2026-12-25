@@ -75,7 +75,9 @@ static const Demo_Effect * const g_effects[] =
         &effect_vanish,
         &effect_somlose,
         &effect_somwin,
-        &effect_conquest};
+        &effect_conquest,
+        &effect_expand,
+        &effect_scast};
 #define DEMO_EFFECT_COUNT  ((int)(sizeof(g_effects) / sizeof(g_effects[0])))
 
 
@@ -97,7 +99,7 @@ int main(int argc, char * argv[])
     const Demo_Effect * selected;
     int i;
 
-    /* Unbuffered stdout so progress prints survive if the process is killed (headless smoke). */
+    /* Unbuffered stdout so progress prints survive if the process is killed (windowless smoke). */
     setvbuf(stdout, NULL, _IONBF, 0);
 
     /* Report faults with a symbolized stack rather than a bare "Segmentation fault". */

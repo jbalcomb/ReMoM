@@ -2,7 +2,6 @@
     AI - Data
 
     WIZARDS.EXE
-        ¿ ovr145 ?
         ¿ ovr164 ?
 */
 
@@ -36,21 +35,11 @@
 
 
 /*
-    WIZARDS.EXE  ovr145
-*/
-
-// WZD o145p0
-
-
-
-
-
-/*
     WIZARDS.EXE  ovr164
 */
 
 // WZD o164p01
-void NPC_Excess_Garrison(void)
+void Remove_Excess_NPC_Garrison(void)
 {
     int16_t max_garrison = 0;
     int16_t city_wp = 0;
@@ -109,9 +98,7 @@ void NPC_Excess_Garrison(void)
             /* If garrison exceeds limits, remove the cheapest unit */
             if(troop_count > max_garrison && cheapest_unit != ST_UNDEFINED)
             {
-#ifdef STU_DEBUG
                 LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Excess garrison at city %d (%d/%d), removing unit %d (type %d)", itr_cities, troop_count, max_garrison, cheapest_unit, _UNITS[cheapest_unit].type);
-#endif
                 AI_Metrics_Emit_NPC_Event(_turn, "GARRISON_CULL", itr_cities, city_wx, city_wy, city_wp, 1, 0, 0, 0, troop_count, max_garrison);
                 Kill_Unit(cheapest_unit, kt_Normal);
             }
@@ -151,17 +138,11 @@ void Make_Monsters(void)
         if(_LAIRS[itr].intact == ST_TRUE && _LAIRS[itr].guard1_unit_type != 0)
         {
             /* If the guards are 'Life' based, they don't rampage */
-            if(_unit_type_table[_LAIRS[itr].guard1_unit_type].race_type != rt_Life)
-            {
-                valid_zone_count++;
-            }
+            if(_unit_type_table[_LAIRS[itr].guard1_unit_type].race_type != rt_Life) { valid_zone_count++; }
         }
     }
 
-    if(valid_zone_count == 0)
-    {
-        return;
-    }
+    if(valid_zone_count == 0) { return; }
 
     /* Update the rampage accumulator based on difficulty */
     _players[NEUTRAL_PLAYER_IDX].average_unit_cost += Random(_difficulty + 1);
@@ -169,92 +150,63 @@ void Make_Monsters(void)
     /* Check if the accumulator has reached the threshold: (50 - (difficulty * 5)) */
     if(_players[NEUTRAL_PLAYER_IDX].average_unit_cost < (50 - (_difficulty * 5)))
     {
-#ifdef STU_DEBUG
         LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Make_Monsters accumulator %d < threshold %d", _players[NEUTRAL_PLAYER_IDX].average_unit_cost, (50 - (_difficulty * 5)));
-#endif
         return;
     }
 
     /* Threshold reached: reset and check turn minimum */
-#ifdef STU_DEBUG
     LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Make_Monsters accumulator reached threshold, turn=%d", _turn);
-#endif
     _players[NEUTRAL_PLAYER_IDX].average_unit_cost = 0;
     if(_turn < 50)
     {
-#ifdef STU_DEBUG
         LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Make_Monsters skipped (turn %d < 50)", _turn);
-#endif
         return;
     }
 
     /* Search for an eligible lair that is on the same continent as a non-neutral city */
-    /* loc_F99C3 */
     tries = 0;
     lair_idx = ST_UNDEFINED;
-    while(1)
+    do
     {
-        if(
-            (lair_idx == ST_UNDEFINED)
-            &&
-            (tries < 1000)
-        )
+        while((lair_idx == ST_UNDEFINED) && (tries < 1000))
         {
             rolled_idx = (Random(NUM_LAIRS) - 1);
-            if(_LAIRS[rolled_idx].intact == ST_TRUE && _LAIRS[rolled_idx].guard1_unit_type != 0)
+            if(
+                (_LAIRS[rolled_idx].intact == ST_TRUE)
+                &&
+                (_LAIRS[rolled_idx].guard1_unit_type != 0)
+                &&
+                (_unit_type_table[_LAIRS[rolled_idx].guard1_unit_type].race_type != rt_Life)
+            )
             {
-                if(_unit_type_table[_LAIRS[rolled_idx].guard1_unit_type].race_type != rt_Life)
+                /* Check if this lair is on a continent with any player city */
+                for(itr = 0; ((itr < _cities) && (lair_idx == ST_UNDEFINED)); itr++)
                 {
-                    /* Check if this lair is on a continent with any player city */
-                    city_match_found = 0;
-                    for(itr = 0; itr < _cities; itr++)
+                    if(
+                        (_CITIES[itr].owner_idx != NEUTRAL_PLAYER_IDX)
+                        &&
+                        (_CITIES[itr].wp == _LAIRS[rolled_idx].wp)
+                        &&
+                        (_landmasses[((_CITIES[itr].wp * WORLD_SIZE) + (_CITIES[itr].wy * WORLD_WIDTH) + _CITIES[itr].wx)] == _landmasses[((_LAIRS[rolled_idx].wp * WORLD_SIZE) + (_LAIRS[rolled_idx].wy * WORLD_WIDTH) + _LAIRS[rolled_idx].wx)])
+                    )
                     {
-                        if(_CITIES[itr].owner_idx != NEUTRAL_PLAYER_IDX)
-                        {
-                            if(_CITIES[itr].wp == _LAIRS[rolled_idx].wp)
-                            {
-                                if(_landmasses[_CITIES[itr].wp * WORLD_SIZE + _CITIES[itr].wy * WORLD_WIDTH + _CITIES[itr].wx] ==
-                                    _landmasses[_LAIRS[rolled_idx].wp * WORLD_SIZE + _LAIRS[rolled_idx].wy * WORLD_WIDTH + _LAIRS[rolled_idx].wx])
-                                {
-                                    lair_idx = rolled_idx;
-                                    break;
-                                }
-                            }
-                        }
+                        lair_idx = rolled_idx;
                     }
                 }
             }
             tries++;
         }
-        else
-        {
-            /* loc_F9B46 */
-            if(Random(3) <= 1)
-            {
-                break;
-            }
-            /* OGBUG: OOB AVRL  lair_idx can be -1 at _LAIRS[lair_idx] */
-            if(_FORTRESSES[HUMAN_PLAYER_IDX].wp == _LAIRS[lair_idx].wp)
-            {
-                break;
-            }
-        }
-    }
-    /* loc_F9B76 */
+        /* OGBUG  the "not on the human's plane, try again" re-test never re-picks: lair_idx is still set, so the while above is skipped and only Random(3) is re-rolled; the same lair is used either way */
+        /* OGBUG: OOB AVRL  lair_idx can be -1 at _LAIRS[lair_idx] (tries reached 1000 without a match) */
+    } while((Random(3) > 1) && (_FORTRESSES[HUMAN_PLAYER_IDX].wp != _LAIRS[lair_idx].wp));
     if(tries >= 1000)
     {
-#ifdef STU_DEBUG
         LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Make_Monsters failed to find eligible lair after %d tries", tries);
-#endif
         AI_Metrics_Emit_NPC_Event(_turn, "MONSTER_FAIL", -1, 0, 0, 0, 0, 0, 0, 0, _players[NEUTRAL_PLAYER_IDX].average_unit_cost, (50 - (_difficulty * 5)));
         return;
     }
 
     /* Lair selected, extract map data */
-#ifdef STU_DEBUG
-    LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Make_Monsters selected lair %d at (%d,%d) plane %d after %d tries", lair_idx, _LAIRS[lair_idx].wx, _LAIRS[lair_idx].wy, _LAIRS[lair_idx].wp, tries);
-#endif
-    /* OGBUG: OOB AVRL  lair_idx can be -1 at _LAIRS[lair_idx] */
     lair_wx = _LAIRS[lair_idx].wx;
     lair_wy = _LAIRS[lair_idx].wy;
     lair_wp = _LAIRS[lair_idx].wp;
@@ -263,10 +215,7 @@ void Make_Monsters(void)
     /* Determine if an AI player's fortress is on this continent */
     ai_home_continent = 0;
 
-    /* BUG: The code compares the human landmass (Player 0) without checking the plane first */
-    /* This can cause ai_home_continent to be 0 even if an AI is on the same landmass ID on a different plane */
-    // slightly different than Raiders, which doesn't branch on the human players home continent
-    // here, means we a flag for whether the rampage is on a continent the human is sharing with an AI
+    /* OGBUG  _landmasses ids restart at 1 on each plane (Init_Landmasses()), and neither test below checks wp: a human fortress on the other plane with the same id skips the AI search (ai_home_continent stays 0), and an AI fortress on the other plane with the same id sets it */
     if(_landmasses[_FORTRESSES[HUMAN_PLAYER_IDX].wp * WORLD_SIZE + _FORTRESSES[HUMAN_PLAYER_IDX].wy * WORLD_WIDTH + _FORTRESSES[HUMAN_PLAYER_IDX].wx] != lair_landmass_idx)
     {
         for(itr = 1; itr < _num_players; itr++)
@@ -274,7 +223,6 @@ void Make_Monsters(void)
             if(_landmasses[_FORTRESSES[itr].wp * WORLD_SIZE + _FORTRESSES[itr].wy * WORLD_WIDTH + _FORTRESSES[itr].wx] == lair_landmass_idx)
             {
                 ai_home_continent = ST_TRUE;
-                break;
             }
         }
     }
@@ -284,39 +232,25 @@ void Make_Monsters(void)
     if(_LAIRS[lair_idx].guard1_count > 0)
     {
         lair_race = _unit_type_table[_LAIRS[lair_idx].guard1_unit_type].race_type;
-        if(lair_race < rt_Arcane)
-        {
-            lair_race = rt_Death;
-        }
+        if(lair_race < rt_Arcane) { lair_race = rt_Death; }
     }
 
-    if(lair_race == ST_UNDEFINED)
-    {
-        return;
-    }
+    if(lair_race == ST_UNDEFINED) { return; }
 
     /* Find a valid adjacent square to spawn the stack */
-    if(Adjacent_Free_Square(lair_wx, lair_wy, lair_wp, &adjacent_wx, &adjacent_wy) == 0)
-    {
-        return;
-    }
+    if(Adjacent_Free_Square(lair_wx, lair_wy, lair_wp, &adjacent_wx, &adjacent_wy) == 0) { return; }
 
     /* Calculate budget for monsters: ((Rand(diff+1) + Rand(diff+1)) * turn) / 5 */
     rampage_budget = (Random(_difficulty + 1) + Random(_difficulty + 1));
     rampage_budget = (rampage_budget * _turn) / 5;
 
     /* If the continent belongs to an AI, halve the budget */
-    if(ai_home_continent == 1)
-    {
-        rampage_budget /= 2;
-    }
+    if(ai_home_continent == 1) { rampage_budget /= 2; }
 
     /* Generate the monster stack based on budget and race */
     n_monsters = Make_Monster_List(rampage_budget, lair_race, &monster_type_list[0]);
 
-#ifdef STU_DEBUG
     LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Make_Monsters spawning %d monsters (budget=%d) at (%d,%d) plane %d", n_monsters, rampage_budget, adjacent_wx, adjacent_wy, lair_wp);
-#endif
     AI_Metrics_Emit_NPC_Event(_turn, "MONSTER_SPAWN", lair_idx, _LAIRS[lair_idx].wx, _LAIRS[lair_idx].wy, lair_wp, n_monsters, rampage_budget, adjacent_wx, adjacent_wy, _players[NEUTRAL_PLAYER_IDX].average_unit_cost, (50 - (_difficulty * 5)));
 
     /* Create the units on the map */
@@ -381,11 +315,10 @@ void Make_Raiders(void)
     int16_t unit_type = 0;
     int16_t units_created = 0;
     int16_t have_ai_fortress = 0;
-    int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 }; 
+    int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t itr2 = 0;
     struct s_CITY * city_ptr = NULL;
     struct s_FORTRESS * fortress_ptr = NULL;
-    struct s_UNIT * unit_ptr = NULL;
 
     have_neutral_city = 0;
 
@@ -393,47 +326,35 @@ void Make_Raiders(void)
     for(itr = 0; itr < _cities; itr++)
     {
         city_ptr = &_CITIES[itr];
-        if(city_ptr->owner_idx == NEUTRAL_PLAYER_IDX)
-        {
-            have_neutral_city = ST_TRUE;
-        }
+        if(city_ptr->owner_idx == NEUTRAL_PLAYER_IDX) { have_neutral_city = ST_TRUE; }
     }
 
-    if(have_neutral_city == ST_FALSE)
-    {
-        return;
-    }
+    if(have_neutral_city == ST_FALSE) { return; }
 
     /* Update raider spawn accumulator */
     _players[NEUTRAL_PLAYER_IDX].casting_cost_original += Random(_difficulty + 1);
 
     if(_players[NEUTRAL_PLAYER_IDX].casting_cost_original < 30)
     {
-#ifdef STU_DEBUG
         LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Make_Raiders accumulator %d < 30", _players[NEUTRAL_PLAYER_IDX].casting_cost_original);
-#endif
         return;
     }
 
     /* Reset raider accumulator and start generation attempts */
-#ifdef STU_DEBUG
     LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Make_Raiders accumulator reached 30, attempting spawn");
-#endif
     _players[NEUTRAL_PLAYER_IDX].casting_cost_original = 0;
-    unused_local = 0;
+    unused_local = 0;  /* OGBUG: dead store -- never read */
     did_create = 0;
 
-    for(tries = 0; tries < 1000 && did_create == 0; tries++)
+    tries = 0;  /* OGBUG: redundant -- the for loop zeroes tries again */
+
+    for(tries = 0; ((tries < 1000) && (did_create == ST_FALSE)); tries++)
     {
 
         rolled_city = (Random(_cities) - 1);
 
         city_ptr = &_CITIES[rolled_city];
-        if(city_ptr->owner_idx != NEUTRAL_PLAYER_IDX)
-        {
-            continue;
-        }
-
+        if(city_ptr->owner_idx != NEUTRAL_PLAYER_IDX) { continue; }
         city_wx = city_ptr->wx;
         city_wy = city_ptr->wy;
         city_wp = city_ptr->wp;
@@ -446,7 +367,7 @@ void Make_Raiders(void)
         for(itr = 1; itr < _num_players; itr++)
         {
             fortress_ptr = &_FORTRESSES[itr];
-            /* BUG: Uses wp/wy/wx to index landmasses but doesn't strictly verify wp matches city_wp */
+            /* OGBUG  the fortress's plane is never compared with city_wp, and landmass numbers restart at 1 on each plane (Init_Landmasses()), so a fortress on the other plane whose landmass has the same number counts */
             if(_landmasses[(fortress_ptr->wp * WORLD_SIZE) + (fortress_ptr->wy * WORLD_WIDTH) + fortress_ptr->wx] == city_landmass_idx)
             {
                 have_ai_fortress = ST_TRUE;
@@ -455,7 +376,7 @@ void Make_Raiders(void)
 
         /* Check if there is at least one non-neutral city on the same landmass */
         have_non_neutral = 0;
-        for(itr = 0; itr < _cities; itr++)
+        for(itr = 0; ((itr < _cities) && (have_non_neutral == ST_FALSE)); itr++)
         {
             city_ptr = &_CITIES[itr];
             if(city_ptr->owner_idx != NEUTRAL_PLAYER_IDX)
@@ -463,73 +384,39 @@ void Make_Raiders(void)
                 if(_landmasses[(city_ptr->wp * WORLD_SIZE) + (city_ptr->wy * WORLD_WIDTH) + city_ptr->wx] == city_landmass_idx)
                 {
                     have_non_neutral = ST_TRUE;
-                    break;
                 }
             }
         }
 
-        if(have_non_neutral == ST_FALSE)
-        {
-            continue;
-        }
+        if(have_non_neutral != ST_TRUE) { continue; }
 
         /* Find a valid adjacent square for the raiders to spawn */
-        if(Adjacent_Free_Square(city_wx, city_wy, city_wp, &empty_adjacent_x, &empty_adjacent_y) != ST_TRUE)
-        {
-            continue;
-        }
+        if(Adjacent_Free_Square(city_wx, city_wy, city_wp, &empty_adjacent_x, &empty_adjacent_y) != ST_TRUE) { continue; }
 
         /* Get the garrison of the neutral city */
         Army_At_Square_2(city_wx, city_wy, city_wp, &troop_count, troops);
 
-        if(troop_count <= 0)
-        {
-            continue;
-        }
+        if(troop_count <= 0) { continue; }
 
         /* Calculate how many raiders should spawn */
         raiders_count = (troop_count * _difficulty) / 6;
 
         /*
-            Reduce raiders by 1/3 if AI fortress is present
-            What the game-play rationale for this?
-            Being nice to the human player, assuming they are already having to deal with a Computer Player being nearby?
-            Being a cheatin' ass bitch on behalf of Computer Player?
+            Reduce raiders by 1/3 if a computer player's fortress is on the same landmass
+            DEDU  the design reason is unknown: kindness to a human who already has a computer player nearby, or help for that computer player; nothing in the code says, only SimTex's design notes would settle it
         */
-        if(have_ai_fortress == ST_TRUE)
-        {
-            raiders_count = (raiders_count * 2) / 3;
-        }
+        if(have_ai_fortress == ST_TRUE) { raiders_count = (raiders_count * 2) / 3; }
 
-        /* Myrror raiders are reduced in early game */
-        /* Again, intent? Is life harder on Myrror? */
-        if(city_wp == MYRROR_PLANE && _turn < 200)
-        {
-            raiders_count /= 2;
-        }
+        /* Myrror raiders are halved before turn 200 */
+        if((city_wp == MYRROR_PLANE) && (_turn < 200)) { raiders_count /= 2; }
 
-        if(raiders_count < 1)
-        {
-            raiders_count = 1;
-        }
+        if(raiders_count < 1) { raiders_count = 1; }
 
         /* Determine experience level based on game turn */
-        if(_turn > 250)
-        {
-            raiders_level_neg = -4;
-        }
-        else if(_turn > 120)
-        {
-            raiders_level_neg = -3;
-        }
-        else if(_turn > 40)
-        {
-            raiders_level_neg = -2;
-        }
-        else
-        {
-            raiders_level_neg = -1;
-        }
+        if(_turn > 250) { raiders_level_neg = -4; }
+        else if(_turn > 120) { raiders_level_neg = -3; }
+        else if(_turn > 40) { raiders_level_neg = -2; }
+        else { raiders_level_neg = -1; }
 
         units_created = 0;
         for(itr = 0; itr < raiders_count; itr++)
@@ -537,27 +424,16 @@ void Make_Raiders(void)
 
             unit_type = _UNITS[troops[(Random(troop_count) - 1)]].type;
 
-            /* OGBUG: This comparison excludes barbarian spearmen and swordsmen from raiding */
-            if(unit_type <= ut_BarbSwordsmen)
-            {
-                continue;
-            }
+            /* OGBUG  `<= ut_BarbSwordsmen` (40) drops every hero type and the race-14 ships / catapult, but also unit types 39 (Barbarian Spearmen) and 40 (Barbarian Swordsmen), so those two never raid: a pick of either creates no raider */
+            if(unit_type <= ut_BarbSwordsmen) { continue; }
 
             /* Raiders cannot be transports or settlers */
-            if(_unit_type_table[unit_type].Transport != 0)
-            {
-                continue;
-            }
+            if(_unit_type_table[unit_type].Transport != 0) { continue; }
 
-            if(_unit_type_table[unit_type].Abilities & UA_CREATEOUTPOST)
-            {
-                continue;
-            }
+            if(_unit_type_table[unit_type].Abilities & UA_CREATEOUTPOST) { continue; }
 
             /* Create the raider unit for the neutral player */
-#ifdef STU_DEBUG
             LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Make_Raiders creating unit type %d at (%d,%d) plane %d, level %d", unit_type, empty_adjacent_x, empty_adjacent_y, city_wp, raiders_level_neg);
-#endif
             Create_Unit(unit_type, NEUTRAL_PLAYER_IDX, empty_adjacent_x, empty_adjacent_y, city_wp, raiders_level_neg);
             units_created++;
         }
@@ -568,9 +444,7 @@ void Make_Raiders(void)
             Kill_Unit(troops[itr2], kt_Normal);
         }
 
-#ifdef STU_DEBUG
         LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Make_Raiders spawned %d raiders from city %d at (%d,%d) plane %d, removed %d garrison", units_created, rolled_city, city_wx, city_wy, city_wp, (units_created / 3));
-#endif
         AI_Metrics_Emit_NPC_Event(_turn, "RAIDER_SPAWN", rolled_city, city_wx, city_wy, city_wp, units_created, raiders_count, 0, 0, _players[NEUTRAL_PLAYER_IDX].casting_cost_original, 30);
         did_create = ST_TRUE;
     }
@@ -578,9 +452,7 @@ void Make_Raiders(void)
     /* If raider generation failed, increment the rampaging monster accumulator instead */
     if(did_create == ST_FALSE)
     {
-#ifdef STU_DEBUG
         LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Make_Raiders failed after 1000 tries, boosting monster accumulator by 15");
-#endif
         AI_Metrics_Emit_NPC_Event(_turn, "RAIDER_FAIL", -1, 0, 0, 0, 0, 0, 0, 0, _players[NEUTRAL_PLAYER_IDX].casting_cost_original, 30);
         _players[NEUTRAL_PLAYER_IDX].average_unit_cost += 15;
     }
@@ -589,8 +461,7 @@ void Make_Raiders(void)
 
 
 // WZD o164p04
-// MoO2  Module: AIMOVE  Move_NPCs_(); NPC_Dest_();
-int16_t NPC_Destinations(void)
+int16_t Move_NPCs(void)
 {
     int16_t troops[18] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t dst_wy = 0;
@@ -610,13 +481,11 @@ int16_t NPC_Destinations(void)
     int16_t itr = 0;
     struct s_AI_STACK_DATA * stack = NULL;
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
     Build_NPC_Stacks();  // OGBUG: definitely passes NEUTRAL_PLAYER_IDX here, but Build_NPC_Stacks doesn't take a parameter and is hard-coded for NEUTRAL_PLAYER_IDX
 
-#ifdef STU_DEBUG
-    LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: NPC_Destinations evaluating %d neutral stacks", _ai_all_own_stack_count);
-#endif
+    LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Move_NPCs evaluating %d neutral stacks", _ai_all_own_stack_count);
 
     for(stack_idx = 0; stack_idx < _ai_all_own_stack_count; stack_idx++)
     {
@@ -644,7 +513,7 @@ int16_t NPC_Destinations(void)
         /* If adjacent city found and stack is already moving (GOTO), evaluate redirection */
         if(adj_city_idx > -1 && stack->unit_status == us_GOTO)
         {
-            Army_At_Square_1(stack_wx, stack_wy, stack_wp, &troop_count, troops);
+            Army_At_Square(stack_wx, stack_wy, stack_wp, &troop_count, troops);
             
             /* Current destination coordinates from the first unit in the stack */
             dst_wx = _UNITS[troops[0]].dst_wx;
@@ -664,7 +533,7 @@ int16_t NPC_Destinations(void)
             if(target_city_idx != adj_city_idx)
             {
                 /* Evaluate the worth of attacking the adjacent city */
-                Army_At_Square_1(_CITIES[adj_city_idx].wx, _CITIES[adj_city_idx].wy, _CITIES[adj_city_idx].wp, &troop_count, troops);
+                Army_At_Square(_CITIES[adj_city_idx].wx, _CITIES[adj_city_idx].wy, _CITIES[adj_city_idx].wp, &troop_count, troops);
                 /* ¿ OGBUG: Delta_XY_With_Wrap() is always 1 here ?  ... adj_city_idx */
                 adj_city_val = 10 - troop_count - Delta_XY_With_Wrap(_CITIES[adj_city_idx].wx, _CITIES[adj_city_idx].wy, stack_wx, stack_wy, WORLD_WIDTH);
                 
@@ -672,7 +541,7 @@ int16_t NPC_Destinations(void)
                 if(_difficulty > god_Hard   && _CITIES[adj_city_idx].owner_idx == HUMAN_PLAYER_IDX) adj_city_val += 5;
 
                 /* Evaluate the worth of continuing to current target */
-                Army_At_Square_1(dst_wx, dst_wy, stack_wp, &troop_count, troops);
+                Army_At_Square(dst_wx, dst_wy, stack_wp, &troop_count, troops);
                 cur_target_val = 10 - troop_count - Delta_XY_With_Wrap(dst_wx, dst_wy, stack_wx, stack_wy, WORLD_WIDTH);
                 
                 /* OGBUG: OOB AVRL  target_city_idx can be -1 at `_CITIES[target_city_idx]` */
@@ -681,9 +550,7 @@ int16_t NPC_Destinations(void)
 
                 if(adj_city_val > cur_target_val)
                 {
-#ifdef STU_DEBUG
                     LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Stack %d at (%d,%d) redirected to adjacent city %d at (%d,%d) (val %d > %d)", stack_idx, stack_wx, stack_wy, adj_city_idx, _CITIES[adj_city_idx].wx, _CITIES[adj_city_idx].wy, adj_city_val, cur_target_val);
-#endif
                     AI_Metrics_Emit_NPC_Event(_turn, "NPC_REDIRECT", stack_idx, stack_wx, stack_wy, stack_wp, 0, adj_city_val, _CITIES[adj_city_idx].wx, _CITIES[adj_city_idx].wy, 0, 0);
                     AI_Stack_Set_Destination(stack_idx, _CITIES[adj_city_idx].wx, _CITIES[adj_city_idx].wy, NEUTRAL_PLAYER_IDX);
                     stack->unit_status = us_GOTO;
@@ -713,7 +580,7 @@ int16_t NPC_Destinations(void)
                     }
                 }
 
-                Army_At_Square_1(_CITIES[itr].wx, _CITIES[itr].wy, _CITIES[itr].wp, &troop_count, troops);
+                Army_At_Square(_CITIES[itr].wx, _CITIES[itr].wy, _CITIES[itr].wp, &troop_count, troops);
                 cur_target_val = 10 - troop_count - Delta_XY_With_Wrap(_CITIES[itr].wx, _CITIES[itr].wy, stack_wx, stack_wy, WORLD_WIDTH);
                 
                 if(_difficulty > god_Normal && _CITIES[itr].owner_idx == HUMAN_PLAYER_IDX) cur_target_val += 5;
@@ -730,25 +597,18 @@ int16_t NPC_Destinations(void)
             if(cities_examined > 0)
             {
                 uu_city_idx = target_city_idx;
-#ifdef STU_DEBUG
                 LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Stack %d at (%d,%d) targeting city %d at (%d,%d) (val %d, examined %d cities)", stack_idx, stack_wx, stack_wy, target_city_idx, _CITIES[target_city_idx].wx, _CITIES[target_city_idx].wy, adj_city_val, cities_examined);
-#endif
                 AI_Metrics_Emit_NPC_Event(_turn, "NPC_TARGET", stack_idx, stack_wx, stack_wy, stack_wp, 0, adj_city_val, _CITIES[target_city_idx].wx, _CITIES[target_city_idx].wy, cities_examined, 0);
                 AI_Stack_Set_Destination(stack_idx, _CITIES[target_city_idx].wx, _CITIES[target_city_idx].wy, NEUTRAL_PLAYER_IDX);
                 stack->unit_status = us_GOTO;
             } else {
                 /* No reachable targets: disband the stack to clear conventional memory */
                 /* same as seen in MoO2 ... `if(NPC_Dest_() == ST_UNDEFINED)` */
-#ifdef STU_DEBUG
                 LOG_DEBUG(LOG_CAT_AIMOVE, "AI_NPC: Stack %d at (%d,%d) disbanded (no reachable targets)", stack_idx, stack_wx, stack_wy);
-#endif
                 AI_Metrics_Emit_NPC_Event(_turn, "NPC_DISBAND", stack_idx, stack_wx, stack_wy, stack_wp, 0, 0, 0, 0, 0, 0);
                 for(itr = 0; itr < _units; itr++)
                 {
-                    if(_UNITS[itr].wx == stack_wx && _UNITS[itr].wy == stack_wy && _UNITS[itr].wp == stack_wp)
-                    {
-                        Kill_Unit(itr, kt_Normal);
-                    }
+                    if(_UNITS[itr].wx == stack_wx && _UNITS[itr].wy == stack_wy && _UNITS[itr].wp == stack_wp) { Kill_Unit(itr, kt_Normal); }
                 }
             }
         }
@@ -759,25 +619,25 @@ int16_t NPC_Destinations(void)
 
 
 // WZD o164p05
-// ¿ MoO2  Module: AIDATA  Compute_AI_Data_() ? ¿ ... Deallocate_AI_Data_() ?
 void Allocate_AI_Data(void)
 {
-    _ai_all_own_city_values = (int16_t *)Near_Allocate_First(200);
-    _ai_all_enemy_city_values = (int16_t *)Near_Allocate_Next(200);
-    _ai_all_own_garrison_strengths = (int16_t *)Near_Allocate_Next(200);
-    _ai_all_enemy_garrison_strengths = (int16_t *)Near_Allocate_Next(200);
-    _ai_all_own_stacks = (struct s_AI_STACK_DATA *)Near_Allocate_Next(800);
-    _ai_all_enemy_stacks = (struct s_AI_TARGET *)Near_Allocate_Next(1440);
-    g_ai_spell_group_flags = Near_Allocate_Next(92);
-    g_niu_ai_spell_info_list = Near_Allocate_Next(50);
-    _ai_landmass_own_strengths[0] = (int16_t *)Near_Allocate_Next(120);
-    _ai_landmass_own_strengths[1] = (int16_t *)Near_Allocate_Next(120);
-    _ai_landmass_enemy_strengths[0] = (int16_t *)Near_Allocate_Next(120);
-    _ai_landmass_enemy_strengths[1] = (int16_t *)Near_Allocate_Next(120);
-    _ai_landmass_own_values[0] = (int16_t *)Near_Allocate_Next(120);
-    _ai_landmass_own_values[1] = (int16_t *)Near_Allocate_Next(120);
-    _ai_landmass_enemy_values[0] = (int16_t *)Near_Allocate_Next(120);
-    _ai_landmass_enemy_values[1] = (int16_t *)Near_Allocate_Next(120);
+    _ai_all_own_city_values = (int16_t *)Allocate_First_Block_Near(200);
+    _ai_all_enemy_city_values = (int16_t *)Allocate_Next_Block_Near(200);
+    _ai_all_own_garrison_strengths = (int16_t *)Allocate_Next_Block_Near(200);
+    _ai_all_enemy_garrison_strengths = (int16_t *)Allocate_Next_Block_Near(200);
+    _ai_all_own_stacks = (struct s_AI_STACK_DATA *)Allocate_Next_Block_Near(800);
+    _ai_all_enemy_stacks = (struct s_AI_TARGET *)Allocate_Next_Block_Near(1440);
+    g_ai_spell_group_flags = Allocate_Next_Block_Near(92);
+    /* OGBUG  50 bytes, but AI_Build_Spell_List() appends every known non-combat spell with no bound test: past 50 it writes into _ai_landmass_own_strengths[0], allocated next */
+    g_niu_ai_spell_info_list = Allocate_Next_Block_Near(50);
+    _ai_landmass_own_strengths[0] = (int16_t *)Allocate_Next_Block_Near(120);
+    _ai_landmass_own_strengths[1] = (int16_t *)Allocate_Next_Block_Near(120);
+    _ai_landmass_enemy_strengths[0] = (int16_t *)Allocate_Next_Block_Near(120);
+    _ai_landmass_enemy_strengths[1] = (int16_t *)Allocate_Next_Block_Near(120);
+    _ai_landmass_own_values[0] = (int16_t *)Allocate_Next_Block_Near(120);
+    _ai_landmass_own_values[1] = (int16_t *)Allocate_Next_Block_Near(120);
+    _ai_landmass_enemy_values[0] = (int16_t *)Allocate_Next_Block_Near(120);
+    _ai_landmass_enemy_values[1] = (int16_t *)Allocate_Next_Block_Near(120);
     _ai_landmass_strength_ratios[0] = _ai_landmass_enemy_strengths[0];
     _ai_landmass_strength_ratios[1] = _ai_landmass_enemy_strengths[1];
 }
@@ -839,10 +699,7 @@ void AI_Evaluate_Magic_Power_Strategy(int16_t player_idx)
 
     _players[player_idx].reevaluate_magic_strategy_countdown -= 1;
 
-    if(_players[player_idx].reevaluate_magic_strategy_countdown > 0)
-    {
-        return;
-    }
+    if(_players[player_idx].reevaluate_magic_strategy_countdown > 0) { return; }
 
     _players[player_idx].reevaluate_magic_strategy_countdown = (15 + Random(10));
 
@@ -850,41 +707,25 @@ void AI_Evaluate_Magic_Power_Strategy(int16_t player_idx)
 
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
-        if(_players[player_idx].Hostility[itr_players] >= 3)
-        {
-            high_hostility = ST_TRUE;
-        }
+        if(_players[player_idx].Hostility[itr_players] >= 3) { high_hostility = ST_TRUE; }
     }
 
     /* Compare Military/Economic Strength (AI vs Human [player 0]) */
     /* Strength = Gold Upkeep + (Mana Upkeep * 2) */
-    ai_strength = Player_Armies_Gold_Upkeep(player_idx) + (Player_Armies_And_Enchantments_Mana_Upkeep(player_idx) * 2);
-    human_strength = Player_Armies_Gold_Upkeep(HUMAN_PLAYER_IDX) + (Player_Armies_And_Enchantments_Mana_Upkeep(HUMAN_PLAYER_IDX) * 2);
-    if(ai_strength < human_strength)
-    {
-        human_stronger = ST_TRUE;
-    }
-    else
-    {
-        human_stronger = ST_FALSE;
-    }
+    ai_strength = Player_Armies_Gold_Upkeep(player_idx) + (Player_Mana_Upkeep(player_idx) * 2);
+    human_strength = Player_Armies_Gold_Upkeep(HUMAN_PLAYER_IDX) + (Player_Mana_Upkeep(HUMAN_PLAYER_IDX) * 2);
+    if(ai_strength < human_strength) { human_stronger = ST_TRUE; }
+    else { human_stronger = ST_FALSE; }
 
     city_count = 0;
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
-        if(_CITIES[itr_cities].owner_idx == player_idx)
-        {
-            city_count++;
-        }
+        if(_CITIES[itr_cities].owner_idx == player_idx) { city_count++; }
     }
 
     /* Determine if spell research is a priority */
     /* OGBUG: always true, should use HUMAN_PLAYER_IDX */
-    if(
-        (Player_Known_Spell_Count(player_idx) < 20)
-        ||
-        ((Player_Known_Spell_Count(player_idx) * 3 / 4) > Player_Known_Spell_Count(player_idx))
-    )
+    if((Player_N_Known_Spells(player_idx) < 20) || ((Player_N_Known_Spells(player_idx) * 3 / 4) > Player_N_Known_Spells(player_idx)))
     {
         low_or_behind_on_spells = ST_TRUE;
     }
@@ -894,22 +735,10 @@ void AI_Evaluate_Magic_Power_Strategy(int16_t player_idx)
     }
 
     niu_strategy_variable = 0;
-    if(low_or_behind_on_spells == ST_TRUE)
-    {
-        niu_strategy_variable = 5;  /* Research */
-    }
-    if(city_count < 4)
-    {
-        niu_strategy_variable = 4;
-    }
-    if(city_count < 10)
-    {
-        niu_strategy_variable = 3;
-    }
-    if(human_stronger == ST_TRUE)
-    {
-        niu_strategy_variable = 1;  /* ¿ Skill ... for combat, to compensate ? */
-    }
+    if(low_or_behind_on_spells == ST_TRUE) { niu_strategy_variable = 5;  /* Research */ }
+    if(city_count < 4) { niu_strategy_variable = 4; }
+    if(city_count < 10) { niu_strategy_variable = 3; }
+    if(human_stronger == ST_TRUE) { niu_strategy_variable = 1;  /* ¿ Skill ... for combat, to compensate ? */ }
     if((Player_Armies_Gold_Upkeep(player_idx) * 2) > _players[player_idx].gold_reserve)
     {
         niu_strategy_variable = 2;  /* ¿ income deficit, so more mana for alchemy ? */
@@ -917,29 +746,16 @@ void AI_Evaluate_Magic_Power_Strategy(int16_t player_idx)
 
     magic_power_strategy = 0;
 
-    if(human_stronger == ST_TRUE)
-    {
-        magic_power_strategy = 3;
-    }
+    if(human_stronger == ST_TRUE) { magic_power_strategy = 3; }
 
-    if(
-        (Player_Base_Casting_Skill(player_idx) < Player_Base_Casting_Skill(HUMAN_PLAYER_IDX) * 3 / 2)
-        ||
-        (Player_Base_Casting_Skill(player_idx) < 20)
-    )
+    if((Player_Base_Casting_Skill(player_idx) < Player_Base_Casting_Skill(HUMAN_PLAYER_IDX) * 3 / 2) || (Player_Base_Casting_Skill(player_idx) < 20))
     {
         magic_power_strategy = 2;
     }
 
-    if(low_or_behind_on_spells == ST_TRUE)
-    {
-        magic_power_strategy = 1;
-    }
+    if(low_or_behind_on_spells == ST_TRUE) { magic_power_strategy = 1; }
 
-    if(high_hostility == ST_TRUE)
-    {
-        magic_power_strategy = 4;
-    }
+    if(high_hostility == ST_TRUE) { magic_power_strategy = 4; }
 
     if(
         (Player_Knows_Spell(player_idx, spl_Spell_Blast) == ST_TRUE)
@@ -949,10 +765,7 @@ void AI_Evaluate_Magic_Power_Strategy(int16_t player_idx)
         (Player_Knows_Spell(player_idx, spl_Cruel_Unminding) == ST_TRUE)
     )
     {
-        if(_players[HUMAN_PLAYER_IDX].casting_spell_idx == spl_Spell_Of_Mastery)
-        {
-            magic_power_strategy = 5;
-        }
+        if(_players[HUMAN_PLAYER_IDX].casting_spell_idx == spl_Spell_Of_Mastery) { magic_power_strategy = 5; }
         if(_players[player_idx].Hostility[HUMAN_PLAYER_IDX] == 2)
         {
             if(spell_data_table[_players[player_idx].casting_spell_idx].casting_cost >= spell_data_table[spl_Cruel_Unminding].casting_cost)
@@ -968,8 +781,6 @@ void AI_Evaluate_Magic_Power_Strategy(int16_t player_idx)
 
 
 // WZD o164p07
-// ¿ MoO2  Module: DIPLOMAC  Diplomacy_Growth_() ?
-// ¿ MoO2  Module: AIMOEV  Player_Is_Hostile_To_Player_() ?
 /*
 sets _players[].Hostility[]
 */
@@ -1008,18 +819,12 @@ void AI_Evaluate_Hostility(int16_t player_idx)
     int16_t hostility_percentage = 0;
     int16_t itr_players = 0;
 
-    if(_turn < 100)
-    {
-        return;
-    }
+    if(_turn < 100) { return; }
 
     /* Decrement re-evaluation timer */
     _players[player_idx].reevaluate_hostility_countdown -= 1;
 
-    if(_players[player_idx].reevaluate_hostility_countdown > 0)
-    {
-        return;
-    }
+    if(_players[player_idx].reevaluate_hostility_countdown > 0) { return; }
 
     _players[player_idx].reevaluate_hostility_countdown = (15 + Random(10));
 
@@ -1030,19 +835,15 @@ void AI_Evaluate_Hostility(int16_t player_idx)
 
         _players[player_idx].Hostility[itr_players] = 0;
 
-        if(
-            (itr_players == player_idx)
-            ||
-            (_players[player_idx].Dipl.Contacted[itr_players] != ST_TRUE)
-        )
-        {
-            continue;
-        }
+        if((itr_players == player_idx) || (_players[player_idx].Dipl.Contacted[itr_players] != ST_TRUE)) { continue; }
 
+        /* OGBUG  the second test should be for the Spell of Mastery: a wizard who is casting it ought to be treated as an enemy, as the tests further down do (the OTHER wizard's
+           casting_spell_idx against spl_Spell_Of_Mastery). Instead it compares the AI's OWN casting_spell_idx against 90, spl_Fire_Elemental. Fire Elemental can only be cast
+           in combat, so it is never the spell a wizard is casting on the overland map, and the test never passes: only being at war sets the hostility to 3 here */
         if(
             (_players[player_idx].Dipl.Dipl_Status[itr_players] == DIPL_War)
             ||
-            (_players[player_idx].casting_spell_idx == spl_Fire_Elemental)  /* BUGBUG  should be Spell of Mastery */
+            (_players[player_idx].casting_spell_idx == spl_Fire_Elemental)
         )
         {
 
@@ -1062,9 +863,9 @@ void AI_Evaluate_Hostility(int16_t player_idx)
                     _players[player_idx].Hostility[itr_players] = 4;
                 }
             }
-            else if(_players[player_idx].Personality == PRS_Chaotic)
+            else if(_players[player_idx].Personality >= PRS_Chaotic)
             {
-                if(Random(10) <= 1)  // 10% chance
+                if(Random(10) == 1)  // 10% chance
                 {
                     _players[player_idx].Hostility[itr_players] = 4;
                 }
@@ -1082,26 +883,19 @@ void AI_Evaluate_Hostility(int16_t player_idx)
                 || 
                 _players[player_idx].peace_duration[itr_players] != 0)
             {
-                if(_players[itr_players].casting_spell_idx != spl_Spell_Of_Mastery)
-                {
-                    continue;
-                }
+                if(_players[itr_players].casting_spell_idx != spl_Spell_Of_Mastery) { continue; }
             }
 
             if(_players[player_idx].Dipl.Visible_Rel[itr_players] < 0)
             {
-                hostility_percentage = ((50 + -(_players[player_idx].Dipl.Visible_Rel[itr_players])) / 2);
+                hostility_percentage = ((-(_players[player_idx].Dipl.Visible_Rel[itr_players]) / 2) + 50);
             }
             else
             {
                 hostility_percentage = ((100 - _players[player_idx].Dipl.Visible_Rel[itr_players]) / 4);
             }
 
-            if(
-                (_players[player_idx].Personality == PRS_Lawful)
-                &&
-                (_players[player_idx].Dipl.Hidden_Rel[itr_players] < 0)
-            )
+            if((_players[player_idx].Personality == PRS_Lawful) && (_players[player_idx].Dipl.Hidden_Rel[itr_players] < 0))
             {
                 hostility_percentage -= TBL_AI_PRS_War_Mod[PRS_Lawful];
             }
@@ -1110,12 +904,10 @@ void AI_Evaluate_Hostility(int16_t player_idx)
                 hostility_percentage += TBL_AI_PRS_War_Mod[_players[player_idx].Personality];
             }
 
+            /* OGBUG  ADDS the hidden relation (a liked wizard is likelier to be set hostile, a disliked one less likely), and reads it as _players[player_idx].Hidden_Rel[other], the AI's row, where the diplomacy code keeps the other wizard's hidden opinion of the AI (Diplomacy_Break_Treaty() reads _players[0].Hidden_Rel[partner]) */
             hostility_percentage += _players[player_idx].Dipl.Hidden_Rel[itr_players];
 
-            if(_players[itr_players].casting_spell_idx == spl_Spell_Of_Mastery)
-            {
-                hostility_percentage += 50;
-            }
+            if(_players[itr_players].casting_spell_idx == spl_Spell_Of_Mastery) { hostility_percentage += 50; }
 
             if(Random(100) < hostility_percentage)
             {
@@ -1124,7 +916,7 @@ void AI_Evaluate_Hostility(int16_t player_idx)
                 {
                     if(Random(100) < hostility_percentage)
                     {
-                        _players[player_idx].Hostility[itr_players] = 2;  // OSG: "Warlike"
+                        _players[player_idx].Hostility[itr_players] = 3;  // OSG: "Warlike"
                     }
                 }
             }
@@ -1136,10 +928,7 @@ void AI_Evaluate_Hostility(int16_t player_idx)
     /* Emit final hostility state for each non-self opponent */
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
-        if(itr_players == player_idx)
-        {
-            continue;
-        }
+        if(itr_players == player_idx) { continue; }
         AI_Metrics_Emit_Decision(_turn, player_idx, "HOSTILITY",
             itr_players,
             _players[player_idx].Hostility[itr_players],
@@ -1187,18 +976,12 @@ void Build_NPC_Stacks(void)
     
     for(unit_idx = 0; unit_idx < _units; unit_idx++)
     {
-        if(_ai_all_own_stack_count >= 80)
-        {
-            break;
-        }
+        if(_ai_all_own_stack_count >= 80) { break; }
 
         curr_unit = &_UNITS[unit_idx];
 
         /* Check if unit is owned by Neutral (Owner Index 5) */
-        if(curr_unit->owner_idx != NEUTRAL_PLAYER_IDX)
-        {
-            continue;
-        }
+        if(curr_unit->owner_idx != NEUTRAL_PLAYER_IDX) { continue; }
 
         unit_wx = curr_unit->wx;
         unit_wy = curr_unit->wy;
@@ -1217,10 +1000,7 @@ void Build_NPC_Stacks(void)
                 stack_exists = 1;
 
                 /* If unit is part of an existing stack, verify movement capabilities */
-                if(!Unit_Has_AirTravel(unit_idx) && !Unit_Has_WaterTravel(unit_idx))
-                {
-                    stack_ptr->abilities = AICAP_None;
-                }
+                if(!Unit_Has_Air_Travel(unit_idx) && !Unit_Has_Water_Travel(unit_idx)) { stack_ptr->abilities = AICAP_None; }
             }
         }
 
@@ -1247,14 +1027,8 @@ void Build_NPC_Stacks(void)
                 stack_ptr->wp = (uint8_t)unit_wp;
                 stack_ptr->unit_status = curr_unit->Status;
                 /* Determine if the stack has non-standard movement capability */
-                if(!Unit_Has_AirTravel(unit_idx) && !Unit_Has_WaterTravel(unit_idx))
-                {
-                    stack_ptr->abilities = AICAP_None;
-                }
-                else
-                {
-                    stack_ptr->abilities = AICAP_LandOnly;
-                }
+                if(!Unit_Has_Air_Travel(unit_idx) && !Unit_Has_Water_Travel(unit_idx)) { stack_ptr->abilities = AICAP_None; }
+                else { stack_ptr->abilities = AICAP_LandOnly; }
                 _ai_all_own_stack_count++;
             }
         }

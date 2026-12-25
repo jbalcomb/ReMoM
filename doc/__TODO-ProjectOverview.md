@@ -139,10 +139,10 @@ Next_Turn_Proc()
 ...
 [x] AI_Has_Targetable_City()
 [x] AI_Has_More_Myrror_Cities()
-[x] SPL_IsLifeSupressed()
-[x] SPL_IsChsSuppressed()
-[x] SPL_IsDthSuppressed()
-[x] CRP_SPL_IsNatSuppressed()
+[x] Is_Life_Suppressed()
+[x] Is_Chaos_Suppressed()
+[x] Is_Death_Suppressed()
+[x] Is_Nature_Suppressed()
 ...
                 |-> AI_Select_Spell_Group_City_Enchantment
 [x]                 |-> AITP_Wall_Of_Stone()
@@ -444,11 +444,11 @@ townsfolk drawing below the bar, maybe just last one or rebels
 
 DIPLOMAC.LBX [entry 52]  was not properly allocated or has been corrupted.
 
-[ ] Clean the hot mess that is Play_Sound ... // DOMSDOS  Play_Sound__STUB(SND_Spell_Music);  Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
+[x] Clean the hot mess that is Play_Sound ... // DOMSDOS  Play_Sound__STUB(SND_Spell_Music);  Play_Sound(SND_Spell_Music, SND_Spell_Music_size);  -- done 2026-12-02: one-argument Play_Sound, as in the asm; the size HACK and Play_Sound__MSDOS are gone
 sdl2_Play_Background_Music__WIP
         // DOMSDOS  Play_Background_Music__STUB();
-[ ] Stop_All_Sounds__STUB();
-// DOMSDOS  Stop_Music__STUB();
+[ ] Stop_All_Sounds();
+// DOMSDOS  Stop_Music();
 
 
 
@@ -505,14 +505,14 @@ shows that "Banbury" got changes to "Creative Voice File"
 When?
     if(remap_flag == ST_FALSE)
     {
-        Clipped_Draw_Frame(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
+        Clipped_Draw_Animated_Sprite(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
     }
     else
     {
         // MoO2  Module: animate  Remap_Draw_Animated_Sprite(x_start, y_start, frame_data)
         // TODO  VGA_DrawPartImage_R(start_x, start_y, FLIC_GET_WIDTH(picture), p_FLIC_Frame);
         // TODO  Clipped_Remap_Draw_Frame__NOP(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
-        Clipped_Draw_Frame(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
+        Clipped_Draw_Animated_Sprite(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
     }
 
 
@@ -539,7 +539,7 @@ NEW TEST CASE - illusion ranged attack ... Aerie (Anskiy) ... Artifact (Suppanut
 
 
 
-int16_t WIZ_MatchManaUpkeep__WIP(int16_t player_idx, int16_t mana_upkeep)
+int16_t WIZ_MatchManaUpkeep(int16_t player_idx, int16_t mana_upkeep)
 
 
 

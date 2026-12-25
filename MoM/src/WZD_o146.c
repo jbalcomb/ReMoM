@@ -17,69 +17,69 @@ extern "C" {
 */
 
 // WZD o146p01
-void s146p1_empty_function(void)
+void o146p01_empty_function(void)
 {
-// proc s146p1_empty_function far
+// proc o146p01_empty_function far
 // push    bp
 // mov     bp, sp
 // pop     bp
 // retf
-// endp s146p1_empty_function
+// endp o146p01_empty_function
 }
 
 // WZD o146p02
-void s146p2_empty_function(void)
+void o146p02_empty_function(void)
 {
-// proc s146p2_empty_function far
+// proc o146p02_empty_function far
 // push    bp
 // mov     bp, sp
 // pop     bp
 // retf
-// endp s146p2_empty_function
+// endp o146p02_empty_function
 }
 
 // WZD o146p03
-void s146p3_empty_function(void)
+void o146p03_empty_function(void)
 {
-// proc s146p3_empty_function far
+// proc o146p03_empty_function far
 // push    bp
 // mov     bp, sp
 // pop     bp
 // retf
-// endp s146p3_empty_function
+// endp o146p03_empty_function
 }
 
 // WZD o146p04
-void s146p4_empty_function(void)
+void o146p04_empty_function(void)
 {
-// proc s146p4_empty_function far
+// proc o146p04_empty_function far
 // push    bp
 // mov     bp, sp
 // pop     bp
 // retf
-// endp s146p4_empty_function
+// endp o146p04_empty_function
 }
 
 // WZD o146p05
-void s146p5_empty_function(void)
+void o146p05_empty_function(void)
 {
-// proc s146p5_empty_function far
+// proc o146p05_empty_function far
 // push    bp
 // mov     bp, sp
 // pop     bp
 // retf
-// endp s146p5_empty_function
+// endp o146p05_empty_function
 }
 
 // WZD o146p06
-void s146p6_empty_function(void)
+void o146p06_empty_function(void)
 {
-// proc s146p6_empty_function far
+// proc o146p06_empty_function far
 // push    bp
 // mov     bp, sp
 // pop     bp
 // retf
-// endp s146p6_empty_function
+// endp o146p06_empty_function
 }
 
 

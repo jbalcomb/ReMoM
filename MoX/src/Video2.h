@@ -52,9 +52,9 @@ void Create_Screen_Buffers(int size);
 
 
 
-// ~== WZD s30p11  FLIC_Draw()
+// ~== WZD s030p11  Draw()
 // void (*Draw)(int16_t x_start, int16_t y_start, SAMB_ptr p_FLIC_File);
-// ~== WZD s29p01  FLIC_Draw_Frame()
+// ~== WZD s029p01  Draw_No_Glassed_Animated_Sprite()
 // void (*Draw_Frame)(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data);
 
 

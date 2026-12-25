@@ -1,7 +1,7 @@
 # assert_ai_5turns.txt — Behavioral assertions for a 5-turn AI test.
 #
 # These are evaluated by check_ai_metrics against the CSV files
-# produced by a 5-turn headless run with --ai-metrics.
+# produced by a 5-turn windowless run with --ai-metrics.
 
 # ===================================================================
 #  Liveness checks — things that should always be happening
@@ -77,9 +77,12 @@ TREND     AI_TURN_SUMMARY.CSV  player_idx=5  monster_acc INCREASES
 #  Rate checks — events per N-turn window
 # ===================================================================
 
-# AI_NPC_EVENTS.CSV should accumulate at least 1 event per 5-turn window
-# (5-turn run produces NPC_TARGET assignments for neutral stacks every turn)
-RATE      AI_NPC_EVENTS.CSV    *             PER 5 MIN 1
+# NOTE: AI_NPC_EVENTS.CSV having at least 1 event per 5-turn window is intentionally NOT asserted. In this
+# worldgen every event the run used to produce was a GARRISON_CULL, and they came from memory nothing wrote:
+# the New Game leaves the neutral cities' pop_10s unwritten, and with the pool's old 0xCC fill (-13108) every
+# neutral city shrank to population 1, so its garrison exceeded the limit.  Since the pool reads 0, as the OG's
+# never-written memory does (PLAN-Static-Pool-Allocator.md, Phase 7), the neutral cities keep their population
+# and the 5 turns produce no NPC event.  REMOM_POOL_POISON=1 still gives the old run.
 
 # Build decisions should occur — AI wizards get production assigned each turn
 RATE      AI_BUILD_DETAIL.CSV  *             PER 5 MIN 1

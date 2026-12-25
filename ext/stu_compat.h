@@ -16,6 +16,7 @@
  *   - stu_itoa()          portable itoa() (integer to string)
  *   - stu_stricmp()       portable case-insensitive strcmp
  *   - stu_strnicmp()      portable case-insensitive strncmp
+ *   - stu_strupr()        portable strupr() (uppercase a string in place)
  *   - stu_getch()         portable getch() (unbuffered console input)
  *   - stu_getcwd()        portable getcwd()
  *   - stu_putenv()        portable putenv()
@@ -122,6 +123,9 @@ int stu_stricmp(const char *s1, const char *s2);
 /* Case-insensitive string comparison up to n characters. */
 int stu_strnicmp(const char *s1, const char *s2, size_t n);
 
+/* Uppercase a string in place (the DOS / MSVC runtime's strupr()). Returns str; NULL is returned unchanged. */
+char *stu_strupr(char *str);
+
 /* Read a single character from console without echo. Returns the character. */
 int stu_getch(void);
 
@@ -211,6 +215,8 @@ char *stu_strncpy(char *dst, const char *src, size_t count);
 #define strnicmp    stu_strnicmp
 #define _strnicmp   stu_strnicmp
 #define strncasecmp stu_strnicmp
+#define strupr      stu_strupr
+#define _strupr     stu_strupr
 #define getch       stu_getch
 #define _getch      stu_getch
 #define getcwd      stu_getcwd
@@ -244,14 +250,12 @@ char *stu_itoa(int value, char *dst, int radix)
     int sign;
     unsigned int v;
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=itoa rng_call=%llu",
-              (unsigned long long)g_random_call_count);
+    TRACE_ENTER_NAMED("itoa");
 
     if(radix < 2 || radix > 36)
     {
         dst[0] = '\0';
-        LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=itoa rng_call=%llu",
-                  (unsigned long long)g_random_call_count);
+        TRACE_EXIT_NAMED("itoa");
         return dst;
     }
 
@@ -283,8 +287,7 @@ char *stu_itoa(int value, char *dst, int radix)
     }
     *out = '\0';
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=itoa rng_call=%llu",
-              (unsigned long long)g_random_call_count);
+    TRACE_EXIT_NAMED("itoa");
     return dst;
 }
 
@@ -408,6 +411,23 @@ int stu_strnicmp(const char *s1, const char *s2, size_t n)
 }
 
 /* --------------------------------------------------------------------------
+ * stu_strupr - portable strupr (uppercase a string in place)
+ * -------------------------------------------------------------------------- */
+char *stu_strupr(char *str)
+{
+    char *p;
+    if(str == NULL)
+    {
+        return NULL;
+    }
+    for(p = str; *p != '\0'; p++)
+    {
+        *p = (char)toupper((unsigned char)*p);
+    }
+    return str;
+}
+
+/* --------------------------------------------------------------------------
  * stu_getch - portable unbuffered console character read
  * -------------------------------------------------------------------------- */
 #if STU_PLATFORM_WINDOWS
@@ -505,8 +525,7 @@ void stu_debugbreak(void)
 FILE *stu_fopen(const char *filename, const char *mode)
 {
     FILE *result;
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=fopen rng_call=%llu",
-              (unsigned long long)g_random_call_count);
+    TRACE_ENTER_NAMED("fopen");
 #if STU_COMPILER_MSVC
     {
         FILE *fp = NULL;
@@ -516,8 +535,7 @@ FILE *stu_fopen(const char *filename, const char *mode)
 #else
     result = fopen(filename, mode);
 #endif
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=fopen rng_call=%llu",
-              (unsigned long long)g_random_call_count);
+    TRACE_EXIT_NAMED("fopen");
     return result;
 }
 
@@ -527,11 +545,9 @@ FILE *stu_fopen(const char *filename, const char *mode)
 int stu_fclose(FILE *stream)
 {
     int result;
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=fclose rng_call=%llu",
-              (unsigned long long)g_random_call_count);
+    TRACE_ENTER_NAMED("fclose");
     result = fclose(stream);
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=fclose rng_call=%llu",
-              (unsigned long long)g_random_call_count);
+    TRACE_EXIT_NAMED("fclose");
     return result;
 }
 
@@ -541,11 +557,9 @@ int stu_fclose(FILE *stream)
 size_t stu_fread(void *buffer, size_t element_size, size_t element_count, FILE *stream)
 {
     size_t result;
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=fread rng_call=%llu",
-              (unsigned long long)g_random_call_count);
+    TRACE_ENTER_NAMED("fread");
     result = fread(buffer, element_size, element_count, stream);
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=fread rng_call=%llu",
-              (unsigned long long)g_random_call_count);
+    TRACE_EXIT_NAMED("fread");
     return result;
 }
 
@@ -591,13 +605,11 @@ FILE *stu_fopen_ci(const char *filename, const char *mode)
 #include <dirent.h>
 FILE *stu_fopen_ci(const char *filename, const char *mode)
 {
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=fopen rng_call=%llu",
-              (unsigned long long)g_random_call_count);
+    TRACE_ENTER_NAMED("fopen");
     FILE *fp = fopen(filename, mode);
     if(fp != NULL)
     {
-        LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=fopen rng_call=%llu",
-                  (unsigned long long)g_random_call_count);
+        TRACE_EXIT_NAMED("fopen");
         return fp;
     }
 
@@ -610,8 +622,7 @@ FILE *stu_fopen_ci(const char *filename, const char *mode)
         size_t dir_len = (size_t)(last_slash - filename);
         if(dir_len >= sizeof(dir_path))
         {
-            LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=fopen rng_call=%llu",
-                      (unsigned long long)g_random_call_count);
+            TRACE_EXIT_NAMED("fopen");
             return NULL;
         }
         memcpy(dir_path, filename, dir_len);
@@ -628,8 +639,7 @@ FILE *stu_fopen_ci(const char *filename, const char *mode)
     DIR *dir = opendir(dir_path);
     if(dir == NULL)
     {
-        LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=fopen rng_call=%llu",
-                  (unsigned long long)g_random_call_count);
+        TRACE_EXIT_NAMED("fopen");
         return NULL;
     }
 
@@ -643,20 +653,17 @@ FILE *stu_fopen_ci(const char *filename, const char *mode)
             closedir(dir);
             if(written < 0 || (size_t)written >= sizeof(matched_path))
             {
-                LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=fopen rng_call=%llu",
-                          (unsigned long long)g_random_call_count);
+                TRACE_EXIT_NAMED("fopen");
                 return NULL;
             }
             FILE *result = fopen(matched_path, mode);
-            LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=fopen rng_call=%llu",
-                      (unsigned long long)g_random_call_count);
+            TRACE_EXIT_NAMED("fopen");
             return result;
         }
     }
 
     closedir(dir);
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=fopen rng_call=%llu",
-              (unsigned long long)g_random_call_count);
+    TRACE_EXIT_NAMED("fopen");
     return NULL;
 }
 #endif

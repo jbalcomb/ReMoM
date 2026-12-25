@@ -18,57 +18,53 @@ extern "C" {
     WIZARDS.EXE  ovr061
 */
 
-// WZD o61p01
-// AKA IDK_ActiveUnitStack_MovesOrPath_s53150()
-void Update_Stack_Active(int16_t stack_idx);
+// WZD o061p01
+void Update_Stack_Selection(int16_t stack_idx);
 
-// WZD o61p02
-// AKA Do_Move_Stack()
+// WZD o061p02
 int16_t Move_Stack(int16_t move_x, int16_t move_y, int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t * map_p);
 
-// WZD o61p03
-int16_t Stack_Move_To(int16_t player_idx, int16_t unit_idx, int16_t destination_world_x, int16_t destination_world_y, int16_t * map_x, int16_t * map_y, int16_t map_p);
+// WZD o061p03
+int16_t Make_Stack_Move_To(int16_t player_idx, int16_t unit_idx, int16_t destination_world_x, int16_t destination_world_y, int16_t * map_x, int16_t * map_y, int16_t map_p);
 
-// WZD o61p04
-void WIZ_NextIdleStack(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t * map_p);
+// WZD o061p04
+void Next_Idle_Stack(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t * map_p);
 
-// WZD o61p05
-int16_t Next_Unit_Nearest_Available(int16_t player_idx, int16_t * map_plane);
+// WZD o061p05
+int16_t Find_Nearest_Ready_Unit(int16_t player_idx, int16_t * map_plane);
 
-// WZD o61p06
-// AKA STK_GetExtraActions();
-void Set_Unit_Action_Special(void);
+// WZD o061p06
+void Set_Special_Action_Flag(void);
 
-// WZD o61p07
-// drake178: STK_GetMovableUnits()
-void Active_Unit_Stack(int16_t * unit_array_count, int16_t unit_array[]);
+// WZD o061p07
+void Build_Active_Stack(int16_t * unit_array_count, int16_t unit_array[]);
 
-// WZD o61p08
+// WZD o061p08
 void Build_Moveable_Stack(int16_t * unit_count, int16_t unit_array[]);
 
-// WZD o61p09
-void Build_RoadBuilder_Stack(int16_t * troop_count, int16_t troops[], int16_t dst_wx, int16_t dst_wy, int16_t player_idx, int16_t unit_idx);
+// WZD o061p09
+void Build_Goto_Stack(int16_t * troop_count, int16_t troops[], int16_t dst_wx, int16_t dst_wy, int16_t player_idx, int16_t unit_idx);
 
-// WZD o61p10
-int16_t Unit_Action_Special_Build(int16_t troop_count, int16_t troops[]);
+// WZD o061p10
+int16_t Check_For_Road_Button(int16_t troop_count, int16_t troops[]);
 
-// WZD o61p11
-int16_t Unit_Action_Special_Purify(int16_t troop_count, int16_t troops[]);
+// WZD o061p11
+int16_t Check_For_Purify_Button(int16_t troop_count, int16_t troops[]);
 
-// WZD o61p12
-int16_t Unit_Action_Special_Meld(int16_t troop_count, int16_t troops[]);
+// WZD o061p12
+int16_t Check_For_Meld_Button(int16_t troop_count, int16_t troops[]);
 
-// WZD o61p13
-void Active_Army_Do_Meld(void);
+// WZD o061p13
+void Meld_Active_Stack(void);
 
-// WZD o61p14
-void Army_Do_Meld(int16_t troop_count, int16_t troops[]);
+// WZD o061p14
+void Meld_Army_With_Node(int16_t troop_count, int16_t troops[]);
 
-// WZD o61p15
-void Next_Turn_Process_Purify(void);
+// WZD o061p15
+void Update_Purify_Progress(void);
 
-// WZD o61p16
-int16_t Any_Units_Not_Busy(void);
+// WZD o061p16
+int16_t Player_Has_Idle_Units(void);
 
 
 

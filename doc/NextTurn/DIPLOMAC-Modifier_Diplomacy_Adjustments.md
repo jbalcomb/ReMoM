@@ -11,7 +11,7 @@ Next_Turn_Proc()
 
 # `Modifier_Diplomacy_Adjustments` — Walkthrough
 
-**Location:** [DIPLOMAC.c:6248-6311](../../MoM/src/DIPLOMAC.c#L6248-L6311) (~64 lines, ends [line 6311](../../MoM/src/DIPLOMAC.c#L6311)).
+**Location:** [DIPLOMAC.c:6233-6296](../../MoM/src/DIPLOMAC.c#L6233-L6296) (~64 lines, ends [line 6311](../../MoM/src/DIPLOMAC.c#L6296)).
 **WZD overlay:** ovr088 (o88p03; drake178/MoO2: `DIPLOMAC` module `Modifier_Diplomacy_Adjustments_()`; 1oom `game_turn.c game_turn_update_mood_blunder()`).
 **Called from:** [`Next_Turn_Calc`](../../MoM/src/NEXTTURN.c#L616) — normal end-of-turn, call site [NEXTTURN.c:835](../../MoM/src/NEXTTURN.c#L835) (Wave 10I).
 
@@ -35,18 +35,18 @@ Locals: `itr3`, `IDK_Dipl_Action` (write-only — see Faithful), `itr2` (`_SI_`)
 
 Line refs are production [DIPLOMAC.c](../../MoM/src/DIPLOMAC.c); cross-checked against `Modifier_Diplomacy_Adjustments.asm`.
 
-### Nest 1 — modifier recovery ([6254-6292](../../MoM/src/DIPLOMAC.c#L6254-L6292), asm:13-235)
+### Nest 1 — modifier recovery ([6239-6277](../../MoM/src/DIPLOMAC.c#L6239-L6277), asm:13-235)
 
 `for(itr1 = 0 …)` (asm:13, 232-234) × `for(itr2 = 1 …)` (asm:17, 225-227 — **starts at 1**, see Faithful). Skip when `itr2 == itr1` (asm:21-23). Read `IDK_Dipl_Action = Dipl_Action[itr2]` (asm:31-33, dead). Guard `if(Dipl_Status[itr2] != DIPL_Crusade)` (asm:39-41), then:
 
-- **treaty_modifier** ([6263-6270](../../MoM/src/DIPLOMAC.c#L6263-L6270), asm:51-90) — `< 0 → += Random(5)`; `< 50 → += Random(5)`.
-- **exchange_modifier** ([6271-6278](../../MoM/src/DIPLOMAC.c#L6271-L6278), asm:99-138) — same pair of tests.
-- **peace_modifier** ([6279-6286](../../MoM/src/DIPLOMAC.c#L6279-L6286), asm:147-186) — same pair of tests.
-- **Clamp peace** ([6287-6288](../../MoM/src/DIPLOMAC.c#L6287-L6288), asm:195-222) — `SETMIN(peace_modifier[itr2], -200)` (floor) then `SETMAX(peace_modifier[itr2], 200)` (cap). Only `peace_modifier` is clamped; `treaty`/`exchange` are not.
+- **treaty_modifier** ([6248-6255](../../MoM/src/DIPLOMAC.c#L6248-L6255), asm:51-90) — `< 0 → += Random(5)`; `< 50 → += Random(5)`.
+- **exchange_modifier** ([6256-6263](../../MoM/src/DIPLOMAC.c#L6256-L6263), asm:99-138) — same pair of tests.
+- **peace_modifier** ([6264-6271](../../MoM/src/DIPLOMAC.c#L6264-L6271), asm:147-186) — same pair of tests.
+- **Clamp peace** ([6272-6273](../../MoM/src/DIPLOMAC.c#L6272-L6273), asm:195-222) — `SETMIN(peace_modifier[itr2], -200)` (floor) then `SETMAX(peace_modifier[itr2], 200)` (cap). Only `peace_modifier` is clamped; `treaty`/`exchange` are not.
 
 Up to **6 `Random(5)` calls per qualifying pair** — this pass participates in the PRNG stream.
 
-### Nest 2 — delayed-diplomacy reset ([6294-6310](../../MoM/src/DIPLOMAC.c#L6294-L6310), asm:238-322)
+### Nest 2 — delayed-diplomacy reset ([6279-6295](../../MoM/src/DIPLOMAC.c#L6279-L6295), asm:238-322)
 
 `for(itr3 = 0 …)` (asm:238, 318-321) × `for(itr2 = 0 …)` (asm:242, 311-313 — note `itr2` from `0` here). For every `_players[itr2].Dipl.*[itr3]`:
 
@@ -60,15 +60,15 @@ MoM runs on SimTex's *Master of Orion* engine — **MoO1** (1993) → **MoO2** �
 
 ## Faithful (do not "fix")
 
-- **`itr2 = 1` start in Nest 1** ([6256](../../MoM/src/DIPLOMAC.c#L6256), asm:17 `mov itr2, 1`) — the modifier-recovery pass never touches the `[0]` column, i.e. no player's modifiers *toward player 0 (human)* get the `Random(5)` drift. Matches the asm exactly (contrast `End_Of_Turn_Diplomacy_Adjustments`, whose loops both start at `0`). Preserve.
-- **`IDK_Dipl_Action` is write-only** ([6260](../../MoM/src/DIPLOMAC.c#L6260), asm:31-33) — assigned from `Dipl_Action[itr2]` and never read; a dead store present in the asm. Keep it (revisit the name if a consumer ever surfaces).
+- **`itr2 = 1` start in Nest 1** ([6241](../../MoM/src/DIPLOMAC.c#L6241), asm:17 `mov itr2, 1`) — the modifier-recovery pass never touches the `[0]` column, i.e. no player's modifiers *toward player 0 (human)* get the `Random(5)` drift. Matches the asm exactly (contrast `End_Of_Turn_Diplomacy_Adjustments`, whose loops both start at `0`). Preserve.
+- **`IDK_Dipl_Action` is write-only** ([6245](../../MoM/src/DIPLOMAC.c#L6245), asm:31-33) — assigned from `Dipl_Action[itr2]` and never read; a dead store present in the asm. Keep it (revisit the name if a consumer ever surfaces).
 - **Only `peace_modifier` is clamped** — `treaty`/`exchange` can drift above `50`+`Random(5)` without a cap, exactly as the asm (asm:75/123 test `< 50` then add, no follow-up clamp). Not a bug.
 
 ## Related references
 
 - `…\ovr088\Modifier_Diplomacy_Adjustments.asm` — IDA Pro 5.5 disassembly (ground truth, 330 lines).
 - `…\ovr088\Modifier_Diplomacy_Adjustments.c` — Gemini translation of the asm.
-- Sibling: [`End_Of_Turn_Diplomacy_Adjustments`](../../MoM/src/DIPLOMAC.c#L6181) (o87, Wave 10H) — the `+= 10 toward 100` modifier drift; and [`Adjust_Diplomat_Modifiers`](../../MoM/src/DIPLOMAC.c#L3369) — the `-= 10` counterpart.
+- Sibling: [`End_Of_Turn_Diplomacy_Adjustments`](../../MoM/src/DIPLOMAC.c#L6166) (o87, Wave 10H) — the `+= 10 toward 100` modifier drift; and [`Adjust_Diplomat_Modifiers`](../../MoM/src/DIPLOMAC.c#L3358) — the `-= 10` counterpart.
 - Callees: `Random` (1-based `1..n`), `SETMIN`/`SETMAX`.
 - Constants/fields: `_players[].Dipl.{treaty,exchange,peace}_modifier`, `Dipl_Action`, `Dipl_Status`, `DA_Strength`, `Tribute_Spell`, `Tribute_Gold`, `field_F0`/`field_9C`, `DIPL_Crusade`, `do_None`. (Deprecated MoO1 fields `niu_attack_bounty`/`niu_bounty_collect` are reset in Nest 2 — see lineage note.)
 - Tracked as **Wave 10I** in [`__TODO-NextTurn.md`](../__TODO-NextTurn.md).

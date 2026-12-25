@@ -25,6 +25,16 @@ TEST(MOX_test, MOX_String_To_Upper)
     ASSERT_STREQ("SUP", buffer);
 }
 
+TEST(MOX_test, MOX_stu_strupr)
+{
+    char buffer[16] = "a220 i7 d1 t4";
+    ASSERT_EQ(buffer, stu_strupr(buffer));
+    ASSERT_STREQ("A220 I7 D1 T4", buffer);
+    char empty[1] = "";
+    ASSERT_STREQ("", stu_strupr(empty));
+    ASSERT_EQ(nullptr, stu_strupr(nullptr));
+}
+
 TEST(MOX_test, MOX_String_To_Lower)
 {
     // char string[4] = { 'S', 'U', 'P', '\0'};

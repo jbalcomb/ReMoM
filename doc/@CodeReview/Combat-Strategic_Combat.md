@@ -71,8 +71,8 @@ The frame's second parameter is `_combat_attacker_count`; production names it `t
 
 | function | production | listing | asm lines | coverage |
 | --- | --- | --- | --- | --- |
-| `Strategic_Combat` | [Combat.c:7699](../../MoM/src/Combat.c#L7699) | `ovr110/Strategic_Combat__STUB.asm` | 2046 | **full body walk — R1-R8** |
-| `Strategic_Combat_Allocate` | [Combat.c:7681](../../MoM/src/Combat.c#L7681) | `ovr110/Strategic_Combat_Allocate.asm` | 90 | **full body walk — faithful, 3 deviations** |
+| `Strategic_Combat` | [Combat.c:7681](../../MoM/src/Combat.c#L7681) | `ovr110/Strategic_Combat__STUB.asm` | 2046 | **full body walk — R1-R8** |
+| `Strategic_Combat_Allocate` | [Combat.c:7663](../../MoM/src/Combat.c#L7663) | `ovr110/Strategic_Combat_Allocate.asm` | 90 | **full body walk — faithful, 3 deviations** |
 
 `Get_Effective_Hits`, `Get_Effective_Melee_Strength`, `Get_Effective_Ranged_Strength` and `Battle_Unit_Heal` share `ovr110` and are called from here, but they are not in this review.
 
@@ -90,15 +90,15 @@ None open.
 
 The asm allocates six blocks in one chain (`asm:13`, then five `Allocate_Next_Block` calls at `asm:24`, `46`, `57`, `68`, `79`): `battle_units` (249 PR), `combat_enchantments` (3), `CMB_IDK_4PR` (4), `_battlefield_holybonus` (3), `_battlefield_resistall` (3), `_battlefield_leadership` (3). Production reproduces all six, in order, with the 30-entry clear of `combat_enchantments` between the second and third. The `battle_units` size is computed as `(4 * MAX_STACK) * sizeof(struct s_BATTLE_UNIT)` rather than the OG's literal 249 paragraphs — same 36 units (3984 B / 110.67 B per unit in the OG), corrected for this port's wider struct.
 
-- **`battlefield` is allocated first, ahead of everything.** The asm does not allocate it here at all. This is a port necessity rather than a slip — see the OG behaviour below — and it is marked `/* HACK */` at [Combat.c:8199](../../MoM/src/Combat.c#L8199).
-- **`battle_units` therefore uses `Allocate_Next_Block`** ([Combat.c:8200](../../MoM/src/Combat.c#L8200)) where the asm uses `Allocate_First_Block`. The arena is still reset at the head of the chain, just by a different block.
+- **`battlefield` is allocated first, ahead of everything.** The asm does not allocate it here at all. This is a port necessity rather than a slip — see the OG behaviour below — and it is marked `/* HACK */` at [Combat.c:8181](../../MoM/src/Combat.c#L8181).
+- **`battle_units` therefore uses `Allocate_Next_Block`** ([Combat.c:8182](../../MoM/src/Combat.c#L8182)) where the asm uses `Allocate_First_Block`. The arena is still reset at the head of the chain, just by a different block.
 
 ---
 
 # OG behaviours preserved
 
-- **`battlefield` is read during strategic combat without being allocated for it.** `Strategic_Combat_Allocate` never allocates it, yet `Strategic_Combat` calls `Calc_Battlefield_Bonuses` (`asm:211`), which dereferences `battlefield` at [Combat.c:13874](../../MoM/src/Combat.c#L13874) and five more sites. In the OG `battlefield` is a two-byte segment handle that still points at whatever was allocated last, so the reads land somewhere valid and merely produce stale bonuses. In this port it is a real pointer and the read faults, which is what the `/* HACK */` allocation exists to prevent. The in-code note at [Combat.c:13873](../../MoM/src/Combat.c#L13873) records the same conclusion: per the disassembly, `battlefield` is not allocated for strategic combat at all.
-- **The winner-determination pair is duplicated.** `asm:1852-1889` and `asm:1891-1929` are the same block with attacker and defender swapped, reached from the melee threat test. The in-code `// BUGBUG: duplicated code?` at [Combat.c:8764](../../MoM/src/Combat.c#L8764) is an accurate observation about the original.
+- **`battlefield` is read during strategic combat without being allocated for it.** `Strategic_Combat_Allocate` never allocates it, yet `Strategic_Combat` calls `Calc_Battlefield_Bonuses` (`asm:211`), which dereferences `battlefield` at [Combat.c:13855](../../MoM/src/Combat.c#L13855) and five more sites. In the OG `battlefield` is a two-byte segment handle that still points at whatever was allocated last, so the reads land somewhere valid and merely produce stale bonuses. In this port it is a real pointer and the read faults, which is what the `/* HACK */` allocation exists to prevent. The in-code note at [Combat.c:13854](../../MoM/src/Combat.c#L13854) records the same conclusion: per the disassembly, `battlefield` is not allocated for strategic combat at all.
+- **The winner-determination pair is duplicated.** `asm:1852-1889` and `asm:1891-1929` are the same block with attacker and defender swapped, reached from the melee threat test. The in-code `// BUGBUG: duplicated code?` at [Combat.c:8746](../../MoM/src/Combat.c#L8746) is an accurate observation about the original.
 - **Two of the three abstract rounds are separate code.** The ranged phase (`loc_8950E`) and the melee phase (`loc_8980F`) are independent near-copies rather than one parameterised loop, and the melee phase reuses `var_50` where the ranged phase uses `var_54` (`asm:1607` versus `asm:1290`).
 
 ---

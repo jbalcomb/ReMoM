@@ -44,10 +44,10 @@ Road_Build_Screen()
     |-> RdBd_UNIT_MoveStack_STUB()
 
 ...
-    |-> WIZ_NextIdleStack()
+    |-> Next_Idle_Stack()
         |-> RdBd_UNIT_MoveStack_STUB()
 
-WIZ_NextIdleStack()
+Next_Idle_Stack()
     |-> RdBd_UNIT_MoveStack_STUB()
 
 Road_Build_Screen()
@@ -56,16 +56,16 @@ Road_Build_Screen()
         Active_Stack_Roadbuilders()
         Set_Army_Road_Building()
         RdBd_UNIT_MoveStack_STUB()
-        WIZ_NextIdleStack()
+        Next_Idle_Stack()
 
 RdBd_UNIT_MoveStack
 XREF:
-    WIZ_NextIdleStack()
+    Next_Idle_Stack()
     j_RdBd_UNIT_MoveStack_STUB()
         Road_Build_Screen()
         AI_Unit_Army_Do_Move()
 
-WIZ_NextIdleStack()
+Next_Idle_Stack()
 XREF:
     Move_Stack()
     j_WIZ_NextIdleStack()
@@ -77,13 +77,13 @@ XREF:
         Main_Screen()
         Main_Screen()
         Next_Turn_Proc()
-        EarthGateTeleport__WIP()
+        EarthGateTeleport()
         Road_Build_Screen()
         Unit_Statistics_Popup()
-        GAME_NextHumanStack()
+        Select_Human_Player_Next_Stack()
 
-GAME_NextHumanStack()
-    j_GAME_NextHumanStack()
+Select_Human_Player_Next_Stack()
+    j_Select_Human_Player_Next_Stack()
         Loaded_Game_Update_WZD()
         Loaded_Game_Update()
 

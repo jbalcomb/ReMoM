@@ -13,7 +13,7 @@ Replace the four DOS `Respawn(MAGIC.EXE, …)` end-game calls with a non-local j
 
 ## Problem
 
-In DOS, an end-of-game outcome ends by calling [`Respawn()`](../../MoX/src/EXIT.c#L137), which finishes with `execl("MAGIC.EXE", …)` — replacing the running process image. `execl` never returns, so the entire call stack (mid-turn AI, combat resolution, city-ownership transfer) is discarded and the game restarts from the menu on a fresh stack.
+In DOS, an end-of-game outcome ends by calling [`Respawn()`](../../MoX/src/EXIT.c#L116), which finishes with `execl("MAGIC.EXE", …)` — replacing the running process image. `execl` never returns, so the entire call stack (mid-turn AI, combat resolution, city-ownership transfer) is discarded and the game restarts from the menu on a fresh stack.
 
 ReMoM cannot relaunch an EXE. The four sites that call `Respawn` are all reached ~6+ frames deep:
 
@@ -62,7 +62,7 @@ The requirement is: from any of the four sites, **unwind cleanly to the `Screen_
 - [ ] Winning by eliminating the last AI returns to the Main Menu; a subsequent New Game plays normally.
 - [ ] Losing (human's last city/fortress conquered) returns to the Main Menu.
 - [ ] Winning and losing via Spell of Mastery both return to the Main Menu.
-- [ ] Playing and ending N consecutive games (win or lose) shows no unbounded stack growth (verify stack pointer / high-water mark is flat across games, e.g. under HeMoM or a debugger watch).
+- [ ] Playing and ending N consecutive games (win or lose) shows no unbounded stack growth (verify stack pointer / high-water mark is flat across games, e.g. under DeMoM or a debugger watch).
 - [ ] No audio continues playing into the menu after an end-game; the mouse cursor is responsive; no file-handle leak (`fcloseall` ran).
 - [ ] The original `Respawn(…)` call is present as a comment at all four sites; new lines are marked `/* CLAUDE HACK */`.
 - [ ] Debug and Release both build clean (`cmake --build --preset MSVC-debug`, then the Release leg of the safe-to-push gate).
@@ -73,13 +73,13 @@ The requirement is: from any of the four sites, **unwind cleanly to the `Screen_
 - **`setjmp` placement / local-variable caveat.** Per C89, non-`volatile` automatic locals in `Screen_Control` modified between `setjmp` and `longjmp` have indeterminate values after the return. `Screen_Control`'s locals are all re-initialized at the top of each loop iteration (and `quit_flag` right after `setjmp`), so this is a non-issue; document it so no future edit relies on a local surviving the jump.
 - **Per-game memory.** Blocks allocated during the abandoned turn (block allocator, input fields) are not individually freed by the jump. This mirrors `execl`, which discarded them wholesale. The block-allocator arena is reset by the next New Game / Continue load, so there is no *persistent* leak across games; the transient high-water within a single game is unchanged. If a specific per-game global is found to carry stale state into the menu, reset it in `End_Game_Teardown()` rather than auditing the descent.
 - **Header hygiene.** `MOM_SCR.h` gains `#include <setjmp.h>` and `extern jmp_buf g_end_game_return;`. `CONQUEST.c` and `SPLMASTR.c` already include the screen header path; confirm `setjmp.h` visibility at those sites.
-- **HeMoM.** The headless harness enters `Screen_Control()` too ([HeMoM.c:1352](../../src/HeMoM.c#L1352)); the same arming works there. For headless combat-only runs that skip `Screen_Control`, the end-game sites are not reached, so no special handling is needed — but verify a headless full-game-to-victory run unwinds correctly.
+- **DeMoM.** The windowless harness enters `Screen_Control()` too ([DeMoM.c:1352](../../src/DeMoM.c#L1352)); the same arming works there. For windowless combat-only runs that skip `Screen_Control`, the end-game sites are not reached, so no special handling is needed — but verify a windowless full-game-to-victory run unwinds correctly.
 
 ## Risks / Open Questions
 
 - **Skipped `finally`-style work on the abandoned path.** If any frame between a trigger and `Screen_Control` performs cleanup that must happen even on game-over (e.g. flushing a log, releasing a platform lock), `longjmp` skips it. Audit is light (the path is combat/turn resolution, which has no such obligation today), but should be spot-checked. This is the single substantive risk and the main thing option B avoids.
 - **Interaction with an in-progress interactive combat screen.** The conquest sites can be reached from interactive combat (`Combat.c` call sites), not only AI turn resolution. Confirm that jumping out mid-combat-screen leaves the platform/video pages in a state the menu re-initializes cleanly (the `scr_Main_Menu_Screen` case does `Load_Palette`/`Apply_Palette`; `End_Game_Teardown` handles mouse/audio). Likely fine because the win/lose animation + score screen already fully repaint before the jump.
-- **`End_Game_Teardown` scope.** Exact membership (which `Respawn` steps have live equivalents vs. are DOS-only) needs a short pass over `EXIT.c:137`'s body and the current `__STUB` status of `Stop_Music__STUB` / `Audio_Uninit__STUB`.
+- **`End_Game_Teardown` scope.** Exact membership (which `Respawn` steps have live equivalents vs. are DOS-only) needs a short pass over `EXIT.c:137`'s body and the current `__STUB` status of `Stop_Music` / `Audio_Uninit`.
 - **Testability of the stack-flatness criterion.** Needs a chosen measurement (debugger watch on `SP`, or a cheap high-water probe) — coordinate with [BRA-Endgame-Testing.md](BRA-Endgame-Testing.md).
 
 ## Comparison to option B (screen-state / flag)

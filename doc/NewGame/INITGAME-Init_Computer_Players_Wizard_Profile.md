@@ -61,7 +61,7 @@ flowchart TD
 
 Line refs are production [INITGAME.c](../../MoM/src/INITGAME.c). Phase numbers follow the in-source `/* Phase N */` comments (the banner phase is marked `/* Phase ? */`; it's "Phase 7" here). Each phase is cross-checked against the IDA disassembly `Init_Computer_Players_Wizard_Profile.asm`, which is the authority.
 
-> **RNG note.** ReMoM's `Random(n)` returns **`1..n`** (`(result % n) + 1`, [random.c:263](../../MoX/src/random.c#L263)) — identical to OG. Every `-1`/`+1` the asm applies to a `Random()` result is load-bearing.
+> **RNG note.** ReMoM's `Random(n)` returns **`1..n`** (`(result % n) + 1`, [random.c:262](../../MoX/src/random.c#L262)) — identical to OG. Every `-1`/`+1` the asm applies to a `Random()` result is load-bearing.
 
 ### Phase 1 — Banner reset ([776-781](../../MoM/src/INITGAME.c#L776-L781))
 
@@ -128,7 +128,7 @@ The `#if 0` `__GEMINI` block (and the identical Piethawn `*.c`) is a raw IDA→C
 
 ## Sub-functions / external calls
 
-- **`Random`** ([random.c:263](../../MoX/src/random.c#L263)) — 9-bit LFSR, returns `1..n`.
+- **`Random`** ([random.c:262](../../MoX/src/random.c#L262)) — 9-bit LFSR, returns `1..n`.
 - **`Consolidate_Spell_Book_Realms`** ([INITGAME.c:2346](../../MoM/src/INITGAME.c#L2346)) — 20% two-realm→one-realm merge (Phase 3).
 - **`Get_Weighted_Choice`** ([AIBUILD.c](../../MoM/src/AIBUILD.c)) — weighted index pick over `Bookshelf[]` (Phase 5 retort path).
 - **`stu_strcpy`** — preset name copy (Phase 2).

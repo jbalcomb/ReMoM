@@ -3,7 +3,7 @@
     data-compatibility check.
 
     Point it at a Master of Magic install directory and give a version tag; it
-    prints one C row per *.LBX file (sorted, so diffs are stable) to stdout,
+    prints one C row per *.LBX file and FAT.* timbre file (sorted, so diffs are stable) to stdout,
     ready to paste into STU/src/lbx_manifest.c between the GENERATED markers.
 
         Usage:   lbx_hashes <mom-data-dir> <version-tag>
@@ -49,6 +49,22 @@ static int has_lbx_ext(const char * name)
            (ext[3] == 'x' || ext[3] == 'X');
 }
 
+/* Case-insensitive check that `name` is a Miles timbre file, "FAT." + a driver's suffix (FAT.OPL, FAT.AD, FAT.MT, FAT.CAT).  The game
+   reads them from the data folder with the LBX files, and without the right one there is no music. */
+static int is_timbre_file(const char * name)
+{
+    return (name[0] == 'f' || name[0] == 'F') &&
+           (name[1] == 'a' || name[1] == 'A') &&
+           (name[2] == 't' || name[2] == 'T') &&
+           name[3] == '.' &&
+           name[4] != '\0';
+}
+
+static int is_manifest_file(const char * name)
+{
+    return has_lbx_ext(name) || is_timbre_file(name);
+}
+
 static int cmp_names(const void * a, const void * b)
 {
     return strcmp((const char *)a, (const char *)b);
@@ -71,7 +87,7 @@ int main(int argc, char ** argv)
     dir = argv[1];
     tag = argv[2];
 
-    /* ---- collect *.LBX filenames in the directory ---- */
+    /* ---- collect the *.LBX and FAT.* filenames in the directory ---- */
 #if defined(_WIN32)
     {
         char pattern[PATH_LEN];
@@ -86,7 +102,7 @@ int main(int argc, char ** argv)
         }
         do
         {
-            if(has_lbx_ext(fd.cFileName) && count < MAX_FILES &&
+            if(is_manifest_file(fd.cFileName) && count < MAX_FILES &&
                strlen(fd.cFileName) < NAME_LEN)
             {
                 stu_strcpy(names[count++], fd.cFileName);
@@ -105,7 +121,7 @@ int main(int argc, char ** argv)
         }
         while((ent = readdir(d)) != NULL)
         {
-            if(has_lbx_ext(ent->d_name) && count < MAX_FILES &&
+            if(is_manifest_file(ent->d_name) && count < MAX_FILES &&
                strlen(ent->d_name) < NAME_LEN)
             {
                 stu_strcpy(names[count++], ent->d_name);
@@ -117,14 +133,14 @@ int main(int argc, char ** argv)
 
     if(count == 0)
     {
-        fprintf(stderr, "lbx_hashes: no .LBX files found in '%s'\n", dir);
+        fprintf(stderr, "lbx_hashes: no .LBX or FAT.* files found in '%s'\n", dir);
         return 1;
     }
 
     qsort(names, (size_t)count, NAME_LEN, cmp_names);
 
     /* ---- hash each and emit a manifest row ---- */
-    fprintf(stderr, "lbx_hashes: %d .LBX file(s) in '%s', tag '%s'\n", count, dir, tag);
+    fprintf(stderr, "lbx_hashes: %d .LBX and FAT.* file(s) in '%s', tag '%s'\n", count, dir, tag);
     printf("    /* %s (%d files) */\n", tag, count);
     for(i = 0; i < count; i++)
     {

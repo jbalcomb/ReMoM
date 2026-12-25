@@ -132,8 +132,8 @@ Down w Spell_Animation_Load_Graphics__WIP+4D  mov     [spell_animation_seg], ax
 Down w Spell_Animation_Load_Graphics__WIP+F0  mov     [spell_animation_seg], ax                      
 Down w Spell_Animation_Load_Graphics__WIP+231 mov     [spell_animation_seg], ax                      
 Down w Spell_Animation_Load_Graphics__WIP+25B mov     [spell_animation_seg], ax                      
-Down r Spell_Animation_Screen__WIP+2B         push    [spell_animation_seg]           ; pict_seg     
-Down r Spell_Animation_Screen__WIP+AC         push    [spell_animation_seg]           ; picture      
+Down r Spell_Animation_Screen+2B         push    [spell_animation_seg]           ; pict_seg     
+Down r Spell_Animation_Screen+AC         push    [spell_animation_seg]           ; picture      
 Down r IDK_Spell_DisjunctOrBind__1+293        push    [spell_animation_seg]           ; picture      
 Down r IDK_Spell_DisjunctOrBind__1:loc_BE5FC  push    [spell_animation_seg]           ; picture      
 Down r IDK_Spell_DisjunctOrBind__2:loc_BE814  push    [spell_animation_seg]           ; picture      

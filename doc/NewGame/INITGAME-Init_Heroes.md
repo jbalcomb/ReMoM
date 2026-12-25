@@ -16,7 +16,7 @@ Init_Runtime()
 
 `MGC` overlay 56 (asm `proc Init_Heroes far`).
 
-`Random(n)` returns `1..n` ([random.c:263](../../MoX/src/random.c#L263)).
+`Random(n)` returns `1..n` ([random.c:262](../../MoX/src/random.c#L262)).
 
 ## Purpose
 
@@ -35,7 +35,7 @@ function is part of the new-game `Random()` alignment chain.
 
 | Caller | Site | Notes |
 |---|---|---|
-| `Init_Runtime` / INITGAME | [INITGAME.c:597](../../MoM/src/INITGAME.c#L597) | Followed by `gd_dump_players("100_Init_Heroes_P")` ([598](../../MoM/src/INITGAME.c#L598)); `Init_Players` runs next. |
+| `Init_Runtime` / INITGAME | [INITGAME.c:204](../../MoM/src/INITGAME.c#L204) | Followed by `STU_GD_Dump_Players("201_Init_Heroes_P")` and `STU_GD_Dump_Heroes("202_Init_Heroes_HE")` ([205-206](../../MoM/src/INITGAME.c#L205-L206)); `Init_Players` runs next. |
 
 ## How it works
 
@@ -85,7 +85,7 @@ splits it into `HSA_LO_*` / `HSA_HI_*` 16-bit halves (representational).
 
 ## Sub-functions / external calls
 
-- **`Random`** ([random.c:263](../../MoX/src/random.c#L263)) — `1..14` per pick-loop iteration.
+- **`Random`** ([random.c:262](../../MoX/src/random.c#L262)) — `1..14` per pick-loop iteration.
 
 ## Related references
 

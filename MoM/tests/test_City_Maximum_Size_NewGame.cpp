@@ -20,7 +20,7 @@ extern "C" {
 
 
 /*
-    City_Maximum_Size_NewGame(int16_t wx, int16_t wy, int16_t wp)
+    City_Max_Population_MGC(int16_t wx, int16_t wy, int16_t wp)
 
     Returns the base maximum population of a city built at (wx, wy, wp),
     calculated as the sum of food2 values for all useable city area squares
@@ -29,7 +29,7 @@ extern "C" {
     The city area is a 5x5 diamond (minus corners) centered on the city
     square, yielding up to 21 squares (less at map edges).
 
-    Each terrain type contributes a food2 value via Square_Food2_NewGame():
+    Each terrain type contributes a food2 value via Square_Base_Food2():
         Grasslands: 3
         Forest:     1
         Mountain:   0
@@ -37,13 +37,13 @@ extern "C" {
         Swamp:      0  (BUG: manual says 1/2)
         Tundra:     0
         SorceryNode:4
-        NatureNode: 4  (BUG: is 5 in WZD Square_Food_x2)
+        NatureNode: 4  (BUG: is 5 in WZD Square_Food2)
         ChaosNode:  0
         Hills:      1
         Volcano:    0
         Ocean:      0
 
-    City_Maximum_Size_NewGame = sum(food2) / 2
+    City_Max_Population_MGC = sum(food2) / 2
 */
 
 
@@ -58,8 +58,8 @@ protected:
         // Allocate _world_maps: 2 planes * 2400 squares * 2 bytes = 9600 bytes = 600 paragraphs
         _world_maps = (uint8_t *)Allocate_Space(602);
 
-        // CLAUDE  Wire the int16_t (word-strided) view that City_Maximum_Size_NewGame reads via
-        // Square_Food2_NewGame (p_world_map[wp][wy][wx]).  Without this p_world_map is NULL ->
+        // CLAUDE  Wire the int16_t (word-strided) view that City_Max_Population_MGC reads via
+        // Square_Base_Food2 (p_world_map[wp][wy][wx]).  Without this p_world_map is NULL ->
         // SEH 0xc0000005 on every test.
         p_world_map = (int16_t (*)[WORLD_HEIGHT][WORLD_WIDTH])_world_maps;
 
@@ -97,7 +97,7 @@ TEST_F(City_Maximum_Size_NewGame_test, AllOcean_ReturnsZero)
     }
 
     // Act
-    int16_t result = City_Maximum_Size_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = City_Max_Population_MGC(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -131,7 +131,7 @@ TEST_F(City_Maximum_Size_NewGame_test, AllGrasslands_Returns31)
     }
 
     // Act
-    int16_t result = City_Maximum_Size_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = City_Max_Population_MGC(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 31);
@@ -152,7 +152,7 @@ TEST_F(City_Maximum_Size_NewGame_test, AllForest_Returns10)
     }
 
     // Act
-    int16_t result = City_Maximum_Size_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = City_Max_Population_MGC(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 10);
@@ -173,7 +173,7 @@ TEST_F(City_Maximum_Size_NewGame_test, AllDesert_ReturnsZero)
     }
 
     // Act
-    int16_t result = City_Maximum_Size_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = City_Max_Population_MGC(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 0);
@@ -188,7 +188,7 @@ TEST_F(City_Maximum_Size_NewGame_test, SingleGrasslandCenter_Returns1)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_Grasslands1);
 
     // Act
-    int16_t result = City_Maximum_Size_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = City_Max_Population_MGC(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 1);
@@ -209,7 +209,7 @@ TEST_F(City_Maximum_Size_NewGame_test, MyrrorAllHills_Returns10)
     }
 
     // Act
-    int16_t result = City_Maximum_Size_NewGame(30, 20, MYRROR_PLANE);
+    int16_t result = City_Max_Population_MGC(30, 20, MYRROR_PLANE);
 
     // Assert
     EXPECT_EQ(result, 10);
@@ -232,7 +232,7 @@ TEST_F(City_Maximum_Size_NewGame_test, TopEdge_ReducedCityArea)
     }
 
     // Act
-    int16_t result = City_Maximum_Size_NewGame(30, 0, ARCANUS_PLANE);
+    int16_t result = City_Max_Population_MGC(30, 0, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 19);
@@ -254,7 +254,7 @@ TEST_F(City_Maximum_Size_NewGame_test, SorceryNodeCenter_MixedTerrain)
     Set_Terrain(30, 20, ARCANUS_PLANE, tt_SorceryNode);
 
     // Act
-    int16_t result = City_Maximum_Size_NewGame(30, 20, ARCANUS_PLANE);
+    int16_t result = City_Max_Population_MGC(30, 20, ARCANUS_PLANE);
 
     // Assert
     EXPECT_EQ(result, 32);

@@ -112,7 +112,7 @@ Main_Screen()
 
 // WZD s89p02
 void USW_MemAlloc(void)
-    GUI_String_1 = (char *)Near_Allocate_First(100);
+    temp_string1 = (char *)Near_Allocate_First(100);
     USW_List_Structure = Near_Allocate_Next(1520);
     USW_ItemDraw_Seg = Allocate_Next_Block(_screen_seg, 30);
 
@@ -138,8 +138,8 @@ USW_LoadHireScreen+92 call    j_USW_LoadFigureImage           ; appends a figure
 
 
 
-WZD dseg:97BA 00 00                                           IMG_USW_UnitHire_BG@ dw 0               ; DATA XREF: GFX_Swap_AppendUView+5Dw ...
-Down w GFX_Swap_AppendUView+5D       mov     [IMG_USW_UnitHire_BG@], ax      ; appended reserved EMM header in GFX_Swap_Seg
+WZD dseg:97BA 00 00                                           IMG_USW_UnitHire_BG@ dw 0               ; DATA XREF: Reload_Unit_View_Graphics_Cache+5Dvw ...
+Down w Reload_Unit_View_Graphics_Cache+5D       mov     [IMG_USW_UnitHire_BG@], ax      ; appended reserved EMM header in GFX_Swap_Seg
 Down r Production_Screen+1CB         push    [IMG_USW_UnitHire_BG@]          ; picture                                     
 Down r Unit_Statistics_Popup_Draw+54 push    [IMG_USW_UnitHire_BG@]          ; picture                                     
 
@@ -148,7 +148,7 @@ Down r Unit_Statistics_Popup_Draw+54 push    [IMG_USW_UnitHire_BG@]          ; p
 
 
 
-dseg:97F8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+IMG_USW_Abilities USWICONS <0>          ; DATA XREF: GFX_Swap_AppendUView+1Dw ...
+dseg:97F8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+IMG_USW_Abilities USWICONS <0>          ; DATA XREF: Reload_Unit_View_Graphics_Cache+1Dvw ...
 dseg:97F8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+                                        ; array of 145 appended reserved EMM headers in
 dseg:97F8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+                                        ; GFX_Swap_Seg, each with one image
 dseg:97F8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+                                        ; UU_Guises@ is also used to hold the diplomacy mirror

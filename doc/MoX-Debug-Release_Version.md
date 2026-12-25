@@ -21,7 +21,7 @@ OON XREF:
 
 XREF:
     Allocation_Error+B        call    Check_Release_Version
-    ST_PSTRM+B                call    Check_Release_Version
+    PSTRM+B                call    Check_Release_Version
     ST_Disp_PSTR_Wrapper+3    call    Check_Release_Version
     ST_PSTRS+3                call    Check_Release_Version
     ST_PSTR+6                 call    Check_Release_Version

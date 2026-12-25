@@ -49,7 +49,7 @@ USW_CombatDisplay()
 USW_LoadAndShow()
 Unit_Statistics_Popup()
 Unit_Statistics_Popup_Do_Draw(void);
-Thing_View_Draw__WIP()
+Thing_View_Draw()
 UV_Draw_Upkeep_Icons__WIP()
 USW_DrawStatIcons()
 UV_Draw_Stat_Icons()
@@ -99,7 +99,7 @@ uv_combat
 
 
 
-Thing_View_Draw__WIP()
+Thing_View_Draw()
     USW_DrawListPage()
 
 last called function
@@ -162,8 +162,8 @@ XREF: (OON)
 
 
 USW_MemAlloc()
-    GUI_String_1, UV_specials_list, UV_item_icon_pict_seg
-    NOTE: Hero_LevelUp_Popup() also allocates GUI_String_1 and UV_specials_list.
+    temp_string1, UV_specials_list, UV_item_icon_pict_seg
+    NOTE: Hero_LevelUp_Popup() also allocates temp_string1 and UV_specials_list.
 
 UV_specials_list
 XREF:
@@ -404,7 +404,7 @@ So, ...
         unitview_large_background_seg
 
 Unit_Statistics_Popup_Do_Draw()
-    calls Thing_View_Draw__WIP()
+    calls Thing_View_Draw()
     with UV_view_type
     OON XREF
         Unit_Statistics_Popup()
@@ -524,11 +524,11 @@ Unit View Background
 
 Unit_Statistics_Popup_Draw__WIP()
     if(UV_view_type == 0)
-        FLIC_Draw(UV_x_start, UV_y_start, unitview_small_background_seg);
+        Draw(UV_x_start, UV_y_start, unitview_small_background_seg);
     else
-        FLIC_Draw(UV_x_start, UV_y_start, unitview_large_background_seg);
+        Draw(UV_x_start, UV_y_start, unitview_large_background_seg);
             if(UV_view_type != 2)
-                FLIC_Draw((UV_x_start + 213), (UV_y_start + 133), unitview_button_background_seg);
+                Draw((UV_x_start + 213), (UV_y_start + 133), unitview_button_background_seg);
 
 
 

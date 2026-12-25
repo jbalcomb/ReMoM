@@ -17,7 +17,7 @@
 // WZD dseg:7004                                                 ovr057
 // WZD dseg:7004                                                 ovr150
 // WZD dseg:7004
-extern int16_t DBG_ShowTileInfo;
+extern int16_t dbg_show_square_info;
 
 // WZD dseg:7006 00                                              db    0
 // WZD dseg:7007 00                                              db    0
@@ -28,9 +28,9 @@ extern int16_t DBG_ShowTileInfo;
 // WZD dseg:700A                                                 BEGIN: Draw_Minimap()
 
 // // WZD dseg:700A
-// uint8_t COL_MinimapBanners[6] = {171, 216, 205, 201, 210, 50};  // 0xAB, 0xD8, 0xCD, 0xC9, 0xD2, 0x32
+// uint8_t minimap_banner_colors[6] = {171, 216, 205, 201, 210, 50};  // 0xAB, 0xD8, 0xCD, 0xC9, 0xD2, 0x32
 // // WZD dseg:7010
-// uint8_t COL_MinimapNeutral = 50;  // 0x32
+// uint8_t minimap_neutral_color = 50;  // 0x32
 // // END: Draw_Minimap()
 
 
@@ -46,9 +46,9 @@ extern int16_t DBG_ShowTileInfo;
 // WZD dseg:702A 1D 1D 1C 1C 1B                                  UU_COL_City_Banner5 db 1Dh, 1Dh, 1Ch, 1Ch, 1Bh
 // WZD dseg:702F 1D 1D 1C 1C 1B                                  UU_COL_City_Banner6 db 1Dh, 1Dh, 1Ch, 1Ch, 1Bh
 // WZD dseg:7011
- // PRIVATE uint8_t COL_City_Banner[];
+ // PRIVATE uint8_t city_banner_remap_colors[];
  
-// WZD dseg:7034 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+m_node_warp_shear_array db 14h dup(0)        ; DATA XREF: Draw_Map_Nodes+27Er ...
+// WZD dseg:7034 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+m_node_warp_shear_array db 14h dup(0)        ; DATA XREF: Draw_Map_Nodes+27Evr ...
 // WZD dseg:7034 00 00 00 00                                                                             ; 20 bytes randomized between -1, 0, or +1
 
 // WZD dseg:7048  9B 9F        WarpNode_SeedSave_LO dw 9F9Bh
@@ -68,18 +68,18 @@ extern uint32_t warp_node_seed_save;
 
 
 
-// WZD dseg:9CA8
-extern SAMB_ptr m_terrain_lbx_002;
+// // WZD dseg:9CA8
+// extern SAMB_ptr m_terrain_lbx_002;
 // array of color indices by square type for minimap / "reduced map"
+/* moved to MOM_DAT.h as terrain_minimap_colors */
 
 
 // WZD dseg:CC22
-extern uint16_t * m_terrain_lbx_001;            // load in Terrain_Init() ovr052
+extern uint16_t * m_terrain_lbx_001;            // load in Init_Terrain() ovr052
 // WZD dseg:CC26
-extern byte_ptr m_terrain_001_1;              // load in Terrain_Init() ovr052
+extern byte_ptr m_terrain_001_1;              // load in Init_Terrain() ovr052
 // WZD dseg:CC28
-// g_EmmHndl_TERRAIN dw 0  ; EMM_Load_LBX handle
-extern SAMB_ptr m_terrain_lbx_000;            // load in Terrain_Init() ovr052
+extern SAMB_ptr EmmHndl_TERRAIN;              // EMM handle holding all of TERRAIN.LBX; loaded in Init_Terrain()
 
 
 
@@ -122,61 +122,51 @@ extern "C" {
     WIZARDS.EXE  ovr067
 */
 
-// WZD o67p01
-/*
-; draws the visible sections of the overland into the
-; current draw segment, and the minimap into the
-; Minimap_IMG_Seg allocation, according to the passed
-; parameters:
-;   Top/Left - main display pixel coordinates
-;   H/VTiles - horizontal/vertical window size in squares
-;   XPos/YPos/Plane - top left map coordinates
-;   MapX@/MapY@ - return values to set
-; resets the draw window after finishing
-*/
+// WZD o067p01
 void Draw_Maps(int16_t x, int16_t y, int16_t HTiles, int16_t VTiles, int16_t *MapX, int16_t *MapY, int16_t Plane, int16_t XPos, int16_t YPos, int16_t player_idx);
 
-// WZD o67p02
-void IDK_CheckSet_MapDisplay_XY(void);
+// WZD o067p02
+void Legalize_Map_XY(void);
 
-// WZD o67p03
+// WZD o067p03
 // void sub_59DF7(int16_t arg_0);
+void o067p03_dead_function(int16_t value);  /* CLAUDE */
 
-// WZD o67p04
+// WZD o067p04
 void Set_Draw_Active_Stack_Always(void);
 
-// WZD o67p05
+// WZD o067p05
 void Set_Draw_Active_Stack_Never(void);
 
-// WZD o67p06
+// WZD o067p06
 void Reset_Draw_Active_Stack(void);
 
-// WZD o67p07
-void Draw_Active_Unit_Stack(int16_t world_x, int16_t world_y, int16_t world_plane);
+// WZD o067p07
+void Draw_Active_Stack(int16_t world_x, int16_t world_y, int16_t world_plane);
 
-// WZD o67p08
-void Reduced_Map_Set_Dims(int16_t width, int16_t height);
+// WZD o067p08
+void Set_Reduced_Map_Size(int16_t width, int16_t height);
 
-// WZD o67p09
-void Draw_World_Window(int16_t start_x, int16_t start_y, int16_t width, int16_t height);
+// WZD o067p09
+void Draw_Reduced_Map_Window(int16_t start_x, int16_t start_y, int16_t width, int16_t height);
 
-// WZD o67p10
-void Set_Entities_On_Map_Window(int16_t world_x, int16_t world_y, int16_t world_plane);
+// WZD o067p10
+void Build_Map_Entities(int16_t world_x, int16_t world_y, int16_t world_plane);
 
-// WZD o67p11
-void Add_Nodes_To_Entities_On_Map_Window(int16_t wx, int16_t wy, int16_t wp);
+// WZD o067p11
+void Add_Nodes_To_Map_Entities(int16_t wx, int16_t wy, int16_t wp);
 
-// WZD o67p12
-// OVL_DrawMapSection
+// WZD o067p12
+void Draw_Map_Squares_Around_Screen_Point(int16_t screen_x, int16_t screen_y, int16_t wp, int16_t map_x, int16_t map_y);
 
-// WZD o67p13
+// WZD o067p13
 void Set_Unit_Draw_Priority(void);
 
-// WZD o67p14
+// WZD o067p14
 void Reset_Stack_Draw_Priority(void);
 
-// WZD o67p15
-int16_t IsPassableTower(int16_t wx, int16_t wy);
+// WZD o067p15
+int16_t Square_Has_Passable_Tower(int16_t wx, int16_t wy);
 
 
 
@@ -184,36 +174,32 @@ int16_t IsPassableTower(int16_t wx, int16_t wy);
     WIZARDS.EXE  ovr068
 */
 
-// WZD o68p01
-// void OVL_Map_Init(int16_t * map_x, int16_t map_y, int16_t xpos, int16_t ypos, int16_t plane);
+// WZD o068p01
 void Center_Map(int16_t * map_x, int16_t * map_y, int16_t world_grid_x, int16_t world_grid_y, int16_t world_plane);
 
-// WZD o68p02
-void City_Center_Map(int16_t * map_x, int16_t * map_y, int16_t world_grid_x, int16_t world_grid_y, int16_t world_plane);
+// WZD o068p02
+void Center_City_Map(int16_t * map_x, int16_t * map_y, int16_t world_grid_x, int16_t world_grid_y, int16_t world_plane);
 
-// WZD o68p03
-// drake178: OVL_GetMinimapStart()
-// AKA Minimap_Coords()
-void Reduced_Map_Coords(int16_t * minimap_x, int16_t * minimap_y, int16_t mid_x, int16_t mid_y, int16_t minimap_width, int16_t minimap_height);
+// WZD o068p03
+void Get_Reduced_Map_Coords(int16_t * minimap_x, int16_t * minimap_y, int16_t mid_x, int16_t mid_y, int16_t minimap_width, int16_t minimap_height);
 
-// WZD o68p04
-// drake178: OVL_RedrawScouting()
+// WZD o068p04
 void Redraw_Map_Unexplored_Area(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, int16_t map_grid_height, int16_t world_grid_x, int16_t world_grid_y, int16_t world_plane);
 
-// WZD o68p05
-// RP_OVL_DrawCities2()
+// WZD o068p05
+void Draw_Map_Cities_In_Map_Window(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, int16_t map_grid_height, int16_t world_grid_x, int16_t world_grid_y, int16_t wp);
 
-// WZD o68p06
-void Set_Map_Square_Explored_Flags_XYP(int16_t wx, int16_t wy, int16_t wp);
+// WZD o068p06
+void Set_Square_Explored_Flags(int16_t wx, int16_t wy, int16_t wp);
 
-// WZD o68p07
-void Set_Square_Explored_Flags_Bottom_Right_Corner(int16_t wx, int16_t wy, int16_t wp);
+// WZD o068p07
+void Fix_Square_Explored_Corner(int16_t wx, int16_t wy, int16_t wp);
 
-// WZD o68p08
-void Set_Square_Explored_Flags_Fix(int16_t wx, int16_t wy, int16_t wp);
+// WZD o068p08
+void Fix_Square_Explored_Flags(int16_t wx, int16_t wy, int16_t wp);
 
-// WZD o68p09
-void List_Screen_Draw_Reduced_Map(int16_t x, int16_t y, int16_t w, int16_t h, int16_t wp, int16_t wx, int16_t wy);
+// WZD o068p09
+void Draw_List_Reduced_Map(int16_t x, int16_t y, int16_t w, int16_t h, int16_t wp, int16_t wx, int16_t wy);
 
 
 
@@ -222,16 +208,14 @@ void List_Screen_Draw_Reduced_Map(int16_t x, int16_t y, int16_t w, int16_t h, in
 */
 
 // WZD o150p01
-// AKA Undef_Prev_Map_Draw_XY()
 void Reset_Map_Draw(void);
-// WZD o150p02 
-// OVL_MapStateSave()
-// WZD o150p03 
-// OVL_MapStateRestore()
+// WZD o150p02
+void Save_Map_Draw_State(void);
+// WZD o150p03
+void Restore_Map_Draw_State(void);
 // WZD o150p04
 void Draw_Map_Window(int16_t screen_x, int16_t screen_y, int16_t map_w, int16_t map_h, int16_t map_x, int16_t map_y, int16_t map_p);
 // WZD o150p05
-void TST_Draw_Map_Terrain(int16_t x, int16_t y, int16_t HTiles, int16_t VTiles, int16_t map_xpos, int16_t map_ypos, int16_t map_plane);
 void Draw_Map_Terrain(int16_t x, int16_t y, int16_t HTiles, int16_t VTiles, int16_t map_xpos, int16_t map_ypos, int16_t map_plane);
 // WZD o150p06
 void Cycle_Map_Animations(void);
@@ -256,9 +240,9 @@ void Draw_Map_Units(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
 // WZD o150p16
 void Create_Reduced_Map_Picture(int16_t minimap_start_x, int16_t minimap_start_y, int16_t world_plane, byte_ptr minimap_pict_seg, int16_t minimap_width, int16_t minimap_height, int16_t mark_x, int16_t mark_y, int16_t mark_flag);
 // WZD o150p17
-void Cartograph_Screen_Draw_Map_Terrain(int16_t cartograph_plane, SAMB_ptr cartograph_seg);
+void Draw_Cartographer_Map_Terrain(int16_t cartograph_plane, SAMB_ptr cartograph_seg);
 // WZD o150p18
-int16_t Square_Is_Sailable__NIU(int16_t wx, int16_t wy, int16_t wp);
+int16_t Square_Is_Sailable2(int16_t wx, int16_t wy, int16_t wp);
 
 
 

@@ -59,7 +59,7 @@ flowchart TD
 
 ## Code walk
 
-Line refs are production [MAPGEN.c](../../MoM/src/MAPGEN.c); cross-checked against `Extend_Islands.asm` (the authority). `Random(n)` returns `1..n` ([random.c:263](../../MoX/src/random.c#L263)).
+Line refs are production [MAPGEN.c](../../MoM/src/MAPGEN.c); cross-checked against `Extend_Islands.asm` (the authority). `Random(n)` returns `1..n` ([random.c:262](../../MoX/src/random.c#L262)).
 
 ### Scan + feature/ocean gate ([487-522](../../MoM/src/MAPGEN.c#L487-L522))
 
@@ -112,7 +112,7 @@ The `__GEMINI` translation matches the asm — same scan, the `Random(3)`/`Rando
 
 ## Sub-functions / external calls
 
-- **`Random`** ([random.c:263](../../MoX/src/random.c#L263)) — returns `1..n`.
+- **`Random`** ([random.c:262](../../MoX/src/random.c#L262)) — returns `1..n`.
 - **`Square_Is_Ocean_NewGame(wx, wy, wp)`** — the 4-cardinal Ocean test.
 - **`Square_Has_Tower_NewGame(wx, wy)`** / **`Square_Is_Node_NewGame(wx, wy, wp)`** — reject converting onto a tower/node tile.
 - **`Build_Landmass(wp, wx, wy)`** — stamps the new grassland and its surroundings.

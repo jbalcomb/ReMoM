@@ -21,7 +21,7 @@ Verified faithful to the disassembly `Init_Magic_Personalities_Objectives.asm` t
 
 Runs once during `Init_Runtime`, after players exist and spellranks are set. For player 0 (human) it only records primary/secondary realm. For each AI player it additionally seeds spell-library entries and rolls Personality + Objective.
 
-`Random(n)` returns `1..n` ([random.c:263](../../MoX/src/random.c#L263)). Two rolls per AI player: one for personality, one for objective (the trace's `rng_call 44541→44549` = 8 rolls for 4 AI players).
+`Random(n)` returns `1..n` ([random.c:262](../../MoX/src/random.c#L262)). Two rolls per AI player: one for personality, one for objective (the trace's `rng_call 44541→44549` = 8 rolls for 4 AI players).
 
 ## How it's reached
 
@@ -89,7 +89,7 @@ Primary = realm with the most books (scan `spellranks[1..4]` vs `[0]`). Secondar
 
 ## Sub-functions / external calls
 
-- **`Random`** ([random.c:263](../../MoX/src/random.c#L263)) — returns `1..n`; two calls per AI player.
+- **`Random`** ([random.c:262](../../MoX/src/random.c#L262)) — returns `1..n`; two calls per AI player.
 - Globals: **`_players[]`** (`spellranks`, `Prim_Realm`, `Sec_Realm`, `Personality`, `Objective`, `spells_list`, the retort flags), **`_num_players`**, **`_difficulty`**, **`TBL_AI_Realm_PRS`**, **`TBL_AI_Realm_OBJ`**.
 
 ## Related references

@@ -40,7 +40,7 @@ extern "C" {
 typedef enum
 {
     STU_GRAF_PLAYER   = 0,  /* installed player build: env -> exe-dir -> CWD */
-    STU_GRAF_HEADLESS = 1   /* HeMoM / tests / matchup: env -> CWD          */
+    STU_GRAF_WINDOWLESS = 1   /* DeMoM / tests / matchup: env -> CWD          */
 } STU_GRAF_Profile;
 
 /* Build the standard ordered read search path for the given profile.  Resets
@@ -91,6 +91,13 @@ void STU_GRAF_Set_User_Data_Dir(const char * dir);
    the log directory has to be known before the log file is opened. */
 int STU_GRAF_Read_Ini_Value(const char * ini_path, const char * section, const char * key, char * out, size_t cap);
 
+/* The settings file the player build uses (doc/@AI_Plans/PLAN-ReMoM-Ini.md): [Paths] game_data is read from it.  Set before
+   STU_GRAF_Init().  NULL or "" restores the default, <config dir>/ReMoM.ini. */
+void STU_GRAF_Set_Settings_Ini(const char * ini_path);
+
+/* Create dir and any missing parents, like `mkdir -p`.  Returns 1 if dir exists afterwards. */
+int STU_GRAF_Make_Path(const char * dir);
+
 /* Per-user *state* directory (with a trailing separator): the writable home for
    logs.  XDG_STATE_HOME/ReMoM on Linux, %LOCALAPPDATA%\ReMoM\logs on Windows,
    ~/Library/Logs/ReMoM on macOS.  Unlike the other resolvers this also *creates*
@@ -102,7 +109,7 @@ int STU_GRAF_User_State_Dir(char * out, size_t cap);
    resolved into the user-data dir (created on demand for write modes).  Same
    signature as stu_fopen_ci, so the reconstructed write sites swap
    stu_fopen_ci -> this.  A name that already carries a path is opened directly.
-   Under the HEADLESS profile (HeMoM / tests / matchup) this degrades to a plain
+   Under the WINDOWLESS profile (DeMoM / tests / matchup) this degrades to a plain
    CWD-relative open -- byte-identical to the pre-swap behavior -- as does a
    PLAYER build that cannot resolve a user-data dir. */
 FILE * STU_GRAF_Open_User(const char * name, const char * mode);
@@ -120,7 +127,7 @@ FILE * STU_GRAF_Open_User(const char * name, const char * mode);
 
 /* User-data-aware equivalents of MoX's DIR()/LOF(), so an existence / length
    check beside a swapped open resolves to the same place the open uses (the
-   user-data dir for PLAYER, the CWD for HEADLESS) rather than always the CWD.
+   user-data dir for PLAYER, the CWD for WINDOWLESS) rather than always the CWD.
    STU_GRAF_User_DIR fills found (name on hit, "" on miss) and returns
    STU_GRAF_DIR_FOUND / STU_GRAF_DIR_ABSENT.  STU_GRAF_User_LOF returns the byte
    length, or 0 when absent -- identical to LOF(). */
@@ -135,7 +142,7 @@ int STU_GRAF_Seed_User_File(const char * name);
 
 /* Re-copy a per-user file from its read-only original, first backing up any
    existing user copy into <user-data>/<backup_subdir>/.  Returns 1 if re-copied,
-   0 if there was no original (existing copy left as-is).  No-op under HEADLESS. */
+   0 if there was no original (existing copy left as-is).  No-op under WINDOWLESS. */
 int STU_GRAF_Backup_And_Reseed_User_File(const char * name, const char * backup_subdir);
 
 /* Read the [Paths] game_data value from the given INI file.  Returns 1 and

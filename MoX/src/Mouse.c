@@ -2,6 +2,7 @@
 #include "Mouse.h"
 
 #include "Fonts.h"
+#include "MOX_BITS.h"  /* GET_2B_OFS(), SET_2B_OFS(), SET_1B_OFS() */
 #include "MOX_DEF.h"
 #include "MOX_TYPE.h"
 #include "Video.h"
@@ -29,6 +30,7 @@ struct s_mouse_list mouse_list_none[1] = {
 // };
 
 // TODO  _mouse_list_arrow
+/* CLAUDE */  /* not needed so far: nothing references mouse_list_arrow, and no mouse list with crsr_Ranged is defined anywhere in ReMoM */
 // struct s_mouse_list mouse_list_arrow[1] = {
 //     {crsr_Ranged, 0, 0, 0, SCREEN_XMAX, SCREEN_YMAX}
 // };
@@ -53,27 +55,14 @@ int16_t previous_pointer_image_number = 0;
 int16_t mouse_enabled = ST_FALSE;
 
 // WZD dseg:78BE
-// MoO2: mouse_driver_installed
 int16_t mouse_driver_installed = ST_FALSE;
 
 // WZD dseg:78C0
-int16_t MOUSE_Usable = ST_FALSE;
+/* OGBUG  written only by Enable_Mouse() (from Init_Mouse_Keyboard()); its only reader, Mouse_Active(), is called nowhere in WIZARDS.EXE or MAGIC.EXE */
+int16_t mouse_usable = ST_FALSE;
 
 // WZD dseg:78C2
-// MoO2  Module: video  signed integer (2 bytes) mouse_x  Address: 02 : 001B3A38
-/*
-    ~== pomter_x
-    (only?) used for the pointer  (AKA cursor image)
-*/
-// MoO2  Module: video  signed integer (2 bytes) mouse_y  Address: 02 : 001B3A36
-// /int16_t g_mouse_x = 158;
 int16_t pointer_x = 158;
-// WZD dseg:78C4
-/*
-    ~== pomter_y
-    (only?) used for the pointer  (AKA cursor image)
-*/
-// int16_t g_mouse_y = 100;
 int16_t pointer_y = 100;
 
 // WZD dseg:78C6
@@ -101,18 +90,13 @@ int16_t mouse_interrupt_active = ST_FALSE;
 int16_t mouse_save_flag = ST_FALSE;
 
 // WZD dseg:78D8
-// int16_t init_mouse_x = 158;
 int16_t init_pointer_x = 158;
-// WZD dseg:78DA
-// int16_t init_mouse_y = 100;
 int16_t init_pointer_y = 100;
 
 // WZD dseg:78DC
-// drake178: MOUSE_CDraw_Save
 int16_t mouse_state = ST_FALSE;
 
 // WZD dseg:78DE
-// HACK WTF gcc says multiple definition, between Mouse.c and SCastScr.c
 struct s_mouse_list * _current_mouse_list;
 
 // WZD dseg:78E0 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+Cursor_Save_Main Cursor_Area_Copy <0>
@@ -121,11 +105,7 @@ struct s_mouse_list * _current_mouse_list;
 // WZD dseg:7F16 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+REUSABLE_810bytes_2 db 32Ah dup(0)
 // WZD dseg:78E0 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+mouse_background_buffer dw 600 dup(0)
 // WZD dseg:7D90 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+Cursor_Save_Bkup dw 600 dup(0)
-// MoO2: mouse_background_buffer_pointer, offset mouse_background_buffer ; 624 bytes (24 * 26)
-// MoO2: mouse_off_page_buffer_pointer, offset mouse_off_page_buffer ; 624 bytes (24 * 26)
-// drake178: Cursor_Save_Main
 uint16_t mouse_background_buffer[600];
-// drake178: Cursor_Save_Bkup
 uint16_t mouse_off_page_buffer[600];
 
 
@@ -142,7 +122,7 @@ uint16_t mouse_off_page_buffer[600];
 */
 
 
-// WZD s35p01
+// WZD s035p01
 void Set_Mouse_List(int16_t count, struct s_mouse_list * list)
 {
     int tmp_count;
@@ -160,10 +140,7 @@ void Set_Mouse_List(int16_t count, struct s_mouse_list * list)
         *tmp_list = list[tmp_count];
         do
         {
-            if((tmp_list->x1 == 0) && (tmp_list->y1 == 0))
-            {
-                break;
-            }
+            if((tmp_list->x1 == 0) && (tmp_list->y1 == 0)) { break; }
             *tmp_list = list[tmp_count];
             tmp_list--;
             tmp_count--;
@@ -177,8 +154,7 @@ void Set_Mouse_List(int16_t count, struct s_mouse_list * list)
 }
 
 
-// WZD s35p02
-// drake178: GUI_FindWindow()
+// WZD s035p02
 void Check_Mouse_Shape(int16_t l_mx, int16_t l_my)
 {
     int16_t count;
@@ -210,33 +186,63 @@ void Check_Mouse_Shape(int16_t l_mx, int16_t l_my)
 
 }
 
-// WZD s35p03
+
+// WZD s035p03
 int16_t Get_Pointer_Image_Number(void)
 {
     return current_pointer_image_number;
 }
 
-// WZD s35p04
+
+// WZD s035p04
 int16_t Get_Pointer_Offset(void)
 {
     return current_pointer_offset;
 }
 
-// WZD s35p05
+
+// WZD s035p05
 /*
 the current button state is returned as a button bitmask,
   which can be tested using the SDL_BUTTON(X) macros
   (where X is generally 1 for the left, 2 for middle, 3 for the right button)
 x and y are set to the mouse cursor position relative to the focus window
 */
+#if defined(__DOS16__)
+/* the OG MS-DOS body (seg035 is hand-written asm: no bp frame, result left in AX); Borland inline asm, never compiled in a ReMoM build */
+int16_t Mouse_Button(void)
+{
+    asm push es
+    asm push ds
+    asm mov ax, seg mouse_driver_installed
+    asm mov ds, ax
+    asm cmp word ptr [mouse_driver_installed], ST_FALSE
+    /* OGBUG  with no mouse driver this returns AX = the DGROUP segment ('buttons held', nonzero) instead of 0; every live caller tests for a mouse first, and the one that does not (Release_Time_Or_Input) has no callers */
+    asm jz short Done
+    asm mov ax, 3
+    asm mov bx, 0
+    asm mov cx, 0
+    asm mov dx, 0
+    asm cli
+    asm int 33h
+    asm sti
+    asm and bx, 11b
+    asm mov ax, bx
+Done:
+    asm pop ds
+    asm pop es
+}
+#else
+/* platform replacement for the OG MS-DOS body above */
 int16_t Mouse_Button(void)
 {
     Platform_Event_Handler();
-
     return Platform_Get_Mouse_Button_State();
 }
+#endif
 
-// WZD s35p06
+
+// WZD s035p06
 void Mouse_Wait(void)
 {
 // mov     ax, 3
@@ -252,7 +258,7 @@ void Mouse_Wait(void)
 }
 
 
-// WZD s35p07
+// WZD s035p07
 int16_t Init_Mouse_Driver(void)
 {
     // INT 33, 0
@@ -263,6 +269,8 @@ int16_t Init_Mouse_Driver(void)
 
     pointer_x = init_pointer_x;
     pointer_y = init_pointer_y;
+    /* CLAUDE: this warp, made by SDL3 on Wayland with the mouse captured, crashed GNOME Shell (mutter 49.0); the backend guards it -- see MUTTER-49.0-CRASH in platform/sdl3/sdl3_MD.c */
+    /* CLAUDE */ Platform_Warp_Mouse(init_pointer_x, init_pointer_y);  /* INT 33h 0 (reset) above puts the DOS mouse in the middle of the screen; without this the real pointer stays wherever it was (another monitor, a corner) and the first mouse read replaces 158,100 with that */
 
     // INT 33, 7  638
     // INT 33, 8  199
@@ -280,14 +288,14 @@ int16_t Init_Mouse_Driver(void)
 }
 
 
-// WZD s35p08
-void RP_Mouse_SetUsable(void)
+// WZD s035p08
+void Enable_Mouse(void)
 {
-    MOUSE_Usable = ST_TRUE;
+    mouse_usable = ST_TRUE;
 }
 
 
-// WZD s35p09
+// WZD s035p09
 void Reset_System_Mouse(void)
 {
     if(mouse_driver_installed)
@@ -296,8 +304,6 @@ void Reset_System_Mouse(void)
         mouse_enabled = ST_FALSE;  // DNE in MoO2
         mouse_buffer_flag = ST_FALSE;
         mouse_buffer_flag2 = ST_FALSE;
-        // MoO2  old_mouse_x = Pointer_X();
-        // MoO2  old_mouse_y = Pointer_Y();
         init_pointer_x = Pointer_X();
         init_pointer_y = Pointer_Y();
 
@@ -314,33 +320,36 @@ void Reset_System_Mouse(void)
 }
 
 
-// WZD s35p10
+// WZD s035p10
 void Mouse_Movement_Handler(void)
 {
     lock_mouse_button_status_flag = ST_TRUE;
 }
 
 
-// WZD s35p11
+// WZD s035p11
 void Mouse_Button_Handler(void)
 {
-    // ITRY  platform_mouse_button_status = 0;
     lock_mouse_button_status_flag = ST_FALSE;
 }
 
 
-// WZD s35p12
-// drake178: MOUSE_INT_Handler()
-// MoO2  Module: mouse  User_Mouse_Handler()
+// WZD s035p12
 /* CLAUDE: replaced hardcoded /2 and *2 with dynamic scale from window/screen dimensions */
 void User_Mouse_Handler(int16_t buttons, int16_t l_mx, int16_t l_my)
 {
     /* OG: int16_t scale = 2; */
-    float screen_scale = (float)Platform_Get_Window_Width() / (float)SCREEN_WIDTH;
-    int16_t gx = (int16_t)(l_mx / screen_scale);
-    int16_t gy = (int16_t)(l_my / screen_scale);
+    /* BEGIN:   CLAUDE */
+    // float screen_scale = (float)Platform_Get_Window_Width() / (float)SCREEN_WIDTH;
+    // int16_t gx = (int16_t)(l_mx / screen_scale);
+    // int16_t gy = (int16_t)(l_my / screen_scale);
+    int16_t gx = 0;
+    int16_t gy = 0;
+    int16_t on_image = Platform_Window_To_Game(l_mx, l_my, &gx, &gy);  /* the platform maps window -> game through where it shows the image (letterbox, high-DPI); PLAN-Fullscreen.md phase 1 */
+    /* END:     CLAUDE */
 
-    if(l_mx < SCREEN_XMIN || l_my < SCREEN_YMIN || gx > SCREEN_XMAX || gy > SCREEN_YMAX)
+    // if(l_mx < SCREEN_XMIN || l_my < SCREEN_YMIN || gx > SCREEN_XMAX || gy > SCREEN_YMAX)
+    /* CLAUDE */ if(on_image == ST_FALSE)  /* the same off-screen test, done by the platform, which also knows about the black bars */
     {
 #ifdef MOUSE_DEBUG
         MOUSE_LOG("MOUSEt=%llu UMH_OOB btn=%d wx=%d wy=%d gx=%d gy=%d\n", (unsigned long long)Platform_Get_Millies(), buttons, l_mx, l_my, gx, gy);
@@ -348,7 +357,8 @@ void User_Mouse_Handler(int16_t buttons, int16_t l_mx, int16_t l_my)
         return;
     }
 #ifdef MOUSE_DEBUG
-    MOUSE_LOG("MOUSEt=%llu UMH btn=%d wx=%d wy=%d gx=%d gy=%d scale=%.2f enabled=%d interrupt=%d\n", (unsigned long long)Platform_Get_Millies(), buttons, l_mx, l_my, gx, gy, screen_scale, mouse_enabled, mouse_interrupt_active);
+    // MOUSE_LOG("MOUSEt=%llu UMH btn=%d wx=%d wy=%d gx=%d gy=%d scale=%.2f enabled=%d interrupt=%d\n", (unsigned long long)Platform_Get_Millies(), buttons, l_mx, l_my, gx, gy, screen_scale, mouse_enabled, mouse_interrupt_active);
+    /* CLAUDE */ MOUSE_LOG("MOUSEt=%llu UMH btn=%d wx=%d wy=%d gx=%d gy=%d scale=%d enabled=%d interrupt=%d\n", (unsigned long long)Platform_Get_Millies(), buttons, l_mx, l_my, gx, gy, Platform_Get_Scale(), mouse_enabled, mouse_interrupt_active);
 #endif
     pointer_x = gx;
     pointer_y = gy;
@@ -360,10 +370,7 @@ void User_Mouse_Handler(int16_t buttons, int16_t l_mx, int16_t l_my)
         if(mouse_enabled == ST_TRUE)
         {
             mouse_enabled = ST_FALSE;
-            if(current_mouse_list_count >= 2)
-            {
-                Check_Mouse_Shape(gx, gy);
-            }
+            if(current_mouse_list_count >= 2) { Check_Mouse_Shape(gx, gy); }
             Restore_Mouse_On_Page();                     // mouse_background_buffer           ->  video_page_buffer[draw_page_num]
             Save_Mouse_On_Page(gx, gy);                  // video_page_buffer[draw_page_num]  ->  mouse_background_buffer
             Draw_Mouse_On_Page(gx, gy);                  // mouse_palette                     ->  video_page_buffer[draw_page_num]
@@ -374,82 +381,92 @@ void User_Mouse_Handler(int16_t buttons, int16_t l_mx, int16_t l_my)
 }
 
 
-// WZD s35p13
+// WZD s035p13
 void Save_Mouse_State(void)
 {
     mouse_state = mouse_enabled;
     mouse_enabled = ST_FALSE;
 }
 
-// WZD s35p14
+
+// WZD s035p14
 void Restore_Mouse_State(void)
 {
     mouse_enabled = mouse_state;
 }
 
-// WZD s35p18
+
+// WZD s035p15
+/* OGBUG: dead code -- no caller */
+int16_t Mouse_Active(void)
+{
+    if(mouse_driver_installed != ST_FALSE) { return mouse_driver_installed; }
+    return mouse_usable;
+}
+
+
+// WZD s035p16
+// Keyboard.c  int16_t Keyboard_Status(void)
+
+// WZD s035p17
+// Keyboard.c  uint8_t Read_Key(void)
+
+
+// WZD s035p18
 int16_t Pointer_X(void)
 {
     assert(pointer_x <= SCREEN_XMAX);
     return pointer_x;
 }
 
-// WZD s35p19
+
+// WZD s035p19
 int16_t Pointer_Y(void)
 {
     assert(pointer_y <= SCREEN_YMAX);
     return pointer_y;
 }
 
-// WZD s35p20
-// MD_MoveCursor
+
+// WZD s035p20
 void Set_Pointer_Position(int16_t l_mx, int16_t l_my)
 {
     pointer_x = l_mx;
     pointer_y = l_my;
 
-    if(mouse_driver_installed)
-    {
-        Set_Mouse_Position(l_mx, l_my);
-    }
+    if(mouse_driver_installed) { Set_Mouse_Position(l_mx, l_my); }
 }
 
-// WZD s35p21
+
+// WZD s035p21
 void Set_Mouse_Position(int16_t mx, int16_t my)
 {
-    // asm mov cx, [bp+x]
-    // asm shl cx, 1
-    // asm mov dx, [bp+y]
-    // asm mov ax, 4
-    // asm cli
-    // asm int 33h
-    // asm sti
     Platform_Warp_Mouse(mx, my);
 }
 
 
-// WZD s35p22
+// WZD s035p22
 int16_t Mouse_Buffer_X(void)
 {
     return mouse_buffer_x;
 }
 
 
-// WZD s35p23
+// WZD s035p23
 int16_t Mouse_Buffer_Y(void)
 {
     return mouse_buffer_y;
 }
 
 
-// WZD s35p24
+// WZD s035p24
 int16_t Mouse_Buffer_Button(void)
 {
     return mouse_buffer_button;
 }
 
 
-// WZD s35p25
+// WZD s035p25
 int16_t Mouse_Buffer(void)
 {
     int16_t value;
@@ -459,7 +476,7 @@ int16_t Mouse_Buffer(void)
 }
 
 
-// WZD s35p26
+// WZD s035p26
 int16_t Mouse_Buffer2(void)
 {
     int16_t value;
@@ -468,7 +485,8 @@ int16_t Mouse_Buffer2(void)
     return value;
 }
 
-// WZD s35p27
+
+// WZD s035p27
 void Set_Buffer_2(int16_t x, int16_t y)
 {
     mouse_buffer_flag2 = ST_TRUE;
@@ -477,7 +495,7 @@ void Set_Buffer_2(int16_t x, int16_t y)
 }
 
 
-// WZD s35p28
+// WZD s035p28
 void Set_Mouse_Buffer(int16_t x, int16_t y, int16_t buttons)
 {
     mouse_buffer_flag2 = ST_TRUE;
@@ -488,14 +506,9 @@ void Set_Mouse_Buffer(int16_t x, int16_t y, int16_t buttons)
 }
 
 
-// WZD s35p29
+// WZD s035p29
 void Check_Mouse_Buffer(int16_t x, int16_t y, int16_t buttons)
 {
-    // 1oom
-    // buttons &= (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT);
-    // mouse_buttons = buttons;
-    // if(buttons) {
-    // 1oom:  buttons &= (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT);
     buttons &= (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT);
     if(buttons != 0)
     {
@@ -511,15 +524,7 @@ void Check_Mouse_Buffer(int16_t x, int16_t y, int16_t buttons)
 }
 
 
-
-
-// ? DSP & RSP ? Front & Back || On & Off || "draw_page_num" vs. "current_page_flag" {1,2,3} ?
-
-
-// WZD s35p30  AKA CRL_Save_RSP();
-// WZD s35p31  AKA Save_Mouse_Off_Page();  CRL_Save_DSP();
-// WZD s35p32  AKA IN_CRL_Save_RSP();  VGA_SaveCursorArea();
-
+// WZD s035p30
 void Save_Mouse_On_Page(int16_t x, int16_t y)
 {
     uint8_t * screen_page;
@@ -529,29 +534,21 @@ void Save_Mouse_On_Page(int16_t x, int16_t y)
     uint16_t height;
     uint16_t itr_width;
     uint16_t itr_height;
-
-    // if(current_pointer_image_number != 0)
-    // if(previous_pointer_image_number != 0)
-    // if(previous_pointer_image_number == 0 && mouse_save_flag != ST_FALSE)
-    // mouse_save_flag == ST_TRUE
-    // if(current_pointer_image_number == 0 && previous_pointer_image_number == 0 && GUI_HaveAreaSave == ST_FALSE) { return; }
-    if(current_pointer_image_number != 0)
+    /* OGBUG  nothing ever resets mouse_save_flag: with no pointer image, only the first call saves the area under the cursor */
+    if(current_pointer_image_number == 0)
     {
-
+        if(mouse_save_flag != ST_FALSE) { return; }
+        mouse_save_flag = ST_TRUE;
     }
     // clip the cursor image to the right and the bottom of the screen
     if(x + CURSOR_WIDTH  < SCREEN_WIDTH ) { width  = CURSOR_WIDTH ; } else { width  = SCREEN_WIDTH  - x; }
     if(y + CURSOR_HEIGHT < SCREEN_HEIGHT) { height = CURSOR_HEIGHT; } else { height = SCREEN_HEIGHT - y; }
-
     screen_page_offset = ((y * SCREEN_WIDTH) + x);
-
     mouse_buffer = &mouse_off_page_buffer[0];
     *mouse_buffer++ = screen_page_offset;
     *mouse_buffer++ = width;
     *mouse_buffer++ = height;
-
     screen_page = video_page_buffer[draw_page_num] + screen_page_offset;
-
     for(itr_height = 0; itr_height < height; itr_height++)
     {
         for(itr_width = 0; itr_width < width; itr_width++)
@@ -559,9 +556,10 @@ void Save_Mouse_On_Page(int16_t x, int16_t y)
             *mouse_buffer++ = *(screen_page + (itr_height * SCREEN_WIDTH) + itr_width);
         }
     }
-
 }
 
+
+// WZD s035p31
 void Save_Mouse_Off_Page(int16_t x, int16_t y)
 {
     uint8_t * screen_page;
@@ -571,26 +569,20 @@ void Save_Mouse_Off_Page(int16_t x, int16_t y)
     uint16_t height;
     uint16_t itr_width;
     uint16_t itr_height;
-
-    // if(current_pointer_image_number != 0)
-    // if(previous_pointer_image_number != 0)
-    // if(previous_pointer_image_number == 0 && mouse_save_flag != ST_FALSE)
-    // mouse_save_flag == ST_TRUE
-    // if(current_pointer_image_number == 0 && previous_pointer_image_number == 0 && GUI_HaveAreaSave == ST_FALSE) { return; }
-
+    if((current_pointer_image_number == 0) && (previous_pointer_image_number == 0))
+    {
+        if(mouse_save_flag != ST_FALSE) { return; }
+        mouse_save_flag = ST_TRUE;
+    }
     // clip the cursor image to the right and the bottom of the screen
     if(x + CURSOR_WIDTH  < SCREEN_WIDTH ) { width  = CURSOR_WIDTH ; } else { width  = SCREEN_WIDTH  - x; }
     if(y + CURSOR_HEIGHT < SCREEN_HEIGHT) { height = CURSOR_HEIGHT; } else { height = SCREEN_HEIGHT - y; }
-
     screen_page_offset = ((y * SCREEN_WIDTH) + x);
-
     mouse_buffer = &mouse_off_page_buffer[0];
     *mouse_buffer++ = screen_page_offset;
     *mouse_buffer++ = width;
     *mouse_buffer++ = height;
-
     screen_page = video_page_buffer[1 - draw_page_num] + screen_page_offset;
-
     for(itr_height = 0; itr_height < height; itr_height++)
     {
         for(itr_width = 0; itr_width < width; itr_width++)
@@ -598,10 +590,11 @@ void Save_Mouse_Off_Page(int16_t x, int16_t y)
             *mouse_buffer++ = *(screen_page + (itr_height * SCREEN_WIDTH) + itr_width);
         }
     }
-
 }
 
-void Save_Mouse_On_Page_(int16_t x, int16_t y)
+
+// WZD s035p32
+void Save_Mouse_On_Page2(int16_t x, int16_t y)
 {
     uint8_t * screen_page;
     uint16_t * mouse_buffer;
@@ -610,20 +603,15 @@ void Save_Mouse_On_Page_(int16_t x, int16_t y)
     uint16_t height;
     uint16_t itr_width;
     uint16_t itr_height;
-
     // clip the cursor image to the right and the bottom of the screen
     if(x + CURSOR_WIDTH  < SCREEN_WIDTH ) { width  = CURSOR_WIDTH ; } else { width  = SCREEN_WIDTH  - x; }
     if(y + CURSOR_HEIGHT < SCREEN_HEIGHT) { height = CURSOR_HEIGHT; } else { height = SCREEN_HEIGHT - y; }
-
     screen_page_offset = ((y * SCREEN_WIDTH) + x);
-
     mouse_buffer = &mouse_off_page_buffer[0];
     *mouse_buffer++ = screen_page_offset;
     *mouse_buffer++ = width;
     *mouse_buffer++ = height;
-
     screen_page = video_page_buffer[draw_page_num] + screen_page_offset;
-
     for(itr_height = 0; itr_height < height; itr_height++)
     {
         for(itr_width = 0; itr_width < width; itr_width++)
@@ -631,29 +619,25 @@ void Save_Mouse_On_Page_(int16_t x, int16_t y)
             *mouse_buffer++ = *(screen_page + (itr_height * SCREEN_WIDTH) + itr_width);
         }
     }
-
 }
 
-// WZD s35p33
 
-void Copy_Mouse_Off_To_Mouse_Back(void)
+// WZD s035p33
+void Copy_Mouse_Off_To_On(void)
 {
     uint16_t * src_mouse_buffer;
     uint16_t * dst_mouse_buffer;
     int16_t itr;
-
     src_mouse_buffer = &mouse_off_page_buffer[0];
     dst_mouse_buffer = &mouse_background_buffer[0];
-
     for(itr = 0; itr < 600; itr++)
     {
         *dst_mouse_buffer++ = *src_mouse_buffer++;
     }
 }
 
-// WZD s35p34  Restore_Mouse_On_Page   CRL_Restore_RSP     VGA_RestoreCursrArea
-// WZD s35p35  Restore_Mouse_Off_Page  CRL_Restore_DSP     VGA_RestoreDrawCArea
 
+// WZD s035p34
 void Restore_Mouse_On_Page(void)
 {
     uint8_t * screen_page;
@@ -663,14 +647,12 @@ void Restore_Mouse_On_Page(void)
     uint16_t height;
     uint16_t itr_width;
     uint16_t itr_height;
-
+    if(previous_pointer_image_number == crsr_None) { return; }
     mouse_buffer = &mouse_background_buffer[0];
     screen_page_offset = *mouse_buffer++;
     width = *mouse_buffer++;
     height = *mouse_buffer++;
-
     screen_page = video_page_buffer[draw_page_num] + screen_page_offset;
-
     for(itr_height = 0; itr_height < height; itr_height++)
     {
         for(itr_width = 0; itr_width < width; itr_width++)
@@ -678,8 +660,10 @@ void Restore_Mouse_On_Page(void)
             *(screen_page + (itr_height * SCREEN_WIDTH) + itr_width) = (uint8_t)*mouse_buffer++;
         }
     }
-
 }
+
+
+// WZD s035p35
 void Restore_Mouse_Off_Page(void)
 {
     uint8_t * screen_page;
@@ -689,16 +673,14 @@ void Restore_Mouse_Off_Page(void)
     uint16_t height;
     uint16_t itr_width;
     uint16_t itr_height;
-
-    // if(previous_pointer_image_number != crsr_None)
-
+    if(previous_pointer_image_number == crsr_None) { return; }
+    /* OGBUG  restores the OTHER page (1 - draw_page_num) from mouse_background_buffer, the buffer Save_Mouse_On_Page fills for the displayed page, while Save_Mouse_Off_Page saves into
+       mouse_off_page_buffer; it is right only when Copy_Mouse_Off_To_On (off -> background) ran in between */
     mouse_buffer = &mouse_background_buffer[0];
     screen_page_offset = *mouse_buffer++;
     width = *mouse_buffer++;
     height = *mouse_buffer++;
-
     screen_page = video_page_buffer[1 - draw_page_num] + screen_page_offset;
-
     for(itr_height = 0; itr_height < height; itr_height++)
     {
         for(itr_width = 0; itr_width < width; itr_width++)
@@ -706,35 +688,51 @@ void Restore_Mouse_Off_Page(void)
             *(screen_page + (itr_height * SCREEN_WIDTH) + itr_width) = (uint8_t)*mouse_buffer++;
         }
     }
-
 }
 
-// WZD s35p37  Draw_Mouse_On_Page    CRH_Draw_RSP  GUI_DisplayCursor
-// WZD s35p38  Draw_Mouse_Off_Page   CRH_Draw_DSP  GUI_DrawCursor
-// WZD s35p39  Draw_Mouse_On_Page_   CRL_Draw_RSP  VGA_DisplayCursor
-// WZD s35p40  Draw_Mouse_Off_Page_  CRL_Draw_DSP  VGA_DrawCursor
 
+// WZD s035p36
+/* OGBUG: dead code -- no caller */
+void Restore_Mouse_Back_Page(void)
+{
+    uint8_t * screen_page = 0;
+    uint16_t * mouse_buffer = 0;
+    uint16_t screen_page_offset = 0;
+    uint16_t width = 0;
+    uint16_t height = 0;
+    uint16_t itr_width = 0;
+    uint16_t itr_height = 0;
+    if(previous_pointer_image_number == crsr_None) { return; }
+    mouse_buffer = &mouse_background_buffer[0];
+    screen_page_offset = *mouse_buffer++;
+    width = *mouse_buffer++;
+    height = *mouse_buffer++;
+    screen_page = video_page_buffer[2] + screen_page_offset;
+    for(itr_height = 0; itr_height < height; itr_height++)
+    {
+        for(itr_width = 0; itr_width < width; itr_width++)
+        {
+            *(screen_page + (itr_height * SCREEN_WIDTH) + itr_width) = (uint8_t)*mouse_buffer++;
+        }
+    }
+}
+
+// WZD s035p37
 void Draw_Mouse_On_Page(int16_t x, int16_t y)
 {
-
-    if(current_pointer_image_number != crsr_None)
-    {
-        Draw_Mouse_On_Page_(x, y);
-    }
-
+    if(current_pointer_image_number != crsr_None) { Draw_Mouse_On_Page_Buffer(x, y); }
 }
 
+
+// WZD s035p38
 void Draw_Mouse_Off_Page(int16_t x, int16_t y)
 {
-
-    if(current_pointer_image_number != crsr_None)
-    {
-        Draw_Mouse_Off_Page_(x, y);
-    }
-
+    if(current_pointer_image_number != crsr_None) { Draw_Mouse_Off_Page_Buffer(x, y); }
 }
 
-void Draw_Mouse_On_Page_(int16_t x, int16_t y)
+
+// WZD s035p39
+void Draw_Mouse_On_Page_Buffer(int16_t x, int16_t y)
 {
     uint8_t * mouse_image;
     uint8_t * screen_page;
@@ -744,36 +742,28 @@ void Draw_Mouse_On_Page_(int16_t x, int16_t y)
     int16_t itr_width;
     int16_t itr_height;
     uint8_t pixel;
-
     /* CLAUDE: HW-cursor prototype -- the OS renders the cursor natively; suppress the software draw so
        there is no second, ~18 fps cursor.  Runtime-gated (REMOM_HW_CURSOR); no-op in the default path. */
     if(Platform_HW_Cursor_Active()) { return; }
-
     // clip the cursor image to the right and the bottom of the screen
     if(x + CURSOR_WIDTH  < SCREEN_WIDTH ) { width  = CURSOR_WIDTH;  } else { width  = SCREEN_WIDTH  - x; }
     if(y + CURSOR_HEIGHT < SCREEN_HEIGHT) { height = CURSOR_HEIGHT; } else { height = SCREEN_HEIGHT - y; }
-
     screen_page_offset = ((y * SCREEN_WIDTH) + x);
-
     mouse_image = mouse_palette + ((current_pointer_image_number - 1) * (CURSOR_WIDTH * CURSOR_HEIGHT));
-
     screen_page = video_page_buffer[draw_page_num] + screen_page_offset;
-    
     for(itr_height = 0; itr_height < height; itr_height++)
     {
         for(itr_width = 0; itr_width < width; itr_width++)
         {
             pixel = *(mouse_image + (itr_width * CURSOR_HEIGHT) + itr_height);
-            if(pixel != ST_TRANSPARENT)
-            {
-                *(screen_page + (itr_height * SCREEN_WIDTH) + itr_width) = pixel;
-            }
+            if(pixel != ST_TRANSPARENT) { *(screen_page + (itr_height * SCREEN_WIDTH) + itr_width) = pixel; }
         }
     }
-
 }
 
-void Draw_Mouse_Off_Page_(int16_t x, int16_t y)
+
+// WZD s035p40
+void Draw_Mouse_Off_Page_Buffer(int16_t x, int16_t y)
 {
     uint8_t * mouse_image;
     uint8_t * screen_page;
@@ -783,30 +773,163 @@ void Draw_Mouse_Off_Page_(int16_t x, int16_t y)
     int16_t itr_width;
     int16_t itr_height;
     uint8_t pixel;
-
-    /* CLAUDE: HW-cursor prototype -- suppress the software draw (see Draw_Mouse_On_Page_). Runtime-gated. */
+    /* CLAUDE: HW-cursor prototype -- suppress the software draw (see Draw_Mouse_On_Page_Buffer). Runtime-gated. */
     if(Platform_HW_Cursor_Active()) { return; }
-
     // clip the cursor image to the right and the bottom of the screen
     if(x + CURSOR_WIDTH  < SCREEN_WIDTH ) { width  = CURSOR_WIDTH ; } else { width  = SCREEN_WIDTH  - x; }
     if(y + CURSOR_HEIGHT < SCREEN_HEIGHT) { height = CURSOR_HEIGHT; } else { height = SCREEN_HEIGHT - y; }
-
     screen_page_offset = ((y * SCREEN_WIDTH) + x);
-
     mouse_image = mouse_palette + ((current_pointer_image_number - 1) * (CURSOR_WIDTH * CURSOR_HEIGHT));
-
     screen_page = video_page_buffer[1 - draw_page_num] + screen_page_offset;
-    
     for(itr_height = 0; itr_height < height; itr_height++)
     {
         for(itr_width = 0; itr_width < width; itr_width++)
         {
             pixel = *(mouse_image + (itr_width * CURSOR_HEIGHT) + itr_height);
-            if(pixel != ST_TRANSPARENT)
-            {
-                *(screen_page + (itr_height * SCREEN_WIDTH) + itr_width) = pixel;
-            }
+            if(pixel != ST_TRANSPARENT) { *(screen_page + (itr_height * SCREEN_WIDTH) + itr_width) = pixel; }
         }
     }
+}
 
+
+// WZD s035p41
+/* OGBUG: dead code -- the only caller is Start_Click_Recording(), which has no caller */
+/*
+    Fills the click buffer with -1, two words per click, and rewinds recording and playback.
+*/
+void Clear_Click_Buffer(void)
+{
+    int16_t itr = 0;
+    uint16_t word_count = 0;
+    itr = 0;
+    word_count = (click_buffer_count * 2);
+    do
+    {
+        SET_2B_OFS(click_buffer_seg, (itr * 2), ST_UNDEFINED);
+        itr++;
+    } while(--word_count != 0);
+    click_record_offset = 0;
+    click_playback_offset = 0;
+}
+
+
+// WZD s035p42
+/* OGBUG: dead code -- the only caller is Start_Click_Playback(), which has no caller */
+void Rewind_Click_Playback(void)
+{
+    click_playback_offset = 0;
+}
+
+
+// WZD s035p43
+/* OGBUG: dead code -- its callers are Start_Click_Recording() and Start_Click_Playback(), which have no caller */
+void Activate_Click_Buffer(void)
+{
+    click_buffer_active = ST_TRUE;
+}
+
+
+// WZD s035p44
+/* OGBUG: dead code -- its callers are Stop_Click_Buffer(), Record_Click() and Play_Click(), which have no caller */
+void End_Click_Buffer(void)
+{
+    int16_t click_idx;
+
+    click_idx = (click_record_offset / 2);
+
+    if(click_idx != click_buffer_count)
+    {
+        /* OGBUG  the end marker goes at byte offset click_idx, half way into the recorded x values, not at click_record_offset; Find_Click_Buffer_End() then stops there */
+        SET_2B_OFS(click_buffer_seg, click_idx, ST_UNDEFINED);
+    }
+
+    click_buffer_active = ST_FALSE;
+}
+
+
+// WZD s035p45
+/* OGBUG: dead code -- the only caller is Load_Click_File(), which has no caller */
+/*
+    scans the x values for the first -1, makes that the recording position, and returns it
+*/
+int16_t Find_Click_Buffer_End(void)
+{
+    int16_t offset;
+    click_record_offset = 0;  /* OGBUG: dead store -- set again below */
+    offset = 0;
+    while(((int16_t)GET_2B_OFS(click_buffer_seg, offset) != ST_UNDEFINED) && (offset != (click_buffer_count * 2)))
+    {
+        offset += 2;
+    }
+    click_record_offset = offset;
+    return offset;
+}
+
+
+// WZD s035p46
+/* OGBUG: dead code -- no caller */
+int16_t Click_Buffer_Active(void)
+{
+    return click_buffer_active;
+}
+
+
+// WZD s035p47
+/* OGBUG: dead code -- no caller */
+/*
+    stores one click: x as a word, y and buttons as bytes; a full buffer is ended instead
+*/
+void Record_Click(int16_t x, int16_t y, int16_t buttons)
+{
+    int16_t x_offset;
+    int16_t y_offset;
+    x_offset = click_record_offset;
+    if(x_offset == (click_buffer_count * 2))
+    {
+        End_Click_Buffer();
+        return;
+    }
+    y_offset = ((x_offset / 2) + (click_buffer_count * 2));
+    SET_2B_OFS(click_buffer_seg, x_offset, x);
+    SET_1B_OFS(click_buffer_seg, y_offset, y);
+    SET_1B_OFS(click_buffer_seg, (y_offset + click_buffer_count), buttons);
+    click_record_offset = (x_offset + 2);
+}
+
+
+// WZD s035p48
+/* OGBUG: dead code -- no caller */
+/*
+    plays back one recorded click through the mouse buffer and redraws the pointer there; ends at the recording position or at a -1
+*/
+void Play_Click(void)
+{
+    int16_t x_offset;
+    int16_t y_offset;
+    int16_t x;
+    int16_t y;
+    int16_t buttons;
+    x_offset = click_playback_offset;
+    if(click_record_offset == x_offset)
+    {
+        End_Click_Buffer();
+        return;
+    }
+    y_offset = ((x_offset / 2) + (click_buffer_count * 2));
+    x = (int16_t)GET_2B_OFS(click_buffer_seg, x_offset);
+    if(x == ST_UNDEFINED)
+    {
+        End_Click_Buffer();
+        return;
+    }
+    y = GET_1B_OFS(click_buffer_seg, y_offset);
+    buttons = GET_1B_OFS(click_buffer_seg, (y_offset + click_buffer_count));
+    Set_Mouse_Buffer(x, y, buttons);
+    if(buttons == 0) { Mouse_Buffer(); }
+    Set_Pointer_Position(x, y);
+    if((uint16_t)current_mouse_list_count >= 2) { Check_Mouse_Shape(x, y); }
+    Restore_Mouse_On_Page();
+    Save_Mouse_On_Page(x, y);
+    Draw_Mouse_On_Page(x, y);
+    click_playback_offset = (x_offset + 2);
 }

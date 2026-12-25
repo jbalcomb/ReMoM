@@ -23,7 +23,7 @@ Init_New_Game()
 
 | Function | Location | Role |
 |---|---|---|
-| `Build_Connectivity_Graphs` | [MAPGEN.c:6192-6199](../../MoM/src/MAPGEN.c#L6192-L6199) | Thin per-plane wrapper: maps the EMM cost-map bank, then builds two path grids for the plane — **walking → `connectivity_grid_land`**, **sailing → `connectivity_grid_sea`**. |
+| `Build_Connectivity_Graphs` | [MAPGEN.c:6186-6193](../../MoM/src/MAPGEN.c#L6186-L6193) | Thin per-plane wrapper: maps the EMM cost-map bank, then builds two path grids for the plane — **walking → `connectivity_grid_land`**, **sailing → `connectivity_grid_sea`**. |
 | `Build_Connectivity_Graph` | [MAPGEN.c:8104-8418](../../MoM/src/MAPGEN.c#L8104-L8418) | Slices one plane's 60×40 cost map into a 12×8 grid of 5×5 sections and writes a 1-byte adjacency bitflag per section (96 bytes) into the target connectivity-grid record (`connectivity_grid_land` or `connectivity_grid_sea`). |
 | `Find_Shortest_Path` | [MAPGEN.c:7692-8037](../../MoM/src/MAPGEN.c#L7692-L8037) | Brute-force shortest-path solver over an arbitrary `Wdt × Hgt` section map; returns path length (0 = no path). `Build_Connectivity_Graph` uses it only to test whether a path *exists* between section edges. |
 
@@ -31,7 +31,7 @@ Init_New_Game()
 
 This is the final new-game world step. For each plane it produces two **section-connectivity grids** — one for walking, one for sailing — describing, for every 5×5 block of the map, which of its four cardinal neighbours are reachable. The results live in `connectivity_grid_land` (walking) and `connectivity_grid_sea` (sailing).
 
-**These two arrays are Not In Use (NIU).** drake178's header on `Find_Shortest_Path` states it outright: *"the arrays created by this function are never used by the game, and can be repurposed even though they are part of the save game file"* ([MAPGEN.c:7664-7677](../../MoM/src/MAPGEN.c#L7664-L7677)); the in-code `OGBUG` comment restates it (*"connectivity_grid_land/connectivity_grid_sea are NIU (never read for gameplay)"*, [MAPGEN.c:8410](../../MoM/src/MAPGEN.c#L8410)). Nothing reads `connectivity_grid_land`/`connectivity_grid_sea` for gameplay; they are computed, **saved** (and re-loaded), and otherwise dead.
+**These two arrays are Not In Use (NIU).** drake178's header on `Find_Shortest_Path` states it outright: *"the arrays created by this function are never used by the game, and can be repurposed even though they are part of the save game file"* ([MAPGEN.c:7658-7671](../../MoM/src/MAPGEN.c#L7658-L7671)); the in-code `OGBUG` comment restates it (*"connectivity_grid_land/connectivity_grid_sea are NIU (never read for gameplay)"*, [MAPGEN.c:8410](../../MoM/src/MAPGEN.c#L8410)). Nothing reads `connectivity_grid_land`/`connectivity_grid_sea` for gameplay; they are computed, **saved** (and re-loaded), and otherwise dead.
 
 **RNG-neutral: zero `Random()` calls** across all three functions. Does not affect new-game `Random()` alignment.
 
@@ -45,14 +45,14 @@ This is the final new-game world step. For each plane it produces two **section-
 
 | Property | Value | Source |
 |---|---|---|
-| Declared type | `int8_t *` (flat pointer) | [MOM_DAT.h:4092-4093](../../MoX/src/MOM_DAT.h#L4092-L4093) |
-| Allocation | `Allocate_Next_Block(World_Data, 14)` = 14 paragraphs = **224 B** each | [ALLOC.c:112-113](../../MoM/src/ALLOC.c#L112-L113) |
-| Bytes used | `NUM_PLANES * 96` = **192 B** (one **96-byte record per plane**; 32 B slack) | [ALLOC.c:129](../../MoM/src/ALLOC.c#L129) |
-| Record-size macro | `CONNECTIVITY_GRID_{LAND,SEA}_RECORD_SIZE = 2*96` = 192 | [MOM_DAT.h:304-305](../../MoX/src/MOM_DAT.h#L304-L305) |
+| Declared type | `int8_t *` (flat pointer) | [MOM_DAT.h:4057-4058](../../MoX/src/MOM_DAT.h#L4057-L4058) |
+| Allocation | `Allocate_Next_Block(World_Data, 14)` = 14 paragraphs = **224 B** each | [ALLOC.c:111-112](../../MoM/src/ALLOC.c#L111-L112) |
+| Bytes used | `NUM_PLANES * 96` = **192 B** (one **96-byte record per plane**; 32 B slack) | [ALLOC.c:128](../../MoM/src/ALLOC.c#L128) |
+| Record-size macro | `CONNECTIVITY_GRID_{LAND,SEA}_RECORD_SIZE = 2*96` = 192 | [MOM_DAT.h:303-304](../../MoX/src/MOM_DAT.h#L303-L304) |
 | Layout | `12 cols × 8 rows = 96` section bytes per plane; byte = `result_map[row*12 + col]` | `Build_Connectivity_Graph` [8388](../../MoM/src/MAPGEN.c#L8388) |
 | Saved? | Yes — `stu_fwrite(connectivity_grid_land, NUM_PLANES, 96, …)` / `stu_fread(…)` | [LOADSAVE.c:100-101](../../MoX/src/LOADSAVE.c#L100-L101), [293-294](../../MoX/src/LOADSAVE.c#L293-L294) |
 | Read for gameplay? | **No (NIU)** | drake178 header |
-| Per-plane stride | `&connectivity_grid_land[wp * 96]` — matches asm `imul 96` ([MAPGEN.c:6196-6197](../../MoM/src/MAPGEN.c#L6196-L6197)) | `Build_Connectivity_Graphs` |
+| Per-plane stride | `&connectivity_grid_land[wp * 96]` — matches asm `imul 96` ([MAPGEN.c:6190-6191](../../MoM/src/MAPGEN.c#L6190-L6191)) | `Build_Connectivity_Graphs` |
 
 Each section byte packs an 8-bit adjacency mask: bits `1/2/4/8` = N/E/S/W "neighbour reachable", and the high nibble `0x10/0x20/0x40/0x80` mirrors those as "edge passable in that direction" (set in `Build_Connectivity_Graph`'s per-direction blocks).
 
@@ -117,7 +117,7 @@ OG disassembly (authority) — files keep drake178's labels:
 
 Source / docs:
 - [MAPGEN.c:615-616](../../MoM/src/MAPGEN.c#L615-L616) — call sites + `[connectivity_grids] event=calc` trace.
-- [ALLOC.c:112-142](../../MoM/src/ALLOC.c#L112-L142) — allocation + `[connectivity_grids] event=allocate` trace; [LOADSAVE.c:100-101](../../MoX/src/LOADSAVE.c#L100-L101) / [293-296](../../MoX/src/LOADSAVE.c#L293-L296) — save/load + post-`fread` trace.
+- [ALLOC.c:111-141](../../MoM/src/ALLOC.c#L111-L141) — allocation + `[connectivity_grids] event=allocate` trace; [LOADSAVE.c:100-101](../../MoX/src/LOADSAVE.c#L100-L101) / [293-296](../../MoX/src/LOADSAVE.c#L293-L296) — save/load + post-`fread` trace.
 - [MAPGEN-Movement_Mode_Cost_Maps.md](MAPGEN-Movement_Mode_Cost_Maps.md) — builds the `walking`/`sailing` cost maps this consumes.
 - [MAPGEN-NIU_Path_Tables.md](MAPGEN-NIU_Path_Tables.md) — companion overview of the NIU path tables.
 - [MoM-MovePath-Compare.md](../PathFinding/MoM-MovePath-Compare.md) — the shared shortest-path skeleton (`Find_Shortest_Path` variant).

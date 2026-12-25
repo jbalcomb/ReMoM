@@ -1,0 +1,18 @@
+wait 1s
+click 279 88
+wait 200ms
+click 290 180
+wait 800ms
+click 290 180
+wait 800ms
+click 290 180
+wait 800ms
+key N
+snapshot_at_stage 5 lose_animation_stage05 180s
+snapshot_at_stage 20 lose_animation_stage20 30s
+wait 10s
+escape
+wait 3s
+escape
+wait 3s
+quit

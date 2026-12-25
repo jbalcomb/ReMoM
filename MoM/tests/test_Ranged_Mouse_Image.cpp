@@ -7,14 +7,14 @@ extern "C" {
 #include "../../MoX/src/MOM_DEF.h"
 #include "../../MoX/src/Mouse.h"
 #include "../src/Combat.h"
-int16_t Ranged_Mouse_Image(int16_t attacker_idx, int16_t defender_idx);
+int16_t Get_Ranged_Mouse_Image(int16_t attacker_idx, int16_t defender_idx);
 #ifdef __cplusplus
 }
 #endif
 
 #include <cstring>
 
-// Private global in Combat.c used by Ranged_Mouse_Image().
+// Private global in Combat.c used by Get_Ranged_Mouse_Image().
 extern "C" int16_t _attacker_sees_illusions;
 
 class Ranged_Mouse_Image_test : public ::testing::Test
@@ -55,7 +55,7 @@ protected:
 
     int16_t Call()
     {
-        return Ranged_Mouse_Image(/*attacker_idx=*/0, /*defender_idx=*/1);
+        return Get_Ranged_Mouse_Image(/*attacker_idx=*/0, /*defender_idx=*/1);
     }
 };
 

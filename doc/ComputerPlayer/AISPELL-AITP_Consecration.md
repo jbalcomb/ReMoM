@@ -43,7 +43,7 @@ The `AITP_*` target picker for **Consecration**, a Life city enchantment that pr
 
 ## Code walk
 
-Line refs are production [AISPELL.c](../../MoM/src/AISPELL.c); the authority is `AITP_Consecration.asm`. Realm codes: `sbr_Nature=0, sbr_Sorcery=1, sbr_Chaos=2, sbr_Life=3, sbr_Death=4` ([MOM_DAT.h:732-736](../../MoX/src/MOM_DAT.h#L732-L736)).
+Line refs are production [AISPELL.c](../../MoM/src/AISPELL.c); the authority is `AITP_Consecration.asm`. Realm codes: `sbr_Nature=0, sbr_Sorcery=1, sbr_Chaos=2, sbr_Life=3, sbr_Death=4` ([MOM_DAT.h:723-727](../../MoX/src/MOM_DAT.h#L723-L727)).
 
 ```c
 best_city_idx = ST_UNDEFINED;                                        // asm  di = -1
@@ -83,9 +83,9 @@ if(best_city_idx == ST_UNDEFINED)  return ST_FALSE;                 // asm  cmp 
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3039](../../MoX/src/MOM_DAT.h#L3039)); word-indexed (`si*2`). |
+| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3022](../../MoX/src/MOM_DAT.h#L3022)); word-indexed (`si*2`). |
 | `_CITIES[i].owner_idx` | `[es:bx+s_ITEM_POWER.item_types]` | IDA mislabels offset 0 of the city record (a union artifact); it **is** `owner_idx`. Production uses `owner_idx` — correct. |
-| `_CITIES[i].enchantments[CONSECRATION]` | `s_CITY.enchantments.CONSECRATION` | per-city `uint8_t enchantments[NUM_CITY_ENCHANTMENTS]` ([MOM_DAT.h:1749](../../MoX/src/MOM_DAT.h#L1749)); `CONSECRATION = 0x16` ([MOM_DEF.h:1411](../../MoX/src/MOM_DEF.h#L1411)). |
+| `_CITIES[i].enchantments[CONSECRATION]` | `s_CITY.enchantments.CONSECRATION` | per-city `uint8_t enchantments[NUM_CITY_ENCHANTMENTS]` ([MOM_DAT.h:1739](../../MoX/src/MOM_DAT.h#L1739)); `CONSECRATION = 0x16` ([MOM_DEF.h:1408](../../MoX/src/MOM_DEF.h#L1408)). |
 | `_players[0]` | `_players` (index 0) | the **human** player (`HUMAN_PLAYER_IDX = 0`); the AI reacts to the human's realms. |
 | `_CITIES[i]` stride | `imul 72h` | `sizeof(s_CITY) = 0x72 = 114`. |
 | `Random(10)` | `call Random` (arg 10) | 10% fallback chance when the realm conditions don't apply. |

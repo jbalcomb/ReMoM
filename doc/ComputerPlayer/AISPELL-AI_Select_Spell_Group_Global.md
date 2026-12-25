@@ -69,10 +69,10 @@ Clear slots 0..49, then per spell `slot = casting_cost / 10`. The gate is almost
 
 ### Realm-suppression scaling ([1856-1908](../../MoM/src/AISPELL.c#L1856-L1908))
 
-- `SPL_IsLifeSupressed()`: slots 12–16 → `*2/3` (asm 316-338).
-- `CRP_SPL_IsNatSuppressed()`: slot 1 → `*2/3` (asm 340-362).
-- `SPL_IsDthSuppressed()`: slots 17–19 → `<20 → 0`, `<50 → /3`, else `/2` (asm 364-410).
-- `SPL_IsChsSuppressed()`: slots 7–11 → same banding (asm 412-458).
+- `Is_Life_Suppressed()`: slots 12–16 → `*2/3` (asm 316-338).
+- `Is_Nature_Suppressed()`: slot 1 → `*2/3` (asm 340-362).
+- `Is_Death_Suppressed()`: slots 17–19 → `<20 → 0`, `<50 → /3`, else `/2` (asm 364-410).
+- `Is_Chaos_Suppressed()`: slots 7–11 → same banding (asm 412-458).
 
 All index ranges, thresholds, and factors match the asm.
 
@@ -88,7 +88,7 @@ None. Twenty contiguous slots, uniform `/10` (Planar Seal `/20`), no dead entrie
 
 - **`Get_Weighted_Choice(int16_t *, int16_t)`** ([random.h:31](../../MoX/src/random.h#L31)) — weighted pick over the 50-slot array.
 - **`AI_Has_More_Myrror_Cities(player_idx)`** ([AISPELL.c](../../MoM/src/AISPELL.c)) — asm `AI_MyrrorAdvantage`; gates the Planar Seal weight.
-- **`SPL_IsLifeSupressed` / `CRP_SPL_IsNatSuppressed` / `SPL_IsDthSuppressed` / `SPL_IsChsSuppressed`** — realm-suppression predicates (implemented).
+- **`Is_Life_Suppressed` / `Is_Nature_Suppressed` / `Is_Death_Suppressed` / `Is_Chaos_Suppressed`** — realm-suppression predicates (implemented).
 - **Globals:** `AI_OVL_SplPriorities[50]`, `_players[]` (`spells_list`, `Globals[]`), `spell_data_table[]`.
 
 ## Related references

@@ -19,7 +19,7 @@
 
 #include "MGC_DATA.h"
 
-#include "../../platform/include/Platform.h"  /* CLAUDE: MOUSE_LOG for intro scene timestamps */
+#include "../../platform/include/Platform.h"  /* CLAUDE */  /* MOUSE_LOG for intro scene timestamps */
 
 
 
@@ -65,7 +65,7 @@ char str_SIMTEX_COPYRIGHT_1995_V131__MGC_ovr058[] = "Copyright  Simtex Software,
 
 
 
-// MGC o58p1
+// MGC o058p01
 /* COPILOT */
 /**
  * @brief Plays the intro/logo animation sequence, including synchronized music and sound effects.
@@ -81,7 +81,7 @@ char str_SIMTEX_COPYRIGHT_1995_V131__MGC_ovr058[] = "Copyright  Simtex Software,
  * - Iterates all intro scenes, opens animation records, applies scene-dependent fade-out,
  *   draws frames, and conditionally overlays Simtex copyright text.
  * - Triggers specific digital sound effects at hard-coded scene/frame boundaries.
- * - Uses double-buffer page toggling (`Set_Page_Off()`, `Toggle_Pages()`, `Copy_On_To_Off_Page()`).
+ * - Uses double-buffer page toggling (`Set_Page_Off()`, `Toggle_Pages()`, `Copy_On_To_Off()`).
  * - Enforces frame pacing via `Mark_Time()` / `Release_Time(3)`.
  * - Exits early if user clicks fullscreen field or presses ESC.
  *
@@ -102,8 +102,7 @@ char str_SIMTEX_COPYRIGHT_1995_V131__MGC_ovr058[] = "Copyright  Simtex Software,
  *
  * @note Scene/frame event checks are intentionally data-driven by hard-coded indices to
  *       match original game behavior.
- * @warning Existing logic includes a known issue at scene 11/frame 2 where a block release
- *          may invalidate `digi_sound_buffer3` before later use.
+ * @note `digi_sound_buffer3` is played only in scene 8 (frames 3 and 9); the release at scene 11 comes after it.
  */
 void Draw_Logos(void)
 {
@@ -119,30 +118,24 @@ void Draw_Logos(void)
     int16_t leave_screen = 0;
     int16_t input_idx = 0;
     int16_t fullscreen_field = 0;
-    int16_t itr_scenes = 0;  // _SI_
-    int16_t itr_frames = 0;  // _DI_
-    /* HACK */  uint32_t midi_sound_buffer_size = 0;  // DNE in Dasm
-    /* HACK */  uint32_t sound_buffer_size1 = 0;  // DNE in Dasm
-    /* HACK */  uint32_t sound_buffer_size2 = 0;  // DNE in Dasm
-    /* HACK */  uint32_t sound_buffer_size3 = 0;  // DNE in Dasm
+    int16_t itr_scenes = 0;
+    int16_t itr_frames = 0;
 
     colors[0] = 79;
     colors[1] = 163;
     
-    // midi_sound_buffer = LBX_Reload(music_lbx_file__MGC_ovr058, MUSIC_Intro, _screen_seg);  // MOM49.XMI  "Intro music"
+    // midi_sound_buffer = Far_Reload(music_lbx_file__MGC_ovr058, MUSIC_Intro, _screen_seg);  // MOM49.XMI  "Intro music"
     Allocate_Next_Block(_screen_seg, 1);
-    midi_sound_buffer = LBX_Reload_Next(music_lbx_file__MGC_ovr058, MUSIC_Intro, _screen_seg);  // MOM49.XMI  "Intro music"
-    midi_sound_buffer_size = lbxload_entry_length;
+    midi_sound_buffer = Far_Reload_Next(music_lbx_file__MGC_ovr058, MUSIC_Intro, _screen_seg);  // MOM49.XMI  "Intro music"
 
     Mark_Block(_screen_seg);
 
-    digi_sound_buffer1 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_IntroT1, _screen_seg);
-    sound_buffer_size1 = lbxload_entry_length;
+    digi_sound_buffer1 = Far_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_IntroT1, _screen_seg);
 
     if(magic_set.background_music == ST_TRUE)
     {
 
-        Play_Sound(midi_sound_buffer, midi_sound_buffer_size);
+        Play_Sound(midi_sound_buffer);
     }
 
     Set_Mouse_List(1, mouse_list_none);  // in MGC, second set of mouse list definitions?  mouse_list__MGC_HoF
@@ -150,8 +143,8 @@ void Draw_Logos(void)
     Clear_Fields();
 
     /* NOTE(JimBalcomb,20260315): it is odd that they didn't do the fullscreen-escape field here */
-    fullscreen_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_empty_string__MGC_ovr058[0], ST_UNDEFINED);
-    hotkey_idx_ESC = Add_Hot_Key(str_ESC__MGC_ovr058[0]);
+    fullscreen_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_empty_string__MGC_ovr058, ST_UNDEFINED);
+    hotkey_idx_ESC = Add_Hot_Key(str_ESC__MGC_ovr058);
 
     /*
         SimTex logo fades in and fades out
@@ -167,11 +160,11 @@ void Draw_Logos(void)
 #endif
         Open_File_Animation(intro_lbx_file__MGC_ovr058, itr_scenes);
         leave_screen = ST_FALSE;
-        if(itr_scenes == 0)      { Intro_Fade_Out_2();  }
-        else if(itr_scenes == 1) { Intro_Fade_Out_20(); }
-        else if(itr_scenes == 2) { Intro_Fade_Out_10(); }
-        else if(itr_scenes == 3) { Intro_Fade_Out_20(); }
-        else                     { Intro_Fade_Out_2();  }
+        if(itr_scenes == 0)      { Fade_Out_2();  }
+        else if(itr_scenes == 1) { Fade_Out_20(); }
+        else if(itr_scenes == 2) { Fade_Out_10(); }
+        else if(itr_scenes == 3) { Fade_Out_20(); }
+        else                     { Fade_Out_2();  }
 
 #ifdef MOUSE_DEBUG
         MOUSE_LOG("SCR t=%llu INTRO scene=%d playing\n", (unsigned long long)Platform_Get_Millies(), itr_scenes);
@@ -183,202 +176,107 @@ void Draw_Logos(void)
 
             input_idx = Get_Input();
 
-            if(
-                (input_idx == fullscreen_field)
-                ||
-                (input_idx == hotkey_idx_ESC)
-            )
-            {
-                leave_screen = ST_TRUE;
-            }
+            if((input_idx == fullscreen_field) || (input_idx == hotkey_idx_ESC)) { leave_screen = ST_TRUE; }
 
             Set_Page_Off();
 
-            if(itr_frames == 0)
-            {
-                CLS();
-            }
+            if(itr_frames == 0) { CLS(); }
 
             Draw_File_Animation();
 
-            if(
-                (itr_scenes == 2)
-                &&
-                (itr_frames > 6)
-            )
+            if((itr_scenes == 2) && (itr_frames > 6))
             {
-                Set_Font_Colors_15(0, &colors[0]);
+                Set_Remap_Font_Style(0, &colors[0]);
                 Print_Centered(160, 192, str_SIMTEX_COPYRIGHT_1995_V131__MGC_ovr058);
             }
 
-            if(
-                (itr_scenes == 4)
-                &&
-                (itr_frames == 0)
-            )
+            if((itr_scenes == 4) && (itr_frames == 0))
             {
-                if(magic_set.sound_effects == ST_TRUE)
-                {
-                    Play_Sound(digi_sound_buffer1, sound_buffer_size1);
-                }
+                if(magic_set.sound_effects == ST_TRUE) { Play_Sound(digi_sound_buffer1); }
             }
 
-            if(
-                (itr_scenes == 5)
-                &&
-                (itr_frames == 10)
-            )
+            if((itr_scenes == 5) && (itr_frames == 10))
             {
                 Release_Block(_screen_seg);
                 Mark_Block(_screen_seg);
 
-                digi_sound_buffer1 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_IntroM, _screen_seg);  // [Merlin] "You have come too late."
-                sound_buffer_size1 = lbxload_entry_length;
+                digi_sound_buffer1 = Far_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_IntroM, _screen_seg);  // [Merlin] "You have come too late."
 
-                digi_sound_buffer2 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_Unknown116, _screen_seg);  // ; [Merlin] "My work has already met with success."
-                sound_buffer_size2 = lbxload_entry_length;
+                digi_sound_buffer2 = Far_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_Unknown116, _screen_seg);  // ; [Merlin] "My work has already met with success."
 
-                if(magic_set.sound_effects == ST_TRUE)
-                {
-                    Play_Sound(digi_sound_buffer1, sound_buffer_size1);
-                }
+                if(magic_set.sound_effects == ST_TRUE) { Play_Sound(digi_sound_buffer1); }
             }
 
-            if(
-                (itr_scenes == 6)
-                &&
-                (itr_frames == 0)
-            )
+            if((itr_scenes == 6) && (itr_frames == 0))
             {
-                if(magic_set.sound_effects == ST_TRUE)
-                {
-                    Play_Sound(digi_sound_buffer2, sound_buffer_size2);
-                }
+                if(magic_set.sound_effects == ST_TRUE) { Play_Sound(digi_sound_buffer2); }
             }
 
-            if(
-                (itr_scenes == 7)
-                &&
-                (itr_frames == 2)
-            )
+            if((itr_scenes == 7) && (itr_frames == 2))
             {
                 Release_Block(_screen_seg);
                 Mark_Block(_screen_seg);
 
-                digi_sound_buffer1 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_IntroT2, _screen_seg);
-                sound_buffer_size1 = lbxload_entry_length;
+                digi_sound_buffer1 = Far_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_IntroT2, _screen_seg);
 
-                digi_sound_buffer3 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_ATK_LightningBolt, _screen_seg);
-                sound_buffer_size3 = lbxload_entry_length;
+                digi_sound_buffer3 = Far_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_ATK_LightningBolt, _screen_seg);
 
-                if(magic_set.sound_effects == ST_TRUE)
-                {
-                    Play_Sound(digi_sound_buffer1, sound_buffer_size1);
-                }
+                if(magic_set.sound_effects == ST_TRUE) { Play_Sound(digi_sound_buffer1); }
             }
 
-            if(
-                (itr_scenes == 9)
-                &&
-                (itr_frames == 0)
-            )
+            if((itr_scenes == 9) && (itr_frames == 0))
             {
                 Release_Block(_screen_seg);
                 Mark_Block(_screen_seg);
 
-                digi_sound_buffer1 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_Unknown118, _screen_seg);
-                sound_buffer_size1 = lbxload_entry_length;
+                digi_sound_buffer1 = Far_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_Unknown118, _screen_seg);
 
-                digi_sound_buffer3 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_ATK_LightningBolt, _screen_seg);
-                sound_buffer_size3 = lbxload_entry_length;
+                digi_sound_buffer3 = Far_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_ATK_LightningBolt, _screen_seg);
 
-                if(magic_set.sound_effects == ST_TRUE)
-                {
-                    Play_Sound(digi_sound_buffer1, sound_buffer_size1);
-                }
+                if(magic_set.sound_effects == ST_TRUE) { Play_Sound(digi_sound_buffer1); }
             }
 
-            if(
-                (itr_scenes == 11)
-                &&
-                (itr_frames == 2)
-            )
+            if((itr_scenes == 11) && (itr_frames == 2))
             {
-                // BUGBUG  release digi_sound_buffer3 here, but uses it below ... the load above should probably be in this block
+                /* Releasing digi_sound_buffer3 here is safe, even though the code below plays it: these tests are not in scene order. The scenes run in order, and the
+                   lightning sound is loaded in scenes 7 and 9 and played in scenes 8 and 10, all before this release in scene 11. */
                 Release_Block(_screen_seg);
                 Mark_Block(_screen_seg);
 
-                digi_sound_buffer1 = LBX_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_IntroT3, _screen_seg);
-                sound_buffer_size1 = lbxload_entry_length;
+                digi_sound_buffer1 = Far_Reload_Next(soundfx_lbx_file__MGC_ovr058, SFX_IntroT3, _screen_seg);
 
-                if(magic_set.sound_effects == ST_TRUE)
-                {
-                    Play_Sound(digi_sound_buffer1, sound_buffer_size1);
-                }
+                if(magic_set.sound_effects == ST_TRUE) { Play_Sound(digi_sound_buffer1); }
             }
 
-            if(
-                (itr_scenes == 8)
-                &&
-                (itr_frames == 3)
-            )
+            if((itr_scenes == 8) && (itr_frames == 3))
             {
-                if(magic_set.sound_effects == ST_TRUE)
-                {
-                    Play_Sound(digi_sound_buffer3, sound_buffer_size3);
-                }
+                if(magic_set.sound_effects == ST_TRUE) { Play_Sound(digi_sound_buffer3); }
             }
 
-            if(
-                (itr_scenes == 8)
-                &&
-                (itr_frames == 9)
-            )
+            if((itr_scenes == 8) && (itr_frames == 9))
             {
-                if(magic_set.sound_effects == ST_TRUE)
-                {
-                    Play_Sound(digi_sound_buffer3, sound_buffer_size3);
-                }
+                if(magic_set.sound_effects == ST_TRUE) { Play_Sound(digi_sound_buffer3); }
             }
 
-            if(
-                (itr_scenes == 10)
-                &&
-                (itr_frames == 2)
-            )
+            if((itr_scenes == 10) && (itr_frames == 2))
             {
-                if(magic_set.sound_effects == ST_TRUE)
-                {
-                    Play_Sound(digi_sound_buffer3, sound_buffer_size3);
-                }
+                if(magic_set.sound_effects == ST_TRUE) { Play_Sound(digi_sound_buffer3); }
             }
 
             Toggle_Pages();
 
-            if((itr_frames == 0) && (itr_scenes > 2))
-            {
-                Intro_Fade_In_2();
-            }
-            else if((itr_frames == 0) && ((itr_scenes == 0) || (itr_scenes == 1) || (itr_scenes == 2)))
-            {
-                Intro_Fade_In_50();
-            }
+            if((itr_frames == 0) && (itr_scenes > 2)) { Fade_In_2(); }
+            else if((itr_frames == 0) && ((itr_scenes == 0) || (itr_scenes == 1) || (itr_scenes == 2))) { Fade_In_50(); }
 
-            Copy_On_To_Off_Page();
+            Copy_On_To_Off();
 
             Release_Time(3);
 
-            if(leave_screen == ST_TRUE)
-            {
-                itr_frames = IntroAnim_FrameCounts__MGC_ovr058[itr_scenes];
-            }
+            if(leave_screen == ST_TRUE) { itr_frames = IntroAnim_FrameCounts__MGC_ovr058[itr_scenes]; }
 
         }
 
-        if(leave_screen == ST_TRUE)
-        {
-            itr_scenes = 13;
-        }
+        if(leave_screen == ST_TRUE) { itr_scenes = 13; }
 
     }
 
@@ -388,10 +286,10 @@ void Draw_Logos(void)
 }
 
 
-// MGC o58p2
-void Intro_Fade_Out_2(void)
+// MGC o058p02
+void Fade_Out_2(void)
 {
-    int16_t itr;  // _SI_
+    int16_t itr;
 
     for(itr = 50; itr < 101; itr += 50)
     {
@@ -400,7 +298,7 @@ void Intro_Fade_Out_2(void)
 
         Set_Palette_Changes(0, 255);
 
-        Cycle_Palette(itr);
+        Darken_Palette(itr);
 
         Release_Time(1);
 
@@ -409,10 +307,10 @@ void Intro_Fade_Out_2(void)
 }
 
 
-// MGC o58p3
-void Intro_Fade_Out_10(void)
+// MGC o058p03
+void Fade_Out_10(void)
 {
-    int16_t itr;  // _SI_
+    int16_t itr;
 
     for(itr = 10; itr < 101; itr += 10)
     {
@@ -421,7 +319,7 @@ void Intro_Fade_Out_10(void)
 
         Set_Palette_Changes(0, 255);
 
-        Cycle_Palette(itr);
+        Darken_Palette(itr);
 
         Release_Time(1);
 
@@ -430,10 +328,10 @@ void Intro_Fade_Out_10(void)
 }
 
 
-// MGC o58p4
-void Intro_Fade_Out_20(void)
+// MGC o058p04
+void Fade_Out_20(void)
 {
-    int16_t itr;  // _SI_
+    int16_t itr;
 
     for(itr = 5; itr < 101; itr += 5)
     {
@@ -442,7 +340,7 @@ void Intro_Fade_Out_20(void)
 
         Set_Palette_Changes(0, 255);
 
-        Cycle_Palette(itr);
+        Darken_Palette(itr);
 
         Release_Time(1);
 
@@ -451,10 +349,10 @@ void Intro_Fade_Out_20(void)
 }
 
 
-// MGC o58p5
-void Intro_Fade_In_2(void)
+// MGC o058p05
+void Fade_In_2(void)
 {
-    int16_t itr;  // _SI_
+    int16_t itr;
 
     for(itr = 100; itr >= 0; itr -= 50)
     {
@@ -463,7 +361,7 @@ void Intro_Fade_In_2(void)
 
         Set_Palette_Changes(0, 255);
 
-        Cycle_Palette(itr);
+        Darken_Palette(itr);
 
         Release_Time(1);
 
@@ -472,10 +370,10 @@ void Intro_Fade_In_2(void)
 }
 
 
-// MGC o58p6
-void Intro_Fade_In_50(void)
+// MGC o058p06
+void Fade_In_50(void)
 {
-    int16_t itr;  // _SI_
+    int16_t itr;
 
     for(itr = 10; itr >= 0; itr -= 2)
     {
@@ -484,7 +382,7 @@ void Intro_Fade_In_50(void)
 
         Set_Palette_Changes(0, 255);
 
-        Cycle_Palette(itr);
+        Darken_Palette(itr);
 
         Release_Time(1);
 

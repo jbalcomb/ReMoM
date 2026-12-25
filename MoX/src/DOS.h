@@ -35,17 +35,32 @@ extern "C" {
     WIZARDS.EXE  seg003
 */
 
-// UU_Return_Ignore()
-// UU_Botched_DISK_GetSpace()
-// UU_DISK_GetDefaultDrive()
-// UU_DISK_DeleteFile()
-// LOF()
-// UU_DISK_GetFileDateTime()
-// UU_DISK_CheckDrive()
-// UU_DISK_GetCurrentDir()
+// WZD dseg:71E6
+extern uint32_t int24_vector;
 
-// WZD s03p05
+// WZD s003p01
+uint8_t Ignore_Critical_Error(void);
+
+// WZD s003p02
+int16_t Drive_Ready(int16_t drive_num);
+
+// WZD s003p03
+int16_t Current_Drive(void);
+
+// WZD s003p04
+int16_t Delete_File(char * file_name);
+
+// WZD s003p05
 int32_t LOF(char * file_name);
+
+// WZD s003p06
+uint32_t Time_Stamp(char * file_name);
+
+// WZD s003p07
+int16_t Drive_Test(int16_t drive_num);
+
+// WZD s003p08
+int16_t Current_Dir(char * dest);
 
 
 
@@ -53,11 +68,11 @@ int32_t LOF(char * file_name);
     WZD  seg004
 */
 
-// WZD s04p01
+// WZD s004p01
 int16_t DIR(char * match_string, char * found_file);
 
-// WZD s04p02
-// int32_t Disk_Free(void)
+// WZD s004p02
+int32_t Disk_Free(void);
 
 
 
@@ -71,25 +86,23 @@ int16_t DIR(char * match_string, char * found_file);
     WIZARDS.EXE  seg006
 */
 
-// WZD s06p01
+// WZD s006p01
 // VGA_SetTextMode()
 
-// WZD s06p02
+// WZD s006p02
 // DOS_QuitWithMsg()
 
-// WZD s06p03
+// WZD s006p03
 // UU_DOS_PrintString2()
 
-// WZD s06p04
+// WZD s006p04
 // RAM_GetFreeBlockSize()
 
-// WZD s06p05
-// s06p05_Empty_pFxn()
-void DBG_Open_ERROR_LOG(void);
+// /* CLAUDE */  WZD s006p05  (not an id tag: Open_Error_Log() is defined in EXIT.c, declared in EXIT.h)
+// void Open_Error_Log(void);  /* CLAUDE: no definition; see EXIT.h Open_Error_Log */
 
-// WZD s06p06
-// s06p06_Empty_pFxn()
-void DBG_Close_ERROR_LOG(void);
+// /* CLAUDE */  WZD s006p06  (not an id tag: Close_Error_Log() is defined in EXIT.c, declared in EXIT.h)
+// void Close_Error_Log(void);  /* CLAUDE: no definition; see EXIT.h Close_Error_Log */
 
 
 

@@ -12,7 +12,7 @@
 
 #include <stdbool.h>
 #include <stdio.h>   /* CLAUDE: debug */
-#include "../../STU/src/STU_DBG.h"  /* CLAUDE: trc_prn() for frame logging */
+#include "../../STU/src/STU_DBG.h"
 #include "../../STU/src/STU_LOG.h"
 #include <stdlib.h>
 #include <inttypes.h>
@@ -33,9 +33,33 @@
 void Platform_Show_Error(const char * title, const char * message)
 {
     /* stderr first so the message survives even when no display is available
-       (e.g. a --headless run); then the GUI box for interactive players. */
+       (e.g. a --offscreen run); then the GUI box for interactive players. */
     fprintf(stderr, "%s: %s\n", title, message);
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, message, NULL);
+}
+
+int Platform_Ask_Yes_No(const char * title, const char * message)
+{
+    const SDL_MessageBoxButtonData buttons[2] =
+    {
+        { SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "No" },
+        { SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Yes" }
+    };
+    SDL_MessageBoxData data;
+    int button_id = 0;
+
+    SDL_zero(data);
+    data.flags = SDL_MESSAGEBOX_INFORMATION;
+    data.title = title;
+    data.message = message;
+    data.numbuttons = 2;
+    data.buttons = buttons;
+    if(SDL_ShowMessageBox(&data, &button_id) != 0)
+    {
+        LOG_WARN(LOG_CAT_SDL2_PFL, "Platform_Ask_Yes_No: SDL_ShowMessageBox failed (%s); taken as no", SDL_GetError());
+        return 0;
+    }
+    return (button_id == 1) ? 1 : 0;
 }
 
 
@@ -74,7 +98,7 @@ uint64_t sdl2_performance_counter;
    click actually happened.  Used by Replay_Capture_Frame() for recording. */
 int16_t platform_frame_mouse_buttons = 0;
 
-/* Optional per-frame callback for synthetic input injection (HeMoM). */
+/* Optional per-frame callback for synthetic input injection (DeMoM). */
 static void (*platform_frame_callback)(void) = NULL;
 
 void Platform_Register_Frame_Callback(void (*callback)(void))
@@ -85,7 +109,8 @@ void Platform_Register_Frame_Callback(void (*callback)(void))
 
 int Platform_Get_Scale(void)
 {
-    return platform_screen_scale;
+    /* The viewport's whole-number scale (game pixel -> drawable pixels). Was the fixed platform_screen_scale (4). */
+    return sdl2_viewport.scale;
 }
 
 uint64_t Platform_Get_Millies(void)
@@ -144,6 +169,85 @@ void Platform_Set_Warp_Guard(void)
     pfl_warp_guard_until = (uint64_t)SDL_GetTicks() + 100;
 }
 
+/* CLAUDE: the captured mouse (relative mouse mode: fullscreen with the software cursor). While captured, the game cursor is
+   tracked here from the relative motion alone. SDL's absolute position is not used: on Linux it is replaced by wherever the real
+   pointer is (seen on GNOME/XWayland: the first small move jumped the cursor to the picture's left edge, the real pointer being on
+   the monitor to the left), while the relative motion stays right. Moves are scaled from window pixels to game pixels by the
+   picture's size and by [Mouse] mouse_speed (Platform_Mouse_Speed(), issue #30), with the remainders carried so slow movement and
+   low speeds aren't lost. */
+static int16_t pfl_captured_x = 158;
+static int16_t pfl_captured_y = 100;
+static int64_t pfl_captured_remainder_x = 0;
+static int64_t pfl_captured_remainder_y = 0;
+
+int sdl2_Mouse_Is_Relative(void)
+{
+    return (SDL_GetRelativeMouseMode() == SDL_TRUE) ? 1 : 0;
+}
+
+void sdl2_Mouse_Relative_Set(int16_t game_x, int16_t game_y)
+{
+    pfl_captured_x = game_x;
+    pfl_captured_y = game_y;
+    pfl_captured_remainder_x = 0;
+    pfl_captured_remainder_y = 0;
+    SDL_GetRelativeMouseState(NULL, NULL);  /* drop motion gathered before this position was set */
+}
+
+static void sdl2_Mouse_Relative_Move(int xrel, int yrel)
+{
+    int image_x = 0;
+    int image_y = 0;
+    int image_width = 0;
+    int image_height = 0;
+    int step = 0;
+    int position = 0;
+
+    Viewport_Image_Rect_In_Window(&sdl2_viewport, &image_x, &image_y, &image_width, &image_height);
+    if((image_width <= 0) || (image_height <= 0))
+    {
+        return;
+    }
+    step = Viewport_Relative_Mouse_Step(xrel, Platform_Mouse_Speed(), PLATFORM_SCREEN_WIDTH, image_width, &pfl_captured_remainder_x);
+    position = pfl_captured_x + step;
+    SETRANGE(position, 0, PLATFORM_SCREEN_WIDTH - 1);
+    pfl_captured_x = (int16_t)position;
+
+    step = Viewport_Relative_Mouse_Step(yrel, Platform_Mouse_Speed(), PLATFORM_SCREEN_HEIGHT, image_height, &pfl_captured_remainder_y);
+    position = pfl_captured_y + step;
+    SETRANGE(position, 0, PLATFORM_SCREEN_HEIGHT - 1);
+    pfl_captured_y = (int16_t)position;
+}
+
+/* Take the relative motion SDL has gathered since the last call. Called at every cursor update -- Platform_Maybe_Move_Mouse()
+   runs whenever events are pumped, between game frames too -- so the cursor moves as smoothly as it did when it followed SDL's
+   absolute position. (Moving it on SDL_MOUSEMOTION events instead held it to the game frame rate: 110-170 ms per frame in a
+   Debug build, which felt unresponsive.) */
+static void sdl2_Mouse_Relative_Update(void)
+{
+    int delta_x = 0;
+    int delta_y = 0;
+    SDL_GetRelativeMouseState(&delta_x, &delta_y);
+    /* Only while the real pointer is over the game window. On Wayland (XWayland included) the compositor locks the pointer to a
+       window only once the pointer is over it -- no program can pull it across from another monitor -- yet the relative motion
+       still arrives. Following it then moved the game cursor while the real pointer roamed the desktop, and the first click went
+       to whatever window was under the real pointer. Until the player moves the pointer onto the game, the cursor stays put. */
+    if(SDL_GetMouseFocus() != sdl2_window)
+    {
+        return;
+    }
+    if((delta_x != 0) || (delta_y != 0))
+    {
+        sdl2_Mouse_Relative_Move(delta_x, delta_y);
+    }
+}
+
+/* The captured game cursor as a window position, for the code that takes window coordinates. */
+static void sdl2_Mouse_Relative_Window_Point(int * window_x, int * window_y)
+{
+    Platform_Game_To_Window(pfl_captured_x, pfl_captured_y, window_x, window_y);
+}
+
 /* CLAUDE: Cursor refresh — decoupled from the game loop.
  *
  * Previously this function read the stale pointer_x/pointer_y (set only when Platform_Event_Handler
@@ -158,7 +262,6 @@ void Platform_Maybe_Move_Mouse(void)
 {
     int wx, wy;
     int gx, gy;
-    int screen_scale;
 
     if(Get_Pointer_Image_Number() == 0)  /* crsr_None — no cursor to draw */
     {
@@ -172,18 +275,26 @@ void Platform_Maybe_Move_Mouse(void)
         gx = pointer_x;
         gy = pointer_y;
     }
+    else if(sdl2_Mouse_Is_Relative() != 0)
+    {
+        /* CLAUDE: captured -- the position tracked from relative motion; it never leaves the picture. */
+        sdl2_Mouse_Relative_Update();
+        gx = pfl_captured_x;
+        gy = pfl_captured_y;
+    }
     else
     {
         int ix, iy;
         SDL_GetMouseState(&ix, &iy);
+        int16_t game_x = 0;
+        int16_t game_y = 0;
         wx = ix;
         wy = iy;
-        screen_scale = sdl2_window_width / PLATFORM_SCREEN_WIDTH;
-        if(screen_scale < 1) { screen_scale = 1; }
-        gx = wx / screen_scale;
-        gy = wy / screen_scale;
-        SETRANGE(gx, PLATFORM_SCREEN_XMIN, PLATFORM_SCREEN_XMAX);
-        SETRANGE(gy, PLATFORM_SCREEN_YMIN, PLATFORM_SCREEN_YMAX);
+        /* Through the viewport (letterbox, high-DPI); off the image the pointer stays on the nearest edge. */
+        Platform_Window_To_Game(wx, wy, &game_x, &game_y);
+        sdl2_Mouse_Keep_On_Image(wx, wy);
+        gx = game_x;
+        gy = game_y;
     }
 
     /* CLAUDE: metrics -- note every sample (moved or not) so net motion between presents is correct. */
@@ -193,10 +304,29 @@ void Platform_Maybe_Move_Mouse(void)
        entirely; just keep the engine's pointer position and cursor shape current for hit-testing. */
     if(Platform_HW_Cursor_Active())
     {
+        int cursor_moved = ((gx != pointer_x) || (gy != pointer_y));  /* CLAUDE: overlay */
         pointer_x = gx;
         pointer_y = gy;
         if(current_mouse_list_count >= 2) { Check_Mouse_Shape(gx, gy); }
         Platform_HW_Cursor_Refresh();
+        /* CLAUDE: captured with the cursor drawn by ReMoM -- present the last frame again with the cursor at its new place, so it
+           moves as often as the mouse does, not 18 times a second with the game's frames. */
+        if((cursor_moved != 0) && (sdl2_Cursor_Overlay_Active() != 0) && (sdl2_Mouse_Is_Relative() != 0))
+        {
+            sdl2_Present_Image();
+            sdl2_Cursor_Overlay_Draw();
+            if(Input_Metrics_Active())
+            {
+                uint64_t overlay_t0 = (uint64_t)SDL_GetTicks();
+                Input_Metrics_Set_Reason("cursor");
+                SDL_RenderPresent(sdl2_renderer);
+                Input_Metrics_Record_Present(overlay_t0, (uint64_t)SDL_GetTicks());
+            }
+            else
+            {
+                SDL_RenderPresent(sdl2_renderer);
+            }
+        }
         return;
     }
 
@@ -283,13 +413,56 @@ static void pfl_video_input_grab(bool grabbed)
 
     SDL_SetWindowGrab(sdl2_window, grabbed ? SDL_TRUE : SDL_FALSE);
 
-    if(pfl_option_relative_mouse)
+    /* The hardware cursor tracks the real OS cursor, which relative mode would hide and detach -- grab and confine only. */
+    /* CLAUDE: ...unless ReMoM draws the cursor itself while captured (the Linux default, sdl2_Cursor_Overlay_Active()). */
+    if(pfl_option_relative_mouse && (!Platform_HW_Cursor_Active() || (sdl2_Cursor_Overlay_Active() != 0)))
     {
 
+        if(grabbed)
+        {
+            sdl2_Mouse_Relative_Set(pointer_x, pointer_y);  /* CLAUDE: the captured cursor starts where the game cursor is */
+        }
         SDL_SetRelativeMouseMode(grabbed ? SDL_TRUE : SDL_FALSE);
+
+        /* CLAUDE: [Mouse] mouse_speed other than 100 (issue #30): the game cursor has gone its own way from the OS pointer, so on
+           release the OS pointer comes back where the game cursor is, not where SDL last had it. */
+        if((grabbed == false) && (Platform_Mouse_Speed() != VIEWPORT_MOUSE_SPEED_DEFAULT))
+        {
+            int window_x = 0;
+            int window_y = 0;
+            sdl2_Mouse_Relative_Window_Point(&window_x, &window_y);
+            Platform_Set_Warp_Guard();
+            SDL_WarpMouseInWindow(sdl2_window, window_x, window_y);
+        }
 
     }
 
+    sdl2_Mouse_Confine_Update();  /* PLAN-Fullscreen.md phase 2: captured -> confined to the image, released -> free */
+
+}
+
+/* While the mouse is captured, confine it to the game image (not just the window), so it can never sit in a black bar where
+   the drawn cursor would stick to the edge and clicks would be ignored. Released, the confinement is removed: SDL applies a
+   mouse rect whenever the window has mouse focus, so leaving it set would trap the cursor in a windowed game. Called when the
+   capture changes and whenever the viewport changes. */
+void sdl2_Mouse_Confine_Update(void)
+{
+    SDL_Rect image_rect = { 0, 0, 0, 0 };
+
+    if(sdl2_window == NULL)
+    {
+        return;
+    }
+    if(pfl_mouse_grabbed == false)
+    {
+        SDL_SetWindowMouseRect(sdl2_window, NULL);
+        return;
+    }
+    Viewport_Image_Rect_In_Window(&sdl2_viewport, &image_rect.x, &image_rect.y, &image_rect.w, &image_rect.h);
+    if(SDL_SetWindowMouseRect(sdl2_window, &image_rect) != 0)
+    {
+        LOG_WARN(LOG_CAT_SDL2_PFL, "graphics: could not confine the mouse to the image %d,%d %dx%d: %s", image_rect.x, image_rect.y, image_rect.w, image_rect.h, SDL_GetError());
+    }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -299,13 +472,18 @@ static void pfl_video_input_grab(bool grabbed)
 // not a MoO1/MoM function
 static void pfl_mouse_grab(void)
 {
-    /* CLAUDE: HW-cursor prototype keeps the OS cursor visible; grabbing would hide it and enable
-       relative-mouse mode, both of which break native cursor tracking. */
-    if(Platform_HW_Cursor_Active()) { return; }
+    /* CLAUDE: the hardware cursor (the default) keeps the OS cursor visible and never uses relative mode -- both would break
+       native cursor tracking. Windowed it is never captured (click-to-capture is the software cursor's behaviour); fullscreen
+       captures it with a window grab and the image-rect confinement only (PLAN-Fullscreen.md phase 2). [Mouse] mouse_speed other
+       than 100 (issue #30) captures a window on a click too, so the speed applies there (sdl2_Mouse_Speed_Captures_Window). */
+    if(Platform_HW_Cursor_Active() && (sdl2_Is_Fullscreen() == 0) && (sdl2_Mouse_Speed_Captures_Window() == 0)) { return; }
     if(!pfl_mouse_grabbed)
     {
         pfl_mouse_grabbed = true;
-        SDL_ShowCursor(SDL_DISABLE);
+        if(!Platform_HW_Cursor_Active())
+        {
+            SDL_ShowCursor(SDL_DISABLE);
+        }
         pfl_video_input_grab(true);
     }
 }
@@ -313,12 +491,108 @@ static void pfl_mouse_grab(void)
 // not a MoO1/MoM function
 static void pfl_mouse_ungrab(void)
 {
-    if(Platform_HW_Cursor_Active()) { return; }  /* CLAUDE: never grabbed under the HW-cursor prototype */
+    /* CLAUDE: the hardware cursor is captured only in fullscreen, and its OS cursor was never hidden. */
     if(pfl_mouse_grabbed)
     {
         pfl_mouse_grabbed = false;
-        SDL_ShowCursor(SDL_ENABLE);
+        if(!Platform_HW_Cursor_Active())
+        {
+            SDL_ShowCursor(SDL_ENABLE);
+        }
         pfl_video_input_grab(false);
+    }
+}
+
+/* PLAN-Fullscreen.md phases 2 and 6: the window states -- windowed and fullscreen -- and the switch between them.
+   Fullscreen is a borderless window covering the whole display the window is on (SDL's desktop fullscreen): no display-mode or
+   refresh-rate change. ReMoM has no exclusive fullscreen. Fullscreen captures the mouse; the window releases it. Leaving fullscreen,
+   SDL puts the window back where it was and the size it was. The SIZE_CHANGED event that follows redraws; the viewport is refreshed
+   here too so the mouse confinement is right immediately. */
+static int sdl2_window_state = VIEWPORT_WINDOW_STATE_WINDOWED;
+
+void sdl2_Set_Window_State(int window_state)
+{
+    int from = sdl2_window_state;
+
+    window_state = Viewport_Window_State_Normalize(window_state);
+    if((sdl2_window == NULL) || (window_state == from))
+    {
+        return;
+    }
+
+    if(window_state == VIEWPORT_WINDOW_STATE_FULLSCREEN)
+    {
+        if(SDL_SetWindowFullscreen(sdl2_window, SDL_WINDOW_FULLSCREEN_DESKTOP) != 0)
+        {
+            LOG_ERROR(LOG_CAT_SDL2_PFL, "graphics: entering fullscreen failed: %s", SDL_GetError());
+            return;
+        }
+    }
+    else
+    {
+        if(SDL_SetWindowFullscreen(sdl2_window, 0) != 0)
+        {
+            LOG_ERROR(LOG_CAT_SDL2_PFL, "graphics: leaving fullscreen failed: %s", SDL_GetError());
+            return;
+        }
+    }
+
+    sdl2_window_state = window_state;
+    LOG_INFO(LOG_CAT_SDL2_PFL, "graphics: %s (display %d)", Viewport_Window_State_Name(window_state), SDL_GetWindowDisplayIndex(sdl2_window));
+
+    sdl2_Viewport_Refresh();
+    if(window_state == VIEWPORT_WINDOW_STATE_FULLSCREEN)
+    {
+        pfl_mouse_grab();
+    }
+    else
+    {
+        pfl_mouse_ungrab();
+    }
+    sdl2_Mouse_Confine_Update();
+}
+
+/* Alt+Enter: fullscreen, and back to the window. */
+void sdl2_Toggle_Fullscreen(void)
+{
+    if(sdl2_window_state == VIEWPORT_WINDOW_STATE_FULLSCREEN)
+    {
+        sdl2_Set_Window_State(VIEWPORT_WINDOW_STATE_WINDOWED);
+    }
+    else
+    {
+        sdl2_Set_Window_State(VIEWPORT_WINDOW_STATE_FULLSCREEN);
+    }
+}
+
+int sdl2_Is_Fullscreen(void)
+{
+    return ((sdl2_window != NULL) && ((SDL_GetWindowFlags(sdl2_window) & SDL_WINDOW_FULLSCREEN) != 0));
+}
+
+/* While captured, never let the OS mouse position sit off the game image: warp it to the nearest point on the image. SDL's
+   mouse rect (sdl2_Mouse_Confine_Update) is not enough on its own -- with relative mouse mode on, the OS position still ran
+   into the black bars (seen on Windows, SDL 2.32), leaving the drawn cursor stuck on the edge until the mouse came back across
+   the bar. Called by both mouse polls with the position they just read. */
+void sdl2_Mouse_Keep_On_Image(int window_x, int window_y)
+{
+    int image_x = 0;
+    int image_y = 0;
+    int image_width = 0;
+    int image_height = 0;
+    int target_x = window_x;
+    int target_y = window_y;
+
+    if((pfl_mouse_grabbed == false) || (sdl2_window == NULL))
+    {
+        return;
+    }
+    Viewport_Image_Rect_In_Window(&sdl2_viewport, &image_x, &image_y, &image_width, &image_height);
+    SETRANGE(target_x, image_x, image_x + image_width - 1);
+    SETRANGE(target_y, image_y, image_y + image_height - 1);
+    if((target_x != window_x) || (target_y != window_y))
+    {
+        SDL_WarpMouseInWindow(sdl2_window, target_x, target_y);
     }
 }
 
@@ -382,14 +656,16 @@ static void pfl_mouse_move(int dx, int dy)
 static void Platform_Update_Mouse_Position(int l_mx, int l_my)
 {
     /* OG: int screen_scale = 2; */
-    int screen_scale = sdl2_window_width / PLATFORM_SCREEN_WIDTH;
-    int gx = l_mx / screen_scale;
-    int gy = l_my / screen_scale;
+    int16_t game_x = 0;
+    int16_t game_y = 0;
+    int gx = 0;
+    int gy = 0;
 
-    if(l_mx < PLATFORM_SCREEN_XMIN || l_my < PLATFORM_SCREEN_YMIN || gx > PLATFORM_SCREEN_XMAX || gy > PLATFORM_SCREEN_YMAX)
-    {
-        return;
-    }
+    /* Through the viewport (letterbox, high-DPI). Off the image -- a black bar -- the pointer stops on the nearest edge. */
+    Platform_Window_To_Game(l_mx, l_my, &game_x, &game_y);
+    sdl2_Mouse_Keep_On_Image(l_mx, l_my);
+    gx = game_x;
+    gy = game_y;
     pointer_x = gx;
     pointer_y = gy;
     if(Input_Metrics_Active()) { Input_Metrics_Note_Poll(gx, gy); }  /* CLAUDE: metrics poll */
@@ -428,6 +704,13 @@ void Platform_Window_Event(SDL_WindowEvent *sdl2_window_event)
             // hw_video_resize(0, 0);
         } break;
 
+        /* New window size, or moved to a display with a different scale: re-fit the image and redraw the bars. */
+        case SDL_WINDOWEVENT_SIZE_CHANGED:
+        case SDL_WINDOWEVENT_DISPLAY_CHANGED:
+        {
+            Platform_Video_Update();
+        } break;
+
         case SDL_WINDOWEVENT_EXPOSED:
         {
             Platform_Video_Update();
@@ -435,11 +718,28 @@ void Platform_Window_Event(SDL_WindowEvent *sdl2_window_event)
 
         case SDL_WINDOWEVENT_FOCUS_GAINED:
         {
+            LOG_INFO(LOG_CAT_SDL2_PFL, "graphics: focus gained");  /* CLAUDE: startup focus diagnosis */
             Platform_Mouse_Input_Enable();
+            /* Back from Alt+Tab: fullscreen recaptures the mouse straight away (windowed waits for a click, as before). */
+            if(sdl2_Is_Fullscreen() != 0)
+            {
+                pfl_mouse_grab();
+                sdl2_Mouse_Confine_Update();
+            }
+        } break;
+
+        case SDL_WINDOWEVENT_ENTER:
+        case SDL_WINDOWEVENT_LEAVE:
+        {
+            int now_x = 0;
+            int now_y = 0;
+            SDL_GetMouseState(&now_x, &now_y);
+            LOG_DEBUG(LOG_CAT_SDL2_PFL, "mouse: pointer %s the window; SDL reports %d,%d", (sdl2_window_event->event == SDL_WINDOWEVENT_ENTER) ? "entered" : "left", now_x, now_y);  /* CLAUDE: pointer-move diagnosis */
         } break;
 
         case SDL_WINDOWEVENT_FOCUS_LOST:
         {
+            LOG_INFO(LOG_CAT_SDL2_PFL, "graphics: focus lost");  /* CLAUDE: startup focus diagnosis */
             Platform_Mouse_Input_Disable();
         } break;
 
@@ -595,17 +895,26 @@ void Platform_Event_Handler(void)
                         pfl_mouse_grab();
                     }
                 }
-                // if(SDL_BUTTON(e.button.button) == SDL_BUTTON_LEFT)
-                if(sdl2_event.button.button == SDL_BUTTON_LEFT)
+                /* CLAUDE: captured -- the click is where the captured game cursor is, not SDL's absolute position */
                 {
-                    platform_frame_mouse_buttons |= 1;
-                    User_Mouse_Handler(1 /*0b00000001*/, sdl2_event.button.x, sdl2_event.button.y);
-                }
-                // if(SDL_BUTTON(e.button.button) == SDL_BUTTON_RIGHT)
-                if(sdl2_event.button.button == SDL_BUTTON_RIGHT)
-                {
-                    platform_frame_mouse_buttons |= 2;
-                    User_Mouse_Handler(2 /*0b00000010*/, sdl2_event.button.x, sdl2_event.button.y);
+                    int click_x = sdl2_event.button.x;
+                    int click_y = sdl2_event.button.y;
+                    if(sdl2_Mouse_Is_Relative() != 0)
+                    {
+                        sdl2_Mouse_Relative_Window_Point(&click_x, &click_y);
+                    }
+                    // if(SDL_BUTTON(e.button.button) == SDL_BUTTON_LEFT)
+                    if(sdl2_event.button.button == SDL_BUTTON_LEFT)
+                    {
+                        platform_frame_mouse_buttons |= 1;
+                        User_Mouse_Handler(1 /*0b00000001*/, click_x, click_y);
+                    }
+                    // if(SDL_BUTTON(e.button.button) == SDL_BUTTON_RIGHT)
+                    if(sdl2_event.button.button == SDL_BUTTON_RIGHT)
+                    {
+                        platform_frame_mouse_buttons |= 2;
+                        User_Mouse_Handler(2 /*0b00000010*/, click_x, click_y);
+                    }
                 }
                 if(sdl2_event.button.button == SDL_BUTTON_MIDDLE)
                 {
@@ -657,6 +966,11 @@ void Platform_Event_Handler(void)
         int x;
         int y;
         SDL_GetMouseState(&x, &y);
+        if(sdl2_Mouse_Is_Relative() != 0)
+        {
+            sdl2_Mouse_Relative_Update();
+            sdl2_Mouse_Relative_Window_Point(&x, &y);  /* CLAUDE: captured -- the tracked position, not SDL's absolute one */
+        }
         if((x != 0) || (y != 0))
         {
             // // // // // hw_mouse_move(x, y);

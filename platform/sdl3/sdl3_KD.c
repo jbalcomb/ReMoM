@@ -369,6 +369,40 @@ All SDLK_* values changed in SDL3 — no longer ASCII-mapped.
 We use scancode exclusively for key_xlat lookup.
 
 */
+/* PLAN-Fullscreen.md phases 2, 6 and 7: the window hotkeys -- the same table as the SDL2 backend. One named table, so the planned
+   keymap feature can replace it (and free F11 for the fullscreen toggle).
+     Alt+Enter (either Enter key)  fullscreen toggle -- the standard binding */
+#define SDL3_WINDOW_HOTKEY_NONE        0
+#define SDL3_WINDOW_HOTKEY_FULLSCREEN  1
+
+static const struct
+{
+    SDL_Keycode key_code;
+    SDL_Keymod key_modifiers;  /* any of these held */
+    int action;                /* SDL3_WINDOW_HOTKEY_* */
+} sdl3_window_hotkeys[] = {
+    { SDLK_RETURN,   SDL_KMOD_ALT,  SDL3_WINDOW_HOTKEY_FULLSCREEN },
+    { SDLK_KP_ENTER, SDL_KMOD_ALT,  SDL3_WINDOW_HOTKEY_FULLSCREEN },
+};
+
+static SDL_Keycode sdl3_window_hotkey_held = SDLK_UNKNOWN;  /* a hotkey's key went down; swallow its release (the modifier may be up by then) */
+
+static int sdl3_Window_Hotkey(SDL_Keycode key_code, SDL_Keymod key_modifiers)
+{
+    size_t hotkey_index;
+    for(hotkey_index = 0; hotkey_index < (sizeof(sdl3_window_hotkeys) / sizeof(sdl3_window_hotkeys[0])); hotkey_index++)
+    {
+        if(
+            (key_code == sdl3_window_hotkeys[hotkey_index].key_code) &&
+            ((key_modifiers & sdl3_window_hotkeys[hotkey_index].key_modifiers) != 0)
+        )
+        {
+            return sdl3_window_hotkeys[hotkey_index].action;
+        }
+    }
+    return SDL3_WINDOW_HOTKEY_NONE;
+}
+
 void Platform_Keyboard_Event(SDL_Event * sdl3_event)
 {
     SDL_Scancode sdl3_scancode = 0;
@@ -387,15 +421,36 @@ void Platform_Keyboard_Event(SDL_Event * sdl3_event)
     sdl3_scancode_name = SDL_GetScancodeName(sdl3_scancode);
     sdl3_key_code_name = SDL_GetKeyName(sdl3_key_code);
 
-    switch (sdl3_event->type)
+    switch(sdl3_event->type)
     {
         case SDL_EVENT_KEY_DOWN:
         {
-            if((sdl3_key_modifiers & (SDL_KMOD_SHIFT | SDL_KMOD_CTRL | SDL_KMOD_ALT)) && (sdl3_key_code == SDLK_Q))
+            // if((sdl3_key_modifiers & (SDL_KMOD_SHIFT | SDL_KMOD_CTRL | SDL_KMOD_ALT)) && (sdl3_key_code == SDLK_Q))
+            /* CLAUDE: quit is Ctrl+Alt+Shift+Q, all three held -- in every backend. Any one of them used to quit, so a capital Q typed into a name
+               quit the game. */
+            if(((sdl3_key_modifiers & SDL_KMOD_CTRL) != 0) && ((sdl3_key_modifiers & SDL_KMOD_ALT) != 0) && ((sdl3_key_modifiers & SDL_KMOD_SHIFT) != 0) && (sdl3_key_code == SDLK_Q))
             {
                 SDL_Event sdl3_push_event = { 0 };
                 sdl3_push_event.type = SDL_EVENT_QUIT;
                 SDL_PushEvent(&sdl3_push_event);
+            }
+
+            /* PLAN-Fullscreen.md phases 2, 6 and 7: the window hotkeys. Handled here and stopped -- never translated, never queued,
+               so the game never sees them and a recording never contains them. Key-repeat does not toggle again. */
+            {
+                int window_hotkey = sdl3_Window_Hotkey(sdl3_key_code, sdl3_key_modifiers);
+                if(window_hotkey != SDL3_WINDOW_HOTKEY_NONE)
+                {
+                    if(sdl3_event->key.repeat == false)
+                    {
+                        if(window_hotkey == SDL3_WINDOW_HOTKEY_FULLSCREEN)
+                        {
+                            sdl3_Toggle_Fullscreen();
+                        }
+                    }
+                    sdl3_window_hotkey_held = sdl3_key_code;
+                    break;
+                }
             }
 
             // 1oom  if(!(Platform_Hotkey(sym, smod, c)))
@@ -411,14 +466,19 @@ void Platform_Keyboard_Event(SDL_Event * sdl3_event)
                 mox_character = 0;
 
                 /* For non-printable keys that still need a character code (backspace, enter, escape, tab) */
-                switch(sdl3_key_code)
-                {
-                    case SDLK_BACKSPACE: mox_character = '\b'; break;
-                    case SDLK_RETURN:    mox_character = '\r'; break;
-                    case SDLK_ESCAPE:    mox_character = 0x1B; break;
-                    case SDLK_TAB:       mox_character = '\t'; break;
-                    default: break;
-                }
+                // switch(sdl3_key_code)
+                // {
+                //     case SDLK_BACKSPACE: mox_character = '\b'; break;
+                //     case SDLK_RETURN:    mox_character = '\r'; break;
+                //     case SDLK_KP_ENTER:  mox_character = '\r'; break;  /* CLAUDE: Numpad Enter, as the OG */
+                //     case SDLK_ESCAPE:    mox_character = 0x1B; break;
+                //     case SDLK_TAB:       mox_character = '\t'; break;
+                //     default: break;
+                // }
+                /* CLAUDE: no character for these keys -- as sdl2_KD.c, which leaves every key below MOX_KEY_SPACE with character 0. Read_Key()
+                   returns the character whenever there is one, and these ASCII codes are not the MoX key codes: '\r' (0x0D) is ST_KEY_TAB, so
+                   Enter acted as Tab and did not pick the control under the mouse; '\b' (0x08) and '\t' (0x09) are not ST_KEY_BACKSPACE (0x0B)
+                   or ST_KEY_TAB (0x0D). With character 0, Read_Key() returns the key code from key_xlat[] (MOX_KEY_ENTER etc.). */
 
                 /* ignore printable ASCII range when expecting SDL_EVENT_TEXT_INPUT */
                 if(hw_textinput_active && mox_key >= MOX_KEY_SPACE && mox_key <= MOX_KEY_z)
@@ -439,6 +499,12 @@ void Platform_Keyboard_Event(SDL_Event * sdl3_event)
             sdl3_key_code = sdl3_event->key.key;
             sdl3_scancode = sdl3_event->key.scancode;
             sdl3_key_modifiers = sdl3_event->key.mod;
+            /* The release of a window hotkey's key is swallowed too (Alt or Ctrl may already be up by then). */
+            if((sdl3_window_hotkey_held != SDLK_UNKNOWN) && (sdl3_key_code == sdl3_window_hotkey_held))
+            {
+                sdl3_window_hotkey_held = SDLK_UNKNOWN;
+                break;
+            }
             if(sdl3_scancode < SDL_SCANCODE_COUNT)
             {
                 mox_key = key_xlat[sdl3_scancode];
@@ -546,6 +612,7 @@ void Build_Key_Xlat(void)
     key_xlat[SDL_SCANCODE_BACKSPACE] = MOX_KEY_BACKSPACE;
     key_xlat[SDL_SCANCODE_TAB] = MOX_KEY_TAB;
     key_xlat[SDL_SCANCODE_RETURN] = MOX_KEY_ENTER;
+    key_xlat[SDL_SCANCODE_KP_ENTER] = MOX_KEY_ENTER;  /* CLAUDE: the OG Read_Key() maps EKey_NumEnter (E00Dh) to ST_KEY_ENTER, as EKey_Enter (1C0Dh) */
     key_xlat[SDL_SCANCODE_ESCAPE] = MOX_KEY_ESCAPE;
     key_xlat[SDL_SCANCODE_A] = MOX_KEY_a;
     key_xlat[SDL_SCANCODE_B] = MOX_KEY_b;

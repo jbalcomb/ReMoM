@@ -18,10 +18,10 @@ extern "C" {
     MAGIC.EXE ovr060
 */
 
-// MGC o60p1
+// MGC o060p01
 void Draw_Credits(void);
 
-// MGC o60p2
+// MGC o060p02
 void Init_Credits(void);
 
 

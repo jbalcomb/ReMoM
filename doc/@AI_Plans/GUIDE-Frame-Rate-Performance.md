@@ -76,27 +76,27 @@ Instead of the current every-60-frames TRACE line, emit a **time-based** summary
 
 ## 3. Localize it — sub-frame breakdown (the PHASE idea)  ✅ yes, generalize it
 
-Your instinct to reuse the `PHASE` pattern is exactly right. The macro already exists in [`NEXTTURN.c:681`](../../MoM/src/NEXTTURN.c#L681):
+Your instinct to reuse the `PHASE` pattern is exactly right. `PHASE` has since become `PERF_CALL`, in [`Platform_Perf.h:207`](../../platform/include/Platform_Perf.h#L207):
 
 ```c
-#define PHASE(CALL) do { uint64_t _ps = Platform_Get_Millies(); CALL; \
-    uint64_t _pe = Platform_Get_Millies(); \
-    LOG_INFO(LOG_CAT_NEXTTURN, "[NEXTTURN] phase %-48s = %llu ms", #CALL, (unsigned long long)(_pe - _ps)); } while(0)
-// ...toggled to a pass-through when off:
-#define PHASE(CALL) CALL
+#ifdef PERF_INSTRUMENT
+#define PERF_CALL(CALL)   do { Perf_Zone_Begin(#CALL); CALL; Perf_Zone_End(); } while(0)
+#else
+#define PERF_CALL(CALL)   CALL
+#endif
 ```
 
-It's a **compile-time toggle** — instrumented or a bare pass-through — so it costs **nothing** in a normal build. `Next_Turn_Proc` is already carved into `PHASE(All_City_Calculations())`, `PHASE(AI_Next_Turn())`, etc., so a slow turn already attributes itself to a stage.
+It's a **compile-time toggle** — instrumented under the `PERF_INSTRUMENT` build option, a bare pass-through otherwise — so it costs **nothing** in a normal build. [`Next_Turn_Calc()`](../../MoM/src/NEXTTURN.c#L552) is already carved into `PERF_CALL(All_City_Calculations())`, `PERF_CALL(AI_Next_Turn())`, etc., so a slow turn already attributes itself to a stage.
 
 **Generalize the same pattern to the per-frame path.** Wrap the main loop's stages so a slow *frame* attributes itself:
 - input pump (`Platform_Event_Handler` / `Platform_Pump_Events`),
 - the active screen's update/handler (main-map, city, combat, spellbook…),
 - render + present (`Page_Flip` → `Platform_Video_Update` → blit).
 
-When one stage dominates, PHASE *its* sub-calls to drill in (a slow city screen → which draw; a slow combat frame → which animation). This is the localization layer — the frame-time analogue of what Layer 1 does for input.
+When one stage dominates, wrap *its* sub-calls to drill in (a slow city screen → which draw; a slow combat frame → which animation). This is the localization layer — the frame-time analogue of what Layer 1 does for input.
 
 **Known suspects to instrument first** (where MoM historically spends frame time):
-- **`Next_Turn_Proc` / AI turn** — the classic late-game sink; already `PHASE`-wrapped, so start here.
+- **`Next_Turn_Calc()` / AI turn** — the classic late-game sink; already `PERF_CALL`-wrapped, so start here.
 - **Combat** — move/attack animations, per-figure redraws.
 - **City screen** — full redraws on interaction.
 - **Spellbook / research animations** ([`Spellbook.c`](../../MoM/src/Spellbook.c), the file you're in).
@@ -108,12 +108,12 @@ When one stage dominates, PHASE *its* sub-calls to drill in (a slow city screen 
 
 You're right that this is the point to get serious. "Feels slow" is exactly the unmeasurable, unregressable complaint the input work already had to solve — so **reuse that discipline and most of that harness** rather than inventing a new one. The BRA/PRD/PLAN-Platform-Input trio is the template; this is the same shape of problem one layer up.
 
-**What you already have to build on:** deterministic RNG seed (`--seed1`), `.RMR` record/replay, the **HeMoM headless deterministic runner** ([`src/HeMoM.c`](../../src/HeMoM.c)), the `PFL_Input_Metrics` frame-time `.fwv`, the `PHASE` macro, and CTest fixtures. Very little is missing.
+**What you already have to build on:** deterministic RNG seed (`--seed1`), `.RMR` record/replay, the **DeMoM windowless deterministic runner** ([`src/DeMoM.c`](../../src/DeMoM.c)), the `PFL_Input_Metrics` frame-time `.fwv`, the `PHASE` macro, and CTest fixtures. Very little is missing.
 
 **Stand up two complementary test modes:**
 
-### Mode A — Headless logic perf (the backbone)
-Run a **deterministic scenario** (fixed seed or a committed late-game save) headless in HeMoM to a fixed point — e.g. *N* turns of a large, populated map — and time the logic stages with `PHASE` / `Platform_Get_Millies`. **No rendering**, so it isolates pure CPU/logic cost, is fully deterministic, and runs in CI without a display. Because the dominant MoM slowdown is AI/turn logic, this is where most of the signal is, and HeMoM can already drive it. Output: per-stage ms for `Next_Turn`, `AI_Next_Turn`, `All_City_Calculations`, etc.
+### Mode A — Windowless logic perf (the backbone)
+Run a **deterministic scenario** (fixed seed or a committed late-game save) windowless in DeMoM to a fixed point — e.g. *N* turns of a large, populated map — and time the logic stages with `PHASE` / `Platform_Get_Millies`. **No rendering**, so it isolates pure CPU/logic cost, is fully deterministic, and runs in CI without a display. Because the dominant MoM slowdown is AI/turn logic, this is where most of the signal is, and DeMoM can already drive it. Output: per-stage ms for `Next_Turn`, `AI_Next_Turn`, `All_City_Calculations`, etc.
 
 ### Mode B — Windowed frame-time perf (the render half)
 Drive a deterministic `.RMR` replay through the real windowed backend with the metrics `.fwv` on, and assert `dt_ms` p95/max against a committed baseline. This is **literally Layer 2 of the Platform-Input plan, generalized** from cursor position to frame time — same replay+capture+analyze+threshold chain, same "windowed, runs where a display exists" constraint.
@@ -121,7 +121,7 @@ Drive a deterministic `.RMR` replay through the real windowed backend with the m
 ### The regression gate
 Commit a baseline on **named reference hardware**; a CTest test asserts "**not measurably worse than baseline**" using relative thresholds on **percentiles** (p95/p99/max), and fails the build on regression — the same model as the combat-testing and input-metrics gates. Natural targets:
 - **Absolute budget** for the windowed loop: **55 ms/frame** is the built-in SLA — flag frames over budget.
-- **Relative** for headless logic: "turn *N* on the reference save takes ≤ *X* ms," X set from the baseline, ratcheted down as it's optimized.
+- **Relative** for windowless logic: "turn *N* on the reference save takes ≤ *X* ms," X set from the baseline, ratcheted down as it's optimized.
 
 This converts every future perf complaint (and every optimization) into a number and a pass/fail, instead of another round of "does this feel better to you?"
 
@@ -133,7 +133,7 @@ This converts every future perf complaint (and every optimization) into a number
 2. **FPS in the title bar.** `Platform_Set_Window_Title`, rolling avg + worst-frame, ~1 Hz. Immediate feedback for you and reporters.
 3. **Periodic summary log + Debug-screen FPS.** Extend `DBG_Frame_Reset` to a time-based percentile summary; draw it on `DBG_Main_Screen_Draw_Summary_Window`.
 4. **PHASE-ize the per-frame path.** Add frame-stage `PHASE` wrappers; localize the guilty stage on the repro; drill into its sub-calls.
-5. **Real perf tests.** Mode A (headless logic) first — biggest signal, CI-able, deterministic — then Mode B (windowed frame-time). Commit reference baselines; wire the CTest regression gate.
+5. **Real perf tests.** Mode A (windowless logic) first — biggest signal, CI-able, deterministic — then Mode B (windowed frame-time). Commit reference baselines; wire the CTest regression gate.
 
 Steps 1–4 are hours-to-days and mostly wiring existing pieces; step 5 is the durable investment.
 
@@ -144,12 +144,12 @@ Steps 1–4 are hours-to-days and mostly wiring existing pieces; step 5 is the d
 | Thing | Where |
 |---|---|
 | Frame budget (55 ms / ~18 fps) | [`Platform.h:84`](../../platform/include/Platform.h#L84) |
-| `PHASE` timing macro (the template) | [`NEXTTURN.c:681`](../../MoM/src/NEXTTURN.c#L681) |
+| `PERF_CALL` timing macro (the template, formerly `PHASE`) | [`Platform_Perf.h:207`](../../platform/include/Platform_Perf.h#L207); used in [`Next_Turn_Calc()`](../../MoM/src/NEXTTURN.c#L552) |
 | Per-frame frame-time recorder (`.fwv`) | [`PFL_Input_Metrics.c`](../../platform/metrics/PFL_Input_Metrics.c), gate `REMOM_INPUT_METRICS=1` |
 | Existing per-frame counter/summary | `DBG_Frame_Reset`, [`sdl2_PFL.c`](../../platform/sdl2/sdl2_PFL.c) |
 | Debug summary window | `DBG_Main_Screen_Draw_Summary_Window` [`STU_DBG.h:114`](../../STU/src/STU_DBG.h#L114) |
 | Window titles (need a runtime setter) | [`win_PFL.cpp:67`](../../platform/win32/win_PFL.cpp#L67), [`sdl2_PFL.c:54`](../../platform/sdl2/sdl2_PFL.c#L54) |
-| Headless deterministic runner | [`src/HeMoM.c`](../../src/HeMoM.c), `--seed1`, `--load`, `--continue` |
+| Windowless deterministic runner | [`src/DeMoM.c`](../../src/DeMoM.c), `--seed1`, `--load`, `--continue` |
 | Measurement discipline (reuse it) | [`BRA-Platform-Input.md`](BRA-Platform-Input.md) §1, §6 |
 
-**The one-liner to remember:** MoM's frame budget is **55 ms**; confirm slowdowns with the existing `REMOM_INPUT_METRICS` `.fwv` (`dt_ms`, percentiles not means); localize with the `PHASE` macro; and make it a pass/fail with a deterministic HeMoM-headless (logic) + replay-capture (render) perf harness gated in CTest — the same play the input work already ran.
+**The one-liner to remember:** MoM's frame budget is **55 ms**; confirm slowdowns with the existing `REMOM_INPUT_METRICS` `.fwv` (`dt_ms`, percentiles not means); localize with the `PHASE` macro; and make it a pass/fail with a deterministic windowless-DeMoM (logic) + replay-capture (render) perf harness gated in CTest — the same play the input work already ran.

@@ -1,13 +1,11 @@
 # NOTE: --- delimits fragments
 # Fragment common to C and C++ source files
 CompileFlags:
+    CompilationDatabase: out/build/MSVC-ninja-debug
     Add:
-        - "--include-directory=C:/devellib/SDL2-2.32.2/include"
-        - "--include-directory=C:/devellib/SDL2_mixer-2.8.1/include"
-        - "-D"
-        - "SOME_MACRO_TO_DEFINE"
-        - "-include"
-        - "some/file/to/force/inclusion/of.h"
+        # clangd runs outside the VS developer environment, so without this it finds the old Visual Studio 9.0 headers. Update the version when MSVC updates.
+        - "/vctoolsdir"
+        - "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207"
         - "-Wno-unsafe-buffer-usage"
         - "-Wno-writable-strings"
 

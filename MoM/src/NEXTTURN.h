@@ -21,7 +21,10 @@ extern "C" {
 
 
 
-/* EOG_HACK */  extern int16_t magic_master_idx;
+/* BEGIN:   EOG_HACK */
+extern int16_t magic_master_idx;
+extern int16_t g_conquest_winner_idx;
+/* END:     EOG_HACK */
 
 
 
@@ -29,26 +32,26 @@ extern "C" {
     WIZARDS.EXE  ovr060
 */
 
-// WZD o60p01
+// WZD o060p01
 void Delete_Dead_Units(void);
 
-// WZD o60p02
-int16_t Player_Units_Max_Range(int16_t player_idx, int16_t wx, int16_t wy, int16_t wp);
+// WZD o060p02
+int16_t Max_Scout_Range_At_Square(int16_t player_idx, int16_t wx, int16_t wy, int16_t wp);
 
-// WZD o60p03
+// WZD o060p03
 // static void o060p03_empty_function(void);
 
-// WZD o60p04
-void Next_Turn_Proc(void);
+// WZD o060p04
+void Next_Turn(void);
 
-// WZD o60p05
-void All_AI_Refresh_Units_Movement(void);
+// WZD o060p05
+void Init_AI_Units_For_Start_Of_Turn(void);
 
-// WZD o60p06
-void Update_Units_MvsSts(void);
+// WZD o060p06
+void Init_Units_For_Start_Of_Turn(void);
 
-// WZD o60p07
-void All_AI_Players_Contacted(void);
+// WZD o060p07
+void Compute_Contacts(void);
 
 
 
@@ -57,14 +60,13 @@ void All_AI_Players_Contacted(void);
 */
 
 // WZD o119p01
-// AKA IDK_EoT_s9EC10()
 void Next_Turn_Calc(void);
 
 // WZD o119p02
-void All_Colony_Calculations(void);
+void Do_City_Calculations(void);
 
 // WZD o119p03
-// sub_9EF06()
+void Do_Player_City_Calculations(int16_t player_idx);
 
 
 
@@ -85,10 +87,10 @@ int16_t Casting_Cost(int16_t player_idx, int16_t spell_idx, int16_t combat_flag)
 int16_t Casting_Cost_Reduction(int16_t player_idx, int16_t spell_idx);
 
 // WZD o121p05
-int16_t Player_Hero_Count(int16_t player_idx);
+int16_t N_Heroes_Owned_By_Player(int16_t player_idx);
 
 // WZD o121p06
-int16_t Player_Dead_Hero_Count(int16_t player_idx);
+int16_t N_Dead_Heroes_Of_Player(int16_t player_idx);
 
 // WZD o121p07
 int16_t Pick_Random_Hero(int16_t player_idx, int16_t zero_cost, int16_t hero_type_class);
@@ -109,10 +111,10 @@ int16_t Effective_Unit_Type_Strength(int16_t unit_type);
 int16_t Effective_Unit_Strength(int16_t unit_idx);
 
 // WZD o121p13
-void Patch_Units_Upkeep_And_Sound(void);
+void Init_Unit_Type_Upkeep_And_Sound(void);
 
 // WZD o121p14
-void City_Delete_Building_Complete_Messages(int16_t city_idx);
+void Delete_City_Building_Messages(int16_t city_idx);
 
 
 
@@ -127,43 +129,45 @@ void All_City_Calculations(void);
 void Initialize_Reports(void);
 
 // WZD o140p03
-void City_Apply_Production(int16_t city_idx);
+void Apply_Production(int16_t city_idx);
 
 // WZD o140p04
-void Update_Players_Gold_Reserve(void);
+void Apply_All_Player_Gold(void);
 
 // WZD o140p05
-void Players_Apply_Magic_Power(void);
+void Apply_All_Player_Magic_Power(void);
 
 // WZD o140p06
-void Players_Apply_Upkeeps__WIP(void);
+void Apply_All_Player_Upkeeps(void);
 
 // WZD o140p07
-void WIZ_MatchFoodUpkeep__WIP(int16_t player_idx, int16_t food_excess, int16_t food_upkeep);
+void Match_Food_Upkeep(int16_t player_idx, int16_t food_excess, int16_t food_upkeep);
 
 // WZD o140p08
-int16_t WIZ_MatchGoldUpkeep(int16_t player_idx, int16_t gold_upkeep);
+int16_t Match_Gold_Upkeep(int16_t player_idx, int16_t gold_upkeep);
 
 // WZD o140p09
-int16_t WIZ_MatchManaUpkeep__WIP(int16_t player_idx, int16_t mana_upkeep);
+int16_t Match_Mana_Upkeep(int16_t player_idx, int16_t mana_upkeep);
 
 // WZD o140p10
-int16_t WIZ_DisbandSummons(int16_t player_idx, int16_t mana_upkeep);
+int16_t Disband_Summons_For_Upkeep(int16_t player_idx, int16_t mana_upkeep);
 
 // WZD o140p11
-// WIZ_RemoveCEs()
+int16_t Remove_City_Enchantments_For_Upkeep(int16_t player_idx, int16_t mana_upkeep);
 
 // WZD o140p12
-// WIZ_RemoveGEs()
+int16_t Remove_Overland_Enchantments_For_Upkeep(int16_t player_idx, int16_t mana_upkeep);
 
 // WZD o140p13
-// WIZ_RemoveUEs()
+int16_t Remove_Unit_Enchantments_For_Upkeep(int16_t player_idx, int16_t mana_upkeep);
 
 // WZD o140p14
 // sub_C538E()
+int16_t Human_Gold_Upkeep_Shortfall(void);
 
 // WZD o140p15
 // sub_C53FA()
+int16_t Human_Mana_Upkeep_Shortfall(void);
 
 // WZD o140p16
 void Apply_City_Changes(void);
@@ -172,13 +176,13 @@ void Apply_City_Changes(void);
 int16_t Player_Hero_Casting_Skill(int16_t player_idx);
 
 // WZD o140p18
-void All_Players_Apply_Spell_Casting(void);
+void Apply_All_Player_Spell_Casting(void);
 
 // WZD o140p19
-void Determine_Offer(void);
+void Check_For_Offers(void);
 
 // WZD o140p20
-void Players_Check_Spell_Research(void);
+void Check_All_Player_Research(void);
 
 // WZD o140p21
 void Player_Gets_Spell(int16_t player_idx, int16_t spell_idx, int16_t New_Research);
@@ -190,7 +194,7 @@ void Heal_Unit(int16_t unit_idx, int16_t fraction, int16_t flag);
 void Heal_All_Units(void);
 
 // WZD o140p24
-void Diplomacy_Growth_For_Enchantments(void);
+void Apply_Global_Enchantments(void);
 
 // WZD o140p25
 void Do_All_Units_XP_Check(void);
@@ -216,13 +220,10 @@ void Do_Autosave(void);
 
 
 // DNE in MoM
-// MoO2  Module: NEXTTURN  Get_Winner_()
 int16_t Get_Winner(void);
 
-// MoO2  COLCALC  N_Living_Players_()
 int16_t N_Living_Players(void);
 
-// MoO2  COLCALC  N_Living_Human_Players_()
 int16_t N_Living_Human_Players(void);
 
 

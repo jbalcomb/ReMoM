@@ -30,7 +30,7 @@ We have been changing input pacing already — **blind, without a baseline or a 
 | **VSync is on** — `SDL_RenderPresent` blocks until vblank | [`sdl2_Init.c:99`](../../platform/sdl2/sdl2_Init.c#L99) |
 | There are **many present sites**; cursor motion presents on *every* move, so 2–3 vsync-blocked presents can stack per displayed frame | [`sdl2_Video.c:132`](../../platform/sdl2/sdl2_Video.c#L132), [`sdl2_PFL.c:184`](../../platform/sdl2/sdl2_PFL.c#L184), [`Video.c:389`](../../MoX/src/Video.c#L389) |
 | The mouse is **polled** (`SDL_GetMouseState`), not consumed from `SDL_MOUSEMOTION` events — cursor cadence == poll cadence | [`sdl2_PFL.c:572-575`](../../platform/sdl2/sdl2_PFL.c#L572-L575), [`sdl2_PFL.c:605`](../../platform/sdl2/sdl2_PFL.c#L605) |
-| Pacing has **already been changed ad hoc**: `SDL_Delay(10)` removed from the handler; `Release_Time`'s double busy-wait rewritten | [`sdl2_PFL.c:627`](../../platform/sdl2/sdl2_PFL.c#L627), [`Timer.c:76-89`](../../MoX/src/Timer.c#L76-L89) |
+| Pacing has **already been changed ad hoc**: `SDL_Delay(10)` removed from the handler; `Release_Time`'s double busy-wait rewritten | [`sdl2_PFL.c:627`](../../platform/sdl2/sdl2_PFL.c#L627), [`Timer.c:75-88`](../../MoX/src/Timer.c#L75-L88) |
 | Internal instrumentation **already exists** but only prints a 60-frame summary behind `STU_DEBUG` | `DBG_Frame_Reset` [`sdl2_PFL.c:416`](../../platform/sdl2/sdl2_PFL.c#L416); `MOUSE_LOG` behind `MOUSE_DEBUG` |
 | A reproducible-input substrate **already exists**: `.RMR` replay is a **text CSV carrying `timestamp_ms,delta_ms,mouse_x,mouse_y`** per frame | [`Replay.c:172`](../../platform/replay/Replay.c#L172), [`Platform_Replay.h`](../../platform/include/Platform_Replay.h) |
 | A frame-capture path **already exists**: `--capture DIR [--capture-fps N]` writes fixed-fps RGB video, backfilling gaps by duplicating the last frame | [`PFL_Capture.c`](../../platform/capture/PFL_Capture.c), [`Platform_Capture.h`](../../platform/include/Platform_Capture.h) |
@@ -50,11 +50,11 @@ Three findings reshaped the effort:
 | Criterion | Why it matters |
 |---|---|
 | **Separates latency from jitter** | They have different causes/fixes; an instrument that conflates them can't guide a fix. |
-| **Substrate fidelity** | Input can only be measured where it runs — **windowed, against a real display**. Headless has no cursor and no present. |
+| **Substrate fidelity** | Input can only be measured where it runs — **windowed, against a real display**. Windowless has no cursor and no present. |
 | **Coverage of the chain** | The lag lives somewhere in OS→poll→engine→render→present→compositor→glass. An instrument that sees only part of the chain can mislocate the cause. |
 | **Automatability / regression-guard** | Can it run pass/fail so a regression fails a build, without a human watching? |
 | **Ground truth** | Only an external measurement sees the *whole* chain including compositor and display buffering. |
-| **Reuse of existing infrastructure** | `DBG_Frame_Reset`, `.RMR` replay, `PFL_Capture`, HeMoM, CTest. |
+| **Reuse of existing infrastructure** | `DBG_Frame_Reset`, `.RMR` replay, `PFL_Capture`, DeMoM, CTest. |
 | **Observer effect** | The instrument must not add the latency it is measuring (per-event `fprintf` does). |
 | **Fidelity cost** | Does the measurement (or the eventual fix) touch reconstructed original code? |
 
@@ -112,7 +112,7 @@ Supporting decisions taken with the same stroke:
 
 1. **SDL2 is the reference backend.** It is what shipped and what users are reporting on ([`PRD-SDL2-Platform-Backend.md`](PRD-SDL2-Platform-Backend.md)). Instrument at the seams so SDL3 inherits the same hooks, but validate against SDL2 first.
 2. **Latency and jitter are reported separately, as distributions, never as a mean.** A 60 fps *average* with a fat tail of 40 ms gaps is exactly the "stutter" being reported; percentiles (p50/p95/p99) expose it, the mean hides it.
-3. **Windowed is the only valid substrate.** Input measurement links the real `Platform`, not `Platform_Headless` — same principle as the tactical-combat harness: test on the substrate the code was designed for.
+3. **Windowed is the only valid substrate.** Input measurement links the real `Platform`, not `Platform_Windowless` — same principle as the tactical-combat harness: test on the substrate the code was designed for.
 4. **The instrument must not perturb what it measures.** Measurement is behind a debug flag and buffers in memory (ring buffer flushed at exit), not per-event `fprintf` — unlike the existing `MOUSE_LOG`, whose per-line disk writes make it trustworthy for *ordering* but not for *absolute timing*.
 5. **The fidelity rule holds for the fix phase.** Responsiveness work lives in `platform/` by default; any change to reconstructed pacing code (`Release_Time`, `Get_Input`) is a deliberate, marked, justified divergence.
 
@@ -143,7 +143,7 @@ The first Layer 1 capture on the reporting hardware (SDL2 / X11 / 4× / 60 Hz; r
 
 ## 9. Update — native Win32 backend promoted into scope (2026-07-24)
 
-The hardware-cursor fix landed for SDL2 (confirmed) and SDL3 (ported, unverified) in commit `53eb71b`. That commit also changed the **shared** `Mouse.c` to call `Platform_HW_Cursor_Active()` at the software-cursor choke point — a backend-agnostic suppression hook. SDL2, SDL3, and headless each define that symbol; **the native Win32 backend does not**, so a `USE_WIN32` build now fails to link (`LNK2019`, `Platform_HW_Cursor_Active` unresolved in `Mouse.obj`; `ReMoM.exe` not produced). Verified on the Windows dev box, 2026-07-24.
+The hardware-cursor fix landed for SDL2 (confirmed) and SDL3 (ported, unverified) in commit `53eb71b`. That commit also changed the **shared** `Mouse.c` to call `Platform_HW_Cursor_Active()` at the software-cursor choke point — a backend-agnostic suppression hook. SDL2, SDL3, and windowless each define that symbol; **the native Win32 backend does not**, so a `USE_WIN32` build now fails to link (`LNK2019`, `Platform_HW_Cursor_Active` unresolved in `Mouse.obj`; `ReMoM.exe` not produced). Verified on the Windows dev box, 2026-07-24.
 
 This changes the standing of the "Win32 parity" item that §7 had deferred as "mechanical later":
 

@@ -77,7 +77,7 @@ for (si = 0; si < _combat_total_unit_count; si++)
             for (di = 0; di < 3; di++)
             {
                 Item_Index = _players[Player_Index].Heroes[ _UNITS[battle_units[si].unit_idx].Hero_Slot ].Items[di];
-                if (Item_Index > -1 && (_ITEMS[Item_Index].Powers & IP_Vampiric))
+                if (Item_Index > -1 && (_ITEMS[Item_Index].powers & IP_Vampiric))
                 {
                     Highest_Value = 10;
                     Result        = 10;
@@ -103,10 +103,10 @@ Notes on the mapping:
 | `ut_Chosen` = 34 | [UNITTYPE.h:47](../../MoM/src/UNITTYPE.h#L47) |
 | `ut_Druid` = 10 | [UNITTYPE.h:23](../../MoM/src/UNITTYPE.h#L23) |
 | `Att_LifeSteal` | [Combat.h:583](../../MoM/src/Combat.h#L583) |
-| `UA_CREATEUNDEAD` = 0x0080 | [MOM_DEF.h:708](../../MoX/src/MOM_DEF.h#L708) |
-| literal `6` (asm 96) | `MOO_MONSTER_PLAYER_IDX` = 6 ([MOX_DEF.h:613](../../MoX/src/MOX_DEF.h#L613)) |
-| `IP_Vampiric` | `IP_VAMPIRIC` (also used by [ItemView.c:329](../../MoM/src/ItemView.c#L329), [UnitView.c:1184](../../MoM/src/UnitView.c#L1184)) |
-| `s_ITEM.enchantments` | `s_ITEM.Powers` (`uint32_t`, `0x2E`) — the `IP_` bit family |
+| `UA_CREATEUNDEAD` = 0x0080 | [MOM_DEF.h:705](../../MoX/src/MOM_DEF.h#L705) |
+| literal `6` (asm 96) | `MOO_MONSTER_PLAYER_IDX` = 6 ([MOX_DEF.h:605](../../MoX/src/MOX_DEF.h#L605)) |
+| `IP_Vampiric` | `IP_VAMPIRIC` (also used by [ItemView.c:329](../../MoM/src/ItemView.c#L329), [UnitView.c:1180](../../MoM/src/UnitView.c#L1180)) |
+| `s_ITEM.enchantments` | `s_ITEM.powers` (`uint32_t`, `0x2E`) — the `IP_` bit family |
 
 ## B1 — cross-player hero-slot index (preserved OG behaviour — do not "fix")
 
@@ -124,12 +124,12 @@ Production reproduces this exactly — the fallback branch carries no controller
 All three animation bodies map to the asm call-for-call:
 
 - **`Undead_Animation_Load`** ([2115-2140](../../MoM/src/SPLMASTR.c#L2115-L2140)) — 1:1 with all 80 asm lines: `Mark_Block(_screen_seg)`, then `LBX_Reload_Next(cmbtfx, 27/29/30/31, _screen_seg)` into `undead_bk_seg`/`undead_ms_seg`/`undead_rm_seg`/`undead_fm_seg`, then the three-way `unit_type` branch (`> ut_Druid`, `== ut_Druid` → 46, else → 47). The `> ut_Druid` subtrahend `spell_data_table[spl_Magic_Spirit].unit_type` ([2128](../../MoM/src/SPLMASTR.c#L2128)) matches asm 48-50 exactly (`sub ax, es:[bx + (spl_Magic_Spirit*24h) + s_SPELL_DATA.Param0]` — a fixed-element read, `spl_Magic_Spirit = 201`, [Spellbook.h:227](../../MoM/src/Spellbook.h#L227); `.unit_type` is the semantic arm of the same byte as `.Param0`).
-- **`Undead_Animation_Draw`** ([2144-2173](../../MoM/src/SPLMASTR.c#L2144-L2173)) — 1:1 with all 141 asm lines: `start_x=70` / `y_start=14` / `last_rising_frame=40`, `Copy_Back_To_Off`, the backdrop, `Set_Window(0,0,319,y_start+109)`, then the rising branch — `undead_rm_seg` at `y+17-(ctr*17)/40`, `undead_fm_seg` at `y+40-(ctr*40)/40`, `undead_ms_seg` **between** them and the figure, `undead_figure_seg` at `x+78, y+110-(ctr*80)/40` — versus the settled branch (`FLIC_Draw` all three, figure at `+78,+30`), then `Reset_Window`, the font setup (outline 16, shadow 4/4/0/0, alias 190), and `Print_Paragraph(x+7, y+114, 165, GUI_NearMsgString, 2)`. Every multiply-then-divide matches the asm's `imul`/`cwd`/`idiv` order.
+- **`Undead_Animation_Draw`** ([2144-2173](../../MoM/src/SPLMASTR.c#L2144-L2173)) — 1:1 with all 141 asm lines: `start_x=70` / `y_start=14` / `last_rising_frame=40`, `Copy_Back_To_Off`, the backdrop, `Set_Window(0,0,319,y_start+109)`, then the rising branch — `undead_rm_seg` at `y+17-(ctr*17)/40`, `undead_fm_seg` at `y+40-(ctr*40)/40`, `undead_ms_seg` **between** them and the figure, `undead_figure_seg` at `x+78, y+110-(ctr*80)/40` — versus the settled branch (`Draw` all three, figure at `+78,+30`), then `Reset_Window`, the font setup (outline 16, shadow 4/4/0/0, alias 190), and `Print_Paragraph(x+7, y+114, 165, GUI_NearMsgString, 2)`. Every multiply-then-divide matches the asm's `imul`/`cwd`/`idiv` order.
 - **`Undead_Animation`** ([2177-2208](../../MoM/src/SPLMASTR.c#L2177-L2208)) — 1:1 with all 79 asm lines: `_Load`, `_osc_anim_ctr = 0`, `Assign_Auto_Function(Undead_Animation_Draw, 2)`, `Clear_Fields`, `Add_Hidden_Field` ([2187](../../MoM/src/SPLMASTR.c#L2187)), the `(_osc_anim_ctr < 100) && !leave_screen` loop with `Mark_Time` / `Get_Input` / ESC test, the **inner** `leave_screen == ST_FALSE` guard around `Set_Page_Off`/`_Draw`/`PageFlip_FX` (asm `or si,si; jnz loc_C1620`), `Release_Time(2)` and the increment **outside** that guard, and the closing `Release_Block(_screen_seg)`.
 
 And the creator query:
 
-- **`Find_Undead_Creator_Type`** ([Combat.c:22225](../../MoM/src/Combat.c#L22225)) — matches the asm's scoring and ordering: `highest_value = -1` / `unit_type = 10` seed, the `controller_idx == player_idx` + (`Att_LifeSteal` | `UA_CREATEUNDEAD`) qualifier, `upkeep + 100` scoring with the `> highest_value` then `> ut_Chosen` nesting (asm 57-71, both tests in that order), the `continue` that skips the fallback for a qualifying unit (asm `loc_A68BC` → `loc_A696D`), the `highest_value < 10 && player_idx < MOO_MONSTER_PLAYER_IDX` latch (asm 91/96), the `Hero_Slot > -1` test, the 3-slot item loop, and `_ITEMS[item_idx].Powers & IP_VAMPIRIC` setting both `highest_value` and `unit_type` to 10. Return value is `unit_type` (asm 171).
+- **`Find_Undead_Creator_Type`** ([Combat.c:22225](../../MoM/src/Combat.c#L22225)) — matches the asm's scoring and ordering: `highest_value = -1` / `unit_type = 10` seed, the `controller_idx == player_idx` + (`Att_LifeSteal` | `UA_CREATEUNDEAD`) qualifier, `upkeep + 100` scoring with the `> highest_value` then `> ut_Chosen` nesting (asm 57-71, both tests in that order), the `continue` that skips the fallback for a qualifying unit (asm `loc_A68BC` → `loc_A696D`), the `highest_value < 10 && player_idx < MOO_MONSTER_PLAYER_IDX` latch (asm 91/96), the `Hero_Slot > -1` test, the 3-slot item loop, and `_ITEMS[item_idx].powers & IP_VAMPIRIC` setting both `highest_value` and `unit_type` to 10. Return value is `unit_type` (asm 171).
 
 ## Cross-reference — the `sdt_201` idiom
 
@@ -138,5 +138,5 @@ This function resolves an open question from [`Summon_Animation`](Spells137-Summ
 ## Related references
 
 - `…\ovr138\CMB_{Create,Draw,Load}UndeadAnim.asm` — IDA Pro 5.5 disassembly (**the authority**), retaining the pre-rename filenames; Gemini `.c` second opinions (which carried the same undefined `uy_BeastSwordsmen`, since resolved to MONSTER.LBX `47`).
-- Callers — **both live and building**: [Combat.c:22165](../../MoM/src/Combat.c#L22165) `Undead_Animation(ut_Zombies)` and [:22207](../../MoM/src/Combat.c#L22207) `Undead_Animation(Find_Undead_Creator_Type(player_idx))`. Context: the `End_Of_Combat` note at [Combat.c:21260](../../MoM/src/Combat.c#L21260).
-- Declarations already present: [SPLMASTR.h:116](../../MoM/src/SPLMASTR.h#L116) / [:119](../../MoM/src/SPLMASTR.h#L119) / [:122](../../MoM/src/SPLMASTR.h#L122).
+- Callers — **both live and building**: [Combat.c:22165](../../MoM/src/Combat.c#L22165) `Undead_Animation(ut_Zombies)` and [:22207](../../MoM/src/Combat.c#L22207) `Undead_Animation(Find_Undead_Creator_Type(player_idx))`. Context: the `End_Of_Combat` note at [Combat.c:21237](../../MoM/src/Combat.c#L21237).
+- Declarations already present: [SPLMASTR.h:115](../../MoM/src/SPLMASTR.h#L115) / [:118](../../MoM/src/SPLMASTR.h#L118) / [:121](../../MoM/src/SPLMASTR.h#L121).

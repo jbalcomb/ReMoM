@@ -74,7 +74,7 @@ static void Effect_Dissolve_Run(void)
         uint8_t * target = ((cycle & 1) == 0) ? img_b : img_a;
 
         memcpy(video_page_buffer[1 - draw_page_num], target, (size_t)screen_pixel_size);
-        PageFlip_Dissolve();
+        Dissolve_Fade();
 
         Demo_Dwell(DEMO_DWELL_MILLIES);
         cycle++;
@@ -85,6 +85,6 @@ static void Effect_Dissolve_Run(void)
 const Demo_Effect effect_dissolve =
 {
     "dissolve",
-    "Mosaic dissolve page-flip between two real screens (PageFlip_Dissolve)",
+    "Mosaic dissolve page-flip between two real screens (Dissolve_Fade)",
     Effect_Dissolve_Run
 };

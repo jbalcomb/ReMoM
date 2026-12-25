@@ -307,7 +307,7 @@ int16_t Active_Army_Do_Settle(void)
 }
 ```
 
-Human-side wrapper. `Active_Unit_Stack` pulls the currently UI-selected stack out of `_unit_stack[]` (different source from the AI's `Player_Army_At_Square`-based gathering — see the parallel Meld doc for that distinction). Called only from [MainScr.c:1315](../../MoM/src/MainScr.c#L1315) when the user clicks the Outpost special-action.
+Human-side wrapper. `Active_Unit_Stack` pulls the currently UI-selected stack out of `_unit_stack[]` (different source from the AI's `Player_Army_At_Square`-based gathering — see the parallel Meld doc for that distinction). Called only from [MainScr.c:1306](../../MoM/src/MainScr.c#L1306) when the user clicks the Outpost special-action.
 
 ## Code walk — `Army_Do_Settle` ([lines 301-351](../../MoM/src/SETTLE.c#L301-L351))
 
@@ -494,7 +494,7 @@ AI_Set_Unit_Orders(player_idx)
        └─ for landmass_idx in [1, NUM_LANDMASSES):
             ├─ slot 1: AI_Stacks_Init_Build_Target_Order
             ├─ slot 2: AI_Stacks_Move_Out_NonMilitary_Garrisoned
-            ├─ slot 3: AI_Stacks_Survey_Expedition_Forces
+            ├─ slot 3: AI_Survey_Expedition_Forces
             ├─ slot 4: AI_Stacks_Do_Meld                       (→ AI_Stacks_Order_Meld)
             ├─ slot 5: AI_Stacks_Do_Settle                            ◄── HERE (→ AI_Order_Settle)
             ├─ slot 6: AI_Stacks_Do_Purify                            (→ AI_Stacks_Order_Purify)

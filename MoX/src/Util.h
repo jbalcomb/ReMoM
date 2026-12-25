@@ -17,8 +17,7 @@
 
 
 
-// WZD dseg:784A 01 00 02 00 04 00 08 00 10 00 20 00 40 00 80 00 bit_field_test_bits dw 1, 10b, 100b, 1000b, 10000b, 100000b, 1000000b, 10000000b
-// WZD dseg:784A                                                                                         ; DATA XREF: Test_Bit_Field_+1Cr ...
+// WZD dseg:784A
 extern uint16_t bit_field_test_bits[];
 
 
@@ -28,92 +27,108 @@ extern "C" {
 #endif
     /* C and Asm Function Prototypes */
 
-void Ridiculous(void);
+
 
 /*
     WZD seg022
 */
 
 
-// WZD s22p01 UU_VGA_Bleep()
-// WZD s22p02 UU_KBD_GetKey()
-// WZD s22p03 UU_Clock_Wait30()
+// WZD s022p01
+void Beep(void);
 
-// WZD s22p04
-void Clear_Screens(void);
+// WZD s022p02
+int16_t Wait_For_Key(void);
 
-// WZD s22p05 Set_Random_Seed()
-// WZD s22p06 Get_Random_Seed()
-// WZD s22p07 Randomize()
-// WZD s22p08 Random()
+// WZD s022p03
+void Wait_30_Ticks(void);
 
-// WZD s22p09
+// WZD s022p04
+void Cls_Both(void);
+
+// WZD s022p05
+// random.c  Set_Random_Seed()
+
+// WZD s022p06
+// random.c  Get_Random_Seed()
+
+// WZD s022p07
+// random.c  Randomize()
+
+// WZD s022p08
+// random.c  Random()
+
+// WZD s022p09
 void String_To_Upper(char * string);
 
-// WZD s22p10
+// WZD s022p10
 void String_To_Lower(char * string);
 
-// WZD s22p11
-void Copy_Memory_Near(uint8_t * dst, uint8_t * src, int16_t count);
+// WZD s022p11
+void Copy_Structure(uint8_t * dst, uint8_t * src, int16_t count);
 
-// WZD s22p12 UU_MEM_CopyIfLess()
-// WZD s22p13 UU_MEM_Clear_Near()
-// WZD s22p14 UU_MEM_Set_Near()
+// WZD s022p12
+void Copy_Memory_Less_Than_Near(uint8_t * dst, uint8_t * src, int16_t count);
 
-// WZD s22p15 MEM_PullRecord()
-void Clear_Structure(int16_t record_index, uint8_t * records, int16_t record_size, int16_t record_count);
+// WZD s022p13
+void Clear_Structure(uint8_t * dst, int16_t count);
 
-// WZD s22p16
+// WZD s022p14
+void Set_Structure(uint8_t * dst, int16_t count, int16_t value);
+
+// WZD s022p15
+void Delete_Structure_Near(int16_t record_index, uint8_t * records, int16_t record_size, int16_t record_count);
+
+// WZD s022p16
 void Delete_Structure(int16_t record_index, uint8_t * records, int16_t record_size, int16_t record_count);
 
-// WZD s22p17
-void Copy_Memory_Less_Than(int8_t * src, int8_t * dst, int16_t n);
+// WZD s022p17
+void Copy_Memory_Less_Than(int8_t * dst, int8_t * src, int16_t n);
 
-// WZD s22p18
+// WZD s022p18
 void Clear_Memory(int8_t * s, int32_t n);
 
-// WZD s22p19
+// WZD s022p19
 void Set_Memory(int8_t * s, int32_t n, int16_t c);
 
-// WZD s22p20
-// MoO2  Module: strings  Swap()
-// MoO2  Module: strings  Swap_Short()
+// WZD s022p20
 void Swap_Short(int16_t * word1, int16_t * word2);
 
-// WZD s22p21 MEM_SwapBytes()
-// MoO2  Module: strings  Swap_Char()
+// WZD s022p21
+void Swap_Char(uint8_t * src, uint8_t * dst, int16_t count);
 
-// WZD s22p22 _fmemcpy()
-// Copy_Memory()
+// WZD s022p22
+void Copy_Memory(uint8_t * dst, uint8_t * src, uint16_t count);
 
-// WZD s22p23
+// WZD s022p23
 int16_t Test_Bit_Field(int16_t bit_idx, uint8_t * bit_field);
 
-// WZD s22p24
+// WZD s022p24
 void Set_Bit_Field(int16_t bit_idx, uint8_t * bit_field);
 
-// WZD s22p25
+// WZD s022p25
 void Clear_Bit_Field(int16_t bit_idx, uint8_t * bit_field);
 
-// WZD s22p26
+// WZD s022p26
 int16_t Test_Bit_Field_Near(int16_t bit_idx, char * bit_field);
 
-// WZD s22p27
+// WZD s022p27
 void Set_Bit_Field_Near(int bit_idx, char * bit_field);
 
-// WZD s22p28
-void UU_MEM_ClearBit_Near(int bit_idx, char * bit_field);
+// WZD s022p28
+void Toggle_Bit_Field_Near(int16_t bit_idx, char * bit_field);
 
-// WZD s22p29 UU_DBG_SetSelectSetting()
+// WZD s022p29
+void Set_Choice_Box_Style(int B_Color, int UU, int Font, int F_Color);
 
-// WZD s22p30
-int UU_DBG_SelectDialog(char /* near */ *Q_ptr, char /* near */ *A1_ptr, char /* near */ *A2_ptr, char /* near */ *A3_ptr, int default_val, int v1, int v2, int v3);
+// WZD s022p30
+int Choice_Box(char * Q_ptr, char * A1_ptr, char * A2_ptr, char * A3_ptr, int default_val, int v1, int v2, int v3);
 
-// WZD s22p31
-void Draw_Expanding_Bitmap(int16_t x_start, int16_t y_start, int16_t counter, SAMB_ptr picture);
+// WZD s022p31
+void Zoom_Fade(int16_t x_start, int16_t y_start, int16_t counter, SAMB_ptr picture);
 
-// WZD s22p32 
-void Copy_Screen_To_Bitmap(byte_ptr picture_data);
+// WZD s022p32
+void Full_Screen_Capture(byte_ptr picture_data);
 
 
 

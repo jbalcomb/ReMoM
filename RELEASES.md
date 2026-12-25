@@ -47,8 +47,8 @@ see [Future phase — Dev / Modder tooling](#future-phase--dev--modder-tooling).
 
 | Platform | Artifact(s) | Backend | Notes |
 |----------|-------------|---------|-------|
-| Windows x64 | `ReMoM-<ver>-Windows-AMD64.zip`, NSIS `.exe` installer | **SDL2** + SDL2_mixer | Has audio. Self-contained — `SDL2.dll`, `SDL2_mixer.dll`, and the MSVC runtime DLLs are bundled next to the exe. |
-| Linux x86_64 | `remom_<ver>_amd64.deb`, `ReMoM-<ver>-x86_64.AppImage`, `ReMoM-<ver>-Linux-*.zip` / `.tar.gz` | **SDL2** + SDL2_mixer | Three shapes, on purpose. The **`.deb` depends on the distro's SDL2** and installs to `/usr` (FHS + desktop entry) — `sudo apt install ./remom_<ver>_amd64.deb`. The **AppImage bundles SDL** (via `linuxdeploy`), so it runs on any distro. The plain ZIP/TGZ bundles nothing — only for a box that already has SDL2. |
+| Windows x64 | `ReMoM-<ver>-Windows-AMD64.zip`, NSIS `.exe` installer | **SDL2** | Has audio (the game's own AIL drivers, on SDL2's audio). Self-contained — `SDL2.dll` and the MSVC runtime DLLs are bundled next to the exe. |
+| Linux x86_64 | `remom_<ver>_amd64.deb`, `ReMoM-<ver>-x86_64.AppImage`, `ReMoM-<ver>-Linux-*.zip` / `.tar.gz` | **SDL2** | Three shapes, on purpose. The **`.deb` depends on the distro's SDL2** and installs to `/usr` (FHS + desktop entry) — `sudo apt install ./remom_<ver>_amd64.deb`. The **AppImage bundles SDL** (via `linuxdeploy`), so it runs on any distro. The plain ZIP/TGZ bundles nothing — only for a box that already has SDL2. |
 | ~~macOS arm64~~ | — | — | **Deferred (TBD)** — does not ship in the current release; arm64 link fails on the `pack(2)` DOS structs. See *Known limitations* below. |
 
 (No source package is shipped — the tree carries ~100 MB of docs, IDE packages, and
@@ -192,7 +192,7 @@ Contents are asserted in CI (`Verify package contents and metadata`) as exactly:
 ```
 
 `Depends:` is **derived** by `dpkg-shlibdeps` from the built ELF, never typed —
-CI fails the job if SDL2 or SDL2_mixer drops out of it. The desktop entry and
+CI fails the job if SDL2 drops out of it, or if `libsdl2-mixer` comes back (ReMoM no longer uses SDL2_mixer). The desktop entry and
 icon come from `packaging/`, the same two files `linuxdeploy` feeds the AppImage,
 so the two artifacts cannot drift.
 
@@ -209,9 +209,9 @@ older distros, and nobody finds out until a user reports it. Don't bump it to
 > and [BRA-Linux-Package-Install.md](doc/%23AI_Plans/BRA-Linux-Package-Install.md).
 
 Known limitations carried intentionally (follow-ups, not blockers):
-- **Windows uses the SDL2 backend** (default), so the release has audio and bundles
-  `SDL2.dll` / `SDL2_mixer.dll`. A silent, self-contained native-Win32 build (no SDL)
-  is still available on demand via the `MSVC-win32-*` presets (`USE_WIN32=TRUE`).
+- **Windows uses the SDL2 backend** (default) and bundles `SDL2.dll`. A self-contained
+  native-Win32 build (no SDL; sound through `waveOut`) is available on demand via the
+  `MSVC-win32-*` presets (`USE_WIN32=TRUE`).
 - **macOS is deferred — TBD.** The macOS jobs in `release.yml` and
   `release-check.yml` are gated off (`if: false`) and do **not** block releases.
   Reason: the reconstruction's `pack(2)` DOS structs (e.g. `s_UNIT_MUTATION` /
@@ -237,7 +237,7 @@ deferred to a later, separate effort aimed at **developers and game modders**:
   wizard, race, spell books, retorts) without the setup screens.
 - Deterministic worldgen via a fixed RNG `seed` (reproducible maps).
 - Runtime logging control (per-category enables, severity threshold).
-- Headless / replay flags (`--headless`, `--replay game.RMR`) used by the HeMoM
+- Windowless / replay flags (`--offscreen`, `--replay game.RMR`) used by the DeMoM
   test harness.
 
 Planned later: a Dev/Modder bundle (or docs) that ships the `ReMoM.ini` template
@@ -322,5 +322,5 @@ never published; otherwise bump PATCH).
 | `cmake/remom_version.h.in` | Template for the generated version header. |
 | `CMakePresets.json` | `MSVC-release`, `clang-release`, `linux-package-release`, `macos-release` (+ debug) presets used by CI. |
 | `packaging/remom.desktop`, `packaging/remom.png` | Desktop entry + icon. Shared by the `.deb` install rules and the AppImage's `linuxdeploy` step, so the two can't drift. |
-| `packaging/AppRun` | AppImage launcher (portable-mode detection). |
+| `packaging/AppRun` | AppImage launcher: bundled libraries, the `.AppImage`'s folder as `REMOM_PROGRAM_DIR`, game data beside it, and the one-time move off the old `remom_app_dir/`. |
 | `tools/do_github_release.py` | One-command release: bump → tag → push → watch CI → publish the draft on green. |

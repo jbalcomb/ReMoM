@@ -19,11 +19,6 @@ MoO2
 extern "C" {
 #endif
 
-// sdl2_Audio.C
-int16_t Play_Sound(void * sound_buffer, uint32_t sound_buffer_size);
-
-
-
 
 
 enum e_AUDIO_ERROR
@@ -47,21 +42,6 @@ enum e_AUDIO_ERROR
     SND_Couldnt_Load_SND_File   = 16
 };
 
-/*
-FFFFFFFF ; enum e_Sound_Hardware
-FFFFFFFF No_Sound_HW  = 0
-FFFFFFFF PC_Speaker  = 1
-FFFFFFFF AdLib  = 16
-FFFFFFFF SB_Orig  = 18
-FFFFFFFF SB_Pro  = 24
-FFFFFFFF Pro_Audio_S  = 25
-FFFFFFFF SB_Pro_OPL3  = 32
-FFFFFFFF Pro_Audio_S_16  = 33
-FFFFFFFF AdLib_Gold  = 34
-FFFFFFFF Roland_MT32  = 48
-FFFFFFFF Roland_LAPC  = 49
-FFFFFFFF General_MIDI  = 56
-*/
 
 enum e_SND_DRV
 {
@@ -77,7 +57,6 @@ enum e_SND_DRV
     SND_Roland   =  9,
     SND_GMIDI    = 10
 };
-
 
 
 /*
@@ -187,7 +166,7 @@ enum MUSIC_Tracks
     MUSIC_Tlaloc_Cmbt2          =  96,
     MUSIC_Kali_Cmbt1            =  97,
     MUSIC_Kali_Cmbt2            =  98,
-    MUSIC_Bkrgnd_Good           =  99,
+    MUSIC_Bkgrnd_Good           =  99,
     MUSIC_Bkgrnd_Neutral        = 100,
     MUSIC_Bkgrnd_Negative       = 101,
     MUSIC_Combat_1              = 102,
@@ -211,133 +190,129 @@ enum MUSIC_Tracks
     SOUNDFX.LBX
     .VOC files
     Creative Labs - Creative Voice File
+    entry 0  SLX19.VOC  Standard Button click
 */
-enum e_SOUNDFX
-{
-    SFX_000 = 0  /* SLX19.VOC  Standard Button click */
-};
-
 enum SOUND_FX
 {
-    SFX_Std_Btn_Clk  = 0, 
-    SFX_IntroT2  = 1, 
-    SFX_Left_Btn_Clk  = 2, 
-    SFX_IntroT3  = 3, 
-    SFX_IntroM  = 4, 
-    SFX_Troops  = 5, 
-    SFX_Cavalry  = 6, 
-    SFX_Flyer_S  = 7, 
-    SFX_Flyer_L  = 8, 
-    SFX_Monster_S  = 9, 
-    SFX_Monster_L  = 10, 
-    SFX_Teleport  = 11, 
-    SFX_Tunneling  = 12, 
-    SFX_Monster_M  = 13, 
-    SFX_Empty1  = 14, 
-    SFX_ATK_Catapult  = 15, 
-    SFX_ATK_Cannon  = 16, 
-    SFX_ATK_Bows  = 17, 
-    SFX_ATK_Slings  = 18, 
-    SFX_ATK_Lightning  = 19, 
-    SFX_ATK_Fire  = 20, 
-    SFX_ATK_Illusion  = 21, 
-    SFX_ATK_Death  = 22, 
-    SFX_ATK_Ice  = 23, 
-    SFX_ATK_Holy  = 24, 
-    SFX_ATK_Drow  = 25, 
-    SFX_ATK_Sprite  = 26, 
-    SFX_ATK_LightningBolt  = 27, 
-    SFX_Gen_Nature  = 28, 
-    SFX_Gen_Sorcery  = 29, 
-    SFX_Gen_Chaos  = 30, 
-    SFX_Gen_Life  = 31, 
-    SFX_Gen_Death  = 32, 
-    SFX_Gen_Arcane  = 33, 
-    SFX_FemaleScream  = 34, 
-    SFX_MaleScream  = 35, 
-    SFX_MaleScream2  = 36, 
-    SFX_Empty2  = 37, 
-    SFX_Empty3  = 38, 
-    SFX_StarFires  = 39, 
-    SFX_PlaneShift  = 40, 
-    SFX_RaiseDead  = 41, 
-    SFX_DispelEvil  = 42, 
-    SFX_HolyWord  = 43, 
-    SFX_StreamofLife  = 44, 
-    SFX_Inspirations  = 45, 
-    SFX_Prosperity  = 46, 
-    SFX_AstralGate  = 47, 
-    SFX_AltarofBattle  = 48, 
-    SFX_Consecration  = 49, 
-    SFX_Weakness  = 50, 
-    SFX_BlackSleep  = 51, 
-    SFX_MindTwist  = 52, 
-    SFX_Possession  = 53, 
-    SFX_WarpNode  = 54, 
-    SFX_BlackWind  = 55, 
-    SFX_DrainPower  = 56, 
-    SFX_Subversion  = 57, 
-    SFX_CruelUnminding  = 58, 
-    SFX_AnimateDead  = 59, 
-    SFX_DarkRituals  = 60, 
-    SFX_EvilPresence  = 61, 
-    SFX_CursedLands  = 62, 
-    SFX_Pestilence  = 63, 
-    SFX_CloudofShadow  = 64, 
-    SFX_Famine  = 65, 
-    SFX_WallofDarkness  = 66, 
-    SFX_Petrify  = 67, 
-    SFX_Web  = 68, 
-    SFX_Earth2Mud  = 69, 
-    SFX_IceStorm  = 70, 
-    SFX_CracksCall  = 71, 
-    SFX_Earthquake  = 72, 
-    SFX_Transmute  = 73, 
-    SFX_NaturesEye  = 74, 
-    SFX_EarthGate  = 75, 
-    SFX_GaiasBlessing  = 76, 
-    SFX_DispelMagic  = 77, 
-    SFX_WordofRecall  = 78, 
-    SFX_Vertigo  = 79, 
-    SFX_DisenchantTrue  = 80, 
-    SFX_SpellBlast  = 81, 
-    SFX_Whirlwind  = 82, 
-    SFX_Banish  = 83, 
-    SFX_Confusion  = 84, 
-    SFX_Stasis  = 85, 
-    SFX_EnchantRoad  = 86, 
-    SFX_MindStorm  = 87, 
-    SFX_CreatureBinding  = 88, 
-    SFX_FlyingFortress  = 89, 
-    SFX_SpellWard  = 90, 
-    SFX_Disrupt  = 91, 
-    SFX_Shatter  = 92, 
-    SFX_Fireball  = 93, 
-    SFX_WarpCreature  = 94, 
-    SFX_WarpWood  = 95, 
-    SFX_Firestorm  = 96, 
-    SFX_WarpLightning  = 97, 
-    SFX_RaiseVolcano  = 98, 
-    SFX_Disintegrate  = 99, 
-    SFX_DoomBolt  = 100, 
-    SFX_CallChaos  = 101, 
-    SFX_CalltheVoid  = 102, 
-    SFX_Corruption  = 103, 
-    SFX_WallofFire  = 104, 
-    SFX_ChaosRift  = 105, 
-    SFX_Silence  = 106, 
-    SFX_CombatSummon  = 107, 
-    SFX_ChangeTerrain  = 108, 
-    SFX_MoveFortress  = 109, 
-    SFX_EarthLore  = 110, 
-    SFX_WallofStone  = 111, 
-    SFX_Disjunction  = 112, 
-    SFX_SpellBinding  = 113, 
-    SFX_Resurrection  = 114, 
-    SFX_IntroT1  = 115, 
-    SFX_Unknown116  = 116, 
-    SFX_Unknown117  = 117, 
-    SFX_Unknown118  = 118
+    SFX_Std_Btn_Clk             =   0,
+    SFX_IntroT2                 =   1,
+    SFX_Left_Btn_Clk            =   2,
+    SFX_IntroT3                 =   3,
+    SFX_IntroM                  =   4,
+    SFX_Troops                  =   5,
+    SFX_Cavalry                 =   6,
+    SFX_Flyer_S                 =   7,
+    SFX_Flyer_L                 =   8,
+    SFX_Monster_S               =   9,
+    SFX_Monster_L               =  10,
+    SFX_Teleport                =  11,
+    SFX_Tunneling               =  12,
+    SFX_Monster_M               =  13,
+    SFX_Empty1                  =  14,
+    SFX_ATK_Catapult            =  15,
+    SFX_ATK_Cannon              =  16,
+    SFX_ATK_Bows                =  17,
+    SFX_ATK_Slings              =  18,
+    SFX_ATK_Lightning           =  19,
+    SFX_ATK_Fire                =  20,
+    SFX_ATK_Illusion            =  21,
+    SFX_ATK_Death               =  22,
+    SFX_ATK_Ice                 =  23,
+    SFX_ATK_Holy                =  24,
+    SFX_ATK_Drow                =  25,
+    SFX_ATK_Sprite              =  26,
+    SFX_ATK_LightningBolt       =  27,
+    SFX_Gen_Nature              =  28,
+    SFX_Gen_Sorcery             =  29,
+    SFX_Gen_Chaos               =  30,
+    SFX_Gen_Life                =  31,
+    SFX_Gen_Death               =  32,
+    SFX_Gen_Arcane              =  33,
+    SFX_FemaleScream            =  34,
+    SFX_MaleScream              =  35,
+    SFX_MaleScream2             =  36,
+    SFX_Empty2                  =  37,
+    SFX_Empty3                  =  38,
+    SFX_StarFires               =  39,
+    SFX_PlaneShift              =  40,
+    SFX_RaiseDead               =  41,
+    SFX_DispelEvil              =  42,
+    SFX_HolyWord                =  43,
+    SFX_StreamofLife            =  44,
+    SFX_Inspirations            =  45,
+    SFX_Prosperity              =  46,
+    SFX_AstralGate              =  47,
+    SFX_AltarofBattle           =  48,
+    SFX_Consecration            =  49,
+    SFX_Weakness                =  50,
+    SFX_BlackSleep              =  51,
+    SFX_MindTwist               =  52,
+    SFX_Possession              =  53,
+    SFX_WarpNode                =  54,
+    SFX_BlackWind               =  55,
+    SFX_DrainPower              =  56,
+    SFX_Subversion              =  57,
+    SFX_CruelUnminding          =  58,
+    SFX_AnimateDead             =  59,
+    SFX_DarkRituals             =  60,
+    SFX_EvilPresence            =  61,
+    SFX_CursedLands             =  62,
+    SFX_Pestilence              =  63,
+    SFX_CloudofShadow           =  64,
+    SFX_Famine                  =  65,
+    SFX_WallofDarkness          =  66,
+    SFX_Petrify                 =  67,
+    SFX_Web                     =  68,
+    SFX_Earth2Mud               =  69,
+    SFX_IceStorm                =  70,
+    SFX_CracksCall              =  71,
+    SFX_Earthquake              =  72,
+    SFX_Transmute               =  73,
+    SFX_NaturesEye              =  74,
+    SFX_EarthGate               =  75,
+    SFX_GaiasBlessing           =  76,
+    SFX_DispelMagic             =  77,
+    SFX_WordofRecall            =  78,
+    SFX_Vertigo                 =  79,
+    SFX_DisenchantTrue          =  80,
+    SFX_SpellBlast              =  81,
+    SFX_Whirlwind               =  82,
+    SFX_Banish                  =  83,
+    SFX_Confusion               =  84,
+    SFX_Stasis                  =  85,
+    SFX_EnchantRoad             =  86,
+    SFX_MindStorm               =  87,
+    SFX_CreatureBinding         =  88,
+    SFX_FlyingFortress          =  89,
+    SFX_SpellWard               =  90,
+    SFX_Disrupt                 =  91,
+    SFX_Shatter                 =  92,
+    SFX_Fireball                =  93,
+    SFX_WarpCreature            =  94,
+    SFX_WarpWood                =  95,
+    SFX_Firestorm               =  96,
+    SFX_WarpLightning           =  97,
+    SFX_RaiseVolcano            =  98,
+    SFX_Disintegrate            =  99,
+    SFX_DoomBolt                = 100,
+    SFX_CallChaos               = 101,
+    SFX_CalltheVoid             = 102,
+    SFX_Corruption              = 103,
+    SFX_WallofFire              = 104,
+    SFX_ChaosRift               = 105,
+    SFX_Silence                 = 106,
+    SFX_CombatSummon            = 107,
+    SFX_ChangeTerrain           = 108,
+    SFX_MoveFortress            = 109,
+    SFX_EarthLore               = 110,
+    SFX_WallofStone             = 111,
+    SFX_Disjunction             = 112,
+    SFX_SpellBinding            = 113,
+    SFX_Resurrection            = 114,
+    SFX_IntroT1                 = 115,
+    SFX_Unknown116              = 116,
+    SFX_Unknown117              = 117,
+    SFX_Unknown118              = 118
 };
 
 
@@ -346,42 +321,41 @@ enum SOUND_FX
     WIZARDS.EXE  seg038
 */
 
-// WZD s38p01
-// _AIL_load_timbre()
+// WZD s038p01
+// static void * load_global_timbre(FILE * GTL, uint16_t bank, uint16_t patch);
 
-// WZD s38p02
-int16_t Audio_Init__WIP(int16_t midi_driver, int16_t sound_channels, int16_t MIDI_IO, int16_t MIDI_IRQ, int16_t MIDI_DMA, int16_t digi_driver, int16_t Digi_IO, int16_t Digi_IRQ, int16_t Digi_DMA);
+// WZD s038p02
+int16_t Audio_Init(int16_t midi_driver, int16_t sound_channels, int16_t midi_io, int16_t midi_irq, int16_t midi_dma, int16_t digi_driver, int16_t digi_io, int16_t digi_irq, int16_t digi_dma);
 
-// WZD s38p03
-int16_t Play_Sound(void* sound_buffer, uint32_t sound_buffer_size);
-int16_t Play_Sound__MSDOS(SAMB_ptr sound_buffer);
+// WZD s038p03
+int16_t Play_Sound(SAMB_ptr sound_buffer);
 
-// WZD s38p04
-void Set_Music_Volume__STUB(int16_t volume);
+// WZD s038p04
+void Set_Music_Volume(int16_t volume);
 
-// WZD s38p05
-int16_t Get_Music_Volume__STUB(void);
+// WZD s038p05
+int16_t Get_Music_Volume(void);
 
-// WZD s38p06
-void Stop_All_Sounds__STUB(void);
+// WZD s038p06
+void Stop_All_Sounds(void);
 
-// WZD s38p07
-int16_t Midi_Sequence_Status(void);
+// WZD s038p07
+int16_t Is_Music_Playing(void);
 
-// WZD s38p08
-void Stop_Music__STUB(void);
+// WZD s038p08
+void Stop_Music(void);
 
-// WZD s38p09
-void Audio_Uninit__STUB(void);
+// WZD s038p09
+void Audio_Uninit(void);
 
-// WZD s38p10
-// UU_SND_LegacyFn()
+// WZD s038p10
+void Set_Sound_Mode(int16_t sound_channels);
 
-// WZD s38p11
-// int16_t BLASTER__board_ID(void);
+// WZD s038p11
+int16_t AIL_board_ID(void);
 
-// WZD s38p12
-void Audio_Error__STUB(int16_t error);
+// WZD s038p12
+void Audio_Error(int16_t error);
 
 
 

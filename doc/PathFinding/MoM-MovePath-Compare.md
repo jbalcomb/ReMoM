@@ -13,7 +13,7 @@ MoM ships the **same shortest-path algorithm written three times**: once for the
 |---|---|---|---|
 | `Move_Path_Find` | [MovePath.c:217](../../MoM/src/MovePath.c#L217) | **Live** — overland unit movement | `OVL_GetRoadPath` region; "overland djikstra patch" |
 | `Combat_Move_Path_Find` | [CMBTMVPT.c:120](../../MoM/src/CMBTMVPT.c#L120) | **Live** — combat-grid movement | `WZD ovr155p01` |
-| `Find_Shortest_Path` | [MAPGEN.c:7686](../../MoM/src/MAPGEN.c#L7686) | **NIU** — fills `connectivity_grid_land`/`connectivity_grid_sea`, never read | `MAGIC ovr054`; drake178 "brute force shortest path" |
+| `Find_Shortest_Path` | [MAPGEN.c:7680](../../MoM/src/MAPGEN.c#L7680) | **NIU** — fills `connectivity_grid_land`/`connectivity_grid_sea`, never read | `MAGIC ovr054`; drake178 "brute force shortest path" |
 
 ## The shared skeleton
 
@@ -43,13 +43,13 @@ Every one of the three does the same five things:
 
 ## `Combat_Move_Path_Find` — combat grid (live)
 
-[CMBTMVPT.c:120-241](../../MoM/src/CMBTMVPT.c#L120-L241). Operates on the ~21×22 combat grid (`COMBAT_GRID_WIDTH` = 21). Like `Find_Shortest_Path` (and unlike the overland `Move_Path_Find`/`Make_Move_Path` split), it runs all five shared-skeleton steps in one body — `[Skeleton step N]` labels mark them. (Note its local `1..5` section numbers are not the skeleton numbers: local-1 bail = skeleton step 2, local-2 init = skeleton step 1.)
+[CMBTMVPT.c:120-240](../../MoM/src/CMBTMVPT.c#L120-L240). Operates on the ~21×22 combat grid (`COMBAT_GRID_WIDTH` = 21). Like `Find_Shortest_Path` (and unlike the overland `Move_Path_Find`/`Make_Move_Path` split), it runs all five shared-skeleton steps in one body — `[Skeleton step N]` labels mark them. (Note its local `1..5` section numbers are not the skeleton numbers: local-1 bail = skeleton step 2, local-2 init = skeleton step 1.)
 
 - Three arrays (init in the `PREP` macro, [CMBTMVPT.c:73-77](../../MoM/src/CMBTMVPT.c#L73-L77)): distance/cost-so-far `_cmbt_mvpth_c[]` (init `INF`, source = 0); predecessor `_cmbt_path_data[]` (init to self); and the per-tile **input** entry-weight map `_cmbt_movepath_cost_map[]` (`INF` = impassable), read as `move_cost = _cmbt_movepath_cost_map[ctr]`. (Don't confuse the two cost arrays: `_cmbt_mvpth_c[]` is the running distance; `_cmbt_movepath_cost_map[]` is the edge weight.)
 - `while(a_cost_was_updated)` relaxation to fixed point ([161-201](../../MoM/src/CMBTMVPT.c#L161-L201)) — **single-direction** raster (per row: left-edge phase → middle phase → right-edge phase), like `Find_Shortest_Path` and unlike the overland version's alternating sweep.
 - **Refinement unique to combat:** diagonal vs orthogonal moves cost differently. `RELAX_ADJACENT_CELLS(..., 0, 4, 1)` relaxes the 4 diagonals at **+1** extra cost; `RELAX_ADJACENT_CELLS(..., 4, 8, 0)` relaxes the 4 orthogonals at **+0** ([177-178](../../MoM/src/CMBTMVPT.c#L177-L178)). The overland and arbitrary solvers treat all 8 neighbors with the same per-tile entry cost.
 - Edge handling uses distinct offset tables `CMB_AdjctOfs_NoWest` / `CMB_AdjacentOffsets` / `CMB_AdjctOfs_NoEast` for the left / middle / right columns.
-- Back-trace ([216-220](../../MoM/src/CMBTMVPT.c#L216-L220)) "hijacks" the cost-map buffer as scratch for the reversed index list ([208](../../MoM/src/CMBTMVPT.c#L208)).
+- Back-trace ([215-219](../../MoM/src/CMBTMVPT.c#L215-L219)) "hijacks" the cost-map buffer as scratch for the reversed index list ([208](../../MoM/src/CMBTMVPT.c#L208)).
 - Project-added safety: a `/* CLAUDE */` convergence-guard `assert(DBG_convergence_itr < 462 …)` ([163-164](../../MoM/src/CMBTMVPT.c#L163-L164)) catches a non-converging sweep (e.g. a uint8 cost overflow). Not in the OG.
 
 ## `Find_Shortest_Path` — generic helper (NIU)
@@ -58,7 +58,7 @@ Every one of the three does the same five things:
 
 - Standalone globals `shortest_path_cost_to_reach[]` (`uint8_t`, init `INF`, source = 0), `shortest_path_came_from[]` / `shortest_path_backtrace[]` (predecessor + back-trace, `int16_t` word arrays — they hold tile indices up to 224) ([MAPGEN.c:217-222](../../MoM/src/MAPGEN.c#L217-L222)).
 - `while(a_cost_was_updated)` **single fixed-direction** full raster sweep, repeated to fixed point ([7794-8006](../../MoM/src/MAPGEN.c#L7794-L8006)). No alternating direction → slower convergence, identical result. This is the "brute force" drake178 named.
-- Arbitrary map size `Wdt × Hgt` ≤ 225; because the width is variable it **recomputes** all 9 edge/corner adjacency-offset tables on every call ([7713-7762](../../MoM/src/MAPGEN.c#L7713-L7762)), where the two live solvers hard-code their offsets.
+- Arbitrary map size `Wdt × Hgt` ≤ 225; because the width is variable it **recomputes** all 9 edge/corner adjacency-offset tables on every call ([7707-7756](../../MoM/src/MAPGEN.c#L7707-L7756)), where the two live solvers hard-code their offsets.
 - `uint8_t` costs (`INF` = 255 impassable, cost wraps at 255), no map wrapping. The asm zero-extends cost reads (`mov ah,0`) and compares unsigned (`jbe`), so the cost array is genuinely unsigned.
 - Back-trace + reverse + (x,y) conversion ([8008-8030](../../MoM/src/MAPGEN.c#L8008-L8030)); returns hop count, 0 if no path.
 
@@ -217,6 +217,6 @@ Notes on the asymmetries:
 - [MovePath.c:217](../../MoM/src/MovePath.c#L217) — `Move_Path_Find`; row helpers `Check_Cost` / `Do_Costs_*` at [72-201](../../MoM/src/MovePath.c#L72-L201).
 - [UnitMove.c:757](../../MoM/src/UnitMove.c#L757) — `Make_Move_Path` (caller; skeleton steps 2/4/5 + the "djikstra patch" comments).
 - [CMBTMVPT.c:120](../../MoM/src/CMBTMVPT.c#L120) — `Combat_Move_Path_Find`.
-- [MAPGEN.c:7686](../../MoM/src/MAPGEN.c#L7686) — `Find_Shortest_Path`; its driver `Build_Connectivity_Graph` at [MAPGEN.c:8104](../../MoM/src/MAPGEN.c#L8104). Unit-tested in [test_Find_Shortest_Path.cpp](../../MoM/tests/test_Find_Shortest_Path.cpp) (the shared solver) + [test_Build_Connectivity_Graph.cpp](../../MoM/tests/test_Build_Connectivity_Graph.cpp) / [test_Build_Connectivity_Graphs.cpp](../../MoM/tests/test_Build_Connectivity_Graphs.cpp); see [MAPGEN-Build_Connectivity_Graphs.md](../NewGame/MAPGEN-Build_Connectivity_Graphs.md) "Tests".
+- [MAPGEN.c:7680](../../MoM/src/MAPGEN.c#L7680) — `Find_Shortest_Path`; its driver `Build_Connectivity_Graph` at [MAPGEN.c:8104](../../MoM/src/MAPGEN.c#L8104). Unit-tested in [test_Find_Shortest_Path.cpp](../../MoM/tests/test_Find_Shortest_Path.cpp) (the shared solver) + [test_Build_Connectivity_Graph.cpp](../../MoM/tests/test_Build_Connectivity_Graph.cpp) / [test_Build_Connectivity_Graphs.cpp](../../MoM/tests/test_Build_Connectivity_Graphs.cpp); see [MAPGEN-Build_Connectivity_Graphs.md](../NewGame/MAPGEN-Build_Connectivity_Graphs.md) "Tests".
 - [MAPGEN-NIU_Path_Tables.md](../NewGame/MAPGEN-NIU_Path_Tables.md) / [MAPGEN-Build_Connectivity_Graphs.md](../NewGame/MAPGEN-Build_Connectivity_Graphs.md) — why `Find_Shortest_Path`'s output is dead.
 - Sibling docs in this folder: `MoM-MovePath.md`, `MoM-MovePathFind.md`, `MoX-Combat-Path.md`, `MoX-Combat-PathFindAlgo.md`, `CodeCompare-CmbtMvPt.odt`.

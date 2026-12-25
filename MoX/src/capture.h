@@ -24,29 +24,29 @@ extern "C" {
     WZD  seg024
 */
 
-// WZD s24p01
-void F11_Key__WIP(void);
+// WZD s024p01
+void F11_Key(void);
 
-// WZD s24p02
+// WZD s024p02
 void Screen_Flic_Capture(void);
 
-// WZD s24p03
-// static void VGA_GetDACBlock(int dac_block, uint8_t *buffer);
+// WZD s024p03
+// static void Get_Palette_Block(int dac_block, uint8_t *buffer);
 
-// WZD s24p04
-// static void VGA_ReadScreenLine(int line, char *scanline_buffer);
+// WZD s024p04
+// static void Get_Screen_Row(int line, char *scanline_buffer);
 
-// WZD s24p05
+// WZD s024p05
 void Release_Version(void);
 
-// WZD s24p06
+// WZD s024p06
 int Check_Release_Version(void);
 
-// WZD s24p07
-/* COPILOT */ void Screen_Picture_Capture(int16_t x1, int16_t y1, int16_t x2, int16_t y2, byte_ptr pict_seg);
+// WZD s024p07
+void Screen_Bitmap_Capture(int16_t x1, int16_t y1, int16_t x2, int16_t y2, byte_ptr pict_seg);
 
-// WZD s24p08
-/* COPILOT */ void Capture_Screen_Block(byte_ptr frame_data, int16_t x1, int16_t y1, int16_t x2, int16_t y2);
+// WZD s024p08
+void Capture_Screen_Block(byte_ptr frame_data, int16_t x1, int16_t y1, int16_t x2, int16_t y2);
 
 
 

@@ -1,11 +1,11 @@
 
 
 
-Cityscape_Roads_1__WIP()
-Cityscape_Roads_2__WIP()
-Cityscape_Roads_3__WIP()
-Cityscape_Roads_4__WIP()
-Cityscape_Roads_5__WIP()
+Cityscape_Roads_1()
+Cityscape_Roads_2()
+Cityscape_Roads_3()
+Cityscape_Roads_4()
+Cityscape_Roads_5()
 
 cityscape_roads_cr[]
 
@@ -14,7 +14,7 @@ cityscape_roads_cr[]
 Cityscape_Draw__WIP()
     Cityscape_Draw_Background()
     Cityscape_Make_Buildings_Array()
-    Cityscape_Roads_1__WIP()
+    Cityscape_Roads_1()
     Cityscape_Draw_Buildings()
     Cityscape_Draw_Foreground()
 
@@ -64,7 +64,7 @@ DNE [0][19] road #A nub right
     {
         if(cityscape_bldg_array->RC[9][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((-21 + (itr1 * 10)), 45, cityscape_pict_seg);
+            Cityscape_Roads_3((-21 + (itr1 * 10)), 45, cityscape_pict_seg);
         }
     }
     // #33 CR3
@@ -72,7 +72,7 @@ DNE [0][19] road #A nub right
     {
         if(cityscape_bldg_array->RC[14][itr1] == -2)
         {
-            Cityscape_Roads_3__WIP((-44 + (itr1 * 10)), 68, cityscape_pict_seg);
+            Cityscape_Roads_3((-44 + (itr1 * 10)), 68, cityscape_pict_seg);
         }
     }
 
@@ -93,7 +93,7 @@ cityscape_bldg_array->cr[itr1][18].bldg_idx = -2;
 
 
 
-## Cityscape_Roads_1__WIP()
+## Cityscape_Roads_1()
 
 ...block...block...block...block...block...
 
@@ -103,13 +103,13 @@ block
 block
     set background, draw roads pict to cityscape bitm
     draw roads mask to global bitm
-    whatever it does - Cityscape_Roads_2__WIP()
+    whatever it does - Cityscape_Roads_2()
     draw cityscape bitm to screen buffer
 
-## Cityscape_Roads_2__WIP()
+## Cityscape_Roads_2()
 
-## Cityscape_Roads_3__WIP()
-## Cityscape_Roads_4__WIP()
-## Cityscape_Roads_5__WIP()
+## Cityscape_Roads_3()
+## Cityscape_Roads_4()
+## Cityscape_Roads_5()
 ...just touch cityscape_pict_seg
 ...seem to be manually editing pixels

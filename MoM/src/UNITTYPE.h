@@ -218,18 +218,18 @@ enum e_UNIT_TYPE
 2-Byte, Signed
 "Special"   {100, 101, 102, 103, 104, 105}
 
-in Battle_Unit_Process_Attack()
+in Combat_Unit_Process_Attack()
 attake type 0 is Melee
 
-Ranged_Animation() thinks Bow and Sling are 26 and 27
+Ranged_Attack_Anim() thinks Bow and Sling are 26 and 27
 
 */
 enum e_RANGED_ATTACK_TYPE
 {
-    rat_UNDEF        =  -1,     /* ¿ out of ammo / not enough mana ? Battle_unit_attack__WIP() */
+    rat_UNDEF        =  -1,     /* ¿ out of ammo / not enough mana ? Combat_Unit_Attack() */
     rat_NONE         =   0,     /* sbr_ NONE  AKA rat_MELEE? */
         /* BU_IsRangedUnit() checks ranged_type > 0 */
-        /* BU_MeleeFlightCheck__WIP() checks ranged_type > 0 */
+        /* Combat_Unit_Can_Melee() checks ranged_type > 0 */
 
     rat_Rock         =  10,     /* sbr_ NONE   */
     rat_Cannon       =  11,     /* sbr_ NONE   */
@@ -249,7 +249,7 @@ enum e_RANGED_ATTACK_TYPE
     rat_Pr_Shaman    =  35,     /* sbr_Nature  */
     rat_Drow         =  36,     /* sbr_Chaos   */
     rat_Sprite       =  37,     /* sbr_Nature  */
-    rat_Nat_Bolt     =  38,     /* sbr_Nature  */ /* hard-coded in conventional spell damage call to Battle_Unit_Defense_Special() */
+    rat_Nat_Bolt     =  38,     /* sbr_Nature  */ /* hard-coded in conventional spell damage call to Combat_Unit_Defense_Special() */
 
     srat_Thrown      = 100,     /* Thrown Attack    sbr_NONE   */
     srat_FireBreath  = 101,     /* Breath Attack    sbr_Chaos  */  /* "Fiery Breath"     */
@@ -294,7 +294,7 @@ struct s_UNIT_TYPE
     union
     {
         int8_t   reqd_bldg_2;
-        int8_t   hero_type;  /* used by Hero_Slot_Types() to determine the 3 item slots slot type */
+        int8_t   hero_type;  /* used by Get_Hero_Slot_Types() to determine the 3 item slots slot type */
     };
     /* 10 */  SAMB_ptr pict_seg;                /* segment pointers to LBX_Alloc_Space headers for reserved EMM file links */
     /* 12 */  int8_t   Hits;
@@ -304,8 +304,9 @@ struct s_UNIT_TYPE
     /* 16 */  int8_t   Construction;            /* {0: , 1: , 2: } 'Build Roads'  ¿ Build Outposts ? */
     /* 17 */  int8_t   Spec_Att_Attr;
     /* 18 */  uint16_t Move_Flags;              /* enum MOVEFLAGS */  /* TODO: check the data-type - UnitHasFlying() uses `byte ptr` and `CBW` */
+    /* CLAUDE */  /* a word (Attribs_1 starts at 1Ah); that test reads only its low byte, where the movement flags it needs live */
     /* 1A */  uint16_t Attribs_1;               /* enum ATTRIB_1 */
-    /* 1C */  uint8_t  Attribs_2;               /* enum ATTRIB_2 */  /* ¿ AITP_Unit_Enchantment() uses this field to test for 'summoned unit' ? */
+    /* 1C */  uint8_t  Attribs_2;               /* enum ATTRIB_2 */  /* ¿ Get_Unit_Target_For_Spell() uses this field to test for 'summoned unit' ? */
     /* 1B */  // 2-byte alignment padding
     /* 1E */  uint16_t Abilities;               /* enum ABL_FLAGS */  // macros - UA_...
     /* 20 */  uint16_t attack_attributes;       /* enum ATK_FLAGS */  // Att_ArmorPrc, etc.
@@ -521,7 +522,7 @@ FA 23 07 00 FF 00 00 03 04 06 64 00 02 05 09 03
 06 02 1E 00 01 06 03 08 00 00 01 01 00 08 00 00
 
 dseg:019C D3 21 05 00 FF 00 00 04 0A 04 64 00 02 04 0A 00+_unit_type_table s_UNIT_TYPE <offset cnst_Dwarf,   5, 0, 0FFh, 0, 0,   4,  10,   4,   100,   2, R_Dwarf, _AnimistsGuild, 0, 0,  10,   1, 0,   1, 0, 0, M_Cavalry or M_Mntnr, 0, 0, 0, 0, 0>; 0
-dseg:019C 00 00 0A 01 00 01 00 00 41 00 00 00 00 00 00 00+                                        ; DATA XREF: sub_4A90D+2DCr ...
+dseg:019C 00 00 0A 01 00 01 00 00 41 00 00 00 00 00 00 00+                                        ; DATA XREF: sub_4A90D+2DCvr ...
 dseg:019C 00 00 00 00 D9 21 05 03 64 00 00 03 06 04 64 00+s_UNIT_TYPE <offset cnst_Barbarian,   5,   3,  64h, 0, 0,   3,   6,   4,   100,   2, 0, _SagesGuild, 0,      1,   9,   1, 0,   1, 0, 0, M_Cavalry, 0, 0, 0, 0, 0>; 1 ; "Dwarf"
 dseg:019C 02 00 11 00 01 00 09 01 00 01 00 00 01 00 00 00+s_UNIT_TYPE <offset cnst_Sage,   1,   6,  20h, 0, 0,   4,   6,   4,   100,   2, R_High_Man, _MerchantsGuild, _Barracks,      2,   5,   1, 0,   1, 0, 0, M_Cavalry, 0, 0, 0, 0, 0>; 2
 dseg:019C 00 00 00 00 00 00 00 00 E3 21 01 06 20 00 00 04+s_UNIT_TYPE <offset cnst_Dervish,   4,   4,  14h,   8, 0,   4,   6,   4,   100,   2, R_High_Man, _Housing, _Trade_Goods,      3,   6,   1, 0,   1, 0, 0, M_Cavalry, 0, 0, 0, 0, 0>; 3

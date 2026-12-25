@@ -76,8 +76,8 @@ if(target_city_idx == ST_UNDEFINED)  return ST_FALSE;             // asm  cmp Ta
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_FORTRESSES[player_idx]` | `_FORTRESSES + di*4` | `extern struct s_FORTRESS *` ([MOM_DAT.h:4089](../../MoX/src/MOM_DAT.h#L4089)); `sizeof(s_FORTRESS) = 4` (asm `shl dx, 2`). |
-| `_CITIES[i].enchantments[FLYING_FORTRESS]` | `s_CITY.enchantments.FLYING_FORTRESS` | per-city `uint8_t enchantments[NUM_CITY_ENCHANTMENTS]` ([MOM_DAT.h:1749](../../MoX/src/MOM_DAT.h#L1749)); `FLYING_FORTRESS = 0x08` ([MOM_DEF.h:1397](../../MoX/src/MOM_DEF.h#L1397)). |
+| `_FORTRESSES[player_idx]` | `_FORTRESSES + di*4` | `extern struct s_FORTRESS *` ([MOM_DAT.h:4054](../../MoX/src/MOM_DAT.h#L4054)); `sizeof(s_FORTRESS) = 4` (asm `shl dx, 2`). |
+| `_CITIES[i].enchantments[FLYING_FORTRESS]` | `s_CITY.enchantments.FLYING_FORTRESS` | per-city `uint8_t enchantments[NUM_CITY_ENCHANTMENTS]` ([MOM_DAT.h:1739](../../MoX/src/MOM_DAT.h#L1739)); `FLYING_FORTRESS = 0x08` ([MOM_DEF.h:1394](../../MoX/src/MOM_DEF.h#L1394)). |
 | `_CITIES[i]` stride | `imul 72h` | `sizeof(s_CITY) = 0x72 = 114`. |
 | `ST_FALSE` | `0` | `0` means the enchantment slot is clear. |
 

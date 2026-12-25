@@ -7,6 +7,7 @@
 */
 
 #include "../../STU/src/STU_DBG.h"
+#include "../../STU/src/STU_GARB.h"
 #include "../../STU/src/STU_LOG.h"   /* LOG_CAT_COMBAT_TEST move-legality logging */
 
 #include "../../MoX/src/Allocate.h"
@@ -24,7 +25,7 @@
 #include "CMBTMVPT.h"
 #include "Combat.h"
 #include "Spellbook.h"  /* spl_Doom_Bolt */
-#include "Spells133.h"  /* Battle_Unit_Teleport, BU_Tunnel */
+#include "Spells133.h"  /* Combat_Unit_Teleport, BU_Tunnel */
 #include "UNITTYPE.h"   /* rag_Missile */
 
 #include "CMBTAI.h"
@@ -90,7 +91,7 @@ int16_t _ai_battlefield_city_walls;
  * The decision process runs in four stages: it initializes default unit actions and threat totals,
  * adds wizard ranged strength for both sides, computes supporting metrics such as ranged_diff and
  * own_melee_threat, and finally refines per-unit actions according to the safety level returned by
- * AI_Player_Mode().
+ * Combat_Strength_Comparison().
  *
  * @param player_idx The combat controller index whose active units should receive tactical actions.
  *
@@ -120,68 +121,44 @@ void AI_Set_All_Action_Modes(int16_t player_idx)
     /* Phase 1: Determine initial action and calculate total threats */
     for(i = 0; i < _combat_total_unit_count; i++)
     {
-        if(battle_units[i].status != bus_Active)
-        {
-            continue;
-        }
+        if(battle_units[i].status != bus_Active) { continue; }
         if(battle_units[i].controller_idx == player_idx)
         {
-            if(Battle_Unit_Has_Ranged_Attack(i))
-            {
-                battle_units[i].action = bua_Shoot;
-            }
-            else
-            {
-                battle_units[i].action = bua_Stab;
-            }
-            own_threat_total += Effective_Battle_Unit_Strength(i);
+            if(Combat_Unit_Has_Ranged_Attack(i)) { battle_units[i].action = bua_Shoot; }
+            else { battle_units[i].action = bua_Stab; }
+            own_threat_total += Get_Effective_Combat_Unit_Strength(i);
             own_ranged_capacity += (battle_units[i].mana / 4);
         }
         else
         {
-            enemy_threat_total += Effective_Battle_Unit_Strength(i);
+            enemy_threat_total += Get_Effective_Combat_Unit_Strength(i);
             enemy_mana_and_ranged += (battle_units[i].mana / 4);
         }
     }
     /* Phase 2: Incorporate wizard ranged strengths and check early exit */
     own_ranged_capacity += Total_Ranged_Attack_Strength(player_idx);
-    if(player_idx == _combat_attacker_player)
-    {
-        enemy_player = _combat_defender_player;
-    }
-    else
-    {
-        enemy_player = _combat_attacker_player;
-    }
+    if(player_idx == _combat_attacker_player) { enemy_player = _combat_defender_player; }
+    else { enemy_player = _combat_attacker_player; }
     enemy_mana_and_ranged += Total_Ranged_Attack_Strength(enemy_player);
-    if(own_threat_total == 0 || enemy_threat_total == 0)
-    {
-        return;
-    }
+    if(own_threat_total == 0 || enemy_threat_total == 0) { return; }
     /* Phase 3: Gather additional metrics for tactical decision */
-    player_mode_level = AI_Player_Mode(player_idx);
+    player_mode_level = Combat_Strength_Comparison(player_idx);
     ranged_diff = own_ranged_capacity - enemy_mana_and_ranged;
     own_melee_threat = 0;
     for(i = 0; i < _combat_total_unit_count; i++)
     {
         if(battle_units[i].status == bus_Active && battle_units[i].controller_idx == player_idx)
         {
-            if(battle_units[i].action == bua_Stab)
-            {
-                own_melee_threat += Effective_Battle_Unit_Strength(i);
-            }
+            if(battle_units[i].action == bua_Stab) { own_melee_threat += Get_Effective_Combat_Unit_Strength(i); }
         }
     }
     rnd_offset = (Random(3) - 4); /* {-3,-2,-1} */
     /* Phase 4: Refine actions based on safety level and tactical balance */
     for(i = 0; i < _combat_total_unit_count; i++)
     {
-        if(battle_units[i].status != bus_Active || battle_units[i].controller_idx != player_idx)
-        {
-            continue;
-        }
+        if(battle_units[i].status != bus_Active || battle_units[i].controller_idx != player_idx) { continue; }
         /* switch 4 cases */
-        switch (player_mode_level)
+        switch(player_mode_level)
         {
         case 0:
         case 1:
@@ -220,17 +197,11 @@ void AI_Set_All_Action_Modes(int16_t player_idx)
         case 3:
             if(battle_units[i].action == bua_Stab)
             {
-                if(ranged_diff > 0)
-                {
-                    battle_units[i].action = bua_AdvanceAndStab;
-                }
+                if(ranged_diff > 0) { battle_units[i].action = bua_AdvanceAndStab; }
             }
             else /* here, must be implicitly (battle_units[i].action == bua_Shoot), based on Phase 1 init */
             {
-                if(ranged_diff < 0)
-                {
-                    battle_units[i].action = bua_AdvanceAndShoot;
-                }
+                if(ranged_diff < 0) { battle_units[i].action = bua_AdvanceAndShoot; }
             }
             break;
         default:
@@ -248,300 +219,539 @@ void AI_Set_All_Action_Modes(int16_t player_idx)
 
 
 // WZD o114p02
-void AI_Execute_Unit_Action(int16_t battle_unit_idx, int16_t rally_cgx, int16_t rally_cgy)
+void AI_Do_Unit_Action(int16_t battle_unit_idx, int16_t rally_cgx, int16_t rally_cgy)
 {
-    int16_t proceed_with_melee = 0;  // if you came in with a target, but there is a wall, you might get an override
+    /* CLAUDE */  /* 1:1 rewrite against ovr114 AI_BU_ProcessAction.asm; the earlier reconstruction is kept, commented out, below */
+    int16_t proceed_with_melee = 0;
     int16_t spell_result = 0;
     int16_t some_variable = 0;
-    int16_t target_idx = 0;
-    struct s_BATTLE_UNIT * bu_ptr = NULL;
-    struct s_BATTLE_UNIT * target_ptr = NULL;
-    int16_t itr_battle_units = 0;  // DNE in Dasm
-    /* If no stage point provided, use the target's current position */
-    if(rally_cgx == 0 && rally_cgy == 0)
+    if((rally_cgx == 0) && (rally_cgy == 0))
     {
-        bu_ptr = &battle_units[battle_unit_idx];
-        target_idx = bu_ptr->target_battle_unit_idx;
-        target_ptr = &battle_units[target_idx];
-        rally_cgx = target_ptr->cgx;
-        rally_cgy = target_ptr->cgy;
+        rally_cgx = battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgx;
+        rally_cgy = battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgy;
     }
-    Switch_Active_Battle_Unit(battle_unit_idx);
+    Set_Cur_Unit_To(battle_unit_idx);
     _active_battle_unit = battle_unit_idx;
-    bu_ptr = &battle_units[battle_unit_idx];
-    /* Switch on BATTLE_UNIT_ACTION (starting at 100) */
-    switch (bu_ptr->action)
+    switch(battle_units[battle_unit_idx].action)
     {
         case bua_Stab:
         {
-            if(bu_ptr->melee != 0)
+            if(battle_units[battle_unit_idx].melee != 0)
             {
-                // if wall, ...
-                if(_ai_battlefield_city_walls & BATTLEFIELD_CITY_WALL_STONE)
+                if(
+                    ((_ai_battlefield_city_walls & BATTLEFIELD_CITY_WALL_STONE) != 0)
+                    &&
+                    (battle_units[battle_unit_idx].target_battle_unit_idx == ST_UNDEFINED)
+                )
                 {
-                    if(bu_ptr->target_battle_unit_idx == ST_UNDEFINED)
+                    proceed_with_melee = ST_FALSE;
+                    /* OGBUG  the search for an enemy in the gate tests for a target inside the no-target branch, so it never runs: an attacker without a target behind city walls always walks toward the gate */
+                    if(
+                        (battle_units[battle_unit_idx].controller_idx == _combat_attacker_player)
+                        &&
+                        (battle_units[battle_unit_idx].target_battle_unit_idx != ST_UNDEFINED)
+                    )
                     {
-                        proceed_with_melee = ST_FALSE;
-                        // if I'm the attacker, I need to find the Gatekeeper
-                        if(bu_ptr->controller_idx == _combat_attacker_player)
+                        for(some_variable = 0; some_variable < _combat_total_unit_count; some_variable++)
                         {
-                            /* Attacker - Kill the Gatekeeper */
-                            /* would try to find the defending unit at the gate, if any - but will never be executed because of the conflicting condition of the target having to be -1 and not being -1 at the same time */
-                            /* OGBUG: The original assembly has a conflicting condition loc_925A7 that will never jump as written, likely intended to find a specific target */
-                            for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
+                            if(
+                                (battle_units[some_variable].cgx == CGX_GATE)
+                                &&
+                                (battle_units[some_variable].cgy == CGY_GATE)
+                                &&
+                                (battle_units[battle_unit_idx].controller_idx != battle_units[some_variable].controller_idx)
+                                &&
+                                (battle_units[some_variable].status == bus_Active)
+                            )
                             {
-                                target_ptr = &battle_units[itr_battle_units];
-                                if(target_ptr->cgx == CGX_GATE && target_ptr->cgy == CGY_GATE && 
-                                    target_ptr->controller_idx != bu_ptr->controller_idx &&
-                                    target_ptr->status == bus_Active)
-                                {
-                                    bu_ptr->target_battle_unit_idx = (int8_t)itr_battle_units;
-                                    proceed_with_melee = ST_TRUE;
-                                }
-                            }
-                            if(proceed_with_melee == ST_FALSE)
-                            {
-                                /* Attempt to move toward central gate area (8,12) */
-                                Do_Auto_Unit_Turn(battle_unit_idx, CGX_GATE, CGY_GATE, -666, CGX_GATE, CGY_GATE);
+                                battle_units[battle_unit_idx].target_battle_unit_idx = (int8_t)some_variable;
+                                proceed_with_melee = ST_TRUE;
                             }
                         }
-                        else
-                        {
-                            /* Defender - I am the Gatekeeper */
-                            Do_Auto_Unit_Turn(battle_unit_idx, CGX_GATE, CGY_GATE, -666, CGX_GATE, CGY_GATE);
-                        }
+                        if(proceed_with_melee == ST_FALSE) { Do_Auto_Unit_Turn(battle_unit_idx, CGX_GATE, CGY_GATE, -666, CGX_GATE, CGY_GATE); }
                     }
                     else
                     {
-                        proceed_with_melee = ST_TRUE;  // no target, no override needed
+                        Do_Auto_Unit_Turn(battle_unit_idx, CGX_GATE, CGY_GATE, -666, CGX_GATE, CGY_GATE);
                     }
                 }
                 else
                 {
-                    proceed_with_melee = ST_TRUE;  // no wall, no override needed
+                    proceed_with_melee = ST_TRUE;
                 }
                 if(proceed_with_melee == ST_TRUE)
                 {
-                    /* Special check for neutral attacker/city capture context */
-                    if(bu_ptr->target_battle_unit_idx == ST_UNDEFINED &&
-                        bu_ptr->controller_idx == NEUTRAL_PLAYER_IDX &&
-                        bu_ptr->controller_idx == _combat_attacker_player &&
-                        _combat_environ == 1)  /* City-Siege */
+                    some_variable = 220;
+                    if(
+                        (battle_units[battle_unit_idx].target_battle_unit_idx == ST_UNDEFINED)
+                        &&
+                        (battle_units[battle_unit_idx].controller_idx == NEUTRAL_PLAYER_IDX)
+                        &&
+                        (battle_units[battle_unit_idx].controller_idx == _combat_attacker_player)
+                        &&
+                        (_combat_environ == cnv_Enemy_City)
+                    )
                     {
                         Do_Auto_Unit_Turn(battle_unit_idx, 0, 0, ST_UNDEFINED, 0, 0);
                     }
                     else
                     {
-                        /* Standard melee loop */
-                        some_variable = 220; /* Sentinel for starting movement */
-                        while(1)
+                        while(
+                            (battle_units[battle_unit_idx].movement_points < some_variable)
+                            &&
+                            (battle_units[battle_unit_idx].target_battle_unit_idx > ST_UNDEFINED)
+                            &&
+                            (battle_units[battle_unit_idx].movement_points > 0)
+                            &&
+                            (battle_units[battle_unit_idx].status == bus_Active)
+                        )
                         {
-                            bu_ptr = &battle_units[battle_unit_idx];
-                            some_variable = bu_ptr->movement_points;
-                            if(bu_ptr->target_battle_unit_idx < 0) break;
-                            target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
-                            Do_Auto_Unit_Turn(battle_unit_idx, target_ptr->cgx, target_ptr->cgy, bu_ptr->target_battle_unit_idx, rally_cgx, rally_cgy);
-                            bu_ptr = &battle_units[battle_unit_idx];
-                            target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
-                            /* If target is no longer active, reassign action */
-                            if(target_ptr->status != bus_Active)
+                            some_variable = battle_units[battle_unit_idx].movement_points;
+                            if(battle_units[battle_unit_idx].target_battle_unit_idx >= 0)
                             {
-                                AI_Set_Unit_Action_Mode(battle_unit_idx, 0);
+                                Do_Auto_Unit_Turn(battle_unit_idx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgy, battle_units[battle_unit_idx].target_battle_unit_idx, rally_cgx, rally_cgy);
                             }
-                            bu_ptr = &battle_units[battle_unit_idx];
-                            if(bu_ptr->movement_points >= some_variable) break;
-                            if(bu_ptr->target_battle_unit_idx <= -1) break;
-                            if(bu_ptr->movement_points <= 0) break;
-                            if(bu_ptr->status != bus_Active) break;
+                            if(battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].status != bus_Active)
+                            {
+                                AI_Set_Unit_Action_Mode(battle_unit_idx, ST_FALSE);
+                            }
                         }
                     }
                 }
             }
-            bu_ptr = &battle_units[battle_unit_idx];
-            bu_ptr->action = bua_Finished;
+            battle_units[battle_unit_idx].action = bua_Finished;
         } break;
         case bua_AdvanceAndShoot:
         {
-            bu_ptr = &battle_units[battle_unit_idx];
-            if(bu_ptr->target_battle_unit_idx >= 0)
+            if(battle_units[battle_unit_idx].target_battle_unit_idx >= 0)
             {
-                if(Range_To_Battle_Unit(battle_unit_idx, bu_ptr->target_battle_unit_idx) != 1)
+                if(Range_To_Unit(battle_unit_idx, battle_units[battle_unit_idx].target_battle_unit_idx) != 1)
                 {
-                    some_variable = bu_ptr->movement_points;
-                    bu_ptr->movement_points = 1; /* Use exactly 1 MP to move closer */
-                    target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
-                    Do_Auto_Unit_Turn(battle_unit_idx, target_ptr->cgx, target_ptr->cgy, bu_ptr->target_battle_unit_idx, rally_cgx, rally_cgy);
-                    /* Restore movement points minus cost of move */
-                    bu_ptr = &battle_units[battle_unit_idx];
-                    bu_ptr->movement_points = (some_variable + bu_ptr->movement_points - 1);
+                    some_variable = battle_units[battle_unit_idx].movement_points;
+                    battle_units[battle_unit_idx].movement_points = 1;
+                    Do_Auto_Unit_Turn(battle_unit_idx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgy, battle_units[battle_unit_idx].target_battle_unit_idx, rally_cgx, rally_cgy);
+                    battle_units[battle_unit_idx].movement_points = (int8_t)(some_variable + battle_units[battle_unit_idx].movement_points - 1);
                 }
-                /* Shooting loop */
-                while(1)
+                /* OGBUG  the shooting loop ends only when the moves run out or the target is gone (-1): unlike the other loops here it has no 'moves did not fall' test, so a shot Combat_Unit_Attack() refuses without spending moves repeats forever */
+                while(
+                    (battle_units[battle_unit_idx].movement_points > 0)
+                    &&
+                    (battle_units[battle_unit_idx].target_battle_unit_idx > ST_UNDEFINED)
+                )
                 {
-                    Battle_Unit_Attack(battle_unit_idx, bu_ptr->target_battle_unit_idx, 0, 0);
-                    bu_ptr = &battle_units[battle_unit_idx];
-                    target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
-                    if(target_ptr->status != bus_Active)
+                    Combat_Unit_Attack(battle_unit_idx, battle_units[battle_unit_idx].target_battle_unit_idx, 0, 0);
+                    if(battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].status != bus_Active)
                     {
-                        AI_Set_Unit_Action_Mode(battle_unit_idx, 0);
+                        AI_Set_Unit_Action_Mode(battle_unit_idx, ST_FALSE);
                     }
-                    bu_ptr = &battle_units[battle_unit_idx];
-                    if(bu_ptr->movement_points <= 0) break;
-                    if(bu_ptr->target_battle_unit_idx <= -1) break;
                 }
             }
-            bu_ptr->action = bua_Finished;
-        } break;
-        case bua_Shoot:
-        {
-            bu_ptr = &battle_units[battle_unit_idx];
-            if(bu_ptr->target_battle_unit_idx >= 0)
-            {
-                some_variable = 220;
-                while(1)
-                {
-                    bu_ptr = &battle_units[battle_unit_idx];
-                    some_variable = bu_ptr->movement_points;
-                    if(bu_ptr->ranged_type == ST_UNDEFINED)
-                    {
-                        /* Unit has no ranged attack, try to move to target instead */
-                        target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
-                        Do_Auto_Unit_Turn(battle_unit_idx, target_ptr->cgx, target_ptr->cgy, bu_ptr->target_battle_unit_idx, rally_cgx, rally_cgy);
-                    }
-                    else
-                    {
-                        Battle_Unit_Attack(battle_unit_idx, bu_ptr->target_battle_unit_idx, 0, 0);
-                    }
-                    bu_ptr = &battle_units[battle_unit_idx];
-                    target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
-                    if(target_ptr->status != bus_Active)
-                    {
-                        AI_Set_Unit_Action_Mode(battle_unit_idx, 0);
-                    }
-                    bu_ptr = &battle_units[battle_unit_idx];
-                    if(bu_ptr->movement_points >= some_variable) break;
-                    if(bu_ptr->target_battle_unit_idx <= -1) break;
-                    if(bu_ptr->movement_points <= 0) break;
-                    if(bu_ptr->status != bus_Active) break;
-                }
-            }
-            bu_ptr->action = bua_Finished;
+            battle_units[battle_unit_idx].action = bua_Finished;
         } break;
         case bua_AdvanceAndStab:
         {
-            bu_ptr = &battle_units[battle_unit_idx];
-            if(bu_ptr->target_battle_unit_idx >= 0)
+            if(battle_units[battle_unit_idx].target_battle_unit_idx >= 0)
             {
-                target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
-                Do_Auto_Unit_Turn(battle_unit_idx, target_ptr->cgx, target_ptr->cgy, bu_ptr->target_battle_unit_idx, rally_cgx, rally_cgy);
-                bu_ptr = &battle_units[battle_unit_idx];
-                target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
-                if(target_ptr->status != bus_Active)
+                Do_Auto_Unit_Turn(battle_unit_idx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgy, battle_units[battle_unit_idx].target_battle_unit_idx, rally_cgx, rally_cgy);
+                if(battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].status != bus_Active)
                 {
-                    AI_Set_Unit_Action_Mode(battle_unit_idx, 0);
+                    AI_Set_Unit_Action_Mode(battle_unit_idx, ST_FALSE);
                 }
             }
-            bu_ptr->action = bua_Finished;
+            battle_units[battle_unit_idx].action = bua_Finished;
+        } break;
+        case bua_Shoot:
+        {
+            if(battle_units[battle_unit_idx].target_battle_unit_idx >= 0)
+            {
+                some_variable = 220;
+                while(
+                    (battle_units[battle_unit_idx].movement_points < some_variable)
+                    &&
+                    (battle_units[battle_unit_idx].target_battle_unit_idx > ST_UNDEFINED)
+                    &&
+                    (battle_units[battle_unit_idx].movement_points > 0)
+                    &&
+                    (battle_units[battle_unit_idx].status == bus_Active)
+                )
+                {
+                    some_variable = battle_units[battle_unit_idx].movement_points;
+                    if(battle_units[battle_unit_idx].ranged_type == ST_UNDEFINED)
+                    {
+                        Do_Auto_Unit_Turn(battle_unit_idx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgy, battle_units[battle_unit_idx].target_battle_unit_idx, rally_cgx, rally_cgy);
+                    }
+                    else
+                    {
+                        Combat_Unit_Attack(battle_unit_idx, battle_units[battle_unit_idx].target_battle_unit_idx, 0, 0);
+                    }
+                    if(battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].status != bus_Active)
+                    {
+                        AI_Set_Unit_Action_Mode(battle_unit_idx, ST_FALSE);
+                    }
+                }
+            }
+            battle_units[battle_unit_idx].action = bua_Finished;
         } break;
         case bua_DoomBolt:
         {
-            bu_ptr->Attribs_2 ^= USA_DOOMBOLT;
-            target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
-            Combat_Cast_Apply_Spell_Effect(spl_Doom_Bolt, bu_ptr->target_battle_unit_idx, battle_unit_idx, target_ptr->cgx, target_ptr->cgy, 0, 1, ST_NULL, ST_NULL);
-            bu_ptr->movement_points = 0;
+            battle_units[battle_unit_idx].Attribs_2 ^= USA_DOOMBOLT;
+            Apply_Combat_Spell(spl_Doom_Bolt, battle_units[battle_unit_idx].target_battle_unit_idx, battle_unit_idx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgy, 0, 1, ST_NULL, ST_NULL);
+            battle_units[battle_unit_idx].movement_points = 0;
         } break;
         case bua_Fireball:
         {
-            bu_ptr->Attribs_2 ^= USA_FIREBALL;
-            target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
-            Combat_Cast_Apply_Spell_Effect(spl_Fireball, bu_ptr->target_battle_unit_idx, battle_unit_idx, target_ptr->cgx, target_ptr->cgy, 0, 1, ST_NULL, ST_NULL);
-            bu_ptr->movement_points = 0;
+            battle_units[battle_unit_idx].Attribs_2 ^= USA_FIREBALL;
+            Apply_Combat_Spell(spl_Fireball, battle_units[battle_unit_idx].target_battle_unit_idx, battle_unit_idx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgy, 0, 1, ST_NULL, ST_NULL);
+            battle_units[battle_unit_idx].movement_points = 0;
         } break;
-        case bua_Healing:
+        case bua_SummonDemon:
         {
-            /* OGBUG: Choose_Target_And_Action() assigns bua_Healing, but AI_Execute_Unit_Action() doesn't have a case to handle it. */
-            STU_DEBUG_BREAK();  /* DNE in Dasm */
+            Summon_Demon(battle_unit_idx);
+            battle_units[battle_unit_idx].movement_points = 0;
+        } break;
+        case bua_WebSpell:
+        {
+            battle_units[battle_unit_idx].Attribs_2 ^= USA_WEB;
+            Apply_Combat_Spell(spl_Web, battle_units[battle_unit_idx].target_battle_unit_idx, battle_unit_idx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgy, 0, 1, ST_NULL, ST_NULL);
+            battle_units[battle_unit_idx].movement_points = 0;
         } break;
         case bua_UseItem:
         case bua_CastSpell:
         {
-            spell_result = Combat_Cast_Spell(battle_unit_idx, _combat_wx, _combat_wy, _combat_wp);
+            spell_result = Cast_Combat_Spell(battle_unit_idx, _combat_wx, _combat_wy, _combat_wp);
             if(spell_result == ST_TRUE)
             {
-                /* Post-spell reassignment and movement logic */
-                AI_Set_Unit_Action_Mode(battle_unit_idx, 1);
-                bu_ptr = &battle_units[battle_unit_idx];
-                if(bu_ptr->target_battle_unit_idx >= 0)
+                AI_Set_Unit_Action_Mode(battle_unit_idx, ST_TRUE);
+                if(battle_units[battle_unit_idx].target_battle_unit_idx >= 0)
                 {
                     some_variable = 220;
-                    while(1)
+                    while(
+                        (battle_units[battle_unit_idx].movement_points < some_variable)
+                        &&
+                        (battle_units[battle_unit_idx].target_battle_unit_idx > ST_UNDEFINED)
+                        &&
+                        (battle_units[battle_unit_idx].movement_points > 0)
+                    )
                     {
-                        bu_ptr = &battle_units[battle_unit_idx];
-                        some_variable = bu_ptr->movement_points;
-                        if(bu_ptr->ranged_type != rat_NONE)
+                        some_variable = battle_units[battle_unit_idx].movement_points;
+                        if(battle_units[battle_unit_idx].ranged_type == rat_UNDEF)  /* rat_None (255) in the asm, the byte -1 */
                         {
-                            Battle_Unit_Attack(battle_unit_idx, bu_ptr->target_battle_unit_idx, 0, 0);
+                            Do_Auto_Unit_Turn(battle_unit_idx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgx, battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].cgy, battle_units[battle_unit_idx].target_battle_unit_idx, rally_cgx, rally_cgy);
                         }
                         else
                         {
-                            target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
-                            Do_Auto_Unit_Turn(battle_unit_idx, target_ptr->cgx, target_ptr->cgy, bu_ptr->target_battle_unit_idx, rally_cgx, rally_cgy);
+                            Combat_Unit_Attack(battle_unit_idx, battle_units[battle_unit_idx].target_battle_unit_idx, 0, 0);
                         }
-                        bu_ptr = &battle_units[battle_unit_idx];
-                        target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
-                        if(target_ptr->status != bus_Active)
+                        if(battle_units[battle_units[battle_unit_idx].target_battle_unit_idx].status != bus_Active)
                         {
-                            AI_Set_Unit_Action_Mode(battle_unit_idx, 0);
+                            AI_Set_Unit_Action_Mode(battle_unit_idx, ST_FALSE);
                         }
-                        bu_ptr = &battle_units[battle_unit_idx];
-                        if(bu_ptr->movement_points >= some_variable) break;
-                        if(bu_ptr->target_battle_unit_idx <= -1) break;
-                        if(bu_ptr->movement_points <= 0) break;
-                        /* Note: check for bus_Active missing in this specific branch in asm */
                     }
                 }
             }
             else
             {
-                bu_ptr->movement_points = 0;
+                battle_units[battle_unit_idx].movement_points = 0;
             }
-            bu_ptr = &battle_units[battle_unit_idx];
-            bu_ptr->action = bua_Finished;
+            battle_units[battle_unit_idx].action = bua_Finished;
         } break;
-        case bua_SummonDemon:
-        {
-            Summon_Demon(battle_unit_idx);
-            bu_ptr->movement_points = 0;
-        } break;
-        case bua_WebSpell:
-        {
-            bu_ptr->Attribs_2 ^= USA_WEB;
-            target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
-            Combat_Cast_Apply_Spell_Effect(spl_Web, bu_ptr->target_battle_unit_idx, battle_unit_idx, target_ptr->cgx, target_ptr->cgy, 0, 1, ST_NULL, ST_NULL);
-            bu_ptr->movement_points = 0;
-        } break;
-        default:
-        {
-            STU_DEBUG_BREAK();  /* Unhandled action mode */
-        } break;
+        /* OGBUG  no case for bua_Healing (106): its jump-table entry is the exit, so the innate Healing that Choose_Target_And_Action() picked (and cleared the USA_HEALING bit for) is never cast */
     }
-    /* Finished processing specific action */
-    /* Default handler / Exit clamping */
-    if(bu_ptr->movement_points < 0)
-    {
-        bu_ptr->movement_points = 0;
-    }
+    if(battle_units[battle_unit_idx].movement_points < 0) { battle_units[battle_unit_idx].movement_points = 0; }
 }
+// {
+//     int16_t proceed_with_melee = 0;  // if you came in with a target, but there is a wall, you might get an override
+//     int16_t spell_result = 0;
+//     int16_t some_variable = 0;
+//     int16_t target_idx = 0;
+//     struct s_BATTLE_UNIT * bu_ptr = NULL;
+//     struct s_BATTLE_UNIT * target_ptr = NULL;
+//     int16_t itr_battle_units = 0;  // DNE in Dasm
+//     /* If no stage point provided, use the target's current position */
+//     if(rally_cgx == 0 && rally_cgy == 0)
+//     {
+//         bu_ptr = &battle_units[battle_unit_idx];
+//         target_idx = bu_ptr->target_battle_unit_idx;
+//         target_ptr = &battle_units[target_idx];
+//         rally_cgx = target_ptr->cgx;
+//         rally_cgy = target_ptr->cgy;
+//     }
+//     Set_Cur_Unit_To(battle_unit_idx);
+//     _active_battle_unit = battle_unit_idx;
+//     bu_ptr = &battle_units[battle_unit_idx];
+//     /* Switch on BATTLE_UNIT_ACTION (starting at 100) */
+//     switch(bu_ptr->action)
+//     {
+//         case bua_Stab:
+//         {
+//             if(bu_ptr->melee != 0)
+//             {
+//                 // if wall, ...
+//                 if(_ai_battlefield_city_walls & BATTLEFIELD_CITY_WALL_STONE)
+//                 {
+//                     if(bu_ptr->target_battle_unit_idx == ST_UNDEFINED)
+//                     {
+//                         proceed_with_melee = ST_FALSE;
+//                         // if I'm the attacker, I need to find the Gatekeeper
+//                         if(bu_ptr->controller_idx == _combat_attacker_player)
+//                         {
+//                             /* Attacker - Kill the Gatekeeper */
+//                             /* would try to find the defending unit at the gate, if any - but will never be executed because of the conflicting condition of the target having to be -1 and not being -1 at the same time */
+//                             /* OGBUG: The original assembly has a conflicting condition loc_925A7 that will never jump as written, likely intended to find a specific target */
+//                             for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
+//                             {
+//                                 target_ptr = &battle_units[itr_battle_units];
+//                                 if(target_ptr->cgx == CGX_GATE && target_ptr->cgy == CGY_GATE && 
+//                                     target_ptr->controller_idx != bu_ptr->controller_idx &&
+//                                     target_ptr->status == bus_Active)
+//                                 {
+//                                     bu_ptr->target_battle_unit_idx = (int8_t)itr_battle_units;
+//                                     proceed_with_melee = ST_TRUE;
+//                                 }
+//                             }
+//                             if(proceed_with_melee == ST_FALSE)
+//                             {
+//                                 /* Attempt to move toward central gate area (8,12) */
+//                                 Do_Auto_Unit_Turn(battle_unit_idx, CGX_GATE, CGY_GATE, -666, CGX_GATE, CGY_GATE);
+//                             }
+//                         }
+//                         else
+//                         {
+//                             /* Defender - I am the Gatekeeper */
+//                             Do_Auto_Unit_Turn(battle_unit_idx, CGX_GATE, CGY_GATE, -666, CGX_GATE, CGY_GATE);
+//                         }
+//                     }
+//                     else
+//                     {
+//                         proceed_with_melee = ST_TRUE;  // no target, no override needed
+//                     }
+//                 }
+//                 else
+//                 {
+//                     proceed_with_melee = ST_TRUE;  // no wall, no override needed
+//                 }
+//                 if(proceed_with_melee == ST_TRUE)
+//                 {
+//                     /* Special check for neutral attacker/city capture context */
+//                     if(bu_ptr->target_battle_unit_idx == ST_UNDEFINED &&
+//                         bu_ptr->controller_idx == NEUTRAL_PLAYER_IDX &&
+//                         bu_ptr->controller_idx == _combat_attacker_player &&
+//                         _combat_environ == 1)  /* City-Siege */
+//                     {
+//                         Do_Auto_Unit_Turn(battle_unit_idx, 0, 0, ST_UNDEFINED, 0, 0);
+//                     }
+//                     else
+//                     {
+//                         /* Standard melee loop */
+//                         some_variable = 220; /* Sentinel for starting movement */
+//                         while(1)
+//                         {
+//                             bu_ptr = &battle_units[battle_unit_idx];
+//                             some_variable = bu_ptr->movement_points;
+//                             if(bu_ptr->target_battle_unit_idx < 0) break;
+//                             target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
+//                             Do_Auto_Unit_Turn(battle_unit_idx, target_ptr->cgx, target_ptr->cgy, bu_ptr->target_battle_unit_idx, rally_cgx, rally_cgy);
+//                             bu_ptr = &battle_units[battle_unit_idx];
+//                             target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
+//                             /* If target is no longer active, reassign action */
+//                             if(target_ptr->status != bus_Active)
+//                             {
+//                                 AI_Set_Unit_Action_Mode(battle_unit_idx, 0);
+//                             }
+//                             bu_ptr = &battle_units[battle_unit_idx];
+//                             if(bu_ptr->movement_points >= some_variable) break;
+//                             if(bu_ptr->target_battle_unit_idx <= -1) break;
+//                             if(bu_ptr->movement_points <= 0) break;
+//                             if(bu_ptr->status != bus_Active) break;
+//                         }
+//                     }
+//                 }
+//             }
+//             bu_ptr = &battle_units[battle_unit_idx];
+//             bu_ptr->action = bua_Finished;
+//         } break;
+//         case bua_AdvanceAndShoot:
+//         {
+//             bu_ptr = &battle_units[battle_unit_idx];
+//             if(bu_ptr->target_battle_unit_idx >= 0)
+//             {
+//                 if(Range_To_Unit(battle_unit_idx, bu_ptr->target_battle_unit_idx) != 1)
+//                 {
+//                     some_variable = bu_ptr->movement_points;
+//                     bu_ptr->movement_points = 1; /* Use exactly 1 MP to move closer */
+//                     target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
+//                     Do_Auto_Unit_Turn(battle_unit_idx, target_ptr->cgx, target_ptr->cgy, bu_ptr->target_battle_unit_idx, rally_cgx, rally_cgy);
+//                     /* Restore movement points minus cost of move */
+//                     bu_ptr = &battle_units[battle_unit_idx];
+//                     bu_ptr->movement_points = (some_variable + bu_ptr->movement_points - 1);
+//                 }
+//                 /* Shooting loop */
+//                 while(1)
+//                 {
+//                     Combat_Unit_Attack(battle_unit_idx, bu_ptr->target_battle_unit_idx, 0, 0);
+//                     bu_ptr = &battle_units[battle_unit_idx];
+//                     target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
+//                     if(target_ptr->status != bus_Active)
+//                     {
+//                         AI_Set_Unit_Action_Mode(battle_unit_idx, 0);
+//                     }
+//                     bu_ptr = &battle_units[battle_unit_idx];
+//                     if(bu_ptr->movement_points <= 0) break;
+//                     if(bu_ptr->target_battle_unit_idx <= -1) break;
+//                 }
+//             }
+//             bu_ptr->action = bua_Finished;
+//         } break;
+//         case bua_Shoot:
+//         {
+//             bu_ptr = &battle_units[battle_unit_idx];
+//             if(bu_ptr->target_battle_unit_idx >= 0)
+//             {
+//                 some_variable = 220;
+//                 while(1)
+//                 {
+//                     bu_ptr = &battle_units[battle_unit_idx];
+//                     some_variable = bu_ptr->movement_points;
+//                     if(bu_ptr->ranged_type == ST_UNDEFINED)
+//                     {
+//                         /* Unit has no ranged attack, try to move to target instead */
+//                         target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
+//                         Do_Auto_Unit_Turn(battle_unit_idx, target_ptr->cgx, target_ptr->cgy, bu_ptr->target_battle_unit_idx, rally_cgx, rally_cgy);
+//                     }
+//                     else
+//                     {
+//                         Combat_Unit_Attack(battle_unit_idx, bu_ptr->target_battle_unit_idx, 0, 0);
+//                     }
+//                     bu_ptr = &battle_units[battle_unit_idx];
+//                     target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
+//                     if(target_ptr->status != bus_Active)
+//                     {
+//                         AI_Set_Unit_Action_Mode(battle_unit_idx, 0);
+//                     }
+//                     bu_ptr = &battle_units[battle_unit_idx];
+//                     if(bu_ptr->movement_points >= some_variable) break;
+//                     if(bu_ptr->target_battle_unit_idx <= -1) break;
+//                     if(bu_ptr->movement_points <= 0) break;
+//                     if(bu_ptr->status != bus_Active) break;
+//                 }
+//             }
+//             bu_ptr->action = bua_Finished;
+//         } break;
+//         case bua_AdvanceAndStab:
+//         {
+//             bu_ptr = &battle_units[battle_unit_idx];
+//             if(bu_ptr->target_battle_unit_idx >= 0)
+//             {
+//                 target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
+//                 Do_Auto_Unit_Turn(battle_unit_idx, target_ptr->cgx, target_ptr->cgy, bu_ptr->target_battle_unit_idx, rally_cgx, rally_cgy);
+//                 bu_ptr = &battle_units[battle_unit_idx];
+//                 target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
+//                 if(target_ptr->status != bus_Active)
+//                 {
+//                     AI_Set_Unit_Action_Mode(battle_unit_idx, 0);
+//                 }
+//             }
+//             bu_ptr->action = bua_Finished;
+//         } break;
+//         case bua_DoomBolt:
+//         {
+//             bu_ptr->Attribs_2 ^= USA_DOOMBOLT;
+//             target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
+//             Apply_Combat_Spell(spl_Doom_Bolt, bu_ptr->target_battle_unit_idx, battle_unit_idx, target_ptr->cgx, target_ptr->cgy, 0, 1, ST_NULL, ST_NULL);
+//             bu_ptr->movement_points = 0;
+//         } break;
+//         case bua_Fireball:
+//         {
+//             bu_ptr->Attribs_2 ^= USA_FIREBALL;
+//             target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
+//             Apply_Combat_Spell(spl_Fireball, bu_ptr->target_battle_unit_idx, battle_unit_idx, target_ptr->cgx, target_ptr->cgy, 0, 1, ST_NULL, ST_NULL);
+//             bu_ptr->movement_points = 0;
+//         } break;
+//         case bua_Healing:
+//         {
+//             /* OGBUG: Choose_Target_And_Action() assigns bua_Healing, but AI_Do_Unit_Action() doesn't have a case to handle it. */
+//             STU_DEBUG_BREAK();  /* DNE in Dasm */
+//         } break;
+//         case bua_UseItem:
+//         case bua_CastSpell:
+//         {
+//             spell_result = Cast_Combat_Spell(battle_unit_idx, _combat_wx, _combat_wy, _combat_wp);
+//             if(spell_result == ST_TRUE)
+//             {
+//                 /* Post-spell reassignment and movement logic */
+//                 AI_Set_Unit_Action_Mode(battle_unit_idx, 1);
+//                 bu_ptr = &battle_units[battle_unit_idx];
+//                 if(bu_ptr->target_battle_unit_idx >= 0)
+//                 {
+//                     some_variable = 220;
+//                     while(1)
+//                     {
+//                         bu_ptr = &battle_units[battle_unit_idx];
+//                         some_variable = bu_ptr->movement_points;
+//                         if(bu_ptr->ranged_type != rat_NONE)
+//                         {
+//                             Combat_Unit_Attack(battle_unit_idx, bu_ptr->target_battle_unit_idx, 0, 0);
+//                         }
+//                         else
+//                         {
+//                             target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
+//                             Do_Auto_Unit_Turn(battle_unit_idx, target_ptr->cgx, target_ptr->cgy, bu_ptr->target_battle_unit_idx, rally_cgx, rally_cgy);
+//                         }
+//                         bu_ptr = &battle_units[battle_unit_idx];
+//                         target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
+//                         if(target_ptr->status != bus_Active)
+//                         {
+//                             AI_Set_Unit_Action_Mode(battle_unit_idx, 0);
+//                         }
+//                         bu_ptr = &battle_units[battle_unit_idx];
+//                         if(bu_ptr->movement_points >= some_variable) break;
+//                         if(bu_ptr->target_battle_unit_idx <= -1) break;
+//                         if(bu_ptr->movement_points <= 0) break;
+//                         /* Note: check for bus_Active missing in this specific branch in asm */
+//                     }
+//                 }
+//             }
+//             else
+//             {
+//                 bu_ptr->movement_points = 0;
+//             }
+//             bu_ptr = &battle_units[battle_unit_idx];
+//             bu_ptr->action = bua_Finished;
+//         } break;
+//         case bua_SummonDemon:
+//         {
+//             Summon_Demon(battle_unit_idx);
+//             bu_ptr->movement_points = 0;
+//         } break;
+//         case bua_WebSpell:
+//         {
+//             bu_ptr->Attribs_2 ^= USA_WEB;
+//             target_ptr = &battle_units[bu_ptr->target_battle_unit_idx];
+//             Apply_Combat_Spell(spl_Web, bu_ptr->target_battle_unit_idx, battle_unit_idx, target_ptr->cgx, target_ptr->cgy, 0, 1, ST_NULL, ST_NULL);
+//             bu_ptr->movement_points = 0;
+//         } break;
+//         default:
+//         {
+//             STU_DEBUG_BREAK();  /* Unhandled action mode */
+//         } break;
+//     }
+//     /* Finished processing specific action */
+//     /* Default handler / Exit clamping */
+//     if(bu_ptr->movement_points < 0)
+//     {
+//         bu_ptr->movement_points = 0;
+//     }
+// }
 
 
 // WZD o114p03
 /* The function implements an Insertion Sort to order units by movement points (slowest first) */
 /*
-Sort_Battle_Units is an insertion sort that orders a list of battle unit indices by their movement_points, from least to most (slowest first).
-Purpose in context: It's called by Auto_Do_Combat_Turn before the AI moves its melee units. By sorting slowest-first, the AI moves the least-mobile units first. This matters because the stage point (where units converge) is derived from the last element in the sorted list — the fastest unit. Slow units move toward where the fast unit will end up, and the fast unit goes last so it can adapt to where everyone else already is.
+Sort_Combat_Units is an insertion sort that orders a list of battle unit indices by their movement_points, from least to most (slowest first).
+Purpose in context: It's called by Do_Auto_Combat_Turn before the AI moves its melee units. By sorting slowest-first, the AI moves the least-mobile units first. This matters because the stage point (where units converge) is derived from the last element in the sorted list — the fastest unit. Slow units move toward where the fast unit will end up, and the fast unit goes last so it can adapt to where everyone else already is.
 Algorithm: Standard insertion sort. It walks the list starting at index 1, and for each element, shifts larger-valued entries rightward until it finds the correct insertion point.
 */
-void Sort_Battle_Units(int16_t * troop_list, int16_t troop_count)
+void Sort_Combat_Units(int16_t * troop_list, int16_t troop_count)
 {
     int16_t current_battle_unit_moves = 0;
     int16_t previous_battle_unit_moves = 0;
@@ -582,7 +792,7 @@ void Sort_Battle_Units(int16_t * troop_list, int16_t troop_count)
 
 
 // WZD o114p04
-void AI_Stage_Point_For_Unit(int16_t battle_unit_idx, int16_t * cgx, int16_t * cgy)
+void Get_AI_Stage_Point(int16_t battle_unit_idx, int16_t * cgx, int16_t * cgy)
 {
     int16_t itr = 0;
     int16_t target_idx = 0;
@@ -627,39 +837,38 @@ void AI_Stage_Point_For_Unit(int16_t battle_unit_idx, int16_t * cgx, int16_t * c
     target_idx = battle_units[battle_unit_idx].target_battle_unit_idx;
     /*
         OGBUG: OOB AVRL  If the target_battle_unit_idx is ST_UNDEFINED (-1), the function will attempt to compute a path to an invalid target, which can lead to out-of-bounds access in the cost map and movement path arrays, causing a crash.
-                The root cause is higher up: Auto_Do_Combat_Turn() computes a stage point before AI_Set_Unit_Action_Mode() assigns fresh targets, so the chosen melee unit can still have target_battle_unit_idx == ST_UNDEFINED.
+                The root cause is higher up: Do_Auto_Combat_Turn() computes a stage point before AI_Set_Unit_Action_Mode() assigns fresh targets, so the chosen melee unit can still have target_battle_unit_idx == ST_UNDEFINED.
     */
-    if(target_idx == ST_UNDEFINED)
-    {
-        *cgx = 0;
-        *cgy = 0;
-        return;
-    }
-    Combat_Move_Path_Find(
-        battle_units[battle_unit_idx].cgx,
-        battle_units[battle_unit_idx].cgy,
-        battle_units[target_idx].cgx,
-        battle_units[target_idx].cgy
-    );
+    /* CLAUDE */  /* the early return below has no asm counterpart (ovr114 AI_GetCombatRallyPt.asm 142-178 calls Find_Combat_Move_Path() with the target's square unconditionally) */
+    // if(target_idx == ST_UNDEFINED)
+    // {
+    //     *cgx = 0;
+    //     *cgy = 0;
+    //     return;
+    // }
+    // Find_Combat_Move_Path(
+    //     battle_units[battle_unit_idx].cgx,
+    //     battle_units[battle_unit_idx].cgy,
+    //     battle_units[target_idx].cgx,
+    //     battle_units[target_idx].cgy
+    // );
+    /* OGBUG  with no target (-1) the destination is battle_units[-1].cgx / cgy, stale bytes outside the battle unit table; a stand-in square on the grid is used here so the path search stays inside the 21 x 22 maps */
+    /* HACK */  Find_Combat_Move_Path(battle_units[battle_unit_idx].cgx, battle_units[battle_unit_idx].cgy, ((target_idx == ST_UNDEFINED) ? Stack_Garbage_Range(0, (COMBAT_GRID_WIDTH - 1)) : battle_units[target_idx].cgx), ((target_idx == ST_UNDEFINED) ? Stack_Garbage_Range(0, (COMBAT_GRID_HEIGHT - 1)) : battle_units[target_idx].cgy));
     /* Iterate through path to find the furthest point reachable with current movement points */
     move_points = battle_units[battle_unit_idx].movement_points;
     for(itr = 0; itr < movement_path_grid_cell_count; itr++)
     {
         /* Skip starting square */
-        if(itr == 0)
-        {
-            continue;
-        }
+        if(itr == 0) { continue; }
         /* Check cost at the path coordinate (itr-1 because arrays are 0-indexed and loop uses dec) */
         cost_map_offset = (_cmbt_mvpth_y[itr - 1] * COMBAT_GRID_WIDTH) + _cmbt_mvpth_x[itr - 1];
         cost = _cmbt_mvpth_c[cost_map_offset];
         /* If movement points are exhausted by this step, stop */
-        if(move_points - cost <= 0)
-        {
-            break;
-        }
+        if(move_points - cost <= 0) { break; }
     }
     /* Set the stage point to the last valid cell found in the path */
+    /* OGBUG  when Find_Combat_Move_Path() found no path (count 0) the loop ends at 0 and the stage point is _cmbt_mvpth_x[-1] / _cmbt_mvpth_y[-1], the word before each path buffer in the near buffer (the last word of _cmbt_path_data[] / _cmbt_mvpth_x[]), */
+    /* OGBUG  so the movement box Auto_Move_Unit() uses for every unit of this turn comes from those stale words */
     *cgx = _cmbt_mvpth_x[itr - 1];
     *cgy = _cmbt_mvpth_y[itr - 1];
 }
@@ -679,7 +888,7 @@ void AI_Stage_Point_For_Unit(int16_t battle_unit_idx, int16_t * cgx, int16_t * c
  *
  * After the global combat posture is established, the function initializes basic unit actions via
  * AI_Set_All_Action_Modes(), optionally builds and sorts a list of melee-capable units to compute a
- * stage point with AI_Stage_Point_For_Unit(), and then processes units in two passes. The first pass
+ * stage point with Get_AI_Stage_Point(), and then processes units in two passes. The first pass
  * handles active non-sleeping units generally, while the second pass revisits hero units under the
  * special hero melee safety rules controlled by _ai_disable_hero_melee_safety_check.
  *
@@ -691,12 +900,12 @@ void AI_Stage_Point_For_Unit(int16_t battle_unit_idx, int16_t * cgx, int16_t * c
  *       when the defender should stop sheltering behind city defenses.
  * @note Processing can terminate early if _combat_winner becomes defined while units are acting.
  */
-void Auto_Do_Combat_Turn(int16_t player_idx)
+void Do_Auto_Combat_Turn(int16_t player_idx)
 {
     int16_t melee_unit_list[MAX_BATTLE_UNIT_SLOT_COUNT] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t attacker_vortex_count = 0;
-    int16_t their_ranged_attack_strength = 0;
-    int16_t our_ranged_attack_strength = 0;
+    int16_t their_ranged_attack_strength = 0;  /* OGBUG  their_ranged_attack_strength is uninitialized */
+    int16_t our_ranged_attack_strength = 0;  /* OGBUG  our_ranged_attack_strength is uninitialized */
     int16_t rally_y = 0;
     int16_t rally_x = 0;
     int16_t melee_unit_count = 0;
@@ -704,8 +913,9 @@ void Auto_Do_Combat_Turn(int16_t player_idx)
     int16_t itr_vortexes = 0;
     struct s_MAGIC_VORTEX * vortex_ptr = NULL;
     struct s_BATTLE_UNIT * bu_ptr = NULL;
-    our_ranged_attack_strength = 0;
-    their_ranged_attack_strength = 0;
+    /* OGBUG  our_ranged_attack_strength and their_ranged_attack_strength are uninitialized; Total_Ranged_Attack_Strength() is added to stack garbage */
+    /* HACK */  our_ranged_attack_strength = Stack_Garbage();
+    /* HACK */  their_ranged_attack_strength = Stack_Garbage();
     /* Handle immobile neutrals if neutral player is the attacker and getting stuck */
     if(player_idx == NEUTRAL_PLAYER_IDX && 
         player_idx == _combat_attacker_player && 
@@ -714,36 +924,18 @@ void Auto_Do_Combat_Turn(int16_t player_idx)
         for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
         {
             bu_ptr = &battle_units[itr_battle_units];
-            if(bu_ptr->status == bus_Active && bu_ptr->controller_idx == NEUTRAL_PLAYER_IDX)
-            {
-                bu_ptr->status = bus_Dead;
-            }
+            if(bu_ptr->status == bus_Active && bu_ptr->controller_idx == NEUTRAL_PLAYER_IDX) { bu_ptr->status = bus_Dead; }
         }
     }
     /* Calculate relative ranged strength */
     our_ranged_attack_strength += Total_Ranged_Attack_Strength(player_idx);
-    if(player_idx == _combat_attacker_player)
-    {
-        their_ranged_attack_strength += Total_Ranged_Attack_Strength(_combat_defender_player);
-    }
-    else
-    {
-        their_ranged_attack_strength += Total_Ranged_Attack_Strength(_combat_attacker_player);
-    }
+    if(player_idx == _combat_attacker_player) { their_ranged_attack_strength += Total_Ranged_Attack_Strength(_combat_defender_player); }
+    else { their_ranged_attack_strength += Total_Ranged_Attack_Strength(_combat_attacker_player); }
     /* Determine active battlefield obstacles (walls) */
     _ai_battlefield_city_walls = 0;
-    if(battlefield->walled == ST_TRUE)
-    {
-        _ai_battlefield_city_walls |= BATTLEFIELD_CITY_WALL_STONE;
-    }
-    if(battlefield->wall_of_darkness == ST_TRUE)
-    {
-        _ai_battlefield_city_walls |= BATTLEFIELD_CITY_WALL_DARKNESS;
-    }
-    if(battlefield->wall_of_fire == ST_TRUE)
-    {
-        _ai_battlefield_city_walls |= BATTLEFIELD_CITY_WALL_FIRE;
-    }
+    if(battlefield->walled == ST_TRUE) { _ai_battlefield_city_walls |= BATTLEFIELD_CITY_WALL_STONE; }
+    if(battlefield->wall_of_darkness == ST_TRUE) { _ai_battlefield_city_walls |= BATTLEFIELD_CITY_WALL_DARKNESS; }
+    if(battlefield->wall_of_fire == ST_TRUE) { _ai_battlefield_city_walls |= BATTLEFIELD_CITY_WALL_FIRE; }
     /* AI Strategy: Should defender stay behind walls? */
     if(player_idx == _combat_defender_player)
     {
@@ -755,10 +947,7 @@ void Auto_Do_Combat_Turn(int16_t player_idx)
                 for(itr_vortexes = 0; itr_vortexes < _vortex_count; itr_vortexes++)
                 {
                     vortex_ptr = &_vortexes[itr_vortexes];
-                    if(vortex_ptr->owner_idx == _combat_attacker_player)
-                    {
-                        attacker_vortex_count++;
-                    }
+                    if(vortex_ptr->owner_idx == _combat_attacker_player) { attacker_vortex_count++; }
                 }
             }
             /* Abandon walls if attacker has massive ranged superiority and we have none */
@@ -801,9 +990,12 @@ void Auto_Do_Combat_Turn(int16_t player_idx)
                 }
             }
         }
-        Sort_Battle_Units(melee_unit_list, melee_unit_count);
+        Sort_Combat_Units(melee_unit_list, melee_unit_count);
         /* Get stage point based on the median speed melee unit's destination */
-        AI_Stage_Point_For_Unit(melee_unit_list[(melee_unit_count - 1) / 2], &rally_x, &rally_y);
+        /* OGBUG  with no melee unit (melee_unit_count 0) the index is (0 - 1) / 2 = 0 and the OG passes melee_unit_list[0], which was never written: stack garbage as the battle unit index */
+        // Get_AI_Stage_Point(melee_unit_list[(melee_unit_count - 1) / 2], &rally_x, &rally_y);
+        /* HACK */  /* CLAUDE */  /* stand-in for the unwritten slot (ReMoM's 0 initialiser would make it battle unit 0 every time), drawn from the battle's own units: a slot at or past _combat_total_unit_count was never filled and holds stale _screen_seg bytes, whose square is far off the grid (PR #37) */
+        Get_AI_Stage_Point(((melee_unit_count == 0) ? Stack_Garbage_Range(0, (_combat_total_unit_count - 1)) : melee_unit_list[(melee_unit_count - 1) / 2]), &rally_x, &rally_y);
     }
     else
     {
@@ -820,7 +1012,7 @@ void Auto_Do_Combat_Turn(int16_t player_idx)
             bu_ptr->movement_points > 0 && 
             !(bu_ptr->combat_effects & bue_Black_Sleep))
         {
-            Switch_Active_Battle_Unit(itr_battle_units);
+            Set_Cur_Unit_To(itr_battle_units);
             Assign_Combat_Grids();
             AI_Set_Unit_Action_Mode(itr_battle_units, bua_Ready);
             /* If defending within walls, units outside must stage differently */
@@ -829,17 +1021,17 @@ void Auto_Do_Combat_Turn(int16_t player_idx)
                 &&
                 _ai_battlefield_city_walls > 0  /* there is a wall of some sort */
                 &&
-                !Battle_Unit_Is_Within_City(itr_battle_units)  /* unit is outside the city */
+                !Combat_Unit_Is_Within_City(itr_battle_units)  /* unit is outside the city */
             )
             {
-                AI_Execute_Unit_Action(itr_battle_units, 0, 0);  /* "use the target enemy's position as the stage point instead." */
+                AI_Do_Unit_Action(itr_battle_units, 0, 0);  /* "use the target enemy's position as the stage point instead." */
             }
             else
             {
-                AI_Execute_Unit_Action(itr_battle_units, rally_x, rally_y);  /* in a city with a wall, so behave defensively */
+                AI_Do_Unit_Action(itr_battle_units, rally_x, rally_y);  /* in a city with a wall, so behave defensively */
             }
         }
-        // OGBUG: this is not set anywhere - Battle_Unit_Commit_Damage does not set it at the right time either
+        // OGBUG: this is not set anywhere - Apply_Damage_To_Combat_Unit does not set it at the right time either
         if(_combat_winner != ST_UNDEFINED) { break; }
     }
     /* Pass 2: Specific logic for Hero units */
@@ -852,13 +1044,13 @@ void Auto_Do_Combat_Turn(int16_t player_idx)
             /* Check if the unit is a hero */
             if(_UNITS[bu_ptr->unit_idx].Hero_Slot > -1 && !(bu_ptr->combat_effects & bue_Black_Sleep))
             {
-                Switch_Active_Battle_Unit(itr_battle_units);
+                Set_Cur_Unit_To(itr_battle_units);
                 Assign_Combat_Grids();
                 AI_Set_Unit_Action_Mode(itr_battle_units, bua_Ready);
-                AI_Execute_Unit_Action(itr_battle_units, rally_x, rally_y);
+                AI_Do_Unit_Action(itr_battle_units, rally_x, rally_y);
             }
         }
-        // OGBUG: this is not set anywhere - Battle_Unit_Commit_Damage does not set it at the right time either
+        // OGBUG: this is not set anywhere - Apply_Damage_To_Combat_Unit does not set it at the right time either
         if(_combat_winner != ST_UNDEFINED) { break; }
     }
 }
@@ -886,7 +1078,7 @@ void Auto_Do_Combat_Turn(int16_t player_idx)
  * @note Target refinement is skipped for attacking units while city-wall state is active, but is
  *       available to defenders and to units when _ai_battlefield_city_walls is ST_FALSE.
  * @see Choose_Target_And_Action()
- * @see Battle_Unit_Has_Ranged_Attack()
+ * @see Combat_Unit_Has_Ranged_Attack()
  * @see Target_Unit_Value()
  */
 int16_t AI_Set_Unit_Action_Mode(int16_t battle_unit_idx, int16_t no_spells_flag)
@@ -902,23 +1094,14 @@ int16_t AI_Set_Unit_Action_Mode(int16_t battle_unit_idx, int16_t no_spells_flag)
     struct s_BATTLE_UNIT * itr_target_ptr = NULL;
     bu_ptr = &battle_units[battle_unit_idx];
     /* Check if unit is active */
-    if(bu_ptr->status != bus_Active)
-    {
-        return ST_UNDEFINED;
-    }
+    if(bu_ptr->status != bus_Active) { return ST_UNDEFINED; }
     /* Set initial action state based on spellcasting permission */
-    if(no_spells_flag == ST_TRUE)
-    {
-        selected_action = bua_No_Spells;
-    }
-    else
-    {
-        selected_action = bua_Ready;
-    }
+    if(no_spells_flag == ST_TRUE) { selected_action = bua_No_Spells; }
+    else { selected_action = bua_Ready; }
     player_idx = bu_ptr->controller_idx;
     target_battle_unit_idx = ST_UNDEFINED;
-    has_ranged_attack = Battle_Unit_Has_Ranged_Attack(battle_unit_idx);
-    /* Primary action selection logic (WIP) */
+    has_ranged_attack = Combat_Unit_Has_Ranged_Attack(battle_unit_idx);
+    /* Primary action selection logic (WIP) */  /* CLAUDE */  /* not WIP -- checked against the asm 2026-12-02 */
     /* Choose_Target_And_Action updates selected_action via pointer and returns a target index */
     target_battle_unit_idx = Choose_Target_And_Action(battle_unit_idx, &selected_action, has_ranged_attack);
     /* Missile Immunity vs. Melee trade-off logic */
@@ -932,10 +1115,7 @@ int16_t AI_Set_Unit_Action_Mode(int16_t battle_unit_idx, int16_t no_spells_flag)
             if(target_ptr->Attribs_1 & USA_IMMUNITY_MISSILES) /*  */
             {
                 /* If melee potential (melee * 3) is better than ranged (ranged * 2), abandon ranged target */
-                if((bu_ptr->melee * 3) >= (bu_ptr->ranged * 2))
-                {
-                    target_battle_unit_idx = ST_UNDEFINED;
-                }
+                if((bu_ptr->melee * 3) >= (bu_ptr->ranged * 2)) { target_battle_unit_idx = ST_UNDEFINED; }
             }
         }
     }
@@ -948,23 +1128,14 @@ int16_t AI_Set_Unit_Action_Mode(int16_t battle_unit_idx, int16_t no_spells_flag)
             has_ranged_attack = ST_FALSE;
             target_battle_unit_idx = Choose_Target_And_Action(battle_unit_idx, &selected_action, has_ranged_attack);
             /* If the AI returned a ranged action despite has_ranged_attack being FALSE, force melee */
-            if(selected_action == bua_Shoot || selected_action == bua_AdvanceAndShoot)
-            {
-                selected_action = bua_Stab;
-            }
+            if(selected_action == bua_Shoot || selected_action == bua_AdvanceAndShoot) { selected_action = bua_Stab; }
         }
     }
     /* Assign the final action to the battle unit record */
     if(selected_action == bua_Ready || selected_action == bua_No_Spells)
     {
-        if(has_ranged_attack == ST_TRUE)
-        {
-            bu_ptr->action = bua_Shoot;
-        }
-        else
-        {
-            bu_ptr->action = bua_Stab;
-        }
+        if(has_ranged_attack == ST_TRUE) { bu_ptr->action = bua_Shoot; }
+        else { bu_ptr->action = bua_Stab; }
     }
     else
     {
@@ -988,7 +1159,7 @@ int16_t AI_Set_Unit_Action_Mode(int16_t battle_unit_idx, int16_t no_spells_flag)
                         if(_UNITS[itr_bu_ptr->unit_idx].type == _UNITS[target_ptr->unit_idx].type &&
                             itr_bu_ptr->defense == target_ptr->defense)
                         {
-                            if(Range_To_Battle_Unit(battle_unit_idx, itr) < Range_To_Battle_Unit(battle_unit_idx, target_battle_unit_idx))
+                            if(Range_To_Unit(battle_unit_idx, itr) < Range_To_Unit(battle_unit_idx, target_battle_unit_idx))
                             {
                                 target_battle_unit_idx = itr;
                                 target_ptr = &battle_units[target_battle_unit_idx];
@@ -1002,42 +1173,23 @@ int16_t AI_Set_Unit_Action_Mode(int16_t battle_unit_idx, int16_t no_spells_flag)
             {
                 for(itr = 0; itr < battle_unit_idx; itr++)
                 {
-                    itr_bu_ptr = &battle_units[itr];
-                    /* If a previous friendly unit is targeting the same unit type with same defense, switch to it */
-                    if(itr_bu_ptr->status != bus_Active)
+                    /* OGBUG  an ally without a target (-1), or no target of our own (-1), makes the type / status / defense tests read battle_units[-1] and _UNITS[battle_units[-1].unit_idx] (a stale index), */
+                    /* OGBUG  so the unit can take over an ally's 'target' of -1; a stale unit index outside _UNITS[] gets a stand-in here */
+                    if(
+                        (battle_units[itr].status == bus_Active)
+                        &&
+                        (battle_units[itr].controller_idx == battle_units[battle_unit_idx].controller_idx)
+                        &&
+                        // (_UNITS[battle_units[battle_units[itr].target_battle_unit_idx].unit_idx].type == _UNITS[battle_units[target_battle_unit_idx].unit_idx].type)
+                        /* HACK */  (_UNITS[(((uint16_t)battle_units[battle_units[itr].target_battle_unit_idx].unit_idx < MAX_UNIT_COUNT) ? battle_units[battle_units[itr].target_battle_unit_idx].unit_idx : Stack_Garbage_Range(0, (MAX_UNIT_COUNT - 1)))].type == _UNITS[(((uint16_t)battle_units[target_battle_unit_idx].unit_idx < MAX_UNIT_COUNT) ? battle_units[target_battle_unit_idx].unit_idx : Stack_Garbage_Range(0, (MAX_UNIT_COUNT - 1)))].type)
+                        &&
+                        (battle_units[battle_units[itr].target_battle_unit_idx].status == bus_Active)
+                        &&
+                        (battle_units[battle_units[itr].target_battle_unit_idx].defense == battle_units[target_battle_unit_idx].defense)
+                    )
                     {
-                        continue;
+                        target_battle_unit_idx = battle_units[itr].target_battle_unit_idx;
                     }
-                    if(itr_bu_ptr->controller_idx != bu_ptr->controller_idx)
-                    {
-                        continue;
-                    }
-                    /* OGBUG: battle_units[battle_unit_idx].target_battle_unit_idx can be ST_UNDEFINED which causes OoB when indexing battle_units[] */
-                    /* OGBUG: */  if(itr_bu_ptr->target_battle_unit_idx == ST_UNDEFINED)
-                    /* OGBUG: */  {
-                    /* OGBUG: */      continue;
-                    /* OGBUG: */  }
-                    /* OGBUG: target_battle_unit_idx can be ST_UNDEFINED which causes OoB when indexing battle_units[] */
-                    /* OGBUG: */  if(target_battle_unit_idx == ST_UNDEFINED)
-                    /* OGBUG: */  {
-                    /* OGBUG: */      continue;
-                    /* OGBUG: */  }
-                    itr_target_ptr = &battle_units[itr_bu_ptr->target_battle_unit_idx];
-                    target_ptr = &battle_units[target_battle_unit_idx];
-                    if(_UNITS[itr_target_ptr->unit_idx].type != _UNITS[target_ptr->unit_idx].type)
-                    {
-                        continue;
-                    }
-                    if(itr_target_ptr->status != bus_Active)
-                    {
-                        continue;
-                    }
-                    if(itr_target_ptr->defense != target_ptr->defense)
-                    {
-                        continue;
-                    }
-                    target_battle_unit_idx = itr_bu_ptr->target_battle_unit_idx;
-                    target_ptr = &battle_units[target_battle_unit_idx];
                 }
             }
         }
@@ -1071,10 +1223,7 @@ int16_t Choose_Target_And_Action(int16_t battle_unit_idx, int16_t * selected_act
     highest_value = -100;
     target_idx = ST_UNDEFINED;
     ability_chosen = ST_FALSE;
-    if(_combat_winner != ST_UNDEFINED)
-    {
-        return ST_UNDEFINED;
-    }
+    if(_combat_winner != ST_UNDEFINED) { return ST_UNDEFINED; }
     bu_ptr = &battle_units[battle_unit_idx];
     /* Summon Demon check */
     if((bu_ptr->Attribs_1 & (USA_SUMMON_DEMON_1 | USA_SUMMON_DEMON_2)) != 0)
@@ -1098,45 +1247,35 @@ int16_t Choose_Target_And_Action(int16_t battle_unit_idx, int16_t * selected_act
         }
     }
     /* Doom Bolt check */
-    if(
-        ((bu_ptr->Attribs_2 & USA_DOOMBOLT) != 0)
-        &&
-        (ability_chosen == ST_FALSE)
-    )
+    if(((bu_ptr->Attribs_2 & USA_DOOMBOLT) != 0) && (ability_chosen == ST_FALSE))
     {
         spell_idx = spl_Doom_Bolt;
-        target_idx = AITP_Combat_Spell(spell_idx, bu_ptr->controller_idx, &target_x, &target_y);
+        target_idx = AI_Select_Combat_Spell_Target(spell_idx, bu_ptr->controller_idx, &target_x, &target_y);
         if(target_idx > ST_UNDEFINED)
         {
             highest_value = 30;
             *selected_action = bua_DoomBolt;
             /* Note: ability_chosen is NOT set to TRUE here in asm, but usually implies selection */
+            /* CLAUDE */  /* it does not imply selection: Doom Bolt and Fireball only seed highest_value (30, or 16 - the target's defense), so the later checks and the target loop
+                       still run, and an attack target worth more replaces the spell with bua_Ready (asm: no store to ability_chosen in either block) */
         }
     }
     /* Fireball check */
-    if(
-        ((bu_ptr->Attribs_2 & USA_FIREBALL) != 0)
-        &&
-        (ability_chosen == ST_FALSE)
-    )
+    if(((bu_ptr->Attribs_2 & USA_FIREBALL) != 0) && (ability_chosen == ST_FALSE))
     {
         spell_idx = spl_Fireball;
-        target_idx = AITP_Combat_Spell(spell_idx, bu_ptr->controller_idx, &target_x, &target_y);
+        target_idx = AI_Select_Combat_Spell_Target(spell_idx, bu_ptr->controller_idx, &target_x, &target_y);
         if(target_idx > ST_UNDEFINED)
         {
-            highest_value = 16 - Battle_Unit_Defense_Special(target_idx, rat_Fireball, (USA_IMMUNITY_FIRE | USA_IMMUNITY_MAGIC), 0, sbr_Chaos);
+            highest_value = 16 - Combat_Unit_Defense_Special(target_idx, rat_Fireball, (USA_IMMUNITY_FIRE | USA_IMMUNITY_MAGIC), 0, sbr_Chaos);
             *selected_action = bua_Fireball;
         }
     }
     /* Healing check */
-    if(
-        ((bu_ptr->Attribs_2 & USA_HEALING) != 0)
-        &&
-        (ability_chosen == ST_FALSE)
-    )
+    if(((bu_ptr->Attribs_2 & USA_HEALING) != 0) && (ability_chosen == ST_FALSE))
     {
         spell_idx = spl_Healing;
-        target_idx = AITP_Combat_Spell(spell_idx, bu_ptr->controller_idx, &target_x, &target_y);
+        target_idx = AI_Select_Combat_Spell_Target(spell_idx, bu_ptr->controller_idx, &target_x, &target_y);
         if(target_idx > ST_UNDEFINED)
         {
             ability_chosen = ST_TRUE;
@@ -1145,14 +1284,10 @@ int16_t Choose_Target_And_Action(int16_t battle_unit_idx, int16_t * selected_act
         }
     }
     /* Web check */
-    if(
-        ((bu_ptr->Attribs_2 & USA_WEB) != 0)
-        &&
-        (ability_chosen == ST_FALSE)
-    )
+    if(((bu_ptr->Attribs_2 & USA_WEB) != 0) && (ability_chosen == ST_FALSE))
     {
         spell_idx = spl_Web;
-        target_idx = AITP_Combat_Spell(spell_idx, bu_ptr->controller_idx, &target_x, &target_y);
+        target_idx = AI_Select_Combat_Spell_Target(spell_idx, bu_ptr->controller_idx, &target_x, &target_y);
         if(target_idx > ST_UNDEFINED)
         {
             ability_chosen = ST_TRUE;
@@ -1161,19 +1296,19 @@ int16_t Choose_Target_And_Action(int16_t battle_unit_idx, int16_t * selected_act
     }
     /* Hero Item check */
     unit_ptr = &_UNITS[bu_ptr->unit_idx];
-    if(
-        (unit_ptr->Hero_Slot > ST_UNDEFINED)
-        &&
-        (ability_chosen == ST_FALSE)
-    )
+    if((unit_ptr->Hero_Slot > ST_UNDEFINED) && (ability_chosen == ST_FALSE))
     {
         hero_slot_idx = unit_ptr->Hero_Slot;
         // OGBUG: this may not be the hero's original owner
-        item_spell_idx = _ITEMS[_players[bu_ptr->controller_idx].Heroes[hero_slot_idx].Items[0]].embed_spell_idx;
+        /* OGBUG  a hero with no item in slot 0 (Items[0] == -1) reads _ITEMS[-1].embed_spell_idx: in the OG that is a byte of the farmalloc paragraph in front of the _ITEMS block (uninitialised heap, 0..255),
+                  so with charges from another item the AI may try to cast whatever spell that byte names */
+        // item_spell_idx = _ITEMS[_players[bu_ptr->controller_idx].Heroes[hero_slot_idx].Items[0]].embed_spell_idx;
+        /* HACK */  /* CLAUDE */  /* in-range stand-in for the stale byte, so ReMoM does not read before _ITEMS or index spell_data_table past its 215 records */
+        item_spell_idx = ((_players[bu_ptr->controller_idx].Heroes[hero_slot_idx].Items[0] == ST_UNDEFINED) ? Stack_Garbage_Range(0, spl_Spell_Of_Return) : (uint8_t)_ITEMS[_players[bu_ptr->controller_idx].Heroes[hero_slot_idx].Items[0]].embed_spell_idx);
         if(item_spell_idx > 0 && bu_ptr->item_charges > 0)
         {
             spell_idx = item_spell_idx;
-            target_idx = AITP_Combat_Spell(spell_idx, bu_ptr->controller_idx, &target_x, &target_y);
+            target_idx = AI_Select_Combat_Spell_Target(spell_idx, bu_ptr->controller_idx, &target_x, &target_y);
             if(target_idx > ST_UNDEFINED)
             {
                 ability_chosen = ST_TRUE;
@@ -1182,13 +1317,7 @@ int16_t Choose_Target_And_Action(int16_t battle_unit_idx, int16_t * selected_act
         }
     }
     /* Spellcasting check */
-    if(
-        (bu_ptr->mana > 2)
-        &&
-        (ability_chosen == ST_FALSE)
-        &&
-        (*selected_action != bua_No_Spells)
-    )
+    if((bu_ptr->mana > 2) && (ability_chosen == ST_FALSE) && (*selected_action != bua_No_Spells))
     {
         if((bu_ptr->ranged - 5) <= Random(15))
         {
@@ -1202,14 +1331,8 @@ int16_t Choose_Target_And_Action(int16_t battle_unit_idx, int16_t * selected_act
         for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
         {
             target_bu_ptr = &battle_units[itr_battle_units];
-            if(target_bu_ptr->controller_idx == bu_ptr->controller_idx)
-            {
-                continue;
-            }
-            if(target_bu_ptr->status != bus_Active)
-            {
-                continue;
-            }
+            if(target_bu_ptr->controller_idx == bu_ptr->controller_idx) { continue; }
+            if(target_bu_ptr->status != bus_Active) { continue; }
             /* Invisibility checks for ranged */
             if(has_ranged_attack == ST_TRUE)
             {
@@ -1223,62 +1346,60 @@ int16_t Choose_Target_And_Action(int16_t battle_unit_idx, int16_t * selected_act
             {
                 if(battlefield->city_enchantments[WALL_OF_DARKNESS] > 0 && !(bu_ptr->Attribs_1 & USA_IMMUNITY_ILLUSION))   /* OGBUG: ignores combat-cast Wall of Darkness */
                 {
-                    if(!Battle_Unit_Is_Within_City(battle_unit_idx) && Battle_Unit_Is_Within_City(itr_battle_units))
+                    if((Combat_Unit_Is_Within_City(battle_unit_idx) == ST_FALSE) && (Combat_Unit_Is_Within_City(itr_battle_units) == ST_TRUE))
                     {
                         continue;
                     }
                 }
             }
             /* If you're blocking the gate, you can still be targeted, so if invisible and NOT blocking the gate, then skip this target */
-            if(!Target_Is_Visible(itr_battle_units) && (target_bu_ptr->cgx != CGX_GATE || target_bu_ptr->cgy != CGY_GATE))
-            {
-                    continue;
-            }
+            /* OGBUG  a unit the AI cannot see is still a target when it stands on (CGX_GATE, CGY_GATE), with no test that this is a city battle, so an invisible unit on that square can be targeted in any battle */
+            if(!Target_Is_Visible(itr_battle_units) && (target_bu_ptr->cgx != CGX_GATE || target_bu_ptr->cgy != CGY_GATE)) { continue; }
             /* Hero Safety logic */
             if(unit_ptr->Hero_Slot > ST_UNDEFINED && has_ranged_attack == ST_FALSE && _ai_disable_hero_melee_safety_check != ST_TRUE)
             {
                 /* Skip if hero melee < target defense */
-                if(bu_ptr->melee < target_bu_ptr->defense)
-                {
-                    continue;
-                }
+                if(bu_ptr->melee < target_bu_ptr->defense) { continue; }
                 /* Skip if hero defense < (target melee * 2 / 3) */
-                if(bu_ptr->defense < (target_bu_ptr->melee * 2 / 3))
-                {
-                    continue;
-                }
+                if(bu_ptr->defense < (target_bu_ptr->melee * 2 / 3)) { continue; }
                 /* If target has Thrown attack, check defense vs ranged */
                 if(target_bu_ptr->ranged_type >= srat_Thrown)
                 {
-                    if(bu_ptr->defense < (target_bu_ptr->ranged * 2 / 3))
-                    {
-                        continue;
-                    }
+                    if(bu_ptr->defense < (target_bu_ptr->ranged * 2 / 3)) { continue; }
                 }
             }
-            /* City Wall obstacle check for defenders */
-            if(_ai_battlefield_city_walls > 0 && has_ranged_attack == ST_TRUE)
+            if(
+                (_ai_battlefield_city_walls > 0)
+                &&
+                (has_ranged_attack == ST_FALSE)
+                &&
+                (Range_To_Unit(battle_unit_idx, itr_battle_units) != 1)
+                &&
+                (bu_ptr->controller_idx == _combat_defender_player)
+                &&
+                (Combat_Unit_Is_Within_City(battle_unit_idx) == ST_TRUE)
+            )
             {
-                if(Range_To_Battle_Unit(battle_unit_idx, itr_battle_units) != 1)
+                if(
+                    (
+                        (bu_ptr->cgx == CGX_GATE)
+                        &&
+                        (bu_ptr->cgy == CGY_GATE)
+                        &&
+                        ((_ai_battlefield_city_walls & BATTLEFIELD_CITY_WALL_STONE) != 0)
+                    )
+                    ||
+                    (Combat_Unit_Is_Within_City(itr_battle_units) == ST_FALSE)
+                )
                 {
-                    if(bu_ptr->controller_idx == _combat_defender_player && Battle_Unit_Is_Within_City(battle_unit_idx))
-                    {
-                        if(bu_ptr->cgx == CGX_GATE && bu_ptr->cgy == CGY_GATE && (_ai_battlefield_city_walls & 1))
-                        {
-                            /* Gate is closed/present, don't leave? */
-                        }
-                        else if(!Battle_Unit_Is_Within_City(itr_battle_units))
-                        {
-                            continue;
-                        }
-                    }
+                    continue;
                 }
             }
             target_value = Target_Unit_Value(battle_unit_idx, itr_battle_units, has_ranged_attack);
             if(has_ranged_attack == ST_TRUE)
             {
                 /* Ranged comparison logic */
-                if(target_value >= highest_value - 3 && target_value <= highest_value + 3 && target_idx > ST_UNDEFINED)
+                if(((highest_value - 3) <= target_value) && ((target_value - 3) <= highest_value) && (target_idx > ST_UNDEFINED))
                 {
                     total_health = (target_bu_ptr->figure_cnt * target_bu_ptr->hits) - target_bu_ptr->front_figure_damage;
                     target_health = (battle_units[target_idx].figure_cnt * battle_units[target_idx].hits) - battle_units[target_idx].front_figure_damage;
@@ -1303,9 +1424,11 @@ int16_t Choose_Target_And_Action(int16_t battle_unit_idx, int16_t * selected_act
                 {
                     if(target_value == highest_value)
                     {
-                        /* HACK  no asm counterpart; guards battle_units[-1] when no target has been chosen yet */
-                        if(target_idx > ST_UNDEFINED)
-                        {
+                        /* CLAUDE */  /* the target_idx > ST_UNDEFINED skip has no asm counterpart (asm 749-820); battle_units[-1] lies inside _screen_seg, as in the OG */
+                        // /* HACK  no asm counterpart; guards battle_units[-1] when no target has been chosen yet */
+                        // if(target_idx > ST_UNDEFINED)
+                        // {
+                            /* OGBUG  with no target chosen yet (-1) and a value equal to the starting -100, the health compared against is battle_units[-1]'s (stale bytes) */
                             total_health = (target_bu_ptr->figure_cnt * target_bu_ptr->hits) - target_bu_ptr->front_figure_damage;
                             target_health = (battle_units[target_idx].figure_cnt * battle_units[target_idx].hits) - battle_units[target_idx].front_figure_damage;
                             /* On equal target value, melee prefers the healthier target. */
@@ -1315,7 +1438,7 @@ int16_t Choose_Target_And_Action(int16_t battle_unit_idx, int16_t * selected_act
                                 target_idx = itr_battle_units;
                                 *selected_action = bua_Ready;
                             }
-                        }
+                        // }
                     }
                     else
                     {
@@ -1385,11 +1508,7 @@ void Do_Auto_Unit_Turn(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
     */
     for(itr_battle_units = 0; itr_battle_units < _combat_total_unit_count; itr_battle_units++)
     {
-        if(
-            (itr_battle_units != target_battle_unit_idx)
-            &&
-            (battle_units[itr_battle_units].status == bus_Active)
-        )
+        if((itr_battle_units != target_battle_unit_idx) && (battle_units[itr_battle_units].status == bus_Active))
         {
             _cmbt_movepath_cost_map[((battle_units[itr_battle_units].cgy * COMBAT_GRID_WIDTH) + battle_units[itr_battle_units].cgx)] = INF;
         }
@@ -1407,7 +1526,7 @@ void Do_Auto_Unit_Turn(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
             (battlefield->wall_of_darkness > 0)
         )
         &&
-        (Battle_Unit_Is_Within_City(battle_unit_idx) == ST_TRUE)
+        (Combat_Unit_Is_Within_City(battle_unit_idx) == ST_TRUE)
     )
     {
         // sets city area perimeter as impassible
@@ -1418,13 +1537,14 @@ void Do_Auto_Unit_Turn(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
         _cmbt_movepath_cost_map[((_vortexes[itr_battle_units].cgy * COMBAT_GRID_WIDTH) + _vortexes[itr_battle_units].cgx)] = INF;
     }
     // sets movement_path_grid_cell_count
-    Combat_Move_Path_Find(battle_units[battle_unit_idx].cgx, battle_units[battle_unit_idx].cgy, dst_cgx, dst_cgy);
+    Find_Combat_Move_Path(battle_units[battle_unit_idx].cgx, battle_units[battle_unit_idx].cgy, dst_cgx, dst_cgy);
 /*
     END:  Init Movement Cost Map  (~== Auto_Move_Unit())
 */
 /*
     BEGIN: Stomp-Around
 */
+    /* OGBUG  Find_Combat_Move_Path() above left its path list in the first cells of _cmbt_movepath_cost_map[]; the target-cell test here and the 16 searches below run on that damaged map without Set_Movement_Cost_Map() being called again, which only affects which city square is picked */
     if(
         (
             (
@@ -1446,12 +1566,8 @@ void Do_Auto_Unit_Turn(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
             for(city_area_cgy = 10; city_area_cgy < 14; city_area_cgy++)
             {
                 // sets movement_path_grid_cell_count
-                Combat_Move_Path_Find(battle_units[battle_unit_idx].cgx, battle_units[battle_unit_idx].cgy, city_area_cgx, city_area_cgy);
-                if(
-                    (movement_path_grid_cell_count > 0)
-                    &&
-                    (movement_path_grid_cell_count < path_count)
-                )
+                Find_Combat_Move_Path(battle_units[battle_unit_idx].cgx, battle_units[battle_unit_idx].cgy, city_area_cgx, city_area_cgy);
+                if((movement_path_grid_cell_count > 0) && (movement_path_grid_cell_count < path_count))
                 {
                     stomp_cgx = city_area_cgx;
                     stomp_cgy = city_area_cgy;
@@ -1469,9 +1585,29 @@ void Do_Auto_Unit_Turn(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
     END: Stomp-Around
 */
     // ¿ DEDU  what do we have here if we did the stomp-around ?
+    /* CLAUDE */  /* both moves: after the stomp move the asm falls through @@Done to this call too, so the unit is then sent on to dst_cgx, dst_cgy */
     // HERE: dst_cgx,cgy and rally_cgx,cgy are as passed in
     Auto_Move_Unit(battle_unit_idx, dst_cgx, dst_cgy, target_battle_unit_idx, rally_cgx, rally_cgy);
 }
+
+
+/* BEGIN:   CLAUDE */
+/* HACK  no asm counterpart: Auto_Move_Unit()'s loop-test read _cmbt_mvpth_c[(_cmbt_mvpth_y[path_idx] * COMBAT_GRID_WIDTH) + _cmbt_mvpth_x[path_idx]], done the OG's way -
+         16-bit index math (imul dx / add ax) and a near address that wraps inside the data segment.  The near buffer has the OG's layout, so where the wrapped address
+         falls in the near buffer the byte read is the OG's; anywhere else in the OG's data segment ReMoM has no copy, and a stand-in byte is used.  For an in-path
+         path_idx the index is 0..461 and this is the plain read.  See the OGBUG note in Auto_Move_Unit(). */
+static uint8_t Auto_Move_Unit_Step_Cost(int16_t path_idx)
+{
+    uint16_t cost_map_index = 0;
+    uint16_t og_address = 0;
+    uint16_t near_buffer_index = 0;
+    cost_map_index = (uint16_t)(((uint16_t)_cmbt_mvpth_y[path_idx] * (uint16_t)COMBAT_GRID_WIDTH) + (uint16_t)_cmbt_mvpth_x[path_idx]);
+    og_address = (uint16_t)(NEAR_BUFFER_DSEG_OFFSET + (uint16_t)(_cmbt_mvpth_c - (uint8_t *)near_buffer) + cost_map_index);
+    near_buffer_index = (uint16_t)(og_address - NEAR_BUFFER_DSEG_OFFSET);
+    if(near_buffer_index < NEAR_BUFFER_SIZE) { return (uint8_t)near_buffer[near_buffer_index]; }
+    return (uint8_t)Stack_Garbage_Range(0, 255);
+}
+/* END:     CLAUDE */
 
 
 // WZD o114p09
@@ -1497,18 +1633,12 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
     int16_t facing_x_offset = 0;
     int16_t itr_battle_units = 0;
     int16_t itr_grid = 0;
-    uint32_t move_sound_seg_size = 0;
     int8_t movement_points = 0;
     int16_t max_x = 0;
     int16_t max_y = 0;
-    if(_auto_combat_flag == ST_TRUE)
-    {
-        move_anim_speed = 2;
-    }
-    else
-    {
-        move_anim_speed = 1;
-    }
+    struct s_BATTLE_UNIT * attack_target = NULL;  // DNE in Dasm
+    if(_auto_combat_flag == ST_TRUE) { move_anim_speed = 2; }
+    else { move_anim_speed = 1; }
 /*
     BEGIN:  ~== Do_Auto_Unit_Turn()
 */
@@ -1517,11 +1647,7 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
     {
         /* mark all squares with units other than the target as impassable */
         /* OGBUG: this has just been done in the parent function */
-        if(
-            (itr_battle_units != target_battle_unit_idx)
-            &&
-            (battle_units[itr_battle_units].status == bus_Active)
-        )
+        if((itr_battle_units != target_battle_unit_idx) && (battle_units[itr_battle_units].status == bus_Active))
         {
             _cmbt_movepath_cost_map[((battle_units[itr_battle_units].cgy * COMBAT_GRID_WIDTH) + battle_units[itr_battle_units].cgx)] = INF;
         }
@@ -1538,7 +1664,7 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
             (battlefield->wall_of_darkness > 0)
         )
         &&
-        (Battle_Unit_Is_Within_City(battle_unit_idx) == ST_TRUE)
+        (Combat_Unit_Is_Within_City(battle_unit_idx) == ST_TRUE)
     )
     {
         Update_Move_Map_City_Perimeter_Restrictions();
@@ -1550,18 +1676,12 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
         _cmbt_movepath_cost_map[((_vortexes[itr_battle_units].cgy * COMBAT_GRID_WIDTH) + _vortexes[itr_battle_units].cgx)] = INF;
     }
     // sets movement_path_grid_cell_count
-    Combat_Move_Path_Find(battle_units[battle_unit_idx].cgx, battle_units[battle_unit_idx].cgy, dst_cgx, dst_cgy);
+    Find_Combat_Move_Path(battle_units[battle_unit_idx].cgx, battle_units[battle_unit_idx].cgy, dst_cgx, dst_cgy);
 /*
     END:  ~== Do_Auto_Unit_Turn()
 */
-    if(movement_path_grid_cell_count == 0)
-    {
-        return ST_FALSE;
-    }
-    if(battle_units[battle_unit_idx].controller_idx != HUMAN_PLAYER_IDX)
-    {
-        _ai_immobile_counter = -1;
-    }
+    if(movement_path_grid_cell_count == 0) { return ST_FALSE; }
+    if(battle_units[battle_unit_idx].controller_idx != HUMAN_PLAYER_IDX) { _ai_immobile_counter = -1; }
     origin_x = battle_units[battle_unit_idx].cgx;
     origin_y = battle_units[battle_unit_idx].cgy;
     battle_units[battle_unit_idx].target_cgx = dst_cgx;
@@ -1691,11 +1811,7 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
         move_visible = ST_TRUE;
     }
     first_step_index = 0;
-    if(
-        ((battle_units[battle_unit_idx].Move_Flags & MV_TELEPORT) != 0)
-        ||
-        ((battle_units[battle_unit_idx].Move_Flags & MV_MERGING) != 0)
-    )
+    if(((battle_units[battle_unit_idx].Move_Flags & MV_TELEPORT) != 0) || ((battle_units[battle_unit_idx].Move_Flags & MV_MERGING) != 0))
     {
         if(
             (target_battle_unit_idx > -1)
@@ -1705,27 +1821,21 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
             (_cmbt_mvpth_y[(movement_path_grid_cell_count - 1)] == battle_units[target_battle_unit_idx].cgy)
         )
         {
-            if(movement_path_grid_cell_count > 1)
-            {
-                first_step_index = (movement_path_grid_cell_count - 2);
-            }
+            if(movement_path_grid_cell_count > 1) { first_step_index = (movement_path_grid_cell_count - 2); }
         }
         else
         {
             first_step_index = (movement_path_grid_cell_count - 1);
         }
     }
-    /* TODO: itr_path = path_start */
-    for(itr_grid = first_step_index; itr_grid < movement_path_grid_cell_count; itr_grid++)
+    // for(itr_grid = first_step_index; ((itr_grid < movement_path_grid_cell_count) && ((first_step == ST_TRUE) || ((battle_units[battle_unit_idx].movement_points - _cmbt_mvpth_c[((_cmbt_mvpth_y[(itr_grid - 1)] * COMBAT_GRID_WIDTH) + _cmbt_mvpth_x[(itr_grid - 1)])]) > 0))); itr_grid++)
+    /* OGBUG  after an attack on the first path square the retry (itr_grid-- below) has itr_grid back at 0, so this test reads _cmbt_mvpth_x[-1] / _cmbt_mvpth_y[-1] - the last word of _cmbt_path_data[] (cell 503, */
+    /* OGBUG  never written: the search covers 462 cells) and _cmbt_mvpth_x[29] (written only by a 30-step path) - stale near-buffer words left by an earlier screen or AI turn, used as a cost-map */
+    /* OGBUG  index.  The OG's read is near (asm: add ax, [_cmbt_mvpth_c]; mov bx, ax; mov al, [bx]), so it wraps inside its data segment and cannot fault; ReMoM's 64-bit pointer read faults */
+    /* OGBUG  when the stale words are large (issue #29: SIGSEGV here, on the defenders' AI turn of a lair battle).  Auto_Move_Unit_Step_Cost() reads what the OG reads: */
+    /* OGBUG  the same byte when its wrapped address is in the near buffer, a stand-in byte when it is elsewhere in the OG's data segment.  Test: DeMoM_Lair_Retry_Attack_Stale_Near. */
+    /* CLAUDE */ /* HACK */ for(itr_grid = first_step_index; ((itr_grid < movement_path_grid_cell_count) && ((first_step == ST_TRUE) || ((battle_units[battle_unit_idx].movement_points - Auto_Move_Unit_Step_Cost(itr_grid - 1)) > 0))); itr_grid++)
     {
-        if(
-            (first_step != ST_TRUE)
-            &
-            (battle_units[battle_unit_idx].movement_points <= _cmbt_mvpth_c[((_cmbt_mvpth_y[(itr_grid - 1)] * COMBAT_GRID_WIDTH) + _cmbt_mvpth_x[(itr_grid - 1)])])
-        )
-        {
-            break;
-        }
         if(
             (
                 (_cmbt_mvpth_x[itr_grid] <= max_x)
@@ -1748,26 +1858,24 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
             battle_units[battle_unit_idx].target_cgx = _cmbt_mvpth_x[itr_grid];
             battle_units[battle_unit_idx].target_cgy = _cmbt_mvpth_y[itr_grid];
             attack_step = ST_FALSE;
+            /* OGBUG  the attack test has no target test: without a target (ST_UNDEFINED) it reads battle_units[-1], and for Do_Auto_Unit_Turn()'s -666 'go to the gate' it reads battle_units[-666] - */
+            /* OGBUG  in the OG the 16-bit offset (-666 * sizeof(struct s_BATTLE_UNIT)) wraps inside the battle units' segment, so it reads 57812 bytes past battle_units; that is emulated here, below -1 */
+            /* HACK */  attack_target = ((target_battle_unit_idx < ST_UNDEFINED) ? (struct s_BATTLE_UNIT *)((uint8_t *)battle_units + (uint16_t)(target_battle_unit_idx * (int16_t)sizeof(struct s_BATTLE_UNIT))) : &battle_units[target_battle_unit_idx]);
             if(
-                (battle_units[battle_unit_idx].target_cgx == battle_units[target_battle_unit_idx].cgx)
+                (battle_units[battle_unit_idx].target_cgx == attack_target->cgx)
                 &&
-                (battle_units[battle_unit_idx].target_cgy == battle_units[target_battle_unit_idx].cgy)
+                (battle_units[battle_unit_idx].target_cgy == attack_target->cgy)
                 &&
-                (battle_units[target_battle_unit_idx].status == bus_Active)
+                (attack_target->status == bus_Active)
             )
             {
                 attack_step = ST_TRUE;
             }
             if(attack_step == ST_TRUE)
             {
-                if(battle_units[battle_unit_idx].figure_cnt <= 0)
-                {
-                    battle_units[battle_unit_idx].movement_points = -2;
-                }
-                else
-                {
-                    Battle_Unit_Attack(battle_unit_idx, target_battle_unit_idx, 0, 0);
-                }
+                if(battle_units[battle_unit_idx].figure_cnt <= 0) { battle_units[battle_unit_idx].movement_points = -2; }
+                else { Combat_Unit_Attack(battle_unit_idx, target_battle_unit_idx, 0, 0); }
+                /* OGBUG  the attack step is retried; if the target died the retry is a move into its square, so an AI unit advances after a kill when its moves pass the loop's test (a human player's unit does not) */
                 itr_grid--;
             }
             else
@@ -1788,9 +1896,11 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
                         (_cmbt_mvpth_y[itr_grid] <= MAX_CGY_CITY)
                     )
                     ||
-                    (Battle_Unit_Is_Within_City(battle_unit_idx) != ST_TRUE)
+                    (Combat_Unit_Is_Within_City(battle_unit_idx) != ST_TRUE)
                 )
                 {
+                    /* OGBUG  nothing tests that the mover is still alive: an attacker that died in the exchange that also killed its target takes the retried step as a move, and Combat_Unit_Teleport() / */
+                    /* OGBUG  Combat_Unit_Tunnel() set its status back to bus_Active at the new square (with figure_cnt 0) */
                     if(move_visible == ST_TRUE)
                     {
                         if(
@@ -1801,20 +1911,20 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
                         {
                             if((battle_units[battle_unit_idx].Move_Flags & MV_TELEPORT) != 0)
                             {
-                                Battle_Unit_Teleport(battle_unit_idx, _cmbt_mvpth_x[itr_grid], _cmbt_mvpth_y[itr_grid]);
+                                Combat_Unit_Teleport(battle_unit_idx, _cmbt_mvpth_x[itr_grid], _cmbt_mvpth_y[itr_grid]);
                             }
                             else
                             {
-                                Battle_Unit_Tunnel(battle_unit_idx, _cmbt_mvpth_x[itr_grid], _cmbt_mvpth_y[itr_grid]);
+                                Combat_Unit_Tunnel(battle_unit_idx, _cmbt_mvpth_x[itr_grid], _cmbt_mvpth_y[itr_grid]);
                             }
                         }
                         else
                         {
                             if(magic_set.sound_effects == ST_TRUE)
                             {
-                                Play_Sound(sound_silent_seg, sound_silent_seg_size);
+                                Play_Sound(sound_silent_seg);
                                 Mark_Block(World_Data);
-                                move_sound_seg = Reload_Battle_Unit_Move_Sound(battle_unit_idx, &move_sound_seg_size);
+                                move_sound_seg = Reload_Combat_Unit_Move_Sound(battle_unit_idx);
                                 Release_Block(World_Data);
                             }
                             else
@@ -1822,37 +1932,34 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
                                 move_sound_seg = (SAMB_ptr)ST_UNDEFINED;
                             }
                             battle_units[battle_unit_idx].move_anim_ctr = 1;
-                            if(move_sound_seg != (SAMB_ptr)ST_UNDEFINED)
-                            {
-                                Play_Sound(move_sound_seg, move_sound_seg_size);
-                            }
+                            if(move_sound_seg != (SAMB_ptr)ST_UNDEFINED) { Play_Sound(move_sound_seg); }
                             if(magic_set.movement_animations == ST_TRUE)
                             {
                                 for(itr_battle_units = 0; itr_battle_units < MOVE_ANIM_CNT; itr_battle_units += move_anim_speed)
                                 {
                                     /* HACK */  Mark_Time();
                                     battle_units[battle_unit_idx].move_anim_ctr += move_anim_speed;
-                                    Combat_Screen_Draw();
-                                    PageFlip_FX();
+                                    Draw_Main_Combat_Screen();
+                                    Toggle_Pages_Effect();
                                     /* HACK */  Release_Time(1);
                                 }
                             }
                             else
                             {
                                 battle_units[battle_unit_idx].move_anim_ctr = MOVE_ANIM_MAX;
-                                Combat_Screen_Draw();
-                                PageFlip_FX();
+                                Draw_Main_Combat_Screen();
+                                Toggle_Pages_Effect();
                             }
-                            if(magic_set.sound_effects == ST_TRUE)
-                            {
-                                Play_Sound(sound_silent_seg, sound_silent_seg_size);
-                            }
+                            if(magic_set.sound_effects == ST_TRUE) { Play_Sound(sound_silent_seg); }
                         }
-                        battle_units[battle_unit_idx].move_anim_ctr = 0;
-                        battle_units[battle_unit_idx].cgx = _cmbt_mvpth_x[itr_grid];
-                        battle_units[battle_unit_idx].cgy = _cmbt_mvpth_y[itr_grid];
                     }
+                    battle_units[battle_unit_idx].move_anim_ctr = 0;
+                    /* OGBUG  the AI steps its unit by writing cgx / cgy directly and never calls Check_Wall_Of_Fire_Attack() (only Move_Combat_Unit() and Combat_Unit_Attack_Target() do), so an AI unit crossing a Wall of Fire takes no damage */
+                    battle_units[battle_unit_idx].cgx = _cmbt_mvpth_x[itr_grid];
+                    battle_units[battle_unit_idx].cgy = _cmbt_mvpth_y[itr_grid];
                 }
+                /* CLAUDE */  /* asm 640-646: a defender behind stone walls whose next step leaves the city area ends the move (jmp loc_94C51) */
+                else { break; }
             }
         }  /* end of the if( in-cone || == dst ) */
         else
@@ -1887,13 +1994,10 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
         battle_units[battle_unit_idx].target_cgx = (last_target_x + facing_x_offset);
         battle_units[battle_unit_idx].target_cgy = (last_target_y + facing_y_offset);
     }
-    if(
-        ((battle_units[battle_unit_idx].Move_Flags & MV_TELEPORT) != 0)
-        ||
-        ((battle_units[battle_unit_idx].Move_Flags & MV_MERGING) != 0)
-    )
+    if(((battle_units[battle_unit_idx].Move_Flags & MV_TELEPORT) != 0) || ((battle_units[battle_unit_idx].Move_Flags & MV_MERGING) != 0))
     {
         /* OGBUG: teleporting units can't use roads */
+        /* OGBUG  teleporting / merging units pay this flat 2 on top of what an attack cost (Combat_Unit_Attack() takes (Combat_Unit_Moves2() + 1) / 2 for a melee attack) */
         battle_units[battle_unit_idx].movement_points -= 2;
     }
     else
@@ -1901,7 +2005,6 @@ int16_t Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy
         movement_points = _cmbt_mvpth_c[((battle_units[battle_unit_idx].cgy * COMBAT_GRID_WIDTH) + battle_units[battle_unit_idx].cgx)];
         battle_units[battle_unit_idx].movement_points -= movement_points;
     }
-    /* CLAUDE: test-only combat-legality logging (LOG_CAT_COMBAT_TEST, off by default). Emits the full move path so a checker can verify every step is grid-adjacent and correlate the move to its target.  Auto_Move_Unit is the one frame that holds mover + destination + target. */
     if(STU_Log_Category_Enabled(LOG_CAT_COMBAT_TEST))
     {
         int16_t cmbt_test_k;

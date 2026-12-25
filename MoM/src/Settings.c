@@ -214,7 +214,8 @@ int16_t load_screen_fade_in_flag;  // ; set to ST_FALSE on entering the settings
 void Read_MAGIC_SET(void)
 {
     FILE * file_pointer;
-    file_pointer = stu_fopen_ci("MAGIC.SET", "rb");
+    // file_pointer = stu_fopen_ci("MAGIC.SET", "rb");
+    /* CLAUDE */ file_pointer = stu_fopen_ci(settings_file__ovr125, str_RB__ovr125);
     fread(&_magic_set, sizeof(struct s_MAGIC_SET), 1, file_pointer);
     fclose(file_pointer);
 }
@@ -222,7 +223,8 @@ void Read_MAGIC_SET(void)
 void Write_MAGIC_SET(void)
 {
     FILE * file_pointer;
-    file_pointer = stu_fopen_ci("MAGIC.SET", "wb");
+    // file_pointer = stu_fopen_ci("MAGIC.SET", "wb");
+    /* CLAUDE */ file_pointer = stu_fopen_ci(settings_file__ovr125, str_WB__ovr125);
     fwrite(&_magic_set, sizeof(struct s_MAGIC_SET), 1, file_pointer);
     fclose(file_pointer);
 }
@@ -233,6 +235,7 @@ void Write_MAGIC_SET(void)
     WIZARDS.EXE  ovr125
 */
 
+// MGC o049p01
 // WZD o125p01
 void Settings_Screen(void)
 {
@@ -250,17 +253,17 @@ void Settings_Screen(void)
     memcpy(Local_Settings_Tops, TBL_Settings_Tops, 26);
 
     // LOAD.LBX, 011  SETTING2    Settings Backgrnd
-    loadsave_background = LBX_Reload(load_lbx_file__ovr125, 11, _screen_seg);
+    loadsave_background = Far_Reload(load_lbx_file__ovr125, 11, _screen_seg);
 
     // LOAD.LBX, 004  LOADSAVE    Ok   active
-    ok_active = LBX_Reload_Next(load_lbx_file__ovr125, 4, _screen_seg);
+    ok_active = Far_Reload_Next(load_lbx_file__ovr125, 4, _screen_seg);
 
     // LOAD.LBX, 013  ICONS2      Check active 1
     // LOAD.LBX, 014  ICONS2      Check active 2
     // LOAD.LBX, 015  ICONS2      Check active 3
     for(itr = 0; itr < 3; itr++)
     {
-        IMG_GUI_ChkBoxYes[itr] = LBX_Reload_Next(load_lbx_file__ovr125, (13 + itr), _screen_seg);
+        IMG_GUI_ChkBoxYes[itr] = Far_Reload_Next(load_lbx_file__ovr125, (13 + itr), _screen_seg);
     }
 
     // LOAD.LBX, 016  ICONS2      Check inactive 1
@@ -268,23 +271,23 @@ void Settings_Screen(void)
     // LOAD.LBX, 018  ICONS2      Check inactive 3
     for(itr = 0; itr < 3; itr++)
     {
-        IMG_GUI_ChkBoxNo[itr] = LBX_Reload_Next(load_lbx_file__ovr125, (16 + itr), _screen_seg);
+        IMG_GUI_ChkBoxNo[itr] = Far_Reload_Next(load_lbx_file__ovr125, (16 + itr), _screen_seg);
     }
 
     // LOAD.LBX, 019  ICONS2      Check down 1
     // LOAD.LBX, 020  ICONS2      Check down 2
     for(itr = 0; itr < 2; itr++)
     {
-        IMG_GUI_ChkBoxDn[itr] = LBX_Reload_Next(load_lbx_file__ovr125, (19 + itr), _screen_seg);
+        IMG_GUI_ChkBoxDn[itr] = Far_Reload_Next(load_lbx_file__ovr125, (19 + itr), _screen_seg);
     }
 
-    if(STU_GRAF_User_DIR(settings_file__ovr125, found_file) == ST_FAILURE)  // "MAGIC.SET"  /* CLAUDE: -> user-data */
+    if(STU_GRAF_User_DIR(settings_file__ovr125, found_file) == ST_FAILURE)  // "MAGIC.SET"  /* CLAUDE */  /* -> user-data */
     {
         Set_Default_Game_Settings();
     }
     else
     {
-        file_pointer = STU_GRAF_Open_User(settings_file__ovr125, str_RB__ovr125);  // "MAGIC.SET", "rb"  /* CLAUDE: -> user-data */
+        file_pointer = STU_GRAF_Open_User(settings_file__ovr125, str_RB__ovr125);  // "MAGIC.SET", "rb"  /* CLAUDE */  /* -> user-data */
         fread(&magic_set, sizeof(struct s_MAGIC_SET), 1, file_pointer);
         fclose(file_pointer);
     }
@@ -295,9 +298,9 @@ void Settings_Screen(void)
 
     Clear_Fields();
 
-    hotkey_ESC = Add_Hot_Key(str_hotkey_ESC__ovr125[0]);
+    hotkey_ESC = Add_Hot_Key(str_hotkey_ESC__ovr125);
 
-    loadsave_ok_button = Add_Hidden_Field(265, 175, 306, 189, str_hotkey_O__ovr125[0], ST_UNDEFINED);
+    loadsave_ok_button = Add_Hidden_Field(265, 175, 306, 189, str_hotkey_O__ovr125, ST_UNDEFINED);
 
     for(itr = 0; itr < 8; itr++)
     {
@@ -307,14 +310,14 @@ void Settings_Screen(void)
         {
             row = 8;  // nothing at 7, skip to 8 for Raze City
         }
-        Option_Control_Indices[itr] = Add_Hidden_Field(31, Local_Settings_Tops[row], 175, (Local_Settings_Tops[row] + 9), str_empty_string__ovr125[0], ST_UNDEFINED);
+        Option_Control_Indices[itr] = Add_Hidden_Field(31, Local_Settings_Tops[row], 175, (Local_Settings_Tops[row] + 9), str_empty_string__ovr125, ST_UNDEFINED);
     }
 
     // ¿ "Random Events" ?
-    Option_Control_Indices[8] = Add_Hidden_Field(31, Local_Settings_Tops[11], 175, (Local_Settings_Tops[11] + 9), str_empty_string__ovr125[0], ST_UNDEFINED);
+    Option_Control_Indices[8] = Add_Hidden_Field(31, Local_Settings_Tops[11], 175, (Local_Settings_Tops[11] + 9), str_empty_string__ovr125, ST_UNDEFINED);
 
     // ¿ "End Of Turn Wait" ?
-    Option_Control_Indices[9] = Add_Hidden_Field(31, Local_Settings_Tops[12], 175, (Local_Settings_Tops[12] + 9), str_empty_string__ovr125[0], ST_UNDEFINED);
+    Option_Control_Indices[9] = Add_Hidden_Field(31, Local_Settings_Tops[12], 175, (Local_Settings_Tops[12] + 9), str_empty_string__ovr125, ST_UNDEFINED);
 
     for(itr = 0; itr < 8; itr++)
     {
@@ -327,11 +330,11 @@ void Settings_Screen(void)
         {
             row += 1;  // nothing at 2 / skip Movement Animations
         }
-        Option_Control_Indices[(10 + itr)] = Add_Hidden_Field(192, Local_Settings_Tops[row], 310, (Local_Settings_Tops[row] + 9), str_empty_string__ovr125[0], ST_UNDEFINED);
+        Option_Control_Indices[(10 + itr)] = Add_Hidden_Field(192, Local_Settings_Tops[row], 310, (Local_Settings_Tops[row] + 9), str_empty_string__ovr125, ST_UNDEFINED);
     }
 
     // Movement Animations
-    Option_Control_Indices[18] = Add_Hidden_Field(192, 74, 310, (9 + 74), str_empty_string__ovr125[0], ST_UNDEFINED);
+    Option_Control_Indices[18] = Add_Hidden_Field(192, 74, 310, (9 + 74), str_empty_string__ovr125, ST_UNDEFINED);
 
 
     leave_screen = ST_FALSE;
@@ -340,7 +343,7 @@ void Settings_Screen(void)
 
     load_screen_fade_in_flag = ST_FALSE;
 
-    Assign_Auto_Function(Settings_Screen_Draw, 1);
+    Assign_Auto_Function(Draw_Settings_Screen, 1);
 
     Set_Settings_Screen_Help_List();
 
@@ -351,14 +354,12 @@ void Settings_Screen(void)
 
         Mark_Time();
 
-        if(input_field_idx == hotkey_ESC)
-        {
-            leave_screen = ST_TRUE;
-        }
+        /* OGBUG  Esc leaves without writing MAGIC.SET, but every toggle below was already applied to magic_set in memory, so the "cancelled" changes stay in effect for the rest of the session */
+        if(input_field_idx == hotkey_ESC) { leave_screen = ST_TRUE; }
 
         if(input_field_idx == loadsave_ok_button)
         {
-            file_pointer = STU_GRAF_Open_User(settings_file__ovr125, str_WB__ovr125);  // "MAGIC.SET", "wb"  /* CLAUDE: -> user-data */
+            file_pointer = STU_GRAF_Open_User(settings_file__ovr125, str_WB__ovr125);  // "MAGIC.SET", "wb"  /* CLAUDE */  /* -> user-data */
             fwrite(&magic_set, sizeof(struct s_MAGIC_SET), 1, file_pointer);
             fclose(file_pointer);
             leave_screen = ST_TRUE;
@@ -368,14 +369,8 @@ void Settings_Screen(void)
         {
             if(Option_Control_Indices[itr] == input_field_idx)
             {
-                if(magic_set_ptr[itr] == ST_FALSE)
-                {
-                    magic_set_ptr[itr] = ST_TRUE;
-                }
-                else
-                {
-                    magic_set_ptr[itr] = ST_FALSE;
-                }
+                if(magic_set_ptr[itr] == ST_FALSE) { magic_set_ptr[itr] = ST_TRUE; }
+                else { magic_set_ptr[itr] = ST_FALSE; }
             }
             // Spell Book Ordering
             if(input_field_idx == Option_Control_Indices[14])
@@ -386,18 +381,15 @@ void Settings_Screen(void)
             }
         }
 
-        if(input_field_idx == Option_Control_Indices[18])
-        {
-            magic_set.movement_animations = (1 - magic_set.movement_animations);
-        }
+        if(input_field_idx == Option_Control_Indices[18]) { magic_set.movement_animations = (1 - magic_set.movement_animations); }
 
         if(leave_screen == ST_FALSE)
         {
-            Settings_Screen_Draw();
+            Draw_Settings_Screen();
             Toggle_Pages();
             if(first_draw_done == ST_FALSE)
             {
-                Copy_On_To_Off_Page();
+                Copy_On_To_Off();
                 first_draw_done = ST_TRUE;
             }
             Release_Time(1);
@@ -408,29 +400,27 @@ void Settings_Screen(void)
 
     Deactivate_Help_List();
 
-    if(loadsave_settings_flag == 2)
-    {
-        current_screen = scr_Load_Screen;
-    }
+    if(loadsave_settings_flag == 2) { current_screen = scr_Load_Screen; }
 
     loadsave_settings_flag = 3;
 
 }
 
 
+// MGC o049p02
 // WZD o125p02
-void Settings_Screen_Draw(void)
+void Draw_Settings_Screen(void)
 {
     uint8_t * colors;
     int16_t Focused_Control;
-    int16_t itr;  // _SI_
-    int16_t IDK;  // _DI_
+    int16_t itr;
+    int16_t IDK;
 
     colors = &COL_Settings[0];
 
     Focused_Control = Auto_Input();
 
-    FLIC_Draw(0, 0, loadsave_background);
+    Draw(0, 0, loadsave_background);
 
     Fill(265, 175, 306, 189, 0);
 
@@ -441,51 +431,27 @@ void Settings_Screen_Draw(void)
 
     for(itr = 0; itr < 3; itr++)
     {
-        if(magic_set_ptr[itr] == 0)
-        {
-            FLIC_Draw(31, (52 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]);
-        }
-        else
-        {
-            FLIC_Draw(31, (52 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]);
-        }
+        if(magic_set_ptr[itr] == 0) { Draw(31, (52 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]); }
+        else { Draw(31, (52 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]); }
         IDK++;
     }
 
 
     for(itr = 0; itr < 5; itr++)
     {
-        if(magic_set_ptr[(3 + itr)] == 0)
-        {
-            FLIC_Draw(31, (101 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]);
-        }
-        else
-        {
-            FLIC_Draw(31, (101 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]);
-        }
+        if(magic_set_ptr[(3 + itr)] == 0) { Draw(31, (101 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]); }
+        else { Draw(31, (101 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]); }
         IDK++;
     }
 
 
-    if(magic_set_ptr[8] == 0)
-    {
-        FLIC_Draw(31, 163, IMG_GUI_ChkBoxNo[(IDK % 3)]);
-    }
-    else
-    {
-        FLIC_Draw(31, 163, IMG_GUI_ChkBoxYes[(IDK % 3)]);
-    }
+    if(magic_set_ptr[8] == 0) { Draw(31, 163, IMG_GUI_ChkBoxNo[(IDK % 3)]); }
+    else { Draw(31, 163, IMG_GUI_ChkBoxYes[(IDK % 3)]); }
 
     IDK++;
 
-    if(magic_set_ptr[9] == 0)
-    {
-        FLIC_Draw(31, 174, IMG_GUI_ChkBoxNo[(IDK % 3)]);
-    }
-    else
-    {
-        FLIC_Draw(31, 174, IMG_GUI_ChkBoxYes[(IDK % 3)]);
-    }
+    if(magic_set_ptr[9] == 0) { Draw(31, 174, IMG_GUI_ChkBoxNo[(IDK % 3)]); }
+    else { Draw(31, 174, IMG_GUI_ChkBoxYes[(IDK % 3)]); }
 
     IDK++;
 
@@ -493,50 +459,26 @@ void Settings_Screen_Draw(void)
     // Startegic Combat Only, Auto Unit Information
     for(itr = 0; itr < 2; itr++)
     {
-        if(magic_set_ptr[(10 + itr)] == 0)
-        {
-            FLIC_Draw(192, (52 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]);
-        }
-        else
-        {
-            FLIC_Draw(192, (52 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]);
-        }
+        if(magic_set_ptr[(10 + itr)] == 0) { Draw(192, (52 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]); }
+        else { Draw(192, (52 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]); }
         IDK++;
     }
 
     // Enemy Moves, Enemy Spells, Spell Book Ordering, Spell Animations, Show Node Owners, Expanding Help
     for(itr = 0; itr < 6; itr++)
     {
-        if(magic_set_ptr[(12 + itr)] == 0)
-        {
-            FLIC_Draw(192, (101 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]);
-        }
-        else
-        {
-            FLIC_Draw(192, (101 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]);
-        }
+        if(magic_set_ptr[(12 + itr)] == 0) { Draw(192, (101 + (11 * itr)), IMG_GUI_ChkBoxNo[(IDK % 3)]); }
+        else { Draw(192, (101 + (11 * itr)), IMG_GUI_ChkBoxYes[(IDK % 3)]); }
         IDK++;
     }
 
     // Movement Animations
-    if(magic_set.movement_animations == ST_FALSE)
-    {
-        FLIC_Draw(192, 74, IMG_GUI_ChkBoxNo[0]);
-    }
-    else
-    {
-        FLIC_Draw(192, 74, IMG_GUI_ChkBoxYes[0]);
-    }
+    if(magic_set.movement_animations == ST_FALSE) { Draw(192, 74, IMG_GUI_ChkBoxNo[0]); }
+    else { Draw(192, 74, IMG_GUI_ChkBoxYes[0]); }
 
 
-    if(Focused_Control == loadsave_ok_button)
-    {
-        FLIC_Draw(267, 177, ok_active);
-    }
-    else
-    {
-        FLIC_Draw(266, 176, ok_active);
-    }
+    if(Focused_Control == loadsave_ok_button) { Draw(267, 177, ok_active); }
+    else { Draw(266, 176, ok_active); }
 
 
     Print( 47,  54, cnst_Settings_0);   // "Sound Effects"
@@ -560,7 +502,7 @@ void Settings_Screen_Draw(void)
     Print(208, 147, cnst_Settings_11);  // "Show Node Owners"
     Print(208, 158, cnst_Settings_12);  // "Expanding Help"
 
-    Set_Font_Colors_15(3, &colors[0]);
+    Set_Remap_Font_Style(3, &colors[0]);
     Set_Font_Style_Shadow_Down(3, 15, 45, ST_NULL);
 
     Print(31, 42, cnst_SettingsGrp_1);  // "Sound and Music"
@@ -572,63 +514,56 @@ void Settings_Screen_Draw(void)
 }
 
 
+// MGC o049p03
 // WZD o125p03
-// TODO  use settings_file__ovr125
-// TODO use sizeof(struct s_MAGIC_SET)
-void Load_MAGIC_SET(void)
+void Load_Game_Settings(void)
 {
     char found_file[LEN_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     FILE * file_pointer = 0;
     int16_t itr = 0;
-
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
-
+    TRACE_ENTER();
     if(
-        (STU_GRAF_User_DIR("MAGIC.SET", found_file) == ST_FAILURE)  /* CLAUDE: -> user-data */
+        (STU_GRAF_User_DIR(settings_file__ovr125, found_file) == ST_FAILURE)  /* ReMoM keeps MAGIC.SET in the user-data folder, not the game folder */
         ||
-        (STU_GRAF_User_LOF("MAGIC.SET") != sizeof(struct s_MAGIC_SET))  /* CLAUDE: -> user-data */
+        (STU_GRAF_User_LOF(settings_file__ovr125) != sizeof(struct s_MAGIC_SET))
     )
     {
-        // STU_DEBUG_BREAK();
         Set_Default_Game_Settings();
-        file_pointer = STU_GRAF_Open_User("MAGIC.SET","wb");  /* CLAUDE: -> user-data */
+        file_pointer = STU_GRAF_Open_User(settings_file__ovr125, str_WB__ovr125);
         stu_fwrite(&magic_set, sizeof(struct s_MAGIC_SET), 1, file_pointer);
     }
     else
     {
-        file_pointer = STU_GRAF_Open_User("MAGIC.SET","rb");  /* CLAUDE: -> user-data */
+        file_pointer = STU_GRAF_Open_User(settings_file__ovr125, str_RB__ovr125);
         stu_fread(&magic_set, sizeof(struct s_MAGIC_SET), 1, file_pointer);
     }
     stu_fclose(file_pointer);
-
-
-    if(magic_set.movement_animations != ST_FALSE) { magic_set.movement_animations = ST_TRUE; }
-    if(magic_set.raze_city != ST_FALSE) { magic_set.raze_city = ST_TRUE; }
-
-    
+    /* the fields are uint16_t in ReMoM; the OG compares them signed (jle / jge), hence the casts */
+    if((int16_t)magic_set.movement_animations > 1) { magic_set.movement_animations = 1; }
+    if((int16_t)magic_set.movement_animations < 0) { magic_set.movement_animations = 1; }
+    if((int16_t)magic_set.raze_city > 1) { magic_set.raze_city = 1; }
+    if((int16_t)magic_set.raze_city < 0) { magic_set.raze_city = 1; }
     if(magic_set.hof_scores[0] == 0)
     {
         for(itr = 0; itr < NUM_HOF_ENTRIES; itr++)
         {
             magic_set.hof_scores[itr] = 0;
             magic_set.hof_races[itr] = 0;
-            stu_strcpy(magic_set.hof_names[itr], "");
+            stu_strcpy(magic_set.hof_names[itr], str_empty_string__ovr125);
         }
+        file_pointer = STU_GRAF_Open_User(settings_file__ovr125, str_WB__ovr125);
+        stu_fwrite(&magic_set, sizeof(struct s_MAGIC_SET), 1, file_pointer);
+        stu_fclose(file_pointer);
     }
-
-    file_pointer = STU_GRAF_Open_User("MAGIC.SET","wb");  /* CLAUDE: -> user-data */
-    stu_fwrite(&magic_set, sizeof(struct s_MAGIC_SET), 1, file_pointer);
-    stu_fclose(file_pointer);
-
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
-    
+    TRACE_EXIT();
 }
 
 
+// MGC o049p04
 // WZD o125p04
 void Set_Default_Game_Settings(void)
 {
-    int16_t itr;
+    int16_t itr = 0;
 
     LOG_INFO(LOG_CAT_NEWGAME, "BEGIN: Set_Default_Game_Settings()");
 
@@ -657,10 +592,10 @@ void Set_Default_Game_Settings(void)
     magic_set.MagicPower = gom_Normal;
     magic_set.LandSize = gol_Medium;
 
-    magic_set.input_type = 1;  // ¿ Keyboard & Mouse ?
+    magic_set.input_type = 1;  /* Init_Mouse_Keyboard(): 1 starts the mouse driver, 0 is keyboard only with an emulated pointer */
     magic_set.sound_channels = 2;
 
-    // TODO  add check for game-save files
+    // the asm only clears Have_Save[]; it does not look for the save files
     for(itr = 0; itr < NUM_SAVES; itr++)
     {
         magic_set.Have_Save[itr] = ST_FALSE;
@@ -670,97 +605,18 @@ void Set_Default_Game_Settings(void)
     {
         magic_set.hof_scores[itr] = 0;
         magic_set.hof_races[itr] = 0;
-        stu_strcpy(magic_set.hof_names[itr], "");
+        /* CLAUDE */ stu_strcpy(magic_set.hof_names[itr], str_empty_string__ovr125);
     }
 
 }
 
 
+// MGC o049p05
 // WZD o125p05
 // HLPENTRY.LBX  "settings Help"
 void Set_Settings_Screen_Help_List(void)
 {
     /* OGBUG: OK button shows Load button help */
-    LBX_Load_Data_Static(hlpentry_lbx_file, 34, (SAMB_ptr)_help_entries, 0, 21, 10);
+    Farload_Data_Static(hlpentry_lbx_file, 34, _help_entries, 0, 21, 10);
     Set_Help_List((char *)&_help_entries[0], 21);
 }
-
-
-#ifdef STU_DEBUG
-void DBG_Print_MAGIC_SET(const char * label)
-{
-    int16_t itr;
-    LOG_DEBUG(LOG_CAT_GENERAL, "===== MAGIC_SET [%s] =====", label);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  sound_effects:         %d", magic_set.sound_effects);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  background_music:      %d", magic_set.background_music);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  event_music:           %d", magic_set.event_music);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  city_spell_events:     %d", magic_set.city_spell_events);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  overland_spell_events: %d", magic_set.overland_spell_events);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  summoning_events:      %d", magic_set.summoning_events);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  end_of_turn_summary:   %d", magic_set.end_of_turn_summary);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  raze_city:             %d", magic_set.raze_city);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  random_events:         %d", magic_set.random_events);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  end_of_turn_wait:      %d", magic_set.end_of_turn_wait);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  strategic_combat_only: %d", magic_set.strategic_combat_only);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  auto_unit_information: %d", magic_set.auto_unit_information);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  enemy_moves:           %d", magic_set.enemy_moves);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  enemy_spells:          %d", magic_set.enemy_spells);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  spell_book_ordering:   %d", magic_set.spell_book_ordering);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  spell_animations:      %d", magic_set.spell_animations);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  show_node_owners:      %d", magic_set.show_node_owners);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  expanding_help:        %d", magic_set.expanding_help);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  sound_channels:        %d", magic_set.sound_channels);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  input_type:            %d", magic_set.input_type);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  Difficulty:            %d", magic_set.Difficulty);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  Opponents:             %d", magic_set.Opponents);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  LandSize:              %d", magic_set.LandSize);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  MagicPower:            %d", magic_set.MagicPower);
-    LOG_DEBUG(LOG_CAT_GENERAL, "  movement_animations:   %d", magic_set.movement_animations);
-    for(itr = 0; itr < NUM_SAVES; itr++)
-    {
-        LOG_DEBUG(LOG_CAT_GENERAL, "  Have_Save[%d]: %d  Save_Names[%d]: \"%s\"", itr, magic_set.Have_Save[itr], itr, magic_set.Save_Names[itr]);
-    }
-    LOG_DEBUG(LOG_CAT_GENERAL, "===== END MAGIC_SET [%s] =====", label);
-}
-
-
-void DBG_Compare_MAGIC_SET(const struct s_MAGIC_SET * before, const struct s_MAGIC_SET * after, const char * label)
-{
-    int16_t itr;
-    int16_t diff_count = 0;
-    LOG_DEBUG(LOG_CAT_GENERAL, "===== MAGIC_SET DIFF [%s] =====", label);
-    if(before->sound_effects != after->sound_effects) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED sound_effects:         %d -> %d", before->sound_effects, after->sound_effects); diff_count++; }
-    if(before->background_music != after->background_music) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED background_music:      %d -> %d", before->background_music, after->background_music); diff_count++; }
-    if(before->event_music != after->event_music) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED event_music:           %d -> %d", before->event_music, after->event_music); diff_count++; }
-    if(before->city_spell_events != after->city_spell_events) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED city_spell_events:     %d -> %d", before->city_spell_events, after->city_spell_events); diff_count++; }
-    if(before->overland_spell_events != after->overland_spell_events) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED overland_spell_events: %d -> %d", before->overland_spell_events, after->overland_spell_events); diff_count++; }
-    if(before->summoning_events != after->summoning_events) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED summoning_events:      %d -> %d", before->summoning_events, after->summoning_events); diff_count++; }
-    if(before->end_of_turn_summary != after->end_of_turn_summary) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED end_of_turn_summary:   %d -> %d", before->end_of_turn_summary, after->end_of_turn_summary); diff_count++; }
-    if(before->raze_city != after->raze_city) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED raze_city:             %d -> %d", before->raze_city, after->raze_city); diff_count++; }
-    if(before->random_events != after->random_events) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED random_events:         %d -> %d", before->random_events, after->random_events); diff_count++; }
-    if(before->end_of_turn_wait != after->end_of_turn_wait) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED end_of_turn_wait:      %d -> %d", before->end_of_turn_wait, after->end_of_turn_wait); diff_count++; }
-    if(before->strategic_combat_only != after->strategic_combat_only) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED strategic_combat_only: %d -> %d", before->strategic_combat_only, after->strategic_combat_only); diff_count++; }
-    if(before->auto_unit_information != after->auto_unit_information) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED auto_unit_information: %d -> %d", before->auto_unit_information, after->auto_unit_information); diff_count++; }
-    if(before->enemy_moves != after->enemy_moves) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED enemy_moves:           %d -> %d", before->enemy_moves, after->enemy_moves); diff_count++; }
-    if(before->enemy_spells != after->enemy_spells) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED enemy_spells:          %d -> %d", before->enemy_spells, after->enemy_spells); diff_count++; }
-    if(before->spell_book_ordering != after->spell_book_ordering) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED spell_book_ordering:   %d -> %d", before->spell_book_ordering, after->spell_book_ordering); diff_count++; }
-    if(before->spell_animations != after->spell_animations) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED spell_animations:      %d -> %d", before->spell_animations, after->spell_animations); diff_count++; }
-    if(before->show_node_owners != after->show_node_owners) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED show_node_owners:      %d -> %d", before->show_node_owners, after->show_node_owners); diff_count++; }
-    if(before->expanding_help != after->expanding_help) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED expanding_help:        %d -> %d", before->expanding_help, after->expanding_help); diff_count++; }
-    if(before->sound_channels != after->sound_channels) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED sound_channels:        %d -> %d", before->sound_channels, after->sound_channels); diff_count++; }
-    if(before->input_type != after->input_type) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED input_type:            %d -> %d", before->input_type, after->input_type); diff_count++; }
-    if(before->Difficulty != after->Difficulty) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED Difficulty:            %d -> %d", before->Difficulty, after->Difficulty); diff_count++; }
-    if(before->Opponents != after->Opponents) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED Opponents:             %d -> %d", before->Opponents, after->Opponents); diff_count++; }
-    if(before->LandSize != after->LandSize) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED LandSize:              %d -> %d", before->LandSize, after->LandSize); diff_count++; }
-    if(before->MagicPower != after->MagicPower) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED MagicPower:            %d -> %d", before->MagicPower, after->MagicPower); diff_count++; }
-    if(before->movement_animations != after->movement_animations) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED movement_animations:   %d -> %d", before->movement_animations, after->movement_animations); diff_count++; }
-    for(itr = 0; itr < NUM_SAVES; itr++)
-    {
-        if(before->Have_Save[itr] != after->Have_Save[itr]) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED Have_Save[%d]:          %d -> %d", itr, before->Have_Save[itr], after->Have_Save[itr]); diff_count++; }
-        if(stu_stricmp(before->Save_Names[itr], after->Save_Names[itr]) != 0) { LOG_DEBUG(LOG_CAT_GENERAL, "  CHANGED Save_Names[%d]:         \"%s\" -> \"%s\"", itr, before->Save_Names[itr], after->Save_Names[itr]); diff_count++; }
-    }
-    if(diff_count == 0) { LOG_DEBUG(LOG_CAT_GENERAL, "  (no changes)"); }
-    else { LOG_DEBUG(LOG_CAT_GENERAL, "  Total changes: %d", diff_count); }
-    LOG_DEBUG(LOG_CAT_GENERAL, "===== END MAGIC_SET DIFF [%s] =====", label);
-}
-#endif

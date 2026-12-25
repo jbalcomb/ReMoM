@@ -18,12 +18,12 @@
 #include "demo_effects.h"
 
 #include "../MoX/src/Video.h"      /* current_video_page, video_page_buffer, draw_page_num */
-#include "../MoX/src/Graphics.h"   /* Fill, UU_VGA_DrawRect, Set_Window, Reset_Window */
+#include "../MoX/src/Graphics.h"   /* Fill, Box, Set_Window, Reset_Window */
 #include "../MoX/src/FLIC_Draw.h"  /* Clipped_Draw, Set_Animation_Frame, FLIC_Get_FrameCount */
 #include "../MoX/src/Fonts.h"      /* Load_Palette, Apply_Palette, Calculate_Remap_Colors, Print_Centered */
 #include "../MoX/src/Keyboard.h"   /* Keyboard_Status, Read_Key */
 #include "../MoX/src/MOX_TYPE.h"   /* SAMB_ptr */
-#include "../MoX/src/MOM_DAT.h"    /* GUI_String_1 (defensively allocated for the font system) */
+#include "../MoX/src/MOM_DAT.h"    /* temp_string1 (defensively allocated for the font system) */
 
 #include "../platform/include/Platform.h"
 
@@ -66,7 +66,7 @@ struct Collage_Elem
 /* The summon animation's drawable elements, with their Summon_Animation_Draw layout offsets. */
 static const struct Collage_Elem g_collage[] =
 {
-    { "FLAME",   "SPELLSCR",  9,  0,  0 },   /* FLIC_Draw(30,42) -> rel (0,0)   */
+    { "FLAME",   "SPELLSCR",  9,  0,  0 },   /* Draw(30,42) -> rel (0,0)   */
     { "CIRCLE",  "SPELLSCR", 10, 55, 54 },   /* GLOBALMK, rel (55,54)           */
     { "ENCHANT", "SPELLSCR", 11, 64, 80 },   /* rel (64,80)                     */
     { "WIZARD",  "SPELLSCR", 46,  8,  3 },   /* rel (8,3), Clipped_Draw         */
@@ -95,13 +95,13 @@ static void Collage_Draw(int frame)
     {
         if(g_sprite[i] != NULL)
         {
-            int fc = FLIC_Get_FrameCount(g_sprite[i]);
+            int fc = Get_Animation_Total_Frames(g_sprite[i]);
             Set_Animation_Frame(g_sprite[i], (int16_t)((fc > 0) ? (frame % fc) : 0));
         }
     }
 
     /* --- Composite (left): all elements assembled at their summon offsets. --- */
-    UU_VGA_DrawRect(COMP_X, COMP_Y, COMP_W, COMP_H, COLLAGE_BORDER);
+    Box(COMP_X, COMP_Y, COMP_W, COMP_H, COLLAGE_BORDER);
     Print_Centered(COMP_X + (COMP_W / 2), COMP_Y + 2, "COMPOSITE");
     {
         int bx = COMP_X + 6;
@@ -129,7 +129,7 @@ static void Collage_Draw(int frame)
         int fc;
         int f;
 
-        UU_VGA_DrawRect(x0, y0, THUMB_W, THUMB_H, COLLAGE_BORDER);
+        Box(x0, y0, THUMB_W, THUMB_H, COLLAGE_BORDER);
 
         if(g_sprite[i] == NULL)
         {
@@ -137,7 +137,7 @@ static void Collage_Draw(int frame)
             continue;
         }
 
-        fc = FLIC_Get_FrameCount(g_sprite[i]);
+        fc = Get_Animation_Total_Frames(g_sprite[i]);
         f = (fc > 0) ? (frame % fc) : 0;
         snprintf(label, sizeof(label), "%s %d/%d", g_collage[i].name, f, fc);
         Print_Centered(x0 + (THUMB_W / 2), y0 + 2, label);
@@ -164,13 +164,13 @@ static void Effect_Collage_Run(void)
 
     /* Palette 0 keeps the font legible; the skew is geometric, so colour doesn't matter here. */
     Load_Palette(0, -1, 0);
-    Calculate_Remap_Colors();
-    Apply_Palette();
+    Update_Glass_Remap_Colors();
+    Refresh_Palette();
 
-    /* Some font paths scribble through GUI_String_1 (a char* the game normally allocates). */
-    if(GUI_String_1 == NULL)
+    /* Some font paths scribble through temp_string1 (a char* the game normally allocates). */
+    if(temp_string1 == NULL)
     {
-        GUI_String_1 = (char *)malloc(100);
+        temp_string1 = (char *)malloc(100);
     }
 
     for(i = 0; i < COLLAGE_COUNT; i++)

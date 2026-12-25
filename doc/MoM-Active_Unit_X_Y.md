@@ -35,7 +35,7 @@ GAME_Overland_Init()
 
     calls Center_Map () with &_map_x, &_map_y, _FORTRESSES[0].world_x, _FORTRESSES[0].world_y, _map_plane
         ¿ this changes _map_x, _map_y ?
-    calls WIZ_NextIdleStack() with _current_player_idx, &_map_x, &_map_y, &_map_plane
+    calls Next_Idle_Stack() with _current_player_idx, &_map_x, &_map_y, &_map_plane
         ¿ this changes _unit, _active_world_x, _active_world_y ?
 
 
@@ -61,14 +61,14 @@ WIZ_NextUnit
 
 Distance_From_Center = Delta_XY_With_Wrap(_active_world_x, _active_world_y, _UNITS[unit_idx].world_x, _UNITS[unit_idx].world_y, WORLD_WIDTH);
 
-dseg:BD82 00 00                                           _active_world_y dw 0                    ; DATA XREF: GAME_Overland_Init+127w ...
-dseg:BD84 00 00                                           _active_world_x dw 0                    ; DATA XREF: GAME_Overland_Init+11Bw ...
-dseg:BD86 00 00                                           _map_plane dw 0                         ; DATA XREF: GAME_Overland_Init+13Fw ...
-dseg:BD88 00 00                                           _map_y dw 0                             ; DATA XREF: GAME_Overland_Init:loc_45E5Dw ...
-dseg:BD8A 00 00                                           _map_x dw 0                             ; DATA XREF: GAME_Overland_Init:loc_45E57w ...
-dseg:BD8C 00 00                                           _current_player_idx dw 0                  ; DATA XREF: Loaded_Game_Update_WZD+Aw ...
+dseg:BD82 00 00                                           _active_world_y dw 0                    ; DATA XREF: GAME_Overland_Init+127vw ...
+dseg:BD84 00 00                                           _active_world_x dw 0                    ; DATA XREF: GAME_Overland_Init+11Bvw ...
+dseg:BD86 00 00                                           _map_plane dw 0                         ; DATA XREF: GAME_Overland_Init+13Fvw ...
+dseg:BD88 00 00                                           _map_y dw 0                             ; DATA XREF: GAME_Overland_Init:loc_45E5Dvw ...
+dseg:BD8A 00 00                                           _map_x dw 0                             ; DATA XREF: GAME_Overland_Init:loc_45E57vw ...
+dseg:BD8C 00 00                                           _current_player_idx dw 0                  ; DATA XREF: Loaded_Game_Update_WZD+A^w ...
 dseg:BD8C                                                                                         ; index of the human player (special rules apply)
-dseg:BD8E 00 00                                           _unit dw 0                              ; DATA XREF: Save_SAVE_GAM:loc_45727t ...
+dseg:BD8E 00 00                                           _unit dw 0                              ; DATA XREF: Save_SAVE_GAM:loc_45727vt ...
 
 
 
@@ -83,16 +83,16 @@ Main_Screen+F74                        mov     ax, [_unit]
 Main_Screen_Draw_Unit_Window:loc_517E8 cmp     [_unit], e_ST_UNDEFINED                                                            
 IDK_DoMoveStack_s5336C+33              mov     [_unit], ax                                                                        
 IDK_DoMoveStack_s5336C+78              mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack:loc_5388C            mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack+AB                   mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack:loc_538FA            mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack+DA                   mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack+F5                   mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack+10B                  mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack+122                  mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack+136                  mov     ax, [_unit]                                                                        
-WIZ_NextIdleStack+15D                  push    [_unit]                         ; Unit_Index                                       
-WIZ_NextIdleStack+185                  mov     ax, [_unit]                                                                        
+Next_Idle_Stack:loc_5388C            mov     ax, [_unit]                                                                        
+Next_Idle_Stack+AB                   mov     ax, [_unit]                                                                        
+Next_Idle_Stack:loc_538FA            mov     ax, [_unit]                                                                        
+Next_Idle_Stack+DA                   mov     ax, [_unit]                                                                        
+Next_Idle_Stack+F5                   mov     ax, [_unit]                                                                        
+Next_Idle_Stack+10B                  mov     ax, [_unit]                                                                        
+Next_Idle_Stack+122                  mov     ax, [_unit]                                                                        
+Next_Idle_Stack+136                  mov     ax, [_unit]                                                                        
+Next_Idle_Stack+15D                  push    [_unit]                         ; Unit_Index                                       
+Next_Idle_Stack+185                  mov     ax, [_unit]                                                                        
 WIZ_NextUnit+1A6                       mov     [_unit], ax                                                                        
 WIZ_NextUnit+1AE                       mov     ax, [_unit]                                                                        
 WIZ_NextUnit+1C2                       mov     ax, [_unit]                                                                        

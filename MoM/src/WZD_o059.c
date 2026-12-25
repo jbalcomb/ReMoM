@@ -17,6 +17,7 @@
 #include "../../MoX/src/MOM_DEF.h"
 #include "MainScr.h"
 #include "MainScr_Maps.h"  /* TILE_Explore(); */
+#include "NEXTTURN.h"  /* CLAUDE */  /* Max_Scout_Range_At_Square() for Do_Plane_Button() */
 #include "Outpost.h"
 #include "Terrain.h"
 #include "UNITTYPE.h"
@@ -30,16 +31,13 @@
     WIZARDS.EXE  ovr059
 */
 
-// WZD o59p01
+// WZD o059p01
 int16_t Player_Fortress_City(int16_t player_idx)
 {
     int16_t city_idx = 0;
-    int16_t itr_cities = 0;  // _SI_
+    int16_t itr_cities = 0;
 
-    if(player_idx == NEUTRAL_PLAYER_IDX)
-    {
-        return ST_UNDEFINED;
-    }
+    if(player_idx == NEUTRAL_PLAYER_IDX) { return ST_UNDEFINED; }
 
     city_idx = ST_UNDEFINED;
 
@@ -63,16 +61,13 @@ int16_t Player_Fortress_City(int16_t player_idx)
 }
 
 
-// WZD o59p02
+// WZD o059p02
 int16_t Player_Summon_City(int16_t player_idx)
 {
-    int16_t city_idx = 0;  // _DI_
-    int16_t itr_cities = 0;  // _CX_
+    int16_t city_idx = 0;
+    int16_t itr_cities = 0;
 
-    if(player_idx == NEUTRAL_PLAYER_IDX)
-    {
-        return ST_UNDEFINED;
-    }
+    if(player_idx == NEUTRAL_PLAYER_IDX) { return ST_UNDEFINED; }
 
     city_idx = ST_UNDEFINED;
 
@@ -92,7 +87,7 @@ int16_t Player_Summon_City(int16_t player_idx)
 }
 
 
-// WZD o59p03
+// WZD o059p03
 /*
 
 in-outs count and indices of units in city
@@ -121,7 +116,7 @@ void Army_At_City(int16_t city_idx, int16_t * troop_count, int16_t troops[])
 }
 
 
-// WZD o59p04
+// WZD o059p04
 /**
  * @brief Collects all units owned by a specific player on a target square.
  *
@@ -166,7 +161,7 @@ void Player_Army_At_Square(int16_t wx, int16_t wy, int16_t wp, int16_t player_id
 }
 
 
-// WZD o59p05
+// WZD o059p05
 void Enemy_Army_At_Square(int16_t wx, int16_t wy, int16_t wp, int16_t player_idx, int16_t * troop_count, int16_t troops[])
 {
     int16_t itr = 0;
@@ -191,8 +186,7 @@ void Enemy_Army_At_Square(int16_t wx, int16_t wy, int16_t wp, int16_t player_idx
 }
 
 
-// WZD o59p06
-// drake178: TILE_GetUnits_2()
+// WZD o059p06
 void Army_At_Square_2(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count, int16_t troops[])
 {
     int16_t itr = 0;
@@ -227,8 +221,7 @@ void Army_At_Square_2(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count,
 }
 
 
-// WZD o59p07
-// drake178: CRP_TILE_GetUnits_2()
+// WZD o059p07
 /*
 returns a list of the units occupying the selected
 square, excluding any that are marked as owned by
@@ -245,7 +238,7 @@ vs Army_At_Square_2()
 */
 void Army_At_Square_3(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count, int16_t troops[])
 {
-    int16_t itr_units = 0;  // _DX_
+    int16_t itr_units = 0;
 
     *troop_count = 0;
 
@@ -274,7 +267,7 @@ void Army_At_Square_3(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count,
 }
 
 
-// WZD o59p08
+// WZD o059p08
 /*
 */
 /*
@@ -286,10 +279,11 @@ vs Army_At_Square_3()
     does check tower
 
 */
-void UU_Army_At_Square_4(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count, int16_t troops[])
+/* OGBUG: dead code -- no caller */
+void Army_At_Square_4(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_count, int16_t troops[])
 {
 
-    int16_t itr_units = 0;  // _DX_
+    int16_t itr_units = 0;
 
     *troop_count = 0;
 
@@ -322,19 +316,18 @@ void UU_Army_At_Square_4(int16_t wx, int16_t wy, int16_t wp, int16_t * troop_cou
 }
 
 
-// WZD o59p09
-// drake178: STK_SettlingPossible()
+// WZD o059p09
 /*
 */
 /*
 
 */
-int16_t Unit_Action_Special_Settle(int16_t troop_count, int16_t troops[])
+int16_t Check_For_Settle_Button(int16_t troop_count, int16_t troops[])
 {
     int16_t unit_type = 0;
     int16_t have_settlers = 0;
-    int16_t itr_troops = 0;  // _DI_
-    int16_t unit_idx = 0;  // _SI_
+    int16_t itr_troops = 0;
+    int16_t unit_idx = 0;
 
     have_settlers = ST_FALSE;
 
@@ -342,11 +335,7 @@ int16_t Unit_Action_Special_Settle(int16_t troop_count, int16_t troops[])
     {
         unit_idx = troops[itr_troops];
         unit_type = _UNITS[unit_idx].type;
-        if(
-            ((_unit_type_table[unit_type].Abilities & UA_CREATEOUTPOST) != 0)
-            &&
-            ((_UNITS[unit_idx].mutations & UM_UNDEAD) == 0)
-        )
+        if(((_unit_type_table[unit_type].Abilities & UA_CREATEOUTPOST) != 0) && ((_UNITS[unit_idx].mutations & UM_UNDEAD) == 0))
         {
             have_settlers = ST_TRUE;
         }
@@ -356,7 +345,7 @@ int16_t Unit_Action_Special_Settle(int16_t troop_count, int16_t troops[])
 
     if(have_settlers == ST_TRUE)
     {
-        if(Map_Square_Survey(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp) == 0)
+        if(Check_City_Site(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp) == 0)
         {
             special_action_flag = 1;
             return ST_TRUE;
@@ -367,8 +356,8 @@ int16_t Unit_Action_Special_Settle(int16_t troop_count, int16_t troops[])
 }
 
 
-// WZD o59p10
-void o59p10_empty_function(void)
+// WZD o059p10
+void o059p10_empty_function(void)
 {
 // push    bp
 // mov     bp, sp
@@ -377,11 +366,18 @@ void o59p10_empty_function(void)
 }
 
 
-// WZD o59p11
-// sub_520DD()
+// WZD o059p11
+/* OGBUG: dead code -- no caller */
+void o059p11_empty_function(void)
+{
+// push    bp
+// mov     bp, sp
+// pop     bp
+// retf
+}
 
 
-// WZD o59p12
+// WZD o059p12
 /*
 ; returns the index (into Node_Table@) of the node if
 ; the square has one, or -1 if it doesn't
@@ -391,37 +387,29 @@ void o59p10_empty_function(void)
 */
 int16_t Get_Map_Square_Magic_Node(int16_t wx, int16_t wy, int16_t wp)
 {
-    int16_t node_idx = 0;  // _SI_
-    int16_t itr = 0;  // _CX_
+    int16_t node_idx = 0;
+    int16_t itr = 0;
 
     node_idx = ST_UNDEFINED;
 
     for(itr = 0; ((itr < NUM_NODES) && (node_idx == ST_UNDEFINED)); itr++)
     {
-        if(
-            (_NODES[itr].wp == wp)
-            &&
-            (_NODES[itr].wx == wx)
-            &&
-            (_NODES[itr].wy == wy)
-        )
-        {
-            node_idx = itr;
-        }
+        if((_NODES[itr].wp == wp) && (_NODES[itr].wx == wx) && (_NODES[itr].wy == wy)) { node_idx = itr; }
     }
 
     return node_idx;
 }
 
 
-// WZD o59p13
-// TODO  rename; "Units_In_Tower" implies a return of a {F,T} status
+// WZD o059p13
+// TODO  rename; "Set_Stack_In_Tower" implies a return of a {F,T} status
+/* CLAUDE */  /* open naming task */
 /*
 checks if stack is in a tower
 sets unit's in_tower to {F,T}
 updates explored
 */
-void Units_In_Tower(int16_t troop_count, int16_t troops[], int16_t map_p)
+void Set_Stack_In_Tower(int16_t troop_count, int16_t troops[], int16_t map_p)
 {
     int16_t unit_wy = 0;
     int16_t unit_wx = 0;
@@ -431,10 +419,7 @@ void Units_In_Tower(int16_t troop_count, int16_t troops[], int16_t map_p)
     int16_t itr_towers = 0;
     int16_t itr_units = 0;
 
-    if(troop_count < 1)
-    {
-        return;
-    }
+    if(troop_count < 1) { return; }
 
     unit_wx = _UNITS[troops[0]].wx;
     unit_wy = _UNITS[troops[0]].wy;
@@ -450,10 +435,7 @@ void Units_In_Tower(int16_t troop_count, int16_t troops[], int16_t map_p)
         }
     }
 
-    if((units_in_tower == ST_TRUE) && (Check_Planar_Seal() == ST_TRUE))
-    {
-        units_in_tower = ST_FALSE;
-    }
+    if((units_in_tower == ST_TRUE) && (Planar_Seal_Is_Active() == ST_TRUE)) { units_in_tower = ST_FALSE; }
 
     if(units_in_tower == ST_TRUE)
     {
@@ -466,8 +448,8 @@ void Units_In_Tower(int16_t troop_count, int16_t troops[], int16_t map_p)
         _TOWERS[tower_idx].owner_idx = _UNITS[unit_idx].owner_idx;
         if(_UNITS[unit_idx].owner_idx == _current_player_idx)
         {
-            Set_Map_Square_Explored_Flags_XYP(_TOWERS[tower_idx].wx, _TOWERS[tower_idx].wy, 0);
-            Set_Map_Square_Explored_Flags_XYP(_TOWERS[tower_idx].wx, _TOWERS[tower_idx].wy, 1);
+            Set_Square_Explored_Flags(_TOWERS[tower_idx].wx, _TOWERS[tower_idx].wy, 0);
+            Set_Square_Explored_Flags(_TOWERS[tower_idx].wx, _TOWERS[tower_idx].wy, 1);
         }
     }
     else
@@ -486,17 +468,17 @@ void Units_In_Tower(int16_t troop_count, int16_t troops[], int16_t map_p)
 }
 
 
-// WZD o59p14
+// WZD o059p14
 /*
     updates all _UNITS[].in_tower
         including 'Planar Seal'
 */
-void All_Units_In_Towers(void)
+void Update_Units_In_Towers(void)
 {
     int16_t have_planar_seal = 0;
     int16_t itr_units = 0;
     int16_t itr_towers = 0;
-    have_planar_seal = Check_Planar_Seal();
+    have_planar_seal = Planar_Seal_Is_Active();
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
         _UNITS[itr_units].in_tower = ST_FALSE;
@@ -506,22 +488,15 @@ void All_Units_In_Towers(void)
                 (_UNITS[itr_units].wx == _TOWERS[itr_towers].wx) &&
                 (_UNITS[itr_units].wy == _TOWERS[itr_towers].wy))
             {
-                if(have_planar_seal == ST_TRUE)
-                {
-                    _UNITS[itr_units].in_tower = ST_FALSE;
-                }
-                else
-                {
-                    _UNITS[itr_units].in_tower = ST_TRUE;
-                }
+                if(have_planar_seal == ST_TRUE) { _UNITS[itr_units].in_tower = ST_FALSE; }
+                else { _UNITS[itr_units].in_tower = ST_TRUE; }
             }
         }
     }
 }
 
 
-// WZD o59p15
-// MoO2  Module: OFFICER  Dismiss_Officer_()
+// WZD o059p15
 /*
 
 */
@@ -531,13 +506,13 @@ void Dismiss_Unit(int16_t unit_idx)
 }
 
 
-// WZD o59p16
-void Cheat_Reveal(void)
+// WZD o059p16
+void Reveal_Whole_Map(void)
 {
-    int16_t itr_y = 0;  // _DI_
-    int16_t itr_x = 0;  // _SI_
-    int16_t itr_players1 = 0;  // _SI_
-    int16_t itr_players2 = 0;  // _DI_
+    int16_t itr_y = 0;
+    int16_t itr_x = 0;
+    int16_t itr_players1 = 0;
+    int16_t itr_players2 = 0;
 
     for(itr_y = 0; itr_y < WORLD_HEIGHT; itr_y++)
     {
@@ -565,28 +540,31 @@ void Cheat_Reveal(void)
 
 }
 
-// WZD o59p17
-// drake178: sub_5245A()
-// sub_5245A()
+// WZD o059p17
+/* OGBUG: dead code -- no caller */
+void o059p17_empty_function(void)
+{
+// push    bp
+// mov     bp, sp
+// pop     bp
+// retf
+}
 
 
-// WZD o59p18
-void Set_Map_Square_Explored_Flags_XYP_Range(int16_t wx, int16_t wy, int16_t wp, int16_t scout_range)
+// WZD o059p18
+void Set_Square_Explored_Flags_Range(int16_t wx, int16_t wy, int16_t wp, int16_t scout_range)
 {
     int16_t y_start = 0;
     int16_t x_start = 0;
     int16_t curr_wx = 0;
     int16_t itr_wy = 0;
-    int16_t itr_wx = 0;  // _DI_
+    int16_t itr_wx = 0;
 
-    if(scout_range == 0)
-    {
-        return;
-    }
+    if(scout_range == 0) { return; }
 
     if(scout_range == 1)
     {
-        Set_Map_Square_Explored_Flags_XYP(wx, wy, wp);
+        Set_Square_Explored_Flags(wx, wy, wp);
         return;
     }
 
@@ -594,39 +572,24 @@ void Set_Map_Square_Explored_Flags_XYP_Range(int16_t wx, int16_t wy, int16_t wp,
 
     y_start = (wy - scout_range);
 
-    if(y_start < 0)
-    {
-        y_start = 0;
-    }
+    if(y_start < 0) { y_start = 0; }
 
     x_start = (wx - scout_range);
 
-    if(x_start < 0)
-    {
-        x_start += WORLD_WIDTH;
-    }
+    if(x_start < 0) { x_start += WORLD_WIDTH; }
 
     scout_range = ((scout_range * 2) + 1);
 
     for(itr_wy = y_start; (y_start + scout_range) > itr_wy; itr_wy++)
     {
-        if(itr_wy >= WORLD_HEIGHT)
-        {
-            continue;
-        }
+        if(itr_wy >= WORLD_HEIGHT) { continue; }
         for(itr_wx = x_start; (x_start + scout_range) > itr_wx; itr_wx++)
         {
 
-            if(itr_wx < WORLD_WIDTH)
-            {
-                curr_wx = itr_wx;
-            }
-            else
-            {
-                curr_wx = itr_wx - WORLD_WIDTH;
-            }
+            if(itr_wx < WORLD_WIDTH) { curr_wx = itr_wx; }
+            else { curr_wx = itr_wx - WORLD_WIDTH; }
 
-            Set_Map_Square_Explored_Flags_XYP(curr_wx, itr_wy, wp);
+            Set_Square_Explored_Flags(curr_wx, itr_wy, wp);
 
         }
 
@@ -634,36 +597,27 @@ void Set_Map_Square_Explored_Flags_XYP_Range(int16_t wx, int16_t wy, int16_t wp,
 
 }
 
-// WZD o59p19
-void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t * map_plane)
+// WZD o059p19
+void Do_Plane_Button(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t * map_plane)
 {
     int16_t stack_is_on_tower = 0;
     int16_t stack_plane_shift = 0;
-// Radius= word ptr -0Eh
+    int16_t scout_range = 0;
     int16_t unit_world_x = 0;
     int16_t unit_world_y = 0;
     int16_t stack_planar_travel = 0;
     int16_t unit_stack_unit_idx = 0;
     int16_t itr_towers = 0;
     int16_t orig_map_plane = 0;
-    // int16_t curr_map_plane;  // _DI_
 
-#ifdef STU_DEBUG
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: Do_Plane_Button__WIP(player_idx = %d, *map_x = %d, *map_y = %d, *map_plane = %d)", __FILE__, __LINE__, player_idx, *map_x, *map_y, *map_plane);
-#endif
+    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: Do_Plane_Button(player_idx = %d, *map_x = %d, *map_y = %d, *map_plane = %d)", __FILE__, __LINE__, player_idx, *map_x, *map_y, *map_plane);
 
-    // curr_map_plane = *map_plane;
     _active_stack_has_path = 0;
-    // orig_map_plane = curr_map_plane;
     orig_map_plane = *map_plane;
-    // curr_map_plane = ((curr_map_plane + 1) % PLANE_COUNT_MAX);
     *map_plane = ((*map_plane + 1) % NUM_PLANES);
     stack_planar_travel = ST_FALSE;
 
-#ifdef STU_DEBUG
-    // dbg_prn("DEBUG: [%s, %d]: curr_map_plane: %d\n", __FILE__, __LINE__, curr_map_plane);
     LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: *map_plane: %d", __FILE__, __LINE__, *map_plane);
-#endif
 
     /*
         Active Stack && Can Travel && Sealed
@@ -672,78 +626,64 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
     {
         if(_unit_stack_count > 0)
         {
-            stack_planar_travel = Stack_Has_PlanarTravel();
+            stack_planar_travel = Stack_Has_Planar_Travel();
             if(stack_planar_travel == ST_TRUE)
             {
-                if(Check_Planar_Seal() == ST_TRUE)
+                if(Planar_Seal_Is_Active() == ST_TRUE)
                 {
-                    Warn0(_msg_planar_seal_prevents);  // "Planar Seal prevents your units from changing planes."
+                    Warning_Box0(_msg_planar_seal_prevents);  // "Planar Seal prevents your units from changing planes."
                     // curr_map_plane = orig_map_plane;
                     *map_plane = orig_map_plane;
                     stack_planar_travel = 99;  // ¿ `99` means 'Yay Planar Trav, Yay Planar Seal' ?
                 }
-                else
-                {
-                    // TODO  DLOG("(Check_Planar_Seal() != ST_TRUE)");
-                }
-            }
-            else
-            {
-                // TODO  DLOG("(stack_planar_travel != ST_TRUE)");
             }
         }
-        else
-        {
-            // TODO  DLOG("(_unit_stack_count <= 0)");
-        }
-    }
-    else
-    {
-        // TODO  DLOG("(all_units_moved != ST_FALSE)");
     }
     /*
         HERE: stack_planar_travel = {-1, 0, 1, 99}
         -1: default/undefined
-         0: Stack_Has_PlanarTravel() == ST_FALSE && _unit_stack_count > 0 && all_units_moved == ST_FALSE
-         1: Stack_Has_PlanarTravel() == ST_TRUE && Check_Planar_Seal() == ST_FALSE && _unit_stack_count > 0 && all_units_moved == ST_FALSE
-        99: Stack_Has_PlanarTravel() == ST_TRUE && Check_Planar_Seal() == ST_TRUE && _unit_stack_count > 0 && all_units_moved == ST_FALSE
+        CLAUDE: there is no -1 -- asm: mov [bp+stack_planar_travel], e_ST_FALSE is the default, so 0 also covers 'no active stack'
+         0: Stack_Has_Planar_Travel() == ST_FALSE && _unit_stack_count > 0 && all_units_moved == ST_FALSE
+         1: Stack_Has_Planar_Travel() == ST_TRUE && Planar_Seal_Is_Active() == ST_FALSE && _unit_stack_count > 0 && all_units_moved == ST_FALSE
+        99: Stack_Has_Planar_Travel() == ST_TRUE && Planar_Seal_Is_Active() == ST_TRUE && _unit_stack_count > 0 && all_units_moved == ST_FALSE
     */
-#ifdef STU_DEBUG
-    // dbg_prn("DEBUG: [%s, %d]: curr_map_plane: %d\n", __FILE__, __LINE__, curr_map_plane);
     LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: *map_plane: %d", __FILE__, __LINE__, *map_plane);
-#endif
 
     /*
         BEGIN: Yay PlanarTravel, Nay PlanarSeal
     */
     if(stack_planar_travel == ST_TRUE)
     {
-        // TODO  DLOG("(stack_planar_travel == ST_TRUE)");
-        // stack_plane_shift = Check_Stack_Plane_Shift(_unit_stack[0].unit_idx, curr_map_plane);
-        stack_plane_shift = Check_Stack_Plane_Shift(_unit_stack[0].unit_idx, *map_plane);
-
-        if(stack_plane_shift == -2)
+        stack_plane_shift = Stack_Can_Shift_Plane(_unit_stack[0].unit_idx, *map_plane);
+        switch(stack_plane_shift)
         {
-            // TODO  DLOG("(stack_plane_shift == -2)");
-            // curr_map_plane = orig_map_plane;
-            *map_plane = orig_map_plane;
-            Warn0(_msg_units_cant_planar_travel); // "The selected units cannot Planar Travel at this location."
+            case -2:
+            {
+                *map_plane = orig_map_plane;
+                Warning_Box0(_msg_units_cant_planar_travel); // "The selected units cannot Planar Travel at this location."
+                Reset_Map_Draw();
+            } break;
+            case -1:
+            {
+                for(itr_towers = 0; itr_towers < _unit_stack_count; itr_towers++)
+                {
+                    if(_unit_stack[itr_towers].active == ST_TRUE)
+                    {
+                        unit_stack_unit_idx = _unit_stack[itr_towers].unit_idx;
+                        _UNITS[unit_stack_unit_idx].wp = (int8_t)*map_plane;
+                    }
+                }
+                unit_stack_unit_idx = _unit_stack[0].unit_idx;
+                unit_world_x = _UNITS[unit_stack_unit_idx].wx;
+                unit_world_y = _UNITS[unit_stack_unit_idx].wy;
+                Select_Unit_Stack(player_idx, map_x, map_y, *map_plane, unit_world_x, unit_world_y);
+                scout_range = Max_Scout_Range_At_Square(player_idx, unit_world_x, unit_world_y, *map_plane);
+                Set_Square_Explored_Flags_Range(unit_world_x, unit_world_y, *map_plane, scout_range);
+                Contact_Players_In_Scouting_Range(player_idx, unit_world_x, unit_world_y, *map_plane, scout_range);  /* asm: call j_AI_ContactWizards */
+                Update_Scouted_And_Contacted();
+                Reset_Map_Draw();
+            } break;
         }
-        else
-        {
-            // TODO  DLOG("(stack_plane_shift != -2)");
-        }
-        if(stack_plane_shift == -1)
-        {
-            // TODO  DLOG("(stack_plane_shift == -1)");
-
-        }
-        else
-        {
-            // TODO  DLOG("(stack_plane_shift != -1)");
-        }
-
-        Reset_Map_Draw();
     }
     /*
         END: Yay PlanarTravel, Nay PlanarSeal
@@ -753,12 +693,12 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
     */
     else
     {
-        // TODO  DLOG("(stack_planar_travel != ST_TRUE)");
         // HERE: Yay PlanarTravel, Yay PlanarSeal falls through to '@@Done'
         if(stack_planar_travel != 99)
         {
             // HERE: Nay Active Stack OR Nay PlanarTravel NOT Yay PlanarTravel, Yay PlanarSeal
-            // if(curr_map_plane == orig_map_plane)  /* ¿ ~== stack_planar_travel = 99 ? ¿ couln't possibly, but would only happens if Check_Stack_Plane_Shift() returned -2 ? */
+            // if(curr_map_plane == orig_map_plane)  /* ¿ ~== stack_planar_travel = 99 ? ¿ couln't possibly, but would only happens if Stack_Can_Shift_Plane() returned -2 ? */
+            /* OGBUG: dead code -- with two planes, *map_plane is (orig_map_plane + 1) % 2 here (only the Planar Seal path, stack_planar_travel 99, put it back, and that skips this block), so the test is never true */
             if(*map_plane == orig_map_plane)
             {
                 // curr_map_plane = ((curr_map_plane + 1) % NUM_PLANES);
@@ -770,7 +710,7 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
             {
                 // HERE: Yay Active Stack, Nay Astral Gate, Nay All Unit Have Planar Travel
                 // THEN: Reset Plane, Red Notify
-                if(Check_Planar_Seal() == ST_TRUE)
+                if(Planar_Seal_Is_Active() == ST_TRUE)
                 {
                     stack_is_on_tower = ST_FALSE;
                     unit_stack_unit_idx = _unit_stack[0].unit_idx;
@@ -778,17 +718,14 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
                     unit_world_y = _UNITS[unit_stack_unit_idx].wy;
                     for(itr_towers = 0; itr_towers < NUM_TOWERS && stack_is_on_tower == ST_FALSE; itr_towers++)
                     {
-                        if(_TOWERS[itr_towers].wx == unit_world_x && _TOWERS[itr_towers].wy == unit_world_y)
-                        {
-                            stack_is_on_tower = ST_TRUE;
-                        }
+                        if(_TOWERS[itr_towers].wx == unit_world_x && _TOWERS[itr_towers].wy == unit_world_y) { stack_is_on_tower = ST_TRUE; }
                     }
                     // HERE: Yay/Nay Active Stack is on/inside a Tower of Wizardy
                     if(stack_is_on_tower == ST_TRUE)
                     {
                         // curr_map_plane = orig_map_plane;
                         *map_plane = orig_map_plane;
-                        Warn0(_msg_planar_seal_prevents);  // "Planar Seal prevents your units from changing planes."
+                        Warning_Box0(_msg_planar_seal_prevents);  // "Planar Seal prevents your units from changing planes."
                     }
                 }
             }
@@ -798,56 +735,52 @@ void Do_Plane_Button__WIP(int16_t player_idx, int16_t * map_x, int16_t * map_y, 
         END: Nay PlanarTravel OR Yay PlanarTravel, Yay PlanarSeal
     */
 
-
 // @@Done:
     Set_Unit_Draw_Priority();
     Reset_Stack_Draw_Priority();
-    // Set_Entities_On_Map_Window(*map_x, *map_y, curr_map_plane);
-    Set_Entities_On_Map_Window(*map_x, *map_y, *map_plane);
+    Build_Map_Entities(*map_x, *map_y, *map_plane);
 
-
-#ifdef STU_DEBUG
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: END: Do_Plane_Button__WIP(player_idx = %d, *map_x = %d, *map_y = %d, *map_plane = %d)", __FILE__, __LINE__, player_idx, *map_x, *map_y, *map_plane);
-#endif
+    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: END: Do_Plane_Button(player_idx = %d, *map_x = %d, *map_y = %d, *map_plane = %d)", __FILE__, __LINE__, player_idx, *map_x, *map_y, *map_plane);
 
 }
 
-// WZD o59p20
-// AKA IDK_PlanarTravel_TestWaterCity_s52774()
+// WZD o059p20
 /*
     returns {-2, -1, ¿ ... ?}
     -2: terrain is ocean||shore||river && 
 */
-int16_t Check_Stack_Plane_Shift(int16_t unit_stack_unit_idx, int16_t map_plane)
+int16_t Stack_Can_Shift_Plane(int16_t unit_stack_unit_idx, int16_t map_plane)
 {
     int16_t movement_mode_flags[6] = { 0xBB,0xBB,0xBB,0xBB,0xBB,0xBB };
     int16_t stack_array[MAX_STACK] = { 0xBB,0xBB,0xBB,0xBB,0xBB,0xBB,0xBB,0xBB,0xBB };
     int16_t city_has_spellward = 0;
-    // int16_t laird_idx__city_idx;
     int16_t lair_idx = 0;
     int16_t city_idx = 0;
     int16_t unit_world_x = 0;
     int16_t unit_world_y = 0;
     int16_t stack_size = 0;
-
     int16_t unit_idx = 0;
     int16_t return_value = 0;
 
-
-#ifdef STU_DEBUG
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: Check_Stack_Plane_Shift(unit_stack_unit_idx = %d, map_plane = %d)", __FILE__, __LINE__, unit_stack_unit_idx, map_plane);
-#endif
+    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: Stack_Can_Shift_Plane(unit_stack_unit_idx = %d, map_plane = %d)", __FILE__, __LINE__, unit_stack_unit_idx, map_plane);
 
     unit_idx = unit_stack_unit_idx;
 
     return_value = -1;  // ¿ ST_SUCCESS ?
 
-    Active_Stack_Movement_Modes(&movement_mode_flags[0]);
+    Get_Active_Stack_Movement_Modes(&movement_mode_flags[0]);
 
     if(Square_Is_Sailable(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, map_plane) == ST_TRUE)
     {
         return_value = -2;  // ¿ -2 ~== Non-Walking Terrain ?
-        if(movement_mode_flags[MM_SWIMMING] == ST_TRUE || movement_mode_flags[MM_SAILING] == ST_TRUE || movement_mode_flags[MM_FLYING] == ST_TRUE)
+
+        if(
+            (movement_mode_flags[MM_SWIMMING] > ST_FALSE)
+            ||
+            (movement_mode_flags[MM_SAILING] > ST_FALSE)
+            ||
+            (movement_mode_flags[MM_FLYING] > ST_FALSE)
+        )
         {
             return_value = -1;  // ¿ ST_SUCCESS ?
         }
@@ -855,17 +788,39 @@ int16_t Check_Stack_Plane_Shift(int16_t unit_stack_unit_idx, int16_t map_plane)
 
     if(return_value == -1)
     {
-        unit_world_x = _UNITS[unit_stack_unit_idx].wx;
-        unit_world_y = _UNITS[unit_stack_unit_idx].wy;
+        unit_world_x = _UNITS[unit_idx].wx;
+        unit_world_y = _UNITS[unit_idx].wy;
         lair_idx = Square_Has_Lair(unit_world_x, unit_world_y, map_plane);
-        if(lair_idx == -1)
+        if(lair_idx != -1)
+        {
+            return_value = -2;
+        }
+        else
         {
             city_idx = Square_Has_City(unit_world_x, unit_world_y, map_plane);
-            if(city_idx == -1)
+            if(city_idx != -1)
+            {
+                /* OGBUG  stack_size and stack_array are never set on this path (only the non-city branch below fills them): the Spell Ward test gets stack leftovers, not the travelling units (_unit_stack[]) */
+                city_has_spellward = Stack_Blocked_By_Spell_Ward(city_idx, &stack_size, &stack_array[0]);
+                if(city_has_spellward == ST_TRUE)
+                {
+                    return_value = -2;
+                }
+                else if(_CITIES[city_idx].owner_idx != _UNITS[unit_idx].owner_idx)
+                {
+                    return_value = -2;
+                }
+                else
+                {
+                    Player_Army_At_Square(unit_world_x, unit_world_y, map_plane, _UNITS[unit_idx].owner_idx, &stack_size, &stack_array[0]);
+                    /* OGBUG  _unit_stack_count counts every unit of the selected stack, inactive (deselected / finished) ones too, though only the active ones shift: a partial stack onto a partly filled square can be refused although it would fit */
+                    if((_unit_stack_count + stack_size) > MAX_STACK) { return_value = -2; }
+                }
+            }
+            else
             {
                 stack_size = 0;
-                // drake178: fills the return variables with the count and indices of all units on the selected square that do not belong to the specified player
-                // TODO  TILE_GetEnemyStack(unit_world_x, unit_world_y, map_plane, _UNITS[unit_idx].owner_idx, &stack_size, &stack_array[0]);
+                Enemy_Army_At_Square(unit_world_x, unit_world_y, map_plane, _UNITS[unit_idx].owner_idx, &stack_size, &stack_array[0]);
                 if(stack_size > 0)
                 {
                     return_value = -2;
@@ -873,47 +828,15 @@ int16_t Check_Stack_Plane_Shift(int16_t unit_stack_unit_idx, int16_t map_plane)
                 else
                 {
                     stack_size = 0;
-                    // drake178: fills the return variables with the count and indices of all units on the selected square that belong to the specified player
-                    // TODO  TILE_GetUnitStack(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, map_plane, _UNITS[unit_idx].owner_idx, &stack_size, &stack_array[0]);
-                    stack_size = stack_size + _unit_stack_count;
-                    if(stack_size > MAX_STACK)
-                    {
-                        return_value = -2;
-                    }
-                }
-            }
-            else
-            {
-                city_has_spellward = RP_CTY_CheckSpellWard__STUB(city_idx, &stack_size, &stack_array[0]);
-                if(city_has_spellward == ST_TRUE)
-                {
-                    return_value = -2;
-                }
-                else
-                {
-                    if(_CITIES[city_idx].owner_idx != _UNITS[unit_idx].owner_idx)
-                    {
-                        return_value = -2;
-                    }
-                    else
-                    {
-                        // drake178: fills the return variables with the count and indices of all units on the selected square that belong to the specified player
-                        // TODO  TILE_GetUnitStack(unit_world_x, unit_world_y, map_plane, _UNITS[unit_idx].owner_idx, &stack_size, &stack_array[0]);
-                        stack_size = stack_size + _unit_stack_count;
-
-                        if(stack_size > MAX_STACK)
-                        {
-                            return_value = -2;
-                        }
-                    }
+                    Player_Army_At_Square(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, map_plane, _UNITS[unit_idx].owner_idx, &stack_size, &stack_array[0]);
+                    /* OGBUG  _unit_stack_count counts every unit of the selected stack, inactive (deselected / finished) ones too, though only the active ones shift: a partial stack onto a partly filled square can be refused although it would fit */
+                    if((_unit_stack_count + stack_size) > MAX_STACK) { return_value = -2; }
                 }
             }
         }
     }
 
-#ifdef STU_DEBUG
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: END: Check_Stack_Plane_Shift(unit_stack_unit_idx = %d, map_plane = %d)", __FILE__, __LINE__, unit_stack_unit_idx, map_plane);
-#endif
+    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: END: Stack_Can_Shift_Plane(unit_stack_unit_idx = %d, map_plane = %d)", __FILE__, __LINE__, unit_stack_unit_idx, map_plane);
 
     return return_value;
 }

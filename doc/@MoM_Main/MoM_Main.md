@@ -123,7 +123,7 @@ int MGC_main(int argc, char * argv[])
     }
     if(MIDI_DRV == SND_Roland)
     {
-        DOS_PrintString__STUB(str_Initializing_Roland_Drivers);  // "Initializing Roland Drivers...$"
+        DOS_PrintString(str_Initializing_Roland_Drivers);  // "Initializing Roland Drivers...$"
         Mark_Time();
         Release_Time(2);
     }
@@ -254,7 +254,7 @@ int MGC_main(int argc, char * argv[])
     Set_Page_On();
     Fill(0, 0, SCREEN_XMAX, SCREEN_YMAX, 0);
     Set_Page_Off();
-    Stop_Music__STUB();
+    Stop_Music();
     main_menu_music_seg = LBX_Load(music_lbx__main, MUSIC_Main_Menu);
     if(magic_set.background_music == ST_TRUE)
     {
@@ -391,7 +391,7 @@ int WZD_main(int argc, char * argv[])
     }
     if(MIDI_DRV == SND_Roland)
     {
-        DOS_PrintString__STUB(str_Initializing_Roland_Drivers);  // "Initializing Roland Drivers...$"
+        DOS_PrintString(str_Initializing_Roland_Drivers);  // "Initializing Roland Drivers...$"
         Mark_Time();
         Release_Time(2);
     }
@@ -525,13 +525,13 @@ int WZD_main(int argc, char * argv[])
     Apply_Palette();
     Fade_In();
     current_screen = scr_Main_Screen
-    _players[NEUTRAL_PLAYER_IDX].banner_id = 5;  // enum Banner_Color {BNR_Brown = 5 }
+    _players[NEUTRAL_PLAYER_IDX].banner_id = 5;  // enum Banner_Color {bc_Brown = 5 }
     Clear_Fields();
     Loaded_Game_Update_WZD();
     GAME_SoM_Cast_By = ST_UNDEFINED;
 
     Screen_Control();
-    s01p16_empty_function();
+    s001p16_empty_function();
     Exit_With_Size();
 }
 ```

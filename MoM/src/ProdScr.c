@@ -42,6 +42,16 @@
 
 // WZD dseg:2D72
 char buildesc_lbx_file[] = "BUILDESC";
+/* CLAUDE */ char str_empty_string__ovr056[] = "";
+/* CLAUDE */ char cnst_HOTKEY_Esc3[] = "\033";
+/* CLAUDE */ char aThereAreAlreadyTooM[] = "There are already too many units currently in the city.";
+/* CLAUDE */ char aThereIsNotEnoughPop[] = "There is not enough population to support new construction.";
+/* CLAUDE */ char cnst_Cancel[] = "Cancel";
+/* CLAUDE */ char cnst_HOTKEY_C__ovr056[] = "C";
+/* CLAUDE */ char cnst_Ok_BtnMsg[] = "Ok";
+/* CLAUDE */ char cnst_HOTKEY_O_2[] = "O";
+/* CLAUDE */ char cnst_Spearmen_2[] = "Spearmen";
+/* CLAUDE */ char cnst_Swordsmen_2[] = "Swordsmen";
 
 // WZD dseg:2D7B 1B 00                                           cnst_HOTKEY_Esc3 db 1Bh,0               ;
 // WZD dseg:2D7D 54 68 65 72 65 20 61 72 65 20 61 6C 72 65 61 64+aThereAreAlreadyTooM db 'There are already too many units currently in the city.',0
@@ -70,8 +80,8 @@ SAMB_ptr PS_product_pict_seg;
 int16_t UU_ProdScr_flag;
 int16_t production_screen_ok_button;
 int16_t production_screen_cancel_button;
-// WZD dseg:C00E 00 00                                           _ulw_window_field dw 0                         ; DATA XREF: IDK_ULW_Add_Fields+20w ...
-// WZD dseg:C010 00 00                                           _ulw_full_screen_ESC_field dw 0               ; DATA XREF: Unit_List_Window_Pup+272r ...
+// WZD dseg:C00E 00 00                                           _ulw_window_field dw 0                         ; DATA XREF: IDK_ULW_Add_Fields+20vw ...
+// WZD dseg:C010 00 00                                           _ulw_full_screen_ESC_field dw 0               ; DATA XREF: Unit_List_Window_Pup+272vr ...
 int16_t * product_fields;
 int16_t bldg_list_y1;
 int16_t bldg_list_x1;
@@ -89,34 +99,34 @@ int16_t current_item;
 int16_t popup_base_y;
 int16_t popup_base_x;
 
-// WZD dseg:BFFC 00 00                                           G_CTY_ProdUnitCount dw 0                ; DATA XREF: Production_Screen+77o ...
-// WZD dseg:BFFE 00 00                                           G_CTY_ProducableCount2 dw 0             ; DATA XREF: Production_Screen+7Bo ...
-// WZD dseg:C000 00 00                                           build_table_field_count dw 0            ; DATA XREF: Production_Screen+7Fo ...
-// WZD dseg:C002 00 00                                           PS_product_pict_seg dw 0                ; DATA XREF: Production_Screen_Allocate_First_Block+15w ...
-// WZD dseg:C004 00 00                                           UU_ProdScr_flag dw 0                    ; DATA XREF: Production_Screen+1ACw ...
-// WZD dseg:C006 00 00                                           production_screen_ok_button dw 0        ; DATA XREF: Production_Screen+3BBr ...
-// WZD dseg:C008 00 00                                           production_screen_cancel_button dw 0    ; DATA XREF: Production_Screen+261r ...
+// WZD dseg:BFFC 00 00                                           G_CTY_ProdUnitCount dw 0                ; DATA XREF: Production_Screen+77vo ...
+// WZD dseg:BFFE 00 00                                           G_CTY_ProducableCount2 dw 0             ; DATA XREF: Production_Screen+7Bvo ...
+// WZD dseg:C000 00 00                                           build_table_field_count dw 0            ; DATA XREF: Production_Screen+7Fvo ...
+// WZD dseg:C002 00 00                                           PS_product_pict_seg dw 0                ; DATA XREF: Allocate_Production_Screen_Block+15vw ...
+// WZD dseg:C004 00 00                                           UU_ProdScr_flag dw 0                    ; DATA XREF: Production_Screen+1ACvw ...
+// WZD dseg:C006 00 00                                           production_screen_ok_button dw 0        ; DATA XREF: Production_Screen+3BBvr ...
+// WZD dseg:C008 00 00                                           production_screen_cancel_button dw 0    ; DATA XREF: Production_Screen+261vr ...
 // WZD dseg:C00A 00                                              db    0
 // WZD dseg:C00B 00                                              db    0
 // WZD dseg:C00C 00                                              db    0
 // WZD dseg:C00D 00                                              db    0
-// WZD dseg:C00E 00 00                                           _ulw_window_field dw 0                         ; DATA XREF: IDK_ULW_Add_Fields+20w ...
-// WZD dseg:C010 00 00                                           _ulw_full_screen_ESC_field dw 0               ; DATA XREF: Unit_List_Window_Pup+272r ...
+// WZD dseg:C00E 00 00                                           _ulw_window_field dw 0                         ; DATA XREF: IDK_ULW_Add_Fields+20vw ...
+// WZD dseg:C010 00 00                                           _ulw_full_screen_ESC_field dw 0               ; DATA XREF: Unit_List_Window_Pup+272vr ...
 // WZD dseg:C012 00 00                                           product_fields dw 0
-// WZD dseg:C014 00 00                                           bldg_list_y1 dw 0            ; DATA XREF: Production_Screen+66w ...
-// WZD dseg:C016 00 00                                           bldg_list_x1 dw 0            ; DATA XREF: Production_Screen+5Dw ...
-// WZD dseg:C018 00 00                                           list_item_height dw 0            ; DATA XREF: Production_Screen+2Aw ...
-// WZD dseg:C01A 00 00                                           unit_list_y1 dw 0           ; DATA XREF: Production_Screen+57w ...
-// WZD dseg:C01C 00 00                                           unit_list_x1 dw 0           ; DATA XREF: Production_Screen+4Ew ...
-// WZD dseg:C01E 00 00                                           IDK_ProdScr_w42ABE dw 0                 ; DATA XREF: Production_Screen+42w ...
-// WZD dseg:C020 00 00                                           IDK_ProdScr_w42AC0 dw 0                 ; DATA XREF: Production_Screen+3Cw ...
-// WZD dseg:C022 00 00                                           UU_height_28 dw 0                ; DATA XREF: Production_Screen:loc_4E5F6w ...
-// WZD dseg:C024 00 00                                           UU_width_90 dw 0                ; DATA XREF: Production_Screen+30w ...
-// WZD dseg:C026 00 00                                           list_field_height dw 0              ; DATA XREF: Production_Screen+24w ...
-// WZD dseg:C028 00 00                                           list_field_width dw 0              ; DATA XREF: Production_Screen+1Ew ...
+// WZD dseg:C014 00 00                                           bldg_list_y1 dw 0            ; DATA XREF: Production_Screen+66vw ...
+// WZD dseg:C016 00 00                                           bldg_list_x1 dw 0            ; DATA XREF: Production_Screen+5Dvw ...
+// WZD dseg:C018 00 00                                           list_item_height dw 0            ; DATA XREF: Production_Screen+2Avw ...
+// WZD dseg:C01A 00 00                                           unit_list_y1 dw 0           ; DATA XREF: Production_Screen+57vw ...
+// WZD dseg:C01C 00 00                                           unit_list_x1 dw 0           ; DATA XREF: Production_Screen+4Evw ...
+// WZD dseg:C01E 00 00                                           IDK_ProdScr_w42ABE dw 0                 ; DATA XREF: Production_Screen+42vw ...
+// WZD dseg:C020 00 00                                           IDK_ProdScr_w42AC0 dw 0                 ; DATA XREF: Production_Screen+3Cvw ...
+// WZD dseg:C022 00 00                                           UU_height_28 dw 0                ; DATA XREF: Production_Screen:loc_4E5F6vw ...
+// WZD dseg:C024 00 00                                           UU_width_90 dw 0                ; DATA XREF: Production_Screen+30vw ...
+// WZD dseg:C026 00 00                                           list_field_height dw 0              ; DATA XREF: Production_Screen+24vw ...
+// WZD dseg:C028 00 00                                           list_field_width dw 0              ; DATA XREF: Production_Screen+1Evw ...
 // WZD dseg:C02A 00                                              db    0
 // WZD dseg:C02B 00                                              db    0
-// WZD dseg:C02C 00 00                                           current_item dw 0              ; DATA XREF: Production_Screen+DFw ...
+// WZD dseg:C02C 00 00                                           current_item dw 0              ; DATA XREF: Production_Screen+DFvw ...
 // WZD dseg:C02E 00                                              db    0
 // WZD dseg:C02F 00                                              db    0
 // WZD dseg:C030 00                                              db    0
@@ -129,8 +139,8 @@ int16_t popup_base_x;
 // WZD dseg:C037 00                                              db    0
 // WZD dseg:C038 00                                              db    0
 // WZD dseg:C039 00                                              db    0
-// WZD dseg:C03A 00 00                                           popup_base_y dw 0           ; DATA XREF: Production_Screen+18w ...
-// WZD dseg:C03C 00 00                                           popup_base_x dw 0           ; DATA XREF: Production_Screen+12w ...
+// WZD dseg:C03A 00 00                                           popup_base_y dw 0           ; DATA XREF: Production_Screen+18vw ...
+// WZD dseg:C03C 00 00                                           popup_base_x dw 0           ; DATA XREF: Production_Screen+12vw ...
 
 // WZD dseg:C03C                                                 ¿ END:  ovr056  Production Screen ?
 
@@ -140,7 +150,7 @@ int16_t popup_base_x;
     WIZARDS.EXE  ovr056
 */
 
-// WZD o56p01
+// WZD o056p01
 void Production_Screen(void)
 {
     int16_t unit_array [MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -178,20 +188,17 @@ void Production_Screen(void)
     bldg_list_x1 = popup_base_x;
     bldg_list_y1 = popup_base_y + 4;
 
-    Set_Production_Screen_Help();
+    Set_Production_Screen_Help_List();
 
-    Production_Screen_Load();
+    Load_Production_Screen();
 
-    Calculate_Product_Array(_city_idx, &build_table_field_count, &G_CTY_ProducableCount2, &G_CTY_ProdUnitCount, &product_indexes[0]);
+    Calculate_Building_Array(_city_idx, &build_table_field_count, &G_CTY_ProducableCount2, &G_CTY_ProdUnitCount, &product_indexes[0]);
 
     Army_At_City(_city_idx, &unit_array_count, unit_array);
 
     garrison_full = ST_FALSE;
 
-    if(unit_array_count == MAX_STACK)
-    {
-        garrison_full = ST_TRUE;
-    }
+    if(unit_array_count == MAX_STACK) { garrison_full = ST_TRUE; }
 
     active_product_idx = _CITIES[_city_idx].construction;
 
@@ -208,30 +215,37 @@ void Production_Screen(void)
 
     uv_specials_list_count = 0;
 
-    if(product_indexes[current_item] < 100)
+    if(product_indexes[current_item] >= 100)
     {
-        LBX_Load_Data_Static(buildesc_lbx_file, 0, (SAMB_ptr)building_description, product_indexes[current_item], 1, 200);
+        active_product_idx = (product_indexes[current_item] - 100);
+        Load_Combat_Unit_From_Type(active_product_idx, global_battle_unit);
+        Build_Unit_Type_Specials_List(active_product_idx, prod_specials_list, &uv_specials_list_count);
     }
     else
     {
-        active_product_idx = (product_indexes[current_item] - 100);
-        Prod_Load_Battle_Unit(active_product_idx, global_battle_unit);
-        Prod_Build_Specials_List(active_product_idx, prod_specials_list, &uv_specials_list_count);
+        Farload_Data_Static(buildesc_lbx_file, 0, building_description, product_indexes[current_item], 1, 200);
     }
+
 
     uv_specials_list_index = 0;
     uv_multipage = ST_FALSE;
+    /* OGBUG  Production_Screen does not reset uv_hero (asm: no write to uv_hero between entry and the first Add_Production_Screen_Fields; only
+              Unit_Statistics_Popup, Draw_Unit_Or_Building_Info, Setup_Hire_Unit_View and Setup_Product_Unit_View write it).  After a hero's unit window it is still
+              ST_TRUE, so the first Add_Production_Screen_Fields -> Add_Specials_List_Fields shows 4 specials for a unit with fewer and reads past the end
+              of prod_specials_list, until the first Draw_Production_Screen -> Draw_Unit_Or_Building_Info clears it.  The list sits 20 bytes before the unit
+              window's uv_specials_list_array in near_buffer (Allocate_First_Block_Near(80) here, (100) in Allocate_Unit_View), so those entries are leftover,
+              misaligned bytes of the hero's list.  OG 1.31 (STU-DOSBox, SAVECMBT.GAM, hero window -> New Haven -> Change): uv_hero=1 for 4 frames with
+              2 specials and picts[2..3] = segment 0000 -- harmless in real mode.  ReMoM's 64-bit pointers fault in Get_Picture_Width.  Clear it here, as
+              Setup_Product_Unit_View does when another product is picked; nothing visible changes, since OG never draws those entries.  Test: DeMoM_ProdScr_After_Hero. */
+    /* CLAUDE */ uv_hero = ST_FALSE;
 
-    if(uv_specials_list_count > 9)
-    {
-        uv_multipage = ST_TRUE;
-    }
+    if(uv_specials_list_count > 9) { uv_multipage = ST_TRUE; }
 
     Deactivate_Auto_Function();
 
-    Assign_Auto_Function(Production_Screen_Draw, 1);
+    Assign_Auto_Function(Draw_Production_Screen, 1);
 
-    Production_Screen_Allocate_First_Block();
+    Allocate_Production_Screen_Block();
 
     UU_ProdScr_flag = ST_FALSE;
 
@@ -243,17 +257,17 @@ void Production_Screen(void)
 
     Set_Page_Off();
 
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
 
-    Load_Palette_From_Animation(unitview_small_background_seg);
+    Draw_Palette(unitview_small_background_seg);
 
-    Apply_Palette();
+    Refresh_Palette();
 
     Clear_Palette_Changes(0, 255);
 
     Set_Palette_Changes(0, 255);
 
-    Update_Remap_Color_Range(0, 1);
+    Update_Glass_Remap_Block_Range(0, 1);
 
     Gradient_Fill(0, 0, 319, 199, 3, ST_NULL, ST_NULL, ST_NULL, ST_NULL);  // ...remap_block, Slope, Scale, Seed
 
@@ -269,9 +283,9 @@ void Production_Screen(void)
 
         Clear_Fields();
 
-        Production_Screen_Add_Fields();
+        Add_Production_Screen_Fields();
 
-        hotkey_idx_ESC = Add_Hot_Key('\x1B');
+        hotkey_idx_ESC = Add_Hot_Key(cnst_HOTKEY_Esc3);
 
         input_field_idx = Get_Input();
         
@@ -280,11 +294,7 @@ void Production_Screen(void)
         /*
             Cancel Button  || ESC Hot-Key
         */
-        if(
-            (input_field_idx == production_screen_cancel_button)
-            ||
-            (input_field_idx == hotkey_idx_ESC)
-        )
+        if((input_field_idx == production_screen_cancel_button) || (input_field_idx == hotkey_idx_ESC))
         {
             Play_Left_Click();
             leave_screen = ST_TRUE;
@@ -301,43 +311,47 @@ void Production_Screen(void)
             {
                 Play_Left_Click();
                 Deactivate_Help_List();
-                if(itr >= G_CTY_ProducableCount2)
+                if(itr < G_CTY_ProducableCount2)
                 {
-                    // WZD dseg:2DB5 54 68 65 72 65 20 69 73 20 6E 6F 74 20 65 6E 6F+aThereIsNotEnoughPop db 'There is not enough population to support new construction.',0
-                    stu_strcpy(GUI_String_1, "There is not enough population to support new construction.");
-                    Warn1(GUI_String_1);
-                    Assign_Auto_Function(Production_Screen_Draw, 1);
-                    screen_changed = ST_TRUE;
-                }
-                else if((garrison_full == ST_TRUE) && (itr < G_CTY_ProdUnitCount))
-                {
-                    // WZD dseg:2D7D 54 68 65 72 65 20 61 72 65 20 61 6C 72 65 61 64+aThereAreAlreadyTooM db 'There are already too many units currently in the city.',0
-                    stu_strcpy(GUI_String_1, "There are already too many units currently in the city.");
-                    Warn1(GUI_String_1);
-                    Assign_Auto_Function(Production_Screen_Draw, 1);
-                    screen_changed = ST_TRUE;
-                }
-                else if(current_item == itr)
-                {
-                    /* Left-Click on what is already being produced - Close Pop-Up ~ ESC, Cancel, OK  ¿ ~== Double-Click ? */
-                    _CITIES[_city_idx].construction = product_indexes[current_item];
-                    leave_screen = ST_TRUE;
-                    current_screen = scr_City_Screen;
-                    Do_City_Calculations(_city_idx);
+                    if((garrison_full == ST_TRUE) && (itr < G_CTY_ProdUnitCount))
+                    {
+                        // WZD dseg:2D7D 54 68 65 72 65 20 61 72 65 20 61 6C 72 65 61 64+aThereAreAlreadyTooM db 'There are already too many units currently in the city.',0
+                        // stu_strcpy(temp_string1, "There are already too many units currently in the city.");
+                        /* CLAUDE */ stu_strcpy(temp_string1, aThereAreAlreadyTooM);
+                        Warning_Box1(temp_string1);
+                        Assign_Auto_Function(Draw_Production_Screen, 1);
+                        screen_changed = ST_TRUE;
+                    }
+                    else if(current_item == itr)
+                    {
+                        _CITIES[_city_idx].construction = product_indexes[current_item];
+                        leave_screen = ST_TRUE;
+                        current_screen = scr_City_Screen;
+                        City_Calculation(_city_idx);
+                    }
+                    else
+                    {
+                        current_item = itr;
+                        current_index = product_indexes[current_item];
+                        screen_changed = ST_TRUE;
+                        Allocate_Production_Screen_Block();
+                        if(current_index < 100)
+                        {
+                            Farload_Data_Static(buildesc_lbx_file, 0, building_description, product_indexes[current_item], 1, 200);
+                        }
+                    }
                 }
                 else
                 {
-                    current_item = itr;
-                    current_index = product_indexes[current_item];
+                    /* OGBUG  unreachable: Calculate_Building_Array ends with *depr_count = *total_count = product_count, and this loop only runs while itr < build_table_field_count (the total count), so 'itr >= G_CTY_ProducableCount2' is never true and the population warning is never shown */
+                    stu_strcpy(temp_string1, aThereIsNotEnoughPop);
+                    Warning_Box1(temp_string1);
+                    Assign_Auto_Function(Draw_Production_Screen, 1);
                     screen_changed = ST_TRUE;
-                    Production_Screen_Allocate_First_Block();
-                    if(current_index < 100)
-                    {
-                        LBX_Load_Data_Static(buildesc_lbx_file, 0, (SAMB_ptr)building_description, product_indexes[current_item], 1, 200);
-                    }
                 }
+                Set_Production_Screen_Help_List();
+                break;
             }
-            Set_Production_Screen_Help();
         }
         /*
             END:  Left-Click Build Table Left/Right
@@ -353,19 +367,19 @@ void Production_Screen(void)
             _CITIES[_city_idx].construction = product_indexes[current_item];
             leave_screen = ST_TRUE;
             current_screen = scr_City_Screen;
-            Do_City_Calculations(_city_idx);
+            City_Calculation(_city_idx);
         }
 
         /*
             'Thing View' Up/Dn Buttons
         */
-        UV_Handle_Arrow_Buttons(input_field_idx, &DispCnt); 
+        Evaluate_Specials_List_Input(input_field_idx, &DispCnt); 
 
         if((leave_screen == ST_FALSE) && (screen_changed == ST_FALSE))
         {
             Copy_Back_To_Off();
-            Production_Screen_Draw();
-            PageFlip_FX();
+            Draw_Production_Screen();
+            Toggle_Pages_Effect();
             niu_first_draw = ST_FALSE;
             Release_Time(2);
         }
@@ -381,14 +395,8 @@ void Production_Screen(void)
     Reset_Window();
 
     // OGBUG: these should be one or the other, and not allow for neither
-    if(production_screen_return_screen == 1)
-    {
-        current_screen = scr_Cities_Screen;
-    }
-    if(production_screen_return_screen == 2)
-    {
-        current_screen = scr_City_Screen;
-    }
+    if(production_screen_return_screen == 1) { current_screen = scr_Cities_Screen; }
+    if(production_screen_return_screen == 2) { current_screen = scr_City_Screen; }
 
     _page_flip_effect = pfe_Dissolve;
 
@@ -396,45 +404,41 @@ void Production_Screen(void)
 
     Set_Palette_Changes(0, 223);
 
-    Update_Remap_Gray_Palette();
+    Update_Glass_Remap_Darken_Block();
 
     Cache_Graphics_Overland();
 
 }
 
 
-// WZD o56p02
-void Production_Screen_Load(void)
+// WZD o056p02
+void Load_Production_Screen(void)
 {
-    GUI_String_1 = (char *)Near_Allocate_First(80);
-    /*HACK */  // picts[] pointer is 64-bit, ReMoM needs 1760;  prod_specials_list = (struct s_UV_List *)Near_Allocate_Next(1520);
-    prod_specials_list = (struct s_UV_List *)Near_Allocate_Next(sizeof(struct s_UV_List));
-    IDK_ProdScr_w42A94 = Near_Allocate_Next(110);
-    product_indexes = (int16_t *)Near_Allocate_Next(40);  // 20 2-Byte, Signed  bldg_idx/unit_type_idx
-    product_fields = (int16_t *)Near_Allocate_Next(50);  // 20 2-Byte, Signed  field_idx
-    building_description = (char *)Near_Allocate_Next(200);
+    temp_string1 = (char *)Allocate_First_Block_Near(80);
+    /*HACK */  // picts[] pointer is 64-bit, ReMoM needs 1760;  prod_specials_list = (struct s_UV_List *)Allocate_Next_Block_Near(1520);
+    prod_specials_list = (struct s_UV_List *)Allocate_Next_Block_Near(sizeof(struct s_UV_List));
+    IDK_ProdScr_w42A94 = Allocate_Next_Block_Near(110);
+    product_indexes = (int16_t *)Allocate_Next_Block_Near(40);  // 20 2-Byte, Signed  bldg_idx/unit_type_idx
+    product_fields = (int16_t *)Allocate_Next_Block_Near(50);  // 20 2-Byte, Signed  field_idx
+    building_description = (char *)Allocate_Next_Block_Near(200);
 }
 
 
-// WZD o56p03
-// MoO2  Module: MAINSCR  Allocate_First_Block_()
-void Production_Screen_Allocate_First_Block(void)
+// WZD o056p03
+void Allocate_Production_Screen_Block(void)
 {
     int16_t unit_type;
-
     PS_product_pict_seg = Allocate_First_Block(_screen_seg, 30);  // 30 PR  480 B  21x21 == 441
-
     if(product_indexes[current_item] >= 100)
     {
         unit_type = (product_indexes[current_item] - 100);
         Load_Unit_Figure(unit_type, ST_TRUE);
     }
-
 }
 
 
-// WZD o56p04
-void Production_Screen_Add_Fields(void)
+// WZD o056p04
+void Add_Production_Screen_Fields(void)
 {
     int16_t unit_item_cnt;
     int16_t UU_var_0A;
@@ -442,84 +446,72 @@ void Production_Screen_Add_Fields(void)
     int16_t x2;
     int16_t y1;
     int16_t x1;
-    int16_t itr;  // _SI_
-    int16_t bldg_item_cnt;  // _DI_
-
+    int16_t itr;
+    int16_t bldg_item_cnt;
     UU_var_0A = 0;
-
     bldg_item_cnt = 0;
     unit_item_cnt = 0;
-
     for(itr = 0; itr < build_table_field_count; itr++)
     {
         if(product_indexes[itr] < 100)
         {
             x1 = bldg_list_x1;
             y1 = (bldg_list_y1 + (bldg_item_cnt * list_item_height));
-            // _help_entries[bldg_item_cnt].help_idx = HLP_BUILDING_OPTIONS
+            _help_entries[bldg_item_cnt].help_idx = HLP_BUILDING_OPTIONS;
             bldg_item_cnt++;
         }
         else
         {
             x1 = unit_list_x1;
             y1 = (unit_list_y1 + (unit_item_cnt * list_item_height));
-            // _help_entries[(13 + unit_item_cnt)].help_idx = HLP_UNIT_OPTIONS
+            _help_entries[(13 + unit_item_cnt)].help_idx = HLP_UNIT_OPTIONS;
             unit_item_cnt++;
         }
         x2 = x1 + list_field_width - 1;
         y2 = y1 + list_field_height - 1;
-
-        product_fields[itr] = Add_Hidden_Field(x1, y1, x2, y2, 0, ST_UNDEFINED);
+        product_fields[itr] = Add_Hidden_Field(x1, y1, x2, y2, str_empty_string__ovr056, ST_UNDEFINED);
     }
-
-    UV_Clear_Specials_Fields();
-
+    Clear_Specials_List_Fields();
     if(product_indexes[current_item] >= 100)
     {
-        UV_Add_Specials_Fields((popup_base_x + 85), (popup_base_y + 108), prod_specials_list, uv_specials_list_count, uv_specials_list_index);
-
-        // TODO  _help_entries[38].help_idx = -1;
-        // TODO  _help_entries[39].help_idx = -1;
-        // TODO  _help_entries[40].help_idx = -1;
-        // TODO  _help_entries[41].help_idx = -1;
+        Add_Specials_List_Fields((popup_base_x + 85), (popup_base_y + 108), prod_specials_list, uv_specials_list_count, uv_specials_list_index);
+        _help_entries[38].help_idx = ST_UNDEFINED;
+        _help_entries[39].help_idx = ST_UNDEFINED;
+        _help_entries[40].help_idx = ST_UNDEFINED;
+        _help_entries[41].help_idx = ST_UNDEFINED;
         for(itr = 0; itr < uv_specials_list_count; itr++)
         {
-            // TODO  _help_entries[(38 + itr)].help_idx = [word ptr (_unit_type_table[prod_specials_list[itr]].Transport+3F0h)]
+            _help_entries[(38 + itr)].help_idx = prod_specials_list->helps[itr];
         }
     }
-
     Set_Font_Style(4, 4, 0, 0);
     Set_Alias_Color(203);
-
-    production_screen_cancel_button = Add_Button_Field((popup_base_x + 99), (popup_base_y + 181), "Cancel", red_button_seg, 'C', ST_UNDEFINED);
-
+    production_screen_cancel_button = Add_Button_Field((popup_base_x + 99), (popup_base_y + 181), cnst_Cancel, red_button_seg, cnst_HOTKEY_C__ovr056, ST_UNDEFINED);
     production_screen_ok_button = INVALID_FIELD;
-
-    production_screen_ok_button = Add_Button_Field((popup_base_x + 172), (popup_base_y + 181), "OK", red_button_seg, 'O', ST_UNDEFINED);
-
+    production_screen_ok_button = Add_Button_Field((popup_base_x + 172), (popup_base_y + 181), cnst_Ok_BtnMsg, red_button_seg, cnst_HOTKEY_O_2, ST_UNDEFINED);  /* asm: push offset cnst_Ok_BtnMsg ("Ok") */
 }
 
 
-// WZD o56p05
-void Production_Screen_Draw(void)
+// WZD o056p05
+void Draw_Production_Screen(void)
 {
     Set_Page_Off();
-    Production_Screen_Draw_();
+    Draw_Production_Screen2();
 }
 
 
-// WZD o56p06
-void Production_Screen_Draw_(void)
+// WZD o056p06
+void Draw_Production_Screen2(void)
 {
     uint8_t colors[6] = {0, 0, 0, 0, 0, 0};
     int16_t build_table_bldg_item_cnt = 0;
     int16_t build_table_unit_item_cnt = 0;
     int16_t unit_type = 0;
     int16_t product_idx = 0;
-    int16_t var_A = 0;
-    int16_t var_8 = 0;
-    int16_t UU_y2 = 0;
-    int16_t UU_x2 = 0;
+    int16_t offset_y = 0;  /* OGBUG: dead store -- written (ystart + IDK_ProdScr_w42ABE), never read */
+    int16_t offset_x = 0;  /* OGBUG: dead store -- written (xstart + IDK_ProdScr_w42AC0), never read */
+    int16_t y2 = 0;  /* OGBUG: dead store -- written (ystart + UU_height_28), never read */
+    int16_t x2 = 0;  /* OGBUG: dead store -- written (xstart + UU_width_90), never read */
     int16_t ystart = 0;
     int16_t itr = 0;
     int16_t xstart = 0;
@@ -529,60 +521,59 @@ void Production_Screen_Draw_(void)
 
     UU_ProdScr_flag = ST_FALSE;
 
-    UU_x2 = xstart + UU_width_90;
-    UU_y2 = ystart + UU_height_28;
+    x2 = xstart + UU_width_90;
+    y2 = ystart + UU_height_28;
 
     Set_Font_Style(2, 1, 0, 0);
 
-    var_8 = xstart + IDK_ProdScr_w42AC0;
-    var_A = ystart + IDK_ProdScr_w42ABE;
+    offset_x = xstart + IDK_ProdScr_w42AC0;
+    offset_y = ystart + IDK_ProdScr_w42ABE;
 
     product_idx = product_indexes[current_item];
 
     if(product_idx < 100)
     {
-        // TODO  [_help_entries.help_idx+118h], HLP_BUILDING_DESCRIPTION
-        // TODO  [_help_entries.help_idx+122h], HLP_ALLOWS
-        // TODO  [_help_entries.help_idx+12Ch], HLP_MAINTENANCE
-        // TODO  [_help_entries.help_idx+136h], -1
-        // TODO  [_help_entries.help_idx+14Ah], -1
-        // TODO  [_help_entries.help_idx+154h], -1
-        // TODO  [_help_entries.help_idx+15Eh], -1
-        // TODO  [_help_entries.help_idx+168h], -1
-        // TODO  [_help_entries.help_idx+172h], -1
-        // TODO  [_help_entries.help_idx+17Ch], -1
-        // TODO  [_help_entries.help_idx+186h], -1
-        // TODO  [_help_entries.help_idx+190h], -1
-        // TODO  [_help_entries.help_idx+19Ah], -1
-        // TODO  [_help_entries.help_idx+1A4h], -1
-        UV_Setup_ProdScr(0);
+        _help_entries[28].help_idx = HLP_BUILDING_DESCRIPTION;
+        _help_entries[29].help_idx = HLP_ALLOWS;
+        _help_entries[30].help_idx = HLP_MAINTENANCE;
+        _help_entries[31].help_idx = ST_UNDEFINED;
+        _help_entries[33].help_idx = ST_UNDEFINED;
+        _help_entries[34].help_idx = ST_UNDEFINED;
+        _help_entries[35].help_idx = ST_UNDEFINED;
+        _help_entries[36].help_idx = ST_UNDEFINED;
+        _help_entries[37].help_idx = ST_UNDEFINED;
+        _help_entries[38].help_idx = ST_UNDEFINED;
+        _help_entries[39].help_idx = ST_UNDEFINED;
+        _help_entries[40].help_idx = ST_UNDEFINED;
+        _help_entries[41].help_idx = ST_UNDEFINED;
+        _help_entries[42].help_idx = ST_UNDEFINED;
+        Setup_Product_Unit_View(0);
     }
     else
     {
-        // TODO  [_help_entries.help_idx+118h], -1
-        // TODO  [_help_entries.help_idx+122h], -1
-        // TODO  [_help_entries.help_idx+12Ch], -1
-        // TODO  [_help_entries.help_idx+136h], HLP_UNIT_MOVES
-        // TODO  [_help_entries.help_idx+14Ah], HLP_MELEE
-        // TODO  [_help_entries.help_idx+154h], HLP_RANGE
-        // TODO  [_help_entries.help_idx+15Eh], HLP_ARMOR
-        // TODO  [_help_entries.help_idx+168h], HLP_RESISTANCE
-        // TODO  [_help_entries.help_idx+172h], HLP_HITS
-        // TODO  [_help_entries.help_idx+17Ch], -1
-        // TODO  [_help_entries.help_idx+186h], -1
-        // TODO  [_help_entries.help_idx+190h], -1
-        // TODO  [_help_entries.help_idx+19Ah], -1
-        // TODO  [_help_entries.help_idx+1A4h], HLP_UPKEEP
-
+        _help_entries[28].help_idx = ST_UNDEFINED;
+        _help_entries[29].help_idx = ST_UNDEFINED;
+        _help_entries[30].help_idx = ST_UNDEFINED;
+        _help_entries[31].help_idx = HLP_UNIT_MOVES;
+        _help_entries[33].help_idx = HLP_MELEE;
+        _help_entries[34].help_idx = HLP_RANGE;
+        _help_entries[35].help_idx = HLP_ARMOR;
+        _help_entries[36].help_idx = HLP_RESISTANCE;
+        _help_entries[37].help_idx = HLP_HITS;
+        _help_entries[38].help_idx = ST_UNDEFINED;
+        _help_entries[39].help_idx = ST_UNDEFINED;
+        _help_entries[40].help_idx = ST_UNDEFINED;
+        _help_entries[41].help_idx = ST_UNDEFINED;
+        _help_entries[42].help_idx = HLP_UPKEEP;
         unit_type = (product_idx - 100);
-        Prod_Load_Battle_Unit(unit_type, global_battle_unit);
-        Prod_Build_Specials_List(unit_type, prod_specials_list, &uv_specials_list_count);
-        UV_Setup_ProdScr(uv_specials_list_count);
+        Load_Combat_Unit_From_Type(unit_type, global_battle_unit);
+        Build_Unit_Type_Specials_List(unit_type, prod_specials_list, &uv_specials_list_count);
+        Setup_Product_Unit_View(uv_specials_list_count);
     }
 
     // ¿ draws at {74, 0} ?
     // overlap with build table left and right
-    Thing_View_Draw__WIP((popup_base_x + list_field_width), popup_base_y, 0, product_idx, prod_specials_list, uv_specials_list_count, PS_product_pict_seg);
+    Draw_Unit_Or_Building_Info((popup_base_x + list_field_width), popup_base_y, 0, product_idx, prod_specials_list, uv_specials_list_count, PS_product_pict_seg);
 
     build_table_unit_item_cnt = 0;
     build_table_bldg_item_cnt = 0;
@@ -593,14 +584,14 @@ void Production_Screen_Draw_(void)
         {
             xstart = bldg_list_x1;
             ystart = (bldg_list_y1 + (build_table_bldg_item_cnt * list_item_height));
-            FLIC_Draw(xstart, ystart, IMG_CTY_LeftBldTab);
+            Draw(xstart, ystart, IMG_CTY_LeftBldTab);
             build_table_bldg_item_cnt++;
         }
         else
         {
             xstart = unit_list_x1;
             ystart = (unit_list_y1 + (build_table_unit_item_cnt * list_item_height));
-            FLIC_Draw(xstart, ystart, IMG_CTY_RightBldTab);
+            Draw(xstart, ystart, IMG_CTY_RightBldTab);
             build_table_unit_item_cnt++;
         }
 
@@ -628,29 +619,26 @@ void Production_Screen_Draw_(void)
             Set_Outline_Color(PAL_TURQUOISE_LIGHT);
         }
 
-        // MoO2  mov     edx, offset _l_font_color_array
-        // MoO2  mov     eax, 4
-        // MoO2  call    Set_Font_Style_Shadow_Down
-        Set_Font_Colors_15(2, &colors[0]);
+        Set_Remap_Font_Style(2, &colors[0]);
         Set_Font_Style_Shadow_Down(2, 15, 0, 0);
         Set_Font_Spacing_Width(1);
 
-        if(product_indexes[itr] < 100)
-        {
-            Print((xstart + 2), (ystart + 1), bldg_data_table[product_indexes[itr]].name);
-        }
-        else
+        if(product_indexes[itr] >= 100)
         {
             unit_type = (product_indexes[itr] - 100);
             Print((xstart + 3), (ystart + 1), *_unit_type_table[unit_type].name);
+        }
+        else
+        {
+            Print((xstart + 2), (ystart + 1), bldg_data_table[product_indexes[itr]].name);
         }
     }
 
 }
 
 
-// WZD o56p07
-void Building_Allows_List(int16_t bldg_idx, int16_t * allows_list_count, int16_t allows_list[])
+// WZD o056p07
+void Build_Allowed_Buildings_List(int16_t bldg_idx, int16_t * allows_list_count, int16_t allows_list[])
 {
     int16_t allowed_bldg_idx = 0;
     int16_t reqd_terrtype = 0;
@@ -689,8 +677,8 @@ void Building_Allows_List(int16_t bldg_idx, int16_t * allows_list_count, int16_t
                     reqd_terrtype = bldg_data_table[itr].reqd_terrain;
                     if(
                         /* enum e_BUILDING_TYPE_PREREQUISITE {} */
-                        (City_Check_Terrain_Requisite(_city_idx, reqd_terrtype) == ST_TRUE) &&
-                        (_CITIES[_city_idx].bldg_status[bldg_data_table[itr].reqd_bldg_2] != bs_Built)  // BUGBUG: drake178: may add replaced buildings to the list
+                        (City_Has_Terrain_Requisite(_city_idx, reqd_terrtype) == ST_TRUE) &&
+                        (_CITIES[_city_idx].bldg_status[bldg_data_table[itr].reqd_bldg_2] != bs_Built)  // OGBUG: may add replaced buildings to the list  /* CLAUDE */  /* asm: cmp [es:bx+s_CITY.bldg_status], bs_Built / jz -- matches; reqd_bldg_1 is a terrain here, so the match was reqd_bldg_2 == bldg_idx and this reads the status of the building being viewed, not of itr; a Replaced bldg_idx passes, but the only caller is the Production Screen's view of a building not yet built */
                     )
                     {
                         allows_list[*allows_list_count] = itr;
@@ -712,7 +700,7 @@ void Building_Allows_List(int16_t bldg_idx, int16_t * allows_list_count, int16_t
 
     /* Part 2: Check which units are unlocked by bldg_idx */
     /* Unit IDs in the table range from 35 to 197 */
-    for(itr = 35; itr < 198; itr++)
+    for(itr = NUM_HERO_TYPES; itr < NUM_UNIT_TYPES; itr++)
     {
         /* Unit must either be race-specific to the city or a standard unit (rt_Standard) */
         if(
@@ -740,9 +728,7 @@ void Building_Allows_List(int16_t bldg_idx, int16_t * allows_list_count, int16_t
 }
 
 
-// WZD o56p08
-// drake178: CTY_GetProducables()
-// MoO2  Module: COLBLDG  Calculate_Building_Array_() + Calculate_Military_Array_()
+// WZD o056p08
 /*
 fills the return array and counts
 with the units and buildings/projects
@@ -758,7 +744,7 @@ called three other places, and all three ignore depr_count and unit_count
 Production_Screen() uses Total1 and Total1 to iter over the product_indexes
 
 */
-void Calculate_Product_Array(int16_t city_idx, int16_t * total_count, int16_t * depr_count, int16_t * unit_count, int16_t product_array[])
+void Calculate_Building_Array(int16_t city_idx, int16_t * total_count, int16_t * depr_count, int16_t * unit_count, int16_t product_array[])
 {
     int16_t bldg_max_adj_amt;
     int16_t UU_bldg_built_count;
@@ -766,14 +752,15 @@ void Calculate_Product_Array(int16_t city_idx, int16_t * total_count, int16_t * 
     int16_t cant_build_flag;
     int16_t reqd_terrtype;
     int16_t itr_cant_build;
-    int16_t itr;  // _SI_
-    int16_t product_count;  // _DI_
+    int16_t itr;
+    int16_t product_count;
 
     city_race = _CITIES[city_idx].race;
 
     product_count = 0;
 
     _CITIES[city_idx].bldg_cnt = 0;
+    /* OGBUG  dead store: niu_bldg_built is counted below and never read */
     UU_bldg_built_count = 0;
 
     for(itr = 1; itr < NUM_BUILDINGS; itr++)
@@ -782,7 +769,8 @@ void Calculate_Product_Array(int16_t city_idx, int16_t * total_count, int16_t * 
         if(_CITIES[city_idx].bldg_status[itr] != bs_NotBuilt)
         {
 
-            _CITIES[city_idx].bldg_cnt++;
+            _CITIES[city_idx].bldg_cnt = _CITIES[city_idx].bldg_cnt + 1;
+
         }
 
         if(_CITIES[city_idx].bldg_status[itr] == bs_Built)
@@ -797,34 +785,31 @@ void Calculate_Product_Array(int16_t city_idx, int16_t * total_count, int16_t * 
     for(itr = 35; ((itr < 198) && (product_count < 12)); itr++)
     {
 
-        if(
-            (_unit_type_table[itr].race_type == city_race)
-            ||
-            (_unit_type_table[itr].race_type == rt_Standard)
-        )
+        if((_unit_type_table[itr].race_type == city_race) || (_unit_type_table[itr].race_type == rt_Standard))
         {
 
             if(
-                (_unit_type_table[itr].reqd_bldg_1 != ST_UNDEFINED)
+                /* OGBUG  dead test: the asm zero-extends the byte (mov ah, 0) before cmp ax, 0FFFFh, so this is never false */
+                ((uint8_t)_unit_type_table[itr].reqd_bldg_1 != ST_UNDEFINED)
                 &&
-                (_unit_type_table[itr].reqd_bldg_2 != ST_UNDEFINED)
+                ((uint8_t)_unit_type_table[itr].reqd_bldg_2 != ST_UNDEFINED)
             )
             {
 
                 if(
-                    (_CITIES[city_idx].bldg_status[_unit_type_table[itr].reqd_bldg_1] != bs_NotBuilt)
+                    (_CITIES[city_idx].bldg_status[(uint8_t)_unit_type_table[itr].reqd_bldg_1] != bs_NotBuilt)
                     &&
-                    (_CITIES[city_idx].bldg_status[_unit_type_table[itr].reqd_bldg_1] != bs_Removed)
+                    (_CITIES[city_idx].bldg_status[(uint8_t)_unit_type_table[itr].reqd_bldg_1] != bs_Removed)
                     &&
-                    (_CITIES[city_idx].bldg_status[_unit_type_table[itr].reqd_bldg_2] != bs_NotBuilt)
+                    (_CITIES[city_idx].bldg_status[(uint8_t)_unit_type_table[itr].reqd_bldg_2] != bs_NotBuilt)
                     &&
-                    (_CITIES[city_idx].bldg_status[_unit_type_table[itr].reqd_bldg_2] != bs_Removed)
+                    (_CITIES[city_idx].bldg_status[(uint8_t)_unit_type_table[itr].reqd_bldg_2] != bs_Removed)
                 )
                 {
 
                     product_array[product_count] = (itr + 100);
 
-                    product_count++;
+                    product_count = product_count + 1;
 
                 }
 
@@ -849,43 +834,42 @@ void Calculate_Product_Array(int16_t city_idx, int16_t * total_count, int16_t * 
         for(itr = 35; ((itr < 198) && (product_count < 12)); itr++)
         {
 
-            if(
-                (_unit_type_table[itr].race_type == city_race)
-                ||
-                (_unit_type_table[itr].race_type == rt_Standard)
-            )
+            if((_unit_type_table[itr].race_type == city_race) || (_unit_type_table[itr].race_type == rt_Standard))
             {
 
                 if(
-                    (_unit_type_table[itr].reqd_bldg_1 != -1)
+                    /* OGBUG  dead test: the asm zero-extends the byte (mov ah, 0) before cmp ax, -1, so this is never false */
+                    ((uint8_t)_unit_type_table[itr].reqd_bldg_1 != ST_UNDEFINED)
                     &&
-                    (_unit_type_table[itr].reqd_bldg_2 != -1)
+                    ((uint8_t)_unit_type_table[itr].reqd_bldg_2 != ST_UNDEFINED)
                 )
                 {
 
                     if
                     (
-                        (_CITIES[city_idx].bldg_status[_unit_type_table[itr].reqd_bldg_1] != bs_NotBuilt)
+                        (_CITIES[city_idx].bldg_status[(uint8_t)_unit_type_table[itr].reqd_bldg_1] != bs_NotBuilt)
                         &&
-                        (_CITIES[city_idx].bldg_status[_unit_type_table[itr].reqd_bldg_1] != bs_Removed)
+                        (_CITIES[city_idx].bldg_status[(uint8_t)_unit_type_table[itr].reqd_bldg_1] != bs_Removed)
                         &&
-                        (_CITIES[city_idx].bldg_status[_unit_type_table[itr].reqd_bldg_2] != bs_NotBuilt)
+                        (_CITIES[city_idx].bldg_status[(uint8_t)_unit_type_table[itr].reqd_bldg_2] != bs_NotBuilt)
                         &&
-                        (_CITIES[city_idx].bldg_status[_unit_type_table[itr].reqd_bldg_2] != bs_Removed)
+                        (_CITIES[city_idx].bldg_status[(uint8_t)_unit_type_table[itr].reqd_bldg_2] != bs_Removed)
                     )
                     {
 
                         if(
-                            (stu_stricmp("Spearmen", *_unit_type_table[itr].name) != 0)
-                            &&
-                            (stu_stricmp("Swordsmen", *_unit_type_table[itr].name) != 0)
+                            // (stu_stricmp(*_unit_type_table[itr].name, "Spearmen") == 0)
+                            /* CLAUDE */ (stu_stricmp(*_unit_type_table[itr].name, cnst_Spearmen_2) == 0)
+                            ||
+                            // (stu_stricmp(*_unit_type_table[itr].name, "Swordsmen") == 0)
+                            /* CLAUDE */ (stu_stricmp(*_unit_type_table[itr].name, cnst_Swordsmen_2) == 0)
                         )
                         {
-
+                        }
+                        else
+                        {
                             product_array[product_count] = (itr + 100);
-
-                            product_count++;
-
+                            product_count = product_count + 1;
                         }
                     }
 
@@ -897,24 +881,22 @@ void Calculate_Product_Array(int16_t city_idx, int16_t * total_count, int16_t * 
 
     }
 
-    *depr_count = product_count;  // BUGBUG  drake178: will be overwritten before returning
+    /* OGBUG  dead stores: *depr_count is set to the unit count here and has 2 added after the building pass, but both are overwritten by *depr_count = product_count before the return */
+    *depr_count = product_count;
 
     *unit_count = product_count;
 
     bldg_max_adj_amt = product_count;
 
     // ¿ ~== MoO2  Module: COLBLDG  Colony_Can_Build_Product_()
+    /* OGBUG  the list is capped at 20 entries and the units fill it first (at most 12; at 12 the unit pass is redone without Spearmen and Swordsmen, still capped at 12), so a city with 12 buildable units lists at most 8 buildings and the remaining buildable buildings are left off */
     for(itr = 1; ((itr < NUM_BUILDINGS) && (product_count < 20)); itr++)
     {
 
         cant_build_flag = ST_FALSE;
 
         // if not already built/replaced
-        if(
-            (_CITIES[city_idx].bldg_status[itr] == bs_NotBuilt)
-            ||
-            (_CITIES[city_idx].bldg_status[itr] == bs_Removed)
-        )
+        if((_CITIES[city_idx].bldg_status[itr] == bs_NotBuilt) || (_CITIES[city_idx].bldg_status[itr] == bs_Removed))
         {
 
             for(itr_cant_build = 0; itr_cant_build < _race_type_table[city_race].cant_build_count; itr_cant_build++)
@@ -940,7 +922,7 @@ void Calculate_Product_Array(int16_t city_idx, int16_t * total_count, int16_t * 
                     reqd_terrtype = bldg_data_table[itr].reqd_terrain;
 
                     /* enum e_BUILDING_TYPE_PREREQUISITE {} */
-                    if(City_Check_Terrain_Requisite(city_idx, reqd_terrtype) == ST_TRUE)
+                    if(City_Has_Terrain_Requisite(city_idx, reqd_terrtype) == ST_TRUE)
                     {
 
                         if(
@@ -952,7 +934,7 @@ void Calculate_Product_Array(int16_t city_idx, int16_t * total_count, int16_t * 
 
                             product_array[product_count] = itr;
 
-                            product_count++;
+                            product_count = product_count + 1;
 
                         }
 
@@ -975,7 +957,7 @@ void Calculate_Product_Array(int16_t city_idx, int16_t * total_count, int16_t * 
 
                         product_array[product_count] = itr;
 
-                        product_count++;
+                        product_count = product_count + 1;
 
                     }
 
@@ -987,7 +969,7 @@ void Calculate_Product_Array(int16_t city_idx, int16_t * total_count, int16_t * 
 
     }
 
-    *depr_count += 2;  // BUGBUG  drake178: will be overwritten before returning
+    *depr_count = *depr_count + 2;  // OGBUG: dead store -- will be overwritten before returning
 
     /*
         Total Max    20
@@ -1007,14 +989,14 @@ void Calculate_Product_Array(int16_t city_idx, int16_t * total_count, int16_t * 
 
     }
 
-    *total_count = product_count;
-
     *depr_count = product_count;  // overrides the previous two assignments to depr_count
+
+    *total_count = product_count;
 
 }
 
 
-// WZD o56p09
+// WZD o056p09
 /**
  * @brief Checks whether a city satisfies a terrain prerequisite for construction.
  *
@@ -1028,7 +1010,7 @@ void Calculate_Product_Array(int16_t city_idx, int16_t * total_count, int16_t * 
  * @param btp_idx Required terrain prerequisite identifier (enum e_BUILDING_TYPE_PREREQUISITE).
  * @return int16_t ST_TRUE if at least one qualifying square is found; otherwise ST_FALSE.
  */
-int16_t City_Check_Terrain_Requisite(int16_t city_idx, int16_t btp_idx)
+int16_t City_Has_Terrain_Requisite(int16_t city_idx, int16_t btp_idx)
 {
     int16_t wy_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t wx_array[CITY_AREA_SIZE] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -1049,36 +1031,24 @@ int16_t City_Check_Terrain_Requisite(int16_t city_idx, int16_t btp_idx)
         SETMIN(itr_wy, 0);
 
         itr_wx = (_CITIES[city_idx].wx - 1);
-        SETMIN(itr_wx, (itr_wx + WORLD_WIDTH));
+        if(itr_wx < 0) { itr_wx = (itr_wx + WORLD_WIDTH); }
 
         for(square_wy = itr_wy; square_wy < (itr_wy + 3); square_wy++)
         {
-            if(square_wy >= WORLD_HEIGHT)
-            {
-                break;
-            }
-
-            for(itr = itr_wx; itr < (itr_wx + 3); itr++)
-            {
-                if(itr >= WORLD_WIDTH)
+            if(square_wy < WORLD_HEIGHT)
+            {  /* CLAUDE */
+                for(itr = itr_wx; itr < (itr_wx + 3); itr++)
                 {
-                    square_wx = (itr - WORLD_WIDTH);
-                }
-                else
-                {
-                    square_wx = itr;
-                }
+                    if(itr >= WORLD_WIDTH) { square_wx = (itr - WORLD_WIDTH); }
+                    else { square_wx = itr; }
 
-                if(Square_Is_OceanLike(square_wx, square_wy, _CITIES[city_idx].wp) == ST_TRUE)
-                {
-                    can_build_flag = ST_TRUE;
-                    break;
+                    /* OGBUG  the break leaves only the column loop (jmp loc_4F7FC, the row increment): the row loop goes on testing the remaining rows after water is found; the result is the same, only extra Square_Is_Water() calls */
+                    if(Square_Is_Water(square_wx, square_wy, _CITIES[city_idx].wp) == ST_TRUE)
+                    {
+                        can_build_flag = ST_TRUE;
+                        break;
+                    }
                 }
-            }
-
-            if(can_build_flag != ST_FALSE)
-            {
-                break;
             }
         }
     }
@@ -1087,22 +1057,15 @@ int16_t City_Check_Terrain_Requisite(int16_t city_idx, int16_t btp_idx)
 
         useable_city_area = Get_Useable_City_Area(_CITIES[city_idx].wx, _CITIES[city_idx].wy, _CITIES[city_idx].wp, &wx_array[0], &wy_array[0]);
 
-        for(itr = 0; itr < useable_city_area; itr++)
+        for(itr = 0; ((itr < useable_city_area) && (can_build_flag == ST_FALSE)); itr++)
         {
             wx = wx_array[itr];
             wy = wy_array[itr];
 
-            building_terrain_type_prerequisite = Building_Terrain_Type_Prerequisite(wx, wy, _CITIES[city_idx].wp);
+            building_terrain_type_prerequisite = Square_Building_Terrain_Type(wx, wy, _CITIES[city_idx].wp);
 
-            if(building_terrain_type_prerequisite == btp_idx)
-            {
-                can_build_flag = ST_TRUE;
-            }
+            if(building_terrain_type_prerequisite == btp_idx) { can_build_flag = ST_TRUE; }
 
-            if(can_build_flag != ST_FALSE)
-            {
-                break;
-            }
         }
     }
 
@@ -1111,13 +1074,12 @@ int16_t City_Check_Terrain_Requisite(int16_t city_idx, int16_t btp_idx)
 }
 
 
-// WZD o56p10
-// drake178: CTY_GetProduceCost()
+// WZD o056p10
 int16_t City_Production_Cost(int16_t production_idx, int16_t city_idx)
 {
     int16_t tmp_production_idx;
 
-    int16_t production_cost;  // _SI_
+    int16_t production_cost;
 
     production_cost = 0;
 
@@ -1125,81 +1087,52 @@ int16_t City_Production_Cost(int16_t production_idx, int16_t city_idx)
 
     _CITIES[city_idx].construction = production_idx;
 
-    if(_CITIES[city_idx].construction < 0)
-    {
-        STU_DEBUG_BREAK();
-    }
-    if(_CITIES[city_idx].construction > 298)
-    {
-        STU_DEBUG_BREAK();
-    }
+    if(_CITIES[city_idx].construction < 0) { STU_DEBUG_BREAK(); }
+    if(_CITIES[city_idx].construction > 298) { STU_DEBUG_BREAK(); }
 
     production_cost = City_Current_Product_Cost(city_idx);
 
     production_cost -= _CITIES[city_idx].Prod_Accu;
 
-    if(production_cost < 0)
-    {
-        production_cost = 0;
-    }
+    if(production_cost < 0) { production_cost = 0; }
 
     _CITIES[city_idx].construction = tmp_production_idx;
 
-    if(_CITIES[city_idx].construction < -4)
-    {
-        STU_DEBUG_BREAK();
-    }
-    if(_CITIES[city_idx].construction > 298)
-    {
-        STU_DEBUG_BREAK();
-    }
+    if(_CITIES[city_idx].construction < -4) { STU_DEBUG_BREAK(); }
+    if(_CITIES[city_idx].construction > 298) { STU_DEBUG_BREAK(); }
 
     return production_cost;
 }
 
 
-// WZD o56p11
-// drake178: N/A
-// MoO2  Module: COLCALC  Colony_N_Turns_To_Produce_()
+// WZD o056p11
 int16_t City_N_Turns_To_Produce(int16_t production_cost, int16_t city_idx)
 {
 
-    int16_t turns_to_produce;  // _SI_
+    int16_t turns_to_produce;
 
     turns_to_produce = 0;
 
     if(_CITIES[city_idx].production_units <= 0)
     {
-        if(City_Production_Cost(_CITIES[city_idx].construction, city_idx) == 0)
-        {
-            turns_to_produce = 1;
-        }
-        else
-        {
-            turns_to_produce = 999;
-        }
+        if(City_Production_Cost(_CITIES[city_idx].construction, city_idx) == 0) { turns_to_produce = 1; }
+        else { turns_to_produce = 999; }
     }
     else
     {
         turns_to_produce = (production_cost / _CITIES[city_idx].production_units);
         
-        // TODO  ROUNDUP()
-        if((production_cost % _CITIES[city_idx].production_units) != 0)
-        {
-            turns_to_produce += 1;
-        }
+        // rounds up: the asm makes the remainder test below
+        if((production_cost % _CITIES[city_idx].production_units) != 0) { turns_to_produce += 1; }
 
-        if(turns_to_produce == 0)
-        {
-            turns_to_produce = 1;
-        }
+        if(turns_to_produce == 0) { turns_to_produce = 1; }
     }
 
     return turns_to_produce;
 }
 
 
-// WZD o56p12
+// WZD o056p12
 /*
 //CLAUDE
 uu_allowed_by_bldg_idx is the building whose Allows list is being built; never read.
@@ -1211,7 +1144,7 @@ int16_t City_Race_Can_Unlock_Building(int16_t uu_allowed_by_bldg_idx, int16_t bu
     int16_t city_race = 0;
     int16_t result = 0;
     int16_t itr = 0;
-    int16_t j = 0;  // _CX_
+    int16_t j = 0;
     for(itr = 0; itr < NUM_BUILDINGS; itr++)
     {
         bldg_list[itr] = ST_TRUE;
@@ -1232,28 +1165,16 @@ int16_t City_Race_Can_Unlock_Building(int16_t uu_allowed_by_bldg_idx, int16_t bu
             {
                 if(bldg_data_table[j].reqd_bldg_1 > 100)
                 {
-                    if(bldg_list[bldg_data_table[j].reqd_bldg_2] == ST_FALSE)
-                    {
-                        bldg_list[j] = ST_FALSE;
-                    }
+                    if(bldg_list[bldg_data_table[j].reqd_bldg_2] == ST_FALSE) { bldg_list[j] = ST_FALSE; }
                 }
                 else
                 {
-                    if(bldg_list[bldg_data_table[j].reqd_bldg_1] == ST_FALSE)
-                    {
-                        bldg_list[j] = ST_FALSE;
-                    }
-                    if(bldg_list[bldg_data_table[j].reqd_bldg_2] == ST_FALSE)
-                    {
-                        bldg_list[j] = ST_FALSE;
-                    }
+                    if(bldg_list[bldg_data_table[j].reqd_bldg_1] == ST_FALSE) { bldg_list[j] = ST_FALSE; }
+                    if(bldg_list[bldg_data_table[j].reqd_bldg_2] == ST_FALSE) { bldg_list[j] = ST_FALSE; }
                 }
             }
         }
-        if(bldg_list[building] == ST_TRUE)
-        {
-            result = building;
-        }
+        if(bldg_list[building] == ST_TRUE) { result = building; }
     }
     return result;
 }

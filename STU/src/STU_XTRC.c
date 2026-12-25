@@ -13,6 +13,7 @@
 
 #include "STU_XTRC.h"
 #include "STU_FIO.h"
+#include "STU_LBX.h"
 #include "../../MoX/src/Allocate.h"
 #include "../../MoX/src/Fonts.h"
 #include "../../MoX/src/LBX_Load.h"
@@ -33,9 +34,9 @@ void Dump_TERRTYPE_LBX(void)
     int16_t * terrtype = 0;
     char terrtype_lbx_file[] = "TERRTYPE.LBX";
 
-    terrtype = (int16_t *)Near_Allocate_First((5 * 512));
+    terrtype = (int16_t *)Allocate_First_Block_Near((5 * 512));
 
-    LBX_Load_Data_Static(terrtype_lbx_file, 0, (SAMB_ptr)terrtype, 0, 5, 512);
+    Farload_Data_Static(terrtype_lbx_file, 0, terrtype, 0, 5, 512);
 
     /*
         The first record is used for Ocean, Tundra, and Desert.
@@ -184,8 +185,8 @@ void Extract_FONTS_LBX_0(FILE * out)
     uint32_t entry_size;
     uint32_t glyph_size;
 
-    data = LBX_Load("FONTS", 0);
-    entry_size = lbxload_entry_length;
+    data = Farload("FONTS", 0);
+    entry_size = STU_LBX_Loaded_Entry_Length(0);
     hdr = (struct s_FONT_HEADER *)data;
 
     if(entry_size <= SZ_FONT_HDR)
@@ -280,8 +281,8 @@ void Extract_FONTS_LBX_1(FILE * out)
     SAMB_ptr data;
     uint32_t entry_size;
 
-    data = LBX_Load("FONTS", 1);
-    entry_size = lbxload_entry_length;
+    data = Farload("FONTS", 1);
+    entry_size = STU_LBX_Loaded_Entry_Length(1);
 
     fprintf(out, "/*\n");
     fprintf(out, "    FONTS.LBX Entry [1] — Border / Outline Data\n");
@@ -307,8 +308,8 @@ void Extract_FONTS_LBX_2(FILE * out)
     uint32_t entry_size;
 
     palette_buf = Allocate_Space(348);
-    pal_data = LBX_Reload("FONTS", 2, palette_buf);
-    entry_size = lbxload_entry_length;
+    pal_data = Far_Reload("FONTS", 2, palette_buf);
+    entry_size = STU_LBX_Loaded_Entry_Length(2);
 
     fprintf(out, "/*\n");
     fprintf(out, "    FONTS.LBX Entry [2] — Palette Block\n");

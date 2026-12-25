@@ -1,9 +1,6 @@
 /*
     MAGIC.EXE
     ovr056
-
-MoO2
-Module: INITGAME
 */
 
 #include "../../MoX/src/MOM_DAT.h"
@@ -13,6 +10,7 @@ Module: INITGAME
 #include "../../MoX/src/random.h"
 
 #include "../../STU/src/STU_LOG.h"  /* Init_Heroes Spells write trace */
+#include "../../STU/src/STU_GD_MoM.h"  /* STU_GD_ONCE(), STU_GD_DO(), STU_GD_Dump_*() */  /* CLAUDE */
 
 #include "NewGame.h"
 #include "Spellbook.h"
@@ -24,527 +22,8 @@ Module: INITGAME
 
 #include <string.h>
 #include <stdio.h>
-#include <stdlib.h>  /* getenv, strtol (CI loader) */
 
-/* ==================================================================== *
- *  Capture/Inject (CI), ReMoM side -- see INITGAME.h.
- * ==================================================================== *
- *  Loads og-game-data-capture.fwv (extract-ci-stage0.py output) and hands
- *  OG's captured values to the call sites that inject them.  The file lives in
- *  the ReMoM build's working dir; ReMoM may run from assets/ or the build
- *  dir, so we try a few candidate paths (plus an OG_CI_FWV override) and log
- *  loudly rather than fail silently -- a missing file just means "no inject". */
 
-#define GD_CI_MAX_VALS  512   /* longest record is the 240-int16 world overrun */
-#define GD_CI_MAX_RECS   16
-
-typedef struct {
-    char key[32];
-    char site[24];
-    int  count;
-    long vals[GD_CI_MAX_VALS];
-} gd_ci_rec_t;
-
-static gd_ci_rec_t gd_ci_recs[GD_CI_MAX_RECS];
-static int gd_ci_nrecs  = 0;
-static int gd_ci_loaded = 0;   /* 0 = not tried, 1 = loaded, -1 = tried + failed */
-
-int gd_ci_load(void)
-{
-    const char* cands[3];
-    const char* env;
-    const char* used = 0;
-    FILE* f = 0;
-    char  line[8192];
-    int   nc = 0, i;
-
-    if(gd_ci_loaded != 0)
-    {
-        return (gd_ci_loaded == 1) ? gd_ci_nrecs : -1;
-    }
-
-    env = getenv("OG_CI_FWV");
-    if(env && *env) { cands[nc++] = env; }
-    cands[nc++] = "og-game-data-capture.fwv";   /* cwd (build dir, if run there) */
-    cands[nc++] = "/home/jbalcomb/STU/devel/ReMoM/out/build/clang-debug/bin/Debug/og-game-data-capture.fwv";
-
-    for (i = 0; i < nc; i++) {
-        f = fopen(cands[i], "r");
-        if(f)
-        {
-            used = cands[i];
-            break;
-        }
-    }
-    if(!f)
-    {
-        LOG_INFO(LOG_CAT_GENERAL, "[CI] load FAILED: og-game-data-capture.fwv not found (cwd or build dir). No injection.");
-        gd_ci_loaded = -1;
-        return -1;
-    }
-
-    gd_ci_nrecs = 0;
-    while(fgets(line, sizeof(line), f))
-    {
-        char  key[32], site[24];
-        int   count = 0, consumed = 0, n = 0;
-        char* p = line;
-        char* endp;
-        gd_ci_rec_t* r;
-
-        while(*p == ' ' || *p == '\t') { p++; }
-        if(*p == '#' || *p == '\n' || *p == '\r' || *p == 0) { continue; }
-        if(gd_ci_nrecs >= GD_CI_MAX_RECS)
-        {
-            LOG_INFO(LOG_CAT_GENERAL, "[CI] WARNING: >%d records; rest ignored.", GD_CI_MAX_RECS);
-            break;
-        }
-        /* sscanf widths kept in sync with r->key[32] / r->site[24] so the
-           subsequent copies can't possibly truncate (GCC -Wformat-truncation). */
-        if(sscanf(p, "%31s %23s %d%n", key, site, &count, &consumed) != 3)
-        {
-            LOG_INFO(LOG_CAT_GENERAL, "[CI] WARNING: malformed record skipped.");
-            continue;
-        }
-        r = &gd_ci_recs[gd_ci_nrecs];
-        snprintf(r->key,  sizeof(r->key),  "%s", key);
-        snprintf(r->site, sizeof(r->site), "%s", site);
-
-        p += consumed;
-        for (;;) {
-            long v = strtol(p, &endp, 10);
-            if(endp == p) { break; }       /* no more numbers on the line */
-            if(n < GD_CI_MAX_VALS) { r->vals[n] = v; }
-            n++;
-            p = endp;
-        }
-        if(n != count)
-        {
-            LOG_INFO(LOG_CAT_GENERAL, "[CI] WARNING: %s %s declared %d values but found %d.", r->key, r->site, count, n);
-        }
-        r->count = (n < GD_CI_MAX_VALS) ? n : GD_CI_MAX_VALS;
-        gd_ci_nrecs++;
-    }
-    fclose(f);
-
-    LOG_INFO(LOG_CAT_GENERAL, "[CI] loaded %d record(s) from %s", gd_ci_nrecs, used);
-    gd_ci_loaded = 1;
-    return gd_ci_nrecs;
-}
-
-int gd_ci_get(const char* key, const char* site, long* out, int max)
-{
-    int i, k, n;
-    if(gd_ci_loaded == 0) { gd_ci_load(); }
-    for (i = 0; i < gd_ci_nrecs; i++) {
-        if(strcmp(gd_ci_recs[i].key, key) == 0 &&
-           strcmp(gd_ci_recs[i].site, site) == 0)
-        {
-            n = gd_ci_recs[i].count;
-            if(n > max) { n = max; }
-            for (k = 0; k < n; k++) { out[k] = gd_ci_recs[i].vals[k]; }
-            return n;
-        }
-    }
-    return -1;
-}
-
-/* CLAUDE Phase 5a: the OOB-overrun byte injectors were removed here - the static
- * pool now backs those OG-faithful OOB reads directly, so no external OG-capture
- * injection is needed. The gd_ci_load / gd_ci_get subsystem above remains, used
- * only by its separate uninitialized-stack-auto consumers (centroid in AIMOVE.c,
- * `tries` in MAPGEN.c) -- a distinct fidelity concern, not OOB avoidance. */
-
-/* ---- Game-data capture (CaptureGameData PRD/PLAN, Phase 4, ReMoM side) ----
- * Dump _players in the SAME [GD] format as the OG-side STU-DOSBox probe,
- * driven by the SAME generated field map (gd_wizard_fields.h from
- * gen-fieldmap.py), so the two logs diff field-for-field. Decode mirrors the
- * OG gd_decode_record exactly. */
-enum { GD_U8 = 0, GD_I8, GD_U16, GD_I16, GD_U32, GD_I32, GD_STR, GD_BYTES };
-typedef struct { uint16_t off; uint8_t kind; uint16_t count; const char* name; } gd_field_t;
-#include "gd_wizard_fields.h"
-#include "gd_node_fields.h"
-#include "gd_tower_fields.h"
-#include "gd_lair_fields.h"
-#include "gd_city_fields.h"
-#include "gd_unit_fields.h"
-#include "gd_heroes_fields.h"
-#include "gd_item_fields.h"
-#include "gd_fortress_fields.h"
-
-static int gd_es(int kind) {
-    return (kind == GD_U16 || kind == GD_I16) ? 2
-         : (kind == GD_U32 || kind == GD_I32) ? 4 : 1;
-}
-static long gd_rd(const uint8_t* r, int kind) {
-    switch (kind) {
-        case GD_I8:  return (long)(int8_t)r[0];
-        case GD_U16: return (long)(uint16_t)(r[0] | (r[1] << 8));
-        case GD_I16: return (long)(int16_t)(uint16_t)(r[0] | (r[1] << 8));
-        case GD_U32: return (long)((uint32_t)r[0] | ((uint32_t)r[1] << 8) | ((uint32_t)r[2] << 16) | ((uint32_t)r[3] << 24));
-        case GD_I32: return (long)(int32_t)((uint32_t)r[0] | ((uint32_t)r[1] << 8) | ((uint32_t)r[2] << 16) | ((uint32_t)r[3] << 24));
-        default:     return (long)r[0];   /* U8 */
-    }
-}
-void gd_dump_players(const char* point) {
-    int p, i, k;
-    char val[1100];
-    for (p = 0; p < _num_players; p++) {
-        const uint8_t* base = (const uint8_t*)&_players[p];
-        for (i = 0; i < WIZARD_FIELD_COUNT; i++) {
-            const gd_field_t* f = &wizard_fields[i];
-            const uint8_t* fp = base + f->off;
-            int q = 0;
-            if(f->kind == GD_STR) {
-                val[q++] = '"';
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 2; k++) {
-                    uint8_t c = fp[k];
-                    if(c == 0) break;
-                    val[q++] = (c >= 32 && c < 127) ? (char)c : '.';
-                }
-                val[q++] = '"'; val[q] = 0;
-            } else if(f->kind == GD_BYTES) {
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 3; k++)
-                    q += snprintf(val + q, sizeof(val) - q, "%02X", fp[k]);
-                val[q] = 0;
-            } else {
-                int es = gd_es(f->kind);
-                for (k = 0; k < f->count; k++) {
-                    long v = gd_rd(fp + k * es, f->kind);
-                    q += snprintf(val + q, sizeof(val) - q, k ? ",%ld" : "%ld", v);
-                    if(q > (int)sizeof(val) - 16) break;
-                }
-            }
-            LOG_TRACE(LOG_CAT_GENERAL, "[GD] %s _players[%d].%s = %s", point, p, f->name, val);
-        }
-        /* gd_dump_players emits a large [GD] burst in a tight loop with no
-         * main-loop pump in between, which overruns the async logger's ring
-         * and drops messages.  Drain it per player so nothing is lost. */
-        STU_Log_Flush_All();
-    }
-}
-
-/* _NODES capture: mirror of gd_dump_players for the s_NODE array (node_fields).
- * Emits [GD] <point> _NODES[n].<field> = <value> for byte-compare vs OG. */
-void gd_dump_nodes(const char* point) {
-    int n, i, k;
-    char val[1100];
-    for (n = 0; n < NUM_NODES; n++) {
-        const uint8_t* base = (const uint8_t*)&_NODES[n];
-        for (i = 0; i < NODE_FIELD_COUNT; i++) {
-            const gd_field_t* f = &node_fields[i];
-            const uint8_t* fp = base + f->off;
-            int q = 0;
-            if(f->kind == GD_STR) {
-                val[q++] = '"';
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 2; k++) {
-                    uint8_t c = fp[k];
-                    if(c == 0) break;
-                    val[q++] = (c >= 32 && c < 127) ? (char)c : '.';
-                }
-                val[q++] = '"'; val[q] = 0;
-            } else if(f->kind == GD_BYTES) {
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 3; k++)
-                    q += snprintf(val + q, sizeof(val) - q, "%02X", fp[k]);
-                val[q] = 0;
-            } else {
-                int es = gd_es(f->kind);
-                for (k = 0; k < f->count; k++) {
-                    long v = gd_rd(fp + k * es, f->kind);
-                    q += snprintf(val + q, sizeof(val) - q, k ? ",%ld" : "%ld", v);
-                    if(q > (int)sizeof(val) - 16) break;
-                }
-            }
-            LOG_TRACE(LOG_CAT_GENERAL, "[GD] %s _NODES[%d].%s = %s", point, n, f->name, val);
-        }
-        STU_Log_Flush_All();
-    }
-}
-
-/* _TOWERS capture: mirror of gd_dump_nodes for the s_TOWER array (tower_fields). */
-void gd_dump_towers(const char* point) {
-    int n, i, k;
-    char val[1100];
-    for (n = 0; n < NUM_TOWERS; n++) {
-        const uint8_t* base = (const uint8_t*)&_TOWERS[n];
-        for (i = 0; i < TOWER_FIELD_COUNT; i++) {
-            const gd_field_t* f = &tower_fields[i];
-            const uint8_t* fp = base + f->off;
-            int q = 0;
-            if(f->kind == GD_STR) {
-                val[q++] = '"';
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 2; k++) {
-                    uint8_t c = fp[k];
-                    if(c == 0) break;
-                    val[q++] = (c >= 32 && c < 127) ? (char)c : '.';
-                }
-                val[q++] = '"'; val[q] = 0;
-            } else if(f->kind == GD_BYTES) {
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 3; k++)
-                    q += snprintf(val + q, sizeof(val) - q, "%02X", fp[k]);
-                val[q] = 0;
-            } else {
-                int es = gd_es(f->kind);
-                for (k = 0; k < f->count; k++) {
-                    long v = gd_rd(fp + k * es, f->kind);
-                    q += snprintf(val + q, sizeof(val) - q, k ? ",%ld" : "%ld", v);
-                    if(q > (int)sizeof(val) - 16) break;
-                }
-            }
-            LOG_TRACE(LOG_CAT_GENERAL, "[GD] %s _TOWERS[%d].%s = %s", point, n, f->name, val);
-        }
-        STU_Log_Flush_All();
-    }
-}
-
-void gd_dump_fortresses(const char* point) {
-    int n, i, k;
-    char val[1100];
-    for (n = 0; n < NUM_FORTRESSES; n++) {
-        const uint8_t* base = (const uint8_t*)&_FORTRESSES[n];
-        for (i = 0; i < FORTRESS_FIELD_COUNT; i++) {
-            const gd_field_t* f = &fortress_fields[i];
-            const uint8_t* fp = base + f->off;
-            int q = 0;
-            if(f->kind == GD_STR) {
-                val[q++] = '"';
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 2; k++) {
-                    uint8_t c = fp[k];
-                    if(c == 0) break;
-                    val[q++] = (c >= 32 && c < 127) ? (char)c : '.';
-                }
-                val[q++] = '"'; val[q] = 0;
-            } else if(f->kind == GD_BYTES) {
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 3; k++)
-                    q += snprintf(val + q, sizeof(val) - q, "%02X", fp[k]);
-                val[q] = 0;
-            } else {
-                int es = gd_es(f->kind);
-                for (k = 0; k < f->count; k++) {
-                    long v = gd_rd(fp + k * es, f->kind);
-                    q += snprintf(val + q, sizeof(val) - q, k ? ",%ld" : "%ld", v);
-                    if(q > (int)sizeof(val) - 16) break;
-                }
-            }
-            LOG_TRACE(LOG_CAT_GENERAL, "[GD] %s _FORTRESSES[%d].%s = %s", point, n, f->name, val);
-        }
-        STU_Log_Flush_All();
-    }
-}
-
-void gd_dump_lairs(const char* point) {
-    int n, i, k;
-    char val[1100];
-    for (n = 0; n < NUM_LAIRS; n++) {
-        const uint8_t* base = (const uint8_t*)&_LAIRS[n];
-        for (i = 0; i < LAIR_FIELD_COUNT; i++) {
-            const gd_field_t* f = &lair_fields[i];
-            const uint8_t* fp = base + f->off;
-            int q = 0;
-            if(f->kind == GD_STR) {
-                val[q++] = '"';
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 2; k++) {
-                    uint8_t c = fp[k];
-                    if(c == 0) break;
-                    val[q++] = (c >= 32 && c < 127) ? (char)c : '.';
-                }
-                val[q++] = '"'; val[q] = 0;
-            } else if(f->kind == GD_BYTES) {
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 3; k++)
-                    q += snprintf(val + q, sizeof(val) - q, "%02X", fp[k]);
-                val[q] = 0;
-            } else {
-                int es = gd_es(f->kind);
-                for (k = 0; k < f->count; k++) {
-                    long v = gd_rd(fp + k * es, f->kind);
-                    q += snprintf(val + q, sizeof(val) - q, k ? ",%ld" : "%ld", v);
-                    if(q > (int)sizeof(val) - 16) break;
-                }
-            }
-            LOG_TRACE(LOG_CAT_GENERAL, "[GD] %s _LAIRS[%d].%s = %s", point, n, f->name, val);
-        }
-        STU_Log_Flush_All();
-    }
-}
-
-void gd_dump_cities(const char* point) {
-    int n, i, k;
-    char val[1100];
-    /* placed-city count -> compare-gd masks _CITIES[n >= _cities] (unplaced tail). */
-    LOG_TRACE(LOG_CAT_GENERAL, "[GD] %s _cities = %d", point, (int)_cities);
-    for (n = 0; n < NUM_CITIES; n++) {
-        const uint8_t* base = (const uint8_t*)&_CITIES[n];
-        for (i = 0; i < CITY_FIELD_COUNT; i++) {
-            const gd_field_t* f = &city_fields[i];
-            const uint8_t* fp = base + f->off;
-            int q = 0;
-            if(f->kind == GD_STR)
-            {
-                val[q++] = '"';
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 2; k++) {
-                    uint8_t c = fp[k];
-                    if(c == 0) break;
-                    val[q++] = (c >= 32 && c < 127) ? (char)c : '.';
-                }
-                val[q++] = '"'; val[q] = 0;
-            }
-            else if(f->kind == GD_BYTES)
-            {
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 3; k++)
-                    q += snprintf(val + q, sizeof(val) - q, "%02X", fp[k]);
-                val[q] = 0;
-            }
-            else
-            {
-                int es = gd_es(f->kind);
-                for (k = 0; k < f->count; k++) {
-                    long v = gd_rd(fp + k * es, f->kind);
-                    q += snprintf(val + q, sizeof(val) - q, k ? ",%ld" : "%ld", v);
-                    if(q > (int)sizeof(val) - 16) break;
-                }
-            }
-            LOG_TRACE(LOG_CAT_GENERAL, "[GD] %s _CITIES[%d].%s = %s", point, n, f->name, val);
-        }
-        STU_Log_Flush_All();
-    }
-}
-
-/* _HEROES2 capture: per-player heroes.  _HEROES2 is an array of NUM_PLAYERS
- * pointers (one per player) to a s_HEROES { s_HERO heroes[NUM_HERO_TYPES]; }, so
- * iterate players, dereference each pointer, and dump the flattened heroes_fields
- * (heroes[0..34].<field>).  One [GD] line per (player, field):
- *   "[GD] <point> _HEROES2[<player>].<field> = <value>". */
-void gd_dump_heroes(const char* point) {
-    int p, i, k;
-    char val[1100];
-    for (p = 0; p < NUM_PLAYERS; p++) {
-        const uint8_t* base = (const uint8_t*)_HEROES2[p];
-        if(!base) continue;   /* unallocated player slot */
-        for (i = 0; i < HEROES_FIELD_COUNT; i++) {
-            const gd_field_t* f = &heroes_fields[i];
-            const uint8_t* fp = base + f->off;
-            int q = 0;
-            if(f->kind == GD_STR)
-            {
-                val[q++] = '"';
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 2; k++) {
-                    uint8_t c = fp[k];
-                    if(c == 0) break;
-                    val[q++] = (c >= 32 && c < 127) ? (char)c : '.';
-                }
-                val[q++] = '"'; val[q] = 0;
-            }
-            else if(f->kind == GD_BYTES)
-            {
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 3; k++)
-                    q += snprintf(val + q, sizeof(val) - q, "%02X", fp[k]);
-                val[q] = 0;
-            }
-            else
-            {
-                int es = gd_es(f->kind);
-                for (k = 0; k < f->count; k++) {
-                    long v = gd_rd(fp + k * es, f->kind);
-                    q += snprintf(val + q, sizeof(val) - q, k ? ",%ld" : "%ld", v);
-                    if(q > (int)sizeof(val) - 16) break;
-                }
-            }
-            LOG_TRACE(LOG_CAT_GENERAL, "[GD] %s _HEROES2[%d].%s = %s", point, p, f->name, val);
-        }
-        STU_Log_Flush_All();
-    }
-}
-
-/* _UNITS capture: mirror of gd_dump_cities for the s_UNIT array (unit_fields).
- * Dumps the full NUM_UNITS array; slots past the active-unit count (_units) are
- * uninitialised, so the active count is emitted first for compare-gd to mask
- * the inactive tail (_UNITS[n >= _units]). */
-void gd_dump_units(const char* point) {
-    int n, i, k;
-    char val[1100];
-    /* active-unit count -> compare-gd masks _UNITS[n >= _units] (inactive tail). */
-    LOG_TRACE(LOG_CAT_GENERAL, "[GD] %s _units = %d", point, (int)_units);
-    for (n = 0; n < NUM_UNITS; n++) {
-        const uint8_t* base = (const uint8_t*)&_UNITS[n];
-        for (i = 0; i < UNIT_FIELD_COUNT; i++) {
-            const gd_field_t* f = &unit_fields[i];
-            const uint8_t* fp = base + f->off;
-            int q = 0;
-            if(f->kind == GD_STR)
-            {
-                val[q++] = '"';
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 2; k++) {
-                    uint8_t c = fp[k];
-                    if(c == 0) break;
-                    val[q++] = (c >= 32 && c < 127) ? (char)c : '.';
-                }
-                val[q++] = '"'; val[q] = 0;
-            }
-            else if(f->kind == GD_BYTES)
-            {
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 3; k++)
-                    q += snprintf(val + q, sizeof(val) - q, "%02X", fp[k]);
-                val[q] = 0;
-            }
-            else
-            {
-                int es = gd_es(f->kind);
-                for (k = 0; k < f->count; k++) {
-                    long v = gd_rd(fp + k * es, f->kind);
-                    q += snprintf(val + q, sizeof(val) - q, k ? ",%ld" : "%ld", v);
-                    if(q > (int)sizeof(val) - 16) break;
-                }
-            }
-            LOG_TRACE(LOG_CAT_GENERAL, "[GD] %s _UNITS[%d].%s = %s", point, n, f->name, val);
-        }
-        STU_Log_Flush_All();
-    }
-}
-
-/* _ITEMS capture: mirror of gd_dump_cities for the s_ITEM array (item_fields).
- * _ITEMS is a single pointer to NUM_ITEMS contiguous s_ITEM records, all loaded
- * from ITEMDATA.LBX by Initialize_Items, so the whole array is compared -- no
- * placement-count tail to mask. */
-void gd_dump_items(const char* point) {
-    int n, i, k;
-    char val[1100];
-    for (n = 0; n < NUM_ITEMS; n++) {
-        const uint8_t* base = (const uint8_t*)&_ITEMS[n];
-        for (i = 0; i < ITEM_FIELD_COUNT; i++) {
-            const gd_field_t* f = &item_fields[i];
-            const uint8_t* fp = base + f->off;
-            int q = 0;
-            if(f->kind == GD_STR)
-            {
-                val[q++] = '"';
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 2; k++) {
-                    uint8_t c = fp[k];
-                    if(c == 0) break;
-                    val[q++] = (c >= 32 && c < 127) ? (char)c : '.';
-                }
-                val[q++] = '"'; val[q] = 0;
-            }
-            else if(f->kind == GD_BYTES)
-            {
-                for (k = 0; k < f->count && q < (int)sizeof(val) - 3; k++)
-                    q += snprintf(val + q, sizeof(val) - q, "%02X", fp[k]);
-                val[q] = 0;
-            }
-            else
-            {
-                int es = gd_es(f->kind);
-                for (k = 0; k < f->count; k++) {
-                    long v = gd_rd(fp + k * es, f->kind);
-                    q += snprintf(val + q, sizeof(val) - q, k ? ",%ld" : "%ld", v);
-                    if(q > (int)sizeof(val) - 16) break;
-                }
-            }
-            LOG_TRACE(LOG_CAT_GENERAL, "[GD] %s _ITEMS[%d].%s = %s", point, n, f->name, val);
-        }
-        STU_Log_Flush_All();
-    }
-}
-/* ---- end game-data capture ---- */
 
 
 
@@ -561,17 +40,17 @@ extern int16_t TBL_AI_Realm_OBJ[6][5];
 // MGC  dseg:35D0
 extern struct S_HERO_TEMPLATE _hero_premade_table[NUM_HERO_TYPES];
 
-// ...oops... MGC  dseg:8A42 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+_start_spells s_Init_Spells_Table <0>   ; DATA XREF: GAME_New_Screen_5+171w ...
+// ...oops... MGC  dseg:8A42 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+_start_spells s_Init_Spells_Table <0>   ; DATA XREF: GAME_New_Screen_5+171vw ...
 // MGC  dseg:8A42 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+_player_start_spells s_Init_Base_Realms 6 dup(<0>)
 // ...needed by INITGAME.c, so defn in NewGame.h
 extern struct s_Init_Base_Realms _player_start_spells[PLAYER_COUNT_MAX];
 
-// o51p36
-void Draw_Building_The_Worlds(int16_t percent);
+// MGC o051p36
+void Draw_Advancing_Fill_Message(int16_t percent);
 
 
 
-// MGC o56p1
+// MGC o056p01
 /**
  * @brief Initializes AI player profiles and their starting spell libraries.
  *
@@ -592,18 +71,18 @@ void Draw_Building_The_Worlds(int16_t percent);
  *
  * @return void
  *
- * @see Init_Computer_Players_Wizard_Profile
- * @see Init_Computer_Players_Spell_Library
+ * @see Init_Computer_Player_Profiles
+ * @see Init_Spell_Libraries
  */
 void Init_Computer_Players(void)
 {
     int16_t itr_players = 0;
     int16_t itr2 = 0;
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
 
-    Init_Computer_Players_Wizard_Profile();
-    gd_dump_players("100_Wizard_Profile_P");
+    Init_Computer_Player_Profiles();
+    STU_GD_DO(STU_GD_Dump_Players("100_Wizard_Profile_P"));  /* CLAUDE */
 
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
@@ -658,18 +137,18 @@ void Init_Computer_Players(void)
         }
     }
 
-    Init_Computer_Players_Spell_Library();
-    gd_dump_players("101_Spell_Library_P");
+    Init_Spell_Libraries();
+    STU_GD_DO(STU_GD_Dump_Players("101_Spell_Library_P"));  /* CLAUDE */
 
     _players[NEUTRAL_PLAYER_IDX].Defeated_Wizards = 0;
 
     _players[NEUTRAL_PLAYER_IDX].average_unit_cost = 0;
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=Init_Computer_Players rng_call=%llu", (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 }
 
 
-// MGC o56p2
+// MGC o056p02
 /* COPILOT */
 /**
  * @brief Finalizes per-player and global runtime state for a new game.
@@ -687,6 +166,7 @@ void Init_Computer_Players(void)
  * in `_CITIES[]`, assigns the human player's starting gold from `_difficulty`,
  * and gives each AI player a fixed opening treasury plus an initial
  * `_ai_reevaluate_summoning_circle_countdown[]` delay randomized in the range `[80, 119]`.
+ * CLAUDE: the range is [81, 120] -- Random(40) returns 1..40.
  *
  * @return void
  *
@@ -695,53 +175,53 @@ void Init_Computer_Players(void)
  * @note Mutates several global runtime tables as part of the final startup
  *       pass.
  *
- * @see Draw_Building_The_Worlds
+ * @see Draw_Advancing_Fill_Message
  * @see Initialize_Items
  * @see Init_Heroes
  * @see Init_Players
- * @see Init_CP_Strategy
- * @see Init_Magic_Personalities_Objectives
+ * @see Init_AI_Strategy
+ * @see Init_NPC_Personalities_Objectives
  * @see Init_Summoning_Circle_And_Spell_Of_Mastery
- * @see Initialize_Messages
+ * @see Initialize_Reports_MGC
  * @see Init_Diplomatic_Relations
  */
-void Init_Runtime(void)
+void Init_New_Game_Data(void)
 {
     int16_t itr_players = 0;
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
 
-    Draw_Building_The_Worlds(100);
+    Draw_Advancing_Fill_Message(100);
 
     Initialize_Items();
-    gd_dump_items("200_Initialize_Items_I");
+    STU_GD_DO(STU_GD_Dump_Items("200_Initialize_Items_I"));  /* CLAUDE */
 
     Init_Heroes();
-    gd_dump_players("201_Init_Heroes_P");
-    gd_dump_heroes("202_Init_Heroes_HE");
+    STU_GD_DO(STU_GD_Dump_Players("201_Init_Heroes_P"));  /* CLAUDE */
+    STU_GD_DO(STU_GD_Dump_Heroes("202_Init_Heroes_HE"));  /* CLAUDE */
 
     Init_Players();
-    gd_dump_players("203_Init_Players_P");
+    STU_GD_DO(STU_GD_Dump_Players("203_Init_Players_P"));  /* CLAUDE */
 
-    Init_CP_Strategy();
-    gd_dump_players("204_Init_CP_Strategy_P");
+    Init_AI_Strategy();
+    STU_GD_DO(STU_GD_Dump_Players("204_Init_CP_Strategy_P"));  /* CLAUDE */
 
-    Init_Magic_Personalities_Objectives();
-    gd_dump_players("205_Init_Magic_Pers_Obj_P");
+    Init_NPC_Personalities_Objectives();
+    STU_GD_DO(STU_GD_Dump_Players("205_Init_Magic_Pers_Obj_P"));  /* CLAUDE */
 
     Init_Summoning_Circle_And_Spell_Of_Mastery();
-    gd_dump_players("206_Init_Summoning_Circle_P");
+    STU_GD_DO(STU_GD_Dump_Players("206_Init_Summoning_Circle_P"));  /* CLAUDE */
 
-    Initialize_Messages();
+    Initialize_Reports_MGC();
 
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
         _players[itr_players].capital_race = _CITIES[itr_players].race;
     }
-    gd_dump_players("207_capital_race_P");  /* at-entry Init_Diplomatic_Relations() */
+    STU_GD_DO(STU_GD_Dump_Players("207_capital_race_P"));  /* CLAUDE */  /* at-entry Init_Diplomatic_Relations() */
 
     Init_Diplomatic_Relations();
-    gd_dump_players("208_Init_Diplomatic_Relations_P");
+    STU_GD_DO(STU_GD_Dump_Players("208_Init_Diplomatic_Relations_P"));  /* CLAUDE */
 
     _players[HUMAN_PLAYER_IDX].gold_reserve = ((5 - _difficulty) * 25);
     for(itr_players = 1; itr_players < _num_players; itr_players++)
@@ -749,15 +229,14 @@ void Init_Runtime(void)
         _players[itr_players].gold_reserve = 150;
         _ai_reevaluate_summoning_circle_countdown[itr_players] = (80 + Random(40));
     }
-    gd_dump_players("209_gold_reserve_P");  /* on-return Init_Runtime() */
+    STU_GD_DO(STU_GD_Dump_Players("209_gold_reserve_P"));  /* CLAUDE */  /* on-return Init_New_Game_Data() */
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 
 }
 
 
-// MGC o56p3
-// drake178: AI_WIZ_SetRelations()
+// MGC o056p03
 /*
 sets the starting relations between all wizards based
 on their spellbooks
@@ -780,7 +259,7 @@ void Init_Diplomatic_Relations(void)
     int16_t score = 0;  /* player pair's initial diplomatic relation score */
     int16_t shared_ranks = 0;  // DNE in Dasm
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
 
     grand_vizier = ST_FALSE;
 
@@ -792,26 +271,16 @@ void Init_Diplomatic_Relations(void)
 
             max_death = _players[itr_players1].spellranks[sbr_Death];
 
-            if(_players[itr_players2].spellranks[sbr_Death] > max_death)
-            {
-                max_death = _players[itr_players2].spellranks[sbr_Death];
-            }
+            if(_players[itr_players2].spellranks[sbr_Death] > max_death) { max_death = _players[itr_players2].spellranks[sbr_Death]; }
 
             sum_life =  _players[itr_players1].spellranks[sbr_Life];
             sum_life += _players[itr_players2].spellranks[sbr_Life];
 
             max_chaos = _players[itr_players1].spellranks[sbr_Chaos];
-            if(_players[itr_players2].spellranks[sbr_Chaos] > max_chaos)
-            {
-                max_chaos = _players[itr_players2].spellranks[sbr_Chaos];
-            }
+            if(_players[itr_players2].spellranks[sbr_Chaos] > max_chaos) { max_chaos = _players[itr_players2].spellranks[sbr_Chaos]; }
 
             score = 0;
-            if(
-                (sum_life > 0)
-                &&
-                (max_death > 0)
-            )
+            if((sum_life > 0) && (max_death > 0))
             {
                 score -= ((sum_life + max_death) * 5);
             }
@@ -858,16 +327,16 @@ void Init_Diplomatic_Relations(void)
 
     }
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 
 }
 
 
-// MGC o56p4
+// MGC o056p04
 void Initialize_Items(void)
 {
     int16_t itr = 0;
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
     for(itr = 0; itr < NUM_ITEMS; itr++)
     {
         _ITEMS[itr].cost = 0;
@@ -876,12 +345,11 @@ void Initialize_Items(void)
     {
         _prefab_item_table[itr] = 0;
     }
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 }
 
 
-// MGC o56p5
-// drake178: WIZ_Set_Sum_n_SoM()
+// MGC o056p05
 /*
 sets the summon location and spell of mastery
 research cost into the record of every wizard
@@ -893,45 +361,31 @@ research cost into the record of every wizard
 void Init_Summoning_Circle_And_Spell_Of_Mastery(void)
 {
     int16_t itr_players = 0;
-
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
-
+    TRACE_ENTER();
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
         _players[itr_players].summon_wp = _FORTRESSES[itr_players].wp;
         _players[itr_players].summon_wx = _FORTRESSES[itr_players].wx;
         _players[itr_players].summon_wy = _FORTRESSES[itr_players].wy;
-        
         _players[itr_players].som_research_cost = spell_data_table[spl_Spell_Of_Mastery].research_cost;
-
         if(
-            (_players[itr_players].spellranks[0] == 11)
-            &&
-            (_players[itr_players].spellranks[1] == 11)
-            &&
-            (_players[itr_players].spellranks[2] == 11)
-            &&
-            (_players[itr_players].spellranks[3] == 11)
-            &&
+            (_players[itr_players].spellranks[0] == 11) ||
+            (_players[itr_players].spellranks[1] == 11) ||
+            (_players[itr_players].spellranks[2] == 11) ||
+            (_players[itr_players].spellranks[3] == 11) ||
             (_players[itr_players].spellranks[4] == 11)
         )
         {
             _players[itr_players].som_research_cost -= 3000;
         }
-
     }
-
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
-    
+    TRACE_EXIT();
 }
 
 
-// MGC o56p6
-// MoO2  Module: KEN  Init_NPC_Personalities_Objectives_Themes_()
+// MGC o056p06
 /*
 sets the primary and secondary realms into each player's wizard record, then rolls out the AI personalities and objectives based on that and the retorts already stored
-BUG: the guaranteed AI researchable spells for Hard and Impossible will also remove those spells if the wizard already has them
-BUG: 2+ realm wizards with Nature as the primary will also always set that as the secondary
 */
 /*
     sets Primary_Realm and Secondary_Realm for all players
@@ -965,7 +419,7 @@ BUG: 2+ realm wizards with Nature as the primary will also always set that as th
  * @warning Preserves legacy behaviors and known quirks documented in nearby
  *          comments (including realm/spell mismatch checks in hard+ seeding).
  */
-void Init_Magic_Personalities_Objectives(void)
+void Init_NPC_Personalities_Objectives(void)
 {
     int16_t AI_OBJ_Weights[6] = { 0, 0, 0, 0, 0, 0 };
     int16_t AI_PRS_Weights[6] = { 0, 0, 0, 0, 0, 0 };
@@ -979,7 +433,7 @@ void Init_Magic_Personalities_Objectives(void)
     int16_t itr = 0;
     int16_t itr_players = 0;
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
 
     /* Phase 1 */
     /* Determine human player's primary and secondary realms */
@@ -993,6 +447,7 @@ void Init_Magic_Personalities_Objectives(void)
             spellranks = _players[HUMAN_PLAYER_IDX].spellranks[itr];
         }
     }
+    /* OGBUG  the secondary scan starts from Nature (0) with Nature's book count and takes only a realm with MORE books that is not the primary: with a Nature primary nothing can beat it, so Sec_Realm is always Nature too; a tie with Nature for second place also goes to Nature */
     Secondary_Realm = 0;
     spellranks = _players[HUMAN_PLAYER_IDX].spellranks[0];
     for(itr = 1; itr < NUM_MAGIC_TYPES; itr++)
@@ -1006,10 +461,7 @@ void Init_Magic_Personalities_Objectives(void)
             }
         }
     }
-    if(_players[HUMAN_PLAYER_IDX].spellranks[Secondary_Realm] == 0)
-    {
-        Secondary_Realm = Primary_Realm;
-    }
+    if(_players[HUMAN_PLAYER_IDX].spellranks[Secondary_Realm] == 0) { Secondary_Realm = Primary_Realm; }
     _players[HUMAN_PLAYER_IDX].Prim_Realm = Primary_Realm;
     _players[HUMAN_PLAYER_IDX].Sec_Realm = Secondary_Realm;
 
@@ -1032,30 +484,37 @@ void Init_Magic_Personalities_Objectives(void)
 
         switch(Primary_Realm)
         {
+            /* CLAUDE */  /* spells_list[] is indexed by (spell_idx - 1): asm spells_list+8 / +30h / +53h / +80h / +0A5h are Sprites, Nagas, Hell Hounds, Guardian Spirit, Ghouls (the same bytes as before; the old names were one spell low) */
             case sbr_Nature:
             {
-                _players[itr_players].spells_list[spl_Water_Walking] = sls_Known;  /* OGBUG: spl_Sprites ? */
+                // _players[itr_players].spells_list[spl_Water_Walking] = sls_Known;
+                _players[itr_players].spells_list[(spl_Sprites - 1)] = sls_Known;
             } break;
             case sbr_Sorcery:
             {
-                _players[itr_players].spells_list[spl_Counter_Magic] = sls_Known;  /* OGBUG: spl_Nagas ? */
+                // _players[itr_players].spells_list[spl_Counter_Magic] = sls_Known;
+                _players[itr_players].spells_list[(spl_Nagas - 1)] = sls_Known;
             } break;
             case sbr_Chaos:
             {
-                _players[itr_players].spells_list[spl_Fire_Bolt] = sls_Known;  /* OGBUG: should be spl_Hell_Hounds ? */
+                // _players[itr_players].spells_list[spl_Fire_Bolt] = sls_Known;
+                _players[itr_players].spells_list[(spl_Hell_Hounds - 1)] = sls_Known;
             } break;
             case sbr_Life:
             {
-                _players[itr_players].spells_list[spl_True_Light] = sls_Known;  /* OGBUG: spl_Guardian_Spirit ? */
+                // _players[itr_players].spells_list[spl_True_Light] = sls_Known;
+                _players[itr_players].spells_list[(spl_Guardian_Spirit - 1)] = sls_Known;
             } break;
             case sbr_Death:
             {
-                _players[itr_players].spells_list[spl_Black_Sleep] = sls_Known;  /* OGBUG: spl_Ghouls ? */
+                // _players[itr_players].spells_list[spl_Black_Sleep] = sls_Known;
+                _players[itr_players].spells_list[(spl_Ghouls - 1)] = sls_Known;
             } break;
         }
 
         if(_difficulty >= god_Hard)
         {
+/* CLAUDE  original reconstruction: indexed spells_list[] by spell_idx, one byte high (asm spells_list+13h / +0Fh / +3Bh / +63h / +87h / +0B3h are (spell_idx - 1)); replaced below
             switch(Primary_Realm)
             {
                 case sbr_Nature:
@@ -1067,35 +526,76 @@ void Init_Magic_Personalities_Objectives(void)
                 } break;
                 case sbr_Sorcery:
                 {
-                    if(_players[itr_players].spells_list[spl_Basilisk] == sls_Unknown)  /* OGBUG: should be spl_Phantom_Beast, not spl_Basilisk */
+                    if(_players[itr_players].spells_list[spl_Basilisk] == sls_Unknown)
                     {
                         _players[itr_players].spells_list[spl_Phantom_Beast] = sls_Knowable;
                     }
                 } break;
                 case sbr_Chaos:
                 {
-                    if(_players[itr_players].spells_list[spl_Basilisk] == sls_Unknown)  /* OGBUG: should be spl_Chimeras, not spl_Basilisk */
+                    if(_players[itr_players].spells_list[spl_Basilisk] == sls_Unknown)
                     {
                         _players[itr_players].spells_list[spl_Chimeras] = sls_Knowable;
                     }
                 } break;
                 case sbr_Life:
                 {
-                    if(_players[itr_players].spells_list[spl_Path_Finding] == sls_Unknown)  /* OGBUG: should be spl_Unicorns, not spl_Path_Finding */
+                    if(_players[itr_players].spells_list[spl_Path_Finding] == sls_Unknown)
                     {
                         _players[itr_players].spells_list[spl_Unicorns] = sls_Knowable;
                     }
                 } break;
                 case sbr_Death:
                 {
-                    if(_players[itr_players].spells_list[spl_Basilisk] == sls_Unknown)  /* OGBUG: should be spl_Shadow_Demons, not spl_Basilisk */
+                    if(_players[itr_players].spells_list[spl_Basilisk] == sls_Unknown)
                     {
                         _players[itr_players].spells_list[spl_Shadow_Demons] = sls_Knowable;
                     }
                 } break;
             }
+*/
+            /* OGBUG  only Nature tests its own summon: Sorcery, Chaos and Death test Basilisk's byte and Life tests Path Finding's, so Phantom Beast / Chimeras / Shadow Demons / Unicorns is set to sls_Knowable whatever it held: a Known one goes back to Knowable */
+            switch(Primary_Realm)
+            {
+                case sbr_Nature:
+                {
+                    if(_players[itr_players].spells_list[(spl_Basilisk - 1)] == sls_Unknown)
+                    {
+                        _players[itr_players].spells_list[(spl_Basilisk - 1)] = sls_Knowable;
+                    }
+                } break;
+                case sbr_Sorcery:
+                {
+                    if(_players[itr_players].spells_list[(spl_Basilisk - 1)] == sls_Unknown)
+                    {
+                        _players[itr_players].spells_list[(spl_Phantom_Beast - 1)] = sls_Knowable;
+                    }
+                } break;
+                case sbr_Chaos:
+                {
+                    if(_players[itr_players].spells_list[(spl_Basilisk - 1)] == sls_Unknown)
+                    {
+                        _players[itr_players].spells_list[(spl_Chimeras - 1)] = sls_Knowable;
+                    }
+                } break;
+                case sbr_Life:
+                {
+                    if(_players[itr_players].spells_list[(spl_Path_Finding - 1)] == sls_Unknown)
+                    {
+                        _players[itr_players].spells_list[(spl_Unicorns - 1)] = sls_Knowable;
+                    }
+                } break;
+                case sbr_Death:
+                {
+                    if(_players[itr_players].spells_list[(spl_Basilisk - 1)] == sls_Unknown)
+                    {
+                        _players[itr_players].spells_list[(spl_Shadow_Demons - 1)] = sls_Knowable;
+                    }
+                } break;
+            }
         }
 
+        /* OGBUG  the secondary scan starts from Nature (0) with Nature's book count and takes only a realm with MORE books that is not the primary: with a Nature primary nothing can beat it, so Sec_Realm is always Nature too; a tie with Nature for second place also goes to Nature */
         Secondary_Realm = 0;
         spellranks = _players[itr_players].spellranks[0];
         for(itr = 1; itr < NUM_MAGIC_TYPES; itr++)
@@ -1110,10 +610,7 @@ void Init_Magic_Personalities_Objectives(void)
             }
         }
     
-        if(_players[itr_players].spellranks[Secondary_Realm] == 0)
-        {
-            Secondary_Realm = Primary_Realm;
-        }
+        if(_players[itr_players].spellranks[Secondary_Realm] == 0) { Secondary_Realm = Primary_Realm; }
     
         _players[itr_players].Prim_Realm = Primary_Realm;
     
@@ -1149,56 +646,29 @@ void Init_Magic_Personalities_Objectives(void)
             AI_OBJ_Weights[AI_OBJ_THEURGIST] += 1;
         }
 
-        if(_players[itr_players].infernal_power == 1)
-        {
-            AI_PRS_Weights[AI_PRS_MANIACAL] += 4;
-        }
+        if(_players[itr_players].infernal_power == 1) { AI_PRS_Weights[AI_PRS_MANIACAL] += 4; }
 
-        if(_players[itr_players].divine_power == 1)
-        {
-            AI_PRS_Weights[AI_PRS_PEACEFUL] += 4;
-        }
+        if(_players[itr_players].divine_power == 1) { AI_PRS_Weights[AI_PRS_PEACEFUL] += 4; }
 
-        if(_players[itr_players].channeler == 1)
-        {
-            AI_PRS_Weights[AI_PRS_AGGRESSIVE] += 2;
-        }
+        if(_players[itr_players].channeler == 1) { AI_PRS_Weights[AI_PRS_AGGRESSIVE] += 2; }
 
 /*
     BEGIN:  OBJ
 */
-        if(_players[itr_players].alchemy == 1)
-        {
-            AI_OBJ_Weights[AI_OBJ_PERFECTIONIST] += 2;
-        }
+        if(_players[itr_players].alchemy == 1) { AI_OBJ_Weights[AI_OBJ_PERFECTIONIST] += 2; }
 
-        if(_players[itr_players].archmage == 1)
-        {
-            AI_OBJ_Weights[AI_OBJ_THEURGIST] += 4;
-        }
+        if(_players[itr_players].archmage == 1) { AI_OBJ_Weights[AI_OBJ_THEURGIST] += 4; }
 
-        if(_players[itr_players].myrran == 1)
-        {
-            AI_OBJ_Weights[AI_OBJ_EXPANSIONIST] += 4;
-        }
+        if(_players[itr_players].myrran == 1) { AI_OBJ_Weights[AI_OBJ_EXPANSIONIST] += 4; }
 
-        if(_players[itr_players].conjurer == 1)
-        {
-            AI_OBJ_Weights[AI_OBJ_MILITARIST] += 3;
-        }
+        if(_players[itr_players].conjurer == 1) { AI_OBJ_Weights[AI_OBJ_MILITARIST] += 3; }
 /*
     END:  OBJ
 */
 
-        if(Primary_Realm == sbr_Life)
-        {
-            AI_PRS_Weights[AI_PRS_MANIACAL] = 0;
-        }
+        if(Primary_Realm == sbr_Life) { AI_PRS_Weights[AI_PRS_MANIACAL] = 0; }
 
-        if(Primary_Realm == sbr_Death)
-        {
-            AI_PRS_Weights[AI_PRS_PEACEFUL] = 0;
-        }
+        if(Primary_Realm == sbr_Death) { AI_PRS_Weights[AI_PRS_PEACEFUL] = 0; }
 
         Max_Value = 0;
         for(itr = 0; itr < 6; itr++)
@@ -1234,12 +704,12 @@ void Init_Magic_Personalities_Objectives(void)
 
     }
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 
 }
 
 
-// MGC o56p7
+// MGC o056p07
 /*
 MoO2  Module: DIPLOMAC  Init_Diplomatic_Relations_()
 */
@@ -1262,12 +732,12 @@ MoO2  Module: DIPLOMAC  Init_Diplomatic_Relations_()
  * @note `ST_UNDEFINED` is used here as an initialization sentinel, not as a
  *       countdown value.
  */
-void Init_CP_Strategy(void)
+void Init_AI_Strategy(void)
 {
     int16_t player_idx = 0;
     int16_t other_player_idx = 0;
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
 
     for(player_idx = 0; player_idx < _num_players; player_idx++)
     {
@@ -1284,11 +754,11 @@ void Init_CP_Strategy(void)
         _players[player_idx].niu_cp_target_4 = ST_UNDEFINED;
     }
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=Init_CP_Strategy rng_call=%llu", (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 }
 
 
-// MGC o56p8
+// MGC o056p08
 /**
  * @brief Initializes baseline runtime state for every active player.
  *
@@ -1319,33 +789,24 @@ void Init_Players(void)
     int16_t itr_players = 0;
     int16_t spell_skill = 0;
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
 
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
-        if(_players[itr_players].famous == ST_TRUE)
-        {
-            _players[itr_players].fame = 10;
-        }
-        else
-        {
-            _players[itr_players].fame = 0;
-        }
+        if(_players[itr_players].famous == ST_TRUE) { _players[itr_players].fame = 10; }
+        else { _players[itr_players].fame = 0; }
         spell_skill = (_players[itr_players].spellranks[0] + _players[itr_players].spellranks[1] + _players[itr_players].spellranks[2] + _players[itr_players].spellranks[3] + _players[itr_players].spellranks[4]);
-        if(_players[itr_players].archmage != ST_FALSE)
-        {
-            spell_skill += 5;
-        }
+        if(_players[itr_players].archmage != ST_FALSE) { spell_skill += 5; }
         /* Base skill is doubled for starting calculation */
         spell_skill += spell_skill;
         _players[itr_players].Nominal_Skill = 0;
         _players[itr_players].spell_casting_skill = 0;
-        // The grow-until-reached loop lands spell_casting_skill at the smallest value where Player_Base_Casting_Skill__MGC returns spell_skill.
+        // The grow-until-reached loop lands spell_casting_skill at the smallest value where Player_Base_Casting_Skill returns spell_skill.
         // The inverse formula is N*(N-1)+1.
         while(_players[itr_players].Nominal_Skill < spell_skill)
         {
             _players[itr_players].spell_casting_skill += 1;
-            _players[itr_players].Nominal_Skill = Player_Base_Casting_Skill__MGC(itr_players);
+            _players[itr_players].Nominal_Skill = Player_Base_Casting_Skill(itr_players);
         }
         _players[itr_players].researching_spell_idx = spl_NONE;
         _players[itr_players].mana_reserve = 0;
@@ -1353,7 +814,7 @@ void Init_Players(void)
         _players[itr_players].skill_ratio = 33;
         _players[itr_players].mana_ratio = 33;
         _players[itr_players].research_ratio = 34;
-        _players[itr_players].spells_list[spl_Summon_Champion] = sls_Researchable;  /* OGBUG: should be 213 spl_Spell_Of_Mastery */
+        _players[itr_players].spells_list[(spl_Spell_Of_Mastery - 1)] = sls_Researchable;  /* spells_list is indexed by spell - 1: 212 is Spell of Mastery */
         _players[itr_players].casting_spell_idx = spl_NONE;
         _players[itr_players].casting_cost_remaining = 0;
         _players[itr_players].Globals[ETERNAL_NIGHT] = 0;
@@ -1389,12 +850,12 @@ void Init_Players(void)
         }
     }
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=Init_Players rng_call=%llu", (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 }
 
 
-// MGC o56p9
-void Init_Computer_Players_Wizard_Profile(void)
+// MGC o056p09
+void Init_Computer_Player_Profiles(void)
 {
     int16_t Realm_Retort_Available = 0;
     int16_t Realm_Index = 0;
@@ -1415,7 +876,7 @@ void Init_Computer_Players_Wizard_Profile(void)
     int16_t itr1 = 0;
     int16_t itr2 = 0;
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
 
     /* Phase 1: Initialize local banner tracking */
     for(itr1 = 0; itr1 < NUM_BANNER_SELECTIONS; itr1++)
@@ -1436,10 +897,7 @@ BeginTopLevelPlayerLoop:
             Random_Result = Random(14) - 1; /* {0,...,13} */
             for(itr3 = 0; itr3 < itr2; itr3++)
             {
-                if(_players[itr3].wizard_id == Random_Result)
-                {
-                    Portrait_Taken = ST_TRUE;
-                }
+                if(_players[itr3].wizard_id == Random_Result) { Portrait_Taken = ST_TRUE; }
             }
         } while(Portrait_Taken != ST_FALSE);
         _players[itr2].wizard_id = (uint8_t)Random_Result;
@@ -1506,7 +964,7 @@ BeginTopLevelPlayerLoop:
                     wsa_ptr = &_players[itr2].alchemy;
                     for(itr3 = 0; itr3 < NUM_WIZARD_SPECIAL_ABILITIES; itr3++)
                     {
-                        /* OGBUG: should use itr3, not itr1 */
+                        /* OGBUG  the 'clear the retorts' roll counts 18 slots in itr3 but stores at wsa_ptr[itr1], itr1 being the reduction counter: it clears only retort number itr1, so AI wizards practically never lose their preset's retort */
                         wsa_ptr[itr1] = ST_FALSE;
                     }
                 } break;
@@ -1533,10 +991,7 @@ BeginTopLevelPlayerLoop:
         Book_Count = Picks_Used;
         for(itr1 = 0; itr1 < NUM_WIZARD_SPECIAL_ABILITIES; itr1++)
         {
-            if(wsa_ptr[itr1] == 0)
-            {
-                continue;
-            }
+            if(wsa_ptr[itr1] == 0) { continue; }
             if(itr1 == wsa_Myrran)
             {
                 Picks_Used += 3;
@@ -1561,110 +1016,54 @@ BeginTopLevelPlayerLoop:
             }
         }
         Picks_Left = 11;
-        if(_difficulty == god_Hard)
-        {
-            Picks_Left = 13;
-        }
-        if(_difficulty == god_Impossible)
-        {
-            Picks_Left = 15;
-        }
+        if(_difficulty == god_Hard) { Picks_Left = 13; }
+        if(_difficulty == god_Impossible) { Picks_Left = 15; }
         while(Picks_Used < Picks_Left)
         {
             Trait_Type = Random(8);
             Trait_Value = (1 + Random(4));  // NOTE: used to index wsa_ptr[]
             /* clamps: Trait_Value vs (Picks_Left-Picks_Used) and vs (12-Book_Count) */
             /* if Trait_Value <= 0 -> Trait_Type = 6 ; if Trait_Type == 6 -> Trait_Value = 1 */
-            if((Trait_Value + Picks_Used) > Picks_Left)
-            {
-                Trait_Value = (Picks_Left - Picks_Used);
-            }
-            if((Trait_Value + Book_Count) > 12)
-            {
-                Trait_Value = (12 - Book_Count);
-            }
-            if(Trait_Value <= 0)
-            {
-                Trait_Type = 6;
-            }
-            if(Trait_Type == 6)
-            {
-                Trait_Value = 1;
-            }
+            if((Trait_Value + Picks_Used) > Picks_Left) { Trait_Value = (Picks_Left - Picks_Used); }
+            if((Trait_Value + Book_Count) > 12) { Trait_Value = (12 - Book_Count); }
+            if(Trait_Value <= 0) { Trait_Type = 6; }
+            if(Trait_Type == 6) { Trait_Value = 1; }
             switch(Trait_Type)
             {
                 case 1:  // add books to Life
                 {
-                    if(
-                        (_players[itr2].spellranks[sbr_Life] < 11)
-                        &&
-                        (_players[itr2].spellranks[sbr_Death] == 0)
-                    )
+                    if((_players[itr2].spellranks[sbr_Life] < 11) && (_players[itr2].spellranks[sbr_Death] == 0))
                     {
                         _players[itr2].spellranks[sbr_Life] += Trait_Value;
                     }
-                    if(_players[itr2].spellranks[sbr_Life] > 11)
-                    {
-                        _players[itr2].spellranks[sbr_Life] = 11;
-                    }
+                    if(_players[itr2].spellranks[sbr_Life] > 11) { _players[itr2].spellranks[sbr_Life] = 11; }
                 } break;
 
                 case 2:  // add books to Death
                 {
-                    if(
-                        (_players[itr2].spellranks[sbr_Death] < 11)
-                        &&
-                        (_players[itr2].spellranks[sbr_Life] == 0)
-                    )
+                    if((_players[itr2].spellranks[sbr_Death] < 11) && (_players[itr2].spellranks[sbr_Life] == 0))
                     {
                         _players[itr2].spellranks[sbr_Death] += Trait_Value;
                     }
-                    if(_players[itr2].spellranks[sbr_Death] > 11)
-                    {
-                        _players[itr2].spellranks[sbr_Death] = 11;
-                    }
+                    if(_players[itr2].spellranks[sbr_Death] > 11) { _players[itr2].spellranks[sbr_Death] = 11; }
                 } break;
 
                 case 3:  // add books to Nature
                 {
-                    if(
-                        (_players[itr2].spellranks[sbr_Nature] < 11)
-                    )
-                    {
-                        _players[itr2].spellranks[sbr_Nature] += Trait_Value;
-                    }
-                    if(_players[itr2].spellranks[sbr_Nature] > 11)
-                    {
-                        _players[itr2].spellranks[sbr_Nature] = 11;
-                    }
+                    if((_players[itr2].spellranks[sbr_Nature] < 11)) { _players[itr2].spellranks[sbr_Nature] += Trait_Value; }
+                    if(_players[itr2].spellranks[sbr_Nature] > 11) { _players[itr2].spellranks[sbr_Nature] = 11; }
                 } break;
 
                 case 4:  // add books to Sorcery
                 {
-                    if(
-                        (_players[itr2].spellranks[sbr_Sorcery] < 11)
-                    )
-                    {
-                        _players[itr2].spellranks[sbr_Sorcery] += Trait_Value;
-                    }
-                    if(_players[itr2].spellranks[sbr_Sorcery] > 11)
-                    {
-                        _players[itr2].spellranks[sbr_Sorcery] = 11;
-                    }
+                    if((_players[itr2].spellranks[sbr_Sorcery] < 11)) { _players[itr2].spellranks[sbr_Sorcery] += Trait_Value; }
+                    if(_players[itr2].spellranks[sbr_Sorcery] > 11) { _players[itr2].spellranks[sbr_Sorcery] = 11; }
                 } break;
 
                 case 5:  // add books to Chaos
                 {
-                    if(
-                        (_players[itr2].spellranks[sbr_Chaos] < 11)
-                    )
-                    {
-                        _players[itr2].spellranks[sbr_Chaos] += Trait_Value;
-                    }
-                    if(_players[itr2].spellranks[sbr_Chaos] > 11)
-                    {
-                        _players[itr2].spellranks[sbr_Chaos] = 11;
-                    }
+                    if((_players[itr2].spellranks[sbr_Chaos] < 11)) { _players[itr2].spellranks[sbr_Chaos] += Trait_Value; }
+                    if(_players[itr2].spellranks[sbr_Chaos] > 11) { _players[itr2].spellranks[sbr_Chaos] = 11; }
                 } break;
 
                 case 6:
@@ -1678,27 +1077,12 @@ BeginTopLevelPlayerLoop:
                         {
                             Bookshelf[Realm_Index] = _players[itr2].spellranks[Realm_Index];
                         }
-                        if(_players[itr2].chaos_mastery > 0)
-                        {
-                            Bookshelf[sbr_Chaos] = 0;
-                        }
-                        if(_players[itr2].nature_mastery > 0)
-                        {
-                            Bookshelf[sbr_Nature] = 0;
-                        }
-                        if(_players[itr2].sorcery_mastery > 0)
-                        {
-                            Bookshelf[sbr_Sorcery] = 0;
-                        }
+                        if(_players[itr2].chaos_mastery > 0) { Bookshelf[sbr_Chaos] = 0; }
+                        if(_players[itr2].nature_mastery > 0) { Bookshelf[sbr_Nature] = 0; }
+                        if(_players[itr2].sorcery_mastery > 0) { Bookshelf[sbr_Sorcery] = 0; }
                         /* Semantically reads as "drop this realm from the weighted retort pool if the wizard already has the ability, or if picks are too tight to afford it" */
-                        if((_players[itr2].divine_power > 0) || ((Picks_Left - 2) < Picks_Used))
-                        {
-                            Bookshelf[sbr_Life] = 0;
-                        }
-                        if((_players[itr2].infernal_power > 0) || ((Picks_Left - 2) < Picks_Used))
-                        {
-                            Bookshelf[sbr_Death] = 0;
-                        }
+                        if((_players[itr2].divine_power > 0) || ((Picks_Left - 2) < Picks_Used)) { Bookshelf[sbr_Life] = 0; }
+                        if((_players[itr2].infernal_power > 0) || ((Picks_Left - 2) < Picks_Used)) { Bookshelf[sbr_Death] = 0; }
                         Realm_Retort_Available = 0;
                         for(Realm_Index = 0; Realm_Index <= 4; Realm_Index++)
                         {
@@ -1720,25 +1104,13 @@ BeginTopLevelPlayerLoop:
                     }
                     else
                     {
-                        if(
-                            (Trait_Value == wsa_Warlord)
-                            ||
-                            (Trait_Value == wsa_Channeller)
-                            ||
-                            (Trait_Value == wsa_Famous)
-                        )
+                        if((Trait_Value == wsa_Warlord) || (Trait_Value == wsa_Channeller) || (Trait_Value == wsa_Famous))
                         {
-                            if((Picks_Left - 1) > Picks_Used)
-                            {
-                                wsa_ptr[Trait_Value] = ST_TRUE;
-                            }
+                            if((Picks_Left - 1) > Picks_Used) { wsa_ptr[Trait_Value] = ST_TRUE; }
                         }
                         else if(Trait_Value == wsa_Myrran)
                         {
-                            if((Picks_Left - 2) > Picks_Used)
-                            {
-                                wsa_ptr[Trait_Value] = ST_TRUE;
-                            }
+                            if((Picks_Left - 2) > Picks_Used) { wsa_ptr[Trait_Value] = ST_TRUE; }
                         }
                         else
                         {
@@ -1765,10 +1137,7 @@ BeginTopLevelPlayerLoop:
             Book_Count = Picks_Used;
             for(itr1 = 0; itr1 < NUM_WIZARD_SPECIAL_ABILITIES; itr1++)
             {
-                if(wsa_ptr[itr1] == ST_FALSE)
-                {
-                    continue;
-                }
+                if(wsa_ptr[itr1] == ST_FALSE) { continue; }
                 if(itr1 == wsa_Myrran)
                 {
                     Picks_Used += 3;
@@ -1802,16 +1171,10 @@ BeginTopLevelPlayerLoop:
     myrran_count = 0;
     for(itr1 = 1; itr1 < _num_players; itr1++)
     {
-        if(_players[itr1].myrran != ST_FALSE)
-        {
-            myrran_count++;
-        }
+        if(_players[itr1].myrran != ST_FALSE) { myrran_count++; }
     }
     /* Requirement: At least 1 (but no more than 2) Myrrans on high difficulty / player counts */
-    if((myrran_count < 1 || myrran_count > 2) && (_difficulty > god_Normal && _num_players > 3))
-    {
-        goto BeginTopLevelPlayerLoop;
-    }
+    if((myrran_count < 1 || myrran_count > 2) && (_difficulty > god_Normal && _num_players > 3)) { goto BeginTopLevelPlayerLoop; }
     /* dead-code for changing Sss'ra */
     /* Patch for specific preset table index if logic fails? */
     /* 9Ah 154d / sizeof(s_WIZARD_PRESET) = 7 */
@@ -1828,41 +1191,25 @@ END:  ¿ jmp     @@BeginTopLevelPlayerLoop ?
     /* Phase ? */
     for(itr2 = 1; itr2 < _num_players; itr2++)
     {
-        if(
-            (_players[itr2].spellranks[sbr_Nature] > 3)
-            &&
-            (banners[BNR_Green] == ST_FALSE)
-        )
+        if((_players[itr2].spellranks[sbr_Nature] > 3) && (banners[bc_Green] == ST_FALSE))
         {
-            _players[itr2].banner_id = BNR_Green;
-            banners[BNR_Green] = ST_TRUE;
+            _players[itr2].banner_id = bc_Green;
+            banners[bc_Green] = ST_TRUE;
         }
-        else if(
-            (_players[itr2].spellranks[sbr_Chaos] > 3)
-            &&
-            (banners[BNR_Red] == ST_FALSE)
-        )
+        else if((_players[itr2].spellranks[sbr_Chaos] > 3) && (banners[bc_Red] == ST_FALSE))
         {
-            _players[itr2].banner_id = BNR_Red;
-            banners[BNR_Red] = ST_TRUE;
+            _players[itr2].banner_id = bc_Red;
+            banners[bc_Red] = ST_TRUE;
         }
-        else if(
-            (_players[itr2].spellranks[sbr_Sorcery] > 3)
-            &&
-            (banners[BNR_Blue] == ST_FALSE)
-        )
+        else if((_players[itr2].spellranks[sbr_Sorcery] > 3) && (banners[bc_Blue] == ST_FALSE))
         {
-            _players[itr2].banner_id = BNR_Blue;
-            banners[BNR_Blue] = ST_TRUE;
+            _players[itr2].banner_id = bc_Blue;
+            banners[bc_Blue] = ST_TRUE;
         }
-        else if(
-            (_players[itr2].spellranks[sbr_Death] > 3)
-            &&
-            (banners[BNR_Purple] == ST_FALSE)
-        )
+        else if((_players[itr2].spellranks[sbr_Death] > 3) && (banners[bc_Purple] == ST_FALSE))
         {
-            _players[itr2].banner_id = BNR_Purple;
-            banners[BNR_Purple] = ST_TRUE;
+            _players[itr2].banner_id = bc_Purple;
+            banners[bc_Purple] = ST_TRUE;
         }
         else
         {
@@ -1877,197 +1224,221 @@ END:  ¿ jmp     @@BeginTopLevelPlayerLoop ?
 
     // @@Done
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 
 }
 
 
-// MGC o56p10
+// MGC o056p10
 /**
- * @brief Builds the initial spell-library state for every active player.
+ * @brief Builds the starting spell library of every player.
  *
  * @details
- * Clears each player's spell availability table, then repopulates it from the
- * player's starting realm books and preselected starting spell lists. The
- * routine marks the Arcane realm's fixed researchable spells, grants starting
- * spells for each non-zero realm, and expands the library with knowable
- * common, uncommon, rare, and very-rare spells according to the wizard's book
- * count in that realm.
+ * Clears each player's spells_list[], then fills it realm by realm:
+ * - Arcane: Magic Spirit .. Summon Champion become knowable and Spell of Return known; Spell of Mastery is left
+ *   Unknown here (Init_Players() makes it researchable).
+ * - a realm with 1 to 10 books: the (books - 1) starting spells picked on the new-game screens become known, the commons
+ *   are filled with random knowable ones up to a count set by the book count, and a book-count number of random
+ *   uncommons, rares and very rares become knowable (all of a rarity once the book count is high enough).
+ * - a realm with 11 books: every spell is knowable, the ten commons and the three starting picks (spells[10..12]) known.
  *
- * For fully mastered realms, all spells in the realm are made knowable and
- * the appropriate starting spells are promoted to known status. The function
- * also ensures that Spell of Mastery is always known, and that Artificer
- * wizards begin with Detect Magic and Disjunction.
+ * Every player then knows Magic Spirit, and an Artificer also knows Enchant Item and Create Artifact.
  *
- * Side effects are limited to mutation of the global `_players[]` spell
- * library tables.
- *
- * @return void
- *
- * @note Expects `_num_players`, `_players[]`, and `_player_start_spells[]` to
- *       have already been initialized by earlier new-game setup.
- * @note Uses `Random()` while selecting knowable spells, so the resulting
- *       library distribution is intentionally nondeterministic.
+ * @note Expects `_num_players`, `_players[]`, and `_player_start_spells[]` to have been set up by the new-game screens.
+ * @note The random picks use Random(), so the library depends on the random seed.
  */
-void Init_Computer_Players_Spell_Library(void)
+void Init_Spell_Libraries(void)
 {
-    int16_t Availability_Array[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };  // 2-byte, signed, sizeof 10
-    int16_t Available_Spells = 0;
-    int16_t Common_Index = 0;
-    int16_t InRarity_Index = 0;
-    int16_t Availability_Limit = 0;
-    int16_t sri = 0;
-    int16_t sbr = 0;
+    int16_t rarity_picks[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t common_count = 0;
+    int16_t itr_commons = 0;
+    int16_t rarity_idx = 0;
+    int16_t pick_limit = 0;
+    int16_t itr_spells = 0;
+    int16_t itr_realms = 0;
+    int16_t itr_players = 0;
     int16_t itr = 0;
-    int16_t itr2 = 0;
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
 
-    for(itr = 0; itr < _num_players; itr++)
+    for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
 
-        for(sbr = 0; sbr < NUM_MAGIC_REALMS; sbr++)
+        for(itr_realms = 0; itr_realms < NUM_MAGIC_REALMS; itr_realms++)
         {
-            for(sri = 0; sri < NUM_SPELLS_PER_MAGIC_REALM; sri++)
+            for(itr_spells = 0; itr_spells < NUM_SPELLS_PER_MAGIC_REALM; itr_spells++)
             {
-                _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + sri)] = 0;
+                _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr_spells)] = 0;
             }
         }
 
-        for(sbr = 0; sbr < NUM_MAGIC_REALMS; sbr++)
+        for(itr_realms = 0; itr_realms < NUM_MAGIC_REALMS; itr_realms++)
         {
 
-            if(sbr == sbr_Arcane)
+            if(itr_realms == sbr_Arcane)
             {
-                _players[itr].spells_list[((sbr * 40) +  0)] = sls_Knowable;  // spl_Demon_Lord
-                _players[itr].spells_list[((sbr * 40) +  1)] = sls_Knowable;
-                _players[itr].spells_list[((sbr * 40) +  2)] = sls_Knowable;
-                _players[itr].spells_list[((sbr * 40) +  3)] = sls_Knowable;
-                _players[itr].spells_list[((sbr * 40) +  4)] = sls_Knowable;
-                _players[itr].spells_list[((sbr * 40) +  5)] = sls_Knowable;
-                _players[itr].spells_list[((sbr * 40) +  6)] = sls_Knowable;
-                _players[itr].spells_list[((sbr * 40) +  7)] = sls_Knowable;
-                _players[itr].spells_list[((sbr * 40) +  8)] = sls_Knowable;
-                _players[itr].spells_list[((sbr * 40) +  9)] = sls_Knowable;
-                _players[itr].spells_list[((sbr * 40) + 10)] = sls_Knowable;
-                _players[itr].spells_list[((sbr * 40) + 11)] = sls_Knowable;
-                // WTF. Why not 0x0C?  ¿ spl_Summon_Champion ?  _players[itr].spells_list[((sbr * 40) + 12)] = 1;
-                _players[itr].spells_list[((sbr * 40) + 13)] = sls_Known;  // spl_Spell_Of_Mastery
+                _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) +  0)] = sls_Knowable;  // spl_Magic_Spirit
+                _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) +  1)] = sls_Knowable;
+                _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) +  2)] = sls_Knowable;
+                _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) +  3)] = sls_Knowable;
+                _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) +  4)] = sls_Knowable;
+                _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) +  5)] = sls_Knowable;
+                _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) +  6)] = sls_Knowable;
+                _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) +  7)] = sls_Knowable;
+                _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) +  8)] = sls_Knowable;
+                _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) +  9)] = sls_Knowable;
+                _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + 10)] = sls_Knowable;
+                _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + 11)] = sls_Knowable;  // spl_Summon_Champion
+                // +12, Spell of Mastery, is skipped: Init_Players() makes it researchable
+                _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + 13)] = sls_Known;  // spl_Spell_Of_Return
                 continue;
             }
 
-            if(_players[itr].spellranks[sbr] == 0)
-            {
-                continue;
-            }
-        
+            if(_players[itr_players].spellranks[itr_realms] == 0) { continue; }
 
-            if(_players[itr].spellranks[sbr] != 11)
+            if(_players[itr_players].spellranks[itr_realms] == 11)
             {
-
-                for(itr2 = 0; itr2 < 10; itr2++)
+                for(itr = 0; itr < NUM_SPELLS_PER_MAGIC_REALM; itr++)
                 {
-                    Availability_Array[itr2] = 0;
+                    _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr)] = sls_Knowable;
                 }
 
-                switch(_players[itr].spellranks[sbr])
-                {
-                    case  1: { Availability_Limit =  3; } break;
-                    case  2: { Availability_Limit =  5; } break;
-                    case  3: { Availability_Limit =  6; } break;
-                    case  4: { Availability_Limit =  7; } break;
-                    case  5: { Availability_Limit =  8; } break;
-                    case  6: { Availability_Limit =  9; } break;
-                    case  7: { Availability_Limit = 10; } break;
-                    case  8: { Availability_Limit = 10; } break;
-                    case  9: { Availability_Limit = 10; } break;
-                    case 10: { Availability_Limit = 10; } break;
-                }
-
-                switch(sbr)
+                switch(itr_realms)
                 {
                     case sbr_Nature:
                     {
-                        for(itr2 = 0; (_players[itr].spellranks[sbr] - 1) > itr2; itr2++)
+                        for(itr_commons = 0; itr_commons < NUM_SPELLS_PER_MAGIC_RARITY; itr_commons++)
                         {
-                            _players[itr].spells_list[
-                                (
-                                    (
-                                        (
-                                            (sbr * NUM_SPELLS_PER_MAGIC_REALM)
-                                            +
-                                            (_player_start_spells[itr].realms[sbr_Nature].spells[itr2])
-                                        )
-                                    - 1
-                                    ) % NUM_SPELLS_PER_MAGIC_REALM
-                                )
-                            ] = sls_Known;
+                            _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr_commons)] = sls_Known;
                         }
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Nature].spells[10] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Nature].spells[11] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Nature].spells[12] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
                     } break;
-                    case sbr_Sorcery:
+                    case sbr_Death:
                     {
-                        for(itr2 = 0; (_players[itr].spellranks[sbr] - 1) > itr2; itr2++)
+                        for(itr_commons = 0; itr_commons < NUM_SPELLS_PER_MAGIC_RARITY; itr_commons++)
                         {
-                            _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + (_player_start_spells[itr].realms[sbr_Sorcery].spells[itr2] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                            _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr_commons)] = sls_Known;
                         }
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Death].spells[10] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Death].spells[11] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Death].spells[12] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
                     } break;
                     case sbr_Chaos:
                     {
-                        for(itr2 = 0; (_players[itr].spellranks[sbr] - 1) > itr2; itr2++)
+                        for(itr_commons = 0; itr_commons < NUM_SPELLS_PER_MAGIC_RARITY; itr_commons++)
                         {
-                            _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + (_player_start_spells[itr].realms[sbr_Chaos].spells[itr2] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                            _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr_commons)] = sls_Known;
+                        }
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Chaos].spells[10] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Chaos].spells[11] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Chaos].spells[12] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                    } break;
+                    case sbr_Life:
+                    {
+                        for(itr_commons = 0; itr_commons < NUM_SPELLS_PER_MAGIC_RARITY; itr_commons++)
+                        {
+                            _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr_commons)] = sls_Known;
+                        }
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Life].spells[10] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Life].spells[11] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Life].spells[12] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                    } break;
+                    case sbr_Sorcery:
+                    {
+                        for(itr_commons = 0; itr_commons < NUM_SPELLS_PER_MAGIC_RARITY; itr_commons++)
+                        {
+                            _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr_commons)] = sls_Known;
+                        }
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Sorcery].spells[10] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Sorcery].spells[11] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                        _players[itr_players].spells_list[itr_realms * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr_players].realms[sbr_Sorcery].spells[12] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                    } break;
+                }
+
+            }
+            else  /* (_players[itr_players].spellranks[itr_realms] != 11) */
+            {
+
+                for(itr = 0; itr < NUM_SPELLS_PER_MAGIC_RARITY; itr++)
+                {
+                    rarity_picks[itr] = 0;
+                }
+
+                switch(_players[itr_players].spellranks[itr_realms])
+                {
+                    case  1: { pick_limit =  3; } break;
+                    case  2: { pick_limit =  5; } break;
+                    case  3: { pick_limit =  6; } break;
+                    case  4: { pick_limit =  7; } break;
+                    case  5: { pick_limit =  8; } break;
+                    case  6: { pick_limit =  9; } break;
+                    case  7: { pick_limit = 10; } break;
+                    case  8: { pick_limit = 10; } break;
+                    case  9: { pick_limit = 10; } break;
+                    case 10: { pick_limit = 10; } break;
+                }
+
+                switch(itr_realms)
+                {
+                    case sbr_Nature:
+                    {
+                        for(itr = 0; (_players[itr_players].spellranks[itr_realms] - 1) > itr; itr++)
+                        {
+                            _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + (_player_start_spells[itr_players].realms[sbr_Nature].spells[itr] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
                         }
                     } break;
                     case sbr_Life:
                     {
-                        for(itr2 = 0; (_players[itr].spellranks[sbr] - 1) > itr2; itr2++)
+                        for(itr = 0; (_players[itr_players].spellranks[itr_realms] - 1) > itr; itr++)
                         {
-                            _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + (_player_start_spells[itr].realms[sbr_Life].spells[itr2] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                            _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + (_player_start_spells[itr_players].realms[sbr_Life].spells[itr] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
                         }
                     } break;
                     case sbr_Death:
                     {
-                        for(itr2 = 0; (_players[itr].spellranks[sbr] - 1) > itr2; itr2++)
+                        for(itr = 0; (_players[itr_players].spellranks[itr_realms] - 1) > itr; itr++)
                         {
-                            _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + (_player_start_spells[itr].realms[sbr_Death].spells[itr2] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                            _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + (_player_start_spells[itr_players].realms[sbr_Death].spells[itr] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                        }
+                    } break;
+                    case sbr_Chaos:
+                    {
+                        for(itr = 0; (_players[itr_players].spellranks[itr_realms] - 1) > itr; itr++)
+                        {
+                            _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + (_player_start_spells[itr_players].realms[sbr_Chaos].spells[itr] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
+                        }
+                    } break;
+                    case sbr_Sorcery:
+                    {
+                        for(itr = 0; (_players[itr_players].spellranks[itr_realms] - 1) > itr; itr++)
+                        {
+                            _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + (_player_start_spells[itr_players].realms[sbr_Sorcery].spells[itr] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
                         }
                     } break;
                 }
 
-                // IDA purple #32
-                /* DIVBUG  the original assumed (rank - 1) pre-fill spells
-                 * always land in common-rarity slots (0..9), but the
-                 * `case sbr_X:` pre-fill above uses `% NUM_SPELLS_PER_MAGIC_REALM`
-                 * (40), so spells can land in any rarity.  When fewer than
-                 * (rank - 1) pre-filled spells actually land in common,
-                 * the while loop below over-iterates.  Count the actual
-                 * common-rarity non-Unknown slots instead. */
-                Available_Spells = 0;
-                for(itr2 = 0; itr2 < NUM_SPELLS_PER_MAGIC_RARITY; itr2++)
+/*
+BEGIN: Knowable - Common
+*/
+
+                common_count = (_players[itr_players].spellranks[itr_realms] - 1);
+                LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @before-common    p=%d sbr=%d rank=%d limit=%d  initial=%d  rng_call=%llu", itr_players, itr_realms, _players[itr_players].spellranks[itr_realms], pick_limit, common_count, (unsigned long long)g_random_call_count);
+                while(common_count < pick_limit)
                 {
-                    if(_players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + itr2)] != sls_Unknown)
+                    itr = (Random(NUM_SPELLS_PER_MAGIC_RARITY) - 1);
+                    if(_players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr)] == sls_Unknown)
                     {
-                        Available_Spells++;
+                        _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr)] = sls_Knowable;
+                    }
+                    common_count = 0;
+                    for(itr = 0; itr < NUM_SPELLS_PER_MAGIC_RARITY; itr++)
+                    {
+                        if(_players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr)] != sls_Unknown) { common_count++; }
                     }
                 }
-                LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @before-common    p=%d sbr=%d rank=%d limit=%d  initial=%d  rng_call=%llu", itr, sbr, _players[itr].spellranks[sbr], Availability_Limit, Available_Spells, (unsigned long long)g_random_call_count);
-                while(Available_Spells < Availability_Limit)
-                {
-                    itr2 = (Random(NUM_SPELLS_PER_MAGIC_RARITY) - 1);
-                    if(_players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + itr2)] == sls_Unknown)
-                    {
-                        _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + itr2)] = sls_Knowable;
-                    }
-                    Available_Spells = 0;
-                    for(itr2 = 0; itr2 < NUM_SPELLS_PER_MAGIC_RARITY; itr2++)
-                    {
-                        if(_players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + itr2)] != sls_Unknown)
-                        {
-                            Available_Spells++;
-                        }
-                    }
-                }
-                LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @after-common     p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr, sbr, _players[itr].spellranks[sbr], Availability_Limit, (unsigned long long)g_random_call_count);
+                LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @after-common     p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr_players, itr_realms, _players[itr_players].spellranks[itr_realms], pick_limit, (unsigned long long)g_random_call_count);
 
 /*
 END: Knowable - Common
@@ -2077,49 +1448,49 @@ END: Knowable - Common
 BEGIN: Knowable - Uncommon
 */
 
-                if(_players[itr].spellranks[sbr] > 7)
+                if(_players[itr_players].spellranks[itr_realms] > 7)
                 {
-                    for(itr2 = 0; itr2 < 10; itr2++)
+                    for(itr = 0; itr < NUM_SPELLS_PER_MAGIC_RARITY; itr++)
                     {
-                        _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + 10 + itr2)] = sls_Knowable;
+                        _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + 10 + itr)] = sls_Knowable;
                     }
                 }
                 else
                 {
-                    for(itr2 = 0; itr2 < NUM_SPELLS_PER_MAGIC_RARITY; itr2++)
+                    for(itr = 0; itr < NUM_SPELLS_PER_MAGIC_RARITY; itr++)
                     {
-                        Availability_Array[itr2] = 0;
+                        rarity_picks[itr] = 0;
                     }
-                    switch(_players[itr].spellranks[sbr])
+                    switch(_players[itr_players].spellranks[itr_realms])
                     {
-                        case  1: { Availability_Limit =  1; } break;
-                        case  2: { Availability_Limit =  2; } break;
-                        case  3: { Availability_Limit =  3; } break;
-                        case  4: { Availability_Limit =  4; } break;
-                        case  5: { Availability_Limit =  5; } break;
-                        case  6: { Availability_Limit =  6; } break;
-                        case  7: { Availability_Limit =  8; } break;
-                        case  8: { Availability_Limit = 10; } break;
-                        case  9: { Availability_Limit = 10; } break;
-                        case 10: { Availability_Limit = 10; } break;
+                        case  1: { pick_limit =  1; } break;
+                        case  2: { pick_limit =  2; } break;
+                        case  3: { pick_limit =  3; } break;
+                        case  4: { pick_limit =  4; } break;
+                        case  5: { pick_limit =  5; } break;
+                        case  6: { pick_limit =  6; } break;
+                        case  7: { pick_limit =  8; } break;
+                        case  8: { pick_limit = 10; } break;
+                        case  9: { pick_limit = 10; } break;
+                        case 10: { pick_limit = 10; } break;
                     }
-                    itr2 = 0;
-                    LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @before-uncommon  p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr, sbr, _players[itr].spellranks[sbr], Availability_Limit, (unsigned long long)g_random_call_count);
-                    while(itr2 < Availability_Limit)
+                    itr = 0;
+                    LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @before-uncommon  p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr_players, itr_realms, _players[itr_players].spellranks[itr_realms], pick_limit, (unsigned long long)g_random_call_count);
+                    while(itr < pick_limit)
                     {
-                        InRarity_Index = (Random(NUM_SPELLS_PER_MAGIC_RARITY) - 1);
-                        if(Availability_Array[InRarity_Index] != 1)
+                        rarity_idx = (Random(NUM_SPELLS_PER_MAGIC_RARITY) - 1);
+                        if(rarity_picks[rarity_idx] != 1)
                         {
-                            Availability_Array[InRarity_Index] = 1;
-                            itr2++;
+                            rarity_picks[rarity_idx] = 1;
+                            itr++;
                         }
                     }
-                    LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @after-uncommon   p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr, sbr, _players[itr].spellranks[sbr], Availability_Limit, (unsigned long long)g_random_call_count);
-                    for(itr2 = 0; itr2 < NUM_SPELLS_PER_MAGIC_RARITY; itr2++)
+                    LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @after-uncommon   p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr_players, itr_realms, _players[itr_players].spellranks[itr_realms], pick_limit, (unsigned long long)g_random_call_count);
+                    for(itr = 0; itr < NUM_SPELLS_PER_MAGIC_RARITY; itr++)
                     {
-                        if(Availability_Array[itr2] == 1)
+                        if(rarity_picks[itr] == 1)
                         {
-                            _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + 10 + itr2)] = sls_Knowable;
+                            _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + 10 + itr)] = sls_Knowable;
                         }
                     }
                 }
@@ -2131,50 +1502,50 @@ END: Knowable - Uncommon
 /*
 BEGIN: Knowable - Rare
 */
-                
-                if(_players[itr].spellranks[sbr] > 9)
+
+                if(_players[itr_players].spellranks[itr_realms] > 9)
                 {
-                    for(itr2 = 0; itr2 < NUM_SPELLS_PER_MAGIC_RARITY; itr2++)
+                    for(itr = 0; itr < NUM_SPELLS_PER_MAGIC_RARITY; itr++)
                     {
-                        _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + 20 + itr2)] = sls_Knowable;
+                        _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + 20 + itr)] = sls_Knowable;
                     }
                 }
                 else
                 {
-                    for(itr2 = 0; itr2 < NUM_SPELLS_PER_MAGIC_RARITY; itr2++)
+                    for(itr = 0; itr < NUM_SPELLS_PER_MAGIC_RARITY; itr++)
                     {
-                        Availability_Array[itr2] = 0;
+                        rarity_picks[itr] = 0;
                     }
-                    switch(_players[itr].spellranks[sbr])
+                    /* the switch has no case 10, and needs none: a 10-book realm takes the branch above */
+                    switch(_players[itr_players].spellranks[itr_realms])
                     {
-                        case  1: { Availability_Limit = 0; } break;
-                        case  2: { Availability_Limit = 1; } break;
-                        case  3: { Availability_Limit = 2; } break;
-                        case  4: { Availability_Limit = 3; } break;
-                        case  5: { Availability_Limit = 4; } break;
-                        case  6: { Availability_Limit = 5; } break;
-                        case  7: { Availability_Limit = 6; } break;
-                        case  8: { Availability_Limit = 7; } break;
-                        case  9: { Availability_Limit = 9; } break;
-                        // WTF  DNE  case 10: { Availability_Limit = ; } break;
+                        case  1: { pick_limit = 0; } break;
+                        case  2: { pick_limit = 1; } break;
+                        case  3: { pick_limit = 2; } break;
+                        case  4: { pick_limit = 3; } break;
+                        case  5: { pick_limit = 4; } break;
+                        case  6: { pick_limit = 5; } break;
+                        case  7: { pick_limit = 6; } break;
+                        case  8: { pick_limit = 7; } break;
+                        case  9: { pick_limit = 9; } break;
                     }
-                    itr2 = 0;
-                    LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @before-rare      p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr, sbr, _players[itr].spellranks[sbr], Availability_Limit, (unsigned long long)g_random_call_count);
-                    while(itr2 < Availability_Limit)
+                    itr = 0;
+                    LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @before-rare      p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr_players, itr_realms, _players[itr_players].spellranks[itr_realms], pick_limit, (unsigned long long)g_random_call_count);
+                    while(itr < pick_limit)
                     {
-                        InRarity_Index = (Random(NUM_SPELLS_PER_MAGIC_RARITY) - 1);
-                        if(Availability_Array[InRarity_Index] != 1)
+                        rarity_idx = (Random(NUM_SPELLS_PER_MAGIC_RARITY) - 1);
+                        if(rarity_picks[rarity_idx] != 1)
                         {
-                            Availability_Array[InRarity_Index] = 1;
-                            itr2++;
+                            rarity_picks[rarity_idx] = 1;
+                            itr++;
                         }
                     }
-                    LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @after-rare       p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr, sbr, _players[itr].spellranks[sbr], Availability_Limit, (unsigned long long)g_random_call_count);
-                    for(itr2 = 0; itr2 < NUM_SPELLS_PER_MAGIC_RARITY; itr2++)
+                    LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @after-rare       p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr_players, itr_realms, _players[itr_players].spellranks[itr_realms], pick_limit, (unsigned long long)g_random_call_count);
+                    for(itr = 0; itr < NUM_SPELLS_PER_MAGIC_RARITY; itr++)
                     {
-                        if(Availability_Array[itr2] == 1)
+                        if(rarity_picks[itr] == 1)
                         {
-                            _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + 20 + itr2)] = sls_Knowable;
+                            _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + 20 + itr)] = sls_Knowable;
                         }
                     }
                 }
@@ -2186,50 +1557,50 @@ END: Knowable - Rare
 /*
 BEGIN: Knowable - Very Rare
 */
-                
-                if(_players[itr].spellranks[sbr] > 9)
+
+                if(_players[itr_players].spellranks[itr_realms] > 9)
                 {
-                    for(itr2 = 0; itr2 < NUM_SPELLS_PER_MAGIC_RARITY; itr2++)
+                    for(itr = 0; itr < NUM_SPELLS_PER_MAGIC_RARITY; itr++)
                     {
-                        _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + 30 + itr2)] = sls_Knowable;
+                        _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + 30 + itr)] = sls_Knowable;
                     }
                 }
                 else
                 {
-                    for(itr2 = 0; itr2 < NUM_SPELLS_PER_MAGIC_RARITY; itr2++)
+                    for(itr = 0; itr < NUM_SPELLS_PER_MAGIC_RARITY; itr++)
                     {
-                        Availability_Array[itr2] = 0;
+                        rarity_picks[itr] = 0;
                     }
-                    switch(_players[itr].spellranks[sbr])
+                    /* the switch has no case 10, and needs none: a 10-book realm takes the branch above */
+                    switch(_players[itr_players].spellranks[itr_realms])
                     {
-                        case  1: { Availability_Limit = 0; } break;
-                        case  2: { Availability_Limit = 0; } break;
-                        case  3: { Availability_Limit = 1; } break;
-                        case  4: { Availability_Limit = 2; } break;
-                        case  5: { Availability_Limit = 3; } break;
-                        case  6: { Availability_Limit = 4; } break;
-                        case  7: { Availability_Limit = 5; } break;
-                        case  8: { Availability_Limit = 6; } break;
-                        case  9: { Availability_Limit = 7; } break;
-                        // WTF  DNE  case 10: { Availability_Limit = ; } break;
+                        case  1: { pick_limit = 0; } break;
+                        case  2: { pick_limit = 0; } break;
+                        case  3: { pick_limit = 1; } break;
+                        case  4: { pick_limit = 2; } break;
+                        case  5: { pick_limit = 3; } break;
+                        case  6: { pick_limit = 4; } break;
+                        case  7: { pick_limit = 5; } break;
+                        case  8: { pick_limit = 6; } break;
+                        case  9: { pick_limit = 7; } break;
                     }
-                    itr2 = 0;
-                    LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @before-very_rare p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr, sbr, _players[itr].spellranks[sbr], Availability_Limit, (unsigned long long)g_random_call_count);
-                    while(itr2 < Availability_Limit)
+                    itr = 0;
+                    LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @before-very_rare p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr_players, itr_realms, _players[itr_players].spellranks[itr_realms], pick_limit, (unsigned long long)g_random_call_count);
+                    while(itr < pick_limit)
                     {
-                        InRarity_Index = (Random(NUM_SPELLS_PER_MAGIC_RARITY) - 1);
-                        if(Availability_Array[InRarity_Index] != 1)
+                        rarity_idx = (Random(NUM_SPELLS_PER_MAGIC_RARITY) - 1);
+                        if(rarity_picks[rarity_idx] != 1)
                         {
-                            Availability_Array[InRarity_Index] = 1;
-                            itr2++;
+                            rarity_picks[rarity_idx] = 1;
+                            itr++;
                         }
                     }
-                    LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @after-very_rare  p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr, sbr, _players[itr].spellranks[sbr], Availability_Limit, (unsigned long long)g_random_call_count);
-                    for(itr2 = 0; itr2 < NUM_SPELLS_PER_MAGIC_RARITY; itr2++)
+                    LOG_TRACE(LOG_CAT_GENERAL, "[ICPSL] @after-very_rare  p=%d sbr=%d rank=%d limit=%d  rng_call=%llu", itr_players, itr_realms, _players[itr_players].spellranks[itr_realms], pick_limit, (unsigned long long)g_random_call_count);
+                    for(itr = 0; itr < NUM_SPELLS_PER_MAGIC_RARITY; itr++)
                     {
-                        if(Availability_Array[itr2] == 1)
+                        if(rarity_picks[itr] == 1)
                         {
-                            _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + 30 + itr2)] = sls_Knowable;
+                            _players[itr_players].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + 30 + itr)] = sls_Knowable;
                         }
                     }
                 }
@@ -2239,89 +1610,25 @@ END: Knowable - Very Rare
 */
 
             }
-            else  /* (_players[itr].spellranks[sbr] == 11) */
-            {
-                for(itr2 = 0; itr2 < NUM_SPELLS_PER_MAGIC_REALM; itr2++)
-                {
-                    _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + itr2)] = sls_Knowable;
-                }
-
-                switch(sbr)
-                {
-                    case sbr_Nature:
-                    {
-                        for(Common_Index = 0; Common_Index < 10; Common_Index++)
-                        {
-                            _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + Common_Index)] = sls_Known;
-                        }
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Nature].spells[10] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Nature].spells[11] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Nature].spells[12] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                    } break;
-                    case sbr_Sorcery:
-                    {
-                        for(Common_Index = 0; Common_Index < 10; Common_Index++)
-                        {
-                            _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + Common_Index)] = sls_Known;
-                        }
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Sorcery].spells[10] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Sorcery].spells[11] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Sorcery].spells[12] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                    } break;
-                    case sbr_Chaos:
-                    {
-                        for(Common_Index = 0; Common_Index < 10; Common_Index++)
-                        {
-                            _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + Common_Index)] = sls_Known;
-                        }
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Chaos].spells[10] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Chaos].spells[11] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Chaos].spells[12] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                    } break;
-                    case sbr_Life:
-                    {
-                        for(Common_Index = 0; Common_Index < 10; Common_Index++)
-                        {
-                            _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + Common_Index)] = sls_Known;
-                        }
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Life].spells[10] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Life].spells[11] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Life].spells[12] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                    } break;
-                    case sbr_Death:
-                    {
-                        for(Common_Index = 0; Common_Index < 10; Common_Index++)
-                        {
-                            _players[itr].spells_list[((sbr * NUM_SPELLS_PER_MAGIC_REALM) + Common_Index)] = sls_Known;
-                        }
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Death].spells[10] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Death].spells[11] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                        _players[itr].spells_list[sbr * NUM_SPELLS_PER_MAGIC_REALM + ((_player_start_spells[itr].realms[sbr_Death].spells[12] - 1) % NUM_SPELLS_PER_MAGIC_REALM)] = sls_Known;
-                    } break;
-                }
-
-            }  /* END  if(_players[itr].spellranks[sbr] != 11) else */
 
         }
 
-        _players[itr].spells_list[spl_Demon_Lord] = sls_Known;
-        if(_players[itr].artificer != 0)
+        _players[itr_players].spells_list[(spl_Magic_Spirit - 1)] = sls_Known;
+        if(_players[itr_players].artificer != 0)
         {
-            _players[itr].spells_list[spl_Detect_Magic] = sls_Known;
-            _players[itr].spells_list[spl_Disjunction] = sls_Known;
+            _players[itr_players].spells_list[(spl_Enchant_Item - 1)] = sls_Known;
+            _players[itr_players].spells_list[(spl_Create_Artifact - 1)] = sls_Known;
         }
 
     }
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 
 }
 
 
 
-// MGC o56p11
-// drake178: NEWG_ClearEvents()
-// ¿ ~== MoO2  Module: REPORT  Initialize_Reports_() ?
+// MGC o056p11
 /*
 ; clears the event data structure by setting the status
 ; of all events to 0
@@ -2331,7 +1638,7 @@ END: Knowable - Very Rare
 */
 void Initialize_Events(void)
 {
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
     events_table->last_event_turn = 50;
     events_table->Meteor_Status = 0;
     events_table->Gift_Status = 0;
@@ -2351,12 +1658,11 @@ void Initialize_Events(void)
     events_table->Conjunction_Nature_Status = 0;
     events_table->Conjunction_Sorcery_Status = 0;
     events_table->Mana_Short_Status = 0;
-    gd_dump_players("Initialize_Events");
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=Initialize_Events rng_call=%llu", (unsigned long long)g_random_call_count);
+    STU_GD_DO(STU_GD_Dump_Players("Initialize_Events"));  /* CLAUDE */
+    TRACE_EXIT();
 }
 
-// MGC o56p12
-// MoO2  Module: INITGAME  Init_Leaders_()
+// MGC o056p12
 /**
  * @brief Initializes hero records for every player at new-game start.
  *
@@ -2393,7 +1699,7 @@ void Init_Heroes(void)
     int16_t itr_players = 0;
     int16_t warrior_picks = 0;
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
 
     for(itr_players = 0; itr_players < (NUM_PLAYERS - 1); itr_players++)
     {
@@ -2506,10 +1812,11 @@ void Init_Heroes(void)
                     {
                         if(((abilities & HSA_CHARMED) == 0) && ((_unit_type_table[itr_hero_types].Attribs_1 & USA_IMMUNITY_MAGIC) == 0)) { abilities |= HSA_CHARMED; warrior_picks--; mage_picks--; }
                     } break;
+                    /* OGBUG  case 11 (Lucky) has no break: every Lucky roll, a repeat one too, runs on into case 12 and also gives Agility / Super Agility while warrior picks remain, so a new Lucky can cost two picks */
                     case 11:  /* Lucky */
                     {
                         if((abilities & HSA_LUCKY) == 0) { abilities |= HSA_LUCKY; warrior_picks--; mage_picks--; }
-                    } /* OGBUG: missing `break;` */
+                    }
                     case 12:  /* Agility */
                     {
                         if(((abilities & HSA_AGILITY2) == 0) && (warrior_picks > 0)) { if((abilities & HSA_AGILITY) != 0) { abilities ^= HSA_AGILITY; abilities |= HSA_AGILITY2; } else { abilities |= HSA_AGILITY; } warrior_picks--; mage_picks--; }
@@ -2547,13 +1854,12 @@ void Init_Heroes(void)
 
     }
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 
 }
 
 
-// MGC o56p13
-// drake178: CRP_MSG_Clear()
+// MGC o056p13
 /*
 zeroes the counters of all chancellor (scroll)
 message types, clearing all event messages
@@ -2561,29 +1867,59 @@ message types, clearing all event messages
 /*
 
 */
-void Initialize_Messages(void)
+void Initialize_Reports_MGC(void)
 {
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
     msg_unit_lost_ctr = 0;
     MSG_UnitKilled_Count = 0;
     MSG_UEsLost_Count = 0;
     MSG_CEsLost_Count = 0;
-    MSG_GEs_Lost = 0;
+    MSG_GEs_Lost = ST_FALSE;
     MSG_CityGrowth_Count = 0;
     MSG_CityDeath_Count = 0;
     MSG_BldLost_Count = 0;
     MSG_CityLost_Count = 0;
     MSG_CityGained_Count = 0;
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=Initialize_Messages rng_call=%llu", (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 }
 
 
-// MGC o56p14
-// drake178: UU_ITEM_SetHeroSlots()
-// UU_ITEM_SetHeroSlots()
+// MGC o056p14
+/*
+OON XREF:  none - no caller in MAGIC.EXE
+MAGIC.EXE's twin of WIZARDS.EXE's Get_Hero_Slot_Types();  same result, but here Archer and Warrior share the Armor/Misc stores
+*/
+void Get_Hero_Slot_Types_MGC(int16_t unit_type_idx, int16_t item_slots[])
+{
+    if(_unit_type_table[unit_type_idx].hero_type == ht_Battlecaster)
+    {
+        item_slots[0] = ist_SwordStaff_Slot;
+        item_slots[1] = ist_Armor_Slot;
+        item_slots[2] = ist_Misc_Slot;
+    }
+    else if(_unit_type_table[unit_type_idx].hero_type == ht_Mage)
+    {
+        item_slots[0] = ist_Staff_Slot;
+        item_slots[1] = ist_Misc_Slot;
+        item_slots[2] = ist_Misc_Slot;
+    }
+    else
+    {
+        if(_unit_type_table[unit_type_idx].hero_type == ht_Archer)
+        {
+            item_slots[0] = ist_Bow_Slot;
+        }
+        else  /* ht_Warrior */
+        {
+            item_slots[0] = ist_Sword_Slot;
+        }
+        item_slots[1] = ist_Armor_Slot;
+        item_slots[2] = ist_Misc_Slot;
+    }
+}
 
-// MGC o56p15
-// drake178: WIZ_ConsolidateBooks()
+
+// MGC o056p15
 /*
 ; PATCHED / rewritten
 ;
@@ -2771,54 +2107,7 @@ void Consolidate_Spell_Book_Realms(int16_t player_idx)
 }
 
 
-// MGC o56p16
-/*
-¿ ~ Player_Base_Casting_Skill() ?
-*/
-/**
- * @brief Converts stored casting-skill investment into nominal casting skill.
- *
- * @details
- * Interprets `_players[player_idx].spell_casting_skill` as an accumulated pool
- * of invested skill points and walks the game's triangular progression one
- * step at a time until the running threshold meets or exceeds that stored
- * investment. The resulting step count becomes the player's nominal casting
- * skill, with an additional +10 applied when the wizard has the Archmage
- * retort.
- *
- * This routine is used during player initialization to translate invested
- * casting points back into the displayed base skill value.
- *
- * @param player_idx Index of the player record in `_players[]`.
- *
- * @return The player's nominal casting skill, including the Archmage bonus
- *         when applicable.
- *
- * @note Uses the same progression as `Player_Base_Casting_Skill()` in
- *       [MoM/src/NEXTTURN.c](MoM/src/NEXTTURN.c).
- */
-int16_t Player_Base_Casting_Skill__MGC(int16_t player_idx)
-{
-    int32_t num = 0;
-    int16_t twos = 0;
-    int16_t casting_skill = 0;
-    twos = 0;
-    casting_skill = 0;
-    num = 0;
-    while(_players[player_idx].spell_casting_skill > num)
-    {
-        casting_skill += 1;
-        twos += 2;
-        num += twos;
-    }
-    if(_players[player_idx].archmage > 0)
-    {
-        casting_skill += 10;
-    }
-    return casting_skill;
-}
+// MGC o056p16
+// === // WZD o121p02  Player_Base_Casting_Skill()
 
 
-// MGC o56p17
-// drake178: RNG_WeightedPick16()
-// RNG_WeightedPick16()

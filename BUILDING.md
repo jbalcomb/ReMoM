@@ -14,13 +14,17 @@ working directory at runtime.
 ## Dependencies
 
 - C compiler (gcc, clang, or MSVC)
+- C++ compiler (g++, clang++, or MSVC): the MT-32 emulator (`ext/munt-mt32emu`) is C++
 - **SDL2** development libraries (default backend)
-- **SDL2_mixer** development libraries (optional, for audio)
 - autoconf, automake, pkg-config (for ./configure builds)
 
-Optionally, you can build with **SDL3** instead (`--with-sdl3`), but SDL3
-is relatively new and may not be in your distro's default package
-repositories yet. See the [SDL3 backend](#sdl3-backend) section below.
+No sound library is needed: the game's music and sound effects are the Audio Interface Library port (`ail/`), played on the
+backend's own audio. SDL2_mixer is not used.
+
+**SDL3** is a future feature, in development for developers only. It is not an
+alternative to the SDL2 backend (or, on Windows, to the native Win32 backend): no
+release is built with it. See
+[SDL3 (in development)](#sdl3-in-development) below.
 
 
 ## Installing Dependencies
@@ -29,20 +33,20 @@ repositories yet. See the [SDL3 backend](#sdl3-backend) section below.
 
 ```sh
 sudo apt install build-essential autoconf automake pkg-config \
-    libsdl2-dev libsdl2-mixer-dev
+    libsdl2-dev
 ```
 
 ### Linux (Fedora)
 
 ```sh
 sudo dnf install gcc make autoconf automake pkg-config \
-    SDL2-devel SDL2_mixer-devel
+    SDL2-devel
 ```
 
 ### macOS
 
 ```sh
-brew install autoconf automake pkg-config sdl2 sdl2_mixer
+brew install autoconf automake pkg-config sdl2
 ```
 
 ### Windows (MSYS2 / MinGW64)
@@ -50,7 +54,7 @@ brew install autoconf automake pkg-config sdl2 sdl2_mixer
 ```sh
 pacman -S base-devel mingw-w64-x86_64-toolchain \
     mingw-w64-x86_64-autotools mingw-w64-x86_64-pkg-config \
-    mingw-w64-x86_64-SDL2 mingw-w64-x86_64-SDL2_mixer
+    mingw-w64-x86_64-SDL2
 ```
 
 
@@ -72,109 +76,143 @@ statically link SDL and eliminate DLL dependencies at runtime.
 
 ## Building (CMake)
 
-CMake is the canonical build system. The named presets in `CMakePresets.json`
-(`clang-debug`, `clang-release`, `MSVC-release`, `macos-release`, …) are exactly
-what CI uses, so prefer them over ad-hoc `cmake -B build` invocations when you
-want to reproduce CI. For how releases are built and published, see
+CMake is the canonical build system. It needs **CMake 3.25+** for preset support. The named presets in
+`CMakePresets.json` (`clang-debug`, `MSVC-debug`, `MSVC-release`, …) are exactly what CI uses, so use them
+instead of ad-hoc `cmake -B build` invocations. For how releases are built and published, see
 [RELEASES.md](RELEASES.md).
 
-CMake defaults to the SDL2 backend. The custom Find modules in `cmake/`
-handle locating SDL2 and SDL2_mixer automatically via pkg-config on
-Linux/macOS, or via cache variables on Windows. On Windows the `MSVC-*`
-presets instead use the native **Win32** backend, which needs no SDL.
-
-### Linux / macOS (CMake)
-
-After installing the SDL2 dev packages (see above), CMake finds them
-automatically through pkg-config:
-
-```sh
-cmake -B build
-cmake --build build
-ctest --test-dir build --output-on-failure
-```
-
-To build without audio:
-
-```sh
-cmake -B build -DDISABLE_AUDIO=ON
-cmake --build build
-```
+GoogleTest v1.17.0 is fetched automatically through CMake's FetchContent; there's nothing to install.
+Game assets (the `.LBX` files and `CONFIG.MOM`) are expected in `assets/` and are copied to the build
+output automatically.
 
 ### Windows (Visual Studio 2022)
 
-1. Download the SDL2 development package for Visual C++ from
-   https://github.com/libsdl-org/SDL/releases/tag/release-2.30.12
-   (the file named `SDL2-devel-2.30.12-VC.zip`).
-2. Extract it so the directory structure looks like
-   `C:\devellib\SDL2-2.30.12\include\`, `C:\devellib\SDL2-2.30.12\lib\x64\`, etc.
-3. Do the same for SDL2_mixer from
-   https://github.com/libsdl-org/SDL_mixer/releases/tag/release-2.8.1
-   (`SDL2_mixer-devel-2.8.1-VC.zip` → `C:\devellib\SDL2_mixer-2.8.1\`).
+You need Visual Studio 2022 with the x64 C++ tools.
 
-Then from the project root:
+The `MSVC-*` presets use the **SDL2** backend. CMake looks for SDL under `C:\devellib\`:
 
-```sh
-cmake -B build -DSDL2_DIR=C:\devellib\SDL2-2.30.12 -DSDL2_MIXER_DIR=C:\devellib\SDL2_mixer-2.8.1
-cmake --build build --config Debug
-```
+- SDL2: `C:\devellib\SDL2-2.32.2\` (from `SDL2-devel-2.32.2-VC.zip` on the
+  [SDL releases page](https://github.com/libsdl-org/SDL/releases))
 
-The default presets already point at `C:\devellib\SDL2-2.30.12` and
-`C:\devellib\SDL2_mixer-2.8.1`, so if you extract to those exact paths
-you can skip the `-D` flags and just use:
+Pass `-DCMAKE_PREFIX_PATH=C:\your\path` to use a different location.
+
+Configure, build, test and package in one command:
 
 ```sh
 cmake --workflow --preset=MSVC-debug
 ```
 
-To use SDL3 instead, pass `-DUSE_SDL3=ON` (see [SDL3 backend](#sdl3-backend)).
+Or step by step:
 
+```sh
+cmake --preset MSVC-debug
+cmake --build --preset MSVC-debug
+ctest --preset MSVC-debug
+```
+
+Other Windows presets:
+
+| Preset | Backend |
+|--------|---------|
+| `MSVC-nosound-debug` | SDL2, built without audio: no sound device is opened and the game runs silent |
+| `MSVC-win32-debug`, `MSVC-win32-release` | the native **Win32** (GDI) backend: no SDL, self-contained; sound plays through Windows' `waveOut` |
+| `MSVC-sdl3-debug`, `MSVC-sdl3-release` | SDL3, **in development, for developers only** (see [SDL3 (in development)](#sdl3-in-development)) |
+
+### Linux (Ubuntu / Debian / Kubuntu)
+
+Install the build tools and SDL2:
+
+```sh
+sudo apt install build-essential cmake ninja-build curl pkg-config clang
+sudo apt install libsdl2-dev
+```
+
+If your distro's CMake is older than 3.25, install the latest from Kitware:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jbalcomb/ReMoM/main/scripts/install-cmake-linux.sh | bash
+```
+
+Then build:
+
+```sh
+cmake --workflow --preset=clang-debug
+```
+
+Or step by step:
+
+```sh
+cmake --preset clang-debug
+cmake --build --preset clang-debug
+ctest --preset clang-debug
+```
+
+To build without audio (silent, no sound device opened), use the `clang-nosound-debug` preset. `clang-release` has a configure preset but
+no build or test preset: build it with `cmake --build out/build/clang-release`.
+
+### macOS (CMake)
+
+`macos-debug` and `macos-release` presets exist, but the arm64 macOS linker currently rejects the
+game's packed DOS structures, so macOS doesn't build yet. See RELEASES.md, "Known limitations".
 
 ## Configure Options
 
 | Option                | Default | Description                              |
 |-----------------------|---------|------------------------------------------|
-| `--with-sdl3`        | no      | Use SDL3 instead of SDL2                 |
+| `--with-sdl3`        | no      | SDL3 backend, in development, for developers only (see [SDL3 (in development)](#sdl3-in-development)) |
 | `--enable-static-sdl` | no      | Link SDL statically (no DLLs at runtime) |
-| `--disable-audio`     | enabled | Build without SDL_mixer / sound support  |
+| `--disable-audio`     | enabled | Build without audio: no sound device is opened and the game runs silent |
 
 
-## Build Without Audio
+## SDL3 (in development)
 
-```sh
-./configure --disable-audio
-make
-```
+The SDL3 backend is a future feature, kept building for developers. It is not an
+alternative to the SDL2 backend, which every release uses, or to the native Win32
+backend on Windows. Graphics, input, fullscreen and the mouse work on Windows and Linux.
 
+**Sound and music play, with no mixer library.** The game's music and effects
+come from the Audio Interface Library port (`ail/`,
+[doc/@AI_Plans/PLAN-AIL-Port.md](doc/@AI_Plans/PLAN-AIL-Port.md)), which makes its own
+samples; `platform/sdl3/sdl3_Audio_Stream.c` plays them on SDL3's own audio. The old
+SDL3_mixer code, written against the pre-release `Mix_*` API that the released
+SDL3_mixer 3.x replaced, is gone.
 
-## SDL3 Backend
-
-To build with SDL3 instead of SDL2:
-
-```sh
-./configure --with-sdl3
-make
-```
-
-Or with CMake:
+Build it with the SDL3 presets (named `*-sdl3-nosound-*` until 2026-11-30, from before SDL3 had sound):
 
 ```sh
-cmake -B build -DUSE_SDL3=ON
-cmake --build build
+cmake --preset MSVC-sdl3-debug          # Windows: SDL3 from C:\devellib\SDL3-3.4.2
+cmake --build --preset MSVC-sdl3-debug
+cmake --preset clang-sdl3-debug         # Linux: SDL3 from your distro (libsdl3-dev)
+cmake --build --preset clang-sdl3-debug
 ```
+
+`MSVC-sdl3-release` is the Windows Release build. With autotools, use
+`./configure --with-sdl3`.
+
+On Linux, test SDL3 changes in a throwaway login session, never on a desktop with work
+open: on GNOME 49 / mutter 49.0 an SDL3 pointer warp crashed GNOME Shell and the whole
+session (see `MUTTER-49.0-CRASH` in `platform/sdl3/sdl3_MD.c`).
 
 SDL3 packages may need to be built from source if not available in your
 distro. Source tarballs and build instructions are at:
 
 - https://github.com/libsdl-org/SDL/releases
-- https://github.com/libsdl-org/SDL_mixer/releases
+
+Building SDL3 itself from source on Linux needs these packages (from the
+[SDL3 Linux README](https://wiki.libsdl.org/SDL3/README-linux#build-dependencies)):
+
+```sh
+sudo apt-get install build-essential git make     pkg-config cmake ninja-build gnome-desktop-testing libasound2-dev libpulse-dev     libaudio-dev libfribidi-dev libjack-dev libsndio-dev libx11-dev libxext-dev     libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev     libxkbcommon-dev libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev     libegl1-mesa-dev libdbus-1-dev libibus-1.0-dev libudev-dev libthai-dev     libpipewire-0.3-dev libwayland-dev libdecor-0-dev liburing-dev
+```
+
+`scripts/install-sdl3-linux.sh` automates the SDL3 build.
 
 ### SDL3 dependency packages (if available)
 
-**Debian / Ubuntu:** `libsdl3-dev libsdl3-mixer-dev`
-**Fedora:** `SDL3-devel SDL3_mixer-devel`
-**macOS:** `brew install sdl3 sdl3_mixer`
-**MSYS2:** `mingw-w64-x86_64-SDL3 mingw-w64-x86_64-SDL3_mixer`
+**Debian / Ubuntu:** `libsdl3-dev`
+**Fedora:** `SDL3-devel`
+**macOS:** `brew install sdl3`
+**MSYS2:** `mingw-w64-x86_64-SDL3`
 
 
 ## Building with Valgrind

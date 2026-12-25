@@ -17,7 +17,7 @@ void WZD_main(void)
     EMS_SetMinKB(2700);
     RAM_SetMinKB(583);
     Init_Drivers()
-        |-> EMM_Startup()
+        |-> EMS_Startup()
     // mov     ax, 5901h
     // int     67h
     // mov     [bp+EMS_Pages_Left], bx

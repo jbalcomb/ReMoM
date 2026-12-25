@@ -76,8 +76,8 @@ Two cosmetic differences from the sibling pickers, both behavior-preserving: the
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3039](../../MoX/src/MOM_DAT.h#L3039)); word-indexed (`cx*2`). |
-| `_CITIES[i].enchantments[PROSPERITY]` | `s_CITY.enchantments.PROSPERITY` | per-city `uint8_t enchantments[NUM_CITY_ENCHANTMENTS]` ([MOM_DAT.h:1749](../../MoX/src/MOM_DAT.h#L1749)); `PROSPERITY = 0x13` ([MOM_DEF.h:1408](../../MoX/src/MOM_DEF.h#L1408)). Per-city array, distinct from the player `Globals[]` overland-enchantment table. |
+| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3022](../../MoX/src/MOM_DAT.h#L3022)); word-indexed (`cx*2`). |
+| `_CITIES[i].enchantments[PROSPERITY]` | `s_CITY.enchantments.PROSPERITY` | per-city `uint8_t enchantments[NUM_CITY_ENCHANTMENTS]` ([MOM_DAT.h:1739](../../MoX/src/MOM_DAT.h#L1739)); `PROSPERITY = 0x13` ([MOM_DEF.h:1405](../../MoX/src/MOM_DEF.h#L1405)). Per-city array, distinct from the player `Globals[]` overland-enchantment table. |
 | `_CITIES[i]` stride | `imul 72h` | `sizeof(s_CITY) = 0x72 = 114`. |
 | `ST_FALSE` | `0` | "enchantment not present" — `0` means the slot is clear. |
 

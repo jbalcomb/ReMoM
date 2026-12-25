@@ -94,9 +94,9 @@ if(target_wx == ST_UNDEFINED) return ST_FALSE;                          // asm  
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_enemy_stacks[]` | `AI_Enemy_Stacks@` | `struct s_AI_TARGET *` ([MOM_DAT.h:3007](../MoX/src/MOM_DAT.h#L3007)); `.value` is `int16_t` ([MOM_DAT.h:116](../MoX/src/MOM_DAT.h#L116)); stride `imul 6`. |
-| `_ai_all_enemy_stack_count` | `AI_Enemy_Stack_Count` | `int16_t` ([MOM_DAT.h:3013](../MoX/src/MOM_DAT.h#L3013)). |
-| `bt_CityWalls` / `bt_Oracle` | `bldg_status+23h` / `+12h` | `35` / `18` ([MOM_DAT.h:630](../MoX/src/MOM_DAT.h#L630), [613](../MoX/src/MOM_DAT.h#L613)). |
+| `_ai_all_enemy_stacks[]` | `AI_Enemy_Stacks@` | `struct s_AI_TARGET *` ([MOM_DAT.h:2990](../MoX/src/MOM_DAT.h#L2990)); `.value` is `int16_t` ([MOM_DAT.h:116](../MoX/src/MOM_DAT.h#L116)); stride `imul 6`. |
+| `_ai_all_enemy_stack_count` | `AI_Enemy_Stack_Count` | `int16_t` ([MOM_DAT.h:2996](../MoX/src/MOM_DAT.h#L2996)). |
+| `bt_CityWalls` / `bt_Oracle` | `bldg_status+23h` / `+12h` | `35` / `18` ([MOM_DAT.h:629](../MoX/src/MOM_DAT.h#L629), [612](../MoX/src/MOM_DAT.h#L612)). |
 | `Delta_XY_With_Wrap(...)` | `call Delta_XY_With_Wrap` | [special.h:41](../MoX/src/special.h#L41); wrap width `WORLD_WIDTH = 60`. |
 | `_CITIES`/`_UNITS` stride | `imul 72h` / `shl ,5` | `sizeof(s_CITY)=114`, `sizeof(s_UNIT)=32`. |
 

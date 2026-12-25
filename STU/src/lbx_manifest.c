@@ -1,6 +1,6 @@
 /*
     lbx_manifest.c -- compiled-in known-good SHA-256 manifest for the original
-    Master of Magic .LBX files.
+    Master of Magic .LBX files and FAT.* timbre files (the music's instruments).
 
     This IS the runtime's source of truth: the data-compatibility pass
     (STU_GRAF_Check_Data_Compat) checks the installed files against this table.
@@ -28,7 +28,9 @@
 
     The array is NULL-terminated (an entry whose name is NULL).  An empty table
     (just the terminator) means "manifest not authored yet" and the compat pass
-    does nothing.  Currently populated from the repo's v1.31 assets/ set.
+    does nothing.  Currently populated from the repo's v1.31 assets/ set (the
+    FAT.* rows from assets/__FAT/, identical to the 1.31 install's).  A missing
+    file is ReMoM_Preflight_Game_Data's concern (src/ReMoM_Init.c), not this pass's.
 */
 
 #include "STU_GRAF.h"
@@ -70,6 +72,10 @@ const STU_LBX_Manifest_Entry g_lbx_manifest[] =
     { "DIPLOMSG.LBX", "4c02c445a364cffb513f2a7a67432a75877487116a6d3e129ae11ee913ed5653", "v1.31" },
     { "EVENTMSG.LBX", "3f8904713ae05c67b8455047ec4a346b56ff493f40badacc24cc6e8ad4c6204b", "v1.31" },
     { "EVENTS.LBX", "16ad42bbb30ea0f13464a3be3a478266597048dec5c1031c7bca1270c840d33e", "v1.31" },
+    { "FAT.AD", "1d4644b03b47b694687d9458ecad264591d3c09335e40e0ba1404fbad7a88a68", "v1.31" },
+    { "FAT.CAT", "984ec9754bd2bfdc8ba3d342f33ffea3665ae77d2c7ee2002cb6564dcae38bf4", "v1.31" },
+    { "FAT.MT", "6e6a8d5823a2441138c93607e979c0415cd34fe146ff3f2cb87bd54cc858047f", "v1.31" },
+    { "FAT.OPL", "1fd2598f509ec6dcfbe06409696675a5aea0fe9e479692375f3f0750ac6972f5", "v1.31" },
     { "FIGURE10.LBX", "fea1b5a41d9d6400267aa20f7a4a849a2111f3b1f13333e9c3cd1a27b88bfbcd", "v1.31" },
     { "FIGURE11.LBX", "83edcebefc62f906f317ca5316fdf557f11f58a412013c7b3248e5c41c0cf803", "v1.31" },
     { "FIGURE12.LBX", "063eb78d90c3758cb577a9b1c804b00457c4eecf2d32ea826a48ad858f2bb236", "v1.31" },

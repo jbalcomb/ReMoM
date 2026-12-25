@@ -81,7 +81,7 @@ Screen()
     Reset_Window();
     Claim_EMS_Page_For_Figure_Set();
         Clipped_Draw(screen_x, screen_y, _combat_terrain_pict_segs[combat_terrain_type]);
-    FLIC_Draw(0, 164, combat_background_bottom);
+    Draw(0, 164, combat_background_bottom);
     Copy_Off_To_Back();
 ...where is Copy_Back_To_Off()?
 

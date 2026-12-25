@@ -11,7 +11,7 @@
         can then load real MoM screens via Demo_Load_Screen().
       - Otherwise it falls back to a minimal manual boot with a synthetic palette, and
         Demo_Load_Screen() reports failure so effects use Demo_Fill_Pattern() instead.  This keeps
-        the demo building, headless-smoke-running, and working with no data files.
+        the demo building, windowless-smoke-running, and working with no data files.
 */
 
 #ifndef DEMO_HARNESS_H
@@ -31,7 +31,7 @@ void Demo_Shutdown(void);
 int Demo_Assets_Ready(void);
 
 /*
-    Load a real MoM screen: LBX entry 'entry' from '<lbx>.LBX' is blitted (via FLIC_Draw) into
+    Load a real MoM screen: LBX entry 'entry' from '<lbx>.LBX' is blitted (via Draw) into
     video_page_buffer[page], and (if palette_entry >= 0) Load_Palette(palette_entry) is applied.
     Returns 1 on success, 0 if assets are unavailable or the file is missing (in which case the
     caller should fall back to Demo_Fill_Pattern()).  The file is existence-checked first, because
@@ -42,7 +42,7 @@ int Demo_Load_Screen(const char * lbx, int entry, int palette_entry, int page);
 /*
     Load a raw LBX entry (sprite/animation) and return its segment pointer, or NULL if assets are
     unavailable or the file is missing.  Unlike Demo_Load_Screen this neither draws nor touches the
-    palette -- it just hands back the loaded picture for the caller to draw (e.g. with FLIC_Draw).
+    palette -- it just hands back the loaded picture for the caller to draw (e.g. with Draw).
 */
 void * Demo_Lbx_Load(const char * lbx, int entry);
 

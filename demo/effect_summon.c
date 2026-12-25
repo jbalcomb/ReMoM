@@ -25,7 +25,7 @@
 
 #include "../MoX/src/Video.h"      /* video_page_buffer, draw_page_num, current_video_page, Set_Page_Off, Page_Flip, Copy_Off_To_Back */
 #include "../MoX/src/Video2.h"     /* screen_pixel_size */
-#include "../MoX/src/FLIC_Draw.h"  /* FLIC_Draw, Load_Palette_From_Animation */
+#include "../MoX/src/FLIC_Draw.h"  /* Draw, Draw_Palette */
 #include "../MoX/src/Fonts.h"      /* Load_Palette, Apply_Palette, Calculate_Remap_Colors */
 #include "../MoX/src/MOX_TYPE.h"   /* SAMB_ptr */
 #include "../MoX/src/MOX_SET.h"    /* magic_set */
@@ -125,10 +125,10 @@ static void Effect_Summon_Run(void)
        as a "wall" artifact.  Black keeps the focus on the summon overlay. */
     memset(current_video_page, 0, (size_t)screen_pixel_size);
     Load_Palette(0, -1, 0);                        /* base palette + remap tables for overlay remap pixels */
-    Calculate_Remap_Colors();
-    FLIC_Draw(30, 42, summon_flame_frame_seg);
-    Load_Palette_From_Animation(palette_flic);     /* switch to the summon palette */
-    Apply_Palette();
+    Update_Glass_Remap_Colors();
+    Draw(30, 42, summon_flame_frame_seg);
+    Draw_Palette(palette_flic);     /* switch to the summon palette */
+    Refresh_Palette();
     Copy_Off_To_Back();                            /* off page -> frame F3 (back buffer) */
 
     printf("[summon] type %d -- close the window to exit\n", summon_type);
@@ -137,7 +137,7 @@ static void Effect_Summon_Run(void)
     for(_osc_anim_ctr = 0; (_osc_anim_ctr < DEMO_SUMMON_FRAMES) && (Demo_Quit() == 0); _osc_anim_ctr++)
     {
         Set_Page_Off();
-        Summon_Animation_Draw();
+        Draw_Summon_Flic();
         Page_Flip();                               /* presents (Platform_Palette_Update + _Video_Update) */
         Platform_Sleep_Millies(DEMO_SUMMON_FRAME_MS);
     }
@@ -153,6 +153,6 @@ static void Effect_Summon_Run(void)
 const Demo_Effect effect_summon =
 {
     "summon",
-    "Summoning animation via Summon_Animation_Draw (hero/item; type arg, e.g. -2 -3 -1)",
+    "Summoning animation via Draw_Summon_Flic (hero/item; type arg, e.g. -2 -3 -1)",
     Effect_Summon_Run
 };

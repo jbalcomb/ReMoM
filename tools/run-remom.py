@@ -2,10 +2,10 @@
 """run-remom.py — drive ReMoM non-interactively.
 
 Defaults to the matchup workflow:
-    --ini assets/matchup_hemom.ini    (seed comes from [Game] unless --seed)
-    --hms assets/matchup_hemom.hms    (drives menus → save → quit)
+    --ini assets/matchup_demom.ini    (seed comes from [Game] unless --seed)
+    --hms assets/matchup_demom.hms    (drives menus → save → quit)
     cwd   bin/Debug/                  (SAVE*.GAM writes land here)
-    headless                          (SDL_VIDEODRIVER=offscreen)
+    windowless                          (SDL_VIDEODRIVER=offscreen)
 
 Output:
     bin/Debug/SAVE<save_slot+1>.GAM   (verified rewritten this run)
@@ -29,12 +29,12 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                   formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ini", type=Path,
-                    default=L.ASSETS_DIR / "matchup_hemom.ini",
+                    default=L.ASSETS_DIR / "matchup_demom.ini",
                     help="ReMoM .ini; seed is read from [Game] seed unless --seed overrides")
     drv = ap.add_mutually_exclusive_group()
     drv.add_argument("--hms", type=Path,
-                     default=L.ASSETS_DIR / "matchup_hemom.hms",
-                     help="HMS scenario file (Artificial Human Player)")
+                     default=L.ASSETS_DIR / "matchup_demom.hms",
+                     help="HMS scenario file (Automation Driver)")
     drv.add_argument("--rmr", type=Path,
                      help="RMR recorded-input file (replay mode)")
     ap.add_argument("--seed", type=int,
@@ -43,7 +43,7 @@ def main(argv: list[str]) -> int:
                     help="MoM save_slot (0..8) the HMS/RMR writes to; "
                          "used to verify SAVE<N+1>.GAM was rewritten (default: 1)")
     ap.add_argument("--gui", action="store_true",
-                    help="run windowed (default: headless via SDL_VIDEODRIVER=offscreen)")
+                    help="run windowed (default: windowless via SDL_VIDEODRIVER=offscreen)")
     ap.add_argument("remom_args", nargs="*",
                     help="extra args forwarded to ReMoM after --")
     args = ap.parse_args(argv)
@@ -63,7 +63,7 @@ def main(argv: list[str]) -> int:
     print(f"  seed      : {seed}")
     print(f"  save_slot : {args.save_slot}  (expects {L.slot_to_save_filename(args.save_slot)})")
     print(f"  cwd       : {L.BUILD_DIR}")
-    print(f"  headless  : {not args.gui}")
+    print(f"  windowless  : {not args.gui}")
     print()
 
     try:
@@ -73,7 +73,7 @@ def main(argv: list[str]) -> int:
             rmr=rmr,
             save_slot=args.save_slot,
             extra_args=args.remom_args,
-            headless=not args.gui,
+            windowless=not args.gui,
         )
     except FileNotFoundError as e:
         print(f"ERROR: {e}", file=sys.stderr)

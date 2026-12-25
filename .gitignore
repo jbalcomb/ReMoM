@@ -16,9 +16,9 @@ Makefile.in
 autom4te.cache/
 *.a
 
-HeMoM
+DeMoM
 ReMoM
-HeMoM.exe
+DeMoM.exe
 ReMoM.exe
 # Pre-rename player-binary name: the in-tree autotools build used to emit ReMoMber,
 # and after the ReMoMber->ReMoM rename this line stopped ignoring it -- which let a
@@ -81,6 +81,8 @@ CMakeCache.txt
 misc/
 
 ext/ail214
+frozen/asm-mom-v131
+frozen/bin-mom-v131
 
 # The Fat Man
 assets/__FAT
@@ -96,15 +98,18 @@ FATV10.BNK
 
 *.GAM
 *.gam
-# Track committed test goldens despite the broad *.gam exclusion above.
-!tests/golden_*.GAM
-!tests/golden_*.gam
+# Test fixture save made by tools/save_layout.py --make-spell-of-return (DeMoM_Spell_Of_Return).
+!assets/SAVE_SPELL_OF_RETURN.GAM
+# The save OG-MoM 1.31 wrote at Stage 0 in DOSBox (canonical-save1.GAM; DeMoM_OG_Continue, DeMoM_Pool_Poison_Continue).
+!assets/SAVE_OG_STAGE0.GAM
 *.LBX
 *.lbx
 *.MOM
 *.mom
 *.SET
 *.set
+# MAGIC.SET with "Strategic Combat Only" on, made by tools/save_layout.py --make-strategic-combat-set (DeMoM_Spell_Of_Return).
+!assets/MAGIC_STRATEGIC_COMBAT.SET
 *.TMP
 *.tmp
 !assets/CONFIG.MOM
@@ -126,6 +131,8 @@ FATV10.BNK
 
 *.BIN
 *.BMP
+!tests/golden_*.bmp
+!tests/golden_*.BMP
 *.LOG
 *.VOC
 *.WAV

@@ -7,34 +7,16 @@
     "SPACE ALLOC" - STARLORD.EXE
 */
 
-/*
-    MoO2
-    Module: allocate
-    Allocate_Space
-    Allocate_Space_No_Header
-    Allocate_First_Block
-    Allocate_Next_Block
-    Allocation_Error
-    Reallocation_Error
-
-    Allocate_Space
-        Num params: 1
-        Return type: pointer (4 bytes) 
-            signed integer (4 bytes) size
-            pointer (4 bytes) name
-            pointer (4 bytes) header
-            signed integer (4 bytes) lsize
-
-*/
 
 #include "Allocate.h"
-/* CLAUDE: Allocate.h wraps these two in call-site-tagging macros for the static pool's guard mode; the definitions below need the bare names. */
+/* Allocate.h wraps these two in call-site-tagging macros for the static pool's guard mode; the definitions below need the bare names. */
 #undef Allocate_Space
 #undef Allocate_Space_No_Header
 
-#include "Allocate_Pool.h"  /* CLAUDE: Pool_Carve() - static-pool backing for Allocate_Space (PLAN-Static-Pool-Allocator Phase 2b) */
+#include "Allocate_Pool.h"  /* Pool_Carve() - static-pool backing for Allocate_Space (PLAN-Static-Pool-Allocator Phase 2b) */
 #include "capture.h"  /* Check_Release_Version() */
 #include "EXIT.h"
+#include "MOM_DAT.h"  /* RAM_MinKbytes */
 #include "MOX_BASE.h"
 #include "MOX_TYPE.h"
 #include "capture.h"
@@ -57,123 +39,97 @@ uint16_t _CCCC = 0xCCCC;  // 52428
 
 
 
-//                                          ¿ BEGIN: Allocate.C - Initialized Data ?
+// WZD dseg:727C                                                     BEGIN:  seg008 - Initialized Data
+
 // WZD dseg:727C
-// drake178: LBX_NearBuf_Used
 int16_t near_buffer_used = 256;
 
-// WZD dseg:727E
-// char cnst_Alloc_Error01[] = "Near Allocation too large by ";
-// WZD dseg:729C
-// char cnst_Alloc_Error02[] = " bytes";
+// WZD dseg:727E 4E 65 61 72 20 41 6C 6C 6F 63 61 74 69 6F 6E 20+    msg_near_allocation_error_1of2 db 'Near Allocation too large by ',0
+// WZD dseg:729C 20 62 79 74 65 73 00                                msg_near_allocation_error_2of2 db ' bytes',0
+// WZD dseg:72A3 49 6E 73 75 66 66 69 63 69 65 6E 74 20 6D 65 6D+    cnst_Alloc_Error51 db 'Insufficient memory. You need at least ',0
+// WZD dseg:72CB 4B 20 66 72 65 65 2E 20 54 72 79 20 72 65 6D 6F+    cnst_Alloc_Error52 db 'K free. Try removing all TSR',27h,'s.',0
+// WZD dseg:72EB 44 79 6E 61 6D 69 63 20 61 6C 6C 6F 63 61 74 69+    cnst_Alloc_Error11 db 'Dynamic allocation too small for Allocate_Space()',0
+// WZD dseg:731D 20 6F 66 20 00                                      cnst_Alloc_Error12 db ' of ',0
+// WZD dseg:7322 20 62 6C 6F 63 6B 73 00                             cnst_Alloc_Error13 db ' blocks',0
+// WZD dseg:732A 46 61 69 6C 65 64 20 74 6F 20 72 65 6C 6F 61 64+    cnst_Alloc_Error21 db 'Failed to reload',0
+// WZD dseg:733B 20 41 6C 6C 6F 63 61 74 65 5F 4E 65 78 74 5F 42+    cnst_Alloc_Error22 db ' Allocate_Next_Block()',0
+// WZD dseg:7352 3A 20 53 68 6F 72 74 20 62 79 20 00                 cnst_Alloc_Error23 db ': Short by ',0
+// WZD dseg:735E 41 6C 6C 6F 63 61 74 69 6F 6E 20 73 70 61 63 65+    cnst_Alloc_Error3 db 'Allocation space has been corrupted for',0
+// WZD dseg:7386 20 28 45 4D 4D 29 20 00                             cnst_Alloc_Error4 db ' (EMM) ',0
 
-// WZD dseg:72A3 49 6E 73 75 66 66 69 63 69 65 6E 74 20 6D 65 6D+cnst_Alloc_Error51 db 'Insufficient memory. You need at least ',0
-// WZD dseg:72A3 6F 72 79 2E 20 59 6F 75 20 6E 65 65 64 20 61 74+                                        ; DATA XREF: SA_Alloc_Error+14o
-// WZD dseg:72CB 4B 20 66 72 65 65 2E 20 54 72 79 20 72 65 6D 6F+cnst_Alloc_Error52 db 'K free. Try removing all TSR',27h,'s.',0
-// WZD dseg:72CB 76 69 6E 67 20 61 6C 6C 20 54 53 52 27 73 2E 00                                         ; DATA XREF: SA_Alloc_Error+48o
-// WZD dseg:72EB 44 79 6E 61 6D 69 63 20 61 6C 6C 6F 63 61 74 69+cnst_Alloc_Error11 db 'Dynamic allocation too small for Allocate_Space()',0
-// WZD dseg:72EB 6F 6E 20 74 6F 6F 20 73 6D 61 6C 6C 20 66 6F 72+                                        ; DATA XREF: SA_Alloc_Error:loc_15607o
-// WZD dseg:731D 20 6F 66 20 00                                  cnst_Alloc_Error12 db ' of ',0          ; DATA XREF: SA_Alloc_Error:loc_15628o
-// WZD dseg:7322 20 62 6C 6F 63 6B 73 00                         cnst_Alloc_Error13 db ' blocks',0       ; DATA XREF: SA_Alloc_Error+B4o
-// WZD dseg:732A 46 61 69 6C 65 64 20 74 6F 20 72 65 6C 6F 61 64+cnst_Alloc_Error21 db 'Failed to reload',0
-// WZD dseg:732A 00                                                                                      ; DATA XREF: SA_Alloc_Error:loc_15659o ...
-// WZD dseg:733B 20 41 6C 6C 6F 63 61 74 65 5F 4E 65 78 74 5F 42+cnst_Alloc_Error22 db ' Allocate_Next_Block()',0
-// WZD dseg:733B 6C 6F 63 6B 28 29 00                                                                    ; DATA XREF: SA_Alloc_Error+D5o ...
-// WZD dseg:7352 3A 20 53 68 6F 72 74 20 62 79 20 00             cnst_Alloc_Error23 db ': Short by ',0   ; DATA XREF: SA_Alloc_Error+E4o ...
-// WZD dseg:735E 41 6C 6C 6F 63 61 74 69 6F 6E 20 73 70 61 63 65+cnst_Alloc_Error3 db 'Allocation space has been corrupted for',0
-// WZD dseg:735E 20 68 61 73 20 62 65 65 6E 20 63 6F 72 72 75 70+                                        ; DATA XREF: SA_Alloc_Error:loc_1569Ao
-// WZD dseg:7386 20 28 45 4D 4D 29 20 00                         cnst_Alloc_Error4 db ' (EMM) ',0        ; DATA XREF: SA_Alloc_Error+149o
-// WZD dseg:738E 00 00                                           farload_lbx_header_flag dw 0            ; DATA XREF: LBX_Load_Entry:loc_15981r ...
-// WZD dseg:7390 FF FF                                           farload_fptr dw 0FFFFh                  ; DATA XREF: LBX_Load_Entry:loc_159DAr ...
-// WZD dseg:7392 00 00                                           UU_gLbxLoadFormat dw 0                  ; DATA XREF: LBX_Load_Entry+47r ...
+// WZD dseg:727E
+char msg_near_allocation_error_1of2[] = "Near Allocation too large by ";
+// WZD dseg:729C
+char msg_near_allocation_error_2of2[] = " bytes";
+// WZD dseg:72A3
+char str_Insufficient_memory__You_need_at_least___seg008[] = "Insufficient memory. You need at least ";
+// WZD dseg:72CB
+char str_K_free__Try_removing_all_TSRs___seg008[] = "K free. Try removing all TSR's.";
+// WZD dseg:72EB
+char str_Dynamic_allocation_too_small_for_Allocate_Space[] = "Dynamic allocation too small for Allocate_Space()";
+// WZD dseg:731D
+char str__of___seg008[] = " of ";
+// WZD dseg:7322
+char str__blocks__seg008[] = " blocks";
+// WZD dseg:732A
+char str_Failed_to_reload[] = "Failed to reload";
+// WZD dseg:733B
+char str__Allocate_Next_Block[] = " Allocate_Next_Block()";
+// WZD dseg:7352
+char str__Short_by_[] = ": Short by ";
+// WZD dseg:735E
+char str_Allocation_space_has_been_corrupted_for[] = "Allocation space has been corrupted for";
+// WZD dseg:7386
+char str__EMM_[] = " (EMM) ";
+
+// WZD dseg:7386                                                     END:  seg008 - Initialized Data
+
+
+
+// WZD dseg:738E                                                     BEGIN:  seg010 - Initialized Data
+
+// WZD dseg:738E 00 00                                           farload_lbx_header_flag dw 0            ; DATA XREF: Farload_Library:loc_15981^r ...
+// WZD dseg:7390 FF FF                                           farload_fptr dw 0FFFFh                  ; DATA XREF: Farload_Library:loc_159DA^r ...
+// WZD dseg:7392
+/* OGBUG: never set -- always 0, so the == 2 override in Farload_Library() and Open_Farload_Entry() never applies */
+int16_t farload_format = 0;
 
 // WZD dseg:7394
 char secondary_drive_path[] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-
-// WZD dseg:73C6 2E 4C 42 58 00                                  farload_file_extension db '.LBX',0      ; DATA XREF: LBX_Load_Entry+CAo ...
-// WZD dseg:73CB 2E 4C 42 58 20 5B 65 6E 74 72 79 20 00          cnst_LBXErr_Common1 db '.LBX [entry ',0 ; DATA XREF: Error_Handler+2Bo
-// WZD dseg:73D8 5D 20 00                                        cnst_LBXErr_Common2 db '] ',0           ; DATA XREF: Error_Handler+4Ao
-// WZD dseg:73DB 20 63 6F 75 6C 64 20 6E 6F 74 20 62 65 20 66 6F+cnst_LBX_Error1 db ' could not be found.',0
-// WZD dseg:73DB 75 6E 64 2E 00                                                                          ; DATA XREF: Error_Handler:loc_16806o
-// WZD dseg:73F0 20 68 61 73 20 62 65 65 6E 20 63 6F 72 72 75 70+cnst_LBX_Error2 db ' has been corrupted.',0
-// WZD dseg:73F0 74 65 64 2E 00                                                                          ; DATA XREF: Error_Handler:loc_16818o
-// WZD dseg:7405 49 6E 73 75 66 66 69 63 69 65 6E 74 20 6D 65 6D+cnst_LBX_Error31 db 'Insufficient memory. You need at least ',0
-// WZD dseg:7405 6F 72 79 2E 20 59 6F 75 20 6E 65 65 64 20 61 74+                                        ; DATA XREF: Error_Handler:loc_1681Do
-// WZD dseg:742D 4B 20 66 72 65 65 2E 20 54 72 79 20 72 65 6D 6F+cnst_LBX_Error32 db 'K free. Try removing all TSR',27h,'s.',0
-// WZD dseg:742D 76 69 6E 67 20 61 6C 6C 20 54 53 52 27 73 2E 00                                         ; DATA XREF: Error_Handler+B7o
-// WZD dseg:744D 20 77 61 73 20 6E 6F 74 20 70 72 6F 70 65 72 6C+cnst_LBX_Error4 db ' was not properly allocated or has been corrupted.',0
-// WZD dseg:744D 79 20 61 6C 6C 6F 63 61 74 65 64 20 6F 72 20 68+                                        ; DATA XREF: Error_Handler:loc_16856o
-// WZD dseg:7480 20 66 61 69 6C 65 64 20 74 6F 20 72 65 6C 6F 61+cnst_LBX_Error51 db ' failed to reload. Allocation too small by ',0
-// WZD dseg:7480 64 2E 20 41 6C 6C 6F 63 61 74 69 6F 6E 20 74 6F+                                        ; DATA XREF: Error_Handler:loc_1685Bo
-// WZD dseg:74AC 20 70 61 67 65 73 00                            cnst_LBX_Error52 db ' pages',0          ; DATA XREF: Error_Handler+F4o
-// WZD dseg:74B3 20 69 73 20 6E 6F 74 20 61 6E 20 4C 42 58 20 66+cnst_LBX_Error7 db ' is not an LBX file',0
-// WZD dseg:74B3 69 6C 65 00                                                                             ; DATA XREF: Error_Handler:loc_16894o
-// WZD dseg:74C7 20 65 78 63 65 65 64 73 20 6E 75 6D 62 65 72 20+cnst_LBX_Error8 db ' exceeds number of LBX entries',0
-// WZD dseg:74C7 6F 66 20 4C 42 58 20 65 6E 74 72 69 65 73 00                                            ; DATA XREF: Error_Handler:loc_1689Ao
-// WZD dseg:74E6 20 68 61 73 20 61 6E 20 69 6E 63 6F 72 72 65 63+cnst_LBX_Error9 db ' has an incorrect record size',0
-// WZD dseg:74E6 74 20 72 65 63 6F 72 64 20 73 69 7A 65 00                                               ; DATA XREF: Error_Handler:loc_168A0o
-// WZD dseg:7504 20 65 78 63 65 65 64 73 20 6E 75 6D 62 65 72 20+cnst_LBX_ErrorA db ' exceeds number of defined records',0
-// WZD dseg:7504 6F 66 20 64 65 66 69 6E 65 64 20 72 65 63 6F 72+                                        ; DATA XREF: Error_Handler:loc_168A6o
-// WZD dseg:7527 20 63 61 6E 6E 6F 74 20 62 65 20 72 65 6C 6F 61+cnst_LBX_ErrorB db ' cannot be reloaded into EMS w/o being first released.',0
-// WZD dseg:7527 64 65 64 20 69 6E 74 6F 20 45 4D 53 20 77 2F 6F+                                        ; DATA XREF: Error_Handler+12Do ...
-// WZD dseg:755E 20 45 4D 4D 20 6C 6F 61 64 69 6E 67 20 65 72 72+cnst_LBX_ErrorC db ' EMM loading error. Insufficient EMM.',0
-// WZD dseg:755E 6F 72 2E 20 49 6E 73 75 66 66 69 63 69 65 6E 74+                                        ; DATA XREF: Error_Handler:loc_168CDo ...
-// WZD dseg:7584 20 4F 6E 6C 79 20 70 69 63 74 75 72 65 73 20 6D+cnst_LBX_ErrorD db ' Only pictures may be loaded into reserved EMM',0
-// WZD dseg:7584 61 79 20 62 65 20 6C 6F 61 64 65 64 20 69 6E 74+                                        ; DATA XREF: Error_Handler:loc_168D3o
-// WZD dseg:75B3 20 28 52 65 73 65 72 76 65 64 20 45 4D 4D 29 20+cnst_LBX_ErrorE db ' (Reserved EMM) ',0 ; DATA XREF: Error_Handler+14Eo ...
-// WZD dseg:75C4 20 4C 42 58 20 74 6F 00                         cnst_LBX_ErrorF1 db ' LBX to',0         ; DATA XREF: Error_Handler:loc_168F7o
-// WZD dseg:75CC 20 56 67 61 20 66 69 6C 65 20 61 6E 69 6D 61 74+cnst_LBX_ErrorG db ' Vga file animation frames cannot exceed 65536 bytes',0
-// WZD dseg:75CC 69 6F 6E 20 66 72 61 6D 65 73 20 63 61 6E 6E 6F+                                        ; DATA XREF: Error_Handler:loc_1691Bo
-// WZD dseg:7601 00                                              db    0
-//                                          ¿ END: Allocate.C - Initialized Data ?
-// WZD dseg:7602 72 00                                           cstr_R__2 db 'r',0                      ; DATA XREF: DISK_OpenCreate:loc_169A8o
 
 
 
 // WZD dseg:D494                                                 ovr159
 // WZD dseg:D494
-// drake178: GUI_Help_NearAlloc
 struct s_HELP_DATA * help_data_near_buffer;
 
 // WZD dseg:D496                                                 ; unsigned int save_active
-// WZD dseg:D496 00 00                                           save_active dw 0                        ; DATA XREF: Load_Screen+D1w ...
+// WZD dseg:D496 00 00                                           save_active dw 0                        ; DATA XREF: Load_Screen+D1vw ...
 
 //                                          ¿ BEGIN: Allocate.C - Uninitialized Data ?
 
 // WZD dseg:D498
-// drake178: LBX_NearBuf_Mark
 int16_t near_buffer_mark;
 
-// ¿ ? // WZD dseg:D49A
-// ¿ ? char Temp_String[100];
-// ¿ ? // WZD dseg:D4FE
-// ¿ ? char Tmp_Conv_Str_1[20];
-// ¿ ? // WZD dseg:D512
-// ¿ ? char Tmp_Conv_Str_2[30];
-// ¿ ? // WZD dseg:D530
-// ¿ ? char Tmp_Conv_Str_3[106];
-// ¿ ? // WZD dseg:D59A
-// ¿ ? char LBX_Near_Buffer[4144];
 // WZD dseg:D49A
 char near_buffer[4400];
-#define NEAR_BUFFER_SIZE 4400
+// #define NEAR_BUFFER_SIZE 4400
+/* NEAR_BUFFER_SIZE moved to Allocate.h, with NEAR_BUFFER_DSEG_OFFSET */
 #define NEAR_BUFFER_RESERVED 256
 #define NEAR_BUFFER_UNRESERVED 4144
 
-// WZD dseg:E5CA 00 00 00 00                                     fp_tmpSAMB dd 0                         ; DATA XREF: Allocate_Space+28w ...
-// WZD dseg:E5CE 00 00                                           RAM_MinKbytes dw 0                      ; DATA XREF: Allocation_Error+2Cr ...
+// WZD dseg:E5CA 00 00 00 00                                     fp_tmpSAMB dd 0                         ; DATA XREF: Allocate_Space+28^w ...
+// WZD dseg:E5CE 00 00                                           RAM_MinKbytes dw 0                      ; DATA XREF: Allocation_Error+2C^r ...
 //                                          ¿ END: Allocate.C - Uninitialized Data ? ; set to 583 in _main
-// WZD dseg:E5D0 00 00                                           LBX_LastLoadECount dw 0                 ; DATA XREF: LBX_Load_Entry+1C6w ...
+// WZD dseg:E5D0 00 00                                           LBX_LastLoadECount dw 0                 ; DATA XREF: Farload_Library+1C6^w ...
 
 /*
 Notes from MGC Dasm
 
 // MGC dseg:948A
-    ; int GUI_Help_NearAlloc
     GUI_Help_NearAlloc dw 0
 
 // MGC dseg:948C
-    ; unsigned int _credits_pict_seg
     _credits_pict_seg dw 0
         ; MGC_DEF.H C35h LBX_Alloc_First paragraphs in the sandbox, now formatted for a 280x122 image
 
@@ -215,206 +171,270 @@ Notes from MGC Dasm
 SAMB_ptr tmp_SAMB_head;  // rename - ?pTmpSAMB?, g_header, tmp_header_ptr, _header_ptr, ?!?
 
 
-// char * str_allocation_errors[] =
-// ISO C++11 does not allow conversion from string literal to 'char *'clang(-Wwritable-strings)
-char const * str_allocation_errors[] =
-{
-    "Near Allocation too large by ",
-    " bytes",
-    "Insufficient memory. You need at least ",
-    "K free. Try removing all TSR's.",
-    "Dynamic allocation too small for Allocate_Space()",
-    " of ",
-    " blocks",
-    "Failed to reload",
-    " Allocate_Next_Block()",
-    ": Short by ",
-    "Allocation space has been corrupted for",
-    " (EMM) "
-};
-
-
-
-
-// struct S {
-//     int i : 1;
-// } s;
-// sizeof(1, s.i); // OK, sizeof(int)
-// // Old-style function declaration (not allowed in C++)
-// int func(a, b)
-// int a, b;
-// {
-//     p = malloc(sizeof(int));
-//     return a + b;
-// }
-
-
 
 /*
-    MAGIC.EXE  seg007
+    MAGIC.EXE   seg007
+    WIZARDS.EXE seg007
 */
 
-// s07p04
-int16_t Check_Allocation(SAMB_ptr SAMB_head)
+// WZD s007p01
+/*
+asks DOS for size + 1 paragraphs and writes an allocation header at the start of the block: MemSig1, MemSig2, size + 1, used = 1
+returns the block, or 0 when DOS has no block that large
+the header words are at offsets 0, 2, 4, 6, not where Allocate_Space() puts them (SAMB_MEMSIG1 = 4), so Block_Is_Valid() would reject the block
+OGBUG: dead code -- no caller
+*/
+SAMB_ptr Allocate_Dos_Block(uint16_t size)
+{
+    SAMB_ptr block = 0;
+    /* HACK */ block = (SAMB_ptr)malloc(((size_t)size + 1) * 16);  /* asm: mov bx, [bp+size] / inc bx / mov ah, 48h / int 21h -- allocate BX paragraphs of DOS memory; CF set and no block when there is not enough */
+    if(block == NULL)
+    {
+        return 0;
+    }
+    SET_2B_OFS(block, 0, _SA_MEMSIG1);
+    SET_2B_OFS(block, 2, _SA_MEMSIG2);
+    SET_2B_OFS(block, 4, (size + 1));
+    SET_2B_OFS(block, 6, 1);
+    return block;
+}
+
+
+// WZD s007p02
+/*
+asks DOS for size paragraphs; returns the block, or 0 when DOS has no block that large
+OGBUG: dead code -- no caller
+*/
+SAMB_ptr Allocate_Dos_Block_No_Header(uint16_t size)
+{
+    SAMB_ptr block = 0;
+    /* HACK */ block = (SAMB_ptr)malloc((size_t)size * 16);  /* asm: mov bx, [bp+size] / mov ah, 48h / int 21h -- allocate BX paragraphs of DOS memory; CF set and no block when there is not enough */
+    if(block == NULL)
+    {
+        return 0;
+    }
+    return block;
+}
+
+
+// WZD s007p03
+/*
+clears the first word of the block's memory control block (the paragraph before it), then asks DOS to release memory
+OGBUG: dead code -- no caller
+OGBUG: hands DOS the memory control block's segment (sgmt - 1) instead of the block's, and has just zeroed that control block's type byte
+*/
+void Release_Dos_Block(SAMB_ptr sgmt)
+{
+    /* HACK */  /* asm: mov bx, [bp+sgmt] / dec bx / mov es, bx / mov bx, 0 / mov [word ptr es:bx], 0 -- clear the first word of the memory control block; ReMoM's blocks have none */
+    /* HACK */ free(sgmt);  /* asm: mov ah, 49h / int 21h -- release the DOS memory block at ES */
+}
+
+
+// WZD s007p04
+int16_t Block_Is_Valid(SAMB_ptr SAMB_head)
 {
     int16_t is_valid;
-
-    // if(SA_GET_MEMSIG1(SAMB_head) != SA_MEMSIG1 || SA_GET_MEMSIG2(SAMB_head) != SA_MEMSIG2)
-    if(SA_GET_MEMSIG1(SAMB_head) != _SA_MEMSIG1 || SA_GET_MEMSIG2(SAMB_head) != _SA_MEMSIG2)
-    {
-        is_valid = ST_FAILURE;
-    }
-    else
-    {
-        is_valid = ST_SUCCESS;
-    }
-
+    if(SA_GET_MEMSIG1(SAMB_head) != _SA_MEMSIG1 || SA_GET_MEMSIG2(SAMB_head) != _SA_MEMSIG2) { is_valid = ST_FAILURE; }
+    else { is_valid = ST_SUCCESS; }
     return is_valid;
 }
 
 
 /*
-    MAGIC.EXE  seg008
+    s007p05 - s007p10: byte, word and dword access to far memory by segment and offset; hand-written assembly in the OG.
+    DOMSDOS  the asm takes a segment; ReMoM passes a pointer to the start of the block.
 */
 
-// WZD s08p01
-void Near_Allocate_Mark(void)
+// WZD s007p05
+uint16_t Far_Peek_Byte(SAMB_ptr segment, uint16_t offset)
+{
+    return (uint16_t)GET_1B_OFS(segment, offset);
+}
+
+// WZD s007p06
+uint16_t Far_Peek_Word(SAMB_ptr segment, uint16_t offset)
+{
+    return (uint16_t)GET_2B_OFS(segment, offset);
+}
+
+// WZD s007p07
+int32_t Far_Peek_Long(SAMB_ptr segment, uint16_t offset)
+{
+    return (int32_t)GET_4B_OFS(segment, offset);
+}
+
+// WZD s007p08
+void Far_Poke_Byte(SAMB_ptr segment, uint16_t offset, int16_t value)
+{
+    SET_1B_OFS(segment, offset, value);
+}
+
+// WZD s007p09
+void Far_Poke_Word(SAMB_ptr segment, uint16_t offset, uint16_t value)
+{
+    SET_2B_OFS(segment, offset, value);
+}
+
+// WZD s007p10
+/* OGBUG: dead code -- no caller; stores the two words of a far pointer (offset, then segment) */
+void Far_Poke_Long(SAMB_ptr segment, uint16_t offset, uint16_t low_word, uint16_t high_word)
+{
+    SET_2B_OFS(segment, offset, low_word);
+    SET_2B_OFS(segment, (offset + 2), high_word);
+}
+
+
+/*
+    MAGIC.EXE   seg008
+    WIZARDS.EXE seg008
+*/
+
+// WZD s008p01
+void Mark_Block_Near(void)
 {
     near_buffer_mark = near_buffer_used;
 }
 
-// WZD s08p02
-void Near_Allocate_Undo(void)
+// WZD s008p02
+void Release_Block_Near(void)
 {
     near_buffer_used = near_buffer_mark;
 }
 
-// WZD s08p03
-void Near_Allocate_Reset(void)
+// WZD s008p03
+void Reset_Block_Near(void)
 {
     near_buffer_used = NEAR_BUFFER_RESERVED;
     near_buffer_mark = NEAR_BUFFER_RESERVED;
 }
 
-// WZD s08p04
-byte_ptr Near_Allocate_First(int16_t size)
+// WZD s008p04
+byte_ptr Allocate_First_Block_Near(int16_t size)
 {
     if(size > NEAR_BUFFER_UNRESERVED) /* ¿ 4400 - 256 ? */
     {
-        Near_Allocation_Error(size - NEAR_BUFFER_SIZE + NEAR_BUFFER_RESERVED);
+        Allocation_Error_Near(size - NEAR_BUFFER_SIZE + NEAR_BUFFER_RESERVED);
     }
     near_buffer_used = size + NEAR_BUFFER_RESERVED;
     near_buffer_mark = size + NEAR_BUFFER_RESERVED;
     return (byte_ptr)&near_buffer[NEAR_BUFFER_RESERVED];
 }
 
-// WZD s08p05
-byte_ptr Near_Allocate_Next(int16_t size)
+// WZD s008p05
+byte_ptr Allocate_Next_Block_Near(int16_t size)
 {
     int16_t tmp_near_buffer_used = 0;
-    if((NEAR_BUFFER_SIZE - near_buffer_used) < size)
-    {
-        Near_Allocation_Error(size - NEAR_BUFFER_SIZE + near_buffer_used);
-    }
+    if((NEAR_BUFFER_SIZE - near_buffer_used) < size) { Allocation_Error_Near(size - NEAR_BUFFER_SIZE + near_buffer_used); }
     tmp_near_buffer_used = near_buffer_used;
     near_buffer_used += size;
     return (byte_ptr)&near_buffer[tmp_near_buffer_used];
 }
 
-// WZD s08p06
-void Near_Allocation_Error(int16_t size)
+// WZD s008p06
+void Allocation_Error_Near(int16_t size)
 {
-    stu_strcpy(near_buffer, "Near Allocation too large by ");  // cnst_Alloc_Error01[] = "Near Allocation too large by "
+    stu_strcpy(near_buffer, msg_near_allocation_error_1of2);
     stu_itoa(size, &near_buffer[100], 10);
     stu_strcat(near_buffer, &near_buffer[100]);
-    stu_strcat(near_buffer, " bytes");  // cnst_Alloc_Error02[] = " bytes"
+    // stu_strcat(near_buffer, msg_near_allocation_error_2of2);
+    /* OGBUG  calls strcat with ONE argument (asm seg008 Allocation_Error_Near: `push offset msg_near_allocation_error_2of2; call strcat; pop cx`): the literal " bytes" is the destination and
+       the word above it on the stack (the saved BP) is the source, so stack bytes are appended to the literal in DGROUP and the message never gets " bytes" */
+    /* HACK  ReMoM skips that write into the string literal; near_buffer is left without " bytes", as in the OG */
     Exit_With_Message((char *)&near_buffer[0]);
 }
 
 
-// WZD s08p07
+/*
+    Poison mode only (see Allocate_Pool.h): fill a new header with fill_word before its fields are written, so the header words nothing writes read as a
+    pattern that says which allocator made the header (0xAAAA Allocate_Space(), 0xBBBB Allocate_First_Block(), 0xCCCC Allocate_Next_Block()). The original
+    has no fill, so with poison mode off this does nothing and those words keep what the pool holds there, 0, as OG's do.
+*/
+static void Poison_SAMB_Header(SAMB_ptr header, uint16_t fill_word)
+{
+    if(Pool_Poison_Enabled() == 0) { return; }
+    SET_2B_OFS(header,  0, fill_word);
+    SET_2B_OFS(header,  2, fill_word);
+    SET_2B_OFS(header,  4, fill_word);
+    SET_2B_OFS(header,  6, fill_word);
+    SET_2B_OFS(header,  8, fill_word);
+    SET_2B_OFS(header, 10, fill_word);
+    SET_2B_OFS(header, 12, fill_word);
+    SET_2B_OFS(header, 14, fill_word);
+}
+
+// WZD s008p07
 /* TODO  make Allocate_Space() return a void pointer */
-/* TODO  mark memory as 0xCD so it looks the same in Release and Debug  (MSVC does this automatically in debug mode) */
+/* CLAUDE */  /* the TODO line: an open platform task */
+/* CLAUDE */  /* never-written memory looks the same in Release and Debug: 0, or POOL_SENTINEL_BYTE in both with poison mode on (Allocate_Pool.h) */
 SAMB_ptr Allocate_Space(uint16_t size)
 {
     int32_t lsize;
     SAMB_ptr SAMB_head;
-
     lsize = (size + 1) * 16;
-
-    // tmp_SAMB_head = (SAMB_ptr) malloc(lsize);
-    tmp_SAMB_head = (SAMB_ptr) Pool_Carve(lsize);  /* CLAUDE: pool-backed (Phase 2b); Pool_Carve is fatal-on-exhaustion, so the NULL guard below is now defensive/unreachable */
+    tmp_SAMB_head = (SAMB_ptr) Pool_Carve(lsize);  /* pool-backed (Phase 2b); Pool_Carve is fatal-on-exhaustion, so the NULL guard below is now defensive/unreachable */
     if(tmp_SAMB_head == NULL) { Allocation_Error(1, size); return NULL; }
-    // SAMB_head = tmp_SAMB_head + 12;  // 16-byte paragraph - 4-byte malloc header
     SAMB_head = tmp_SAMB_head;
-
-    SET_2B_OFS(SAMB_head,  0, _AAAA);  // DNE in Dasm
-    SET_2B_OFS(SAMB_head,  2, _AAAA);  // DNE in Dasm
-    SET_2B_OFS(SAMB_head,  4, _AAAA);  // DNE in Dasm
-    SET_2B_OFS(SAMB_head,  6, _AAAA);  // DNE in Dasm
-    SET_2B_OFS(SAMB_head,  8, _AAAA);  // DNE in Dasm
-    SET_2B_OFS(SAMB_head, 10, _AAAA);  // DNE in Dasm
-    SET_2B_OFS(SAMB_head, 12, _AAAA);  // DNE in Dasm
-    SET_2B_OFS(SAMB_head, 14, _AAAA);  // DNE in Dasm
-
-    _SA_SET_MEMSIG1(SAMB_head);
-    _SA_SET_MEMSIG2(SAMB_head);
-    SA_SET_SIZE(SAMB_head,size);
-    SA_SET_USED(SAMB_head,1);
-
-    // Update_MemFreeWorst_KB();
-
-// Severity	Code	Description	Project	File	Line	Suppression State	Details
-// Warning	C6011	Dereferencing NULL pointer '(uint8_t *)(SAMB_head)+((0))+0'. 	002_MoX	C:\STU\devel\ReMoM\MoX\src\Allocate.c	359		
-
+    Poison_SAMB_Header(SAMB_head, _AAAA);  /* poison mode only (Allocate_Pool.h) */
+    Far_Poke_Word(SAMB_head, SAMB_MEMSIG1, _SA_MEMSIG1);
+    Far_Poke_Word(SAMB_head, SAMB_MEMSIG2, _SA_MEMSIG2);
+    Far_Poke_Word(SAMB_head, SAMB_SIZE, size);
+    Far_Poke_Word(SAMB_head, SAMB_USED, 1);
+    Update_Worst_Free();
     return SAMB_head;
 }
 
-// WZD s08p08 / s08p09
+// WZD s008p08
 SAMB_ptr Allocate_Space_No_Header(uint16_t size)
 {
     int32_t lsize;
     SAMB_ptr SAMB_data;
-
     lsize = (size + 1) * 16;
-
-    // tmp_SAMB_head = (SAMB_ptr) malloc(lsize);
-    tmp_SAMB_head = (SAMB_ptr) Pool_Carve(lsize);  /* CLAUDE: pool-backed (Phase 2b); Pool_Carve is fatal-on-exhaustion, so the NULL guard below is now defensive/unreachable */
-    if(tmp_SAMB_head == NULL) { Allocation_Error(1, size); }
+    tmp_SAMB_head = (SAMB_ptr) Pool_Carve(lsize);  /* pool-backed (Phase 2b); Pool_Carve is fatal-on-exhaustion, so the NULL guard below is now defensive/unreachable */
+    if(tmp_SAMB_head == NULL) { return 0; }
     SAMB_data = tmp_SAMB_head + 12;  // 16-byte paragraph - 4-byte malloc header
-
-    // Update_MemFreeWorst_KB();
-
+    Update_Worst_Free();
     return SAMB_data;
 }
 
 
-// WZD s08p10
-// drake178: LBX_Alloc_Mark
+// WZD s008p09
+/*
+the same code as Allocate_Space_No_Header(); the LBX loaders call this copy where they allocate by entry size
+returns the allocation, past its first paragraph, or 0 when there is no memory
+*/
+SAMB_ptr Allocate_Space_No_Header2(uint16_t size)
+{
+    SAMB_ptr data_start = 0;
+    /* HACK */ tmp_SAMB_head = (SAMB_ptr)Pool_Carve((((uint32_t)size << 4) + 16));  /* asm: call _farmalloc -- the static pool stands in, as in Allocate_Space_No_Header() */
+    if(tmp_SAMB_head == NULL)
+    {
+        return 0;
+    }
+    /* HACK */ data_start = (tmp_SAMB_head + 12);  /* asm: segment + 1 -- the next paragraph; farmalloc returns segment:0004, so 12 bytes on, as in Allocate_Space_No_Header() */
+    Update_Worst_Free();
+    return data_start;
+}
+
+
+// WZD s008p10
 void Mark_Block(SAMB_ptr block)
 {
     int16_t used;
-    // DOMSDOS  used = farpeekw(block, SAMB_HDR_POS_USED);
-    // DOMSDOS  farpokew(block, SMB_HDR_POS_MARK);
-    used = SA_GET_USED(block);
-    SA_SET_MARK(block, used);
+    used = Far_Peek_Word(block, SAMB_USED);
+    Far_Poke_Word(block, SAMB_MARK, used);
 }
 
 
-// WZD s08p11
-// drake178: LBX_Alloc_Undo()
+// WZD s008p11
 void Release_Block(SAMB_ptr block)
 {
     int16_t mark;
-    // MSDOS  used = farpeekw(block, SAMB_HDR_POS_MARK);
-    // MSDOS  farpokew(block, SMB_HDR_POS_USED);
-    mark = SA_GET_MARK(block);
-    SA_SET_USED(block, mark);
-
+    mark = Far_Peek_Word(block, SAMB_MARK);
+    Far_Poke_Word(block, SAMB_USED, mark);
 }
 
 
-// WZD s08p12
+// WZD s008p12
 /*
 
 pass in a pointer to the 'memory block' and the requested sub-allocation size
@@ -428,69 +448,34 @@ SAMB_ptr Allocate_First_Block(SAMB_ptr SAMB_head, uint16_t size)
 {
     SAMB_ptr sub_SAMB_head;
     SAMB_ptr sub_SAMB_data;
-
-    if(Check_Allocation(SAMB_head) == ST_FAILURE) { Allocation_Error(0x03, size+1); }
-
-    if(SA_GET_SIZE(SAMB_head) < size) { Allocation_Error(0x02, size+1); }
-
+    uint16_t block_size;
+    block_size = Far_Peek_Word(SAMB_head, SAMB_SIZE);
+    if(Block_Is_Valid(SAMB_head) == ST_FAILURE) { Allocation_Error(3, size+1); }
+    if(block_size < (size + 1)) { Allocation_Error(2, ((size + 1) - block_size)); }
     // block header + sub block header + sub block size
-    SA_SET_USED(SAMB_head,1+(1+size));
-
+    Far_Poke_Word(SAMB_head, SAMB_USED, 1+(1+size));
     sub_SAMB_head = SAMB_head + 16;  // ~== &SAMB_head[16]
-
-    SET_2B_OFS(sub_SAMB_head,  0, _BBBB);  // DNE in Dasm
-    SET_2B_OFS(sub_SAMB_head,  2, _BBBB);  // DNE in Dasm
-    SET_2B_OFS(sub_SAMB_head,  4, _BBBB);  // DNE in Dasm
-    SET_2B_OFS(sub_SAMB_head,  6, _BBBB);  // DNE in Dasm
-    SET_2B_OFS(sub_SAMB_head,  8, _BBBB);  // DNE in Dasm
-    SET_2B_OFS(sub_SAMB_head, 10, _BBBB);  // DNE in Dasm
-    SET_2B_OFS(sub_SAMB_head, 12, _BBBB);  // DNE in Dasm
-    SET_2B_OFS(sub_SAMB_head, 14, _BBBB);  // DNE in Dasm
-
-    // SA_SET_MEMSIG1(sub_SAMB_head);
-    // SA_SET_MEMSIG2(sub_SAMB_head);
-    _SA_SET_MEMSIG1(sub_SAMB_head);
-    _SA_SET_MEMSIG2(sub_SAMB_head);
-    SA_SET_SIZE(sub_SAMB_head,size);
-    SA_SET_USED(sub_SAMB_head,1);
-    SA_SET_MARK(sub_SAMB_head,1);
-
+    Poison_SAMB_Header(sub_SAMB_head, _BBBB);  /* poison mode only (Allocate_Pool.h) */
+    Far_Poke_Word(sub_SAMB_head, SAMB_MEMSIG1, _SA_MEMSIG1);
+    Far_Poke_Word(sub_SAMB_head, SAMB_MEMSIG2, _SA_MEMSIG2);
+    Far_Poke_Word(sub_SAMB_head, SAMB_SIZE, size);
+    Far_Poke_Word(sub_SAMB_head, SAMB_USED, 1);
+    Far_Poke_Word(sub_SAMB_head, SAMB_MARK, 1);
     sub_SAMB_data = sub_SAMB_head + SZ_PARAGRAPH_B;  // ~== &sub_SAMB_head[16]
-
     return sub_SAMB_data;
 }
 
-// WZD s08p13
-// drake178: LBX_Alloc_Flush()
+// WZD s008p13
 void Reset_First_Block(SAMB_ptr block)
 {
-    // MSDOS  SAMB_ptr header;
-    // MSDOS  uint16_t size;
-    // MSDOS  header = block + (1 * 16);  // SZ_SEGMENT
-    // MSDOS  size = farpeekw(block, SAMB_HDR_POS_SIZE);
-    // MSDOS  farpokew(block, SAMB_HDR_POS_USED, 1);
-
-    SA_SET_USED(block, 1);
+    SAMB_ptr header;
+    uint16_t size;
+    header = block + SZ_PARAGRAPH_B;  /* OGBUG: dead store -- header is never read */
+    size = Far_Peek_Word(block, SAMB_SIZE);  /* OGBUG: dead store -- size is never read */
+    Far_Poke_Word(block, SAMB_USED, 1);
 }
 
-// WZD s08p14
-/*
-Moo2
-Module: allocate
-    function (0 bytes) Allocate_Next_Block
-    Address: 01:00110D3C
-        Num params: 2
-        Return type: pointer (4 bytes) 
-        pointer (4 bytes) 
-        signed integer (4 bytes) 
-        Locals:
-            pointer (4 bytes) block
-            signed integer (4 bytes) size
-            pointer (4 bytes) name
-            pointer (4 bytes) header
-            pointer (4 bytes) block_header
-            signed integer (4 bytes) lsize
-*/
+// WZD s008p14
 SAMB_ptr Allocate_Next_Block(SAMB_ptr SAMB_head, uint16_t size)
 {
     uint16_t lsize = 0;
@@ -498,122 +483,125 @@ SAMB_ptr Allocate_Next_Block(SAMB_ptr SAMB_head, uint16_t size)
     SAMB_ptr sub_SAMB_data = 0;
     uint16_t old_used = 0;
     uint16_t new_used = 0;
-
     lsize = (size + 1);
-    
-    if(Check_Allocation(SAMB_head) == ST_FAILURE) { Allocation_Error(0x03, lsize); }
-    if(Get_Free_Blocks(SAMB_head) < lsize) { Allocation_Error(0x02, size); }
-
-    old_used = SA_GET_USED(SAMB_head);
-
-    new_used = (SA_GET_USED(SAMB_head) + lsize);
-
-    SA_SET_USED(SAMB_head, new_used);
-    
-    sub_SAMB_head = SAMB_head + 16 + (old_used * SZ_PARAGRAPH_B);  // ~== &SAMB_head[SAMB->used]
-
-    SET_2B_OFS(sub_SAMB_head,  0, _CCCC);  // DNE in Dasm
-    SET_2B_OFS(sub_SAMB_head,  2, _CCCC);  // DNE in Dasm
-    SET_2B_OFS(sub_SAMB_head,  4, _CCCC);  // DNE in Dasm
-    SET_2B_OFS(sub_SAMB_head,  6, _CCCC);  // DNE in Dasm
-    SET_2B_OFS(sub_SAMB_head,  8, _CCCC);  // DNE in Dasm
-    SET_2B_OFS(sub_SAMB_head, 10, _CCCC);  // DNE in Dasm
-    SET_2B_OFS(sub_SAMB_head, 12, _CCCC);  // DNE in Dasm
-    SET_2B_OFS(sub_SAMB_head, 14, _CCCC);  // DNE in Dasm
-
-    // SA_SET_MEMSIG1(sub_SAMB_head);
-    // SA_SET_MEMSIG2(sub_SAMB_head);
-    _SA_SET_MEMSIG1(sub_SAMB_head);
-    _SA_SET_MEMSIG2(sub_SAMB_head);
-    SA_SET_SIZE(sub_SAMB_head,(lsize - 1));
-    SA_SET_USED(sub_SAMB_head,1);
-    // SA_SET_MARK(sub_SAMB_head,1);
-
+    if(Block_Is_Valid(SAMB_head) == ST_FAILURE) { Allocation_Error(0x03, lsize); }
+    if(Get_Remaining_Block_Space(SAMB_head) < lsize) { Allocation_Error(0x02, (lsize - Get_Remaining_Block_Space(SAMB_head))); }
+    old_used = Far_Peek_Word(SAMB_head, SAMB_USED);
+    new_used = (Far_Peek_Word(SAMB_head, SAMB_USED) + lsize);
+    Far_Poke_Word(SAMB_head, SAMB_USED, new_used);
+    sub_SAMB_head = SAMB_head + (old_used * SZ_PARAGRAPH_B);
+    Poison_SAMB_Header(sub_SAMB_head, _CCCC);  /* poison mode only (Allocate_Pool.h) */
+    Far_Poke_Word(sub_SAMB_head, SAMB_MEMSIG1, _SA_MEMSIG1);
+    Far_Poke_Word(sub_SAMB_head, SAMB_MEMSIG2, _SA_MEMSIG2);
+    Far_Poke_Word(sub_SAMB_head, SAMB_SIZE, (lsize - 1));
+    Far_Poke_Word(sub_SAMB_head, SAMB_USED, 1);
     sub_SAMB_data = sub_SAMB_head + 16;  // ~== &sub_SAMB_head[16]
-
     return sub_SAMB_data;
 }
 
 
-// WZD s08p15
-// drake178: LBX_Alloc_GetFree()
-// ¿ MoO2  Module: allocate  Get_Remaining_Block_Space() ?
-uint16_t Get_Free_Blocks(SAMB_ptr SAMB_head)
+// WZD s008p15
+uint16_t Get_Remaining_Block_Space(SAMB_ptr SAMB_head)
 {
-    return SA_GET_SIZE(SAMB_head) - SA_GET_USED(SAMB_head);
+    return Far_Peek_Word(SAMB_head, SAMB_SIZE) - Far_Peek_Word(SAMB_head, SAMB_USED);
 }
 
-// WZD s08p16
-// WZD s08p17
-// WZD s08p18
+// WZD s008p16
+/*
+returns the far pointer segment:0000
+ReMoM's segments are already pointers, so the pointer is returned as it is
+*/
+SAMB_ptr Segment_To_Far_Pointer(SAMB_ptr sgmt)
+{
+    SAMB_ptr far_pointer = 0;
+    /* HACK */ far_pointer = sgmt;  /* asm: fp_sgmt = sgmt, fp_ofst = 0 */
+    return far_pointer;
+}
 
-// WZD s08p19
+
+// WZD s008p17
+/*
+returns (high_word << 16) + low_word
+OGBUG: dead code -- no caller
+*/
+uint32_t Make_Far_Pointer(uint16_t high_word, uint16_t low_word)
+{
+    uint16_t low_16_bits = 0;
+    uint16_t high_16_bits = 0;
+    uint32_t result_32 = 0;
+    high_16_bits = high_word;
+    low_16_bits = low_word;
+    result_32 = (((uint32_t)high_16_bits << 16) + low_16_bits);
+    return result_32;
+}
+
+
+// WZD s008p18
+/*
+frees an allocation from Allocate_Space_No_Header(): segment - 1, offset 4, is the pointer farmalloc returned
+OGBUG: dead code -- no caller
+*/
+void Release_Space(SAMB_ptr block)
+{
+    /* HACK */ tmp_SAMB_head = (block - 12);  /* asm: fp_tmpSAMB = (block - 1):0004 -- 12 bytes back, as Allocate_Space_No_Header() put it */
+    /* HACK */  /* asm: call _farfree -- the static pool has no per-block free, so the space stays carved */
+}
+
+
+// WZD s008p19
 void Allocation_Error(uint16_t error_num, uint16_t blocks)
 {
     char buffer[120] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     char buffer2[20] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-
     if(Check_Release_Version() == ST_TRUE)
     {
-        stu_strcpy(buffer, "Insufficient memory. You need at least ");
-        stu_itoa(640, buffer2, 10);
+        stu_strcpy(buffer, str_Insufficient_memory__You_need_at_least___seg008);
+        stu_itoa(RAM_MinKbytes, buffer2, 10);
         stu_strcat(buffer, buffer2);
-        stu_strcat(buffer, "K free. Try removing all TSR's.");
+        stu_strcat(buffer, str_K_free__Try_removing_all_TSRs___seg008);
+        Exit_With_Message(buffer);
     }
-    else
+    switch(error_num)
     {
-        switch(error_num)
-        {
-            case 1:
-                stu_strcpy(buffer, str_allocation_errors[4]);
-                stu_strcat(buffer, str_allocation_errors[5]);
-                break;
-            case 2:
-                stu_strcpy(buffer, str_allocation_errors[7]);
-                stu_strcat(buffer, str_allocation_errors[8]);
-                stu_strcat(buffer, str_allocation_errors[9]);
-                break;
-            case 3:
-                stu_strcpy(buffer, str_allocation_errors[10]);
-                stu_strcat(buffer, str_allocation_errors[8]);
-                stu_strcat(buffer, str_allocation_errors[5]);
-                break;
-            case 4:
-                stu_strcpy(buffer, str_allocation_errors[7]);
-                stu_strcat(buffer, str_allocation_errors[11]);
-                stu_strcat(buffer, str_allocation_errors[8]);
-                stu_strcat(buffer, str_allocation_errors[9]);
-                break;
-        }
-        stu_itoa(blocks, buffer2, 10);
-        stu_strcat(buffer, buffer2);
-        stu_strcat(buffer, str_allocation_errors[6]);
+        case 1:
+            stu_strcpy(buffer, str_Dynamic_allocation_too_small_for_Allocate_Space);
+            stu_itoa(blocks, buffer2, 10);
+            stu_strcat(buffer, str__of___seg008);
+            stu_strcat(buffer, buffer2);
+            stu_strcat(buffer, str__blocks__seg008);
+            break;
+        case 2:
+            stu_strcpy(buffer, str_Failed_to_reload);
+            stu_strcat(buffer, str__Allocate_Next_Block);
+            stu_strcat(buffer, str__Short_by_);
+            stu_itoa(blocks, buffer2, 10);
+            stu_strcat(buffer, buffer2);
+            stu_strcat(buffer, str__blocks__seg008);
+            break;
+        case 3:
+            stu_strcpy(buffer, str_Allocation_space_has_been_corrupted_for);
+            stu_itoa(blocks, buffer2, 10);
+            stu_strcat(buffer, str__Allocate_Next_Block);
+            stu_strcat(buffer, str__of___seg008);
+            stu_strcat(buffer, buffer2);
+            stu_strcat(buffer, str__blocks__seg008);
+            break;
+        case 4:
+            stu_strcpy(buffer, str_Failed_to_reload);
+            stu_strcat(buffer, str__EMM_);
+            stu_strcat(buffer, str__Allocate_Next_Block);
+            stu_strcat(buffer, str__Short_by_);
+            stu_itoa(blocks, buffer2, 10);
+            stu_strcat(buffer, buffer2);
+            stu_strcat(buffer, str__blocks__seg008);
+            break;
     }
-
     Exit_With_Message(buffer);
 }
 
 
 
-/*
-    MoO2
-    Module: allocate
-*/
 
-/*
-MoO2
-Module: allocate
-    function (0 bytes) Allocate_Dos_Space
-    Address: 01:00110C62
-        Num params: 1
-        Return type: pointer (4 bytes) 
-        signed integer (4 bytes) 
-        Locals:
-            signed integer (4 bytes) size
-            pointer (4 bytes) name
-            pointer (4 bytes) header
-            signed integer (4 bytes) lsize
-*/
 /*
     size, in paragraphs
 */
@@ -661,91 +649,6 @@ SAMB_ptr Allocate_Dos_Space(int32_t size)
     return SAMB_head;
 }
 
-/*
-MoO2
-Module: allocate
-    function (0 bytes) Allocate_Dos_Data_Space
-    Address: 01:00110E36
-        Num params: 1
-        Return type: pointer (4 bytes) 
-        signed integer (4 bytes) 
-        Locals:
-            signed integer (4 bytes) size
-            pointer (4 bytes) name
-            signed integer (4 bytes) i
-            struct (28 bytes) inregs
-                    struct (28 bytes) x
-                            unsigned integer (4 bytes) eax
-                            unsigned integer (4 bytes) ebx
-                            unsigned integer (4 bytes) ecx
-                            unsigned integer (4 bytes) edx
-                            unsigned integer (4 bytes) esi
-                            unsigned integer (4 bytes) edi
-                            unsigned integer (4 bytes) cflag
-                    struct (28 bytes) w
-                            unsigned integer (2 bytes) ax
-                            unsigned integer (2 bytes) _1
-                            unsigned integer (2 bytes) bx
-                            unsigned integer (2 bytes) _2
-                            unsigned integer (2 bytes) cx
-                            unsigned integer (2 bytes) _3
-                            unsigned integer (2 bytes) dx
-                            unsigned integer (2 bytes) _4
-                            unsigned integer (2 bytes) si
-                            unsigned integer (2 bytes) _5
-                            unsigned integer (2 bytes) di
-                            unsigned integer (2 bytes) _6
-                            unsigned integer (4 bytes) cflag
-                    struct (16 bytes) h
-                            char (1 bytes) al
-                            char (1 bytes) ah
-                            unsigned integer (2 bytes) _1
-                            char (1 bytes) bl
-                            char (1 bytes) bh
-                            unsigned integer (2 bytes) _2
-                            char (1 bytes) cl
-                            char (1 bytes) ch
-                            unsigned integer (2 bytes) _3
-                            char (1 bytes) dl
-                            char (1 bytes) dh
-                            unsigned integer (2 bytes) _4
-            struct (28 bytes) outregs
-                    struct (28 bytes) x
-                            unsigned integer (4 bytes) eax
-                            unsigned integer (4 bytes) ebx
-                            unsigned integer (4 bytes) ecx
-                            unsigned integer (4 bytes) edx
-                            unsigned integer (4 bytes) esi
-                            unsigned integer (4 bytes) edi
-                            unsigned integer (4 bytes) cflag
-                    struct (28 bytes) w
-                            unsigned integer (2 bytes) ax
-                            unsigned integer (2 bytes) _1
-                            unsigned integer (2 bytes) bx
-                            unsigned integer (2 bytes) _2
-                            unsigned integer (2 bytes) cx
-                            unsigned integer (2 bytes) _3
-                            unsigned integer (2 bytes) dx
-                            unsigned integer (2 bytes) _4
-                            unsigned integer (2 bytes) si
-                            unsigned integer (2 bytes) _5
-                            unsigned integer (2 bytes) di
-                            unsigned integer (2 bytes) _6
-                            unsigned integer (4 bytes) cflag
-                    struct (16 bytes) h
-                            char (1 bytes) al
-                            char (1 bytes) ah
-                            unsigned integer (2 bytes) _1
-                            char (1 bytes) bl
-                            char (1 bytes) bh
-                            unsigned integer (2 bytes) _2
-                            char (1 bytes) cl
-                            char (1 bytes) ch
-                            unsigned integer (2 bytes) _3
-                            char (1 bytes) dl
-                            char (1 bytes) dh
-                            unsigned integer (2 bytes) _4
-*/
 SAMB_ptr Allocate_Dos_Data_Space(int32_t size)
 {
     int32_t var_48 = 0;
@@ -756,14 +659,8 @@ SAMB_ptr Allocate_Dos_Data_Space(int32_t size)
     SAMB_ptr return_value = 0;
 
     // 16-byte aligned
-    if((size & 0xF) != 0)
-    {
-        size = ((size / 16) + 1);
-    }
-    else
-    {
-        size = (size / 16);
-    }
+    if((size & 0xF) != 0) { size = ((size / 16) + 1); }
+    else { size = (size / 16); }
 
     if(size > 65535)
     {

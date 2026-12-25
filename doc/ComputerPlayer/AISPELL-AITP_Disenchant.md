@@ -42,7 +42,7 @@ Line refs are production [AISPELL.c](../../MoM/src/AISPELL.c); the authority is 
 3. **Own most-valuable cursed city** ([5406-5437](../../MoM/src/AISPELL.c#L5406-L5437), asm `loc_E9B02`): `owner_idx == player_idx` with any of `CURSED_LANDS` / `FAMINE` / `CHAOS_RIFT` / `EVIL_PRESENCE`, max `_ai_all_own_city_values[]` → return that city. ✓
 4. **Human enchanted unit on fortress landmass** ([5439-5473](../../MoM/src/AISPELL.c#L5439-L5473), asm `loc_E9BD2`): `fortress_landmass = _landmasses[fortress wp/wy/wx]`; for each unit `owner_idx == HUMAN` with `enchantments != 0` ([5448](../../MoM/src/AISPELL.c#L5448)) on `fortress_landmass`, max `_unit_type_table[type].cost` → return ([B1](#b1-ogbug--units-1-out-of-bounds)). Else `return 0`. ✓
 
-The phase-4 "any enchantment?" test reads the whole 4-byte `uint32_t` field — `_UNITS[itr].enchantments != 0` ([5448](../../MoM/src/AISPELL.c#L5448)) — which matches the asm's `word@0 | word@2` over the `0x18..0x1B` field ([MOM_DAT.h:1849](../../MoX/src/MOM_DAT.h#L1849)).
+The phase-4 "any enchantment?" test reads the whole 4-byte `uint32_t` field — `_UNITS[itr].enchantments != 0` ([5448](../../MoM/src/AISPELL.c#L5448)) — which matches the asm's `word@0 | word@2` over the `0x18..0x1B` field ([MOM_DAT.h:1839](../../MoX/src/MOM_DAT.h#L1839)).
 
 ## B1 (OGBUG) — `_UNITS[-1]` out-of-bounds
 
@@ -72,9 +72,9 @@ if(Highest_Cost_Unit != ST_UNDEFINED)
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_NODES[i]` stride / count | `imul 30h` / `< 1Eh` | `sizeof(s_NODE)=0x30`; `NUM_NODES = 30`. `NF_WARPED = 1` ([MOM_DAT.h:452](../../MoX/src/MOM_DAT.h#L452)). |
-| city `enchantments[…]` | `s_CITY.enchantments.*` | `CHAOS_RIFT=0x01, EVIL_PRESENCE=0x03, CURSED_LANDS=0x04, FAMINE=0x07, FLYING_FORTRESS=0x08` ([MOM_DEF.h:1389-1396](../../MoX/src/MOM_DEF.h#L1389-L1396)). |
-| `_UNITS[i].enchantments` | `word@0x18 \| word@0x1A` | `uint32_t` @ `0x18` ([MOM_DAT.h:1849](../../MoX/src/MOM_DAT.h#L1849)); `_UNITS` stride `0x20`. |
+| `_NODES[i]` stride / count | `imul 30h` / `< 1Eh` | `sizeof(s_NODE)=0x30`; `NUM_NODES = 30`. `NF_WARPED = 1` ([MOM_DAT.h:451](../../MoX/src/MOM_DAT.h#L451)). |
+| city `enchantments[…]` | `s_CITY.enchantments.*` | `CHAOS_RIFT=0x01, EVIL_PRESENCE=0x03, CURSED_LANDS=0x04, FAMINE=0x07, FLYING_FORTRESS=0x08` ([MOM_DEF.h:1386-1393](../../MoX/src/MOM_DEF.h#L1386-L1393)). |
+| `_UNITS[i].enchantments` | `word@0x18 \| word@0x1A` | `uint32_t` @ `0x18` ([MOM_DAT.h:1839](../../MoX/src/MOM_DAT.h#L1839)); `_UNITS` stride `0x20`. |
 | `_landmasses[wp*2400 + wy*60 + wx]` | `_landmasses + wp*0960h + wy*3Ch + wx` | byte read. |
 | `_FORTRESSES[idx]` / `_unit_type_table[t].cost` | `idx*4` / `t*24h` | `sizeof(s_FORTRESS)=4`, `sizeof(s_UNIT_TYPE)=0x24`. |
 

@@ -7,8 +7,8 @@
 
 // MGC dseg:5BAC
 /*
-void Load_TERRSTAT(void)
-    terrain_stats_table = LBX_Load_Data(terrstat_lbx_file, 0, 0, 770, 6);
+void Load_Terrain_Stats(void)
+    terrain_stats_table = Farload_Data(terrstat_lbx_file, 0, 0, 770, 6);
 ...
 {1,0,2,3,4,5}
 {Walking,Unused_MoveType,Forester,Mountaineer,Swimming,Sailing}

@@ -27,44 +27,29 @@ extern "C" {
     WIZARDS.EXE  ovr073
 */
 
-// WZD o73p01
+// WZD o073p01
 void Magic_Screen(void);
 
-// WZD o73p02
-void Magic_Screen_Draw(void);
+// WZD o073p02
+void Draw_Magic_Screen(void);
 
-// WZD o73p03
-void Magic_Screen_Add_Fields(void);
+// WZD o073p03
+void Add_Magic_Screen_Fields(void);
 
-// WZD o73p04
+// WZD o073p04
 void Build_Overland_Enchantment_List(void);
 
-// WZD o73p05
-void Magic_Screen_Load(void);
+// WZD o073p05
+void Load_Magic_Screen(void);
 
-// WZD o73p06
+// WZD o073p06
 void Alchemy_Popup(int16_t start_x, int16_t y_start);
 
-// WZD o73p07
-void Alchemy_Popup_Draw(void);
+// WZD o073p07
+void Draw_Alchemy_Popup(void);
 
-// WZD o73p08
-void Alchemy_Popup_Add_Fields(void);
-
-
-
-/*
-    WIZARDS.EXE  ovr074
-*/
-
-// WZD o74p01
-// Mirror_Screen()
-
-// WZD o74p02
-// Mirror_Screen_Draw()
-
-// WZD o74p03
-// Mirror_Screen_Load()
+// WZD o073p08
+void Add_Alchemy_Popup_Fields(void);
 
 
 

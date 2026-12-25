@@ -17,7 +17,7 @@ Next_Turn_Proc()
 
 **Location:** [CITYCALC.c:1912-1946](../../MoM/src/CITYCALC.c#L1912-L1946) (~35 lines, ends [line 1946](../../MoM/src/CITYCALC.c#L1946)).
 **WZD overlay:** ovr142, p10 (drake178 IDA label: `CTY_GetMaxPop`).
-**Called from:** [`City_Growth_Rate`](../../MoM/src/CITYCALC.c#L2512), `Compute_Base_Values_For_Map_Square` (the `*MaxPop` fill at [4012](../../MoM/src/CITYCALC.c#L4012)), and `NX_j_City_Maximum_Size` (per the XREF header comment [1906-1909](../../MoM/src/CITYCALC.c#L1906-L1909)).
+**Called from:** [`City_Growth_Rate`](../../MoM/src/CITYCALC.c#L2512), `Compute_Base_Values_For_Map_Square` (the `*MaxPop` fill at [4011](../../MoM/src/CITYCALC.c#L4011)), and `NX_j_City_Maximum_Size` (per the XREF header comment [1906-1909](../../MoM/src/CITYCALC.c#L1906-L1909)).
 
 > Verified against the **`.asm`** (75 lines). The `.c` is a Gemini translation of that asm; the asm bytes decide. **Production is 1:1 with the asm — no divergences.**
 
@@ -54,4 +54,4 @@ Line refs are production [CITYCALC.c](../../MoM/src/CITYCALC.c); cross-checked a
 - `…\ovr142\City_Maximum_Size.asm` — IDA Pro 5.5 disassembly (ground truth, 75 lines).
 - `…\ovr142\City_Maximum_Size.c` — Gemini translation of the asm (matches production).
 - Callees: [`City_Food_Terrain`](../../MoM/src/CITYCALC.c#L1638) ([`CITYCALC-City_Food_Terrain.md`](CITYCALC-City_Food_Terrain.md)), [`City_Food_WildGame`](../../MoM/src/CITYCALC.c#L1663) ([`CITYCALC-City_Food_WildGame.md`](CITYCALC-City_Food_WildGame.md)).
-- Constants/fields: `_CITIES[].enchantments[FAMINE]`, `_CITIES[].bldg_status[]`, `GRANARY = 0x1D`, `FARMERS_MARKET = 0x1E`, `FORESTERS_GUILD = 0x1F` (unused here), `bs_Built`, `bs_Replaced` — defined in [MOM_DEF.h](../../MoX/src/MOM_DEF.h#L612).
+- Constants/fields: `_CITIES[].enchantments[FAMINE]`, `_CITIES[].bldg_status[]`, `GRANARY = 0x1D`, `FARMERS_MARKET = 0x1E`, `FORESTERS_GUILD = 0x1F` (unused here), `bs_Built`, `bs_Replaced` — defined in [MOM_DEF.h](../../MoX/src/MOM_DEF.h#L609).

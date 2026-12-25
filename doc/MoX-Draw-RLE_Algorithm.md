@@ -366,7 +366,7 @@ FF
 00 06 04 05 B8 B3 B2 B8 
 FF
 
-Clipped_Draw_Frame(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
+Clipped_Draw_Animated_Sprite(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
 start_x         29
 start_y         83
 actual_width    12

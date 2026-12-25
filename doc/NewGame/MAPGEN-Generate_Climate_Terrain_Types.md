@@ -13,9 +13,9 @@ Init_New_Game()
 
 | Function | Location | Role |
 |---|---|---|
-| `Generate_Climate_Terrain_Types` | [MAPGEN.c:2057-2198](../../MoM/src/MAPGEN.c#L2057-L2198) | Overlays climate features on the base terrain of one plane: polar **Tundra** bands, then 8 random-walked **Desert** patches, then 8 random-walked **Swamp** patches. |
+| `Generate_Climate_Terrain_Types` | [MAPGEN.c:2057-2197](../../MoM/src/MAPGEN.c#L2057-L2197) | Overlays climate features on the base terrain of one plane: polar **Tundra** bands, then 8 random-walked **Desert** patches, then 8 random-walked **Swamp** patches. |
 
-`Random(n)` returns `1..n` ([random.c:263](../../MoX/src/random.c#L263)).
+`Random(n)` returns `1..n` ([random.c:262](../../MoX/src/random.c#L262)).
 
 ## Purpose
 
@@ -27,15 +27,15 @@ blobs seeded on forest squares.
 
 | Caller | Site | Notes |
 |---|---|---|
-| `Init_New_Game` / MAPGEN | [MAPGEN.c:500-504](../../MoM/src/MAPGEN.c#L500-L504) | Called once per plane; followed by `gd_dump_world_map("05_ClimateTerrain_W")`. |
+| `Init_New_Game` / MAPGEN | [MAPGEN.c:349-353](../../MoM/src/MAPGEN.c#L349-L353) | Called once per plane; followed by `STU_GD_Dump_World_Map("106_ClimateTerrain_W")` ([357](../../MoM/src/MAPGEN.c#L357)). |
 
 ## RNG footprint (alignment-critical)
 
 This function is RNG-heavy; draw sites and gating match the asm exactly:
 
 - **Tundra** ([2080-2107](../../MoM/src/MAPGEN.c#L2080-L2107)) — for `itr_wy` 2..7 × `itr_wx` 0..59: **one `Random(8)`** per *north*-band square that is grassland/forest, and **one** per *south*-band square (`WORLD_YMAX - itr_wy`) that is grassland/forest. (The `Random(8)` is computed inside the grass/forest guard, so the count is map-dependent — same gating as the asm.)
-- **Desert** ([2116-2148](../../MoM/src/MAPGEN.c#L2116-L2148)) — 8 patches; per patch: `Random(54)` (base_wx), `Random(24)` (base_wy), then 5 directions × [ `Random(6)` (step count) + `Steps` × `Random(4)` (walk direction) ].
-- **Swamp** ([2157-2191](../../MoM/src/MAPGEN.c#L2157-L2191)) — 8 patches; per patch: `Random(56)` (base_wx), `Random(20)` (base_wy), then 5 directions × [ `Random(3)` (step count) + `Steps` × `Random(4)` ].
+- **Desert** ([2115-2147](../../MoM/src/MAPGEN.c#L2115-L2147)) — 8 patches; per patch: `Random(54)` (base_wx), `Random(24)` (base_wy), then 5 directions × [ `Random(6)` (step count) + `Steps` × `Random(4)` (walk direction) ].
+- **Swamp** ([2156-2190](../../MoM/src/MAPGEN.c#L2156-L2190)) — 8 patches; per patch: `Random(56)` (base_wx), `Random(20)` (base_wy), then 5 directions × [ `Random(3)` (step count) + `Steps` × `Random(4)` ].
 
 ## How it works
 
@@ -45,7 +45,7 @@ This function is RNG-heavy; draw sites and gating match the asm exactly:
 
 ## Findings
 
-### B1 — dead Swamp equatorial-band re-roll (OGBUG, preserved) ([MAPGEN.c:2159-2163](../../MoM/src/MAPGEN.c#L2159-L2163))
+### B1 — dead Swamp equatorial-band re-roll (OGBUG, preserved) ([MAPGEN.c:2158-2162](../../MoM/src/MAPGEN.c#L2158-L2162))
 
 ```c
 do
@@ -61,7 +61,7 @@ This `do/while` is the byte-exact reconstruction of the asm. The band check `jmp
 
 ### Preserved quirk — `new_direction = ST_UNDEFINED` is set but never used
 
-Both the Desert and Swamp direction loops assign `new_direction = ST_UNDEFINED` ([2129](../../MoM/src/MAPGEN.c#L2129), [2172](../../MoM/src/MAPGEN.c#L2172)) and never read it — a c&p artifact present in the asm too (`mov [bp+new_direction], e_ST_UNDEFINED`). Faithful.
+Both the Desert and Swamp direction loops assign `new_direction = ST_UNDEFINED` ([2128](../../MoM/src/MAPGEN.c#L2128), [2171](../../MoM/src/MAPGEN.c#L2171)) and never read it — a c&p artifact present in the asm too (`mov [bp+new_direction], e_ST_UNDEFINED`). Faithful.
 
 ## Verification against the asm
 
@@ -81,7 +81,7 @@ Constants are name aliases (`tt_Ocean`/`tt_Ocean1` = 0; `tt_Grasslands1`, `tt_Fo
 
 ## Sub-functions / external calls
 
-- **`Random`** ([random.c:263](../../MoX/src/random.c#L263)) — `Random(8)` (tundra), `Random(54)/(24)/(6)/(4)` (desert), `Random(56)/(20)/(3)/(4)` (swamp).
+- **`Random`** ([random.c:262](../../MoX/src/random.c#L262)) — `Random(8)` (tundra), `Random(54)/(24)/(6)/(4)` (desert), `Random(56)/(20)/(3)/(4)` (swamp).
 - **`dir_chg_tbl_wx` / `dir_chg_tbl_wy`** ([MAPGEN.c:117-118](../../MoM/src/MAPGEN.c#L117-L118)) — 5-entry direction offsets (S, W, N, E, center).
 
 ## Related references

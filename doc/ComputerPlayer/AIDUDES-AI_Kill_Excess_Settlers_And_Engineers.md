@@ -40,7 +40,7 @@ Kill via `Kill_Unit(itr, kt_Normal)` — the "0" kill-type (`kt_Normal = 0`), me
 | `_UNITS[]` (count `_units`) | per-unit records | Read (`owner_idx`, `type`, `wp`, `wy`, `wx`); mutated via `Kill_Unit`. |
 | `_unit_type_table[].Abilities` | per-unit-type ability bitmap | Read for the settler filter (`UA_CREATEOUTPOST`). |
 | `_unit_type_table[].Construction` | per-unit-type construction value | Read (`> 0`) for the engineer filter. |
-| `_landmasses[]` ([MOM_DAT.h:4091](../../MoX/src/MOM_DAT.h#L4091)) | landmass-index bitmap | Read via `_landmasses[(wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx]` to identify each unit's landmass. |
+| `_landmasses[]` ([MOM_DAT.h:4056](../../MoX/src/MOM_DAT.h#L4056)) | landmass-index bitmap | Read via `_landmasses[(wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx]` to identify each unit's landmass. |
 | `_turn` | global turn counter | Read (`> 200`) for the engineer-cull gate. |
 
 ## Signature and locals
@@ -155,7 +155,7 @@ Maps onto asm `loc_D4952`-`loc_D49F8` (lines 48-118). The ability test at asm li
 test [_unit_type_table.Abilities+bx], UA_CREATEOUTPOST
 ```
 
-`UA_CREATEOUTPOST` = `0x0020` at [MOM_DEF.h:705](../../MoX/src/MOM_DEF.h#L705). Production line 1953 matches.
+`UA_CREATEOUTPOST` = `0x0020` at [MOM_DEF.h:702](../../MoX/src/MOM_DEF.h#L702). Production line 1953 matches.
 
 Rest of the branch:
 - Landmass index computation from `wp * WORLD_SIZE + wy * WORLD_WIDTH + wx` (asm:63-97 ↔ production line 1956).
@@ -219,6 +219,6 @@ No RNG. No I/O. No `CONTXXX_Map`.
 - `C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\WIZARDS\ovr145\AI_Kill_Excess_Settlers_And_Engineers.asm` — IDA Pro 5.5 disassembly (the authority).
 - [AIDUDES-AI_Update_Magic_Power.md](AIDUDES-AI_Update_Magic_Power.md), [AIDUDES-AI_Update_Gold_And_Mana_Reserves.md](AIDUDES-AI_Update_Gold_And_Mana_Reserves.md), [AIDUDES-AI_Update_Gold_Income_And_Food_Income.md](AIDUDES-AI_Update_Gold_Income_And_Food_Income.md) — sibling per-AI Wave 3 cleanup functions.
 - `_UNITS`, `_landmasses`, `_unit_type_table`, `_turn` — declared in `MoX/src/MOM_DAT.h`.
-- `UA_CREATEOUTPOST = 0x0020` — [MOM_DEF.h:705](../../MoX/src/MOM_DEF.h#L705).
+- `UA_CREATEOUTPOST = 0x0020` — [MOM_DEF.h:702](../../MoX/src/MOM_DEF.h#L702).
 - `kt_Normal = 0` — the "silent kill" death type used for both branches.
-- `NUM_LANDMASSES = 60` — [MOM_DEF.h:110](../../MoX/src/MOM_DEF.h#L110).
+- `NUM_LANDMASSES = 60` — [MOM_DEF.h:109](../../MoX/src/MOM_DEF.h#L109).

@@ -15,9 +15,9 @@ Surveyor_Screen_Add_Fields()
 
 
 
-GUI_String_1
+temp_string1
     in Surveyor_IDK_Print_Terrain_And_Effect(), used for terrain effect #1 name or "Corruption"
-GUI_String_2
+temp_string2
     in Surveyor_IDK_Print_Terrain_And_Effect(), used for terrain effect #2 name or cleared for corruption
 survey_near_alloc_1_100
 survey_near_alloc_2_50
@@ -29,8 +29,8 @@ Surveyor_IDK_Print_Terrain_And_Effect()
 
 ## Surveyor_Screen()
 
-    GUI_String_1 = (char *)Near_Allocate_First(100);
-    GUI_String_2 = (char *)Near_Allocate_Next(100);
+    temp_string1 = (char *)Near_Allocate_First(100);
+    temp_string2 = (char *)Near_Allocate_Next(100);
     survey_near_alloc_1_100 = (char *)Near_Allocate_Next(100);
     survey_near_alloc_2_50 = (char *)Near_Allocate_Next(50);
     survey_near_alloc_3_50 = (char *)Near_Allocate_Next(50);
@@ -52,9 +52,9 @@ Surveyor_Screen()
 HERE: var_4 being 0 means it shows all the summary information
 THEN: 
     if(var_4 > 0)
-        stu_strcpy(GUI_String_2, str_CitiesCannotBe);
-        stu_strcat(GUI_String_2, GUI_String_1);
-        Print_Paragraph(246, 143, 67, GUI_String_2, 0);
+        stu_strcpy(temp_string2, str_CitiesCannotBe);
+        stu_strcat(temp_string2, temp_string1);
+        Print_Paragraph(246, 143, 67, temp_string2, 0);
 
 
 XREF?
@@ -66,7 +66,7 @@ XREF?
     Surveyor_Window_Display()
         switch(var_4)
             case 3:
-                stu_strcpy(GUI_String_1, str_OnTowers_);
+                stu_strcpy(temp_string1, str_OnTowers_);
 
 3 parts?
 1)  terrain type name and effect / "Corruption"
@@ -140,39 +140,39 @@ type 12     River
 type 13     Volcano
 
 
-## Surveyor_IDK_Set_Font_Stuff__1()
-## Surveyor_IDK_Set_Font_Stuff__2()
+## Surveyor_Set_Heading_Font()
+## Surveyor_Set_Body_Font()
 
 Surveyor_Window_Display()
-    Surveyor_IDK_Set_Font_Stuff__1();
+    Surveyor_Set_Heading_Font();
     Print_Centered(280, 143, str_CityResources);
-    Surveyor_IDK_Set_Font_Stuff__2();
+    Surveyor_Set_Body_Font();
     Print_ ... Maximum Pop, Prod Bonus, Gold Bonus
 
 Surveyor_IDK_Print_Terrain_And_Effect()
-    Surveyor_IDK_Set_Font_Stuff__1();
+    Surveyor_Set_Heading_Font();
     Print_Centered(280, 91, aOcean);
     ...
-    Surveyor_IDK_Set_Font_Stuff__2();
-    Print_Centered(280, 98, GUI_String_1);   empty string or terrain effect #1 or "Corruption
-    Print_Centered(280, 105, GUI_String_2);  empty string or terrain effect #2
+    Surveyor_Set_Body_Font();
+    Print_Centered(280, 98, temp_string1);   empty string or terrain effect #1 or "Corruption
+    Print_Centered(280, 105, temp_string2);  empty string or terrain effect #2
     ...
-    Surveyor_IDK_Set_Font_Stuff__1();
+    Surveyor_Set_Heading_Font();
         Print_Centered(280, 114, aIronOre);
         ...
         Print_Centered(280, 114, survey_near_alloc_1_100);
-        Surveyor_IDK_Set_Font_Stuff__2();
+        Surveyor_Set_Body_Font();
         Print_Centered(280, 121, survey_near_alloc_2_50);
         Print_Centered(280, 128, survey_near_alloc_3_50);
-        Surveyor_IDK_Set_Font_Stuff__1();
+        Surveyor_Set_Heading_Font();
         ...
         if(IDK_IDK >= 200)
             Print_Centered(280, 114, survey_near_alloc_1_100);
-            Surveyor_IDK_Set_Font_Stuff__2();
+            Surveyor_Set_Body_Font();
             Print_Centered(280, 121, survey_near_alloc_2_50);
             Print_Centered(280, 128, survey_near_alloc_3_50);
-        Surveyor_IDK_Set_Font_Stuff__2();
-        Print_Paragraph(247, 121, 66, GUI_String_1, 2);
+        Surveyor_Set_Body_Font();
+        Print_Paragraph(247, 121, 66, temp_string1, 2);
         OR
         city size name and city name
 

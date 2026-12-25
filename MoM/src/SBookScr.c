@@ -8,6 +8,7 @@
 */
 
 #include "../../STU/src/STU_DBG.h"
+#include "../../STU/src/STU_GARB.h"  /* CLAUDE */  // Stack_Garbage()
 #include "../../STU/src/STU_LOG.h"
 
 #include "../../MoX/src/Allocate.h"
@@ -20,6 +21,7 @@
 #include "../../MoX/src/LBX_Load.h"
 #include "../../MoX/src/MOX_DAT.h"  /* _screen_seg */
 #include "../../MoX/src/MOX_DEF.h"
+#include "../../MoX/src/Util.h"  /* Copy_Memory() */
 #include "../../MoX/src/MOX_SET.h"  /* magic_set */
 #include "../../MoX/src/SOUND.h"
 #include "../../MoX/src/paragrph.h"
@@ -114,25 +116,25 @@ char soundfx_lbx_file__ovr134__2of2[] = "soundfx";
 */
 
 // WZD o134p01
-static void Spell_Screen_Load(void)
+static void Load_Spellbook_Screen(void)
 {
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
     Set_Page_Off();
     Reset_Map_Draw();
-    Main_Screen_Draw();
+    Draw_Main_Screen();
     Gradient_Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, 3, ST_NULL, ST_NULL, ST_NULL, ST_NULL);  // ..., remap_block, Slope, Scale, Seed
-    FLIC_Draw(16, 10, _spellbook_small_seg);
+    Draw(16, 10, _spellbook_small_seg);
     Copy_Off_To_Back();
     Set_Page_On();
-    LBX_Load_Data_Static(hlpentry_lbx_file__ovr134, 0, (SAMB_ptr)_help_entries, 0, 15, 10);  // "Spell Book Help"
+    Farload_Data_Static(hlpentry_lbx_file__ovr134, 0, _help_entries, 0, 15, 10);  // "Spell Book Help"
 }
 
 
 // WZD o134p02
-void Spellbook_Screen_Draw(void)
+void Draw_Spellbook_Screen(void)
 {
     Copy_Back_To_Off();
-    SmlBook_Draw(16, 10);
+    Draw_Small_Book(16, 10);
 }
 
 
@@ -158,42 +160,31 @@ void Spellbook_Screen(void)
     int16_t itr = 0;
     int16_t x_start = 0;
     did_select_spell = ST_FALSE;
-    Main_Screen_Disable_Income_Warning();
-    Load_Palette_From_Animation(_spellbook_small_seg);
+    Disable_Income_Warning();
+    Draw_Palette(_spellbook_small_seg);
     Set_Palette_Changes(0, 223);
     Clear_Palette_Changes(224, 255);
-    Update_Remap_Gray_Palette();
+    Update_Glass_Remap_Darken_Block();
     Reset_Cycle_Palette_Color();
-    Spell_Screen_Load();
+    Load_Spellbook_Screen();
     Build_Spellbook(slt_Overland, 6);  // Book_Type, Page_Size
     g_spellbook_mode = 1;
     player_is_casting = ST_FALSE;
     for(itr_spellbook_page_count = 0; ((itr_spellbook_page_count < m_spellbook_page_count) && (player_is_casting == ST_FALSE)); itr_spellbook_page_count++)
     {
-        for(itr_page_spell_count = 0; m_spellbook_pages[itr_spellbook_page_count].count > itr_page_spell_count; itr_page_spell_count++)
+
+        for(itr_page_spell_count = 0; ((m_spellbook_pages[itr_spellbook_page_count].count > itr_page_spell_count) && (player_is_casting == ST_FALSE)); itr_page_spell_count++)
         {
-            if(player_is_casting == ST_FALSE)
+            if(abs(m_spellbook_pages[itr_spellbook_page_count].spell[itr_page_spell_count]) == _players[HUMAN_PLAYER_IDX].casting_spell_idx)
             {
-                if(m_spellbook_pages[itr_spellbook_page_count].spell[itr_page_spell_count] == _players[HUMAN_PLAYER_IDX].casting_spell_idx)
-                {
-                    if((itr_spellbook_page_count % 2) != 1)
-                    {
-                        g_spellbook_left_page = itr_spellbook_page_count;
-                    }
-                    else
-                    {
-                        g_spellbook_left_page = (itr_spellbook_page_count - 1);
-                    }
-                    player_is_casting = ST_TRUE;
-                }
+                if((itr_spellbook_page_count % 2) == 1) { g_spellbook_left_page = (itr_spellbook_page_count - 1); }
+                else { g_spellbook_left_page = itr_spellbook_page_count; }
+                player_is_casting = ST_TRUE;
             }
         }
     }
-    if(player_is_casting == ST_FALSE)
-    {
-        g_spellbook_left_page = g_spellbook_last_left_page;
-    }
-    Assign_Auto_Function(Spellbook_Screen_Draw, 2);
+    if(player_is_casting == ST_FALSE) { g_spellbook_left_page = g_spellbook_last_left_page; }
+    Assign_Auto_Function(Draw_Spellbook_Screen, 2);
     Set_Outline_Color(0);
     Set_Font_Style_Shadow_Down(0, 3, 0, 0);
     Clear_Fields();
@@ -202,15 +193,16 @@ void Spellbook_Screen(void)
     y_start = 12;
     for(itr_spellbook_page_fields = 0; itr_spellbook_page_fields < 6; itr_spellbook_page_fields++)
     {
-        spellbook_pages[(itr_spellbook_page_fields + 0)] = Add_Hidden_Field((x_start + 16), (y_start + (itr_spellbook_page_fields * 22) + 17), (x_start + 137), (y_start + (itr_spellbook_page_fields * 22) + 34), 0, ST_UNDEFINED);
+        /* CLAUDE */ spellbook_pages[(itr_spellbook_page_fields + 0)] = Add_Hidden_Field((x_start + 16), (y_start + (itr_spellbook_page_fields * 22) + 17), (x_start + 137), (y_start + (itr_spellbook_page_fields * 22) + 34), empty_string__ovr134, ST_UNDEFINED);
     }
     for(itr_spellbook_page_fields = 0; itr_spellbook_page_fields < 6; itr_spellbook_page_fields++)
     {
-        spellbook_pages[(itr_spellbook_page_fields + 6)] = Add_Hidden_Field((x_start + 148), (y_start + (itr_spellbook_page_fields * 22) + 17), (x_start + 268), (y_start + (itr_spellbook_page_fields * 22) + 34), 0, ST_UNDEFINED);
+        /* CLAUDE */ spellbook_pages[(itr_spellbook_page_fields + 6)] = Add_Hidden_Field((x_start + 148), (y_start + (itr_spellbook_page_fields * 22) + 17), (x_start + 268), (y_start + (itr_spellbook_page_fields * 22) + 34), empty_string__ovr134, ST_UNDEFINED);
     }
-    hotkey_esc = Add_Hidden_Field(x_start + 159, y_start + 154, x_start + 177, y_start + 183, ST_UNDEFINED, ST_UNDEFINED);
-    hotkey_f   = Add_Hidden_Field(x_start + 259, y_start +   2, x_start + 272, y_start +  15, (int16_t)hotkey_F__ovr134[0], ST_UNDEFINED);
-    hotkey_b   = Add_Hidden_Field(x_start +  13, y_start +   2, x_start +  26, y_start +  14, (int16_t)hotkey_b__ovr134[0], ST_UNDEFINED);
+    /* OGBUG: the asm passes -1 (ST_UNDEFINED) as the hotkey string: Add_*_Field() reads the byte at DS:FFFF */
+    /* CLAUDE */ hotkey_esc = Add_Hidden_Field(x_start + 159, y_start + 154, x_start + 177, y_start + 183, empty_string__ovr134, ST_UNDEFINED);
+    hotkey_f   = Add_Hidden_Field(x_start + 259, y_start +   2, x_start + 272, y_start +  15, hotkey_F__ovr134, ST_UNDEFINED);
+    hotkey_b   = Add_Hidden_Field(x_start +  13, y_start +   2, x_start +  26, y_start +  14, hotkey_b__ovr134, ST_UNDEFINED);
     leave_screen = ST_FALSE;
     while(leave_screen == ST_FALSE)
     {
@@ -219,7 +211,7 @@ void Spellbook_Screen(void)
         {
             if(m_spellbook_pages[g_spellbook_left_page].count > itr)
             {
-                if(abs(m_spellbook_pages[g_spellbook_left_page].spell[itr]) == HLP_PAGE_BACK)
+                if(abs(m_spellbook_pages[g_spellbook_left_page].spell[itr]) == spl_Spell_Of_Return)
                 {
                     _help_entries[3 + itr].help_idx = HLP_SPELL_OF_RETURN;
                 }
@@ -237,7 +229,7 @@ void Spellbook_Screen(void)
         {
             if(m_spellbook_pages[g_spellbook_left_page + 1].count > itr)
             {
-                if(abs(m_spellbook_pages[g_spellbook_left_page + 1].spell[itr]) == HLP_PAGE_BACK)
+                if(abs(m_spellbook_pages[g_spellbook_left_page].spell[itr]) == spl_Spell_Of_Return)
                 {
                     _help_entries[9 + itr].help_idx = HLP_SPELL_OF_RETURN;
                 }
@@ -256,7 +248,7 @@ void Spellbook_Screen(void)
         */
         if(input_field_idx == hotkey_esc)
         {
-            Play_Left_Click__DUPE();
+            Play_Left_Click2();
             leave_screen = ST_TRUE;
         }
         /*
@@ -266,8 +258,8 @@ void Spellbook_Screen(void)
         {
             if((m_spellbook_page_count - 2) > g_spellbook_left_page)
             {
-                Play_Left_Click__DUPE();
-                SmlBook_PageTurn(1, 0, 0);
+                Play_Left_Click2();
+                Turn_Small_Book_Page(1, 0, 0);
                 g_spellbook_left_page += 2;
             }
         }
@@ -278,8 +270,8 @@ void Spellbook_Screen(void)
         {
             if(g_spellbook_left_page > 1)
             {
-                Play_Left_Click__DUPE();
-                SmlBook_PageTurn(0, 0, 0);
+                Play_Left_Click2();
+                Turn_Small_Book_Page(0, 0, 0);
                 g_spellbook_left_page -= 2;
             }
         }
@@ -315,14 +307,15 @@ void Spellbook_Screen(void)
                             }
                         }
                     }
+                    else { spell_idx = ST_UNDEFINED; }
                 }
                 else  /* (itr_spellbook_page_fields >= 6) */
                 {
                     if(m_spellbook_pages[(g_spellbook_left_page + 1)].count > (itr_spellbook_page_fields - 6))
                     {
                         Play_Left_Click();
-                        spellbook_page_spell_index = (itr_spellbook_page_fields - 6);
                         spell_idx = m_spellbook_pages[(g_spellbook_left_page + 1)].spell[(itr_spellbook_page_fields - 6)];
+                        spellbook_page_spell_index = itr_spellbook_page_fields;
                         if(spell_idx == _players[HUMAN_PLAYER_IDX].casting_spell_idx)
                         {
                             spell_idx = ST_UNDEFINED;
@@ -336,11 +329,11 @@ void Spellbook_Screen(void)
                                 _players[HUMAN_PLAYER_IDX].casting_cost_remaining = 0;
                                 _players[HUMAN_PLAYER_IDX].casting_cost_original = 0;
                                 _players[HUMAN_PLAYER_IDX].casting_spell_idx = spl_NONE;
-                                spell_idx = ST_UNDEFINED;
                                 leave_screen = ST_TRUE;
                             }
                         }
                     }
+                    else { spell_idx = ST_UNDEFINED; }
                 }
                 if(spell_idx > ST_UNDEFINED)
                 {
@@ -366,7 +359,7 @@ void Spellbook_Screen(void)
                     {
                         confirmation = ST_TRUE;
                     }
-                    Questionable_Spell_Cast(spell_idx, &confirmation);
+                    Confirm_Spell_Cast(spell_idx, &confirmation);
                     if(confirmation == ST_TRUE)
                     {
                         leave_screen = ST_TRUE;
@@ -379,7 +372,7 @@ void Spellbook_Screen(void)
         /*
             END:  Left-Click Spellbook Page Spell Fields
         */
-        Assign_Auto_Function(Spellbook_Screen_Draw, 2);
+        Assign_Auto_Function(Draw_Spellbook_Screen, 2);
         if(leave_screen == ST_FALSE)
         {
             Clear_Fields();
@@ -387,39 +380,32 @@ void Spellbook_Screen(void)
             y_start = 12;
             for(itr_spellbook_page_fields = 0; itr_spellbook_page_fields < 6; itr_spellbook_page_fields++)
             {
-                spellbook_pages[(0 + itr_spellbook_page_fields)] = Add_Hidden_Field((x_start + 16), (y_start + (itr_spellbook_page_fields * 22) + 17), (x_start + 137), (y_start + (itr_spellbook_page_fields * 22) + 34), 0, ST_UNDEFINED);
+                /* CLAUDE */ spellbook_pages[(0 + itr_spellbook_page_fields)] = Add_Hidden_Field((x_start + 16), (y_start + (itr_spellbook_page_fields * 22) + 17), (x_start + 137), (y_start + (itr_spellbook_page_fields * 22) + 34), empty_string__ovr134, ST_UNDEFINED);
             }
             for(itr_spellbook_page_fields = 0; itr_spellbook_page_fields < 6; itr_spellbook_page_fields++)
             {
-                spellbook_pages[(6 + itr_spellbook_page_fields)] = Add_Hidden_Field((x_start + 148), (y_start + (itr_spellbook_page_fields * 22) + 17), (x_start + 268), (y_start + (itr_spellbook_page_fields * 22) + 34), 0, ST_UNDEFINED);
+                /* CLAUDE */ spellbook_pages[(6 + itr_spellbook_page_fields)] = Add_Hidden_Field((x_start + 148), (y_start + (itr_spellbook_page_fields * 22) + 17), (x_start + 268), (y_start + (itr_spellbook_page_fields * 22) + 34), empty_string__ovr134, ST_UNDEFINED);
             }
-            hotkey_esc = Add_Hidden_Field(x_start + 159, y_start + 154, x_start + 177, y_start + 183, (int16_t)hotkey_ESC__ovr134[0], ST_UNDEFINED);
-            hotkey_f   = Add_Hidden_Field(x_start + 259, y_start +   2, x_start + 272, y_start +  15, (int16_t)hotkey_F__ovr134[0],   ST_UNDEFINED);
-            hotkey_b   = Add_Hidden_Field(x_start +  13, y_start +   2, x_start +  26, y_start +  14, (int16_t)hotkey_b__ovr134[0],   ST_UNDEFINED);
+            hotkey_esc = Add_Hidden_Field(x_start + 159, y_start + 154, x_start + 177, y_start + 183, hotkey_ESC__ovr134, ST_UNDEFINED);
+            hotkey_f   = Add_Hidden_Field(x_start + 259, y_start +   2, x_start + 272, y_start +  15, hotkey_F__ovr134,   ST_UNDEFINED);
+            hotkey_b   = Add_Hidden_Field(x_start +  13, y_start +   2, x_start +  26, y_start +  14, hotkey_b__ovr134,   ST_UNDEFINED);
             Set_Page_Off();
-            Spellbook_Screen_Draw();
-            PageFlip_FX();
+            Draw_Spellbook_Screen();
+            Toggle_Pages_Effect();
         }
     }  /* END:  while(leave_screen == ST_FALSE) */
     Deactivate_Auto_Function();
     current_screen = scr_Main_Screen;
     g_spellbook_last_left_page = g_spellbook_left_page;
     Clear_Fields();
-    Main_Screen_Enable_Income_Warning();
+    Enable_Income_Warning();
     Deactivate_Help_List();
-    if(did_select_spell == ST_TRUE)
-    {
-        Cast_Spell_Overland_Do(HUMAN_PLAYER_IDX, spell_idx, spellbook_page_spell_index);
-    }
-    else
-    {
-        Dissolve_Main_Screen();
-    }
+    if(did_select_spell == ST_TRUE) { Start_Overland_Spell(HUMAN_PLAYER_IDX, spell_idx, spellbook_page_spell_index); }
+    else { Dissolve_Main_Screen(); }
 }
 
 
 // WZD o134p04
-// drake178: WIZ_SetOverlandSpell()
 /*
 ; sets the selected spell as the current overland cast
 ; for the specified wizard, processes any pre-cast
@@ -431,41 +417,39 @@ void Spellbook_Screen(void)
 /*
 handles spl_Enchant_Item, spl_Create_Artifact, spl_Spell_Of_Mastery
 
-if "Instant", calls Cast_Spell_Overland()  (same as called from Next_Turn_Proc())
+if "Instant", calls Cast_Spell_Overland()  (same as called from Next_Turn())
 
 Spellbook_Screen() has only set _players[].casting_spell_idx...
 
-¿ handles the 'slider' for variable power spells ?
+for the human player, a spell of type scc_Infusable_Spell or above opens Extra_Mana_Popup(), the slider for adding extra mana
 
-¿ doesn't *know* it's for the human/current player ?
+the human-only paths test player_idx == HUMAN_PLAYER_IDX; the AI casts through this same function (AI_Spell_Select())
 
 XREF:
     Spellbook_Screen()
-    j_Cast_Spell_Overland_Do()
+    j_Start_Overland_Spell()
         AI_Spell_Select()
 
 */
-int16_t Cast_Spell_Overland_Do(int16_t player_idx, int16_t spell_idx, int16_t spellbook_page_spell_index)
+int16_t Start_Overland_Spell(int16_t player_idx, int16_t spell_idx, int16_t spellbook_page_spell_index)
 {
     int16_t cost_reduction = 0;
     int16_t item_idx = 0;
-    int16_t did_cast_spell__iff_human_player = 0;
+    int16_t did_cast_instantly = 0;
     int16_t instant_mana = 0;
 
-    did_cast_spell__iff_human_player = ST_FALSE;
+    did_cast_instantly = ST_FALSE;
 
     _players[player_idx].casting_spell_idx = spell_idx;
 
-    if(_players[player_idx].Skill_Left > _players[player_idx].mana_reserve)
+    instant_mana = ((_players[player_idx].Skill_Left > _players[player_idx].mana_reserve) ? _players[player_idx].mana_reserve : _players[player_idx].Skill_Left);
+
+    if((spell_data_table[spell_idx].type >= scc_Infusable_Spell) && (player_idx == HUMAN_PLAYER_IDX))
     {
-        instant_mana = _players[player_idx].mana_reserve;
+        _players[player_idx].casting_cost_remaining = Casting_Cost(HUMAN_PLAYER_IDX, spell_idx, ST_FALSE);
+        Extra_Mana_Popup(spell_idx, spellbook_page_spell_index);
     }
     else
-    {
-        instant_mana = _players[player_idx].Skill_Left;
-    }
-
-    if( (spell_data_table[spell_idx].type < scc_Infusable_Spell) || (player_idx != HUMAN_PLAYER_IDX) )
     {
         if(spell_data_table[spell_idx].type == scc_Crafting_Spell)
         {
@@ -474,16 +458,18 @@ int16_t Cast_Spell_Overland_Do(int16_t player_idx, int16_t spell_idx, int16_t sp
                 if(player_idx == HUMAN_PLAYER_IDX)
                 {
                     _players[player_idx].casting_cost_remaining = Item_Make_Screen(0, 0);
-                    _players[player_idx].casting_cost_original = _ITEMS[136].cost;  /* OGBUG  should be MAX_ITEM_COUNT, not 136 */
-                    Allocate_Reduced_Map();
+                    /* OGBUG  Item_Make_Screen() builds the item in _ITEMS[137], but casting_cost_original is read from _ITEMS[136], a different record, so the human's casting_cost_original is not the forged item's cost */
+                    _players[player_idx].casting_cost_original = _ITEMS[136].cost;
+                    Allocate_Reduced_Map_2();
                 }
                 else
                 {
                     item_idx = Make_Item(1, &_players[player_idx].spellranks[0], 1000);
                     _players[player_idx].casting_cost_original = _ITEMS[item_idx].cost;
-                    /* OGBUG  cost_reduction is never written; the AI's remaining cost is reduced by an uninitialized percentage */
+                    /* OGBUG  casting_cost_remaining is never set for the AI's item: it keeps its stale value from the previous spell and is then reduced by cost_reduction, which is never written; a remaining cost of 0 then cancels the cast below */
+                    /* HACK */  cost_reduction = Stack_Garbage();
                     _players[player_idx].casting_cost_remaining = (_players[player_idx].casting_cost_remaining - (int16_t)(((int32_t)_players[player_idx].casting_cost_remaining * (int32_t)cost_reduction) / 100));
-                    memcpy(&_ITEMS[(136 - player_idx)], &_ITEMS[item_idx], sizeof(struct s_ITEM));
+                    Copy_Memory((uint8_t *)&_ITEMS[(136 - player_idx)], (uint8_t *)&_ITEMS[item_idx], sizeof(struct s_ITEM));
                     Remove_Item(item_idx);
                 }
             }
@@ -492,16 +478,18 @@ int16_t Cast_Spell_Overland_Do(int16_t player_idx, int16_t spell_idx, int16_t sp
                 if(player_idx == HUMAN_PLAYER_IDX)
                 {
                     _players[player_idx].casting_cost_remaining = Item_Make_Screen(0, 1);
-                    _players[player_idx].casting_cost_original = _ITEMS[136].cost;  /* OGBUG  should be MAX_ITEM_COUNT, not 136 */
-                    Allocate_Reduced_Map();
+                    /* OGBUG  as for Enchant Item: the forged item is in _ITEMS[137], casting_cost_original is read from _ITEMS[136] */
+                    _players[player_idx].casting_cost_original = _ITEMS[136].cost;
+                    Allocate_Reduced_Map_2();
                 }
                 else
                 {
-                    item_idx = Make_Item(1, &_players[player_idx].spellranks[0], 30000);
+                    item_idx = Make_Item(2, &_players[player_idx].spellranks[0], 30000);
                     _players[player_idx].casting_cost_original = _ITEMS[item_idx].cost;
-                    /* OGBUG  cost_reduction is never written; the AI's remaining cost is reduced by an uninitialized percentage */
+                    /* OGBUG  casting_cost_remaining is never set for the AI's item: it keeps its stale value from the previous spell and is then reduced by cost_reduction, which is never written; a remaining cost of 0 then cancels the cast below */
+                    /* HACK */  cost_reduction = Stack_Garbage();
                     _players[player_idx].casting_cost_remaining = (_players[player_idx].casting_cost_remaining - (int16_t)(((int32_t)_players[player_idx].casting_cost_remaining * (int32_t)cost_reduction) / 100));
-                    memcpy(&_ITEMS[(136 - player_idx)], &_ITEMS[item_idx], sizeof(struct s_ITEM));
+                    Copy_Memory((uint8_t *)&_ITEMS[(136 - player_idx)], (uint8_t *)&_ITEMS[item_idx], sizeof(struct s_ITEM));
                     Remove_Item(item_idx);
                 }
             }
@@ -513,11 +501,11 @@ int16_t Cast_Spell_Overland_Do(int16_t player_idx, int16_t spell_idx, int16_t sp
         }
         else  /* (spell_data_table[spell_idx].type != scc_Crafting_Spell) */
         {
-            
+
             if(spell_idx == spl_Spell_Of_Mastery)
             {
 
-                Cast_Spell_Of_Mastery(player_idx);
+                Play_Mastery_Start_Flic(player_idx);
 
                 Change_Relations_For_Enchantments(player_idx, spl_Spell_Of_Mastery, 1);
 
@@ -538,63 +526,45 @@ int16_t Cast_Spell_Overland_Do(int16_t player_idx, int16_t spell_idx, int16_t sp
             }
         }
     }
-    else  /* ((spell_data_table[spell_idx].type >= scc_Infusable_Spell) && (player_idx == HUMAN_PLAYER_IDX)) */
-    {
-        _players[player_idx].casting_cost_remaining = Casting_Cost(HUMAN_PLAYER_IDX, spell_idx, ST_FALSE);
-        Spellbook_Mana_Adder_Screen(spell_idx, spellbook_page_spell_index);
-    }
 
-    if(_players[player_idx].casting_spell_idx == spl_NONE)
-    {
-        _players[player_idx].casting_cost_original = 0;
-    }
-    else
+    if(_players[player_idx].casting_spell_idx != spl_NONE)
     {
         if(player_idx == HUMAN_PLAYER_IDX)
         {
-            // ((x) < (y) ? (x) : (y))
-            // if(_players[player_idx].casting_cost_remaining < instant_mana)
-            // if(instant_mana >= _players[player_idx].casting_cost_remaining)
-            // instant_mana = ((_players[player_idx].casting_cost_remaining) < (instant_mana) ? (_players[player_idx].casting_cost_remaining) : (instant_mana));
-            if(_players[player_idx].casting_cost_remaining < instant_mana)
-            {
-                instant_mana = _players[player_idx].casting_cost_remaining;
-            }
+            if(_players[player_idx].casting_cost_remaining < instant_mana) { instant_mana = _players[player_idx].casting_cost_remaining; }
             SETMIN(instant_mana, 0);
 
             if(_players[player_idx].casting_cost_remaining <= instant_mana)
             {
                 _players[player_idx].Skill_Left -= instant_mana;
                 _players[player_idx].mana_reserve -= instant_mana;
-                // ; BUG  already tested, only true in this path
-                if(player_idx == HUMAN_PLAYER_IDX)
-                {
-                    Dissolve_Main_Screen();
-                }
-                did_cast_spell__iff_human_player = ST_TRUE;
+                /* OGBUG  redundant -- this is inside if(player_idx == HUMAN_PLAYER_IDX) */
+                if(player_idx == HUMAN_PLAYER_IDX) { Dissolve_Main_Screen(); }
+                did_cast_instantly = ST_TRUE;
                 Cast_Spell_Overland(player_idx);
             }
         }
+    }
+    else
+    {
+        _players[player_idx].casting_cost_original = 0;
     }
 
     if(spell_idx > spl_NONE)
     {
         if(spell_data_table[spell_idx].type < scc_Crafting_Spell)
         {
-            if(player_idx == HUMAN_PLAYER_IDX)
-            {
-                Dissolve_Main_Screen();
-            }
+            if(player_idx == HUMAN_PLAYER_IDX) { Dissolve_Main_Screen(); }
         }
     }
 
-    return did_cast_spell__iff_human_player;
+    return did_cast_instantly;
 
 }
 
 
 // WZD o134p05
-void Questionable_Spell_Cast(int16_t spell_idx, int16_t * confirm_result)
+void Confirm_Spell_Cast(int16_t spell_idx, int16_t * confirm_result)
 {
     int16_t i = 0;
     int16_t confirm = 0;
@@ -609,14 +579,11 @@ void Questionable_Spell_Cast(int16_t spell_idx, int16_t * confirm_result)
         has_target = ST_FALSE;
         for(i = 0; i < _num_players; i++)
         {
-            if(_players[i].Globals[PLANAR_SEAL] > 0)
-            {
-                has_target = ST_TRUE;
-            }
+            if(_players[i].Globals[PLANAR_SEAL] > 0) { has_target = ST_TRUE; }
         }
         if(has_target == ST_TRUE)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr134, 0, (SAMB_ptr)GUI_NearMsgString, 12, 1, 150);
+            Farload_Data_Static(message_lbx_file__ovr134, 0, GUI_NearMsgString, 12, 1, 150);
             confirm = Confirmation_Box(GUI_NearMsgString);
         }
     }
@@ -626,7 +593,7 @@ void Questionable_Spell_Cast(int16_t spell_idx, int16_t * confirm_result)
         open_slot = Hero_Slot_Open(HUMAN_PLAYER_IDX);
         if(open_slot == ST_UNDEFINED)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr134, 0, (SAMB_ptr)GUI_NearMsgString, 13, 1, 150);
+            Farload_Data_Static(message_lbx_file__ovr134, 0, GUI_NearMsgString, 13, 1, 150);
             confirm = Confirmation_Box(GUI_NearMsgString);
         }
     }
@@ -639,15 +606,12 @@ void Questionable_Spell_Cast(int16_t spell_idx, int16_t * confirm_result)
             player_globals = (uint8_t *)&_players[player_idx].Globals[0];
             for(i = 0; i < NUM_OVERLAND_ENCHANTMENTS && !has_target; i++)
             {
-                if(player_globals[i] > 0)
-                {
-                    has_target = ST_TRUE;
-                }
+                if(player_globals[i] > 0) { has_target = ST_TRUE; }
             }
         }
         if(has_target == ST_FALSE)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr134, 0, (SAMB_ptr)GUI_NearMsgString, 14, 1, 150);
+            Farload_Data_Static(message_lbx_file__ovr134, 0, GUI_NearMsgString, 14, 1, 150);
             confirm = Confirmation_Box(GUI_NearMsgString);
         }
     }
@@ -659,15 +623,12 @@ void Questionable_Spell_Cast(int16_t spell_idx, int16_t * confirm_result)
         {
             if(_players[player_idx].Dipl.Contacted[HUMAN_PLAYER_IDX] == ST_TRUE)
             {
-                if(_FORTRESSES[player_idx].active == ST_TRUE)
-                {
-                    has_target = ST_TRUE;
-                }
+                if(_FORTRESSES[player_idx].active == ST_TRUE) { has_target = ST_TRUE; }
             }
         }
         if(has_target == ST_FALSE)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr134, 0, (SAMB_ptr)GUI_NearMsgString, 15, 1, 150);
+            Farload_Data_Static(message_lbx_file__ovr134, 0, GUI_NearMsgString, 15, 1, 150);
             confirm = Confirmation_Box(GUI_NearMsgString);
         }
     }
@@ -677,7 +638,7 @@ void Questionable_Spell_Cast(int16_t spell_idx, int16_t * confirm_result)
         player_globals = (uint8_t *)&_players[HUMAN_PLAYER_IDX].Globals[0];
         if(player_globals[spell_data_table[spell_idx].oe_idx] > 0)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr134, 0, (SAMB_ptr)GUI_NearMsgString, 16, 1, 150);
+            Farload_Data_Static(message_lbx_file__ovr134, 0, GUI_NearMsgString, 16, 1, 150);
             confirm = Confirmation_Box(GUI_NearMsgString);
         }
     }
@@ -686,8 +647,8 @@ void Questionable_Spell_Cast(int16_t spell_idx, int16_t * confirm_result)
     {
         if(_players[HUMAN_PLAYER_IDX].Globals[HOLY_ARMS] > 0)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr134, 0, (SAMB_ptr)GUI_NearMsgString, 17, 1, 150);
-            Warn0(GUI_NearMsgString);
+            Farload_Data_Static(message_lbx_file__ovr134, 0, GUI_NearMsgString, 17, 1, 150);
+            Warning_Box0(GUI_NearMsgString);
             confirm = ST_FALSE;
         }
     }
@@ -699,32 +660,32 @@ void Questionable_Spell_Cast(int16_t spell_idx, int16_t * confirm_result)
 /*
 does a full draw of the main screen on the offscreen video page
 and flips the current page to the offscreen video page
-    PageFlip_FX() |-> Apply_Palette(); Toggle_Pages();
+    Toggle_Pages_Effect() |-> Refresh_Palette(); Toggle_Pages();
 
 XREF:
     j_Full_Draw_Main_Screen()
         ...(58)
         (23) G_OVL_Cast()
-        Cast_BlackWind(), Cast_CallOfTheVoid(), Cast_ChangeTerain(), Cast_ChaosChannels(), Cast_Corruption(), Cast_FloatingIsland(), Cast_Incarnation(), Cast_Lycantrophy(), Cast_NaturesCures(), Cast_RaiseVolcano(), Cast_Resurrection(), Cast_Stasis(), Cast_SummonHero(), Cast_WarpNode(), Cast_WordOfRecall()
+        Cast_BlackWind(), Cast_CallOfTheVoid(), Cast_ChangeTerain(), Cast_ChaosChannels(), Cast_Corruption(), Cast_FloatingIsland(), Cast_Incarnation(), Cast_Lycanthropy(), Cast_NaturesCures(), Cast_RaiseVolcano(), Cast_Resurrection(), Cast_Stasis(), Cast_SummonHero(), Cast_WarpNode(), Cast_WordOfRecall()
         ...
         Chancellor_Screen()
         City_Built_Building_Message()
-        Combat__STUB()
+        Combat()
         Show_Event_Message()
-        Hero_LevelUp_Popup()
+        Hero_Level_Up_Popup()
         Hire_Hero_Popup()
-        Summon_Animation()
+        Play_Summon_Flic()
         Player_Process_Item_Pool()
         WIZ_Banishment()
-        Conquest_Spells()
+        Plunder_Spells()
 
 */
 void Full_Draw_Main_Screen(void)
 {
     Set_Page_Off();
     Reset_Map_Draw();
-    Main_Screen_Draw();
-    PageFlip_FX();
+    Draw_Main_Screen();
+    Toggle_Pages_Effect();
 }
 
 
@@ -733,12 +694,11 @@ void Dissolve_Main_Screen(void)
 {
     Set_Page_Off();
     Reset_Map_Draw();
-    Main_Screen_Draw();
-    PageFlip_Dissolve();
+    Draw_Main_Screen();
+    Dissolve_Fade();
 }
 
 // WZD o134p08
-// drake178: OVL_CounterMessage()
 /*
 ; displays the overland counter message for having
 ; successfully fizzled a spell as a type 1 red warning
@@ -751,48 +711,40 @@ void Dissolve_Main_Screen(void)
 "Spell Failure Theme"
 
 */
-void Fizzle_Notification(int16_t player_idx, int16_t counter_player_idx, int16_t spell_idx, char * counter_spell_name)
+void Fizzle_Spell_Popup(int16_t player_idx, int16_t counter_player_idx, int16_t spell_idx, char * counter_spell_name)
 {
     char temp_string[LEN_TEMP_STRING] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     SAMB_ptr fizzle_seg = 0;
     int16_t Name_Length = 0;
 
-    if(
-        (player_idx != HUMAN_PLAYER_IDX)
-        &&
-        ((counter_player_idx != HUMAN_PLAYER_IDX))
-    )
-    {
-        return;
-    }
+    if((player_idx != HUMAN_PLAYER_IDX) && ((counter_player_idx != HUMAN_PLAYER_IDX))) { return; }
 
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
 
     Set_Page_Off();
 
-    Main_Screen_Draw();
+    Draw_Main_Screen();
 
-    PageFlip_FX();
+    Toggle_Pages_Effect();
 
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
 
     g_ai_recompute_needed = ST_TRUE;
 
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
 
     Mark_Block(_screen_seg);
 
     // SPECFX.LBX, 050  "FIZZLE"    ""
-    fizzle_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__1of3, 50, _screen_seg);
+    fizzle_seg = Far_Reload_Next(specfx_lbx_file__ovr134__1of3, 50, _screen_seg);
 
     // MUSIC.LBX, 017 "MOM53 XM"    "Spell Failure Theme"
-    SND_Spell_Music = LBX_Reload_Next(music_lbx_file__ovr134, MUSIC_Spell_Failure, _screen_seg);
-    SND_Spell_Music_size = lbxload_entry_length;  // DNE in Dasm
+    SND_Spell_Music = Far_Reload_Next(music_lbx_file__ovr134, MUSIC_Spell_Failure, _screen_seg);
 
     if(magic_set.background_music == ST_TRUE)
     {
 
-        Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
+        Play_Sound(SND_Spell_Music);
 
     }
 
@@ -809,14 +761,8 @@ void Fizzle_Notification(int16_t player_idx, int16_t counter_player_idx, int16_t
 
         Name_Length = (int16_t)strlen(_players[counter_player_idx].name);
 
-        if(_players[counter_player_idx].name[(Name_Length - 1)] == 's')
-        {
-            stu_strcat(GUI_NearMsgString, cnst_Apostrophe_2);
-        }
-        else
-        {
-            stu_strcat(GUI_NearMsgString, cnst_Possessive_2);
-        }
+        if(_players[counter_player_idx].name[(Name_Length - 1)] == 's') { stu_strcat(GUI_NearMsgString, cnst_Apostrophe_2); }
+        else { stu_strcat(GUI_NearMsgString, cnst_Possessive_2); }
 
     }
 
@@ -838,40 +784,33 @@ void Fizzle_Notification(int16_t player_idx, int16_t counter_player_idx, int16_t
 
         Name_Length = (int16_t)strlen(_players[player_idx].name);
 
-        if(_players[player_idx].name[(Name_Length - 1)] == 's')
-        {
-            stu_strcat(GUI_NearMsgString, cnst_Apostrophe_2);
-        }
-        else
-        {
-            stu_strcat(GUI_NearMsgString, cnst_Possessive_2);
-        }
+        if(_players[player_idx].name[(Name_Length - 1)] == 's') { stu_strcat(GUI_NearMsgString, cnst_Apostrophe_2); }
+        else { stu_strcat(GUI_NearMsgString, cnst_Possessive_2); }
 
     }
 
-    _fstrcpy(temp_string, spell_data_table[spell_idx].name);
+    far_strcpy(temp_string, spell_data_table[spell_idx].name);
 
     stu_strcat(GUI_NearMsgString, temp_string);
 
     stu_strcat(GUI_NearMsgString, cnst_CounterMsg6_2);
 
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
 
-    PageFlip_FX();
+    Toggle_Pages_Effect();
 
     Notify2(160, 80, 1, GUI_NearMsgString, 0, fizzle_seg, ST_UNDEFINED, 7, 0, 0, 0, 1, 0);
 
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
 
     Set_Page_Off();
 
-    Main_Screen_Draw();
+    Draw_Main_Screen();
 
-    PageFlip_FX();
+    Toggle_Pages_Effect();
 
-    // DOMSDOS  Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
 
-    // DOMSDOS  Play_Background_Music();
     Play_Background_Music();
 
     Release_Block(_screen_seg);
@@ -880,12 +819,11 @@ void Fizzle_Notification(int16_t player_idx, int16_t counter_player_idx, int16_t
 
 
 // WZD o134p09
-// drake178: sub_B9D14()
 // IDK_Spell_Cityscape_1__Load_Music
 /*
 OON XREF  IDK_Spell_Cityscape_1()
 */
-void Cast_Spell_City_Enchantment_Animation_Load_Music(int16_t spell_idx, int16_t good_bad)
+void Load_City_Spell_Music(int16_t spell_idx, int16_t good_bad)
 {
 
 // MUSIC.LBX, 000 "MOM81 XM"    "Good Arcane"
@@ -905,33 +843,27 @@ void Cast_Spell_City_Enchantment_Animation_Load_Music(int16_t spell_idx, int16_t
     {
         case sbr_Life:
         {
-            SND_Spell_Music = LBX_Reload(music_lbx_file__ovr134, (MUSIC_Good_Life + good_bad), SND_Music_Segment);
-            SND_Spell_Music_size = lbxload_entry_length;
+            SND_Spell_Music = Far_Reload(music_lbx_file__ovr134, (MUSIC_Good_Life + good_bad), SND_Music_Segment);
         } break;
         case sbr_Chaos:
         {
-            SND_Spell_Music = LBX_Reload(music_lbx_file__ovr134, (MUSIC_Good_Chaos + good_bad), SND_Music_Segment);
-            SND_Spell_Music_size = lbxload_entry_length;
+            SND_Spell_Music = Far_Reload(music_lbx_file__ovr134, (MUSIC_Good_Chaos + good_bad), SND_Music_Segment);
         } break;
         case sbr_Sorcery:
         {
-            SND_Spell_Music = LBX_Reload(music_lbx_file__ovr134, (MUSIC_Good_Sorcery + good_bad), SND_Music_Segment);
-            SND_Spell_Music_size = lbxload_entry_length;
+            SND_Spell_Music = Far_Reload(music_lbx_file__ovr134, (MUSIC_Good_Sorcery + good_bad), SND_Music_Segment);
         } break;
         case sbr_Death:
         {
-            SND_Spell_Music = LBX_Reload(music_lbx_file__ovr134, (MUSIC_Good_Death + good_bad), SND_Music_Segment);
-            SND_Spell_Music_size = lbxload_entry_length;
+            SND_Spell_Music = Far_Reload(music_lbx_file__ovr134, (MUSIC_Good_Death + good_bad), SND_Music_Segment);
         } break;
         case sbr_Nature:
         {
-            SND_Spell_Music = LBX_Reload(music_lbx_file__ovr134, (MUSIC_Good_Nature + good_bad), SND_Music_Segment);
-            SND_Spell_Music_size = lbxload_entry_length;
+            SND_Spell_Music = Far_Reload(music_lbx_file__ovr134, (MUSIC_Good_Nature + good_bad), SND_Music_Segment);
         } break;
         default:
         {
-            SND_Spell_Music = LBX_Reload(music_lbx_file__ovr134, (MUSIC_Good_Arcane + good_bad), SND_Music_Segment);
-            SND_Spell_Music_size = lbxload_entry_length;
+            SND_Spell_Music = Far_Reload(music_lbx_file__ovr134, (MUSIC_Good_Arcane + good_bad), SND_Music_Segment);
         } break;
     }
 
@@ -939,7 +871,6 @@ void Cast_Spell_City_Enchantment_Animation_Load_Music(int16_t spell_idx, int16_t
 
 
 // WZD o134p10
-// drake178: GAME_LoadSpellAnim()
 /*
 ; loads and appends the animation corresponding to the
 ; selected spell into the LBX_Sandbox_Segment after
@@ -950,7 +881,7 @@ void Cast_Spell_City_Enchantment_Animation_Load_Music(int16_t spell_idx, int16_t
 ; (indicates the draw location for the animation)
 ; CAN'T LOAD MULTIPLE ANIMATIONS ONE AFTER THE OTHER!
 */
-int16_t Spell_Animation_Load_Graphics(int16_t spell_idx)
+int16_t Load_Spell_Anim(int16_t spell_idx)
 {
     int16_t sw_spell_idx = 0;
     int16_t return_value = 0;
@@ -961,194 +892,196 @@ int16_t Spell_Animation_Load_Graphics(int16_t spell_idx)
     {
         case spl_Earth_To_Mud:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 14, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 14, _screen_seg);
             return_value = ST_TRUE;
         } break;
         case spl_Web:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 13, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 13, _screen_seg);
         } break;
         case spl_Cracks_Call:
         {
             // CMBTFX.LBX, 015  "CRACK"     "Cracks Call"
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 15, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 15, _screen_seg);
         } break;
         case spl_Ice_Bolt:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 11, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 11, _screen_seg);
         } break;
         case spl_Change_Terrain:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 8, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 8, _screen_seg);
         } break;
         case spl_Petrify:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 12, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 12, _screen_seg);
         } break;
         case spl_Ice_Storm:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 10, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 10, _screen_seg);
         } break;
         case spl_Call_Lightning:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 24, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 24, _screen_seg);
         } break;
         case spl_Dispel_Magic_True:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 26, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 26, _screen_seg);
         } break;
         case spl_Confusion:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 20, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 20, _screen_seg);
         } break;
         case spl_Psionic_Blast:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 16, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 16, _screen_seg);
         } break;
         case spl_Disenchant_True:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 9, _screen_seg);
         } break;
         case spl_Vertigo:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 17, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 17, _screen_seg);
         } break;
         case spl_Spell_Blast:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 40, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 40, _screen_seg);
         } break;
         case spl_Disjunction_True:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 47, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 47, _screen_seg);
         } break;
         case spl_Banish:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 19, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 19, _screen_seg);
         } break;
         case spl_Mind_Storm:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 21, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 21, _screen_seg);
         } break;
         case spl_Stasis:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 53, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 53, _screen_seg);
         } break;
         case spl_Spell_Binding:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 44, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 44, _screen_seg);
         } break;
         case spl_Warp_Wood:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 2, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 2, _screen_seg);
         } break;
         case spl_Disrupt:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 1, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 1, _screen_seg);
         } break;
         case spl_Fire_Bolt:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 0, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 0, _screen_seg);
         } break;
         case spl_Corruption:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 7, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 7, _screen_seg);
         } break;
         case spl_Fireball:      /* 0x60  96*/
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 23, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 23, _screen_seg);
         } break;
         case spl_Raise_Volcano: /* 0x62  98*/
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__3of3, 11, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__3of3, 11, _screen_seg);
         } break;
         case spl_Warp_Lightning:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 3, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 3, _screen_seg);
         } break;
         case spl_Doom_Bolt:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 5, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 5, _screen_seg);
         } break;
         case spl_Magic_Vortex:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 25, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 25, _screen_seg);
         } break;
         case spl_Fire_Storm:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__3of3, 6, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__3of3, 6, _screen_seg);
         } break;
         case spl_Flame_Strike:
         {
             // CMBTFX.LBX, 033  "FIREPILL"  "Fire Storm"
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 33, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 33, _screen_seg);
         } break;
         case spl_Disintegrate:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 4, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 4, _screen_seg);
         } break;
         case spl_Call_The_Void:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 12, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 12, _screen_seg);
         } break;
         case spl_Star_Fires:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 9, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 9, _screen_seg);
         } break;
         case spl_Dispel_Evil:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 10, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 10, _screen_seg);
         } break;
         case spl_Life_Drain:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 6, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 6, _screen_seg);
         } break;
         case spl_Drain_Power:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 42, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 42, _screen_seg);
         } break;
         case spl_Possession:
         {
-            spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 8, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 8, _screen_seg);
         } break;
         case spl_Subversion:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 43, _screen_seg);
         } break;
         case spl_Warp_Node:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
         } break;
         case spl_Black_Wind:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 14, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 14, _screen_seg);
             return_value = ST_TRUE;
         } break;
         case spl_Cruel_Unminding:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 41, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 41, _screen_seg);
         } break;
         case spl_Word_Of_Death:
         {
             // SPECFX.LBX, 013  "WARPNODE"  "Warp node"
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 14, _screen_seg);
+            return_value = ST_TRUE;
         } break;
         case spl_Death_Spell:
         {
             // SPECFX.LBX, 013  "WARPNODE"  "Warp node"
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 14, _screen_seg);
+            return_value = ST_TRUE;
         } break;
         case spl_Dispel_Magic:
         {
             // SPECFX.LBX, 013  "WARPNODE"  "Warp node"
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 13, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__2of2, 26, _screen_seg);
         } break;
         case spl_Disenchant_Area:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 9, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 9, _screen_seg);
         } break;
         case spl_Disjunction:
         {
-            spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, 48, _screen_seg);
+            spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, 48, _screen_seg);
         } break;
         default:
         {
@@ -1165,7 +1098,7 @@ int16_t Spell_Animation_Load_Graphics(int16_t spell_idx)
             )
             {
                 // CMBTFX.LBX, 022  "SUMMON"    "Summoning"
-                spell_animation_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 22, _screen_seg);
+                spell_animation_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr134__1of2, 22, _screen_seg);
                 return_value = ST_FALSE;
             }
             else
@@ -1176,7 +1109,7 @@ int16_t Spell_Animation_Load_Graphics(int16_t spell_idx)
                 // SPECFX.LBX, 003  "UNCHANT2"  "Life"
                 // SPECFX.LBX, 004  "UNCHANT2"  "Death"
                 // SPECFX.LBX, 005  "UNCHANT2"  "Arcane"
-                spell_animation_seg = LBX_Reload_Next(specfx_lbx_file__ovr134__2of3, spell_data_table[spell_idx].magic_realm, _screen_seg);
+                spell_animation_seg = Far_Reload_Next(specfx_lbx_file__ovr134__2of3, spell_data_table[spell_idx].magic_realm, _screen_seg);
                 return_value = ST_TRUE;
             }
         } break;
@@ -1185,29 +1118,17 @@ int16_t Spell_Animation_Load_Graphics(int16_t spell_idx)
 }
 
 // WZD o134p11
-// drake178: SPL_LoadSoundEffect()
-/*
-; appends the spell's sound effect into the sandbox,
-; from SOUNDFX.LBX if the index value is positive, or
-; NEWSOUND.LBX if negative; sets the resource pointer
-; into SND_SpellCast@ if successful
-*/
-/*
-
-*/
-void Spell_Animation_Load_Sound_Effect__WIP(int16_t spell_idx)
+void Load_Spell_Sound(int16_t spell_idx)
 {
     if(magic_set.sound_effects == ST_TRUE)
     {
         if(spell_data_table[spell_idx].Sound > ST_UNDEFINED)
         {
-            SND_SpellCast = LBX_Reload_Next(soundfx_lbx_file__ovr134__1of2, spell_data_table[spell_idx].Sound, _screen_seg);
-            SND_SpellCast_size = lbxload_entry_length;
+            SND_SpellCast = Far_Reload_Next(soundfx_lbx_file__ovr134__1of2, spell_data_table[spell_idx].Sound, _screen_seg);
         }
         else
         {
-            SND_SpellCast = LBX_Reload_Next(newfound_lbx_file__ovr134, abs(spell_data_table[spell_idx].Sound), _screen_seg);
-            SND_SpellCast_size = lbxload_entry_length;
+            SND_SpellCast = Far_Reload_Next(newfound_lbx_file__ovr134, abs(spell_data_table[spell_idx].Sound), _screen_seg);
         }
     }
     else
@@ -1218,81 +1139,53 @@ void Spell_Animation_Load_Sound_Effect__WIP(int16_t spell_idx)
 
 
 // WZD o134p12
-// drake178: sub_BA1AF()
 /*
+for spell animations that have a target map square, 
+it scrolls the main map to the target square (Bring_Square_Into_View), 
+plays the spell's sound, 
+draws the animation centred on that square for frame_count + 3 frames, 
+then restores the map position; 
+he callers pass a unit's, a city's or a picked square 
 */
 /*
-DEDU  ¿ something specific to spell animations that have a target map square ?
-
 Where is the load for SND_SpellCast this uses?
-    Spells132.C  Spell_Animation_Load_Sound_Effect__WIP
-        |-> SBookScr.C  Spell_Animation_Load_Sound_Effect__WIP()
+    Spells132.C  Load_Spell_Sound
+        |-> SBookScr.C  Load_Spell_Sound()
 */
-void Spell_Animation_Screen__WIP(int16_t wx, int16_t wy, int16_t wp)
+void Play_Spell_Anim(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t map_p = 0;
     int16_t map_y = 0;
     int16_t map_x = 0;
     SAMB_ptr sound_buffer = NULL;
-    int16_t Y_To_Top = 0;
-    int16_t X_To_Left = 0;
-    int16_t itr = 0;  // _SI_
-    int16_t frame_count = 0;  // _DI_
-    int16_t sound_buffer_size = 0;  // DNE in Dasm
-
-    X_To_Left = wx;
-
-    Y_To_Top = wy;
-
-    sound_buffer = LBX_Reload_Next(soundfx_lbx_file__ovr134__2of2, SFX_Silence, _screen_seg);
-    sound_buffer_size = lbxload_entry_length;
-
-    frame_count = FLIC_Get_FrameCount(spell_animation_seg);
-
-    if(frame_count < 12)
-    {
-        frame_count = 12;
-    }
-
+    int16_t screen_y = 0;
+    int16_t screen_x = 0;
+    int16_t itr = 0;
+    int16_t frame_count = 0;
+    screen_x = wx;
+    screen_y = wy;
+    sound_buffer = Far_Reload_Next(soundfx_lbx_file__ovr134__2of2, SFX_Silence, _screen_seg);
+    frame_count = Get_Animation_Total_Frames(spell_animation_seg);
+    if(frame_count < 12) { frame_count = 12; }
     map_x = _map_x;
-
     map_y = _map_y;
-
     map_p = _map_plane;
-
-    OVL_BringIntoView(&_map_x, &_map_y, wx, wy, wp);
-
+    Bring_Square_Into_View(&_map_x, &_map_y, wx, wy, wp);
     _map_plane = wp;
-
-    World_To_Screen(_map_x, _map_y, &X_To_Left, &Y_To_Top);
-
-    if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED)
-    {
-        Play_Sound(SND_SpellCast, SND_SpellCast_size);
-    }
-
+    Get_Square_Draw_Coords(_map_x, _map_y, &screen_x, &screen_y);
+    if(SND_SpellCast != (SAMB_ptr)ST_UNDEFINED) { Play_Sound(SND_SpellCast); }
     for(itr = 0; (frame_count + 3) > itr; itr++)
     {
         Mark_Time();
-        Main_Screen_Draw();
-        if(itr >= 3)
-        {
-            Clipped_Draw((X_To_Left - 20), (Y_To_Top - 18), spell_animation_seg);
-        }
-        PageFlip_FX();
+        Draw_Main_Screen();
+        if(itr >= 3) { Clipped_Draw((screen_x - 20), (screen_y - 18), spell_animation_seg); }
+        Toggle_Pages_Effect();
         Release_Time(2);
     }
-
     Mark_Time();
-
     Release_Time(5);
-
-    Play_Sound(sound_buffer, sound_buffer_size);  // SFX_Silence
-
+    Play_Sound(sound_buffer);
     _map_x = map_x;
-
     _map_y = map_y;
-
     _map_plane = map_p;
-
 }

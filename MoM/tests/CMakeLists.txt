@@ -6,18 +6,20 @@ add_executable(MOM_tests
     test_AI_Evaluate_Continents.cpp
     test_AI_Stacks_Survey_Expedition_Forces.cpp
     test_BigBook_PageTurn.cpp
+    test_SmlBook_PageTurn.cpp
     test_Build_Dock_Linked_List.cpp
     test_Build_Land_Linked_List.cpp
     test_Reload_Melee_Sound.cpp
     test_Set_Gibs.cpp
     test_Clear_Gibs.cpp
     test_Ranged_Mouse_Image.cpp
+    test_Combat_Mouse_Image_Grid_Guard.cpp
     test_Update_Move_Map_City_Area_Restrictions.cpp
     test_Combat_Structure_Index.cpp
-    test_NEWG_ClearLandmasses__WIP.cpp
-    test_NEWG_SetBaseLands__WIP.cpp
-    test_NEWG_TileIsleExtend__WIP.cpp
-    test_TILE_SetLandMass__WIP.cpp
+    test_Init_Landmasses.cpp
+    test_Translate_Heightmap_To_Base_Terrain_Types.cpp
+    test_Extend_Islands.cpp
+    test_Build_Landmass.cpp
     test_River_Path.cpp
     test_Desert_Autotile.cpp
     test_Find_Shortest_Path.cpp
@@ -28,6 +30,8 @@ add_executable(MOM_tests
     test_Init_New_Game.cpp
     test_Set_Upper_Lair_Guardian_Count.cpp
     test_Clear_Square_Scouted.cpp
+    test_Init_Summoning_Circle_And_Spell_Of_Mastery.cpp
+    test_Get_Event_Message.cpp
     test_Square_Food2_NewGame.cpp
     test_STR_ListSeparator.cpp
     test_Create_Lair.cpp
@@ -48,7 +52,7 @@ target_link_libraries(MOM_tests PUBLIC
     momlib
     MOX
     STU
-    Platform_Headless
+    Platform_Windowless
 )
 
 gtest_discover_tests(MOM_tests

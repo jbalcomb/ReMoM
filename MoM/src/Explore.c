@@ -16,7 +16,7 @@
 
 
 
-// WZD o92p01
+// WZD o092p01
 /**
  * @brief Clears all transient scouted flags for the specified world plane.
  *
@@ -71,7 +71,7 @@ void Clear_Square_Scouted_Flags(int16_t wp)
     }
 }
 
-// WZD o92p02
+// WZD o092p02
 /**
  * @brief Returns whether a world square is currently scouted on the specified plane.
  *
@@ -79,7 +79,7 @@ void Clear_Square_Scouted_Flags(int16_t wp)
  * A square is considered "scouted" only when both of the following are true:
  * - its transient visibility bit is set in the plane-specific `square_scouted_p0` or
  *   `square_scouted_p1` bitfield, and
- * - the square is also marked explored via `Check_Square_Explored()`.
+ * - the square is also marked explored via `Square_Is_Explored()`.
  *
  * This means the function does not test raw current-visibility state alone; it enforces
  * the game rule that an unexplored square cannot be treated as actively scouted.
@@ -92,7 +92,7 @@ void Clear_Square_Scouted_Flags(int16_t wp)
  * Related functions:
  * - `Set_Square_Scouted()` sets the current-plane scouting bit.
  * - `Clear_Square_Scouted()` clears the current-plane scouting bit.
- * - `Check_Square_Explored()` validates persistent exploration state.
+ * - `Square_Is_Explored()` validates persistent exploration state.
  *
  * @param wx World-space X coordinate of the square to test.
  * @param wy World-space Y coordinate of the square to test.
@@ -106,7 +106,7 @@ void Clear_Square_Scouted_Flags(int16_t wp)
  * @note This function assumes the caller passes valid world coordinates and plane values;
  *       it performs no bounds checking.
  */
-int16_t Check_Square_Scouted(int16_t wx, int16_t wy, int16_t wp)
+int16_t Square_Is_Scouted(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t world_square_idx = 0;
     int16_t square_scouted_flag = 0;
@@ -114,23 +114,14 @@ int16_t Check_Square_Scouted(int16_t wx, int16_t wy, int16_t wp)
     int16_t square_is_scouted = 0;
     square_is_scouted = ST_FALSE;
     world_square_idx = ((wy * WORLD_WIDTH) + wx);
-    if(wp == 0)
-    {
-        square_scouted_flag = Test_Bit_Field(world_square_idx, square_scouted_p0);
-    }
-    else
-    {
-        square_scouted_flag = Test_Bit_Field(world_square_idx, square_scouted_p1);
-    }
-    square_explored_flag = Check_Square_Explored(wx, wy, wp);
-    if(square_scouted_flag == ST_TRUE && square_explored_flag == ST_TRUE)
-    {
-        square_is_scouted = ST_TRUE;
-    }
+    if(wp == 0) { square_scouted_flag = Test_Bit_Field(world_square_idx, square_scouted_p0); }
+    else { square_scouted_flag = Test_Bit_Field(world_square_idx, square_scouted_p1); }
+    square_explored_flag = Square_Is_Explored(wx, wy, wp);
+    if(square_scouted_flag == ST_TRUE && square_explored_flag == ST_TRUE) { square_is_scouted = ST_TRUE; }
     return square_is_scouted;
 }
 
-// WZD o92p03
+// WZD o092p03
 /**
  * @brief Marks a world square as currently scouted in the plane-specific visibility bitfield.
  *
@@ -152,7 +143,7 @@ int16_t Check_Square_Scouted(int16_t wx, int16_t wy, int16_t wp)
  * final write is delegated to `Set_Bit_Field()`.
  *
  * Related functions:
- * - `Check_Square_Scouted()` tests whether a square is both scouted and explored.
+ * - `Square_Is_Scouted()` tests whether a square is both scouted and explored.
  * - `Clear_Square_Scouted()` removes the transient scouted bit.
  * - `Set_Square_Scouted_Flags()` applies this function across a sight-radius area.
  *
@@ -185,17 +176,11 @@ void Set_Square_Scouted(int16_t wx, int16_t wy, int16_t wp)
     // bit_field[byte_idx] = (bit_field_byte | bit_field_test_bits[byte_bit_idx]);
     bit_field_test_bit = bit_field_test_bits[byte_bit_idx];
     new_bit_field_byte = (bit_field_byte | bit_field_test_bits[byte_bit_idx]);
-    if(wp == 0)
-    {
-        Set_Bit_Field(world_square_idx, square_scouted_p0);
-    }
-    else
-    {
-        Set_Bit_Field(world_square_idx, square_scouted_p1);
-    }
+    if(wp == 0) { Set_Bit_Field(world_square_idx, square_scouted_p0); }
+    else { Set_Bit_Field(world_square_idx, square_scouted_p1); }
 }
 
-// WZD o92p04
+// WZD o092p04
 /**
  * @brief Clears the transient scouted/visible flag for a single world square.
  *
@@ -217,7 +202,7 @@ void Set_Square_Scouted(int16_t wx, int16_t wy, int16_t wp)
  * Related functions:
  * - `Set_Square_Scouted()` sets the transient scouting bit.
  * - `Clear_Square_Scouted_Flags()` clears an entire plane's scouting bitfield.
- * - `Check_Square_Scouted()` tests the final scouted state together with explored state.
+ * - `Square_Is_Scouted()` tests the final scouted state together with explored state.
  *
  * @param wx World-space X coordinate of the square to clear.
  * @param wy World-space Y coordinate of the square to clear.
@@ -233,17 +218,11 @@ void Clear_Square_Scouted(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t world_square_idx = 0;
     world_square_idx = ((wy * WORLD_WIDTH) + wx);
-    if(wp == 0)
-    {
-        Clear_Bit_Field(world_square_idx, square_scouted_p0);
-    }
-    else
-    {
-        Clear_Bit_Field(world_square_idx, square_scouted_p1);
-    }
+    if(wp == 0) { Clear_Bit_Field(world_square_idx, square_scouted_p0); }
+    else { Clear_Bit_Field(world_square_idx, square_scouted_p1); }
 }
 
-// WZD o92p05
+// WZD o092p05
 /**
  * @brief Rebuilds current scouting visibility and updates diplomatic contact state.
  *
@@ -270,15 +249,15 @@ void Clear_Square_Scouted(int16_t wx, int16_t wy, int16_t wp)
  * - Applies the computed radius through `Set_Square_Scouted_Flags()`.
  * - Checks non-human, non-neutral cities on the same plane and marks both sides
  *   as contacted when the city square is currently scouted.
- * - Leaves unit-contact handling as a future `TODO`.
+ * - Calls `Contact_Other_Player()` for the current player's units on the plane.
  *
  * This function updates transient visibility only; persistent exploration is
- * still governed by `Check_Square_Explored()` and related map-discovery logic.
+ * still governed by `Square_Is_Explored()` and related map-discovery logic.
  *
  * Related functions:
  * - `Clear_Square_Scouted_Flags()` resets a plane before visibility rebuild.
  * - `Set_Square_Scouted_Flags()` applies scouting over a square area.
- * - `Check_Square_Scouted()` determines whether a target city square is both
+ * - `Square_Is_Scouted()` determines whether a target city square is both
  *   explored and currently visible.
  *
  * @return void
@@ -300,11 +279,11 @@ void Update_Scouted_And_Contacted(void)
     int16_t itr_cities = 0;
     int16_t curr_wp = 0;
     
+    curr_wp = 0;
     for(itr_wp = 0; itr_wp < NUM_PLANES; itr_wp++)
     {
-        curr_wp = itr_wp;
 
-        Clear_Square_Scouted_Flags(itr_wp);  // ¿ MoO2  Clear_Planet_Explored_Flags_() ?
+        Clear_Square_Scouted_Flags(curr_wp);
 
         if(_players[_current_player_idx].Globals[NATURES_AWARENESS] != ST_FALSE)
         {
@@ -313,14 +292,11 @@ void Update_Scouted_And_Contacted(void)
             {
                 for(itr_wx = 0; itr_wx < WORLD_WIDTH; itr_wx++)
                 {
-                    if(Check_Square_Explored(itr_wx, itr_wy, curr_wp) == ST_TRUE)
-                    {
-                        Set_Square_Scouted(itr_wx, itr_wy, curr_wp);
-                    }
+                    if(Square_Is_Explored(itr_wx, itr_wy, curr_wp) == ST_TRUE) { Set_Square_Scouted(itr_wx, itr_wy, curr_wp); }
                 }
             }
             // ; mark all players as contacted
-            // NOTE(drake178): INCONSISTENT with at least one parent function, which still checks for the visibility of their units (ie. if they are all invisible, contact is not made!)
+            // OGBUG: inconsistent with at least one caller, which still checks the visibility of its units (if they are all invisible, contact is not made)
             for(itr_players = 0; itr_players < _num_players; itr_players++)
             {
                 _players[_current_player_idx].Dipl.Contacted[itr_players] = ST_TRUE;
@@ -345,23 +321,20 @@ void Update_Scouted_And_Contacted(void)
                 {
                     scout_level = _UNITS[itr_units].Sight_Range;
                     if( 
-                        (Unit_Has_AirTravel(itr_units) == ST_TRUE) ||
-                        (Unit_Has_WindWalking(itr_units) == ST_TRUE) ||
-                        /* DONT  (o71p08_Empty_pFxn(itr_units) == ST_TRUE) || */
-                        (Unit_Has_AirTravel_Item(itr_units) == ST_TRUE)
+                        (Unit_Has_Air_Travel(itr_units) == ST_TRUE)
+                        ||
+                        (Unit_Has_Wind_Walking(itr_units) == ST_TRUE)
+                        ||
+                        (Unit_Has_Wind_Walking_Item(itr_units) == ST_TRUE)
+                        ||
+                        (Unit_Has_Air_Travel_Item(itr_units) == ST_TRUE)
                     )
                     {
-                        if(scout_level < 2)
-                        {
-                            scout_level = 2;
-                        }
+                        if(scout_level < 2) { scout_level = 2; }
                     }
                     else
                     {
-                        if(_UNITS[itr_units].Status == us_Patrol)
-                        {
-                            scout_level++;
-                        }
+                        if(_UNITS[itr_units].Status == us_Patrol) { scout_level++; }
                     }
                     Set_Square_Scouted_Flags(_UNITS[itr_units].wx, _UNITS[itr_units].wy, curr_wp, scout_level);
                 }
@@ -374,24 +347,17 @@ void Update_Scouted_And_Contacted(void)
                     (
                         (_CITIES[itr_cities].wp == curr_wp)
                         ||
-                        (_CITIES[itr_cities].wp == NUM_PLANES)  // BUGBUG  weird and impossible
+                        /* OGBUG: dead code -- no city is ever on plane 2: a city's wp is 0 (Arcanus) or 1 (Myrror), so this test can never pass (asm: cmp [s_CITY.wp], 2).
+                           It may have been meant as "on both planes", which no city is. */
+                        (_CITIES[itr_cities].wp == NUM_PLANES)
                     )
                 )
                 {
                     scout_level = 2;
-                    if(_CITIES[itr_cities].bldg_status[CITY_WALLS] != bs_NotBuilt)
-                    {
-                        scout_level = 3;
-                    }
-                    if(_CITIES[itr_cities].enchantments[NATURES_EYE] != ST_FALSE)
-                    {
-                        scout_level = 5;
-                    }
-                    // BUG: Overrides Nature's Eye
-                    if(_CITIES[itr_cities].bldg_status[ORACLE] != bs_NotBuilt)
-                    {
-                        scout_level = 4;
-                    }
+                    if(_CITIES[itr_cities].bldg_status[CITY_WALLS] != bs_NotBuilt) { scout_level = 3; }
+                    if(_CITIES[itr_cities].enchantments[NATURES_EYE] != ST_FALSE) { scout_level = 5; }
+                    /* OGBUG  Oracle is tested last and stores 4 unconditionally, overwriting Nature's Eye's 5; a city with both scouts radius 4 */
+                    if(_CITIES[itr_cities].bldg_status[ORACLE] != bs_NotBuilt) { scout_level = 4; }
                     Set_Square_Scouted_Flags(_CITIES[itr_cities].wx, _CITIES[itr_cities].wy, curr_wp, scout_level);
                 }
             }
@@ -405,14 +371,18 @@ void Update_Scouted_And_Contacted(void)
                     (
                         (_CITIES[itr_cities].wp == curr_wp)
                         ||
-                        (_CITIES[itr_cities].wp == NUM_PLANES)  // BUGBUG  weird and impossible
+                        /* OGBUG: dead code -- no city is ever on plane 2: a city's wp is 0 (Arcanus) or 1 (Myrror), so this test can never pass (asm: cmp [s_CITY.wp], 2).
+                           It may have been meant as "on both planes", which no city is. */
+                        (_CITIES[itr_cities].wp == NUM_PLANES)
                     )
                 )
                 {
                     if(
-                        (Check_Square_Scouted(_CITIES[itr_cities].wx, _CITIES[itr_cities].wy, curr_wp) == ST_TRUE)
+                        (Square_Is_Scouted(_CITIES[itr_cities].wx, _CITIES[itr_cities].wy, curr_wp) == ST_TRUE)
                         &&
-                        (_CITIES[itr_cities].owner_idx < NEUTRAL_PLAYER_IDX)  // BUGBUG  ¿ leftover from MoO1, where this means *real players*, not monsters ?
+                        /* OGBUG: redundant -- the outer test already left out the neutral player's cities (owner_idx != NEUTRAL_PLAYER_IDX), and no owner is above the
+                           neutral player's index, so this second way of saying "a wizard, not the neutral player" can never fail. */
+                        (_CITIES[itr_cities].owner_idx < NEUTRAL_PLAYER_IDX)
                     )
                     {
                         _players[_current_player_idx].Dipl.Contacted[_CITIES[itr_cities].owner_idx] = ST_TRUE;
@@ -433,7 +403,7 @@ void Update_Scouted_And_Contacted(void)
 
 }
 
-// WZD o92p06
+// WZD o092p06
 /**
  * @brief Marks explored squares within a sight radius as currently scouted.
  *
@@ -452,7 +422,7 @@ void Update_Scouted_And_Contacted(void)
  * - Iterates over every square in that square area.
  * - Skips rows that extend beyond `WORLD_HEIGHT`.
  * - Wraps X coordinates that extend beyond `WORLD_WIDTH` back into range.
- * - Calls `Check_Square_Explored()` for each candidate square.
+ * - Calls `Square_Is_Explored()` for each candidate square.
  * - Calls `Set_Square_Scouted()` only for squares that are already explored.
  *
  * This routine updates only transient scouting state. It does not reveal new
@@ -460,7 +430,7 @@ void Update_Scouted_And_Contacted(void)
  *
  * Related functions:
  * - `Set_Square_Scouted()` sets the transient flag for one square.
- * - `Check_Square_Explored()` filters out unexplored squares.
+ * - `Square_Is_Explored()` filters out unexplored squares.
  * - `Clear_Square_Scouted_Flags()` resets plane scouting before this function
  *   is typically used to rebuild visibility.
  *
@@ -486,55 +456,34 @@ void Set_Square_Scouted_Flags(int16_t wx, int16_t wy, int16_t wp, int16_t scout_
     int16_t curr_world_x = 0;
     int16_t square_is_explored = 0;
 
-    if(scout_range == 0)
-    {
-        return;
-    }
+    if(scout_range == 0) { return; }
 
     start_world_y = (wy - scout_range);
 
-    if(start_world_y < 0)
-    {
-        start_world_y = 0;
-    }
+    if(start_world_y < 0) { start_world_y = 0; }
 
     start_world_x = (wx - scout_range);
 
-    if(start_world_x < 0)
-    {
-        start_world_x = (start_world_x + WORLD_WIDTH);
-    }
+    if(start_world_x < 0) { start_world_x = (start_world_x + WORLD_WIDTH); }
 
     scout_range = ((scout_range * 2) + 1);
 
     for (itr_world_y = start_world_y; itr_world_y < (start_world_y + scout_range); itr_world_y++)
     {
-        if(itr_world_y >= WORLD_HEIGHT)
-        {
-            continue;
-        }
+        if(itr_world_y >= WORLD_HEIGHT) { continue; }
         for (itr_world_x = start_world_x; itr_world_x < (start_world_x + scout_range); itr_world_x++)
         {
-            if(itr_world_x < WORLD_WIDTH)
-            {
-                curr_world_x = itr_world_x;
-            }
-            else
-            {
-                curr_world_x = (itr_world_x - WORLD_WIDTH);
-            }
-            square_is_explored = Check_Square_Explored(curr_world_x, itr_world_y, wp);
+            if(itr_world_x < WORLD_WIDTH) { curr_world_x = itr_world_x; }
+            else { curr_world_x = (itr_world_x - WORLD_WIDTH); }
+            square_is_explored = Square_Is_Explored(curr_world_x, itr_world_y, wp);
 
-            if(square_is_explored != ST_FALSE)
-            {
-                Set_Square_Scouted(curr_world_x, itr_world_y, wp);
-            }
+            if(square_is_explored != ST_FALSE) { Set_Square_Scouted(curr_world_x, itr_world_y, wp); }
         }
     }
     
 }
 
-// WZD o92p07
+// WZD o092p07
 /* COPILOT */
 /**
  * @brief Establishes diplomatic contact when a visible foreign unit is encountered.
@@ -551,7 +500,7 @@ void Set_Square_Scouted_Flags(int16_t wx, int16_t wy, int16_t wp, int16_t scout_
  * - Requires the unit to be either on the specified plane or currently in a tower.
  * - Ignores units with the `UE_INVISIBILITY` enchantment flag set.
  * - Reads the unit's world coordinates and checks current visibility through
- *   `Check_Square_Scouted()`.
+ *   `Square_Is_Scouted()`.
  * - When the square is currently scouted, sets mutual `Dipl.Contacted` flags for
  *   the human player and the unit owner.
  *
@@ -561,7 +510,7 @@ void Set_Square_Scouted_Flags(int16_t wx, int16_t wy, int16_t wp, int16_t scout_
  * Related functions:
  * - `Update_Scouted_And_Contacted()` calls this function while rebuilding
  *   diplomatic contact state.
- * - `Check_Square_Scouted()` determines whether the unit's square is visible to
+ * - `Square_Is_Scouted()` determines whether the unit's square is visible to
  *   the human player.
  *
  * @param unit_idx Index into `_UNITS[]` for the unit being evaluated.
@@ -582,35 +531,20 @@ void Contact_Other_Player(int16_t unit_idx, int16_t wp)
     struct s_UNIT * unit_ptr;
     unit_ptr = &_UNITS[unit_idx];
     owner_idx = (int)unit_ptr->owner_idx;
-    if(owner_idx == _current_player_idx)
-    {
-        return;
-    }
-    if(owner_idx == ST_UNDEFINED || owner_idx == NEUTRAL_PLAYER_IDX)
-    {
-        return;
-    }
-    if((unit_ptr->wp != wp) && (unit_ptr->in_tower != 1))
-    {
-        return;
-    }
+    if(owner_idx == _current_player_idx) { return; }
+    if(owner_idx == ST_UNDEFINED || owner_idx == NEUTRAL_PLAYER_IDX) { return; }
+    if((unit_ptr->wp != wp) && (unit_ptr->in_tower != 1)) { return; }
     // OGBUG: only checks the unit's active enchantments, t fails to check for  natural invisibility abilities (e.g. Nightstalker) or  invisibility granted by magical items.
-    if((unit_ptr->enchantments & UE_INVISIBILITY) != 0)
-    {
-        return;
-    }
+    if((unit_ptr->enchantments & UE_INVISIBILITY) != 0) { return; }
     wx = unit_ptr->wx;
     wy = unit_ptr->wy;
-    if(Check_Square_Scouted(wx, wy, wp) != ST_TRUE)
-    {
-        return;
-    }
+    if(Square_Is_Scouted(wx, wy, wp) != ST_TRUE) { return; }
     _players[_current_player_idx].Dipl.Contacted[owner_idx] = ST_TRUE;
     _players[owner_idx].Dipl.Contacted[_current_player_idx] = ST_TRUE;
 }
 
 
-// WZD o92p08
+// WZD o092p08
 /**
  * @brief Returns whether a world square has been persistently explored.
  *
@@ -627,7 +561,7 @@ void Contact_Other_Player(int16_t unit_idx, int16_t wp)
  *   `ST_FALSE`.
  *
  * Related functions:
- * - `Check_Square_Scouted()` requires a square to be explored before it can be
+ * - `Square_Is_Scouted()` requires a square to be explored before it can be
  *   considered currently scouted.
  * - `Set_Square_Scouted_Flags()` uses this function to avoid scouting squares that
  *   have not yet been discovered.
@@ -643,15 +577,12 @@ void Contact_Other_Player(int16_t unit_idx, int16_t wp)
  * @note This function assumes valid world coordinates and plane values. It does
  *       not perform bounds checking before reading exploration state.
  */
-int16_t Check_Square_Explored(int16_t wx, int16_t wy, int16_t wp)
+int16_t Square_Is_Explored(int16_t wx, int16_t wy, int16_t wp)
 {
     uint8_t square_explored_flag = 0;
     int16_t square_is_explored = 0;
     square_is_explored = ST_FALSE;
     square_explored_flag = GET_SQUARE_EXPLORED(wx, wy, wp);
-    if(square_explored_flag != UNEXPLORED)
-    {
-        square_is_explored = ST_TRUE;
-    }
+    if(square_explored_flag != UNEXPLORED) { square_is_explored = ST_TRUE; }
     return square_is_explored;
 }

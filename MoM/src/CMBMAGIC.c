@@ -44,11 +44,10 @@
 #include "LOADER.h"
 #include "MainScr.h"
 #include "MainScr_Maps.h"
-#include "MOM_DBG.h"
 #include "NEXTTURN.h"
 #include "RACETYPE.h"
 #include "SBookScr.h"
-#include "Spellbook.h"  /* spl_Doom_Bolt;  Combat_Spellbook_Build() */
+#include "Spellbook.h"  /* spl_Doom_Bolt;  Build_Combat_Spellbook() */
 #include "SPELLDEF.h"
 #include "Spells131.h"
 #include "Spells133.h"
@@ -85,7 +84,8 @@ char hlpentry_lbx_file__ovr112[] = "hlpentry";
 char str_hotkey_F__ovr112[] = "F";
 // WZD dseg:5B0B
 char str_hotkey_B__ovr112[] = "B";
-// WZD dseg:5B0D 1B 00                                           str_hotkey_ESC__ovr112 db 1Bh,0              ; DATA XREF: Combat_Spellbook_Screen+6E0o
+// WZD dseg:5B0D 1B 00                                           str_hotkey_ESC__ovr112 db 1Bh,0              ; DATA XREF: Combat_Spellbook_Screen+6E0vo
+/* CLAUDE */ char str_hotkey_ESC__ovr112[] = "\x1B";
 // WZD dseg:5B0F
 char message_lbx_file__ovr112[] = "message";
 // WZD dseg:5B17 00                                              align 2
@@ -97,21 +97,21 @@ char message_lbx_file__ovr112[] = "message";
 // WZD dseg:C896                                                 ¿ BEGIN:  ovr112 ?
 
 /*
-NIU_Who_Has_More_Leadership()  ...in ovr098
-Combat_Screen_Load_Resources()
-Strategic_Combat_Allocate()
-Battle_Unit_Special_Stats()
+Who_Has_More_Leadership()  ...in ovr098
+Load_Combat_Screen()
+Allocate_Strategic_Combat()
+Calc_Combat_Unit_Special_Stats()
 Init_Battlefield_Effects()
 
 Begin_Combat_Turn()
-Combat_Screen_Load_Resources()
-Strategic_Combat_Allocate()
-Battle_Unit_Special_Stats()
+Load_Combat_Screen()
+Allocate_Strategic_Combat()
+Calc_Combat_Unit_Special_Stats()
 Init_Battlefield_Effects()
 
-Combat_Screen_Load_Resources()
-Strategic_Combat_Allocate()
-Battle_Unit_Special_Stats()
+Load_Combat_Screen()
+Allocate_Strategic_Combat()
+Calc_Combat_Unit_Special_Stats()
 Init_Battlefield_Effects()
 UNIT_ConvSpellATK()
 UNIT_ConvSpellATK()
@@ -154,25 +154,25 @@ uint16_t _combat_caster_idx;
 */
 
 // WZD o112p01
-void Combat_Compose_Spellbook_Background(void)
+void Draw_Combat_Spellbook_Background(void)
 {
-    Combat_Compose_Background();  // ... |-> Copy_Off_To_Back();
+    Draw_Combat_Background();  // ... |-> Copy_Off_To_Back();
     Set_Page_Off();
-    Combat_Screen_Draw();
-    FLIC_Draw(16, 10, _spellbook_small_seg);
+    Draw_Main_Combat_Screen();
+    Draw(16, 10, _spellbook_small_seg);
     Copy_Off_To_Back();
 }
 
 
 // WZD o112p02
 /*
-~== Spellbook_Screen_Draw()
-    |-> SmlBook_Draw(16, 10);
+~== Draw_Spellbook_Screen()
+    |-> Draw_Small_Book(16, 10);
 */
-void Combat_Spellbook_Screen_Draw(void)
+void Draw_Combat_Spellbook_Screen(void)
 {
     Copy_Back_To_Off();
-    Combat_Spellbook_Draw(16, 10, _combat_caster_idx);
+    Draw_Combat_Spellbook(16, 10, _combat_caster_idx);
 }
 
 
@@ -184,7 +184,7 @@ void Combat_Spellbook_Screen_Draw(void)
  * This is the main combat-spell dispatch path. It determines which spell is being
  * cast, optionally opens the combat spellbook for a human caster, applies legality
  * checks, handles Counter Magic / combat dispel interception, selects a target, and
- * then applies the spell effect through Combat_Cast_Apply_Spell_Effect().
+ * then applies the spell effect through Apply_Combat_Spell().
  *
  * The function also handles several special cases:
  * - Battle-unit spell-like abilities such as Doom Bolt, Fireball, Web, Healing, and
@@ -215,7 +215,7 @@ void Combat_Spellbook_Screen_Draw(void)
  * @note The function preserves several legacy quirks documented inline, including
  * known cost, counter, and targeting inconsistencies.
  */
-int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp)
+int16_t Cast_Combat_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t battle_unit_mana = 0;
     int16_t is_spell_like_ability = 0;  /* set to 1 if the human player uses a Spell Ability */
@@ -249,15 +249,8 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
         player_idx = battle_units[caster_idx].controller_idx;
         battle_unit_mana = battle_units[caster_idx].mana;
     }
-    if(caster_idx == (CASTER_IDX_BASE + NEUTRAL_PLAYER_IDX))
-    {
-        return cast_status;
-    }
-    if(
-        (player_idx == HUMAN_PLAYER_IDX)
-        &&
-        (_auto_combat_flag == ST_FALSE)
-    )
+    if(caster_idx == (CASTER_IDX_BASE + NEUTRAL_PLAYER_IDX)) { return cast_status; }
+    if((player_idx == HUMAN_PLAYER_IDX) && (_auto_combat_flag == ST_FALSE))
     {
         spell_idx = spl_NONE;
         is_spell_like_ability = ST_FALSE;
@@ -286,7 +279,7 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
                 spell_idx = spl_Healing;
                 is_spell_like_ability = ST_TRUE;
             }
-            if((battle_units[caster_idx].Attribs_2 & (USA_SUMMON_DEMON_1 | USA_SUMMON_DEMON_2)) != 0)
+            if((battle_units[caster_idx].Attribs_1 & (USA_SUMMON_DEMON_1 | USA_SUMMON_DEMON_2)) != 0)
             {
                 if(_units < MAX_UNIT_COUNT)
                 {
@@ -308,26 +301,19 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
         // spell_idx could be Doom Bolt, Fireball, Web, or Healing
         if(spell_idx == spl_NONE)
         {
-            has_castable_spell = Combat_Spellbook_Build(caster_idx);
-            if(has_castable_spell == ST_FALSE)
-            {
-                return ST_FALSE;
-            }
+            has_castable_spell = Build_Combat_Spellbook(caster_idx);
+            if(has_castable_spell == ST_FALSE) { return ST_FALSE; }
             do {
-                Combat_Compose_Spellbook_Background();  // ... |-> Copy_Off_To_Back();
+                Draw_Combat_Spellbook_Background();  // ... |-> Copy_Off_To_Back();
                 // selected_page_slot@  index on page of selected spell
-                // ...gets passed to Combat_Spellbook_Mana_Adder_Screen()
+                // ...gets passed to Combat_Extra_Mana_Popup()
                 // g_combat_spellbook_left_page is the associated page number
                 spell_idx = Combat_Spellbook_Screen(caster_idx, &selected_page_slot);
                 // prep for going right back to the combat screen
-                if(
-                    (spell_idx <= 0)
-                    ||
-                    (spell_data_table[spell_idx].type < scc_Infusable_Spell)
-                )
+                if((spell_idx <= 0) || (spell_data_table[spell_idx].type < scc_Infusable_Spell))
                 {
                     _page_flip_effect = pfe_Dissolve;
-                    Combat_Compose_Spellbook_Background();  // ... |-> Copy_Off_To_Back();
+                    Draw_Combat_Spellbook_Background();  // ... |-> Copy_Off_To_Back();
                     // where's the rest of the screen update?
                 }
             } while(Do_Legal_Spell_Check(spell_idx) != ST_FALSE);
@@ -339,10 +325,10 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
                 (is_spell_like_ability == ST_TRUE)  // ; conflicting condition - will always jump
             )
             {
-                Combat_Compose_Background();  // ... |-> Copy_Off_To_Back();
+                Draw_Combat_Background();  // ... |-> Copy_Off_To_Back();
                 Set_Page_Off();
-                Combat_Screen_Draw();
-                PageFlip_FX();
+                Draw_Main_Combat_Screen();
+                Toggle_Pages_Effect();
             }
         }
     }
@@ -367,10 +353,7 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
             if(caster_idx < CASTER_IDX_BASE)
             {
                 battle_units[caster_idx].target_battle_unit_idx = caster_idx;
-                if(battle_units[caster_idx].controller_idx != HUMAN_PLAYER_IDX)
-                {
-                    _ai_immobile_counter = ST_UNDEFINED;
-                }
+                if(battle_units[caster_idx].controller_idx != HUMAN_PLAYER_IDX) { _ai_immobile_counter = ST_UNDEFINED; }
             }
         }
     }
@@ -382,31 +365,9 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
         /*
             BEGIN:  ¿ effective_cost ?
         */
-        if(
-            (spell_data_table[spell_idx].type < scc_Infusable_Spell)
-            ||
-            (is_spell_like_ability != ST_FALSE)
-        )
+        if((spell_data_table[spell_idx].type >= scc_Infusable_Spell) && (is_spell_like_ability == ST_FALSE))
         {
-            if(caster_idx > CASTER_IDX_BASE)
-            {
-                /* OGBUG: causes counters to use the effective cost */
-                available_mana_pool = Casting_Cost(player_idx, spell_idx, 1);
-            }
-            else
-            {
-                /* OGBUG: ignores Evil Omens */
-                available_mana_pool = spell_data_table[spell_idx].casting_cost;
-            }
-            effective_cost = available_mana_pool;
-        }
-        else  /* (spell_data_table[spell_idx].type >= scc_Infusable_Spell) && (is_spell_like_ability == ST_FALSE) */
-        {
-            if(
-                (player_idx == HUMAN_PLAYER_IDX)
-                &&
-                (_auto_combat_flag == ST_FALSE)
-            )
+            if((player_idx == HUMAN_PLAYER_IDX) && (_auto_combat_flag == ST_FALSE))
             {
                 saved_casting_cost_remaining = _players[HUMAN_PLAYER_IDX].casting_cost_remaining;
                 overland_spell_idx_saved = _players[HUMAN_PLAYER_IDX].casting_spell_idx;
@@ -420,7 +381,7 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
                     /* OGBUG: ignores Evil Omens */
                     _players[HUMAN_PLAYER_IDX].casting_cost_remaining = spell_data_table[spell_idx].casting_cost;
                 }
-                available_mana_pool = Combat_Spellbook_Mana_Adder_Screen(spell_idx, selected_page_slot, caster_idx);
+                available_mana_pool = Combat_Extra_Mana_Popup(spell_idx, selected_page_slot, caster_idx);
                 if(caster_idx >= CASTER_IDX_BASE)
                 {
                     effective_cost = (available_mana_pool - ((available_mana_pool * Casting_Cost_Reduction(player_idx, spell_idx)) / 100));
@@ -431,10 +392,10 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
                 }
                 _players[HUMAN_PLAYER_IDX].casting_cost_remaining = saved_casting_cost_remaining;
                 _players[HUMAN_PLAYER_IDX].casting_spell_idx = overland_spell_idx_saved;
-                Combat_Compose_Background();  // ... |-> Copy_Off_To_Back();
+                Draw_Combat_Background();  // ... |-> Copy_Off_To_Back();
                 Set_Page_Off();
-                Combat_Screen_Draw();
-                PageFlip_FX();
+                Draw_Main_Combat_Screen();
+                Toggle_Pages_Effect();
             }
             else  /* (player_idx != HUMAN_PLAYER_IDX) || (_auto_combat_flag != ST_FALSE) */
             {
@@ -443,16 +404,17 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
                     /* OGBUG: ignores the base casting cost */
                     available_mana_pool = _players[player_idx].Cmbt_Skill_Left;
                     /* OGBUG: ignores casting cost modifiers */
-                    if(spell_data_table[spell_idx].casting_cost < available_mana_pool)
+                    if((spell_data_table[spell_idx].casting_cost * 4) < available_mana_pool)
                     {
-                        available_mana_pool = spell_data_table[spell_idx].casting_cost;
+                        available_mana_pool = (spell_data_table[spell_idx].casting_cost * 4);
                     }
                     extra_mana_cost = Combat_Casting_Cost_Multiplier(player_idx);
                     /* OGBUG: ignores casting cost modifiers */
-                    if(((_players[player_idx].mana_reserve * 10) / extra_mana_cost) < spell_data_table[spell_idx].casting_cost)
+                    /* OGBUG  the 32-bit quotient mana_reserve * 10 / multiplier is compared and used as a 16-bit int: at 32,768 or more (a reserve over 16,383 at multiplier 5) it wraps negative, the test passes, and the pool becomes that negative value minus the casting cost */
+                    if((int16_t)(((int32_t)_players[player_idx].mana_reserve * 10) / extra_mana_cost) < (available_mana_pool + spell_data_table[spell_idx].casting_cost))
                     {
                         /* OGBUG: ignores casting cost modifiers */
-                        available_mana_pool = (((_players[player_idx].mana_reserve * 10) / extra_mana_cost) - spell_data_table[spell_idx].casting_cost);
+                        available_mana_pool = ((int16_t)(((int32_t)_players[player_idx].mana_reserve * 10) / extra_mana_cost) - spell_data_table[spell_idx].casting_cost);
                     }
                 }
                 else
@@ -460,19 +422,15 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
                     /* OGBUG: ignores Evil Omens */
                     /* OGBUG: infusable item charges will be automatically countered if the user has no mana */
                     available_mana_pool = (battle_unit_mana - spell_data_table[spell_idx].casting_cost);
-                    if(spell_data_table[spell_idx].casting_cost < available_mana_pool)
+                    if((spell_data_table[spell_idx].casting_cost * 4) < available_mana_pool)
                     {
-                        available_mana_pool = spell_data_table[spell_idx].casting_cost;
+                        available_mana_pool = (spell_data_table[spell_idx].casting_cost * 4);
                     }
                 }
                 base_mana_cost = spell_data_table[spell_idx].casting_cost;
                 extra_mana_cost = 0;
                 /* OGBUG: Banish has an effective gain of 1/15 mana, not 5 */
-                if(
-                    (spell_idx == spl_Life_Drain)
-                    ||
-                    (spell_idx == spl_Banish)
-                )
+                if((spell_idx == spl_Life_Drain) || (spell_idx == spl_Banish))
                 {
                     extra_mana_cost = ((Random(((available_mana_pool / 5) + 1)) - 1) * 5);
                 }
@@ -485,39 +443,49 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
                     extra_mana_cost = available_mana_pool;
                 }
                 total_mana_cost = (base_mana_cost + extra_mana_cost);
-                if(caster_idx > CASTER_IDX_BASE)
+                available_mana_pool = total_mana_cost;
+                if(caster_idx >= CASTER_IDX_BASE)
                 {
                     /* OGBUG: ignores Evil Omens */
-                    effective_cost = (total_mana_cost - ((total_mana_cost * Casting_Cost_Reduction(player_idx, spell_idx)) / 100));
+                    effective_cost = (available_mana_pool - ((available_mana_pool * Casting_Cost_Reduction(player_idx, spell_idx)) / 100));
                 }
                 else
                 {
-                    effective_cost = total_mana_cost;
+                    effective_cost = available_mana_pool;
                 }
             }  /* (player_idx != HUMAN_PLAYER_IDX) || (_auto_combat_flag != ST_FALSE) */
+        }
+        else
+        {
+            if(caster_idx >= CASTER_IDX_BASE)
+            {
+                /* OGBUG: causes counters to use the effective cost */
+                available_mana_pool = Casting_Cost(player_idx, spell_idx, 1);
+            }
+            else
+            {
+                /* OGBUG: ignores Evil Omens */
+                available_mana_pool = spell_data_table[spell_idx].casting_cost;
+            }
+            effective_cost = available_mana_pool;
         }
         /*
             END:  ¿ effective_cost ?
         */
+        /* OGBUG  the only counters here are Counter Magic and the node auras; the city's Spell Ward slots, which Apply_Automatic_Spell_Counters() tests for overland spells at the city, are read by no combat code, so in a battle at a warded city spells of the warded realm are cast freely */
         /*
             BEGIN:  ¿ Counter Magic ?
         */
-        if(
-            (spell_idx != spl_Web)
-            ||
-            (is_spell_like_ability != ST_TRUE)
-        )
+        if((spell_idx != spl_Web) || (is_spell_like_ability != ST_TRUE))
         {
             if(player_idx == _combat_attacker_player)
             {
-                // counter_magic_idx__target_cgx = combat_enchantments[COUNTER_MAGIC_ATTKR];
-                counter_magic_idx__target_cgx = COUNTER_MAGIC_ATTKR;
+                counter_magic_idx__target_cgx = COUNTER_MAGIC_DFNDR;
                 counter_player_idx = _combat_defender_player;
             }
             else
             {
-                // counter_magic_idx__target_cgx = combat_enchantments[COUNTER_MAGIC_DFNDR];
-                counter_magic_idx__target_cgx = COUNTER_MAGIC_DFNDR;
+                counter_magic_idx__target_cgx = COUNTER_MAGIC_ATTKR;
                 counter_player_idx = _combat_attacker_player;
             }
             if(combat_enchantments[counter_magic_idx__target_cgx] > 0)
@@ -525,20 +493,26 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
                 if(Combat_Spell_Dispel_Attempt(combat_enchantments[counter_magic_idx__target_cgx], available_mana_pool, player_idx, spell_data_table[spell_idx].magic_realm) != ST_FALSE)
                 {
                     Set_Page_Off();
-                    Combat_Screen_Draw();
-                    PageFlip_FX();
-                    Copy_On_To_Off_Page();
+                    Draw_Main_Combat_Screen();
+                    Toggle_Pages_Effect();
+                    Copy_On_To_Off();
                     Combat_Spell_Counter_Message(caster_idx, counter_player_idx, spell_idx, cnst_Counter_Magic);  // "Counter Magic"
                     if(caster_idx >= CASTER_IDX_BASE)
                     {
-                        /* OGBUG: counter_magic_idx__target_cgx is still in use and needed below; This code is the same as the 'pay the cost' for when it actually gets cast, below? This bug could be because it was a macro? */
+                        /* OGBUG  reuses the Counter Magic slot index for the casting cost multiplier, so the 'slot -= 5, clear at < 0' below hits combat_enchantments[multiplier] (5 / 10 / 15 / 20 / 25 / 30 by the caster's range: WARP_REALITY_DFNDR, METAL_FIRES_ATTKR, HIGH_PRAYER_DFNDR, COUNTER_MAGIC_ATTKR, ENTANGLE_DFNDR, or the byte after the array) instead of the Counter Magic that stopped the spell */
                         counter_magic_idx__target_cgx = Combat_Casting_Cost_Multiplier((caster_idx - CASTER_IDX_BASE));
                         _players[(caster_idx - CASTER_IDX_BASE)].Cmbt_Skill_Left -= effective_cost;
-                        _players[(caster_idx - CASTER_IDX_BASE)].mana_reserve -= (counter_magic_idx__target_cgx / 10);
+                        _players[(caster_idx - CASTER_IDX_BASE)].mana_reserve -= ((int16_t)(effective_cost * counter_magic_idx__target_cgx) / 10);
                     }
                     else
                     {
-                        if(is_spell_like_ability != ST_TRUE)
+                        if(is_spell_like_ability == ST_TRUE)
+                        {
+                            if(spell_idx == spl_Doom_Bolt) { battle_units[caster_idx].Attribs_2 ^= USA_DOOMBOLT; }
+                            if(spell_idx == spl_Fireball) { battle_units[caster_idx].Attribs_2 ^= USA_FIREBALL; }
+                            if(spell_idx == spl_Healing) { battle_units[caster_idx].Attribs_2 ^= USA_HEALING; }
+                        }
+                        else
                         {
                             /* OGBUG: this may not be the hero's original owner - should use owner_idx, not player_idx */
                             if(
@@ -551,31 +525,9 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
                             }
                             else
                             {
-                                effective_cost -= battle_unit_mana;
+                                battle_unit_mana -= effective_cost;
                             }
-                            if(battle_unit_mana < 0)
-                            {
-                                battle_unit_mana = 0;
-                            }
-                        }
-                        else
-                        {
-                            if(spell_idx == spl_Doom_Bolt)
-                            {
-                                battle_units[caster_idx].Attribs_2 ^= USA_DOOMBOLT;
-                            }
-                            if(spell_idx == spl_Web)
-                            {
-                                battle_units[caster_idx].Attribs_2 ^= USA_WEB;
-                            }
-                            if(spell_idx == spl_Fireball)
-                            {
-                                battle_units[caster_idx].Attribs_2 ^= USA_FIREBALL;
-                            }
-                            if(spell_idx == spl_Healing)
-                            {
-                                battle_units[caster_idx].Attribs_2 ^= USA_HEALING;
-                            }
+                            if(battle_unit_mana < 0) { battle_unit_mana = 0; }
                         }
                         battle_units[caster_idx].movement_points = 0;
                     }
@@ -586,33 +538,14 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
                 if(combat_enchantments[counter_magic_idx__target_cgx] < 0)
                 {
                     combat_enchantments[counter_magic_idx__target_cgx] = 0;
-                    Update_Combat_Enchantments_Icon_And_Help();
+                    Update_Combat_Enchantment_Icons();
                 }
             }  /* if(combat_enchantments[counter_magic_idx__target_cgx] > 0) */
-            if(battlefield->center_square_structure == CS_SorceryNode)
-            {
-                counter_realm = sbr_Sorcery;
-            }
-            else if(battlefield->center_square_structure == CS_ChaosNode)
-            {
-                counter_realm = sbr_Chaos;
-            }
-            else if(battlefield->center_square_structure == CS_NatureNode)
-            {
-                counter_realm = sbr_Nature;
-            }
-            else
-            {
-                counter_realm = ST_UNDEFINED;
-            }
-            if(
-                (player_idx < _num_players)
-                &&
-                (_players[player_idx].node_mastery > 0)
-            )
-            {
-                counter_realm = ST_UNDEFINED;
-            }
+            if(battlefield->center_square_structure == CS_SorceryNode) { counter_realm = sbr_Sorcery; }
+            else if(battlefield->center_square_structure == CS_ChaosNode) { counter_realm = sbr_Chaos; }
+            else if(battlefield->center_square_structure == CS_NatureNode) { counter_realm = sbr_Nature; }
+            else { counter_realm = ST_UNDEFINED; }
+            if((player_idx < _num_players) && (_players[player_idx].node_mastery > 0)) { counter_realm = ST_UNDEFINED; }
             if(
                 (counter_realm > ST_UNDEFINED)
                 &&
@@ -624,19 +557,26 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
             )            
             {
                 Set_Page_Off();
-                Combat_Screen_Draw();
-                PageFlip_FX();
-                Copy_On_To_Off_Page();
+                Draw_Main_Combat_Screen();
+                Toggle_Pages_Effect();
+                Copy_On_To_Off();
                 Combat_Spell_Counter_Message(caster_idx, 5, spell_idx, str_empty_string__ovr112);
                 if(caster_idx >= CASTER_IDX_BASE)
                 {
                     cost_multiplier = Combat_Casting_Cost_Multiplier((caster_idx - CASTER_IDX_BASE));
-                    _players[(caster_idx - CASTER_IDX_BASE)].Cmbt_Skill_Left -= effective_cost;
-                    _players[(caster_idx - CASTER_IDX_BASE)].mana_reserve -= (cost_multiplier / 10);
+                    /* OGBUG  the node's dispel charges the uncut pool (no casting-cost reduction), where a Counter Magic dispel and a cast charge the reduced effective cost */
+                    _players[(caster_idx - CASTER_IDX_BASE)].Cmbt_Skill_Left -= available_mana_pool;
+                    _players[(caster_idx - CASTER_IDX_BASE)].mana_reserve -= ((int16_t)(available_mana_pool * cost_multiplier) / 10);
                 }
                 else
                 {
-                    if(is_spell_like_ability != ST_TRUE)
+                    if(is_spell_like_ability == ST_TRUE)
+                    {
+                        if(spell_idx == spl_Doom_Bolt) { battle_units[caster_idx].Attribs_2 ^= USA_DOOMBOLT; }
+                        if(spell_idx == spl_Fireball) { battle_units[caster_idx].Attribs_2 ^= USA_FIREBALL; }
+                        if(spell_idx == spl_Healing) { battle_units[caster_idx].Attribs_2 ^= USA_HEALING; }
+                    }
+                    else
                     {
                         /* OGBUG: this may not be the hero's original owner - should use owner_idx, not player_idx */
                         if(
@@ -649,31 +589,9 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
                         }
                         else
                         {
-                            effective_cost -= battle_unit_mana;
+                            battle_unit_mana -= effective_cost;
                         }
-                        if(battle_unit_mana < 0)
-                        {
-                            battle_unit_mana = 0;
-                        }
-                    }
-                    else
-                    {
-                        if(spell_idx == spl_Doom_Bolt)
-                        {
-                            battle_units[caster_idx].Attribs_2 ^= USA_DOOMBOLT;
-                        }
-                        if(spell_idx == spl_Web)
-                        {
-                            battle_units[caster_idx].Attribs_2 ^= USA_WEB;
-                        }
-                        if(spell_idx == spl_Fireball)
-                        {
-                            battle_units[caster_idx].Attribs_2 ^= USA_FIREBALL;
-                        }
-                        if(spell_idx == spl_Healing)
-                        {
-                            battle_units[caster_idx].Attribs_2 ^= USA_HEALING;
-                        }
+                        if(battle_unit_mana < 0) { battle_unit_mana = 0; }
                     }
                     battle_units[caster_idx].movement_points = 0;
                 }
@@ -694,34 +612,24 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
     if(spell_idx > spl_NONE)
     {
         if(
-            (spell_data_table[spell_idx].type == scc_Battlefield_Spell)
-            ||
-            (spell_data_table[spell_idx].type == scc_Combat_Counter_Magic)
-            ||
-            (spell_data_table[spell_idx].type == scc_Disenchants)
-            ||
-            (spell_data_table[spell_idx].type == scc_City_Enchantment_Positive)
-            ||
-            (spell_idx == spl_Animate_Dead)
+            (spell_data_table[spell_idx].type != scc_Battlefield_Spell)
+            &&
+            (spell_data_table[spell_idx].type != scc_Combat_Counter_Magic)
+            &&
+            (spell_data_table[spell_idx].type != scc_Disenchants)
+            &&
+            (spell_data_table[spell_idx].type != scc_City_Enchantment_Positive)
+            &&
+            (spell_idx != spl_Animate_Dead)
         )
         {
-            target = 99;
-            counter_magic_idx__target_cgx = 0;
-            target_cgy = 0;
-        }
-        else
-        {
-            if(
-                (player_idx == HUMAN_PLAYER_IDX)
-                &&
-                (_auto_combat_flag == ST_FALSE)
-            )
+            if((player_idx == HUMAN_PLAYER_IDX) && (_auto_combat_flag == ST_FALSE))
             {
                 target = Combat_Spell_Target_Screen(spell_idx, &counter_magic_idx__target_cgx, &target_cgy);
             }
             else
             {
-                target = AITP_Combat_Spell(spell_idx, player_idx, &counter_magic_idx__target_cgx, &target_cgy);
+                target = AI_Select_Combat_Spell_Target(spell_idx, player_idx, &counter_magic_idx__target_cgx, &target_cgy);
                 if(target != 99)
                 {
                     counter_magic_idx__target_cgx = battle_units[target].cgx;
@@ -729,23 +637,36 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
                 }
             }
         }
+        else
+        {
+            target = 99;
+            counter_magic_idx__target_cgx = 0;
+            target_cgy = 0;
+        }
         if(target != 999)
         {
-            // ... |-> Tactical_Combat_Draw() |-> CMB_DrawMap__WIP() |-> Copy_Back_To_Off()  // 'combat background' from Combat_Screen_Compose_Background()
+            // ... |-> Tactical_Combat_Draw() |-> Draw_Combat_Map() |-> Copy_Back_To_Off()  // 'combat background' from Combat_Screen_Compose_Background()
             // So, ... What's in back-page here?
-            // Maybe, maybe not, we called the Combat_Spellbook_Mana_Adder_Screen()? 
+            // Maybe, maybe not, we called the Combat_Extra_Mana_Popup()? 
             // Maybe, maybe not, we called the Combat_Spell_Target_Screen()?
-            Combat_Cast_Apply_Spell_Effect(spell_idx, target, caster_idx, counter_magic_idx__target_cgx, target_cgy, available_mana_pool, ST_TRUE, ST_NULL, ST_NULL);
+            Apply_Combat_Spell(spell_idx, target, caster_idx, counter_magic_idx__target_cgx, target_cgy, available_mana_pool, ST_TRUE, ST_NULL, ST_NULL);
             cast_status = 2;
             if(caster_idx >= CASTER_IDX_BASE)
             {
                 counter_magic_idx__target_cgx = Combat_Casting_Cost_Multiplier((caster_idx - CASTER_IDX_BASE));
                 _players[(caster_idx - CASTER_IDX_BASE)].Cmbt_Skill_Left -= effective_cost;
-                _players[(caster_idx - CASTER_IDX_BASE)].mana_reserve -= ((effective_cost * counter_magic_idx__target_cgx) / 10);
+                _players[(caster_idx - CASTER_IDX_BASE)].mana_reserve -= ((int16_t)(effective_cost * counter_magic_idx__target_cgx) / 10);
             }
             else  /* caster_idx < CASTER_IDX_BASE */
             {
-                if(is_spell_like_ability != ST_TRUE)
+                if(is_spell_like_ability == ST_TRUE)
+                {
+                    if(spell_idx == spl_Doom_Bolt) { battle_units[caster_idx].Attribs_2 ^= USA_DOOMBOLT; }
+                    if(spell_idx == spl_Web) { battle_units[caster_idx].Attribs_2 ^= USA_WEB; }
+                    if(spell_idx == spl_Fireball) { battle_units[caster_idx].Attribs_2 ^= USA_FIREBALL; }
+                    if(spell_idx == spl_Healing) { battle_units[caster_idx].Attribs_2 ^= USA_HEALING; }
+                }
+                else
                 {
                     /* OGBUG: this may not be the hero's original owner - should use owner_idx, not player_idx */
                     if(
@@ -758,31 +679,9 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
                     }
                     else
                     {
-                        effective_cost -= battle_unit_mana;
+                        battle_unit_mana -= effective_cost;
                     }
-                    if(battle_unit_mana < 0)
-                    {
-                        battle_unit_mana = 0;
-                    }
-                }
-                else
-                {
-                    if(spell_idx == spl_Doom_Bolt)
-                    {
-                        battle_units[caster_idx].Attribs_2 ^= USA_DOOMBOLT;
-                    }
-                    if(spell_idx == spl_Web)
-                    {
-                        battle_units[caster_idx].Attribs_2 ^= USA_WEB;
-                    }
-                    if(spell_idx == spl_Fireball)
-                    {
-                        battle_units[caster_idx].Attribs_2 ^= USA_FIREBALL;
-                    }
-                    if(spell_idx == spl_Healing)
-                    {
-                        battle_units[caster_idx].Attribs_2 ^= USA_HEALING;
-                    }
+                    if(battle_unit_mana < 0) { battle_unit_mana = 0; }
                 }
                 battle_units[caster_idx].movement_points = 0;
             }  /* caster_idx < CASTER_IDX_BASE */
@@ -795,11 +694,8 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
     if(caster_idx < CASTER_IDX_BASE)
     {
         battle_units[caster_idx].mana = (int8_t)battle_unit_mana;
-        if(
-            (battle_unit_mana < 3)
-            ||
-            (battle_units[caster_idx].ammo == 0)
-        )
+        /* OGBUG  meant for the magic ranged attack that runs on mana, but thrown / breath / gaze attacks (ranged_type >= srat_Thrown) have no ammo either, so a unit with one loses it for the rest of the battle when it casts down below 3 mana */
+        if((battle_unit_mana < 3) && (battle_units[caster_idx].ammo == 0))
         {
             /* OGBUG: also removes short range attacks */
             battle_units[caster_idx].ranged = 0;
@@ -812,8 +708,8 @@ int16_t Combat_Cast_Spell(int16_t caster_idx, int16_t wx, int16_t wy, int16_t wp
 
 // WZD o112p04
 /*
-¿ ~== Spellbook_Screen() ?
-¿ ~== SmlBook_Draw() ?
+the combat spellbook: the small book, two pages at a time, of the spells caster_idx can cast in this battle
+returns the chosen spell, or 0 when the player leaves with the cancel field; *selected_spell gets the chosen spell's place on the two pages (0-11)
 */
 int16_t Combat_Spellbook_Screen(int16_t caster_idx, int16_t * selected_spell)
 {
@@ -829,7 +725,7 @@ int16_t Combat_Spellbook_Screen(int16_t caster_idx, int16_t * selected_spell)
     int16_t leave_screen = 0;
     int16_t itr = 0;
     int16_t x_start = 0;
-    Load_Palette_From_Animation(_spellbook_small_seg);
+    Draw_Palette(_spellbook_small_seg);
     Reset_Cycle_Palette_Color();
     Mark_Block(_screen_seg);
     spl_anim_compose_seg = Allocate_Next_Block(_screen_seg, 1090);
@@ -841,8 +737,8 @@ int16_t Combat_Spellbook_Screen(int16_t caster_idx, int16_t * selected_spell)
     }
     g_spellbook_mode = 1;
     g_spellbook_left_page = g_combat_spellbook_left_page;
-    Assign_Auto_Function(Combat_Spellbook_Screen_Draw, 2);
-    LBX_Load_Data_Static(hlpentry_lbx_file__ovr112, 0, (SAMB_ptr)&_help_entries[0], 0, 15, 10);
+    Assign_Auto_Function(Draw_Combat_Spellbook_Screen, 2);
+    Farload_Data_Static(hlpentry_lbx_file__ovr112, 0, &_help_entries[0], 0, 15, 10);
     Set_Help_List(_help_entries, 15);
     Set_Outline_Color(ST_TRANSPARENT);
     Set_Font_Style_Shadow_Down(0, 3, 0, 0);
@@ -851,15 +747,16 @@ int16_t Combat_Spellbook_Screen(int16_t caster_idx, int16_t * selected_spell)
     y_start = 12;
     for(itr = 0; itr < 6; itr++)
     {
-        spellbook_pages[(itr + 0)] = Add_Hidden_Field((x_start + 16), (y_start + (itr * 22) + 17), (x_start + 137), (y_start + (itr * 22) + 34), (int16_t)str_empty_string__ovr112[0], ST_UNDEFINED);
+        spellbook_pages[(itr + 0)] = Add_Hidden_Field((x_start + 16), (y_start + (itr * 22) + 17), (x_start + 137), (y_start + (itr * 22) + 34), str_empty_string__ovr112, ST_UNDEFINED);
     }
     for(itr = 0; itr < 6; itr++)
     {
-        spellbook_pages[(itr + 6)] = Add_Hidden_Field((x_start + 148), (y_start + (itr * 22) + 17), (x_start + 268), (y_start + (itr * 22) + 34), (int16_t)str_empty_string__ovr112[0], ST_UNDEFINED);
+        spellbook_pages[(itr + 6)] = Add_Hidden_Field((x_start + 148), (y_start + (itr * 22) + 17), (x_start + 268), (y_start + (itr * 22) + 34), str_empty_string__ovr112, ST_UNDEFINED);
     }
-    hotkey_esc = Add_Hidden_Field(x_start + 159, y_start + 154, x_start + 177, y_start + 183, ST_UNDEFINED, ST_UNDEFINED);
-    hotkey_f   = Add_Hidden_Field(x_start + 259, y_start +   2, x_start + 272, y_start +  15, (int16_t)str_hotkey_F__ovr112[0], ST_UNDEFINED);
-    hotkey_b   = Add_Hidden_Field(x_start +  13, y_start +   2, x_start +  26, y_start +  14, (int16_t)str_hotkey_B__ovr112[0], ST_UNDEFINED);
+    /* OGBUG  the asm passes -1 (ST_UNDEFINED) as the hotkey string: Add_*_Field() reads the byte at DS:FFFF */
+    /* CLAUDE */ hotkey_esc = Add_Hidden_Field(x_start + 159, y_start + 154, x_start + 177, y_start + 183, str_empty_string__ovr112, ST_UNDEFINED);
+    hotkey_f   = Add_Hidden_Field(x_start + 259, y_start +   2, x_start + 272, y_start +  15, str_hotkey_F__ovr112, ST_UNDEFINED);
+    hotkey_b   = Add_Hidden_Field(x_start +  13, y_start +   2, x_start +  26, y_start +  14, str_hotkey_B__ovr112, ST_UNDEFINED);
     leave_screen = ST_FALSE;
     while(leave_screen == ST_FALSE)
     {
@@ -869,7 +766,7 @@ int16_t Combat_Spellbook_Screen(int16_t caster_idx, int16_t * selected_spell)
         */
         if(input_field_idx == hotkey_esc)
         {
-            Play_Left_Click__DUPE();
+            Play_Left_Click2();
             leave_screen = ST_TRUE;
             spell_idx = 0;
         }
@@ -906,9 +803,8 @@ int16_t Combat_Spellbook_Screen(int16_t caster_idx, int16_t * selected_spell)
             if((m_spellbook_page_count - 2) > g_spellbook_left_page)
             {
                 Release_Block(_screen_seg);
-                Play_Left_Click__DUPE();
-                // Spellbook_Screen()  SmlBook_PageTurn(1, 0, 0);
-                SmlBook_PageTurn(1, 1, caster_idx);
+                Play_Left_Click2();
+                Turn_Small_Book_Page(1, 1, caster_idx);  /* Spellbook_Screen() turns the page with Turn_Small_Book_Page(1, 0, 0) */
                 g_spellbook_left_page += 2;
                 Mark_Block(_screen_seg);
                 spl_anim_compose_seg = Allocate_Next_Block(_screen_seg, 1090);
@@ -927,9 +823,8 @@ int16_t Combat_Spellbook_Screen(int16_t caster_idx, int16_t * selected_spell)
             if(g_spellbook_left_page > 1)
             {
                 Release_Block(_screen_seg);
-                Play_Left_Click__DUPE();
-                // Spellbook_Screen()  SmlBook_PageTurn(0, 0, 0);
-                SmlBook_PageTurn(0, 1, caster_idx);
+                Play_Left_Click2();
+                Turn_Small_Book_Page(0, 1, caster_idx);  /* Spellbook_Screen() turns the page with Turn_Small_Book_Page(0, 0, 0) */
                 g_spellbook_left_page -= 2;
                 Mark_Block(_screen_seg);
                 spl_anim_compose_seg = Allocate_Next_Block(_screen_seg, 1090);
@@ -973,14 +868,8 @@ int16_t Combat_Spellbook_Screen(int16_t caster_idx, int16_t * selected_spell)
                         spell_idx = ST_UNDEFINED;
                     }
                 }
-                if(caster_idx < (CASTER_IDX_BASE - 1))
-                {
-                    spell_cost = spell_data_table[abs(spell_idx)].casting_cost;
-                }
-                else
-                {
-                    spell_cost = Casting_Cost(HUMAN_PLAYER_IDX, abs(spell_idx), 1);
-                }
+                if(caster_idx < (CASTER_IDX_BASE - 1)) { spell_cost = spell_data_table[abs(spell_idx)].casting_cost; }
+                else { spell_cost = Casting_Cost(HUMAN_PLAYER_IDX, abs(spell_idx), 1); }
                 if(
                     (spell_data_table[abs(spell_idx)].type == scc_Summoning)
                     &&
@@ -1009,7 +898,7 @@ int16_t Combat_Spellbook_Screen(int16_t caster_idx, int16_t * selected_spell)
                 {
                     spell_idx = ST_UNDEFINED;
                 }
-                /* OGBUG: this may not be the unit's original owner; should use unit owner, not battle unit controller */
+                /* OGBUG: the hero's item is looked up in the hero list of the player controlling the battle unit, not of the hero's owner, so a hero the other side has taken control of reads the wrong player's hero slot */
                 if(
                     (spell_cost > g_spellbook_cast_mana_limit)
                     &&
@@ -1022,10 +911,7 @@ int16_t Combat_Spellbook_Screen(int16_t caster_idx, int16_t * selected_spell)
                 {
                     spell_idx = ST_UNDEFINED;
                 }
-                if(spell_idx > ST_UNDEFINED)
-                {
-                    leave_screen = ST_TRUE;
-                }
+                if(spell_idx > ST_UNDEFINED) { leave_screen = ST_TRUE; }
             }
         }
         /*
@@ -1033,34 +919,34 @@ int16_t Combat_Spellbook_Screen(int16_t caster_idx, int16_t * selected_spell)
         */
         if(leave_screen == ST_FALSE)
         {
-            /* DEDU  ¿ Macro // Same as in preamble ? */
+            /* the same fields as before the loop, except that here the cancel field gets the Esc hotkey */
             Clear_Fields();
             x_start = 16;
             y_start = 12;
             for(itr = 0; itr < 6; itr++)
             {
-                spellbook_pages[(itr + 0)] = Add_Hidden_Field((x_start + 16), (y_start + (itr * 22) + 17), (x_start + 137), (y_start + (itr * 22) + 34), (int16_t)str_empty_string__ovr112[0], ST_UNDEFINED);
+                spellbook_pages[(itr + 0)] = Add_Hidden_Field((x_start + 16), (y_start + (itr * 22) + 17), (x_start + 137), (y_start + (itr * 22) + 34), str_empty_string__ovr112, ST_UNDEFINED);
             }
             for(itr = 0; itr < 6; itr++)
             {
-                spellbook_pages[(itr + 6)] = Add_Hidden_Field((x_start + 148), (y_start + (itr * 22) + 17), (x_start + 268), (y_start + (itr * 22) + 34), (int16_t)str_empty_string__ovr112[0], ST_UNDEFINED);
+                spellbook_pages[(itr + 6)] = Add_Hidden_Field((x_start + 148), (y_start + (itr * 22) + 17), (x_start + 268), (y_start + (itr * 22) + 34), str_empty_string__ovr112, ST_UNDEFINED);
             }
-            hotkey_esc = Add_Hidden_Field(x_start + 159, y_start + 154, x_start + 177, y_start + 183,                     ST_UNDEFINED, ST_UNDEFINED);
-            hotkey_f   = Add_Hidden_Field(x_start + 259, y_start +   2, x_start + 272, y_start +  15, (int16_t)str_hotkey_F__ovr112[0], ST_UNDEFINED);
-            hotkey_b   = Add_Hidden_Field(x_start +  13, y_start +   2, x_start +  26, y_start +  14, (int16_t)str_hotkey_B__ovr112[0], ST_UNDEFINED);
+            hotkey_esc = Add_Hidden_Field(x_start + 159, y_start + 154, x_start + 177, y_start + 183, str_hotkey_ESC__ovr112, ST_UNDEFINED);
+            hotkey_f   = Add_Hidden_Field(x_start + 259, y_start +   2, x_start + 272, y_start +  15, str_hotkey_F__ovr112, ST_UNDEFINED);
+            hotkey_b   = Add_Hidden_Field(x_start +  13, y_start +   2, x_start +  26, y_start +  14, str_hotkey_B__ovr112, ST_UNDEFINED);
             Set_Page_Off();
-            Combat_Spellbook_Screen_Draw();
-            PageFlip_FX();
+            Draw_Combat_Spellbook_Screen();
+            Toggle_Pages_Effect();
         }
     }
     g_combat_spellbook_left_page = g_spellbook_left_page;
     Deactivate_Auto_Function();
     Deactivate_Help_List();
-    Near_Allocate_Undo();
+    Release_Block_Near();
     Release_Block(_screen_seg);
     Clear_Fields();
     *selected_spell = spellbook_page_spell_index;
-    Combat_Compose_Background();  // ... |-> Copy_Off_To_Back();
+    Draw_Combat_Background();  // ... |-> Copy_Off_To_Back();
     return spell_idx;
 }
 
@@ -1086,30 +972,25 @@ int16_t Do_Legal_Spell_Check(int16_t spell_idx)
     int16_t legal_target_found = 0;
     int16_t side = 0;
     illegal = ST_FALSE;
-    if(spell_idx == 666)
-    {
-        return ST_TRUE;
-    }
-    if(spell_idx <= spl_NONE)
-    {
-        return ST_FALSE;
-    }
+    if(spell_idx == 666) { return ST_TRUE; }
+    if(spell_idx <= spl_NONE) { return ST_FALSE; }
     /* OGBUG: no legality check for 'Dispel Evil'; "target chaos or death creature"; ~ spl_Star_Fires? */
     if(spell_idx == spl_Magic_Vortex)
     {
         if(_vortex_count == 10)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 76, 1, 150);  // "Only ten vortexes can be in any area at once"
-            Warn1(GUI_NearMsgString);
+            Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 76, 1, 150);  // "Only ten vortexes can be in any area at once"
+            Warning_Box1(GUI_NearMsgString);
             illegal = ST_TRUE;
         }
     }
+    /* OGBUG  Word of Recall is refused only while Spell of Return is being cast, not in a battle at the summoning circle (Recall Hero is refused there), so it can be wasted on a unit that is already where it would be sent */
     if(spell_idx == spl_Word_Of_Recall)
     {
         if(_players[HUMAN_PLAYER_IDX].casting_spell_idx == spl_Spell_Of_Return)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 85, 1, 150);  // "Word of Recall and Recall Hero may not be cast while you are banished"
-            Warn1(GUI_NearMsgString);
+            Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 85, 1, 150);  // "Word of Recall and Recall Hero may not be cast while you are banished"
+            Warning_Box1(GUI_NearMsgString);
             illegal = ST_TRUE;
         }
     }
@@ -1118,8 +999,8 @@ int16_t Do_Legal_Spell_Check(int16_t spell_idx)
         legal_target_found = ST_FALSE;
         if(_players[HUMAN_PLAYER_IDX].casting_spell_idx == spl_Spell_Of_Return)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 85, 1, 150);  // "Word of Recall and Recall Hero may not be cast while you are banished"
-            Warn1(GUI_NearMsgString);
+            Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 85, 1, 150);  // "Word of Recall and Recall Hero may not be cast while you are banished"
+            Warning_Box1(GUI_NearMsgString);
             illegal = ST_TRUE;
         }
         else if(
@@ -1130,31 +1011,35 @@ int16_t Do_Legal_Spell_Check(int16_t spell_idx)
                 (_combat_wp == _players[HUMAN_PLAYER_IDX].summon_wp)
         )
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 77, 1, 150);  // "Recall Hero returns your heroes to your summoning circle and this battle is at your summoning circle"
-            Warn1(GUI_NearMsgString);
+            Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 77, 1, 150);  // "Recall Hero returns your heroes to your summoning circle and this battle is at your summoning circle"
+            Warning_Box1(GUI_NearMsgString);
             illegal = ST_TRUE;
         }
         else
         {
             for(itr = 0; ((itr < _combat_total_unit_count) && (legal_target_found == ST_FALSE)); itr++)
             {
-                if(
-                    (battle_units[itr].controller_idx == HUMAN_PLAYER_IDX)
-                    &&
-                    (_UNITS[battle_units[itr].unit_idx].Hero_Slot > ST_UNDEFINED)
-                )
+                if((battle_units[itr].controller_idx == HUMAN_PLAYER_IDX) && (_UNITS[battle_units[itr].unit_idx].Hero_Slot > ST_UNDEFINED))
                 {
                     legal_target_found = ST_TRUE;
                 }
-                if(legal_target_found == ST_FALSE)
-                {
-                    LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 78, 1, 150);  // "There are no heroes left to recall"
-                    Warn1(GUI_NearMsgString);
-                    illegal = ST_TRUE;
-                }
+                // if(legal_target_found == ST_FALSE)
+                // {
+                //     Farload_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 78, 1, 150);  // "There are no heroes left to recall"
+                //     Warning_Box1(GUI_NearMsgString);
+                //     illegal = ST_TRUE;
+                // }
+            }
+            /* CLAUDE */  /* asm 161-182: the 'no heroes' warning is after the loop, not inside it */
+            if(legal_target_found == ST_FALSE)
+            {
+                Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 78, 1, 150);  // "There are no heroes left to recall"
+                Warning_Box1(GUI_NearMsgString);
+                illegal = ST_TRUE;
             }
         }
     }
+    /* OGBUG  no status test: a dead, fled or recalled enemy Chaos / Death unit counts, so Star Fires can pass here and then find no target */
     if(spell_idx == spl_Star_Fires)
     {
         legal_target_found = ST_FALSE;
@@ -1175,8 +1060,8 @@ int16_t Do_Legal_Spell_Check(int16_t spell_idx)
         }
         if(legal_target_found == ST_FALSE)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 79, 1, 150);  // "There are no Chaos or Death units to throw this spell on"
-            Warn1(GUI_NearMsgString);
+            Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 79, 1, 150);  // "There are no Chaos or Death units to throw this spell on"
+            Warning_Box1(GUI_NearMsgString);
             illegal = ST_TRUE;
         }
     }
@@ -1185,16 +1070,9 @@ int16_t Do_Legal_Spell_Check(int16_t spell_idx)
     {
         legal_target_found = ST_FALSE;
         controlled_unit_count = 0;
-        for(itr = 0; ((itr < _combat_total_unit_count) && (legal_target_found == ST_FALSE)); itr++)
+        for(itr = 0; itr < _combat_total_unit_count; itr++)
         {
-                if(
-                    (battle_units[itr].status == bus_Active)
-                    &&
-                    (battle_units[itr].controller_idx == HUMAN_PLAYER_IDX)
-                )
-                {
-                    controlled_unit_count++;
-                }
+                if((battle_units[itr].status == bus_Active) && (battle_units[itr].controller_idx == HUMAN_PLAYER_IDX)) { controlled_unit_count++; }
                 if(
                     (battle_units[itr].status > bus_Active)
                     &&
@@ -1202,9 +1080,11 @@ int16_t Do_Legal_Spell_Check(int16_t spell_idx)
                     &&
                     (battle_units[itr].race != rt_Death)
                     &&
-                    ((battle_units[itr].Attribs_1 & USA_IMMUNITY_MAGIC) == 0)
-                    &&
-                    (battle_units[itr].controller_idx == HUMAN_PLAYER_IDX)
+                    (
+                        ((battle_units[itr].Attribs_1 & USA_IMMUNITY_MAGIC) == 0)
+                        ||
+                        (battle_units[itr].controller_idx == HUMAN_PLAYER_IDX)
+                    )
                     &&
                     (_UNITS[battle_units[itr].unit_idx].Hero_Slot == ST_UNDEFINED)
                     &&
@@ -1216,14 +1096,14 @@ int16_t Do_Legal_Spell_Check(int16_t spell_idx)
         }
         if(legal_target_found == ST_FALSE)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 80, 1, 150);  // "There are no dead units that can be animated"
-            Warn1(GUI_NearMsgString);
+            Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 80, 1, 150);  // "There are no dead units that can be animated"
+            Warning_Box1(GUI_NearMsgString);
             illegal = ST_TRUE;
         }
         else if(controlled_unit_count == MAX_STACK)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 84, 1, 150);  // "You may only control 9 units in combat at one time"
-            Warn1(GUI_NearMsgString);
+            Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 84, 1, 150);  // "You may only control 9 units in combat at one time"
+            Warning_Box1(GUI_NearMsgString);
             illegal = ST_TRUE;
         }
     }
@@ -1238,16 +1118,9 @@ int16_t Do_Legal_Spell_Check(int16_t spell_idx)
     {
         legal_target_found = ST_FALSE;
         controlled_unit_count = 0;
-        for(itr = 0; ((itr < _combat_total_unit_count) && (legal_target_found == ST_FALSE)); itr++)
+        for(itr = 0; itr < _combat_total_unit_count; itr++)
         {
-                if(
-                    (battle_units[itr].status == bus_Active)
-                    &&
-                    (battle_units[itr].controller_idx == HUMAN_PLAYER_IDX)
-                )
-                {
-                    controlled_unit_count++;
-                }
+                if((battle_units[itr].status == bus_Active) && (battle_units[itr].controller_idx == HUMAN_PLAYER_IDX)) { controlled_unit_count++; }
                 if(
                     (battle_units[itr].status > bus_Active)
                     &&
@@ -1265,44 +1138,40 @@ int16_t Do_Legal_Spell_Check(int16_t spell_idx)
         }
         if(legal_target_found == ST_FALSE)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 81, 1, 150);  // "There are no dead units that can be raised from the dead"
-            Warn1(GUI_NearMsgString);
+            Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 81, 1, 150);  // "There are no dead units that can be raised from the dead"
+            Warning_Box1(GUI_NearMsgString);
             illegal = ST_TRUE;
         }
         else if(controlled_unit_count == MAX_STACK)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 84, 1, 150);  // "You may only control 9 units in combat at one time"
-            Warn1(GUI_NearMsgString);
+            Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 84, 1, 150);  // "You may only control 9 units in combat at one time"
+            Warning_Box1(GUI_NearMsgString);
             illegal = ST_TRUE;
         }
     }
     /* OGBUG: the exclusions fail to include Mass Healing, which then can't be cast with True Light active */
     if(
-        (spell_data_table[spell_idx].type == scc_Battlefield_Spell)
-        ||
-        (spell_data_table[spell_idx].type == scc_Combat_Counter_Magic)
-        ||
-        (spell_idx == spl_Holy_Word)
-        ||
-        (spell_idx == spl_Death_Spell)
-        ||
-        (spell_idx == spl_Flame_Strike)
-        ||
-        (spell_idx == spl_Call_Chaos)
+        (
+            (spell_data_table[spell_idx].type == scc_Battlefield_Spell)
+            ||
+            (spell_data_table[spell_idx].type == scc_Combat_Counter_Magic)
+        )
+        &&
+        (spell_idx != spl_Holy_Word)
+        &&
+        (spell_idx != spl_Death_Spell)
+        &&
+        (spell_idx != spl_Flame_Strike)
+        &&
+        (spell_idx != spl_Call_Chaos)
     )
     {
-        if(_combat_attacker_player == HUMAN_PLAYER_IDX)
-        {
-            side = 0;
-        }
-        else
-        {
-            side = 1;
-        }
+        if(_combat_attacker_player == HUMAN_PLAYER_IDX) { side = 0; }
+        else { side = 1; }
         if(combat_enchantments[(spell_data_table[spell_idx].cmbt_ench_idx + side)] > 0)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 82, 1, 150);  // "That combat enchantment is already in effect"
-            Warn1(GUI_NearMsgString);
+            Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 82, 1, 150);  // "That combat enchantment is already in effect"
+            Warning_Box1(GUI_NearMsgString);
             illegal = ST_TRUE;
         }
     }
@@ -1312,40 +1181,27 @@ int16_t Do_Legal_Spell_Check(int16_t spell_idx)
         legal_target_found = ST_FALSE;
         for(itr = 0; ((itr < _combat_total_unit_count) && (legal_target_found == ST_FALSE)); itr++)
         {
-                if(
-                    (battle_units[itr].controller_idx == HUMAN_PLAYER_IDX)
-                    &&
-                    (battle_units[itr].race < rt_Arcane)
-                )
-                {
-                    legal_target_found = ST_TRUE;
-                }
+                if((battle_units[itr].controller_idx == HUMAN_PLAYER_IDX) && (battle_units[itr].race < rt_Arcane)) { legal_target_found = ST_TRUE; }
         }
         if(legal_target_found == ST_FALSE)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 83, 1, 150);  // "There are no normal units to throw this spell on"
-            Warn1(GUI_NearMsgString);
+            Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 83, 1, 150);  // "There are no normal units to throw this spell on"
+            Warning_Box1(GUI_NearMsgString);
             illegal = ST_TRUE;
         }
     }
+    /* OGBUG  no status test: a dead, fled or recalled enemy normal unit counts, so the curse can pass here and then find no target */
     if(spell_data_table[spell_idx].type == scc_Mundane_Curse)
     {
         legal_target_found = ST_FALSE;
         for(itr = 0; ((itr < _combat_total_unit_count) && (legal_target_found == ST_FALSE)); itr++)
         {
-                if(
-                    (battle_units[itr].controller_idx != HUMAN_PLAYER_IDX)
-                    &&
-                    (battle_units[itr].race < rt_Arcane)
-                )
-                {
-                    legal_target_found = ST_TRUE;
-                }
+                if((battle_units[itr].controller_idx != HUMAN_PLAYER_IDX) && (battle_units[itr].race < rt_Arcane)) { legal_target_found = ST_TRUE; }
         }
         if(legal_target_found == ST_FALSE)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 83, 1, 150);  // "There are no normal units to throw this spell on"
-            Warn1(GUI_NearMsgString);
+            Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 83, 1, 150);  // "There are no normal units to throw this spell on"
+            Warning_Box1(GUI_NearMsgString);
             illegal = ST_TRUE;
         }
     }
@@ -1354,8 +1210,8 @@ int16_t Do_Legal_Spell_Check(int16_t spell_idx)
     {
         if(_units == MAX_UNIT_COUNT)
         {
-            LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 50, 1, 150);  // "Maximum number of units exceeded"
-            Warn1(GUI_NearMsgString);
+            Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 50, 1, 150);  // "Maximum number of units exceeded"
+            Warning_Box1(GUI_NearMsgString);
             illegal = ST_TRUE;
         }
         else
@@ -1363,19 +1219,12 @@ int16_t Do_Legal_Spell_Check(int16_t spell_idx)
             controlled_unit_count = 0;
             for(itr = 0; itr < _combat_total_unit_count; itr++)
             {
-                if(
-                    (battle_units[itr].controller_idx == HUMAN_PLAYER_IDX)
-                    &&
-                    (battle_units[itr].status == bus_Active)
-                )
-                {
-                    controlled_unit_count++;
-                }
+                if((battle_units[itr].controller_idx == HUMAN_PLAYER_IDX) && (battle_units[itr].status == bus_Active)) { controlled_unit_count++; }
             }
             if(controlled_unit_count == MAX_STACK)
             {
-                LBX_Load_Data_Static(message_lbx_file__ovr112, 0, (SAMB_ptr)&GUI_NearMsgString[0], 84, 1, 150);  // "You may only control 9 units in combat at one time"
-                Warn1(GUI_NearMsgString);
+                Farload_Data_Static(message_lbx_file__ovr112, 0, &GUI_NearMsgString[0], 84, 1, 150);  // "You may only control 9 units in combat at one time"
+                Warning_Box1(GUI_NearMsgString);
                 illegal = ST_TRUE;
             }
         }
@@ -1393,8 +1242,8 @@ Barring that, why is this not in that function that updates the static game data
 
 XREF:
     j_Spell_Resistance_Modifier()
-        AITP_Combat_Spell()
-        Combat_Cast_Apply_Spell_Effect()
+        AI_Select_Combat_Spell_Target()
+        Apply_Combat_Spell()
 
 RESISTANCE TO SPELLS
 ...resistance to magic and poison (as symbolized by the number of crosses they have on their unit statistics window)
@@ -1460,18 +1309,9 @@ int16_t Combat_Casting_Cost_Multiplier(int16_t player_idx)
         {
             delta_y = abs(_FORTRESSES[player_idx].wy - _combat_wy);
             delta_x = abs(_FORTRESSES[player_idx].wx - _combat_wx);
-            if(delta_x > (WORLD_WIDTH / 2))
-            {
-                delta_x = (WORLD_WIDTH - delta_x);
-            }
-            if(delta_x < delta_y)
-            {
-                distance = delta_y;
-            }
-            else
-            {
-                distance = delta_x;
-            }
+            if(delta_x > (WORLD_WIDTH / 2)) { delta_x = (WORLD_WIDTH - delta_x); }
+            if(delta_x < delta_y) { distance = delta_y; }
+            else { distance = delta_x; }
         }
         if(distance == 0)
         {
@@ -1479,27 +1319,12 @@ int16_t Combat_Casting_Cost_Multiplier(int16_t player_idx)
         }
         else
         {
-            if(_players[player_idx].channeler > 0)
-            {
-                distance = 2;
-            }
+            if(_players[player_idx].channeler > 0) { distance = 2; }
             modifier = 10;
-            if(distance > 5)
-            {
-                modifier += 5;
-            }
-            if(distance > 10)
-            {
-                modifier += 5;
-            }
-            if(distance > 15)
-            {
-                modifier += 5;
-            }
-            if(distance > 20)
-            {
-                modifier += 5;
-            }
+            if(distance > 5) { modifier += 5; }
+            if(distance > 10) { modifier += 5; }
+            if(distance > 15) { modifier += 5; }
+            if(distance > 20) { modifier += 5; }
         }
     }
     return modifier;
@@ -1509,7 +1334,7 @@ int16_t Combat_Casting_Cost_Multiplier(int16_t player_idx)
 // WZD o112p08
 /* OGBUG: the distance test only scores the LARGER of the two axis deltas: when delta-x > delta-y only delta-x is range-checked, otherwise only delta-y */
 /* OGBUG: Ignores speed and terrain */
-int16_t AITP_EarthToMud(int16_t player_idx, int16_t * target_cgx, int16_t * target_cgy)
+int16_t AI_Select_Earth_To_Mud_Target(int16_t player_idx, int16_t * target_cgx, int16_t * target_cgy)
 {
     int16_t best_result = 0;
     int16_t cgy = 0;
@@ -1523,10 +1348,7 @@ int16_t AITP_EarthToMud(int16_t player_idx, int16_t * target_cgx, int16_t * targ
     selected_target_idx = ST_UNDEFINED;
     best_result = 0;
     /* no mud on an ocean battlefield */
-    if(_combat_structure == cs_OceanTerrainType)
-    {
-        return ST_UNDEFINED;
-    }
+    if(_combat_structure == cs_OceanTerrainType) { return ST_UNDEFINED; }
     for(cgx = 0; cgx < COMBAT_GRID_WIDTH; cgx++)
     {
         for(cgy = 0; cgy < COMBAT_GRID_HEIGHT; cgy++)
@@ -1554,21 +1376,16 @@ int16_t AITP_EarthToMud(int16_t player_idx, int16_t * target_cgx, int16_t * targ
                         delta_cgy = abs(cgy - bu_ptr->cgy);
                         if(delta_cgx > delta_cgy)
                         {
-                            if(delta_cgx <= 2)
-                            {
-                                square_value += (3 - delta_cgx);
-                            }
+                            if(delta_cgx <= 2) { square_value += (3 - delta_cgx); }
                         }
                         else
                         {
-                            if(delta_cgy <= 2)
-                            {
-                                square_value += (3 - delta_cgy);
-                            }
+                            if(delta_cgy <= 2) { square_value += (3 - delta_cgy); }
                         }
                     }
                 }
-                else  /* (bu_ptr->controller_idx == player_idx) */
+                
+                if(bu_ptr->controller_idx == player_idx)
                 {
                     /* own unit: mud near it is bad */
                     if(
@@ -1587,17 +1404,11 @@ int16_t AITP_EarthToMud(int16_t player_idx, int16_t * target_cgx, int16_t * targ
                         delta_cgy = abs(cgy - bu_ptr->cgy);
                         if(delta_cgx > delta_cgy)
                         {
-                            if(delta_cgx <= 2)
-                            {
-                                square_value -= (3 - delta_cgx);
-                            }
+                            if(delta_cgx <= 2) { square_value -= (3 - delta_cgx); }
                         }
                         else
                         {
-                            if(delta_cgy <= 2)
-                            {
-                                square_value -= (3 - delta_cgy);
-                            }
+                            if(delta_cgy <= 2) { square_value -= (3 - delta_cgy); }
                         }
                     }
                 }
@@ -1616,7 +1427,7 @@ int16_t AITP_EarthToMud(int16_t player_idx, int16_t * target_cgx, int16_t * targ
 
 
 // WZD o112p09
-int16_t AITP_Disrupt(int16_t player_idx, int16_t * target_cgx, int16_t * target_cgy)
+int16_t AI_Select_Disrupt_Target(int16_t player_idx, int16_t * target_cgx, int16_t * target_cgy)
 {
     int16_t selected_target_idx = 0;
     selected_target_idx = ST_UNDEFINED;
@@ -1663,7 +1474,7 @@ int16_t AITP_Disrupt(int16_t player_idx, int16_t * target_cgx, int16_t * target_
 
 
 // WZD o112p10
-int16_t AITP_CracksCall(int16_t player_idx, int16_t * target_cgx, int16_t * target_cgy)
+int16_t AI_Select_Cracks_Call_Target(int16_t player_idx, int16_t * target_cgx, int16_t * target_cgy)
 {
     int16_t unit_threat = 0;
     int16_t selected_target_idx = 0;
@@ -1689,7 +1500,7 @@ int16_t AITP_CracksCall(int16_t player_idx, int16_t * target_cgx, int16_t * targ
         )
         {
             if(!Target_Is_Visible(battle_unit_idx)) continue;  /* skips the best-threat compare, as in the Dasm */
-            unit_threat = Effective_Battle_Unit_Strength(battle_unit_idx);
+            unit_threat = Get_Effective_Combat_Unit_Strength(battle_unit_idx);
             if(
                 (_combat_defender_player != player_idx)
                 &&
@@ -1718,15 +1529,9 @@ int16_t AITP_CracksCall(int16_t player_idx, int16_t * target_cgx, int16_t * targ
         }
     }
     /* fallback: no unit target, but the city is walled - target a standing wall square instead */
-    if(
-        (_combat_defender_player != player_idx)
-        &&
-        (battlefield->walled == 1)
-        &&
-        (selected_target_idx == ST_UNDEFINED)
-    )
+    if((_combat_defender_player != player_idx) && (battlefield->walled == 1) && (selected_target_idx == ST_UNDEFINED))
     {
-        /* OGBUG: same unrebased walls[cgy][cgx] pattern as AITP_Disrupt() — see the header comment there for details. Preserved via pointer arithmetic on a flat int16_t*. OG (preserved):    ((int16_t*)&walls[0][0])[cgy * 4 + cgx] Correct rebased:   battlefield->walls[cgy - 10][cgx - 5] */
+        /* OGBUG: same unrebased walls[cgy][cgx] pattern as AI_Select_Disrupt_Target() — see the header comment there for details. Preserved via pointer arithmetic on a flat int16_t*. OG (preserved):    ((int16_t*)&walls[0][0])[cgy * 4 + cgx] Correct rebased:   battlefield->walls[cgy - 10][cgx - 5] */
         int16_t * walls_flat = (int16_t *)&battlefield->walls[0][0];
         if(walls_flat[13 * 4 + 8] == 1)       /* OGBUG: rebased: walls[3][3] */
         {
@@ -1764,7 +1569,7 @@ int16_t AITP_CracksCall(int16_t player_idx, int16_t * target_cgx, int16_t * targ
 
 
 // WZD o112p11
-int16_t AITP_Word_Of_Recall(int16_t player_idx)
+int16_t AI_Select_Word_Of_Recall_Target(int16_t player_idx)
 {
     int16_t current_hp = 0;
     int16_t max_hp = 0;
@@ -1777,25 +1582,13 @@ int16_t AITP_Word_Of_Recall(int16_t player_idx)
     for(battle_unit_idx = 0; battle_unit_idx < _combat_total_unit_count; battle_unit_idx++)
     {
         unit_danger = -1;
-        if(battle_units[battle_unit_idx].controller_idx != player_idx)
-        {
-            continue;
-        }
-        if(battle_units[battle_unit_idx].status != bus_Active)
-        {
-            continue;
-        }
-        if(battle_units[battle_unit_idx].cost < 200)
-        {
-            continue;
-        }
-        unit_danger = Effective_Battle_Unit_Strength(battle_unit_idx);
+        if(battle_units[battle_unit_idx].controller_idx != player_idx) { continue; }
+        if(battle_units[battle_unit_idx].status != bus_Active) { continue; }
+        if(battle_units[battle_unit_idx].cost < 200) { continue; }
+        unit_danger = Get_Effective_Combat_Unit_Strength(battle_unit_idx);
         max_hp = battle_units[battle_unit_idx].figure_max * battle_units[battle_unit_idx].hits;
         current_hp = (battle_units[battle_unit_idx].figure_cnt * battle_units[battle_unit_idx].hits) - battle_units[battle_unit_idx].front_figure_damage;
-        if(current_hp != 0)
-        {
-            unit_danger = ((int16_t)(unit_danger * max_hp) / current_hp);
-        }
+        if(current_hp != 0) { unit_danger = ((int16_t)(unit_danger * max_hp) / current_hp); }
         if(unit_danger > highest_danger)
         {
             highest_danger = unit_danger;
@@ -1807,7 +1600,7 @@ int16_t AITP_Word_Of_Recall(int16_t player_idx)
 
 
 // WZD o112p12
-int16_t AITP_RecallHero(int16_t player_idx)
+int16_t AI_Select_Recall_Hero_Target(int16_t player_idx)
 {
     int16_t current_hp = 0;
     int16_t max_hp = 0;
@@ -1818,13 +1611,8 @@ int16_t AITP_RecallHero(int16_t player_idx)
     struct s_BATTLE_UNIT * bu_ptr = NULL;
     highest_danger = 0;
     selected_target_idx = ST_UNDEFINED;
-    if(
-        (_FORTRESSES[player_idx].wx == _combat_wx)
-        &&
-        (_FORTRESSES[player_idx].wy == _combat_wy)
-        &&
-        (_FORTRESSES[player_idx].wp == _combat_wp)
-    )
+    /* OGBUG  tests the FORTRESS square, not the summoning circle Recall Hero sends the hero to, so with a moved summoning circle the AI can cast Recall Hero in a battle right at the circle */
+    if((_FORTRESSES[player_idx].wx == _combat_wx) && (_FORTRESSES[player_idx].wy == _combat_wy) && (_FORTRESSES[player_idx].wp == _combat_wp))
     {
         return selected_target_idx;  /* -1: never recall out of the own-Fortress battle */
     }
@@ -1835,12 +1623,13 @@ int16_t AITP_RecallHero(int16_t player_idx)
         if(bu_ptr->controller_idx != player_idx) continue;
         if(bu_ptr->status != bus_Active) continue;
         if(_UNITS[bu_ptr->unit_idx].Hero_Slot <= ST_UNDEFINED) continue;
-        unit_danger = Effective_Battle_Unit_Strength(battle_unit_idx);
+        unit_danger = Get_Effective_Combat_Unit_Strength(battle_unit_idx);
         max_hp = (bu_ptr->figure_max * bu_ptr->hits);
         current_hp = ((bu_ptr->figure_cnt * bu_ptr->hits) - bu_ptr->front_figure_damage);
         if(current_hp != 0)
         {
             /* OGBUG: `imul max_hp` followed by `cwd` - the product is truncated to 16 bits before the divide */
+            /* OGBUG  over 32767 the product wraps, so a strong hero can come out negative and never be picked */
             unit_danger = ((int16_t)(unit_danger * max_hp) / current_hp);
         }
         if(unit_danger > highest_danger)

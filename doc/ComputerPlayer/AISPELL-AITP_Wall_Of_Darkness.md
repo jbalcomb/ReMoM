@@ -69,8 +69,8 @@ Three nested gates, then a strict max. **Faithful 1:1** — every branch, the `=
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3039](../../MoX/src/MOM_DAT.h#L3039)); word-indexed (`cx*2`). |
-| `_CITIES[i].enchantments[WALL_OF_DARKNESS]` | `s_CITY.enchantments.WALL_OF_DARKNESS` | per-city `uint8_t enchantments[NUM_CITY_ENCHANTMENTS]` ([MOM_DAT.h:1749](../../MoX/src/MOM_DAT.h#L1749)); `WALL_OF_DARKNESS = 0x17` ([MOM_DEF.h:1412](../../MoX/src/MOM_DEF.h#L1412)). Per-city array, distinct from the player `Globals[]` overland-enchantment table. |
+| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3022](../../MoX/src/MOM_DAT.h#L3022)); word-indexed (`cx*2`). |
+| `_CITIES[i].enchantments[WALL_OF_DARKNESS]` | `s_CITY.enchantments.WALL_OF_DARKNESS` | per-city `uint8_t enchantments[NUM_CITY_ENCHANTMENTS]` ([MOM_DAT.h:1739](../../MoX/src/MOM_DAT.h#L1739)); `WALL_OF_DARKNESS = 0x17` ([MOM_DEF.h:1409](../../MoX/src/MOM_DEF.h#L1409)). Per-city array, distinct from the player `Globals[]` overland-enchantment table. |
 | `_CITIES[i]` stride | `imul 72h` | `sizeof(s_CITY) = 0x72 = 114`. |
 | `ST_FALSE` | `0` | "enchantment not present" — `0` means the slot is clear. |
 

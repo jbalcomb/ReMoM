@@ -57,8 +57,8 @@ extern "C" {
     WIZARDS.EXE seg001
 */
 
-// WZD s01p02
-// OON XREF:  main()  WZD s01p02
+// WZD s001p02
+// OON XREF:  main()  WZD s001p02
 void Screen_Control(void);
 
 

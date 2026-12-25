@@ -6,7 +6,7 @@
 
 1. **Overland spell casting is richly implemented.** The AI has a real selection pipeline (§A) with **8 group handlers** and **~33 `AITP_*` target pickers**, driven by each spell's `spell_data_table[].AI_Group` field (`SGRP_*`, values 0–90).
 
-2. **Combat spell casting is a stub — the AI currently casts *no* combat spells.** The combined combat-spell target picker `AITP_Combat_Spell` is reconstructed as `return ST_UNDEFINED;` ([Combat.c:11595-11600](../../MoM/src/Combat.c#L11595-L11600)). Since `ST_UNDEFINED` (−1) means "cannot cast," every combat-spell target request from the combat AI (`CMBTAI.c`) fails. The OG was a full picker that drake178 notes "contains numerous BUGs"; the ReMoM reconstruction has not yet ported it (§F). **This is a reconstruction gap (WIP/stub), not an original-game bug** — and the single biggest fact about AI spell usage today.
+2. **Combat spell casting is a stub — the AI currently casts *no* combat spells.** The combined combat-spell target picker `AITP_Combat_Spell` is reconstructed as `return ST_UNDEFINED;` ([Combat.c:11576-11581](../../MoM/src/Combat.c#L11576-L11581)). Since `ST_UNDEFINED` (−1) means "cannot cast," every combat-spell target request from the combat AI (`CMBTAI.c`) fails. The OG was a full picker that drake178 notes "contains numerous BUGs"; the ReMoM reconstruction has not yet ported it (§F). **This is a reconstruction gap (WIP/stub), not an original-game bug** — and the single biggest fact about AI spell usage today.
 
 Consequently, "how the AI uses spells" is overwhelmingly a story about **overland** casting. Combat casting is documented as a known gap.
 
@@ -76,9 +76,9 @@ Cross-referenced: [ComputerPlayer/AISPELL-AI_Spell_Select.md](../ComputerPlayer/
 
 ## §F — Combat spell casting (STUB — AI casts no combat spells)
 
-The combat AI lives in **`CMBTAI.c`**; when the computer player takes its combat turn (`Auto_Cast_Spell_And_Do_Combat_Turn`), any spell it might cast is targeted through **`AITP_Combat_Spell`**. Call sites: [CMBTAI.c:1211,1225,1238,1252,1272](../../MoM/src/CMBTAI.c#L1211) and [Combat.c:13054](../../MoM/src/Combat.c#L13054).
+The combat AI lives in **`CMBTAI.c`**; when the computer player takes its combat turn (`Auto_Cast_Spell_And_Do_Combat_Turn`), any spell it might cast is targeted through **`AITP_Combat_Spell`**. Call sites: [CMBTAI.c:1211,1225,1238,1252,1272](../../MoM/src/CMBTAI.c#L1211) and [Combat.c:13035](../../MoM/src/Combat.c#L13035).
 
-The current body ([Combat.c:11595-11600](../../MoM/src/Combat.c#L11595-L11600)):
+The current body ([Combat.c:11576-11581](../../MoM/src/Combat.c#L11576-L11581)):
 ```c
 int16_t AITP_Combat_Spell(int16_t spell_idx, int16_t player_idx, int16_t * Target_X, int16_t * Target_Y)
 {
@@ -130,7 +130,7 @@ The AI's most-used overland category. It builds a 50-slot weight array `AI_OVL_S
 
 **Creature summons — weight = (casting_cost / 10)², then realm-suppression scaling.**
 - Each known summon (War Bears … Demon Lord, slots 1–34) is seeded with `casting_cost/10` ([1030-1131](../../MoM/src/AISPELL.c#L1030-L1131)) then **squared** ([1134-1167](../../MoM/src/AISPELL.c#L1134-L1167)). Squaring is deliberate non-linear weighting: the AI strongly prefers the **most expensive (most powerful) summon it knows** — e.g. a 250-cost Sky Drake (25²=625) dwarfs a 30-cost War Bears (3²=9).
-- If an enemy global suppresses a realm (`SPL_IsLifeSupressed` / `…Nat…` / `…Dth…` / `…Chs…`), the matching slots are down-weighted ([1257-1303](../../MoM/src/AISPELL.c#L1257-L1303)) — the AI backs off summoning in a suppressed realm.
+- If an enemy global suppresses a realm (`Is_Life_Suppressed` / `…Nat…` / `…Dth…` / `…Chs…`), the matching slots are down-weighted ([1257-1303](../../MoM/src/AISPELL.c#L1257-L1303)) — the AI backs off summoning in a suppressed realm.
 
 **Utility / hero summons (fixed weights).**
 - Resurrection (slot 35, weight 100) — only if the AI has a free hero slot *and* a dead hero ([1169-1175](../../MoM/src/AISPELL.c#L1169-L1175)).
@@ -183,7 +183,7 @@ The most target-coupled handler: for each of 19 city-enchantment spells it **cal
 - **Astral Gate is dead-weighted.** Even when `AITP_Astral_Gate` finds a valid target, its weight is set to **0** ([AISPELL.c:2396](../../MoM/src/AISPELL.c#L2396)), so the AI **never casts Astral Gate through this path**. Faithful to disassembly; the effect is a permanent zero.
 - Switch `case 4` is a slot gap ([2483-2524](../../MoM/src/AISPELL.c#L2483-L2524)), benign.
 
-*(The realm-suppression predicates — `SPL_IsLifeSupressed`/`…Chs…`/`…Dth…`/`CRP_SPL_IsNatSuppressed`, [AISPELL.c:2531-2590](../../MoM/src/AISPELL.c#L2531-L2590) — each scan all players for the relevant global: Evil Omens ⇒ Life/Nature suppressed, Nature's Wrath ⇒ Chaos suppressed, Life Force/Nature's Wrath ⇒ Death suppressed. Used by every handler above.)*
+*(The realm-suppression predicates — `Is_Life_Suppressed`/`…Chs…`/`…Dth…`/`Is_Nature_Suppressed`, [AISPELL.c:2531-2590](../../MoM/src/AISPELL.c#L2531-L2590) — each scan all players for the relevant global: Evil Omens ⇒ Life/Nature suppressed, Nature's Wrath ⇒ Chaos suppressed, Life Force/Nature's Wrath ⇒ Death suppressed. Used by every handler above.)*
 
 ### §D.5 — Global Enchantment (category 9) · `AI_Select_Spell_Group_Global` ([AISPELL.c:1744-1962](../../MoM/src/AISPELL.c#L1744-L1962))
 
@@ -261,7 +261,7 @@ Every spell-AI defect found in this walkthrough. **Type:** `STUB/WIP` = not-yet-
 
 | # | Type | Where | Effect | § |
 | --- | --- | --- | --- | --- |
-| 1 | **STUB/WIP** | `AITP_Combat_Spell` [Combat.c:11595](../../MoM/src/Combat.c#L11595) | **AI casts no combat spells at all** — biggest single gap | §F |
+| 1 | **STUB/WIP** | `AITP_Combat_Spell` [Combat.c:11576](../../MoM/src/Combat.c#L11576) | **AI casts no combat spells at all** — biggest single gap | §F |
 | 2 | OGBUG | Spell-of-Mastery detection tests `spl_Fire_Elemental` [AIDUDES.c:742](../../MoM/src/AIDUDES.c#L742), [AIMOVE.c:7321](../../MoM/src/AIMOVE.c#L7321) | AI fails to detect an enemy casting Spell of Mastery → won't rush to stop the winner | §G |
 | 3 | OGBUG | `AITP_Disenchant` OOB `_UNITS[-1]` [AISPELL.c:5735](../../MoM/src/AISPELL.c#L5735) | Overland Disenchant targets garbage coordinates | §E.1 |
 | 4 | OGBUG | `AITP_Attack_Wizard` targets `_cp_hostile_opponents[0]` [AISPELL.c:6194](../../MoM/src/AISPELL.c#L6194) | Anti-wizard spell can hit the wrong wizard | §E.1 |

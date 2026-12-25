@@ -16,7 +16,7 @@ Draw_Map_Cities()
     city_pict_seg = IMG_OVL_Walled_City;  // MAPCITY
     FLIC_Set_CurrentFrame(city_pict_seg, city_size);
     Draw_Picture_To_Bitmap(city_pict_seg, gsa_OVL_Tile_WorkArea);
-    FLIC_Remap_Color(gsa_OVL_Tile_WorkArea, 214 + itr_color_replacement, (COL_City_Banner[((_players[city_owner].Banner * 5) + itr_color_replacement)] - 1));
+    FLIC_Remap_Color(gsa_OVL_Tile_WorkArea, 214 + itr_color_replacement, (city_banner_remap_colors[((_players[city_owner].Banner * 5) + itr_color_replacement)] - 1));
     Draw_Picture_Windowed(screen_start_x, screen_start_y, gsa_OVL_Tile_WorkArea);
 
 

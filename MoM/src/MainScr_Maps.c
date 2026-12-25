@@ -6,18 +6,20 @@
 */
 /*
 
-// WZD o68p09
-// AKA IDK_Draw_MiniMap_s5B828()
-void IDK_Draw_MiniMap_s5B828()
+// WZD o068p09
+void Draw_List_Reduced_Map(int16_t x, int16_t y, int16_t w, int16_t h, int16_t wp, int16_t wx, int16_t wy)
 
 // WZD o150p16
 // "Reduced Map"/"World Window"
-// AKA Draw_Minimap()
 void Create_Reduced_Map_Picture(int16_t minimap_start_x, int16_t minimap_start_y, int16_t wp, byte_ptr minimap_pict_seg, int16_t minimap_width, int16_t minimap_height, int16_t mark_x, int16_t mark_y, int16_t mark_flag)
 
 */
 
+#include "../../STU/src/STU_DBG.h"
+#include "../../STU/src/STU_GARB.h"
+
 #include "../../MoX/src/capture.h"
+#include "../../MoX/src/EMS/EMS.h"  /* Fast_Map_EMM_Frame(), EMS_PFBA */
 #include "../../MoX/src/Fonts.h"
 #include "../../MoX/src/Graphics.h"
 #include "../../MoX/src/MOX_BITS.h"
@@ -28,15 +30,12 @@ void Create_Reduced_Map_Picture(int16_t minimap_start_x, int16_t minimap_start_y
 #include "../../MoX/src/MOX_T4.h"
 #include "../../MoX/src/random.h"
 
-/* Copilot TEMP DEBUG: targeted map reveal tracing */
-#include "../../STU/src/STU_DBG.h"
-#include "../../STU/src/STU_LOG.h"  /* CLAUDE  LOG_TRACE for the biota draw-intent hook */
-
+#include "AIDUDES.h"  /* Map_Landmass_Data() */
 #include "Explore.h"
-#include "Integrity_Check.h"  /* CLAUDE: Integrity_Terrain_Square_Is_Valid(), Integrity_Report_Refused_Squares() */
+#include "Integrity_Check.h"  /* Integrity_Terrain_Square_Is_Valid(), Integrity_Report_Refused_Squares() */
 #include "MainScr.h"
 #include "MOM_SCR.h"
-#include "SCastScr.h"  /* World_To_Screen() */
+#include "SCastScr.h"  /* Get_Square_Draw_Coords() */
 #include "Terrain.h"
 #include "TerrType.h"
 #include "UnitMove.h"
@@ -46,34 +45,6 @@ void Create_Reduced_Map_Picture(int16_t minimap_start_x, int16_t minimap_start_y
 #include <string.h>
 
 #include "MainScr_Maps.h"
-
-#ifdef STU_DEBUG
-/* Copilot TEMP DEBUG: set DBG_TRACE_FIX_WX/WY/WP to filter a single square; leave ST_UNDEFINED for all. */
-static int16_t DBG_TRACE_FIX_WX = ST_UNDEFINED;
-static int16_t DBG_TRACE_FIX_WY = ST_UNDEFINED;
-static int16_t DBG_TRACE_FIX_WP = ST_UNDEFINED;
-static int16_t DBG_TRACE_FIX_BUDGET = 120;
-
-static int16_t DBG_Trace_Fix_Match(int16_t wx, int16_t wy, int16_t wp)
-{
-    if((DBG_TRACE_FIX_WP != ST_UNDEFINED) && (DBG_TRACE_FIX_WP != wp))
-    {
-        return ST_FALSE;
-    }
-
-    if((DBG_TRACE_FIX_WX != ST_UNDEFINED) && (DBG_TRACE_FIX_WX != wx))
-    {
-        return ST_FALSE;
-    }
-
-    if((DBG_TRACE_FIX_WY != ST_UNDEFINED) && (DBG_TRACE_FIX_WY != wy))
-    {
-        return ST_FALSE;
-    }
-
-    return ST_TRUE;
-}
-#endif
 
 
 
@@ -104,26 +75,21 @@ uint8_t NoSide_Explores[] =
 // WZD dseg:6FF4                                                 BEGIN: ovr150
 
 // WZD dseg:6FF4
-// drake178: OVL_TileAnim_Stage
 int16_t terrain_anim_ctr = 0;
 // WZD dseg:6FF6
-// drake178: OVL_EnchRoad_Stage
 int16_t road_anim_ctr = 0;
 // WZD dseg:6FF8
-// drake178: OVL_NodeSprkl_Stage
 int16_t node_anim_ctr = 0;
 // WZD dseg:6FFA db    0
 // WZD dseg:6FFB db    0
 
 // WZD dseg:6FFC
-// drake178: OVL_Anim_Stepper
 int16_t map_anim_cycle = 0;
 // WZD dseg:6FFE
 int16_t map_draw_prev_x = ST_UNDEFINED;
 // WZD dseg:7000
 int16_t map_draw_prev_y = ST_UNDEFINED;
 // WZD dseg:7002
-// AKA OVL_NewMapSustain
 int16_t map_draw_sustain = 2;
 
 // WZD dseg:7002                                                 END: ovr150
@@ -131,7 +97,7 @@ int16_t map_draw_sustain = 2;
 // WZD dseg:7004                                                 ovr057
 // WZD dseg:7004                                                 ovr150
 // WZD dseg:7004
-int16_t DBG_ShowTileInfo = ST_FALSE;
+int16_t dbg_show_square_info = ST_FALSE;
 
 // WZD dseg:7006 00                                              db    0
 // WZD dseg:7007 00                                              db    0
@@ -140,86 +106,30 @@ int16_t DBG_ShowTileInfo = ST_FALSE;
 
 // WZD dseg:700A                                                 BEGIN: Draw_Minimap()
 // WZD dseg:700A
-/*
-    // banner colors: {171, 216, 205, 201, 210, 50}
-    // 171 ~ blue
-    // 216 ~ green
-    // 205 ~ purple
-    // 201 ~ red
-    // 210 ~ yellow
-    //  50 ~ brown
-*/
-uint8_t COL_MinimapBanners[NUM_BANNER_COLORS] = {
+uint8_t minimap_banner_colors[NUM_BANNER_COLORS] = {
     BANNER_COLOR_BLUE_171, 
-    BANNER_COLOR_GREEN,
+    BANNER_COLOR_GREEN_216,
     BANNER_COLOR_PURPLE_205,
-    BANNER_COLOR_RED,
+    BANNER_COLOR_RED_201,
     BANNER_COLOR_YELLOW_210,
-    BANNER_COLOR_BROWN
+    BANNER_COLOR_BROWN_050
 };
 // WZD dseg:7010
-uint8_t COL_MinimapNeutral = NEUTRAL_PLAYER_BANNER_COLOR;
+uint8_t minimap_neutral_color = NEUTRAL_PLAYER_BANNER_COLOR;
 // END: Draw_Minimap()
 
-// ; the colors to replace indices $D6-DA in the city
-// ; images with for the corresponding banner colors;
-// ; this is actually a single array of 7 * 5 bytes, the
-// ; last two groups of fives not being used in the game
-// WZD dseg:7011 60 61 62 63 64                                  COL_City_Banner0 db 60h, 61h, 62h, 63h, 64h
-// WZD dseg:7016 48 49 4A 4B 4C                                  COL_City_Banner1 db 48h, 49h, 4Ah, 4Bh, 4Ch
-// WZD dseg:701B CD CE CF D0 D1                                  COL_City_Banner2 db 0CDh, 0CEh, 0CFh, 0D0h, 0D1h
-// WZD dseg:7020 C9 A5 CB A6 2D                                  COL_City_Banner3 db 0C9h, 0A5h, 0CBh, 0A6h, 2Dh
-// WZD dseg:7025 D1 D2 D3 D4 D5                                  COL_City_Banner4 db 0D1h, 0D2h, 0D3h, 0D4h, 0D5h
-// WZD dseg:702A 1D 1D 1C 1C 1B                                  UU_COL_City_Banner5 db 1Dh, 1Dh, 1Ch, 1Ch, 1Bh
-// WZD dseg:702F 1D 1D 1C 1C 1B                                  UU_COL_City_Banner6 db 1Dh, 1Dh, 1Ch, 1Ch, 1Bh
 // WZD dseg:7011
-/*
-DEDU  ¿ could be uint8_t COL_City_Banner[7][5] ?
-// MGC; 1-byte, signed;
-enum enum_BANNER_COLOR_ID
-    BNR_Blue  = 0,
-    BNR_Green  = 1,
-    BNR_Purple  = 2,
-    BNR_Red  = 3,
-    BNR_Yellow  = 4,
-    BNR_Brown  = 5
-
-*/
-uint8_t COL_City_Banner_7x5[7][5] = 
-{
-    {  96,  97,  98,  99, 100 },
-    {  72,  73,  74,  75,  76 },
-    { 205, 206, 207, 208, 209 },  // BANNER_COLOR_PURPLE_205
-    { 201, 165, 203, 166,  45 },  // BANNER_COLOR_RED
-    { 209, 210, 211, 212, 213 },  // BANNER_COLOR_YELLOW_209
-    {  13,  13,  12,  12,  11 },
-    {  13,  13,  12,  12,  11 }
+/* OGBUG  the readers draw each byte minus 1 (Draw_Map_Cities(), Draw_Map_Cities_In_Map_Window()), so only the purple row comes out as a clean ramp; blue, green, red and yellow get a wrong first shade */
+/* OGBUG: unused -- no player has banner_id 5 or 6 here: neutral cities are remapped to NEUTRAL_CITY_REMAP_COLOR_BASE instead */
+uint8_t city_banner_remap_colors[] = {
+    [bc_Blue   * NUM_BANNER_REMAP_COLORS] =  96,  97,  98,  99, 100,   // BANNER_COLOR_BLUE_096
+    [bc_Green  * NUM_BANNER_REMAP_COLORS] =  72,  73,  74,  75,  76,   // BANNER_COLOR_GREEN_072
+    [bc_Purple * NUM_BANNER_REMAP_COLORS] = 205, 206, 207, 208, 209,   // BANNER_COLOR_PURPLE_205
+    [bc_Red    * NUM_BANNER_REMAP_COLORS] = 201, 165, 203, 166,  45,   // BANNER_COLOR_RED_201
+    [bc_Yellow * NUM_BANNER_REMAP_COLORS] = 209, 210, 211, 212, 213,   // BANNER_COLOR_YELLOW_209
+    [bc_Brown  * NUM_BANNER_REMAP_COLORS] =  29,  29,  28,  28,  27,
+                                             29,  29,  28,  28,  27
 };
-uint8_t COL_City_Banner[] = {
-    0x60, 0x61, 0x62, 0x63, 0x64, 
-    0x48, 0x49, 0x4A, 0x4B, 0x4C, 
-    0xCD, 0xCE, 0xCF, 0xD0, 0xD1, 
-    0xC9, 0xA5, 0xCB, 0xA6, 0x2D, 
-    0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 
-    0x1D, 0x1D, 0x1C, 0x1C, 0x1B, 
-    0x1D, 0x1D, 0x1C, 0x1C, 0x1B, 
-};
-/*
-WZD dseg:7011
-; DATA XREF: DEPR_MainScr_Draw_Map_Cities:loc_5AD6Er ...
-; the colors to replace indices $D6-DA in the city
-; images with for the corresponding banner colors;
-; this is actually a single array of 7 * 5 bytes, the
-; last two groups of fives not being used in the game
-
-COL_City_Banner0    db  96,  97,  98,  99, 100 
-COL_City_Banner1    db  72,  73,  74,  75,  76
-COL_City_Banner2    db 205, 206, 207, 208, 209
-COL_City_Banner3    db 201, 165, 203, 166,  45
-COL_City_Banner4    db 209, 210, 211, 212, 213
-UU_COL_City_Banner5 db  29,  29,  28,  28,  27
-UU_COL_City_Banner6 db  29,  29,  28,  28,  27
-*/
 
 // WZD dseg:7034
 int8_t m_node_warp_shear_array[20] = {0};              // ; 20 bytes randomized between -1, 0, or +1
@@ -236,17 +146,18 @@ uint32_t warp_node_seed_save = 0xF9F9B;  /* 0F9F9Bh  1023899d  11111001111110011
 // MoM_Data  int16_t _prev_world_x;
 
 // NIU?  // WZD dseg:9746
-// NIU?  int16_t CRP_OVL_MapWindowY;
+// NIU?  int16_t map_window_pixel_y;
 // NIU?  // ; would be the top Y pixel position if the map was direct copied from another part of the VGA memory as it stands, it's repurposable
 // NIU?  // set to 0 in GAME_Overland_Init()
 // NIU?  // WZD dseg:9748
-// NIU?  int16_t CRP_OVL_MapWindowX;
+// NIU?  int16_t map_window_pixel_x;
 // NIU?  // ; would be the left X pixel position if the map was direct copied from another part of the VGA memory as it stands, it's repurposable
 // NIU?  // set to 0 in GAME_Overland_Init()
 
 
 // WZD dseg:9CA8
-SAMB_ptr m_terrain_lbx_002;  // 2 * 762 color map indecies, by terrain type, for minimap
+// SAMB_ptr m_terrain_lbx_002;  // 2 * 762 color map indecies, by terrain type, for minimap
+/* moved to MOM_DAT.c (WZD dseg:9CA8) as terrain_minimap_colors */
 
 
 
@@ -299,12 +210,11 @@ A4 3F
 ...
 27 62
 */
-uint16_t * m_terrain_lbx_001;                   // load in Terrain_Init() ovr052
+uint16_t * m_terrain_lbx_001;
 // WZD dseg:CC26
-byte_ptr m_terrain_001_1;                     // load in Terrain_Init() ovr052
+byte_ptr m_terrain_001_1;
 // WZD dseg:CC28
-// g_EmmHndl_TERRAIN dw 0  ; EMM_Load_LBX handle
-SAMB_ptr m_terrain_lbx_000;                   // load in Terrain_Init() ovr052
+SAMB_ptr EmmHndl_TERRAIN;
 
 
 
@@ -314,7 +224,7 @@ SAMB_ptr m_terrain_lbx_000;                   // load in Terrain_Init() ovr052
     WIZARDS.EXE  ovr067
 */
 
-// WZD o67p01
+// WZD o067p01
 /*
 
 screen x,y                   0,20
@@ -324,7 +234,7 @@ map w,h                     12,10
 target x,y                  _prev_world_x,y
 player idx                  _current_player_idx
 
-    Main_Screen_Draw() |-> Main_Screen_Draw_Do_Draw(&_map_x, &_map_y, _map_plane, _prev_world_x, _prev_world_y, _current_player_idx);
+    Draw_Main_Screen() |-> Draw_Main_Map_Windows(&_map_x, &_map_y, _map_plane, _prev_world_x, _prev_world_y, _current_player_idx);
 
 
 
@@ -366,20 +276,9 @@ void Draw_Maps(int16_t screen_x, int16_t screen_y, int16_t map_width, int16_t ma
         shift_right_flag = ST_FALSE;
         half_swap_flag = ST_FALSE;
 
-        // Which direction to scroll the movement map?
-        // if the new x is greater than the old x, scroll right
-        // if the new x is less than the old x, scroll left
-        if(xpos < l_map_x)
-        {
-            shift_right_flag = ST_FALSE;
-        }
-        else
-        {
-            shift_right_flag = ST_TRUE;
-        }
+        if(xpos < l_map_x) { shift_right_flag = ST_FALSE; }
+        else { shift_right_flag = ST_TRUE; }
 
-        // World-Wrap:
-        // 
         if(xpos > 50 && l_map_x < 20)
         {
             shift_right_flag = ST_FALSE;
@@ -391,35 +290,35 @@ void Draw_Maps(int16_t screen_x, int16_t screen_y, int16_t map_width, int16_t ma
             half_swap_flag = ST_TRUE;
         }
 
-        /* ¿ shift 1 map square to the right or left ? */
-        if(shift_right_flag != ST_FALSE)
+
+        if(shift_right_flag == ST_FALSE)
         {
-            // NIU?  CRP_OVL_MapWindowX += 20;
-            l_map_x++;
-            if(l_map_x == WORLD_WIDTH)
-            {
-                l_map_x = 0;
-                // NIU?  CRP_OVL_MapWindowX = 0;
-            }
-            if(half_swap_flag == ST_FALSE && l_map_x > xpos)
-            {
-                l_map_x = xpos;
-                // NIU?  CRP_OVL_MapWindowX = l_map_x * 20;
-            }
-        }
-        else  /* if(shift_right_flag == ST_FALSE) */
-        {
-            // NIU?  CRP_OVL_MapWindowX -= 20;
+            map_window_pixel_x -= SQUARE_WIDTH;
             l_map_x--;
-            if(l_map_x == 0)
+            if(l_map_x < 0)
             {
                 l_map_x = WORLD_WIDTH - 1;  // ? MoO2 _MAP_MAX_X ?
-                // NIU?  CRP_OVL_MapWindowX = l_map_x * 20;
+                map_window_pixel_x = (l_map_x * SQUARE_WIDTH);
             }
             if(half_swap_flag == ST_FALSE && l_map_x < xpos)
             {
                 l_map_x = xpos;
-                // NIU?  CRP_OVL_MapWindowX = l_map_x * 20;
+                map_window_pixel_x = (l_map_x * SQUARE_WIDTH);
+            }
+        }
+        else
+        {
+            map_window_pixel_x += SQUARE_WIDTH;
+            l_map_x++;
+            if(l_map_x == WORLD_WIDTH)
+            {
+                l_map_x = 0;
+                map_window_pixel_x = 0;
+            }
+            if(half_swap_flag == ST_FALSE && l_map_x > xpos)
+            {
+                l_map_x = xpos;
+                map_window_pixel_x = (l_map_x * SQUARE_WIDTH);
             }
         }
     }
@@ -430,21 +329,15 @@ void Draw_Maps(int16_t screen_x, int16_t screen_y, int16_t map_width, int16_t ma
 
         if(ypos < l_map_y)
         {
-            // NIU?  CRP_OVL_MapWindowY -= 18;
+            map_window_pixel_y -= SQUARE_HEIGHT;
             l_map_y--;
-            if(l_map_y < ypos)
-            {
-                l_map_y = ypos;
-            }
+            if(l_map_y < ypos) { l_map_y = ypos; }
         }
         else
         {
-            // NIU?  CRP_OVL_MapWindowY += 18;
+            map_window_pixel_y += SQUARE_HEIGHT;
             l_map_y++;
-            if(l_map_y > ypos)
-            {
-                l_map_y = ypos;
-            }
+            if(l_map_y > ypos) { l_map_y = ypos; }
         }
     }
 
@@ -452,7 +345,7 @@ void Draw_Maps(int16_t screen_x, int16_t screen_y, int16_t map_width, int16_t ma
     {
         Set_Unit_Draw_Priority();
         Reset_Stack_Draw_Priority();
-        Set_Entities_On_Map_Window(l_map_x, l_map_y, map_plane);
+        Build_Map_Entities(l_map_x, l_map_y, map_plane);
 
         if(player_idx == _current_player_idx)
         {
@@ -464,24 +357,19 @@ void Draw_Maps(int16_t screen_x, int16_t screen_y, int16_t map_width, int16_t ma
         END: Map-Moved!!
     */
 
-    Reduced_Map_Coords(&minimap_x, &minimap_y, ((l_map_x + (MAP_WIDTH/2)) % WORLD_WIDTH), (l_map_y + (MAP_HEIGHT/2)), minimap_width, minimap_height);
+    Get_Reduced_Map_Coords(&minimap_x, &minimap_y, ((l_map_x + (MAP_WIDTH/2)) % WORLD_WIDTH), (l_map_y + (MAP_HEIGHT/2)), minimap_width, minimap_height);
 
-    // Draw_Minimap(minimap_x, minimap_y, map_plane, _reduced_map_seg, minimap_width, minimap_height, 0, 0, 0);
     Create_Reduced_Map_Picture(minimap_x, minimap_y, map_plane, _reduced_map_seg, minimap_width, minimap_height, 0, 0, 0);  // mark_x = 0, mark_y = 0, mark_flag = 0
-
 
     Draw_Map_Window(screen_x, screen_y, map_width, map_height, l_map_x, l_map_y, map_plane);
 
-
     if(map_moved_flag == ST_FALSE)
     {
-        assert(*map_x >= WORLD_XMIN && *map_x <= WORLD_XMAX);  /*  0 & 59 */
-        assert(*map_y >= WORLD_YMIN && *map_y <= WORLD_YMAX);  /*  0 & 39 */
-        Draw_Active_Unit_Stack(*map_x, *map_y, map_plane);
+        assert(*map_x >= WORLD_XMIN && *map_x <= WORLD_XMAX);
+        assert(*map_y >= WORLD_YMIN && *map_y <= WORLD_YMAX);
+        Draw_Active_Stack(*map_x, *map_y, map_plane);
     }
 
-
-    // j_OVL_RedrawScouting(x, y, map_width, map_height, l_map_x, l_map_y, map_plane);
     Redraw_Map_Unexplored_Area(screen_x, screen_y, map_width, map_height, l_map_x, l_map_y, map_plane);
 
     Reset_Window();
@@ -491,75 +379,60 @@ void Draw_Maps(int16_t screen_x, int16_t screen_y, int16_t map_width, int16_t ma
 
 }
 
-// WZD o67p02
-// AKA IDK_CheckSet_MapDisplay_XY
-void IDK_CheckSet_MapDisplay_XY(void)
+// WZD o067p02
+/* keeps the map window's scroll target in the world: _prev_world_y clamped to 0 .. WORLD_HEIGHT - MAP_HEIGHT, _prev_world_x wrapped to 0 .. 59; and _map_x set to 60 when a scroll from column 0 will wrap */
+void Legalize_Map_XY(void)
 {
     // bind Y on the bottom
-    if(_prev_world_y + MAP_HEIGHT >= WORLD_HEIGHT)
-    {
-        _prev_world_y = WORLD_HEIGHT - MAP_HEIGHT;
-    }
+    if(_prev_world_y + MAP_HEIGHT >= WORLD_HEIGHT) { _prev_world_y = WORLD_HEIGHT - MAP_HEIGHT; }
 
     // wrap X around to the right
-    if(_prev_world_x >= WORLD_WIDTH)
-    {
-        _prev_world_x = _prev_world_x - WORLD_WIDTH;
-    }
+    if(_prev_world_x >= WORLD_WIDTH) { _prev_world_x = _prev_world_x - WORLD_WIDTH; }
 
     // wrap X around to the left
-    if(_prev_world_x < 0)
-    {
-        _prev_world_x = _prev_world_x + WORLD_WIDTH;
-    }
+    if(_prev_world_x < 0) { _prev_world_x = _prev_world_x + WORLD_WIDTH; }
 
     // bind Y on the top
-    if(_prev_world_y < 0)
-    {
-        _prev_world_y = 0;
-    }
+    if(_prev_world_y < 0) { _prev_world_y = 0; }
 
     assert(_prev_world_x >= WORLD_XMIN && _prev_world_x <= WORLD_XMAX);  /*  0 & 59 */
     assert(_prev_world_y >= WORLD_YMIN && _prev_world_y <= WORLD_YMAX);  /*  0 & 59 */
 
     // ¿ reorient X if scroll will wrap ?
-    if(_map_x == 0 && _prev_world_x > 49)
-    {
-        _map_x = WORLD_WIDTH;
-    }
+    if(_map_x == 0 && _prev_world_x > 49) { _map_x = WORLD_WIDTH; }
 
 }
 
 
-// WZD o67p03
-// void sub_59DF7(int16_t arg_0);
+// WZD o067p03
+/*
+    OGBUG: dead code -- no caller (only the NX_ jump stub in stub067 points at it)
+*/
+void o067p03_dead_function(int16_t value)
+{
+    int16_t local_value;
+    local_value = value;  /* OGBUG: dead store -- nothing reads local_value */
+}
 
 
-
-// WZD o67p04
-// AKA OVL_ShowActiveStack
+// WZD o067p04
 void Set_Draw_Active_Stack_Always(void)
 {
     draw_active_stack_flag = -1;
 }
 
 
-// WZD o67p05
-// AKA OVL_HideActiveStack
+// WZD o067p05
 void Set_Draw_Active_Stack_Never(void)
 {
     draw_active_stack_flag = -2;
 }
 
-// WZD o67p06
+// WZD o067p06
 // Reset_Active_Stack_Draw
 void Reset_Draw_Active_Stack(void)
 {
-    if(
-        (all_units_moved == ST_FALSE)
-        &&
-        (_unit_stack_count > 0)
-    )
+    if((all_units_moved == ST_FALSE) && (_unit_stack_count > 0))
     {
 
         draw_active_stack_flag = 0;
@@ -570,28 +443,21 @@ void Reset_Draw_Active_Stack(void)
 
 }
 
-// WZD o67p07
-// AKA OVL_DrawActiveStack
-void Draw_Active_Unit_Stack(int16_t mmap_xw, int16_t mmap_yw, int16_t wp)
-{
+// WZD o067p07
 /*
-draws the top movable unit's card from the active
-stack into the current draw segment based on the
-specified starting map square parameters, unless stack
-drawing is disabled, or the view is on the opposite
-plane; also redraws the minimap with a white marker
-
-contains a BUG that may unintentionally draw the
-stack over other units/cities already on the square
-when always draw (-1) is set for OVL_ActiveStackDraw
+draws the first active unit of the active stack on its square of the movement map, unless stack drawing is off (draw_active_stack_flag -2) or the stack is on the other plane and
+not in a tower; with draw-cycling (0..7) it draws on counts 4 to 7, so the stack blinks; it also redraws the reduced map, marking the stack's square
+with always draw (draw_active_stack_flag -1), the test for another entity on the square reads outside entities_on_movement_map[] (the OGBUG at that test), so whether the stack is
+drawn depends on whatever word the index lands on
 */
-
-    int16_t in_view;
-    int16_t first_active_stack_unit_idx;
-    int16_t unit_xw;
-    int16_t unit_yw;
-    int16_t unit_idx;
-    int16_t itr_unit_stack_count;
+void Draw_Active_Stack(int16_t mmap_xw, int16_t mmap_yw, int16_t wp)
+{
+    int16_t in_view = 0;
+    int16_t first_active_unit_stack_idx = 0;
+    int16_t unit_xw = 0;
+    int16_t unit_yw = 0;
+    int16_t unit_idx = 0;
+    int16_t itr_unit_stack = 0;
 
     assert(mmap_xw >= WORLD_XMIN && mmap_xw <= WORLD_XMAX);  /*  0 & 59 */
     assert(mmap_yw >= WORLD_YMIN && mmap_yw <= WORLD_YMAX);  /*  0 & 39 */
@@ -605,7 +471,7 @@ when always draw (-1) is set for OVL_ActiveStackDraw
             {
                 unit_xw = _UNITS[unit_idx].wx;
                 unit_yw = _UNITS[unit_idx].wy;
-                in_view = World_To_Screen(mmap_xw, mmap_yw, &unit_xw, &unit_yw);
+                in_view = Get_Square_Draw_Coords(mmap_xw, mmap_yw, &unit_xw, &unit_yw);
 
                 // not never, not always, so must be set for draw-cycling, so increment the cycle
                 if(draw_active_stack_flag != -1)  /* -1: always draw */
@@ -615,38 +481,25 @@ when always draw (-1) is set for OVL_ActiveStackDraw
 
                 if((draw_active_stack_flag == -1) || (draw_active_stack_flag > 3))  /* always draw OR draw if counter is {4,5,6,7} */
                 {
-                    /*
-                        WTF?
-                        
-                        draw_active_stack_flag != -1
-                        && draw_active_stack_flag != -1
-                        OR
-                        draw_active_stack_flag == -1
-                        && entities_on_movement_map != -1
-                        OR
-                        draw_active_stack_flag == -1
-                        && entities_on_movement_map == -1
-                        && draw_active_stack_flag == -1
-
-                        if ... entities_on_movement_map[ ( ((unit_yw - mmap_yw) * MAP_WIDTH) + unit_xw ) ]; ==/!= ST_UNDEFINED
-                    */
-
-                    if(draw_active_stack_flag != -1)
+                    /* always draw: only when the square holds no other entity; draw-cycling: always */
+                    /* OGBUG  Get_Square_Draw_Coords() overwrote unit_xw / unit_yw with screen pixels, so this index is far outside entities_on_movement_map[] (12x10) and the always-draw test reads garbage */
+                    // if(((draw_active_stack_flag == -1) && (entities_on_movement_map[(((unit_yw - mmap_yw) * MAP_WIDTH) + unit_xw)] == ST_UNDEFINED)) || (draw_active_stack_flag != -1))
+                    /* HACK */  if(((draw_active_stack_flag == ST_UNDEFINED) && (Stack_Garbage() == ST_UNDEFINED)) || (draw_active_stack_flag != ST_UNDEFINED))
                     {
 
                         if(in_view == ST_TRUE)
                         {
-                            first_active_stack_unit_idx = 0;
-                            for(itr_unit_stack_count = 0; itr_unit_stack_count < _unit_stack_count; itr_unit_stack_count++)
+                            first_active_unit_stack_idx = 0;
+                            for(itr_unit_stack = 0; itr_unit_stack < _unit_stack_count; itr_unit_stack++)
                             {
-                                if(_unit_stack[itr_unit_stack_count].active == ST_TRUE)
+                                if(_unit_stack[itr_unit_stack].active == ST_TRUE)
                                 {
-                                    first_active_stack_unit_idx = itr_unit_stack_count;
+                                    first_active_unit_stack_idx = itr_unit_stack;
                                     break;
                                 }
                             }
-                            unit_idx = _unit_stack[first_active_stack_unit_idx].unit_idx;
-                            Draw_Unit_Picture(unit_xw, unit_yw, unit_idx, 2);  /* 2: Nay status text; Nay Grayscale; Yay owner background banner color; enchantment outline? invisible? */
+                            unit_idx = _unit_stack[first_active_unit_stack_idx].unit_idx;
+                            Draw_Unit_Picture(unit_xw, unit_yw, unit_idx, 2);  /* 2: owner's banner-color background, no status letter */
                         }
 
                         unit_idx = _unit_stack[0].unit_idx;
@@ -661,20 +514,18 @@ when always draw (-1) is set for OVL_ActiveStackDraw
 
 }
 
-// WZD o67p08
-// AKA Minimap_Set_Dims()
-void Reduced_Map_Set_Dims(int16_t width, int16_t height)
+// WZD o067p08
+void Set_Reduced_Map_Size(int16_t width, int16_t height)
 {
     minimap_width = width;
     minimap_height = height;
 }
 
 
-// WZD o67p09
+// WZD o067p09
 // "Reduced Map"/"World Window"
-// AKA Draw_Minimap_Window()
 // void Draw_Minimap_Window(int16_t start_x, int16_t start_y, int16_t width, int16_t height)
-void Draw_World_Window(int16_t start_x, int16_t start_y, int16_t width, int16_t height)
+void Draw_Reduced_Map_Window(int16_t start_x, int16_t start_y, int16_t width, int16_t height)
 {
     int16_t color;
     int16_t line_x;
@@ -684,7 +535,7 @@ void Draw_World_Window(int16_t start_x, int16_t start_y, int16_t width, int16_t 
 
     Reset_Window();
 
-    Draw_Picture(start_x, start_y, _reduced_map_seg);
+    Draw_Bitmap_Sprite(start_x, start_y, _reduced_map_seg);
 
     line_x = width / 2;
     line_y = height / 2;
@@ -705,8 +556,8 @@ void Draw_World_Window(int16_t start_x, int16_t start_y, int16_t width, int16_t 
 }
 
 
-// WZD o67p10
-void Set_Entities_On_Map_Window(int16_t wx, int16_t wy, int16_t wp)
+// WZD o067p10
+void Build_Map_Entities(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t city_in_view;
     int16_t entity_owner_idx;
@@ -742,7 +593,7 @@ void Set_Entities_On_Map_Window(int16_t wx, int16_t wy, int16_t wp)
         entity_wx = _UNITS[itr_units].wx;
         entity_wy = _UNITS[itr_units].wy;
         entity_wp = _UNITS[itr_units].wp;
-        square_is_scouted = Check_Square_Scouted(entity_wx, entity_wy, wp);
+        square_is_scouted = Square_Is_Scouted(entity_wx, entity_wy, wp);
 
         if(entity_owner_idx != ST_UNDEFINED)
         {
@@ -804,22 +655,10 @@ void Set_Entities_On_Map_Window(int16_t wx, int16_t wy, int16_t wp)
         entity_wy = _CITIES[itr_cities].wy;
         entity_wp = _CITIES[itr_cities].wp;
         square_is_explored = GET_SQUARE_EXPLORED(entity_wx, entity_wy, entity_wp);
-        if(
-            (
-                (entity_wp == wp)
-                ||
-                (entity_wp == 2)
-            )
-            &&
-            (square_is_explored != ST_FALSE)
-        )
+        if(((entity_wp == wp) || (entity_wp == 2)) && (square_is_explored != ST_FALSE))
         {
             entity_wy = _CITIES[itr_cities].wy;
-            if(
-                (entity_wy >= wy)
-                &&
-                (entity_wy < wy + MAP_HEIGHT)
-            )
+            if((entity_wy >= wy) && (entity_wy < wy + MAP_HEIGHT))
             {
                 city_in_view = ST_FALSE;
                 entity_my = (entity_wy - wy);
@@ -829,30 +668,24 @@ void Set_Entities_On_Map_Window(int16_t wx, int16_t wy, int16_t wp)
                     ( (entity_wx + WORLD_WIDTH >= wx) && (entity_wx + WORLD_WIDTH < wx + MAP_WIDTH) )
                 )
                 {
-                    if( (entity_wx + WORLD_WIDTH >= wx) && (entity_wx + WORLD_WIDTH < wx + MAP_WIDTH) )
-                    {
-                        entity_wx = (entity_wx + WORLD_WIDTH);
-                    }
+                    if( (entity_wx + WORLD_WIDTH >= wx) && (entity_wx + WORLD_WIDTH < wx + MAP_WIDTH) ) { entity_wx = (entity_wx + WORLD_WIDTH); }
                     entity_mx = (entity_wx - wx);
                     city_in_view = ST_TRUE;
                 }
-                if(city_in_view == ST_TRUE)
-                {
-                    SET_MAP_ENTITY(entity_mx, entity_my, (itr_cities + MAX_UNIT_COUNT));
-                }
+                if(city_in_view == ST_TRUE) { SET_MAP_ENTITY(entity_mx, entity_my, (itr_cities + MAX_UNIT_COUNT)); }
             }
         }
     }
 }
 
 
-// WZD o67p11
-void Add_Nodes_To_Entities_On_Map_Window(int16_t wx, int16_t wy, int16_t wp)
+// WZD o067p11
+void Add_Nodes_To_Map_Entities(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t var_4 = 0;
     int16_t node_wy = 0;
-    int16_t itr = 0;  // _CX_
-    int16_t node_wx = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t node_wx = 0;
 
     for(itr = 0; itr < NUM_NODES; itr++)
     {
@@ -863,11 +696,7 @@ void Add_Nodes_To_Entities_On_Map_Window(int16_t wx, int16_t wy, int16_t wp)
             if(SQUARE_EXPLORED(wx,wy,wp))
             {
 
-                if(
-                    (node_wy = _NODES[itr].wy >= wy)
-                    &&
-                    ((wy + MAP_HEIGHT) > node_wy)
-                )
+                if((node_wy = _NODES[itr].wy >= wy) && ((wy + MAP_HEIGHT) > node_wy))
                 {
 
                     var_4 = ST_FALSE;
@@ -876,11 +705,7 @@ void Add_Nodes_To_Entities_On_Map_Window(int16_t wx, int16_t wy, int16_t wp)
 
                     node_wx = _NODES[itr].wx;
 
-                    if(
-                        (node_wx >= wx)
-                        &&
-                        ((wx + MAP_WIDTH) > node_wx)
-                    )
+                    if((node_wx >= wx) && ((wx + MAP_WIDTH) > node_wx))
                     {
                         node_wx -= wx;
                         var_4 = ST_TRUE;
@@ -888,11 +713,7 @@ void Add_Nodes_To_Entities_On_Map_Window(int16_t wx, int16_t wy, int16_t wp)
                     else
                     {
                         node_wx += WORLD_WIDTH;
-                        if(
-                            (node_wx >= wx)
-                            &&
-                            ((wx + MAP_WIDTH) > node_wx)
-                        )
+                        if((node_wx >= wx) && ((wx + MAP_WIDTH) > node_wx))
                         {
                             node_wx -= wx;
                             var_4 = ST_TRUE;
@@ -917,10 +738,64 @@ void Add_Nodes_To_Entities_On_Map_Window(int16_t wx, int16_t wy, int16_t wp)
 
 }
 
-// WZD o67p12
-// OVL_DrawMapSection
+// WZD o067p12
+/*
+    Redraws the map squares around a screen point: three squares wide and up to three tall, starting one square left of and one square above the point.
+    Draw_Unit_Movement() calls it for the moving stack's source and destination squares, after Draw_Maps().
+    Clears the map-draw history so Draw_Map_Window() redraws every square, then puts the history back.
+    Draw_Map_Units() treats a width of 3 as a section and offsets its entities lookup by the section's distance from _map_x, _map_y.
+*/
+void Draw_Map_Squares_Around_Screen_Point(int16_t screen_x, int16_t screen_y, int16_t wp, int16_t map_x, int16_t map_y)
+{
+    int16_t section_width = 0;
+    int16_t section_wx = 0;
+    int16_t section_screen_y = 0;
+    int16_t section_screen_x = 0;
+    int16_t section_height = 0;
+    int16_t section_wy = 0;
 
-// WZD o67p13
+    section_width = 3;
+
+    section_height = 3;
+
+    section_screen_x = (screen_x - SQUARE_WIDTH);
+
+    section_screen_y = (screen_y - SQUARE_HEIGHT);
+
+    if(section_screen_x < 0) { section_screen_x = 0; }
+
+    if(section_screen_y < 0) { section_screen_y = 0; }
+
+    section_wx = ((map_x + (section_screen_x / SQUARE_WIDTH)) % WORLD_WIDTH);
+
+    section_wy = (map_y + ((section_screen_y - MAP_SCREEN_Y) / SQUARE_HEIGHT));
+
+    /* OGBUG  tests >= WORLD_YMAX (39), not > : a section whose last row would be row 38 or 39 loses a row, and a section starting on row 38 is moved up to row 37
+              by the test below while section_screen_y stays put, so world rows 37-38 are drawn where rows 38-39 are on screen */
+    if((section_wy + section_height) >= WORLD_YMAX) { section_height--; }
+
+    if(((section_wy - map_y) + section_height) > MAP_HEIGHT) { section_height--; }
+
+    if((section_wy + section_height) >= WORLD_YMAX) { section_wy = (WORLD_HEIGHT - (section_height + 1)); }
+
+    Save_Map_Draw_State();
+
+    Reset_Map_Draw();
+
+    /* NOTE: tests the global _map_y, not the map_y parameter (asm: sub ax, [_map_y]) - Draw_Unit_Movement() passes *map_y, so they are the same there */
+    if((section_wy - _map_y) < 0)
+    {
+        section_wy++;
+        section_screen_y += SQUARE_HEIGHT;
+    }
+
+    Draw_Map_Window(section_screen_x, section_screen_y, section_width, section_height, section_wx, section_wy, wp);
+
+    Restore_Map_Draw_State();
+
+}
+
+// WZD o067p13
 /*
     updates draw priority on ALL units in _UNITS
 */
@@ -934,29 +809,13 @@ void Set_Unit_Draw_Priority(void)
 
         draw_priority = _unit_type_table[_UNITS[unit_idx].type].Melee + _unit_type_table[_UNITS[unit_idx].type].Ranged;
 
-        if(draw_priority == 0)
-        {
-            draw_priority = 1;
-        }
+        if(draw_priority == 0) { draw_priority = 1; }
 
-        if(_unit_type_table[_UNITS[unit_idx].type].Transport > 0)
-        {
-            draw_priority = 50;
-        }
+        if(_unit_type_table[_UNITS[unit_idx].type].Transport > 0) { draw_priority = 50; }
 
-        if(_UNITS[unit_idx].owner_idx == ST_UNDEFINED)
-        {
-            draw_priority = ST_UNDEFINED;
-        }
+        if(_UNITS[unit_idx].owner_idx == ST_UNDEFINED) { draw_priority = ST_UNDEFINED; }
 
-        if(
-            (_UNITS[unit_idx].owner_idx != _current_player_idx)
-            &&
-            (Unit_Has_Invisibility(unit_idx) == ST_TRUE)
-        )
-        {
-            draw_priority = ST_UNDEFINED;
-        }
+        if((_UNITS[unit_idx].owner_idx != _current_player_idx) && (Unit_Has_Invisibility(unit_idx) == ST_TRUE)) { draw_priority = ST_UNDEFINED; }
 
         _UNITS[unit_idx].Draw_Priority = (int8_t)draw_priority;
 
@@ -965,7 +824,7 @@ void Set_Unit_Draw_Priority(void)
 }
 
 
-// WZD o67p14
+// WZD o067p14
 void Reset_Stack_Draw_Priority(void)
 {
     int16_t itr_unit_stack_count = 0;
@@ -978,7 +837,7 @@ void Reset_Stack_Draw_Priority(void)
 }
 
 
-// WZD o67p15
+// WZD o067p15
 /*
 ; returns 1 if the square has a tower of wizardry and
 ; there is no Planar Seal active; or 0 otherwise
@@ -987,10 +846,10 @@ void Reset_Stack_Draw_Priority(void)
 OON XREF:
     GAME_Overland_Init()
 */
-int16_t IsPassableTower(int16_t wx, int16_t wy)
+int16_t Square_Has_Passable_Tower(int16_t wx, int16_t wy)
 {
-    int16_t itr_towers = 0;  // _SI_
-    int16_t is_passible_tower = 0;  // _DI_
+    int16_t itr_towers = 0;
+    int16_t is_passible_tower = 0;
     int16_t active_planar_seal = 0;
 
     is_passible_tower = ST_FALSE;
@@ -998,11 +857,7 @@ int16_t IsPassableTower(int16_t wx, int16_t wy)
     for(itr_towers = 0; itr_towers < NUM_TOWERS; itr_towers++)
     {
 
-        if(
-            (wx == _TOWERS[itr_towers].wx)
-            &&
-            (wy == _TOWERS[itr_towers].wy)
-        )
+        if((wx == _TOWERS[itr_towers].wx) && (wy == _TOWERS[itr_towers].wy))
         {
 
             is_passible_tower = ST_TRUE;
@@ -1014,7 +869,7 @@ int16_t IsPassableTower(int16_t wx, int16_t wy)
     if(is_passible_tower == ST_TRUE)
     {
 
-        if(Check_Planar_Seal() == ST_TRUE)
+        if(Planar_Seal_Is_Active() == ST_TRUE)
         {
 
             is_passible_tower = ST_FALSE;
@@ -1032,8 +887,7 @@ int16_t IsPassableTower(int16_t wx, int16_t wy)
     WIZARDS.EXE  ovr068
 */
 
-// WZD o68p01
-// ? MoO2  Module: MAINSCR  Center_Map_() ?
+// WZD o068p01
 /*
     map_x, map_y are the top-left corner of the movement map, in world coordinates
     seeting _prev_world_x, y causes the next map draw to jump to the new coordinates
@@ -1045,116 +899,54 @@ void Center_Map(int16_t * map_x, int16_t * map_y, int16_t world_grid_x, int16_t 
 {
     int16_t tmp_world_grid_y = 0;
     int16_t tmp_world_grid_x = 0;
-
-    // NOWORKIE  assert(*map_x >= WORLD_X_MIN && *map_x <= WORLD_X_MAX);  /*  0 & 59 */
-    // NOWORKIE  assert(*map_y >= WORLD_Y_MIN && *map_y <= WORLD_YMAX);  /*  0 & 39 */
-
-    if(world_grid_x >= WORLD_WIDTH)
-    {
-        world_grid_x -= WORLD_WIDTH;
-    }
-
-    if(world_grid_x < 0)
-    {
-        world_grid_x += WORLD_WIDTH;
-    }
-
+    if(world_grid_x >= WORLD_WIDTH) { world_grid_x -= WORLD_WIDTH; }
+    if(world_grid_x < 0) { world_grid_x += WORLD_WIDTH; }
     tmp_world_grid_y = world_grid_y;
-
     tmp_world_grid_x = (world_grid_x - MAP_WIDTH_HALF);
-
-    if(tmp_world_grid_x > 0)
-    {
-        *map_x = tmp_world_grid_x;
-    }
-    else
-    {
-        *map_x = ((tmp_world_grid_x + WORLD_WIDTH) / WORLD_WIDTH);
-    }
-
+    if(tmp_world_grid_x > 0) { *map_x = tmp_world_grid_x; }
+    else { *map_x = ((tmp_world_grid_x + WORLD_WIDTH) / WORLD_WIDTH); }
     tmp_world_grid_y = (world_grid_y - MAP_HEIGHT_HALF);
-
-    if(tmp_world_grid_y > 0)
-    {
-        *map_y = tmp_world_grid_y;
-    }
-    else
-    {
-        *map_y = 0;
-    }
-
+    if(tmp_world_grid_y > 0) { *map_y = tmp_world_grid_y; }
+    else { *map_y = 0; }
     if((*map_y + MAP_HEIGHT) >= WORLD_HEIGHT)
     {
         *map_y = (WORLD_HEIGHT - MAP_HEIGHT);  // (40 - 10) = 30  (World Height - Map Height)
     }
-
-    assert(*map_x >= WORLD_XMIN && *map_x <= WORLD_XMAX);  /*  0 & 59 */
-    assert(*map_y >= WORLD_YMIN && *map_y <= WORLD_YMAX);  /*  0 & 39 */
-
     _prev_world_x = *map_x;
     _prev_world_y = *map_y;
-
-    // TODO  CRP_OVL_MapWindowX = G_OVL_MapDisplay_X * TILE_WIDTH;
-    // TODO  CRP_OVL_MapWindowY = G_OVL_MapDisplay_Y * TILE_HEIGHT;
-    
+    map_window_pixel_x = (_prev_world_x * SQUARE_WIDTH);
+    map_window_pixel_y = (_prev_world_y * SQUARE_HEIGHT);
     Set_Unit_Draw_Priority();
     Reset_Stack_Draw_Priority();
-    Set_Entities_On_Map_Window(*map_x, *map_y, wp);
-
+    Build_Map_Entities(*map_x, *map_y, wp);
 }
 
 
-// WZD o68p02
-void City_Center_Map(int16_t * map_x, int16_t * map_y, int16_t world_grid_x, int16_t world_grid_y, int16_t wp)
+// WZD o068p02
+void Center_City_Map(int16_t * map_x, int16_t * map_y, int16_t world_grid_x, int16_t world_grid_y, int16_t wp)
 {
     int16_t city_screen_map_world_grid_y = 0;
     int16_t city_screen_map_world_grid_x = 0;
-
     city_screen_map_world_grid_y = world_grid_y;
     city_screen_map_world_grid_x = (world_grid_x - 2);
-
-    if(city_screen_map_world_grid_x <= 0)
-    {
-        *map_x = ((city_screen_map_world_grid_x + WORLD_WIDTH) % WORLD_WIDTH);
-    }
-    else
-    {
-        *map_x = city_screen_map_world_grid_x;
-    }
-
+    if(city_screen_map_world_grid_x <= 0) { *map_x = ((city_screen_map_world_grid_x + WORLD_WIDTH) % WORLD_WIDTH); }
+    else { *map_x = city_screen_map_world_grid_x; }
     city_screen_map_world_grid_y = (world_grid_y - 2);
-
-    if(city_screen_map_world_grid_y <= 0)
-    {
-        *map_y = 0;
-    }
-    else
-    {
-        *map_y = city_screen_map_world_grid_y;
-    }
-
-    if((*map_y + 5) >= WORLD_HEIGHT)
-    {
-        *map_y = (WORLD_HEIGHT - 5);
-    }
-
+    if(city_screen_map_world_grid_y <= 0) { *map_y = 0; }
+    else { *map_y = city_screen_map_world_grid_y; }
+    if((*map_y + 5) >= WORLD_HEIGHT) { *map_y = (WORLD_HEIGHT - 5); }
     _prev_world_x = *map_x;
     _prev_world_y = *map_y;
-
-    // NIU  CRP_OVL_MapWindowX = (_prev_world_x * SQUARE_WIDTH);
-    // NIU  CRP_OVL_MapWindowY = (_prev_world_y * SQUARE_HEIGHT);
-
+    map_window_pixel_x = (_prev_world_x * SQUARE_WIDTH);
+    map_window_pixel_y = (_prev_world_y * SQUARE_HEIGHT);
     Set_Unit_Draw_Priority();
     Reset_Stack_Draw_Priority();
-    Set_Entities_On_Map_Window(*map_x, *map_y, wp);
-
+    Build_Map_Entities(*map_x, *map_y, wp);
 }
 
 
 
-// WZD o68p03
-// drake178: OVL_GetMinimapStart()
-// AKA Minimap_Coords()
+// WZD o068p03
 /*
 ; sets the return values to the top left map square
 ; coordinates that should be displayed at the top left
@@ -1169,21 +961,15 @@ void City_Center_Map(int16_t * map_x, int16_t * map_y, int16_t world_grid_x, int
 
     translates the movement map center x,y to the reduced map window x,y, in world coordinates
 */
-void Reduced_Map_Coords(int16_t * minimap_x, int16_t * minimap_y, int16_t mid_x, int16_t mid_y, int16_t minimap_width, int16_t minimap_height)
+void Get_Reduced_Map_Coords(int16_t * minimap_x, int16_t * minimap_y, int16_t mid_x, int16_t mid_y, int16_t minimap_width, int16_t minimap_height)
 {
     int16_t tmp_minimap_y = 0;
-    int16_t tmp_minimap_x = 0;  // _CX_
+    int16_t tmp_minimap_x = 0;
 
     tmp_minimap_x = (mid_x - (minimap_width / 2));
 
-    if(tmp_minimap_x > 0)
-    {
-        *minimap_x = tmp_minimap_x;
-    }
-    else
-    {
-        *minimap_x = ((tmp_minimap_x + WORLD_WIDTH) % WORLD_WIDTH);
-    }
+    if(tmp_minimap_x > 0) { *minimap_x = tmp_minimap_x; }
+    else { *minimap_x = ((tmp_minimap_x + WORLD_WIDTH) % WORLD_WIDTH); }
 
     tmp_minimap_y = (mid_y - (minimap_height / 2));
 
@@ -1192,8 +978,7 @@ void Reduced_Map_Coords(int16_t * minimap_x, int16_t * minimap_y, int16_t mid_x,
 }
 
 
-// WZD o68p04
-// drake178: OVL_RedrawScouting()
+// WZD o068p04
 void Redraw_Map_Unexplored_Area(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, int16_t map_grid_height, int16_t world_grid_x, int16_t world_grid_y, int16_t wp)
 {
     int16_t itr_screen_x;
@@ -1212,7 +997,7 @@ void Redraw_Map_Unexplored_Area(int16_t screen_x, int16_t screen_y, int16_t map_
     int16_t refused_first_wx = 0;  /* CLAUDE */
     int16_t refused_first_wy = 0;  /* CLAUDE */
 
-    /* CLAUDE: integrity guard (GitHub #21) -- with a bad plane every per-square read below lands outside _world_maps and _square_explored and draws a garbage mask picture (segfault in FLIC_Draw); refuse the whole pass and report it once */
+    /* CLAUDE: integrity guard (GitHub #21) -- with a bad plane every per-square read below lands outside _world_maps and _square_explored and draws a garbage mask picture (segfault in Draw); refuse the whole pass and report it once */
     if((wp < 0) || (wp >= NUM_PLANES))
     {
         Integrity_Report_Refused_Squares("Redraw_Map_Unexplored_Area", &refusing_squares, (int16_t)(map_grid_width * map_grid_height), world_grid_x, world_grid_y, wp);  /* CLAUDE */
@@ -1227,17 +1012,8 @@ void Redraw_Map_Unexplored_Area(int16_t screen_x, int16_t screen_y, int16_t map_
         itr_world_x = world_grid_x;
         while(world_grid_x + map_grid_width > itr_world_x)
         {
-            if(itr_world_x < WORLD_WIDTH)
-            {
-                curr_world_x = itr_world_x;
-            }
-            else
-            {
-                curr_world_x = itr_world_x - WORLD_WIDTH;
-            }
-
-            // terrain_001_index = GET_2B_OFS(_world_maps, ((wp * WORLD_SIZE * 2) + (itr_world_y * WORLD_WIDTH * 2) + (curr_world_x * 2)));
-            /* CLAUDE: integrity guard (GitHub #21) -- a bad plane/square/terrain index read outside _world_maps, m_terrain_lbx_001, and _square_explored, then drew a garbage mask picture (segfault in FLIC_Draw); draw such a square black (the Clipped_Fill below) and report it once */
+            if(itr_world_x < WORLD_WIDTH) { curr_world_x = itr_world_x; }
+            else { curr_world_x = itr_world_x - WORLD_WIDTH; }
             square_is_valid = Integrity_Terrain_Square_Is_Valid(curr_world_x, itr_world_y, wp);  /* CLAUDE */
             if(square_is_valid != ST_TRUE)
             {
@@ -1245,61 +1021,131 @@ void Redraw_Map_Unexplored_Area(int16_t screen_x, int16_t screen_y, int16_t map_
                 {
                     refused_first_wx = curr_world_x;
                     refused_first_wy = itr_world_y;
-                }  /* CLAUDE */
-                refused_count++;  /* CLAUDE */
+                }
+                refused_count++;
             }
             terrain_001_index = (square_is_valid == ST_TRUE) ? GET_2B_OFS(_world_maps, ((wp * WORLD_SIZE * 2) + (itr_world_y * WORLD_WIDTH * 2) + (curr_world_x * 2))) : 0;  /* CLAUDE */
             terrain_001_0 = GET_1B_OFS(m_terrain_lbx_001, (terrain_001_index * 2) + 0);
-
             animated_terrain_flag = ((terrain_001_0 & 0x80) != 0);  // ¿ prefer ((bitfield >> 7) & 0x01) - saves the CPU doing a full register-sized compare ?
-
-            // if( (map_draw_full == ST_TRUE) || (animated_terrain_flag != ST_TRUE) )
-            // {
-                square_explored_flag = GET_SQUARE_EXPLORED(curr_world_x, itr_world_y, wp);
-
-                if(
-                    (square_explored_flag != 0x0)
-                    &&
-                    (square_explored_flag != 0xF)
-                )
-                {
-                    unexplored_mask_pict_seg = unexplored_mask_seg[square_explored_flag - 1];
-                    FLIC_Draw(itr_screen_x, itr_screen_y, unexplored_mask_pict_seg);
-                }
-            // }
-            // NOTE: not in Draw_Map_Unexplored_Area(), but in Draw_Map_Terrain(), which uses Fill()
+            square_explored_flag = GET_SQUARE_EXPLORED(curr_world_x, itr_world_y, wp);
+            if((square_explored_flag != 0x0) && (square_explored_flag != 0xF))
+            {
+                unexplored_mask_pict_seg = unexplored_mask_seg[square_explored_flag];
+                Draw(itr_screen_x, itr_screen_y, unexplored_mask_pict_seg);
+            }
             if(square_explored_flag == 0)
             {
                 Clipped_Fill(itr_screen_x, itr_screen_y, (itr_screen_x + SQUARE_WIDTH - 1), (itr_screen_y + SQUARE_HEIGHT - 1), 0);
             }
-
-
             itr_screen_x += SQUARE_WIDTH;
             itr_world_x += 1;
         }
-
         itr_screen_y += SQUARE_HEIGHT;
         itr_world_y += 1;
     }
-
     Integrity_Report_Refused_Squares("Redraw_Map_Unexplored_Area", &refusing_squares, refused_count, refused_first_wx, refused_first_wy, wp);  /* CLAUDE */
 }
 
 
-// WZD o68p05
-// RP_OVL_DrawCities2()
-
-
-// WZD o68p06
-// drake178: TILE_Explore()
-// MoO2  Module: PLNTSUM  code (0 bytes) Set_Planet_Explored_Flags_()  Address: 01:0009BB40
+// WZD o068p05
 /*
-    called from Units_In_Tower()
+    Draws every explored city on plane wp that falls in the map window, in its owner's banner colors (neutral: fixed colors 51..55).
+    Same steps as Draw_Map_Cities() (o150p08), except that it always sets the main-screen map window instead of choosing the City Screen's.
+
+OON XREF:
+    Draw_Unit_Movement()
+*/
+void Draw_Map_Cities_In_Map_Window(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, int16_t map_grid_height, int16_t world_grid_x, int16_t world_grid_y, int16_t wp)
+{
+    int16_t city_wx = 0;
+    int16_t city_wy = 0;
+    int16_t city_owner_idx = 0;
+    SAMB_ptr city_pict_seg = ST_NULL;
+    int16_t screen_start_x = 0;
+    int16_t screen_start_y = 0;
+    int16_t city_size = 0;
+    int16_t itr_cities = 0;
+    int16_t itr_color_remap = 0;
+    Set_Window(MAP_SCREEN_X1, MAP_SCREEN_Y1, MAP_SCREEN_X2, MAP_SCREEN_Y2);
+    for(itr_cities = 0; itr_cities < _cities; itr_cities++)
+    {
+        if(_CITIES[itr_cities].wp != wp) { continue; }
+        city_wx = _CITIES[itr_cities].wx;
+        city_wy = _CITIES[itr_cities].wy;
+        if(GET_SQUARE_EXPLORED(city_wx, city_wy, wp) == ST_FALSE) { continue; }
+        city_wx -= world_grid_x;
+        if(city_wx < 0) { city_wx += WORLD_WIDTH; }
+        city_wy -= world_grid_y;
+        if((city_wy + 1) < 0) { continue; }
+        if((city_wy - 1) >= map_grid_height) { continue; }
+        if((city_wx + 1) < 0) { continue; }
+        if((city_wx - 1) >= map_grid_width) { continue; }
+        city_owner_idx = _CITIES[itr_cities].owner_idx;
+        screen_start_x = (city_wx * SQUARE_WIDTH) + screen_x - CITY_PICTURE_OVERHANG;  // start 6 pixels early, to overdraw the City Picture
+        screen_start_y = (city_wy * SQUARE_HEIGHT) + screen_y - CITY_PICTURE_OVERHANG;  // start 6 pixels early, to overdraw the City Picture
+        if(city_owner_idx == NEUTRAL_PLAYER_IDX)
+        {
+            /* OGBUG  tests == bs_Replaced (0): bs_NotBuilt (0xFF) and bs_Built (1) both take the walled picture, so every city shows walls; should test == bs_Built */
+            if(_CITIES[itr_cities].bldg_status[CITY_WALLS] == bs_Replaced)
+            {
+                city_pict_seg = IMG_OVL_NoWall_City;  // CITYNOWA
+            }
+            else
+            {
+                city_pict_seg = IMG_OVL_Walled_City;  // MAPCITY
+            }
+
+            city_size = (_CITIES[itr_cities].population - 1) / CITY_PICTURE_POPULATION_STEP;
+            if(city_size > MAX_CITY_PICTURE_FRAME) { city_size = MAX_CITY_PICTURE_FRAME; }
+            Set_Animation_Frame(city_pict_seg, city_size);
+            Draw_Picture_To_Bitmap(city_pict_seg, map_square_scratchpad_seg);
+            for(itr_color_remap = 0; itr_color_remap < NUM_BANNER_REMAP_COLORS; itr_color_remap++)
+            {
+                Replace_Color(map_square_scratchpad_seg, BANNER_REMAP_COLOR_BASE + itr_color_remap, NEUTRAL_CITY_REMAP_COLOR_BASE + itr_color_remap);
+            }
+        }
+        else
+        {
+            /* OGBUG  tests == bs_Replaced (0): bs_NotBuilt (0xFF) and bs_Built (1) both take the walled picture, so every city shows walls; should test == bs_Built */
+            if(_CITIES[itr_cities].bldg_status[CITY_WALLS] == bs_Replaced) { city_pict_seg = IMG_OVL_NoWall_City; }
+            else { city_pict_seg = IMG_OVL_Walled_City; }
+            city_size = (_CITIES[itr_cities].population - 1) / CITY_PICTURE_POPULATION_STEP;
+            if(city_size > MAX_CITY_PICTURE_FRAME) { city_size = MAX_CITY_PICTURE_FRAME; }
+            Set_Animation_Frame(city_pict_seg, city_size);
+            Draw_Picture_To_Bitmap(city_pict_seg, map_square_scratchpad_seg);
+
+            for(itr_color_remap = 0; itr_color_remap < NUM_BANNER_REMAP_COLORS; itr_color_remap++)
+            {
+                Replace_Color(
+                    map_square_scratchpad_seg,
+                    (BANNER_REMAP_COLOR_BASE + itr_color_remap),
+                    (
+                        city_banner_remap_colors[
+                            (
+                                (
+                                    _players[city_owner_idx].banner_id * NUM_BANNER_REMAP_COLORS
+                                )
+                                + itr_color_remap
+                            )
+                        ]
+                        - 1
+                    )
+                );
+            }
+        }
+        Clipped_Draw_Bitmap_Sprite(screen_start_x, screen_start_y, map_square_scratchpad_seg);
+    }
+}
+
+
+// WZD o068p06
+/*
+    called from Set_Stack_In_Tower()
         only for human_player_idx
-    called from Set_Map_Square_Explored_Flags_XYP_Range()
+    called from Set_Square_Explored_Flags_Range()
 
 */
-void Set_Map_Square_Explored_Flags_XYP(int16_t wx, int16_t wy, int16_t wp)
+void Set_Square_Explored_Flags(int16_t wx, int16_t wy, int16_t wp)
 {
     uint8_t * ptr_square_explored = NULL;
     int16_t itr_wx = 0;
@@ -1356,10 +1202,7 @@ void Set_Map_Square_Explored_Flags_XYP(int16_t wx, int16_t wy, int16_t wp)
     {
         wx_l1 = wx - 1;
         wx_l2 = wx - 2;
-        if(wx_l2 < 0)
-        {
-            wx_l2 = WORLD_XMAX;
-        }
+        if(wx_l2 < 0) { wx_l2 = WORLD_XMAX; }
     }
 
     if(wx == WORLD_XMAX)
@@ -1386,37 +1229,36 @@ void Set_Map_Square_Explored_Flags_XYP(int16_t wx, int16_t wy, int16_t wp)
     SET_SQUARE_EXPLORED(wx,    wy_d1, wp, (GET_SQUARE_EXPLORED(wx,    wy_d1, wp) |                  SCT_TopLeft | SCT_TopRight                  ));
     SET_SQUARE_EXPLORED(wx_r1, wy_d1, wp, (GET_SQUARE_EXPLORED(wx_r1, wy_d1, wp) |                  SCT_TopLeft                                 ));
 
-    Set_Square_Explored_Flags_Fix(wx, wy, wp);
+    Fix_Square_Explored_Flags(wx, wy, wp);
 
     for(itr_wx = wx_l2; itr_wx < wx_r2; itr_wx++)
     {
 
-        Set_Square_Explored_Flags_Bottom_Right_Corner(itr_wx, wy_u2, wp);
+        Fix_Square_Explored_Corner(itr_wx, wy_u2, wp);
 
     }
 
-    Set_Square_Explored_Flags_Bottom_Right_Corner(wx_r1, wy_u1, wp);
+    Fix_Square_Explored_Corner(wx_r1, wy_u1, wp);
 
-    Set_Square_Explored_Flags_Bottom_Right_Corner(wx_r1, wy, wp);
+    Fix_Square_Explored_Corner(wx_r1, wy, wp);
     
     for(itr_wx = wx_l2; itr_wx < wx_r2; itr_wx++)
     {
 
-        Set_Square_Explored_Flags_Bottom_Right_Corner(itr_wx, wy_d1, wp);
+        Fix_Square_Explored_Corner(itr_wx, wy_d1, wp);
 
     }
 
-    Set_Square_Explored_Flags_Bottom_Right_Corner(wx_l2, wy_u1, wp);
+    Fix_Square_Explored_Corner(wx_l2, wy_u1, wp);
 
-    Set_Square_Explored_Flags_Bottom_Right_Corner(wx_l2, wy, wp);
+    Fix_Square_Explored_Corner(wx_l2, wy, wp);
 
-    Set_Square_Explored_Flags_Fix(wx, wy, wp);
+    Fix_Square_Explored_Flags(wx, wy, wp);
 
 }
 
 
-// WZD o68p07
-// drake178: TILE_ExploreCorners()
+// WZD o068p07
 /*
 ; compares the square and it's bottom, right, and
 ; diagonal bottom-right neighbors to NoSide_Explores,
@@ -1430,28 +1272,18 @@ void Set_Map_Square_Explored_Flags_XYP(int16_t wx, int16_t wy, int16_t wp)
 /*
 
 */
-void Set_Square_Explored_Flags_Bottom_Right_Corner(int16_t wx, int16_t wy, int16_t wp)
+void Fix_Square_Explored_Corner(int16_t wx, int16_t wy, int16_t wp)
 {
     uint8_t * ptr_square_explored = 0;
     int16_t wy_d1 = 0;
     int16_t wx_r1 = 0;
     uint8_t CornerOnly_Explores[6] = { 0, 0, 0, 0, 0, 0 };
-    int16_t IDK_itr2 = 0;  // _DI_
-    int16_t IDK_itr1 = 0;  // _SI_
+    int16_t IDK_itr2 = 0;
+    int16_t IDK_itr1 = 0;
 
-
-// lea     ax, [bp+CornerOnly_Explores]
-// push    ss
-// push    ax                              ; Dest_Struct
-// mov     ax, offset NoSide_Explores
-// push    ds
-// push    ax                              ; src
-// mov     cx, 6
-// call    F_SCOPY@
-    // ...generated by the compiler...
     memcpy(CornerOnly_Explores, NoSide_Explores, sizeof(NoSide_Explores));
     
-    ptr_square_explored = &_square_explored[wp];
+    ptr_square_explored = &_square_explored[(wp * WORLD_SIZE)];
     
     wx_r1 = (wx + 1);
     
@@ -1464,87 +1296,55 @@ void Set_Square_Explored_Flags_Bottom_Right_Corner(int16_t wx, int16_t wy, int16
         if(ptr_square_explored[((wy * WORLD_WIDTH) + wx)] == CornerOnly_Explores[IDK_itr1])
         {
             IDK_itr2++;
-        }
-        else
-        {
-            continue;
+            break;
         }
     }
 
-    if(IDK_itr2 == 0)
-    {
-        return;
-    }
+    if(IDK_itr2 == 0) { return; }
 
     for(IDK_itr1 = 0; IDK_itr1 < 6; IDK_itr1++)
     {
         if(ptr_square_explored[((wy * WORLD_WIDTH) + wx_r1)] == CornerOnly_Explores[IDK_itr1])
         {
             IDK_itr2++;
+            break;
         }
     }
 
-    if(IDK_itr2 == 1)
-    {
-        return;
-    }
+    if(IDK_itr2 == 1) { return; }
 
     for(IDK_itr1 = 0; IDK_itr1 < 6; IDK_itr1++)
     {
-        // ; BUG: at Y=39, this is out of bounds on Myrror!
-        // ; (next alloc is the arcanus visibility table)
         if(ptr_square_explored[((wy_d1 * WORLD_WIDTH) + wx)] == CornerOnly_Explores[IDK_itr1])
         {
             IDK_itr2++;
+            break;
         }
     }
 
-    if(IDK_itr2 == 2)
-    {
-        return;
-    }
+    if(IDK_itr2 == 2) { return; }
 
     for(IDK_itr1 = 0; IDK_itr1 < 6; IDK_itr1++)
     {
-        // ; BUG: at Y=39, this is out of bounds on Myrror!
         if(ptr_square_explored[((wy_d1 * WORLD_WIDTH) + wx_r1)] == CornerOnly_Explores[IDK_itr1])
         {
             IDK_itr2++;
+            break;
         }
     }
 
+    /* OGBUG  right = wx + 1 and down = wy + 1 are not wrapped: at wx 59 the 'right' squares are column 0 of the next row, and at wy 39 the 'down' squares are Myrror's row 0 (from Arcanus) or past the Myrror table (from Myrror, into the next World_Data block, as in the OG); they are read, and written when all four match */
     if(IDK_itr2 == 4)
     {
         ptr_square_explored[((wy    * WORLD_WIDTH) + wx   )] = ptr_square_explored[((wy    * WORLD_WIDTH) + wx   )] | SCT_BottomRight;
         ptr_square_explored[((wy    * WORLD_WIDTH) + wx_r1)] = ptr_square_explored[((wy    * WORLD_WIDTH) + wx_r1)] | SCT_BottomLeft;
-        ptr_square_explored[((wy_d1 * WORLD_WIDTH) + wx   )] = ptr_square_explored[((wy_d1 * WORLD_WIDTH) + wx   )] | SCT_BottomLeft;
-        ptr_square_explored[((wy_d1 * WORLD_WIDTH) + wx_r1)] = ptr_square_explored[((wy_d1 * WORLD_WIDTH) + wx_r1)] | SCT_BottomLeft;
+        ptr_square_explored[((wy_d1 * WORLD_WIDTH) + wx   )] = ptr_square_explored[((wy_d1 * WORLD_WIDTH) + wx   )] | SCT_TopRight;
+        ptr_square_explored[((wy_d1 * WORLD_WIDTH) + wx_r1)] = ptr_square_explored[((wy_d1 * WORLD_WIDTH) + wx_r1)] | SCT_TopLeft;
     }
 
 }
 
 
-// WZD o68p08
-// drake178: RP_TILE_ExploreMatch()
-/*
-; entirely redundant, TILE_ExploreCorners, if it was
-; implemented correctly, would deal with each and every
-; one of these cases, and then some
-;
-; performs exploration matching of neighboring squares
-; in a 5-by-5 rectangle around the selected square in an
-; attempt to remove fog of war from between squares that
-; are already explored
-;
-; BUG: the array contains many elements that are only
-; intended to bugfix artifacts that the developers
-; could not track down, but is missing 10 valid and
-; occuring configurations, and has wrong values for 4
-; of the ones it does include
-*/
-/*
-
-*/
 struct Explore_Matching
 {
     int16_t Tile_Value;
@@ -1554,303 +1354,297 @@ struct Explore_Matching
     int16_t Adj_Direction;
    
 };
-// TODO  initialize struct Explore_Matching Match_Array[38]
-void Set_Square_Explored_Flags_Fix(int16_t wx, int16_t wy, int16_t wp)
+
+
+// WZD o068p08
+/*
+; entirely redundant, TILE_ExploreCorners, if it was
+; implemented correctly, would deal with each and every
+; one of these cases, and then some
+;
+; performs exploration matching of neighboring squares
+; in a 5-by-5 rectangle around the selected square in an
+; attempt to remove fog of war from between squares that
+; are already explored
+*/
+/*
+many of the array's entries only clear leftover fog whose cause was never tracked down, it lacks configurations that do occur (10, not checked here), and 5 of its values are wrong,
+each tagged OGBUG where it is set: match_array[3].Mark_Adj, [16].Mark_Tile, [16].Mark_Adj, [24].Mark_Tile, [32].Mark_Adj
+(SCT bits: 1 BottomLeft, 2 TopLeft, 4 TopRight, 8 BottomRight)
+*/
+void Fix_Square_Explored_Flags(int16_t wx, int16_t wy, int16_t wp)
 {
-    struct Explore_Matching Match_Array[38] = { 0 };
-    uint8_t * ptr_square_explored;
-    int16_t Adj_Tile_Scouting = 0;
-    int16_t LoopTile_Scouting = 0;
-    int16_t Y_LoopVar = 0;
-    int16_t Match_Count = 0;
-    int16_t Adjacent_Row = 0;
-    int16_t wx_l2 = 0;
-    int16_t X_LoopVar = 0;
-    int16_t Match_Index = 0;
-    int16_t wy_u2 = 0;  // _DI_
-    int16_t IDK_wx_l2 = 0;  // _SI_
-    int16_t Adjacent_Col = 0;  // _CX_
+    struct Explore_Matching match_array[38] = { { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 } };
+    uint8_t * ptr_square_explored = NULL;
+    int16_t adjacent_explored = 0;
+    int16_t square_explored = 0;
+    int16_t itr_y = 0;
+    int16_t match_count = 0;
+    int16_t adjacent_wy = 0;
+    int16_t start_wx = 0;
+    int16_t itr_x = 0;
+    int16_t itr_match = 0;
+    int16_t square_wy = 0;
+    int16_t square_wx = 0;
+    int16_t adjacent_wx = 0;
 
-    Match_Count = 38;
+    match_count = 38;
     
-    Match_Array[0].Tile_Value = SCT_BottomLeft;
-    Match_Array[0].Adj_Scouting = SCT_BottomRight;
-    Match_Array[0].Mark_Tile = 9;
-    Match_Array[0].Mark_Adj = 9;
-    Match_Array[0].Adj_Direction = 0;
-    Match_Array[1].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_BottomRight;
-    Match_Array[1].Adj_Scouting = SCT_BottomLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[1].Mark_Tile = 15;
-    Match_Array[1].Mark_Adj = 15;
-    Match_Array[1].Adj_Direction = 0;
-    Match_Array[2].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight;
-    Match_Array[2].Adj_Scouting = SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[2].Mark_Tile = 15;
-    Match_Array[2].Mark_Adj = 15;
-    Match_Array[2].Adj_Direction = 0;
-    Match_Array[3].Tile_Value = SCT_TopLeft;
-    Match_Array[3].Adj_Scouting = SCT_TopRight | SCT_BottomRight;
-    Match_Array[3].Mark_Tile = 6;
-    Match_Array[3].Mark_Adj = 15;  // ; BUG: should be 0Eh
-    Match_Array[3].Adj_Direction = 0;
-    Match_Array[4].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight;
-    Match_Array[4].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_BottomRight;
-    Match_Array[4].Mark_Tile = 15;
-    Match_Array[4].Mark_Adj = 15;
-    Match_Array[4].Adj_Direction = 1;
-    Match_Array[5].Tile_Value = SCT_TopLeft;
-    Match_Array[5].Adj_Scouting = SCT_BottomLeft | SCT_BottomRight;
-    Match_Array[5].Mark_Tile = 3;
-    Match_Array[5].Mark_Adj = 11;
-    Match_Array[5].Adj_Direction = 1;
-    Match_Array[6].Tile_Value = SCT_TopLeft | SCT_TopRight;
-    Match_Array[6].Adj_Scouting = SCT_BottomLeft | SCT_BottomRight;
-    Match_Array[6].Mark_Tile = 15;
-    Match_Array[6].Mark_Adj = 15;
-    Match_Array[6].Adj_Direction = 1;
-    Match_Array[7].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[7].Adj_Scouting = SCT_BottomLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[7].Mark_Tile = 15;
-    Match_Array[7].Mark_Adj = 15;
-    Match_Array[7].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[8].Tile_Value = SCT_BottomLeft | SCT_TopLeft;
-    Match_Array[8].Adj_Scouting = SCT_BottomRight;
-    Match_Array[8].Mark_Tile = 11;
-    Match_Array[8].Mark_Adj = 9;
-    Match_Array[8].Adj_Direction = 0;
-    Match_Array[9].Tile_Value = SCT_TopLeft;
-    Match_Array[9].Adj_Scouting = SCT_BottomRight;
-    Match_Array[9].Mark_Tile = 6;
-    Match_Array[9].Mark_Adj = 9;
-    Match_Array[9].Adj_Direction = 0;  // ; concept flaw, this should not yield extra scouting
-    Match_Array[10].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight;
-    Match_Array[10].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft;
-    Match_Array[10].Mark_Tile = 15;
-    Match_Array[10].Mark_Adj = 3;
-    Match_Array[10].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[11].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[11].Adj_Scouting = SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[11].Mark_Tile = 15;
-    Match_Array[11].Mark_Adj = 15;
-    Match_Array[11].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[12].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[12].Adj_Scouting = SCT_BottomLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[12].Mark_Tile = 15;
-    Match_Array[12].Mark_Adj = 15;
-    Match_Array[12].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[13].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_BottomRight;
-    Match_Array[13].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_BottomRight;
-    Match_Array[13].Mark_Tile = 11;
-    Match_Array[13].Mark_Adj = 15;
-    Match_Array[13].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[14].Tile_Value = SCT_BottomLeft | SCT_BottomRight;
-    Match_Array[14].Adj_Scouting = SCT_BottomLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[14].Mark_Tile = 9;
-    Match_Array[14].Mark_Adj = 15;
-    Match_Array[14].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[15].Tile_Value = SCT_BottomLeft | SCT_TopLeft;
-    Match_Array[15].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[15].Mark_Tile = 15;
-    Match_Array[15].Mark_Adj = 15;
-    Match_Array[15].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[16].Tile_Value = SCT_TopRight;
-    Match_Array[16].Adj_Scouting = SCT_BottomLeft | SCT_BottomRight;
-    Match_Array[16].Mark_Tile = 15;  // ; BUG: should be 12
-    Match_Array[16].Mark_Adj = 15;  // ; BUG: should be 0Dh
-    Match_Array[16].Adj_Direction = 1;
-    Match_Array[17].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[17].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight;
-    Match_Array[17].Mark_Tile = 15;
-    Match_Array[17].Mark_Adj = 15;
-    Match_Array[17].Adj_Direction = 2;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[18].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[18].Adj_Scouting = SCT_BottomLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[18].Mark_Tile = 15;
-    Match_Array[18].Mark_Adj = 15;
-    Match_Array[18].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[19].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[19].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_BottomRight;
-    Match_Array[19].Mark_Tile = 15;
-    Match_Array[19].Mark_Adj = 15;
-    Match_Array[19].Adj_Direction = 2;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[20].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[20].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft;
-    Match_Array[20].Mark_Tile = 15;
-    Match_Array[20].Mark_Adj = 15;
-    Match_Array[20].Adj_Direction = 2;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[21].Tile_Value = SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[21].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[21].Mark_Tile = 15;
-    Match_Array[21].Mark_Adj = 15;
-    Match_Array[21].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[22].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight;
-    Match_Array[22].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[22].Mark_Tile = 15;
-    Match_Array[22].Mark_Adj = 15;
-    Match_Array[22].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[23].Tile_Value = SCT_TopLeft;
-    Match_Array[23].Adj_Scouting = SCT_BottomLeft;
-    Match_Array[23].Mark_Tile = 3;
-    Match_Array[23].Mark_Adj = 3;
-    Match_Array[23].Adj_Direction = 1;
-    Match_Array[24].Tile_Value = SCT_TopLeft | SCT_TopRight;
-    Match_Array[24].Adj_Scouting = SCT_BottomLeft;
-    Match_Array[24].Mark_Tile = 15;  // ; BUG: should be 07h
-    Match_Array[24].Mark_Adj = 3;
-    Match_Array[24].Adj_Direction = 1;
-    Match_Array[25].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_BottomRight;
-    Match_Array[25].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft;
-    Match_Array[25].Mark_Tile = 15;
-    Match_Array[25].Mark_Adj = 3;
-    Match_Array[25].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[26].Tile_Value = SCT_TopLeft;
-    Match_Array[26].Adj_Scouting = SCT_TopRight;
-    Match_Array[26].Mark_Tile = 6;
-    Match_Array[26].Mark_Adj = 6;
-    Match_Array[26].Adj_Direction = 0;
-    Match_Array[27].Tile_Value = SCT_TopLeft | SCT_TopRight;
-    Match_Array[27].Adj_Scouting = SCT_BottomRight;
-    Match_Array[27].Mark_Tile = 14;
-    Match_Array[27].Mark_Adj = 12;
-    Match_Array[27].Adj_Direction = 1;
-    Match_Array[28].Tile_Value = SCT_TopRight;
-    Match_Array[28].Adj_Scouting = SCT_BottomRight;
-    Match_Array[28].Mark_Tile = 12;
-    Match_Array[28].Mark_Adj = 12;
-    Match_Array[28].Adj_Direction = 1;
-    Match_Array[29].Tile_Value = SCT_TopRight | SCT_BottomRight;
-    Match_Array[29].Adj_Scouting = SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[29].Mark_Tile = 12;
-    Match_Array[29].Mark_Adj = 15;
-    Match_Array[29].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[30].Tile_Value = SCT_TopRight | SCT_BottomRight;
-    Match_Array[30].Adj_Scouting = SCT_BottomLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[30].Mark_Tile = 12;
-    Match_Array[30].Mark_Adj = 15;
-    Match_Array[30].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[31].Tile_Value = SCT_BottomLeft | SCT_TopLeft;
-    Match_Array[31].Adj_Scouting = SCT_TopRight;
-    Match_Array[31].Mark_Tile = 7;
-    Match_Array[31].Mark_Adj = 6;
-    Match_Array[31].Adj_Direction = 0;
-    Match_Array[32].Tile_Value = SCT_BottomLeft;
-    Match_Array[32].Adj_Scouting = SCT_TopRight | SCT_BottomRight;
-    Match_Array[32].Mark_Tile = 9;
-    Match_Array[32].Mark_Adj = 14;  // BUG: should be 0Dh;
-    Match_Array[32].Adj_Direction = 0;
-    Match_Array[33].Tile_Value = SCT_TopLeft | SCT_TopRight;
-    Match_Array[33].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[33].Mark_Tile = 15;
-    Match_Array[33].Mark_Adj = 15;
-    Match_Array[33].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[34].Tile_Value = SCT_BottomLeft | SCT_BottomRight;
-    Match_Array[34].Adj_Scouting = SCT_TopRight | SCT_BottomRight;
-    Match_Array[34].Mark_Tile = 9;
-    Match_Array[34].Mark_Adj = 15;
-    Match_Array[34].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[35].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[35].Adj_Scouting = SCT_TopRight | SCT_BottomRight;
-    Match_Array[35].Mark_Tile = 15;
-    Match_Array[35].Mark_Adj = 15;
-    Match_Array[35].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[36].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[36].Adj_Scouting = SCT_TopLeft;
-    Match_Array[36].Mark_Tile = 15;
-    Match_Array[36].Mark_Adj = 6;
-    Match_Array[36].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
-    Match_Array[37].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
-    Match_Array[37].Adj_Scouting = SCT_BottomLeft | SCT_TopRight;
-    Match_Array[37].Mark_Tile = 15;
-    Match_Array[37].Mark_Adj = 15;
-    Match_Array[37].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
+    match_array[0].Tile_Value = SCT_BottomLeft;
+    match_array[0].Adj_Scouting = SCT_BottomRight;
+    match_array[0].Mark_Tile = 9;
+    match_array[0].Mark_Adj = 9;
+    match_array[0].Adj_Direction = 0;
+    match_array[1].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_BottomRight;
+    match_array[1].Adj_Scouting = SCT_BottomLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[1].Mark_Tile = 15;
+    match_array[1].Mark_Adj = 15;
+    match_array[1].Adj_Direction = 0;
+    match_array[2].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight;
+    match_array[2].Adj_Scouting = SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[2].Mark_Tile = 15;
+    match_array[2].Mark_Adj = 15;
+    match_array[2].Adj_Direction = 0;
+    match_array[3].Tile_Value = SCT_TopLeft;
+    match_array[3].Adj_Scouting = SCT_TopRight | SCT_BottomRight;
+    match_array[3].Mark_Tile = 6;
+    match_array[3].Mark_Adj = 15;  /* OGBUG: 15 also marks the neighbour's BottomLeft, which touches the square's unexplored BottomRight; 14 would add only its TopLeft */
+    match_array[3].Adj_Direction = 0;
+    match_array[4].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight;
+    match_array[4].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_BottomRight;
+    match_array[4].Mark_Tile = 15;
+    match_array[4].Mark_Adj = 15;
+    match_array[4].Adj_Direction = 1;
+    match_array[5].Tile_Value = SCT_TopLeft;
+    match_array[5].Adj_Scouting = SCT_BottomLeft | SCT_BottomRight;
+    match_array[5].Mark_Tile = 3;
+    match_array[5].Mark_Adj = 11;
+    match_array[5].Adj_Direction = 1;
+    match_array[6].Tile_Value = SCT_TopLeft | SCT_TopRight;
+    match_array[6].Adj_Scouting = SCT_BottomLeft | SCT_BottomRight;
+    match_array[6].Mark_Tile = 15;
+    match_array[6].Mark_Adj = 15;
+    match_array[6].Adj_Direction = 1;
+    match_array[7].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[7].Adj_Scouting = SCT_BottomLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[7].Mark_Tile = 15;
+    match_array[7].Mark_Adj = 15;
+    match_array[7].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
+    match_array[8].Tile_Value = SCT_BottomLeft | SCT_TopLeft;
+    match_array[8].Adj_Scouting = SCT_BottomRight;
+    match_array[8].Mark_Tile = 11;
+    match_array[8].Mark_Adj = 9;
+    match_array[8].Adj_Direction = 0;
+    match_array[9].Tile_Value = SCT_TopLeft;
+    match_array[9].Adj_Scouting = SCT_BottomRight;
+    match_array[9].Mark_Tile = 6;
+    match_array[9].Mark_Adj = 9;
+    match_array[9].Adj_Direction = 0;  // ; concept flaw, this should not yield extra scouting
+    match_array[10].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight;
+    match_array[10].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft;
+    match_array[10].Mark_Tile = 15;
+    match_array[10].Mark_Adj = 3;
+    match_array[10].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
+    match_array[11].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[11].Adj_Scouting = SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[11].Mark_Tile = 15;
+    match_array[11].Mark_Adj = 15;
+    match_array[11].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
+    match_array[12].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[12].Adj_Scouting = SCT_BottomLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[12].Mark_Tile = 15;
+    match_array[12].Mark_Adj = 15;
+    match_array[12].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
+    match_array[13].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_BottomRight;
+    match_array[13].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_BottomRight;
+    match_array[13].Mark_Tile = 11;
+    match_array[13].Mark_Adj = 15;
+    match_array[13].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
+    match_array[14].Tile_Value = SCT_BottomLeft | SCT_BottomRight;
+    match_array[14].Adj_Scouting = SCT_BottomLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[14].Mark_Tile = 9;
+    match_array[14].Mark_Adj = 15;
+    match_array[14].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
+    match_array[15].Tile_Value = SCT_BottomLeft | SCT_TopLeft;
+    match_array[15].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[15].Mark_Tile = 15;
+    match_array[15].Mark_Adj = 15;
+    match_array[15].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
+    match_array[16].Tile_Value = SCT_TopRight;
+    match_array[16].Adj_Scouting = SCT_BottomLeft | SCT_BottomRight;
+    match_array[16].Mark_Tile = 15;  /* OGBUG: 15 also marks the square's left column; 12 would fill only the right column */
+    match_array[16].Mark_Adj = 15;  /* OGBUG: 15 also marks the square below's TopLeft; 13 would add only its TopRight */
+    match_array[16].Adj_Direction = 1;
+    match_array[17].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[17].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight;
+    match_array[17].Mark_Tile = 15;
+    match_array[17].Mark_Adj = 15;
+    match_array[17].Adj_Direction = 2;  // ; bogus configuration, should be fixed elsewhere
+    match_array[18].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[18].Adj_Scouting = SCT_BottomLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[18].Mark_Tile = 15;
+    match_array[18].Mark_Adj = 15;
+    match_array[18].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
+    match_array[19].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[19].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_BottomRight;
+    match_array[19].Mark_Tile = 15;
+    match_array[19].Mark_Adj = 15;
+    match_array[19].Adj_Direction = 2;  // ; bogus configuration, should be fixed elsewhere
+    match_array[20].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[20].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft;
+    match_array[20].Mark_Tile = 15;
+    match_array[20].Mark_Adj = 15;
+    match_array[20].Adj_Direction = 2;  // ; bogus configuration, should be fixed elsewhere
+    match_array[21].Tile_Value = SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[21].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[21].Mark_Tile = 15;
+    match_array[21].Mark_Adj = 15;
+    match_array[21].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
+    match_array[22].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight;
+    match_array[22].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[22].Mark_Tile = 15;
+    match_array[22].Mark_Adj = 15;
+    match_array[22].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
+    match_array[23].Tile_Value = SCT_TopLeft;
+    match_array[23].Adj_Scouting = SCT_BottomLeft;
+    match_array[23].Mark_Tile = 3;
+    match_array[23].Mark_Adj = 3;
+    match_array[23].Adj_Direction = 1;
+    match_array[24].Tile_Value = SCT_TopLeft | SCT_TopRight;
+    match_array[24].Adj_Scouting = SCT_BottomLeft;
+    match_array[24].Mark_Tile = 15;  /* OGBUG: 15 also marks the square's BottomRight; 7 would fill only the left column */
+    match_array[24].Mark_Adj = 3;
+    match_array[24].Adj_Direction = 1;
+    match_array[25].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_BottomRight;
+    match_array[25].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft;
+    match_array[25].Mark_Tile = 15;
+    match_array[25].Mark_Adj = 3;
+    match_array[25].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
+    match_array[26].Tile_Value = SCT_TopLeft;
+    match_array[26].Adj_Scouting = SCT_TopRight;
+    match_array[26].Mark_Tile = 6;
+    match_array[26].Mark_Adj = 6;
+    match_array[26].Adj_Direction = 0;
+    match_array[27].Tile_Value = SCT_TopLeft | SCT_TopRight;
+    match_array[27].Adj_Scouting = SCT_BottomRight;
+    match_array[27].Mark_Tile = 14;
+    match_array[27].Mark_Adj = 12;
+    match_array[27].Adj_Direction = 1;
+    match_array[28].Tile_Value = SCT_TopRight;
+    match_array[28].Adj_Scouting = SCT_BottomRight;
+    match_array[28].Mark_Tile = 12;
+    match_array[28].Mark_Adj = 12;
+    match_array[28].Adj_Direction = 1;
+    match_array[29].Tile_Value = SCT_TopRight | SCT_BottomRight;
+    match_array[29].Adj_Scouting = SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[29].Mark_Tile = 12;
+    match_array[29].Mark_Adj = 15;
+    match_array[29].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
+    match_array[30].Tile_Value = SCT_TopRight | SCT_BottomRight;
+    match_array[30].Adj_Scouting = SCT_BottomLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[30].Mark_Tile = 12;
+    match_array[30].Mark_Adj = 15;
+    match_array[30].Adj_Direction = 0;  // ; bogus configuration, should be fixed elsewhere
+    match_array[31].Tile_Value = SCT_BottomLeft | SCT_TopLeft;
+    match_array[31].Adj_Scouting = SCT_TopRight;
+    match_array[31].Mark_Tile = 7;
+    match_array[31].Mark_Adj = 6;
+    match_array[31].Adj_Direction = 0;
+    match_array[32].Tile_Value = SCT_BottomLeft;
+    match_array[32].Adj_Scouting = SCT_TopRight | SCT_BottomRight;
+    match_array[32].Mark_Tile = 9;
+    match_array[32].Mark_Adj = 15;  /* OGBUG: 15 also marks the neighbour's TopLeft, which touches the square's unexplored TopRight; 13 would add only its BottomLeft */
+    match_array[32].Adj_Direction = 0;
+    match_array[33].Tile_Value = SCT_TopLeft | SCT_TopRight;
+    match_array[33].Adj_Scouting = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[33].Mark_Tile = 15;
+    match_array[33].Mark_Adj = 15;
+    match_array[33].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
+    match_array[34].Tile_Value = SCT_BottomLeft | SCT_BottomRight;
+    match_array[34].Adj_Scouting = SCT_TopRight | SCT_BottomRight;
+    match_array[34].Mark_Tile = 9;
+    match_array[34].Mark_Adj = 15;
+    match_array[34].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
+    match_array[35].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[35].Adj_Scouting = SCT_TopRight | SCT_BottomRight;
+    match_array[35].Mark_Tile = 15;
+    match_array[35].Mark_Adj = 15;
+    match_array[35].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
+    match_array[36].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[36].Adj_Scouting = SCT_TopLeft;
+    match_array[36].Mark_Tile = 15;
+    match_array[36].Mark_Adj = 6;
+    match_array[36].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
+    match_array[37].Tile_Value = SCT_BottomLeft | SCT_TopLeft | SCT_TopRight | SCT_BottomRight;
+    match_array[37].Adj_Scouting = SCT_BottomLeft | SCT_TopRight;
+    match_array[37].Mark_Tile = 15;
+    match_array[37].Mark_Adj = 15;
+    match_array[37].Adj_Direction = 1;  // ; bogus configuration, should be fixed elsewhere
     
-    ptr_square_explored = &_square_explored[wp];
+    ptr_square_explored = &_square_explored[(wp * WORLD_SIZE)];
     
-    wx_l2 = (wx - 2);
+    start_wx = (wx - 2);
 
-    if(wx_l2 < 0)
-    {
-        wx_l2 += WORLD_WIDTH;
-    }
+    if(start_wx < 0) { start_wx += WORLD_WIDTH; }
     
-    IDK_wx_l2 = wx_l2;
+    square_wx = start_wx;
 
-    wy_u2 = (wy - 2);
+    square_wy = (wy - 2);
 
-    if(wy_u2 < 1)
-    {
-        wy_u2 = 1;
-    }
+    if(square_wy < 1) { square_wy = 1; }
 
-    for(Y_LoopVar = 0; Y_LoopVar < 5; Y_LoopVar++)
+    for(itr_y = 0; itr_y < 5; itr_y++)
     {
 
-        for(X_LoopVar = 0; X_LoopVar < 5; X_LoopVar++)
+        for(itr_x = 0; itr_x < 5; itr_x++)
         {
 
-            IDK_wx_l2 = (wx_l2 + X_LoopVar);
+            square_wx = (start_wx + itr_x);
             
-            if(IDK_wx_l2 >= WORLD_WIDTH)
-            {
-                IDK_wx_l2 -= WORLD_WIDTH;
-            }
+            if(square_wx >= WORLD_WIDTH) { square_wx -= WORLD_WIDTH; }
 
-            LoopTile_Scouting = ptr_square_explored[((wy_u2 * WORLD_WIDTH) + IDK_wx_l2)];
+            square_explored = ptr_square_explored[((square_wy * WORLD_WIDTH) + square_wx)];
 
-            for(Match_Index = 0; Match_Index < Match_Count; Match_Index++)
+            for(itr_match = 0; itr_match < match_count; itr_match++)
             {
 
-                if(Match_Array[Match_Index].Tile_Value == LoopTile_Scouting)
+                if(match_array[itr_match].Tile_Value == square_explored)
                 {
 
-                    Adjacent_Row = wy_u2;
+                    adjacent_wy = square_wy;
 
-                    Adjacent_Col = IDK_wx_l2;
+                    adjacent_wx = square_wx;
                     
-                    switch(Match_Array[Match_Index].Adj_Direction)
+                    switch(match_array[itr_match].Adj_Direction)
                     {
                         case 0:  // ; Tile_Right
                         {
-                            Adjacent_Col = (IDK_wx_l2 + 1);
-                            if(Adjacent_Col >= WORLD_WIDTH)
-                            {
-                                Adjacent_Col -= WORLD_WIDTH;
-                            }
+                            adjacent_wx = (square_wx + 1);
+                            if(adjacent_wx >= WORLD_WIDTH) { adjacent_wx -= WORLD_WIDTH; }
                         } break;
                         case 1:  // ; Tile_Below
                         {
-                            Adjacent_Row++;
-                            if(Adjacent_Row >= WORLD_HEIGHT)
-                            {
-                                Adjacent_Row = WORLD_YMAX;
-                            }
+                            adjacent_wy++;
+                            if(adjacent_wy >= WORLD_HEIGHT) { adjacent_wy = WORLD_YMAX; }
                         } break;
                         case 2:  // ; Tile_Left
                         {
-                            Adjacent_Col = (IDK_wx_l2 - 1);
-                            if(Adjacent_Col < 0)
-                            {
-                                Adjacent_Col = WORLD_XMAX;
-                            }
+                            adjacent_wx = (square_wx - 1);
+                            if(adjacent_wx < 0) { adjacent_wx = WORLD_XMAX; }
                         } break;
 
                     }
 
-                    Adj_Tile_Scouting = ptr_square_explored[((Adjacent_Row * WORLD_WIDTH) + Adjacent_Col)];
+                    adjacent_explored = ptr_square_explored[((adjacent_wy * WORLD_WIDTH) + adjacent_wx)];
                     
-                    if(Match_Array[Match_Index].Adj_Scouting == Adj_Tile_Scouting)
+                    if(match_array[itr_match].Adj_Scouting == adjacent_explored)
                     {
 
-                        // ; BUG: modifying the square scouting should also modify
-                        // ; its locally stored value, otherwise matches further
-                        // ; on will not work properly any more (a single square
-                        // ; can have a match in both directions)
-                        // MYBUG?  ptr_square_explored[((wy_u2 * WORLD_WIDTH) + IDK_wx_l2)] = (Match_Array[Match_Index].Mark_Tile || LoopTile_Scouting);
-
-                        ptr_square_explored[((wy_u2 * WORLD_WIDTH) + IDK_wx_l2)] = (Match_Array[Match_Index].Mark_Tile | LoopTile_Scouting);
+                        /* OGBUG  square_explored is not reloaded after this store: a later entry is still tested against the old value, and its store (old value | its Mark_Tile) replaces
+                           this one, so when a square matches twice (e.g. 2 with [3] to the right and [5] below) the first match's marks on the square are lost */
+                        ptr_square_explored[((square_wy * WORLD_WIDTH) + square_wx)] = (match_array[itr_match].Mark_Tile | square_explored);
                         
-                        // MYBUG?  ptr_square_explored[((Adjacent_Row * WORLD_WIDTH) + Adjacent_Col)] = (Match_Array[Match_Index].Mark_Adj || Adj_Tile_Scouting);
-                        ptr_square_explored[((Adjacent_Row * WORLD_WIDTH) + Adjacent_Col)] = (Match_Array[Match_Index].Mark_Adj | Adj_Tile_Scouting);
+                        ptr_square_explored[((adjacent_wy * WORLD_WIDTH) + adjacent_wx)] = (match_array[itr_match].Mark_Adj | adjacent_explored);
 
                     }
 
@@ -1860,12 +1654,12 @@ void Set_Square_Explored_Flags_Fix(int16_t wx, int16_t wy, int16_t wp)
 
         }
 
-        wy_u2++;
+        square_wy++;
 
-        if(wy_u2 >= WORLD_HEIGHT)
+        if(square_wy >= WORLD_HEIGHT)
         {
 
-            wy_u2 = WORLD_HEIGHT;
+            square_wy = WORLD_YMAX;
 
         }
 
@@ -1874,19 +1668,19 @@ void Set_Square_Explored_Flags_Fix(int16_t wx, int16_t wy, int16_t wp)
 }
 
 
-// WZD o68p09
+// WZD o068p09
 /*
-ArmyList_Draw_Reduced_Map()
-    |-> List_Screen_Draw_Reduced_Map(86, 164, 49, 33, unit_world_p, unit_world_x, unit_world_y)
-CityList_Draw_Reduced_Map()
-    |-> List_Screen_Draw_Reduced_Map(42, 162, 49, 33,, city_world_p, city_world_x, city_world_y);
+Draw_Army_List_Reduced_Map()
+    |-> Draw_List_Reduced_Map(86, 164, 49, 33, unit_world_p, unit_world_x, unit_world_y)
+Draw_City_List_Reduced_Map()
+    |-> Draw_List_Reduced_Map(42, 162, 49, 33,, city_world_p, city_world_x, city_world_y);
 
 
-x,y only used for call to Draw_Picture()
+x,y only used for call to Draw_Bitmap_Sprite()
     so, definitely just screen_x, screen_y
 
 */
-void List_Screen_Draw_Reduced_Map(int16_t x, int16_t y, int16_t w, int16_t h, int16_t wp, int16_t wx, int16_t wy)
+void Draw_List_Reduced_Map(int16_t x, int16_t y, int16_t w, int16_t h, int16_t wp, int16_t wx, int16_t wy)
 {
     int16_t mark_flag;
 // minimap_y= word ptr -4
@@ -1904,16 +1698,13 @@ void List_Screen_Draw_Reduced_Map(int16_t x, int16_t y, int16_t w, int16_t h, in
     mark_flag  = ST_FALSE;
 
     // NOTE: same logic as cycler on 'Main Screen' for 'Active Stack'
-    if(reduced_map_mark_cycle < 4)
-    {
-        mark_flag = ST_TRUE;
-    }
+    if(reduced_map_mark_cycle < 4) { mark_flag = ST_TRUE; }
 
-    Reduced_Map_Coords(&reduced_map_x, &reduced_map_y, wx, wy, w, h);
+    Get_Reduced_Map_Coords(&reduced_map_x, &reduced_map_y, wx, wy, w, h);
     Create_Reduced_Map_Picture(reduced_map_x, reduced_map_y, wp, _reduced_map_seg, w, h, wx, wy, mark_flag);
 
     Reset_Window();
-    Draw_Picture(x, y, _reduced_map_seg);
+    Draw_Bitmap_Sprite(x, y, _reduced_map_seg);
 
 }
 
@@ -1923,14 +1714,45 @@ void List_Screen_Draw_Reduced_Map(int16_t x, int16_t y, int16_t w, int16_t h, in
 */
 
 // WZD o150p01
-// AKA Undef_Prev_Map_Draw_XY
 void Reset_Map_Draw(void)
 {
 
     map_draw_prev_x = ST_UNDEFINED;
 
     map_draw_prev_y = ST_UNDEFINED;
-    
+
+}
+
+// WZD o150p02
+/*
+    Saves the map-draw history (last drawn x, y and the sustain count) and sets the last drawn x to ST_UNDEFINED, so the next Draw_Map_Window() redraws every square.
+*/
+void Save_Map_Draw_State(void)
+{
+
+    map_draw_prev_x_save = map_draw_prev_x;
+
+    map_draw_prev_y_save = map_draw_prev_y;
+
+    map_draw_sustain_save = map_draw_sustain;
+
+    map_draw_prev_x = ST_UNDEFINED;
+
+}
+
+// WZD o150p03
+/*
+    Puts back the map-draw history saved by Save_Map_Draw_State().
+*/
+void Restore_Map_Draw_State(void)
+{
+
+    map_draw_prev_x = map_draw_prev_x_save;
+
+    map_draw_prev_y = map_draw_prev_y_save;
+
+    map_draw_sustain = map_draw_sustain_save;
+
 }
 
 // WZD o150p04
@@ -1948,11 +1770,7 @@ void Draw_Map_Window(int16_t screen_x, int16_t screen_y, int16_t map_w, int16_t 
     map_draw_curr_y = map_y;
 
 
-    if(
-        (map_draw_curr_x != map_draw_prev_x)
-        ||
-        (map_draw_curr_y != map_draw_prev_y)
-    )
+    if((map_draw_curr_x != map_draw_prev_x) || (map_draw_curr_y != map_draw_prev_y))
     {
         map_draw_full = ST_TRUE;
         map_draw_sustain = 1;
@@ -1961,14 +1779,8 @@ void Draw_Map_Window(int16_t screen_x, int16_t screen_y, int16_t map_w, int16_t 
     {
         map_draw_sustain--;
 
-        if(map_draw_sustain >= 0)
-        {
-            map_draw_full = ST_TRUE;
-        }
-        else
-        {
-            map_draw_full = ST_FALSE;
-        }
+        if(map_draw_sustain >= 0) { map_draw_full = ST_TRUE; }
+        else { map_draw_full = ST_FALSE; }
     }
 
     map_draw_prev_x = map_draw_curr_x;
@@ -2001,15 +1813,15 @@ void Draw_Map_Terrain(int16_t screen_x, int16_t screen_y, int16_t map_grid_width
     int16_t curr_world_x;
     uint8_t unexplored_area_flag;
     int16_t world_maps_offset;
-    uint32_t terrain_lbx_000_offset;  // DNE in Dasm
     uint16_t terrain_001_index;  // DNE inm Dasm
+    int16_t terrain_000_elpn = 0;
     uint8_t l_terrain_001_0;
     uint8_t l_terrain_001_1;  // DNE in Dasm
     byte_ptr terrain_pict_seg;
-    static int16_t refusing_squares = 0;  /* CLAUDE: Integrity_Report_Refused_Squares() state */
-    int16_t refused_count = 0;  /* CLAUDE */
-    int16_t refused_first_wx = 0;  /* CLAUDE */
-    int16_t refused_first_wy = 0;  /* CLAUDE */
+    static int16_t refusing_squares = 0;
+    int16_t refused_count = 0;
+    int16_t refused_first_wx = 0;
+    int16_t refused_first_wy = 0;
 
     if(wp == 0)
     {
@@ -2020,8 +1832,7 @@ void Draw_Map_Terrain(int16_t screen_x, int16_t screen_y, int16_t map_grid_width
         terrain_tile_base = 762; // 0x2FA
     }
 
-    // MS-DOS  terrain_000_elpn = ST_UNDEFINED;
-
+    terrain_000_elpn = ST_UNDEFINED;
 
     itr_screen_y = screen_y;
     itr_world_y = world_grid_y;
@@ -2032,14 +1843,8 @@ void Draw_Map_Terrain(int16_t screen_x, int16_t screen_y, int16_t map_grid_width
         itr_world_x = world_grid_x;
         while(itr_world_x < (world_grid_x + map_grid_width))
         {
-            if(itr_world_x >= WORLD_WIDTH)
-            {
-                curr_world_x = itr_world_x - WORLD_WIDTH;
-            }
-            else
-            {
-                curr_world_x = itr_world_x;
-            }
+            if(itr_world_x >= WORLD_WIDTH) { curr_world_x = itr_world_x - WORLD_WIDTH; }
+            else { curr_world_x = itr_world_x; }
 
             // DELETEME  unexplored_area_flag = _square_explored[(wp * WORLD_SIZE) + (itr_world_y * WORLD_WIDTH) + (curr_world_x)];
             // unexplored_area_flag = GET_SQUARE_EXPLORED(curr_world_x, itr_world_y, wp);
@@ -2088,40 +1893,21 @@ void Draw_Map_Terrain(int16_t screen_x, int16_t screen_y, int16_t map_grid_width
                         l_terrain_001_1 += terrain_anim_ctr;
                     }
 
-                    // MS-DOS  // Dasm  terrain_pict_seg = EMS_PFBA[( (((((m_terrain_lbx_001 * 2) + m_terrain_lbx_001) * 2) * 2) *2) )];
-                    // MS-DOS  terrain_pict_seg = EMS_PFBA[(m_terrain_lbx_001 * 24)];  // segments; 24 * 16 = 384, sizeof pict; 180h offset from File, not Entry
-                    // MS-DOS  if(terrain_000_elpn != terrain_001_0)
-                    // MS-DOS  {
-                    // MS-DOS      EMM_MapMulti4(terrain_001_0, g_EmmHndl_TERRAIN); // First Logical Page, EMM Handle Name
-                    // MS-DOS  }
-
-                    // map index in m_terrain_lbx_001 to TERRAIN.LBX Entry 0, instead of TERRAIN.LBX entire file in EMM
-                    // loading entry 0, instead of whole file
-                    // ( EMM Page * 16K ) + (terrain pict index * 384) - (difference in header size)
-                    if(l_terrain_001_0 == 0)
-                    {
-                        terrain_lbx_000_offset = 0xC0 + ((l_terrain_001_1 - 2) * 384);
-                        // terrain_lbx_000_offset = (terrain_001_0 * 16384) + ((m_terrain_lbx_001 - 2) * 384) + 0xC0;
-                    }
-                    else
-                    {
-                        terrain_lbx_000_offset = (l_terrain_001_0 * 16384) + (l_terrain_001_1 * 384) - 0xC0 - 384;
-                        // terrain_lbx_000_offset = (terrain_001_0 * 16384) + (m_terrain_lbx_001 * 384) - 0xC0 - 384;
-                    }
-
-                    terrain_pict_seg = m_terrain_lbx_000 + terrain_lbx_000_offset;
-                    Draw_Picture(itr_screen_x, itr_screen_y, terrain_pict_seg);
+                    /* OGBUG: redundant -- terrain_000_elpn is never updated, so every square maps the pages again */
+                    terrain_pict_seg = (EMS_PFBA + (l_terrain_001_1 * 384));
+                    if(terrain_000_elpn != l_terrain_001_0) { Fast_Map_EMM_Frame(l_terrain_001_0, EmmHndl_TERRAIN); }
+                    Draw_Bitmap_Sprite(itr_screen_x, itr_screen_y, terrain_pict_seg);
                 }
 
             } /* if(unexplored_area_flag == ST_FALSE) */
 
-            if(DBG_ShowTileInfo == ST_TRUE)
+            if(dbg_show_square_info != ST_FALSE)
             {
-                // TODO  j_EMM_Map_CONTXXX();  // ; maps in the EMM_ContXXX_H handle (all 4 pages), and resets its corresponding global pointers
-                // TODO  Set_Font_Style(0,0);
-                // Print_Integer(itr_screen_x, itr_screen_y + 12, _landmasses[(_map_plane * WORLD_SIZE) + (itr_world_y * WORLD_WIDTH) + curr_world_x]);
-                // TODO  Set_Font_Style(0, 2);
-                // Print_Integer(itr_screen_x, itr_screen_y, curr_world_x);
+                Map_Landmass_Data();
+                Set_Font_Style(0, 0, ST_NULL, ST_NULL);
+                Print_Integer(itr_screen_x, (itr_screen_y + MAP_WIDTH), _landmasses[((_map_plane * WORLD_SIZE) + (itr_world_y * WORLD_WIDTH) + curr_world_x)]);  /* asm: add ax, e_MAP_WIDTH -- MAP_WIDTH (12), as a pixel offset */
+                Set_Font_Style(0, 2, ST_NULL, ST_NULL);
+                Print_Integer(itr_screen_x, itr_screen_y, curr_world_x);
             }
 
             itr_screen_x += SQUARE_WIDTH;
@@ -2139,8 +1925,6 @@ void Draw_Map_Terrain(int16_t screen_x, int16_t screen_y, int16_t map_grid_width
 // WZD o150p06
 void Cycle_Map_Animations(void)
 {
-    // map_anim_cycle = (1 - map_anim_cycle);  // toggle {1-0=1,1-1=0}
-    // map_anim_cycle = ((map_anim_cycle + 1) % 2);
     map_anim_cycle = ((map_anim_cycle + 1) % 4);
 
     if(map_anim_cycle == 0)
@@ -2164,11 +1948,11 @@ void Draw_Map_Unexplored_Area(int16_t screen_x, int16_t screen_y, int16_t map_gr
     uint8_t animated_terrain_flag;
     uint8_t square_explored_flag;
     SAMB_ptr unexplored_mask_pict_seg;
-    static int16_t refusing_squares = 0;  /* CLAUDE: Integrity_Report_Refused_Squares() state */
-    int16_t square_is_valid = 0;  /* CLAUDE */
-    int16_t refused_count = 0;  /* CLAUDE */
-    int16_t refused_first_wx = 0;  /* CLAUDE */
-    int16_t refused_first_wy = 0;  /* CLAUDE */
+    static int16_t refusing_squares = 0;
+    int16_t square_is_valid = 0;
+    int16_t refused_count = 0;
+    int16_t refused_first_wx = 0;
+    int16_t refused_first_wy = 0;
 
     itr_screen_y = screen_y;
     itr_world_y = world_grid_y;
@@ -2178,14 +1962,8 @@ void Draw_Map_Unexplored_Area(int16_t screen_x, int16_t screen_y, int16_t map_gr
         itr_world_x = world_grid_x;
         while(world_grid_x + map_grid_width > itr_world_x)
         {
-            if(itr_world_x < WORLD_WIDTH)
-            {
-                curr_world_x = itr_world_x;
-            }
-            else
-            {
-                curr_world_x = itr_world_x - WORLD_WIDTH;
-            }
+            if(itr_world_x < WORLD_WIDTH) { curr_world_x = itr_world_x; }
+            else { curr_world_x = itr_world_x - WORLD_WIDTH; }
 
             // terrain_001_index = GET_2B_OFS(_world_maps, ((wp * WORLD_SIZE * 2) + (itr_world_y * WORLD_WIDTH * 2) + (curr_world_x * 2)));
             /* CLAUDE: integrity guard (GitHub #21) -- a bad plane/square/terrain index read outside _world_maps, m_terrain_lbx_001, and _square_explored; skip such a square's mask and report it once */
@@ -2196,27 +1974,24 @@ void Draw_Map_Unexplored_Area(int16_t screen_x, int16_t screen_y, int16_t map_gr
                 {
                     refused_first_wx = curr_world_x;
                     refused_first_wy = itr_world_y;
-                }  /* CLAUDE */
-                refused_count++;  /* CLAUDE */
+                }
+                refused_count++;
             }
             terrain_001_index = (square_is_valid == ST_TRUE) ? GET_2B_OFS(_world_maps, ((wp * WORLD_SIZE * 2) + (itr_world_y * WORLD_WIDTH * 2) + (curr_world_x * 2))) : 0;  /* CLAUDE */
             terrain_001_0 = GET_1B_OFS(m_terrain_lbx_001, (terrain_001_index * 2) + 0);
             animated_terrain_flag = ((terrain_001_0 & 0x80) != 0);  // ¿ prefer ((bitfield >> 7) & 0x01) - saves the CPU doing a full register-sized compare ?
 
-
             // HERE: Redraw_Map_Unexplored_Area() does not test m_draw_full or animated terrain type bit
 
             if( (map_draw_full == ST_TRUE) || (animated_terrain_flag != ST_TRUE) )
             {
-                // DELETEME  square_explored_flag = _square_explored[(wp * WORLD_SIZE) + (itr_world_y * WORLD_WIDTH) + (curr_world_x)];
-                // square_explored_flag = GET_SQUARE_EXPLORED(curr_world_x, itr_world_y, wp);
                 square_explored_flag = (square_is_valid == ST_TRUE) ? GET_SQUARE_EXPLORED(curr_world_x, itr_world_y, wp) : 0;  /* CLAUDE: integrity guard -- 0 draws no mask */
 
                 if( (square_explored_flag != 0) && (square_explored_flag != 15) )
                 {
-                    unexplored_mask_pict_seg = unexplored_mask_seg[square_explored_flag - 1];
+                    unexplored_mask_pict_seg = unexplored_mask_seg[square_explored_flag];
                     assert(unexplored_mask_pict_seg != NULL);
-                    FLIC_Draw(itr_screen_x, itr_screen_y, unexplored_mask_pict_seg);
+                    Draw(itr_screen_x, itr_screen_y, unexplored_mask_pict_seg);
                 }
             }
 
@@ -2234,19 +2009,22 @@ void Draw_Map_Unexplored_Area(int16_t screen_x, int16_t screen_y, int16_t map_gr
 // WZD o150p08
 void Draw_Map_Cities(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, int16_t map_grid_height, int16_t world_grid_x, int16_t world_grid_y, int16_t wp)
 {
-    int16_t itr_cities;
-    int16_t city_x;
-    int16_t city_y;
-    int16_t city_owner;
-    int16_t screen_start_x;
-    int16_t screen_start_y;
-    SAMB_ptr city_pict_seg;
-    int8_t city_size;
-    int16_t itr_color_remap;
+    int16_t itr_cities = 0;
+    int16_t city_x = 0;
+    int16_t city_y = 0;
+    int16_t city_owner = 0;
+    int16_t screen_start_x = 0;
+    int16_t screen_start_y = 0;
+    SAMB_ptr city_pict_seg = 0;
+    int16_t city_size = 0;
+    int16_t itr_color_remap = 0;
 
     if(current_screen == scr_City_Screen)
     {
-        Set_Window(215, 4, 454, 183);  // BUGBUG:  should be x2: (215 + (5 * 20) - 1) & y2: (4 + (5 * 18) - 1)
+        /* OGBUG: wrong clip window -- the City Screen's map is 5 x 5 squares at (215, 4), so the window should end at (314, 93), but these are the main map's
+           width and height (239 and 179) added to its corner, so a city picture that crosses the map's edge is not clipped. Nothing shows, because
+           the City Screen draws city_background_seg over everything right after Draw_Maps(). */
+        Set_Window(215, 4, 454, 183);
     }
     else
     {
@@ -2263,27 +2041,45 @@ void Draw_Map_Cities(int16_t screen_x, int16_t screen_y, int16_t map_grid_width,
             if(GET_SQUARE_EXPLORED(city_x, city_y, wp)!= ST_FALSE)
             {
                 city_x = city_x - world_grid_x;  // translate to map relative coordinates
-                if(city_x < 0)
-                {
-                    city_x = city_x + WORLD_WIDTH;
-                }
+                if(city_x < 0) { city_x = city_x + WORLD_WIDTH; }
                 city_y = city_y - world_grid_y;  // translate to map relative coordinates
 
-                if(city_y >= 0)
+                if((city_y + 1) >= 0)
                 {
                     if(city_y - 1 < map_grid_height)
                     {
-                        if(city_x >= 0)
+                        if((city_x + 1) >= 0)
                         {
                             if(city_x - 1 < map_grid_width)
                             {
                                 city_owner = _CITIES[itr_cities].owner_idx;
-                                screen_start_x = screen_x + (city_x * SQUARE_WIDTH) - 6;  // start 6 pixels early, to overdraw the City Picture
-                                screen_start_y = screen_y + (city_y * SQUARE_HEIGHT) - 6;  // start 6 pixels early, to overdraw the City Picture
+                                screen_start_x = screen_x + (city_x * SQUARE_WIDTH) - CITY_PICTURE_OVERHANG;  // start 6 pixels early, to overdraw the City Picture
+                                screen_start_y = screen_y + (city_y * SQUARE_HEIGHT) - CITY_PICTURE_OVERHANG;  // start 6 pixels early, to overdraw the City Picture
 
-                                if(city_owner != NEUTRAL_PLAYER_IDX)  /* Neutral Player */
+                                if(city_owner == NEUTRAL_PLAYER_IDX)
                                 {
-                                    if(_CITIES[itr_cities].bldg_status[CITY_WALLS] == bs_Replaced)  /* ¿ "B_Replaced" or just ST_FALSE ? */
+                                    /* OGBUG  tests == bs_Replaced (0): bs_NotBuilt (0xFF) and bs_Built (1) both take the walled picture, so every city shows walls; should test == bs_Built */
+                                    if(_CITIES[itr_cities].bldg_status[CITY_WALLS] == bs_Replaced)
+                                    {
+                                        city_pict_seg = IMG_OVL_NoWall_City;  // CITYNOWA
+                                    }
+                                    else
+                                    {
+                                        city_pict_seg = IMG_OVL_Walled_City;
+                                    }
+                                    city_size = (_CITIES[itr_cities].population - 1) / CITY_PICTURE_POPULATION_STEP;
+                                    if(city_size > MAX_CITY_PICTURE_FRAME) { city_size = MAX_CITY_PICTURE_FRAME; }
+                                    Set_Animation_Frame(city_pict_seg, city_size);
+                                    Draw_Picture_To_Bitmap(city_pict_seg, map_square_scratchpad_seg);
+                                    for(itr_color_remap = 0; itr_color_remap < NUM_BANNER_REMAP_COLORS; itr_color_remap++)
+                                    {
+                                        Replace_Color(map_square_scratchpad_seg, BANNER_REMAP_COLOR_BASE + itr_color_remap, NEUTRAL_CITY_REMAP_COLOR_BASE + itr_color_remap);
+                                    }
+                                }
+                                else
+                                {
+                                    /* OGBUG  tests == bs_Replaced (0): bs_NotBuilt (0xFF) and bs_Built (1) both take the walled picture, so every city shows walls; should test == bs_Built */
+                                    if(_CITIES[itr_cities].bldg_status[CITY_WALLS] == bs_Replaced)
                                     {
                                         city_pict_seg = IMG_OVL_NoWall_City;  // CITYNOWA
                                     }
@@ -2292,46 +2088,17 @@ void Draw_Map_Cities(int16_t screen_x, int16_t screen_y, int16_t map_grid_width,
                                         city_pict_seg = IMG_OVL_Walled_City;  // MAPCITY
                                     }
 
-                                    // Pop_K: ¿ {0, ..., 25} ?
-                                    // {1,4}-1/4=0 {5,8}-1/4=1 {9,12}-1/4=2 {13,16}-1/4=3  {17,20}-1/4=4 {21,24}-1/4=5 {25}-1/4=6
-                                    // NOTE: this would seems to indicate than an 'Outpost' is not even in the cities table
-                                    // TODO: figure out where Outposts get drawn on the map
-                                    city_size = (_CITIES[itr_cities].population - 1) / 4;  
-                                    if(city_size > 4)
-                                    {
-                                        city_size = 4;
-                                    }
+                                    city_size = (_CITIES[itr_cities].population - 1) / CITY_PICTURE_POPULATION_STEP;
+                                    if(city_size > MAX_CITY_PICTURE_FRAME) { city_size = MAX_CITY_PICTURE_FRAME; }
                                     Set_Animation_Frame(city_pict_seg, city_size);
                                     Draw_Picture_To_Bitmap(city_pict_seg, map_square_scratchpad_seg);
-                                    for(itr_color_remap = 0; itr_color_remap < 5; itr_color_remap++)
+                                    for(itr_color_remap = 0; itr_color_remap < NUM_BANNER_REMAP_COLORS; itr_color_remap++)
                                     {
-                                        Replace_Color(map_square_scratchpad_seg, 214 + itr_color_remap, (COL_City_Banner[((_players[city_owner].banner_id * 5) + itr_color_remap)] - 1));
-                                    }
-                                }
-                                else
-                                {
-                                    if(_CITIES[itr_cities].bldg_status[CITY_WALLS] == bs_Replaced)  /* ¿ "B_Replaced" or just ST_FALSE ? */
-                                    {
-                                        city_pict_seg = IMG_OVL_NoWall_City;  // CITYNOWA
-                                    }
-                                    else
-                                    {
-                                        city_pict_seg = IMG_OVL_Walled_City;
-                                    }
-                                    city_size = (_CITIES[itr_cities].population - 1) / 4;
-                                    if(city_size > 4)
-                                    {
-                                        city_size = 4;
-                                    }
-                                    Set_Animation_Frame(city_pict_seg, city_size);
-                                    Draw_Picture_To_Bitmap(city_pict_seg, map_square_scratchpad_seg);
-                                    for(itr_color_remap = 0; itr_color_remap < 5; itr_color_remap++)
-                                    {
-                                        Replace_Color(map_square_scratchpad_seg, 214 + itr_color_remap, 51 + itr_color_remap);
+                                        Replace_Color(map_square_scratchpad_seg, BANNER_REMAP_COLOR_BASE + itr_color_remap, (city_banner_remap_colors[((_players[city_owner].banner_id * NUM_BANNER_REMAP_COLORS) + itr_color_remap)] - 1));
                                     }
                                 }
 
-                                Draw_Picture_Windowed(screen_start_x, screen_start_y, map_square_scratchpad_seg);
+                                Clipped_Draw_Bitmap_Sprite(screen_start_x, screen_start_y, map_square_scratchpad_seg);
 
                             }
                         }
@@ -2342,6 +2109,9 @@ void Draw_Map_Cities(int16_t screen_x, int16_t screen_y, int16_t map_grid_width,
     }
 
 }
+
+/* CLAUDE */  /* the WZD dseg offset of banner_remap_colors[] (MOM_DAT.c: WZD dseg:00AA), the value Draw_Map_Towers() passes as a color */
+#define WZD_DSEG_OFFSET_BANNER_REMAP_COLORS  0x00AA
 
 // WZD o150p09
 void Draw_Map_Towers(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, int16_t map_grid_height, int16_t world_grid_x, int16_t world_grid_y, int16_t wp)
@@ -2366,10 +2136,7 @@ void Draw_Map_Towers(int16_t screen_x, int16_t screen_y, int16_t map_grid_width,
         if(unexplored_flag != ST_FALSE)
         {
             tower_x = tower_x - world_grid_x;
-            if(tower_x < 0)
-            {
-                tower_x = tower_x + WORLD_WIDTH;
-            }
+            if(tower_x < 0) { tower_x = tower_x + WORLD_WIDTH; }
             tower_y = tower_y - world_grid_y;
             if( !(tower_y < 0) )
             {
@@ -2382,27 +2149,23 @@ void Draw_Map_Towers(int16_t screen_x, int16_t screen_y, int16_t map_grid_width,
                             tower_owner_idx = _TOWERS[itr_towers].owner_idx;
                             start_x = screen_x + (tower_x * SQUARE_WIDTH);
                             start_y = screen_y + (tower_y * SQUARE_HEIGHT);
-                            if(tower_owner_idx != ST_UNDEFINED)
+                            if(tower_owner_idx == ST_UNDEFINED)
                             {
                                 // SITES    unowned tower
-                                // SITES    owned tower
-                                Draw_Picture_To_Bitmap(tower_owned_seg, map_square_scratchpad_seg);
-                                for(itr_color_remap = 0; itr_color_remap < 5; itr_color_remap++)
-                                {
-                                    // ; BUG: parameter mismatch, passing a pointer instead of an actual color index!
-                                    // ; BUG: this is the index of repeat colors in encoded images (224), the banner replacement colors start at index $D6 instead (214)
-                                    // TODO(JimBalcomb,20230701): add this bug to the 'OG MoM v1.31 Bug-List'
-                                    // ~== FLIC_Remap_Color(map_square_scratchpad_seg, 214 + itr_color_remap, (COL_City_Banner[((_players[city_owner_idx  ].Banner * 5) + itr_color_remap)] - 1));
-                                    //     FLIC_Remap_Color(map_square_scratchpad_seg, 214 + itr_color_remap, (COL_Banners[((_players[towner_owner_idx].Banner * 5) + itr_color_remap)] - 1));
-                                    Replace_Color(map_square_scratchpad_seg, 224 + itr_color_remap, *(COL_Banners + (_players[tower_owner_idx].banner_id * 5)));
-                                }
+                                Draw_Picture_To_Bitmap(tower_unowned_seg, map_square_scratchpad_seg);
                             }
                             else
                             {
-                                Draw_Picture_To_Bitmap(tower_unowned_seg, map_square_scratchpad_seg);
+                                // SITES    owned tower
+                                Draw_Picture_To_Bitmap(tower_owned_seg, map_square_scratchpad_seg);
+                                for(itr_color_remap = 0; itr_color_remap < NUM_BANNER_REMAP_COLORS; itr_color_remap++)
+                                {
+                                    /* OGBUG  the replacement color pushed is the ADDRESS banner_id * 5 + offset banner_remap_colors (dseg:00AA), not the byte stored there, and the same one for all five shades: an owned tower is painted flat in palette entry 0xAA / 0xAF / 0xB4 / 0xB9 / 0xBE / 0xC3 by banner, not in its owner's banner colors */
+                                    /* HACK */  Replace_Color(map_square_scratchpad_seg, (224 + itr_color_remap), (uint8_t)(WZD_DSEG_OFFSET_BANNER_REMAP_COLORS + (_players[tower_owner_idx].banner_id * 5)));
+                                }
                             }
 
-                            Draw_Picture(start_x, start_y, map_square_scratchpad_seg);
+                            Draw_Bitmap_Sprite(start_x, start_y, map_square_scratchpad_seg);
 
                         }
                     }
@@ -2443,10 +2206,7 @@ void Draw_Map_Lairs(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
                     if(unexplored_flag != ST_FALSE)
                     {
                         lair_x = lair_x - world_grid_x;
-                        if(lair_x < 0)
-                        {
-                            lair_x = lair_x + WORLD_WIDTH;
-                        }
+                        if(lair_x < 0) { lair_x = lair_x + WORLD_WIDTH; }
                         lair_y = lair_y - world_grid_y;
                         if( !(lair_y < 0) )
                         {
@@ -2472,19 +2232,20 @@ void Draw_Map_Lairs(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
                                         push    (IMG_OVL_EZ_Cave@ - (2*lt_Cave))[bx] ; sa_FLIC_Header
                                         */
                                         // TODO(JimBalcomb,20230701): figure out what is going on with this approach to the pict seg
-                                        // FWIW, they are in the same order in the Data Segment, Terrain_Init(), and enum (though I assume the enum is derived)
-                                        // No-Workie  FLIC_Draw(start_x, start_y, (SAMB_ptr)(IMG_OVL_EZ_Cave + ((_LAIRS[itr_lairs].Type - lt_Cave) * sizeof(SAMB_ptr))));
-                                        // No-Workie  FLIC_Draw(start_x, start_y, IMG_OVL_EZ_Cave + 1);
-                                        // Workie  FLIC_Draw(start_x, start_y, IMG_OVL_EZ_Cave);
-                                        switch(_LAIRS[itr_lairs].type)
+                                        /* CLAUDE */  /* the seven IMG_OVL_EZ_* words sit back to back at dseg:CBC4-CBD0, in lair-type order, so the asm reads them as one array indexed by type - lt_Cave; ReMoM declares them as seven separate SAMB_ptr, so the switch below stands in (HACK) */
+                                        // FWIW, they are in the same order in the Data Segment, Init_Terrain(), and enum (though I assume the enum is derived)
+                                        // No-Workie  Draw(start_x, start_y, (SAMB_ptr)(IMG_OVL_EZ_Cave + ((_LAIRS[itr_lairs].Type - lt_Cave) * sizeof(SAMB_ptr))));
+                                        // No-Workie  Draw(start_x, start_y, IMG_OVL_EZ_Cave + 1);
+                                        // Workie  Draw(start_x, start_y, IMG_OVL_EZ_Cave);
+                                        /* HACK */  switch(_LAIRS[itr_lairs].type)
                                         {
-                                            case lt_Cave: {           FLIC_Draw(start_x, start_y, IMG_OVL_EZ_Cave);  } break;
-                                            case lt_Dungeon: {        FLIC_Draw(start_x, start_y, IMG_OVL_EZ_Dung);  } break;
-                                            case lt_Ancient_Temple: { FLIC_Draw(start_x, start_y, IMG_OVL_EZ_ATmpl); } break;
-                                            case lt_Keep: {           FLIC_Draw(start_x, start_y, IMG_OVL_EZ_AKeep); } break;
-                                            case lt_Monster_Lair: {   FLIC_Draw(start_x, start_y, IMG_OVL_EZ_MLair); } break;
-                                            case lt_Ruins: {          FLIC_Draw(start_x, start_y, IMG_OVL_EZ_Ruins); } break;
-                                            case lt_Fallen_Temple: {  FLIC_Draw(start_x, start_y, IMG_OVL_EZ_FTmpl); } break;
+                                            case lt_Cave: {           Draw(start_x, start_y, IMG_OVL_EZ_Cave);  } break;
+                                            case lt_Dungeon: {        Draw(start_x, start_y, IMG_OVL_EZ_Dung);  } break;
+                                            case lt_Ancient_Temple: { Draw(start_x, start_y, IMG_OVL_EZ_ATmpl); } break;
+                                            case lt_Keep: {           Draw(start_x, start_y, IMG_OVL_EZ_AKeep); } break;
+                                            case lt_Monster_Lair: {   Draw(start_x, start_y, IMG_OVL_EZ_MLair); } break;
+                                            case lt_Ruins: {          Draw(start_x, start_y, IMG_OVL_EZ_Ruins); } break;
+                                            case lt_Fallen_Temple: {  Draw(start_x, start_y, IMG_OVL_EZ_FTmpl); } break;
                                         }
 
                                     }
@@ -2523,19 +2284,10 @@ void Draw_Map_Nodes(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
 
     for(itr_nodes = 0; itr_nodes < NUM_NODES; itr_nodes++)
     {
-        if(wp != _NODES[itr_nodes].wp)
-        {
-            continue;
-        }
+        if(wp != _NODES[itr_nodes].wp) { continue; }
         node_owner_idx = _NODES[itr_nodes].owner_idx;
-        if(node_owner_idx == ST_UNDEFINED)
-        {
-            continue;
-        }
-        if(magic_set.show_node_owners != ST_TRUE)
-        {
-            continue;
-        }
+        if(node_owner_idx == ST_UNDEFINED) { continue; }
+        if(magic_set.show_node_owners != ST_TRUE) { continue; }
         node_owner_banner_idx = _players[node_owner_idx].banner_id;
         node_anim_seg = node_auras_seg[node_owner_banner_idx];
         node_power = _NODES[itr_nodes].power;
@@ -2543,15 +2295,9 @@ void Draw_Map_Nodes(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
         {
             node_aura_world_x = _NODES[itr_nodes].Aura_Xs[itr];
             node_aura_world_y = _NODES[itr_nodes].Aura_Ys[itr];
-            if(GET_SQUARE_EXPLORED(node_aura_world_x, node_aura_world_y, wp) == ST_FALSE)
-            {
-                continue;
-            }
+            if(GET_SQUARE_EXPLORED(node_aura_world_x, node_aura_world_y, wp) == ST_FALSE) { continue; }
             node_aura_map_x = (node_aura_world_x - world_grid_x);
-            if(node_aura_map_x < 0)
-            {
-                node_aura_map_x += WORLD_WIDTH;
-            }
+            if(node_aura_map_x < 0) { node_aura_map_x += WORLD_WIDTH; }
             node_aura_map_y = (node_aura_world_y - world_grid_y);
             if(node_aura_map_y < 0) { continue; }
             if(node_aura_map_y >= map_grid_height) { continue; }
@@ -2561,23 +2307,14 @@ void Draw_Map_Nodes(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
             start_y = (screen_y + (node_aura_map_y * SQUARE_HEIGHT));
             node_anim_frame_idx = ((node_anim_ctr + itr) % 6);
             Set_Animation_Frame(node_anim_seg, node_anim_frame_idx);
-            FLIC_Draw(start_x, start_y, node_anim_seg);
+            Draw(start_x, start_y, node_anim_seg);
         }
-        if(!(_NODES[itr_nodes].flags & NF_WARPED))
-        {
-            continue;
-        }
+        if(!(_NODES[itr_nodes].flags & NF_WARPED)) { continue; }
         node_aura_map_x = _NODES[itr_nodes].Aura_Xs[0];
         node_aura_map_y = _NODES[itr_nodes].Aura_Ys[0];
-        if(GET_SQUARE_EXPLORED(node_aura_map_x, node_aura_map_y, wp) == ST_FALSE)
-        {
-            continue;
-        }
+        if(GET_SQUARE_EXPLORED(node_aura_map_x, node_aura_map_y, wp) == ST_FALSE) { continue; }
         node_aura_map_x = node_aura_map_x - world_grid_x;
-        if(node_aura_map_x < 0)
-        {
-            node_aura_map_x += WORLD_WIDTH;
-        }
+        if(node_aura_map_x < 0) { node_aura_map_x += WORLD_WIDTH; }
         node_aura_map_y = node_aura_map_y - world_grid_y;
         if(node_aura_map_y < 0) { continue; }
         if(node_aura_map_y >= map_grid_height) { continue; }
@@ -2588,12 +2325,12 @@ void Draw_Map_Nodes(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
         Set_Animation_Frame(node_warped_seg, 0);
         Draw_Picture_To_Bitmap(node_warped_seg, map_square_scratchpad_seg);
         Set_Animation_Frame(node_warped_seg, 0);
-        Screen_Picture_Capture(start_x, start_y, start_x + 19, start_y + 17, node_warp_scratchpad_seg);
+        Screen_Bitmap_Capture(start_x, start_y, start_x + 19, start_y + 17, node_warp_scratchpad_seg);
         if(terrain_anim_ctr >= 0)
         {
             /* OGBUG: this is entirely unnecessary here and will have no effect on what follows */
             warp_node_seed_save = Get_Random_Seed();
-            for (shear_array_idx = 0; shear_array_idx < 20; shear_array_idx++)
+            for(shear_array_idx = 0; shear_array_idx < 20; shear_array_idx++)
             {
                 current_shear = m_node_warp_shear_array[shear_array_idx];
                 if(Random(4) == 1) { current_shear++; }
@@ -2610,28 +2347,9 @@ void Draw_Map_Nodes(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
         Set_Random_Seed(tmp_random_seed);
         Shear_Array_Bitmap_X(&m_node_warp_shear_array[0], node_warp_scratchpad_seg);
         Shear_Array_Bitmap_Y(&m_node_warp_shear_array[0], node_warp_scratchpad_seg);
-        Clipped_Copy_Mask(0, 0, node_warp_scratchpad_seg, map_square_scratchpad_seg);
-        Draw_Picture(start_x, start_y, node_warp_scratchpad_seg);
+        Mask_Out_Bitmap_With_Bitmap(0, 0, node_warp_scratchpad_seg, map_square_scratchpad_seg);
+        Draw_Bitmap_Sprite(start_x, start_y, node_warp_scratchpad_seg);
     }
-}
-
-/* CLAUDE  Draw-intent trace hook -- no asm counterpart; observation only, draws nothing.
-   Resolves the sprite handle ACTUALLY passed to FLIC_Draw back to a symbolic name, so a test can
-   assert which overlay landed on each square.  A branch-entry log would not catch a wrong-sprite
-   substitution (the 2024-08-29 regression drew UU_hunters_lodge_seg from inside the wild-game
-   branch), which is exactly the failure this hook exists to make visible.
-   Compiles to a no-op when STU_LOG_MIN_SEVERITY excludes TRACE. */
-static void DBG_Log_Biota_Draw(int16_t wp, int16_t wx, int16_t wy, SAMB_ptr seg)
-{
-    const char * sprite_name;
-
-    if(seg == IMG_OVL_WildGame)          { sprite_name = "WILDGAME";     }
-    else if(seg == UU_hunters_lodge_seg) { sprite_name = "HUNTERSLODGE"; }
-    else if(seg == IMG_OVL_Nightshade)   { sprite_name = "NIGHTSHADE";   }
-    else if(seg == IMG_OVL_Corruption)   { sprite_name = "CORRUPTION";   }
-    else                                 { sprite_name = "UNKNOWN";      }
-
-    LOG_TRACE(LOG_CAT_MAINSCR, "BIOTA_DRAW p=%d x=%d y=%d sprite=%s", (int)wp, (int)wx, (int)wy, sprite_name);
 }
 
 // WZD o150p12
@@ -2660,16 +2378,9 @@ void Draw_Map_Biota(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
         itr_world_x = world_grid_x;
         while(world_grid_x + map_grid_width > itr_world_x)
         {
-            if(itr_world_x < WORLD_WIDTH)
-            {
-                curr_world_x = itr_world_x;
-            }
-            else
-            {
-                curr_world_x = itr_world_x - WORLD_WIDTH;
-            }
+            if(itr_world_x < WORLD_WIDTH) { curr_world_x = itr_world_x; }
+            else { curr_world_x = itr_world_x - WORLD_WIDTH; }
 
-            // DELETEME  unexplored_area = _square_explored[(wp * WORLD_SIZE_DB) + (itr_world_y * WORLD_WIDTH) + (curr_world_x)];
             unexplored_area = GET_SQUARE_EXPLORED(curr_world_x, itr_world_y, wp);
 
             if(unexplored_area != ST_FALSE)
@@ -2681,8 +2392,7 @@ void Draw_Map_Biota(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
                 if((terrain_flag & MSF_CORRUPTION) != 0)
                 {
                     site_pict_seg = IMG_OVL_Corruption;
-                    FLIC_Draw(itr_screen_x, itr_screen_y, site_pict_seg);
-                    DBG_Log_Biota_Draw(wp, curr_world_x, itr_world_y, site_pict_seg);  /* CLAUDE */
+                    Draw(itr_screen_x, itr_screen_y, site_pict_seg);
                 }
 
                 if((terrain_special & TS_WILDGAME) != 0)
@@ -2699,14 +2409,12 @@ void Draw_Map_Biota(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
                     if(has_city == ST_FALSE)
                     {
                         site_pict_seg = IMG_OVL_WildGame;
-                        FLIC_Draw(itr_screen_x, itr_screen_y, site_pict_seg);
-                        DBG_Log_Biota_Draw(wp, curr_world_x, itr_world_y, site_pict_seg);  /* CLAUDE */
+                        Draw(itr_screen_x, itr_screen_y, site_pict_seg);
 
                         if((terrain_special & TS_HUNTERSLODGE) != 0)
                         {
-                            site_pict_seg = UU_hunters_lodge_seg;
-                            FLIC_Draw(itr_screen_x, itr_screen_y, site_pict_seg);
-                            DBG_Log_Biota_Draw(wp, curr_world_x, itr_world_y, site_pict_seg);  /* CLAUDE */
+                            site_pict_seg = hunters_lodge_seg;
+                            Draw(itr_screen_x, itr_screen_y, site_pict_seg);
                         }
                     }
                 }
@@ -2714,8 +2422,7 @@ void Draw_Map_Biota(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
                 if((terrain_special & TS_NIGHTSHADE) != 0)
                 {
                     site_pict_seg = IMG_OVL_Nightshade;
-                    FLIC_Draw(itr_screen_x, itr_screen_y, site_pict_seg);
-                    DBG_Log_Biota_Draw(wp, curr_world_x, itr_world_y, site_pict_seg);  /* CLAUDE */
+                    Draw(itr_screen_x, itr_screen_y, site_pict_seg);
                 }
 
             }
@@ -2734,10 +2441,10 @@ void Draw_Map_Biota(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
 */
 void Draw_Map_Minerals(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, int16_t map_grid_height, int16_t world_grid_x, int16_t world_grid_y, int16_t wp)
 {
-    // DEDU  does this actually exist in the Dasm?  uint8_t * ptr_TBL_Scouting;
+    uint8_t * square_explored_ptr = NULL;
     uint8_t * terrain_specials_ptr;
     int16_t terrain_special;
-    int16_t City_Cover;
+    int16_t has_city;
     int16_t curr_world_x;
     int16_t itr_screen_x;
     int16_t itr_screen_y;
@@ -2757,7 +2464,7 @@ void Draw_Map_Minerals(int16_t screen_x, int16_t screen_y, int16_t map_grid_widt
 
         terrain_specials_ptr = (uint8_t *)(_map_square_terrain_specials + (wp * WORLD_SIZE) + (itr_world_y * WORLD_WIDTH));
 
-        // TODO  square_explored_ptr
+        square_explored_ptr = (uint8_t *)(_square_explored + (wp * WORLD_SIZE) + (itr_world_y * WORLD_WIDTH));
 
         itr_world_x = world_grid_x;
 
@@ -2777,9 +2484,8 @@ void Draw_Map_Minerals(int16_t screen_x, int16_t screen_y, int16_t map_grid_widt
 
             }
 
-            unexplored_area = GET_SQUARE_EXPLORED(curr_world_x, itr_world_y, wp);
+            unexplored_area = *(square_explored_ptr + curr_world_x);
 
-            // if(square_explored_ptr + 
             if(unexplored_area != ST_FALSE)
             {
 
@@ -2788,32 +2494,26 @@ void Draw_Map_Minerals(int16_t screen_x, int16_t screen_y, int16_t map_grid_widt
                 if(terrain_special != 0)
                 {
 
-                    City_Cover = 0;
+                    has_city = 0;
 
                     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
                     {
 
-                        if(
-                            (_CITIES[itr_cities].wx == curr_world_x)
-                            &&
-                            (_CITIES[itr_cities].wy == itr_world_y)
-                            &&
-                            (_CITIES[itr_cities].wp == wp)
-                        )
+                        if((_CITIES[itr_cities].wx == curr_world_x) && (_CITIES[itr_cities].wy == itr_world_y) && (_CITIES[itr_cities].wp == wp))
                         {
 
-                            City_Cover = 1;
+                            has_city = 1;
 
                         }
 
                     }
 
-                    if(City_Cover == 0)
+                    if(has_city == 0)
                     {
 
                         site_pict_seg = mineral_site_segs[terrain_special];
 
-                        FLIC_Draw(itr_screen_x, itr_screen_y, site_pict_seg);
+                        Draw(itr_screen_x, itr_screen_y, site_pict_seg);
 
                     }
 
@@ -2859,16 +2559,9 @@ void Draw_Map_Roads(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
         itr_world_x = world_grid_x;
         while(world_grid_x + map_grid_width > itr_world_x)
         {
-            if(itr_world_x < WORLD_WIDTH)
-            {
-                curr_world_x = itr_world_x;
-            }
-            else
-            {
-                curr_world_x = itr_world_x - WORLD_WIDTH;
-            }
+            if(itr_world_x < WORLD_WIDTH) { curr_world_x = itr_world_x; }
+            else { curr_world_x = itr_world_x - WORLD_WIDTH; }
 
-            // DELETEME  unexplored_area = _square_explored[(wp * WORLD_SIZE) + (itr_world_y * WORLD_WIDTH) + (curr_world_x)];
             unexplored_area = GET_SQUARE_EXPLORED(curr_world_x, itr_world_y, wp);
             if(unexplored_area != ST_FALSE)
             {
@@ -2891,35 +2584,35 @@ void Draw_Map_Roads(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
                     {
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +   1) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[0]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[0]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +   2) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[1]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[1]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +  62) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[2]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[2]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst + 122) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[3]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[3]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst + 121) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[4]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[4]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst + 120) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[5]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[5]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +  60) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[6]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[6]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +   0) & 0x08) != 0)
                         {
-                            FLIC_Draw(itr_screen_x, itr_screen_y, roads_seg[7]);
+                            Draw(itr_screen_x, itr_screen_y, roads_seg[7]);
                         }                        
                     }
                     else
@@ -2927,42 +2620,42 @@ void Draw_Map_Roads(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +   1) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[0], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[0]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[0]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +   2) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[1], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[1]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[1]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +  62) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[2], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[2]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[2]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst + 122) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[3], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[3]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[3]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst + 121) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[4], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[4]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[4]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst + 120) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[5], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[5]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[5]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +  60) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[6], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[6]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[6]);
                         }
                         if((*(terrain_flags_table_sgmt + terrain_flags_table_ofst +   0) & 0x08) != 0)
                         {
                             Set_Animation_Frame(eroads_seg[7], road_anim_ctr);
-                            FLIC_Draw(itr_screen_x, itr_screen_y, eroads_seg[7]);
+                            Draw(itr_screen_x, itr_screen_y, eroads_seg[7]);
                         }                        
                     }
 
@@ -2986,26 +2679,20 @@ includes specific handling for 3x3 maps - 'City Screen', etc.
 */
 void Draw_Map_Units(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, int16_t map_grid_height, int16_t world_grid_x, int16_t world_grid_y)
 {
-    int16_t map_start_x;
-    int16_t map_start_y;
-    int16_t itr_screen_x;
-    int16_t itr_screen_y;
-    int16_t itr_map_x;
-    int16_t itr_map_y;
-    int16_t unit_idx;
-    int16_t entities_index;
+    int16_t map_start_x = 0;
+    int16_t map_start_y = 0;
+    int16_t itr_screen_x = 0;
+    int16_t itr_screen_y = 0;
+    int16_t itr_map_x = 0;
+    int16_t itr_map_y = 0;
+    int16_t unit_idx = 0;
+    int16_t entities_index = 0;
 
     if(map_grid_width == 3)
     {
         map_start_x = world_grid_x - _map_x;
-        if(map_start_x < 0)
-        {
-            map_start_x = map_start_x + WORLD_WIDTH;
-        }
-        if(map_start_x >= WORLD_WIDTH)
-        {
-            map_start_x = map_start_x - WORLD_WIDTH;
-        }
+        if(map_start_x < 0) { map_start_x = map_start_x + WORLD_WIDTH; }
+        if(map_start_x >= WORLD_WIDTH) { map_start_x = map_start_x - WORLD_WIDTH; }
         map_start_y = world_grid_y - _map_y;
     }
     else
@@ -3026,10 +2713,7 @@ void Draw_Map_Units(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
             entities_index = (((itr_map_y + map_start_y) * MAP_WIDTH) + (itr_map_x + map_start_x));
             unit_idx = entities_on_movement_map[entities_index];
 
-            if((unit_idx != ST_UNDEFINED) && (unit_idx < MAX_UNIT_COUNT))
-            {
-                Draw_Unit_Picture(itr_screen_x, itr_screen_y, unit_idx, 2);
-            }
+            if((unit_idx != ST_UNDEFINED) && (unit_idx < MAX_UNIT_COUNT)) { Draw_Unit_Picture(itr_screen_x, itr_screen_y, unit_idx, 2); }
 
             itr_screen_x += SQUARE_WIDTH;
             itr_map_x += 1;
@@ -3039,6 +2723,7 @@ void Draw_Map_Units(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
         itr_map_y += 1;
     }
 
+/* CLAUDE */  // The commented-out block below is only a for() form of the two while() loops above; Borland emits the same code for both (asm: init; jmp test; body; increment; test), so there is nothing to port.
 // TODO      for(itr_screen_y = screen_y, itr_map_y = 0; itr_map_y < map_grid_height; itr_screen_y += SQUARE_HEIGHT, itr_map_y++)
 // TODO      {
 // TODO          
@@ -3069,44 +2754,11 @@ void Draw_Map_Units(int16_t screen_x, int16_t screen_y, int16_t map_grid_width, 
 
 // WZD o150p16
 // "Reduced Map"/"World Window"
-// AKA Draw_Minimap()
-// AKA Draw_Reduced_Map
-// AKA Draw_Minimap()
-// void Draw_Minimap(int16_t minimap_start_x, int16_t minimap_start_y, int16_t wp, byte_ptr minimap_pict_seg, int16_t minimap_width, int16_t minimap_height, int16_t Mark_X, int16_t Mark_Y, int16_t Mark);
-// TODO  rename to ~create/build
 /*
-    TODO(JimBalcomb,20240914):  MainScr_Maps.C  Create_Reduced_Map_Picture()  needs a full review
-
-Elsewhere, Draw_World_Window() is called to call Draw_Picture() on _reduced_map_seg
-
+Elsewhere, Draw_Reduced_Map_Window() is called to call Draw_Bitmap_Sprite() on _reduced_map_seg
 */
 void Create_Reduced_Map_Picture(int16_t minimap_start_x, int16_t minimap_start_y, int16_t wp, byte_ptr minimap_pict_seg, int16_t minimap_width, int16_t minimap_height, int16_t mark_x, int16_t mark_y, int16_t mark_flag)
 {
-// minimap_pict_data_ptr = dword ptr - 1Ch
-// world_data_ptr = dword ptr - 18h
-// explore_data_ptr = dword ptr - 14h
-// terrain_type_idx_base = word ptr - 10h
-// city_owner_idx = word ptr - 0Eh
-// itr_cities = word ptr - 0Ch
-// minimap_square_y = word ptr - 0Ah
-// terrain_type_idx = word ptr - 8
-// minimap_square_x = word ptr - 6
-// itr_minimap_height = word ptr - 4
-// itr_minimap_width = word ptr - 2
-// 
-// minimap_start_x = word ptr  6
-// minimap_start_y = word ptr  8
-// wp = word ptr  0Ah
-// minimap_pict_seg = word ptr  0Ch
-// minimap_width = word ptr  0Eh
-// minimap_height = word ptr  10h
-// Mark_X = word ptr  12h
-// Mark_Y = word ptr  14h
-// mark_flag = word ptr  16h
-// 
-// _SI_city_world_x = si
-// _DI_city_world_y = di
-
     int16_t terrain_type_idx_base = 0;
     int16_t terrain_type_idx = 0;
     uint8_t * explore_data_ptr = 0;
@@ -3114,7 +2766,6 @@ void Create_Reduced_Map_Picture(int16_t minimap_start_x, int16_t minimap_start_y
     uint8_t * minimap_pict_data_ptr = 0;
     int16_t itr_minimap_height = 0;
     int16_t itr_minimap_width = 0;
-
     int16_t minimap_square_y = 0;
     int16_t minimap_square_x = 0;
     int8_t explored_flag = 0;
@@ -3127,85 +2778,37 @@ void Create_Reduced_Map_Picture(int16_t minimap_start_x, int16_t minimap_start_y
     int16_t city_owner_idx = 0;
     int16_t mark_minimap_x = 0;
     int16_t mark_minimap_y = 0;
-
     uint8_t square_explored_flag = 0;  // DNE in Dasm
     int16_t minimap_square_y_gte_zero = 0;  // DNE in Dasm
     int16_t minimap_square_y_lt_world_height = 0;  // DNE in Dasm
 
-    terrain_type_idx_base = wp * NUM_TERRAIN_TYPES;
+    if(wp == 0) { terrain_type_idx_base = 0; } else { terrain_type_idx_base = NUM_TERRAIN_TYPES; }
 
     explore_data_ptr = (_square_explored + (wp * WORLD_SIZE));
     world_data_ptr = (_world_maps + (wp * WORLD_SIZE_DW));
     minimap_pict_data_ptr = minimap_pict_seg + SZ_PARAGRAPH_B;  // +1 segment (paragraph), for the animation/picture/bitmap header
 
-    // WZD s30p06
-    // void Create_Blank_Picture(int16_t width, int16_t height, byte_ptr pict_seg, int16_t color);
-    Create_Blank_Picture(minimap_width, minimap_height, minimap_pict_seg, ST_BLACK);
-    // Create_Blank_Picture(minimap_width, minimap_height, minimap_pict_seg, 171);
-    // 217);  // ~ bright green
-    // banner colors: {171, 216, 205, 201, 210, 50}
-    // 171 ~ blue
-    // 216 ~ green
-    // 205 ~ purple
-    // 201 ~ red
-    // 210 ~ yellow
-    //  50 ~ brown
-    // WZD dseg:700A AB D8 CD C9 D2 32                               COL_MinimapBanners db 171, 216, 205, 201, 210, 50
-    // WZD dseg:7010 32                                              COL_MinimapNeutral db 50
-
-
+    Create_Filled_Bitmap(minimap_width, minimap_height, minimap_pict_seg, ST_BLACK);
     
     for(itr_minimap_height = 0; itr_minimap_height < minimap_height; itr_minimap_height++)
     {
         for(itr_minimap_width = 0; itr_minimap_width < minimap_width; itr_minimap_width++)
         {
-
-            minimap_square_x = minimap_start_x + itr_minimap_width;
-            minimap_square_y = minimap_start_y + itr_minimap_height;
+            minimap_square_y = (itr_minimap_height + minimap_start_y);
+            minimap_square_x = (itr_minimap_width + minimap_start_x);
             if(minimap_square_x < 0) { minimap_square_x += WORLD_WIDTH; }
-            if(minimap_square_x > WORLD_WIDTH) { minimap_square_x -= WORLD_WIDTH; }
-
+            if(minimap_square_x >= WORLD_WIDTH) { minimap_square_x -= WORLD_WIDTH; }
             if(
-                (
-                    minimap_square_y >= 0
-                    &&
-                    minimap_square_y < WORLD_HEIGHT
-                )
+                (minimap_square_y >= 0)
                 &&
-                *(explore_data_ptr + (minimap_square_y * WORLD_WIDTH) + minimap_square_x) != ST_FALSE
+                (minimap_square_y < WORLD_HEIGHT)
+                &&
+                (*(explore_data_ptr + (minimap_square_y * WORLD_WIDTH) + minimap_square_x) != ST_FALSE)
             )
             {
-
-            }
-            square_explored_flag = *(explore_data_ptr + (minimap_square_y * WORLD_WIDTH) + minimap_square_x);
-            square_explored_flag = GET_SQUARE_EXPLORED(minimap_square_x, minimap_square_y, wp);
-            // // if((minimap_square_y >= 0 && minimap_square_y < WORLD_HEIGHT) && (square_explored != UNEXPLORED));
-            // if(
-            //     (
-            //         (minimap_square_y >= 0)
-            //         &&
-            //         (minimap_square_y < WORLD_HEIGHT)
-            //     )
-            //     &&
-            //     (square_explored != 0)
-            // )
-            minimap_square_y_gte_zero = (minimap_square_y >= 0);
-            minimap_square_y_lt_world_height = (minimap_square_y < WORLD_HEIGHT);
-            // WTF  IDGI
-            if(
-                (
-                    minimap_square_y_gte_zero
-                    &&
-                    minimap_square_y_lt_world_height
-                )
-                &&
-                square_explored_flag
-            )
-            {
-                assert(square_explored_flag != ST_FALSE);
                 terrain_type_idx = GET_2B_OFS(world_data_ptr, ((minimap_square_y * 120) + (minimap_square_x * 2)));
                 terrain_type_idx += terrain_type_idx_base;
-                minimap_terrain_color = m_terrain_lbx_002[terrain_type_idx];
+                minimap_terrain_color = terrain_minimap_colors[terrain_type_idx];
                 *(minimap_pict_data_ptr + ((itr_minimap_width * minimap_height) + itr_minimap_height)) = minimap_terrain_color;
             }
         }
@@ -3220,13 +2823,10 @@ void Create_Reduced_Map_Picture(int16_t minimap_start_x, int16_t minimap_start_y
         {
             city_world_x = _CITIES[itr_cities].wx;
             city_world_y = _CITIES[itr_cities].wy;
-            if(GET_SQUARE_EXPLORED(city_world_x, city_world_y, wp) != ST_FALSE)
+            if(*(explore_data_ptr + (city_world_y * WORLD_WIDTH) + city_world_x) != ST_FALSE)
             {
                 city_minimap_x = city_world_x - minimap_start_x;
-                if(city_minimap_x < 0)
-                {
-                    city_minimap_x += WORLD_WIDTH;
-                }
+                if(city_minimap_x < 0) { city_minimap_x += WORLD_WIDTH; }
                 city_minimap_y = city_world_y - minimap_start_y;
                 if(city_minimap_y >= 0)
                 {
@@ -3239,11 +2839,11 @@ void Create_Reduced_Map_Picture(int16_t minimap_start_x, int16_t minimap_start_y
                                 city_owner_idx = _CITIES[itr_cities].owner_idx;
                                 if(city_owner_idx == NEUTRAL_PLAYER_IDX)
                                 {
-                                    *(minimap_pict_data_ptr + ((city_minimap_x * minimap_height) + city_minimap_y)) = COL_MinimapNeutral;
+                                    *(minimap_pict_data_ptr + ((city_minimap_x * minimap_height) + city_minimap_y)) = minimap_neutral_color;
                                 }
                                 else
                                 {
-                                    *(minimap_pict_data_ptr + ((city_minimap_x * minimap_height) + city_minimap_y)) = COL_MinimapBanners[_players[city_owner_idx].banner_id];
+                                    *(minimap_pict_data_ptr + ((city_minimap_x * minimap_height) + city_minimap_y)) = minimap_banner_colors[_players[city_owner_idx].banner_id];
                                 }
                             }
                         }
@@ -3256,16 +2856,19 @@ void Create_Reduced_Map_Picture(int16_t minimap_start_x, int16_t minimap_start_y
         END: Loop Cities
     */
 
-
     if(mark_flag != ST_FALSE)
     {
         mark_minimap_x = mark_x - minimap_start_x;
         mark_minimap_y = mark_y - minimap_start_y;
         if(mark_minimap_x < 0) { mark_minimap_x += WORLD_WIDTH; }
-        if(mark_minimap_x > WORLD_WIDTH) { mark_minimap_x -= WORLD_WIDTH; }
+        if(mark_minimap_x >= WORLD_WIDTH) { mark_minimap_x -= WORLD_WIDTH; }
         if(mark_minimap_y < 0) { mark_minimap_y += WORLD_HEIGHT; }
-        if(mark_minimap_y > WORLD_HEIGHT) { mark_minimap_y -= WORLD_HEIGHT; }
-        *(minimap_pict_data_ptr + ((mark_minimap_x * minimap_height) + mark_minimap_y)) = MINIMAP_MARK_COLOR;
+        /* OGBUG  a mark y past the bottom (>= WORLD_HEIGHT) is corrected on x (sub si, e_WORLD_HEIGHT): y stays out of range and the dot is not drawn, and x is shifted by 40 */
+        if(mark_minimap_y >= WORLD_HEIGHT) { mark_minimap_x -= WORLD_HEIGHT; }
+        if((mark_minimap_y >= 0) && (mark_minimap_y < minimap_height) && (mark_minimap_x >= 0) && (mark_minimap_x < minimap_width))
+        {
+            *(minimap_pict_data_ptr + ((mark_minimap_x * minimap_height) + mark_minimap_y)) = MINIMAP_MARK_COLOR;
+        }
     }
 
 }
@@ -3276,11 +2879,11 @@ void Create_Reduced_Map_Picture(int16_t minimap_start_x, int16_t minimap_start_y
 OON XREF:
 Cartograph_Screen()
     |-> Cartograph_Screen_Draw()
-    |-> Cartograph_Screen_Draw_Map()
-        |-> Cartograph_Screen_Draw_Map_Terrain(flag, cartograph_seg);
+    |-> Draw_Cartographer_Map()
+        |-> Draw_Cartographer_Map_Terrain(flag, cartograph_seg);
 ~ Draw_Map_Terrain()
 */
-void Cartograph_Screen_Draw_Map_Terrain(int16_t cartograph_plane, SAMB_ptr cartograph_seg)
+void Draw_Cartographer_Map_Terrain(int16_t cartograph_plane, SAMB_ptr cartograph_seg)
 {
     byte_ptr ptr_cartograph_pict_palette = 0;
     byte_ptr ptr_current_palette = 0;
@@ -3291,23 +2894,21 @@ void Cartograph_Screen_Draw_Map_Terrain(int16_t cartograph_plane, SAMB_ptr carto
     byte_ptr terrain_pict_seg = 0;
     int16_t itr_world_height = 0;
     int16_t Map_Start_Offset = 0;
-    uint16_t itr_palette = 0;  /* jb: unsigned compare */
+    uint16_t itr_palette = 0;
     int16_t terrain_000_elpn = 0;
     int16_t terrain_type = 0;
     int16_t l_terrain_001_0 = 0;
     int16_t l_terrain_001_1 = 0;  /* m_terrain_001_1 in the Dasm (dw global, written and read only here and in Draw_Map_Terrain) */
-    int16_t itr_world_width = 0;  // _SI_
-    byte_ptr src_sgmt = 0;  // _DS_
-    byte_ptr dst_sgmt = 0;  // _ES_
-    int16_t dst_ofst = 0;  // _DI_
-    uint32_t terrain_lbx_000_offset = 0;  // DNE in Dasm
+    int16_t itr_world_width = 0;
+    byte_ptr src_sgmt = 0;
+    byte_ptr dst_sgmt = 0;
+    int16_t dst_ofst = 0;
 
     cartograph_pict = (cartograph_seg + (16 * SZ_PARAGRAPH_B));  /* cartograph_seg + 16 paragraphs; the first 256 bytes are the color LUT */
-    Create_Picture(240, 160, cartograph_pict);  // (WORLD_WIDTH * 4) x (WORLD_HEIGHT * 4)
+    Create_Blank_Bitmap(240, 160, cartograph_pict);  // (WORLD_WIDTH * 4) x (WORLD_HEIGHT * 4)
     ptr_current_palette = current_palette;
-    ptr_cartograph_pict_palette = cartograph_seg;  /* SA_MK_FP0(cartograph_seg) */
+    ptr_cartograph_pict_palette = cartograph_seg;
 
-    // drake178: fill the first 256 bytes (the color data) with intensity values ((R+G+B/2)/5+E0h) of the current palette colors, reserving 102 and 103 as zeroes
     itr_colors = 0;
     itr_palette = 0;
     while(itr_palette < 768)
@@ -3341,22 +2942,15 @@ void Cartograph_Screen_Draw_Map_Terrain(int16_t cartograph_plane, SAMB_ptr carto
                 l_terrain_001_0 = 0;
                 l_terrain_001_0 = GET_1B_OFS(m_terrain_lbx_001, ((terrain_type * 2) + 0));
                 l_terrain_001_1 = GET_1B_OFS(m_terrain_lbx_001, ((terrain_type * 2) + 1));
-                if((l_terrain_001_0 & 0x80) != 0)  /* drake178: animated square */
+                if((l_terrain_001_0 & 0x80) != 0)
                 {
                     l_terrain_001_1 += terrain_anim_ctr;
                     l_terrain_001_0 = (l_terrain_001_0 & 0x7F);
                 }
-                // MS-DOS  terrain_pict_seg = EMS_PFBA + (m_terrain_001_1 * 24);
-                // MS-DOS  if(terrain_000_elpn != l_terrain_001_0) { EMM_MapMulti4(l_terrain_001_0, m_ehn_terrain_lbx); }
-                if(l_terrain_001_0 == 0)
-                {
-                    terrain_lbx_000_offset = 0xC0 + ((l_terrain_001_1 - 2) * 384);
-                }
-                else
-                {
-                    terrain_lbx_000_offset = (l_terrain_001_0 * 16384) + (l_terrain_001_1 * 384) - 0xC0 - 384;
-                }
-                terrain_pict_seg = (m_terrain_lbx_000 + terrain_lbx_000_offset);
+
+                /* OGBUG: redundant -- terrain_000_elpn is never updated, so every square maps the pages again */
+                terrain_pict_seg = (EMS_PFBA + (l_terrain_001_1 * 384));  // 24 paragraphs per picture
+                if(terrain_000_elpn != l_terrain_001_0) { Fast_Map_EMM_Frame(l_terrain_001_0, EmmHndl_TERRAIN); }
 
                 src_sgmt = (terrain_pict_seg + SZ_FLIC_HDR);  /* terrain_pict_seg + 1 paragraph: the 20x18 picture data, column-major */
                 dst_sgmt = cartograph_seg;  /* also the color LUT: mov al, [es:bx] */
@@ -3528,26 +3122,27 @@ void Cartograph_Screen_Draw_Map_Terrain(int16_t cartograph_plane, SAMB_ptr carto
 vs.
 Terrain.c
 ...
-    // WZD s161p24
+    // WZD o161p24
     / *
         regularly used as 'Square is Ocean-Terrain'
         also used as 'Square is Shore'
 
-    WZD s161p22
+    WZD o161p22
     TILE_IsAISailable()
-    WZD s161p24
+    WZD o161p24
     TILE_IsSailable()
-    WZD s161p39
-    Square_Is_OceanLike()
-    BUGBUG  only checks tt_AnimOcean?
-    TODO  DEDU  what 'water' squares not sailable?
+    WZD o161p39
+    Square_Is_Water()
+    Square_Is_Sailable2() tests ranges, not only tt_OceanAnim: the FALSE ranges are tt_BugGrass (1) and land, rivers included (162-196, 233-451, the 4-way
+    rivers 468-472, 602+), so no water square is unsailable.
+
     * /
     int16_t Square_Is_Sailable(int16_t wx, int16_t wy, int16_t wp)
 
 What is the difference, if any, between
-// WZD s161p24  Terrain.c  Square_Is_Sailable()
+// WZD o161p24  Terrain.c  Square_Is_Sailable()
 and
-// WZD o150p18  MainScr_Maps.c  Square_Is_Sailable__NIU()
+// WZD o150p18  MainScr_Maps.c  Square_Is_Sailable2()
 ?
 It returns exactly what Square_Is_Sailable does for every terrain value:
 Terrain Index   Sailable?
@@ -3563,7 +3158,7 @@ Terrain Index   Sailable?
 602+            FALSE
 So it's the same test written with ranges instead of the descending chain.
 */
-int16_t Square_Is_Sailable__NIU(int16_t wx, int16_t wy, int16_t wp)
+int16_t Square_Is_Sailable2(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type = 0;
     uint16_t raw_terrain = 0;
@@ -3571,30 +3166,15 @@ int16_t Square_Is_Sailable__NIU(int16_t wx, int16_t wy, int16_t wp)
     raw_terrain = *(uint16_t /* far */ *)(_world_maps + (wp * WORLD_SIZE * 2) + (wy * WORLD_WIDTH * 2) + (wx * 2));
     terrain_type = (int16_t)(raw_terrain % (uint16_t)NUM_TERRAIN_TYPES);
 
-    if(terrain_type == tt_BugGrass)
-    {
-        return ST_FALSE;
-    }
+    if(terrain_type == tt_BugGrass) { return ST_FALSE; }
 
-    if(terrain_type < tt_Grasslands1)
-    {
-        return ST_TRUE;
-    }
+    if(terrain_type < tt_Grasslands1) { return ST_TRUE; }
 
-    if(terrain_type > tt_RiverM_end && terrain_type < tt_Rivers_1st)
-    {
-        return ST_TRUE;
-    }
+    if(terrain_type > tt_RiverM_end && terrain_type < tt_Rivers_1st) { return ST_TRUE; }
 
-    if(terrain_type > tt_Desert_Lst && terrain_type < tt_4WRiver1)
-    {
-        return ST_TRUE;
-    }
+    if(terrain_type > tt_Desert_Lst && terrain_type < tt_4WRiver1) { return ST_TRUE; }
 
-    if(terrain_type > tt_4WRiver5 && terrain_type < tt_Tundra_1st)
-    {
-        return ST_TRUE;
-    }
+    if(terrain_type > tt_4WRiver5 && terrain_type < tt_Tundra_1st) { return ST_TRUE; }
 
     return ST_FALSE;
 }

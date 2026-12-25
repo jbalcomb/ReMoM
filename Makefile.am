@@ -15,9 +15,63 @@ AM_CFLAGS = -Wall -Wno-array-bounds -Wno-maybe-uninitialized -Wno-missing-braces
 noinst_LIBRARIES = \
     libstu.a \
     libplatform.a \
-    libplatform_headless.a \
+    libplatform_windowless.a \
     libmox.a \
-    libmom.a
+    libmom.a \
+    libail.a
+
+# -------------------------------------------------------------------------
+#  AIL: the Audio Interface Library 2.14 XMIDI driver (XMIDI.ASM, YAMAHA.INC, MT32.INC) ported to C, and the OPL3 and MT-32 emulators
+#  it drives (ext/Nuked-OPL3-fast; ext/munt-mt32emu, Munt's libmt32emu in C++, with config/config.h for the header Munt's CMake generates)
+# -------------------------------------------------------------------------
+
+libail_a_SOURCES = \
+    ail/src/XMIDI.c \
+    ail/src/YAMAHA.c \
+    ail/src/MT32.c \
+    ail/src/SPKR.c \
+    ail/src/AIL_Synth.c \
+    ail/src/DMASOUND.c \
+    ext/Nuked-OPL3-fast/opl3.c \
+    ext/munt-mt32emu/src/Analog.cpp \
+    ext/munt-mt32emu/src/BReverbModel.cpp \
+    ext/munt-mt32emu/src/Display.cpp \
+    ext/munt-mt32emu/src/File.cpp \
+    ext/munt-mt32emu/src/FileStream.cpp \
+    ext/munt-mt32emu/src/LA32FloatWaveGenerator.cpp \
+    ext/munt-mt32emu/src/LA32Ramp.cpp \
+    ext/munt-mt32emu/src/LA32WaveGenerator.cpp \
+    ext/munt-mt32emu/src/MidiStreamParser.cpp \
+    ext/munt-mt32emu/src/Part.cpp \
+    ext/munt-mt32emu/src/Partial.cpp \
+    ext/munt-mt32emu/src/PartialManager.cpp \
+    ext/munt-mt32emu/src/Poly.cpp \
+    ext/munt-mt32emu/src/ROMInfo.cpp \
+    ext/munt-mt32emu/src/Synth.cpp \
+    ext/munt-mt32emu/src/Tables.cpp \
+    ext/munt-mt32emu/src/TVA.cpp \
+    ext/munt-mt32emu/src/TVF.cpp \
+    ext/munt-mt32emu/src/TVP.cpp \
+    ext/munt-mt32emu/src/sha1/sha1.cpp \
+    ext/munt-mt32emu/src/SampleRateConverter.cpp \
+    ext/munt-mt32emu/src/c_interface/c_interface.cpp \
+    ext/munt-mt32emu/src/srchelper/srctools/src/FIRResampler.cpp \
+    ext/munt-mt32emu/src/srchelper/srctools/src/SincResampler.cpp \
+    ext/munt-mt32emu/src/srchelper/srctools/src/IIR2xResampler.cpp \
+    ext/munt-mt32emu/src/srchelper/srctools/src/LinearResampler.cpp \
+    ext/munt-mt32emu/src/srchelper/srctools/src/ResamplerModel.cpp \
+    ext/munt-mt32emu/src/srchelper/InternalResampler.cpp
+
+libail_a_CFLAGS = $(AM_CFLAGS) \
+    -I$(srcdir)/ail/include \
+    -I$(srcdir)/ext/Nuked-OPL3-fast \
+    -I$(srcdir)/ext/munt-mt32emu/config \
+    -I$(srcdir)/ext/munt-mt32emu/src
+
+libail_a_CXXFLAGS = $(AM_CXXFLAGS) \
+    -DMT32EMU_WITH_INTERNAL_RESAMPLER \
+    -I$(srcdir)/ext/munt-mt32emu/config \
+    -I$(srcdir)/ext/munt-mt32emu/src
 
 # -------------------------------------------------------------------------
 #  STU
@@ -31,17 +85,26 @@ libstu_a_SOURCES = \
     STU/src/STU_FMT.c \
     STU/src/STU_GRAF.c \
     STU/src/STU_HASH.c \
+    STU/src/STU_INI.c \
     STU/src/STU_INT.c \
     STU/src/STU_JSON.c \
     STU/src/STU_LOG.c \
     STU/src/STU_MSG.c \
     STU/src/STU_PRN.c \
-    STU/src/STU_SND.c \
     STU/src/STU_TST.c \
     STU/src/STU_UTIL.c \
+    STU/src/STU_GARB.c \
+    STU/src/STU_GD.c \
+    STU/src/STU_GD_MoM.c \
+    STU/src/STU_CLOG.c \
+    STU/src/STU_DBG_MoM.c \
+    STU/src/STU_CI.c \
     STU/src/STU_VLD.c \
+    STU/src/STU_VOC.c \
     STU/src/STU_WAV.c \
+    STU/src/STU_XMI.c \
     STU/src/STU_WRLD.c \
+    STU/src/STU_LBX.c \
     STU/src/lbx_manifest.c \
     ext/stu_compat.c
 
@@ -55,7 +118,6 @@ libstu_a_CFLAGS = $(AM_CFLAGS) \
 
 if USE_SDL3
 PLATFORM_CORE_SOURCES = \
-    platform/sdl3/sdl3_EMM.c \
     platform/sdl3/sdl3_Init.c \
     platform/sdl3/sdl3_KD.c \
     platform/sdl3/sdl3_MD.c \
@@ -63,14 +125,19 @@ PLATFORM_CORE_SOURCES = \
     platform/sdl3/sdl3_State.c \
     platform/sdl3/sdl3_Timer.c \
     platform/sdl3/sdl3_Video.c \
+    platform/sdl3/sdl3_Audio_Stream.c \
     platform/capture/PFL_Capture.c \
+    platform/ems/PFL_EMS.c \
     platform/metrics/PFL_Input_Metrics.c \
     platform/metrics/PFL_Perf.c \
+    platform/viewport/PFL_Viewport.c \
+    platform/viewport/PFL_Video_Settings.c \
+    platform/download/PFL_Download.c \
+    platform/midi/PFL_MIDI_Out.c \
     platform/replay/Replay.c
 PLATFORM_BACKEND_DIR = platform/sdl3
 else
 PLATFORM_CORE_SOURCES = \
-    platform/sdl2/sdl2_EMM.c \
     platform/sdl2/sdl2_Init.c \
     platform/sdl2/sdl2_KD.c \
     platform/sdl2/sdl2_MD.c \
@@ -78,57 +145,48 @@ PLATFORM_CORE_SOURCES = \
     platform/sdl2/sdl2_State.c \
     platform/sdl2/sdl2_Timer.c \
     platform/sdl2/sdl2_Video.c \
+    platform/sdl2/sdl2_Audio_Stream.c \
     platform/capture/PFL_Capture.c \
+    platform/ems/PFL_EMS.c \
     platform/metrics/PFL_Input_Metrics.c \
     platform/metrics/PFL_Perf.c \
+    platform/viewport/PFL_Viewport.c \
+    platform/viewport/PFL_Video_Settings.c \
+    platform/download/PFL_Download.c \
+    platform/midi/PFL_MIDI_Out.c \
     platform/replay/Replay.c
 PLATFORM_BACKEND_DIR = platform/sdl2
 endif
 
-if HAVE_AUDIO
-if USE_SDL3
-PLATFORM_AUDIO_SOURCES = \
-    platform/sdl3/sdl3_Audio.c
-else
-PLATFORM_AUDIO_SOURCES = \
-    platform/sdl2/sdl2_Audio.c
-endif
-else
-PLATFORM_AUDIO_SOURCES =
-endif
-
 libplatform_a_SOURCES = \
-    $(PLATFORM_CORE_SOURCES) \
-    $(PLATFORM_AUDIO_SOURCES)
+    $(PLATFORM_CORE_SOURCES)
 
 libplatform_a_CFLAGS = $(AM_CFLAGS) \
     $(SDL_CFLAGS) \
     -I$(srcdir)/platform/include \
     -I$(srcdir)/$(PLATFORM_BACKEND_DIR)
 
-if HAVE_AUDIO
-libplatform_a_CFLAGS += $(SDL_MIXER_CFLAGS)
-endif
 
 # -------------------------------------------------------------------------
-#  Platform_Headless — always built, no external dependencies.
-#  HeMoM links this regardless of the ReMoM backend choice.
+#  Platform_Windowless — always built, no external dependencies.
+#  DeMoM links this regardless of the ReMoM backend choice.
 # -------------------------------------------------------------------------
 
-libplatform_headless_a_SOURCES = \
-    platform/headless/headless_PFL.c \
-    platform/headless/headless_KD.c \
-    platform/headless/headless_Timer.c \
-    platform/headless/headless_EMM.c \
-    platform/headless/headless_Audio.c \
-    platform/headless/headless_State.c \
+libplatform_windowless_a_SOURCES = \
+    platform/windowless/windowless_PFL.c \
+    platform/windowless/windowless_KD.c \
+    platform/windowless/windowless_Timer.c \
+    platform/windowless/windowless_Audio.c \
+    platform/windowless/windowless_State.c \
+    platform/ems/PFL_EMS.c \
     platform/metrics/PFL_Perf.c \
+    platform/viewport/PFL_Viewport.c \
+    platform/viewport/PFL_Video_Settings.c \
     platform/replay/Replay.c
 
-libplatform_headless_a_CFLAGS = $(AM_CFLAGS) \
-    -DNO_SOUND_LIBRARY \
+libplatform_windowless_a_CFLAGS = $(AM_CFLAGS) \
     -I$(srcdir)/platform/include \
-    -I$(srcdir)/platform/headless
+    -I$(srcdir)/platform/windowless
 
 # -------------------------------------------------------------------------
 #  MoX
@@ -180,7 +238,8 @@ libmox_a_CFLAGS = $(AM_CFLAGS) \
     $(SDL_CFLAGS) \
     -I$(srcdir)/MoX/src \
     -I$(srcdir)/MoX/src/EMS \
-    -I$(srcdir)/platform/include
+    -I$(srcdir)/platform/include \
+    -I$(srcdir)/ail/include
 
 # -------------------------------------------------------------------------
 #  MoM
@@ -230,7 +289,6 @@ libmom_a_SOURCES = \
     MoM/src/MAPGEN.c \
     MoM/src/MGC_DATA.c \
     MoM/src/MOM_SCR.c \
-    MoM/src/MOM_DBG.c \
     MoM/src/MovePath.c \
     MoM/src/NewGame.c \
     MoM/src/NEXTTURN.c \
@@ -264,6 +322,7 @@ libmom_a_SOURCES = \
     MoM/src/UnitView.c \
     MoM/src/WIZVIEW.c \
     MoM/src/WZD_o059.c \
+    MoM/src/WZD_o108.c \
     MoM/src/WZD_o143.c \
     MoM/src/WZD_o146.c
 
@@ -281,7 +340,9 @@ libmom_a_CFLAGS = $(AM_CFLAGS) \
 ReMoM_SOURCES = \
     src/ReMoM.c \
     src/ReMoM_Init.c \
-    src/Artificial_Human_Player.c
+    src/Automation_Driver.c \
+    src/Settings_Ini.c \
+    src/MT32_ROM_Download.c
 
 ReMoM_CFLAGS = $(AM_CFLAGS) \
     $(SDL_CFLAGS) \
@@ -296,33 +357,33 @@ ReMoM_CFLAGS = $(AM_CFLAGS) \
 # doc/@Devel/Devel-Crash-Reports.md for how to symbolicate crash reports.
 ReMoM_LDFLAGS = -rdynamic
 
+# libail.a holds Munt's C++: link with the C++ compiler (automake's idiom -- dummy.cxx is never built or shipped)
+nodist_EXTRA_ReMoM_SOURCES = dummy.cxx
+
 ReMoM_LDADD = \
     libmom.a \
     libmox.a \
+    libail.a \
     libplatform.a \
     libstu.a \
     $(SDL_LIBS)
 
-if HAVE_AUDIO
-ReMoM_LDADD += $(SDL_MIXER_LIBS)
-endif
 
 ReMoM_LDADD += -lm
 
 # =========================================================================
-#  HeMoM — Headless Master of Magic (testing/CI/replay)
+#  DeMoM — Driven Master of Magic (windowless: testing/CI/replay)
 # =========================================================================
 
-bin_PROGRAMS += HeMoM
+bin_PROGRAMS += DeMoM
 
-HeMoM_SOURCES = \
-    src/HeMoM.c \
+DeMoM_SOURCES = \
+    src/DeMoM.c \
     src/ReMoM_Init.c \
-    src/Game_Save_Dump.c \ 
-    src/Artificial_Human_Player.c
+    src/Game_Save_Dump.c \
+    src/Automation_Driver.c
 
-HeMoM_CFLAGS = $(AM_CFLAGS) \
-    -DNO_SOUND_LIBRARY \
+DeMoM_CFLAGS = $(AM_CFLAGS) \
     -I$(srcdir)/MoX/src \
     -I$(srcdir)/MoM/src \
     -I$(srcdir)/platform/include \
@@ -331,11 +392,14 @@ HeMoM_CFLAGS = $(AM_CFLAGS) \
 
 # Export dynamic symbols so STU_BRAK's POSIX backtrace prints function names
 # instead of raw hex.  See ReMoM_LDFLAGS above.
-HeMoM_LDFLAGS = -rdynamic
+DeMoM_LDFLAGS = -rdynamic
 
-HeMoM_LDADD = \
+nodist_EXTRA_DeMoM_SOURCES = dummy.cxx
+
+DeMoM_LDADD = \
     libmom.a \
     libmox.a \
-    libplatform_headless.a \
+    libail.a \
+    libplatform_windowless.a \
     libstu.a \
     -lm

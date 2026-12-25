@@ -72,66 +72,47 @@ extern "C" {
     WIZARDS.EXE  ovr071
 */
 
-// WZD o71p01
-// drake178: OVL_GetMoveTypes()
-void Active_Stack_Movement_Modes(int16_t movement_mode_flags[]);
+// WZD o071p01
+void Get_Active_Stack_Movement_Modes(int16_t movement_mode_flags[]);
 
-// WZD o71p02
-// drake178: STK_GetMoveTypes()
-void Army_Movement_Modes(int16_t movement_mode_flags[], int16_t troops[], int16_t troop_count);
+// WZD o071p02
+void Get_Army_Movement_Modes(int16_t movement_mode_flags[], int16_t troops[], int16_t troop_count);
 
-// WZD o71p03
-/*
-    Unit Type - Movement Type - Flying
-    Unit Enchantment - WindWalking
-    Unit Enchantment - Flying
-    NOT Unit Ability - WindWalking
-    Unit Mutation - Chaos Channels - Demon Wings
-    returns ST_FALSE/ST_TRUE
-*/
-int16_t Unit_Has_AirTravel(int16_t unit_idx);
+// WZD o071p03
+int16_t Unit_Has_Air_Travel(int16_t unit_idx);
 
-// WZD o71p04
-// "HasWindWalking", because the manual says that is the name of the "Movement Type"
-int16_t Unit_Has_WindWalking(int16_t unit_idx);
+// WZD o071p04
+int16_t Unit_Has_Wind_Walking(int16_t unit_idx);
 
-// WZD o71p05
-/*
-    Unit Type - Movement Type - Sailing
-    Unit Type - Movement Type - Swimming
-    Unit Enchantment - WaterWalking
-    returns ST_FALSE/ST_TRUE
-*/
-int16_t Unit_Has_WaterTravel(int16_t unit_idx);
+// WZD o071p05
+int16_t Unit_Has_Water_Travel(int16_t unit_idx);
 
-// WZD o71p06
-// UNIT_HasSailing                                ovr071
+// WZD o071p06
 int16_t Unit_Has_Sailing(int16_t unit_idx);
 
-// WZD o71p07
+// WZD o071p07
 int16_t Unit_Has_Swimming(int16_t unit_idx);
 
-// WZD o71p08
-// int16_t UNIT_ReturnZero(int16_t unit_idx);
-// o71p08_Empty_pFxn                              ovr071
+// WZD o071p08
+int16_t Unit_Has_Wind_Walking_Item(int16_t unit_idx);
 
-// WZD o71p09
-int16_t Unit_Has_WaterTravel_Item(int16_t unit_idx);
+// WZD o071p09
+int16_t Unit_Has_Water_Travel_Item(int16_t unit_idx);
 
-// WZD o71p010
-int16_t Unit_Has_AirTravel_Item(int16_t unit_idx);
+// WZD o071p10
+int16_t Unit_Has_Air_Travel_Item(int16_t unit_idx);
 
-// WZD o71p011
+// WZD o071p11
 int16_t Unit_Has_Invisibility(int16_t unit_idx);
 
-// WZD o71p012
+// WZD o071p12
 int16_t Unit_Has_Endurance(int16_t unit_idx);
 
-// WZD o71p013
-int16_t Unit_Has_PlanarTravel_Item(int16_t unit_idx);
+// WZD o071p13
+int16_t Unit_Has_Planar_Travel_Item(int16_t unit_idx);
 
-// WZD o71p014
-int16_t Unit_Has_NonCorporeal(int16_t unit_idx);
+// WZD o071p14
+int16_t Unit_Is_Non_Corporeal(int16_t unit_idx);
 
 
 
@@ -140,23 +121,22 @@ int16_t Unit_Has_NonCorporeal(int16_t unit_idx);
 */
 
 // WZD o148p01
-// UU_OVL_Return_2()
+int16_t o148p01_empty_function(void);
 
 // WZD o148p02
-// UU_OVL_GetLinePath()
+int16_t Make_Straight_Move_Path(int16_t src_wx, int16_t src_wy, int16_t dst_wx, int16_t dst_wy, int16_t wp, int8_t mvpth_x[], int8_t mvpth_y[], int8_t mvpth_c[], struct s_Movement_Modes movement_modes);
 
 // WZD o148p03
-int16_t Make_Move_Path(int16_t MvMd_0, int16_t MvMd_1, int16_t MvMd_2, int16_t MvMd_3, int16_t MvMd_4, int16_t MvMd_5, int16_t src_wx, int16_t src_wy, int16_t dst_wx, int16_t dst_wy, int16_t wp, int8_t mvpth_x[], int8_t mvpth_y[], int8_t mvpth_c[], int16_t one, int16_t moves2, int16_t boat_rider_count, int16_t unit_array_count, int16_t player_idx);
+int16_t Make_Move_Path(int16_t MvMd_0, int16_t MvMd_1, int16_t MvMd_2, int16_t MvMd_3, int16_t MvMd_4, int16_t MvMd_5, int16_t src_wx, int16_t src_wy, int16_t dst_wx, int16_t dst_wy, int16_t wp, int8_t mvpth_x[], int8_t mvpth_y[], int8_t mvpth_c[], int16_t use_search_box, int16_t stack_moves2, int16_t boatrider_count, int16_t troop_count, int16_t player_idx);
 
 // WZD o148p04
-// TILE_ExtendRange()
+void Get_Move_Path_Box(int16_t src_wx, int16_t src_wy, int16_t dst_wx, int16_t dst_wy, int16_t * box_x1, int16_t * box_y1, int16_t * box_x2, int16_t * box_y2);
 
 // WZD o148p05
-// sub_D601B()
+int16_t Build_Move_Path(int16_t straight_line, int16_t src_wx, int16_t src_wy, int16_t dst_wx, int16_t dst_wy, int8_t mvpth_x[], int8_t mvpth_y[], int8_t mvpth_c[]);
 
 // WZD o148p06
-// drake178: STK_SetOvlMoveMap()
-void Init_MovePathMap(int16_t MvMd_0, int16_t MvMd_1, int16_t MvMd_2, int16_t MvMd_3, int16_t MvMd_4, int16_t MvMd_5, int16_t wp);
+void Init_Move_Path_Map(int16_t MvMd_0, int16_t MvMd_1, int16_t MvMd_2, int16_t MvMd_3, int16_t MvMd_4, int16_t MvMd_5, int16_t wp);
 
 // WZD o148p07
 void Invalidate_AI_Move_Path(void);

@@ -1,12 +1,12 @@
 /*
 ====================================================================================================================================
-    test_River_Path.cpp -- Unit tests for Generate_River() (MGC o51p22)
+    test_River_Path.cpp -- Unit tests for Generate_River() (MGC o051p22)
 ====================================================================================================================================
 
     WHAT THIS FILE TESTS
     --------------------
     Generate_River() is a single-river placement function in the Master of Magic map generation pipeline.  It is called from
-    Init_New_Game() (MGC o51p01) in a tight retry loop:
+    Init_New_Game() (MGC o051p01) in a tight retry loop:
 
         for(rivers = 0; rivers < NUM_RIVERS; rivers++)              NUM_RIVERS is 10.
         {
@@ -15,7 +15,7 @@
         }
 
     Each call either places exactly one river (returns ST_TRUE == 1) or fails and leaves the map untouched (returns ST_FALSE == 0).
-    After all rivers are placed, River_Autotile() (MGC o51p23) converts the temporary placeholder values into real river terrain
+    After all rivers are placed, Set_River_Terrain_Types() (MGC o051p23) converts the temporary placeholder values into real river terrain
     types with proper cardinal connectivity.
 
     HOW THE ALGORITHM WORKS  (Generate_River, MAPGEN.c:4318)
@@ -91,7 +91,7 @@
     THE PLACEHOLDER VALUE
     ---------------------
     TT_RIVER_PLACEHOLDER = 1000 (0x3E8), defined in TerrType.h.  This is intentionally outside the normal e_TERRAIN_TYPES range.
-    Generate_River() writes 1000 into the terrain map as a temporary marker.  River_Autotile() (MGC o51p23) later resolves these into
+    Generate_River() writes 1000 into the terrain map as a temporary marker.  Set_River_Terrain_Types() (MGC o051p23) later resolves these into
     real river terrain enums (tt_RiverM_1st..tt_RiverM_end, tt_Rivers_1st..tt_Rivers_end) based on cardinal adjacency.
 
     RANDOM NUMBER GENERATOR
@@ -181,7 +181,7 @@ struct s_river_seed_plan
 ------------------------------------------------------------------------------------------------------------------------------------
     Predict_Random() -- Local replica of the game's PRNG
 ------------------------------------------------------------------------------------------------------------------------------------
-    This is a pure, side-effect-free copy of Random() (random.c, WZD s22p08).  It operates on a caller-supplied seed_state
+    This is a pure, side-effect-free copy of Random() (random.c, WZD s022p08).  It operates on a caller-supplied seed_state
     pointer instead of the global random_seed, so the tests can predict the RNG sequence without touching global state.
 
     The algorithm is a 9-bit LFSR (derived from MAGIC.EXE's disassembly).  Split the 32-bit state into low/high 16-bit halves,
@@ -455,7 +455,7 @@ static int16_t Find_Usable_Seed(s_river_seed_plan * plan)
 
     3)  _NODES
             Array of s_NODE structures, NUM_NODES (30) entries.  These represent the magic power nodes placed on the world map.
-            Generate_River() calls Square_Is_Node_NewGame() which checks whether any node occupies a given square by scanning this
+            Generate_River() calls Square_Has_Node() which checks whether any node occupies a given square by scanning this
             array.  All nodes are initialized with wx/wy/wp = ST_UNDEFINED (-1), meaning no node occupies any real square.
             This ensures that the "is it a node?" check never blocks river placement unless a test explicitly places a node.
 
@@ -608,7 +608,7 @@ TEST_F(River_Path_test, TerrainSpecialAtStart_RejectsPathAndLeavesMapUnchanged)
             ocean = step3 + outflow[downstream]     (one square perpendicular to the downstream direction)
 
         Why Desert for the background?  Because Generate_River() has this check (MAPGEN.c:4416):
-            if(Square_Is_Desert_NewGame(next_wx, next_wy, wp) == ST_TRUE) { continue; }
+            if(Square_Is_Desert_MGC(next_wx, next_wy, wp) == ST_TRUE) { continue; }
         Desert squares cause the direction to be retried (the step is skipped).  By making the entire background Desert and only
         the intended path Grasslands, we ensure the river CANNOT wander off the planned path.  Any non-downstream direction will
         hit Desert and be retried, forcing the river to pick the downstream direction again.

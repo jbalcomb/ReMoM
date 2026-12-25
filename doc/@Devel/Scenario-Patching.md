@@ -133,6 +133,10 @@ For the endgame recordings in [BRA-Demo-Reel.md](../%23AI_Plans/BRA-Demo-Reel.md
 | Scenario | Purpose |
 |---|---|
 | `som_ready` | Human casts Spell of Mastery → win. **Implemented.** |
+| `som_casting` | Human mid-cast on Spell of Mastery, 90 mana short: ending the turn finishes it. **Implemented.** |
+| `som_casting_ariel` | `som_casting` with the human's wizard set to Ariel (wizard_id 11), for the female-hands frames of `Win_Animation`; used by `DeMoM_Win_Animation_*`. **Implemented.** DeMoM takes `--patch` too. |
+| `conquest_ready` | SAVETEST.GAM: Kali's fortress city has no garrison, Rjak's fortress garrison stands west of it with full moves, the two are at war, and Rjak's other units are on patrol; moving east captures the fortress and runs `Conquest_Animation`. Used by `DeMoM_Conquest_Animation_*`. **Implemented.** |
+| `som_casting_ai` | SAVETEST.GAM: Freya (player 1) has paid the last of the Spell of Mastery's cost; ending the turn, her turn casts it → human loses (`Spell_Of_Mastery_Lose` → `Lose_Animation`). Used by `DeMoM_Lose_Animation_*`. **Implemented.** |
 | `som_ready_ai` | An AI casts it → human loses (`Spell_Of_Mastery_Lose`) |
 | `military_win` | Human one step from eliminating the last rival wizard |
 | `military_lose` | Human about to be eliminated |

@@ -104,6 +104,12 @@ Module: TEXTBOX
 extern "C" {
 #endif
 
+// WZD dseg:7118
+extern uint8_t COL_HLP_Titles[];
+
+// WZD dseg:711D
+extern uint8_t COL_HLP_Text[];
+
 
 
 /*
@@ -111,13 +117,13 @@ extern "C" {
 */
 
 // WZD o159p01
-void Draw_Help_Entry__WIP(int16_t help_entry_idx);
+void Draw_Help_Entry(int16_t help_entry_idx);
 
 // WZD o159p02
-void Draw_Help_Entry_Draw(void);
+void Draw_Help_Entry_Popup(void);
 
 // WZD o159p03
-SAMB_ptr EMM_Map4Pages_VGAFILEH1234(void);
+SAMB_ptr Map_VGA_File(void);
 
 
 

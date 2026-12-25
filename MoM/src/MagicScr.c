@@ -49,6 +49,30 @@ enum e_Alchemy_Conversion_Direction
 
 
 
+// WZD dseg:35C4                                                 BEGIN:  diplo_state strings
+// WZD dseg:35C4
+/* CLAUDE */ extern char str_Hate[];
+// WZD dseg:35C9
+/* CLAUDE */ extern char str_Troubled[];
+// WZD dseg:35D2
+/* CLAUDE */ extern char str_Tense[];
+// WZD dseg:35D8
+/* CLAUDE */ extern char str_Restless[];
+// WZD dseg:35E1
+/* CLAUDE */ extern char str_Unease[];
+// WZD dseg:35E8
+/* CLAUDE */ extern char str_Neutral__ovr074[];
+// WZD dseg:35F0
+/* CLAUDE */ extern char str_Relaxed[];
+// WZD dseg:35F8
+/* CLAUDE */ extern char str_Calm[];
+// WZD dseg:35FD
+/* CLAUDE */ extern char str_Peaceful__ovr074[];
+// WZD dseg:3606
+/* CLAUDE */ extern char str_Friendly[];
+// WZD dseg:360F
+/* CLAUDE */ extern char str_Harmony[];
+
 // WZD dseg:3617                                                 BEGIN:  _treaty_type_names
 // WZD dseg:3617
 extern char aNoTreaty[];
@@ -64,43 +88,32 @@ extern char aFinalWar[];
 
 
 
-// WZD dseg:347E                                                 BEGIN: ovr073 - Strings
+// WZD dseg:347E                                                 BEGIN: ovr073 - Initialized Data
 
 // WZD dseg:347E
 int16_t m_alchemy_conversion_direction = e_GoldToPower;
-
 // WZD dseg:3480
 char str_RVL[] = "RVL";
-
 // WZD dseg:3483
-// borrowed null-terminator from str_RVL
 char str_empty_string__ovr073[]  = "";
-
 // WZD dseg:3484
 char str_PWR[] = "PWR";
-
-// ¿ Add_Scroll_Field() for research_stave_pct_pos borrows 'R' as offset [str_PWR+2] ?
-
+// WZD dseg:3486
+char cnst_HOTKEY_R_ovr073[] = "R";
 // WZD dseg:3488
 char str_DESTIN[] = "DESTIN";
-
 // WZD dseg:348F
-char cnst_HOTKEY_X_5 = 'X';
-
+char cnst_HOTKEY_X_5[] = "X";
 // WZD dseg:3491
-char cnst_HOTKEY_Esc7 = '\x1B';
-
+char cnst_HOTKEY_Esc7[] = "\x1B";
 // WZD dseg:3493
 char str_WriteItUpGiveMeASaveGame[] = "Write it up, give me a save game.";
-
 // WZD dseg:3493
 char aDoYouWishToCancelYour[] = "Do you wish to cancel your \x02";
 // WZD dseg:34D2
 char aSpell_1[] = "\x01 spell.";
-
 // WZD dseg:34DB
 char aYouMayNotContactOth[] = "You may not contact other wizards while you are banished.";
-
 // WZD dseg:3515
 char cnst_Space_MP[] = " MP";
 // WZD dseg:3519
@@ -109,80 +122,69 @@ char cnst_NoSpell[] = "No Spell";
 char aRp_0[] = " RP";
 // WZD dseg:3526
 char aSp[] = " SP";
-
 // WZD dseg:352A
 char aCastingSkill[] = "Casting Skill:";
-
 // WZD dseg:3539
 char cnst_OpeningBrace_2[] = "(";
-
 // WZD dseg:353B
 char cnst_ClosingBrace_2[] = ")";
-
 // WZD dseg:353D
 char aMagicReserve[] = "Magic Reserve:";
 // WZD dseg:354C
 char aPowerBase[] = "Power Base:";
 // WZD dseg:3558
 char aCasting_0[] = "Casting:";
-
 // WZD dseg:3561
 char aResearching[] = "Researching:";
-
 // WZD dseg:356E
 char aSummonTo[] = "Summon To:";
-
 // WZD dseg:3579
 char aNone[] = "None";
-
 // WZD dseg:357E
 char aMore___[] = "More...";
-
-// WZD dseg:3586 4D 00                                           cnst_HOTKEY_M_3 db 'M',0                ; DATA XREF: Magic_Screen_Add_Fields+Co
-// WZD dseg:3588 53 00                                           cnst_HOTKEY_S_2 db 'S',0                ; DATA XREF: Magic_Screen_Add_Fields+70o
-
+// WZD dseg:3586 4D
+char cnst_HOTKEY_M_3[] = "M";
+// WZD dseg:3588
+char cnst_HOTKEY_S_2[] = "S";
 // WZD dseg:358A
-char cnst_HOTKEY_O_7 = 'O';
-
+char cnst_HOTKEY_O_7[] = "O";
 // WZD dseg:358C
 char cnst_HOTKEY_A_2[] = "A";
-
 // WZD dseg:358E
 char magic_lbx_file[] = "MAGIC";
-
 // WZD dseg:3592
-char cnst_HOTKEY_C_5 = 'C';
-
+char cnst_HOTKEY_C_5[] = "C";
 // WZD dseg:3594
 char lilwiz_lbx_file[] = "LILWIZ";
-
 // WZD dseg:359B
 char cnst_GP_3[] = "GP";
 // WZD dseg:359E
-char cnst_PP[] = "PP";
+char str_PP[] = "PP";
 // WZD dseg:35A1
 char cnst_HOTKEY_SPACE[] = " ";
 
 // WZD dseg:35A3 00                                              align 2
 
-// WZD dseg:35A3                                                 END: ovr073 - Strings
+// WZD dseg:35A3                                                 END: ovr073 - Initialized Data
 
-// WZD dseg:35A4                                                 BEGIN: ovr074 - Strings
+
+
+// WZD dseg:35A4                                                 BEGIN: ovr074 - Initialized Data
 
 // WZD dseg:35A4
-char diplo_state[11][9] =
+char * diplo_state[11] =
 {
-    "Hate",
-    "Troubled",
-    "Tense",
-    "Restless",
-    "Unease",
-    "Neutral",
-    "Relaxed",
-    "Calm",
-    "Peaceful",
-    "Friendly",
-    "Harmony"
+    str_Hate,
+    str_Troubled,
+    str_Tense,
+    str_Restless,
+    str_Unease,
+    str_Neutral__ovr074,
+    str_Relaxed,
+    str_Calm,
+    str_Peaceful__ovr074,
+    str_Friendly,
+    str_Harmony
 };
 
 // WZD dseg:35BA
@@ -196,19 +198,29 @@ char * _treaty_type_names[5] =
 };
 
 // WZD dseg:35C4
-char aHate[] = "Hate";                         
-// WZD dseg:35C8 00                                              mirror_screen_strings_null_terminator db 0
-
-// WZD dseg:35C9 54 72 6F 75 62 6C 65 64 00                      aTroubled db 'Troubled',0
-// WZD dseg:35D2 54 65 6E 73 65 00                               aTense db 'Tense',0
-// WZD dseg:35D8 52 65 73 74 6C 65 73 73 00                      aRestless db 'Restless',0
-// WZD dseg:35E1 55 6E 65 61 73 65 00                            aUnease db 'Unease',0
-// WZD dseg:35E8 4E 65 75 74 72 61 6C 00                         aNeutral db 'Neutral',0
-// WZD dseg:35F0 52 65 6C 61 78 65 64 00                         aRelaxed db 'Relaxed',0
-// WZD dseg:35F8 43 61 6C 6D 00                                  aCalm db 'Calm',0
-// WZD dseg:35FD 50 65 61 63 65 66 75 6C 00                      aPeaceful_0 db 'Peaceful',0
-// WZD dseg:3606 46 72 69 65 6E 64 6C 79 00                      aFriendly db 'Friendly',0
-// WZD dseg:360F 48 61 72 6D 6F 6E 79 00                         aHarmony db 'Harmony',0
+char str_Hate[] = "Hate";
+// WZD dseg:35C8
+// 00                                              mirror_screen_strings_null_terminator db 0
+// WZD dseg:35C9
+char str_Troubled[] = "Troubled";
+// WZD dseg:35D2
+char str_Tense[] = "Tense";
+// WZD dseg:35D8
+char str_Restless[] = "Restless";
+// WZD dseg:35E1
+char str_Unease[] = "Unease";
+// WZD dseg:35E8
+char str_Neutral__ovr074[] = "Neutral";
+// WZD dseg:35F0
+char str_Relaxed[] = "Relaxed";
+// WZD dseg:35F8
+char str_Calm[] = "Calm";
+// WZD dseg:35FD
+char str_Peaceful__ovr074[] = "Peaceful";
+// WZD dseg:3606
+char str_Friendly[] = "Friendly";
+// WZD dseg:360F
+char str_Harmony[] = "Harmony";
 
 // WZD dseg:3617                                                 BEGIN:  _treaty_type_names
 // WZD dseg:3617
@@ -224,23 +236,23 @@ char aFinalWar[] = "Final War";
 // WZD dseg:363A                                                 END:  _treaty_type_names
 
 // WZD dseg:3644 1B 00                                           cnst_HOTKEY_Esc8 db 1Bh,0               ; should use dseg:2c56
-// WZD dseg:3646 20 00                                           cnst_HOTKEY_SPACE_2 db ' ',0            ; DATA XREF: Mirror_Screen_Draw+8o
-// WZD dseg:3648 52 65 6C 61 74 69 6F 6E 73 3A 00                aRelations db 'Relations:',0            ; DATA XREF: Mirror_Screen_Draw+17Fo
-// WZD dseg:3653 54 72 65 61 74 69 65 73 3A 00                   aTreaties db 'Treaties:',0              ; DATA XREF: Mirror_Screen_Draw+1F5o
-// WZD dseg:365D 50 65 72 73 6F 6E 61 6C 69 74 79 3A 00          aPersonality db 'Personality:',0        ; DATA XREF: Mirror_Screen_Draw+2B3o
-// WZD dseg:366A 4F 62 6A 65 63 74 69 76 65 3A 00                aObjective db 'Objective:',0            ; DATA XREF: Mirror_Screen_Draw+342o
-// WZD dseg:3675 47 50 00                                        cnst_GP_4 db 'GP',0                     ; DATA XREF: Mirror_Screen_Draw+444o
-// WZD dseg:3678 4D 50 00                                        cnst_MP_3 db 'MP',0                     ; DATA XREF: Mirror_Screen_Draw+45Eo
-// WZD dseg:367B 46 61 6D 65 00                                  cnst_Fame db 'Fame',0                   ; DATA XREF: Mirror_Screen_Draw+520o
+// WZD dseg:3646 20 00                                           cnst_HOTKEY_SPACE_2 db ' ',0            ; DATA XREF: Draw_Mirror_Screen+8vo
+// WZD dseg:3648 52 65 6C 61 74 69 6F 6E 73 3A 00                aRelations db 'Relations:',0            ; DATA XREF: Draw_Mirror_Screen+17Fvo
+// WZD dseg:3653 54 72 65 61 74 69 65 73 3A 00                   aTreaties db 'Treaties:',0              ; DATA XREF: Draw_Mirror_Screen+1F5vo
+// WZD dseg:365D 50 65 72 73 6F 6E 61 6C 69 74 79 3A 00          aPersonality db 'Personality:',0        ; DATA XREF: Draw_Mirror_Screen+2B3vo
+// WZD dseg:366A 4F 62 6A 65 63 74 69 76 65 3A 00                aObjective db 'Objective:',0            ; DATA XREF: Draw_Mirror_Screen+342vo
+// WZD dseg:3675 47 50 00                                        cnst_GP_4 db 'GP',0                     ; DATA XREF: Draw_Mirror_Screen+444vo
+// WZD dseg:3678 4D 50 00                                        cnst_MP_3 db 'MP',0                     ; DATA XREF: Draw_Mirror_Screen+45Evo
+// WZD dseg:367B 46 61 6D 65 00                                  cnst_Fame db 'Fame',0                   ; DATA XREF: Draw_Mirror_Screen+520vo
 // WZD dseg:3680 61 6E 64 00                                     mirror_screen_abilities_list_and db 'and',0
 // WZD dseg:3684 2C 00                                           mirror_screen_abilities_list_comma db ',',0
 // WZD dseg:3686 2E 00                                           mirror_screen_abilities_list_period db '.',0
-// WZD dseg:3688 48 65 72 6F 65 73 00                            aHeroes db 'Heroes',0                   ; DATA XREF: Mirror_Screen_Draw+759o
-// WZD dseg:368F 54 68 65 00                                     cnst_The_2 db 'The',0                   ; DATA XREF: Mirror_Screen_Draw+801o
-// WZD dseg:3693 4C 49 4C 57 49 5A 00                            mirror_lilwiz_lbx_file db 'LILWIZ',0    ; DATA XREF: Mirror_Screen_Load+5Bo
-// WZD dseg:369A 4D 41 47 49 43 00                               mirror_magic_lbx_file db 'MAGIC',0      ; DATA XREF: Mirror_Screen_Load+78o ...
+// WZD dseg:3688 48 65 72 6F 65 73 00                            aHeroes db 'Heroes',0                   ; DATA XREF: Draw_Mirror_Screen+759vo
+// WZD dseg:368F 54 68 65 00                                     cnst_The_2 db 'The',0                   ; DATA XREF: Draw_Mirror_Screen+801vo
+// WZD dseg:3693 4C 49 4C 57 49 5A 00                            mirror_lilwiz_lbx_file db 'LILWIZ',0    ; DATA XREF: Load_Mirror_Screen+5Bvo
+// WZD dseg:369A 4D 41 47 49 43 00                               mirror_magic_lbx_file db 'MAGIC',0      ; DATA XREF: Load_Mirror_Screen+78vo ...
 
-// WZD dseg:369A                                                 END: ovr074 - Strings
+// WZD dseg:369A                                                 END: ovr074 - Initialized Data
 
 
 
@@ -441,27 +453,27 @@ int16_t skill_stave_pct_pos;
 
 
 
-// WZD o73p01
+// WZD o073p01
 void Magic_Screen(void)
 {
-    int16_t multihotkey_PWR;
-    int16_t multihotkey_RVL;
-    int16_t multihotkey_DESTIN;
-    int16_t hotkey_ESC;
-    int16_t gem_y2;
-    int16_t gem_x2;
-    int16_t gem_y1;
-    int16_t gem_x1;
-    int16_t hotkey_X;
-    int16_t screen_changed;
-    uint8_t * players_globals;
-    int16_t leave_screen_flag;
+    int16_t multihotkey_pwr = 0;
+    int16_t multihotkey_rvl = 0;
+    int16_t multihotkey_destin = 0;
+    int16_t hotkey_esc = 0;
+    int16_t gem_y2 = 0;
+    int16_t gem_x2 = 0;
+    int16_t gem_y1 = 0;
+    int16_t gem_x1 = 0;
+    int16_t hotkey_x = 0;
+    int16_t screen_changed = 0;
+    uint8_t * players_globals = 0;
+    int16_t leave_screen_flag = 0;
 
-    int16_t itr_help;
-    int16_t itr_players;
-    int16_t input_field_idx;
+    int16_t itr_help = 0;
+    int16_t itr_players = 0;
+    int16_t input_field_idx = 0;
 
-    int16_t itr;  // _SI_
+    int16_t itr = 0;
 
 
     Deactivate_Help_List();
@@ -471,9 +483,8 @@ void Magic_Screen(void)
 
     for(itr_help = 0; itr_help < NUM_GEMS; itr_help++)
     {
-        // SEE: MoX-Help.md  ¿ * 10 because record_size is 10 ?
-        // TODO  *(_help_entries + (itr_help * 10)) = HLP_GRAY_GEM;  // HLP_GRAY_GEM = 262
-        // TODO  *(_help_entries + 0x64 + (itr_help * 10)) = ST_UNDEFINED;
+        _help_entries[itr_help].help_idx = HLP_GRAY_GEM;
+        _help_entries[(10 + itr_help)].help_idx = ST_UNDEFINED;
     }
 
     gem_count = 0;
@@ -481,13 +492,13 @@ void Magic_Screen(void)
     for(itr_players = 1; itr_players < _num_players; itr_players++)
     {
         gem_player_nums[gem_count] = -2;
-        // TODO  _help_entries[(IDK_CnctWzdsCnt_w42CB4 * 10)] = HLP_SHATTERED_GEM;  // HLP_SHATTERED_GEM = 263
-        // TODO  _help_entries[(100 + (IDK_CnctWzdsCnt_w42CB4 * 10))] = ST_UNDEFINED;
+        _help_entries[gem_count].help_idx = HLP_SHATTERED_GEM;
+        _help_entries[(10 + gem_count)].help_idx = ST_UNDEFINED;
 
         if(_FORTRESSES[itr_players].active == ST_TRUE)
         {
             gem_player_nums[gem_count] = -1;
-            // TODO  _help_entries[(gem_count * 10)] = HLP_GRAY_GEM;  // HLP_GRAY_GEM = 262
+            _help_entries[gem_count].help_idx = HLP_GRAY_GEM;
         }
 
         if(_FORTRESSES[itr_players].active == ST_TRUE)
@@ -495,15 +506,15 @@ void Magic_Screen(void)
             if(_players[_current_player_idx].Dipl.Contacted[itr_players] == ST_TRUE)
             {
                 gem_player_nums[gem_count] = itr_players;
-                // *(_help_entries + (itr_help * 10)) = ST_UNDEFINED;
-                // TODO  _help_entries[(100 + (IDK_CnctWzdsCnt_w42CB4 * 10))] = HLP_RELATIONS;  // HLP_RELATIONS = 271
+                _help_entries[gem_count].help_idx = ST_UNDEFINED;
+                _help_entries[(10 + gem_count)].help_idx = HLP_RELATIONS;
 
             }
         }
         gem_count++;
     }
 
-    Magic_Screen_Load();
+    Load_Magic_Screen();
 
 
     /*
@@ -515,21 +526,18 @@ void Magic_Screen(void)
     skill_stave_pct = skill_stave_pct_pos;
     research_stave_pct = research_stave_pct_pos;
     mana_stave_pct = mana_stave_pct_pos;
-    Players_Update_Magic_Power();
+    Update_Players_Magic_Power();
     /*
         END:  rebase MP, RP, SP
     */
 
     Deactivate_Auto_Function();
-    Assign_Auto_Function(Magic_Screen_Draw, 1);
+    Assign_Auto_Function(Draw_Magic_Screen, 1);
 
     magic_ovl_ench_list_first_item = 0;
     Build_Overland_Enchantment_List();
     magic_ovl_ench_list_scroll_flag = ST_FALSE;
-    if(ovl_ench_cnt > 18)
-    {
-        magic_ovl_ench_list_scroll_flag = ST_TRUE;
-    }
+    if(ovl_ench_cnt > 18) { magic_ovl_ench_list_scroll_flag = ST_TRUE; }
 
     human_player_summoning_circle_city_idx = Player_Summon_City(_current_player_idx);
 
@@ -537,9 +545,9 @@ void Magic_Screen(void)
 
     leave_screen_flag = ST_FALSE;
 
-    multihotkey_RVL = Add_Multi_Hot_Key_Field(str_RVL);
-    multihotkey_PWR = Add_Multi_Hot_Key_Field(str_PWR);
-    multihotkey_DESTIN = Add_Multi_Hot_Key_Field(str_DESTIN);
+    multihotkey_rvl = Add_Multi_Hot_Key_Field(str_RVL);
+    multihotkey_pwr = Add_Multi_Hot_Key_Field(str_PWR);
+    multihotkey_destin = Add_Multi_Hot_Key_Field(str_DESTIN);
 
 
     while(leave_screen_flag == ST_FALSE)
@@ -547,32 +555,32 @@ void Magic_Screen(void)
 
         Mark_Time();
 
-        Clear_Fields_Above(multihotkey_DESTIN);
+        Clear_Fields_Above(multihotkey_destin);
 
-        Magic_Screen_Add_Fields();
+        Add_Magic_Screen_Fields();
 
-        hotkey_X = Add_Hot_Key('X');  // cnst_HOTKEY_X_5
+        hotkey_x = Add_Hot_Key(cnst_HOTKEY_X_5);
 
-        hotkey_ESC = Add_Hot_Key('\x1B');  // cnst_HOTKEY_Esc7
+        hotkey_esc = Add_Hot_Key(cnst_HOTKEY_Esc7);
 
         input_field_idx = Get_Input();
 
-        if(input_field_idx == multihotkey_RVL)
+        if(input_field_idx == multihotkey_rvl)
         {
-            Cheat_Reveal();
+            Reveal_Whole_Map();
             screen_changed = ST_TRUE;
         }
 
-        if(input_field_idx == multihotkey_PWR)
+        if(input_field_idx == multihotkey_pwr)
         {
             Cheat_Power();
             screen_changed = ST_TRUE;
         }
 
-        if(input_field_idx == multihotkey_DESTIN)
+        if(input_field_idx == multihotkey_destin)
         {
-            Warn1(str_WriteItUpGiveMeASaveGame);  // "Write it up, give me a save game."
-            Assign_Auto_Function(Magic_Screen_Draw, 1);
+            Warning_Box1(str_WriteItUpGiveMeASaveGame);  // "Write it up, give me a save game."
+            Assign_Auto_Function(Draw_Magic_Screen, 1);
             Deactivate_Help_List();
             Set_Magic_Screen_Help_List();
             screen_changed = ST_TRUE;
@@ -581,43 +589,42 @@ void Magic_Screen(void)
         if(input_field_idx == magic_mana_staff_locked)
         {
             Play_Left_Click();
-            // mov  ax, [mana_staff_locked];  neg  ax;  sbb  ax, ax;  inc  ax;  mov  [mana_staff_locked], ax;
-            mana_staff_locked = (1 - mana_staff_locked);
+            mana_staff_locked = !mana_staff_locked;
         }
 
         if(input_field_idx == magic_skill_staff_locked)
         {
             Play_Left_Click();
-            // mov  ax, [skill_staff_locked];  neg  ax;  sbb  ax, ax;  inc  ax;  mov  [skill_staff_locked], ax;
-            skill_staff_locked = (1 - skill_staff_locked);
+            skill_staff_locked = !skill_staff_locked;
         }
         
         if(input_field_idx == magic_research_staff_locked)
         {
             Play_Left_Click();
-            // mov  ax, [research_staff_locked];  neg  ax;  sbb  ax, ax;  inc  ax;  mov  [research_staff_locked], ax;
-            research_staff_locked = (1 - research_staff_locked);
+            research_staff_locked = !research_staff_locked;
         }
         
         /*
             OK button || ESC hotkey
         */
-       if((input_field_idx == button_magic_ok) || (input_field_idx == hotkey_ESC))
-       {
+        if((input_field_idx == button_magic_ok) || (input_field_idx == hotkey_esc))
+        {
             Play_Left_Click();
             leave_screen_flag = ST_UNDEFINED;
-       }
+        }
 
         for(itr = 0; itr < ovl_ench_list_cnt1; itr++)
         {
             if((magic_ovl_ench_flds[itr] == input_field_idx) && (ovl_ench_list_players[(magic_ovl_ench_list_first_item + itr)] == _current_player_idx))
             {
                 Play_Left_Click();
-                stu_strcpy(GUI_String_1, aDoYouWishToCancelYour);  // "Do you wish to cancel your \x02"
-                stu_strcpy(GUI_String_2, spell_data_table[ovl_ench_list_spells[(magic_ovl_ench_list_first_item + itr)]].name);
-                stu_strcat(GUI_String_1, GUI_String_2);
-                stu_strcat(GUI_String_1, aSpell_1);  // "\x01 spell."  // BUGBUG  should be "...spell?"
-                if(Confirmation_Box(GUI_String_1) == ST_TRUE)
+                stu_strcpy(temp_string1, aDoYouWishToCancelYour);  // "Do you wish to cancel your \x02"
+                stu_strcpy(temp_string2, spell_data_table[ovl_ench_list_spells[(magic_ovl_ench_list_first_item + itr)]].name);
+                stu_strcat(temp_string1, temp_string2);
+                /* OGBUG: a typo in the message: "Do you wish to cancel your ... spell." is a question, but WIZARDS.EXE ends it with a full stop ("\x01 spell.").
+                   The prompt for aborting a spell, "Do you wish to abort your ... spell?", has its question mark. */
+                stu_strcat(temp_string1, aSpell_1);  // "\x01 spell."
+                if(Confirmation_Box(temp_string1) == ST_TRUE)
                 {
                     players_globals = &_players[HUMAN_PLAYER_IDX].Globals[0];
                     players_globals[spell_data_table[ovl_ench_list_spells[(magic_ovl_ench_list_first_item + itr)]].Param0] = 0;
@@ -632,22 +639,20 @@ void Magic_Screen(void)
                     magic_ovl_ench_list_first_item = 0;
                     Build_Overland_Enchantment_List();
                     magic_ovl_ench_list_scroll_flag = ST_FALSE;
-                    if(ovl_ench_cnt > 18)
-                    {
-                        magic_ovl_ench_list_scroll_flag = ST_TRUE;
-                    }
+                    if(ovl_ench_cnt > 18) { magic_ovl_ench_list_scroll_flag = ST_TRUE; }
                 }
-                Assign_Auto_Function(Magic_Screen_Draw, 1);
+                Assign_Auto_Function(Draw_Magic_Screen, 1);
                 Deactivate_Help_List();
                 Set_Magic_Screen_Help_List();
                 screen_changed = ST_TRUE;
                 Clear_Fields();
-                multihotkey_RVL = Add_Multi_Hot_Key_Field(str_RVL);
-                multihotkey_PWR = Add_Multi_Hot_Key_Field(str_PWR);
-                multihotkey_DESTIN = Add_Multi_Hot_Key_Field(str_DESTIN);
+                multihotkey_rvl = Add_Multi_Hot_Key_Field(str_RVL);
+                multihotkey_pwr = Add_Multi_Hot_Key_Field(str_PWR);
+                multihotkey_destin = Add_Multi_Hot_Key_Field(str_DESTIN);
+                break;
             }
         }
-        
+
         /*
             BEGIN:  Alchemy Button
         */
@@ -656,15 +661,16 @@ void Magic_Screen(void)
             Play_Left_Click();
             Alchemy_Popup(80, 60);
 
-            Assign_Auto_Function(Magic_Screen_Draw, 1);
-            Magic_Screen_Load();
+            Assign_Auto_Function(Draw_Magic_Screen, 1);
+            Load_Magic_Screen();
             Build_Overland_Enchantment_List();
             screen_changed = ST_TRUE;
+            /* OGBUG: the cap is recomputed from Nominal_Skill alone; Spellbook_Screen() adds the Fortress hero casting-skill bonus (hero_casting_skill), so after an Alchemy conversion g_spellbook_cast_mana_limit is capped without the Fortress hero bonus */
             if((WIZ_ManaPerTurn + _players[HUMAN_PLAYER_IDX].mana_reserve) > _players[HUMAN_PLAYER_IDX].Nominal_Skill)
             {
                 g_spellbook_cast_mana_limit = _players[HUMAN_PLAYER_IDX].Nominal_Skill;
             }
-            else if(WIZ_ManaPerTurn > _players[HUMAN_PLAYER_IDX].mana_reserve)
+            else if((WIZ_ManaPerTurn + _players[HUMAN_PLAYER_IDX].mana_reserve) > 0)
             {
                 g_spellbook_cast_mana_limit = (WIZ_ManaPerTurn + _players[HUMAN_PLAYER_IDX].mana_reserve);
             }
@@ -674,11 +680,11 @@ void Magic_Screen(void)
             }
             Deactivate_Help_List();
             Set_Magic_Screen_Help_List();
-            _page_flip_effect = 3;
+            _page_flip_effect = pfe_Dissolve;
             Clear_Fields();
-            multihotkey_RVL = Add_Multi_Hot_Key_Field(str_RVL);
-            multihotkey_PWR = Add_Multi_Hot_Key_Field(str_PWR);
-            multihotkey_DESTIN = Add_Multi_Hot_Key_Field(str_DESTIN);
+            multihotkey_rvl = Add_Multi_Hot_Key_Field(str_RVL);
+            multihotkey_pwr = Add_Multi_Hot_Key_Field(str_PWR);
+            multihotkey_destin = Add_Multi_Hot_Key_Field(str_DESTIN);
             screen_changed = ST_TRUE;
         }
         /*
@@ -699,16 +705,17 @@ void Magic_Screen(void)
                 gem_x2 = (gem_x1 + 30);
                 gem_y2 = (gem_y1 + 30);
                 Mirror_Screen(gem_player_nums[itr], gem_x1, gem_y1, gem_x2, gem_y2);
-                Magic_Screen_Load();
+                Load_Magic_Screen();
                 Build_Overland_Enchantment_List();
-                Assign_Auto_Function(Magic_Screen_Draw, 1);
+                Assign_Auto_Function(Draw_Magic_Screen, 1);
                 Deactivate_Help_List();
                 Set_Magic_Screen_Help_List();
                 Clear_Fields();
-                multihotkey_RVL = Add_Multi_Hot_Key_Field(str_RVL);
-                multihotkey_PWR = Add_Multi_Hot_Key_Field(str_PWR);
-                multihotkey_DESTIN = Add_Multi_Hot_Key_Field(str_DESTIN);
+                multihotkey_rvl = Add_Multi_Hot_Key_Field(str_RVL);
+                multihotkey_pwr = Add_Multi_Hot_Key_Field(str_PWR);
+                multihotkey_destin = Add_Multi_Hot_Key_Field(str_DESTIN);
                 screen_changed = ST_TRUE;
+                break;
             }
         }
         /*
@@ -725,7 +732,7 @@ void Magic_Screen(void)
             {
                 if(_players[_current_player_idx].casting_spell_idx == spl_Spell_Of_Return)
                 {
-                    Warn1(aYouMayNotContactOth);  // "You may not contact other wizards while you are banished."
+                    Warning_Box1(aYouMayNotContactOth);  // "You may not contact other wizards while you are banished."
                 }
                 else
                 {
@@ -734,6 +741,7 @@ void Magic_Screen(void)
                     current_screen = scr_Diplomacy_Screen;
                     leave_screen_flag = 2;
                 }
+                break;
             }
         }
         /*
@@ -745,18 +753,15 @@ void Magic_Screen(void)
         {
             Play_Left_Click();
             magic_ovl_ench_list_first_item += 18;
-            if(magic_ovl_ench_list_first_item >= ovl_ench_cnt)
-            {
-                magic_ovl_ench_list_first_item = 0;
-            }
+            if(magic_ovl_ench_list_first_item >= ovl_ench_cnt) { magic_ovl_ench_list_first_item = 0; }
             screen_changed = ST_TRUE;
         }
 
 
-        if(leave_screen_flag == ST_FALSE && screen_changed == ST_FALSE)
+        if((leave_screen_flag == ST_FALSE) && (screen_changed == ST_FALSE))
         {
-            Magic_Screen_Draw();
-            PageFlip_FX();
+            Draw_Magic_Screen();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
 
@@ -769,10 +774,7 @@ void Magic_Screen(void)
     Deactivate_Auto_Function();
     Deactivate_Help_List();
     current_screen = scr_Main_Screen;
-    if(leave_screen_flag == 2)
-    {
-        current_screen = scr_Diplomacy_Screen;
-    }
+    if(leave_screen_flag == 2) { current_screen = scr_Diplomacy_Screen; }
 
 }
 
@@ -830,12 +832,12 @@ if( (mana_stave_pct_pos     + IDK  ) < 0) { research_stave_pct_pos = (mana_stave
 }
 */
 
-// WZD o73p02
+// WZD o073p02
 /*
 
 NOTE(JimBalcomb,20240622):  should be all done now, except for HELP and constants
 */
-void Magic_Screen_Draw(void)
+void Draw_Magic_Screen(void)
 {
     int16_t y_start = 0;
     int16_t x_start = 0;
@@ -848,74 +850,63 @@ void Magic_Screen_Draw(void)
     int16_t research = 0;
     int16_t skill = 0;
     int16_t mana = 0;
-    int16_t var_2 = 0;
-    int16_t itr = 0;  // _SI_
-    int16_t IDK = 0;  // _DI_
-    int16_t itr_help_entries = 0;  // _SI_
-    int16_t itr_players = 0;  // _SI_
-    int16_t itr_gems = 0;  // _SI_
-    int16_t itr_ovl_enchs = 0;  // _SI_
+    int16_t half_delta = 0;
+    int16_t itr = 0;
+    int16_t stave_delta = 0;
+    int16_t itr_help_entries = 0;
+    int16_t itr_players = 0;
+    int16_t itr_gems = 0;
+    int16_t itr_ovl_enchs = 0;
 
     // TODO  ¿ player banner colors ?  add manifest constants
+    /* CLAUDE */  // done: the BANNER_COLOR_* constants below
     colors1[0] = BANNER_COLOR_BLUE;
     colors1[1] = BANNER_COLOR_GREEN;
     colors1[2] = BANNER_COLOR_PURPLE_123;
     colors1[3] = BANNER_COLOR_RED;
     colors1[4] = BANNER_COLOR_YELLOW;
 
-    for(itr_help_entries = 0; itr_help_entries < 4; itr_help_entries++)
+    for(itr_help_entries = 0; itr_help_entries < NUM_GEMS; itr_help_entries++)
     {
-        // TODO  *(_help_entries +   0 + (itr_help_entries * 10)) = HLP_GRAY_GEM;
-        // TODO  *(_help_entries + 100 + (itr_help_entries * 10)) = ST_UNDEFINED;
-        // TODO  *(_help_entries + 430 + (itr_help_entries * 10)) = ST_UNDEFINED;
+        _help_entries[itr_help_entries].help_idx = HLP_GRAY_GEM;
+        _help_entries[(10 + itr_help_entries)].help_idx = ST_UNDEFINED;
+        _help_entries[(43 + itr_help_entries)].help_idx = ST_UNDEFINED;
     }
 
     for(itr_players_help = 0, itr_players = 1; itr_players < _num_players; itr_players_help++, itr_players++)
     {
-        // TODO  *(_help_entries +   0 + (itr_players_help * 10)) = HLP_SHATTERED_GEM;
-        // TODO  *(_help_entries + 100 + (itr_players_help * 10)) = ST_UNDEFINED;
-        if(_FORTRESSES[itr_players].active == ST_TRUE)
-        {
-            // TODO  *(_help_entries +   0 + (itr_players_help * 10)) = HLP_GRAY_GEM;
-        }
+        _help_entries[itr_players_help].help_idx = HLP_SHATTERED_GEM;
+        _help_entries[(10 + itr_players_help)].help_idx = ST_UNDEFINED;
+        if(_FORTRESSES[itr_players].active == ST_TRUE) { _help_entries[itr_players_help].help_idx = HLP_GRAY_GEM; }
         if((_FORTRESSES[itr_players].active == ST_TRUE) && (_players[_current_player_idx].Dipl.Contacted[itr_players] == ST_TRUE))
         {
-            // TODO  *(_help_entries +   0 + (itr_players_help * 10)) = ST_UNDEFINED;
-            // TODO  *(_help_entries + 100 + (itr_players_help * 10)) = HLP_RELATIONS;
+            _help_entries[itr_players_help].help_idx = ST_UNDEFINED;
+            _help_entries[(10 + itr_players_help)].help_idx = HLP_RELATIONS;
         }
     }
 
     Set_Page_Off();
 
-    FLIC_Draw(0, 0, magic_background_seg);
+    Draw(0, 0, magic_background_seg);
 
     Set_Animation_Frame(magic_ok_button_seg, 0);
-    FLIC_Draw(291, 181, magic_ok_button_seg);
+    Draw(291, 181, magic_ok_button_seg);
 
     Set_Animation_Frame(magic_alchemy_button_seg, 0);
-    FLIC_Draw(232, 181, magic_alchemy_button_seg);
+    Draw(232, 181, magic_alchemy_button_seg);
 
 
     /*
         BEGIN: Draw Staves
     */
-    if((skill_stave_pct != skill_stave_pct_pos) && (skill_staff_locked == ST_TRUE))
-    {
-        skill_stave_pct_pos = skill_stave_pct;
-    }
-    if((research_stave_pct != research_stave_pct_pos) && (research_staff_locked == ST_TRUE))
-    {
-        research_stave_pct_pos = research_stave_pct;
-    }
-    if((mana_stave_pct != mana_stave_pct_pos) && (mana_staff_locked == ST_TRUE))
-    {
-        mana_stave_pct_pos = mana_stave_pct;
-    }
+    if((skill_stave_pct != skill_stave_pct_pos) && (skill_staff_locked == ST_TRUE)) { skill_stave_pct_pos = skill_stave_pct; }
+    if((research_stave_pct != research_stave_pct_pos) && (research_staff_locked == ST_TRUE)) { research_stave_pct_pos = research_stave_pct; }
+    if((mana_stave_pct != mana_stave_pct_pos) && (mana_staff_locked == ST_TRUE)) { mana_stave_pct_pos = mana_stave_pct; }
 
     /* skill changed; adjust mana, research, or both */
     if(skill_stave_pct != skill_stave_pct_pos)
     {
-        IDK = skill_stave_pct - skill_stave_pct_pos;
+        stave_delta = skill_stave_pct - skill_stave_pct_pos;
         if(research_staff_locked + mana_staff_locked == 2)
         {
             skill_stave_pct_pos = skill_stave_pct;
@@ -924,50 +915,50 @@ void Magic_Screen_Draw(void)
         {
             if((research_staff_locked == ST_TRUE) && (mana_staff_locked == ST_FALSE))
             {
-                if((mana_stave_pct_pos + IDK) < 0)
+                if((mana_stave_pct_pos + stave_delta) < 0)
                 {
                     skill_stave_pct_pos = (skill_stave_pct + mana_stave_pct_pos);
                     mana_stave_pct_pos = 0;
                 }
                 else
                 {
-                    mana_stave_pct_pos += IDK;
+                    mana_stave_pct_pos += stave_delta;
                 }
             }
             else if((mana_staff_locked == ST_TRUE) && (research_staff_locked == ST_FALSE))
             {
-                if((research_stave_pct_pos + IDK) < 0)
+                if((research_stave_pct_pos + stave_delta) < 0)
                 {
                     skill_stave_pct_pos = (skill_stave_pct + research_stave_pct_pos);
                     research_stave_pct_pos = 0;
                 }
                 else
                 {
-                    research_stave_pct_pos += IDK;
+                    research_stave_pct_pos += stave_delta;
                 }
             }
             else  /* skill changed, neither mana nor research are locked */
             {
-                skill_stave_pct_pos += (IDK % 2);
-                var_2 = (IDK / 2);
-                IDK = var_2;
-                if((research_stave_pct_pos + var_2) < 0)
+                skill_stave_pct_pos += (stave_delta % 2);
+                half_delta = (stave_delta / 2);
+                stave_delta = half_delta;
+                if((research_stave_pct_pos + half_delta) < 0)
                 {
-                    IDK += (research_stave_pct_pos + var_2);
+                    stave_delta += (research_stave_pct_pos + half_delta);
                     research_stave_pct_pos = 0;
                 }
                 else
                 {
-                    research_stave_pct_pos += var_2;
+                    research_stave_pct_pos += half_delta;
                 }
-                if((mana_stave_pct_pos + IDK) < 0)
+                if((mana_stave_pct_pos + stave_delta) < 0)
                 {
-                    research_stave_pct_pos = (mana_stave_pct_pos + IDK);
+                    research_stave_pct_pos += (mana_stave_pct_pos + stave_delta);
                     mana_stave_pct_pos = 0;
                 }
                 else
                 {
-                    mana_stave_pct_pos += IDK;
+                    mana_stave_pct_pos += stave_delta;
                 }
             }
         }
@@ -976,7 +967,7 @@ void Magic_Screen_Draw(void)
     /* research changed; adjust mana, skill, or both */
     else if(research_stave_pct != research_stave_pct_pos)
     {
-        IDK = research_stave_pct - research_stave_pct_pos;
+        stave_delta = research_stave_pct - research_stave_pct_pos;
         if(skill_staff_locked + mana_staff_locked == 2)
         {
             research_stave_pct_pos = research_stave_pct;
@@ -985,50 +976,50 @@ void Magic_Screen_Draw(void)
         {
             if((skill_staff_locked == ST_TRUE) && (mana_staff_locked == ST_FALSE))
             {
-                if((mana_stave_pct_pos + IDK) < 0)
+                if((mana_stave_pct_pos + stave_delta) < 0)
                 {
                     research_stave_pct_pos = (research_stave_pct + mana_stave_pct_pos);
                     mana_stave_pct_pos = 0;
                 }
                 else
                 {
-                    mana_stave_pct_pos += IDK;
+                    mana_stave_pct_pos += stave_delta;
                 }
             }
             else if((mana_staff_locked == ST_TRUE) && (skill_staff_locked == ST_FALSE))
             {
-                if((skill_stave_pct_pos + IDK) < 0)
+                if((skill_stave_pct_pos + stave_delta) < 0)
                 {
                     research_stave_pct_pos = (research_stave_pct + skill_stave_pct_pos);
                     skill_stave_pct_pos = 0;
                 }
                 else
                 {
-                    skill_stave_pct_pos += IDK;
+                    skill_stave_pct_pos += stave_delta;
                 }
             }
             else  /* research changed, neither skill nor mana are locked */
             {
-                research_stave_pct_pos += (IDK % 2);
-                var_2 = (IDK / 2);
-                IDK = var_2;
-                if((skill_stave_pct_pos + var_2) < 0)
+                research_stave_pct_pos += (stave_delta % 2);
+                half_delta = (stave_delta / 2);
+                stave_delta = half_delta;
+                if((skill_stave_pct_pos + half_delta) < 0)
                 {
-                    IDK += (skill_stave_pct_pos + var_2);
+                    stave_delta += (skill_stave_pct_pos + half_delta);
                     skill_stave_pct_pos = 0;
                 }
                 else
                 {
-                    skill_stave_pct_pos += var_2;
+                    skill_stave_pct_pos += half_delta;
                 }
-                if((mana_stave_pct_pos + IDK) < 0)
+                if((mana_stave_pct_pos + stave_delta) < 0)
                 {
-                    skill_stave_pct_pos = (mana_stave_pct_pos + IDK);
+                    skill_stave_pct_pos += (mana_stave_pct_pos + stave_delta);
                     mana_stave_pct_pos = 0;
                 }
                 else
                 {
-                    mana_stave_pct_pos += IDK;
+                    mana_stave_pct_pos += stave_delta;
                 }
             }
         }
@@ -1037,7 +1028,7 @@ void Magic_Screen_Draw(void)
     /* mana changed; adjust mana, research, or both */
     else if(mana_stave_pct != mana_stave_pct_pos)
     {
-        IDK = mana_stave_pct - mana_stave_pct_pos;
+        stave_delta = mana_stave_pct - mana_stave_pct_pos;
         if(research_staff_locked + skill_staff_locked == 2)
         {
             mana_stave_pct_pos = mana_stave_pct;
@@ -1046,50 +1037,50 @@ void Magic_Screen_Draw(void)
         {
             if((research_staff_locked == ST_TRUE) && (skill_staff_locked == ST_FALSE))
             {
-                if((skill_stave_pct_pos + IDK) < 0)
+                if((skill_stave_pct_pos + stave_delta) < 0)
                 {
                     mana_stave_pct_pos = (mana_stave_pct + skill_stave_pct_pos);
                     skill_stave_pct_pos = 0;
                 }
                 else
                 {
-                    skill_stave_pct_pos += IDK;
+                    skill_stave_pct_pos += stave_delta;
                 }
             }
             else if((skill_staff_locked == ST_TRUE) && (research_staff_locked == ST_FALSE))
             {
-                if((research_stave_pct_pos + IDK) < 0)
+                if((research_stave_pct_pos + stave_delta) < 0)
                 {
                     mana_stave_pct_pos = (mana_stave_pct + research_stave_pct_pos);
                     research_stave_pct_pos = 0;
                 }
                 else
                 {
-                    research_stave_pct_pos += IDK;
+                    research_stave_pct_pos += stave_delta;
                 }
             }
             else  /* mana changed, neither research nor skill are locked */
             {
-                mana_stave_pct_pos += (IDK % 2);
-                var_2 = (IDK / 2);
-                IDK = var_2;
-                if((research_stave_pct_pos + var_2) < 0)
+                mana_stave_pct_pos += (stave_delta % 2);
+                half_delta = (stave_delta / 2);
+                stave_delta = half_delta;
+                if((research_stave_pct_pos + half_delta) < 0)
                 {
-                    IDK += (research_stave_pct_pos + var_2);
+                    stave_delta += (research_stave_pct_pos + half_delta);
                     research_stave_pct_pos = 0;
                 }
                 else
                 {
-                    research_stave_pct_pos += var_2;
+                    research_stave_pct_pos += half_delta;
                 }
-                if((skill_stave_pct_pos + IDK) < 0)
+                if((skill_stave_pct_pos + stave_delta) < 0)
                 {
-                    research_stave_pct_pos = (skill_stave_pct_pos + IDK);
+                    research_stave_pct_pos += (skill_stave_pct_pos + stave_delta);
                     skill_stave_pct_pos = 0;
                 }
                 else
                 {
-                    skill_stave_pct_pos += IDK;
+                    skill_stave_pct_pos += stave_delta;
                 }
             }
         }
@@ -1106,28 +1097,19 @@ void Magic_Screen_Draw(void)
     Set_Window(0, 79, SCREEN_XMAX, (152 - mana_stave_pct_pos));
     Clipped_Draw(29, 83, mana_staff_empty_seg);
     Set_Window(0, (152 - mana_stave_pct_pos), SCREEN_XMAX, 166);
-    if(mana_staff_locked != ST_FALSE)
-    {
-        FLIC_Draw(27, 81, mana_staff_locked_seg);
-    }
+    if(mana_staff_locked != ST_FALSE) { Draw(27, 81, mana_staff_locked_seg); }
     Clipped_Draw(32, 102, mana_staff_full_seg);
 
     Set_Window(0, 79, SCREEN_XMAX, (152 - research_stave_pct_pos));
     Clipped_Draw(75, 85, research_staff_empty_seg);
     Set_Window(0, (152 - research_stave_pct_pos), SCREEN_XMAX, 166);
-    if(research_staff_locked != ST_FALSE)
-    {
-        FLIC_Draw(74, 81, research_staff_locked_seg);
-    }
+    if(research_staff_locked != ST_FALSE) { Draw(74, 81, research_staff_locked_seg); }
     Clipped_Draw(79, 102, research_staff_full_seg);
     
     Set_Window(0, 79, SCREEN_XMAX, (152 - skill_stave_pct_pos));
     Clipped_Draw(122, 83, skill_staff_empty_seg);
     Set_Window(0, (152 - skill_stave_pct_pos), SCREEN_XMAX, 166);
-    if(skill_staff_locked != ST_FALSE)
-    {
-        FLIC_Draw(121, 81, skill_staff_locked_seg);
-    }
+    if(skill_staff_locked != ST_FALSE) { Draw(121, 81, skill_staff_locked_seg); }
     Clipped_Draw(126, 102, skill_staff_full_seg);
 
     Reset_Window();
@@ -1147,9 +1129,9 @@ void Magic_Screen_Draw(void)
     Set_Outline_Color(19);
     Set_Alias_Color(185);
 
-    stu_itoa(mana, GUI_String_1, 10);
-    stu_strcat(GUI_String_1, cnst_Space_MP);
-    Print_Right(54, 160, GUI_String_1);
+    stu_itoa(mana, temp_string1, 10);
+    stu_strcat(temp_string1, cnst_Space_MP);
+    Print_Right(54, 160, temp_string1);
 
     if(_players[HUMAN_PLAYER_IDX].researching_spell_idx == spl_NONE)
     {
@@ -1157,14 +1139,14 @@ void Magic_Screen_Draw(void)
     }
     else
     {
-        stu_itoa(research, GUI_String_1, 10);
-        stu_strcat(GUI_String_1, aRp_0);
-        Print_Right(101, 160, GUI_String_1);
+        stu_itoa(research, temp_string1, 10);
+        stu_strcat(temp_string1, aRp_0);
+        Print_Right(101, 160, temp_string1);
     }
 
-    stu_itoa(skill, GUI_String_1, 10);
-    stu_strcat(GUI_String_1, aSp);
-    Print_Right(148, 160, GUI_String_1);
+    stu_itoa(skill, temp_string1, 10);
+    stu_strcat(temp_string1, aSp);
+    Print_Right(148, 160, temp_string1);
 
 
     Set_Font_Style_Shadow_Down(1, 3, 0, 0);
@@ -1176,12 +1158,12 @@ void Magic_Screen_Draw(void)
         "Casting Skill:"
     */
     Print(5, 177, aCastingSkill);
-    stu_itoa((Player_Base_Casting_Skill(_current_player_idx) + Player_Hero_Casting_Skill(_current_player_idx)), GUI_String_1, 10);
-    stu_itoa(Player_Base_Casting_Skill(_current_player_idx), GUI_String_2, 10);
-    stu_strcat(GUI_String_1, cnst_OpeningBrace_2);
-    stu_strcat(GUI_String_1, GUI_String_2);
-    stu_strcat(GUI_String_1, cnst_ClosingBrace_2);
-    Print_Right(90, 177, GUI_String_1);
+    stu_itoa((Player_Base_Casting_Skill(_current_player_idx) + Player_Hero_Casting_Skill(_current_player_idx)), temp_string1, 10);
+    stu_itoa(Player_Base_Casting_Skill(_current_player_idx), temp_string2, 10);
+    stu_strcat(temp_string1, cnst_OpeningBrace_2);
+    stu_strcat(temp_string1, temp_string2);
+    stu_strcat(temp_string1, cnst_ClosingBrace_2);
+    Print_Right(90, 177, temp_string1);
 
     /*
         "Magic Reserve:"
@@ -1211,15 +1193,19 @@ void Magic_Screen_Draw(void)
         "Casting:"
     */
     Print(100, 177, aCasting_0);
-    // TODO  Print_Far()
+    // TODO  Print_Far()  /* CLAUDE */  // PLATFORM: flat memory, so the far-string Print_Far() is Print()
     Print(156, 177, spell_data_table[_players[HUMAN_PLAYER_IDX].casting_spell_idx].name);
 
     /*
         "Researching:"
     */
     Print(100, 185, aResearching);
-    // TODO  Print_Far()
-    Print(156, 185, spell_data_table[_players[HUMAN_PLAYER_IDX].researching_spell_idx].name);
+    // TODO  Print_Far()  /* CLAUDE */  // PLATFORM: flat memory, so the far-string Print_Far() is Print()
+    /* OGBUG  after Player_Gets_Spell() learns the spell being researched without the 'choose new research' prompt (e.g. Plunder_Spells passes New_Research 0), researching_spell_idx is left at -spell_idx: */
+    /* OGBUG  the OG prints spell_data_table[negative].name, a string from before the table (the offset wraps inside its 64K segment) */
+    // Print(156, 185, spell_data_table[_players[HUMAN_PLAYER_IDX].researching_spell_idx].name);
+    // /* HACK */  Print(156, 185, ((_players[HUMAN_PLAYER_IDX].researching_spell_idx < 0) ? "" : spell_data_table[_players[HUMAN_PLAYER_IDX].researching_spell_idx].name));  /* bounded: no read before spell_data_table */
+    /* HACK */  /* CLAUDE */ Print(156, 185, ((_players[HUMAN_PLAYER_IDX].researching_spell_idx < 0) ? str_empty_string__ovr073 : spell_data_table[_players[HUMAN_PLAYER_IDX].researching_spell_idx].name));  /* bounded: no read before spell_data_table */
 
     /*
         "Summon To:"
@@ -1231,10 +1217,9 @@ void Magic_Screen_Draw(void)
     }
     else
     {
-        // TODO  Print_Far()
+        // TODO  Print_Far()  /* CLAUDE */  // PLATFORM: flat memory, so the far-string Print_Far() is Print()
         Print(156, 193, _CITIES[human_player_summoning_circle_city_idx].name);
     }
-
 
     /*
         BEGIN:
@@ -1246,29 +1231,30 @@ void Magic_Screen_Draw(void)
     Set_Outline_Color(0);
     for(itr_gems = 0; itr_gems < 4; itr_gems++)
     {
-        FLIC_Draw((24 + (77 * itr_gems)), 4, grey_gem_seg);
+        Draw((24 + (77 * itr_gems)), 4, grey_gem_seg);
     }
-    x_start = 68;  // ¿ only used for treaty icons ?
+    x_start = 68;  // DEDU  ¿ only used for treaty icons ?  /* CLAUDE */  // yes: x_start / y_start are read only by the two treaty-icon Draw() calls
     for(itr_gems = 0; itr_gems < gem_count; itr_gems++)
     {
-        y_start = 2;  // ¿ only used for treaty icons ?
+        y_start = 2;  // DEDU  ¿ only used for treaty icons ?
 
         Set_Font_Style(0, 3, 0, 0);
         Set_Alias_Color(228);
 
         if(gem_player_nums[itr_gems] == -2)
         {
-            FLIC_Draw((23 + (77 * itr_gems)), 3, broken_grey_gem_seg);
+            Draw((23 + (77 * itr_gems)), 3, broken_grey_gem_seg);
         }
         else if(gem_player_nums[itr_gems] == -1)
         {
-            FLIC_Draw((24 + (77 * itr_gems)), 4, grey_gem_seg);
+            Draw((24 + (77 * itr_gems)), 4, grey_gem_seg);
         }
         else
         {
-            FLIC_Draw((24 + (77 * itr_gems)), 4, lilwiz_gem_segs[itr_gems]);
+            Draw((24 + (77 * itr_gems)), 4, lilwiz_gem_segs[itr_gems]);
 
-            // C6385  Reading invalid data from '_players':  the readable size is '7344' bytes, but 'gem_player_nums[itr_gems]' bytes may be read.
+            /* MSVC warning C6385 says gem_player_nums[itr_gems] may read past the end of _players[]. It cannot: this else is reached only when the value is neither
+               -2 nor -1, so it is a player index. */
             diplomatic_relations_idx = ((_players[gem_player_nums[itr_gems]].Dipl.Visible_Rel[_current_player_idx] + 100) / 20);
             Print_Centered(45 + (77 * itr_gems), 53, diplo_state[diplomatic_relations_idx]);
 
@@ -1278,8 +1264,8 @@ void Magic_Screen_Draw(void)
             {
                 if(diplomatic_treaties > 2) { diplomatic_treaties = 3; }
                 diplomatic_treaties--;
-                FLIC_Draw(x_start, y_start, magic_dipl_icon_segs[diplomatic_treaties + (_players[_current_player_idx].banner_id * 3)]);  // status + color to index icons
-                // TODO  _help_entries[43 + itr_gems] = HLP_TREATIES;
+                Draw(x_start, y_start, magic_dipl_icon_segs[diplomatic_treaties + (_players[_current_player_idx].banner_id * 3)]);  // status + color to index icons
+                _help_entries[(43 + itr_gems)].help_idx = HLP_TREATIES;
                 y_start += 12;
             }
 
@@ -1292,8 +1278,8 @@ void Magic_Screen_Draw(void)
                     {
                         if(diplomatic_treaties > 2) { diplomatic_treaties = 3; }
                         diplomatic_treaties--;
-                        FLIC_Draw(x_start, y_start, magic_dipl_icon_segs[diplomatic_treaties + (_players[gem_player_nums[itr_treaties]].banner_id * 3)]);  // status + color to index icons
-                        // TODO  *(_help_entries + 430 + (itr_gems * 10)) = HLP_TREATIES;
+                        Draw(x_start, y_start, magic_dipl_icon_segs[diplomatic_treaties + (_players[gem_player_nums[itr_treaties]].banner_id * 3)]);  // status + color to index icons
+                        _help_entries[(43 + itr_gems)].help_idx = HLP_TREATIES;
                         y_start += 12;
                     }
                 }
@@ -1303,7 +1289,7 @@ void Magic_Screen_Draw(void)
             {
                 colors2[0] = 182;
                 colors2[1] = 177;
-                Set_Font_Colors_15(0, &colors2[0]);
+                Set_Remap_Font_Style(0, &colors2[0]);
                 Set_Font_Style_Outline(0, 15, 0, 0);
                 Set_Alias_Color(182);
                 Set_Outline_Color(1);
@@ -1328,37 +1314,34 @@ void Magic_Screen_Draw(void)
         BEGIN: Overland Enchantments
     */
 
-    // TODO  _help_entries.help_09.entry_idx = HLP_ENCHANTMENTS_Global
+    _help_entries[9].help_idx = HLP_ENCHANTMENTS_Global;
 
-    if(ovl_ench_cnt == 0)
-    {
-        // TODO  _help_entries.help_09.entry_idx = ST_UNDEFINED
-    }
+    if(ovl_ench_cnt > 0) { _help_entries[9].help_idx = ST_UNDEFINED; }
 
     if(ovl_ench_cnt < 10)
     {
         for(itr_ovl_enchs = 0; itr_ovl_enchs < ovl_ench_cnt; itr_ovl_enchs++)
         {
-            // TODO  _help_entries[(16 + itr_ovl_enchs)].entry_idx = ST_UNDEFINED;
+            _help_entries[(16 + itr_ovl_enchs)].help_idx = ST_UNDEFINED;
             colors2[0] = colors1[_players[ovl_ench_list_players[(magic_ovl_ench_list_first_item + itr_ovl_enchs)]].banner_id];
             colors2[1] = colors1[_players[ovl_ench_list_players[(magic_ovl_ench_list_first_item + itr_ovl_enchs)]].banner_id];
             colors2[2] = colors1[_players[ovl_ench_list_players[(magic_ovl_ench_list_first_item + itr_ovl_enchs)]].banner_id];
             colors2[3] = colors1[_players[ovl_ench_list_players[(magic_ovl_ench_list_first_item + itr_ovl_enchs)]].banner_id];
             colors2[4] = colors1[_players[ovl_ench_list_players[(magic_ovl_ench_list_first_item + itr_ovl_enchs)]].banner_id];
             colors2[5] = colors1[_players[ovl_ench_list_players[(magic_ovl_ench_list_first_item + itr_ovl_enchs)]].banner_id];
-            Set_Font_Colors_15(2, &colors2[0]);
+            Set_Remap_Font_Style(2, &colors2[0]);
             Set_Font_Style_Shadow_Down(2, 15, 0, 0);
             Set_Outline_Color(19);
             Set_Alias_Color(185);
             Print(171, (80 + (10 * itr_ovl_enchs)), spell_data_table[ovl_ench_list_spells[(magic_ovl_ench_list_first_item + itr_ovl_enchs)]].name);
-            // TODO  _help_entries[(16 + itr_ovl_enchs)].entry_idx = ovl_ench_list_spells[(magic_ovl_ench_list_first_item + itr_ovl_enchs)];
+            _help_entries[(16 + itr_ovl_enchs)].help_idx = ovl_ench_list_spells[(magic_ovl_ench_list_first_item + itr_ovl_enchs)];
         }
     }
     else
     {
         for(itr = 0; itr < 18; itr++)
         {
-            // TODO  _help_entries[(25 + itr)].entry_idx = ST_UNDEFINED;
+            _help_entries[(25 + itr)].help_idx = ST_UNDEFINED;
         }
         for(itr_ovl_enchs = 0; itr_ovl_enchs < ovl_ench_list_cnt1; itr_ovl_enchs++)
         {
@@ -1370,12 +1353,12 @@ void Magic_Screen_Draw(void)
                 colors2[3] = colors1[_players[ovl_ench_list_players[(magic_ovl_ench_list_first_item + itr_ovl_enchs)]].banner_id];
                 colors2[4] = colors1[_players[ovl_ench_list_players[(magic_ovl_ench_list_first_item + itr_ovl_enchs)]].banner_id];
                 colors2[5] = colors1[_players[ovl_ench_list_players[(magic_ovl_ench_list_first_item + itr_ovl_enchs)]].banner_id];
-                Set_Font_Colors_15(0, &colors2[0]);
+                Set_Remap_Font_Style(0, &colors2[0]);
                 Set_Font_Style_Shadow_Down(0, 15, 0, 0);
                 Set_Outline_Color(19);
                 Set_Alias_Color(185);
                 Print((171 + (69 * (itr_ovl_enchs % 2))), (81 + (9 * (itr_ovl_enchs / 2))), spell_data_table[ovl_ench_list_spells[(magic_ovl_ench_list_first_item + itr_ovl_enchs)]].name);
-                // TODO  _help_entries[(25 + itr_ovl_enchs)].entry_idx = ovl_ench_list_spells[(magic_ovl_ench_list_first_item + itr_ovl_enchs)];
+                _help_entries[(25 + itr_ovl_enchs)].help_idx = ovl_ench_list_spells[(magic_ovl_ench_list_first_item + itr_ovl_enchs)];
             }
         }
     }
@@ -1393,32 +1376,37 @@ void Magic_Screen_Draw(void)
 
 }
 
-// WZD o73p03
-void Magic_Screen_Add_Fields(void)
+// WZD o073p03
+void Add_Magic_Screen_Fields(void)
 {
-    int16_t itr_gem_count;
-    int16_t x1;
-    int16_t y1;
-    int16_t itr_ovl_ench_cnt;
-    int16_t itr_ovl_ench_list_cnt;
+    int16_t itr_gem_count = 0;
+    int16_t x1 = 0;
+    int16_t y1 = 0;
+    int16_t itr_ovl_ench_cnt = 0;
+    int16_t itr_ovl_ench_list_cnt = 0;
 
     //                         min_value, max_value, min_valid, max_valid, width, height
-    Add_Scroll_Field( 32, 102, 0, 50, 0, 50, 5, 50, &mana_stave_pct_pos,     'M', ST_UNDEFINED);  // cnst_HOTKEY_M_3
-    Add_Scroll_Field( 79, 102, 0, 50, 0, 50, 5, 50, &research_stave_pct_pos, 'R', ST_UNDEFINED);  // (offset str_PWR+2)
-    Add_Scroll_Field(126, 102, 0, 50, 0, 50, 5, 50, &skill_stave_pct_pos,    'S', ST_UNDEFINED);  // cnst_HOTKEY_S_2
+    // Add_Scroll_Field( 32, 102, 0, 50, 0, 50, 5, 50, &mana_stave_pct_pos,     "M", ST_UNDEFINED);  // cnst_HOTKEY_M_3
+    // Add_Scroll_Field( 79, 102, 0, 50, 0, 50, 5, 50, &research_stave_pct_pos, "R", ST_UNDEFINED);  // (offset str_PWR+2)
+    // Add_Scroll_Field(126, 102, 0, 50, 0, 50, 5, 50, &skill_stave_pct_pos,    "S", ST_UNDEFINED);  // cnst_HOTKEY_S_2
+    /* BEGIN:   CLAUDE */
+    Add_Scroll_Field( 32, 102, 0, 50, 0, 50, 5, 50, &mana_stave_pct_pos,     cnst_HOTKEY_M_3, ST_UNDEFINED);
+    Add_Scroll_Field( 79, 102, 0, 50, 0, 50, 5, 50, &research_stave_pct_pos, cnst_HOTKEY_R_ovr073, ST_UNDEFINED);
+    Add_Scroll_Field(126, 102, 0, 50, 0, 50, 5, 50, &skill_stave_pct_pos,    cnst_HOTKEY_S_2, ST_UNDEFINED);
+    /* END:     CLAUDE */
 
-    button_magic_ok       = Add_Button_Field(291, 181, str_empty_string__ovr073, magic_ok_button_seg,      'O', ST_UNDEFINED);  // cnst_HOTKEY_O_7
-    button_magic_alchemy  = Add_Button_Field(232, 181, str_empty_string__ovr073, magic_alchemy_button_seg, 'A', ST_UNDEFINED);  // cnst_HOTKEY_A_2
+    /* CLAUDE */ button_magic_ok       = Add_Button_Field(291, 181, str_empty_string__ovr073, magic_ok_button_seg,      cnst_HOTKEY_O_7, ST_UNDEFINED);  // cnst_HOTKEY_O_7
+    /* CLAUDE */ button_magic_alchemy  = Add_Button_Field(232, 181, str_empty_string__ovr073, magic_alchemy_button_seg, cnst_HOTKEY_A_2, ST_UNDEFINED);  // cnst_HOTKEY_A_2
 
-    magic_mana_staff_locked      = Add_Hidden_Field( 28, 82,  41, 101, 0, ST_UNDEFINED);
-    magic_research_staff_locked  = Add_Hidden_Field( 75, 82,  88, 101, 0, ST_UNDEFINED);
-    magic_skill_staff_locked     = Add_Hidden_Field(122, 82, 135, 101, 0, ST_UNDEFINED);
+    /* CLAUDE */ magic_mana_staff_locked      = Add_Hidden_Field( 28, 82,  41, 101, str_empty_string__ovr073, ST_UNDEFINED);
+    /* CLAUDE */ magic_research_staff_locked  = Add_Hidden_Field( 75, 82,  88, 101, str_empty_string__ovr073, ST_UNDEFINED);
+    /* CLAUDE */ magic_skill_staff_locked     = Add_Hidden_Field(122, 82, 135, 101, str_empty_string__ovr073, ST_UNDEFINED);
 
     for(itr_gem_count = 0; itr_gem_count < gem_count; itr_gem_count++)
     {
         x1 = (29 + (77 * itr_gem_count));
         y1 = 10;
-        magic_gem_fields[itr_gem_count] = Add_Hidden_Field(x1, y1, (x1 + 30), (y1 + 32), str_empty_string__ovr073[0], ST_UNDEFINED);
+        magic_gem_fields[itr_gem_count] = Add_Hidden_Field(x1, y1, (x1 + 30), (y1 + 32), str_empty_string__ovr073, ST_UNDEFINED);
     }
 
     ovl_ench_list_cnt1 = 0;
@@ -1429,7 +1417,7 @@ void Magic_Screen_Add_Fields(void)
         ovl_ench_list_cnt1 = ovl_ench_cnt;
         for(itr_ovl_ench_cnt = 0; itr_ovl_ench_cnt < ovl_ench_cnt; itr_ovl_ench_cnt++)
         {
-            magic_ovl_ench_flds[itr_ovl_ench_cnt] = Add_Hidden_Field(x1, (y1 + (10 * itr_ovl_ench_cnt)), (x1 + 120), (y1 + 9 + (10 * itr_ovl_ench_cnt)), str_empty_string__ovr073[0], ST_UNDEFINED);
+            magic_ovl_ench_flds[itr_ovl_ench_cnt] = Add_Hidden_Field(x1, (y1 + (10 * itr_ovl_ench_cnt)), (x1 + 120), (y1 + 9 + (10 * itr_ovl_ench_cnt)), str_empty_string__ovr073, ST_UNDEFINED);
         }
     }
     else
@@ -1438,20 +1426,20 @@ void Magic_Screen_Add_Fields(void)
         SETMAX(ovl_ench_list_cnt1, 18);
         for(itr_ovl_ench_list_cnt = 0; itr_ovl_ench_list_cnt < ovl_ench_list_cnt1; itr_ovl_ench_list_cnt++)
         {
-            magic_ovl_ench_flds[itr_ovl_ench_list_cnt] = Add_Hidden_Field((x1 + (70 * (itr_ovl_ench_list_cnt % 2))), (y1 + (9 * (itr_ovl_ench_list_cnt / 2))), (63 + (x1 + (70 * (itr_ovl_ench_list_cnt % 2)))), (6 + (y1 + (9 * (itr_ovl_ench_list_cnt / 2)))), str_empty_string__ovr073[0], ST_UNDEFINED);
+            magic_ovl_ench_flds[itr_ovl_ench_list_cnt] = Add_Hidden_Field((x1 + (70 * (itr_ovl_ench_list_cnt % 2))), (y1 + (9 * (itr_ovl_ench_list_cnt / 2))), (63 + (x1 + (70 * (itr_ovl_ench_list_cnt % 2)))), (6 + (y1 + (9 * (itr_ovl_ench_list_cnt / 2)))), str_empty_string__ovr073, ST_UNDEFINED);
         }
     }
 
     magic_ovl_ench_list_down = INVALID_FIELD;
     if(magic_ovl_ench_list_scroll_flag == ST_TRUE)
     {
-        magic_ovl_ench_list_down = Add_Hidden_Field(286, 163, 307, 169, str_empty_string__ovr073[0], ST_UNDEFINED);
+        magic_ovl_ench_list_down = Add_Hidden_Field(286, 163, 307, 169, str_empty_string__ovr073, ST_UNDEFINED);
     }
 
 }
 
 
-// WZD o73p04
+// WZD o073p04
 /*
 
 updates ovl_ench_cnt
@@ -1461,8 +1449,8 @@ void Build_Overland_Enchantment_List(void)
 {
     uint8_t * ptr_enchantments;
     int16_t player_idx;
-    int16_t itr;  // _SI_
-    int16_t itr2;  // _CX_
+    int16_t itr;
+    int16_t itr2;
 
     ovl_ench_cnt = 0;
 
@@ -1480,11 +1468,7 @@ void Build_Overland_Enchantment_List(void)
                 for(itr2 = spl_NONE; itr2 < spl_MAX_SPELL_COUNT; itr2++)
                 {
 
-                    if(
-                        (spell_data_table[itr2].oe_idx == itr)
-                        &&
-                        (spell_data_table[itr2].type == scc_Global_Enchantment)
-                    )
+                    if((spell_data_table[itr2].oe_idx == itr) && (spell_data_table[itr2].type == scc_Global_Enchantment))
                     {
 
                         ovl_ench_list_spells[ovl_ench_cnt] = (int16_t)itr2;
@@ -1505,8 +1489,8 @@ void Build_Overland_Enchantment_List(void)
 }
 
 
-// WZD o73p05
-void Magic_Screen_Load(void)
+// WZD o073p05
+void Load_Magic_Screen(void)
 {
     int16_t itr;
     int16_t itr_gem_count;
@@ -1517,12 +1501,12 @@ void Magic_Screen_Load(void)
     uint8_t banner_id;
     int16_t lilwiz_entry_num;
 
-    GUI_String_1 = (char *)Near_Allocate_First(100);
-    GUI_String_2 = (char *)Near_Allocate_Next(30);
-    ovl_ench_list_spells = (int16_t *)Near_Allocate_Next(192);  // 192 bytes ... ¿ 96 of ?
-    ovl_ench_list_players = (int8_t *)Near_Allocate_Next(96);  // 96 bytes ... ¿ 96 of player_idx ?
-    magic_ovl_ench_flds = (int16_t *)Near_Allocate_Next(40);  // 40 bytes ... ¿ 40 or 20 of ... ?
-    magic_gem_fields = (int16_t *)Near_Allocate_Next(12);  // 12 bytes ... ¿ 12 or 6 of ... ?
+    temp_string1 = (char *)Allocate_First_Block_Near(100);
+    temp_string2 = (char *)Allocate_Next_Block_Near(30);
+    ovl_ench_list_spells = (int16_t *)Allocate_Next_Block_Near(192);  // 192 bytes ... ¿ 96 of ?
+    ovl_ench_list_players = (int8_t *)Allocate_Next_Block_Near(96);  // 96 bytes ... ¿ 96 of player_idx ?
+    magic_ovl_ench_flds = (int16_t *)Allocate_Next_Block_Near(40);  // 40 bytes ... ¿ 40 or 20 of ... ?
+    magic_gem_fields = (int16_t *)Allocate_Next_Block_Near(12);  // 12 bytes ... ¿ 12 or 6 of ... ?
 
     for(itr = 0; itr < 96; itr++)
     {
@@ -1530,9 +1514,9 @@ void Magic_Screen_Load(void)
         ovl_ench_list_players[itr] = ST_UNDEFINED;
     }
 
-    magic_background_seg = LBX_Reload(magic_lbx_file, 0, _screen_seg);
-    magic_alchemy_button_seg = LBX_Reload_Next(magic_lbx_file, 13, _screen_seg);
-    magic_ok_button_seg = LBX_Reload_Next(magic_lbx_file, 14, _screen_seg);
+    magic_background_seg = Far_Reload(magic_lbx_file, 0, _screen_seg);
+    magic_alchemy_button_seg = Far_Reload_Next(magic_lbx_file, 13, _screen_seg);
+    magic_ok_button_seg = Far_Reload_Next(magic_lbx_file, 14, _screen_seg);
     // SAMB_ptr armylist_ok_button_seg;
     for(itr_gem_count = 0; itr_gem_count < gem_count; itr_gem_count++)
     {
@@ -1543,12 +1527,12 @@ void Magic_Screen_Load(void)
                 14 wizards
                 6 colors
             */
-            // lilwiz_gem_segs[itr_gem_count] = LBX_Reload_Next(lilwiz_lbx_file, (_players[gem_player_idx[itr_gem_count]].wizard_id *_players[gem_player_idx[itr_gem_count]].banner_id), _screen_seg);
+            // lilwiz_gem_segs[itr_gem_count] = Far_Reload_Next(lilwiz_lbx_file, (_players[gem_player_idx[itr_gem_count]].wizard_id *_players[gem_player_idx[itr_gem_count]].banner_id), _screen_seg);
             gem_player_idx = gem_player_nums[itr_gem_count];
             wizard_id = _players[gem_player_nums[itr_gem_count]].wizard_id;
             banner_id = _players[gem_player_nums[itr_gem_count]].banner_id;
             lilwiz_entry_num = ((wizard_id * 5) + banner_id);
-            lilwiz_gem_segs[itr_gem_count] = LBX_Reload_Next(lilwiz_lbx_file, lilwiz_entry_num, _screen_seg);
+            lilwiz_gem_segs[itr_gem_count] = Far_Reload_Next(lilwiz_lbx_file, lilwiz_entry_num, _screen_seg);
         }
     }
 
@@ -1556,8 +1540,8 @@ void Magic_Screen_Load(void)
     // GEMS     grey gem
     // GEMS     broken grey gem
 
-    grey_gem_seg              = LBX_Reload_Next(magic_lbx_file,  6, _screen_seg);
-    broken_grey_gem_seg       = LBX_Reload_Next(magic_lbx_file, 51, _screen_seg);
+    grey_gem_seg              = Far_Reload_Next(magic_lbx_file,  6, _screen_seg);
+    broken_grey_gem_seg       = Far_Reload_Next(magic_lbx_file, 51, _screen_seg);
 
     // MAGIC.LBX
     // STAVES   mana staff empty
@@ -1570,15 +1554,15 @@ void Magic_Screen_Load(void)
     // STAVES   researstaff locked
     // STAVES   skill staff locked
 
-    mana_staff_empty_seg      = LBX_Reload_Next(magic_lbx_file,  7, _screen_seg);
-    mana_staff_full_seg       = LBX_Reload_Next(magic_lbx_file,  8, _screen_seg);
-    research_staff_empty_seg  = LBX_Reload_Next(magic_lbx_file,  9, _screen_seg);
-    research_staff_full_seg   = LBX_Reload_Next(magic_lbx_file, 10, _screen_seg);
-    skill_staff_empty_seg     = LBX_Reload_Next(magic_lbx_file, 11, _screen_seg);
-    skill_staff_full_seg      = LBX_Reload_Next(magic_lbx_file, 12, _screen_seg);
-    mana_staff_locked_seg     = LBX_Reload_Next(magic_lbx_file, 15, _screen_seg);
-    research_staff_locked_seg = LBX_Reload_Next(magic_lbx_file, 16, _screen_seg);
-    skill_staff_locked_seg    = LBX_Reload_Next(magic_lbx_file, 17, _screen_seg);
+    mana_staff_empty_seg      = Far_Reload_Next(magic_lbx_file,  7, _screen_seg);
+    mana_staff_full_seg       = Far_Reload_Next(magic_lbx_file,  8, _screen_seg);
+    research_staff_empty_seg  = Far_Reload_Next(magic_lbx_file,  9, _screen_seg);
+    research_staff_full_seg   = Far_Reload_Next(magic_lbx_file, 10, _screen_seg);
+    skill_staff_empty_seg     = Far_Reload_Next(magic_lbx_file, 11, _screen_seg);
+    skill_staff_full_seg      = Far_Reload_Next(magic_lbx_file, 12, _screen_seg);
+    mana_staff_locked_seg     = Far_Reload_Next(magic_lbx_file, 15, _screen_seg);
+    research_staff_locked_seg = Far_Reload_Next(magic_lbx_file, 16, _screen_seg);
+    skill_staff_locked_seg    = Far_Reload_Next(magic_lbx_file, 17, _screen_seg);
 
     /*
         DIPLICON
@@ -1588,13 +1572,13 @@ void Magic_Screen_Load(void)
     */
     for(itr_diplicon = 0; itr_diplicon < 15; itr_diplicon++)
     {
-        magic_dipl_icon_segs[itr_diplicon] = LBX_Reload_Next(magic_lbx_file, (60 + itr_diplicon), _screen_seg);
+        magic_dipl_icon_segs[itr_diplicon] = Far_Reload_Next(magic_lbx_file, (60 + itr_diplicon), _screen_seg);
     }
 
 }
 
 
-// WZD o73p06
+// WZD o073p06
 /*
 ; displays and processes the alchemy conversion window,
 ; overlaid into the current screen as background (any
@@ -1608,8 +1592,8 @@ Item_Screen()
 void Alchemy_Popup(int16_t start_x, int16_t y_start)
 {
     int16_t hotkey_ESC;
-    int16_t input_field_idx;  // _SI_
-    int16_t leave_screen;  // _DI_
+    int16_t input_field_idx;
+    int16_t leave_screen;
 
     m_alchemy_popup_start_x = start_x;
     m_alchemy_popup_start_y = y_start;
@@ -1620,7 +1604,7 @@ void Alchemy_Popup(int16_t start_x, int16_t y_start)
 
     Deactivate_Help_List();
 
-    Assign_Auto_Function(Alchemy_Popup_Draw, 1);
+    Assign_Auto_Function(Draw_Alchemy_Popup, 1);
 
     Set_Alchemy_Screen_Help_List();
 
@@ -1634,14 +1618,14 @@ void Alchemy_Popup(int16_t start_x, int16_t y_start)
     // MAGIC.LBX, 057  ARROWBAR   alchemy lines >>>
     // MAGIC.LBX, 058  ALCHSTAR   alchemy star
     // MAGIC.LBX, 059  ALCHEMY    alchemy pow2gold
-    m_alchemy_background_seg  = LBX_Reload_Next(magic_lbx_file, 52, _screen_seg);
-    m_alchemy_cancel_button_seg = LBX_Reload_Next(magic_lbx_file, 53, _screen_seg);
-    m_alchemy_ok_button_seg   = LBX_Reload_Next(magic_lbx_file, 54, _screen_seg);
-    m_alchemy_left_arrow_button_seg = LBX_Reload_Next(magic_lbx_file, 56, _screen_seg);
-    m_alchemy_right_arrow_button_seg = LBX_Reload_Next(magic_lbx_file, 55, _screen_seg);
-    m_alchemy_bar_pict_seg  = LBX_Reload_Next(magic_lbx_file, 57, _screen_seg);
-    m_alchemy_star_seg = LBX_Reload_Next(magic_lbx_file, 58, _screen_seg);
-    m_alchemy_pow2gold_seg = LBX_Reload_Next(magic_lbx_file, 59, _screen_seg);
+    m_alchemy_background_seg  = Far_Reload_Next(magic_lbx_file, 52, _screen_seg);
+    m_alchemy_cancel_button_seg = Far_Reload_Next(magic_lbx_file, 53, _screen_seg);
+    m_alchemy_ok_button_seg   = Far_Reload_Next(magic_lbx_file, 54, _screen_seg);
+    m_alchemy_left_arrow_button_seg = Far_Reload_Next(magic_lbx_file, 56, _screen_seg);
+    m_alchemy_right_arrow_button_seg = Far_Reload_Next(magic_lbx_file, 55, _screen_seg);
+    m_alchemy_bar_pict_seg  = Far_Reload_Next(magic_lbx_file, 57, _screen_seg);
+    m_alchemy_star_seg = Far_Reload_Next(magic_lbx_file, 58, _screen_seg);
+    m_alchemy_pow2gold_seg = Far_Reload_Next(magic_lbx_file, 59, _screen_seg);
 
     m_alchemy_divisor = 2;  // 50%
 
@@ -1652,9 +1636,9 @@ void Alchemy_Popup(int16_t start_x, int16_t y_start)
 
     Clear_Fields();
     Set_Page_Off();
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
     Copy_Off_To_Back();
-    PageFlip_FX();
+    Toggle_Pages_Effect();
     Set_Input_Delay(1);
     leave_screen = ST_FALSE;
 
@@ -1662,17 +1646,11 @@ void Alchemy_Popup(int16_t start_x, int16_t y_start)
     {
         Mark_Time();
         Clear_Fields();
-        Alchemy_Popup_Add_Fields();
+        Add_Alchemy_Popup_Fields();
         hotkey_ESC = Add_Hot_Key(cnst_HOTKEY_Esc7);
         input_field_idx = Get_Input();
 
-        if(
-            (input_field_idx == m_alchemy_cancel_button_field)
-            ||
-            (input_field_idx == m_alchemy_popup_exit_field)
-            ||
-            (input_field_idx == hotkey_ESC)
-        )
+        if((input_field_idx == m_alchemy_cancel_button_field) || (input_field_idx == m_alchemy_popup_exit_field) || (input_field_idx == hotkey_ESC))
         {
             Play_Left_Click();
             leave_screen = ST_TRUE;
@@ -1686,11 +1664,11 @@ void Alchemy_Popup(int16_t start_x, int16_t y_start)
             if(m_alchemy_conversion_direction == 1)
             {
                 _players[HUMAN_PLAYER_IDX].gold_reserve -= m_alchemy_amount;
-                Player_Add_Mana(_current_player_idx, (m_alchemy_amount / m_alchemy_divisor));
+                Add_Player_Mana(_current_player_idx, (m_alchemy_amount / m_alchemy_divisor));
             }
             else
             {
-                Player_Add_Gold(_current_player_idx, (m_alchemy_amount / m_alchemy_divisor));
+                Add_Player_Gold(_current_player_idx, (m_alchemy_amount / m_alchemy_divisor));
                 _players[HUMAN_PLAYER_IDX].mana_reserve -= m_alchemy_amount;
             }
         }
@@ -1713,8 +1691,8 @@ void Alchemy_Popup(int16_t start_x, int16_t y_start)
         if(leave_screen == ST_FALSE)
         {
             Copy_Back_To_Off();
-            Alchemy_Popup_Draw();
-            PageFlip_FX();
+            Draw_Alchemy_Popup();
+            Toggle_Pages_Effect();
             Release_Time(2);
         }
 
@@ -1726,34 +1704,27 @@ void Alchemy_Popup(int16_t start_x, int16_t y_start)
     Deactivate_Help_List();
 }
 
-// WZD o73p07
+// WZD o073p07
 /*
 ; draws the alchemy window into the current draw
 ; segment, including the animated slider bar
 */
-void Alchemy_Popup_Draw(void)
+void Draw_Alchemy_Popup(void)
 {
-    int16_t conversion_rate = 0;
-    uint8_t colors[NUM_PLAYERS] = { 0, 0, 0, 0, 0, 0 };
+    int32_t conversion_rate = 0;
+    uint8_t colors[6] = { 0, 0, 0, 0, 0, 0 };
 
     colors[0] = 192;
     colors[1] = 179;
-    colors[2] = BANNER_COLOR_BLUE;
 
     Set_Page_Off();
 
-    if(m_alchemy_conversion_direction == e_GoldToPower)
-    {
-        m_alchemy_arrowbar_cycle = ((m_alchemy_arrowbar_cycle + 1) % 8);
-    }
-    else
-    {
-        m_alchemy_arrowbar_cycle = ((m_alchemy_arrowbar_cycle + 7) % 8);
-    }
+    if(m_alchemy_conversion_direction == e_GoldToPower) { m_alchemy_arrowbar_cycle = ((m_alchemy_arrowbar_cycle + 1) % 8); }
+    else { m_alchemy_arrowbar_cycle = ((m_alchemy_arrowbar_cycle + 7) % 8); }
 
-    FLIC_Draw((m_alchemy_popup_start_x - 5), m_alchemy_popup_start_y, m_alchemy_background_seg);
+    Draw((m_alchemy_popup_start_x - 5), m_alchemy_popup_start_y, m_alchemy_background_seg);
 
-    Set_Font_Colors_15(1, &colors[0]);
+    Set_Remap_Font_Style(1, &colors[0]);
 
     Set_Outline_Color(0);
 
@@ -1769,7 +1740,7 @@ void Alchemy_Popup_Draw(void)
     }
     else
     {
-        FLIC_Draw((m_alchemy_popup_start_x + 7), (m_alchemy_popup_start_y + 10), m_alchemy_pow2gold_seg);
+        Draw((m_alchemy_popup_start_x + 7), (m_alchemy_popup_start_y + 10), m_alchemy_pow2gold_seg);
 
         if(_players[HUMAN_PLAYER_IDX].mana_reserve <= 1)
         {
@@ -1807,37 +1778,34 @@ void Alchemy_Popup_Draw(void)
         Print_Integer_Right((m_alchemy_popup_start_x + 130), (m_alchemy_popup_start_y + 26), m_alchemy_amount);
     }
 
-        // ; BUG: should be MP
-        Print_Right((m_alchemy_popup_start_x + 142), (m_alchemy_popup_start_y + 26), cnst_PP);
+    /* OGBUG  the alchemy popup labels mana "PP"; the other screens that show mana label it "MP" */
+    Print_Right((m_alchemy_popup_start_x + 142), (m_alchemy_popup_start_y + 26), str_PP);
 
-        Draw_Picture_To_Bitmap(m_alchemy_bar_pict_seg, m_alchemy_bar_bitm_seg);
+    Draw_Picture_To_Bitmap(m_alchemy_bar_pict_seg, m_alchemy_bar_bitm_seg);
 
-    if(m_alchemy_conversion_direction == e_PowerToGold)
-    {
-        Flip_Bitmap(m_alchemy_bar_bitm_seg);
-    }
+    if(m_alchemy_conversion_direction == e_PowerToGold) { Flip_Bitmap(m_alchemy_bar_bitm_seg); }
 
     Set_Window((m_alchemy_popup_start_x + 50), 0, (m_alchemy_popup_start_x + 50 + m_alchemy_arrowbar_pos), SCREEN_YMAX);
 
-    Draw_Picture_Windowed((m_alchemy_popup_start_x + 50 + m_alchemy_arrowbar_cycle), (m_alchemy_popup_start_y + 25), m_alchemy_bar_bitm_seg);
+    Clipped_Draw_Bitmap_Sprite((m_alchemy_popup_start_x + 50 + m_alchemy_arrowbar_cycle), (m_alchemy_popup_start_y + 25), m_alchemy_bar_bitm_seg);
 
-    Draw_Picture_Windowed((m_alchemy_popup_start_x + 2 + m_alchemy_arrowbar_cycle), (m_alchemy_popup_start_y + 25), m_alchemy_bar_bitm_seg);
+    Clipped_Draw_Bitmap_Sprite((m_alchemy_popup_start_x + 2 + m_alchemy_arrowbar_cycle), (m_alchemy_popup_start_y + 25), m_alchemy_bar_bitm_seg);
 
     Reset_Window();
 
-    FLIC_Draw((m_alchemy_popup_start_x + 47 + m_alchemy_arrowbar_pos), (m_alchemy_popup_start_y + 25), m_alchemy_star_seg);
+    Draw((m_alchemy_popup_start_x + 47 + m_alchemy_arrowbar_pos), (m_alchemy_popup_start_y + 25), m_alchemy_star_seg);
 
 }
 
-// WZD o73p08
+// WZD o073p08
 /*
 ; creates the GUI controls for the alchemy window,
 ; including the slider
 */
-void Alchemy_Popup_Add_Fields(void)
+void Add_Alchemy_Popup_Fields(void)
 {
 
-    Add_Scroll_Field((m_alchemy_popup_start_x + 50), (m_alchemy_popup_start_y + 25), 0, 55, 3, 53, 55, 7, &m_alchemy_arrowbar_pos, cnst_HOTKEY_A_2[0], ST_UNDEFINED);
+    Add_Scroll_Field((m_alchemy_popup_start_x + 50), (m_alchemy_popup_start_y + 25), 0, 55, 3, 53, 55, 7, &m_alchemy_arrowbar_pos, cnst_HOTKEY_A_2, ST_UNDEFINED);
 
     m_alchemy_cancel_button_field = Add_Button_Field((m_alchemy_popup_start_x + 13), (m_alchemy_popup_start_y + 39), str_empty_string__ovr073, m_alchemy_cancel_button_seg, cnst_HOTKEY_C_5, ST_UNDEFINED);
 
@@ -1845,33 +1813,18 @@ void Alchemy_Popup_Add_Fields(void)
 
     if(m_alchemy_conversion_direction == e_GoldToPower)
     {
-        m_alchemy_arrow_button_field = Add_Button_Field((m_alchemy_popup_start_x + 66), (m_alchemy_popup_start_y + 39), str_empty_string__ovr073, m_alchemy_left_arrow_button_seg, cnst_HOTKEY_SPACE[0], ST_UNDEFINED);
+        m_alchemy_arrow_button_field = Add_Button_Field((m_alchemy_popup_start_x + 66), (m_alchemy_popup_start_y + 39), str_empty_string__ovr073, m_alchemy_left_arrow_button_seg, cnst_HOTKEY_SPACE, ST_UNDEFINED);
     }
     else
     {
-        m_alchemy_arrow_button_field = Add_Button_Field((m_alchemy_popup_start_x + 66), (m_alchemy_popup_start_y + 39), str_empty_string__ovr073, m_alchemy_right_arrow_button_seg, cnst_HOTKEY_SPACE[0], ST_UNDEFINED);
+        m_alchemy_arrow_button_field = Add_Button_Field((m_alchemy_popup_start_x + 66), (m_alchemy_popup_start_y + 39), str_empty_string__ovr073, m_alchemy_right_arrow_button_seg, cnst_HOTKEY_SPACE, ST_UNDEFINED);
     }
 
-    // ¿ BUG: never checked for input match ?
-    m_alchemy_popup_window_field = Add_Hidden_Field(m_alchemy_popup_start_x, m_alchemy_popup_start_y, (m_alchemy_popup_start_x + 157), (m_alchemy_popup_start_y + 65), str_empty_string__ovr073[0], ST_UNDEFINED);
+    /* never compared with the input, by design: fields are hit-tested in the order they were added and the first match wins (Scan_Field()), so this field
+       takes the clicks inside the popup, and only clicks outside it reach the exit field below */
+    m_alchemy_popup_window_field = Add_Hidden_Field(m_alchemy_popup_start_x, m_alchemy_popup_start_y, (m_alchemy_popup_start_x + 157), (m_alchemy_popup_start_y + 65), str_empty_string__ovr073, ST_UNDEFINED);
 
     // ¿ ~== _global_exit_field ?
-    m_alchemy_popup_exit_field = Add_Hidden_Field(0, 0, SCREEN_XMAX, SCREEN_YMAX, str_empty_string__ovr073[0], ST_UNDEFINED);
+    m_alchemy_popup_exit_field = Add_Hidden_Field(0, 0, SCREEN_XMAX, SCREEN_YMAX, str_empty_string__ovr073, ST_UNDEFINED);
 
 }
-
-
-
-
-/*
-    WIZARDS.EXE  ovr074
-*/
-
-// WZD o74p01
-// Mirror_Screen()
-
-// WZD o74p02
-// Mirror_Screen_Draw()
-
-// WZD o74p03
-// Mirror_Screen_Load()

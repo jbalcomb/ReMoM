@@ -29,7 +29,7 @@ Cast_Spell_Ward()   // Spells130.c — the Spell Ward cast handler
 
 ## R1 (reconstruction error) — misspelled value array
 
-`_ai_all_city_own_values` is undeclared — the real global is `_ai_all_own_city_values` ([MOM_DAT.h:3039](../../MoX/src/MOM_DAT.h#L3039)), the same `AI_Own_City_Values` every other `AITP_*` city picker reads. The word order `city_own` ↔ `own_city` is transposed. It appears at [AISPELL.c:3838](../../MoM/src/AISPELL.c#L3838), 3843, 3849, 3855, 3861, 3867, 3873, 3879, 3885, 3891. Build error:
+`_ai_all_city_own_values` is undeclared — the real global is `_ai_all_own_city_values` ([MOM_DAT.h:3022](../../MoX/src/MOM_DAT.h#L3022)), the same `AI_Own_City_Values` every other `AITP_*` city picker reads. The word order `city_own` ↔ `own_city` is transposed. It appears at [AISPELL.c:3838](../../MoM/src/AISPELL.c#L3838), 3843, 3849, 3855, 3861, 3867, 3873, 3879, 3885, 3891. Build error:
 
 ```
 AISPELL.c(3838): error C2065: '_ai_all_city_own_values': undeclared identifier
@@ -50,7 +50,7 @@ Spell Ward protects a city against a chosen magic realm. The AI casts it to blun
 
 ## Code walk
 
-Line refs are production [AISPELL.c](../../MoM/src/AISPELL.c); the authority is `AITP_SpellWard__STUB.asm`. Realm codes: `sbr_Nature=0, sbr_Sorcery=1, sbr_Chaos=2, sbr_Life=3, sbr_Death=4` ([MOM_DAT.h:732-736](../../MoX/src/MOM_DAT.h#L732-L736)). (Value array shown corrected.)
+Line refs are production [AISPELL.c](../../MoM/src/AISPELL.c); the authority is `AITP_SpellWard__STUB.asm`. Realm codes: `sbr_Nature=0, sbr_Sorcery=1, sbr_Chaos=2, sbr_Life=3, sbr_Death=4` ([MOM_DAT.h:723-727](../../MoX/src/MOM_DAT.h#L723-L727)). (Value array shown corrected.)
 
 ```c
 best_city_idx = ST_UNDEFINED;                                        // asm  di = -1
@@ -92,9 +92,9 @@ return ST_TRUE;                                                     // asm  ax =
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_own_city_values[]` (currently mis-typed) | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3039](../../MoX/src/MOM_DAT.h#L3039)); word-indexed (`si*2`). |
-| `_players[HUMAN_PLAYER_IDX]` | `_players` (index 0) | `HUMAN_PLAYER_IDX = 0` ([MOM_DEF.h:392](../../MoX/src/MOM_DEF.h#L392)); the wards target the **human's** realms. |
-| `enchantments[{NATURE,SORCERY,CHAOS,LIFE,DEATH}_WARD]` | `s_CITY.enchantments.*_WARD` | `0x09 / 0x0A / 0x0B / 0x0C / 0x0D` ([MOM_DEF.h:1398-1402](../../MoX/src/MOM_DEF.h#L1398-L1402)). |
+| `_ai_all_own_city_values[]` (currently mis-typed) | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3022](../../MoX/src/MOM_DAT.h#L3022)); word-indexed (`si*2`). |
+| `_players[HUMAN_PLAYER_IDX]` | `_players` (index 0) | `HUMAN_PLAYER_IDX = 0` ([MOM_DEF.h:391](../../MoX/src/MOM_DEF.h#L391)); the wards target the **human's** realms. |
+| `enchantments[{NATURE,SORCERY,CHAOS,LIFE,DEATH}_WARD]` | `s_CITY.enchantments.*_WARD` | `0x09 / 0x0A / 0x0B / 0x0C / 0x0D` ([MOM_DEF.h:1395-1399](../../MoX/src/MOM_DEF.h#L1395-L1399)). |
 | `_CITIES[i]` stride | `imul 72h` | `sizeof(s_CITY) = 0x72 = 114`. |
 | `Random(10)`, `Random(5)` | `call Random` (args 10, 5) | fallback chance + random realm `Random(5)-1` → `0..4`. |
 

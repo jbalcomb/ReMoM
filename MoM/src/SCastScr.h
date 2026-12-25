@@ -22,50 +22,50 @@ extern "C" {
 
 */
 
-// WZD o70p01
-int16_t Spell_Casting_Screen__WIP(int16_t spell_target_type, int16_t * wx, int16_t * wy, int16_t * wp, int16_t * target_wx, int16_t * target_wy, char * spell_name);
+// WZD o070p01
+int16_t Spell_Casting_Screen(int16_t spell_target_type, int16_t * wx, int16_t * wy, int16_t * wp, int16_t * target_wx, int16_t * target_wy, char * spell_name);
 
-// WZD o70p02
-void Spell_Casting_Screen_Add_Fields(void);
+// WZD o070p02
+void Add_Spell_Casting_Fields(void);
 
-// WZD o70p03
-void Spell_Casting_Screen_Draw(void);
+// WZD o070p03
+void Draw_Spell_Casting_Screen(void);
 
-// WZD o70p04
-int16_t World_To_Screen(int16_t map_wx, int16_t map_wy, int16_t * unit_wx, int16_t * unit_wy);
+// WZD o070p04
+int16_t Get_Square_Draw_Coords(int16_t map_wx, int16_t map_wy, int16_t * unit_wx, int16_t * unit_wy);
 
-// WZD o70p05
-void Spell_Casting_Screen_Allocate(void);
+// WZD o070p05
+void Allocate_Spell_Casting_Screen(void);
 
-// WZD o70p06
+// WZD o070p06
 void Build_Select_Target_String(int16_t spell_target_type, char * spell_name);
 
-// WZD o70p07
-// DONT  void UU_IDK_Entirely_On_Map(int16_t * new_mx, int16_t * new_my, int16_t old_mx, int16_t old_my);
+// WZD o070p07
+void Move_Map_Square_Off_Window_Edge(int16_t * new_mx, int16_t * new_my, int16_t old_mx, int16_t old_my);
 
-// WZD o70p08
-void Spell_Casting_Screen_Reset_Map_Draw(void);
+// WZD o070p08
+void Clear_Spell_Target(void);
 
-// WZD o70p09
-void Spell_Casting_Screen_Reset_Map_Draw_With_WX__1(int16_t wx);
+// WZD o070p09
+void Set_Spell_Target_Group(int16_t wx);
 
-// WZD o70p10
-void Spell_Casting_Screen_Reset_Map_Draw_With_WX__2(int16_t wx);
+// WZD o070p10
+void Set_Spell_Target_City(int16_t wx);
 
-// WZD o70p11
-void Spell_Casting_Screen_Reset_Map_Draw_With_WX__3(int16_t wx);
+// WZD o070p11
+void Set_Spell_Target_Enemy_Group(int16_t wx);
 
-// WZD o70p12
-void Spell_Casting_Screen_Reset_Map_Draw_With_WX__4(int16_t wx);
+// WZD o070p12
+void Set_Spell_Target_Node(int16_t wx);
 
-// WZD o70p13
+// WZD o070p13
 int16_t Map_Square_Is_Targetable(int16_t mx, int16_t my);
 
-// WZD o70p14
-void Spell_Casting_Screen_Assign_Mouse_Images(void);
+// WZD o070p14
+void Assign_Spell_Casting_Mouse_Images(void);
 
-// WZD o70p15
-void Spell_Casting_Screen_Draw_Panel(void);
+// WZD o070p15
+void Draw_Spell_Casting_Panel(void);
 
 
 

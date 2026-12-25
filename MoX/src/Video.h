@@ -23,7 +23,6 @@ extern "C" {
 
 extern int16_t draw_page_num;
 extern uint8_t * current_video_page;
-// extern uint8_t * video_page_buffer[];
 extern uint8_t * video_memory;
 extern uint8_t * video_page_buffer[];
 extern uint8_t * draw_page;
@@ -35,49 +34,49 @@ extern uint8_t * draw_page;
 */
 
 
-// WZD s26p01
-/* CLAUDE: per-pass delay (ms) for PageFlip_Dissolve; 0 = original instant behavior */
 extern int16_t g_pageflip_dissolve_pass_delay;
-void PageFlip_Dissolve(void);
 
-// WZD s26p02
-// UU_VGA_SlowMosaicFlip()
+// WZD s026p01
+void Dissolve_Fade(void);
 
-// WZD s26p03
-// RP_VGA_CutRight()
+// WZD s026p02
+void Slow_Dissolve_Fade(void);
 
-// WZD s26p04
-// UU_VGA_InterleaveOut()
+// WZD s026p03
+void Wipe_Right_Fade(void);
 
-// WZD s26p05
-// UU_VGA_InterleaveIn()
+// WZD s026p04
+void Interlaced_Fade_Out(void);
 
-// WZD s26p06
-// UU_VGA_CrossSlideOut()
+// WZD s026p05
+void Interlaced_Fade_In(int16_t column);
 
-// WZD s26p07
-// UU_VGA_CrossSlideIn()
+// WZD s026p06
+void Band_Fade_Out(int16_t start_offset, int16_t line_count);
 
-// WZD s26p08
-// UU_VGA_SplitCutOut()
+// WZD s026p07
+void Band_Fade_In(int16_t column, int16_t start_offset, int16_t line_count);
 
-// WZD s26p09
-// UU_VGA_CopyLine()
+// WZD s026p08
+void Center_Wipe_Fade(void);
 
-// WZD s26p10
-void Toggle_Pages_No_Draw_Fields_Pre(void);
+// WZD s026p09
+void Copy_Off_To_On_Line(int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t double_length);
 
-// WZD s26p11
-void Toggle_Pages_No_Draw_Fields(void);
+// WZD s026p10
+void Start_Fade(void);
 
-// WZD s26p12
-// UU_VGA_ColWipeLeft()
+// WZD s026p11
+void End_Fade(void);
 
-// WZD s26p13
-// UU_VGA_ColWipeRight()
+// WZD s026p12
+void Push_Left_Fade_Step(int16_t column);
 
-// WZD s26p14
-// VGA_ShiftCopyFromF3()
+// WZD s026p13
+void Push_Right_Fade_Step(int16_t column);
+
+// WZD s026p14
+void Copy_Back_To_Off_Shifted(int16_t x, int16_t y);
 
 
 
@@ -85,29 +84,29 @@ void Toggle_Pages_No_Draw_Fields(void);
     WIZARDS.EXE  seg027
 */
 
-// WZD s27p01
-void VGA_PartCopyFromF3(int16_t x, int16_t y);
+// WZD s027p01
+void Shake_Screen(int16_t x, int16_t y);
 
-// WZD s27p02
-// UU_VGA_SliceFlip()
+// WZD s027p02
+void Blinds_Fade(void);
 
-// WZD s27p03
-// UU_VGA_SquaresFlip()
+// WZD s027p03
+void Blocks_Fade(void);
 
-// WZD s27p04
-// UU_VGA_CopyRect()
+// WZD s027p04
+void Blocks_Fade_Step(int16_t left, int16_t top, int16_t inset);
 
-// WZD s27p05
-// UU_VGA_InterleavedFlip()
+// WZD s027p05
+void Interlaced_Fade(void);
 
-// WZD s27p06
-// UU_VGA_CrossSlideFlip()
+// WZD s027p06
+void Band_Fade(void);
 
-// WZD s27p07
-// UU_VGA_WipeLeft()
+// WZD s027p07
+void Push_Left_Fade(void);
 
-// WZD s27p08
-// UU_VGA_WipeRight()
+// WZD s027p08
+void Push_Right_Fade(void);
 
 
 
@@ -115,56 +114,41 @@ void VGA_PartCopyFromF3(int16_t x, int16_t y);
     WIZARDS.EXE  seg028
 */
 
-// Set_Page_On()
-// Set_Page_Off()
-// Check_Default_Video_Page()
-// Page_Flip()
-// Copy_On_To_Off_Page()
-// Copy_On_To_Off_YM()
-// Copy_On_To_Off_NM()
-// Copy_Off_To_Back()
-// Copy_Back_To_Off()
-// Copy_Off_To_Page4()
-// Copy_Page4_To_Off()
-// UU_VGA_CopyToDraw()
-
-// WZD s28p01
+// WZD s028p01
 void Set_Page_On(void);
 
-// WZD s28p02
+// WZD s028p02
 void Set_Page_Off(void);
 
-// WZD s28p03
-void Check_Default_Video_Page(void);
+// WZD s028p03
+int16_t Get_Draw_Page_Num(void);
 
-// WZD s28p04
+// WZD s028p04
 /* PLATFORM */  void Page_Flip(void);
 
-// WZD s28p05
-// MoO2  Copy_On_To_Off_Page()
-void Copy_On_To_Off_Page(void);
+// WZD s028p05
+void Copy_On_To_Off(void);
 
-// WZD s28p06
-void Copy_On_To_Off_YM(void);
+// WZD s028p06
+void Copy_On_To_Off_With_Mouse(void);
 
-// WZD s28p07
-void Copy_On_To_Off_NM(void);
+// WZD s028p07
+void Copy_On_To_Off_No_Mouse(void);
 
-// WZD s28p08
+// WZD s028p08
 void Copy_Off_To_Back(void);
 
-// WZD s28p09
+// WZD s028p09
 void Copy_Back_To_Off(void);
 
-// WZD s28p10
-// drake178: Copy_Off_To_Page4()
-// copy VGA RAM 0xA000 to VGA RAM 0xAC00 - frame-buffer 0 to frame-buffer 3
-void Copy_Off_To_Page4(void);
+// WZD s028p10
+void Copy_Off_To_Back2(void);
 
-// WZD s28p11
-// drake178: VGA_LoadDraw_Frame4()
-// copy VGA RAM 0xAC00 to VGA RAM 0xA000 - frame-buffer 3 to frame-buffer 0
-void Copy_Page4_To_Off(void);
+// WZD s028p11
+void Copy_Back2_To_Off(void);
+
+// WZD s028p12
+void Copy_Planar_Screen_To_Off(uint8_t * picture);
 
 
 

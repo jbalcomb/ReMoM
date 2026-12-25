@@ -38,7 +38,7 @@ int16_t Square_Has_Disenchant_Target(int16_t wx, int16_t wy, int16_t wp);
 void Cast_Spell_Overland(int16_t player_idx);
 
 // WZD o135p06
-int16_t Overland_Enchantment_Spell_Index(int16_t value);
+int16_t Get_Spell_For_Overland_Enchantment(int16_t value);
 
 
 

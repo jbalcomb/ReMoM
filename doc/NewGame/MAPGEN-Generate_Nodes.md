@@ -27,7 +27,7 @@ Init_New_Game()
 | Function | Location | Role |
 |---|---|---|
 | `Generate_Nodes` | [MAPGEN.c:1937-2059](../../MoM/src/MAPGEN.c#L1937-L2059) | Places the 30 magic Nodes (16 Arcanus, 14 Myrror) on a jittered grid, rejecting edge/pole tiles, enforcing minimum spacing, then rolling each node's power, aura, and realm type. |
-| `Generate_Nodes__GEMINI` | [MAPGEN.c:2062-2185](../../MoM/src/MAPGEN.c#L2062-L2185) (inside `#if 0`) | Reference IDA→C translation (= Piethawn `*.c`). For this function it matches the asm closely; kept for cross-reference. Not OG-truth. |
+| `Generate_Nodes__GEMINI` | [MAPGEN.c:2062-2184](../../MoM/src/MAPGEN.c#L2062-L2184) (inside `#if 0`) | Reference IDA→C translation (= Piethawn `*.c`). For this function it matches the asm closely; kept for cross-reference. Not OG-truth. |
 
 Verified faithful to the disassembly `Generate_Nodes.asm` throughout, carrying two deliberately-preserved OG bugs (B1/B2) and an OG margin asymmetry.
 
@@ -79,7 +79,7 @@ flowchart TD
 
 ## Code walk
 
-Line refs are production [MAPGEN.c](../../MoM/src/MAPGEN.c); cross-checked against `Generate_Nodes.asm` (the authority). `Random(n)` returns `1..n` ([random.c:263](../../MoX/src/random.c#L263)). `s_NODE` is `0x30` (48) bytes.
+Line refs are production [MAPGEN.c](../../MoM/src/MAPGEN.c); cross-checked against `Generate_Nodes.asm` (the authority). `Random(n)` returns `1..n` ([random.c:262](../../MoX/src/random.c#L262)). `s_NODE` is `0x30` (48) bytes.
 
 ### Arcanus loop ([1946-1999](../../MoM/src/MAPGEN.c#L1946-L1999))
 
@@ -117,7 +117,7 @@ The `__GEMINI` translation matches the asm for this function — same `(itr-20)`
 
 ## Sub-functions / external calls
 
-- **`Random`** ([random.c:263](../../MoX/src/random.c#L263)) — returns `1..n`.
+- **`Random`** ([random.c:262](../../MoX/src/random.c#L262)) — returns `1..n`.
 - **`Delta_XY_With_Wrap(x1, y1, x2, y2, width)`** — toroidal distance; used for the ≥3-tile spacing test.
 - **`Make_Aura(power, &Aura_Xs, &Aura_Ys, wx, wy)`** — fills the node's influence-tile arrays.
 - **`Aura_Overlap(itr)`** — returns `ST_TRUE` if this node's aura collides with an existing one (→ retry).
@@ -127,7 +127,7 @@ The `__GEMINI` translation matches the asm for this function — same `(itr-20)`
 ## Related references
 
 - `C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\MAGIC\ovr051\Generate_Nodes.asm` — IDA Pro 5.5 disassembly (the authority).
-- [MAPGEN.c:2062-2185](../../MoM/src/MAPGEN.c#L2062-L2185) — `__GEMINI` reference translation (`#if 0`).
+- [MAPGEN.c:2062-2184](../../MoM/src/MAPGEN.c#L2062-L2184) — `__GEMINI` reference translation (`#if 0`).
 - [MAPGEN.c:330](../../MoM/src/MAPGEN.c#L330) — call site; `Rebalance_Node_Types` runs immediately after for both planes.
 - `…\out\MAGIC\ovr051\Rebalance_Node_Types.asm` / `.c` — the sibling node-system step that runs next.
 - [MAPGEN-Generate_Landmasses.md](MAPGEN-Generate_Landmasses.md) — the preceding map-gen step.

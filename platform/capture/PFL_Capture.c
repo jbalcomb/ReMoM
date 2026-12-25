@@ -207,6 +207,17 @@ static void Capture_Write_Info(void)
 /*  Public API                                                               */
 /* ========================================================================= */
 
+/* the stream's tap (Platform_Audio_Stream_Set_Tap): every buffer the player hears, S16 stereo.  The first one also declares the format,
+   whether the stream opened before or after the capture started. */
+static void Capture_Audio_Tap(const uint8_t * stream, int len, uint32_t sample_rate)
+{
+    if(m_audio_frequency <= 0 && sample_rate != 0)
+    {
+        Platform_Capture_Set_Audio_Format((int)sample_rate, 2, 16, 0);
+    }
+    Platform_Capture_Audio(stream, len);
+}
+
 int Platform_Capture_Start(const char * out_dir, int fps)
 {
     char path[CAPTURE_MAX_PATH];
@@ -250,6 +261,7 @@ int Platform_Capture_Start(const char * out_dir, int fps)
 
     /* The audio backend normally declared its format during Startup_Platform(), before we existed. */
     Capture_Open_Wav_If_Ready();
+    Platform_Audio_Stream_Set_Tap(Capture_Audio_Tap);   /* the PCM stream's buffers: the audio track */
 
     /* Write capture_info.txt up front as well as at Stop().  A render that is killed rather than
        exiting cleanly still leaves an encodable capture -- frame_count is recoverable from the raw
@@ -398,14 +410,22 @@ void Platform_Capture_Stop(void)
     {
         return;
     }
+    Platform_Audio_Stream_Set_Tap(NULL);
 
     /* Flush the trailing frame so the last thing shown is not lost. */
     if((m_video_file != NULL) && (m_last_frame_rgb != NULL))
     {
         uint64_t now = Platform_Get_Millies();
-        uint64_t target_frames = ((now - m_start_millies) * (uint64_t)m_fps) / 1000ull;
+        uint64_t target_frames = m_frames_written + 1;
         size_t   rgb_bytes = (size_t)m_frame_width * (size_t)m_frame_height * 3;
 
+        /* CLAUDE: this runs from atexit, after the platform has shut down; SDL2's tick count starts again from 0 after SDL_Quit, so
+           "now" can be behind m_start_millies.  The unsigned difference then asked for billions of frames: the video file grew without
+           end and the process never exited.  Count the frames that came due only while the clock runs forward. */
+        if(now >= m_start_millies)
+        {
+            target_frames = ((now - m_start_millies) * (uint64_t)m_fps) / 1000ull;
+        }
         if(target_frames <= m_frames_written)
         {
             target_frames = m_frames_written + 1;

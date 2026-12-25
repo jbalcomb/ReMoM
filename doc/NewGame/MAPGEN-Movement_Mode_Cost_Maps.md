@@ -13,7 +13,7 @@ Init_New_Game()
 
 | Function | Location | Role |
 |---|---|---|
-| `Movement_Mode_Cost_Maps` | [MAPGEN.c:6716-6761](../../MoM/src/MAPGEN.c#L6716-L6761) | Precomputes the per-square movement cost (in half-move "moves2" units) for each of the six movement modes on a plane, from the terrain stats table, with a road override. |
+| `Movement_Mode_Cost_Maps` | [MAPGEN.c:6710-6755](../../MoM/src/MAPGEN.c#L6710-L6755) | Precomputes the per-square movement cost (in half-move "moves2" units) for each of the six movement modes on a plane, from the terrain stats table, with a road override. |
 
 ## Purpose
 
@@ -22,20 +22,20 @@ movement mode) used by the pathfinders. Each square's cost per mode is looked up
 from `terrain_stats_table` by terrain type; road squares are then overridden
 (cheap/free land movement, sailing disabled).
 
-**RNG-neutral: zero `Random()` calls** ([6716-6761](../../MoM/src/MAPGEN.c#L6716-L6761)). Does not affect new-game `Random()` alignment.
+**RNG-neutral: zero `Random()` calls** ([6710-6755](../../MoM/src/MAPGEN.c#L6710-L6755)). Does not affect new-game `Random()` alignment.
 
 ## How it's reached
 
 | Caller | Site | Notes |
 |---|---|---|
-| `Init_New_Game` / MAPGEN | [MAPGEN.c:609-610](../../MoM/src/MAPGEN.c#L609-L610) | Called once per plane; followed by `gd_dump_movement_mode_cost_maps("26_…")` ([611](../../MoM/src/MAPGEN.c#L611)). |
+| `Init_New_Game` / MAPGEN | [MAPGEN.c:458-459](../../MoM/src/MAPGEN.c#L458-L459) | Called once per plane; followed by `STU_GD_Dump_Movement_Mode_Cost_Maps("127_…")` ([460](../../MoM/src/MAPGEN.c#L460)). |
 
 ## How it works
 
-1. **`EMMDATAH_Map()`** ([6722](../../MoM/src/MAPGEN.c#L6722)) — maps the EMM bank holding the cost-map data (asm `EMM_Map4_EMMDATAH`).
-2. **Per-square loop** ([6723-6759](../../MoM/src/MAPGEN.c#L6723-L6759)) — over `itr_wy < WORLD_HEIGHT` × `itr_wx < WORLD_WIDTH`:
-   - `terrain_type_idx = p_world_map[wp][itr_wy][itr_wx]` ([6727](../../MoM/src/MAPGEN.c#L6727)).
-   - Write each mode's `moves2[itr_wy*WORLD_WIDTH + itr_wx]` from `terrain_stats_table[terrain_type_idx*6 + col]` ([6728-6733](../../MoM/src/MAPGEN.c#L6728-L6733)). The table is `[terrain_type][6]`; the column→mode map is:
+1. **`EMMDATAH_Map()`** ([6716](../../MoM/src/MAPGEN.c#L6716)) — maps the EMM bank holding the cost-map data (asm `EMM_Map4_EMMDATAH`).
+2. **Per-square loop** ([6717-6753](../../MoM/src/MAPGEN.c#L6717-L6753)) — over `itr_wy < WORLD_HEIGHT` × `itr_wx < WORLD_WIDTH`:
+   - `terrain_type_idx = p_world_map[wp][itr_wy][itr_wx]` ([6721](../../MoM/src/MAPGEN.c#L6721)).
+   - Write each mode's `moves2[itr_wy*WORLD_WIDTH + itr_wx]` from `terrain_stats_table[terrain_type_idx*6 + col]` ([6722-6727](../../MoM/src/MAPGEN.c#L6722-L6727)). The table is `[terrain_type][6]`; the column→mode map is:
 
      | col | mode | submap |
      |---|---|---|
@@ -46,10 +46,10 @@ from `terrain_stats_table` by terrain type; road squares are then overridden
      | 4 | Swimming | `swimming` |
      | 5 | Sailing | `sailing` |
 
-   - **Road override** ([6735-6757](../../MoM/src/MAPGEN.c#L6735-L6757)) — if the square has `MSF_ROAD`:
+   - **Road override** ([6729-6751](../../MoM/src/MAPGEN.c#L6729-L6751)) — if the square has `MSF_ROAD`:
      - **Myrror** (`wp != ARCANUS_PLANE`): the five land modes (walking, UU_MvMd, forester, mountaineer, swimming) = **0** (Enchanted Roads → free movement).
      - **Arcanus** (else): those five = **1**.
-     - **Sailing = `ST_UNDEFINED`** on the road square, both planes ([6756](../../MoM/src/MAPGEN.c#L6756)).
+     - **Sailing = `ST_UNDEFINED`** on the road square, both planes ([6750](../../MoM/src/MAPGEN.c#L6750)).
 
 ## Verification against the asm
 

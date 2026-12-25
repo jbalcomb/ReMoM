@@ -1,0 +1,139 @@
+# test_lair_retry_attack_stale_near.hms -- DeMoM_Lair_Retry_Attack_Stale_Near (GitHub issue #29).
+#
+# Auto_Move_Unit()'s retried attack step reads _cmbt_mvpth_x[-1] / _cmbt_mvpth_y[-1] -- stale near-buffer words -- as a cost-map
+# index (an OGBUG; see CMBTAI.c).  The OG's near read cannot fault; ReMoM's did when the stale words were large.  The test runs
+# DeMoM with --near-buffer-fill 127 (0x7F7F in both words, as a long session can leave there) and --seed1 1.
+#
+# SAVE_LAIR_ISSUE29.GAM is the reporter's save: the selected stack (units 29 and 94) at (33,17) on Myrror, a lair at (34,18)
+# with 6 defenders.  Without the guard, the defenders' AI turn crashed in Auto_Move_Unit on combat turn 4.
+wait_screen Main_Screen
+wait 1s
+
+# attack the lair: one square down-right, then Yes on "Do you wish to enter?"
+downright
+wait 2s
+key y
+wait 3s
+
+# D (Done) for the player's units every second until the battle is over (lost on combat turn 7 with --seed1 1)
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+key d
+wait 1s
+quit

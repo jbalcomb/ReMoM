@@ -172,7 +172,7 @@ ridiculous amount of pre-work
     [ ] IDK_CityScreen_Cityscape_Draw_MouseOver()  
     [ ] IDK_CityScreen_CityEnchantment_HelpIdx()
 
-City_Screen_Add_Fields__WIP()
+City_Screen_Add_Fields()
 
 
 
@@ -466,7 +466,7 @@ City_Screen_Draw()
     IDK_CityScreen_Cityscape_Draw_MouseOver()  
         |-> Print_Paragraph()  Housing or Trade Goods ProdWind text  
     ||  
-        |-> FLIC_Draw()  BACKGRND.LBX, 13  "CITYBITS"  "city block out"  
+        |-> Draw()  BACKGRND.LBX, 13  "CITYBITS"  "city block out"  
         |-> IDK_ProductionWindow_ProdDoneLeft()  
 
 IDK_ProductionWindow_ProdDoneLeft()  

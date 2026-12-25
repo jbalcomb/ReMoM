@@ -22,14 +22,14 @@ extern "C" {
     WIZARDS.EXE  ovr079
 */
 
-// WZD o79p01
+// WZD o079p01
 int16_t Unit_List_Window(int16_t unit_idx, int16_t flag, int16_t x, int16_t y);
 
-// WZD o79p02
-void Unit_List_Window_Draw(void);
+// WZD o079p02
+void Draw_Unit_List_Window(void);
 
-// WZD o79p03
-void Unit_List_Window_Add_Fields(int16_t flag);
+// WZD o079p03
+void Add_Unit_List_Window_Fields(int16_t flag);
 
 
 

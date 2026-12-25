@@ -33,7 +33,7 @@ void Apply_Call_Lightning(int16_t player_idx);
 void Apply_Life_Drain(int16_t target_idx, int16_t damage_types[], int16_t caster_idx, int16_t mana);
 
 // WZD o133p05
-void Wall_Rise(int16_t spell_idx, int16_t caster_idx);
+void Animate_Wall_Rise(int16_t spell_idx, int16_t caster_idx);
 
 // WZD o133p06
 void Combat_Spell_Counter_Message(int16_t caster_idx, int16_t type, int16_t spell_idx, char * title);
@@ -51,22 +51,22 @@ void Combat_Spell_Animation_Bolt(int16_t cgx, int16_t cgy, int16_t spell_idx, in
 void Combat_Spell_Animation_Default(int16_t cgx, int16_t cgy, int16_t anim_size, int16_t caster_idx, int16_t spell_idx);
 
 // WZD o133p11
-void Battle_Unit_Teleport(int16_t battle_unit_idx, int16_t cgx, int16_t cgy);
+void Combat_Unit_Teleport(int16_t battle_unit_idx, int16_t cgx, int16_t cgy);
 
 // WZD o133p12
-void Battle_Unit_Tunnel(int16_t battle_unit_idx, int16_t cgx, int16_t cgy);
+void Combat_Unit_Tunnel(int16_t battle_unit_idx, int16_t cgx, int16_t cgy);
 
 // WZD o133p13
-void Battle_Unit_Summon_Animation(int16_t battle_unit_idx, int16_t cgx, int16_t cgy, int16_t spell_idx, int16_t player_idx);
+void Combat_Unit_Summon_Animation(int16_t battle_unit_idx, int16_t cgx, int16_t cgy, int16_t spell_idx, int16_t player_idx);
 
 // WZD o133p14
 void Animate_Lightning_Bolt(int16_t cgx, int16_t cgy, int16_t caster_idx);
 
 // WZD o133p15
-void Magic_Vortex_Create(int16_t player_idx, int16_t cgx, int16_t cgy);
+void Create_Magic_Vortex(int16_t player_idx, int16_t cgx, int16_t cgy);
 
 // WZD o133p16
-void Vortex_Move_Screen_Assign_Mouse_Images(int Vortex_Index);
+void Set_Vortex_Move_Mouse_Images(int Vortex_Index);
 
 // WZD o133p17
 void Vortex_Move_Screen(int Vortex_Index);

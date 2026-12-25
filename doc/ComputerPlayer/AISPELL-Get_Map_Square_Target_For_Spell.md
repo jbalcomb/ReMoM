@@ -38,15 +38,15 @@ Two call shapes feed it. The stack-target spells (Ice/Fire/Black Wind/Stasis) an
 
 | Caller | Site | `spell_idx` passed | `spell_target_type` |
 |---|---|---|---|
-| `Cast_Spell_Overland` | [OverSpel.c:1373](../../MoM/src/OverSpel.c#L1373) | dynamic (stack-target spells) | `stt_Enemy_Group` |
-| `Cast_Spell_Overland` | [OverSpel.c:1660](../../MoM/src/OverSpel.c#L1660) | dynamic (disenchant, etc.) | `stt_Map_Square` |
+| `Cast_Spell_Overland` | [OverSpel.c:1369](../../MoM/src/OverSpel.c#L1369) | dynamic (stack-target spells) | `stt_Enemy_Group` |
+| `Cast_Spell_Overland` | [OverSpel.c:1656](../../MoM/src/OverSpel.c#L1656) | dynamic (disenchant, etc.) | `stt_Map_Square` |
 | `Cast_Transmute` | [Spells130.c:1070](../../MoM/src/Spells130.c#L1070) | `spl_Transmute` | `stt_Map_Square` |
 | `Cast_Change_Terrain` | [Spells130.c:516](../../MoM/src/Spells130.c#L516) | `spl_Change_Terrain` | `stt_Map_Square` |
 | `Cast_Raise_Volcano` | [Spells130.c:807](../../MoM/src/Spells130.c#L807) | `spl_Raise_Volcano` | `stt_Map_Square` |
 | `Cast_Corruption` | [Spells130.c:1279](../../MoM/src/Spells130.c#L1279) | `spl_Corruption` | `stt_Map_Square` |
 | `Cast_Enchant_Road` | [Spells130.c:1632](../../MoM/src/Spells130.c#L1632) | `spl_Enchant_Road` | `stt_Map_Square` |
-| `Cast_Floating_Island` | [Spells132.c:1170](../../MoM/src/Spells132.c#L1170) | `spl_Floating_Island` | `stt_Map_Square` |
-| `Cast_Plane_Shift` | [Spells132.c:808](../../MoM/src/Spells132.c#L808) | `spl_Plane_Shift` | `stt_Friendly_Group` |
+| `Cast_Floating_Island` | [Spells132.c:1166](../../MoM/src/Spells132.c#L1166) | `spl_Floating_Island` | `stt_Map_Square` |
+| `Cast_Plane_Shift` | [Spells132.c:804](../../MoM/src/Spells132.c#L804) | `spl_Plane_Shift` | `stt_Friendly_Group` |
 | `Cast_Natures_Cures` | [Spells129.c:1362](../../MoM/src/Spells129.c#L1362) | `spl_Natures_Cures` | `stt_Friendly_Group` |
 
 ## Dispatch table (production vs. asm)

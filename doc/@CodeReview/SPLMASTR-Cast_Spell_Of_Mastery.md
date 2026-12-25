@@ -70,7 +70,7 @@ The "…has started casting the Spell of Mastery" full-screen announcement, show
 - `Play_Sound` is 1-arg in the asm (segment only); production is 2-arg (`SND_Spell_Music`, `SND_Spell_Music_size`), with the size from `lbxload_entry_length` at [1989](../../MoM/src/SPLMASTR.c#L1989). Same size-HACK as `Win_Animation`.
 - `Load_Palette` is 2-arg in the asm; production passes a 3rd `ST_NULL` ([1999](../../MoM/src/SPLMASTR.c#L1999), [2035](../../MoM/src/SPLMASTR.c#L2035)) — consistent palette-signature padding.
 - `Add_Hidden_Field` hotkey arg: asm pushes `offset str_hotkey_ESC__ovr138`; production passes `(int16_t)str_hotkey_ESC__ovr138[0]` ([2010](../../MoM/src/SPLMASTR.c#L2010)) — the established `[0]` representation.
-- `_combat_wx` is the asm's `_combat_wx__som_started_anim_ctr` — the combat-x global reused as the started-casting tick counter (see [Combat.c:850](../../MoM/src/Combat.c#L850)).
+- `_combat_wx` is the asm's `_combat_wx__som_started_anim_ctr` — the combat-x global reused as the started-casting tick counter (see [Combat.c:844](../../MoM/src/Combat.c#L844)).
 
 ## Related references
 

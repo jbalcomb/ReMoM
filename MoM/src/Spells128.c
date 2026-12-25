@@ -4,6 +4,7 @@
 */
 
 #include "../../STU/src/STU_DBG.h"
+#include "../../STU/src/STU_GARB.h"
 #include "../../STU/src/STU_LOG.h"
 
 #include "../../MoX/src/MOM_DEF.h"
@@ -63,7 +64,7 @@ char spellscr_lbx_file__ovr128[] = "Spellscr";
  * @details
  * This function manages the player's spell research pipeline by:
  *
- * 1. **Building the candidate pool** — Calls @c Build_Research_List() to generate a list
+ * 1. **Building the candidate pool** — Calls @c Build_Research_Spell_List() to generate a list
  *    of spells eligible for research based on the player's current spellbooks and known spells.
  *
  * 2. **Filling empty slots** — Iteratively populates empty entries in @c _players[player_idx].research_spells[],
@@ -101,9 +102,9 @@ char spellscr_lbx_file__ovr128[] = "Spellscr";
  * @note The function logs diagnostic information at @c LOG_CAT_SPELLS128 level for troubleshooting
  *       research nondeterminism.
  *
- * @see Build_Research_List(), Sort_Research_List(), Spell_Research_Select(), AI_Spell_Research_Select()
+ * @see Build_Research_Spell_List(), Sort_Research_List(), Spell_Research_Select(), AI_Spell_Research_Select()
  */
-int16_t Player_Research_Spells(int16_t player_idx)
+int16_t Update_Research_List(int16_t player_idx)
 {
     int16_t * research_list = 0;
     int16_t skip_som = 0;
@@ -114,7 +115,7 @@ int16_t Player_Research_Spells(int16_t player_idx)
     int16_t spells_max = 0;
     int16_t itr = 0;
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
 
 
     /* Phase 1: Init */
@@ -123,8 +124,8 @@ int16_t Player_Research_Spells(int16_t player_idx)
     spells_cnt = 0;
     skip_som = ST_FALSE;
 
-    research_list = (int16_t *)Near_Allocate_First(200);
-    Build_Research_List(player_idx, &research_list[0]);
+    research_list = (int16_t *)Allocate_First_Block_Near(200);
+    Build_Research_Spell_List(player_idx, &research_list[0]);
 
     if(_players[player_idx].spells_list[(spl_Spell_Of_Mastery - 1)] == sls_Known)
     {
@@ -137,10 +138,7 @@ int16_t Player_Research_Spells(int16_t player_idx)
             if(_players[player_idx].research_spells[itr] > spl_NONE)
             {
                 spells_cnt++;
-                if(_players[player_idx].research_spells[itr] == spl_Spell_Of_Mastery)
-                {
-                    skip_som = ST_TRUE;
-                }
+                if(_players[player_idx].research_spells[itr] == spl_Spell_Of_Mastery) { skip_som = ST_TRUE; }
             }
         }
     }
@@ -162,7 +160,7 @@ int16_t Player_Research_Spells(int16_t player_idx)
                 spell_realm = ((research_list[research_list_idx] - 1) / NUM_SPELLS_PER_MAGIC_REALM);
                 _players[player_idx].spells_list[((spell_realm * NUM_SPELLS_PER_MAGIC_REALM) + spell_realm_idx)] = sls_Researchable;
                 /* Refresh the eligible pool for the next slot */
-                Build_Research_List(player_idx, &research_list[0]);
+                Build_Research_Spell_List(player_idx, &research_list[0]);
                 break;
             }
         }
@@ -172,21 +170,12 @@ int16_t Player_Research_Spells(int16_t player_idx)
     spells_cnt = 0;
     for(itr = 0; itr < spells_max; itr++)
     {
-        if(_players[player_idx].research_spells[itr] > spl_NONE)
-        {
-            spells_cnt++;
-        }
+        if(_players[player_idx].research_spells[itr] > spl_NONE) { spells_cnt++; }
     }
 
 
     /* If list isn't full and no spells are left in the pool, check if we must add Spell of Mastery */
-    if(
-        (spells_cnt < spells_max)
-        &&
-        (m_spell_list_count == 0)
-        &&
-        (skip_som == ST_FALSE)
-    )
+    if((spells_cnt < spells_max) && (m_spell_list_count == 0) && (skip_som == ST_FALSE))
     {
         for(itr = 0; itr < spells_max; itr++)
         {
@@ -203,22 +192,10 @@ int16_t Player_Research_Spells(int16_t player_idx)
 
 
     /* If no spell is currently being researched, prompt for selection */
-    if(
-        (_players[player_idx].researching_spell_idx == spl_NONE)
-        &&
-        (spells_cnt > 0)
-        &&
-        (_turn > 1)
-    )
+    if((_players[player_idx].researching_spell_idx == spl_NONE) && (spells_cnt > 0) && (_turn > 1))
     {
-        if(player_idx == HUMAN_PLAYER_IDX)
-        {
-            Spell_Research_Select();
-        }
-        else
-        {
-            AI_Spell_Research_Select(player_idx);
-        }
+        if(player_idx == HUMAN_PLAYER_IDX) { Spell_Research_Select(); }
+        else { AI_Spell_Research_Select(player_idx); }
         /* Set the research cost remaining for the newly selected spell */
         if(_players[player_idx].researching_spell_idx == spl_Spell_Of_Mastery)
         {
@@ -230,7 +207,7 @@ int16_t Player_Research_Spells(int16_t player_idx)
         }
     }
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 
     return spells_cnt;
     
@@ -254,7 +231,7 @@ int16_t Player_Research_Spells(int16_t player_idx)
  *
  * The spell indices are stored in @p research_list as 1-indexed values (i.e., spell_idx + 1).
  * The total count of collected spells is written to the global variable @c m_spell_list_count,
- * which is used by @c Player_Research_Spells() as the pool size for random selection.
+ * which is used by @c Update_Research_List() as the pool size for random selection.
  *
  * @param player_idx     Index of the player whose available spells are being scanned.
  * @param[out] research_list  Output buffer where collected spell indices (1-indexed) are stored.
@@ -262,7 +239,7 @@ int16_t Player_Research_Spells(int16_t player_idx)
  *                            at least 60 elements to accommodate all possible spells).
  *
  * @note Modifies the global @c m_spell_list_count with the total number of collected spells.
- *       This global is critical for the @c Random() pool in @c Player_Research_Spells().
+ *       This global is critical for the @c Random() pool in @c Update_Research_List().
  * @note Spell indices are stored as @c (realm * NUM_SPELLS_PER_MAGIC_REALM) + (spell_realm_idx + 1),
  *       yielding 1-indexed spell enums suitable for use in @c spell_data_table[].
  * @note The function does not clear the output buffer; it assumes pre-initialization or that
@@ -270,9 +247,9 @@ int16_t Player_Research_Spells(int16_t player_idx)
  * @note Status value @c sls_Knowable indicates spells the player can research based on their
  *       current spellbooks, but which are neither known (@c sls_Known) nor unknown (@c sls_Unknown).
  *
- * @see Player_Research_Spells(), m_spell_list_count, Research_Status
+ * @see Update_Research_List(), m_spell_list_count, Research_Status
  */
-void Build_Research_List(int16_t player_idx, int16_t research_list[])
+void Build_Research_Spell_List(int16_t player_idx, int16_t research_list[])
 {
     int16_t rarity = 0;
     int16_t itr_realms = 0;
@@ -290,10 +267,7 @@ void Build_Research_List(int16_t player_idx, int16_t research_list[])
             {
                 rarity = (itr_spells / 10);  // updates until the first 'knowable'
             }
-            if((itr_spells / 10) > rarity)
-            {
-                break;
-            }
+            if((itr_spells / 10) > rarity) { break; }
             if(_players[player_idx].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr_spells)] == sls_Knowable)
             {
                 research_list[m_spell_list_count] = ((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + (itr_spells + 1));
@@ -306,10 +280,7 @@ void Build_Research_List(int16_t player_idx, int16_t research_list[])
     flag = ST_FALSE;
     for(itr_spells = 0; itr_spells < 12; itr_spells++)
     {
-        if(flag == ST_TRUE && (itr_spells == 3 || itr_spells == 8))
-        {
-            break;
-        }
+        if(flag == ST_TRUE && (itr_spells == 3 || itr_spells == 8)) { break; }
         if(_players[player_idx].spells_list[((sbr_Arcane * NUM_SPELLS_PER_MAGIC_REALM) + itr_spells)] == sls_Knowable)
         {
             research_list[(m_spell_list_count)] = ((sbr_Arcane * NUM_SPELLS_PER_MAGIC_REALM) + (itr_spells + 1));
@@ -322,30 +293,31 @@ void Build_Research_List(int16_t player_idx, int16_t research_list[])
 
 
 // WZD o128p03
-int16_t WIZ_RollSpellReward(int16_t player_idx, int16_t rarity)
+int16_t Pick_Random_Treasure_Spell(int16_t player_idx, int16_t rarity)
 {
-    int16_t Invalid_Realms[NUM_MAGIC_TYPES] = { 0, 0, 0, 0, 0 };
+    int16_t Invalid_Realms[NUM_MAGIC_REALMS] = { 0, 0, 0, 0, 0, 0 };
     int16_t Max_Rarity = 0;
     int16_t Spell_Found = 0;
     int16_t Random_Result = 0;
     int16_t Valid_Realm_Count = 0;
     int16_t In_Realm_Index = 0;
     int16_t Added_Rarity = 0;
-    int16_t itr;  // _SI_
-    int16_t magic_realm = 0;  // _DI_
+    int16_t itr;
+    int16_t magic_realm = 0;
 
     Valid_Realm_Count = 0;
     Spell_Found = 0;
 
-    // ¿ BUG: the arcane realm is evaluated by the presence of the Alchemy or Warlord retorts instead of being marked as always available ?
     // DNM, because no item powers have mt_Arcane? which wouldn't make sense anyway?
-    for(itr = 0; itr < NUM_MAGIC_TYPES; itr++)
+    for(itr = 0; itr < NUM_MAGIC_REALMS; itr++)
     {
         // ¿ ; conflicting condition - will never jump ?
+        /* OGBUG  the loop runs 0..5 but tests itr == 6 for Arcane, so Arcane (itr 5) reads spellranks[5], which is the word at s_WIZARD +64h = the alchemy (low byte) and warlord (high byte) retorts: Arcane is a valid realm only for a wizard with Alchemy or Warlord */
+        /* HACK */  // bound the spellranks[5] read: build the same word from alchemy / warlord
         if(
-            (itr == NUM_MAGIC_TYPES)
+            (itr == NUM_MAGIC_REALMS)
             ||
-            (_players[player_idx].spellranks[itr] == 0)
+            (((itr < NUM_MAGIC_TYPES) ? _players[player_idx].spellranks[itr] : (int16_t)(((uint16_t)(uint8_t)_players[player_idx].warlord << 8) | (uint16_t)(uint8_t)_players[player_idx].alchemy)) > 0)
         )
         {
             Valid_Realm_Count++;
@@ -365,16 +337,13 @@ int16_t WIZ_RollSpellReward(int16_t player_idx, int16_t rarity)
         magic_realm = 0;
         while(Random_Result != itr)
         {
-            if(Invalid_Realms[magic_realm] == ST_FALSE)
-            {
-                itr++;
-            }
+            if(Invalid_Realms[magic_realm] == ST_FALSE) { itr++; }
             magic_realm++;
         }
 
         magic_realm--;
 
-        if(magic_realm == 5)  /* _Arcane ... enum Realm_Byte*/
+        if(magic_realm == sbr_Arcane)  /* _Arcane ... enum Realm_Byte*/
         {
             Max_Rarity = 3;
         }
@@ -395,61 +364,47 @@ int16_t WIZ_RollSpellReward(int16_t player_idx, int16_t rarity)
         {
             Random_Result = (Random(10) - 1);
 
-            for(itr = 0; itr < 10; itr++)
+            for(itr = 0; ((itr < 10) && (Spell_Found == ST_FALSE)); itr++)
             {
-                if(Spell_Found == ST_FALSE)
+                if(magic_realm == sbr_Arcane)  /* _Arcane */
                 {
-                    if(magic_realm == 5)  /* _Arcane */
-                    {
-                        In_Realm_Index = (Random(11) - 1);
-                    }
-                    else
-                    {
-                        // TODO(JimBalcomb,20240531): no way this is right - run in through the Struggle-Mode debugger
-                        In_Realm_Index = (((Random_Result + itr) % 10) + ((((rarity + Added_Rarity) - 1) / Max_Rarity) * 10));
-                    }
-
-                    if(_players[player_idx].spells_list[((magic_realm * 40) + In_Realm_Index)] == 2)  /* S_Known ... enum Research_Status */
-                    {
-                        Spell_Found = ST_TRUE;
-                        In_Realm_Index = (((magic_realm * 40) + In_Realm_Index) + 1);
-                    }
-
+                    In_Realm_Index = (Random(11) - 1);
                 }
+                else
+                {
+                    In_Realm_Index = (((Random_Result + itr) % 10) + ((((rarity + Added_Rarity) - 1) % Max_Rarity) * 10));
+                }
+
+                if(_players[player_idx].spells_list[((magic_realm * NUM_SPELLS_PER_MAGIC_REALM) + In_Realm_Index)] != sls_Known)
+                {
+                    Spell_Found = ST_TRUE;
+                    In_Realm_Index = (((magic_realm * 40) + In_Realm_Index) + 1);
+                }
+
             }
 
         }
 
+        /* OGBUG  the realm just tried is written VALID (0, not 1) while Valid_Realm_Count drops by 1: an exhausted realm stays pickable and the highest-numbered valid realm becomes unreachable, so a treasure spell can fail while a realm still has spells */
+        Invalid_Realms[magic_realm] = ST_FALSE;
         Valid_Realm_Count--;
     }
 
-    if(Spell_Found == ST_FALSE)
-    {
-        In_Realm_Index = 0;
-    }
+    if(Spell_Found == ST_FALSE) { In_Realm_Index = 0; }
 
     // @@Done:
     return In_Realm_Index;
 }
 
 // WZD o128p04
-// MoO2  Module: NEWTECH  Calc_Tech_Value_() |-> Get_Competition_Player_Tech_Value_()
-/*
-; returns -1 if the spell can't be learned based on the
-; wizard's spellbooks; 0 if it's already known; its
-; research cost if its knowable; 90% of that if it's
-; already researchable; or 150% of it is not knowable,
-; but learnable
-*/
 /*
 player_idx is listen_player
-
 */
 int16_t Calc_Spell_Value(int16_t player_idx, int16_t spell_idx)
 {
     int16_t spell_realm_idx = 0;
-    int16_t spell_value = 0;  // _SI_
-    int16_t magic_realm = 0;  // _CX_
+    int16_t spell_value = 0;
+    int16_t magic_realm = 0;
 
     spell_value = spell_data_table[spell_idx].research_cost;
 
@@ -521,19 +476,18 @@ int16_t Calc_Spell_Value(int16_t player_idx, int16_t spell_idx)
 
 
 // WZD o128p05
-// MoO2  Module: NPCDIPLO  Get_Exchange_Tech_List_();  Get_Differential_Tech_List_();
 int16_t Get_Differential_Spell_List(int16_t player1, int16_t player2, int16_t min_value, uint8_t spell_list[])
 {
-    /* ¿ BUGBUG  6 * 10 ? */
-    uint8_t candidate_list[60] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    // uint8_t candidate_list[60] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    /* HACK */  uint8_t candidate_list[NUM_SPELLS] = { 0 };  /* the OG's 60 bytes (bp-48h) can overflow; see the OGBUG at the write below. NUM_SPELLS keeps every candidate inside the array. */
     int16_t candidate_idx = 0;
     int16_t spell_realm_idx = 0;
     int16_t spell_idx = 0;
     int16_t spell_count = 0;
     int16_t spell_value = 0;
     int16_t itr = 0;
-    int16_t magic_realm = 0;  // _SI_
-    int16_t candidate_count = 0;  // _DI_
+    int16_t magic_realm = 0;
+    int16_t candidate_count = 0;
 
     for(itr = 0; itr < 10; itr++)
     {
@@ -545,10 +499,6 @@ int16_t Get_Differential_Spell_List(int16_t player1, int16_t player2, int16_t mi
 // create a list of spells that are in a realm that both
 // wizards have at least one book of, and are known by
 // the second wizard but not the first
-// BUG: if there are more than 60 possible spells,
-// wrong ones may be awarded, and if there are more than
-// 74, the game will crash if the 74th has an index of
-// 128 or more
 
     candidate_count = 0;
 
@@ -558,19 +508,9 @@ int16_t Get_Differential_Spell_List(int16_t player1, int16_t player2, int16_t mi
 
         magic_realm = spell_data_table[itr].magic_realm;
 
-        spell_realm_idx = ((itr - 1) / NUM_SPELLS_PER_MAGIC_REALM);  // ¿ thinks it's getting spell_num, rather than spell_idx ?
+        spell_realm_idx = ((itr - 1) % NUM_SPELLS_PER_MAGIC_REALM);  // spell indices start at 1, the places in spells_list[] at 0
 
-        if(
-            (
-                (magic_realm != sbr_Arcane)
-                &&
-                (
-                    (_players[player1].spellranks[magic_realm] == 0)
-                    ||
-                    (_players[player2].spellranks[magic_realm] == 0)
-                )
-            )
-        )
+        if(((magic_realm != sbr_Arcane) && ((_players[player1].spellranks[magic_realm] == 0) || (_players[player2].spellranks[magic_realm] == 0))))
         {
 
             itr += (NUM_SPELLS_PER_MAGIC_REALM - 1);
@@ -586,6 +526,11 @@ int16_t Get_Differential_Spell_List(int16_t player1, int16_t player2, int16_t mi
             )
             {
 
+                /* OGBUG: stack overflow -- candidate_list holds 60 spells, but nothing stops this loop at 60, and the second wizard can know many more spells
+                   than that which the first does not. Candidates 61 to 70 land in the other locals; those are set again before they are used, but
+                   Random(candidate_count) can later pick one of those places and zero it. The 72nd copies the low byte of itr into its high byte, which
+                   either ends the loop or, for a spell index of 128 or more, makes itr negative so the loop runs on through memory before
+                   spell_data_table[]. Any more overwrite the saved BP and the return address. */
                 candidate_list[candidate_count] = (uint8_t)itr;
 
                 candidate_count++;
@@ -618,10 +563,10 @@ int16_t Get_Differential_Spell_List(int16_t player1, int16_t player2, int16_t mi
                 if(spell_value >= min_value)
                 {
 
-                    // BUGBUG  dead code  ...or, should get spell_num, not use spell_idx?
+                    /* OGBUG: dead store -- magic_realm and spell_realm_idx are computed here and not read again before the function returns; the spell_idx use itself is right; */
                     magic_realm = spell_data_table[spell_idx].magic_realm;
 
-                    spell_realm_idx = ((spell_idx - 1) / NUM_SPELLS_PER_MAGIC_REALM);  // ¿ thinks it's getting spell_num, rather than spell_idx ?
+                    spell_realm_idx = ((spell_idx - 1) % NUM_SPELLS_PER_MAGIC_REALM);  // ¿ thinks it's getting spell_num, rather than spell_idx ?
 
                     spell_list[spell_count] = (uint8_t)spell_idx;
 
@@ -640,7 +585,6 @@ int16_t Get_Differential_Spell_List(int16_t player1, int16_t player2, int16_t mi
 }
 
 // WZD o128p06
-// drake178: sub_AC19E()
 /*
 
 */
@@ -710,7 +654,6 @@ void Change_Relations_For_Bad_City_Spell(int16_t player_idx, int16_t spell_idx, 
 }
 
 // WZD o128p07
-// drake178: WIZ_GE_Diplomacy()
 /*
 ; initiates a diplomatic reaction towards the specified
 ; player for the selected global spell from every other
@@ -747,7 +690,7 @@ spl_Holy_Arms           -  5  12
     updates diplomatic relations for all other wizards, with the caster of the overland enchantment, based on which spell is being cast
 
 XREF:
-    Cast_Spell_Overland_Do()
+    Start_Overland_Spell()
     Cast_Spell_Overland()
     WIZ_ProcessGlobals()
 
@@ -755,7 +698,7 @@ XREF:
 */
 void Change_Relations_For_Enchantments(int16_t player_idx, int16_t spell_idx, int16_t divisor)
 {
-    int16_t itr_players = 0;  // _DI_
+    int16_t itr_players = 0;
 
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
@@ -763,15 +706,9 @@ void Change_Relations_For_Enchantments(int16_t player_idx, int16_t spell_idx, in
         if(itr_players != player_idx)
         {
 
-            if(spell_idx == spl_Spell_Of_Mastery)
-            {
-                Change_Relations((-50 / divisor), player_idx, itr_players, 10, 0, spell_idx);
-            }
+            if(spell_idx == spl_Spell_Of_Mastery) { Change_Relations((-50 / divisor), player_idx, itr_players, 10, 0, spell_idx); }
 
-            if(spell_idx == spl_Eternal_Night)
-            {
-                Change_Relations((-12 / divisor), player_idx, itr_players, 12, 0, spell_idx);
-            }
+            if(spell_idx == spl_Eternal_Night) { Change_Relations((-12 / divisor), player_idx, itr_players, 12, 0, spell_idx); }
 
             if(
                 (spell_idx == spl_Evil_Omens)
@@ -786,35 +723,17 @@ void Change_Relations_For_Enchantments(int16_t player_idx, int16_t spell_idx, in
                 Change_Relations((-20 / divisor), player_idx, itr_players, 12, 0, spell_idx);
             }
 
-            if(spell_idx == spl_Zombie_Mastery)
-            {
-                Change_Relations((-14 / divisor), player_idx, itr_players, 12, 0, spell_idx);
-            }
+            if(spell_idx == spl_Zombie_Mastery) { Change_Relations((-14 / divisor), player_idx, itr_players, 12, 0, spell_idx); }
 
-            if(spell_idx == spl_Aura_Of_Majesty)
-            {
-                Change_Relations((10 / divisor), player_idx, itr_players, 0, 0, spell_idx);
-            }
+            if(spell_idx == spl_Aura_Of_Majesty) { Change_Relations((10 / divisor), player_idx, itr_players, 0, 0, spell_idx); }
 
-            if(spell_idx == spl_Wind_Mastery)
-            {
-                Change_Relations((-4 / divisor), player_idx, itr_players, 12, 0, spell_idx);
-            }
+            if(spell_idx == spl_Wind_Mastery) { Change_Relations((-4 / divisor), player_idx, itr_players, 12, 0, spell_idx); }
 
-            if(spell_idx == spl_Suppress_Magic)
-            {
-                Change_Relations((-4 / divisor), player_idx, itr_players, 12, 0, spell_idx);
-            }
+            if(spell_idx == spl_Suppress_Magic) { Change_Relations((-4 / divisor), player_idx, itr_players, 12, 0, spell_idx); }
 
-            if(spell_idx == spl_Time_Stop)
-            {
-                Change_Relations((0 / divisor), player_idx, itr_players, 12, 0, spell_idx);
-            }
+            if(spell_idx == spl_Time_Stop) { Change_Relations((0 / divisor), player_idx, itr_players, 12, 0, spell_idx); }
 
-            if(spell_idx == spl_Natures_Awareness)
-            {
-                Change_Relations((0 / divisor), player_idx, itr_players, 12, 0, spell_idx);
-            }
+            if(spell_idx == spl_Natures_Awareness) { Change_Relations((0 / divisor), player_idx, itr_players, 12, 0, spell_idx); }
 
             if(
                 (spell_idx == spl_Natures_Wrath)
@@ -829,72 +748,36 @@ void Change_Relations_For_Enchantments(int16_t player_idx, int16_t spell_idx, in
                 Change_Relations((-20 / divisor), player_idx, itr_players, 12, 0, spell_idx);
             }
 
-            if(spell_idx == spl_Herb_Mastery)
-            {
-                Change_Relations((0 / divisor), player_idx, itr_players, 12, 0, spell_idx);
-            }
+            if(spell_idx == spl_Herb_Mastery) { Change_Relations((0 / divisor), player_idx, itr_players, 12, 0, spell_idx); }
 
-            if(
-                (spell_idx == spl_Chaos_Surge)
-                &&
-                (_players[itr_players].spellranks[sbr_Chaos] == 0)
-            )
+            if((spell_idx == spl_Chaos_Surge) && (_players[itr_players].spellranks[sbr_Chaos] == 0))
             {
                 Change_Relations((-10 / divisor), player_idx, itr_players, 12, 0, spell_idx);
             }
 
-            if(spell_idx == spl_Doom_Mastery)
-            {
-                Change_Relations((-8 / divisor), player_idx, itr_players, 12, 0, spell_idx);
-            }
+            if(spell_idx == spl_Doom_Mastery) { Change_Relations((-8 / divisor), player_idx, itr_players, 12, 0, spell_idx); }
 
-            if(spell_idx == spl_Great_Wasting)
+            if(spell_idx == spl_Great_Wasting) { Change_Relations((-20 / divisor), player_idx, itr_players, 12, 0, spell_idx); }
+
+            if(spell_idx == spl_Meteor_Storms) { Change_Relations((-15 / divisor), player_idx, itr_players, 12, 0, spell_idx); }
+
+            if(spell_idx == spl_Armageddon) { Change_Relations((-25 / divisor), player_idx, itr_players, 12, 0, spell_idx); }
+
+            if((spell_idx == spl_Tranquility) && (_players[itr_players].spellranks[sbr_Chaos] > 0))
             {
                 Change_Relations((-20 / divisor), player_idx, itr_players, 12, 0, spell_idx);
             }
 
-            if(spell_idx == spl_Meteor_Storms)
-            {
-                Change_Relations((-15 / divisor), player_idx, itr_players, 12, 0, spell_idx);
-            }
-
-            if(spell_idx == spl_Armageddon)
-            {
-                Change_Relations((-25 / divisor), player_idx, itr_players, 12, 0, spell_idx);
-            }
-
-            if(
-                (spell_idx == spl_Tranquility)
-                &&
-                (_players[itr_players].spellranks[sbr_Chaos] > 0)
-            )
+            if((spell_idx == spl_Life_Force) && (_players[itr_players].spellranks[sbr_Death] > 0))
             {
                 Change_Relations((-20 / divisor), player_idx, itr_players, 12, 0, spell_idx);
             }
 
-            if(
-                (spell_idx == spl_Life_Force)
-                &&
-                (_players[itr_players].spellranks[sbr_Death] > 0)
-            )
-            {
-                Change_Relations((-20 / divisor), player_idx, itr_players, 12, 0, spell_idx);
-            }
+            if(spell_idx == spl_Crusade) { Change_Relations((-10 / divisor), player_idx, itr_players, 12, 0, spell_idx); }
 
-            if(spell_idx == spl_Crusade)
-            {
-                Change_Relations((-10 / divisor), player_idx, itr_players, 12, 0, spell_idx);
-            }
+            if(spell_idx == spl_Just_Cause) { Change_Relations((0 / divisor), player_idx, itr_players, 12, 0, spell_idx); }
 
-            if(spell_idx == spl_Just_Cause)
-            {
-                Change_Relations((0 / divisor), player_idx, itr_players, 12, 0, spell_idx);
-            }
-
-            if(spell_idx == spl_Holy_Arms)
-            {
-                Change_Relations((-5 / divisor), player_idx, itr_players, 12, 0, spell_idx);
-            }
+            if(spell_idx == spl_Holy_Arms) { Change_Relations((-5 / divisor), player_idx, itr_players, 12, 0, spell_idx); }
 
         }
 
@@ -937,7 +820,7 @@ void Sort_Research_List(int16_t player_idx, int16_t count)
     int16_t research_idx1 = 0;
     int16_t spell_idx1 = 0;  // DNE in Dasm
 
-    Players_Update_Magic_Power();
+    Update_Players_Magic_Power();
 
     Player_Magic_Power_Distribution(&research_bonus_percentage, &research_bonus_percentage, &research_points, player_idx);
 
@@ -954,22 +837,10 @@ void Sort_Research_List(int16_t player_idx, int16_t count)
         spell_idx2 = _players[player_idx].research_spells[research_idx2];
         research_idx1 = (research_idx2 - 1);
         spell_idx1 = _players[player_idx].research_spells[research_idx1];  // DNE in Dasm
-        if(realm_research_incomes[spell_data_table[spell_idx1].magic_realm] == 0)
-        {
-            cost1 = spell_data_table[spell_idx1].research_cost;
-        }
-        else
-        {
-            cost1 = (spell_data_table[spell_idx1].research_cost / realm_research_incomes[spell_data_table[spell_idx1].magic_realm]);
-        }
-        if(realm_research_incomes[spell_data_table[spell_idx2].magic_realm] == 0)
-        {
-            cost2 = spell_data_table[spell_idx2].research_cost;
-        }
-        else
-        {
-            cost2 = (spell_data_table[spell_idx2].research_cost / realm_research_incomes[spell_data_table[spell_idx2].magic_realm]);
-        }
+        if(realm_research_incomes[spell_data_table[spell_idx1].magic_realm] == 0) { cost1 = spell_data_table[spell_idx1].research_cost; }
+        else { cost1 = (spell_data_table[spell_idx1].research_cost / realm_research_incomes[spell_data_table[spell_idx1].magic_realm]); }
+        if(realm_research_incomes[spell_data_table[spell_idx2].magic_realm] == 0) { cost2 = spell_data_table[spell_idx2].research_cost; }
+        else { cost2 = (spell_data_table[spell_idx2].research_cost / realm_research_incomes[spell_data_table[spell_idx2].magic_realm]); }
 
         while((research_idx1 > -1) && (cost1 > cost2))
         {
@@ -978,14 +849,8 @@ void Sort_Research_List(int16_t player_idx, int16_t count)
             if(research_idx1 > -1)
             {
                 spell_idx1 = _players[player_idx].research_spells[research_idx1];  // DNE in Dasm
-                if(realm_research_incomes[spell_data_table[spell_idx1].magic_realm] == 0)
-                {
-                    cost1 = spell_data_table[spell_idx1].research_cost;
-                }
-                else
-                {
-                    cost1 = (spell_data_table[spell_idx1].research_cost / realm_research_incomes[spell_data_table[spell_idx1].magic_realm]);
-                }
+                if(realm_research_incomes[spell_data_table[spell_idx1].magic_realm] == 0) { cost1 = spell_data_table[spell_idx1].research_cost; }
+                else { cost1 = (spell_data_table[spell_idx1].research_cost / realm_research_incomes[spell_data_table[spell_idx1].magic_realm]); }
             }
         }
         _players[player_idx].research_spells[(research_idx1 + 1)] = spell_idx2;
@@ -994,32 +859,24 @@ void Sort_Research_List(int16_t player_idx, int16_t count)
 }
 
 // WZD o128p09
-// drake178: WIZ_AddSpellbook()
 /*
 awards the selected wizard a spellbook of the
 specified realm, adding knowable spells as necessary,
 and ensuring that they have research candidates if
 possible
 
-BUG: contains an outdated rarity per book table
-BUG: if called with 11 books and missing very rare
- spells, the book the book is converted to a
- different realm instead
-BUG: if called with 12 books and missing spells,
- memory corruption occurs and the effect is undefined
+OGBUG  the spells-per-book table disagrees with the new-game library (Init_Spell_Libraries()'s limits per book count) in three cells, so a wizard who gains a book can end up with a
+       different library than one who started with that many books: [1][3], the 2nd book, makes a very rare spell knowable where a 2-book wizard has none; [9][2], the 10th
+       book, makes 2 rare spells knowable where the new game adds 1; and [9][3] makes 1 very rare spell knowable where the new game adds 3
+OGBUG  at 11 or more books the row is read past the end of the table, into the return address and the arguments (the OGBUG at the existing_books test): with 11 books the grants
+       decrement the return address and the player_idx / magic_realm arguments, so the book can go to another realm, and with 12 or more they decrement the caller's frame
 
-00000000 struc PerBook_Spells ; (sizeof=0x8, standard type)
-00000000 Common dw ?
-00000002 Uncommon dw ?
-00000004 Rare dw ?
-00000006 Very_Rare dw ?
-00000008 ends PerBook_Spells
-
+book_spell_table[existing_books] is the number of common, uncommon, rare and very rare spells the next book makes knowable.
 */
-void WIZ_AddSpellRank__WIP(int16_t player_idx, int16_t magic_realm)
+void Give_Player_Spellbook(int16_t player_idx, int16_t magic_realm)
 {
     int16_t realm_spells[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t Book_Spell_Table[10][4] = {
+    int16_t book_spell_table[10][4] = {
         { 0, 0, 0, 0 },
         { 0, 0, 0, 0 },
         { 0, 0, 0, 0 },
@@ -1032,67 +889,81 @@ void WIZ_AddSpellRank__WIP(int16_t player_idx, int16_t magic_realm)
         { 0, 0, 0, 0 }
     };
     int16_t random_realm_spell = 0;
-    int16_t Existing_Books = 0;
-    int16_t In_Rarity_Index = 0;
-    int16_t realm_spell_count = 0;  // _SI_
-    int16_t itr = 0;  // _DI_
+    int16_t existing_books = 0;
+    int16_t rarity_spell_idx = 0;
+    int16_t realm_spell_count = 0;
+    int16_t itr = 0;
+    /* HACK */  int16_t oob_book_spells[4] = { 0, 0, 0, 0 };  /* CLAUDE */  /* stand-in for the rows past book_spell_table[9] */
+    /* HACK */  int16_t * book_spells_row = 0;  /* CLAUDE */
 
-    Book_Spell_Table[0][0] = 3;
-    Book_Spell_Table[0][1] = 1;
-    Book_Spell_Table[0][2] = 0;
-    Book_Spell_Table[0][3] = 0;
-    Book_Spell_Table[1][0] = 2;
-    Book_Spell_Table[1][1] = 1;
-    Book_Spell_Table[1][2] = 1;
-    Book_Spell_Table[1][3] = 1;  // ¿ ; BUG: should be 0 ?
-    Book_Spell_Table[2][0] = 1;
-    Book_Spell_Table[2][1] = 1;
-    Book_Spell_Table[2][2] = 1;
-    Book_Spell_Table[2][3] = 1;
-    Book_Spell_Table[3][0] = 1;
-    Book_Spell_Table[3][1] = 1;
-    Book_Spell_Table[3][2] = 1;
-    Book_Spell_Table[3][3] = 1;
-    Book_Spell_Table[4][0] = 1;
-    Book_Spell_Table[4][1] = 1;
-    Book_Spell_Table[4][2] = 1;
-    Book_Spell_Table[4][3] = 1;
-    Book_Spell_Table[5][0] = 1;
-    Book_Spell_Table[5][1] = 1;
-    Book_Spell_Table[5][2] = 1;
-    Book_Spell_Table[5][3] = 1;
-    Book_Spell_Table[6][0] = 1;
-    Book_Spell_Table[6][1] = 2;
-    Book_Spell_Table[6][2] = 1;
-    Book_Spell_Table[6][3] = 1;
-    Book_Spell_Table[7][0] = 0;
-    Book_Spell_Table[7][1] = 2;
-    Book_Spell_Table[7][2] = 1;
-    Book_Spell_Table[7][3] = 1;
-    Book_Spell_Table[8][0] = 0;
-    Book_Spell_Table[8][1] = 0;
-    Book_Spell_Table[8][2] = 2;
-    Book_Spell_Table[8][3] = 1;
-    Book_Spell_Table[9][0] = 0;
-    Book_Spell_Table[9][1] = 0;
-    Book_Spell_Table[9][2] = 2;  // ¿ ; BUG: should be 1 ?
-    Book_Spell_Table[9][3] = 1;  // ¿ ; BUG: should be 3 ?
+    book_spell_table[0][0] = 3;
+    book_spell_table[0][1] = 1;
+    book_spell_table[0][2] = 0;
+    book_spell_table[0][3] = 0;
+    book_spell_table[1][0] = 2;
+    book_spell_table[1][1] = 1;
+    book_spell_table[1][2] = 1;
+    book_spell_table[1][3] = 1;  /* OGBUG: the new-game library has no very rare spell at 2 books (see the header) */
+    book_spell_table[2][0] = 1;
+    book_spell_table[2][1] = 1;
+    book_spell_table[2][2] = 1;
+    book_spell_table[2][3] = 1;
+    book_spell_table[3][0] = 1;
+    book_spell_table[3][1] = 1;
+    book_spell_table[3][2] = 1;
+    book_spell_table[3][3] = 1;
+    book_spell_table[4][0] = 1;
+    book_spell_table[4][1] = 1;
+    book_spell_table[4][2] = 1;
+    book_spell_table[4][3] = 1;
+    book_spell_table[5][0] = 1;
+    book_spell_table[5][1] = 1;
+    book_spell_table[5][2] = 1;
+    book_spell_table[5][3] = 1;
+    book_spell_table[6][0] = 1;
+    book_spell_table[6][1] = 2;
+    book_spell_table[6][2] = 1;
+    book_spell_table[6][3] = 1;
+    book_spell_table[7][0] = 0;
+    book_spell_table[7][1] = 2;
+    book_spell_table[7][2] = 1;
+    book_spell_table[7][3] = 1;
+    book_spell_table[8][0] = 0;
+    book_spell_table[8][1] = 0;
+    book_spell_table[8][2] = 2;
+    book_spell_table[8][3] = 1;
+    book_spell_table[9][0] = 0;
+    book_spell_table[9][1] = 0;
+    book_spell_table[9][2] = 2;  /* OGBUG: the new-game library adds 1 rare spell at 10 books (see the header) */
+    book_spell_table[9][3] = 1;  /* OGBUG: the new-game library adds 3 very rare spells at 10 books (see the header) */
 
-    Existing_Books = _players[player_idx].spellranks[magic_realm];
+    existing_books = _players[player_idx].spellranks[magic_realm];
 
-    // ¿ ; BUG: values greater than 10 corrupt memory ?
-    if(Existing_Books != 10)
+    /* OGBUG  the grants are skipped only when existing_books == 10; at 11+ books book_spell_table[existing_books] is past the 10-row table: row 11 is the return IP / CS and the player_idx / magic_realm arguments, so each grant there decrements one of them (later grants go to another realm's slots, the book to another realm, and the function returns through the changed segment), and rows 12+ are the caller's frame */
+    if(existing_books != 10)
     {
+        /* HACK */  /* CLAUDE */  /* OG: book_spell_table[existing_books] with no bound; rows 10+ are the locals, the return address and the arguments, so ReMoM uses a stand-in row: the return IP / CS as large garbage counts, then copies of player_idx and magic_realm */
+        if(existing_books < 10)
+        {
+            book_spells_row = &book_spell_table[existing_books][0];
+        }
+        else
+        {
+            oob_book_spells[0] = Stack_Garbage_Range(0, INT16_MAX);
+            oob_book_spells[1] = Stack_Garbage_Range(0, INT16_MAX);
+            oob_book_spells[2] = player_idx;
+            oob_book_spells[3] = magic_realm;
+            book_spells_row = &oob_book_spells[0];
+        }
         for(itr = 0; itr < 4; itr++)
         {
             realm_spell_count = 0;
             
-            for(In_Rarity_Index = 0; In_Rarity_Index < 10; In_Rarity_Index++)
+            for(rarity_spell_idx = 0; rarity_spell_idx < NUM_SPELLS_PER_MAGIC_RARITY; rarity_spell_idx++)
             {
-                // DEDU  sizeof() 40 and 10 for spells magic realm and rarity
-                if(_players[player_idx].spells_list[((magic_realm * 40) + (itr * 10) + In_Rarity_Index)] == 0)  /* S_Unknown */
+                if(_players[player_idx].spells_list[((magic_realm * NUM_SPELLS_PER_MAGIC_REALM) + (itr * NUM_SPELLS_PER_MAGIC_RARITY) + rarity_spell_idx)] == sls_Unknown)
                 {
-                    realm_spells[realm_spell_count] = ((itr * 10) + In_Rarity_Index);
+                    realm_spells[realm_spell_count] = ((itr * NUM_SPELLS_PER_MAGIC_RARITY) + rarity_spell_idx);
                     realm_spell_count++;
                 }
             }
@@ -1100,49 +971,58 @@ void WIZ_AddSpellRank__WIP(int16_t player_idx, int16_t magic_realm)
             while(
                 (realm_spell_count > 0)
                 &&
-                (Book_Spell_Table[Existing_Books][itr] > 0)
+                // (book_spell_table[existing_books][itr] > 0)
+                (book_spells_row[itr] > 0)  /* HACK */
             )
             {
                 random_realm_spell = (Random(realm_spell_count) - 1);
 
-                _players[player_idx].spells_list[((magic_realm * 40) + realm_spells[random_realm_spell])] = 1;  /* S_Knowable */
+                _players[player_idx].spells_list[((magic_realm * NUM_SPELLS_PER_MAGIC_REALM) + realm_spells[random_realm_spell])] = sls_Knowable;
 
-                Clear_Structure(random_realm_spell, (uint8_t *)&realm_spells[0], sizeof(realm_spells[0]), realm_spell_count);
+                Delete_Structure_Near(random_realm_spell, (uint8_t *)&realm_spells[0], sizeof(realm_spells[0]), realm_spell_count);
 
                 realm_spell_count--;
 
-                Book_Spell_Table[Existing_Books][itr]--;
+                // book_spell_table[existing_books][itr]--;
+                book_spells_row[itr]--;  /* HACK */
             }
         }
     }
 
     _players[player_idx].spellranks[magic_realm]++;
 
-    Player_Research_Spells(player_idx);
+    Update_Research_List(player_idx);
 
 }
 
 
 // WZD o128p10
-// sub_ACACC()
+/*
+Gives the player the spells Enchant Item and Create Artifact.
+OGBUG: dead code -- no caller
+*/
+void Player_Gets_Item_Spells(int16_t player_idx)
+{
+    Player_Gets_Spell(player_idx, spl_Enchant_Item, 0);
+    Player_Gets_Spell(player_idx, spl_Create_Artifact, 0);
+}
 
 
 // WZD o128p11
-void Conquest_Spells(int16_t winner_idx, int16_t loser_idx)
+int16_t Plunder_Spells(int16_t winner_idx, int16_t loser_idx)
 {
     uint8_t spell_list[60] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t spell_list_idx = 0;
     SAMB_ptr new_spell_img = 0;
-    // char p_spell_name;  /* OGBUG: should have been `char *`? */
-    // char * p_spell_name;
-    char p_spell_name[LEN_SPELLDAT_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    // char p_spell_name;
+    /* HACK */  char p_spell_name[LEN_SPELLDAT_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };  /* OG: the uninitialised 1-byte local above (bp-0Dh), whose value is used as the destination address (see the OGBUG at the switch); */
     int16_t awarded_spells[3] = { 0, 0, 0 };
     int16_t spell_idx = 0;
     int16_t spell_count = 0;
     int16_t awarded_count = 0;
     if(winner_idx == NEUTRAL_PLAYER_IDX || loser_idx == NEUTRAL_PLAYER_IDX)
     {
-        return;
+        return 0;
     }
     spell_count = Get_Differential_Spell_List(winner_idx, loser_idx, 0, &spell_list[0]);
     for(awarded_count = 0; awarded_count < spell_count && awarded_count < 2;)
@@ -1151,6 +1031,7 @@ void Conquest_Spells(int16_t winner_idx, int16_t loser_idx)
         spell_idx = spell_list[spell_list_idx];
         if(spell_idx != spl_NONE)
         {
+            /* OGBUG  New_Research 0: if this is the winner's research spell, researching_spell_idx is left negative with no prompt to choose a new one (see Player_Gets_Spell) */
             Player_Gets_Spell(winner_idx, spell_idx, 0);
             spell_list[spell_list_idx] = spl_NONE;
             awarded_spells[awarded_count] = spell_idx;
@@ -1159,10 +1040,11 @@ void Conquest_Spells(int16_t winner_idx, int16_t loser_idx)
     }
     if(winner_idx == 0)
     {
-        Allocate_Reduced_Map();
+        Allocate_Reduced_Map_2();
         Full_Draw_Main_Screen();
-        Copy_On_To_Off_Page();
+        Copy_On_To_Off();
         Copy_Off_To_Back();
+        /* OGBUG  each spell name is far_strcpy'd to 0000:(cbw of the uninitialised byte at bp-0Dh), which far_strcpy turns into DS:that offset (DS:0000..007F or DS:FF80..FFFF), and strcat then reads the name back from that same near address: the value of p_spell_name is passed where its address was meant, so the start or the end of the data segment is overwritten */
         switch(awarded_count)
         {
             case 0:
@@ -1170,36 +1052,38 @@ void Conquest_Spells(int16_t winner_idx, int16_t loser_idx)
                 break;
             case 1:
                 stu_strcpy(GUI_NearMsgString, cnst_ConqSpell_Msg2);  // "You found a "
-                stu_strcpy(p_spell_name, spell_data_table[awarded_spells[0]].name);     // ; BUG: value passed as pointer!
-                stu_strcat(GUI_NearMsgString, p_spell_name);                            // ; BUG: value passed as pointer!
+                stu_strcpy(p_spell_name, spell_data_table[awarded_spells[0]].name);
+                stu_strcat(GUI_NearMsgString, p_spell_name);
                 stu_strcat(GUI_NearMsgString, cnst_ConqSpell_Msg3);  // " spell in the ruins."
                 break;
             case 2:
                 stu_strcpy(GUI_NearMsgString, cnst_ConqSpell_Msg2);  // "You found a "
-                stu_strcpy(p_spell_name, spell_data_table[awarded_spells[0]].name);     // ; BUG: value passed as pointer!
-                stu_strcat(GUI_NearMsgString, p_spell_name);                            // ; BUG: value passed as pointer!
+                stu_strcpy(p_spell_name, spell_data_table[awarded_spells[0]].name);
+                stu_strcat(GUI_NearMsgString, p_spell_name);
                 stu_strcat(GUI_NearMsgString, cnst_ConqSpell_Msg4);  // " spell and a "
-                stu_strcpy(p_spell_name, spell_data_table[awarded_spells[1]].name);     // ; BUG: value passed as pointer!
-                stu_strcat(GUI_NearMsgString, p_spell_name);                            // ; BUG: value passed as pointer!
+                stu_strcpy(p_spell_name, spell_data_table[awarded_spells[1]].name);
+                stu_strcat(GUI_NearMsgString, p_spell_name);
                 stu_strcat(GUI_NearMsgString, cnst_ConqSpell_Msg3);  // " spell in the ruins."
                 break;
             case 3:
                 stu_strcpy(GUI_NearMsgString, cnst_ConqSpell_Msg2);  // "You found a "
-                stu_strcpy(p_spell_name, spell_data_table[awarded_spells[0]].name);     // ; BUG: value passed as pointer!
-                stu_strcat(GUI_NearMsgString, p_spell_name);                            // ; BUG: value passed as pointer!
+                stu_strcpy(p_spell_name, spell_data_table[awarded_spells[0]].name);
+                stu_strcat(GUI_NearMsgString, p_spell_name);
                 stu_strcat(GUI_NearMsgString, cnst_ConqSpell_Msg5);  // " spell, a "
-                stu_strcpy(p_spell_name, spell_data_table[awarded_spells[1]].name);     // ; BUG: value passed as pointer!
-                stu_strcat(GUI_NearMsgString, p_spell_name);                            // ; BUG: value passed as pointer!
+                stu_strcpy(p_spell_name, spell_data_table[awarded_spells[1]].name);
+                stu_strcat(GUI_NearMsgString, p_spell_name);
                 stu_strcat(GUI_NearMsgString, cnst_ConqSpell_Msg4);  // " spell and a "
-                stu_strcpy(p_spell_name, spell_data_table[awarded_spells[2]].name);     // ; BUG: value passed as pointer!
-                stu_strcat(GUI_NearMsgString, p_spell_name);                            // ; BUG: value passed as pointer!
+                stu_strcpy(p_spell_name, spell_data_table[awarded_spells[2]].name);
+                stu_strcat(GUI_NearMsgString, p_spell_name);
                 stu_strcat(GUI_NearMsgString, cnst_ConqSpell_Msg3);  // " spell in the ruins."
                 break;
             default:
                 break;
         }
         // SPELLSCR.LBX, 060  "SMLRESCH"    ""
-        new_spell_img = LBX_Reload_Next(spellscr_lbx_file__ovr128, 60, _screen_seg);
+        new_spell_img = Far_Reload_Next(spellscr_lbx_file__ovr128, 60, _screen_seg);
         Notify2(0, 40, 2, GUI_NearMsgString, 0, new_spell_img, 0, 9, 0, 0, 0, 1, 0);
     }
+    /* HACK */  /* CLAUDE */  /* no return value in the asm here (AX is whatever the last call left); no caller reads it */
+    return 0;
 }

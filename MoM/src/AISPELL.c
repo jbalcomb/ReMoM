@@ -10,6 +10,7 @@ Module: AITECH
 
 #include "../../STU/src/AI_METRICS.h"
 #include "../../STU/src/STU_DBG.h"
+#include "../../STU/src/STU_GARB.h"
 #include "../../STU/src/STU_LOG.h"
 
 #include "../../MoX/src/Allocate.h"
@@ -72,15 +73,14 @@ int16_t AI_NodeOpportunity;
 */
 
 // WZD o156p01
-// ~ MoO2  Module: AITECH  AI_Tech_Select_()
-/* GEMINI */
+/* CLAUDE  1:1 reconstruction against ovr156 AI_Spell_Research_Select.asm (BQ #139) */
 int16_t AI_Spell_Research_Select(int16_t player_idx)
 {
     int16_t possessed_categories[92] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int32_t weights_long[NUM_RESEARCH_SPELLS] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t candidate_costs[NUM_RESEARCH_SPELLS] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+    uint16_t candidate_costs[NUM_RESEARCH_SPELLS] = { 0, 0, 0, 0, 0, 0, 0, 0 };  /* unsigned: the asm zero-extends these (xor cx, cx / mov [bx+2], 0) and uses div / jbe on them */
     int32_t highest_cost = 0;
-    int32_t weights_long_total = 0;
+    int32_t weight_long_total = 0;
     int16_t cnd_category = 0;
     int16_t skill_income = 0;
     int16_t mana_income = 0;
@@ -89,31 +89,25 @@ int16_t AI_Spell_Research_Select(int16_t player_idx)
     int16_t research_bonus = 0;
     int16_t candidate_count = 0;
     int16_t original_cost = 0;
-    int16_t selection = 0;
+    int16_t choice = 0;
     int16_t * spellranks = 0;
     uint16_t * research_spells = 0;
     int16_t itr = 0;
-    unsigned int spell_idx = 0;
-    unsigned int base_cost = 0;
-    int16_t known_spell_idx = 0;
-    int32_t w = 0;
 
-    research_spells = _players[player_idx].research_spells;
+    research_spells = &_players[player_idx].research_spells[0];
 
     spellranks = &_players[player_idx].spellranks[0];
 
     candidate_count = 0;
 
-    for(itr = 0; itr < 8; itr++) {
-        if(research_spells[itr] != 0) {
-            candidate_count++;
-        }
+    for(itr = 0; itr < NUM_RESEARCH_SPELLS; itr++)
+    {
+        if(research_spells[itr] != 0) { candidate_count++; }
     }
 
-    if(candidate_count == 0) {
-#ifdef STU_DEBUG
+    if(candidate_count == 0)
+    {
         LOG_DEBUG(LOG_CAT_AIMOVE, "[AI_RESEARCH] player[%d] candidate_count=0, no spells to research", player_idx);
-#endif
         _players[player_idx].researching_spell_idx = 0;
         _players[player_idx].research_ratio = 0;
         _players[player_idx].mana_ratio = 50;
@@ -121,43 +115,38 @@ int16_t AI_Spell_Research_Select(int16_t player_idx)
         return 0;
     }
 
-    /* BUG #1: Setting this to index 1 (Earth to Mud) just to satisfy research trait logic */
-    _players[player_idx].researching_spell_idx = 1; 
+    _players[player_idx].researching_spell_idx = spl_Earth_To_Mud;
+
     _players[player_idx].reevaluate_magic_power_countdown = 0;
 
     AI_Update_Magic_Power(player_idx);
+
+    /* OGBUG  research_income comes back including the research bonus of the spell set just above (spl_Earth_To_Mud: Sage Master, Nature Mastery, Nature books), not of any candidate; the candidate_costs below are also divided by a research bonus, so the (cost / 20) and (cost / 50) vs research_income tests count a research bonus on both sides */
     Player_Magic_Power_Income_Total(&mana_income, &research_income, &skill_income, player_idx);
 
-    /* Calculate adjusted research costs based on traits/bonuses */
-    /* OGBUG: #3 research-related traits are now applied twice (if it wasn't for BUGs #1 & #2) */
-    /* Gemini rearranged the logic here quite a bit */
-    for(itr = 0; itr < candidate_count; itr++) {
-        spell_idx = research_spells[itr];
+    for(itr = 0; itr < candidate_count; itr++)
+    {
+        if(research_spells[itr] == spl_Spell_Of_Mastery) { candidate_costs[itr] = _players[player_idx].som_research_cost; }
+        else { candidate_costs[itr] = spell_data_table[research_spells[itr]].research_cost; }
 
-        if(spell_idx == spl_Spell_Of_Mastery) {
-            base_cost = _players[player_idx].som_research_cost;
-        } else {
-            base_cost = spell_data_table[spell_idx].research_cost;
-        }
-        
-        /* OGBUG: passes magic_realm instead of spell index */
-        research_bonus = Player_Spell_Research_Bonus(player_idx, spell_data_table[spell_idx].magic_realm);
-        
-        /* Adjusted Cost = Cost * 100 / (Bonus + 100) */
-        candidate_costs[itr] = (unsigned int)((long)base_cost * 100 / (long)(100 + research_bonus));
+        /* OGBUG  passes the candidate's magic_realm (sbr_Nature 0 .. sbr_Arcane 5) where Player_Spell_Research_Bonus() takes a spell index, so each candidate gets the bonus of spell #<realm>: a Nature candidate gets spell 0 'None' (realm -1, so no realm bonus); a Sorcery / Chaos / Life / Death / Arcane candidate gets one of spells 1-5 (all Nature, none a summoning), so Nature Mastery and Nature books apply to it; the candidate's own Mastery / books / Runemaster and Conjurer never apply; only Sage Master is applied as intended */
+        research_bonus = Player_Spell_Research_Bonus(player_idx, spell_data_table[research_spells[itr]].magic_realm);
+
+        candidate_costs[itr] = (uint16_t)(((int32_t)candidate_costs[itr] * 100) / ((int32_t)research_bonus + 100));
     }
 
-    /* Determine which spell categories (AI_Groups) the wizard already knows */
-    /* NOTE: Dasm definitely shows <= 90 */
-    for(itr = 0; itr <= 90; itr++) {
-        possessed_categories[itr] = 0;
+    for(itr = 0; itr <= 90; itr++)
+    {
+        possessed_categories[itr] = ST_FALSE;
     }
 
-    for(itr = 0; itr < 6; itr++) { /* 6 Realms */
-        for(itr2 = 0; itr2 < NUM_SPELLS_PER_MAGIC_REALM; itr2++) {
-            if(_players[player_idx].spells_list[((itr * NUM_SPELLS_PER_MAGIC_REALM) + itr2)] == sls_Known) {
-                known_spell_idx = ((itr * NUM_SPELLS_PER_MAGIC_REALM) + itr2 + 1);
-                possessed_categories[spell_data_table[known_spell_idx].AI_Group] = ST_TRUE;
+    for(itr = 0; itr < NUM_MAGIC_REALMS; itr++)
+    {
+        for(itr2 = 0; itr2 < NUM_SPELLS_PER_MAGIC_REALM; itr2++)
+        {
+            if(_players[player_idx].spells_list[((itr * NUM_SPELLS_PER_MAGIC_REALM) + itr2)] == sls_Known)
+            {
+                possessed_categories[spell_data_table[((itr * NUM_SPELLS_PER_MAGIC_REALM) + itr2 + 1)].AI_Group] = ST_TRUE;
             }
         }
     }
@@ -168,135 +157,181 @@ manipulating their research costs: reduce to improve
 their odds of being picked for research, or increase
 to lower the odds; store the highest of the results
 */
-    highest_cost = 0L;
+    highest_cost = 0;
 
-    /* Assign weights based on category possession and personality */
-    for(itr = 0; itr < candidate_count; itr++) {
-        spell_idx = research_spells[itr];
-        cnd_category = spell_data_table[spell_idx].AI_Group;
-        
+    for(itr = 0; itr < candidate_count; itr++)
+    {
+        cnd_category = spell_data_table[research_spells[itr]].AI_Group;
+
         weights_long[itr] = candidate_costs[itr];
-        original_cost = candidate_costs[itr];
 
-        /* If we already have a spell in this category, heavily penalize weight (by multiplying cost) */
-        if(possessed_categories[cnd_category] == ST_TRUE) {
-            weights_long[itr] *= 4;
-        } 
-        else {
-            /* Prioritize first spell in specific combat/utility categories */
-            if(cnd_category == SGRP_CombatSummon_1 || cnd_category == SGRP_CombatSummon_2 || cnd_category == SGRP_CombatSummon_3 || cnd_category == SGRP_IDK) {
+        original_cost = (int16_t)weights_long[itr];
+
+        if(possessed_categories[cnd_category] == ST_TRUE)
+        {
+            weights_long[itr] <<= 2;
+        }
+        else
+        {
+            if(
+                (possessed_categories[cnd_category] == ST_FALSE)
+                &&
+                (
+                    (cnd_category == SGRP_CombatSummon_1)
+                    ||
+                    (cnd_category == SGRP_CombatSummon_2)
+                    ||
+                    (cnd_category == SGRP_CombatSummon_3)
+                    ||
+                    (cnd_category == SGRP_IDK)
+                )
+            )
+            {
                 weights_long[itr] /= 10;
             }
-            
-            /* Various priority categories (Combat, Summons, City Buffs) */
-            if(cnd_category == SGRP_CombatHarm_1  || cnd_category == SGRP_CombatCurse || cnd_category == SGRP_CombatHarm_2 || cnd_category == SGRP_CombatHarm_3 ||
-                cnd_category == SGRP_CE_1 || cnd_category == SGRP_CE_2 || cnd_category == SGRP_CE_3 || cnd_category == SGRP_CE_4 ||
-                cnd_category == SGRP_Disrupt || cnd_category == SGRP_CombatMisc || cnd_category == SGRP_Haste || cnd_category == SGRP_AnimateDead ||
-                cnd_category == SGRP_CombatSummon_1 || cnd_category == SGRP_CombatSummon_2 || cnd_category == SGRP_CombatSummon_3 || cnd_category == SGRP_IDK) {
+
+            if(
+                (possessed_categories[cnd_category] == ST_FALSE)
+                &&
+                (
+                    (cnd_category == SGRP_CombatHarm_1)
+                    ||
+                    (cnd_category == SGRP_CombatCurse)
+                    ||
+                    (cnd_category == SGRP_CombatHarm_2)
+                    ||
+                    (cnd_category == SGRP_CombatHarm_3)
+                    ||
+                    (cnd_category == SGRP_CE_1)
+                    ||
+                    (cnd_category == SGRP_CE_2)
+                    ||
+                    (cnd_category == SGRP_CE_3)
+                    ||
+                    (cnd_category == SGRP_CE_4)
+                    ||
+                    (cnd_category == SGRP_Disrupt)
+                    ||
+                    (cnd_category == SGRP_CombatMisc)
+                    ||
+                    (cnd_category == SGRP_Haste)
+                    ||
+                    (cnd_category == SGRP_AnimateDead)
+                    ||
+                    (cnd_category == SGRP_CombatSummon_1)
+                    ||
+                    (cnd_category == SGRP_CombatSummon_2)
+                    ||
+                    (cnd_category == SGRP_CombatSummon_3)
+                    ||
+                    (cnd_category == SGRP_IDK)
+                )
+            )
+            {
                 weights_long[itr] /= 5;
             }
         }
 
-        /* Militarist objective prioritizes specific combat categories */
-        if(_players[player_idx].Objective == OBJ_Militarist) {
-            if(cnd_category == SGRP_CombatSummon_1 || cnd_category == SGRP_CombatSummon_2 || cnd_category == SGRP_CombatSummon_3 || cnd_category == SGRP_IDK) {
-                weights_long[itr] /= 2;
-            }
+        if(
+            (_players[player_idx].Objective == OBJ_Militarist)
+            &&
+            (
+                (cnd_category == SGRP_CombatSummon_1)
+                ||
+                (cnd_category == SGRP_CombatSummon_2)
+                ||
+                (cnd_category == SGRP_CombatSummon_3)
+                ||
+                (cnd_category == SGRP_IDK)
+            )
+        )
+        {
+            weights_long[itr] /= 2;
         }
 
-        /* Specific category prioritization for first-time acquisition */
-        if(possessed_categories[cnd_category] == 0) {
-            if(cnd_category == SGRP_CombatSummon_1) weights_long[itr] /= 10;
-            if(cnd_category == SGRP_CombatSummon_2) weights_long[itr] /= 7;
-            if(cnd_category == SGRP_CombatSummon_3) weights_long[itr] /= 5;
-            if(cnd_category == SGRP_IDK) weights_long[itr] /= 3;
+        if((possessed_categories[cnd_category] == ST_FALSE) && (cnd_category == SGRP_CombatSummon_1)) { weights_long[itr] /= 10; }
+
+        if((possessed_categories[cnd_category] == ST_FALSE) && (cnd_category == SGRP_CombatSummon_2)) { weights_long[itr] /= 7; }
+
+        if((possessed_categories[cnd_category] == ST_FALSE) && (cnd_category == SGRP_CombatSummon_3)) { weights_long[itr] /= 5; }
+
+        if((possessed_categories[cnd_category] == ST_FALSE) && (cnd_category == SGRP_IDK)) { weights_long[itr] /= 3; }
+
+        /* the asm reads Prim_Realm with no player index (cmp [_players.Prim_Realm], sbr_Death), so this is _players[0], the human player's primary realm */
+        if(
+            (
+                (
+                    (_players[HUMAN_PLAYER_IDX].Prim_Realm == sbr_Death)
+                    ||
+                    (_players[HUMAN_PLAYER_IDX].Prim_Realm == sbr_Chaos)
+                )
+                &&
+                (research_spells[itr] == spl_Consecration)
+            )
+            ||
+            (research_spells[itr] == spl_Spell_Ward)
+        )
+        {
+            weights_long[itr] /= 2;
         }
 
-        /* Realm-specific counter-spell prioritization (Consecration, Spell Ward) */
-        if(_players[player_idx].Prim_Realm == 1 || _players[player_idx].Prim_Realm == sbr_Chaos) { /* Death or Chaos */
-            if(spell_idx == spl_Consecration || spell_idx == spl_Spell_Ward) {
-                weights_long[itr] /= 2;
-            }
-        } else {
-            if(spell_idx == spl_Spell_Ward) { /* Spell Ward */
-                weights_long[itr] /= 2;
-            }
-        }
+        if(research_spells[itr] == spl_Disenchant_Area) { weights_long[itr] /= 2; }
 
-        /* Utility/Meta-magic prioritization */
-        if(spell_idx == spl_Disenchant_Area)  weights_long[itr] /= 2;
-        if(spell_idx == spl_Disjunction)      weights_long[itr] /= 2;
-        if(spell_idx == spl_Disenchant_True)  weights_long[itr] /= 5;
-        if(spell_idx == spl_Disjunction_True) weights_long[itr] /= 5;
-        if(spell_idx == spl_Summon_Hero)      weights_long[itr] /= 5;
+        if(research_spells[itr] == spl_Disjunction) { weights_long[itr] /= 2; }
 
-        /* De-prioritize Summoning Circle */
-        if(spell_idx == spl_Summoning_Circle) { 
-            weights_long[itr] <<= 1;
-        }
+        if(research_spells[itr] == spl_Disenchant_True) { weights_long[itr] /= 5; }
 
-        /* If we already have this category, de-prioritize more */
-        if(possessed_categories[cnd_category] == 1) {
-            weights_long[itr] *= 3;
-        }
+        if(research_spells[itr] == spl_Disjunction_True) { weights_long[itr] /= 5; }
 
-        /* High cost vs current research income checks */
-        if((candidate_costs[itr] / 20) > research_income) {
-            weights_long[itr] *= 2;
-        }
-        if((candidate_costs[itr] / 50) > research_income) {
-            weights_long[itr] *= 5;
-        }
+        if(research_spells[itr] == spl_Summon_Hero) { weights_long[itr] /= 5; }
 
-        /* Minimum weight clamping */
-        if(weights_long[itr] < 1L && original_cost > 0) {
-            weights_long[itr] = 1L;
-        }
+        if(research_spells[itr] == spl_Summoning_Circle) { weights_long[itr] <<= 1; }
 
-        /* Categories with group 0 are not researchable or invalid candidates */
-        if(spell_data_table[spell_idx].AI_Group == 0) {
-            weights_long[itr] = 0L;
-        }
+        if(possessed_categories[spell_data_table[research_spells[itr]].AI_Group] == ST_TRUE) { weights_long[itr] *= 3; }
 
-        if(weights_long[itr] > highest_cost) {
-            highest_cost = weights_long[itr];
-        }
+        if((candidate_costs[itr] / 20) > (uint16_t)research_income) { weights_long[itr] *= 2; }
+
+        if((candidate_costs[itr] / 50) > (uint16_t)research_income) { weights_long[itr] *= 5; }
+
+        if((weights_long[itr] < 1) && (original_cost > 0)) { weights_long[itr] = 1; }
+
+        if(spell_data_table[research_spells[itr]].AI_Group == 0) { weights_long[itr] = 0; }
+
+        if(weights_long[itr] > highest_cost) { highest_cost = weights_long[itr]; }
     }
 
-    /* Convert costs to selection weights: Weight = 52 - (AdjCost * 50 / Highest) */
-    weights_long_total = 0L;
-    for(itr = 0; itr < candidate_count; itr++) {
-        if(weights_long[itr] != 0L) {
-            w = 52L - (weights_long[itr] * 50L / highest_cost);
-            weights_long[itr] = (w < 1L) ? 1L : w;
+    weight_long_total = 0;
+
+    for(itr = 0; itr < candidate_count; itr++)
+    {
+        if(weights_long[itr] != 0)
+        {
+            weights_long[itr] = (52 - ((weights_long[itr] * 50) / highest_cost));
+
+            if(weights_long[itr] < 0) { weights_long[itr] = 1; }
         }
-        weights_long_total += weights_long[itr];
+
+        weight_long_total += weights_long[itr];
     }
 
 #ifdef STU_DEBUG
     LOG_DEBUG(LOG_CAT_AIMOVE, "[AI_RESEARCH] player[%d] candidates=%d highest_cost=%d research_income=%d", player_idx, candidate_count, highest_cost, research_income);
-    for(itr = 0; itr < candidate_count; itr++) {
+    for(itr = 0; itr < candidate_count; itr++)
+    {
         LOG_DEBUG(LOG_CAT_AIMOVE, "[AI_RESEARCH] player[%d]   [%d] spell=%3d cost=%4d adj_cost=%4d weight=%4ld category=%d %s", player_idx, itr, research_spells[itr], (research_spells[itr] == spl_Spell_Of_Mastery) ? _players[player_idx].som_research_cost : spell_data_table[research_spells[itr]].research_cost, candidate_costs[itr], weights_long[itr], spell_data_table[research_spells[itr]].AI_Group, possessed_categories[spell_data_table[research_spells[itr]].AI_Group] ? "(have)" : "");
     }
-    LOG_DEBUG(LOG_CAT_AIMOVE, "[AI_RESEARCH] player[%d] weights_total=%d", player_idx, weights_long_total);
+    LOG_DEBUG(LOG_CAT_AIMOVE, "[AI_RESEARCH] player[%d] weights_total=%d", player_idx, weight_long_total);
 #endif
 
-    /* Perform weighted random roll */
-    selection = Get_Weighted_Choice_Long(&weights_long[0], candidate_count);
+    choice = Get_Weighted_Choice_Long(&weights_long[0], candidate_count);
 
-    _players[player_idx].researching_spell_idx = research_spells[selection];
+    _players[player_idx].researching_spell_idx = research_spells[choice];
 
-#ifdef STU_DEBUG
-    LOG_DEBUG(LOG_CAT_AIMOVE, "[AI_RESEARCH] player[%d] SELECTED [%d] spell=%d", player_idx, selection, _players[player_idx].researching_spell_idx);
-#endif
+    LOG_DEBUG(LOG_CAT_AIMOVE, "[AI_RESEARCH] player[%d] SELECTED [%d] spell=%d", player_idx, choice, _players[player_idx].researching_spell_idx);
 
-    AI_Metrics_Emit_Decision(_turn, player_idx, "RESEARCH",
-        player_idx,
-        _players[player_idx].researching_spell_idx,
-        spell_data_table[_players[player_idx].researching_spell_idx].name,
-        (int16_t)weights_long[selection],
-        (int16_t)candidate_count);
+    AI_Metrics_Emit_Decision(_turn, player_idx, "RESEARCH", player_idx, _players[player_idx].researching_spell_idx, spell_data_table[_players[player_idx].researching_spell_idx].name, (int16_t)weights_long[choice], (int16_t)candidate_count);
 
+    /* the asm has no return expression here; AX is left holding research_spells[choice] from the store above */
     return _players[player_idx].researching_spell_idx;
 }
 
@@ -312,16 +347,16 @@ to lower the odds; store the highest of the results
  * wizard's perceived mana-per-turn income. If the spell is estimated to take
  * too long to cast, the selection is cancelled and the AI casts nothing.
  *
- * The final spell index is handed off to Cast_Spell_Overland_Do().
+ * The final spell index is handed off to Start_Overland_Spell().
  *
  * @param player_idx Index of the AI-controlled player whose spell choice is
  *                   being evaluated.
  *
  * @return This function does not return a value. It delegates the selected
- *         spell to Cast_Spell_Overland_Do() after applying the mana check.
+ *         spell to Start_Overland_Spell() after applying the mana check.
  *
  * @note The local spellbook-page index is currently hard-coded to zero.
- * @note The function relies on AI_Compute_Spells_Info() and AI_Select_Spell_Group()
+ * @note The function relies on AI_Build_Spell_List() and AI_Pick_Spell_Group()
  *       to populate the available-spell set and high-level category decision.
  */
 void AI_Spell_Select(int16_t player_idx)
@@ -338,9 +373,9 @@ void AI_Spell_Select(int16_t player_idx)
     /* Treat spell list as 1-based index by shifting pointer */
     players_spell_list = (uint8_t *)&_players[player_idx].spells_list[0] - 1;
 
-    AI_Compute_Spells_Info(player_idx);
+    AI_Build_Spell_List(player_idx);
 
-    spell_category = AI_Select_Spell_Group(player_idx);
+    spell_category = AI_Pick_Spell_Group(player_idx);
 
     switch(spell_category)
     {
@@ -348,37 +383,40 @@ void AI_Spell_Select(int16_t player_idx)
             spell_idx = 0;
             break;
         case 1:
-            spell_idx = AI_Select_Spell_Group_Summon(player_idx);
+            spell_idx = AI_Pick_Summon_Spell(player_idx);
             break;
         case 2:
-            spell_idx = AI_Select_Spell_Group_Unit_Enchantment(player_idx);
+            spell_idx = AI_Pick_Unit_Enchantment_Spell(player_idx);
             break;
         case 3:
-            spell_idx = AI_Select_Spell_Group_City_Enchantment(player_idx);
+            spell_idx = AI_Pick_City_Enchantment_Spell(player_idx);
             break;
         case 4:
-            spell_idx = AI_Select_Spell_Group_Disenchant(player_idx);
+            spell_idx = AI_Pick_Disenchant_Spell(player_idx);
             break;
         case 5:
-            spell_idx = AI_Select_Spell_Group_Disjunction(player_idx);
+            spell_idx = AI_Pick_Disjunction_Spell(player_idx);
             break;
         case 6:
             spell_idx = spl_Summoning_Circle;
             break;
         case 7:
-            spell_idx = AI_Select_Spell_Group_Attack(player_idx);
+            spell_idx = AI_Pick_Attack_Spell(player_idx);
             break;
         case 8:
-            spell_idx = AI_Select_Spell_Group_Suppression(player_idx);
+            spell_idx = AI_Pick_Suppression_Spell(player_idx);
             break;
         case 9:
-            spell_idx = AI_Select_Spell_Group_Global(player_idx);
+            spell_idx = AI_Pick_Global_Spell(player_idx);
             break;
         case 10:
             spell_idx = spl_Spell_Of_Mastery;
             break;
         default:
-            spell_idx = 0;
+            // spell_idx = 0;
+            /* OGBUG  a category outside 0..10 leaves spell_idx unassigned; Get_Weighted_Choice(..., 11) returns 0..10, so this is not reached */
+            /* HACK */  /* CLAUDE */  /* in-range stand-in for the caller's DI (it indexes spell_data_table below) */
+            spell_idx = Stack_Garbage_Range(0, spl_Spell_Of_Return);
             break;
     }
 
@@ -386,12 +424,13 @@ void AI_Spell_Select(int16_t player_idx)
     /* Turn-based cost check: If spell takes more than ~50 turns of "perceived" mana, cancel it */
     Player_Resource_Income_Total(player_idx, &gold_income, &food_income, &mana_income);
     mana_per_turn = ((_players[player_idx].mana_reserve / 10) + mana_income);
-    if((spell_data_table[spell_idx].casting_cost / 50) > mana_per_turn)
-    {
-        spell_idx = 0;
-    }
+    /* OGBUG  the only test on the picked spell: casting_cost / 50 against mana_per_turn; nothing here checks whether a picked global enchantment is already active for this wizard (see AI_Pick_Suppression_Spell()) */
+    if((spell_data_table[spell_idx].casting_cost / 50) > mana_per_turn) { spell_idx = 0; }
 
-    Cast_Spell_Overland_Do(player_idx, spell_idx, spellbook_page_spell_index);
+    /* OGBUG  spellbook_page_spell_index is never written (asm: only push [bp+spellbook_page_spell_index]): stack garbage; Start_Overland_Spell() reads it only for the human player */
+    /* HACK */  /* CLAUDE */  /* stand-in for the unwritten local (ReMoM's 0 initialiser would make it 0) */
+    spellbook_page_spell_index = Stack_Garbage();
+    Start_Overland_Spell(player_idx, spell_idx, spellbook_page_spell_index);
 
 }
 
@@ -454,7 +493,7 @@ selects a spell category for the AI to use next:
  * @note `modifiers[9]` (overland enchantments) is capped at a maximum value of 300 after
  *       all individual checks to prevent over-weighting.
  */
-int16_t AI_Select_Spell_Group(int16_t player_idx)
+int16_t AI_Pick_Spell_Group(int16_t player_idx)
 {
     int16_t modifiers[11] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t Opponent_Weights[6] = { 0, 0, 0, 0, 0, 0 };
@@ -477,13 +516,12 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
         modifiers[itr] = 0;
     }
 
-    if(_turn < 50)
-    {
-        modifiers[0] = (50 - _turn);
-    }
+    if(_turn < 50) { modifiers[0] = (50 - _turn); }
 
     summon_wp = _players[player_idx].summon_wp;
+    /* OGBUG  dead store: the summoning-city landmass index is computed and never read */
     niu_summon_landmass_idx = _landmasses[summon_wp * 960 + _players[player_idx].summon_wy * WORLD_WIDTH + _players[player_idx].summon_wx];
+    /* OGBUG  dead store: summon_city_idx is set here and in the loop below and never read */
     summon_city_idx = 0;
 
     for(itr = 0; itr < _cities; itr++)
@@ -501,12 +539,9 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
     }
 
     modifiers[1] = 100;
-    modifiers[1] += (6 - Player_Hero_Count(player_idx)) * 10;
+    modifiers[1] += (6 - N_Heroes_Owned_By_Player(player_idx)) * 10;
 
-    if(_players[player_idx].magic_power_strategy == 3)
-    {
-        modifiers[1] += 30;
-    }
+    if(_players[player_idx].magic_power_strategy == 3) { modifiers[1] += 30; }
 
     Have_Spirit = ST_FALSE;
     AI_NodeOpportunity = ST_FALSE;
@@ -515,28 +550,20 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
     {
         if(_UNITS[itr].owner_idx == player_idx && _UNITS[itr].wp == summon_wp)
         {
-            if(_unit_type_table[_UNITS[itr].type].Abilities & UA_MELD)
-            {
-                Have_Spirit = ST_TRUE;
-            }
+            if(_unit_type_table[_UNITS[itr].type].Abilities & UA_MELD) { Have_Spirit = ST_TRUE; }
         }
     }
 
-    if(Have_Spirit != ST_TRUE)
+    if(Have_Spirit == ST_FALSE)
     {
-        for(itr = 0; itr < NUM_NODES; itr++)
+        for(itr = 0; ((itr < NUM_NODES) && (AI_NodeOpportunity == ST_FALSE)); itr++)
         {
-            if(_NODES[itr].wp == summon_wp && _NODES[itr].owner_idx != player_idx)
-            {
-                AI_NodeOpportunity = ST_TRUE;
-            }
+            if(_NODES[itr].wp == summon_wp && _NODES[itr].owner_idx != player_idx) { AI_NodeOpportunity = ST_TRUE; }
         }
-        if(AI_NodeOpportunity == ST_TRUE)
-        {
-            modifiers[1] += 30;
-        }
+        if(AI_NodeOpportunity == ST_TRUE) { modifiers[1] += 30; }
     }
 
+    /* OGBUG  dead stores: Own_Army_Value and Hostile_Army_Value are summed here and never read */
     Own_Army_Value = 0;
     for(itr = 0; itr < _ai_all_own_stack_count; itr++)
     {
@@ -546,18 +573,12 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
     Hostile_Army_Value = 0;
     for(itr = 0; itr < _ai_all_enemy_stack_count; itr++)
     {
-        Hostile_Army_Value += _ai_all_enemy_stacks[itr].value;
+        Hostile_Army_Value += (uint16_t)_ai_all_enemy_stacks[itr].value;
     }
 
-    if(_players[player_idx].conjurer != 0 || _players[player_idx].channeler != 0)
-    {
-        modifiers[1] = (modifiers[1] * 3) / 2;
-    }
+    if(_players[player_idx].conjurer != 0 || _players[player_idx].channeler != 0) { modifiers[1] = (modifiers[1] * 3) / 2; }
 
-    if(Player_Summon_City_Is_Fortress_City(player_idx) == 0)
-    {
-        modifiers[1] *= 5;
-    }
+    if(Player_Summon_City_Is_Fortress_City(player_idx) == 0) { modifiers[1] *= 5; }
 
     if(players_spell_list[spl_Disenchant_Area] == sls_Known || players_spell_list[spl_Disenchant_True] == sls_Known)
     {
@@ -571,7 +592,7 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
                 if(_CITIES[itr].enchantments[PESTILENCE] != 0) modifiers[4] += 40;
                 if(_CITIES[itr].enchantments[FAMINE] != 0) modifiers[4] += 40;
             }
-            else if(_CITIES[itr].owner_idx == 0)
+            if(_CITIES[itr].owner_idx == 0)
             {
                 if(_CITIES[itr].enchantments[FLYING_FORTRESS] != 0) modifiers[4] += 300;
             }
@@ -581,7 +602,7 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
         {
             if(_NODES[itr].owner_idx == player_idx)
             {
-                if(_NODES[itr].flags & NF_WARPED) modifiers[4] += 100;
+                if((_NODES[itr].flags & NF_WARPED) > 0) modifiers[4] += 100;
             }
         }
 
@@ -591,7 +612,7 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
         {
             if(_UNITS[itr].owner_idx == 0)
             {
-                if(((unsigned int *)&_UNITS[itr].enchantments)[0] != 0 || ((unsigned int *)&_UNITS[itr].enchantments)[1] != 0)
+                if(_UNITS[itr].enchantments != 0)
                 {
                     if(_landmasses[_UNITS[itr].wp * 960 + _UNITS[itr].wy * WORLD_WIDTH + _UNITS[itr].wx] == fortress_landmass_idx)
                     {
@@ -606,28 +627,16 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
     {
         for(itr = 0; itr < _num_players; itr++)
         {
-            if(itr == player_idx)
-            {
-                continue;
-            }
+            if(itr == player_idx) { continue; }
 
-            if(_players[player_idx].Prim_Realm != sbr_Death && _players[itr].Globals[ETERNAL_NIGHT] != 0)
+            if(_players[player_idx].Prim_Realm != sbr_Death && _players[itr].Globals[ETERNAL_NIGHT] != 0) { modifiers[5] += 100; }
+            if(_players[itr].Globals[EVIL_OMENS] != 0)
             {
-                modifiers[5] += 100;
+                if(_players[itr].Prim_Realm == sbr_Life || _players[itr].Prim_Realm == sbr_Nature) { modifiers[5] += 300; }
             }
             if(_players[itr].Globals[EVIL_OMENS] != 0)
             {
-                if(_players[itr].Prim_Realm == sbr_Life || _players[itr].Prim_Realm == sbr_Nature)
-                {
-                    modifiers[5] += 300;
-                }
-            }
-            if(_players[itr].Globals[EVIL_OMENS] != 0)
-            {
-                if(_players[itr].Sec_Realm == sbr_Life || _players[itr].Sec_Realm == sbr_Nature)
-                {
-                    modifiers[5] += 150;
-                }
+                if(_players[itr].Sec_Realm == sbr_Life || _players[itr].Sec_Realm == sbr_Nature) { modifiers[5] += 150; }
             }
             if(_players[itr].Globals[ZOMBIE_MASTERY] != 0) modifiers[5] += 100;
             if(_players[itr].Globals[AURA_OF_MAJESTY] != 0) modifiers[5] += 25;
@@ -675,20 +684,14 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
             if(_players[itr].Globals[HOLY_ARMS] != 0) modifiers[5] += 100;
             if(_players[itr].Globals[PLANAR_SEAL] != 0)
             {
-                if(itr == 0 || Random(5) == 1)
-                {
-                    modifiers[5] += 200;
-                }
+                if(itr == 0 || Random(5) == 1) { modifiers[5] += 200; }
             }
             if(_players[itr].Globals[PLANAR_SEAL] != 0) modifiers[5] += 25;
             if(_players[itr].Globals[CHARM_OF_LIFE] != 0) modifiers[5] += 200;
         }
     }
 
-    if(players_spell_list[spl_Spell_Of_Mastery] == sls_Known)
-    {
-        modifiers[10] = 500;
-    }
+    if(players_spell_list[spl_Spell_Of_Mastery] == sls_Known) { modifiers[10] = 500; }
 
     if(_cp_hostile_opponent_count > 0)
     {
@@ -698,19 +701,14 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
         }
         for(itr = 0; itr < _cp_hostile_opponent_count; itr++)
         {
+            /* OGBUG  reads _players[player_idx].Dipl.Hidden_Rel[opponent], the row of the AI, where the diplomacy code keeps a wizard's hidden opinion of another in the other wizard's row (Diplomacy_Break_Treaty() reads _players[0].Hidden_Rel[partner] for the partner's opinion of the human): the hostile-spell target weight follows the opponent's hidden opinion of the AI, not the AI's of the opponent */
             Opponent_Weights[itr] = (
                 (100 - _players[player_idx].Dipl.Visible_Rel[_cp_hostile_opponents[itr]]) -
                 (_players[player_idx].Dipl.Hidden_Rel[_cp_hostile_opponents[itr]] * 2)
             );
             SETMIN(Opponent_Weights[itr],0);
-            if(_players[player_idx].Dipl.Dipl_Status[_cp_hostile_opponents[itr]] >= 3)
-            {
-                Opponent_Weights[itr] += 50;
-            }
-            if(_cp_hostile_opponents[itr] == 0)
-            {
-                Opponent_Weights[itr] *= (_difficulty + 1);
-            }
+            if(_players[player_idx].Dipl.Dipl_Status[_cp_hostile_opponents[itr]] >= 3) { Opponent_Weights[itr] += 50; }
+            if(_cp_hostile_opponents[itr] == 0) { Opponent_Weights[itr] *= (_difficulty + 1); }
         }
         _players[player_idx].cp_target_3 = Get_Weighted_Choice(&Opponent_Weights[0], _cp_hostile_opponent_count);
     }
@@ -733,6 +731,7 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
             g_ai_spell_group_flags[SGRP_Earthquake] == 1 ||
             g_ai_spell_group_flags[0x4A] == 1 ||
             g_ai_spell_group_flags[SGRP_TimeStop] == 1 ||
+            /* OGBUG  this term reads _players[player_idx].history[0x53] (Wizard +0x3B5, a Historian power-history byte), not g_ai_spell_group_flags[0x53]: spell group 0x53 is never checked, and the test passes whenever that history byte happens to be 1 */
             ((unsigned char *)&_players[player_idx].history)[0x53] == 1 ||
             g_ai_spell_group_flags[SGRP_DeathWish] == 1 ||
             g_ai_spell_group_flags[SGRP_HarmWizard] == 1) {
@@ -745,14 +744,8 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
 
     if(g_ai_spell_group_flags[SGRP_WallsRituals] == 1 || g_ai_spell_group_flags[0x1B] == 1)
     {
-        if(_players[HUMAN_PLAYER_IDX].Dipl.Contacted[player_idx] == ST_TRUE)
-        {
-            modifiers[3] = 50;
-        }
-        else
-        {
-            modifiers[3] = 5;
-        }
+        if(_players[HUMAN_PLAYER_IDX].Dipl.Contacted[player_idx] == ST_TRUE) { modifiers[3] = 50; }
+        else { modifiers[3] = 5; }
     }
 
     if(g_ai_spell_group_flags[SGRP_CityBuff_1] == 1 ||
@@ -786,14 +779,8 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
         g_ai_spell_group_flags[SGRP_Heals] == 1
     )
     {
-        if(_turn > 20 && _turn < 200)
-        {
-            modifiers[2] += (250 - _turn) / 2;
-        }
-        else
-        {
-            modifiers[2] += 25;
-        }
+        if(_turn > 20 && _turn < 200) { modifiers[2] += (250 - _turn) / 2; }
+        else { modifiers[2] += 25; }
     }
 
     if(players_spell_list[spl_Herb_Mastery] == sls_Known && _players[player_idx].Globals[HERB_MASTERY] == 0) modifiers[9] += 100;
@@ -810,6 +797,7 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
     if(players_spell_list[spl_Wind_Mastery] == sls_Known && _players[player_idx].Globals[WIND_MASTERY] == 0) modifiers[9] += 75;
     if(players_spell_list[spl_Awareness] == sls_Known && _players[player_idx].Globals[AWARENESS] == 0) modifiers[9] += 500;
     if(players_spell_list[spl_Aura_Of_Majesty] == sls_Known && _players[player_idx].Globals[AURA_OF_MAJESTY] == 0) modifiers[9] += 100;
+    /* OGBUG  Suppress Magic's weight goes into category 8 (AI_Pick_Suppression_Spell()), which only picks Nature's Wrath / Life Force / Tranquility / Evil Omens: the +100 raises the chance of one of those, never of Suppress Magic */
     if(players_spell_list[spl_Suppress_Magic] == sls_Known && _players[player_idx].Globals[SUPPRESS_MAGIC] == 0) modifiers[8] += 100;
     if(players_spell_list[spl_Spell_Binding] == sls_Known) modifiers[9] += 100;
     if(players_spell_list[spl_Great_Wasting] == sls_Known && _players[player_idx].Globals[GREAT_WASTING] == 0) modifiers[9] += 100;
@@ -862,15 +850,9 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
         if(_ai_reevaluate_summoning_circle_countdown[player_idx] < 0) {
             Own_City_Count = 0;
             for(itr = 0; itr < _cities; itr++) {
-                if(_CITIES[itr].owner_idx == player_idx)
-                {
-                    Own_City_Count++;
-                }
+                if(_CITIES[itr].owner_idx == player_idx) { Own_City_Count++; }
             }
-            if(Own_City_Count > 0)
-            {
-                modifiers[6] = 100;
-            }
+            if(Own_City_Count > 0) { modifiers[6] = 100; }
         }
     }
 
@@ -907,7 +889,7 @@ int16_t AI_Select_Spell_Group(int16_t player_idx)
  *          `g_ai_spell_group_flags`, `g_niu_ai_spell_info_count`) and assumes
  *          they are sized for all accepted entries.
  */
-void AI_Compute_Spells_Info(int16_t player_idx)
+void AI_Build_Spell_List(int16_t player_idx)
 {
     int16_t spell_idx = 0;
     int16_t itr = 0;
@@ -928,10 +910,7 @@ void AI_Compute_Spells_Info(int16_t player_idx)
         for(itr_spells = 0; itr_spells < NUM_SPELLS_PER_MAGIC_REALM; itr_spells++)
         {
 
-            if(_players[player_idx].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr_spells)] != sls_Known)
-            {
-                continue;
-            }
+            if(_players[player_idx].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr_spells)] != sls_Known) { continue; }
             
             spell_idx = ((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr_spells + 1);
 
@@ -960,6 +939,7 @@ void AI_Compute_Spells_Info(int16_t player_idx)
             if(ai_spell_group == SGRP_SpellLock)      { continue; }
             if(ai_spell_group == SGRP_Scouting)       { continue; }
 
+            /* OGBUG  no bound test against the 50-byte block from Allocate_AI_Data(): from the 51st listed spell on, the writes run into the next Allocate_Next_Block_Near() block, _ai_landmass_own_strengths[0] (inside near_buffer, as in the OG) */
             g_niu_ai_spell_info_list[g_niu_ai_spell_info_count] = (unsigned char)spell_idx;
 
             /* Mark this spell category as available for the AI */
@@ -1010,7 +990,7 @@ void AI_Compute_Spells_Info(int16_t player_idx)
  * @warning Some indices (26, 30) in the priority array are reserved or have special handling
  *          that may reflect legacy spell organization.
  */
-int16_t AI_Select_Spell_Group_Summon(int16_t player_idx)
+int16_t AI_Pick_Summon_Spell(int16_t player_idx)
 {
     int16_t choice = 0;
     int16_t have_the_chosen = 0;
@@ -1055,7 +1035,8 @@ int16_t AI_Select_Spell_Group_Summon(int16_t player_idx)
         AI_OVL_SplPriorities[9] = spell_data_table[spl_Great_Wyrm].casting_cost / 10;
     }
     if(players_spell_list[spl_Floating_Island] == sls_Known) {
-        if(ai_transport_count < 10 && (_turn / WORLD_WIDTH) > ai_transport_count) {
+        if(ai_transport_count < 10 && (_turn / 60) > ai_transport_count)
+        {
             AI_OVL_SplPriorities[10] = spell_data_table[spl_Floating_Island].casting_cost / 5;
         }
     }
@@ -1141,6 +1122,7 @@ int16_t AI_Select_Spell_Group_Summon(int16_t player_idx)
     AI_OVL_SplPriorities[8] = AI_OVL_SplPriorities[8] * AI_OVL_SplPriorities[8];
     AI_OVL_SplPriorities[9] = AI_OVL_SplPriorities[9] * AI_OVL_SplPriorities[9];
     AI_OVL_SplPriorities[10] = AI_OVL_SplPriorities[10] * AI_OVL_SplPriorities[10];
+    /* OGBUG  Storm Giant (AI_OVL_SplPriorities[11], +16h) is never squared (the squaring run goes +14h -> +18h): it weighs casting_cost / 10 against the (casting_cost / 10) squared of every other creature summon, so the AI almost never summons it */
     /* Note: AI_OVL_SplPriorities[11] (Storm Giant) is NOT squared in the original disassembly */
     AI_OVL_SplPriorities[12] = AI_OVL_SplPriorities[12] * AI_OVL_SplPriorities[12];
     AI_OVL_SplPriorities[13] = AI_OVL_SplPriorities[13] * AI_OVL_SplPriorities[13];
@@ -1167,8 +1149,8 @@ int16_t AI_Select_Spell_Group_Summon(int16_t player_idx)
     AI_OVL_SplPriorities[34] = AI_OVL_SplPriorities[34] * AI_OVL_SplPriorities[34];
 
     if(players_spell_list[spl_Resurrection] == sls_Known) {
-        if(Player_Hero_Count(player_idx) < NUM_HEROES) {
-            if(Player_Dead_Hero_Count(player_idx) > 0) {
+        if(N_Heroes_Owned_By_Player(player_idx) < NUM_HEROES) {
+            if(N_Dead_Heroes_Of_Player(player_idx) > 0) {
                 AI_OVL_SplPriorities[35] = 100;
             }
         }
@@ -1178,75 +1160,44 @@ int16_t AI_Select_Spell_Group_Summon(int16_t player_idx)
     AI_OVL_SplPriorities[37] = 0;
     if(players_spell_list[spl_Guardian_Spirit] == sls_Known)
     {
-        if(AI_NodeOpportunity == ST_TRUE)
-        {
-            AI_OVL_SplPriorities[36] = 200;
-        }
-        else
-        {
-            AI_OVL_SplPriorities[36] = 0;
-        }
+        if(AI_NodeOpportunity == ST_TRUE) { AI_OVL_SplPriorities[36] = 200; }
+        else { AI_OVL_SplPriorities[36] = 0; }
     }
     else if(players_spell_list[spl_Magic_Spirit] == sls_Known)
     {
-        if(AI_NodeOpportunity == ST_TRUE)
-        {
-            AI_OVL_SplPriorities[37] = 100;
-        }
-        else
-        {
-            AI_OVL_SplPriorities[37] = 0;
-        }
+        if(AI_NodeOpportunity == ST_TRUE) { AI_OVL_SplPriorities[37] = 100; }
+        else { AI_OVL_SplPriorities[37] = 0; }
     }
 
     if(players_spell_list[spl_Enchant_Item] == sls_Known)
     {
-        if(_players[player_idx].artificer != 0)
-        {
-            AI_OVL_SplPriorities[38] = 30;
-        }
-        else
-        {
-            AI_OVL_SplPriorities[38] = 20;
-        }
+        if(_players[player_idx].artificer != 0) { AI_OVL_SplPriorities[38] = 30; }
+        else { AI_OVL_SplPriorities[38] = 20; }
     }
 
     if(players_spell_list[spl_Create_Artifact] == sls_Known)
     {
-        if(_players[player_idx].artificer != 0)
-        {
-            AI_OVL_SplPriorities[39] = 40;
-        }
-        else
-        {
-            AI_OVL_SplPriorities[39] = 30;
-        }
+        if(_players[player_idx].artificer != 0) { AI_OVL_SplPriorities[39] = 40; }
+        else { AI_OVL_SplPriorities[39] = 30; }
     }
 
     have_the_chosen = ST_FALSE;
     for(unit_idx = 0; unit_idx < _units; unit_idx++)
     {
+        /* OGBUG  tests for unit type 39 (ut_BarbSpearmen), not 34 (ut_Chosen, Torin): have_the_chosen is set when the AI owns any Barbarian Spearmen */
         if(_UNITS[unit_idx].owner_idx == player_idx && _UNITS[unit_idx].type == ut_BarbSpearmen)  /* OGBUG: should be The Chosen, Barbarian Spearmen */
         {
             have_the_chosen = ST_TRUE;
         }
     }
 
-    if(Player_Hero_Count(player_idx) < NUM_HERO_SLOTS)
+    if(N_Heroes_Owned_By_Player(player_idx) < NUM_HERO_SLOTS)
     {
+        /* OGBUG  inverted: Incarnation gets weight 500 only when have_the_chosen is set (the AI owns Barbarian Spearmen), and because of the else-if that also keeps Summon Champion and Summon Hero at 0 */
         /* OGBUG: test inverted, should be `have_the_chosen != ST_TRUE` */
-        if(players_spell_list[spl_Incarnation] == sls_Known && have_the_chosen == ST_TRUE)
-        {
-            AI_OVL_SplPriorities[40] = 500;
-        }
-        else if(players_spell_list[spl_Summon_Champion] == sls_Known)
-        {
-            AI_OVL_SplPriorities[41] = 400;
-        }
-        else if(players_spell_list[spl_Summon_Hero] == sls_Known)
-        {
-            AI_OVL_SplPriorities[42] = 200;
-        }
+        if(players_spell_list[spl_Incarnation] == sls_Known && have_the_chosen == ST_TRUE) { AI_OVL_SplPriorities[40] = 500; }
+        else if(players_spell_list[spl_Summon_Champion] == sls_Known) { AI_OVL_SplPriorities[41] = 400; }
+        else if(players_spell_list[spl_Summon_Hero] == sls_Known) { AI_OVL_SplPriorities[42] = 200; }
     }
 
     if(players_spell_list[spl_Cockatrices] == sls_Known) {
@@ -1254,7 +1205,7 @@ int16_t AI_Select_Spell_Group_Summon(int16_t player_idx)
     }
 
     /* Apply global spell suppression modifiers */
-    if(SPL_IsLifeSupressed() == ST_TRUE) {
+    if(Life_Is_Suppressed() == ST_TRUE) {
         AI_OVL_SplPriorities[23] = (AI_OVL_SplPriorities[23] * 2) / 3;
         AI_OVL_SplPriorities[24] = (AI_OVL_SplPriorities[24] * 2) / 3;
         AI_OVL_SplPriorities[25] = (AI_OVL_SplPriorities[25] * 2) / 3;
@@ -1264,7 +1215,7 @@ int16_t AI_Select_Spell_Group_Summon(int16_t player_idx)
         AI_OVL_SplPriorities[40] = (AI_OVL_SplPriorities[40] * 2) / 3;
     }
 
-    if(CRP_SPL_IsNatSuppressed() == ST_TRUE) {
+    if(Nature_Is_Suppressed() == ST_TRUE) {
         AI_OVL_SplPriorities[1] = (AI_OVL_SplPriorities[1] * 2) / 3;
         AI_OVL_SplPriorities[2] = (AI_OVL_SplPriorities[2] * 2) / 3;
         AI_OVL_SplPriorities[3] = (AI_OVL_SplPriorities[3] * 2) / 3;
@@ -1278,7 +1229,7 @@ int16_t AI_Select_Spell_Group_Summon(int16_t player_idx)
         AI_OVL_SplPriorities[43] = (AI_OVL_SplPriorities[43] * 2) / 3;
     }
 
-    if(SPL_IsDthSuppressed() == ST_TRUE) {
+    if(Death_Is_Suppressed() == ST_TRUE) {
         for(unit_idx = 27; unit_idx <= 34; unit_idx++) {
             if(AI_OVL_SplPriorities[unit_idx] < 20) {
                 AI_OVL_SplPriorities[unit_idx] = 0;
@@ -1290,7 +1241,7 @@ int16_t AI_Select_Spell_Group_Summon(int16_t player_idx)
         }
     }
 
-    if(SPL_IsChsSuppressed() == ST_TRUE) {
+    if(Chaos_Is_Suppressed() == ST_TRUE) {
         for(unit_idx = 14; unit_idx <= 22; unit_idx++) {
             if(AI_OVL_SplPriorities[unit_idx] < 20) {
                 AI_OVL_SplPriorities[unit_idx] = 0;
@@ -1357,7 +1308,7 @@ int16_t AI_Select_Spell_Group_Summon(int16_t player_idx)
 
 
 // WZD o156p06
-int16_t AI_Select_Spell_Group_Unit_Enchantment(int16_t player_idx)
+int16_t AI_Pick_Unit_Enchantment_Spell(int16_t player_idx)
 {
     int16_t choice = 0;
     uint8_t * players_spell_list = NULL;
@@ -1492,7 +1443,7 @@ int16_t AI_Select_Spell_Group_Unit_Enchantment(int16_t player_idx)
         AI_OVL_SplPriorities[40] = 10;
     }
 
-    if(SPL_IsLifeSupressed() == ST_TRUE) {
+    if(Life_Is_Suppressed() == ST_TRUE) {
         for(itr = 13; itr <= 20; itr++) {
             AI_OVL_SplPriorities[itr] = (AI_OVL_SplPriorities[itr] * 2) / 3;
         }
@@ -1501,7 +1452,7 @@ int16_t AI_Select_Spell_Group_Unit_Enchantment(int16_t player_idx)
         AI_OVL_SplPriorities[31] = (AI_OVL_SplPriorities[31] * 2) / 3; /* spl_Planar_Travel */
     }
 
-    if(CRP_SPL_IsNatSuppressed() == ST_TRUE) {
+    if(Nature_Is_Suppressed() == ST_TRUE) {
         for(itr = 1; itr <= 5; itr++) {
             AI_OVL_SplPriorities[itr] = (AI_OVL_SplPriorities[itr] * 2) / 3;
         }
@@ -1512,7 +1463,7 @@ int16_t AI_Select_Spell_Group_Unit_Enchantment(int16_t player_idx)
         AI_OVL_SplPriorities[40] = AI_OVL_SplPriorities[40] / 2;       /* spl_Giant_Strength */
     }
 
-    if(SPL_IsDthSuppressed() == ST_TRUE) {
+    if(Death_Is_Suppressed() == ST_TRUE) {
         for(itr = 21; itr <= 23; itr++) {
             if(AI_OVL_SplPriorities[itr] < 20) {
                 AI_OVL_SplPriorities[itr] = 0;
@@ -1540,7 +1491,7 @@ int16_t AI_Select_Spell_Group_Unit_Enchantment(int16_t player_idx)
         }
     }
 
-    if(SPL_IsChsSuppressed() == ST_TRUE) {
+    if(Chaos_Is_Suppressed() == ST_TRUE) {
         for(itr = 10; itr <= 12; itr++) {
             if(AI_OVL_SplPriorities[itr] < 20) {
                 AI_OVL_SplPriorities[itr] = 0;
@@ -1651,7 +1602,7 @@ int16_t AI_Select_Spell_Group_Unit_Enchantment(int16_t player_idx)
 }
 
 // WZD o156p07
-int16_t AI_Select_Spell_Group_Suppression(int16_t player_idx)
+int16_t AI_Pick_Suppression_Spell(int16_t player_idx)
 {
     int16_t choice = 0;
     int16_t itr = 0;
@@ -1665,27 +1616,16 @@ int16_t AI_Select_Spell_Group_Suppression(int16_t player_idx)
         AI_OVL_SplPriorities[itr] = 0;
     }
 
-    if(players_spell_list[spl_Natures_Wrath] == sls_Known)
-    {
-        AI_OVL_SplPriorities[1] = spell_data_table[spl_Natures_Wrath].casting_cost / 10;
-    }
+    /* OGBUG  each of the four globals is weighted when it is merely known (sls_Known); the AI's own Globals[] is never tested, so it can pick a global it already has active (AI_Spell_Select() only applies a cost check) */
+    if(players_spell_list[spl_Natures_Wrath] == sls_Known) { AI_OVL_SplPriorities[1] = spell_data_table[spl_Natures_Wrath].casting_cost / 10; }
 
-    if(players_spell_list[spl_Life_Force] == sls_Known)
-    {
-        AI_OVL_SplPriorities[2] = spell_data_table[spl_Life_Force].casting_cost / 10;
-    }
+    if(players_spell_list[spl_Life_Force] == sls_Known) { AI_OVL_SplPriorities[2] = spell_data_table[spl_Life_Force].casting_cost / 10; }
 
-    if(players_spell_list[spl_Tranquility] == sls_Known)
-    {
-        AI_OVL_SplPriorities[3] = spell_data_table[spl_Tranquility].casting_cost / 10;
-    }
+    if(players_spell_list[spl_Tranquility] == sls_Known) { AI_OVL_SplPriorities[3] = spell_data_table[spl_Tranquility].casting_cost / 10; }
 
-    if(players_spell_list[spl_Evil_Omens] == sls_Known)
-    {
-        AI_OVL_SplPriorities[4] = spell_data_table[spl_Evil_Omens].casting_cost / 10;
-    }
+    if(players_spell_list[spl_Evil_Omens] == sls_Known) { AI_OVL_SplPriorities[4] = spell_data_table[spl_Evil_Omens].casting_cost / 10; }
 
-    if(SPL_IsLifeSupressed() == ST_TRUE)
+    if(Life_Is_Suppressed() == ST_TRUE)
     {
         for(itr = 2; itr <= 3; itr++)
         {
@@ -1693,7 +1633,7 @@ int16_t AI_Select_Spell_Group_Suppression(int16_t player_idx)
         }
     }
 
-    if(CRP_SPL_IsNatSuppressed() == ST_TRUE)
+    if(Nature_Is_Suppressed() == ST_TRUE)
     {
         for(itr = 1; itr <= 1; itr++)
         {
@@ -1701,22 +1641,13 @@ int16_t AI_Select_Spell_Group_Suppression(int16_t player_idx)
         }
     }
 
-    if(SPL_IsDthSuppressed() == ST_TRUE)
+    if(Death_Is_Suppressed() == ST_TRUE)
     {
         for(itr = 4; itr <= 4; itr++)
         {
-            if(AI_OVL_SplPriorities[itr] < 20)
-            {
-                AI_OVL_SplPriorities[itr] = 0;
-            }
-            else if(AI_OVL_SplPriorities[itr] < 50)
-            {
-                AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 3;
-            }
-            else
-            {
-                AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 2;
-            }
+            if(AI_OVL_SplPriorities[itr] < 20) { AI_OVL_SplPriorities[itr] = 0; }
+            else if(AI_OVL_SplPriorities[itr] < 50) { AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 3; }
+            else { AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 2; }
         }
     }
 
@@ -1741,7 +1672,7 @@ int16_t AI_Select_Spell_Group_Suppression(int16_t player_idx)
 }
 
 // WZD o156p08
-int16_t AI_Select_Spell_Group_Global(int16_t player_idx)
+int16_t AI_Pick_Global_Spell(int16_t player_idx)
 {
     int16_t choice = 0;
     uint8_t * players_spell_list = NULL;
@@ -1780,10 +1711,7 @@ int16_t AI_Select_Spell_Group_Global(int16_t player_idx)
         AI_OVL_SplPriorities[5] = spell_data_table[spl_Suppress_Magic].casting_cost / 10;
     }
 
-    if(players_spell_list[spl_Spell_Binding] == sls_Known)
-    {
-        AI_OVL_SplPriorities[6] = spell_data_table[spl_Spell_Binding].casting_cost / 10;
-    }
+    if(players_spell_list[spl_Spell_Binding] == sls_Known) { AI_OVL_SplPriorities[6] = spell_data_table[spl_Spell_Binding].casting_cost / 10; }
 
     if(players_spell_list[spl_Great_Wasting] == sls_Known && _players[player_idx].Globals[GREAT_WASTING] == 0)
     {
@@ -1842,10 +1770,7 @@ int16_t AI_Select_Spell_Group_Global(int16_t player_idx)
         AI_OVL_SplPriorities[17] = spell_data_table[spl_Eternal_Night].casting_cost / 10;
     }
 
-    if(players_spell_list[spl_Death_Wish] == sls_Known)
-    {
-        AI_OVL_SplPriorities[18] = spell_data_table[spl_Death_Wish].casting_cost / 10;
-    }
+    if(players_spell_list[spl_Death_Wish] == sls_Known) { AI_OVL_SplPriorities[18] = spell_data_table[spl_Death_Wish].casting_cost / 10; }
 
     if(players_spell_list[spl_Zombie_Mastery] == sls_Known && _players[player_idx].Globals[ZOMBIE_MASTERY] == 0)
     {
@@ -1857,7 +1782,7 @@ int16_t AI_Select_Spell_Group_Global(int16_t player_idx)
         AI_OVL_SplPriorities[20] = spell_data_table[spl_Awareness].casting_cost / 10;
     }
 
-    if(SPL_IsLifeSupressed() == 1)
+    if(Life_Is_Suppressed() == 1)
     {
         for(itr = 12; itr <= 16; itr++)
         {
@@ -1865,7 +1790,7 @@ int16_t AI_Select_Spell_Group_Global(int16_t player_idx)
         }
     }
 
-    if(CRP_SPL_IsNatSuppressed() == 1)
+    if(Nature_Is_Suppressed() == 1)
     {
         for(itr = 1; itr <= 1; itr++)
         {
@@ -1873,47 +1798,29 @@ int16_t AI_Select_Spell_Group_Global(int16_t player_idx)
         }
     }
 
-    if(SPL_IsDthSuppressed() == 1)
+    if(Death_Is_Suppressed() == 1)
     {
         for(itr = 17; itr <= 19; itr++)
         {
-            if(AI_OVL_SplPriorities[itr] < 20)
-            {
-                AI_OVL_SplPriorities[itr] = 0;
-            }
-            else if(AI_OVL_SplPriorities[itr] < 50)
-            {
-                AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 3;
-            }
-            else
-            {
-                AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 2;
-            }
+            if(AI_OVL_SplPriorities[itr] < 20) { AI_OVL_SplPriorities[itr] = 0; }
+            else if(AI_OVL_SplPriorities[itr] < 50) { AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 3; }
+            else { AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 2; }
         }
     }
 
-    if(SPL_IsChsSuppressed() == 1)
+    if(Chaos_Is_Suppressed() == 1)
     {
         for(itr = 7; itr <= 11; itr++)
         {
-            if(AI_OVL_SplPriorities[itr] < 20)
-            {
-                AI_OVL_SplPriorities[itr] = 0;
-            }
-            else if(AI_OVL_SplPriorities[itr] < 50)
-            {
-                AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 3;
-            }
-            else
-            {
-                AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 2;
-            }
+            if(AI_OVL_SplPriorities[itr] < 20) { AI_OVL_SplPriorities[itr] = 0; }
+            else if(AI_OVL_SplPriorities[itr] < 50) { AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 3; }
+            else { AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 2; }
         }
     }
 
     choice = Get_Weighted_Choice(AI_OVL_SplPriorities, 50);
 
-    switch (choice)
+    switch(choice)
     {
         case 1:
             return spl_Herb_Mastery;
@@ -2023,7 +1930,7 @@ int16_t AI_Select_Spell_Group_Global(int16_t player_idx)
  * @warning The switch statement includes a gap at index 9 (no case 9), reflecting
  *          the original jump-table structure in the disassembly.
  */
-int16_t AI_Select_Spell_Group_Attack(int16_t player_idx)
+int16_t AI_Pick_Attack_Spell(int16_t player_idx)
 {
     int16_t choice = 0;
     uint8_t * players_spell_list = NULL;
@@ -2038,124 +1945,72 @@ int16_t AI_Select_Spell_Group_Attack(int16_t player_idx)
     }
 
     /* 1. Ice Storm */
-    if(players_spell_list[spl_Ice_Storm] == sls_Known)
-    {
-        AI_OVL_SplPriorities[1] = spell_data_table[spl_Ice_Storm].casting_cost / 10;
-    }
+    if(players_spell_list[spl_Ice_Storm] == sls_Known) { AI_OVL_SplPriorities[1] = spell_data_table[spl_Ice_Storm].casting_cost / 10; }
 
     /* 2. Earthquake */
-    if(players_spell_list[spl_Earthquake] == sls_Known)
-    {
-        AI_OVL_SplPriorities[2] = spell_data_table[spl_Earthquake].casting_cost / 10;
-    }
+    if(players_spell_list[spl_Earthquake] == sls_Known) { AI_OVL_SplPriorities[2] = spell_data_table[spl_Earthquake].casting_cost / 10; }
 
     /* 3. Spell Blast */
-    if(players_spell_list[spl_Spell_Blast] == sls_Known)
-    {
-        AI_OVL_SplPriorities[3] = spell_data_table[spl_Spell_Blast].casting_cost / 2;
-    }
+    if(players_spell_list[spl_Spell_Blast] == sls_Known) { AI_OVL_SplPriorities[3] = spell_data_table[spl_Spell_Blast].casting_cost / 2; }
 
     /* 4. Stasis */
-    if(players_spell_list[spl_Stasis] == sls_Known)
-    {
-        AI_OVL_SplPriorities[4] = spell_data_table[spl_Stasis].casting_cost / 5;
-    }
+    if(players_spell_list[spl_Stasis] == sls_Known) { AI_OVL_SplPriorities[4] = spell_data_table[spl_Stasis].casting_cost / 5; }
 
     /* 5. Time Stop */
+    /* OGBUG  Time Stop is weighted whenever it is known and mana_reserve >= 3000, without testing the AI's own Globals[TIME_STOP]: the AI can pick Time Stop while its own Time Stop is running (the only own-global test in this picker is Raise Volcano's Armageddon) */
     if(players_spell_list[spl_Time_Stop] == sls_Known)
     {
         if(_players[player_idx].mana_reserve >= 3000)
         {
+
             AI_OVL_SplPriorities[5] = spell_data_table[spl_Time_Stop].casting_cost / 10;
         }
     }
 
     /* 6. Corruption */
-    if(players_spell_list[spl_Corruption] == sls_Known)
-    {
-        AI_OVL_SplPriorities[6] = spell_data_table[spl_Corruption].casting_cost / 5;
-    }
+    if(players_spell_list[spl_Corruption] == sls_Known) { AI_OVL_SplPriorities[6] = spell_data_table[spl_Corruption].casting_cost / 5; }
 
     /* 7. Fire Storm */
-    if(players_spell_list[spl_Fire_Storm] == sls_Known)
-    {
-        AI_OVL_SplPriorities[7] = spell_data_table[spl_Fire_Storm].casting_cost / 10;
-    }
+    if(players_spell_list[spl_Fire_Storm] == sls_Known) { AI_OVL_SplPriorities[7] = spell_data_table[spl_Fire_Storm].casting_cost / 10; }
 
     /* 8. Raise Volcano */
     if(players_spell_list[spl_Raise_Volcano] == sls_Known)
     {
-        if(_players[player_idx].Globals[ARMAGEDDON] == 0)
-        {
-            AI_OVL_SplPriorities[8] = spell_data_table[spl_Raise_Volcano].casting_cost / 10;
-        }
+        if(_players[player_idx].Globals[ARMAGEDDON] == 0) { AI_OVL_SplPriorities[8] = spell_data_table[spl_Raise_Volcano].casting_cost / 10; }
     }
 
     /* 10. Chaos Rift */
-    if(players_spell_list[spl_Chaos_Rift] == sls_Known)
-    {
-        AI_OVL_SplPriorities[10] = spell_data_table[spl_Chaos_Rift].casting_cost / 3;
-    }
+    if(players_spell_list[spl_Chaos_Rift] == sls_Known) { AI_OVL_SplPriorities[10] = spell_data_table[spl_Chaos_Rift].casting_cost / 3; }
 
     /* 11. Call The Void */
-    if(players_spell_list[spl_Call_The_Void] == sls_Known)
-    {
-        AI_OVL_SplPriorities[11] = spell_data_table[spl_Call_The_Void].casting_cost / 2;
-    }
+    if(players_spell_list[spl_Call_The_Void] == sls_Known) { AI_OVL_SplPriorities[11] = spell_data_table[spl_Call_The_Void].casting_cost / 2; }
 
     /* 12. Famine */
-    if(players_spell_list[spl_Famine] == sls_Known)
-    {
-        AI_OVL_SplPriorities[12] = spell_data_table[spl_Famine].casting_cost / 5;
-    }
+    if(players_spell_list[spl_Famine] == sls_Known) { AI_OVL_SplPriorities[12] = spell_data_table[spl_Famine].casting_cost / 5; }
 
     /* 13. Warp Node */
-    if(players_spell_list[spl_Warp_Node] == sls_Known)
-    {
-        AI_OVL_SplPriorities[13] = spell_data_table[spl_Warp_Node].casting_cost / 3;
-    }
+    if(players_spell_list[spl_Warp_Node] == sls_Known) { AI_OVL_SplPriorities[13] = spell_data_table[spl_Warp_Node].casting_cost / 3; }
 
     /* 14. Black Wind */
-    if(players_spell_list[spl_Black_Wind] == sls_Known)
-    {
-        AI_OVL_SplPriorities[14] = spell_data_table[spl_Black_Wind].casting_cost / 10;
-    }
+    if(players_spell_list[spl_Black_Wind] == sls_Known) { AI_OVL_SplPriorities[14] = spell_data_table[spl_Black_Wind].casting_cost / 10; }
 
     /* 15. Drain Power */
-    if(players_spell_list[spl_Drain_Power] == sls_Known)
-    {
-        AI_OVL_SplPriorities[15] = spell_data_table[spl_Drain_Power].casting_cost / 5;
-    }
+    if(players_spell_list[spl_Drain_Power] == sls_Known) { AI_OVL_SplPriorities[15] = spell_data_table[spl_Drain_Power].casting_cost / 5; }
 
     /* 16. Evil Presence */
-    if(players_spell_list[spl_Evil_Presence] == sls_Known)
-    {
-        AI_OVL_SplPriorities[16] = spell_data_table[spl_Evil_Presence].casting_cost / 5;
-    }
+    if(players_spell_list[spl_Evil_Presence] == sls_Known) { AI_OVL_SplPriorities[16] = spell_data_table[spl_Evil_Presence].casting_cost / 5; }
 
     /* 17. Subversion */
-    if(players_spell_list[spl_Subversion] == sls_Known)
-    {
-        AI_OVL_SplPriorities[17] = spell_data_table[spl_Subversion].casting_cost / 10;
-    }
+    if(players_spell_list[spl_Subversion] == sls_Known) { AI_OVL_SplPriorities[17] = spell_data_table[spl_Subversion].casting_cost / 10; }
 
     /* 18. Pestilence */
-    if(players_spell_list[spl_Pestilence] == sls_Known)
-    {
-        AI_OVL_SplPriorities[18] = spell_data_table[spl_Pestilence].casting_cost / 2;
-    }
+    if(players_spell_list[spl_Pestilence] == sls_Known) { AI_OVL_SplPriorities[18] = spell_data_table[spl_Pestilence].casting_cost / 2; }
 
     /* 19. Cursed Lands */
-    if(players_spell_list[spl_Cursed_Lands] == sls_Known)
-    {
-        AI_OVL_SplPriorities[19] = spell_data_table[spl_Cursed_Lands].casting_cost / 5;
-    }
+    if(players_spell_list[spl_Cursed_Lands] == sls_Known) { AI_OVL_SplPriorities[19] = spell_data_table[spl_Cursed_Lands].casting_cost / 5; }
 
     /* 20. Cruel Unminding */
-    if(players_spell_list[spl_Cruel_Unminding] == sls_Known)
-    {
-        AI_OVL_SplPriorities[20] = spell_data_table[spl_Cruel_Unminding].casting_cost / 5;
-    }
+    if(players_spell_list[spl_Cruel_Unminding] == sls_Known) { AI_OVL_SplPriorities[20] = spell_data_table[spl_Cruel_Unminding].casting_cost / 5; }
 
     /* Validate if player is capable of targeting cities */
     if(AI_Has_Targetable_City(player_idx) == 0)
@@ -2173,7 +2028,7 @@ int16_t AI_Select_Spell_Group_Attack(int16_t player_idx)
     }
 
     /* Apply suppressions to realm-specific curse selections */
-    if(CRP_SPL_IsNatSuppressed() == ST_TRUE)
+    if(Nature_Is_Suppressed() == ST_TRUE)
     {
         for(itr = 1; itr <= 2; itr++)
         {
@@ -2181,41 +2036,23 @@ int16_t AI_Select_Spell_Group_Attack(int16_t player_idx)
         }
     }
 
-    if(SPL_IsDthSuppressed() == ST_TRUE)
+    if(Death_Is_Suppressed() == ST_TRUE)
     {
         for(itr = 12; itr <= 20; itr++)
         {
-            if(AI_OVL_SplPriorities[itr] < 20)
-            {
-                AI_OVL_SplPriorities[itr] = 0;
-            }
-            else if(AI_OVL_SplPriorities[itr] < 50)
-            {
-                AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 3;
-            }
-            else
-            {
-                AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 2;
-            }
+            if(AI_OVL_SplPriorities[itr] < 20) { AI_OVL_SplPriorities[itr] = 0; }
+            else if(AI_OVL_SplPriorities[itr] < 50) { AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 3; }
+            else { AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 2; }
         }
     }
 
-    if(SPL_IsChsSuppressed() == ST_TRUE)
+    if(Chaos_Is_Suppressed() == ST_TRUE)
     {
         for(itr = 7; itr <= 11; itr++)
         {
-            if(AI_OVL_SplPriorities[itr] < 20)
-            {
-                AI_OVL_SplPriorities[itr] = 0;
-            }
-            else if(AI_OVL_SplPriorities[itr] < 50)
-            {
-                AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 3;
-            }
-            else
-            {
-                AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 2;
-            }
+            if(AI_OVL_SplPriorities[itr] < 20) { AI_OVL_SplPriorities[itr] = 0; }
+            else if(AI_OVL_SplPriorities[itr] < 50) { AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 3; }
+            else { AI_OVL_SplPriorities[itr] = AI_OVL_SplPriorities[itr] / 2; }
         }
     }
 
@@ -2290,8 +2127,8 @@ int16_t AI_Select_Spell_Group_Attack(int16_t player_idx)
  *       and contains weighted entries indexed by spell category (1–20).
  * @note All city-enchantment spells rely on separate AITP_* targeting functions;
  *       if a targeting function returns 0, that spell's priority remains 0.
- * @note Suppression checks via SPL_IsLifeSupressed(), CRP_SPL_IsNatSuppressed(),
- *       SPL_IsDthSuppressed(), and SPL_IsChsSuppressed() reduce weights for spells
+ * @note Suppression checks via Life_Is_Suppressed(), Nature_Is_Suppressed(),
+ *       Death_Is_Suppressed(), and Chaos_Is_Suppressed() reduce weights for spells
  *       incompatible with active global suppressions:
  *       - Life suppression affects Heavenly Light, Stream of Life, Inspirations,
  *         Prosperity, Spell Ward, and Consecration
@@ -2301,7 +2138,7 @@ int16_t AI_Select_Spell_Group_Attack(int16_t player_idx)
  * @note The switch statement includes a slot-4 gap (no case 4) for historical
  *       compatibility with the original assembly jump table.
  */
-int16_t AI_Select_Spell_Group_City_Enchantment(int16_t player_idx)
+int16_t AI_Pick_City_Enchantment_Spell(int16_t player_idx)
 {
     int16_t choice = 0;
     int16_t Target_Realm = 0;
@@ -2320,120 +2157,121 @@ int16_t AI_Select_Spell_Group_City_Enchantment(int16_t player_idx)
     }
 
     if(players_spell_list[spl_Wall_Of_Stone] == sls_Known) {
-        if(AITP_Wall_Of_Stone(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Wall_Of_Stone_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[1] = _turn / 6;
         }
     }
 
     if(players_spell_list[spl_Transmute] == sls_Known) {
-        if(AITP_Transmute(player_idx, &target_wx, &target_wy, &target_wp) == 1) {
+        if(AI_Pick_Transmute_Target(player_idx, &target_wx, &target_wy, &target_wp) == 1) {
             AI_OVL_SplPriorities[2] = 200;
         }
     }
 
     if(players_spell_list[spl_Change_Terrain] == sls_Known) {
-        if(AITP_Change_Terrain(player_idx, &target_wx, &target_wy, &target_wp) == 1) {
+        if(AI_Pick_Change_Terrain_Target(player_idx, &target_wx, &target_wy, &target_wp) == 1) {
             AI_OVL_SplPriorities[3] = 50;
         }
     }
 
     if(players_spell_list[spl_Move_Fortress] == sls_Known) {
-        if(AITP_Move_Fortress(player_idx, &target_city_idx) == 1) {
+        /* OGBUG  no test of the fortress record's active flag here or in AI_Pick_Move_Fortress_Target(): a banished wizard (no fortress) still gets Move Fortress weight _turn / 15 whenever AI_Pick_Move_Fortress_Target() returns a city */
+        if(AI_Pick_Move_Fortress_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[5] = _turn / 15;
         }
     }
 
     if(players_spell_list[spl_Earth_Gate] == sls_Known) {
-        if(AITP_Earth_Gate(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Earth_Gate_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[6] = _turn / 15;
         }
     }
 
     if(players_spell_list[spl_Gaias_Blessing] == sls_Known) {
-        if(AITP_Gaias_Blessing(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Gaias_Blessing_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[7] = 300;
         }
     }
 
     if(players_spell_list[spl_Flying_Fortress] == sls_Known) {
-        if(AITP_Flying_Fortress(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Flying_Fortress_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[8] = 100;
         }
     }
 
     if(players_spell_list[spl_Wall_Of_Fire] == sls_Known) {
-        if(AITP_Wall_Of_Fire(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Wall_Of_Fire_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[9] = _turn / 20;
         }
     }
 
     if(players_spell_list[spl_Heavenly_Light] == sls_Known) {
-        if(AITP_Heavenly_Light(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Heavenly_Light_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[10] = _turn / 25;
         }
     }
 
     if(players_spell_list[spl_Stream_Of_Life] == sls_Known) {
-        if(AITP_Stream_Of_Life(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Stream_Of_Life_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[11] = _turn / 10;
         }
     }
 
     if(players_spell_list[spl_Inspirations] == sls_Known) {
-        if(AITP_Inspirations(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Inspirations_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[12] = 300;
         }
     }
 
     if(players_spell_list[spl_Prosperity] == sls_Known) {
-        if(AITP_Prosperity(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Prosperity_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[13] = 300;
         }
     }
 
     if(players_spell_list[spl_Astral_Gate] == sls_Known) {
-        if(AITP_Astral_Gate(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Astral_Gate_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[14] = 0;
         }
     }
 
     if(players_spell_list[spl_Dark_Rituals] == sls_Known) {
-        if(AITP_Dark_Rituals(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Dark_Rituals_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[15] = 100;
         }
     }
 
     if(players_spell_list[spl_Cloud_Of_Shadow] == sls_Known) {
-        if(AITP_Cloud_Of_Shadow(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Cloud_Of_Shadow_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[16] = _turn / 20;
         }
     }
 
     if(players_spell_list[spl_Spell_Ward] == sls_Known) {
-        if(AITP_Spell_Ward(player_idx, &target_city_idx, &Target_Realm) == 1) {
+        if(AI_Pick_Spell_Ward_Target(player_idx, &target_city_idx, &Target_Realm) == 1) {
             AI_OVL_SplPriorities[17] = 100;
         }
     }
 
     if(players_spell_list[spl_Consecration] == sls_Known) {
-        if(AITP_Consecration(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Consecration_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[18] = 100;
         }
     }
 
     if(players_spell_list[spl_Wall_Of_Darkness] == sls_Known) {
-        if(AITP_Wall_Of_Darkness(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Wall_Of_Darkness_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[19] = _turn / 20;
         }
     }
 
     if(players_spell_list[spl_Altar_Of_Battle] == sls_Known) {
-        if(AITP_Altar_Of_Battle(player_idx, &target_city_idx) == 1) {
+        if(AI_Pick_Altar_Of_Battle_Target(player_idx, &target_city_idx) == 1) {
             AI_OVL_SplPriorities[20] = 50;
         }
     }
 
-    if(SPL_IsLifeSupressed() == ST_TRUE) {
+    if(Life_Is_Suppressed() == ST_TRUE) {
         for(itr = 10; itr <= 14; itr++) {
             AI_OVL_SplPriorities[itr] = (AI_OVL_SplPriorities[itr] * 2) / 3;
         }
@@ -2441,13 +2279,13 @@ int16_t AI_Select_Spell_Group_City_Enchantment(int16_t player_idx)
         AI_OVL_SplPriorities[20] = (AI_OVL_SplPriorities[20] * 2) / 3;
     }
 
-    if(CRP_SPL_IsNatSuppressed() == ST_TRUE) {
+    if(Nature_Is_Suppressed() == ST_TRUE) {
         for(itr = 1; itr <= 7; itr++) {
             AI_OVL_SplPriorities[itr] = (AI_OVL_SplPriorities[itr] * 2) / 3;
         }
     }
 
-    if(SPL_IsDthSuppressed() == ST_TRUE) {
+    if(Death_Is_Suppressed() == ST_TRUE) {
         for(itr = 15; itr <= 16; itr++) {
             if(AI_OVL_SplPriorities[itr] < 20) {
                 AI_OVL_SplPriorities[itr] = 0;
@@ -2467,7 +2305,7 @@ int16_t AI_Select_Spell_Group_City_Enchantment(int16_t player_idx)
         }
     }
 
-    if(SPL_IsChsSuppressed() == ST_TRUE) {
+    if(Chaos_Is_Suppressed() == ST_TRUE) {
         /* index 9 (spl_Wall_Of_Fire) */
         if(AI_OVL_SplPriorities[9] < 20) {
             AI_OVL_SplPriorities[9] = 0;
@@ -2528,63 +2366,48 @@ int16_t AI_Select_Spell_Group_City_Enchantment(int16_t player_idx)
 
 
 // WZD o156p11
-int16_t SPL_IsLifeSupressed(void)
+int16_t Life_Is_Suppressed(void)
 {
     int16_t itr_players = 0;
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
-        if(_players[itr_players].Globals[EVIL_OMENS] != ST_FALSE)
-        {
-            return ST_TRUE;
-        }
+        if(_players[itr_players].Globals[EVIL_OMENS] != ST_FALSE) { return ST_TRUE; }
     }
     return ST_FALSE;
 }
 
 // WZD o156p12
-int16_t SPL_IsChsSuppressed(void)
+int16_t Chaos_Is_Suppressed(void)
 {
     int16_t itr_players = 0;
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
-        if(_players[itr_players].Globals[NATURES_WRATH] != ST_FALSE)
-        {
-            return ST_TRUE;
-        }
+        if(_players[itr_players].Globals[NATURES_WRATH] != ST_FALSE) { return ST_TRUE; }
     }
     return ST_FALSE;
 }
 
 
 // WZD o156p13
-int16_t SPL_IsDthSuppressed(void)
+int16_t Death_Is_Suppressed(void)
 {
     int16_t itr_players = 0;
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
-        if(_players[itr_players].Globals[LIFE_FORCE] != ST_FALSE)
-        {
-            return ST_TRUE;
-        }
-        if(_players[itr_players].Globals[NATURES_WRATH] != ST_FALSE)
-        {
-            return ST_TRUE;
-        }
+        if(_players[itr_players].Globals[LIFE_FORCE] != ST_FALSE) { return ST_TRUE; }
+        if(_players[itr_players].Globals[NATURES_WRATH] != ST_FALSE) { return ST_TRUE; }
     }
     return ST_FALSE;
 }
 
 
 // WZD o156p14
-int16_t CRP_SPL_IsNatSuppressed(void)
+int16_t Nature_Is_Suppressed(void)
 {
     int16_t itr_players = 0;
     for(itr_players = 0; itr_players < _num_players; itr_players++)
     {
-        if(_players[itr_players].Globals[EVIL_OMENS] != ST_FALSE)
-        {
-            return ST_TRUE;
-        }
+        if(_players[itr_players].Globals[EVIL_OMENS] != ST_FALSE) { return ST_TRUE; }
     }
     return ST_FALSE;
 }
@@ -2620,21 +2443,15 @@ int16_t CRP_SPL_IsNatSuppressed(void)
  * @note Both disenchantment spells are checked in order; Disenchant_True is
  *       preferred over Disenchant_Area.
  */
-int16_t AI_Select_Spell_Group_Disenchant(int16_t player_idx)
+int16_t AI_Pick_Disenchant_Spell(int16_t player_idx)
 {
     uint8_t * players_spell_list = NULL;
 
     players_spell_list = (uint8_t *)&_players[player_idx].spells_list[0] - 1;
 
-    if(players_spell_list[spl_Disenchant_True] == sls_Known)
-    {
-        return spl_Disenchant_True;
-    }
+    if(players_spell_list[spl_Disenchant_True] == sls_Known) { return spl_Disenchant_True; }
 
-    if(players_spell_list[spl_Disenchant_Area] == sls_Known)
-    {
-        return spl_Disenchant_Area;
-    }
+    if(players_spell_list[spl_Disenchant_Area] == sls_Known) { return spl_Disenchant_Area; }
 
     return spl_NONE;
 
@@ -2670,22 +2487,16 @@ int16_t AI_Select_Spell_Group_Disenchant(int16_t player_idx)
  * @note Both disjunction spells are checked in order; Disjunction_True is
  *       preferred over the standard Disjunction spell.
  */
-int16_t AI_Select_Spell_Group_Disjunction(int16_t player_idx)
+int16_t AI_Pick_Disjunction_Spell(int16_t player_idx)
 {
     uint8_t * players_spell_list = NULL;
 
     /* Treat spell list as 1-based index by shifting pointer */
     players_spell_list = (uint8_t *)&_players[player_idx].spells_list[0] - 1;
 
-    if(players_spell_list[spl_Disjunction_True] == sls_Known)
-    {
-        return spl_Disjunction_True;
-    }
+    if(players_spell_list[spl_Disjunction_True] == sls_Known) { return spl_Disjunction_True; }
 
-    if(players_spell_list[spl_Disjunction] == sls_Known)
-    {
-        return spl_Disjunction;
-    }
+    if(players_spell_list[spl_Disjunction] == sls_Known) { return spl_Disjunction; }
 
     return spl_NONE;
 }
@@ -2727,9 +2538,9 @@ int16_t AI_Select_Spell_Group_Disjunction(int16_t player_idx)
  * @note A city with @c bs_NotBuilt status for walls is the only valid target for this
  *       spell; cities that have walls (or are under construction) are skipped.
  *
- * @see AI_Select_Spell_Group_City_Enchantment(), _ai_all_own_city_values[]
+ * @see AI_Pick_City_Enchantment_Spell(), _ai_all_own_city_values[]
  */
-int16_t AITP_Wall_Of_Stone(int16_t player_idx, int16_t * city_idx)
+int16_t AI_Pick_Wall_Of_Stone_Target(int16_t player_idx, int16_t * city_idx)
 {
     int16_t highest_value = 0;
     int16_t best_city_idx = 0;
@@ -2818,9 +2629,9 @@ int16_t AITP_Wall_Of_Stone(int16_t player_idx, int16_t * city_idx)
  * @note (OGBUG) Terrain special features are not true bitflags; some are single-bit
  *       values that may not combine properly with bitwise AND operations.
  *
- * @see AI_Select_Spell_Group_City_Enchantment(), GET_TERRAIN_SPECIAL()
+ * @see AI_Pick_City_Enchantment_Spell(), GET_TERRAIN_SPECIAL()
  */
-int16_t AITP_Transmute(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
+int16_t AI_Pick_Transmute_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
 {
     int16_t target_wp = 0;
     int16_t target_wy = 0;
@@ -2850,15 +2661,10 @@ int16_t AITP_Transmute(int16_t player_idx, int16_t * targeted_wx, int16_t * targ
                     for(wx_offset = -2; wx_offset < 3; wx_offset++)
                     {
                         city_area_wx = _CITIES[itr_cities].wx + wx_offset;
-                        if(city_area_wx < 0)
-                        {
-                            city_area_wx += WORLD_WIDTH;
-                        }
-                        if(city_area_wx >= WORLD_WIDTH)
-                        {
-                            city_area_wx -= WORLD_WIDTH;
-                        }
+                        if(city_area_wx < 0) { city_area_wx += WORLD_WIDTH; }
+                        if(city_area_wx >= WORLD_WIDTH) { city_area_wx -= WORLD_WIDTH; }
 
+                        /* OGBUG  mineral values are numbers, not bit flags: '& TS_COAL (2) || & TS_IRON (1) || & TS_SILVER (3)' accepts any value with bit 0 or 1 set, so besides iron and coal it also takes silver (3), gems (5), mithril (6), adamantium (7) and crysx (9) squares; only gold (4) and quork (8) are rejected */
                         if(
                             ((GET_TERRAIN_SPECIAL(city_area_wx, city_area_wy, city_wp) & TS_COAL) != 0) /* OGBUG: this is not a bitflag */
                             ||
@@ -2952,13 +2758,15 @@ int16_t AITP_Transmute(int16_t player_idx, int16_t * targeted_wx, int16_t * targ
  *       should arguably be excluded as they do not directly affect the city, but they are
  *       currently included in the evaluation. This may lead to suboptimal targeting.
  *
- * @see AI_Select_Spell_Group_City_Enchantment(), Square_Is_Desert(), Square_Is_Swamp()
+ * @see AI_Pick_City_Enchantment_Spell(), Square_Is_Desert(), Square_Is_Swamp()
  */
 /*
 OGBUG: treats catchment corners as affecting the city, should skip corners
 ¿ OGBUG: only targets deserts and swamps ?
+CLAUDE: faithful -- the asm calls only Square_Is_Desert and Square_Is_Swamp.  The score is the city's value, the same for every square of that city, so a city's first desert
+        or swamp square in scan order (wy_offset, then wx_offset, from -2) is its target: later squares fail the `> highest_value` test.
 */
-int16_t AITP_Change_Terrain(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
+int16_t AI_Pick_Change_Terrain_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
 {
     int16_t target_wp = 0;
     int16_t target_wy = 0;
@@ -2988,14 +2796,8 @@ int16_t AITP_Change_Terrain(int16_t player_idx, int16_t * targeted_wx, int16_t *
                     for(wx_offset = -2; wx_offset < 3; wx_offset++)
                     {
                         city_area_wx = _CITIES[itr_cities].wx + wx_offset;
-                        if(city_area_wx < 0)
-                        {
-                            city_area_wx += WORLD_WIDTH;
-                        }
-                        if(city_area_wx >= WORLD_WIDTH)
-                        {
-                            city_area_wx -= WORLD_WIDTH;
-                        }
+                        if(city_area_wx < 0) { city_area_wx += WORLD_WIDTH; }
+                        if(city_area_wx >= WORLD_WIDTH) { city_area_wx -= WORLD_WIDTH; }
 
                         if(
                             Square_Is_Desert(city_area_wx, city_area_wy, city_wp) == ST_TRUE
@@ -3077,14 +2879,17 @@ int16_t AITP_Change_Terrain(int16_t player_idx, int16_t * targeted_wx, int16_t *
  * @note Only player-owned cities (@c owner_idx == player_idx) are considered; neutral
  *       or enemy cities are skipped.
  *
- * @see AI_Select_Spell_Group_City_Enchantment(), _FORTRESSES[], _ai_all_own_garrison_strengths[]
+ * @see AI_Pick_City_Enchantment_Spell(), _FORTRESSES[], _ai_all_own_garrison_strengths[]
  */
-int16_t AITP_Move_Fortress(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Move_Fortress_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t fortress_city = 0;
     int16_t garrison_strength = 0;
     int16_t target_city_idx = 0;
     int16_t itr_cities = 0;
+
+    /* OGBUG  the fortress record's active flag is never tested: for a banished wizard, a city now standing on the old fortress square (someone else's) becomes fortress_city and any own city with a stronger garrison is returned; with no city there, fortress_city (bp-6) is never written and is stack garbage: _ai_all_own_garrison_strengths[] is read at that garbage index and the `itr_cities == fortress_city` skip uses it */
+    /* HACK */  fortress_city = Stack_Garbage_Range(_cities, INT16_MAX);  /* CLAUDE */  /* OG: uninitialised; a stand-in that matches no city */
 
     /* Locate the player's fortress city */
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
@@ -3098,16 +2903,21 @@ int16_t AITP_Move_Fortress(int16_t player_idx, int16_t * targeted_city_idx)
     }
 
     target_city_idx = ST_UNDEFINED;
-    garrison_strength = _ai_all_own_garrison_strengths[fortress_city];
+    // garrison_strength = _ai_all_own_garrison_strengths[fortress_city];
+    /* HACK */  if((fortress_city >= 0) && (fortress_city < NUM_CITIES))  /* CLAUDE */  /* the 100-entry Allocate_Next_Block_Near() block */
+    /* HACK */  {
+    /* HACK */      garrison_strength = _ai_all_own_garrison_strengths[fortress_city];
+    /* HACK */  }
+    /* HACK */  else
+    /* HACK */  {
+    /* HACK */      garrison_strength = Stack_Garbage();  /* CLAUDE */  /* OG: reads near memory at the garbage index */
+    /* HACK */  }
 
     /* Find the player's city with the strongest garrison (excluding the fortress itself)
        that is stronger than the current fortress garrison. */
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
-        if(itr_cities == fortress_city)
-        {
-            continue;
-        }
+        if(itr_cities == fortress_city) { continue; }
 
         if(_CITIES[itr_cities].owner_idx == player_idx)
         {
@@ -3133,8 +2943,8 @@ int16_t AITP_Move_Fortress(int16_t player_idx, int16_t * targeted_city_idx)
 
 // WZD o156p21
 /**
- * @brief AI target picker for Flying Fortress — verifies if the fortress has the
- *        Flying Fortress enchantment and returns the fortress city if it does.
+ * @brief AI target picker for Flying Fortress — returns the fortress city only if it
+ *        already has the Flying Fortress enchantment (OGBUG: inverted test).
  *
  * @details
  * This function validates the fortress's eligibility for the Flying Fortress spell
@@ -3163,18 +2973,16 @@ int16_t AITP_Move_Fortress(int16_t player_idx, int16_t * targeted_city_idx)
  *         and @p targeted_city_idx was populated; ST_FALSE if the fortress does not have
  *         the enchantment or if no fortress is found.
  *
- * @note Unlike most AITP_* targeting functions that select cities WITHOUT an enchantment,
- *       this function returns TRUE when the enchantment IS PRESENT. The logic is inverted
- *       from the standard enchantment-seeking functions.
+ * @note OGBUG: unlike the other AITP_* city-enchantment pickers, which select cities WITHOUT
+ *       the enchantment, this one returns TRUE only when the enchantment IS PRESENT, so the
+ *       AI never casts Flying Fortress fresh, only again on a fortress that already has it.
  * @note The fortress location is determined by coordinate matching (@c _FORTRESSES[])
  *       against @c _CITIES[]; this assumes the fortress is always at a city location.
  * @note Only the player's fortress is checked; other cities are not considered as targets.
- * @note This function validates the enchantment presence rather than selecting a target city;
- *       it may be used for validation or state-checking rather than spell casting.
  *
- * @see AI_Select_Spell_Group_City_Enchantment(), _FORTRESSES[]
+ * @see AI_Pick_City_Enchantment_Spell(), _FORTRESSES[]
  */
-int16_t AITP_Flying_Fortress(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Flying_Fortress_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t fortress_city_idx = 0;
     int16_t target_city_idx = 0;
@@ -3182,22 +2990,22 @@ int16_t AITP_Flying_Fortress(int16_t player_idx, int16_t * targeted_city_idx)
 
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
-        if(_CITIES[itr_cities].wx == _FORTRESSES[player_idx].wx &&
-            _CITIES[itr_cities].wy == _FORTRESSES[player_idx].wy &&
-            _CITIES[itr_cities].wp == _FORTRESSES[player_idx].wp)
+        if(
+            (_CITIES[itr_cities].wx == _FORTRESSES[player_idx].wx)
+            &&
+            (_CITIES[itr_cities].wy == _FORTRESSES[player_idx].wy)
+            &&
+            (_CITIES[itr_cities].wp == _FORTRESSES[player_idx].wp)
+        )
         {
             fortress_city_idx = itr_cities;
         }
     }
 
-    if(_CITIES[fortress_city_idx].enchantments[FLYING_FORTRESS] != ST_FALSE)
-    {
-        target_city_idx = fortress_city_idx;
-    }
-    else
-    {
-        target_city_idx = ST_UNDEFINED;
-    }
+    /* OGBUG  fortress_city_idx is never initialised in the asm: with no city on the fortress square, this reads stack garbage */
+    /* OGBUG  inverted: targets the fortress only if it ALREADY has Flying Fortress, so the AI never casts it fresh */
+    if(_CITIES[fortress_city_idx].enchantments[FLYING_FORTRESS] == ST_FALSE) { target_city_idx = ST_UNDEFINED; }
+    else { target_city_idx = fortress_city_idx; }
 
     if(target_city_idx == ST_UNDEFINED)
     {
@@ -3253,9 +3061,9 @@ int16_t AITP_Flying_Fortress(int16_t player_idx, int16_t * targeted_city_idx)
  *       for this spell; cities that already have the Earth Gate enchantment are skipped.
  * @note Only player-owned cities are considered; neutral or enemy cities are excluded.
  *
- * @see AI_Select_Spell_Group_City_Enchantment(), _ai_all_own_city_values[]
+ * @see AI_Pick_City_Enchantment_Spell(), _ai_all_own_city_values[]
  */
-int16_t AITP_Earth_Gate(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Earth_Gate_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t highest_value = 0;
     int16_t best_city_idx = 0;
@@ -3334,9 +3142,9 @@ int16_t AITP_Earth_Gate(int16_t player_idx, int16_t * targeted_city_idx)
  *       for this spell; cities that already have the Gaia's Blessing enchantment are skipped.
  * @note Only player-owned cities are considered; neutral or enemy cities are excluded.
  *
- * @see AI_Select_Spell_Group_City_Enchantment(), _ai_all_own_city_values[]
+ * @see AI_Pick_City_Enchantment_Spell(), _ai_all_own_city_values[]
  */
-int16_t AITP_Gaias_Blessing(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Gaias_Blessing_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t highest_value = 0;
     int16_t best_city_idx = 0;
@@ -3414,9 +3222,9 @@ int16_t AITP_Gaias_Blessing(int16_t player_idx, int16_t * targeted_city_idx)
  *       for this spell; cities that already have the Wall of Fire enchantment are skipped.
  * @note Only player-owned cities are considered; neutral or enemy cities are excluded.
  *
- * @see AI_Select_Spell_Group_City_Enchantment(), _ai_all_own_city_values[]
+ * @see AI_Pick_City_Enchantment_Spell(), _ai_all_own_city_values[]
  */
-int16_t AITP_Wall_Of_Fire(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Wall_Of_Fire_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t highest_value = 0;
     int16_t best_city_idx = 0;
@@ -3454,7 +3262,7 @@ int16_t AITP_Wall_Of_Fire(int16_t player_idx, int16_t * targeted_city_idx)
 
 
 // WZD o156p25
-int16_t AITP_Wall_Of_Darkness(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Wall_Of_Darkness_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t highest_value = 0;
     int16_t best_city_idx = 0;
@@ -3534,9 +3342,9 @@ int16_t AITP_Wall_Of_Darkness(int16_t player_idx, int16_t * targeted_city_idx)
  *       for this spell; cities that already have the Heavenly Light enchantment are skipped.
  * @note Only player-owned cities are considered; neutral or enemy cities are excluded.
  *
- * @see AI_Select_Spell_Group_City_Enchantment(), _ai_all_own_city_values[]
+ * @see AI_Pick_City_Enchantment_Spell(), _ai_all_own_city_values[]
  */
-int16_t AITP_Heavenly_Light(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Heavenly_Light_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t highest_value = 0;
     int16_t best_city_idx = 0;
@@ -3573,7 +3381,7 @@ int16_t AITP_Heavenly_Light(int16_t player_idx, int16_t * targeted_city_idx)
 }
 
 // WZD o156p27
-int16_t AITP_Altar_Of_Battle(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Altar_Of_Battle_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t highest_value = 0;
     int16_t best_city_idx = 0;
@@ -3652,9 +3460,9 @@ int16_t AITP_Altar_Of_Battle(int16_t player_idx, int16_t * targeted_city_idx)
  *       for this spell; cities that already have the Stream of Life enchantment are skipped.
  * @note Only player-owned cities are considered; neutral or enemy cities are excluded.
  *
- * @see AI_Select_Spell_Group_City_Enchantment(), _ai_all_own_city_values[]
+ * @see AI_Pick_City_Enchantment_Spell(), _ai_all_own_city_values[]
  */
-int16_t AITP_Stream_Of_Life(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Stream_Of_Life_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t highest_value = 0;
     int16_t best_city_idx = 0;
@@ -3692,7 +3500,7 @@ int16_t AITP_Stream_Of_Life(int16_t player_idx, int16_t * targeted_city_idx)
 
 
 // WZD o156p29
-int16_t AITP_Inspirations(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Inspirations_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t highest_value = 0;
     int16_t best_city_idx = 0;
@@ -3729,7 +3537,7 @@ int16_t AITP_Inspirations(int16_t player_idx, int16_t * targeted_city_idx)
 }
 
 // WZD o156p30
-int16_t AITP_Prosperity(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Prosperity_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t highest_value = 0;
     int16_t best_city_idx = 0;
@@ -3766,7 +3574,7 @@ int16_t AITP_Prosperity(int16_t player_idx, int16_t * targeted_city_idx)
 }
 
 // WZD o156p31
-int16_t AITP_Astral_Gate(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Astral_Gate_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t highest_value = 0;
     int16_t best_city_idx = 0;
@@ -3803,7 +3611,7 @@ int16_t AITP_Astral_Gate(int16_t player_idx, int16_t * targeted_city_idx)
 }
 
 // WZD o156p32
-int16_t AITP_Dark_Rituals(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Dark_Rituals_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t highest_value = 0;
     int16_t best_city_idx = 0;
@@ -3818,11 +3626,7 @@ int16_t AITP_Dark_Rituals(int16_t player_idx, int16_t * targeted_city_idx)
         {
             if(_CITIES[itr_cites].enchantments[DARK_RITUALS] == ST_FALSE)
             {
-                if(
-                    _CITIES[itr_cites].bldg_status[bt_Temple] == bs_Built
-                    ||
-                    _CITIES[itr_cites].bldg_status[bt_Temple] == bs_Replaced
-                )
+                if(_CITIES[itr_cites].bldg_status[bt_Temple] == bs_Built || _CITIES[itr_cites].bldg_status[bt_Temple] == bs_Replaced)
                 {
                     if(_ai_all_own_city_values[itr_cites] > highest_value)
                     {
@@ -3847,7 +3651,7 @@ int16_t AITP_Dark_Rituals(int16_t player_idx, int16_t * targeted_city_idx)
 }
 
 // WZD o156p33
-int16_t AITP_Cloud_Of_Shadow(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Cloud_Of_Shadow_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t highest_value = 0;
     int16_t best_city_idx = 0;
@@ -3885,9 +3689,10 @@ int16_t AITP_Cloud_Of_Shadow(int16_t player_idx, int16_t * targeted_city_idx)
 
 // WZD o156p34
 /* ¿ OGBUG: the fallback random option can return a realm against which the selected city already has a ward ? */
-int16_t AITP_Spell_Ward(int16_t player_idx, int16_t * targeted_city_idx, int16_t * magic_realm)
+/* CLAUDE: yes -- the fallback (asm loc_E7838: Random(10) == 1, then Random(5) - 1, realm 0..4 = sbr_Nature..sbr_Death) tests no ward */
+int16_t AI_Pick_Spell_Ward_Target(int16_t player_idx, int16_t * targeted_city_idx, int16_t * magic_realm)
 {
-    int16_t Target_Realm = 0;
+    int16_t target_realm = 0;
     int16_t human_player_secondary_realm = 0;
     int16_t human_player_primary_realm = 0;
     int16_t highest_value = 0;
@@ -3909,67 +3714,67 @@ int16_t AITP_Spell_Ward(int16_t player_idx, int16_t * targeted_city_idx, int16_t
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Nature;
+                    target_realm = sbr_Nature;
                 }
                 else if(human_player_primary_realm == sbr_Chaos && _CITIES[itr_cities].enchantments[CHAOS_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Chaos;
+                    target_realm = sbr_Chaos;
                 }
                 else if(human_player_primary_realm == sbr_Sorcery && _CITIES[itr_cities].enchantments[SORCERY_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Sorcery;
+                    target_realm = sbr_Sorcery;
                 }
                 else if(human_player_primary_realm == sbr_Death && _CITIES[itr_cities].enchantments[DEATH_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Death;
+                    target_realm = sbr_Death;
                 }
                 else if(human_player_primary_realm == sbr_Life && _CITIES[itr_cities].enchantments[LIFE_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Life;
+                    target_realm = sbr_Life;
                 }
                 else if(human_player_secondary_realm == sbr_Nature && _CITIES[itr_cities].enchantments[NATURE_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Nature;
+                    target_realm = sbr_Nature;
                 }
                 else if(human_player_secondary_realm == sbr_Chaos && _CITIES[itr_cities].enchantments[CHAOS_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Chaos;
+                    target_realm = sbr_Chaos;
                 }
                 else if(human_player_secondary_realm == sbr_Sorcery && _CITIES[itr_cities].enchantments[SORCERY_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Sorcery;
+                    target_realm = sbr_Sorcery;
                 }
                 else if(human_player_secondary_realm == sbr_Death && _CITIES[itr_cities].enchantments[DEATH_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Death;
+                    target_realm = sbr_Death;
                 }
                 else if(human_player_secondary_realm == sbr_Life && _CITIES[itr_cities].enchantments[LIFE_WARD] == ST_FALSE)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = sbr_Life;
+                    target_realm = sbr_Life;
                 }
                 else if(Random(10) == 1)
                 {
                     best_city_idx = itr_cities;
                     highest_value = _ai_all_own_city_values[itr_cities];
-                    Target_Realm = Random(5) - 1;
+                    target_realm = Random(5) - 1;
                 }
             }
         }
@@ -3982,7 +3787,7 @@ int16_t AITP_Spell_Ward(int16_t player_idx, int16_t * targeted_city_idx, int16_t
     else
     {
         *targeted_city_idx = best_city_idx;
-        *magic_realm = Target_Realm;
+        *magic_realm = target_realm;
         return ST_TRUE;
     }
 
@@ -3990,7 +3795,7 @@ int16_t AITP_Spell_Ward(int16_t player_idx, int16_t * targeted_city_idx, int16_t
 
 
 // WZD o156p35
-int16_t AITP_Consecration(int16_t player_idx, int16_t * targeted_city_idx)
+int16_t AI_Pick_Consecration_Target(int16_t player_idx, int16_t * targeted_city_idx)
 {
     int16_t highest_value = 0;
     int16_t human_player_primary_realm = 0;
@@ -4041,9 +3846,9 @@ int16_t AITP_Consecration(int16_t player_idx, int16_t * targeted_city_idx)
 
 // WZD o156p36
 /*
-¿ where could it make sense to make use of this ? ...Next_turn_Calc() |-> Players_Check_Spell_Research()?
+¿ where could it make sense to make use of this ? ...Next_turn_Calc() |-> Check_All_Player_Research()?
 */
-void DBG_Disp_PSTR_Known_Spells(int16_t player_idx)
+void Debug_Print_Known_Spells(int16_t player_idx)
 {
     uint8_t * players_spell_list = NULL;
     int16_t spell_idx = 0;
@@ -4062,7 +3867,7 @@ void DBG_Disp_PSTR_Known_Spells(int16_t player_idx)
 
             stu_strcpy(near_buffer, spell_data_table[spell_idx].name);
 
-            DBG_Disp_PSTR(20, itr, near_buffer);
+            Disp_PSTR_Debug(20, itr, near_buffer);
 
             itr++;
 
@@ -4070,7 +3875,7 @@ void DBG_Disp_PSTR_Known_Spells(int16_t player_idx)
 
     }
 
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
 
     Deactivate_Auto_Function();
 
@@ -4082,10 +3887,7 @@ void DBG_Disp_PSTR_Known_Spells(int16_t player_idx)
 // WZD o156p37
 void Cast_Spell_Target_Error(int16_t spell_idx)
 {
-    if(Check_Release_Version() == ST_TRUE)
-    {
-        return;
-    }
+    if(Check_Release_Version() == ST_TRUE) { return; }
     stu_strcpy(near_buffer, spell_data_table[spell_idx].name);
     stu_strcat(near_buffer, CRP_AI_SpellTargetError);  /* " could not be found for CP." */
     Exit_With_Message(near_buffer);
@@ -4096,6 +3898,7 @@ void Cast_Spell_Target_Error(int16_t spell_idx)
 void AI_Sanity_Check_Overland_Enchantments(int16_t player_idx)
 {
 
+    /* OGBUG  the AI's spell pickers choose these globals on 'known' alone (AI_Pick_Suppression_Spell(): Nature's Wrath / Life Force / Tranquility / Evil Omens, no test of the caster's realms), but the tests below cancel the AI's own Eternal Night unless Death is a main realm, Evil Omens when Life / Nature is, Chaos Surge unless Chaos is, Tranquility when Chaos is, Life Force when Death is: e.g. a Life / Chaos wizard can spend a whole cast on Tranquility and lose it on the next pass */
     if(
         (_players[player_idx].Globals[ETERNAL_NIGHT] != 0)
         &&
@@ -4171,6 +3974,7 @@ void AI_Sanity_Check_Overland_Enchantments(int16_t player_idx)
 
     }
 
+    /* OGBUG  a mana_reserve of exactly 0 cancels every global enchantment the AI holds, whatever their upkeep */
     if(_players[player_idx].mana_reserve == 0)
     {
 
@@ -4180,6 +3984,7 @@ void AI_Sanity_Check_Overland_Enchantments(int16_t player_idx)
         _players[player_idx].Globals[AURA_OF_MAJESTY] = 0;
         _players[player_idx].Globals[WIND_MASTERY] = 0;
         _players[player_idx].Globals[SUPPRESS_MAGIC] = 0;
+        /* OGBUG  clears the AI's Time Stop global but not g_timestop_player_num: Next_Turn_Calc() (which called AI_Next_Turn()) still runs this turn as a Time Stop turn, skipping income, upkeep and diplomacy, and only then clears g_timestop_player_num because 0 - 200 < 0 */
         _players[player_idx].Globals[TIME_STOP] = 0;
         _players[player_idx].Globals[NATURES_AWARENESS] = 0;
         _players[player_idx].Globals[NATURES_WRATH] = 0;
@@ -4204,7 +4009,7 @@ void AI_Sanity_Check_Overland_Enchantments(int16_t player_idx)
 
 
 // WZD o156p39
-int16_t AITP_City_Enchantment(int16_t spell_target_type, int16_t * city_idx, int16_t spell_idx, int16_t player_idx)
+int16_t Get_City_Target_For_Spell(int16_t spell_target_type, int16_t * city_idx, int16_t spell_idx, int16_t player_idx)
 {
     int16_t sw2_spell_idx = 0;
     int16_t sw1_spell_idx = 0;
@@ -4220,33 +4025,36 @@ int16_t AITP_City_Enchantment(int16_t spell_target_type, int16_t * city_idx, int
         sw1_spell_idx = spell_idx;
         switch(sw1_spell_idx)
         {
-            case spl_Wall_Of_Darkness: { return AITP_Wall_Of_Darkness(player_idx, city_idx); } break;
-            case spl_Wall_Of_Stone:    { return AITP_Wall_Of_Stone(player_idx, city_idx);    } break;
-            case spl_Move_Fortress:    { return AITP_Move_Fortress(player_idx, city_idx);    } break;
-            case spl_Earth_Gate:       { return AITP_Earth_Gate(player_idx, city_idx);       } break;
-            case spl_Flying_Fortress:  { return AITP_Flying_Fortress(player_idx, city_idx);  } break;
-            case spl_Wall_Of_Fire:     { return AITP_Wall_Of_Fire(player_idx, city_idx);     } break;
-            case spl_Altar_Of_Battle:  { return AITP_Altar_Of_Battle(player_idx, city_idx);  } break;
-            case spl_Heavenly_Light:   { return AITP_Heavenly_Light(player_idx, city_idx);   } break;
-            case spl_Inspirations:     { return AITP_Inspirations(player_idx, city_idx);     } break;
-            case spl_Stream_Of_Life:   { return AITP_Stream_Of_Life(player_idx, city_idx);   } break;
-            case spl_Astral_Gate:      { return AITP_Astral_Gate(player_idx, city_idx);      } break;
-            case spl_Prosperity:       { return AITP_Prosperity(player_idx, city_idx);       } break;
-            case spl_Consecration:     { return AITP_Consecration(player_idx, city_idx);     } break;
-            case spl_Cloud_Of_Shadow:  { return AITP_Cloud_Of_Shadow(player_idx, city_idx);  } break;
-            case spl_Summoning_Circle: { return AITP_Summoning_Circle(player_idx, city_idx); } break;
-            case spl_Dark_Rituals:     { return AITP_Dark_Rituals(player_idx, city_idx);     } break;
-            case spl_Gaias_Blessing:   { return AITP_Gaias_Blessing(player_idx, city_idx);   } break;
+            case spl_Wall_Of_Darkness: { return AI_Pick_Wall_Of_Darkness_Target(player_idx, city_idx); } break;
+            case spl_Wall_Of_Stone:    { return AI_Pick_Wall_Of_Stone_Target(player_idx, city_idx);    } break;
+            case spl_Move_Fortress:    { return AI_Pick_Move_Fortress_Target(player_idx, city_idx);    } break;
+            case spl_Earth_Gate:       { return AI_Pick_Earth_Gate_Target(player_idx, city_idx);       } break;
+            case spl_Flying_Fortress:  { return AI_Pick_Flying_Fortress_Target(player_idx, city_idx);  } break;
+            case spl_Wall_Of_Fire:     { return AI_Pick_Wall_Of_Fire_Target(player_idx, city_idx);     } break;
+            case spl_Altar_Of_Battle:  { return AI_Pick_Altar_Of_Battle_Target(player_idx, city_idx);  } break;
+            case spl_Heavenly_Light:   { return AI_Pick_Heavenly_Light_Target(player_idx, city_idx);   } break;
+            case spl_Inspirations:     { return AI_Pick_Inspirations_Target(player_idx, city_idx);     } break;
+            case spl_Stream_Of_Life:   { return AI_Pick_Stream_Of_Life_Target(player_idx, city_idx);   } break;
+            case spl_Astral_Gate:      { return AI_Pick_Astral_Gate_Target(player_idx, city_idx);      } break;
+            case spl_Prosperity:       { return AI_Pick_Prosperity_Target(player_idx, city_idx);       } break;
+            case spl_Consecration:     { return AI_Pick_Consecration_Target(player_idx, city_idx);     } break;
+            case spl_Cloud_Of_Shadow:  { return AI_Pick_Cloud_Of_Shadow_Target(player_idx, city_idx);  } break;
+            case spl_Summoning_Circle: { return AI_Pick_Summoning_Circle_Target(player_idx, city_idx); } break;
+            case spl_Dark_Rituals:     { return AI_Pick_Dark_Rituals_Target(player_idx, city_idx);     } break;
+            case spl_Gaias_Blessing:   { return AI_Pick_Gaias_Blessing_Target(player_idx, city_idx);   } break;
             default: { Cast_Spell_Target_Error(spell_idx); } break;
         }
     }
     else if(spell_target_type == stt_Enemy_City)
     {
 
+        /* OGBUG  Earthquake is a Nature spell, but it is grouped here with the Chaos spells Chaos Rift and Call the Void. So the AI passes over a city with Chaos Ward,
+           which does not stop Earthquake, and never checks for Nature Ward, which does. The CONSECRATION test in the loop below likewise passes over every consecrated
+           city for Earthquake, although Consecration only keeps out Chaos and Death magic. For Chaos Rift and Call the Void that test is right. */
         if(
             (spell_idx == spl_Earthquake)
             ||
-            (spell_idx == spl_Chaos_Rift)  /* ¿ BUGBUG  Chaos Rift is also dispelled by Consecration ? */
+            (spell_idx == spl_Chaos_Rift)
             ||
             (spell_idx == spl_Call_The_Void)
         )
@@ -4255,15 +4063,7 @@ int16_t AITP_City_Enchantment(int16_t spell_target_type, int16_t * city_idx, int
             consecration = ST_FALSE;
 
         }
-        else if(
-            (spell_idx == spl_Evil_Presence)
-            ||
-            (spell_idx == spl_Cursed_Lands)
-            ||
-            (spell_idx == spl_Pestilence)
-            ||
-            (spell_idx == spl_Famine)
-        )
+        else if((spell_idx == spl_Evil_Presence) || (spell_idx == spl_Cursed_Lands) || (spell_idx == spl_Pestilence) || (spell_idx == spl_Famine))
         {
 
             consecration = ST_TRUE;
@@ -4273,6 +4073,10 @@ int16_t AITP_City_Enchantment(int16_t spell_target_type, int16_t * city_idx, int
         {
 
             Cast_Spell_Target_Error(spell_idx);
+
+            /* OGBUG  in a release build Cast_Spell_Target_Error() returns and the city loop below reads consecration (bp-2), which this path never wrote: stack garbage (anything but 0 / 1 skips every city) */
+            /* HACK */  /* CLAUDE */  /* stand-in for the unwritten local (ReMoM's 0 initialiser would make it ST_FALSE) */
+            consecration = Stack_Garbage();
 
         }
 
@@ -4306,6 +4110,7 @@ int16_t AITP_City_Enchantment(int16_t spell_target_type, int16_t * city_idx, int
                 )
                 {
 
+                    /* OGBUG  inverted: Evil Presence is only aimed at cities whose owner HAS Death spellbooks, the one realm Evil Presence has no effect on, so the AI casts it only where it is useless */
                     if(
                         (
                             (spell_idx != spl_Evil_Presence)
@@ -4313,7 +4118,7 @@ int16_t AITP_City_Enchantment(int16_t spell_target_type, int16_t * city_idx, int
                             (_players[_CITIES[itr_cities].owner_idx].spellranks[sbr_Death] != 0)
                         )
                         &&
-                        (Test_Bit_Field(player_idx, &_CITIES[itr_cities].contacts) == 0)
+                        (Test_Bit_Field(player_idx, &_CITIES[itr_cities].contacts) != 0)
                     )
                     {
 
@@ -4336,42 +4141,27 @@ int16_t AITP_City_Enchantment(int16_t spell_target_type, int16_t * city_idx, int
 
                             case spl_Chaos_Rift:
                             {
-                                if(_CITIES[itr_cities].enchantments[CHAOS_RIFT] != 0)
-                                {
-                                    duped = ST_TRUE;
-                                }
+                                if(_CITIES[itr_cities].enchantments[CHAOS_RIFT] != 0) { duped = ST_TRUE; }
                             } break;
 
                             case spl_Evil_Presence:
                             {
-                                if(_CITIES[itr_cities].enchantments[EVIL_PRESENCE] != 0)
-                                {
-                                    duped = ST_TRUE;
-                                }
+                                if(_CITIES[itr_cities].enchantments[EVIL_PRESENCE] != 0) { duped = ST_TRUE; }
                             } break;
 
                             case spl_Famine:
                             {
-                                if(_CITIES[itr_cities].enchantments[FAMINE] != 0)
-                                {
-                                    duped = ST_TRUE;
-                                }
+                                if(_CITIES[itr_cities].enchantments[FAMINE] != 0) { duped = ST_TRUE; }
                             } break;
 
                             case spl_Cursed_Lands:
                             {
-                                if(_CITIES[itr_cities].enchantments[CURSED_LANDS] != 0)
-                                {
-                                    duped = ST_TRUE;
-                                }
+                                if(_CITIES[itr_cities].enchantments[CURSED_LANDS] != 0) { duped = ST_TRUE; }
                             } break;
 
                             case spl_Pestilence:
                             {
-                                if(_CITIES[itr_cities].enchantments[PESTILENCE] != 0)
-                                {
-                                    duped = ST_TRUE;
-                                }
+                                if(_CITIES[itr_cities].enchantments[PESTILENCE] != 0) { duped = ST_TRUE; }
                             } break;
 
                             default:
@@ -4437,7 +4227,7 @@ int16_t AITP_City_Enchantment(int16_t spell_target_type, int16_t * city_idx, int
  *       contact with that city.
  * @note This function is commonly called before spell-targeting operations
  *       to validate that the player can actually target a city for curses
- *       or enchantments (see AI_Select_Spell_Group_Attack for example usage).
+ *       or enchantments (see AI_Pick_Attack_Spell for example usage).
  * @note The global `_cities` variable specifies the total number of cities
  *       to iterate through; iteration stops immediately upon finding the first
  *       city with which the player has contact.
@@ -4447,16 +4237,13 @@ int16_t AI_Has_Targetable_City(int16_t player_idx)
     int16_t itr_cities = 0;
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
-        if(Test_Bit_Field(player_idx, (uint8_t *)&_CITIES[itr_cities].contacts) != ST_FALSE)
-        {
-            return ST_TRUE;
-        }
+        if(Test_Bit_Field(player_idx, (uint8_t *)&_CITIES[itr_cities].contacts) != ST_FALSE) { return ST_TRUE; }
     }
     return ST_FALSE;
 }
 
 // WZD o156p41
-int16_t AITP_Unit_Enchantment(int16_t spell_target_type, int16_t * unit_idx, int16_t spell_idx, int16_t player_idx)
+int16_t Get_Unit_Target_For_Spell(int16_t spell_target_type, int16_t * unit_idx, int16_t spell_idx, int16_t player_idx)
 {
     int16_t return_value = 0;  // DNE in Dasm
 
@@ -4532,7 +4319,7 @@ int16_t Select_Unit_For_Enchantment(int16_t player_idx, int32_t unit_enchantment
     for(itr_stacks = 0; itr_stacks < _ai_all_own_stack_count; itr_stacks++)
     {
         found_city_at_stack = ST_FALSE;
-        for(itr_cities = 0; itr_cities < _cities; itr_cities++)
+        for(itr_cities = 0; ((itr_cities < _cities) && (found_city_at_stack == ST_FALSE)); itr_cities++)
         {
             if(
                 _ai_all_own_stacks[itr_stacks].wx == _CITIES[itr_cities].wx
@@ -4543,7 +4330,7 @@ int16_t Select_Unit_For_Enchantment(int16_t player_idx, int32_t unit_enchantment
             )
             {
                 found_city_at_stack = ST_TRUE;
-                break;
+                // break;
             }
         }
         if(found_city_at_stack == ST_FALSE)
@@ -4577,6 +4364,7 @@ int16_t Select_Unit_For_Enchantment(int16_t player_idx, int32_t unit_enchantment
     max_score = 0;
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
+        /* OGBUG  with no stack outside a city and none on the fortress square, best_stack_idx is still ST_UNDEFINED and _ai_all_own_stacks[-1] is read: the last 10 bytes of _ai_all_enemy_garrison_strengths (the Allocate_Next_Block_Near() block before it, as in the OG), taken as wx / wy / wp, so the units on that garbage square are scored */
         /* OGBUG: could OOB `_ai_all_own_stacks[-1]` */
         if(
             _UNITS[itr_units].wx != _ai_all_own_stacks[best_stack_idx].wx
@@ -4590,57 +4378,34 @@ int16_t Select_Unit_For_Enchantment(int16_t player_idx, int32_t unit_enchantment
         }
         /* exclude Fantastic Units */
         /* spl_Giant_Strength, spl_Eldritch_Weapon, spl_Chaos_Channels, spl_Flame_Blade, spl_Holy_Weapon, spl_Lycanthropy */
-        if(flag1 != ST_FALSE && _UNITS[itr_units].type >= ut_Magic_Spirit)
-        {
-            continue;
-        }
+        if(flag1 != ST_FALSE && _UNITS[itr_units].type >= ut_Magic_Spirit) { continue; }
         /* exclude non-Fantastic Units*/
         /* spl_Spell_Lock */
-        if(flag2 != ST_FALSE && _UNITS[itr_units].type < ut_Magic_Spirit)
-        {
-            continue;
-        }
+        if(flag2 != ST_FALSE && _UNITS[itr_units].type < ut_Magic_Spirit) { continue; }
         /* If the unit has Attribs_2 set (e.g. Ab_Summoned), it is skipped. */
-        if(_unit_type_table[_UNITS[itr_units].type].Attribs_2 != 0)
+        if(_unit_type_table[_UNITS[itr_units].type].Transport != 0)
         {
             continue;
         }
         /* exclude Settlers */
-        if(_unit_type_table[_UNITS[itr_units].type].Abilities & UA_CREATEOUTPOST)
-        {
-            continue;
-        }
+        if(_unit_type_table[_UNITS[itr_units].type].Abilities & UA_CREATEOUTPOST) { continue; }
         /* exclude Melders */
-        if(_unit_type_table[_UNITS[itr_units].type].Abilities & UA_MELD)
-        {
-            continue;
-        }
+        if(_unit_type_table[_UNITS[itr_units].type].Abilities & UA_MELD) { continue; }
         if(flag3 != ST_FALSE && _UNITS[itr_units].type <= ut_BarbSwordsmen)  /* OGBUG: should be ut_Warship, ut_BarbSwordsmen */
         {
             continue;
         }
         /* don't, if it already has it */
-        if(
-            (_UNITS[itr_units].enchantments & unit_enchantment)
-        )
-        {
-            continue;
-        }
+        if((_UNITS[itr_units].enchantments & unit_enchantment)) { continue; }
         /* Phase ?: Movement Enchantments */
-        if(flag4 != ST_TRUE && _UNITS[itr_units].type == ut_Floating_Island)
-        {
-            continue;
-        }
+        if(flag4 != ST_TRUE && _UNITS[itr_units].type == ut_Floating_Island) { continue; }
         /* initialize the unit score to its upkeep value */
         current_unit_score = _unit_type_table[_UNITS[itr_units].type].Upkeep;
         unit_plane = _UNITS[itr_units].wp;
         if(flag4 == ST_TRUE)
         {
             /* OGBUG: Settlers were already excluded */
-            if(_unit_type_table[_UNITS[itr_units].type].Abilities & UA_CREATEOUTPOST)
-            {
-                current_unit_score *= 20;
-            }
+            if(_unit_type_table[_UNITS[itr_units].type].Abilities & UA_CREATEOUTPOST) { current_unit_score *= 20; }
             if(
                 (_unit_type_table[_UNITS[itr_units].type].Move_Flags & MV_FLYING)
                 ||
@@ -4671,17 +4436,14 @@ int16_t Select_Unit_For_Enchantment(int16_t player_idx, int32_t unit_enchantment
 
 // WZD o156p43
 /* as bugged, should never return valid */
-int16_t AITP_Node(int16_t * targeted_node_idx, int16_t spell_idx)
+int16_t Get_Node_Target_For_Spell(int16_t * targeted_node_idx, int16_t spell_idx)
 {
     int16_t highest_power = 0;
     int16_t target_owner_idx = 0;
     int16_t best_node_idx = 0;
     int16_t node_idx = 0;
 
-    if(spell_idx != spl_Warp_Node || _cp_hostile_opponent_count == 0)
-    {
-        return ST_FALSE;
-    }
+    if(spell_idx != spl_Warp_Node || _cp_hostile_opponent_count == 0) { return ST_FALSE; }
 
     if(Random(2) == 1)
     {
@@ -4689,6 +4451,7 @@ int16_t AITP_Node(int16_t * targeted_node_idx, int16_t spell_idx)
     }
     else
     {
+        /* OGBUG  Random(_cp_hostile_opponent_count) (1..count) is used directly as the wizard index, not as an entry of _cp_hostile_opponents[]: the target is wizard 1..count whether or not it is hostile, and can be the caster itself */
         target_owner_idx = Random(_cp_hostile_opponent_count);  /* OGBUG: should be `_cp_hostile_opponents[Random(count) - 1]`, as-is can selct self or non-hostile */
     }
 
@@ -4701,6 +4464,7 @@ int16_t AITP_Node(int16_t * targeted_node_idx, int16_t spell_idx)
         {
             if(_NODES[node_idx].power > highest_power)
             {
+                /* OGBUG  inverted: only a node that is ALREADY warped (flags & NF_WARPED == 1) is accepted, so Warp Node is only aimed at nodes that are already warped */
                 if((_NODES[node_idx].flags & NF_WARPED) == NF_WARPED)  /* OGBUG: should be != == NF_WARPED */
                 {
                     highest_power = _NODES[node_idx].power;
@@ -4710,10 +4474,7 @@ int16_t AITP_Node(int16_t * targeted_node_idx, int16_t spell_idx)
         }
     }
 
-    if(best_node_idx == ST_UNDEFINED)
-    {
-        return ST_FALSE;
-    }
+    if(best_node_idx == ST_UNDEFINED) { return ST_FALSE; }
 
     *targeted_node_idx = best_node_idx;
     return ST_TRUE;
@@ -4745,7 +4506,7 @@ int16_t AITP_Node(int16_t * targeted_node_idx, int16_t spell_idx)
  *   - SUPPRESS_MAGIC: always 250 (highest fixed weight).
  *
  * Both branches share a common set of non-realm-sensitive scores (e.g., ZOMBIE_MASTERY = 50,
- * DOOM_MASTERY = 50, CHARM_OF_LIFE = WORLD_WIDTH, ARMAGEDDON = 40, METEOR_STORMS = 30).
+ * DOOM_MASTERY = 50, CHARM_OF_LIFE = 60, ARMAGEDDON = 40, METEOR_STORMS = 30).
  *
  * After scoring, the function finds the single (opponent, global) pair with the maximum score and writes
  * the results to the output pointers. If no opponent has any scoreable global active, the outputs are
@@ -4767,18 +4528,17 @@ int16_t AITP_Node(int16_t * targeted_node_idx, int16_t spell_idx)
  *         is unrecognised.
  *
  * @note The internal scoring table `target_spell_scores[6][25]` uses @c int8_t.
- * @bug (OGBUG) `target_spell_scores` should be @c uint8_t rather than @c int8_t. No score currently
- *      reaches 128, so overflow does not occur in practice, but the type mismatch is present in the
- *      original disassembly.
+ * @bug (OGBUG) `target_spell_scores` is @c int8_t (read back with CBW), so the Disjunction scores of 200 (0xC8 = -56) and 250 (0xFA = -6)
+ *      are negative and never beat max_score 0: those globals are never picked.
  * @note The Spell Binding branch iterates up to NUM_PLAYERS (compile-time constant) when scanning for
  *       the maximum, but only fills scores for _num_players (runtime count); entries beyond the live
  *       player count remain zero and do not influence the result.
  * @note The Disjunction/Disjunction True branch correctly limits its scan to _num_players for both
  *       filling and maximum-finding.
  */
-int16_t AITP_Disjunction(int16_t * targeted_player_idx, int16_t * targeted_spell_idx, int16_t spell_idx, int16_t player_idx)
+int16_t AI_Pick_Disjunction_Target(int16_t * targeted_player_idx, int16_t * targeted_spell_idx, int16_t spell_idx, int16_t player_idx)
 {
-    /* OGBUG: target_spell_scores should be uint8_t, not int8_t */
+    /* OGBUG  target_spell_scores is signed char: the Disjunction / Disjunction True scores of 200 (Eternal Night for a Life caster, Evil Omens for a Life / Nature caster, Nature's Wrath for a Death / Chaos caster, Tranquility / Life Force for a Chaos caster) and 250 (Suppress Magic) are stored as -56 / -6, never beat max_score 0, and so those globals are never targeted - the ones the AI most wants gone */
     int8_t target_spell_scores[6][25] = {
         { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
         { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
@@ -4802,14 +4562,13 @@ int16_t AITP_Disjunction(int16_t * targeted_player_idx, int16_t * targeted_spell
         }
     }
 
+    /* CLAUDE */  itr_players = 0;
+
     if(spell_idx == spl_Spell_Binding)
     {
         for(itr = 0; itr < _num_players; itr++)
         {
-            if(itr == player_idx)
-            {
-                continue;
-            }
+            if(itr == player_idx) { continue; }
 
             itr_players = itr;
 
@@ -4827,58 +4586,31 @@ int16_t AITP_Disjunction(int16_t * targeted_player_idx, int16_t * targeted_spell
             }
 
             /* EVIL_OMENS */
-            if(_players[itr_players].Globals[EVIL_OMENS] != 0)
-            {
-                target_spell_scores[itr_players][EVIL_OMENS] = 10;
-            }
+            if(_players[itr_players].Globals[EVIL_OMENS] != 0) { target_spell_scores[itr_players][EVIL_OMENS] = 10; }
 
             /* Zombie Mastery */
-            if(_players[itr_players].Globals[ZOMBIE_MASTERY] != 0)
-            {
-                target_spell_scores[itr_players][ZOMBIE_MASTERY] = 50;
-            }
+            if(_players[itr_players].Globals[ZOMBIE_MASTERY] != 0) { target_spell_scores[itr_players][ZOMBIE_MASTERY] = 50; }
 
             /* Aura of Majesty */
-            if(_players[itr_players].Globals[AURA_OF_MAJESTY] != 0)
-            {
-                target_spell_scores[itr_players][AURA_OF_MAJESTY] = 20;
-            }
+            if(_players[itr_players].Globals[AURA_OF_MAJESTY] != 0) { target_spell_scores[itr_players][AURA_OF_MAJESTY] = 20; }
 
             /* Wind Mastery */
-            if(_players[itr_players].Globals[WIND_MASTERY] != 0)
-            {
-                target_spell_scores[itr_players][WIND_MASTERY] = 15;
-            }
+            if(_players[itr_players].Globals[WIND_MASTERY] != 0) { target_spell_scores[itr_players][WIND_MASTERY] = 15; }
 
             /* Suppress Magic */
-            if(_players[itr_players].Globals[SUPPRESS_MAGIC] != 0)
-            {
-                target_spell_scores[itr_players][SUPPRESS_MAGIC] = 100;
-            }
+            if(_players[itr_players].Globals[SUPPRESS_MAGIC] != 0) { target_spell_scores[itr_players][SUPPRESS_MAGIC] = 100; }
 
             /* Time Stop */
-            if(_players[itr_players].Globals[TIME_STOP] != 0)
-            {
-                target_spell_scores[itr_players][TIME_STOP] = 10;
-            }
+            if(_players[itr_players].Globals[TIME_STOP] != 0) { target_spell_scores[itr_players][TIME_STOP] = 10; }
 
             /* Nature's Awareness */
-            if(_players[itr_players].Globals[NATURES_AWARENESS] != 0)
-            {
-                target_spell_scores[itr_players][NATURES_AWARENESS] = 10;
-            }
+            if(_players[itr_players].Globals[NATURES_AWARENESS] != 0) { target_spell_scores[itr_players][NATURES_AWARENESS] = 10; }
 
             /* Nature's Wrath */
-            if(_players[itr_players].Globals[NATURES_WRATH] != 0)
-            {
-                target_spell_scores[itr_players][NATURES_WRATH] = 20;
-            }
+            if(_players[itr_players].Globals[NATURES_WRATH] != 0) { target_spell_scores[itr_players][NATURES_WRATH] = 20; }
 
             /* Herb Mastery */
-            if(_players[itr_players].Globals[HERB_MASTERY] != 0)
-            {
-                target_spell_scores[itr_players][HERB_MASTERY] = 20;
-            }
+            if(_players[itr_players].Globals[HERB_MASTERY] != 0) { target_spell_scores[itr_players][HERB_MASTERY] = 20; }
 
             /* Chaos Surge */
             if(_players[itr_players].Globals[CHAOS_SURGE] != 0)
@@ -4894,87 +4626,52 @@ int16_t AITP_Disjunction(int16_t * targeted_player_idx, int16_t * targeted_spell
             }
 
             /* Doom Mastery */
-            if(_players[itr_players].Globals[DOOM_MASTERY] != 0)
-            {
-                target_spell_scores[itr_players][DOOM_MASTERY] = 50;
-            }
+            if(_players[itr_players].Globals[DOOM_MASTERY] != 0) { target_spell_scores[itr_players][DOOM_MASTERY] = 50; }
 
             /* Great Wasting */
-            if(_players[itr_players].Globals[GREAT_WASTING] != 0)
-            {
-                target_spell_scores[itr_players][GREAT_WASTING] = 20;
-            }
+            if(_players[itr_players].Globals[GREAT_WASTING] != 0) { target_spell_scores[itr_players][GREAT_WASTING] = 20; }
 
             /* Meteor Storm */
-            if(_players[itr_players].Globals[METEOR_STORMS] != 0)
-            {
-                target_spell_scores[itr_players][METEOR_STORMS] = 30;
-            }
+            if(_players[itr_players].Globals[METEOR_STORMS] != 0) { target_spell_scores[itr_players][METEOR_STORMS] = 30; }
 
             /* Armageddon */
-            if(_players[itr_players].Globals[ARMAGEDDON] != 0)
-            {
-                target_spell_scores[itr_players][ARMAGEDDON] = 40;
-            }
+            if(_players[itr_players].Globals[ARMAGEDDON] != 0) { target_spell_scores[itr_players][ARMAGEDDON] = 40; }
 
             /* Tranquility */
-            if(_players[itr_players].Globals[TRANQUILITY] != 0)
-            {
-                target_spell_scores[itr_players][TRANQUILITY] = 30;
-            }
+            if(_players[itr_players].Globals[TRANQUILITY] != 0) { target_spell_scores[itr_players][TRANQUILITY] = 30; }
 
             /* Life Force */
-            if(_players[itr_players].Globals[LIFE_FORCE] != 0)
-            {
-                target_spell_scores[itr_players][LIFE_FORCE] = 30;
-            }
+            if(_players[itr_players].Globals[LIFE_FORCE] != 0) { target_spell_scores[itr_players][LIFE_FORCE] = 30; }
 
             /* Crusade */
-            if(_players[itr_players].Globals[CRUSADE] != 0)
-            {
-                target_spell_scores[itr_players][CRUSADE] = 20;
-            }
+            if(_players[itr_players].Globals[CRUSADE] != 0) { target_spell_scores[itr_players][CRUSADE] = 20; }
 
             /* Just Cause */
-            if(_players[itr_players].Globals[JUST_CAUSE] != 0)
-            {
-                target_spell_scores[itr_players][JUST_CAUSE] = 15;
-            }
+            if(_players[itr_players].Globals[JUST_CAUSE] != 0) { target_spell_scores[itr_players][JUST_CAUSE] = 15; }
 
             /* Holy Arms */
-            if(_players[itr_players].Globals[HOLY_ARMS] != 0)
-            {
-                target_spell_scores[itr_players][HOLY_ARMS] = 30;
-            }
+            if(_players[itr_players].Globals[HOLY_ARMS] != 0) { target_spell_scores[itr_players][HOLY_ARMS] = 30; }
 
             /* Planar Seal */
-            if(_players[itr_players].Globals[PLANAR_SEAL] != 0)
-            {
-                target_spell_scores[itr_players][PLANAR_SEAL] = 10;
-            }
+            if(_players[itr_players].Globals[PLANAR_SEAL] != 0) { target_spell_scores[itr_players][PLANAR_SEAL] = 10; }
 
             /* Charm of Life */
             if(_players[itr_players].Globals[CHARM_OF_LIFE] != 0)
             {
-                target_spell_scores[itr_players][CHARM_OF_LIFE] = WORLD_WIDTH;
+                target_spell_scores[itr_players][CHARM_OF_LIFE] = 60;
             }
 
             /* Detect Magic */
-            if(_players[itr_players].Globals[DETECT_MAGIC] != 0)
-            {
-                target_spell_scores[itr_players][DETECT_MAGIC] = 1;
-            }
+            if(_players[itr_players].Globals[DETECT_MAGIC] != 0) { target_spell_scores[itr_players][DETECT_MAGIC] = 1; }
 
             /* Awareness */
-            if(_players[itr_players].Globals[AWARENESS] != 0)
-            {
-                target_spell_scores[itr_players][AWARENESS] = 1;
-            }
+            if(_players[itr_players].Globals[AWARENESS] != 0) { target_spell_scores[itr_players][AWARENESS] = 1; }
         }
 
-        max_score = 0;
+        // max_score = 0;
         target_spell_idx = ST_UNDEFINED;
         target_player_idx = ST_UNDEFINED;
+        /* CLAUDE */  max_score = 0;
 
         for(itr_players = 0; itr_players < NUM_PLAYERS; itr_players++)
         {
@@ -5004,10 +4701,7 @@ int16_t AITP_Disjunction(int16_t * targeted_player_idx, int16_t * targeted_spell
     {
         for(itr = 0; itr < _num_players; itr++)
         {
-            if(itr == player_idx)
-            {
-                continue;
-            }
+            if(itr == player_idx) { continue; }
 
             itr_players = itr;
 
@@ -5039,22 +4733,13 @@ int16_t AITP_Disjunction(int16_t * targeted_player_idx, int16_t * targeted_spell
             }
 
             /* Zombie Mastery */
-            if(_players[itr_players].Globals[ZOMBIE_MASTERY] != 0)
-            {
-                target_spell_scores[itr_players][ZOMBIE_MASTERY] = 50;
-            }
+            if(_players[itr_players].Globals[ZOMBIE_MASTERY] != 0) { target_spell_scores[itr_players][ZOMBIE_MASTERY] = 50; }
 
             /* Aura of Majesty */
-            if(_players[itr_players].Globals[AURA_OF_MAJESTY] != 0)
-            {
-                target_spell_scores[itr_players][AURA_OF_MAJESTY] = 20;
-            }
+            if(_players[itr_players].Globals[AURA_OF_MAJESTY] != 0) { target_spell_scores[itr_players][AURA_OF_MAJESTY] = 20; }
 
             /* Wind Mastery */
-            if(_players[itr_players].Globals[WIND_MASTERY] != 0)
-            {
-                target_spell_scores[itr_players][WIND_MASTERY] = 15;
-            }
+            if(_players[itr_players].Globals[WIND_MASTERY] != 0) { target_spell_scores[itr_players][WIND_MASTERY] = 15; }
 
             /* Suppress Magic */
             if(_players[itr_players].Globals[SUPPRESS_MAGIC] != 0)
@@ -5063,16 +4748,10 @@ int16_t AITP_Disjunction(int16_t * targeted_player_idx, int16_t * targeted_spell
             }
 
             /* Time Stop */
-            if(_players[itr_players].Globals[TIME_STOP] != 0)
-            {
-                target_spell_scores[itr_players][TIME_STOP] = 10;
-            }
+            if(_players[itr_players].Globals[TIME_STOP] != 0) { target_spell_scores[itr_players][TIME_STOP] = 10; }
 
             /* Nature's Awareness */
-            if(_players[itr_players].Globals[NATURES_AWARENESS] != 0)
-            {
-                target_spell_scores[itr_players][NATURES_AWARENESS] = 10;
-            }
+            if(_players[itr_players].Globals[NATURES_AWARENESS] != 0) { target_spell_scores[itr_players][NATURES_AWARENESS] = 10; }
 
             /* Nature's Wrath */
             if(_players[itr_players].Globals[NATURES_WRATH] != 0)
@@ -5091,14 +4770,8 @@ int16_t AITP_Disjunction(int16_t * targeted_player_idx, int16_t * targeted_spell
             /* Herb Mastery */
             if(_players[itr_players].Globals[HERB_MASTERY] != 0)
             {
-                if(_players[player_idx].Prim_Realm == sbr_Death)
-                {
-                    target_spell_scores[itr_players][HERB_MASTERY] = 0;
-                }
-                else
-                {
-                    target_spell_scores[itr_players][HERB_MASTERY] = 50;
-                }
+                if(_players[player_idx].Prim_Realm == sbr_Death) { target_spell_scores[itr_players][HERB_MASTERY] = 0; }
+                else { target_spell_scores[itr_players][HERB_MASTERY] = 50; }
             }
 
             /* Chaos Surge */
@@ -5115,28 +4788,16 @@ int16_t AITP_Disjunction(int16_t * targeted_player_idx, int16_t * targeted_spell
             }
 
             /* Doom Mastery */
-            if(_players[itr_players].Globals[DOOM_MASTERY] != 0)
-            {
-                target_spell_scores[itr_players][DOOM_MASTERY] = 50;
-            }
+            if(_players[itr_players].Globals[DOOM_MASTERY] != 0) { target_spell_scores[itr_players][DOOM_MASTERY] = 50; }
 
             /* Great Wasting */
-            if(_players[itr_players].Globals[GREAT_WASTING] != 0)
-            {
-                target_spell_scores[itr_players][GREAT_WASTING] = 20;
-            }
+            if(_players[itr_players].Globals[GREAT_WASTING] != 0) { target_spell_scores[itr_players][GREAT_WASTING] = 20; }
 
             /* Meteor Storm */
-            if(_players[itr_players].Globals[METEOR_STORMS] != 0)
-            {
-                target_spell_scores[itr_players][METEOR_STORMS] = 30;
-            }
+            if(_players[itr_players].Globals[METEOR_STORMS] != 0) { target_spell_scores[itr_players][METEOR_STORMS] = 30; }
 
             /* Armageddon */
-            if(_players[itr_players].Globals[ARMAGEDDON] != 0)
-            {
-                target_spell_scores[itr_players][ARMAGEDDON] = 40;
-            }
+            if(_players[itr_players].Globals[ARMAGEDDON] != 0) { target_spell_scores[itr_players][ARMAGEDDON] = 40; }
 
             /* Tranquility */
             if(_players[itr_players].Globals[TRANQUILITY] != 0)
@@ -5165,51 +4826,34 @@ int16_t AITP_Disjunction(int16_t * targeted_player_idx, int16_t * targeted_spell
             }
 
             /* Crusade */
-            if(_players[itr_players].Globals[CRUSADE] != 0)
-            {
-                target_spell_scores[itr_players][CRUSADE] = 20;
-            }
+            if(_players[itr_players].Globals[CRUSADE] != 0) { target_spell_scores[itr_players][CRUSADE] = 20; }
 
             /* Just Cause */
-            if(_players[itr_players].Globals[JUST_CAUSE] != 0)
-            {
-                target_spell_scores[itr_players][JUST_CAUSE] = 15;
-            }
+            if(_players[itr_players].Globals[JUST_CAUSE] != 0) { target_spell_scores[itr_players][JUST_CAUSE] = 15; }
 
             /* Holy Arms */
-            if(_players[itr_players].Globals[HOLY_ARMS] != 0)
-            {
-                target_spell_scores[itr_players][HOLY_ARMS] = 30;
-            }
+            if(_players[itr_players].Globals[HOLY_ARMS] != 0) { target_spell_scores[itr_players][HOLY_ARMS] = 30; }
 
             /* Planar Seal */
-            if(_players[itr_players].Globals[PLANAR_SEAL] != 0)
-            {
-                target_spell_scores[itr_players][PLANAR_SEAL] = 10;
-            }
+            if(_players[itr_players].Globals[PLANAR_SEAL] != 0) { target_spell_scores[itr_players][PLANAR_SEAL] = 10; }
 
             /* Charm of Life */
             if(_players[itr_players].Globals[CHARM_OF_LIFE] != 0)
             {
-                target_spell_scores[itr_players][CHARM_OF_LIFE] = WORLD_WIDTH;
+                target_spell_scores[itr_players][CHARM_OF_LIFE] = 60;
             }
 
             /* Detect Magic */
-            if(_players[itr_players].Globals[DETECT_MAGIC] != 0)
-            {
-                target_spell_scores[itr_players][DETECT_MAGIC] = 1;
-            }
+            if(_players[itr_players].Globals[DETECT_MAGIC] != 0) { target_spell_scores[itr_players][DETECT_MAGIC] = 1; }
 
             /* Awareness */
-            if(_players[itr_players].Globals[AWARENESS] != 0)
-            {
-                target_spell_scores[itr_players][AWARENESS] = 1;
-            }
+            if(_players[itr_players].Globals[AWARENESS] != 0) { target_spell_scores[itr_players][AWARENESS] = 1; }
         }
 
-        max_score = 0;
+        // max_score = 0;
         target_spell_idx = ST_UNDEFINED;
         target_player_idx = ST_UNDEFINED;
+        /* CLAUDE */  max_score = 0;
 
         for(itr_players = 0; itr_players < _num_players; itr_players++)
         {
@@ -5255,44 +4899,44 @@ int16_t Get_Map_Square_Target_For_Spell(int16_t spell_target_type, int16_t * wx,
     {
         case spl_Transmute:
         {
-            return_value = AITP_Transmute(player_idx, wx, wy, wp);
+            return_value = AI_Pick_Transmute_Target(player_idx, wx, wy, wp);
         } break;
         case spl_Change_Terrain:
         {
-            return_value = AITP_Change_Terrain(player_idx, wx, wy, wp);
+            return_value = AI_Pick_Change_Terrain_Target(player_idx, wx, wy, wp);
         } break;
         case spl_Ice_Storm:
         case spl_Fire_Storm:
         case spl_Black_Wind:
         case spl_Stasis:
         {
-            return_value = AITP_Attack_Stack(player_idx, wx, wy, wp);
+            return_value = AI_Pick_Attack_Stack_Target(player_idx, wx, wy, wp);
         } break;
         case spl_Floating_Island:
         {
-            return_value = AITP_Floating_Island(player_idx, wx, wy, wp);
+            return_value = AI_Pick_Floating_Island_Target(player_idx, wx, wy, wp);
         } break;
         case spl_Enchant_Road:
         {
-            return_value = AITP_Enchant_Road(player_idx, wx, wy, wp);
+            return_value = AI_Pick_Enchant_Road_Target(player_idx, wx, wy, wp);
         } break;
         case spl_Disenchant_True:
         case spl_Disenchant_Area:
         {
-            return_value = AITP_Disenchant(player_idx, wx, wy, wp);
+            return_value = AI_Pick_Disenchant_Target(player_idx, wx, wy, wp);
         } break;
         case spl_Corruption:
         case spl_Raise_Volcano:
         {
-            return_value = AITP_Attack_Terrain(player_idx, wx, wy, wp, spell_idx);
+            return_value = AI_Pick_Attack_Terrain_Target(player_idx, wx, wy, wp, spell_idx);
         } break;
         case spl_Plane_Shift:
         {
-            return_value = AITP_Plane_Shift(player_idx, wx, wy, wp);
+            return_value = AI_Pick_Plane_Shift_Target(player_idx, wx, wy, wp);
         } break;
         case spl_Natures_Cures:
         {
-            return_value = AITP_Natures_Cures(player_idx, wx, wy, wp);
+            return_value = AI_Pick_Natures_Cures_Target(player_idx, wx, wy, wp);
         } break;
         default:
         {
@@ -5311,7 +4955,7 @@ int16_t Get_Map_Square_Target_For_Spell(int16_t spell_target_type, int16_t * wx,
 // WZD o156p46
 /* OGBUG: ignores invisibility */
 /* OGBUG: ignores the sight range of units (using 2) */
-int16_t AITP_Attack_Stack(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
+int16_t AI_Pick_Attack_Stack_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
 {
     int16_t target_wx = 0;
     int16_t target_wy = 0;
@@ -5338,28 +4982,16 @@ int16_t AITP_Attack_Stack(int16_t player_idx, int16_t * targeted_wx, int16_t * t
             enemy_stack_wy = _ai_all_enemy_stacks[itr_enemy_stack_count].wy;
             enemy_stack_wp = _ai_all_enemy_stacks[itr_enemy_stack_count].wp;
 
-            for(itr_cities = 0; itr_cities < _cities; itr_cities++)
+            for(itr_cities = 0; ((itr_cities < _cities) && (stack_is_visible == ST_FALSE)); itr_cities++)
             {
-                if(stack_is_visible != ST_FALSE)
-                {
-                    break;
-                }
-
                 if(_CITIES[itr_cities].owner_idx == player_idx)
                 {
                     if(_CITIES[itr_cities].wp == enemy_stack_wp)
                     {
                         scouting_radious = 2;
-                        if(_CITIES[itr_cities].bldg_status[bt_CityWalls] == bs_Built)
-                        {
-                            scouting_radious = 3;
-                        }
-                        if(_CITIES[itr_cities].bldg_status[bt_Oracle] == bs_Built)
-                        {
-                            scouting_radious = 5;
-                        }
-
-                        /* OGBUG: should use itr_cities, not itr_enemy_stack_count */
+                        if(_CITIES[itr_cities].bldg_status[bt_CityWalls] == bs_Built) { scouting_radious = 3; }
+                        if(_CITIES[itr_cities].bldg_status[bt_Oracle] == bs_Built) { scouting_radious = 5; }
+                        /* OGBUG  uses the enemy-stack index (SI) as the city index, not itr_cities (DI): the distance is measured to city #<stack index> (for stack index >= _cities a record past the last city), so the 'near my city' test uses the wrong city */
                         if(Delta_XY_With_Wrap(enemy_stack_wx, enemy_stack_wy, _CITIES[itr_enemy_stack_count].wx, _CITIES[itr_enemy_stack_count].wy, WORLD_WIDTH) <= scouting_radious)
                         {
                             highest_value = _ai_all_enemy_stacks[itr_enemy_stack_count].value;
@@ -5375,18 +5007,13 @@ int16_t AITP_Attack_Stack(int16_t player_idx, int16_t * targeted_wx, int16_t * t
             if(stack_is_visible == ST_FALSE)
             {
                 scouting_radious = 2;
-                for(itr_cities = 0; itr_cities < _units; itr_cities++)
+                for(itr_cities = 0; ((itr_cities < _units) && (stack_is_visible == ST_FALSE)); itr_cities++)
                 {
-                    if(stack_is_visible != ST_FALSE)
-                    {
-                        break;
-                    }
-
                     if(_UNITS[itr_cities].owner_idx == player_idx)
                     {
                         if(_UNITS[itr_cities].wp == enemy_stack_wp)
                         {
-                            /* OGBUG: should use itr_cities, not itr_enemy_stack_count */
+                            /* OGBUG  uses the enemy-stack index (SI) as the unit index, not itr_cities (DI): the distance is measured to unit #<stack index>, whoever owns it, so the 'near my unit' test uses the wrong unit */
                             if(Delta_XY_With_Wrap(enemy_stack_wx, enemy_stack_wy, _UNITS[itr_enemy_stack_count].wx, _UNITS[itr_enemy_stack_count].wy, WORLD_WIDTH) <= scouting_radious)
                             {
                                 highest_value = _ai_all_enemy_stacks[itr_enemy_stack_count].value;
@@ -5418,7 +5045,7 @@ int16_t AITP_Attack_Stack(int16_t player_idx, int16_t * targeted_wx, int16_t * t
 
 
 // WZD o156p47
-int16_t AITP_Floating_Island(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
+int16_t AI_Pick_Floating_Island_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
 {
     int16_t city_idx = 0;
     int16_t tries = 0;
@@ -5451,10 +5078,7 @@ int16_t AITP_Floating_Island(int16_t player_idx, int16_t * targeted_wx, int16_t 
         }
     }
 
-    if(found_target == ST_FALSE)
-    {
-        return ST_FALSE;
-    }
+    if(found_target == ST_FALSE) { return ST_FALSE; }
 
     // ; find the closest ocean square within 10 squares in any of the cardinal directions (straight only)
 
@@ -5532,7 +5156,7 @@ int16_t AITP_Floating_Island(int16_t player_idx, int16_t * targeted_wx, int16_t 
 
 
 // WZD o156p48
-int16_t AITP_Enchant_Road(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
+int16_t AI_Pick_Enchant_Road_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
 {
     int16_t niu_player_index = 0;
     int16_t enchanted_road = 0;
@@ -5559,11 +5183,15 @@ int16_t AITP_Enchant_Road(int16_t player_idx, int16_t * targeted_wx, int16_t * t
             {
                 for(wx_offset = -2; wx_offset < 3; wx_offset++)
                 {
-                    if(wy_offset == 0 && wx_offset == 0)
+                    if(
+                        (wx_offset == 0)
+                        &&
+                        (wy_offset == 0)
+                    )
                     {
                         continue;
                     }
-                    /* OGBUG: doesn't add wy_offset and wx_offset, so it only checks city center square */
+                    /* OGBUG  never adds wx_offset / wy_offset: all 24 passes of the 5x5 loop test the city's own square, so a city counts as 'has a road, not enchanted' from its center square alone, and the 24 tests give the same answer */
                     if((GET_MAP_SQUARE_FLAG(_CITIES[itr_cities].wx, _CITIES[itr_cities].wy, _CITIES[itr_cities].wp) & MSF_ROAD) != 0)
                     {
                         have_road = ST_TRUE;
@@ -5597,7 +5225,7 @@ int16_t AITP_Enchant_Road(int16_t player_idx, int16_t * targeted_wx, int16_t * t
 }
 
 // WZD o156p49
-int16_t AITP_Disenchant(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
+int16_t AI_Pick_Disenchant_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
 {
     int16_t fortress_landmass_idx = 0;
     int16_t highest_cost_unit_idx = 0;
@@ -5629,7 +5257,7 @@ int16_t AITP_Disenchant(int16_t player_idx, int16_t * targeted_wx, int16_t * tar
     {
         if(_NODES[itr].owner_idx == player_idx)
         {
-            if((_NODES[itr].flags & NF_WARPED) != 0)
+            if((_NODES[itr].flags & NF_WARPED) > 0)
             {
                 if(_NODES[itr].power > highest_cost)
                 {
@@ -5681,7 +5309,7 @@ int16_t AITP_Disenchant(int16_t player_idx, int16_t * targeted_wx, int16_t * tar
         return ST_TRUE;
     }
 
-    /* OGBUG: checks landmass without plane */
+    /* OGBUG  compares landmass numbers only, never planes: _landmasses ids restart at 1 on each plane (Init_Landmasses()), so a human unit on the other plane on a landmass with the same number also counts as on the AI's home landmass */
     fortress_landmass_idx = _landmasses[_FORTRESSES[player_idx].wp * WORLD_SIZE + _FORTRESSES[player_idx].wy * WORLD_WIDTH + _FORTRESSES[player_idx].wx];
     highest_cost_unit_idx = ST_UNDEFINED;
     highest_cost = 0;
@@ -5706,12 +5334,14 @@ int16_t AITP_Disenchant(int16_t player_idx, int16_t * targeted_wx, int16_t * tar
 
     if(highest_cost_unit_idx != ST_UNDEFINED)
     {
-        /* OGBUG: The original code uses target_city_idx instead of highest_cost_unit_idx here.
-         * Since target_city_idx is guaranteed to be ST_UNDEFINED if we reached this block,
-         * this results in an out-of-bounds read of _UNITS[ST_UNDEFINED]. */
-        *targeted_wx = _UNITS[target_city_idx].wx;  /* OGBUG: OOB AVWL  target_city_idx is ST_UNDEFINED */
-        *targeted_wy = _UNITS[target_city_idx].wy;  /* OGBUG: OOB AVWL  target_city_idx is ST_UNDEFINED */
-        *targeted_wp = _UNITS[target_city_idx].wp;  /* OGBUG: OOB AVWL  target_city_idx is ST_UNDEFINED */
+        /* OGBUG  returns the x / y / plane of _UNITS[target_city_idx] (bp-6), not of highest_cost_unit_idx (bp-8): target_city_idx is always ST_UNDEFINED on this path, so it reads _UNITS[-1], the 32 bytes in front of the unit table, and Disenchant True / Area goes to a garbage square instead of the chosen enchanted human unit */
+        // *targeted_wx = _UNITS[target_city_idx].wx;  /* OGBUG: OOB AVWL  target_city_idx is ST_UNDEFINED */
+        // *targeted_wy = _UNITS[target_city_idx].wy;  /* OGBUG: OOB AVWL  target_city_idx is ST_UNDEFINED */
+        // *targeted_wp = _UNITS[target_city_idx].wp;  /* OGBUG: OOB AVWL  target_city_idx is ST_UNDEFINED */
+        /* HACK */  /* CLAUDE */  /* in-range stand-ins for the 32 stale bytes in front of the unit table (allocator paragraph / previous block in the OG), so ReMoM does not read before _UNITS */
+        *targeted_wx = Stack_Garbage_Range(0, (WORLD_WIDTH - 1));
+        *targeted_wy = Stack_Garbage_Range(0, (WORLD_HEIGHT - 1));
+        *targeted_wp = Stack_Garbage_Range(ARCANUS_PLANE, MYRROR_PLANE);
         return ST_TRUE;
     }
 
@@ -5720,7 +5350,7 @@ int16_t AITP_Disenchant(int16_t player_idx, int16_t * targeted_wx, int16_t * tar
 
 
 // WZD o156p50
-int16_t AITP_Attack_Terrain(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp, int16_t spell_idx)
+int16_t AI_Pick_Attack_Terrain_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp, int16_t spell_idx)
 {
     int16_t highest_value = 0;
     int16_t target_city_idx = 0;
@@ -5742,25 +5372,13 @@ int16_t AITP_Attack_Terrain(int16_t player_idx, int16_t * targeted_wx, int16_t *
 
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
-        if(_CITIES[itr_cities].owner_idx == player_idx)
-        {
-            continue;
-        }
+        if(_CITIES[itr_cities].owner_idx == player_idx) { continue; }
 
-        if(_CITIES[itr_cities].owner_idx == NEUTRAL_PLAYER_IDX)
-        {
-            continue;
-        }
+        if(_CITIES[itr_cities].owner_idx == NEUTRAL_PLAYER_IDX) { continue; }
 
-        if(_ai_all_enemy_city_values[itr_cities] <= highest_value)
-        {
-            continue;
-        }
+        if(_ai_all_enemy_city_values[itr_cities] <= highest_value) { continue; }
 
-        if(Test_Bit_Field(player_idx, &_CITIES[itr_cities].contacts) == 0)
-        {
-            continue;
-        }
+        if(Test_Bit_Field(player_idx, &_CITIES[itr_cities].contacts) == 0) { continue; }
 
         city_wp = _CITIES[itr_cities].wp;
         tries = 0;
@@ -5788,58 +5406,37 @@ int16_t AITP_Attack_Terrain(int16_t player_idx, int16_t * targeted_wx, int16_t *
                 reject = ST_FALSE;
             }
 
-            if(reject != ST_FALSE)
-            {
-                continue;
-            }
+            // if(reject != ST_FALSE)
+            // {
+            //     continue;
+            // }
 
             city_area_wx = _CITIES[itr_cities].wx + wx_offset;
             city_area_wy = _CITIES[itr_cities].wy + wy_offset;
 
-            if(city_area_wx <= WORLD_XMIN || city_area_wx >= WORLD_WIDTH)
-            {
-                continue;
-            }
+            /* CLAUDE */  /* asm loc_E9E4B: city_area_wx / wy are computed before the reject test */
+            /* CLAUDE */  if(reject != ST_FALSE)
+            /* CLAUDE */  {
+            /* CLAUDE */      continue;
+            /* CLAUDE */  }
 
-            if(city_area_wy <= WORLD_YMIN || city_area_wy >= WORLD_HEIGHT)
-            {
-                continue;
-            }
+            if(city_area_wx <= WORLD_XMIN || city_area_wx >= WORLD_WIDTH) { continue; }
 
-            if(Square_Is_Land(city_area_wx, city_area_wy, city_wp) != ST_TRUE)
-            {
-                continue;
-            }
+            if(city_area_wy <= WORLD_YMIN || city_area_wy >= WORLD_HEIGHT) { continue; }
 
-            if(Square_Is_Volcano(city_area_wx, city_area_wy, city_wp) != ST_FALSE)
-            {
-                continue;
-            }
+            if(Square_Is_Land(city_area_wx, city_area_wy, city_wp) != ST_TRUE) { continue; }
+
+            if(Square_Is_Volcano(city_area_wx, city_area_wy, city_wp) != ST_FALSE) { continue; }
 
             /* OGBUG: this condition can only apply to spl_Corruption, should come after that condition */
-            if(Square_Has_Corruption(city_area_wx, city_area_wy, city_wp) != ST_FALSE)
-            {
-                continue;
-            }
+            if(Square_Has_Corruption(city_area_wx, city_area_wy, city_wp) != ST_FALSE) { continue; }
 
             if(spell_idx != spl_Corruption)
             {
-                if(Square_Is_Mountain(city_area_wx, city_area_wy, city_wp) != ST_FALSE)
-                {
-                    continue;
-                }
-                if(Square_Is_Hills(city_area_wx, city_area_wy, city_wp) != ST_FALSE)
-                {
-                    continue;
-                }
-                if(Square_Is_River(city_area_wx, city_area_wy, city_wp) != ST_FALSE)
-                {
-                    continue;
-                }
-                if(Square_Is_Node(city_area_wx, city_area_wy, city_wp) != ST_FALSE)
-                {
-                    continue;
-                }
+                if(Square_Is_Mountain(city_area_wx, city_area_wy, city_wp) != ST_FALSE) { continue; }
+                if(Square_Is_Hills(city_area_wx, city_area_wy, city_wp) != ST_FALSE) { continue; }
+                if(Square_Is_River(city_area_wx, city_area_wy, city_wp) != ST_FALSE) { continue; }
+                if(Square_Is_Node(city_area_wx, city_area_wy, city_wp) != ST_FALSE) { continue; }
             }
 
             target_city_idx = itr_cities;
@@ -5859,6 +5456,7 @@ int16_t AITP_Attack_Terrain(int16_t player_idx, int16_t * targeted_wx, int16_t *
     {
         *targeted_wx = target_wx;
         *targeted_wy = target_wy;
+        /* OGBUG  returns city_wp (bp-16h), the plane of the last city whose square search ran (a higher-valued contacted enemy city that then found no square in 25 tries), not target_wp (bp-14h) of the chosen city: if that city is on the other plane, the spell goes to target_wx / target_wy on the wrong plane */
         *targeted_wp = city_wp;  /* OGBUG: should return target_wp, not city_wp - last city_wp */
         return ST_TRUE;
     }
@@ -5868,7 +5466,7 @@ int16_t AITP_Attack_Terrain(int16_t player_idx, int16_t * targeted_wx, int16_t *
 // WZD o156p51
 /*
 NOT IN USE
-¿ ~== AITP_Attack_Terrain() ?
+¿ ~== AI_Pick_Attack_Terrain_Target() ?
 highest-value **contacted, non-neutral, non-own** enemy city
 vs.
 contacted enemy (non-neutral) city of highest value
@@ -5882,7 +5480,7 @@ if(spell_idx != spl_Corruption)
     Square_Is_Mountain(), Square_Is_Hills(), Square_Is_River(), Square_Is_Node()
 
 */
-int16_t AITP_Corruption(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
+int16_t AI_Pick_Corruption_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
 {
     int16_t is_city_area_corner_square = 0;
     int16_t city_wp = 0;
@@ -5905,31 +5503,19 @@ int16_t AITP_Corruption(int16_t player_idx, int16_t * targeted_wx, int16_t * tar
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
 
-        if(_CITIES[itr_cities].owner_idx == player_idx)
-        {
-            continue;
-        }
+        if(_CITIES[itr_cities].owner_idx == player_idx) { continue; }
 
-        if(_CITIES[itr_cities].owner_idx == NEUTRAL_PLAYER_IDX)
-        {
-            continue;
-        }
+        if(_CITIES[itr_cities].owner_idx == NEUTRAL_PLAYER_IDX) { continue; }
 
-        if(Test_Bit_Field(player_idx, (uint8_t *)&_CITIES[itr_cities].contacts) == 0)
-        {
-            continue;
-        }
+        if(Test_Bit_Field(player_idx, (uint8_t *)&_CITIES[itr_cities].contacts) == 0) { continue; }
 
-        if(_ai_all_enemy_city_values[itr_cities] <= best_city_value)
-        {
-            continue;
-        }
+        if(_ai_all_enemy_city_values[itr_cities] <= best_city_value) { continue; }
 
         city_wp = _CITIES[itr_cities].wp;
         square_ctr = 0;
         found_target = 0;
 
-        while(square_ctr < 25 && found_target == 0)
+        for(; ((square_ctr < 25) && (found_target == 0)); square_ctr++)
         {
             wx_offset = Random(5) - 3;
             wy_offset = Random(5) - 3;
@@ -5957,55 +5543,55 @@ int16_t AITP_Corruption(int16_t player_idx, int16_t * targeted_wx, int16_t * tar
 
             if(is_city_area_corner_square != ST_FALSE)
             {
-                square_ctr++;
+                // square_ctr++;
                 continue;
             }
 
             if(city_area_wx <= 0 || city_area_wx >= WORLD_WIDTH)
             {
-                square_ctr++;
+                // square_ctr++;
                 continue;
             }
 
             if(city_area_wy <= 0 || city_area_wy >= WORLD_HEIGHT)
             {
-                square_ctr++;
+                // square_ctr++;
                 continue;
             }
 
             if(Square_Is_Land(city_area_wx, city_area_wy, city_wp) != ST_TRUE)
             {
-                square_ctr++;
+                // square_ctr++;
                 continue;
             }
 
             if(Square_Is_Volcano(city_area_wx, city_area_wy, city_wp) != ST_FALSE)
             {
-                square_ctr++;
+                // square_ctr++;
                 continue;
             }
 
             if(Square_Has_Corruption(city_area_wx, city_area_wy, city_wp) != ST_FALSE)
             {
-                square_ctr++;
+                // square_ctr++;
                 continue;
             }
 
             if(Square_Is_Hills(city_area_wx, city_area_wy, city_wp) != ST_FALSE)
             {
-                square_ctr++;
+                // square_ctr++;
                 continue;
             }
 
             if(Square_Is_Mountain(city_area_wx, city_area_wy, city_wp) != ST_FALSE)
             {
-                square_ctr++;
+                // square_ctr++;
                 continue;
             }
 
             if(Square_Is_Node(city_area_wx, city_area_wy, city_wp) != ST_FALSE)
             {
-                square_ctr++;
+                // square_ctr++;
                 continue;
             }
 
@@ -6016,7 +5602,7 @@ int16_t AITP_Corruption(int16_t player_idx, int16_t * targeted_wx, int16_t * tar
             target_wp = city_wp;
             found_target = ST_TRUE;
 
-            square_ctr++;
+            // square_ctr++;
         }
     }
 
@@ -6028,6 +5614,7 @@ int16_t AITP_Corruption(int16_t player_idx, int16_t * targeted_wx, int16_t * tar
     {
         *targeted_wx = target_wx;
         *targeted_wy = target_wy;
+        /* OGBUG  returns city_wp (bp-16h), the plane of the last city whose square search ran (a higher-valued contacted enemy city that then found no square in 25 tries), not target_wp (bp-14h) of the chosen city: if that city is on the other plane, the target square is on the wrong plane */
         *targeted_wp = city_wp;  /* OGBUG: should use target_wp, not city_wp */
         return 1;
     }
@@ -6036,7 +5623,7 @@ int16_t AITP_Corruption(int16_t player_idx, int16_t * targeted_wx, int16_t * tar
 
 
 // WZD o156p52
-int16_t AITP_Plane_Shift(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
+int16_t AI_Pick_Plane_Shift_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
 {
     int highest_value;
     int stack_value;
@@ -6083,7 +5670,7 @@ int16_t AITP_Plane_Shift(int16_t player_idx, int16_t * targeted_wx, int16_t * ta
                 }
                 else
                 {
-                    if(Square_Is_OceanLike(_ai_all_own_stacks[itr_stacks].wx, _ai_all_own_stacks[itr_stacks].wy, MYRROR_PLANE) == ST_FALSE)
+                    if(Square_Is_Water(_ai_all_own_stacks[itr_stacks].wx, _ai_all_own_stacks[itr_stacks].wy, MYRROR_PLANE) == ST_FALSE)
                     {
                         best_stack_idx = itr_stacks;
                         highest_value = stack_value;
@@ -6110,7 +5697,7 @@ int16_t AITP_Plane_Shift(int16_t player_idx, int16_t * targeted_wx, int16_t * ta
 
 
 // WZD o156p53
-int16_t AITP_Natures_Cures(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
+int16_t AI_Pick_Natures_Cures_Target(int16_t player_idx, int16_t * targeted_wx, int16_t * targeted_wy, int16_t * targeted_wp)
 {
     int16_t highest_damage = 0;
     int16_t unit_damage = 0;
@@ -6150,32 +5737,21 @@ int16_t AITP_Natures_Cures(int16_t player_idx, int16_t * targeted_wx, int16_t * 
 
 
 // WZD o156p54
-int16_t AITP_Attack_Wizard(int16_t * targeted_player_idx, int16_t spell_idx, int16_t player_idx)
+int16_t Get_Wizard_Target_For_Spell(int16_t * targeted_player_idx, int16_t spell_idx, int16_t player_idx)
 {
 
-    if(_cp_hostile_opponent_count == 0)
-    {
-        return ST_FALSE;
-    }
+    if(_cp_hostile_opponent_count == 0) { return ST_FALSE; }
 
     if(spell_idx == spl_Drain_Power ||
         spell_idx == spl_Subversion ||
         spell_idx == spl_Cruel_Unminding ||
         spell_idx == spl_Spell_Blast)
     {
-        if(Random(2) == 1)
-        {
-            *targeted_player_idx = _cp_hostile_opponents[0];  /* OGBUG: should HUMAN_PLAYER_IDX, not _cp_hostile_opponents[0] */
-        }
-        else
-        {
-            *targeted_player_idx = _cp_hostile_opponents[Random(_cp_hostile_opponent_count) - 1];
-        }
+        if(Random(2) == 1) { *targeted_player_idx = _cp_hostile_opponents[0];  /* OGBUG: should HUMAN_PLAYER_IDX, not _cp_hostile_opponents[0] */ }
+        else { *targeted_player_idx = _cp_hostile_opponents[Random(_cp_hostile_opponent_count) - 1]; }
 
-        if(_players[*targeted_player_idx].casting_spell_idx == spl_NONE)
-        {
-            return ST_FALSE;
-        }
+        /* OGBUG  the Spell Blast condition (target is casting, and the mana it has put into that spell <= the AI's mana_reserve - 50) is applied to Drain Power, Subversion and Cruel Unminding too, so those are cancelled unless a Spell Blast would also be valid */
+        if(_players[*targeted_player_idx].casting_spell_idx == spl_NONE) { return ST_FALSE; }
 
         if((spell_data_table[_players[*targeted_player_idx].casting_spell_idx].casting_cost - _players[*targeted_player_idx].casting_cost_remaining) <= (_players[player_idx].mana_reserve - 50))
         {
@@ -6196,10 +5772,10 @@ int16_t AITP_Attack_Wizard(int16_t * targeted_player_idx, int16_t spell_idx, int
 
 
 // WZD o156p55
-int16_t AITP_Spell_Ward_Wrapper(int16_t * city_idx, int16_t * magic_realm, int16_t player_idx)
+int16_t Get_Spell_Ward_Target(int16_t * city_idx, int16_t * magic_realm, int16_t player_idx)
 {
 
-    return AITP_Spell_Ward(player_idx, city_idx, magic_realm);
+    return AI_Pick_Spell_Ward_Target(player_idx, city_idx, magic_realm);
 
 }
 
@@ -6222,11 +5798,17 @@ int16_t AITP_Spell_Ward_Wrapper(int16_t * city_idx, int16_t * magic_realm, int16
 int16_t AI_Has_More_Myrror_Cities(int16_t player_idx)
 {
     int16_t myrror_count = 0;
-    int16_t human_arcanus_count = 0;
-    int16_t human_myrror_count = 0;
+    // int16_t human_arcanus_count = 0;
+    // int16_t human_myrror_count = 0;
+    /* CLAUDE */  int16_t human_arcanus_count;
+    /* CLAUDE */  int16_t human_myrror_count;
     int16_t player_arcanus_count = 0;
     int16_t player_myrror_count = 0;
     int16_t city_idx = 0;
+
+    /* OGBUG  the human's counters (bp-2 Arcanus, bp-4 Myrror) are never initialised, so human_myrror_count is stack garbage plus the human's Myrror cities and the result is garbage */
+    /* HACK */  human_arcanus_count = Stack_Garbage();
+    /* HACK */  human_myrror_count = Stack_Garbage();
 
     player_arcanus_count = 0;
     player_myrror_count = 0;
@@ -6235,60 +5817,27 @@ int16_t AI_Has_More_Myrror_Cities(int16_t player_idx)
     {
         if(_CITIES[city_idx].owner_idx == HUMAN_PLAYER_IDX)
         {
-            if(_CITIES[city_idx].wp == ARCANUS_PLANE)
-            {
-                human_arcanus_count++;
-            }
-            else
-            {
-                human_myrror_count++;
-            }
+            if(_CITIES[city_idx].wp == ARCANUS_PLANE) { human_arcanus_count++; }
+            else { human_myrror_count++; }
         }
         else if(_CITIES[city_idx].owner_idx == player_idx)
         {
-            if(_CITIES[city_idx].wp == ARCANUS_PLANE)
-            {
-                player_arcanus_count++;
-            }
-            else
-            {
-                player_myrror_count++;
-            }
+            if(_CITIES[city_idx].wp == ARCANUS_PLANE) { player_arcanus_count++; }
+            else { player_myrror_count++; }
         }
     }
 
-    if(player_myrror_count > human_myrror_count)
-    {
-        return ST_TRUE;
-    }
-    else
-    {
-        return ST_FALSE;
-    }
+    if(player_myrror_count > human_myrror_count) { return ST_TRUE; }
+    else { return ST_FALSE; }
 
 }
 
 
 // WZD o156p57
-// drake178: TILE_IsOcean()
-/*
-; returns 1 if the square is a shore, ocean, or lake, or
-; 0 otherwise
-; differs from TILE_IsAISailable and TILE_IsAISailable2
-; in that this also returns 0 for river-outflow single
-; square lakes
-; differs from TILE_IsSailable in that this returns 0
-; for all inland lakes
-*/
-/*
-
-*/
 int16_t Square_Is_Legal_For_Floating_Island(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t terrain_type;  // DNE in Dasm
-
     terrain_type = TERRAIN_TYPE(wx, wy, wp);
-
     if(
         ((terrain_type < _Tundra00001000) && (terrain_type > _River1111_5))
         ||
@@ -6305,12 +5854,11 @@ int16_t Square_Is_Legal_For_Floating_Island(int16_t wx, int16_t wy, int16_t wp)
     {
         return ST_FALSE;
     }
-
 }
 
 
 // WZD o156p58
-int16_t AITP_Summoning_Circle(int16_t player_idx, int16_t * city_idx)
+int16_t AI_Pick_Summoning_Circle_Target(int16_t player_idx, int16_t * city_idx)
 {
     return 0;
 }
@@ -6367,19 +5915,7 @@ int16_t Player_Summon_City_Is_Fortress_City(int16_t player_idx)
         }
     }
 
-    if(
-        (fortress_city_idx != ST_UNDEFINED)
-        &&
-        (summon_city_idx != ST_UNDEFINED)
-        &&
-        (summon_city_idx == fortress_city_idx)
-    )
-    {
-        return ST_TRUE;
-    }
-    else
-    {
-        return ST_FALSE;
-    }
+    if((fortress_city_idx != ST_UNDEFINED) && (summon_city_idx != ST_UNDEFINED) && (summon_city_idx == fortress_city_idx)) { return ST_TRUE; }
+    else { return ST_FALSE; }
 
 }

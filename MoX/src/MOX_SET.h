@@ -63,6 +63,7 @@ extern "C" {
 
 
 // TODO  DEDU  Why do these get C++ name mangled?
+/* CLAUDE */  /* a C++ file (the tests) mangles any name declared without C linkage; the extern "C" block around these declarations is the fix */
 extern uint8_t _magic_set[];
 extern struct s_MAGIC_SET magic_set;
 

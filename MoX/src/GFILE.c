@@ -17,10 +17,10 @@
 
 
 // WZD dseg:7602                                                 BEGIN:  seg011 - Initialized Data
-// WZD dseg:7602 72 00                                           str_r__WZD_seg011 db 'r',0              ; DATA XREF: gfopen+7o
-// WZD dseg:7604 72 62 00                                        str_rb__WZD_seg011 db 'rb',0            ; DATA XREF: gfopen+17o
-// WZD dseg:7607 77 00                                           str_w__WZD_seg011 db 'w',0              ; DATA XREF: gfopen:loc_169D5o
-// WZD dseg:7609 77 62 00                                        str_wb__WZD_seg011 db 'wb',0            ; DATA XREF: gfopen+44o
+// WZD dseg:7602 72 00                                           str_r__WZD_seg011 db 'r',0              ; DATA XREF: fopen_global_file+7^o
+// WZD dseg:7604 72 62 00                                        str_rb__WZD_seg011 db 'rb',0            ; DATA XREF: fopen_global_file+17^o
+// WZD dseg:7607 77 00                                           str_w__WZD_seg011 db 'w',0              ; DATA XREF: fopen_global_file:loc_169D5^o
+// WZD dseg:7609 77 62 00                                        str_wb__WZD_seg011 db 'wb',0            ; DATA XREF: fopen_global_file+44^o
 // WZD dseg:7609                                                 END:  seg011 - Initialized Data
 
 // WZD dseg:E5E6                                                 BEGIN:  seg011 - Unitialized Data
@@ -38,38 +38,40 @@ FILE * _gf_fhandle;
     WZD  seg011
 */
 
-// TODO  #define gfrewind(_fhandle_)  gfseek(_fhandle_, 0L, SEEK_SET)
+/* CLAUDE */  /* not needed so far: nothing rewinds a file */
+// TODO  #define GFile_Rewind(_fhandle_)  fseek_global_file(_fhandle_, 0L, SEEK_SET)
 
-// WZD s11p1
-FILE * gfopen(const char * filename, const char * mode)
+// WZD s011p01
+FILE * fopen_global_file(const char * filename, const char * mode)
 {
     // TODO  if if if if read, write, read & write
+    /* CLAUDE */  /* the mode string goes straight to stu_fopen_ci(), so every read / write mode already works */
     _gf_fhandle = stu_fopen_ci(filename, mode);
     return _gf_fhandle;
 }
 
-// WZD s11p2
-void gfread(void * ptr, int size, int nitems, FILE * fhandle)
+// WZD s011p02
+void fread_global_file(void * ptr, int size, int nitems, FILE * fhandle)
 {
     _gf_bsize = (size * nitems);
     fread(ptr, _gf_bsize, 1, _gf_fhandle);
 }
 
-// WZD s11p3
-void gfwrite(void * ptr, int size, int nitems, FILE * fhandle)
+// WZD s011p03
+void fwrite_global_file(void * ptr, int size, int nitems, FILE * fhandle)
 {
     _gf_bsize = (size * nitems);
     fwrite(ptr, _gf_bsize, 1, _gf_fhandle);
 }
 
-// WZD s11p4
-void gfseek(FILE * fhandle, int offset, int whence)
+// WZD s011p04
+void fseek_global_file(FILE * fhandle, int offset, int whence)
 {
     fseek(_gf_fhandle, offset, whence);
 }
 
-// WZD s11p5
-void gfclose(FILE * fhandle)
+// WZD s011p05
+void fclose_global_file(FILE * fhandle)
 {
     fclose(_gf_fhandle);
 }

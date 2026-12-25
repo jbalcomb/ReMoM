@@ -77,7 +77,7 @@ EarthGateTeleport()
     ¿ `_unit` ?
     _active_world_x = _CITIES[IDK_dst_city_idx].world_x
     _active_world_y = _CITIES[IDK_dst_city_idx].world_y
-    WIZ_NextIdleStack(Player_Index, &_map_x, &_map_y, &Plane)
+    Next_Idle_Stack(Player_Index, &_map_x, &_map_y, &Plane)
 
 
 ArmyList_Screen()

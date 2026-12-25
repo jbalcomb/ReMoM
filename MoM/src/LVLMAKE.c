@@ -165,7 +165,7 @@ int16_t lvlmake_unit_idx;
 */
 
 // WZD o102p01
-void Hero_LevelUp_Popup(int16_t unit_idx)
+void Hero_Level_Up_Popup(int16_t unit_idx)
 {
     SAMB_ptr sound_seg;
     int16_t uu_screen_coordinate;
@@ -173,22 +173,18 @@ void Hero_LevelUp_Popup(int16_t unit_idx)
     int16_t hotkey_ESC;
     int16_t input_field_idx;
     int16_t leave_screen;
-    int16_t itr;  // _SI_
-    int16_t xmin;  // _DI_
-    uint32_t sound_seg_size = 0;  // DNE in Dasm
+    int16_t itr;
+    int16_t xmin;
     
-    if(_UNITS[unit_idx].Level > MAX_LEVEL_HERO)
-    {
-        return;
-    }
+    if(_UNITS[unit_idx].Level > MAX_LEVEL_HERO) { return; }
 
-    // TODO  Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
 
     Full_Draw_Main_Screen();
 
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
 
     Copy_Off_To_Back();
 
@@ -203,33 +199,32 @@ void Hero_LevelUp_Popup(int16_t unit_idx)
 
     Deactivate_Auto_Function();
 
-    Assign_Auto_Function(Hero_LevelUp_Popup_Draw, 1);
+    Assign_Auto_Function(Draw_Hero_Level_Up_Popup, 1);
 
     _UNITS[lvlmake_unit_idx].Level += 1;
 
-    Load_Battle_Unit(unit_idx, global_battle_unit);
+    Load_Combat_Unit(unit_idx, global_battle_unit);
 
-    LVLMAKE_pc_level_screen = LBX_Reload_Next(reload_lbx_file__ovr102, 23, _screen_seg);
+    LVLMAKE_pc_level_screen = Far_Reload_Next(reload_lbx_file__ovr102, 23, _screen_seg);
 
-    LVLMAKE_pc_level_bottom = LBX_Reload_Next(reload_lbx_file__ovr102, 24, _screen_seg);
+    LVLMAKE_pc_level_bottom = Far_Reload_Next(reload_lbx_file__ovr102, 24, _screen_seg);
 
-    m_hero_portrait_seg = LBX_Reload_Next(portrait_lbx_file__ovr102, global_battle_unit->hero_portrait_idx, _screen_seg);
+    m_hero_portrait_seg = Far_Reload_Next(portrait_lbx_file__ovr102, global_battle_unit->hero_portrait_idx, _screen_seg);
 
     if(magic_set.event_music == ST_TRUE)
     {
-        sound_seg = LBX_Reload(music_lbx_file__ovr102, MUSIC_Fanfare, SND_Music_Segment);
-        sound_seg_size = lbxload_entry_length;
-        Play_Sound(sound_seg, sound_seg_size);
+        sound_seg = Far_Reload(music_lbx_file__ovr102, MUSIC_Fanfare, SND_Music_Segment);
+        Play_Sound(sound_seg);
     }
 
-    GUI_String_1 = (char *)Near_Allocate_First(100);
+    temp_string1 = (char *)Allocate_First_Block_Near(100);
 
-    /*HACK */  // picts[] pointer is 64-bit, ReMoM needs 1760;  uv_specials_list_array = (struct s_UV_List *)Near_Allocate_Next(1520);
-    uv_specials_list_array = (struct s_UV_List *)Near_Allocate_Next(sizeof(struct s_UV_List));
+    /*HACK */  // picts[] pointer is 64-bit, ReMoM needs 1760;  uv_specials_list_array = (struct s_UV_List *)Allocate_Next_Block_Near(1520);
+    uv_specials_list_array = (struct s_UV_List *)Allocate_Next_Block_Near(sizeof(struct s_UV_List));
 
     uv_specials_list_count = 0;
 
-    Hero_Build_Specials_List(unit_idx, &uv_specials_list_array[0], &uv_specials_list_count);
+    Build_Hero_Specials_List(unit_idx, &uv_specials_list_array[0], &uv_specials_list_count);
 
     SETMAX(uv_specials_list_count, 8);
 
@@ -255,9 +250,9 @@ void Hero_LevelUp_Popup(int16_t unit_idx)
             
             uv_special_icon_fields[itr] = Add_Picture_Field(xmin, ymin, (SAMB_ptr)uv_specials_list_array->picts[itr], str_empty_string__ovr102, uv_specials_list_array->helps[itr]);
 
-            // TODO  _help_entries[itr].help_00.entry_idx = uv_specials_list_array.helps[itr];
+            _help_entries[itr].help_idx = uv_specials_list_array->helps[itr];
 
-            uv_special_desc_fields[itr] = Add_Hidden_Field((xmin + 19), (ymin + 5), (xmin + 93), (ymin + 13), str_empty_string__ovr102[0], uv_specials_list_array->helps[itr]);
+            uv_special_desc_fields[itr] = Add_Hidden_Field((xmin + 19), (ymin + 5), (xmin + 93), (ymin + 13), str_empty_string__ovr102, uv_specials_list_array->helps[itr]);
 
             xmin = (lvlmake_base_x + 13);
 
@@ -267,34 +262,21 @@ void Hero_LevelUp_Popup(int16_t unit_idx)
             }
             else
             {
-                if((itr % 2) == 1)
-                {
-                    ymin += 17;
-                }
-                else
-                {
-                    xmin += 115;
-                }
+                if((itr % 2) == 1) { ymin += 17; }
+                else { xmin += 115; }
             }
 
         }
 
         uu_screen_coordinate = (lvlmake_base_y + 49 + (((uv_specials_list_count + 1) / 2) * 17));
 
-        hotkey_ESC = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_hotkey_ESC__ovr102[0], ST_UNDEFINED);
+        hotkey_ESC = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_hotkey_ESC__ovr102, ST_UNDEFINED);
 
         input_field_idx = Get_Input();
 
         for(itr = 0; itr < uv_specials_list_count; itr++)
         {
-            if(
-                (uv_special_icon_fields[itr] == input_field_idx)
-                ||
-                (uv_special_desc_fields[itr] == input_field_idx)
-            )
-            {
-                leave_screen = ST_UNDEFINED;
-            }
+            if((uv_special_icon_fields[itr] == input_field_idx) || (uv_special_desc_fields[itr] == input_field_idx)) { leave_screen = ST_UNDEFINED; }
         }
 
         if(input_field_idx == hotkey_ESC)
@@ -309,9 +291,9 @@ void Hero_LevelUp_Popup(int16_t unit_idx)
 
             Copy_Back_To_Off();
 
-            Hero_LevelUp_Popup_Draw();
+            Draw_Hero_Level_Up_Popup();
 
-            PageFlip_FX();
+            Toggle_Pages_Effect();
 
             Release_Time(1);
 
@@ -329,18 +311,17 @@ void Hero_LevelUp_Popup(int16_t unit_idx)
 
     Deactivate_Auto_Function();
 
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
 
     Dissolve_Main_Screen();
 
-    // DOMSDOS  Play_Background_Music();
     Play_Background_Music();
 
 }
 
 
 // WZD o102p02
-void Hero_LevelUp_Popup_Draw(void)
+void Draw_Hero_Level_Up_Popup(void)
 {
     int16_t y = 0;
     int16_t value = 0;
@@ -364,9 +345,9 @@ void Hero_LevelUp_Popup_Draw(void)
 
     Clipped_Draw(lvlmake_base_x, lvlmake_base_y, LVLMAKE_pc_level_screen);
 
-    FLIC_Draw(lvlmake_base_x, y, LVLMAKE_pc_level_bottom);
+    Draw(lvlmake_base_x, y, LVLMAKE_pc_level_bottom);
 
-    FLIC_Draw((lvlmake_base_x + 10), (lvlmake_base_y + 10), m_hero_portrait_seg);
+    Draw((lvlmake_base_x + 10), (lvlmake_base_y + 10), m_hero_portrait_seg);
 
     colors[0] = 240;
     colors[1] = 178;
@@ -374,17 +355,17 @@ void Hero_LevelUp_Popup_Draw(void)
     colors[3] = 180;
     colors[4] = 180;
 
-    Set_Font_Colors_15(4, &colors[0]);
+    Set_Remap_Font_Style(4, &colors[0]);
 
     Set_Font_Style_Shadow_Down(4, 15, 0, 0);
 
     Set_Outline_Color(240);
 
-    stu_strcpy(GUI_String_1, _players[unit_owner_idx].Heroes[_UNITS[lvlmake_unit_idx].Hero_Slot].name);
+    stu_strcpy(temp_string1, _players[unit_owner_idx].Heroes[_UNITS[lvlmake_unit_idx].Hero_Slot].name);
 
-    stu_strcat(GUI_String_1, str_HasMadeALevel__ovr102);  // " has made a level."
+    stu_strcat(temp_string1, str_HasMadeALevel__ovr102);  // " has made a level."
 
-    Print((lvlmake_base_x + 48), (lvlmake_base_y + 9), GUI_String_1);
+    Print((lvlmake_base_x + 48), (lvlmake_base_y + 9), temp_string1);
 
     colors[0] = 240;
     colors[1] = 178;
@@ -392,21 +373,21 @@ void Hero_LevelUp_Popup_Draw(void)
     colors[3] = 178;
     colors[4] = 178;
 
-    Set_Font_Colors_15(2, &colors[0]);
+    Set_Remap_Font_Style(2, &colors[0]);
 
     Set_Font_Style_Shadow_Down(2, 15, 0, 0);
 
     Set_Outline_Color(240);
 
-    FLIC_Draw((lvlmake_base_x + 47), (lvlmake_base_y + 25), item_view_bullet_seg);
+    Draw((lvlmake_base_x + 47), (lvlmake_base_y + 25), item_view_bullet_seg);
 
     Print((lvlmake_base_x + 55), (lvlmake_base_y + 24), str_Plus1HitPoints__ovr102);  // "+1 Hit Points"
 
-    FLIC_Draw((lvlmake_base_x + 47), (lvlmake_base_y + 35), item_view_bullet_seg);
+    Draw((lvlmake_base_x + 47), (lvlmake_base_y + 35), item_view_bullet_seg);
 
     Print((lvlmake_base_x + 55), (lvlmake_base_y + 34), str_Plus1Resistance__ovr102);  // "+1 Resistance"
 
-    FLIC_Draw((lvlmake_base_x + 139), (lvlmake_base_y + 25), item_view_bullet_seg);
+    Draw((lvlmake_base_x + 139), (lvlmake_base_y + 25), item_view_bullet_seg);
 
     Print((lvlmake_base_x + 147), (lvlmake_base_y + 24), str_Plus1Attack__ovr102);  // "+1 Attack"
 
@@ -425,12 +406,12 @@ void Hero_LevelUp_Popup_Draw(void)
 
     if(value != ST_UNDEFINED)
     {
-        FLIC_Draw((lvlmake_base_x + 139), (lvlmake_base_y + 35), item_view_bullet_seg);
+        Draw((lvlmake_base_x + 139), (lvlmake_base_y + 35), item_view_bullet_seg);
         stu_itoa(value, temp_string, 10);
-        stu_strcpy(GUI_String_1, str_Plus__ovr102);  // "+"
-        stu_strcat(GUI_String_1, temp_string);
-        stu_strcat(GUI_String_1, str_SPACE_Defense__ovr102);  // " Defense"
-        Print((lvlmake_base_x + 147), (lvlmake_base_y + 34), GUI_String_1);
+        stu_strcpy(temp_string1, str_Plus__ovr102);  // "+"
+        stu_strcat(temp_string1, temp_string);
+        stu_strcat(temp_string1, str_SPACE_Defense__ovr102);  // " Defense"
+        Print((lvlmake_base_x + 147), (lvlmake_base_y + 34), temp_string1);
     }
 
     lvlmake_icon_y = (lvlmake_base_y + 48);
@@ -439,7 +420,7 @@ void Hero_LevelUp_Popup_Draw(void)
 
     for(itr_effects = 0; itr_effects < uv_specials_list_count; itr_effects++)
     {
-        FLIC_Draw(lvlmake_icon_x, lvlmake_icon_y, (SAMB_ptr)uv_specials_list_array->picts[itr_effects]);
+        Draw(lvlmake_icon_x, lvlmake_icon_y, (SAMB_ptr)uv_specials_list_array->picts[itr_effects]);
         Print((lvlmake_icon_x + 19), (lvlmake_icon_y + 5), uv_specials_list_array->names[itr_effects]);
         lvlmake_icon_x = (lvlmake_base_x + 13);
         if(itr_effects == 0)
@@ -448,14 +429,8 @@ void Hero_LevelUp_Popup_Draw(void)
         }
         else
         {
-            if((itr_effects % 2) == 1)
-            {
-                lvlmake_icon_y += 17;
-            }
-            else
-            {
-                lvlmake_icon_x += 115;
-            }
+            if((itr_effects % 2) == 1) { lvlmake_icon_y += 17; }
+            else { lvlmake_icon_x += 115; }
         }
     }
 
@@ -466,11 +441,11 @@ void Hero_LevelUp_Popup_Draw(void)
 // WZD o102p03
 /*
 
-¿ ~== UnitView.C  USW_Build_Effect_List() ?
-¿ ~== UnitView.C  Prod_Build_Specials_List() ?
+¿ ~== UnitView.C  Build_Unit_Specials_List() ?
+¿ ~== UnitView.C  Build_Unit_Type_Specials_List() ?
 
 */
-void Hero_Build_Specials_List(int16_t unit_idx, struct s_UV_List * specials_list, int16_t * specials_count)
+void Build_Hero_Specials_List(int16_t unit_idx, struct s_UV_List * specials_list, int16_t * specials_count)
 {
     char temp_string[LEN_TEMP_STRING];
     uint32_t hero_ability_flag;
@@ -480,7 +455,7 @@ void Hero_Build_Specials_List(int16_t unit_idx, struct s_UV_List * specials_list
     int16_t itr;
     int16_t unit_type;
     uint32_t hero_abilities_flags;
-    int16_t specials_index; // _SI_
+    int16_t specials_index;
 
     *specials_count = 0;
 
@@ -500,13 +475,7 @@ void Hero_Build_Specials_List(int16_t unit_idx, struct s_UV_List * specials_list
 
     specials_index++;
 
-    if(
-        (_UNITS[unit_idx].Level == 2)
-        ||
-        (_UNITS[unit_idx].Level == 5)
-        ||
-        (_UNITS[unit_idx].Level == 8)
-    )
+    if((_UNITS[unit_idx].Level == 2) || (_UNITS[unit_idx].Level == 5) || (_UNITS[unit_idx].Level == 8))
     {
         stu_strcpy(specials_list->names[specials_index], str_Plus__ovr102);
         ability_value = 1;

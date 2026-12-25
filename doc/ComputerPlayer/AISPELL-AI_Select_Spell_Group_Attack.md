@@ -70,9 +70,9 @@ Slot 9 is skipped (asm jumps `+10h` → `+14h`).
 
 ### Realm-suppression scaling ([1872-1917](../../MoM/src/AISPELL.c#L1872-L1917))
 
-- `CRP_SPL_IsNatSuppressed()`: slots 1–2 → `*2/3` (asm 227-250).
-- `SPL_IsDthSuppressed()`: slots 12–20 → `<20 → 0`, `<50 → /3`, else `/2` (asm 251-298).
-- `SPL_IsChsSuppressed()`: slots 7–11 → same banding (asm 299-346).
+- `Is_Nature_Suppressed()`: slots 1–2 → `*2/3` (asm 227-250).
+- `Is_Death_Suppressed()`: slots 12–20 → `<20 → 0`, `<50 → /3`, else `/2` (asm 251-298).
+- `Is_Chaos_Suppressed()`: slots 7–11 → same banding (asm 299-346).
 
 All index ranges, thresholds, and factors match the asm.
 
@@ -89,7 +89,7 @@ All index ranges, thresholds, and factors match the asm.
 
 - **`Get_Weighted_Choice(int16_t *, int16_t)`** ([random.h:31](../../MoX/src/random.h#L31)) — weighted pick over the 50-slot array.
 - **`AI_Has_Targetable_City(player_idx)`** ([AISPELL.c:2946](../../MoM/src/AISPELL.c#L2946)) — asm `AI_CanTargetCities`; gates the city-targeting curses.
-- **`CRP_SPL_IsNatSuppressed` / `SPL_IsDthSuppressed` / `SPL_IsChsSuppressed`** — realm-suppression predicates (implemented).
+- **`Is_Nature_Suppressed` / `Is_Death_Suppressed` / `Is_Chaos_Suppressed`** — realm-suppression predicates (implemented).
 - **Globals:** `AI_OVL_SplPriorities[50]`, `_players[]` (`spells_list`, `mana_reserve`, `Globals[]`), `spell_data_table[]`.
 
 ## Related references

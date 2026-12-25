@@ -61,8 +61,7 @@ typedef struct
    int default_DRQ;
    int service_rate;
    unsigned display_size;
-}  
-drvr_desc;
+} drvr_desc;
 
 typedef struct
 {
@@ -70,8 +69,7 @@ typedef struct
    unsigned sample_rate;
    void far *data;
    unsigned long len;
-}
-sound_buff;
+} sound_buff;
 
 #ifdef __cplusplus
 extern "C" {
@@ -176,6 +174,17 @@ unsigned far cdecl AIL_lock_channel(HDRIVER driver);
 void far cdecl AIL_map_sequence_channel(HDRIVER driver, HSEQUENCE sequence, unsigned sequence_channel, unsigned physical_channel);
 unsigned far cdecl AIL_true_sequence_channel(HDRIVER driver, HSEQUENCE sequence, unsigned sequence_channel);
 void far cdecl AIL_release_channel(HDRIVER driver, unsigned channel);
+
+/* CLAUDE: not AIL -- ReMoM's volume knob on AIL's output (music and effects), 0-100 percent; ReMoM.ini [Audio] volume, default 60 */
+void AIL_Stream_Set_Volume(int percent);
+/* CLAUDE: not AIL -- 1 if the MT-32 ROMs are there and Munt recognizes them (MT32_CONTROL.ROM, MT32_PCM.ROM: the user-data folder, then the
+   game data).  Without them the Roland MT-32 driver cannot be played: its start-up sequence asks for timbres FAT.OPL does not have. */
+int AIL_MT32_ROMs_Available(void);
+/* CLAUDE: not AIL -- the game chose General MIDI (CONFIG.MOM card 48 or 56).  Its driver is the MT-32 one (SNDDRV.LBX entry 18 is MT32MPU.ADV),
+   so AIL cannot tell from the image: ReMoM_Init says so before the drivers load, and the MIDI then goes to the system's synth
+   (Platform_MIDI_Out_*) instead of Munt. */
+void AIL_Set_General_MIDI(int general_midi);
+int AIL_General_MIDI_Available(void);
 
 #ifdef __cplusplus
 }

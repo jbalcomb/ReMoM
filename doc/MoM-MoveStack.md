@@ -74,7 +74,7 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t Path_Length, int
 
 
 
-WIZ_NextIdleStack()
+Next_Idle_Stack()
     |-> RdBd_UNIT_MoveStack_STUB()
         |-> RdBd_UNIT_SelectStack_STUB()
 
@@ -112,9 +112,9 @@ TILE_ExploreRadius()
 
 
 
-## WIZ_NextIdleStack() & WIZ_NextUnit()
+## Next_Idle_Stack() & WIZ_NextUnit()
 
-WIZ_NextIdleStack()
+Next_Idle_Stack()
     while(Finished == ST_FALSE)
         WIZ_NextUnit()
 
@@ -150,7 +150,7 @@ Move_Stack()
 ...
 Do_Move_Stack()
     Move_Stack()
-    WIZ_NextIdleStack()
+    Next_Idle_Stack()
 
 ...
 Move_Stack()
@@ -248,7 +248,7 @@ Do_Move_Stack_DirKey()
             |-> 
         |-> Select_Unit_Stack()
         |-> Stack_Moves()
-        |-> WIZ_NextIdleStack()
+        |-> Next_Idle_Stack()
         |-> Set_Unit_Draw_Priority(); Reset_Stack_Draw_Priority(); Set_Entities_On_Map_Window(); Reset_Draw_Active_Stack();
 
 
@@ -807,20 +807,19 @@ BRANCH: Stack_Moves_Active() < 1 vs >= 1
 
 // WZD dseg:C03E                                                 BEGIN: Main_Screen
 
-// WZD dseg:C03E 00 00                                           CRP_OverlandVar_2 dw 0                  ; DATA XREF: Main_Screen:loc_4FBC0w
-// WZD dseg:C040 00 00                                           CRP_OverlandVar_4 dw 0                  ; DATA XREF: Main_Screen:loc_4FC07r ...
-// WZD dseg:C042 00 00                                           OVL_MapVar3 dw 0                        ; DATA XREF: Main_Screen+6Cw ...
-// WZD dseg:C044 00 00                                           CRP_OVL_Obstacle_Var1 dw 0              ; DATA XREF: Main_Screen+66w ...
+// WZD dseg:C03E 00 00                                           CRP_OverlandVar_2 dw 0                  ; DATA XREF: Main_Screen:loc_4FBC0vw
+// WZD dseg:C040 00 00                                           CRP_OverlandVar_4 dw 0                  ; DATA XREF: Main_Screen:loc_4FC07vr ...
+// WZD dseg:C042 00 00                                           OVL_MapVar3 dw 0                        ; DATA XREF: Main_Screen+6Cvw ...
+// WZD dseg:C044 00 00                                           CRP_OVL_Obstacle_Var1 dw 0              ; DATA XREF: Main_Screen+66vw ...
 
 OVL_MapVar3
 XREF
 Main_Screen+6C           mov     [OVL_MapVar3], 1        
 Do_Move_Stack+36         cmp     [OVL_MapVar3], 1        
 Do_Move_Stack+3D         mov     [OVL_MapVar3], 0        
-WIZ_NextIdleStack:@@Done mov     [OVL_MapVar3], e_ST_TRUE
+Next_Idle_Stack:@@Done mov     [OVL_MapVar3], e_ST_TRUE
 Stack_Action+D           mov     [OVL_MapVar3], 1        
 
-AKA  drake178: WIZ_NextIdleStack()
 Select_Next_Stack()
     sets OVL_MapVar3 to ST_TRUE, at end, under all conditions
 Main_Screen()
@@ -830,10 +829,10 @@ Do_Move_Stack()
     tests OVL_MapVar3 for ST_TRUE
         sets OVL_MapVar3 and CRP_OVL_Obstacle_Var1 to ST_FALSE
         test CRP_OVL_Obstacle_Var1 for ST_FALSE
-            calls j_o58p03_Empty_pFxn()
+            calls j_o058p03_empty_function()
     so, ...
         the logic here in Do_Move_Stack() results in the same state that is set outright in Main_Screen()
-        and testing CRP_OVL_Obstacle_Var1 for ST_FALSE to call j_o58p03_Empty_pFxn()
+        and testing CRP_OVL_Obstacle_Var1 for ST_FALSE to call j_o058p03_empty_function()
             could mean CRP_OVL_Obstacle_Var1 is whether something has not been set or some process has not been run
         and testing OVL_MapVar3 for ST_TRUE to set CRP_OVL_Obstacle_Var1 to ST_FALSE
             could mean OVL_MapVar3 is whether that state or process should be set/updated the next time around

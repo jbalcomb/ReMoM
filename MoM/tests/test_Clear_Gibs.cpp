@@ -10,7 +10,7 @@ extern "C" {
 
 void Clear_Gibs(int16_t battle_unit_idx);
 void Make_Missiles(int16_t missile_count, int16_t Targets, int16_t SrcX, int16_t SrcY, int16_t TgtX, int16_t TgtY, int16_t Type);
-void Melee_Animation(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t attacker_damage, int16_t defender_damage, int16_t cgx, int16_t cgy);
+void Melee_Attack_Anim(int16_t attacker_battle_unit_idx, int16_t defender_battle_unit_idx, int16_t attacker_damage, int16_t defender_damage, int16_t cgx, int16_t cgy);
 #ifdef __cplusplus
 }
 #endif
@@ -116,7 +116,7 @@ TEST_F(Melee_Animation_test, Regression_UnitVsUnit_CurrentImplementationDiesWith
 {
     ASSERT_DEATH(
         {
-            Melee_Animation(
+            Melee_Attack_Anim(
                 /*attacker_battle_unit_idx=*/0,
                 /*defender_battle_unit_idx=*/1,
                 /*attacker_damage=*/3,
@@ -131,7 +131,7 @@ TEST_F(Melee_Animation_test, Regression_UnitVsCell_CurrentImplementationDiesWith
 {
     ASSERT_DEATH(
         {
-            Melee_Animation(
+            Melee_Attack_Anim(
                 /*attacker_battle_unit_idx=*/0,
                 /*defender_battle_unit_idx=*/99,
                 /*attacker_damage=*/2,

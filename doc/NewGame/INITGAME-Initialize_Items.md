@@ -29,13 +29,13 @@ premade-item availability/usage table.
 
 | Caller | Site | Notes |
 |---|---|---|
-| `Init_Runtime` / INITGAME | [INITGAME.c:637](../../MoM/src/INITGAME.c#L637) | `gd_dump_items("200_Initialize_Items_I")` is a `// TODO` ([638](../../MoM/src/INITGAME.c#L638)), not yet wired. |
+| `Init_Runtime` / INITGAME | [INITGAME.c:201](../../MoM/src/INITGAME.c#L201) | Followed by `STU_GD_Dump_Items("200_Initialize_Items_I")` ([202](../../MoM/src/INITGAME.c#L202)). |
 
 ## How it works
 
 Two independent zeroing loops:
 
-1. **Item costs** ([796-799](../../MoM/src/INITGAME.c#L796-L799)) — `for itr in 0..137`: `_ITEMS[itr].cost = 0`. `_ITEMS` is `struct s_ITEM *` ([MOM_DAT.h:3075](../../MoX/src/MOM_DAT.h#L3075)), so the write is `s_ITEM`-strided.
+1. **Item costs** ([796-799](../../MoM/src/INITGAME.c#L796-L799)) — `for itr in 0..137`: `_ITEMS[itr].cost = 0`. `_ITEMS` is `struct s_ITEM *` ([MOM_DAT.h:3056](../../MoX/src/MOM_DAT.h#L3056)), so the write is `s_ITEM`-strided.
 2. **Premade-item table** ([800-803](../../MoM/src/INITGAME.c#L800-L803)) — `for itr in 0..249`: `_prefab_item_table[itr] = 0`. `_prefab_item_table` is `SAMB_ptr` = `unsigned char *` ([MOX_TYPE.h:26](../../MoX/src/MOX_TYPE.h#L26)), so the write is byte-strided.
 
 The loop bounds `138` and `250` are literal in both production and the asm (no
@@ -56,7 +56,7 @@ bound, post-increment); no findings.
 
 ## Sub-functions / external calls
 
-- None. Writes only `_ITEMS[].cost` ([MOM_DAT.h:3075](../../MoX/src/MOM_DAT.h#L3075)) and `_prefab_item_table` ([MOM_DAT.h:3078](../../MoX/src/MOM_DAT.h#L3078)).
+- None. Writes only `_ITEMS[].cost` ([MOM_DAT.h:3056](../../MoX/src/MOM_DAT.h#L3056)) and `_prefab_item_table` ([MOM_DAT.h:3059](../../MoX/src/MOM_DAT.h#L3059)).
 
 ## Related references
 

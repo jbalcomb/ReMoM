@@ -124,6 +124,28 @@ extern uint64_t sdl3_performance_counter;
 extern int sdl3_window_width;
 extern int sdl3_window_height;
 
+/* Viewport: where the game image is shown in the window, and the window <-> game mouse mapping (sdl3_Video.c).
+   PLAN-Fullscreen.md phase 7 -- the SDL3 port of the SDL2 backend's phases 1-6. */
+#include "../include/Platform_Viewport.h"
+extern struct s_VIEWPORT sdl3_viewport;
+/* Re-read the window and drawable sizes and recompute sdl3_viewport. Returns 1 if it changed (and logs the new one). */
+int sdl3_Viewport_Refresh(void);
+void sdl3_Viewport_Log(void);  /* one INFO line describing sdl3_viewport (and the same to the input metrics, if on) */
+void sdl3_Viewport_Note_Metrics(void);  /* CLAUDE: a #viewport line into the input metrics .fwv; no-op when they are off */
+void sdl3_Present_Image(void);  /* the frame into the viewport rect, per scale mode (sdl3_Video.c) */
+
+/* Window states, fullscreen and mouse capture (sdl3_PFL.c). */
+void sdl3_Set_Window_State(int window_state);  /* VIEWPORT_WINDOW_STATE_* */
+int sdl3_Mouse_Is_Relative(void);  /* CLAUDE: captured in relative mode: the game cursor is tracked from relative motion */
+void sdl3_Mouse_Relative_Set(int16_t game_x, int16_t game_y);  /* CLAUDE: move the captured game cursor (a warp, or the capture starting) */
+int sdl3_Cursor_Overlay_Active(void);  /* CLAUDE: Linux default -- while captured, ReMoM draws the cursor over the picture (sdl3_MD.c) */
+int sdl3_Mouse_Speed_Captures_Window(void);  /* CLAUDE: [Mouse] mouse_speed other than 100 -- a click captures the mouse in a window too (sdl3_MD.c) */
+void sdl3_Cursor_Overlay_Draw(void);  /* CLAUDE: draw it over the frame just rendered, if captured */
+void sdl3_Toggle_Fullscreen(void);  /* Alt+Enter: fullscreen <-> the window */
+int sdl3_Is_Fullscreen(void);
+void sdl3_Mouse_Confine_Update(void);  /* confine a captured mouse to the image rect; free it when released */
+void sdl3_Mouse_Keep_On_Image(int window_x, int window_y);  /* captured: warp an off-image OS position back onto the image */
+
 
 
 // MOM_PFL.H  extern int platform_mouse_button_status;

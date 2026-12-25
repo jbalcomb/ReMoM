@@ -1,15 +1,20 @@
 /*
     WIZARDS.EXE
-        eg036
+        seg036
     MAGIC.EXE
         seg034
 */
+
+#include "../../STU/src/STU_DBG.h"
+#include "../../STU/src/STU_GARB.h"  /* Stack_Garbage_Range() */
+#include "../../STU/src/STU_LOG.h"
 
 #include "../../ext/stu_compat.h"
 
 #include "Allocate.h"
 #include "Fields.h"
 #include "Fonts.h"
+#include "GFILE.h"  /* fopen_global_file() etc. for Load_Click_File() / Save_Click_File() */
 #include "Graphics.h"
 #include "Keyboard.h"
 #include "MOX_DEF.h"
@@ -28,10 +33,7 @@
 
 
 #ifdef STU_DEBUG
-// #include "../../STU/src/STU_DBG.h"
-// #include "STU_DBG.h"
-#include "../../STU/src/STU_DBG.h"
-#include "../../STU/src/STU_LOG.h"
+
 int16_t DBG_In_MouseButtonLeft = ST_FALSE;
 int16_t DBG_In_MouseButtonRight = ST_FALSE;
 int16_t DBG_movement_map_grid_field_idx = 0;
@@ -179,11 +181,9 @@ char * field_names[FIELD_COUNT_MAX] = {
 // WZD dseg:8296                                                 BEGIN: seg036 (fields) - Initialized Data
 
 // WZD dseg:8296
-// AKA have_help
 int16_t help_list_active = ST_FALSE;
 
 // WZD dseg:8298
-// AKA _help_count
 int16_t help_list_count = 0;
 
 // WZD dseg:8298                                                 ¿ END: Help - Initialized Data ?
@@ -200,14 +200,13 @@ int16_t help_list_count = 0;
 // WZD dseg:E872                                                 ¿ BEGIN: Help - Uninitialized Data ?
 
 // WZD dseg:E872
-// AKA _help_list
 /*
-    ¿ pointer to an array of pointers of data type 'struct s_HELP_FIELD' ?
+    ¿ pointer to an array of pointers of data type 'struct s_HELP_ENTRY' ?
 */
-// // // struct s_HELP_FIELD * help_struct_pointer;
-// // struct s_HELP_FIELD ** help_struct_pointer;
-// struct s_HELP_FIELD * help_struct_pointer;
-struct s_HELP_FIELD * help_struct;
+// // // struct s_HELP_ENTRY * help_struct_pointer;
+// // struct s_HELP_ENTRY ** help_struct_pointer;
+// struct s_HELP_ENTRY * help_struct_pointer;
+struct s_HELP_ENTRY * help_struct;
 int16_t * help_struct_pointer;
 // help_struct_pointer[j + 0]
 // help_struct_pointer[j + 1]
@@ -248,33 +247,24 @@ int16_t * help_struct_pointer;
         seg034
 */
 
-// WZD s36p01
-// MGC s34p01
+/* CLAUDE */  /* HACK */
 /*
-MoO2
-    function (0 bytes) Interpret_Mouse_Input
-    Address: 01:0011CEF5
-        Num params: 0
-        Return type: signed integer (2 bytes) 
-        void (1 bytes) 
-        Locals:
-            signed integer (2 bytes) i
-            signed integer (2 bytes) j
-            signed integer (2 bytes) m
-            signed integer (2 bytes) mouse_x
-            signed integer (2 bytes) mouse_y
-            signed integer (2 bytes) button_number
-            signed integer (2 bytes) valid
-            signed integer (2 bytes) xmin
-            signed integer (2 bytes) ymin
-            signed integer (2 bytes) xmax
-            signed integer (2 bytes) ymax
-            signed integer (2 bytes) field_type
-            signed integer (2 bytes) field_num
-            signed integer (2 bytes) character
-            signed integer (2 bytes) return_value
-            char (1 bytes) clear_multi_hotkey_fields
+    Stand-in for p_fields[active_input_field_number].max_characters when active_input_field_number is ST_UNDEFINED.
+    OGBUG  a commit clears active_input_field_number but not input_field_active (see the commit branches of Interpret_Mouse_Input()), so until the next commit the edit loops read
+    p_fields[-1].max_characters: les bx, [p_fields] / add bx, -26h wraps the 16-bit offset to 0FFDAh, so the word comes from p_fields segment : 0FFFAh, 64 KB past the 5712-byte
+    Allocate_Space(357) fields block, in whatever heap block follows. That value is unknowable, and it is a loop limit, so ReMoM uses garbage drawn once (the OG word does not change
+    between reads) and bounded to 0 .. 30 = sizeof(continuous_string) (Fields.c), so the typing branch's continuous_string[pos] / [pos + 1] writes stay inside the array.
 */
+static int16_t Active_Input_Field_Max_Characters(void)
+{
+    static int16_t p_fields_minus_1_max_characters = ST_UNDEFINED;
+    if(active_input_field_number != ST_UNDEFINED) { return p_fields[active_input_field_number].max_characters; }
+    if(p_fields_minus_1_max_characters == ST_UNDEFINED) { p_fields_minus_1_max_characters = Stack_Garbage_Range(0, 30); }
+    return p_fields_minus_1_max_characters;
+}
+
+// WZD s036p01
+// MGC s034p01
 /*
 
 ProgramPath (Button-Up) - @@EndOfTheClickRoad
@@ -299,53 +289,8 @@ IDA light purple (color #22)
 */
 int16_t Interpret_Mouse_Input(void)
 {
-/*
-MoO2
-    var_68= dword ptr -68h
-    field_type= dword ptr -64h
-    var_60= dword ptr -60h
-    var_5C= dword ptr -5Ch
-    var_58= dword ptr -58h
-    var_54= dword ptr -54h
-    var_50= dword ptr -50h
-    var_4C= dword ptr -4Ch
-    var_48__field_type= dword ptr -48h
-    itr_fields_count= dword ptr -44h
-    itr_continuous_string= dword ptr -40h
-    IDK_itr_10= dword ptr -3Ch
-    mouse_x= dword ptr -38h
-    mouse_y= dword ptr -34h
-    mouse_button= dword ptr -30h
-    var_28= dword ptr -28h
-    var_24= dword ptr -24h
-    var_20= dword ptr -20h
-    var_1C= dword ptr -1Ch
-    var_18= dword ptr -18h
-    field_num__scanned_field= dword ptr -14h
-    character= dword ptr -10h
-    maybe__field_num__scanned_field= dword ptr -0Ch
-    return_value= dword ptr -8
-    clear_multi_hotkey_fields= byte ptr -4
-*/
-/*
-
-character= byte ptr -15h
-field_num= word ptr -14h
-Unused_Local= word ptr -12h
-ymax= word ptr -10h
-xmax= word ptr -0Eh
-ymin= word ptr -0Ch
-xmin= word ptr -0Ah
-Accepted_Char= word ptr -8
-mouse_button= word ptr -6
-l_my= word ptr -4
-l_mx= word ptr -2
-
-_SI_alt_field_num = si
-_DI_itr_continuous_string = di
-*/
     int16_t field_num = 0;
-    int16_t character = 0;
+    int8_t character = 0;
     int16_t Unused_Local = 0;
     int16_t ymax = 0;
     int16_t xmax = 0;
@@ -353,9 +298,6 @@ _DI_itr_continuous_string = di
     int16_t xmin = 0;
     int16_t l_mx = 0;
     int16_t l_my = 0;
-    int16_t pointer_offset = 0;
-    int16_t down_mouse_button = 0;
-    int16_t mouse_field = 0;
     int16_t mouse_button = 0;
     uint16_t itr_continuous_string = 0;
     int16_t Accepted_Char = 0;
@@ -369,9 +311,9 @@ _DI_itr_continuous_string = di
             3)
             4) 
     */
-    int16_t alt_field_num = 0;  // _SI_
-    int16_t scanned_field = 0;  // _SI_
-    int16_t return_value = 0;  // _AX_  MoO2: return _EAX_ = return_value = maybe__field_num__scanned_field = itr_fields_count
+    int16_t alt_field_num = 0;
+    int16_t scanned_field = 0;
+    int16_t return_value = 0;  // MoO2: return _EAX_ = return_value = maybe__field_num__scanned_field = itr_fields_count
 
 /*
 MoO1
@@ -380,21 +322,11 @@ MoO1
     mov     [bp+mbuttons], 0
     mov     uiobj_clicked_oi, 0
 */
-/*
-MoO2
-    mov     [ebp+field_num__scanned_field], 0
-    mov     [ebp+maybe__field_num__scanned_field], 0
-    mov     [ebp+clear_multi_hotkey_fields], 0
-    mov     [ebp+field_num__scanned_field], 0
-    mov     down_mouse_button, e_ST_UNDEFINED_DW
-    mov     [ebp+mouse_button], 0
-    mov     auto_input_variable, 0
-*/
     character = 0;
     field_num = 0;
     down_mouse_button = ST_UNDEFINED;
     mouse_button = 0;
-    mouse_field = 0;
+    auto_input_variable = 0;
 
     l_mx = Pointer_X();
     l_my = Pointer_Y();
@@ -402,22 +334,15 @@ MoO2
 
 
 
-    if(Keyboard_Status() == ST_TRUE)
+    if(Keyboard_Status() != ST_FALSE)
     {
         character = Interpret_Keyboard_Input(&field_num);
 
-        if(character == 0)
-        {
-            goto Return_Type_Z01;
-        }
+        if(character == 0) { goto Return_Type_Z01; }
 
-
-        if(character == ST_KEY_F11)
-        {
-            F11_Key__WIP();
-        }
+        if(character == (int8_t)ST_KEY_F11) { F11_Key(); }
         
-        if(character == ST_KEY_F12)
+        if(character == (int8_t)ST_KEY_F12)
         {
             Save_Mouse_State();
             Restore_Mouse_On_Page();
@@ -428,57 +353,32 @@ MoO2
             Restore_Mouse_State();
         }
 
-        /* CLAUDE */  /* Was: mouse_cancel_disabled != ST_FALSE — inverted logic.  When cancel is ENABLED */
-        /* CLAUDE */  /* (mouse_cancel_disabled == ST_FALSE), ESC should short-circuit and return ST_UNDEFINED. */
-        /* CLAUDE */  /* When cancel is DISABLED, ESC falls through to hotkey matching. */
-        if((character == ST_KEY_ESCAPE) && (mouse_cancel_disabled == ST_FALSE))
-        {
-            goto Return_Type_ESC;
-        }
+        if((character == ST_KEY_ESCAPE) && (mouse_cancel_disabled == ST_FALSE)) { goto Return_Type_ESC; }
 
         if((character == '`') && (Check_Release_Version() == ST_FALSE))
         {
-            if(field_box_mode == ST_FALSE)
-            {
-                field_box_mode = ST_TRUE;
-            }
-            else
-            {
-                field_box_mode = ST_FALSE;
-            }
+            if(field_box_mode == ST_FALSE) { field_box_mode = ST_TRUE; }
+            else { field_box_mode = ST_FALSE; }
         }
 
         if((character == '~') && (Check_Release_Version() == ST_FALSE))
         {
-            if(help_box_mode == ST_FALSE)
-            {
-                help_box_mode = ST_TRUE;
-            }
-            else
-            {
-                help_box_mode = ST_FALSE;
-            }
+            if(help_box_mode == ST_FALSE) { help_box_mode = ST_TRUE; }
+            else { help_box_mode = ST_FALSE; }
         }
 
 
-        // ¿ BUGBUG: assumes field_num != 0 ?
-        if(p_fields[field_num].type == ft_MultiHotKey)
-        {
-            goto Return_Type_F01;
-        }
+        if(p_fields[field_num].type == ft_MultiHotKey) { goto Return_Type_F01; }
 
 
         /*
             BEGIN:  Keyboard Hot-Key
         */
         {
-            if((field_num != 0) && (p_fields[field_num].hotkey == character))
+            if((field_num != 0) && ((int8_t)p_fields[field_num].hotkey == character))
             {
 
-                if(p_fields[field_num].type == ft_Scroll)
-                {
-                    goto Return_Type_Z01;
-                }
+                if(p_fields[field_num].type == ft_Scroll) { goto Return_Type_Z01; }
 
                 if(field_num != 0)
                 {
@@ -492,21 +392,15 @@ MoO2
                         case ft_RadioButton:
                         {
                             // toggle unset/set state
-                            if(p_fields[field_num].state == 0)
-                            {
-                                p_fields[field_num].state = 1;
-                            }
-                            else
-                            {
-                                p_fields[field_num].state = 0;
-                            }
+                            if(*p_fields[field_num].state == 0) { *p_fields[field_num].state = 1; }
+                            else { *p_fields[field_num].state = 0; }
                         } break;
                         case ft_LockedButton:
                         {
                             // if not locked, then lock  (¿ no unlock ?)
-                            if(p_fields[field_num].state == 0)
+                            if(*p_fields[field_num].state == 0)
                             {
-                                p_fields[field_num].state = 1;
+                                *p_fields[field_num].state = 1;
                             }
                             else
                             {
@@ -526,6 +420,11 @@ MoO2
                     goto Return_Type_F10;
 
                 }
+                else
+                {
+                    Quick_Call_Auto_Function();
+                    goto Return_Type_F10;
+                }
             }
         }
         /*
@@ -543,22 +442,16 @@ MoO2
                 if(input_field_active != ST_FALSE)
                 {
                     alt_field_num = active_input_field_number;
-                    // MoO2:  Copy_Continuous_String()
-                    stu_strcpy((char *)p_fields[alt_field_num].string, continuous_string);
-                    if(mouse_auto_exit == ST_FALSE)
-                    {
-                        Quick_Call_Auto_Function();
-                    }
+                    /* HACK  with active_input_field_number -1 (left by a commit, see the OGBUG in the commit branches) the OG copies the text to the near pointer in the record before p_fields; ReMoM skips that wild write */
+                    if(alt_field_num != ST_UNDEFINED) { stu_strcpy((char *)p_fields[alt_field_num].string, continuous_string); }
+                    if(mouse_auto_exit == ST_FALSE) { Quick_Call_Auto_Function(); }
                     goto Return_Type_5;
                 }
 
                 // IDA:  @@KD_Enter_NayTextInput:
                 alt_field_num = Scan_Field();
 
-                if(alt_field_num == 0)
-                {
-                    goto Return_Type_Z00;
-                }
+                if(alt_field_num == 0) { goto Return_Type_Z00; }
 
                 if(alt_field_num > 0)
                 {
@@ -577,11 +470,20 @@ MoO2
                         else  /* input_field_active == ST_TRUE */
                         {
                             // ¿ UNREACHABLE ?
-                            if(active_input_field_number == alt_field_num)
+                            if(active_input_field_number != alt_field_num)
+                            {
+                                stu_strcpy(continuous_string, p_fields[alt_field_num].string);
+                                GUI_EditAnimStage = 0;  // cursor_count
+                                GUI_EditCursorOn = 0;   // cursor_on
+                                active_input_field_number = alt_field_num;
+                                // @@IDK_KD_Enter_PostOp:
+                            }
+                            else
                             {
                                 itr_continuous_string = 0;
                                 while((continuous_string[itr_continuous_string] != '\0') && (p_fields[alt_field_num].max_characters > itr_continuous_string)) { itr_continuous_string++; }
-                                if(continuous_string[(itr_continuous_string - 1)] == '_')
+                                /* OGBUG  with an empty string the test reads continuous_string[-1], the high byte of last_button_x (0 or 1, never '_') */
+                                /* HACK */  if((itr_continuous_string > 0) && (continuous_string[(itr_continuous_string - 1)] == '_'))
                                 {
                                     itr_continuous_string--;
                                 }
@@ -591,34 +493,27 @@ MoO2
                                 stu_strcpy(p_fields[alt_field_num].string, continuous_string);
                                 // @@IDK_KD_Enter_PostOp
                             }
-                            else
-                            {
-                                stu_strcpy(continuous_string, p_fields[alt_field_num].string);
-                                GUI_EditAnimStage = 0;  // cursor_count
-                                GUI_EditCursorOn = 0;   // cursor_on
-                                active_input_field_number = alt_field_num;
-                                // @@IDK_KD_Enter_PostOp:
-                            }
                         }
                     }
                     else
                     {
                         if(input_field_active != 0)
                         {
-                            // UNREACHABLE  if(p_fields[alt_field_num].type == ft_ContinuousStringInput)
-                            // UNREACHABLE  {
-                            // UNREACHABLE      itr_continuous_string = 0;
-                            // UNREACHABLE      while((continuous_string[itr_continuous_string] != '\0') && (p_fields[alt_field_num].max_characters > itr_continuous_string)) { itr_continuous_string++; }
-                            // UNREACHABLE      if(continuous_string[(itr_continuous_string - 1)] == '_')
-                            // UNREACHABLE      {
-                            // UNREACHABLE          itr_continuous_string--;
-                            // UNREACHABLE      }
-                            // UNREACHABLE      continuous_string[itr_continuous_string] = 0;
-                            // UNREACHABLE      stu_strcpy(p_fields[alt_field_num].string, continuous_string);
-                            // UNREACHABLE      GUI_EditAnimStage = 0;
-                            // UNREACHABLE      input_field_active = ST_FALSE;
-                            // UNREACHABLE      active_input_field_number = ST_UNDEFINED;
-                            // UNREACHABLE  }
+                            /* OGBUG - dead code */
+                            if(p_fields[alt_field_num].type != ft_ContinuousStringInput)
+                            {
+                                itr_continuous_string = 0;
+                                while((continuous_string[itr_continuous_string] != '\0') && (p_fields[active_input_field_number].max_characters > itr_continuous_string)) { itr_continuous_string++; }
+                                /* HACK */  if((itr_continuous_string > 0) && (continuous_string[(itr_continuous_string - 1)] == '_'))
+                                {
+                                    itr_continuous_string--;
+                                }
+                                continuous_string[itr_continuous_string] = 0;
+                                stu_strcpy(p_fields[active_input_field_number].string, continuous_string);
+                                GUI_EditAnimStage = 0;
+                                input_field_active = ST_FALSE;
+                                active_input_field_number = ST_UNDEFINED;
+                            }
                         }
                     }
                 }
@@ -637,7 +532,7 @@ MoO2
                                 &&
                                 (*p_fields[alt_field_num].variable1 == p_fields[alt_field_num].set_value)
                                 &&
-                                (p_fields[alt_field_num].Selectable != ST_FALSE)
+                                (p_fields[alt_field_num].active_flag != ST_FALSE)
                             )
                             {
                                 // got Selectable StringList
@@ -661,21 +556,13 @@ MoO2
                     {
                         case ft_RadioButton:
                         {
-                            if(p_fields[alt_field_num].state == 0)
-                            {
-                                p_fields[alt_field_num].state = 1;
-                            }
-                            else
-                            {
-                                p_fields[alt_field_num].state = 0;
-                            }
+                            if(*p_fields[alt_field_num].state == 0) { *p_fields[alt_field_num].state = 1; }
+                            else { *p_fields[alt_field_num].state = 0; }
                         } break;
                         case ft_LockedButton:
                         {
-                            if(p_fields[alt_field_num].state == 0)
-                            {
-                                p_fields[alt_field_num].state = 1;
-                            }
+                            if(*p_fields[alt_field_num].state == 0) { *p_fields[alt_field_num].state = 1; }
+                            else { goto Return_Type_Z10; }
                         } break;
                         case ft_ClickLink:
                         {
@@ -683,10 +570,7 @@ MoO2
                         } break;
                     }
 
-                    if(mouse_auto_exit == ST_FALSE)
-                    {
-                        Quick_Call_Auto_Function();
-                    }
+                    if(mouse_auto_exit == ST_FALSE) { Quick_Call_Auto_Function(); }
 
                     // return the field_num for the scanned_field, because ENTER as *click*
                     goto Return_Type_5;
@@ -704,16 +588,10 @@ MoO2
             BEGIN:  +/- Scroll Bar Field
         */
         {
-            if((character == '+' || character == '-') && (alt_field_num = Scan_Field() != 0) && (p_fields[alt_field_num].type == ft_Scroll))
+            if((character == '+' || character == '-') && ((alt_field_num = Scan_Field()) != 0) && (p_fields[alt_field_num].type == ft_Scroll))
             {
-                if(character == '+')
-                {
-                    Increment_Scroll_Bar(alt_field_num);
-                }
-                if(character == '-')
-                {
-                    Decrement_Scroll_Bar(alt_field_num);
-                }
+                if(character == '+') { Increment_Scroll_Bar(alt_field_num); }
+                if(character == '-') { Decrement_Scroll_Bar(alt_field_num); }
                 goto Return_Type_4;
             }
         }
@@ -729,7 +607,8 @@ MoO2
             if(character == ST_KEY_BACKSPACE)
             {
                 alt_field_num = 0;
-                while( (continuous_string[alt_field_num] != '\0') && (continuous_string[alt_field_num] != '_') && ((p_fields[active_input_field_number].max_characters - 1) > alt_field_num))
+                // while( (continuous_string[alt_field_num] != '\0') && (continuous_string[alt_field_num] != '_') && ((p_fields[active_input_field_number].max_characters - 1) > alt_field_num))
+                /* HACK */  while( (continuous_string[alt_field_num] != '\0') && (continuous_string[alt_field_num] != '_') && ((Active_Input_Field_Max_Characters() - 1) > alt_field_num))
                 {
                     alt_field_num++;
                 }
@@ -743,15 +622,7 @@ MoO2
             else
             {
                 Accepted_Char = ST_FALSE;
-                if(
-                    (character > 64 && character < 93)
-                    ||
-                    (character > 45 && character < 59)
-                    ||
-                    (character == ' ')
-                    ||
-                    (character == '-')
-                )
+                if((character > 64 && character < 93) || (character > 45 && character < 59) || (character == ' ') || (character == '-'))
                 {
                     Accepted_Char = ST_TRUE;
                 }
@@ -763,12 +634,14 @@ MoO2
                 if(Accepted_Char == ST_TRUE)
                 {
                     alt_field_num = 0;
-                    while( (continuous_string[alt_field_num] != '_') && (continuous_string[alt_field_num] != '\0') && ((p_fields[active_input_field_number].max_characters - 1) > alt_field_num))
+                    // while( (continuous_string[alt_field_num] != '_') && (continuous_string[alt_field_num] != '\0') && ((p_fields[active_input_field_number].max_characters - 1) > alt_field_num))
+                    /* HACK */  while( (continuous_string[alt_field_num] != '_') && (continuous_string[alt_field_num] != '\0') && ((Active_Input_Field_Max_Characters() - 1) > alt_field_num))
                     {
                         alt_field_num++;
                     }
 
-                    if(((p_fields[active_input_field_number].max_characters - 1) > alt_field_num))
+                    // if(((p_fields[active_input_field_number].max_characters - 1) > alt_field_num))
+                    /* HACK */  if(((Active_Input_Field_Max_Characters() - 1) > alt_field_num))
                     {
                         continuous_string[alt_field_num] = (char)character;
                         continuous_string[(alt_field_num + 1)] = '\0';
@@ -813,11 +686,7 @@ MoO2
                 if(mouse_button == ST_RIGHT_BUTTON)
                 {
 
-                    if(
-                        (help_list_active == ST_TRUE)
-                        &&
-                        Check_Help_List() == 0
-                    )
+                    if((help_list_active != ST_FALSE) && (Check_Help_List() == 0))
                     {
 
                         Mouse_Buffer();
@@ -840,6 +709,10 @@ MoO2
 
                             }
 
+                            Mouse_Buffer();
+
+                            Mouse_Buffer2();
+
                             return ST_UNDEFINED;
 
                         }
@@ -858,7 +731,6 @@ MoO2
 */
             {
                 // IDA:  @@Loop_MouseButton  bright green #11
-                // TODO  make this be the loop that it looks like - need some Input Field that makes use of the feature  e.g., Magic Screen Power Distribution Staves
                 
                 while(Mouse_Button() != 0)
                 {
@@ -867,7 +739,7 @@ MoO2
                     l_my = Pointer_Y();
                     pointer_offset = Get_Pointer_Offset();
                     field_num = 0;
-                    // Unused_Local == ST_UNDEFINED
+                    Unused_Local = ST_UNDEFINED;  /* OGBUG  dead store: Unused_Local is written here and in the Mouse_Buffer() path and never read */
                     character = 0;
                     field_num = Scan_Field();
 
@@ -898,8 +770,12 @@ MoO2
                             )
                             {
                                 
-                                // BUGBUG  down_mouse_button can be -1 here  AVRL  how to avoid?  shouldn't happen? conditions should be ||?
-                                if(p_fields[down_mouse_button].type == ft_Scroll)
+                                /* OGBUG: out-of-bounds read -- this asks whether the field the press started on was a scroll field, so its auto function can run
+                                   when the press moves onto another field. On the first pass of a press, though, down_mouse_button is still -1 (set at the top),
+                                   and nothing tests for that, so the asm (lines 1291-1296) reads the type of p_fields[-1], whatever lies just before the field
+                                   table. If that word happens to equal ft_Scroll, the auto function runs when no scroll field was pressed. */
+                                // if(p_fields[down_mouse_button].type == ft_Scroll)
+                                /* HACK */  if((down_mouse_button != ST_UNDEFINED) && (p_fields[down_mouse_button].type == ft_Scroll))
                                 {
                                     Invoke_Auto_Function();
                                 }
@@ -926,57 +802,54 @@ MoO2
                             BEGIN BLOCK:  Exit, Enter, or Exit & Enter an ~Edit-State
                         */
 
-                        // if((p_fields[field_num].type != ft_ContinuousStringInput) && (input_field_active == ST_FALSE)) { // DO NOTHING }
-                        if(
-                            (p_fields[field_num].type != ft_ContinuousStringInput)
-                            &&
-                            (input_field_active != ST_FALSE)
-                        )
+                        if(p_fields[field_num].type == ft_ContinuousStringInput)
                         {
-                            // `Exit Edit-State`
-                            itr_continuous_string = 0;
-                            while((continuous_string[itr_continuous_string] != '\0') && (p_fields[active_input_field_number].max_characters > itr_continuous_string))
+                            if(input_field_active == ST_FALSE)
                             {
-                                itr_continuous_string++;
+                                stu_strcpy(continuous_string, p_fields[field_num].string);
+                                GUI_EditAnimStage = 0;
+                                GUI_EditCursorOn = ST_FALSE;
+                                input_field_active = ST_TRUE;
+                                active_input_field_number = field_num;
+                                /* CLAUDE */ Hw_Textinput_Start();
                             }
-                            if(continuous_string[(itr_continuous_string - 1)] == '_')
+                            else if(active_input_field_number != field_num)
                             {
-                                itr_continuous_string--;
+                                // `Exit Edit-State`  ~== `Cancel Edit-State`
+                                // `Enter Edit-State`
+                                stu_strcpy(continuous_string, p_fields[field_num].string);
+                                GUI_EditAnimStage = 0;
+                                GUI_EditCursorOn = ST_FALSE;
+                                input_field_active = ST_TRUE;
+                                active_input_field_number = field_num;
                             }
-                            continuous_string[itr_continuous_string] = '\0';
-                            stu_strcpy((char *)p_fields[active_input_field_number].string, continuous_string);
-                            input_field_active = ST_FALSE;
-                            active_input_field_number = ST_UNDEFINED;
-                            /* CLAUDE */ Hw_Textinput_Stop();
                         }
-                        else if(
-                                (p_fields[field_num].type == ft_ContinuousStringInput)
-                                &&
-                                (input_field_active == ST_FALSE)
-                            )
+                        else
                         {
-                            stu_strcpy(continuous_string, p_fields[field_num].string);
-                            GUI_EditAnimStage = 0;
-                            GUI_EditCursorOn = ST_FALSE;
-                            input_field_active = ST_TRUE;
-                            active_input_field_number = field_num;
-                            /* CLAUDE */ Hw_Textinput_Start();
-                        }
-                        else if(
-                                (p_fields[field_num].type == ft_ContinuousStringInput)
-                                &&
-                                (input_field_active != ST_FALSE)
-                                &&
-                                (field_num != active_input_field_number)
-                            )
-                        {
-                            // `Exit Edit-State`  ~== `Cancel Edit-State`
-                            // `Enter Edit-State`
-                            stu_strcpy(continuous_string, p_fields[field_num].string);
-                            GUI_EditAnimStage = 0;
-                            GUI_EditCursorOn = ST_FALSE;
-                            input_field_active = ST_TRUE;
-                            active_input_field_number = field_num;
+                            if(input_field_active != ST_FALSE)
+                            {
+                                // `Exit Edit-State`
+                                itr_continuous_string = 0;
+                                // while((continuous_string[itr_continuous_string] != '\0') && (p_fields[active_input_field_number].max_characters > itr_continuous_string))
+                                /* HACK */  while((continuous_string[itr_continuous_string] != '\0') && (Active_Input_Field_Max_Characters() > itr_continuous_string))
+                                {
+                                    itr_continuous_string++;
+                                }
+                                /* OGBUG  with an empty string the test reads continuous_string[-1], the high byte of last_button_x (0 or 1, never '_') */
+                                /* HACK */  if((itr_continuous_string > 0) && (continuous_string[(itr_continuous_string - 1)] == '_'))
+                                {
+                                    itr_continuous_string--;
+                                }
+                                continuous_string[itr_continuous_string] = '\0';
+                                /* HACK  with active_input_field_number -1 (left by a commit, see the OGBUG in the commit branches) the OG copies the text to the near pointer in the record before p_fields; ReMoM skips that wild write */
+                                if(active_input_field_number != ST_UNDEFINED)
+                                {
+                                    stu_strcpy((char *)p_fields[active_input_field_number].string, continuous_string);
+                                }
+                                input_field_active = ST_FALSE;
+                                active_input_field_number = ST_UNDEFINED;
+                                /* CLAUDE */ Hw_Textinput_Stop();
+                            }
                         }
                         // @@After_MouseLeftButton_ContinuousStringInput
                         /*
@@ -986,15 +859,9 @@ MoO2
 
                         auto_input_variable = field_num;
 
-                        if(mouse_auto_exit != ST_FALSE)
-                        {
-                            break;
-                        }
+                        if(mouse_auto_exit != ST_FALSE) { break; }
 
-                        if(Mouse_Button() != 0)
-                        {
-                            Call_Auto_Function();
-                        }
+                        if(Mouse_Button() != 0) { Call_Auto_Function(); }
 
                     }
                     /*
@@ -1004,10 +871,7 @@ MoO2
                     {
                         if(down_mouse_button != ST_UNDEFINED)
                         {
-                            if(p_fields[down_mouse_button].type == ft_Scroll)
-                            {
-                                Invoke_Auto_Function();
-                            }
+                            if(p_fields[down_mouse_button].type == ft_Scroll) { Invoke_Auto_Function(); }
                             if(
                                 (p_fields[down_mouse_button].type != ft_MultiButton)
                                 &&
@@ -1039,10 +903,7 @@ MoO2
 */
 
 
-            if(p_fields[auto_input_variable].type == ft_Scroll)
-            {
-                Invoke_Auto_Function();
-            }
+            if(p_fields[auto_input_variable].type == ft_Scroll) { Invoke_Auto_Function(); }
 
             auto_input_variable = 0;
 
@@ -1060,71 +921,72 @@ MoO2
 
                 last_button_number = mouse_button;
 
-                // TODO says switch 9 cases, but only actually handles 4 - figure out which, including the odd (type - 1) part
-                // the (type - 1) part is a compiler artifact; it subtracts whatever amount to make the first case be case 0
-                // here, that means there was no case for type 0 ft_Button
-                // Did it. It's in the MBB branch.
                 switch(p_fields[field_num].type)
                 {
                     case ft_Button:
                     {
                         // DNE in Dasm
                     } break;
-
-                    /*  1  0x01 */  // drake178: ToggleButton
                     case ft_RadioButton:
                     {
-
+                        if(*p_fields[field_num].state == 0) { *p_fields[field_num].state = 1; }
+                        else { *p_fields[field_num].state = 0; }
                     } break;
-
-                    /*  2  0x02 */  // drake178: LockableButton
                     case ft_LockedButton:
                     {
-
+                        if(*p_fields[field_num].state == 0)
+                        {
+                            *p_fields[field_num].state = 1;
+                        }
+                        else
+                        {
+                            Mouse_Button_Handler();
+                            down_mouse_button = ST_UNDEFINED;
+                            return 0;
+                        }
                     } break;
-
-                    /*  3  0x03 */  // drake178: MStateButton
                     case ft_MultiButton:
                     {
 
                     } break;
-
-                    /*  4  0x04 */  // drake178: EditBox
                     case ft_Input:
                     {
-
                         Push_Field_Down(field_num, l_mx, l_my);
-
                     } break;
-
-                    /*  5  0x05 */  // drake178: ImageLabel      DNE/NIU in MoO2
                     case ft_Picture:
                     {
 
                     } break;
-
-                    /*  6  0x06 */  // drake178: SlideBar
                     case ft_Scroll:
                     {
 
                     } break;
-
-                    /*  7  0x07 */  // drake178: Label
                     case ft_HotKey:
                     {
 
                     } break;
-
-                    /*  8  0x08 */  // drake178: Ctrl_AltString
                     case ft_MultiHotKey:
                     {
 
                     } break;
+                    case ft_ClickLink:
+                    {
+                        if(mouse_button == ST_RIGHT_BUTTON)
+                        {
+                            Mouse_Button_Handler();
+                            down_mouse_button = ST_UNDEFINED;
+                            if(mouse_cancel_disabled == ST_FALSE) { return ST_UNDEFINED; }
+                            else { return -(p_fields[field_num].parent); }
+                        }
+                        else
+                        {
+                            Mouse_Button_Handler();
+                            down_mouse_button = ST_UNDEFINED;
+                            return p_fields[field_num].parent;
+                        }
+                    } break;
                 }
-
             }
-
-
             
             // IDA: @@EndOfTheClickRoad
 
@@ -1147,6 +1009,7 @@ MoO2
                 case 0: { field_num =          0; goto Done; } break;
                 case 1: { /* field_num =  field_num; */ goto Done; } break;  /* NOTE(JimBalcomb,20260310): Dasm shows this, but VS complains about self assignment */
                 case 2: { field_num = -field_num; goto Done; } break;
+                default: { return mouse_button; } break;
             }        
         
         }  /* END:  if(Mouse_Button() != ST_FALSE) */
@@ -1161,11 +1024,7 @@ MoO2
             if(mouse_button == ST_RIGHT_BUTTON)
             {
 
-                if(
-                    (help_list_active != ST_FALSE)
-                    &&
-                    (Check_Help_List() == 0)
-                )
+                if((help_list_active != ST_FALSE) && (Check_Help_List() == 0))
                 {
 
                     Mouse_Buffer();
@@ -1216,14 +1075,11 @@ MoO2
                 )
                 {
                     field_num = alt_field_num;
+                    break;
                 }
             }
 
-            if(
-                (field_num != 0)
-                &&
-                (p_fields[field_num].type != ft_ContinuousStringInput)
-            )
+            if((field_num != 0) && (p_fields[field_num].type != ft_ContinuousStringInput))
             {
                 auto_input_variable = field_num;
                 Push_Field_Down(field_num, l_mx, l_my);
@@ -1237,57 +1093,70 @@ MoO2
                     BEGIN BLOCK:  Exit, Enter, or Exit & Enter an ~Edit-State
                 */
 
-                // if((p_fields[field_num].type != ft_ContinuousStringInput) && (input_field_active == ST_FALSE)) { // DO NOTHING }
-                if(
-                    (p_fields[field_num].type != ft_ContinuousStringInput)
-                    &&
-                    (input_field_active != ST_FALSE)
-                )
+                if(p_fields[field_num].type == ft_ContinuousStringInput)
                 {
-                    // `Exit Edit-State`
-                    itr_continuous_string = 0;
-                    while((continuous_string[itr_continuous_string] != '\0') && (p_fields[active_input_field_number].max_characters > itr_continuous_string))
+                    if(input_field_active == ST_FALSE)
                     {
-                        itr_continuous_string++;
+                        stu_strcpy(continuous_string, p_fields[field_num].string);
+                        GUI_EditAnimStage = 0;
+                        GUI_EditCursorOn = ST_FALSE;
+                        input_field_active = ST_TRUE;
+                        active_input_field_number = field_num;
+                        /* CLAUDE */ Hw_Textinput_Start();
                     }
-                    if(continuous_string[(itr_continuous_string - 1)] == '_')
+                    else if(active_input_field_number != field_num)
                     {
-                        itr_continuous_string--;
+                        stu_strcpy(continuous_string, p_fields[field_num].string);
+                        GUI_EditAnimStage = 0;
+                        GUI_EditCursorOn = ST_FALSE;
+                        active_input_field_number = field_num;
                     }
-                    continuous_string[itr_continuous_string] = '\0';
-                    stu_strcpy((char *)p_fields[active_input_field_number].string, continuous_string);
-                    input_field_active = ST_FALSE;
-                    active_input_field_number = ST_UNDEFINED;
-                    /* CLAUDE */ Hw_Textinput_Stop();
+                    else
+                    {
+                        itr_continuous_string = 0;
+                        while((continuous_string[itr_continuous_string] != '\0') && (p_fields[field_num].max_characters > itr_continuous_string))
+                        {
+                            itr_continuous_string++;
+                        }
+                        // if(continuous_string[(itr_continuous_string - 1)] == '_')
+                        /* OGBUG  with an empty string the test reads continuous_string[-1], the high byte of last_button_x (0 or 1, never '_') */
+                        /* HACK */  if((itr_continuous_string > 0) && (continuous_string[(itr_continuous_string - 1)] == '_'))
+                        {
+                            itr_continuous_string--;
+                        }
+                        continuous_string[itr_continuous_string] = '\0';
+                        GUI_EditAnimStage = 0;
+                        /* OGBUG  commits the text but clears only active_input_field_number, not input_field_active: until the next commit the edit loop works on field -1, the record before p_fields */
+                        active_input_field_number = ST_UNDEFINED;
+                        stu_strcpy((char *)p_fields[field_num].string, continuous_string);
+                    }
                 }
-                else if(
-                        (p_fields[field_num].type == ft_ContinuousStringInput)
-                        &&
-                        (input_field_active == ST_FALSE)
-                    )
+                else
                 {
-                    stu_strcpy(continuous_string, p_fields[field_num].string);
-                    GUI_EditAnimStage = 0;
-                    GUI_EditCursorOn = ST_FALSE;
-                    input_field_active = ST_TRUE;
-                    active_input_field_number = field_num;
-                    /* CLAUDE */ Hw_Textinput_Start();
-                }
-                else if(
-                        (p_fields[field_num].type == ft_ContinuousStringInput)
-                        &&
-                        (input_field_active != ST_FALSE)
-                        &&
-                        (field_num != active_input_field_number)
-                    )
-                {
-                    // `Exit Edit-State`  ~== `Cancel Edit-State`
-                    // `Enter Edit-State`
-                    stu_strcpy(continuous_string, p_fields[field_num].string);
-                    GUI_EditAnimStage = 0;
-                    GUI_EditCursorOn = ST_FALSE;
-                    input_field_active = ST_TRUE;
-                    active_input_field_number = field_num;
+                    if(input_field_active != ST_FALSE)
+                    {
+                        itr_continuous_string = 0;
+                        // while((continuous_string[itr_continuous_string] != '\0') && (p_fields[active_input_field_number].max_characters > itr_continuous_string))
+                        /* HACK */  while((continuous_string[itr_continuous_string] != '\0') && (Active_Input_Field_Max_Characters() > itr_continuous_string))
+                        {
+                            itr_continuous_string++;
+                        }
+                        // if(continuous_string[(itr_continuous_string - 1)] == '_')
+                        /* OGBUG  with an empty string the test reads continuous_string[-1], the high byte of last_button_x (0 or 1, never '_') */
+                        /* HACK */  if((itr_continuous_string > 0) && (continuous_string[(itr_continuous_string - 1)] == '_'))
+                        {
+                            itr_continuous_string--;
+                        }
+                        continuous_string[itr_continuous_string] = '\0';
+                        /* HACK  with active_input_field_number -1 (left by a commit, see the OGBUG in the commit branches) the OG copies the text to the near pointer in the record before p_fields; ReMoM skips that wild write */
+                        if(active_input_field_number != ST_UNDEFINED)
+                        {
+                            stu_strcpy((char *)p_fields[active_input_field_number].string, continuous_string);
+                        }
+                        input_field_active = ST_FALSE;
+                        active_input_field_number = ST_UNDEFINED;
+                        /* CLAUDE */ Hw_Textinput_Stop();
+                    }
                 }
                 // @@After_MouseLeftButton_ContinuousStringInput
                 /*
@@ -1321,21 +1190,15 @@ MoO2
 
                     case ft_RadioButton:
                     {
-                        if(p_fields[field_num].state == 0)
-                        {
-                            p_fields[field_num].state = 1;
-                        }
-                        else
-                        {
-                            p_fields[field_num].state = 0;
-                        }
+                        if(*p_fields[field_num].state == 0) { *p_fields[field_num].state = 1; }
+                        else { *p_fields[field_num].state = 0; }
                     } break;
 
                     case ft_LockedButton:
                     {
-                        if(p_fields[field_num].state == 0)
+                        if(*p_fields[field_num].state == 0)
                         {
-                            p_fields[field_num].state = 1;
+                            *p_fields[field_num].state = 1;
                         }
                         else
                         {
@@ -1352,7 +1215,19 @@ MoO2
 
                     case ft_ClickLink:
                     {
-                        mouse_button = ST_RIGHT_BUTTON;
+                        if(mouse_button == ST_RIGHT_BUTTON)
+                        {
+                            Mouse_Button_Handler();
+                            down_mouse_button = ST_UNDEFINED;
+                            if(mouse_cancel_disabled == ST_FALSE) { return ST_UNDEFINED; }
+                            else { return -(p_fields[field_num].parent); }
+                        }
+                        else
+                        {
+                            Mouse_Button_Handler();
+                            down_mouse_button = ST_UNDEFINED;
+                            return p_fields[field_num].parent;
+                        }
                     } break;
 
                 }  /* switch(p_fields[field_num].type) */
@@ -1377,16 +1252,10 @@ MoO2
         }
         else
         {
-            return 0;
+            goto Return_Type_Z01;
         }
 
     }  /* BEGIN:  Keyboard_Status() != ST_TRUE */
-
-
-    // TODO  if(character != 0)
-    // TODO  {
-    // TODO      
-    // TODO  }
 
 
 
@@ -1442,24 +1311,20 @@ Return_Type_Z11:
 /*
 return field_num;
 */
-#pragma warning(suppress : 4102)  // TODO  unreferenced label
+#pragma warning(suppress : 4102)  // TODO  unreferenced label  /* CLAUDE */  // kept: the labels mirror the asm's return paths; nothing in the reconstruction jumps to this one, so MSVC C4102 is suppressed on purpose
 Return_Type_F00:
-#ifdef STU_DEBUG
-    LOG_INFO(LOG_CAT_INPUT, "[IKI] Return_Type_F00: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
+    LOG_DEBUG(LOG_CAT_INPUT, "[IKI] Return_Type_F00: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
     LOG_DEBUG(LOG_CAT_GENERAL, "[IKI] Return_Type_F00: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
     LOG_TRACE(LOG_CAT_GENERAL, "[IKI] Return_Type_F00: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
-#endif
     return field_num;
 
 /*
 down_mouse_button = ST_UNDEFINED; return field_num;
 */
 Return_Type_F10:
-#ifdef STU_DEBUG
-    LOG_INFO(LOG_CAT_INPUT, "[IKI] Return_Type_F10: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
+    LOG_DEBUG(LOG_CAT_INPUT, "[IKI] Return_Type_F10: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
     LOG_DEBUG(LOG_CAT_GENERAL, "[IKI] Return_Type_F10: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
     LOG_TRACE(LOG_CAT_GENERAL, "[IKI] Return_Type_F10: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
-#endif
     down_mouse_button = ST_UNDEFINED;
     return field_num;
 
@@ -1467,24 +1332,20 @@ Return_Type_F10:
 Mouse_Button_Handler(); return field_num;
 */
 Return_Type_F01:
-#ifdef STU_DEBUG
-    LOG_INFO(LOG_CAT_INPUT, "[IKI] Return_Type_F01: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
+    LOG_DEBUG(LOG_CAT_INPUT, "[IKI] Return_Type_F01: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
     LOG_DEBUG(LOG_CAT_GENERAL, "[IKI] Return_Type_F01: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
     LOG_TRACE(LOG_CAT_GENERAL, "[IKI] Return_Type_F01: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
-#endif
     Mouse_Button_Handler();
     return field_num;
 
 /*
 down_mouse_button = ST_UNDEFINED; Mouse_Button_Handler(); return field_num;
 */
-#pragma warning(suppress : 4102)  // TODO  unreferenced label
+#pragma warning(suppress : 4102)  // TODO  unreferenced label  /* CLAUDE */  // kept: the labels mirror the asm's return paths; nothing in the reconstruction jumps to this one, so MSVC C4102 is suppressed on purpose
 Return_Type_F11:
-#ifdef STU_DEBUG
-    LOG_INFO(LOG_CAT_INPUT, "[IKI] Return_Type_F11: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
+    LOG_DEBUG(LOG_CAT_INPUT, "[IKI] Return_Type_F11: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
     LOG_DEBUG(LOG_CAT_GENERAL, "[IKI] Return_Type_F11: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
     LOG_TRACE(LOG_CAT_GENERAL, "[IKI] Return_Type_F11: field_num=%d character=%d(0x%02X '%c')", field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
-#endif
     down_mouse_button = ST_UNDEFINED;
     Mouse_Button_Handler();
     return field_num;
@@ -1493,11 +1354,9 @@ Return_Type_F11:
 Mouse_Button_Handler(); down_mouse_button == ST_UNDEFINED; return alt_field_num;
 */
 Return_Type_4:
-#ifdef STU_DEBUG
-    LOG_INFO(LOG_CAT_INPUT, "[IKI] Return_Type_4: alt_field_num=%d character=%d(0x%02X '%c')", alt_field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
+    LOG_DEBUG(LOG_CAT_INPUT, "[IKI] Return_Type_4: alt_field_num=%d character=%d(0x%02X '%c')", alt_field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
     LOG_DEBUG(LOG_CAT_GENERAL, "[IKI] Return_Type_4: alt_field_num=%d character=%d(0x%02X '%c')", alt_field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
     LOG_TRACE(LOG_CAT_GENERAL, "[IKI] Return_Type_4: alt_field_num=%d character=%d(0x%02X '%c')", alt_field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
-#endif
     Mouse_Button_Handler();
     down_mouse_button = ST_UNDEFINED;
     return alt_field_num;
@@ -1506,11 +1365,9 @@ Return_Type_4:
 down_mouse_button == ST_UNDEFINED; return alt_field_num;
 */
 Return_Type_5:
-#ifdef STU_DEBUG
-    LOG_INFO(LOG_CAT_INPUT, "[IKI] Return_Type_5: alt_field_num=%d character=%d(0x%02X '%c')", alt_field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
+    LOG_DEBUG(LOG_CAT_INPUT, "[IKI] Return_Type_5: alt_field_num=%d character=%d(0x%02X '%c')", alt_field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
     LOG_DEBUG(LOG_CAT_GENERAL, "[IKI] Return_Type_5: alt_field_num=%d character=%d(0x%02X '%c')", alt_field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
     LOG_TRACE(LOG_CAT_GENERAL, "[IKI] Return_Type_5: alt_field_num=%d character=%d(0x%02X '%c')", alt_field_num, character, (unsigned)(uint8_t)character, (character >= 32 && character < 127) ? (char)character : '.');
-#endif
     down_mouse_button = ST_UNDEFINED;
     return alt_field_num;
 
@@ -1534,41 +1391,106 @@ Done:
 }
 
 
-// WZD s36p08
-void Set_Global_ESC(void)
+// WZD s036p02
+/* OGBUG: dead code -- no caller */
+void Start_Click_Recording(void)
 {
-    _global_esc = ST_TRUE;
+    if(click_buffer_allocated != ST_FALSE)
+    {
+        Clear_Click_Buffer();
+        Activate_Click_Buffer();
+        GUI_EditTimeOutType = 1;
+    }
 }
 
 
+// WZD s036p03
+/* OGBUG: dead code -- no caller */
+void Start_Click_Playback(void)
+{
+    if(click_buffer_allocated != ST_FALSE)
+    {
+        Rewind_Click_Playback();
+        Activate_Click_Buffer();
+        GUI_EditTimeOutType = ST_UNDEFINED;
+    }
+}
 
-// WZD s36p12
+
+// WZD s036p04
+/* OGBUG: dead code -- no caller */
+void Stop_Click_Buffer(void)
+{
+    GUI_EditTimeOutType = 0;
+    End_Click_Buffer();
+}
+
+
+// WZD s036p05
+/* OGBUG: dead code -- no caller */
 /*
-MoO2
-Module: fields
-    function (0 bytes) Set_Help_List
-    Address: 01:001196B8
-        Num params: 2
-        Return type: void (1 bytes) 
-        pointer (4 bytes) 
-        signed integer (2 bytes) 
-        Locals:
-            pointer (4 bytes) help_pointer
-            signed integer (2 bytes) count
+    allocates room for count clicks: 4 bytes each (x word, y byte, buttons byte), in paragraphs, plus one
 */
+void Allocate_Click_Buffer(int16_t count, int16_t setting)
+{
+    click_buffer_seg = Allocate_Space((((count * 4) / SZ_PARAGRAPH_B) + 1));
+    click_buffer_allocated = ST_TRUE;
+    click_buffer_setting = setting;
+    click_buffer_count = count;
+}
+
+
+// WZD s036p06
+/* OGBUG: dead code -- no caller */
+/* CLAUDE */ char str_rb__seg036[] = "rb";
+/* CLAUDE */ char str_wb__seg036[] = "wb";
+
+void Load_Click_File(char * file_name)
+{
+    int16_t click_position;
+    FILE * file_handle;
+    if(click_buffer_allocated != ST_FALSE)
+    {
+        // file_handle = fopen_global_file(file_name, "rb");
+        /* CLAUDE */ file_handle = fopen_global_file(file_name, str_rb__seg036);
+        fread_global_file(click_buffer_seg, (click_buffer_count * 4), 1, file_handle);
+        fclose_global_file(file_handle);
+        click_position = Find_Click_Buffer_End();  /* OGBUG: dead store -- click_position is never read */
+        GUI_EditTimeOutType = 0;
+    }
+}
+
+
+// WZD s036p07
+/* OGBUG: dead code -- no caller */
+void Save_Click_File(char * file_name)
+{
+    FILE * file_handle;
+    if(click_buffer_allocated != ST_FALSE)
+    {
+        // file_handle = fopen_global_file(file_name, "wb");
+        /* CLAUDE */ file_handle = fopen_global_file(file_name, str_wb__seg036);
+        fwrite_global_file(click_buffer_seg, (click_buffer_count * 4), 1, file_handle);
+        fclose_global_file(file_handle);
+        GUI_EditTimeOutType = 0;
+    }
+}
+
+
+// WZD s036p12
 /*
 Set_Help_List(_help_entries, 20);
 */
 void Set_Help_List(void * help_pointer, int16_t count)
 {
-    // help_struct_pointer = (struct s_HELP_FIELD *)help_pointer;
+    // help_struct_pointer = (struct s_HELP_ENTRY *)help_pointer;
     help_struct_pointer = (int16_t *)help_pointer;
-    help_struct = (struct s_HELP_FIELD *)help_pointer;
+    help_struct = (struct s_HELP_ENTRY *)help_pointer;
     help_list_count = count;
     help_list_active = ST_TRUE;
 }
 
-// WZD s36p13
+// WZD s036p13
 void Deactivate_Help_List(void)
 {
     help_list_active = ST_FALSE;
@@ -1578,27 +1500,13 @@ void Deactivate_Help_List(void)
     help_struct_pointer = ST_NULL;
 }
 
-// WZD s36p14
+// WZD s036p14
 /*
 ; checks if the current mouse coordinates correspond
 ; to a help entry area and if so, calls GUI_DisplayHelp
 ; to show the corresponding context-based help text
 ; returns 0 if successful, or 1 if help was not
 ; available for the clicked location
-*/
-/*
-MoO2
-Module: fields
-    function (0 bytes) Check_Help_List
-    Address: 01:00119732
-        Num params: 0
-        Return type: signed integer (4 bytes) 
-        Locals:
-            signed integer (2 bytes) help_entry_found
-            signed integer (2 bytes) mouse_x
-            signed integer (2 bytes) mouse_y
-            signed integer (2 bytes) i
-            signed integer (2 bytes) j
 */
 /*
     CAUTION: returns ZERO on SUCCESS
@@ -1609,8 +1517,8 @@ int16_t Check_Help_List(void)
     int16_t mouse_x = 0;
     int16_t mouse_y = 0;
     int16_t help_entry_found = 0;
-    int16_t i = 0;  // _DI_
-    int16_t j = 0;  // _SI_
+    int16_t i = 0;
+    int16_t j = 0;
     int16_t DBG_help_idx = 0;  // enum HELP_TXT
     int16_t DBG_x1 = 0;
     int16_t DBG_y1 = 0;
@@ -1635,7 +1543,7 @@ int16_t Check_Help_List(void)
         for(i = 0; i < help_list_count; i++)
         {
 
-            // j = (i * sizeof(struct s_HELP_FIELD));
+            // j = (i * sizeof(struct s_HELP_ENTRY));
             j = (i * 5);
 
             DBG_help_idx = help_struct_pointer[j + 0];
@@ -1658,9 +1566,12 @@ int16_t Check_Help_List(void)
                 )
                 {
 
-                    Draw_Help_Entry__WIP(help_struct_pointer[j + 0]);
+                    /* CLAUDE */ LOG_INFO(LOG_CAT_INPUT, "[HELP] right-click (%d,%d) -> help list entry %d rect=(%d,%d)-(%d,%d) help_idx=%d", mouse_x, mouse_y, i, help_struct_pointer[j + 1], help_struct_pointer[j + 2], help_struct_pointer[j + 3], help_struct_pointer[j + 4], help_struct_pointer[j + 0]);
 
-                    i = help_list_count;  // BUGBUG  useless
+                    Draw_Help_Entry(help_struct_pointer[j + 0]);
+
+                    /* OGBUG: dead store -- setting i to help_list_count would end the loop, but the next line returns, so the loop never tests it (asm: DI is set, then 0 is returned) */
+                    i = help_list_count;
 
                     return 0;
                     
@@ -1681,52 +1592,488 @@ int16_t Check_Help_List(void)
 // UU_GUI_GetLastClickY                           seg036     00001266 0000000A R F . . B T .
 // UU_GUI_GetLastClickBtns                        seg036     00001270 0000000A R F . . B T .
 // Get_Mouse_Field                                seg036     0000127A 0000000A R F . . B T .
-// RP_GUI_KeyInputOnly                            seg036     00001284 00000675 R F . . B T .
-// Interpret_Keyboard_Input                       seg036     000018F9 000004AB R F . . B T .
-// GUI_GetNextControl                             seg036     00001DC5 00000DAC R F . . B T .
+/* CLAUDE */  /* the procedure at seg036:127A is Auto_Input (WIZARDS.lst 000278DA: mov ax, [auto_input_variable]), reconstructed in Fields.c */
 
-// WZD s36p24
-// 1oom  uiobj.c  uiobj_set_focus()
+// WZD s036p15
+// MGC s034p15
+/*
+    Returns the width of field field_idx (x2 - x1 + 1), or 0 when the index is past the last field. A negative index is taken as its absolute value.
+    Called nowhere in WIZARDS.EXE or MAGIC.EXE.
+*/
+/* OGBUG: dead code -- no caller */
+int16_t Get_Field_Width(int16_t field_idx)
+{
+    int16_t field_width = 0;
+
+    if(field_idx < 0) { field_idx = -field_idx; }
+
+    if(field_idx >= fields_count) { return 0; }
+
+    field_width = ((p_fields[field_idx].x2 - p_fields[field_idx].x1) + 1);
+
+    return field_width;
+}
+
+// WZD s036p16
+// MGC s034p16
+/*
+    Returns the height of field field_idx (y2 - y1 + 1), or 0 when the index is past the last field. A negative index is taken as its absolute value.
+    Called nowhere in WIZARDS.EXE or MAGIC.EXE.
+*/
+/* OGBUG: dead code -- no caller */
+int16_t Get_Field_Height(int16_t field_idx)
+{
+    int16_t field_height = 0;
+
+    if(field_idx < 0) { field_idx = -field_idx; }
+
+    if(field_idx >= fields_count) { return 0; }
+
+    field_height = ((p_fields[field_idx].y2 - p_fields[field_idx].y1) + 1);
+
+    return field_height;
+}
+
+// WZD s036p17
+// MGC s034p17
+/*
+    Called nowhere in WIZARDS.EXE or MAGIC.EXE.
+*/
+/* OGBUG: dead code -- no caller */
+int16_t Pressed_Mouse_X(void)
+{
+    return last_button_x;
+}
+
+// WZD s036p18
+// MGC s034p18
+/*
+    Called nowhere in WIZARDS.EXE or MAGIC.EXE.
+*/
+/* OGBUG: dead code -- no caller */
+int16_t Pressed_Mouse_Y(void)
+{
+    return last_button_y;
+}
+
+// WZD s036p19
+// MGC s034p19
+/*
+    Called nowhere in WIZARDS.EXE or MAGIC.EXE.
+*/
+/* OGBUG: dead code -- no caller */
+int16_t Pressed_Mouse_Buttons(void)
+{
+    return last_button_number;
+}
+
+// Keyboard.c  s36p21  RP_GUI_KeyInputOnly                            seg036     00001284 00000675 R F . . B T .
+// Keyboard.c  s36p22  Interpret_Keyboard_Input                       seg036     000018F9 000004AB R F . . B T .
+
+// WZD s036p23
+// MGC s034p23
+/*
+    Arrow-key navigation: from the pointer at (pointer_x, pointer_y), over the field current_field_idx, finds the nearest field in direction (x_direction, y_direction) {-1, 0, 1}.
+    Candidates are the fields below ft_Grid with no hotkey; an ft_StringList only when it is Selectable. Returns the field found, current_field_idx if none, 0 if there are no candidates.
+    Straight moves: first the nearest field whose center is within 6 pixels of the pointer's line, in front of it; failing that, the nearest by squared distance with the off-axis distance
+    under 44% of the on-axis one. Diagonal moves: the nearest by squared distance with the smaller-to-larger distance ratio from 34% to 105%.
+    The only caller is Move_Field_Cursor().
+*/
+int16_t Find_Field_In_Direction(int16_t x_direction, int16_t y_direction, int16_t current_field_idx, int16_t pointer_x, int16_t pointer_y)
+{
+    int32_t distance_squared = 0;
+    int32_t closest_distance = 0;
+    int32_t axis_ratio = 0;
+    int16_t is_candidate = 0;
+    int16_t candidate_count = 0;
+    int16_t closest_field_idx = 0;
+    int16_t y_distance = 0;
+    int16_t itr = 0;
+    int16_t x_distance = 0;
+
+    x_distance = 500;
+    y_distance = 500;
+    axis_ratio = 500;
+    closest_distance = 200000;  /* 30D40h */
+    closest_field_idx = current_field_idx;
+
+    candidate_count = 0;
+    for(itr = 1; itr < fields_count; itr++)
+    {
+        if(p_fields[itr].type < ft_Grid && p_fields[itr].hotkey == 0)
+        {
+            if(p_fields[itr].type != ft_StringList) { candidate_count++; }
+            else if(p_fields[itr].active_flag != 0) { candidate_count++; }
+        }
+    }
+
+    if(candidate_count == 0) { return 0; }
+
+    /* Pure vertical movement (y_direction != 0 && x_direction == 0) */
+    if(y_direction != 0 && x_direction == 0)
+    {
+        for(itr = 1; itr < fields_count; itr++)
+        {
+            if(itr == current_field_idx)
+            {
+                if(fields_count - 1 == itr) { break; }
+                else { itr = itr + 1; }
+            }
+
+            is_candidate = ST_FALSE;
+            if(p_fields[itr].type < ft_Grid && p_fields[itr].hotkey == 0)
+            {
+                if(p_fields[itr].type == ft_StringList)
+                {
+                    if(p_fields[itr].active_flag != 0) { is_candidate = ST_TRUE; }
+                }
+                else
+                {
+                    is_candidate = ST_TRUE;
+                }
+            }
+
+            if(is_candidate != ST_FALSE)
+            {
+                if(y_direction < 0) { y_distance = (pointer_y - p_fields[itr].y1) - ((p_fields[itr].y2 - p_fields[itr].y1) / 2); }
+                else { y_distance = (((p_fields[itr].y2 - p_fields[itr].y1) / 2) + p_fields[itr].y1) - pointer_y; }
+
+                x_distance = (((p_fields[itr].x2 - p_fields[itr].x1) / 2) + p_fields[itr].x1) - pointer_x;
+
+                if(p_fields[itr].x1 <= pointer_x && p_fields[itr].x2 >= pointer_x)
+                {
+                    if(x_distance < -6 || x_distance > 6) { x_distance = 6; }
+                }
+
+                if(x_distance > -6 && x_distance < 6 && y_distance > 0)
+                {
+                    if(y_distance < closest_distance)
+                    {
+                        closest_distance = y_distance;
+                        closest_field_idx = itr;
+                    }
+                }
+            }
+        }
+
+        if(closest_field_idx == current_field_idx)
+        {
+            for(itr = 1; itr < fields_count; itr++)
+            {
+                if(itr == current_field_idx)
+                {
+                    if(fields_count - 1 == itr) { break; }
+                    else { itr = itr + 1; }
+                }
+
+                is_candidate = ST_FALSE;
+                if(p_fields[itr].type < ft_Grid && p_fields[itr].hotkey == 0)
+                {
+                    if(p_fields[itr].type == ft_StringList)
+                    {
+                        if(p_fields[itr].active_flag != 0) { is_candidate = ST_TRUE; }
+                    }
+                    else
+                    {
+                        is_candidate = ST_TRUE;
+                    }
+                }
+
+                if(is_candidate != ST_FALSE)
+                {
+                    if(y_direction < 0) { y_distance = (pointer_y - p_fields[itr].y1) - ((p_fields[itr].y2 - p_fields[itr].y1) / 2); }
+                    else { y_distance = (((p_fields[itr].y2 - p_fields[itr].y1) / 2) + p_fields[itr].y1) - pointer_y; }
+
+                    x_distance = (((p_fields[itr].x2 - p_fields[itr].x1) / 2) + p_fields[itr].x1) - pointer_x;
+
+                    if(p_fields[itr].x1 <= pointer_x && p_fields[itr].x2 >= pointer_x)
+                    {
+                        if(x_distance < -6 || x_distance > 6) { x_distance = 6; }
+                    }
+
+                    if(x_distance < 0) { x_distance = -x_distance; }
+
+                    if(y_distance < 0) { x_distance = 500; }
+
+                    if(y_distance == 0) { y_distance = 1; }
+
+                    axis_ratio = ((int32_t)x_distance * 100) / (int32_t)y_distance;
+
+                    if(axis_ratio >= 0 && axis_ratio < 44)
+                    {
+                        distance_squared = ((int32_t)x_distance * (int32_t)x_distance) + ((int32_t)y_distance * (int32_t)y_distance);
+                        if(distance_squared < closest_distance)
+                        {
+                            closest_distance = distance_squared;
+                            closest_field_idx = itr;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /* Pure horizontal movement (x_direction != 0 && y_direction == 0) */
+    if(x_direction != 0 && y_direction == 0)
+    {
+        for(itr = 1; itr < fields_count; itr++)
+        {
+            if(itr == current_field_idx)
+            {
+                if(fields_count - 1 == itr) { break; }
+                else { itr = itr + 1; }
+            }
+
+            is_candidate = ST_FALSE;
+            if(p_fields[itr].type < ft_Grid && p_fields[itr].hotkey == 0)
+            {
+                if(p_fields[itr].type == ft_StringList)
+                {
+                    if(p_fields[itr].active_flag != 0) { is_candidate = ST_TRUE; }
+                }
+                else
+                {
+                    is_candidate = ST_TRUE;
+                }
+            }
+
+            if(is_candidate != ST_FALSE)
+            {
+                if(x_direction < 0) { x_distance = (pointer_x - p_fields[itr].x1) - ((p_fields[itr].x2 - p_fields[itr].x1) / 2); }
+                else { x_distance = (p_fields[itr].x1 + ((p_fields[itr].x2 - p_fields[itr].x1) / 2)) - pointer_x; }
+
+                y_distance = (((p_fields[itr].y2 - p_fields[itr].y1) / 2) + p_fields[itr].y1) - pointer_y;
+
+                if(p_fields[itr].y1 <= pointer_y && p_fields[itr].y2 >= pointer_y)
+                {
+                    if(y_distance < -6 || y_distance > 6) { y_distance = 6; }
+                }
+
+                if(y_distance > -6 && y_distance < 6 && x_distance > 0)
+                {
+                    if(x_distance < closest_distance)
+                    {
+                        closest_distance = x_distance;
+                        closest_field_idx = itr;
+                    }
+                }
+            }
+        }
+
+        if(closest_field_idx == current_field_idx)
+        {
+            for(itr = 1; itr < fields_count; itr++)
+            {
+                if(itr == current_field_idx)
+                {
+                    if(fields_count - 1 == itr) { break; }
+                    else { itr = itr + 1; }
+                }
+
+                is_candidate = ST_FALSE;
+                if(p_fields[itr].type < ft_Grid && p_fields[itr].hotkey == 0)
+                {
+                    if(p_fields[itr].type == ft_StringList)
+                    {
+                        if(p_fields[itr].active_flag != 0) { is_candidate = ST_TRUE; }
+                    }
+                    else
+                    {
+                        is_candidate = ST_TRUE;
+                    }
+                }
+
+                if(is_candidate != ST_FALSE)
+                {
+                    if(x_direction < 0) { x_distance = (pointer_x - p_fields[itr].x1) - ((p_fields[itr].x2 - p_fields[itr].x1) / 2); }
+                    else { x_distance = (p_fields[itr].x1 + ((p_fields[itr].x2 - p_fields[itr].x1) / 2)) - pointer_x; }
+
+                    y_distance = (((p_fields[itr].y2 - p_fields[itr].y1) / 2) + p_fields[itr].y1) - pointer_y;
+
+                    if(p_fields[itr].y1 <= pointer_y && p_fields[itr].y2 >= pointer_y)
+                    {
+                        if(y_distance < -6 || y_distance > 6) { y_distance = 6; }
+                    }
+
+                    if(y_distance < 0) { y_distance = -y_distance; }
+
+                    if(x_distance < 0) { y_distance = 500; }
+
+                    if(x_distance == 0) { x_distance = 1; }
+
+                    axis_ratio = ((int32_t)y_distance * 100) / (int32_t)x_distance;
+
+                    if(axis_ratio >= 0 && axis_ratio < 44)
+                    {
+                        distance_squared = ((int32_t)x_distance * (int32_t)x_distance) + ((int32_t)y_distance * (int32_t)y_distance);
+                        if(distance_squared < closest_distance)
+                        {
+                            closest_distance = distance_squared;
+                            closest_field_idx = itr;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /* Diagonal upward movement (x_direction != 0 && y_direction < 0) */
+    if(x_direction != 0 && y_direction < 0)
+    {
+        for(itr = 1; itr < fields_count; itr++)
+        {
+            if(itr == current_field_idx)
+            {
+                if(fields_count - 1 == itr) { break; }
+                else { itr = itr + 1; }
+            }
+
+            is_candidate = ST_FALSE;
+            if(p_fields[itr].type < ft_Grid && p_fields[itr].hotkey == 0)
+            {
+                if(p_fields[itr].type == ft_StringList)
+                {
+                    if(p_fields[itr].active_flag != 0) { is_candidate = ST_TRUE; }
+                }
+                else
+                {
+                    is_candidate = ST_TRUE;
+                }
+            }
+
+            if(is_candidate != ST_FALSE)
+            {
+                if(x_direction > 0) { x_distance = (p_fields[itr].x1 + ((p_fields[itr].x2 - p_fields[itr].x1) / 2)) - pointer_x; }
+                else { x_distance = (pointer_x - p_fields[itr].x1) - ((p_fields[itr].x2 - p_fields[itr].x1) / 2); }
+
+                y_distance = (pointer_y - ((p_fields[itr].y2 - p_fields[itr].y1) / 2)) - p_fields[itr].y1;
+
+                if(x_distance < 0 || y_distance < 0)
+                {
+                    axis_ratio = 500;
+                }
+                else
+                {
+                    if(x_distance >= y_distance && y_distance != 0) { axis_ratio = ((int32_t)y_distance * 100) / (int32_t)x_distance; }
+                    if(y_distance > x_distance && x_distance != 0) { axis_ratio = ((int32_t)x_distance * 100) / (int32_t)y_distance; }
+                    if(x_distance == 0 || y_distance == 0) { axis_ratio = 500; }
+
+                    if(axis_ratio >= 34 && axis_ratio <= 105)
+                    {
+                        distance_squared = ((int32_t)x_distance * (int32_t)x_distance) + ((int32_t)y_distance * (int32_t)y_distance);
+                        if(distance_squared < closest_distance)
+                        {
+                            closest_distance = distance_squared;
+                            closest_field_idx = itr;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /* Diagonal downward movement (x_direction != 0 && y_direction > 0) */
+    if(x_direction != 0 && y_direction > 0)
+    {
+        for(itr = 1; itr < fields_count; itr++)
+        {
+            if(itr == current_field_idx)
+            {
+                if(fields_count - 1 == itr) { break; }
+                else { itr = itr + 1; }
+            }
+
+            is_candidate = ST_FALSE;
+            if(p_fields[itr].type < ft_Grid && p_fields[itr].hotkey == 0)
+            {
+                if(p_fields[itr].type == ft_StringList)
+                {
+                    if(p_fields[itr].active_flag != 0) { is_candidate = ST_TRUE; }
+                }
+                else
+                {
+                    is_candidate = ST_TRUE;
+                }
+            }
+
+            if(is_candidate != ST_FALSE)
+            {
+                if(x_direction > 0) { x_distance = (p_fields[itr].x1 + ((p_fields[itr].x2 - p_fields[itr].x1) / 2)) - pointer_x; }
+                else { x_distance = (pointer_x - p_fields[itr].x1) - ((p_fields[itr].x2 - p_fields[itr].x1) / 2); }
+
+                y_distance = (((p_fields[itr].y2 - p_fields[itr].y1) / 2) + p_fields[itr].y1) - pointer_y;
+
+                if(x_distance < 0 || y_distance < 0)
+                {
+                    axis_ratio = 500;
+                }
+                else
+                {
+                    if(x_distance >= y_distance && y_distance != 0) { axis_ratio = ((int32_t)y_distance * 100) / (int32_t)x_distance; }
+                    if(y_distance > x_distance && x_distance != 0) { axis_ratio = ((int32_t)x_distance * 100) / (int32_t)y_distance; }
+                    if(x_distance == 0 || y_distance == 0) { axis_ratio = 500; }
+
+                    if(axis_ratio >= 34 && axis_ratio <= 105)
+                    {
+                        distance_squared = ((int32_t)x_distance * (int32_t)x_distance) + ((int32_t)y_distance * (int32_t)y_distance);
+                        if(distance_squared < closest_distance)
+                        {
+                            closest_distance = distance_squared;
+                            closest_field_idx = itr;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return closest_field_idx;
+}
+
+
+// WZD s036p24
+// MGC s034p24
 /*
 ; Unused in WIZARDS.EXE
-; 
+;
 ; if there is no mouse, moves the cursor to the middle
 ; of the specified control
-; 
+;
 ; MAGIC.EXE uses this to move the cursor when it
 ; displays the main menu screen after something else
 */
-void UU_GUI_MouseEMUMoveTo(int16_t field_idx)
+/*
+    With no mouse installed, puts the emulated pointer on the center of field field_idx and redraws the pointer there; with a mouse it does nothing.
+    MAGIC.EXE Main_Menu_Screen() calls it for the New Game button; WIZARDS.EXE never calls it.
+*/
+void Move_Pointer_To_Field(int16_t field_idx)
 {
-    int16_t ymid; 
-    int16_t xmid;  // _DI_
+    int16_t center_y = 0;
+    int16_t center_x = 0;
 
-    if(mouse_installed)
+    if(mouse_installed == ST_FALSE)
     {
-        xmid = (p_fields[field_idx].x1 + ((p_fields[field_idx].x2 - p_fields[field_idx].x1) / 2));
-        ymid = (p_fields[field_idx].y1 + ((p_fields[field_idx].y2 - p_fields[field_idx].y1) / 2));
+        center_x = (p_fields[field_idx].x1 + ((p_fields[field_idx].x2 - p_fields[field_idx].x1) / 2));
+        center_y = (p_fields[field_idx].y1 + ((p_fields[field_idx].y2 - p_fields[field_idx].y1) / 2));
 
-        if((ymid < 0) || (ymid >= SCREEN_HEIGHT) || (xmid < 0) || (xmid >= SCREEN_WIDTH))
-        {
-            return;
-        }
+        if((center_y < 0) || (center_y >= SCREEN_HEIGHT) || (center_x < 0) || (center_x >= SCREEN_WIDTH)) { return; }
 
-        MOUSE_Emu_X = xmid;
-        MOUSE_Emu_Y = ymid;
-        Check_Mouse_Shape(MOUSE_Emu_X, MOUSE_Emu_Y);
+        emulated_pointer_x = center_x;
+        emulated_pointer_y = center_y;
+        Check_Mouse_Shape(emulated_pointer_x, emulated_pointer_y);
         pointer_offset = Get_Pointer_Offset();
-        MOUSE_Emu_X = (MOUSE_Emu_X - pointer_offset);
-        MOUSE_Emu_Y = (MOUSE_Emu_Y - pointer_offset);
-        Set_Pointer_Position(MOUSE_Emu_X, MOUSE_Emu_Y);
+        emulated_pointer_x = (emulated_pointer_x - pointer_offset);
+        emulated_pointer_y = (emulated_pointer_y - pointer_offset);
+        Set_Pointer_Position(emulated_pointer_x, emulated_pointer_y);
         Restore_Mouse_On_Page();
-        Save_Mouse_On_Page(MOUSE_Emu_X, MOUSE_Emu_Y);
-        Draw_Mouse_On_Page(MOUSE_Emu_X, MOUSE_Emu_Y);
+        Save_Mouse_On_Page(emulated_pointer_x, emulated_pointer_y);
+        Draw_Mouse_On_Page(emulated_pointer_x, emulated_pointer_y);
     }
 
 }
 
 
-// WZD s36p25
+// WZD s036p25
 /*
     Returns field_idx of Field at Pointer Position
         0 if no field box contains the pointer
@@ -1757,12 +2104,7 @@ int16_t Scan_Field(void)
         xmax = p_fields[itr].x2;
         ymax = p_fields[itr].y2;
 
-        if(
-            (mx + pointer_offset >= xmin) &&
-            (mx + pointer_offset <= xmax) &&
-            (my + pointer_offset >= ymin) &&
-            (my + pointer_offset <= ymax)
-        )
+        if((mx + pointer_offset >= xmin) && (mx + pointer_offset <= xmax) && (my + pointer_offset >= ymin) && (my + pointer_offset <= ymax))
         {
             current_field = itr;
             break;
@@ -1772,7 +2114,7 @@ int16_t Scan_Field(void)
     return current_field;
 }
 
-// WZD s36p26
+// WZD s036p26
 int16_t Scan_Input(void)
 {
     int16_t mx = 0;
@@ -1792,28 +2134,13 @@ int16_t Scan_Input(void)
 
     if(p_fields[current_field].type == ft_ClickLink)
     {
-        // DONT  *p_fields[current_field].Param2 = p_fields[current_field].Param1;
-        // DONT  return = p_fields[current_field].Param0;
+        *p_fields[current_field].variable1 = p_fields[current_field].Param1;
+        return p_fields[current_field].parent;
     }
 
-    if(
-        (p_fields[current_field].type == ft_StringList)
-        &&
-        (p_fields[current_field].Selectable == ST_FALSE)
-    )
-    {
-        return 0;
-    }
+    if((p_fields[current_field].type == ft_StringList) && (p_fields[current_field].active_flag == ST_FALSE)) { return 0; }
 
-    if(
-        (p_fields[current_field].type == ft_Grid)
-        &&
-        (
-            (down_mouse_button == ST_UNDEFINED)
-            ||
-            (p_fields[down_mouse_button].type != ft_Grid)
-        )
-    )
+    if((p_fields[current_field].type == ft_Grid) && ((down_mouse_button == ST_UNDEFINED) || (p_fields[down_mouse_button].type != ft_Grid)))
     {
         // A sub-expression may overflow before being assigned to a wider type.
         *((int64_t *)p_fields[current_field].Param3) = ((Pointer_X() - p_fields[current_field].x1) / p_fields[current_field].Param1);
@@ -1824,9 +2151,7 @@ int16_t Scan_Input(void)
 }
 
 
-// WZD s36p27
-// drake178: UU_GUI_KeyWaitLoop()
-// MoO2  Module: fields  Read_Character()  returns signed integer (2 bytes)
+// WZD s036p27
 /*
 Unused in MoM
 
@@ -1834,7 +2159,7 @@ loops until keyboard input is available, which it
 returns
 */
 /*
-    Eh? NIU in MoO1, MoM, and MoO2.
+    Eh? NIU in MoO1, MoM, and MoO2. What about SL?
 */
 uint8_t Read_Character(void)
 {
@@ -1843,8 +2168,7 @@ uint8_t Read_Character(void)
 }
 
 
-// WZD s36p28
-// MoO2  Module: fields  Reset_Wait_For_Input()
+// WZD s036p28
 void Reset_Wait_For_Input(void)
 {
 
@@ -1869,8 +2193,7 @@ void Reset_Wait_For_Input(void)
 }
 
 
-// WZD s36p29
-// MoO2  Module: fields  Wait_For_Input()
+// WZD s036p29
 int16_t Wait_For_Input(void)
 {
     // char charcode;  // clangd says comparrisons with ST_KEY_F11, etc. are always false, because they are out of range
@@ -1899,11 +2222,11 @@ int16_t Wait_For_Input(void)
             }
             if(Keyboard_Status() != 0)
             {
-                /* HACK */  Platform_Event_Handler();  /* TODO  consolidate 'record key press' effort */
+                /* HACK */  Platform_Event_Handler();  /* TODO  consolidate 'record key press' effort */  /* CLAUDE */  /* open platform task: pumps events before Read_Key() so replay capture sees the key; doc/PlatformLayer/PlatformLayer-Input.md */
                 charcode = Read_Key();
                 if(charcode == ST_KEY_F11)
                 {
-                    F11_Key__WIP();
+                    F11_Key();
                 }
                 else if(charcode == ST_KEY_F12)
                 {
@@ -1926,11 +2249,11 @@ int16_t Wait_For_Input(void)
         {
             if(Keyboard_Status() != 0)
             {
-                /* HACK */  Platform_Event_Handler();  /* TODO  consolidate 'record key press' effort */
+                /* HACK */  Platform_Event_Handler();  /* TODO  consolidate 'record key press' effort */  /* CLAUDE */  /* open platform task: pumps events before Read_Key() so replay capture sees the key; doc/PlatformLayer/PlatformLayer-Input.md */
                 charcode = Read_Key();
                 if(charcode == ST_KEY_F11)
                 {
-                    F11_Key__WIP();
+                    F11_Key();
                 }
                 else if(charcode == ST_KEY_F12)
                 {
@@ -1972,77 +2295,116 @@ int16_t Wait_For_Input(void)
 }
 
 
-// WZD s36p30
-// drake178: GUI_ProcessDirKey()
-// MoO2 ?
-// 1oom ?
+// WZD s036p30
+// MGC s034p30
 /*
-    L,R,U,D,W,X,Y,Z
+    dir_key: 'L', 'R', 'U', 'D' (straight), 'W', 'X', 'Y', 'Z' (diagonal: up-left, up-right, down-left, down-right).
+    In a list field (list_field_on) an up / down key moves the list highlight instead.
+    Otherwise finds the field under the pointer, asks Find_Field_In_Direction() for the nearest field in the key's direction, and moves the emulated pointer to that field's
+    center, redrawing the pointer there. Returns the field reached (the one under the pointer when there is none, or when the new center is off the screen).
 */
-int16_t Process_Direction_Key__STUB(int16_t dir_key)
+int16_t Move_Field_Cursor(int16_t dir_key)
 {
-    int16_t Y_Direction = 0;
-    int16_t X_Direction = 0;
-    int16_t Mouse_Cursor_At = 0;
-    int16_t Mouse_Y = 0;
-    int16_t Mouse_X = 0;
+    int16_t y_direction = 0;
+    int16_t x_direction = 0;
+    int16_t field_under_pointer = 0;
+    int16_t pointer_y = 0;
+    int16_t pointer_x = 0;
     int16_t field_num = 0;
     int16_t itr = 0;
 
     switch(dir_key)
     {
-        case 'L': { X_Direction = -1; Y_Direction =  0; } break;
-        case 'R': { X_Direction =  1; Y_Direction =  0; } break;
-        case 'U': { X_Direction =  0; Y_Direction = -1; } break;
-        case 'D': { X_Direction =  0; Y_Direction =  1; } break;
-        case 'W': { X_Direction = -1; Y_Direction = -1; } break;
-        case 'X': { X_Direction =  1; Y_Direction = -1; } break;
-        case 'Y': { X_Direction = -1; Y_Direction =  1; } break;
-        case 'Z': { X_Direction =  1; Y_Direction =  1; } break;
+        case 'L': { x_direction = -1; y_direction =  0; } break;
+        case 'R': { x_direction =  1; y_direction =  0; } break;
+        case 'U': { x_direction =  0; y_direction = -1; } break;
+        case 'D': { x_direction =  0; y_direction =  1; } break;
+        case 'W': { x_direction = -1; y_direction = -1; } break;
+        case 'X': { x_direction =  1; y_direction = -1; } break;
+        case 'Y': { x_direction = -1; y_direction =  1; } break;
+        case 'Z': { x_direction =  1; y_direction =  1; } break;
+        default:  { x_direction =  0; y_direction =  0; } break;
     }
 
-    if(
-        (list_field_on != 0)
-        &&
-        (Y_Direction != 0)
-    )
+    if((list_field_on != 0) && (y_direction != 0))
     {
         field_num = 0;
-        field_num = GUI_MoveDlgHighlight__STUB(Y_Direction);
+        field_num = Move_List_Field_Selection(y_direction);
         return field_num;
     }
 
-    if(mouse_installed == ST_FALSE)
+    if(mouse_installed != ST_FALSE)
     {
-        Mouse_X = MOUSE_Emu_X;
-        Mouse_Y = MOUSE_Emu_Y;
+        pointer_x = Pointer_X();
+        pointer_y = Pointer_Y();
     }
     else
     {
-        Mouse_X = Pointer_X();
-        Mouse_Y = Pointer_Y();
+        pointer_x = emulated_pointer_x;
+        pointer_y = emulated_pointer_y;
     }
 
-    Mouse_Cursor_At = 0;
+    field_under_pointer = 0;
 
     for(itr = (fields_count - 1); itr > 0; itr--)
     {
-
-
-
+        if(
+            (p_fields[itr].type < ft_Grid)
+            &&
+            (p_fields[itr].y1 <= (pointer_y + pointer_offset))
+            &&
+            (p_fields[itr].y2 >= (pointer_y + pointer_offset))
+            &&
+            (p_fields[itr].x1 <= (pointer_x + pointer_offset))
+            &&
+            (p_fields[itr].x2 >= (pointer_x + pointer_offset))
+        )
+        {
+            if(p_fields[itr].type != ft_StringList) { field_under_pointer = itr; }
+            else if(p_fields[itr].active_flag != 0) { field_under_pointer = itr; }
+        }
     }
 
-    field_num = Mouse_Cursor_At;
+    field_num = field_under_pointer;
 
+    if((x_direction != 0) || (y_direction != 0))
+    {
+        field_num = Find_Field_In_Direction(x_direction, y_direction, field_under_pointer, pointer_x, pointer_y);
 
+        if((field_num != field_under_pointer) && (field_num != 0))
+        {
+            emulated_pointer_x = (p_fields[field_num].x1 + ((p_fields[field_num].x2 - p_fields[field_num].x1) / 2));
+            emulated_pointer_y = (p_fields[field_num].y1 + ((p_fields[field_num].y2 - p_fields[field_num].y1) / 2));
 
+            Save_Mouse_State();
+
+            if((emulated_pointer_x > 0) && (emulated_pointer_x < SCREEN_WIDTH) && (emulated_pointer_y > 0) && (emulated_pointer_y < SCREEN_HEIGHT))
+            {
+                Check_Mouse_Shape(emulated_pointer_x, emulated_pointer_y);
+                pointer_offset = Get_Pointer_Offset();
+                emulated_pointer_x = (emulated_pointer_x - pointer_offset);
+                emulated_pointer_y = (emulated_pointer_y - pointer_offset);
+                Restore_Mouse_On_Page();
+                Save_Mouse_On_Page(emulated_pointer_x, emulated_pointer_y);
+                Draw_Mouse_On_Page(emulated_pointer_x, emulated_pointer_y);
+                Set_Pointer_Position(emulated_pointer_x, emulated_pointer_y);
+            }
+            else
+            {
+                field_num = field_under_pointer;
+                emulated_pointer_x = pointer_x;
+                emulated_pointer_y = pointer_y;
+            }
+
+            Restore_Mouse_State();
+        }
+    }
 
     return field_num;
 }
 
 
-// WZD s36p31
-// drake178: GUI_EditBoxControl()
+// WZD s036p31
 /*
 ; creates and processes the event loop for an active
 ; edit box control, using any defined redraw function
@@ -2053,11 +2415,11 @@ int16_t Process_Direction_Key__STUB(int16_t dir_key)
 /*
     only called from Draw_Feild()
     only processed if it is not selected
-    doesn't/can't happen via Setup_Input_Box_Popup()
-    any Add_Input_Field() outside of Setup_Input_Box_Popup()?
+    doesn't/can't happen via Get_Input_String()
+    any Add_Input_Field() outside of Get_Input_String()?
         only ITEM_CreateControls()
 */
-void Input_Box_Popup(int16_t field_num)
+void Input_String(int16_t field_num)
 {
     char input_string[63] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     // char key;  // ¿ clangd ... out of range ?
@@ -2073,8 +2435,6 @@ void Input_Box_Popup(int16_t field_num)
     int16_t itr = 0;
 
     Timeout_Counter = 4;
-
-    Clear_Fields();
 
     Hw_Textinput_Start();
 
@@ -2110,8 +2470,7 @@ void Input_Box_Popup(int16_t field_num)
     while((Get_String_Width(input_string) > width) && (string_pos > 0))
     {
 
-        // ¿ BUG  ; zeroes the string instead of backspacing it ?
-
+        /* OGBUG  `string_pos -= string_pos` (asm `sub si, si`) sets string_pos to 0 instead of 1 less, so the first pass empties the whole default text: a default wider than the field is shown as an empty field */
         string_pos -= string_pos;
 
         input_string[string_pos] = 0;
@@ -2120,13 +2479,13 @@ void Input_Box_Popup(int16_t field_num)
 
     GUI_Edit_Position = string_pos;
 
-    SETMAX(GUI_Edit_Position, max_characters);
+    if(GUI_Edit_Position >= max_characters) { GUI_Edit_Position = max_characters; }
 
-    stu_strcpy(input_string, p_fields[field_num].string);
+    stu_strcpy(p_fields[field_num].string, input_string);
 
     Font_Height = Get_Font_Height();
 
-    Draw_Input_Box_Popup(field_num, input_string);
+    Display_Input_Field(field_num, input_string);
 
 
     /*
@@ -2135,37 +2494,17 @@ void Input_Box_Popup(int16_t field_num)
 
     Control_Change = ST_FALSE;
 
-    // 1oom:  while((key != MOO_KEY_RETURN) && (!flag_mouse_button))
-    while((Control_Change == ST_FALSE) && (key != ST_KEY_ENTER))
+    while((key != ST_KEY_ENTER) && (Control_Change == ST_FALSE))
     {
 
-        if(Control_Change != ST_FALSE)
-        {
-            break;
-        }
-        
         while((Keyboard_Status() == 0) && (Control_Change == ST_FALSE))
         {
 
-            if(GUI_EditTimeOutType == ST_UNDEFINED)
-            {
-                Timeout_Counter--;
-            }
-            
-            if(Timeout_Counter == 0)
-            {
-                break;
-            }
+            if(GUI_EditTimeOutType == ST_UNDEFINED) { Timeout_Counter--; }
 
-            if(
-                (mouse_installed != ST_FALSE)
-                &&
-                (
-                    (Mouse_Button() != 0)
-                    ||
-                    (Mouse_Buffer() != 0)
-                )
-            )
+            if(Timeout_Counter == 0) { break; }
+
+            if((mouse_installed != ST_FALSE) && ((Mouse_Button() != 0) || (Mouse_Buffer() != 0)))
             {
 
                 Control_Change = ST_TRUE;
@@ -2183,20 +2522,13 @@ void Input_Box_Popup(int16_t field_num)
                 
             }
 
-            Draw_Input_Box_Popup(field_num, input_string);
+            Display_Input_Field(field_num, input_string);
 
         }
 
-        if(
-            (Timeout_Counter == 0)
-            ||
-            (Control_Change != ST_FALSE)
-        )
-        {
-            break;
-        }
+        if((Timeout_Counter == 0) || (Control_Change != ST_FALSE)) { break; }
 
-        /* HACK */  Platform_Event_Handler();  /* TODO  consolidate 'record key press' effort */
+        /* HACK */  Platform_Event_Handler();  /* TODO  consolidate 'record key press' effort */  /* CLAUDE */  /* open platform task: pumps events before Read_Key() so replay capture sees the key; doc/PlatformLayer/PlatformLayer-Input.md */
         key = Read_Key();
 
 /*
@@ -2218,38 +2550,29 @@ ST_KEY_ENTER            = 0x0C
             } break;
             case ST_KEY_RIGHT:
             {
-                if(
-                    (GUI_Edit_Position < max_characters)
-                    &&
-                    (GUI_Edit_Position < string_pos)
-                )
+                if((GUI_Edit_Position < max_characters) && (GUI_Edit_Position < string_pos))
                 {
                     GUI_Edit_Position++;
                     GUI_EditAnimStage = 0;
-                    if(GUI_Edit_Position == string_pos)
+                    if(GUI_Edit_Position >= string_pos)
                     {
                         input_string[string_pos] = ' ';
                         input_string[(string_pos + 1)] = '\0';
-                        if(Get_String_Width(input_string) > width)
-                        {
-                            GUI_Edit_Position--;
-                        }
+                        if((GUI_Edit_Position >= max_characters) || (Get_String_Width(input_string) > width)) { GUI_Edit_Position--; }
                         input_string[string_pos] = '\0';
                     }
                 }
             } break;
             case ST_KEY_DELETE:
             {
-                if((
-                    string_pos > 0)
-                    &&
-                    (GUI_Edit_Position > string_pos)
-                )
+                if((string_pos > 0) && (GUI_Edit_Position < string_pos))
                 {
                     for(itr = GUI_Edit_Position; itr < string_pos; itr++)
                     {
                         input_string[(itr)] = input_string[(itr + 1)];
                     }
+                    string_pos--;
+                    GUI_EditAnimStage = 0;
                     input_string[string_pos] = '\0';
                 }
             } break;
@@ -2301,82 +2624,57 @@ ST_KEY_ENTER            = 0x0C
                 }
                 else
                 {
-                    if(
-                        ((key > 64) && (key < 93))
-                        ||
-                        ((key > 45) && (key < 59))
-                        ||
-                        (key == ' ')
-                        ||
-                        (key == '-')
-                        ||
-                        ((key > 96) && (key < 123))
-                    )
+                    if(((key > 64) && (key < 93)) || ((key > 45) && (key < 59)) || (key == ' ') || (key == '-') || ((key > 96) && (key < 123)))
                     {
                         Allowed_Char = ST_TRUE;
                     }
-                    if(Allowed_Char == ST_TRUE)
+                }
+                if(Allowed_Char == ST_TRUE)
+                {
+                    String_Modified = ST_TRUE;
+                    input_string[string_pos] = key;
+                    input_string[(string_pos + 1)] = '\0';
+                    if((string_pos < max_characters) && (Get_String_Width(input_string) <= width))
                     {
-                        String_Modified = ST_TRUE;
-                        input_string[string_pos] = key;
-                        input_string[(string_pos + 1)] = '\0';
-                        if(
-                            (string_pos < max_characters)
-                            &&
-                            (Get_String_Width(input_string) <= width)
-                        )
+                        input_string[string_pos] = '\0';
+                        if(GUI_Edit_Position < string_pos)
                         {
-                            input_string[string_pos] = '\0';
-                            if(GUI_Edit_Position < string_pos)
+                            for(itr = string_pos; itr > GUI_Edit_Position; itr--)
                             {
-                                for(itr = string_pos; itr < GUI_Edit_Position; itr++)
-                                {
-                                    input_string[itr] = input_string[(itr - 1)];
-                                }
-                                string_pos++;
-                                input_string[GUI_Edit_Position] = key;
-                                GUI_Edit_Position++;
+                                input_string[itr] = input_string[(itr - 1)];
                             }
-                            else
-                            {
-                                input_string[string_pos] = key;
-                                string_pos++;
-                                input_string[string_pos] = ' ';
-                                input_string[(string_pos + 1)] = '\0';
-                                if(
-                                    (string_pos < max_characters)
-                                    &&
-                                    (Get_String_Width(input_string) <= width)
-                                )
-                                {
-                                    GUI_Edit_Position++;
-                                }
-                            }
+                            string_pos++;
+                            input_string[GUI_Edit_Position] = key;
+                            GUI_Edit_Position++;
                         }
                         else
                         {
-                            input_string[string_pos] = '\0';
+                            input_string[string_pos] = key;
+                            string_pos++;
+                            input_string[string_pos] = ' ';
+                            input_string[(string_pos + 1)] = '\0';
+                            if((string_pos < max_characters) && (Get_String_Width(input_string) <= width)) { GUI_Edit_Position++; }
                         }
-
                         input_string[string_pos] = '\0';
-
                         GUI_EditAnimStage = 0;
-
+                    }
+                    else
+                    {
+                        input_string[string_pos] = '\0';
                     }
                 }
 
             } break;
         }
 
-        Draw_Input_Box_Popup(field_num, input_string);
+        Display_Input_Field(field_num, input_string);
 
     }  /* while((key != ST_KEY_ENTER) && (Control_Change == ST_FALSE)) */
     /*
         END:  
     */
 
-    /* CLAUDE 2026-06-14: was #ifdef _STU_SDL2 — see note at Hw_Textinput_Start above. */
-    Hw_Textinput_Stop();
+    /* CLAUDE */  Hw_Textinput_Stop();
 
     stu_strcpy(p_fields[field_num].string, input_string);
 
@@ -2407,10 +2705,7 @@ ST_KEY_ENTER            = 0x0C
 }
 
 
-// WZD s36p32
-// drake178: GUI_TextEditDialog()
-// MoO2  Module: Module: NAMESTAR  Input_Box_Popup_()
-// 1oom  uiobj.c  uiobj_textinput_do()
+// WZD s036p32
 /*
 ; clears the GUI, creates an edit box with the passed
 ; parameters, and transfers control to it until it
@@ -2424,27 +2719,27 @@ ST_KEY_ENTER            = 0x0C
 NameStartingCity_Dialog_Popup()
     start_x = 60;
     start_y = 30;
-    Input_Box_Popup((start_x + 16), (start_y + 21), 75, Text, 12, 0, 0, 0, &color_array[0], ST_UNDEFINED)
+    Input_String((start_x + 16), (start_y + 21), 75, Text, 12, 0, 0, 0, &color_array[0], ST_UNDEFINED)
 
 */
-int16_t Setup_Input_Box_Popup(int16_t x_start, int16_t y_start, int16_t width, char * string, int16_t max_characters, int16_t fill_color, int16_t justification, int16_t cursor_type, uint8_t colors[], int16_t help)
+int16_t Get_Input_String(int16_t x_start, int16_t y_start, int16_t width, char * string, int16_t max_characters, int16_t fill_color, int16_t justification, int16_t cursor_type, uint8_t colors[], int16_t help)
 {
     char input_string[63] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     char key = 0;
     int16_t input_field_idx = 0;
-    int16_t Control_Change = 0;
-    int16_t Timeout_Counter = 0;
-    int16_t Font_Height = 0;
-    int16_t String_Modified = 0;
-    int16_t Allowed_Char = 0;
+    int16_t control_change = 0;
+    int16_t timeout_counter = 0;
+    int16_t font_height = 0;
+    int16_t string_modified = 0;
+    int16_t allowed_char = 0;
     int16_t string_pos = 0;
     int16_t itr = 0;
 
-    Timeout_Counter = 4;
+    timeout_counter = 4;
 
     Clear_Fields();
 
-    Hw_Textinput_Start();
+    /* CLAUDE */  Hw_Textinput_Start();
 
     if(mouse_installed != ST_FALSE)
     {
@@ -2459,18 +2754,19 @@ int16_t Setup_Input_Box_Popup(int16_t x_start, int16_t y_start, int16_t width, c
     input_field_idx = Add_Input_Field(x_start, y_start, width, string, max_characters, fill_color, justification, cursor_type, &colors[0], str_empty_string__seg036, help);
 
     down_mouse_button = input_field_idx;  // ¿ DEDU:  manually set here so it won't trigger in Draw_Field() ?
+    /* CLAUDE */  /* yes, in Draw_Visible_Fields() (Fields.c, case ft_Input): an input field that is the down button is not drawn there, so only this popup's own edit line shows (asm: mov [down_mouse_button], ax) */
 
     GUI_Edit_Position = 0;
     GUI_EditAnimStage = 0;
     GUI_EditCursorOn = ST_FALSE;
 
-    String_Modified = ST_FALSE;
+    string_modified = ST_FALSE;
 
     string_pos = 0;
 
     key = 0;
 
-    Font_Height = Get_Font_Height();  // 10
+    font_height = Get_Font_Height();  // 10
 
     stu_strcpy(input_string, string);
 
@@ -2478,74 +2774,50 @@ int16_t Setup_Input_Box_Popup(int16_t x_start, int16_t y_start, int16_t width, c
 
     while((Get_String_Width(input_string) > width) && (string_pos > 0))
     {
-        // ¿ BUG  ; zeroes the string instead of backspacing it ?
+        /* OGBUG  `string_pos -= string_pos` (asm `sub si, si`) empties the whole default text on the first pass instead of dropping one character */
         string_pos -= string_pos;
         input_string[string_pos] = 0;
     }
 
     GUI_Edit_Position = string_pos;
 
-    SETMAX(GUI_Edit_Position, max_characters);
+    if(GUI_Edit_Position >= max_characters) { GUI_Edit_Position = max_characters; }
 
-    Draw_Input_Box_Popup(input_field_idx, input_string);
+    Display_Input_Field(input_field_idx, input_string);
 
 
     /*
         BEGIN:  
     */
 
-    Control_Change = ST_FALSE;
+    control_change = ST_FALSE;
 
-    // 1oom:  while((key != MOO_KEY_RETURN) && (!flag_mouse_button))
-    while((key != ST_KEY_ENTER) && (Control_Change == ST_FALSE))
+    while((key != ST_KEY_ENTER) && (control_change == ST_FALSE))
     {
-        while((Keyboard_Status() == 0) && (Control_Change == ST_FALSE))
+        while((Keyboard_Status() == 0) && (control_change == ST_FALSE))
         {
-            if(GUI_EditTimeOutType == ST_UNDEFINED)
-            {
-                Timeout_Counter++;
-            }
+            if(GUI_EditTimeOutType == ST_UNDEFINED) { timeout_counter--; }
             
-            if(Timeout_Counter == 0)
-            {
-                break;
-            }
+            if(timeout_counter == 0) { break; }
 
-            if(
-                (mouse_installed != ST_FALSE)
-                &&
-                (
-                    (Mouse_Button() != 0)
-                    ||
-                    (Mouse_Buffer() != 0)
-                )
-            )
+            if((mouse_installed != ST_FALSE) && ((Mouse_Button() != 0) || (Mouse_Buffer() != 0)))
             {
-                Control_Change = ST_TRUE;
+                control_change = ST_TRUE;
                 break;
             }
 
             GUI_EditAnimStage++;
 
-            if(((Font_Height * 2) - 1) < GUI_EditAnimStage)
-            {
-                GUI_EditAnimStage = 0;
-            }
+            if(((font_height * 2) - 1) < GUI_EditAnimStage) { GUI_EditAnimStage = 0; }
 
-            Draw_Input_Box_Popup(input_field_idx, input_string);
+            Display_Input_Field(input_field_idx, input_string);
 
         }
 
-        if(
-            (Timeout_Counter == 0)
-            ||
-            (Control_Change != ST_FALSE)
-        )
-        {
-            break;
-        }
+        if(timeout_counter == 0) { break; }
+        if(control_change != ST_FALSE) { break; }
 
-        /* HACK */  Platform_Event_Handler();  /* TODO  consolidate 'record key press' effort */
+        /* HACK */  Platform_Event_Handler();  /* TODO  consolidate 'record key press' effort */  /* CLAUDE */  /* open platform task: pumps events before Read_Key() so replay capture sees the key; doc/PlatformLayer/PlatformLayer-Input.md */
         key = Read_Key();
 
 /*
@@ -2556,61 +2828,15 @@ ST_KEY_ENTER            = 0x0C
 */
         switch(key)
         {
-            case ST_KEY_LEFT:
-            {
-                String_Modified = ST_TRUE;
-                if(GUI_Edit_Position > 0)
-                {
-                    GUI_Edit_Position--;
-                    GUI_EditAnimStage = 0;
-                }
-            } break;
-            case ST_KEY_RIGHT:
-            {
-                if(
-                    (GUI_Edit_Position < max_characters)
-                    &&
-                    (GUI_Edit_Position < string_pos)
-                )
-                {
-                    GUI_Edit_Position++;
-                    GUI_EditAnimStage = 0;
-                    if(GUI_Edit_Position == string_pos)
-                    {
-                        input_string[string_pos] = ' ';
-                        input_string[(string_pos + 1)] = '\0';
-                        if(Get_String_Width(input_string) > width)
-                        {
-                            GUI_Edit_Position--;
-                        }
-                        input_string[string_pos] = '\0';
-                    }
-                }
-            } break;
-            case ST_KEY_DELETE:
-            {
-                if((
-                    string_pos > 0)
-                    &&
-                    (GUI_Edit_Position > string_pos)
-                )
-                {
-                    for(itr = GUI_Edit_Position; itr < string_pos; itr++)
-                    {
-                        input_string[(itr)] = input_string[(itr + 1)];
-                    }
-                    input_string[string_pos] = '\0';
-                }
-            } break;
             case ST_KEY_BACKSPACE:
             {
-                if(String_Modified == ST_FALSE)
+                if(string_modified == ST_FALSE)
                 {
                     input_string[0] = '\0';
                     string_pos = 0;
                     GUI_Edit_Position = 0;
                     GUI_EditAnimStage = 0;
-                    String_Modified = ST_TRUE;
+                    string_modified = ST_TRUE;
                 }
                 else if(string_pos > 0)
                 {
@@ -2634,95 +2860,108 @@ ST_KEY_ENTER            = 0x0C
                     }
                 }
             } break;
+            case ST_KEY_DELETE:
+            {
+                if((string_pos > 0) && (GUI_Edit_Position < string_pos))
+                {
+                    for(itr = GUI_Edit_Position; itr < string_pos; itr++)
+                    {
+                        input_string[(itr)] = input_string[(itr + 1)];
+                    }
+                    string_pos--;
+                    GUI_EditAnimStage = 0;
+                    input_string[string_pos] = '\0';
+                }
+            } break;
+            case ST_KEY_LEFT:
+            {
+                string_modified = ST_TRUE;
+                if(GUI_Edit_Position > 0)
+                {
+                    GUI_Edit_Position--;
+                    GUI_EditAnimStage = 0;
+                }
+            } break;
+            case ST_KEY_RIGHT:
+            {
+                if((GUI_Edit_Position < max_characters) && (GUI_Edit_Position < string_pos))
+                {
+                    GUI_Edit_Position++;
+                    GUI_EditAnimStage = 0;
+                    if(GUI_Edit_Position == string_pos)
+                    {
+                        input_string[string_pos] = ' ';
+                        input_string[(string_pos + 1)] = '\0';
+                        if(Get_String_Width(input_string) > width) { GUI_Edit_Position--; }
+                        input_string[string_pos] = '\0';
+                    }
+                }
+            } break;
             default:  /* key_02_03_04_05_06_07_08 */
             {
-                Allowed_Char = ST_FALSE;
+                allowed_char = ST_FALSE;
                 if(key == ST_KEY_ESCAPE)
                 {
-                    Control_Change = 2;
-                    Allowed_Char = ST_FALSE;
+                    control_change = 2;
+                    allowed_char = ST_FALSE;
                 }
                 else
                 {
-                    if(
-                        ((key > 64) && (key < 93))
-                        ||
-                        ((key > 45) && (key < 59))
-                        ||
-                        (key == ' ')
-                        ||
-                        (key == '-')
-                        ||
-                        ((key > 96) && (key < 123))
-                    )
+                    if(((key > '@') && (key < ']')) || ((key > '-') && (key < ';')) || (key == ' ') || (key == '-') || ((key > '`') && (key < '{')))
                     {
-                        Allowed_Char = ST_TRUE;
+                        allowed_char = ST_TRUE;
                     }
-                    if(Allowed_Char == ST_TRUE)
+                }
+                if(allowed_char == ST_TRUE)
+                {
+                    string_modified = ST_TRUE;
+                    input_string[string_pos] = key;
+                    input_string[(string_pos + 1)] = '\0';
+                    if((string_pos < max_characters) && (Get_String_Width(input_string) <= width))
                     {
-                        String_Modified = ST_TRUE;
-                        input_string[string_pos] = key;
-                        input_string[(string_pos + 1)] = '\0';
-                        if(
-                            (string_pos < max_characters)
-                            &&
-                            (Get_String_Width(input_string) <= width)
-                        )
+                        input_string[string_pos] = '\0';
+                        if(GUI_Edit_Position < string_pos)
                         {
-                            input_string[string_pos] = '\0';
-                            if(GUI_Edit_Position < string_pos)
+                            for(itr = string_pos; itr > GUI_Edit_Position; itr--)
                             {
-                                for(itr = string_pos; itr < GUI_Edit_Position; itr++)
-                                {
-                                    input_string[itr] = input_string[(itr - 1)];
-                                }
-                                string_pos++;
-                                input_string[GUI_Edit_Position] = key;
-                                GUI_Edit_Position++;
+                                input_string[itr] = input_string[(itr - 1)];
                             }
-                            else
-                            {
-                                input_string[string_pos] = key;
-                                string_pos++;
-                                input_string[string_pos] = ' ';
-                                input_string[(string_pos + 1)] = '\0';
-                                if(
-                                    (string_pos < max_characters)
-                                    &&
-                                    (Get_String_Width(input_string) <= width)
-                                )
-                                {
-                                    GUI_Edit_Position++;
-                                }
-                            }
+                            string_pos++;
+                            input_string[GUI_Edit_Position] = key;
+                            GUI_Edit_Position++;
                         }
                         else
                         {
-                            input_string[string_pos] = '\0';
+                            input_string[string_pos] = key;
+                            string_pos++;
+                            input_string[string_pos] = ' ';
+                            input_string[(string_pos + 1)] = '\0';
+                            if((string_pos < max_characters) && (Get_String_Width(input_string) <= width)) { GUI_Edit_Position++; }
                         }
-
                         input_string[string_pos] = '\0';
                         GUI_EditAnimStage = 0;
-
+                    }
+                    else
+                    {
+                        input_string[string_pos] = '\0';
                     }
                 }
 
             } break;
         }
 
-        Draw_Input_Box_Popup(input_field_idx, input_string);
-    }  /* while((key != ST_KEY_ENTER) && (Control_Change == ST_FALSE)) */
+        Display_Input_Field(input_field_idx, input_string);
+    }  /* while((key != ST_KEY_ENTER) && (control_change == ST_FALSE)) */
     /*
         END:  
     */
 
 
-    /* CLAUDE 2026-06-14: was #ifdef _STU_SDL2 — see note at Hw_Textinput_Start above. */
-    Hw_Textinput_Stop();
+    /* CLAUDE */  Hw_Textinput_Stop();
 
     stu_strcpy(string, input_string);
 
-    if(Control_Change != ST_FALSE)
+    if(control_change != ST_FALSE)
     {
         if(mouse_installed != ST_FALSE)
         {
@@ -2742,31 +2981,14 @@ ST_KEY_ENTER            = 0x0C
     GUI_Edit_Position = 0;
     GUI_EditAnimStage = 0;
 
-    if(Control_Change == 2)
-    {
-        return ST_SUCCESS;
-    }
-    else
-    {
-        return ST_FAILURE;
-    }
+    if(control_change == 2) { return ST_SUCCESS; }
+    else { return ST_FAILURE; }
 
 }
 
 
-// WZD s36p33
-// drake178: GUI_EditBoxRedraw()
-// MoO2  Module: NAMESTAR  Draw_Input_Box_Popup_()
-// 1oom  uiobj.c  uiobj_handle_t4_sub2()
-/*
-; calls any active redraw function, draws the selected
-; edit box with the passed text but original control
-; parameters over it, then performs a simple page flip
-; redrawing all other controls in the process
-*/
-/*
-*/
-void Draw_Input_Box_Popup(int16_t field_num, char * string)
+// WZD s036p33
+void Display_Input_Field(int16_t field_num, char * string)
 {
     uint8_t ibeam_color_array[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     char input_string[62] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -2777,22 +2999,21 @@ void Draw_Input_Box_Popup(int16_t field_num, char * string)
     int16_t Cursor_Width = 0;
     int16_t Lines_Drawn = 0;
     char Edit_Char[2] = { 0, 0 };
-    int16_t anim_stage = 0;  // _DI_
+    int16_t anim_stage = 0;
 
     Mark_Time();
 
     Set_Page_Off();
 
-    // ; nonstandard memcpy, copies an amount of bytes from one near memory location to another
-    // ; fully replacable with other, already included code
-    // TODO  Copy_Memory_Near(ibeam_color_array, p_fields[field_num].color_array, Get_Font_Height());  // ; ~ ibeam / edit cursor height
-    memcpy(ibeam_color_array, p_fields[field_num].color_array, Get_Font_Height());  // ; ~ ibeam / edit cursor height
+    memcpy(&ibeam_color_array[1], p_fields[field_num].color_array, Get_Font_Height());
 
     stu_strcpy(input_string, string);
 
     Invoke_Auto_Function();
 
+    /* OGBUG  (quirk) Box_Width is computed and never read */
     Box_Width = (p_fields[field_num].x2 - p_fields[field_num].x1);
+
 
     Set_Font_Style(p_fields[field_num].font_style_num, p_fields[field_num].font_normal_color, p_fields[field_num].font_highlight_color, ST_NULL);
 
@@ -2815,18 +3036,11 @@ void Draw_Input_Box_Popup(int16_t field_num, char * string)
 
         input_string[GUI_Edit_Position] = Edit_Char[0];
 
-        if(Edit_Char[0] == '\0')
-        {
-            Edit_Char[0] = ' ';
-        }
+        if(Edit_Char[0] == '\0') { Edit_Char[0] = ' '; }
         
         Cursor_Width = Get_String_Width(Edit_Char);
 
-        if(
-            (GUI_EditAnimStage > 0)
-            &&
-            (GUI_EditAnimStage <= Cursor_Height)
-        )
+        if((GUI_EditAnimStage > 0) && (GUI_EditAnimStage <= Cursor_Height))
         {
             // draw cursor lines up to down in ascending order
             anim_stage = GUI_EditAnimStage;
@@ -2863,35 +3077,18 @@ void Draw_Input_Box_Popup(int16_t field_num, char * string)
         input_string[GUI_Edit_Position] = '\0';
         cursor_x1 = (p_fields[field_num].x1 + Get_String_Width(input_string));
         input_string[GUI_Edit_Position] = Edit_Char[0];
-        if(Edit_Char[0] == '\0')
-        {
-            Edit_Char[0] = ' ';
-        }
+        if(Edit_Char[0] == '\0') { Edit_Char[0] = ' '; }
         Cursor_Width = Get_String_Width(Edit_Char);
         anim_stage = (GUI_EditAnimStage % 3);
 
-        if(
-            (anim_stage == 0)
-            &&
-            (GUI_EditCursorOn == ST_FALSE)
-        )
-        {
-            GUI_EditCursorOn = ST_TRUE;
-        }
-        else if(
-            (anim_stage == 0)
-            &&
-            (GUI_EditCursorOn == ST_TRUE)
-        )
-        {
-            GUI_EditCursorOn = ST_FALSE;
-        }
+        if((anim_stage == 0) && (GUI_EditCursorOn == ST_FALSE)) { GUI_EditCursorOn = ST_TRUE; }
+        else if((anim_stage == 0) && (GUI_EditCursorOn == ST_TRUE)) { GUI_EditCursorOn = ST_FALSE; }
 
         Cursor_Bottom = (p_fields[field_num].y1 + Cursor_Height);
 
         if(GUI_EditCursorOn != ST_FALSE)
         {
-            Line(cursor_x1, (Cursor_Bottom + 1), (cursor_x1 + Cursor_Width + 1), (Cursor_Bottom + 1), ibeam_color_array[0]);
+            Line(cursor_x1, (Cursor_Bottom + 1), (cursor_x1 + Cursor_Width + 1), (Cursor_Bottom + 1), ibeam_color_array[1]);
         }
     }
 
@@ -2904,7 +3101,7 @@ void Draw_Input_Box_Popup(int16_t field_num, char * string)
 
     /* HACK */ Set_Normal_Colors_On();
 
-    Apply_Palette();
+    Refresh_Palette();
 
     Toggle_Pages();
 
@@ -2913,11 +3110,18 @@ void Draw_Input_Box_Popup(int16_t field_num, char * string)
 }
 
 
-// WZD s36p34
-// GUI_CreateEditBox()
+// WZD s036p34
+// Input.c  Add_Input_Field()
 
 
-// WZD s36p65
+// WZD s036p35
+//...
+// ...
+// ...
+// WZD s036p64
+
+
+// WZD s036p65
 void Init_Mouse_Keyboard(int16_t input_type)
 {
 
@@ -2928,54 +3132,46 @@ void Init_Mouse_Keyboard(int16_t input_type)
     {
         case 0:
         {
-            goto Nay_Mouse;
+            Enable_Mouse();
+            mouse_installed = ST_FALSE;
+            emulated_pointer_x = 158;
+            emulated_pointer_y = 100;
+            Set_Pointer_Position(158, 100);
         } break;
         case 1:
         {
-            goto Yay_Mouse;
+            Set_Mouse_List(1, mouse_list_init);
+            mouse_installed = Init_Mouse_Driver();
+            if(mouse_installed == ST_FAILURE)
+            {
+                Enable_Mouse();
+                emulated_pointer_x = 158;
+                emulated_pointer_y = 100;
+                Set_Pointer_Position(158, 100);
+            }
+            else
+            {
+                mouse_installed = ST_TRUE;
+            }
         } break;
         case 2:
         {
-            goto Nay_Mouse;
+            Enable_Mouse();
+            mouse_installed = ST_FALSE;
+            emulated_pointer_x = 158;
+            emulated_pointer_y = 100;
+            Set_Pointer_Position(158, 100);
         } break;
     }
 
-    goto Done;
-
-
-Nay_Mouse:
-    RP_Mouse_SetUsable();
-    mouse_installed = ST_FALSE;
-    MOUSE_Emu_X = 158;
-    MOUSE_Emu_Y = 100;
-    Set_Pointer_Position(158, 100);
-    goto Done;
-
-
-Yay_Mouse:
-    Set_Mouse_List(1, mouse_list_init);
-    mouse_installed = Init_Mouse_Driver();
-    if(mouse_installed != ST_FAILURE)
-    {
-        mouse_installed = ST_TRUE;
-    }
-    else
-    {
-        goto Nay_Mouse;
-    }
-    goto Done;
-
-
-Done:
-
+    /* HACK */  /* CLAUDE */  /* no asm counterpart: ReMoM always runs with a pointer, whatever input_type (MAGIC.SET / CONFIG.MOM) says */
     Set_Mouse_List(1, mouse_list_init);
     Init_Mouse_Driver();
     mouse_installed = ST_TRUE;
 
-    Save_Mouse_On_Page_(158, 100);
+    Save_Mouse_On_Page2(158, 100);
     input_delay = 0;
     down_mouse_button = ST_UNDEFINED;
-    _global_esc = ST_FALSE;  // TODO  fixup the mixup of _global_esc with mouse_cancel_disabled
     mouse_cancel_disabled = ST_FALSE;
     Clear_Fields();
 
@@ -2983,7 +3179,7 @@ Done:
 
 
 
-// WZD s36p66
+// WZD s036p66
 /*
     returns field_idx/num
 */
@@ -2993,7 +3189,7 @@ int16_t Get_Input(void)
 
     Platform_Event_Handler();
 
-/* CLAUDE: disabled redundant `Pump_Events()` here.
+/* CLAUDE */  /* disabled redundant `Pump_Events()` here.
  * Platform_Event_Handler() on the win32 backend already calls
  * Win_Pump_Messages() internally, so this second pump did nothing useful.
  * Worse, it created a window where keystrokes arriving between the two pumps
@@ -3011,25 +3207,18 @@ int16_t Get_Input(void)
         return 0;
     }
 
-    if(input_delay < 0)
-    {
-        input_delay = 0;
-    }
+    if(input_delay < 0) { input_delay = 0; }
 
-    if(fields_count <= 1)
-    {
-        return 0;
-    }
+    if(fields_count <= 1) { return 0; }
 
-    // if(mouse_installed == ST_FALSE)
-    // {
-    //     // TODO  field_index = CRP_GUI_KeyInputOnly();
-    // }
-    // else
-    // {
-    //     field_index = Interpret_Mouse_Input();  // WZD s36p01
-    // }
-    field_index = Interpret_Mouse_Input();  // WZD s36p01
+    if(mouse_installed != ST_FALSE)
+    {
+        field_index = Interpret_Mouse_Input();  // WZD s036p01
+    }
+    else
+    {
+        field_index = Interpret_Keyboard_Only_Input();  // WZD s036p21
+    }
 
     Set_Page_Off();
 
@@ -3054,32 +3243,49 @@ int16_t Get_Input(void)
 
 
 
-// WZD s36p67
+// WZD s036p67
 void Set_Input_Delay(int16_t delay_count)
 {
-
     input_delay = delay_count;
-
     Mouse_Buffer();
     Mouse_Buffer2();
-
 }
 
-// WZD s36p68
+
+// WZD s036p68
 int16_t Get_Input_Delay(void)
 {
     return input_delay;
 }
 
 
-// WZD s36p85
-// MoO2  Module: video  Toggle_Pages()  &&  Module: MOX2  _TOGGLE_PAGES_
+// WZD s036p69
+// UU_GUI_ClearSelectable();
+/*
+    makes a string list field unselectable (the active_flag of Add_String_List_Field()); any other field type is left alone; no caller in WIZARDS or MAGIC
+*/
+void Disable_String_List_Field(int16_t field_num)
+{
+    if(p_fields[field_num].type == ft_StringList) { p_fields[field_num].active_flag = ST_FALSE; }
+}
+
+
+// WZD s036p70
+// UU_GUI_SetSelectable();
+/*
+    makes a string list field selectable again (the active_flag of Add_String_List_Field()); any other field type is left alone; no caller in WIZARDS or MAGIC
+*/
+void Enable_String_List_Field(int16_t field_num)
+{
+    if(p_fields[field_num].type == ft_StringList) { p_fields[field_num].active_flag = ST_TRUE; }
+}
+
+
+// WZD s036p85
 /*
 ¿ how to explain ?
-
-Elsewhere, `Toggle_Pages_No_Draw_Fields_Pre(); ... GUI_PageFlip();`
-same procedure, except no Draw_Fields() call
-
+Elsewhere, `Start_Fade(); ... GUI_PageFlip();`
+same procedure, except no Draw_Visible_Fields() call
 */
 void Toggle_Pages(void)
 {
@@ -3091,7 +3297,7 @@ void Toggle_Pages(void)
     mouse_x = Pointer_X();
     mouse_y = Pointer_Y();
 
-    Draw_Fields();  // MoO2  Draw_Visible_Fields() ...if(draw_fields_flag != ST_FALSE)
+    Draw_Visible_Fields();  // MoO2  Draw_Visible_Fields() ...if(draw_fields_flag != ST_FALSE)
 
     Check_Mouse_Shape(mouse_x, mouse_y);
 
@@ -3101,7 +3307,7 @@ void Toggle_Pages(void)
     Page_Flip();                            // draw_page_num = 1 - draw_page_num
     
     Restore_Mouse_Off_Page();               // mouse_background_buffer -> video_page_buffer[1 - draw_page_num]
-    Copy_Mouse_Off_To_Mouse_Back();         // mouse_off_page_buffer -> mouse_background_buffer
+    Copy_Mouse_Off_To_On();         // mouse_off_page_buffer -> mouse_background_buffer
 
     Restore_Mouse_State();
 

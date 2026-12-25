@@ -5,9 +5,12 @@
         ¿ ovr145 ?
 */
 
-#include "../../STU/src/STU_DBG.h"
-#include "../../STU/src/STU_LOG.h"
 #include "../../STU/src/AI_METRICS.h"
+#include "../../STU/src/STU_DBG.h"
+#include "../../STU/src/STU_GARB.h"
+#include "../../STU/src/STU_LOG.h"
+#include "../../STU/src/STU_GD_MoM.h"  /* STU_GD_ONCE(), STU_GD_DO(), STU_GD_Dump_*() */  /* CLAUDE */
+
 #include "../../platform/include/Platform.h"  /* Platform_Get_Millies() */
 #include "../../platform/include/Platform_Perf.h"  /* PERF_CALL() zones -- compiled out unless PERF_INSTRUMENT */
 
@@ -40,10 +43,14 @@
 
 
 
+
+
+
 // WZD dseg:6F60                                                 BEGIN:  ovr145 - Initialized Data
 
 // WZD dseg:6F60
-int16_t m_niu_ai_turn_eval_var = 0;
+/* OGBUG: dead store -- AI_Next_Turn() zeroes it for each player; nothing reads it */
+int16_t m_ai_turn_eval_var = 0;
 
 // WZD dseg:6F62 02 03 04 05 06 07 08 00                         UU_IDK_OVL_AI_7x1 db  2, 3, 4, 5, 6, 7, 8, 0
 // WZD dseg:6F6A 00 00                                           dw 0
@@ -62,7 +69,6 @@ int16_t m_niu_ai_turn_eval_var = 0;
 */
 
 // WZD o145p01
-// drake178: RP_WIZ_AllowMercs()
 /*
 ; returns 1 if it is at least turn 50, and the player
 ; can afford to spend the specified amount of gold
@@ -77,18 +83,8 @@ int16_t m_niu_ai_turn_eval_var = 0;
 int16_t AI_Accept_Mercenaries(int16_t player_idx, int16_t cost)
 {
 
-    if(
-        (_turn < 50)
-        ||
-        ((_players[player_idx].gold_reserve / 2) < cost)
-    )
-    {
-        return ST_FALSE;
-    }
-    else
-    {
-        return ST_TRUE;
-    }
+    if((_turn < 50) || ((_players[player_idx].gold_reserve / 2) < cost)) { return ST_FALSE; }
+    else { return ST_TRUE; }
 
 }
 
@@ -108,18 +104,12 @@ static void AI_Log_Metrics(void)
 
     for (itr = 0; itr < _units; itr++)
     {
-        if(_UNITS[itr].owner_idx >= 0 && _UNITS[itr].owner_idx < NUM_PLAYERS)
-        {
-            unit_counts[_UNITS[itr].owner_idx]++;
-        }
+        if(_UNITS[itr].owner_idx >= 0 && _UNITS[itr].owner_idx < NUM_PLAYERS) { unit_counts[_UNITS[itr].owner_idx]++; }
     }
 
     for (itr = 0; itr < _cities; itr++)
     {
-        if(_CITIES[itr].owner_idx >= 0 && _CITIES[itr].owner_idx < NUM_PLAYERS)
-        {
-            city_counts[_CITIES[itr].owner_idx]++;
-        }
+        if(_CITIES[itr].owner_idx >= 0 && _CITIES[itr].owner_idx < NUM_PLAYERS) { city_counts[_CITIES[itr].owner_idx]++; }
     }
 
 #ifdef STU_DEBUG
@@ -155,24 +145,20 @@ static void AI_Log_Metrics(void)
 
 
 // WZD o145p02
-// ¿ MoO2  Module: AIDATA  Compute_AI_Data_() ?
-void gd_dump_units(const char* point);   /* CLAUDE: GD capture (defined in INITGAME.c) */
-
 void AI_Next_Turn(void)
 {
-    int i;                  /* _DI_itr_units__peace */
-    int player_idx;         /* _SI_itr_players */
-    int other_player_idx;   /* _DI_itr_units__peace (re-used) */
-    // int16_t itr_players = 0;  // _SI_
-    // int16_t itr_units = 0;  // _DI_
-    // int16_t itr_players2 = 0;  // _DI_
+    int16_t itr = 0;
+    int16_t player_idx = 0;
+    // int16_t itr_players = 0;
+    // int16_t itr_units = 0;
+    // int16_t itr_players2 = 0;
 #ifdef STU_DEBUG
     uint64_t ntc_start_ms = Platform_Get_Millies();
 #endif
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
 
-/* CLAUDE: the hand-toggled two-#define PHASE macro that used to sit here has been replaced by the
+/* CLAUDE */  /* the hand-toggled two-#define PHASE macro that used to sit here has been replaced by the
  * build-gated PERF_CALL zone (platform/include/Platform_Perf.h, PRD-Performance-Management FR6/FR7).
  * The stage breakdown below is unchanged -- PERF_CALL stringizes the same call text as the zone
  * name.  These sub-stages nest inside NEXTTURN.c's PERF_CALL(AI_Next_Turn()), so the report reads
@@ -180,39 +166,37 @@ void AI_Next_Turn(void)
 
 
     /* Unit sanity/bounds check loop */
-    for (i = 0; i < _units; i++)
+    for(itr = 0; itr < _units; itr++)
     {
         /* Sanity check Plane (wp) */
-        if(_UNITS[i].wp < 0 || _UNITS[i].wp > 1)
+        if((_UNITS[itr].wp < 0) || (_UNITS[itr].wp > 1))
         {
-            _UNITS[i].wp = 0;
-            _UNITS[i].owner_idx = ST_UNDEFINED;
+            _UNITS[itr].wp = 0;
+            _UNITS[itr].owner_idx = ST_UNDEFINED;
         }
 
         /* Sanity check World X (wx) */
-        if(_UNITS[i].wx < 0 || _UNITS[i].wx >= WORLD_WIDTH)
+        if((_UNITS[itr].wx < 0) || (_UNITS[itr].wx >= WORLD_WIDTH))
         {
-            _UNITS[i].wx = 0;
-            _UNITS[i].owner_idx = ST_UNDEFINED;
+            _UNITS[itr].wx = 0;
+            _UNITS[itr].owner_idx = ST_UNDEFINED;
         }
 
         /* Sanity check World Y (wy) */
-        if(_UNITS[i].wy < 0 || _UNITS[i].wy >= WORLD_HEIGHT)
+        if((_UNITS[itr].wy < 0) || (_UNITS[itr].wy >= WORLD_HEIGHT))
         {
-            _UNITS[i].wy = 0;
-            _UNITS[i].owner_idx = ST_UNDEFINED;
+            _UNITS[itr].wy = 0;
+            _UNITS[itr].owner_idx = ST_UNDEFINED;
         }
     }
 
-#ifdef STU_DEBUG
     LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: === BEGIN Turn %d ===", _turn);
-#endif
 
-    PERF_CALL(EMMDATAH_Map());
+    PERF_CALL(Map_EMM_Data());
     PERF_CALL(Allocate_AI_Data());
 
     /* Main AI Player processing loop (Skip Human Player 0) */
-    for (player_idx = 1; player_idx < _num_players; player_idx++)
+    for(player_idx = 1; player_idx < _num_players; player_idx++)
     {
 
         /* The planning loop runs Cast_Spell_Overland @262 (AI SoM), which can end the game before movement even starts. */
@@ -223,9 +207,7 @@ void AI_Next_Turn(void)
         {
             if((g_timestop_player_num - 1) != player_idx)
             {
-#ifdef STU_DEBUG
                 LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: Player %d (%s) SKIPPED (Time Stop)", player_idx, _players[player_idx].name);
-#endif
                 continue;
             }
         }
@@ -234,113 +216,86 @@ void AI_Next_Turn(void)
         /* MoO2 ~ `s_PLAYER.eliminated == ST_FALSE` */
         if(_FORTRESSES[player_idx].active != ST_TRUE && _players[player_idx].casting_spell_idx != spl_Spell_Of_Return)
         {
-#ifdef STU_DEBUG
             LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: Player %d (%s) SKIPPED (inactive)", player_idx, _players[player_idx].name);
-#endif
             continue;
         }
 
         /* Update Summoning Circle re-evaluation counter */
         _ai_reevaluate_summoning_circle_countdown[player_idx]--;
 
-#ifdef STU_DEBUG
         LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: --- Player %d (%s) BEGIN ---", player_idx, _players[player_idx].name);
-#endif
 
         PERF_CALL(AI_Evaluate_Hostility(player_idx));
 
         PERF_CALL(AI_Evaluate_Magic_Power_Strategy(player_idx));
 
-        m_niu_ai_turn_eval_var = 0;  /* OON XREF */
+        m_ai_turn_eval_var = 0;  /* OON XREF */
 
-        PERF_CALL(Player_Hostile_Opponents(player_idx));
+        PERF_CALL(Build_Hostile_Opponent_List(player_idx));
 
-        PERF_CALL(AI_Player_Calculate_Target_Values(player_idx));
+        PERF_CALL(AI_Compute_Target_Values(player_idx));
 
-        PERF_CALL(AI_Landmass_Values_And_Strengths(player_idx));  // uses the arrays just populated in AI_Player_Calculate_Target_Values()
+        PERF_CALL(AI_Compute_Landmass_Values(player_idx));  // uses the arrays just populated in AI_Compute_Target_Values()
 
-        PERF_CALL(AI_Choose_War_Landmass(player_idx));  /* populates _ai_landmass_war_targets[]; uses the arrays just populated in AI_Landmass_Values_And_Strengths() */
+        PERF_CALL(AI_Choose_War_Landmass(player_idx));  /* populates _ai_landmass_war_targets[]; uses the arrays just populated in AI_Compute_Landmass_Values() */
 
         /* Handle Overland Casting Completion */
         if(_players[player_idx].casting_cost_remaining <= 0 && _players[player_idx].casting_spell_idx != spl_NONE)
         {
             PERF_CALL(Cast_Spell_Overland(player_idx));
             /* EOG_HACK */  magic_master_idx = Get_Winner();
-            PERF_CALL(EMMDATAH_Map());
+            PERF_CALL(Map_EMM_Data());
             _players[player_idx].casting_spell_idx = spl_NONE;
             if(g_ai_recompute_needed == ST_TRUE)
             {
                 PERF_CALL(Allocate_AI_Data());
-                PERF_CALL(Player_Hostile_Opponents(player_idx));
-                PERF_CALL(AI_Player_Calculate_Target_Values(player_idx));
+                PERF_CALL(Build_Hostile_Opponent_List(player_idx));
+                PERF_CALL(AI_Compute_Target_Values(player_idx));
             }
-            /* OGBUG: redundant - will be caught by the next block */
-            if(_players[player_idx].casting_spell_idx == spl_NONE)
-            {
-                PERF_CALL(AI_Spell_Select(player_idx));
-            }
+            /* OGBUG: redundant -- will be caught by the next block */
+            if(_players[player_idx].casting_spell_idx == spl_NONE) { PERF_CALL(AI_Spell_Select(player_idx)); }
         }
 
         /* Handle New Spell Selection if wasn't casting or finished casting */
-        if(_players[player_idx].casting_spell_idx == spl_NONE)
-        {
-            PERF_CALL(AI_Spell_Select(player_idx));
-        }
+        if(_players[player_idx].casting_spell_idx == spl_NONE) { PERF_CALL(AI_Spell_Select(player_idx)); }
 
-        PERF_CALL(EMMDATAH_Map());
+        PERF_CALL(Map_EMM_Data());
         PERF_CALL(AI_Update_Magic_Power(player_idx));
         PERF_CALL(AI_Sanity_Check_Overland_Enchantments(player_idx));
         PERF_CALL(AI_Update_Gold_And_Mana_Reserves(player_idx));
         PERF_CALL(AI_Update_Gold_Income_And_Food_Income(player_idx));
 
-        Some_AI_Turn_Var_2 = 0;
-        Some_AI_Turn_Var_3 = 0;
+        Some_AI_Turn_Var_2 = 0;  /* OGBUG: dead store -- nothing reads it */
+        Some_AI_Turn_Var_3 = 0;  /* OGBUG: dead store -- nothing reads it */
 
         /* Decrement peace treaties durations */
-        for(other_player_idx = 0; other_player_idx < _num_players; other_player_idx++)
+        for(itr = 0; itr < _num_players; itr++)
         {
-            if(_players[player_idx].peace_duration[other_player_idx] != 0)
-            {
-                _players[player_idx].peace_duration[other_player_idx]--;
-            }
+            if(_players[player_idx].peace_duration[itr] != 0) { _players[player_idx].peace_duration[itr]--; }
         }
 
-        PERF_CALL(Player_All_Colony_Autobuild(player_idx));
-        for(int itr = 0; itr < _units; itr++)
-        {
-            if(_UNITS[itr].wp == ST_UNDEFINED)
-            {
-                _UNITS[itr].Finished = ST_FALSE;
-            }
-        }
-        PERF_CALL(AI_Evaluation_Map(player_idx));
+        PERF_CALL(Player_All_City_Autobuild(player_idx));
+        PERF_CALL(Build_AI_Evaluation_Map(player_idx));
         PERF_CALL(AI_Evaluate_Continents(player_idx));
         PERF_CALL(AI_Set_Unit_Orders(player_idx));
         
-        PERF_CALL(EMMDATAH_Map());
+        PERF_CALL(Map_EMM_Data());
         PERF_CALL(AI_Kill_Excess_Settlers_And_Engineers(player_idx));
 
-#ifdef STU_DEBUG
         LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: --- Player %d (%s) END ---", player_idx, _players[player_idx].name);
-#endif
     }
 
-    PERF_CALL(EMMDATAH_Map());
+    PERF_CALL(Map_EMM_Data());
 
     /* Reset Move_Failed flag for all non-human units */
-    for (i = 0; i < _units; i++)
+    for(itr = 0; itr < _units; itr++)
     {
-        if(_UNITS[i].owner_idx != HUMAN_PLAYER_IDX)
-        {
-            _UNITS[i].Move_Failed = ST_FALSE;
-        }
+        if(_UNITS[itr].owner_idx != HUMAN_PLAYER_IDX) { _UNITS[itr].Move_Failed = ST_FALSE; }
     }
 
     /* AI Unit Movement Phase */
-#ifdef STU_DEBUG
     LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: === Movement Phase ===");
-#endif
-    for (player_idx = 1; player_idx < _num_players; player_idx++)
+    for(player_idx = 1; player_idx < _num_players; player_idx++)
     {
 
         /* Stops the remaining AI players' movement/combat. */
@@ -349,81 +304,62 @@ void AI_Next_Turn(void)
         /* Check for Time Stop effect */
         if(g_timestop_player_num != 0)
         {
-            if((g_timestop_player_num - 1) != player_idx)
-            {
-                continue;
-            }
+            if((g_timestop_player_num - 1) != player_idx) { continue; }
         }
 
         /* Check if Wizard is active or returning */
         if(_FORTRESSES[player_idx].active == ST_TRUE || _players[player_idx].casting_spell_idx == spl_Spell_Of_Return)
         {
-#ifdef STU_DEBUG
             LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: Moving units for Player %d (%s)", player_idx, _players[player_idx].name);
-#endif
-            PERF_CALL(AI_Execute_Orders(player_idx));
+            PERF_CALL(Do_AI_Unit_Orders(player_idx));
         }
     }
 
-    PERF_CALL(EMMDATAH_Map());
+    PERF_CALL(Map_EMM_Data());
 
     /* Neutral Player Turn Processing */
-#ifdef STU_DEBUG
     LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: === Neutral Player Phase ===");
-#endif
-    PERF_CALL(Player_All_Colony_Autobuild(NEUTRAL_PLAYER_IDX));
-    PERF_CALL(NPC_Farmers());
-#ifdef STU_DEBUG
-    LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: NPC_Farmers done");
-#endif
-    PERF_CALL(NPC_Destinations());
-#ifdef STU_DEBUG
-    LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: NPC_Destinations done");
-#endif
-    PERF_CALL(AI_Execute_Orders(NEUTRAL_PLAYER_IDX));
-#ifdef STU_DEBUG
+    PERF_CALL(Player_All_City_Autobuild(NEUTRAL_PLAYER_IDX));
+    PERF_CALL(Assign_NPC_Farmers());
+    LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: Assign_NPC_Farmers done");
+    PERF_CALL(Move_NPCs());
+    LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: Move_NPCs done");
+    PERF_CALL(Do_AI_Unit_Orders(NEUTRAL_PLAYER_IDX));
     LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: NPC movement done");
-#endif
 
     /* The neutral turn can end the game (a rampaging stack takes the human's last city). If it does, skip Make_Raiders/Make_Monsters/cleanup and return. */
     /* EOG_HACK */  if(magic_master_idx != ST_UNDEFINED) { return; }
 
     /* Event Generation */
     PERF_CALL(Make_Raiders());
-    /* CLAUDE: GD point 616 -- _UNITS AFTER Make_Raiders (NPC raider unit generation).
+    /* CLAUDE */  /* GD point 616 -- _UNITS AFTER Make_Raiders (NPC raider unit generation).
      * Captured at the call site (mirrors OG's far-return into AI_Next_Turn) so the
      * function's many early-return paths are handled automatically.  Fire once. */
-    { static int gd616_done = 0; if(!gd616_done) { gd616_done = 1; gd_dump_units("616_Make_Raiders_Return_U"); } }
-#ifdef STU_DEBUG
+    STU_GD_ONCE("616_Make_Raiders_Return_U", STU_GD_Dump_Units("616_Make_Raiders_Return_U"));  /* CLAUDE */
     LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: Make_Raiders done");
-#endif
     PERF_CALL(Make_Monsters());
-    /* CLAUDE: GD point 617 -- _UNITS AFTER Make_Monsters (NPC monster unit generation).
+    /* CLAUDE */  /* GD point 617 -- _UNITS AFTER Make_Monsters (NPC monster unit generation).
      * Same call-site capture.  Pairs with 616 to see which NPC-generation pass creates
      * the divergent late unit records (e.g. _UNITS[48..50]).  Fire once. */
-    { static int gd617_done = 0; if(!gd617_done) { gd617_done = 1; gd_dump_units("617_Make_Monsters_Return_U"); } }
-#ifdef STU_DEBUG
+    STU_GD_ONCE("617_Make_Monsters_Return_U", STU_GD_Dump_Units("617_Make_Monsters_Return_U"));  /* CLAUDE */
     LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: Make_Monsters done");
-#endif
 
     /* Cleanup and Stasis */
-    PERF_CALL(NPC_Excess_Garrison());
-    PERF_CALL(AI_Hopeless_Stasis());
+    PERF_CALL(Remove_Excess_NPC_Garrison());
+    PERF_CALL(AI_Kill_Units_In_Stasis());
 
     AI_Log_Metrics();
     AI_Metrics_Emit_Turn_Summary(_turn, _difficulty, _num_players);
-#ifdef STU_DEBUG
     LOG_DEBUG(LOG_CAT_AIMOVE, "AI_TURN: === END Turn %d ===", _turn);
-#endif
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 
 }
 
 
 // WZD o145p03
 /*
-uses values just calculated in AI_Player_Calculate_Target_Values()
+uses values just calculated in AI_Compute_Target_Values()
 odd that it calculates landmass_idx instead of using the stack struct value
 */
 /**
@@ -431,7 +367,7 @@ odd that it calculates landmass_idx instead of using the stack struct value
  *        for one AI player.
  *
  * Using the city, garrison, and stack valuation data produced by
- * @c AI_Player_Calculate_Target_Values(), this routine clears the shared
+ * @c AI_Compute_Target_Values(), this routine clears the shared
  * landmass summary tables for both planes and then repopulates them from the
  * player's own stacks, hostile stacks, intact lairs, city values, and magic
  * nodes. Own and enemy military pressure are tracked separately from own and
@@ -460,7 +396,7 @@ odd that it calculates landmass_idx instead of using the stack struct value
  *       is scaled by @c (_magic + 1) * 2 before being added to the owning or
  *       opposing landmass totals.
  */
-void AI_Landmass_Values_And_Strengths(int16_t player_idx)
+void AI_Compute_Landmass_Values(int16_t player_idx)
 {
     int16_t strength_ratio = 0;
     int16_t wp = 0;
@@ -500,10 +436,7 @@ void AI_Landmass_Values_And_Strengths(int16_t player_idx)
     {
         wp = _ai_all_enemy_stacks[itr].wp;
         landmass_idx = _landmasses[((wp * WORLD_SIZE) + (_ai_all_enemy_stacks[itr].wy * WORLD_WIDTH) + _ai_all_enemy_stacks[itr].wx)];
-        if(landmass_idx < NUM_LANDMASSES)
-        {
-            _ai_landmass_enemy_strengths[wp][landmass_idx] += (_ai_all_enemy_stacks[itr].value / 10);
-        }
+        if(landmass_idx < NUM_LANDMASSES) { _ai_landmass_enemy_strengths[wp][landmass_idx] += ((uint16_t)_ai_all_enemy_stacks[itr].value / 10); }
     }
 
     /* 4. Add strength of monsters inside intact Lairs to enemy strength */
@@ -528,8 +461,8 @@ void AI_Landmass_Values_And_Strengths(int16_t player_idx)
         landmass_idx = _landmasses[((wp * WORLD_SIZE) + (_CITIES[itr].wy * WORLD_WIDTH) + _CITIES[itr].wx)];
         if(landmass_idx < NUM_LANDMASSES)
         {
-            _ai_landmass_own_values[wp][landmass_idx] = _ai_all_own_city_values[itr];
-            _ai_landmass_enemy_values[wp][landmass_idx] = _ai_all_enemy_city_values[itr];
+            _ai_landmass_own_values[wp][landmass_idx] += _ai_all_own_city_values[itr];
+            _ai_landmass_enemy_values[wp][landmass_idx] += _ai_all_enemy_city_values[itr];
         }
     }
 
@@ -543,19 +476,13 @@ void AI_Landmass_Values_And_Strengths(int16_t player_idx)
             /* convert game option magic level from index to number */
             /* Value = Power * (Global Magic + 1) * 2 */
             node_value = _NODES[itr].power * (_magic + 1) * 2;
-            if(_NODES[itr].owner_idx == player_idx)
-            {
-                _ai_landmass_own_values[wp][landmass_idx] += node_value;
-            }
-            else
-            {
-                _ai_landmass_enemy_values[wp][landmass_idx] += node_value;
-            }
+            if(_NODES[itr].owner_idx == player_idx) { _ai_landmass_own_values[wp][landmass_idx] += node_value; }
+            else { _ai_landmass_enemy_values[wp][landmass_idx] += node_value; }
         }
     }
 
     /* 7. Final Balance Calculation: (Own Strength - 10% of Own Value) - Enemy Strength */
-    for(wp = 0; wp < 2; wp++)
+    for(wp = 0; wp < NUM_PLANES; wp++)
     {
         for(landmass_idx = 0; landmass_idx < NUM_LANDMASSES; landmass_idx++)
         {
@@ -571,11 +498,8 @@ void AI_Landmass_Values_And_Strengths(int16_t player_idx)
             /* Hysteresis/Thresholding: If positive, subtract 25 to favor defensive posture unless significantly ahead. */
             if(strength_ratio > 0)
             {
-                strength_ratio -= 25;  /* DEDU  how much and for how long could 25 really impact the decision? */
-                if(strength_ratio < 0)
-                {
-                    strength_ratio = 0;
-                }
+                strength_ratio -= 25;  /* DEDU  how much and for how long could 25 really impact the decision? */  /* CLAUDE */  /* asm: sub [bp+strength_ratio], 25 -- a fixed margin, recomputed every turn (nothing carries over); strengths are stack value / 10, so it is 250 points of stack value */
+                if(strength_ratio < 0) { strength_ratio = 0; }
             }
             _ai_landmass_strength_ratios[wp][landmass_idx] = strength_ratio;
         }
@@ -586,7 +510,7 @@ void AI_Landmass_Values_And_Strengths(int16_t player_idx)
 
 // WZD o145p04
 /*
-~ Players_Update_Magic_Power()
+~ Update_Players_Magic_Power()
 "...available magic power is divided between researching, reserves and spell casting skill..."
 "...spell casting skill..." ... "...total current spell casting skill..."
 "...adjust how much of your total magic power you allocate to your mana reserves, researching efforts and spell casting skill..."
@@ -611,29 +535,24 @@ void AI_Update_Magic_Power(int16_t player_idx)
 
     _players[player_idx].reevaluate_magic_power_countdown -= 1;
 
-    if(_players[player_idx].reevaluate_magic_power_countdown > 0)
-    {
-        return;
-    }
+    if(_players[player_idx].reevaluate_magic_power_countdown > 0) { return; }
 
     _players[player_idx].reevaluate_magic_power_countdown = (15 + Random(10));
 
     /* OGBUG: spells that are already research candidates are ignored by this loop */
     knowable_spell_count = 0;
-    for(itr_realms = 0; ((itr_realms < NUM_MAGIC_REALMS) & (knowable_spell_count == 0)); itr_realms++)
+    for(itr_realms = 0; ((itr_realms < NUM_MAGIC_REALMS) && (knowable_spell_count == 0)); itr_realms++)
     {
-        for(itr_spells = 0; ((itr_spells < NUM_SPELLS_PER_MAGIC_REALM) & (knowable_spell_count == 0)); itr_spells++)
+        for(itr_spells = 0; ((itr_spells < NUM_SPELLS_PER_MAGIC_REALM) && (knowable_spell_count == 0)); itr_spells++)
         {
-            if(_players[player_idx].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr_spells)] == sls_Knowable)
-            {
-                knowable_spell_count++;
-            }
+            if(_players[player_idx].spells_list[((itr_realms * NUM_SPELLS_PER_MAGIC_REALM) + itr_spells)] == sls_Knowable) { knowable_spell_count++; }
         }
     }
 
     /* OGBUG: branching this here removes the AI's ability to adjust power distribution entirely when all spells have been researched, including the intended modifiers for researching and casting the SoM */
     if(knowable_spell_count == 0)
     {
+        /* OGBUG  a store, not an add: the skill share becomes research_ratio / 2 and research_ratio is zeroed, so on the next re-evaluation (still no spell left to research, research_ratio still 0) skill_ratio = 0 / 2 = 0 and mana_ratio = 100 - 0 - 0 takes all the power: the AI stops raising its casting skill */
         _players[player_idx].skill_ratio = (_players[player_idx].research_ratio / 2);  /* OGBUG: should be added, not replacing */
         _players[player_idx].research_ratio = 0;
     }
@@ -649,83 +568,38 @@ void AI_Update_Magic_Power(int16_t player_idx)
 
             desired_magic_investment_type = (Random(3) - 1);
 
-            if(
-                (_players[player_idx].Objective == OBJ_Theurgist)
-                &&
-                (Random(3) == 1)
-            )
-            {
-                desired_magic_investment_type = 2;  /* Research */
-            }
+            if((_players[player_idx].Objective == OBJ_Theurgist) && (Random(3) == 1)) { desired_magic_investment_type = 2;  /* Research */ }
 
-            if(
-                (_players[player_idx].Objective == OBJ_Militarist)
-                &&
-                (Random(3) == 1)
-            )
-            {
-                desired_magic_investment_type = 1;  /* Skill */
-            }
+            if((_players[player_idx].Objective == OBJ_Militarist) && (Random(3) == 1)) { desired_magic_investment_type = 1;  /* Skill */ }
 
-            if(
-                (_players[player_idx].Objective == OBJ_Perfectionist)
-                &&
-                (Random(3) == 1)
-            )
-            {
-                desired_magic_investment_type = 0;
-            }
+            if((_players[player_idx].Objective == OBJ_Perfectionist) && (Random(3) == 1)) { desired_magic_investment_type = 0; }
 
-            if(
-                (Player_Base_Casting_Skill(player_idx) > 100)
-                &&
-                (Random(3) == 1)
-            )
+            if((Player_Base_Casting_Skill(player_idx) > 100) && (Random(3) == 1))
             {
                 desired_magic_investment_type = 2;  /* Research */  // same as OBJ_Theurgist
             }
 
-            if(
-                (_players[player_idx].alchemy != 0)
-                &&
-                (Random(3) == 1)
-            )
+            if((_players[player_idx].alchemy != 0) && (Random(3) == 1))
             {
                 desired_magic_investment_type = 0;  /* Mana */  // same as OBJ_Perfectionist
             }
 
-            if(
-                (_players[player_idx].magic_power_strategy == 6)
-                &&
-                (Random(3) == 1)
-            )
+            if((_players[player_idx].magic_power_strategy == 6) && (Random(3) == 1))
             {
                 desired_magic_investment_type = 0;  /* Mana */  // same as OBJ_Perfectionist
             }
 
-            if(
-                (_players[player_idx].magic_power_strategy == 1)
-                &&
-                (Random(3) == 1)
-            )
+            if((_players[player_idx].magic_power_strategy == 1) && (Random(3) == 1))
             {
                 desired_magic_investment_type = 2;  /* Research */  // same as OBJ_Theurgist
             }
 
-            if(
-                (_players[player_idx].magic_power_strategy == 2)
-                &&
-                (Random(3) == 1)
-            )
+            if((_players[player_idx].magic_power_strategy == 2) && (Random(3) == 1))
             {
                 desired_magic_investment_type = 1;  /* Skill */  // same as OBJ_Militarist
             }
 
-            if(
-                (_players[player_idx].mana_reserve < (_turn * 3))
-                &&
-                (Random(2) == 1)
-            )
+            if((_players[player_idx].mana_reserve < (_turn * 3)) && (Random(2) == 1))
             {
                 desired_magic_investment_type = 0;  /* Mana */  // same as OBJ_Perfectionist
             }
@@ -742,11 +616,7 @@ void AI_Update_Magic_Power(int16_t player_idx)
                 }
             }
 
-            if(
-                (desired_magic_investment_type == 1)  /* Skill */
-                &&
-                ((mana_reserve * 4) < base_casting_skill)
-            )
+            if((desired_magic_investment_type == 1)  /* Skill */ && ((mana_reserve * 4) < base_casting_skill))
             {
                 desired_magic_investment_type = 0;  /* Mana */ // same as OBJ_Perfectionist
             }
@@ -769,6 +639,7 @@ void AI_Update_Magic_Power(int16_t player_idx)
 
         }
 
+        /* OGBUG  spell 90 (spl_Fire_Elemental) where the neighbouring tests use spl_Spell_Of_Mastery: while the AI researches Fire Elemental its power goes 70 % research / 10 skill / 20 mana */
         /* OGBUG: should be spl_Spell_Of_Mastery, not spl_Fire_Elemental */
         if(_players[player_idx].researching_spell_idx == spl_Fire_Elemental)
         {
@@ -799,7 +670,6 @@ void AI_Update_Magic_Power(int16_t player_idx)
 
 
 // WZD o145p05
-// drake178: WIZ_IsSpellKnown()
 /*
 ; returns 1 if the spell is known, or 0 otherwise
 */
@@ -832,7 +702,6 @@ int16_t Player_Knows_Spell(int16_t player_idx, int16_t spell_idx)
 
 
 // WZD o145p06
-// drake178: WIZ_KnownSpellCount()
 /*
 ; returns the amount of spells known by the wizard
 */
@@ -841,11 +710,11 @@ int16_t Player_Knows_Spell(int16_t player_idx, int16_t spell_idx)
 
 
 */
-int16_t Player_Known_Spell_Count(int16_t player_idx)
+int16_t Player_N_Known_Spells(int16_t player_idx)
 {
-    int16_t itr_realms = 0;  // _CX_
-    int16_t known_spell_count = 0;  // _DI_
-    int16_t itr_spells = 0;  // _SI_
+    int16_t itr_realms = 0;
+    int16_t known_spell_count = 0;
+    int16_t itr_spells = 0;
 
     known_spell_count = 0;
 
@@ -872,21 +741,11 @@ int16_t Player_Known_Spell_Count(int16_t player_idx)
 
 
 // WZD o145p07
-// drake178: AI_OVL_Eval_Assets()
 /*
 evaluates all overland cities and units, creating
 tables for own stack capabilities, own and enemy
 stack and garrison values, and city values
-
-contains a host of BUGs, needs re-evaluating later!
-*/
-/*
-
-sets values for own and enemy cities, stacks, garrisons
-¿ used to calculate landmass values ?
-¿ used to choose targets for positive and negative city (area) spells ?
-
-
+the city values feed AI_Compute_Landmass_Values() and the city spell target picks in AISPELL.c
 */
 /**
  * @brief Rebuilds the AI's cached city, garrison, and stack target values for
@@ -924,9 +783,9 @@ sets values for own and enemy cities, stacks, garrisons
  * @note Neutral cities are always considered valid enemy-city targets, even
  *       when no hostility relationship exists.
  */
-void AI_Player_Calculate_Target_Values(int16_t player_idx)
+void AI_Compute_Target_Values(int16_t player_idx)
 {
-    int16_t City_Loop_Var = 0;
+    int16_t itr_cities2 = 0;
     int16_t unit_has_watertravel = 0;
     int16_t unit_has_melding = 0;
     int16_t unit_is_hero = 0;
@@ -938,7 +797,8 @@ void AI_Player_Calculate_Target_Values(int16_t player_idx)
     int16_t city_owner_idx = 0;
     int16_t itr_cities = 0;
     int16_t itr_units = 0;
-
+    /* OGBUG  itr_units (DI) is read as a _CITIES[] index before it is set; it holds whatever the caller left in DI */
+    /* HACK */  itr_units = Stack_Garbage_Range(0, (_cities - 1));
     for(itr_cities = 0; itr_cities < _cities; itr_cities++)
     {
 
@@ -949,7 +809,46 @@ void AI_Player_Calculate_Target_Values(int16_t player_idx)
 
         city_owner_idx = _CITIES[itr_cities].owner_idx;
 
-        if(city_owner_idx != player_idx)
+        if(city_owner_idx == player_idx)
+        {
+
+            _ai_all_own_city_values[itr_cities] = _CITIES[itr_cities].population;
+
+            if(
+                (_CITIES[itr_cities].race == rt_Beastmen)
+                ||
+                (_CITIES[itr_cities].race == rt_Dark_Elf)
+                ||
+                (_CITIES[itr_cities].race == rt_Draconian)
+                ||
+                (_CITIES[itr_cities].race == rt_Dwarf)
+                ||
+                (_CITIES[itr_cities].race == rt_Standard)  /* OGBUG: should be rt_Troll (13), not rt_Standard (14) */
+            )
+            {
+
+                _ai_all_own_city_values[itr_cities] *= 2;
+
+            }
+
+            _ai_all_own_city_values[itr_cities] += (_CITIES[itr_cities].bldg_cnt * 2);
+
+            /* Fortress City Bonus */
+            if(
+                (_FORTRESSES[player_idx].wx == _CITIES[itr_cities].wx)
+                &&
+                (_FORTRESSES[player_idx].wy == _CITIES[itr_cities].wy)
+                &&
+                (_FORTRESSES[player_idx].wp == _CITIES[itr_cities].wp)
+            )
+            {
+
+                _ai_all_own_city_values[itr_cities] += (_turn * 2);
+
+            }
+
+        }
+        else
         {
 
             if(
@@ -974,7 +873,7 @@ void AI_Player_Calculate_Target_Values(int16_t player_idx)
                     ||
                     (_CITIES[itr_cities].race == rt_Dwarf)
                     ||
-                    (_CITIES[itr_cities].race == rt_Standard)  /* OGBUG: should be rt_Trolls */
+                    (_CITIES[itr_cities].race == rt_Standard)  /* OGBUG: should be rt_Troll (13), not rt_Standard (14) */
                 )
                 {
 
@@ -1012,45 +911,6 @@ void AI_Player_Calculate_Target_Values(int16_t player_idx)
             }
 
         }
-        else
-        {
-
-            _ai_all_own_city_values[itr_cities] = _CITIES[itr_cities].population;
-
-            if(
-                (_CITIES[itr_cities].race == rt_Beastmen)
-                ||
-                (_CITIES[itr_cities].race == rt_Dark_Elf)
-                ||
-                (_CITIES[itr_cities].race == rt_Draconian)
-                ||
-                (_CITIES[itr_cities].race == rt_Dwarf)
-                ||
-                (_CITIES[itr_cities].race == rt_Standard)  /* OGBUG: should be rt_Trolls */
-            )
-            {
-
-                _ai_all_own_city_values[itr_cities] *= 2;
-
-            }
-
-            _ai_all_own_city_values[itr_cities] += (_CITIES[itr_cities].bldg_cnt * 2);
-
-            /* Fortress City Bonus */
-            if(
-                (_FORTRESSES[player_idx].wx == _CITIES[itr_cities].wx)
-                &&
-                (_FORTRESSES[player_idx].wy == _CITIES[itr_cities].wy)
-                &&
-                (_FORTRESSES[player_idx].wp == _CITIES[itr_cities].wp)
-            )
-            {
-
-                _ai_all_own_city_values[itr_cities] += (_turn * 2);
-
-            }
-
-        }
 
     }
 
@@ -1060,26 +920,34 @@ void AI_Player_Calculate_Target_Values(int16_t player_idx)
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
 
-        /* ¿ OGBUG: gets here with -1 and illegally indexes arrays ? */
-        /* HACK */  if(
-        /* HACK */      (_UNITS[itr_units].owner_idx == ST_UNDEFINED)
-        /* HACK */      ||
-        /* HACK */      (_UNITS[itr_units].wp == ST_UNDEFINED)
-        /* HACK */  )
-        /* HACK */  {
-        /* HACK */      continue;
-        /* HACK */  }
+        /*
+            OGBUG  no owner / plane test: every unit not owned by player_idx goes into the enemy stack list and the city threat below, allies included, and so do dead / disbanded
+            units (owner_idx -1, still in _UNITS[] until Units_Compact()). Units killed before the AI turn had their plane reset to 0 by AI_Next_Turn()'s sanity loop, so
+            they count as enemies on Arcanus at their last square; units killed by an earlier player's AI_Set_Unit_Orders() / AI_Kill_Excess_Settlers_And_Engineers() in
+            this same AI_Next_Turn() still have wp -1 from Kill_Unit(), so they match no city and join / start an enemy stack on plane -1 but add no city threat.
+            Effective_Unit_Strength() of a dead unit indexes _players[-1] and _HEROES2[-1] (Load_Combat_Unit(), Unit_Gold_Upkeep(), Unit_Hit_Points(), Unit_Moves2(), and
+            for a dead hero the hero skill / item code); those reads are bounded with HACKs at the access sites
+        */
+        /* CLAUDE */  /* no asm counterpart: ReMoM now processes dead units like the OG */
+        // /* HACK */  if(
+        // /* HACK */      (_UNITS[itr_units].owner_idx == ST_UNDEFINED)
+        // /* HACK */      ||
+        // /* HACK */      (_UNITS[itr_units].wp == ST_UNDEFINED)
+        // /* HACK */  )
+        // /* HACK */  {
+        // /* HACK */      continue;
+        // /* HACK */  }
 
         effective_unit_strength = Effective_Unit_Strength(itr_units);
 
-        unit_has_airtravel = Unit_Has_AirTravel(itr_units);
+        unit_has_airtravel = Unit_Has_Air_Travel(itr_units);
 
-        unit_has_windwalking = Unit_Has_WindWalking(itr_units);
+        unit_has_windwalking = Unit_Has_Wind_Walking(itr_units);
 
-        unit_has_watertravel = Unit_Has_WaterTravel(itr_units);
+        unit_has_watertravel = Unit_Has_Water_Travel(itr_units);
 
-        /* OGBUG: ignores Barbarian Spearmen */
-        if(_UNITS[itr_units].type < ut_BarbSwordsmen)  /* ¿ hero or boat ? */ 
+        /* OGBUG  `< ut_BarbSwordsmen` (40) takes every hero type, but also the race-14 ships / catapult (35..38) and Barbarian Spearmen (39): their stacks get AICAP_Hero, and joining a stack cuts their strength to 2/3 */
+        if(_UNITS[itr_units].type < ut_BarbSwordsmen)
         {
 
             unit_is_hero = ST_TRUE;
@@ -1107,7 +975,332 @@ void AI_Player_Calculate_Target_Values(int16_t player_idx)
 
         // `seen_unit`: the intent is the standard linear-search-then-insert pattern
 
-        if(_UNITS[itr_units].owner_idx != player_idx)
+        if(_UNITS[itr_units].owner_idx == player_idx)
+        {
+
+            if(_ai_all_own_stack_count >= MAX_AI_STACKS) { continue; }
+            
+            seen_unit = ST_FALSE;
+
+            for(itr = 0; ((itr < _ai_all_own_stack_count) && (seen_unit == ST_FALSE)); itr++)
+            {
+
+                if(
+                    (_UNITS[itr_units].wx == _ai_all_own_stacks[itr].wx)
+                    &&
+                    (_UNITS[itr_units].wy == _ai_all_own_stacks[itr].wy)
+                    &&
+                    (_UNITS[itr_units].wp == _ai_all_own_stacks[itr].wp)
+                )
+                {
+
+                    _ai_all_own_stacks[itr].unit_count += 1;
+
+                    if(_unit_type_table[_UNITS[itr_units].type].Transport > 0)
+                    {
+
+                        _ai_all_own_stacks[itr].abilities |= AICAP_Transport;
+
+                        _ai_all_own_stacks[itr].transport_capacity += _unit_type_table[_UNITS[itr_units].type].Transport;
+
+                        effective_unit_strength = 0;
+
+                    }
+                    else
+                    {
+
+                        // subtract boatrider from capacity
+                        if((unit_has_watertravel == ST_FALSE) && (unit_has_airtravel == ST_FALSE))
+                        {
+
+                            _ai_all_own_stacks[itr].transport_capacity -= 1;
+
+                        }
+
+                    }
+
+                    if(_unit_type_table[_UNITS[itr_units].type].Construction > 0)
+                    {
+
+                        _ai_all_own_stacks[itr].abilities |= AICAP_RoadBuild;
+
+                        effective_unit_strength = 0;
+
+                    }
+
+                    if((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_PURIFY) != 0)
+                    {
+
+                        _ai_all_own_stacks[itr].abilities |= AICAP_Purify;
+
+                    }
+
+                    if((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_CREATEOUTPOST) != 0)
+                    {
+
+                        _ai_all_own_stacks[itr].abilities |= AICAP_Settler;
+
+                        effective_unit_strength = 0;
+
+                    }
+
+                    if((player_idx == NEUTRAL_PLAYER_IDX) && ((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_FANTASTIC) != 0))
+                    {
+
+                        _ai_all_own_stacks[itr].abilities |= AICAP_Settler;
+
+                        effective_unit_strength = 0;
+
+                    }
+
+                    /* OGBUG  the transport test runs a second time, so a transport that joins an existing stack adds its capacity to it twice */
+                    if(_unit_type_table[_UNITS[itr_units].type].Transport > 0)
+                    {
+
+                        _ai_all_own_stacks[itr].abilities |= AICAP_Transport;
+
+                        _ai_all_own_stacks[itr].transport_capacity += _unit_type_table[_UNITS[itr_units].type].Transport;
+
+                        effective_unit_strength = 0;
+
+                    }
+
+                    if((unit_has_airtravel == ST_FALSE) && (unit_has_watertravel == ST_FALSE))
+                    {
+
+                        _ai_all_own_stacks[itr].abilities &= ~AICAP_LandOnly;
+
+                    }
+
+                    if(unit_has_windwalking == ST_TRUE)
+                    {
+
+                        _ai_all_own_stacks[itr].abilities |= AICAP_WindWalk;
+
+                        _ai_all_own_stacks[itr].transport_capacity = 8;
+
+                    }
+
+                    if(unit_is_hero == ST_TRUE)
+                    {
+
+                        _ai_all_own_stacks[itr].abilities |= AICAP_Hero;
+
+                        effective_unit_strength = ((effective_unit_strength * 2) / 3);
+
+                    }
+
+                    if(unit_has_melding == ST_TRUE)
+                    {
+
+                        _ai_all_own_stacks[itr].abilities |= AICAP_Melding;
+
+                    }
+
+                    /* OGBUG: redundant -- the construction test already ran above */
+                    if(_unit_type_table[_UNITS[itr_units].type].Construction > 0)
+                    {
+
+                        effective_unit_strength = 0;
+
+                        _ai_all_own_stacks[itr].abilities |= AICAP_RoadBuild;
+
+                    }
+
+                    _ai_all_own_stacks[itr].value += effective_unit_strength;
+
+                    if(_UNITS[itr_units].Status == us_BuildRoad)
+                    {
+
+                        _ai_all_own_stacks[itr].unit_status = us_BuildRoad;
+
+                    }
+                    else
+                    {
+
+                        if((_ai_all_own_stacks[itr].unit_status != us_BuildRoad) && (_UNITS[itr_units].Status == us_GOTO))
+                        {
+
+                            _ai_all_own_stacks[itr].unit_status = us_GOTO;
+
+                        }
+
+                    }
+
+                    seen_unit = ST_TRUE;
+
+                }
+
+            }
+
+            /* Units Loop; Own Units; New Stack; loc_D35EA; light-purple (not grey-purple) */
+            if(seen_unit == ST_FALSE)
+            {
+
+                _ai_all_own_stacks[_ai_all_own_stack_count].wx = _UNITS[itr_units].wx;
+                _ai_all_own_stacks[_ai_all_own_stack_count].wy = _UNITS[itr_units].wy;
+                _ai_all_own_stacks[_ai_all_own_stack_count].wp = _UNITS[itr_units].wp;
+                _ai_all_own_stacks[_ai_all_own_stack_count].abilities = AICAP_LandOnly;
+                _ai_all_own_stacks[_ai_all_own_stack_count].value = 0;
+                _ai_all_own_stacks[_ai_all_own_stack_count].transport_capacity = 0;
+                _ai_all_own_stacks[_ai_all_own_stack_count].unit_count = 1;
+                _ai_all_own_stacks[_ai_all_own_stack_count].landmass_idx = 0;  /* OGBUG: dead store -- overwritten on the next line */
+                _ai_all_own_stacks[_ai_all_own_stack_count].landmass_idx = _landmasses[((_UNITS[itr_units].wp * WORLD_SIZE) + (_UNITS[itr_units].wy * WORLD_WIDTH) + _UNITS[itr_units].wx)];
+
+                if(_unit_type_table[_UNITS[itr_units].type].Transport > 0)
+                {
+
+                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities |= AICAP_Transport;
+
+                    _ai_all_own_stacks[_ai_all_own_stack_count].transport_capacity += _unit_type_table[_UNITS[itr_units].type].Transport;
+
+                    effective_unit_strength = 0;
+
+                }
+                else
+                {
+
+                    if((unit_has_watertravel == ST_FALSE) && (unit_has_airtravel == ST_FALSE))
+                    {
+
+                        _ai_all_own_stacks[_ai_all_own_stack_count].transport_capacity -= 1;
+
+                    }
+
+                }
+
+                if(_unit_type_table[_UNITS[itr_units].type].Construction > 0)
+                {
+
+                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities |= AICAP_RoadBuild;
+
+                    effective_unit_strength = 0;
+
+                }
+
+                if((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_PURIFY) != 0)
+                {
+
+                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities |= AICAP_Purify;
+
+                }
+
+                if((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_CREATEOUTPOST) != 0)
+                {
+
+                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities |= AICAP_Settler;
+
+                    effective_unit_strength = 0;
+
+                }
+
+                if((unit_has_airtravel == ST_FALSE) && (unit_has_watertravel == ST_FALSE))
+                {
+
+                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities &= ~AICAP_LandOnly;
+
+                }
+
+                if(unit_has_windwalking == ST_TRUE)
+                {
+
+                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities |= AICAP_WindWalk;
+
+                    _ai_all_own_stacks[_ai_all_own_stack_count].transport_capacity = 8;
+
+                }
+
+                if(unit_is_hero == ST_TRUE)
+                {
+
+                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities |= AICAP_Hero;
+
+                    /* a hero that starts a new stack keeps its full strength; only one that joins an existing stack is cut to 2/3 */
+
+                }
+
+                if(unit_has_melding == ST_TRUE)
+                {
+
+                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities |= AICAP_Melding;
+
+                }
+
+                _ai_all_own_stacks[_ai_all_own_stack_count].value = effective_unit_strength;
+
+                _ai_all_own_stacks[_ai_all_own_stack_count].unit_status = _UNITS[itr_units].Status;
+
+                /* OGBUG: redundant -- unit_status was just set to the unit's Status, so this sets it to the value it already has */
+                if(_UNITS[itr_units].Status == us_BuildRoad)
+                {
+
+                    _ai_all_own_stacks[_ai_all_own_stack_count].unit_status = us_BuildRoad;
+
+                }
+                else
+                {
+
+                    if((_ai_all_own_stacks[_ai_all_own_stack_count].unit_status != us_BuildRoad) && (_UNITS[itr_units].Status == us_GOTO))
+                    {
+
+                        _ai_all_own_stacks[_ai_all_own_stack_count].unit_status = us_GOTO;
+
+                    }
+
+                }
+
+                if(player_idx == NEUTRAL_PLAYER_IDX)
+                {
+
+                    seen_unit = ST_FALSE;
+
+                    if((_ai_all_own_stacks[_ai_all_own_stack_count].abilities & AICAP_Settler) == 0) { seen_unit = ST_TRUE; }
+
+                    for(itr_cities2 = 0; ((itr_cities2 < _cities) && (seen_unit == ST_FALSE)); itr_cities2++)
+                    {
+
+                        if(
+                            (_CITIES[itr_cities2].wx == _ai_all_own_stacks[_ai_all_own_stack_count].wx)
+                            &&
+                            (_CITIES[itr_cities2].wy == _ai_all_own_stacks[_ai_all_own_stack_count].wy)
+                            &&
+                            (_CITIES[itr_cities2].wp == _ai_all_own_stacks[_ai_all_own_stack_count].wp)
+                        )
+                        {
+                            seen_unit = ST_TRUE;
+                        }
+
+                    }
+
+                    if(seen_unit == ST_FALSE) { _ai_all_own_stack_count++; }
+
+                }
+                else
+                {
+
+                    _ai_all_own_stack_count++;
+
+                }
+
+            }  /* if(seen_unit == ST_FALSE) */
+
+            for(itr = 0; itr < _cities; itr++)
+            {
+                if(
+                    (_UNITS[itr_units].wx == _CITIES[itr].wx)
+                    &&
+                    (_UNITS[itr_units].wy == _CITIES[itr].wy)
+                    &&
+                    (_UNITS[itr_units].wp == _CITIES[itr].wp)
+                )
+                {
+                    _ai_all_own_garrison_strengths[itr] += effective_unit_strength;
+                }
+
+            }
+
+        }
+        else
         {
 
             /* Enemy Unit Processing */
@@ -1116,7 +1309,7 @@ void AI_Player_Calculate_Target_Values(int16_t player_idx)
 
             seen_unit = ST_FALSE;
 
-            for(itr = 0; ((itr < _cities) & (seen_unit == ST_FALSE)); itr++)
+            for(itr = 0; ((itr < _cities) && (seen_unit == ST_FALSE)); itr++)
             {
 
                 if(
@@ -1134,8 +1327,7 @@ void AI_Player_Calculate_Target_Values(int16_t player_idx)
 
             }
 
-
-            for(itr = 0; ((itr < _ai_all_enemy_stack_count) & (seen_unit == ST_FALSE)); itr++)
+            for(itr = 0; ((itr < _ai_all_enemy_stack_count) && (seen_unit == ST_FALSE)); itr++)
             {
 
                 if(
@@ -1168,7 +1360,7 @@ void AI_Player_Calculate_Target_Values(int16_t player_idx)
 
                     }
 
-                    _ai_all_enemy_stacks[itr].value = effective_unit_strength;
+                    _ai_all_enemy_stacks[itr].value += effective_unit_strength;
 
                     seen_unit = ST_TRUE;
 
@@ -1218,21 +1410,13 @@ void AI_Player_Calculate_Target_Values(int16_t player_idx)
             {
                 if(_UNITS[itr_units].wp == _CITIES[itr].wp)
                 {
-                    if(
-                        (_UNITS[itr_units].wx == _CITIES[itr].wx)
-                        &&
-                        (_UNITS[itr_units].wy == _CITIES[itr].wy)
-                    )
+                    if((_UNITS[itr_units].wx == _CITIES[itr].wx) && (_UNITS[itr_units].wy == _CITIES[itr].wy))
                     {
                         _ai_all_enemy_garrison_strengths[itr] += effective_unit_strength;
                     }
                     else
                     {
-                        if(
-                            (abs(_UNITS[itr_units].wx - _CITIES[itr].wx) < 3)
-                            &&
-                            (abs(_UNITS[itr_units].wy - _CITIES[itr].wy) < 3)
-                        )
+                        if((abs(_UNITS[itr_units].wx - _CITIES[itr].wx) < 3) && (abs(_UNITS[itr_units].wy - _CITIES[itr].wy) < 3))
                         {
                             _ai_all_enemy_garrison_strengths[itr] += (effective_unit_strength / 2);
                         }
@@ -1241,371 +1425,11 @@ void AI_Player_Calculate_Target_Values(int16_t player_idx)
             }
 
         }
-        else
-        {
-
-            if(_ai_all_own_stack_count >= MAX_AI_STACKS) { continue; }
-            
-            seen_unit = ST_FALSE;
-
-            for(itr = 0; ((itr < _ai_all_own_stack_count) & (seen_unit == ST_FALSE)); itr++)
-            {
-
-                if(
-                    (_UNITS[itr_units].wx == _ai_all_own_stacks[itr].wx)
-                    &&
-                    (_UNITS[itr_units].wy == _ai_all_own_stacks[itr].wy)
-                    &&
-                    (_UNITS[itr_units].wp == _ai_all_own_stacks[itr].wp)
-                )
-                {
-
-                    _ai_all_own_stacks[itr].unit_count += 1;
-
-                    if(_unit_type_table[_UNITS[itr_units].type].Transport > 0)
-                    {
-
-                        _ai_all_own_stacks[itr].abilities |= AICAP_Transport;
-
-                        _ai_all_own_stacks[itr].transport_capacity += _unit_type_table[_UNITS[itr_units].type].Transport;
-
-                        effective_unit_strength = 0;
-
-                    }
-                    else
-                    {
-
-                        // subtract boatrider from capacity
-                        if(
-                            (unit_has_watertravel == ST_FALSE)
-                            &&
-                            (unit_has_airtravel == ST_FALSE)
-                        )
-                        {
-
-                            _ai_all_own_stacks[itr].transport_capacity -= 1;
-
-                        }
-
-                    }
-
-                    if(_unit_type_table[_UNITS[itr_units].type].Construction > 0)
-                    {
-
-                        _ai_all_own_stacks[itr].abilities |= AICAP_RoadBuild;
-
-                        effective_unit_strength = 0;
-
-                    }
-
-                    if((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_PURIFY) != 0)
-                    {
-
-                        _ai_all_own_stacks[itr].abilities |= AICAP_Purify;
-
-                    }
-
-                    if((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_CREATEOUTPOST) != 0)
-                    {
-
-                        _ai_all_own_stacks[itr].abilities |= AICAP_Settler;
-
-                        effective_unit_strength = 0;
-
-                    }
-
-                    if(
-                        (player_idx == NEUTRAL_PLAYER_IDX)
-                        &&
-                        ((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_FANTASTIC) != 0)
-                    )
-                    {
-
-                        _ai_all_own_stacks[itr].abilities |= AICAP_Settler;
-
-                        effective_unit_strength = 0;
-
-                    }
-
-                    /* OGBUG: duplicate transport check */
-                    if(_unit_type_table[_UNITS[itr_units].type].Transport > 0)
-                    {
-
-                        _ai_all_own_stacks[itr].abilities |= AICAP_Transport;
-
-                        _ai_all_own_stacks[itr].transport_capacity += _unit_type_table[_UNITS[itr_units].type].Transport;
-
-                        effective_unit_strength = 0;
-
-                    }
-
-                    if(
-                        (unit_has_airtravel == ST_FALSE)
-                        &&
-                        (unit_has_watertravel == ST_FALSE)
-                    )
-                    {
-
-                        _ai_all_own_stacks[itr].abilities ^= AICAP_LandOnly;
-
-                    }
-
-                    if(unit_has_windwalking == ST_TRUE)
-                    {
-
-                        _ai_all_own_stacks[itr].abilities |= AICAP_WindWalk;
-
-                        _ai_all_own_stacks[itr].transport_capacity = 8;
-
-                    }
-
-                    if(unit_is_hero == ST_TRUE)
-                    {
-
-                        _ai_all_own_stacks[itr].abilities |= AICAP_Hero;
-
-                        effective_unit_strength = ((effective_unit_strength * 2) / 3);
-
-                    }
-
-                    if(unit_has_melding == ST_TRUE)
-                    {
-
-                        _ai_all_own_stacks[itr].abilities |= AICAP_Melding;
-
-                    }
-
-                    /* OGBUG: duplicate construction check */
-                    if(_unit_type_table[_UNITS[itr_units].type].Construction > 0)
-                    {
-
-                        _ai_all_own_stacks[itr].abilities |= AICAP_RoadBuild;
-
-                        effective_unit_strength = 0;
-
-                    }
-
-                    _ai_all_own_stacks[itr].value += effective_unit_strength;
-
-                    if(_UNITS[itr_units].Status == us_BuildRoad)
-                    {
-
-                        _ai_all_own_stacks[itr].unit_status = us_BuildRoad;
-
-                    }
-                    else
-                    {
-
-                        if(
-                            (_ai_all_own_stacks[itr].unit_status != us_BuildRoad)
-                            &&
-                            (_UNITS[itr_units].Status == us_GOTO)
-                        )
-                        {
-
-                            _ai_all_own_stacks[itr].unit_status = us_GOTO;
-
-                        }
-
-                    }
-
-                    seen_unit = ST_TRUE;
-
-                }
-
-            }
-
-            /* Units Loop; Own Units; New Stack; loc_D35EA; light-purple (not grey-purple) */
-            if(seen_unit == ST_FALSE)
-            {
-
-                _ai_all_own_stacks[_ai_all_own_stack_count].wx = _UNITS[itr_units].wx;
-                _ai_all_own_stacks[_ai_all_own_stack_count].wy = _UNITS[itr_units].wy;
-                _ai_all_own_stacks[_ai_all_own_stack_count].wp = _UNITS[itr_units].wp;
-                _ai_all_own_stacks[_ai_all_own_stack_count].abilities = AICAP_LandOnly;
-                _ai_all_own_stacks[_ai_all_own_stack_count].value = 0;
-                _ai_all_own_stacks[_ai_all_own_stack_count].transport_capacity = 0;
-                _ai_all_own_stacks[_ai_all_own_stack_count].unit_count = 1;
-                _ai_all_own_stacks[_ai_all_own_stack_count].landmass_idx = 0;
-                _ai_all_own_stacks[_ai_all_own_stack_count].landmass_idx = _landmasses[((_UNITS[itr_units].wp * WORLD_SIZE) + (_UNITS[itr_units].wy * WORLD_WIDTH) + _UNITS[itr_units].wx)];
-
-                if(_unit_type_table[_UNITS[itr_units].type].Transport > 0)
-                {
-
-                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities |= AICAP_Transport;
-
-                    _ai_all_own_stacks[_ai_all_own_stack_count].transport_capacity += _unit_type_table[_UNITS[itr_units].type].Transport;
-
-                    effective_unit_strength = 0;
-
-                }
-                else
-                {
-
-                    if(
-                        (unit_has_watertravel == ST_FALSE)
-                        &&
-                        (unit_has_airtravel == ST_FALSE)
-                    )
-                    {
-
-                        _ai_all_own_stacks[_ai_all_own_stack_count].transport_capacity -= 1;
-
-                    }
-
-                }
-
-                if(_unit_type_table[_UNITS[itr_units].type].Construction > 0)
-                {
-
-                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities |= AICAP_RoadBuild;
-
-                    effective_unit_strength = 0;
-
-                }
-
-                if((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_PURIFY) != 0)
-                {
-
-                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities |= AICAP_Purify;
-
-                }
-
-                if((_unit_type_table[_UNITS[itr_units].type].Abilities & UA_CREATEOUTPOST) != 0)
-                {
-
-                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities |= AICAP_Settler;
-
-                    effective_unit_strength = 0;
-
-                }
-
-                if(
-                    (unit_has_airtravel == ST_FALSE)
-                    &&
-                    (unit_has_watertravel == ST_FALSE)
-                )
-                {
-
-                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities ^= AICAP_LandOnly;
-
-                }
-
-                if(unit_has_windwalking == ST_TRUE)
-                {
-
-                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities |= AICAP_WindWalk;
-
-                    _ai_all_own_stacks[_ai_all_own_stack_count].transport_capacity = 8;
-
-                }
-
-                if(unit_is_hero == ST_TRUE)
-                {
-
-                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities |= AICAP_Hero;
-
-                    /* ¿ OGBUG: does not do effective_unit_strength += 50% ? */
-
-                }
-
-                if(unit_has_melding == ST_TRUE)
-                {
-
-                    _ai_all_own_stacks[_ai_all_own_stack_count].abilities |= AICAP_Melding;
-
-                }
-
-                _ai_all_own_stacks[_ai_all_own_stack_count].value += effective_unit_strength;
-
-                _ai_all_own_stacks[_ai_all_own_stack_count].unit_status = _UNITS[itr_units].Status;
-
-                if(_UNITS[itr_units].Status == us_BuildRoad)
-                {
-
-                    _ai_all_own_stacks[_ai_all_own_stack_count].unit_status = us_BuildRoad;
-
-                }
-                else
-                {
-
-                    if(
-                        (_ai_all_own_stacks[_ai_all_own_stack_count].unit_status != us_BuildRoad)
-                        &&
-                        (_UNITS[itr_units].Status == us_GOTO)
-                    )
-                    {
-
-                        _ai_all_own_stacks[_ai_all_own_stack_count].unit_status = us_GOTO;
-
-                    }
-
-                }
-
-                if(player_idx != NEUTRAL_PLAYER_IDX)
-                {
-
-                    _ai_all_own_stack_count++;
-
-                }
-                else
-                {
-
-                    seen_unit = ST_FALSE;
-
-                    if((_ai_all_own_stacks[_ai_all_own_stack_count].abilities & AICAP_Settler) == 0)
-                    {
-                        seen_unit = ST_TRUE;
-                    }
-
-                    for(City_Loop_Var = 0; ((City_Loop_Var < _cities) && (seen_unit == ST_FALSE)); City_Loop_Var++)
-                    {
-
-                        if(
-                        (_CITIES[City_Loop_Var].wx == _ai_all_own_stacks[_ai_all_own_stack_count].wx)
-                        &&
-                        (_CITIES[City_Loop_Var].wy == _ai_all_own_stacks[_ai_all_own_stack_count].wy)
-                        &&
-                        (_CITIES[City_Loop_Var].wp == _ai_all_own_stacks[_ai_all_own_stack_count].wp)
-                        )
-                        {
-                            seen_unit = ST_TRUE;
-                        }
-
-                    }
-
-                    if(seen_unit == ST_FALSE)
-                    {
-                        _ai_all_own_stack_count++;
-                    }
-
-                }
-
-            }  /* if(seen_unit == ST_FALSE) */
-
-            for(itr = 0; itr < _cities; itr++)
-            {
-                if(
-                    (_UNITS[itr_units].wx == _CITIES[itr].wx)
-                    &&
-                    (_UNITS[itr_units].wy == _CITIES[itr].wy)
-                    &&
-                    (_UNITS[itr_units].wp == _CITIES[itr].wp)
-                )
-                {
-                    _ai_all_own_garrison_strengths[itr] += effective_unit_strength;
-                }
-
-            }
-
-        }
 
     }
 
 
-    /* OGBUG: doesn't set city_owner_idx */
-    /* OGBUG: _ai_all_enemy_garrison_strengths[] is per city not per stack */
-    /* OGBUG: should check high-hostility `>= 2` */
+    /* OGBUG  city_owner_idx still holds the owner of the last city from the first loop, _ai_all_enemy_garrison_strengths[] is indexed per city, not per enemy stack, and the test is `== 2`, not the `>= 2` the city loop uses for high hostility */
     for(itr_units = 0; itr_units < _ai_all_enemy_stack_count; itr_units++)
     {
 
@@ -1619,29 +1443,19 @@ void AI_Player_Calculate_Target_Values(int16_t player_idx)
     }
 
 
-    /* OGBUG: mixed up iterators; c&p error? */
-    /* OGBUG: should be NOT instead of OR; c&p error? */
+    /* OGBUG  the bit is set on _ai_all_own_stacks[itr], with itr left over from the unit loop (normally _cities, from its last city loop), not on the wind-walking stack itr_units */
+    /* setting AICAP_LandOnly itself matches the rest of this function, where the bit stays set only while no unit in the stack is bound to land */
     for(itr_units = 0; itr_units < _ai_all_own_stack_count; itr_units++)
     {
-        if((_ai_all_own_stacks[itr_units].abilities & AICAP_WindWalk) != 0)
-        {
-            _ai_all_own_stacks[itr].abilities |= AICAP_LandOnly;
-        }
+        if((_ai_all_own_stacks[itr_units].abilities & AICAP_WindWalk) != 0) { _ai_all_own_stacks[itr].abilities |= AICAP_LandOnly; }
     }
 
 
-    /* Eh? Might as well count up the transport units while we're here. */
+    /* count the player's transport units */
     ai_transport_count = 0;
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
-        if(
-            (_UNITS[itr_units].owner_idx == player_idx)
-            &&
-            (_unit_type_table[_UNITS[itr_units].type].Transport > 0)
-        )
-        {
-            ai_transport_count++;
-        }
+        if((_UNITS[itr_units].owner_idx == player_idx) && (_unit_type_table[_UNITS[itr_units].type].Transport > 0)) { ai_transport_count++; }
     }
 
 }
@@ -1674,7 +1488,7 @@ uses _players[].peace_duration[], to avoid timiing mishap
  * @note Players still covered by a non-zero peace duration are intentionally
  *       omitted to avoid transient post-treaty targeting.
  */
-void Player_Hostile_Opponents(int16_t player_idx)
+void Build_Hostile_Opponent_List(int16_t player_idx)
 {
     int16_t itr_players = 0;
 
@@ -1704,29 +1518,60 @@ void Player_Hostile_Opponents(int16_t player_idx)
 
 
 // WZD o145p09
-// drake178: sub_D405F()
+/*
+Finds the landmass, on either plane, with the lowest strength ratio among those where the player has some value (_ai_landmass_own_values != 0).
+Sets *landmass_idx and *wp to it (ST_UNDEFINED if there is none) and returns ST_TRUE if one was found.
+OGBUG: dead code -- no caller
+*/
+int16_t AI_Weakest_Own_Landmass(int16_t * landmass_idx, int16_t * wp)
+{
+    int16_t lowest_ratio = 0;
+    int16_t weakest_landmass_idx = 0;
+    int16_t weakest_wp = 0;
+    int16_t itr_landmasses = 0;
+    int16_t itr_wp = 0;
+
+    weakest_landmass_idx = ST_UNDEFINED;
+
+    weakest_wp = ST_UNDEFINED;
+
+    lowest_ratio = 10000;
+
+    for(itr_wp = 0; itr_wp < NUM_PLANES; itr_wp++)
+    {
+        for(itr_landmasses = 0; itr_landmasses < NUM_LANDMASSES; itr_landmasses++)
+        {
+            if(
+                (_ai_landmass_own_values[itr_wp][itr_landmasses] != 0) &&
+                (_ai_landmass_strength_ratios[itr_wp][itr_landmasses] < lowest_ratio)
+            )
+            {
+                weakest_landmass_idx = itr_landmasses;
+                weakest_wp = itr_wp;
+                lowest_ratio = _ai_landmass_strength_ratios[itr_wp][itr_landmasses];
+            }
+        }
+    }
+
+    *landmass_idx = weakest_landmass_idx;
+
+    *wp = weakest_wp;
+
+    if(weakest_wp != ST_UNDEFINED) { return ST_TRUE; }
+    else { return ST_FALSE; }
+}
 
 // WZD o145p10
-// drake178: TILE_CountUnits()
-int16_t Map_Square_Unit_Count(int16_t wx, int16_t wy, int16_t wp)
+int16_t N_Units_At_Square(int16_t wx, int16_t wy, int16_t wp)
 {
-    int16_t unit_count;  // _SI_
-    int16_t itr_units;  // _DI_
+    int16_t unit_count;
+    int16_t itr_units;
 
     unit_count = 0;
 
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
-        if(
-            (_UNITS[itr_units].wx == wx)
-            &&
-            (_UNITS[itr_units].wy == wy)
-            &&
-            (_UNITS[itr_units].wp == wp)
-        )
-        {
-            unit_count += 1;
-        }
+        if((_UNITS[itr_units].wx == wx) && (_UNITS[itr_units].wy == wy) && (_UNITS[itr_units].wp == wp)) { unit_count += 1; }
     }
 
     return unit_count;
@@ -1738,6 +1583,7 @@ void AI_Update_Gold_And_Mana_Reserves(int16_t player_idx)
     int32_t desired_mana = 0;
     int32_t desired_gold = 0;
     int32_t resource_total = 0;
+    /* OGBUG  every turn the AI is casting Spell of Return, mana_reserve is SET to gold_reserve (Alchemy) or gold_reserve / 2 and gold_reserve is zeroed: whatever mana the wizard held is discarded each turn, leaving only that turn's converted gold */
     if(_players[player_idx].casting_spell_idx == spl_Spell_Of_Return)
     {
         if(_players[player_idx].alchemy == 1)
@@ -1752,7 +1598,29 @@ void AI_Update_Gold_And_Mana_Reserves(int16_t player_idx)
     }
     else
     {
-        if(_players[player_idx].alchemy != 1)
+        if(_players[player_idx].alchemy == 1)  /* "the retort path" */
+        {
+            // want more gold or more mana
+            if(_turn < 150)
+            {
+                resource_total = (_players[player_idx].gold_reserve + _players[player_idx].mana_reserve);
+                desired_gold = (resource_total * 9 / 10);  // gold = total * .9
+                SETMAX(desired_gold, MAX_GOLD_RESERVE);
+                desired_mana = (resource_total - desired_gold);
+                SETMAX(desired_mana, MAX_MANA_RESERVE);
+            }
+            else
+            {
+                resource_total = (_players[player_idx].gold_reserve + _players[player_idx].mana_reserve);
+                desired_mana = (resource_total * 7 / 10);  // mana = total * .7
+                SETMAX(desired_mana, MAX_MANA_RESERVE);
+                desired_gold = (resource_total - desired_mana);
+                SETMAX(desired_gold, MAX_GOLD_RESERVE);
+            }
+            _players[player_idx].gold_reserve = desired_gold;
+            _players[player_idx].mana_reserve = desired_mana;
+        }
+        else
         {
             if(_players[player_idx].mana_reserve == 0)
             {
@@ -1808,28 +1676,6 @@ void AI_Update_Gold_And_Mana_Reserves(int16_t player_idx)
                 }
             }
         }
-        else  /* "the retort path" */
-        {
-            // want more gold or more mana
-            if(_turn >= 150)
-            {
-                resource_total = (_players[player_idx].gold_reserve + _players[player_idx].mana_reserve);
-                desired_mana = (resource_total * 7 / 10);  // mana = total * .7
-                SETMAX(desired_mana, MAX_MANA_RESERVE);
-                desired_gold = (resource_total - desired_mana);
-                SETMAX(desired_gold, MAX_GOLD_RESERVE);
-            }
-            else
-            {
-                resource_total = (_players[player_idx].gold_reserve + _players[player_idx].mana_reserve);
-                desired_gold = (resource_total * 9 / 10);  // gold = total * .9
-                SETMAX(desired_gold, MAX_GOLD_RESERVE);
-                desired_mana = (resource_total - desired_gold);
-                SETMAX(desired_mana, MAX_MANA_RESERVE);
-            }
-            _players[player_idx].gold_reserve = desired_gold;
-            _players[player_idx].mana_reserve = desired_mana;
-        }
     }
 }
 
@@ -1849,27 +1695,10 @@ void AI_Update_Gold_Income_And_Food_Income(int16_t player_idx)
     niu_variable_3 = 0;
     niu_variable_2 = 0;
     Player_Resource_Income_Total(player_idx, &gold_income, &food_income, &mana_income);
-    if(
-        (((_turn / 50) * 75) > gold_income)
-        &&
-        (_players[player_idx].tax_rate < 6)
-    )
-    {
-        _players[player_idx].tax_rate += 1;
-    }
+    if((((_turn / 50) * 75) > gold_income) && (_players[player_idx].tax_rate < 6)) { _players[player_idx].tax_rate += 1; }
     Player_Resource_Income_Total(player_idx, &gold_income, &food_income, &mana_income);
-    if(
-        (gold_income > 200)
-        &&
-        (_players[player_idx].tax_rate > 1)
-    )
-    {
-        _players[player_idx].tax_rate -= 1;
-    }
-    if(_players[player_idx].tax_rate > 4)
-    {
-        _players[player_idx].tax_rate = 4;
-    }
+    if((gold_income > 200) && (_players[player_idx].tax_rate > 1)) { _players[player_idx].tax_rate -= 1; }
+    if(_players[player_idx].tax_rate > 4) { _players[player_idx].tax_rate = 4; }
     tries = 0;
     if(food_income < 0)
     {
@@ -1909,10 +1738,10 @@ void AI_Update_Gold_Income_And_Food_Income(int16_t player_idx)
  * @note This function preserves the original game behavior noted in the local
  *       comments, including the Halfling/granary overland food calculation.
  * @note Reads global city and unit state from _CITIES, _cities, and the unit
- *       list queried via Map_Square_Unit_Count(), and writes updated
+ *       list queried via N_Units_At_Square(), and writes updated
  *       farmer_count values back into neutral cities.
  */
-void NPC_Farmers(void)
+void Assign_NPC_Farmers(void)
 {
     int16_t city_idx = 0;
     int16_t min_farmers = 0;
@@ -1923,9 +1752,9 @@ void NPC_Farmers(void)
         if(_CITIES[city_idx].owner_idx == NEUTRAL_PLAYER_IDX)
         {
             /* Calculate base farmers needed for population */
-            min_farmers = City_Minimum_Farmers(city_idx);
+            min_farmers = City_Min_Farmers(city_idx);
             /* Count units currently in the city square to calculate food maintenance */
-            unit_count = Map_Square_Unit_Count(_CITIES[city_idx].wx, _CITIES[city_idx].wy, _CITIES[city_idx].wp);
+            unit_count = N_Units_At_Square(_CITIES[city_idx].wx, _CITIES[city_idx].wy, _CITIES[city_idx].wp);
             /* Check for production bonus (Halflings or Granary). */
             /* OGBUG: wrong calculation */
             if(_CITIES[city_idx].race == rt_Halfling || _CITIES[city_idx].bldg_status[ANIMISTS_GUILD] == bs_Built)
@@ -1934,10 +1763,7 @@ void NPC_Farmers(void)
                 temp_val = min_farmers + unit_count;
                 _CITIES[city_idx].farmer_count = (temp_val / 3);
                 /* Round up if there is a remainder */
-                if((temp_val % 3) != 0)
-                {
-                    _CITIES[city_idx].farmer_count++;
-                }
+                if((temp_val % 3) != 0) { _CITIES[city_idx].farmer_count++; }
             }
             else
             {
@@ -1945,16 +1771,10 @@ void NPC_Farmers(void)
                 temp_val = min_farmers + unit_count;
                 _CITIES[city_idx].farmer_count = (temp_val / 2);
                 /* Round up if there is a remainder */
-                if((temp_val % 2) != 0)
-                {
-                    _CITIES[city_idx].farmer_count++;
-                }
+                if((temp_val % 2) != 0) { _CITIES[city_idx].farmer_count++; }
             }
             /* Ensure farmer count does not exceed total population */
-            if(_CITIES[city_idx].farmer_count > _CITIES[city_idx].population)
-            {
-                _CITIES[city_idx].farmer_count = _CITIES[city_idx].population;
-            }
+            if(_CITIES[city_idx].farmer_count > _CITIES[city_idx].population) { _CITIES[city_idx].farmer_count = _CITIES[city_idx].population; }
         }
     }
 }
@@ -1979,37 +1799,19 @@ void AI_Kill_Excess_Settlers_And_Engineers(int16_t player_idx)
             if((_unit_type_table[_UNITS[itr].type].Abilities & UA_CREATEOUTPOST) != 0)
             {
                 landmass_idx = _landmasses[((_UNITS[itr].wp * WORLD_SIZE) + (_UNITS[itr].wy * WORLD_WIDTH) + _UNITS[itr].wx)];
-                if(
-                    (landmass_idx != 0)
-                    &&
-                    (landmass_idx < NUM_LANDMASSES)
-                )
+                if((landmass_idx != 0) && (landmass_idx < NUM_LANDMASSES))
                 {
                     settler_count[landmass_idx] += 1;
-                    if(settler_count[landmass_idx] > 1)
-                    {
-                        Kill_Unit(itr, kt_Normal);
-                    }
+                    if(settler_count[landmass_idx] > 1) { Kill_Unit(itr, kt_Normal); }
                 }
             }
-            if(
-                (_unit_type_table[_UNITS[itr].type].Construction > 0)
-                &&
-                (_turn > 200)
-            )
+            if((_unit_type_table[_UNITS[itr].type].Construction > 0) && (_turn > 200))
             {
                 landmass_idx = _landmasses[((_UNITS[itr].wp * WORLD_SIZE) + (_UNITS[itr].wy * WORLD_WIDTH) + _UNITS[itr].wx)];
-                if(
-                    (landmass_idx != 0)
-                    &&
-                    (landmass_idx < NUM_LANDMASSES)
-                )
+                if((landmass_idx != 0) && (landmass_idx < NUM_LANDMASSES))
                 {
                     engineer_count[landmass_idx] += 1;
-                    if(engineer_count[landmass_idx] > 1)
-                    {
-                        Kill_Unit(itr, kt_Normal);
-                    }
+                    if(engineer_count[landmass_idx] > 1) { Kill_Unit(itr, kt_Normal); }
                 }
             }
         }
@@ -2018,33 +1820,24 @@ void AI_Kill_Excess_Settlers_And_Engineers(int16_t player_idx)
 
 
 // WZD o145p15
-void AI_Hopeless_Stasis(void)
+void AI_Kill_Units_In_Stasis(void)
 {
     int16_t unit_idx = 0;
     for (unit_idx = 0; unit_idx < _units; unit_idx++)
     {
-        if(_UNITS[unit_idx].owner_idx == HUMAN_PLAYER_IDX)
-        {
-            continue;
-        }
-        if(!(_UNITS[unit_idx].mutations & (C_STASISINIT | C_STASISLINGER)))
-        {
-            continue;
-        }
-        if(_unit_type_table[_UNITS[unit_idx].type].Resist < 7)
-        {
-            Kill_Unit(unit_idx, kt_Normal);
-        }
+        if(_UNITS[unit_idx].owner_idx == HUMAN_PLAYER_IDX) { continue; }
+        if(!(_UNITS[unit_idx].mutations & (C_STASISINIT | C_STASISLINGER))) { continue; }
+        if(_unit_type_table[_UNITS[unit_idx].type].Resist < 7) { Kill_Unit(unit_idx, kt_Normal); }
     }
 }
 
 
 // WZD o145p16
-void CONTXXX_Map(void)
+void Map_Landmass_Data(void)
 {
     int16_t itr = 0;
 
-    EMM_MapMulti4(0, EmmHndl_CONTXXX);
+    Fast_Map_EMM_Frame(0, EmmHndl_CONTXXX);
 
     _ai_landmass_land_squares_wx_array[0] = (  int8_t *)(&EMS_PFBA[0] + (   0 * SZ_PARAGRAPH_B));  //  100 -    0 = 100 * 1 PR = 1600 B
     _ai_landmass_land_squares_wx_array[1] = (  int8_t *)(&EMS_PFBA[0] + ( 100 * SZ_PARAGRAPH_B));  //  200 -  100 = 100 * 1 PR = 1600 B
@@ -2072,9 +1865,8 @@ void CONTXXX_Map(void)
 
     for(itr = 0; itr < MAX_AI_STACKS; itr++)
     {
-        // ¿ get a pointer at every 32 bytes, starting at 51200 bytes from the EMM base ?
+        // ¿ get a pointer at every 32 bytes, starting at 51200 bytes from the EMM base ?  /* CLAUDE */  /* yes -- asm: Segment_To_Far_Pointer(EMS_PFBA + 3200 + (itr * 2)): 2 paragraphs (32 bytes) per stack, from paragraph 3200 (51200 bytes) */
         _ai_own_stack_unit_list[itr] = (int16_t *)(&EMS_PFBA[0] + (3200 * SZ_PARAGRAPH_B) + ((itr * 2) * SZ_PARAGRAPH_B));
-        
     }
 
 }
@@ -2102,8 +1894,8 @@ void CONTXXX_Map(void)
  * @note Landmass index 0 is treated as ocean and is intentionally excluded
  *       from the generated lists.
  * @note The routine temporarily remaps CONTXXX via
- *       @c CONTXXX_Map() and restores the normal data mapping with
- *       @c EMMDATAH_Map() before returning.
+ *       @c Map_Landmass_Data() and restores the normal data mapping with
+ *       @c Map_EMM_Data() before returning.
  */
 void Build_Land_Linked_List(void)
 {
@@ -2116,7 +1908,7 @@ void Build_Land_Linked_List(void)
     int16_t wp = 0;
     int16_t next_node_idx = 0;  // DNE in Dasm, reuses itr
 
-    CONTXXX_Map();
+    Map_Landmass_Data();
 
     for(itr = 0; itr < NUM_LANDMASSES; itr++)
     {
@@ -2125,6 +1917,7 @@ void Build_Land_Linked_List(void)
     }
 
     /* DEDU  WTF w/ 1600? */
+    /* CLAUDE */  /* the list is 1600 words per plane (asm: cmp itr, 1600); each plane's list is 200 paragraphs = 3200 bytes of the EMM page frame (see the allocation above) */
     for(itr = 0; itr < 1600; itr++)
     {
         _ai_landmass_land_squares_lists[ARCANUS_PLANE][itr] = ST_UNDEFINED;
@@ -2142,10 +1935,7 @@ void Build_Land_Linked_List(void)
             {
                 landmass_idx = _landmasses[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)];
                 assert(landmass_idx < NUM_LANDMASSES);
-                if(landmass_idx == 0)
-                {
-                    continue;
-                }
+                if(landmass_idx == 0) { continue; }
                 if(_ai_landmass_land_squares_heads[wp][landmass_idx] == ST_UNDEFINED)
                 {
                     _ai_landmass_land_squares_heads[wp][landmass_idx] = count[wp];
@@ -2169,14 +1959,13 @@ void Build_Land_Linked_List(void)
         }
     }
 
-    /* CLAUDE: GD point 315 -- _ai_landmass_land_squares at Build_Land_Linked_List
-     * return, captured BEFORE EMMDATAH_Map() remaps CONTXXX away (arrays fully built,
+    /* CLAUDE */  /* GD point 315 -- _ai_landmass_land_squares at Build_Land_Linked_List
+     * return, captured BEFORE Map_EMM_Data() remaps CONTXXX away (arrays fully built,
      * CONTXXX still mapped).  Diff vs 605 (same arrays read at AICWL) confirms the
      * builder is the source.  Fire once. */
-    { static int land_bld_gd_done = 0;
-      if(!land_bld_gd_done) { land_bld_gd_done = 1; gd_dump_ai_landmass_squares("315_Build_Land_Linked_List_Squares"); } }
+    STU_GD_ONCE("315_Build_Land_Linked_List_Squares", STU_GD_Dump_AI_Landmass_Squares("315_Build_Land_Linked_List_Squares"));  /* CLAUDE */
 
-    EMMDATAH_Map();
+    Map_EMM_Data();
 
 }
 
@@ -2213,8 +2002,8 @@ void Build_Land_Linked_List(void)
  * @note Landmass index 0 is the ocean sentinel, so it intentionally gets no
  *       chain; these tables are keyed by actual continents only.
  * @note The routine temporarily remaps CONTXXX via
- *       @c CONTXXX_Map() and restores the normal data mapping with
- *       @c EMMDATAH_Map() before returning.
+ *       @c Map_Landmass_Data() and restores the normal data mapping with
+ *       @c Map_EMM_Data() before returning.
  */
 void Build_Dock_Linked_List(void)
 {
@@ -2230,7 +2019,7 @@ void Build_Dock_Linked_List(void)
     int16_t wp = 0;
     int16_t next_node_idx = 0;  // DNE in Dasm, reuses itr
 
-    CONTXXX_Map();
+    Map_Landmass_Data();
 
     /* 2. Initialize the "Head" pointers of the Linked Lists to -1 (Empty) */
     /* default all of boths planes to invalid */
@@ -2240,7 +2029,7 @@ void Build_Dock_Linked_List(void)
         _ai_landmass_dock_squares_heads[MYRROR_PLANE][itr] = ST_UNDEFINED;
     }
 
-    // FUCK YOU CLUADE  /* CLAUDE: mirror Build_Land_Linked_List() — initialize the "next" pointers of
+    // FUCK YOU CLUADE  /* CLAUDE */  /* mirror Build_Land_Linked_List() — initialize the "next" pointers of
     // FUCK YOU CLUADE     every list slot to -1.  Without this, slots beyond the populated chains
     // FUCK YOU CLUADE     hold allocator zero-fill, which looks like "go to slot 0" to any reader
     // FUCK YOU CLUADE     that walks past a chain tail due to a bug elsewhere → infinite loop. */
@@ -2264,10 +2053,7 @@ void Build_Dock_Linked_List(void)
                 landmass_idx = _landmasses[((wp * WORLD_SIZE) + (wy * WORLD_WIDTH) + wx)];
                 assert(landmass_idx < NUM_LANDMASSES);
                 /* If it's ocean (0), skip it */
-                if(landmass_idx == 0)
-                {
-                    continue;
-                }
+                if(landmass_idx == 0) { continue; }
 /* 4. The 3x3 Shoreline Scan  (3x3 Moore neighborhood) */
                 square_is_shoreline = ST_FALSE;
                 /* OGBUG: no bounds checks */
@@ -2276,10 +2062,7 @@ void Build_Dock_Linked_List(void)
                     for(wy_ofst = -1; ((wy_ofst < 2) && (square_is_shoreline == ST_FALSE)); wy_ofst++)
                     {
 /* Does this land square touch the ocean? */
-                        if(Square_Is_Shoreline((wx + wx_ofst), (wy + wy_ofst), wp) == ST_TRUE)
-                        {
-                            square_is_shoreline = ST_TRUE;
-                        }
+                        if(Square_Is_Shoreline((wx + wx_ofst), (wy + wy_ofst), wp) == ST_TRUE) { square_is_shoreline = ST_TRUE; }
                     }
                 }
 /* 5. The Linked List Insertion */
@@ -2299,7 +2082,7 @@ What you are looking at is the classic "Trailing Pointer"
 (or "Previous Node") pattern for traversing an array-based linked list.
 1. The Problem with Array-Based Linked Lists
 In standard C, a linked list uses pointers (Node *next). But in this engine, the "pointers" are just integer indices pointing to a slot in the CONTX_LoadTChain array.
-To add a new coastal square to the end of the chain, the engine has to walk from the Head node all the way down to the Tail node. The Tail node is the one whose next pointer is e_ST_UNDEFINED (-1).
+To add a new coastal square to the end of the chain, the engine has to walk from the Head node all the way down to the Tail node. The Tail node is the one whose next pointer is ST_UNDEFINED (-1).
 If you just write a loop that says next_node_idx = next[next_node_idx] until next_node_idx == -1, you fall off the edge of the list. By the time the loop finishes, next_node_idx is -1, and you have completely forgotten the index of the actual Tail node, meaning you have nowhere to attach the new square!
 2. The "Trailing Pointer" Solution
 To prevent falling off the edge, the assembly uses previous_node_idx to follow exactly one step behind next_node_idx.
@@ -2332,12 +2115,11 @@ To prevent falling off the edge, the assembly uses previous_node_idx to follow e
             }
         }
     }
-    /* CLAUDE: GD point 316 -- _ai_landmass_dock_squares at Build_Dock_Linked_List
-     * return, captured BEFORE EMMDATAH_Map() remaps CONTXXX away.  Diff vs 606 (dock
+    /* CLAUDE */  /* GD point 316 -- _ai_landmass_dock_squares at Build_Dock_Linked_List
+     * return, captured BEFORE Map_EMM_Data() remaps CONTXXX away.  Diff vs 606 (dock
      * at AICWL).  Fire once. */
-    { static int dock_bld_gd_done = 0;
-      if(!dock_bld_gd_done) { dock_bld_gd_done = 1; gd_dump_ai_dock_squares("316_Build_Dock_Linked_List_Squares"); } }
+    STU_GD_ONCE("316_Build_Dock_Linked_List_Squares", STU_GD_Dump_AI_Dock_Squares("316_Build_Dock_Linked_List_Squares"));  /* CLAUDE */
 /* Safely remap the standard Data Handle before exiting */
-    EMMDATAH_Map();  /* ¿ set EMM back to the default handle - EMMDATAH ? */
+    Map_EMM_Data();  /* ¿ set EMM back to the default handle - EMMDATAH ? */
 
 }

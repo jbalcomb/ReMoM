@@ -16,20 +16,20 @@
 extern "C" {
 #endif
 
-// WZD s11p1
-FILE * gfopen(const char * filename, const char * mode);
+// WZD s011p01
+FILE * fopen_global_file(const char * filename, const char * mode);
 
-// WZD s11p2
-void gfread(void * ptr, int size, int nitems, FILE * fhandle);
+// WZD s011p02
+void fread_global_file(void * ptr, int size, int nitems, FILE * fhandle);
 
-// WZD s11p3
-void gfwrite(void * ptr, int size, int nitems, FILE * fhandle);
+// WZD s011p03
+void fwrite_global_file(void * ptr, int size, int nitems, FILE * fhandle);
 
-// WZD s11p4
-void gfseek(FILE * fhandle, int offset, int whence);
+// WZD s011p04
+void fseek_global_file(FILE * fhandle, int offset, int whence);
 
-// WZD s11p5
-void gfclose(FILE * fhandle);
+// WZD s011p05
+void fclose_global_file(FILE * fhandle);
 
 
 #ifdef __cplusplus

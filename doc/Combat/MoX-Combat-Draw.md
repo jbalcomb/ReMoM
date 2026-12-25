@@ -66,7 +66,7 @@ temp_GfxBuf_2400B = GfxBuf_2400B;
     GfxBuf_2400B = battle_unit_picts_seg[battle_units[battle_unit_idx].bufpi];
     Draw_Picture_To_Bitmap(ptr_figure_pointer_seg[figure_set_idx], GfxBuf_2400B);
     Combat_Figure_Banner_Color(player_idx);
-    Combat_Unit_Enchantment_Outline_Draw(outline_magic_realm);
+    Draw_Combat_Enchantment_Outline(outline_magic_realm);
     Combat_Figure_Effect(IMG_Effect);
     Combat_Figure_Active_Red_Outline(battle_unit_idx);
 
@@ -113,7 +113,7 @@ NOTE: combat information window and combat spellbook have their own Copy_Off_To_
 NOTE: Tactical_Combat_Draw() |-> CMB_DrawMap__WIP() calls Copy_Back_To_Off(), where 'Back' was drawn in Combat_Compose_Background()
 
 Combat_Compose_Background()
-    FLIC_Draw(0, 164, combat_background_bottom);
+    Draw(0, 164, combat_background_bottom);
     Copy_Off_To_Back();
 ...
 the last thing Build_Battlefield() does is call Combat_Compose_Background()
@@ -158,7 +158,7 @@ Build_Battlefield()
     ...
     Clipped_Draw(screen_x, screen_y, _combat_terrain_pict_segs[combat_terrain_type])
     ...
-    FLIC_Draw(0, 164, combat_background_bottom);
+    Draw(0, 164, combat_background_bottom);
     Copy_Off_To_Back();
 
 _combat_terrain_pict_segs[48]  {0,...47}

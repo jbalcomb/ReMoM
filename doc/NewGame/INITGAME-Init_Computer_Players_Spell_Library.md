@@ -78,7 +78,7 @@ flowchart TD
 
 ## Code walk
 
-Line refs are production [INITGAME.c](../../MoM/src/INITGAME.c); cross-checked against `Init_Computer_Players_Spell_Library.asm` (the authority). `Random(n)` returns `1..n` ([random.c:263](../../MoX/src/random.c#L263)).
+Line refs are production [INITGAME.c](../../MoM/src/INITGAME.c); cross-checked against `Init_Computer_Players_Spell_Library.asm` (the authority). `Random(n)` returns `1..n` ([random.c:262](../../MoX/src/random.c#L262)).
 
 ### Clear ([1351-1357](../../MoM/src/INITGAME.c#L1351-L1357))
 
@@ -117,7 +117,7 @@ All 40 realm spells `Knowable`, then per realm all 10 commons `Known`, then 3 bo
 
 ## Sub-functions / external calls
 
-- **`Random`** ([random.c:263](../../MoX/src/random.c#L263)) — returns `1..n`.
+- **`Random`** ([random.c:262](../../MoX/src/random.c#L262)) — returns `1..n`.
 - **`_players[]`**, **`_num_players`**, **`_player_start_spells`** — globals read/written.
 
 ## Related references

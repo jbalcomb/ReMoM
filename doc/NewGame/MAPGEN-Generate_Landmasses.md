@@ -111,7 +111,7 @@ flowchart TD
 
 ## Code walk
 
-Line refs are production [MAPGEN.c](../../MoM/src/MAPGEN.c); cross-checked against `Generate_Landmasses.asm` (the authority). `Random(n)` returns `1..n` ([random.c:263](../../MoX/src/random.c#L263)).
+Line refs are production [MAPGEN.c](../../MoM/src/MAPGEN.c); cross-checked against `Generate_Landmasses.asm` (the authority). `Random(n)` returns `1..n` ([random.c:262](../../MoX/src/random.c#L262)).
 
 ### Phase 1 — Flood + setup ([1797-1826](../../MoM/src/MAPGEN.c#L1797-L1826))
 
@@ -165,7 +165,7 @@ The `straight_run_length` reset on a turn (and on an edge bounce, via `ST_UNDEFI
 
 ## Sub-functions / external calls
 
-- **`Random`** ([random.c:263](../../MoX/src/random.c#L263)) — returns `1..n`.
+- **`Random`** ([random.c:262](../../MoX/src/random.c#L262)) — returns `1..n`.
 - **`Build_Landmass(wp, wx, wy)`** — per-tile landmass expansion, called each step.
 - **`p_world_map`**, **`_landsize`**, **`dir_chg_step_tbl_wx/wy`**, **`dir_chg_start_tbl_wx/wy`** — globals read/written.
 

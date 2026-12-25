@@ -131,7 +131,7 @@ void AI_Spell_Select(int16_t player_idx)
 spell_category = AI_Select_Spell_Group(player_idx);
 ```
 
-`AI_Select_Spell_Group` returns a category code 0-10 (table below). It also has a documented side effect: it sets `_players[].cp_target_3` (hostile target wizard) — see [MOM_DAT.h:1484](../../MoX/src/MOM_DAT.h#L1484) — which feeds `OVL_TargetWiz` / `IDK_AI_Strategy_3` downstream.
+`AI_Select_Spell_Group` returns a category code 0-10 (table below). It also has a documented side effect: it sets `_players[].cp_target_3` (hostile target wizard) — see [MOM_DAT.h:1475](../../MoX/src/MOM_DAT.h#L1475) — which feeds `OVL_TargetWiz` / `IDK_AI_Strategy_3` downstream.
 
 Currently stubbed to `return 0;` — see [Stubbed leaves](#stubbed-leaves).
 
@@ -234,5 +234,5 @@ None warrant a code change in this function.
 - [SETTLE-Cast_Spell_Overland.md](SETTLE-Cast_Spell_Overland.md) — Wave 4A: the cast-completion function that consumes what this function queues.
 - [doc/MoM-NextTurn-AI.md](../MoM-NextTurn-AI.md) — IDA raw-asm extracts for `AI_Select_Spell_Group` and the leaf pickers; primary reference for reconstructing them.
 - [doc/MoM-GrandVizier.md](../MoM-GrandVizier.md) — `AI_Select_Spell_Group_Summon` Floating Island branch IDA extracts.
-- [MOX_TYPE.h `s_PLAYER`](../../MoX/src/MOM_DAT.h#L1484) — `cp_target_3` field set as a side effect by `AI_Select_Spell_Group`.
+- [MOX_TYPE.h `s_PLAYER`](../../MoX/src/MOM_DAT.h#L1475) — `cp_target_3` field set as a side effect by `AI_Select_Spell_Group`.
 - [doc/__TODO-AiTurn.md](../__TODO-AiTurn.md) — overall AI_Next_Turn done-done plan.

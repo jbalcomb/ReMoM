@@ -32,6 +32,7 @@
 #include "WZD_o059.h"
 
 #include <assert.h>
+#include <stddef.h>  /* CLAUDE */  /* offsetof() */
 #include <stdlib.h>
 
 #include "../../ext/stu_compat.h"
@@ -44,7 +45,7 @@
 char cnst_HOTKEY_Esc9[] = "\x1B";
 // WZD dseg:36A1 00                                              
 // char cnst_ZeroString_27[] = "";
-char cnst_ZeroString_27 = 0;
+char cnst_ZeroString_27[] = "";
 
 // WZD dseg:36A2
 char cnst_ItemLoc_Same[] = "Same Location";
@@ -83,10 +84,10 @@ char cnst_ItemPort_Msg_2[] = " mana crystals\x01\x3F";  // sets normal colors an
 char cnst_ItemPort_Msg_3[] = "You do not have enough mana crystals to transfer this item.";
 
 // WZD dseg:378E
-char cnst_HOTKEY_A_3 = 'A';
+char cnst_HOTKEY_A_3[] = "A";
 
 // WZD dseg:3790
-char cnst_HOTKEY_O_8 = 'O';
+char cnst_HOTKEY_O_8[] = "O";
 
 // WZD dseg:3792
 char cnst_DrownWarn_Msg[] = "This unit will drown if the item is removed.";
@@ -161,37 +162,34 @@ int16_t m_cursor_item_idx;
     WIZARDS.EXE  ovr075
 */
 
-// WZD o75p01
+// WZD o075p01
 /*
 
 ; loads, displays, and processes the items screen,
 ; starting with a forced distribution of any items
 ; currently on the global award list
-; contains some inherited BUGs, most notably about
-; removing items from heroes over water
-
-¿ _item_window_start_x,y vs. base_x,y ?
+the OGBUGs it inherits are in Move_Item() (the vault reads one hero record past the table) and Hero_Can_Remove_Item() (the drowning test)
 
 */
 void Item_Screen(void)
 {
-    int16_t portrait_y2;
-    int16_t portrait_x2;
-    int16_t portrait_y1;
-    int16_t portrait_x1;
-    SAMB_ptr Sandbox_Paragraph;
-    int16_t hotkey_idx_ESC;
-    int16_t item_slot_y;
-    int16_t item_slot_x;
-    int16_t UU_scanned_field;
-    int16_t input_field_idx;
-    int16_t leave_screen;
-    int16_t itr_hero_slots; // _SI_
-    int16_t itr_vault_item_slots;  // _SI_
-    int16_t unit_idx;  // _DI_
-    int16_t itr_item_slots;  // _DI_
+    int16_t portrait_y2 = 0;
+    int16_t portrait_x2 = 0;
+    int16_t portrait_y1 = 0;
+    int16_t portrait_x1 = 0;
+    SAMB_ptr sandbox_paragraph = 0;
+    int16_t hotkey_idx_ESC = 0;
+    int16_t item_slot_y = 0;
+    int16_t item_slot_x = 0;
+    int16_t scanned_field = 0;
+    int16_t input_field_idx = 0;
+    int16_t leave_screen = 0;
+    int16_t itr_hero_slots = 0;
+    int16_t itr_vault_item_slots = 0;
+    int16_t unit_idx = 0;
+    int16_t itr_item_slots = 0;
 
-    Item_Screen_Load();
+    Load_Item_Screen();
 
     _item_window_start_x = 17;
     _item_window_start_y = 2;
@@ -203,15 +201,15 @@ void Item_Screen(void)
 
     Set_Page_Off();
 
-    Load_Palette_From_Animation(hero_background_seg);
+    Draw_Palette(hero_background_seg);
 
-    Apply_Palette();
+    Refresh_Palette();
 
     Copy_Off_To_Back();
 
     Deactivate_Help_List();
 
-    Assign_Auto_Function(Item_Screen_Draw_Do, 1);
+    Assign_Auto_Function(Redraw_Item_Screen, 1);
 
     Set_Items_Screen_Help_List();
 
@@ -220,40 +218,31 @@ void Item_Screen(void)
     while(leave_screen == ST_FALSE)
     {
 
-        if(
-            (item_pool_active == ST_TRUE)
-            &&
-            (m_cursor_item_idx == ST_UNDEFINED)
-        )
+        if((item_pool_active == ST_TRUE) && (m_cursor_item_idx == ST_UNDEFINED))
         {
             item_pool_item_idx = item_pool_list_array[item_pool_list_index];
             item_pool_list_index++;
-            if(item_pool_list_index == item_pool_list_count)
-            {
-                item_pool_active = ST_FALSE;
-            }
-            Item_Screen_Draw_Do();
-            Item_Pool_View();  // hero_background_seg gets overwritten in here?
+            if(item_pool_list_index == item_pool_list_count) { item_pool_active = ST_FALSE; }
+            Redraw_Item_Screen();
+            Item_Pool_Popup();  /* it allocates from the start of _screen_seg, over this screen's pictures, so Load_Item_Screen() below loads them again */
             m_cursor_item_idx = item_pool_item_idx;
             m_item_slot_idx = VAULT_HERO_SLOT_IDX;
-            if(item_pool_in_process == ST_TRUE)
-            {
-                m_item_slot_idx = AWARD_HERO_SLOT_IDX;
-            }
-            Assign_Auto_Function(Item_Screen_Draw_Do, 1);
-            Item_Screen_Load();
+            if(item_pool_in_process == ST_TRUE) { m_item_slot_idx = AWARD_HERO_SLOT_IDX; }
+            Assign_Auto_Function(Redraw_Item_Screen, 1);
+            Load_Item_Screen();
+            continue;
         }
         
         Mark_Time();
         Clear_Fields();
 
-        Item_Screen_Add_Fields();
+        Add_Item_Screen_Fields();
 
-        // TODO  hotkey_idx_ESC = Add_Hot_Key(cnst_HOTKEY_Esc9);
-        hotkey_idx_ESC = Add_Hot_Key('\x1B');
+        /* CLAUDE */ hotkey_idx_ESC = Add_Hot_Key(cnst_HOTKEY_Esc9);
         
         input_field_idx = Get_Input();
-        UU_scanned_field = Scan_Input();
+        /* OGBUG: dead store -- scanned_field is never read */
+        scanned_field = Scan_Input();
 
         if(
             ( (input_field_idx == m_item_screen_ok_button_field)       && (m_cursor_item_idx == ST_UNDEFINED) )
@@ -275,14 +264,14 @@ void Item_Screen(void)
         {
             Play_Left_Click();
             Alchemy_Popup((_item_window_start_x + 63), (_item_window_start_y + 58));
-            Assign_Auto_Function(Item_Screen_Draw_Do, 1);
-            Item_Screen_Load();
+            Assign_Auto_Function(Redraw_Item_Screen, 1);
+            Load_Item_Screen();
             Deactivate_Help_List();
             Set_Items_Screen_Help_List();
-            _page_flip_effect = 3;  // triggers the *disintegration* effect when the Alchemy Popup exits
+            _page_flip_effect = pfe_Dissolve;  // triggers the *disintegration* effect when the Alchemy Popup exits
         }
         /*
-            BEGIN:  Alchemy Button  (Alchemy Popup)
+            END:  Alchemy Button  (Alchemy Popup)
         */
 
 
@@ -296,24 +285,20 @@ void Item_Screen(void)
                 /*
                 Right-Click on "Hero Picture"
                 brings up the "Hero's Unit Statistics Window"
-                USW *grows* out of the the Hero Picture
-                    ¿ hence the passing of XY12 ?
+                USW *grows* out of the Hero Picture, so the picture's corners are passed to it
                 */
                 if(-(m_item_screen_hero_fields[itr_hero_slots]) == input_field_idx)
                 {
-                    Play_Left_Click__DUPE();
+                    Play_Left_Click2();
                     Deactivate_Help_List();
                     Item_Window_Picture_Coords(itr_hero_slots, &portrait_x1, &portrait_y1, &portrait_x2, &portrait_y2);
                     unit_idx = _players[_current_player_idx].Heroes[itr_hero_slots].unit_idx;
 
-                    Main_Unit_Statistics_Window(unit_idx, portrait_x1, portrait_y1, portrait_x2, portrait_y2);
+                    Map_Unit_Statistics_Popup(unit_idx, portrait_x1, portrait_y1, portrait_x2, portrait_y2);
 
-                    if(m_cursor_item_idx != ST_UNDEFINED)
-                    {
-                        Set_Mouse_List(1, mouse_list_none);
-                    }
-                    Assign_Auto_Function(Item_Screen_Draw_Do, 1);
-                    Item_Screen_Load();
+                    if(m_cursor_item_idx != ST_UNDEFINED) { Set_Mouse_List(1, mouse_list_none); }
+                    Assign_Auto_Function(Redraw_Item_Screen, 1);
+                    Load_Item_Screen();
                     Deactivate_Help_List();
                     Set_Items_Screen_Help_List();
                 }
@@ -331,26 +316,23 @@ void Item_Screen(void)
                 {
                     if(-(m_item_screen_hero_item_fields[itr_hero_slots][itr_item_slots]) == input_field_idx)
                     {
-                        if(_players[_current_player_idx].Heroes[itr_hero_slots].Items[itr_item_slots] > -1)
+                        if(_players[_current_player_idx].Heroes[itr_hero_slots].Items[itr_item_slots] > ST_UNDEFINED)
                         {
                             Deactivate_Help_List();
-                            Play_Left_Click__DUPE();
+                            Play_Left_Click2();
                             item_slot_x = (_item_window_start_x + 54 + (((itr_hero_slots % 2) * 136) + (itr_item_slots * 29)));
-                            item_slot_y = (_item_window_start_y + ((itr_hero_slots / 2) * 28));
-                            if(m_cursor_item_idx != ST_UNDEFINED)
-                            {
-                                Set_Mouse_List(1, mouse_list_default);
-                            }
-                            Sandbox_Paragraph = Allocate_First_Block(_screen_seg, 1);
+                            item_slot_y = (_item_window_start_y + ((itr_hero_slots / 2) * 47) + 28);
+                            if(m_cursor_item_idx != ST_UNDEFINED) { Set_Mouse_List(1, mouse_list_default); }
+                            /* OGBUG: dead store -- sandbox_paragraph is never read */
+                            sandbox_paragraph = Allocate_First_Block(_screen_seg, 1);
+                            /* OGBUG  the popup's item is read from _players[0].Heroes[] (no player index), the test above from _players[_human_player_idx]; the same wizard in 1.31, where the human is player 0 */
                             Item_View_Popup(_players[HUMAN_PLAYER_IDX].Heroes[itr_hero_slots].Items[itr_item_slots], (item_slot_x + 8), (item_slot_y + 8));
-                            if(m_cursor_item_idx != ST_UNDEFINED)
-                            {
-                                Set_Mouse_List(1, mouse_list_none);
-                            }
-                            Assign_Auto_Function(Item_Screen_Draw_Do, 1);
-                            Item_Screen_Load();
+                            if(m_cursor_item_idx != ST_UNDEFINED) { Set_Mouse_List(1, mouse_list_none); }
+                            Assign_Auto_Function(Redraw_Item_Screen, 1);
+                            Load_Item_Screen();
                             Deactivate_Help_List();
                             Set_Items_Screen_Help_List();
+                            break;
                         }
                     }
                 }
@@ -366,24 +348,21 @@ void Item_Screen(void)
             {
                 if(-(m_item_screen_vault_item_fields[itr_vault_item_slots]) == input_field_idx)
                 {
-                    if(_players[_current_player_idx].Vault_Items[itr_vault_item_slots] > -1)
+                    if(_players[_current_player_idx].Vault_Items[itr_vault_item_slots] > ST_UNDEFINED)
                     {
-                        Play_Left_Click__DUPE();
+                        Play_Left_Click2();
                         Deactivate_Help_List();
-                        if(m_cursor_item_idx != ST_UNDEFINED)
-                        {
-                            Set_Mouse_List(1, mouse_list_default);
-                        }
-                        Sandbox_Paragraph = Allocate_First_Block(_screen_seg, 1);
+                        if(m_cursor_item_idx != ST_UNDEFINED) { Set_Mouse_List(1, mouse_list_default); }
+                        /* OGBUG: dead store -- sandbox_paragraph is never read */
+                        sandbox_paragraph = Allocate_First_Block(_screen_seg, 1);
+                        /* OGBUG  as for the hero items: the popup reads _players[0].Vault_Items[] (no player index) */
                         Item_View_Popup(_players[HUMAN_PLAYER_IDX].Vault_Items[itr_vault_item_slots], (_item_window_start_x + 59 + (itr_vault_item_slots * 21)), (_item_window_start_y + 179));
-                        if(m_cursor_item_idx != ST_UNDEFINED)
-                        {
-                            Set_Mouse_List(1, mouse_list_none);
-                        }
-                        Assign_Auto_Function(Item_Screen_Draw_Do, 1);
-                        Item_Screen_Load();
+                        if(m_cursor_item_idx != ST_UNDEFINED) { Set_Mouse_List(1, mouse_list_none); }
+                        Assign_Auto_Function(Redraw_Item_Screen, 1);
+                        Load_Item_Screen();
                         Deactivate_Help_List();
                         Set_Items_Screen_Help_List();
+                        break;
                     }
                 }
             }
@@ -402,9 +381,10 @@ void Item_Screen(void)
                         Play_Left_Click();
                         Deactivate_Help_List();
                         Move_Item(itr_hero_slots, itr_item_slots);
-                        Assign_Auto_Function(Item_Screen_Draw_Do, 1);
+                        Assign_Auto_Function(Redraw_Item_Screen, 1);
                         Deactivate_Help_List();
                         Set_Items_Screen_Help_List();
+                        break;
                     }
                 }
             }
@@ -422,9 +402,10 @@ void Item_Screen(void)
                     Play_Left_Click();
                     Deactivate_Help_List();
                     Move_Item(VAULT_HERO_SLOT_IDX, itr_vault_item_slots);
-                    Assign_Auto_Function(Item_Screen_Draw_Do, 1);
+                    Assign_Auto_Function(Redraw_Item_Screen, 1);
                     Deactivate_Help_List();
                     Set_Items_Screen_Help_List();
+                    break;
                 }
             }
         }
@@ -436,7 +417,7 @@ void Item_Screen(void)
         {
             if(input_field_idx == m_item_screen_anvil_field)
             {
-                if(m_cursor_item_idx > -1)
+                if(m_cursor_item_idx > ST_UNDEFINED)
                 {
                     Deactivate_Auto_Function();
                     Play_Left_Click();
@@ -444,19 +425,16 @@ void Item_Screen(void)
                     Destroy_Item();
                     Deactivate_Help_List();
                     Set_Items_Screen_Help_List();
-                    Assign_Auto_Function(Item_Screen_Draw_Do, 1);
+                    Assign_Auto_Function(Redraw_Item_Screen, 1);
                 }
             }
         }
 
         if(leave_screen == ST_FALSE)
         {
-            Item_Screen_Draw_Do();
-            PageFlip_FX();
-            if(m_cursor_item_idx == ST_UNDEFINED)
-            {
-                Release_Time(1);
-            }
+            Redraw_Item_Screen();
+            Toggle_Pages_Effect();
+            if(m_cursor_item_idx == ST_UNDEFINED) { Release_Time(1); }
         }
 
     }  /* while(leave_screen == ST_FALSE) */
@@ -467,27 +445,27 @@ void Item_Screen(void)
 
     current_screen = scr_Armies_Screen;
 
-    _page_flip_effect = 3;
+    _page_flip_effect = pfe_Dissolve;
 
 }
 
 
-// WZD o75p02
+// WZD o075p02
 /*
 ; a wrapper for ITEM_ScreenRedraw that adds no functionality
 ; (would be a nosub without the call)
 */
-void Item_Screen_Draw_Do(void)
+void Redraw_Item_Screen(void)
 {
-    Item_Screen_Draw();
+    Draw_Item_Screen();
 }
 
-// WZD o75p03
+// WZD o075p03
 /*
 ; draws the items screen into the current draw segment
 ; on a background loaded from the third VGA frame
 */
-void Item_Screen_Draw(void)
+void Draw_Item_Screen(void)
 {
     int16_t hero_unit_type;
     uint8_t colors[6];
@@ -498,24 +476,18 @@ void Item_Screen_Draw(void)
     int16_t portrait_x1;
     int16_t item_icon_y;
     int16_t item_icon_x;
-    int16_t itr_heroes;  // _SI_
-    int16_t itr_vault_items;  // _SI_
-    int16_t itr_hero_items;  // _DI_
+    int16_t itr_heroes;
+    int16_t itr_vault_items;
+    int16_t itr_hero_items;
 
-    if(m_cursor_item_idx > -1)
-    {
-        Set_Mouse_List(1, mouse_list_none);
-    }
-    else
-    {
-        Set_Mouse_List(1, mouse_list_default);
-    }
+    if(m_cursor_item_idx > -1) { Set_Mouse_List(1, mouse_list_none); }
+    else { Set_Mouse_List(1, mouse_list_default); }
 
     Set_Page_Off();
 
     Copy_Back_To_Off();
 
-    FLIC_Draw(_item_window_start_x, _item_window_start_y, hero_background_seg);
+    Draw(_item_window_start_x, _item_window_start_y, hero_background_seg);
 
     for(itr_heroes = 0; itr_heroes < NUM_HEROES; itr_heroes++)
     {
@@ -523,18 +495,19 @@ void Item_Screen_Draw(void)
 
         if(hero_ptr->unit_idx > -1)
         {
+            /* OGBUG  dead store: hero_unit_type is set here and never read */
             hero_unit_type = _UNITS[hero_ptr->unit_idx].type;
 
             Item_Window_Picture_Coords(itr_heroes, &portrait_x1, &portrait_y1, &portrait_x2, &portrait_y2);
 
-            FLIC_Draw(portrait_x1, portrait_y1, hero_outline_seg);
+            Draw(portrait_x1, portrait_y1, hero_outline_seg);
 
-            FLIC_Draw((portrait_x1 + 1), (portrait_y1 + 1), hero_portraits_seg[itr_heroes]);
+            Draw((portrait_x1 + 1), (portrait_y1 + 1), hero_portraits_seg[itr_heroes]);
 
             colors[0] = 225;
             colors[1] = 179;
 
-            Set_Font_Colors_15(1, &colors[0]);
+            Set_Remap_Font_Style(1, &colors[0]);
 
             Set_Font_Style_Shadow_Down(1, 15, 0, 0);
 
@@ -548,54 +521,38 @@ void Item_Screen_Draw(void)
                 {
                     Draw_Item_Icon_With_Enchantment_Outline(hero_ptr->Items[itr_hero_items], m_item_icon_workarea);
 
-                    Draw_Picture((portrait_x1 + 40 + (itr_hero_items * 29)), (portrait_y1 + 15), m_item_icon_workarea);
+                    Draw_Bitmap_Sprite((portrait_x1 + 40 + (itr_hero_items * 29)), (portrait_y1 + 15), m_item_icon_workarea);
                 }
                 else
                 {
-                    // DEDU  Figure out what the [bx-2] means here  `push    item_slot_icons_seg@[bx-2]       ; picture`
-                    FLIC_Draw(
+                    // `push item_slot_icons_seg[bx-2]` with bx = (Item_Slots[] * 2) is item_slot_icons_seg[(Item_Slots[] - 1)]
+                    Draw(
                         (portrait_x1 + 41 + (itr_hero_items * 29)), 
                         (portrait_y1 + 17), 
                         item_slot_icons_seg[(hero_ptr->Item_Slots[itr_hero_items] - 1)]
                     );
-
-                    // TODO  mov     ax, _DI_itr_hero_items
-                    // TODO  shl     ax, 1
-                    // TODO  mov     bx, [bp+hero_ptr]
-                    // TODO  add     bx, ax
-                    // TODO  mov     ax, [bx+s_OWNED_HERO.Item_Slots]
-                    // TODO  add     ax, HLP_SWORD_SLOT_2-1  ; 582
-                    // TODO  push    ax
-                    // TODO  mov     ax, _SI_itr_heroes
-                    // TODO  mov     dx, 3
-                    // TODO  imul    dx
-                    // TODO  add     ax, _DI_itr_hero_items
-                    // TODO  mov     dx, 10
-                    // TODO  imul    dx
-                    // TODO  mov     bx, ax
-                    // TODO  pop     ax
-                    // TODO  mov     [(_help_entries.help_idx+32h)+bx], ax
+                    _help_entries[(5 + ((itr_heroes * 3) + itr_hero_items))].help_idx = (hero_ptr->Item_Slots[itr_hero_items] + (HLP_SWORD_SLOT_2 - 1));
                 }
 
-                if(m_item_slot_idx > -1)
+            }
+
+            if(m_item_slot_idx > -1)
+            {
+                if(Hero_Slots_At_Same_Square(m_item_slot_idx, itr_heroes) == ST_TRUE)
                 {
-                    if(Check_Same_Location(m_item_slot_idx, itr_heroes) == ST_TRUE)
-                    {
-                        colors[0] = 225;
-                        colors[1] = 157;
-                        Set_Font_Colors_15(1, colors);
-                        Set_Font_Style_Shadow_Down(1, 15, 0, 0);
-                        Set_Outline_Color(0);
-                        Print((portrait_x1 + 37), (portrait_y1 + 7), cnst_ItemLoc_Same);  /* "Same Location" */
-                    }
-                    else
-                    {
-                        Set_Font_Style_Shadow_Down(1, 2, 0, 0);
-                        Set_Alias_Color(225);
-                        Print((portrait_x1 + 37), (portrait_y1 + 7), cnst_ItemLoc_Diff);  /* "Item Teleport" */
-                    }
+                    colors[0] = 225;
+                    colors[1] = 157;
+                    Set_Remap_Font_Style(1, colors);
+                    Set_Font_Style_Shadow_Down(1, 15, 0, 0);
+                    Set_Outline_Color(0);
+                    Print((portrait_x1 + 37), (portrait_y1 + 7), cnst_ItemLoc_Same);  /* "Same Location" */
                 }
-
+                else
+                {
+                    Set_Font_Style_Shadow_Down(1, 2, 0, 0);
+                    Set_Alias_Color(225);
+                    Print((portrait_x1 + 37), (portrait_y1 + 7), cnst_ItemLoc_Diff);  /* "Item Teleport" */
+                }
             }
 
         }
@@ -609,16 +566,11 @@ void Item_Screen_Draw(void)
             item_icon_x = (_item_window_start_x + 52 + (itr_vault_items * 21));
             item_icon_y = (_item_window_start_y + 170);
             Draw_Item_Icon_With_Enchantment_Outline(_players[_current_player_idx].Vault_Items[itr_vault_items], m_item_icon_workarea);
-            Draw_Picture(item_icon_x, item_icon_y, m_item_icon_workarea);
+            Draw_Bitmap_Sprite(item_icon_x, item_icon_y, m_item_icon_workarea);
         }
     }
 
-
-    if(
-        (_players[_current_player_idx].gold_reserve > 19999)
-        ||
-        (_players[_current_player_idx].mana_reserve > 19999)
-    )
+    if((_players[_current_player_idx].gold_reserve > 19999) || (_players[_current_player_idx].mana_reserve > 19999))
     {
         Set_Font_Style_Shadow_Down(0, 0, 0, 0);  // narrow
     }
@@ -629,6 +581,7 @@ void Item_Screen_Draw(void)
 
     Set_Outline_Color(0);
     Set_Alias_Color(225);
+    /* OGBUG  the font is picked from _players[[_human_player_idx]]'s reserves, but the printed gold / mana are _players[0]'s (push [_players.gold_reserve], no player index); the same wizard in 1.31 */
     Print_Integer_Right((_item_window_start_x + 166), (_item_window_start_y + 164), _players[HUMAN_PLAYER_IDX].gold_reserve);
     Print_Integer_Right((_item_window_start_x + 200), (_item_window_start_y + 164), _players[HUMAN_PLAYER_IDX].mana_reserve);
 
@@ -638,10 +591,10 @@ void Item_Screen_Draw(void)
     Print((_item_window_start_x + 203), (_item_window_start_y + 164), cnst_MP_4);
 
     Set_Animation_Frame(hero_alchemy_button_seg, 0);
-    FLIC_Draw((_item_window_start_x + 219), (_item_window_start_y + 155), hero_alchemy_button_seg);
+    Draw((_item_window_start_x + 219), (_item_window_start_y + 155), hero_alchemy_button_seg);
     
     Set_Animation_Frame(hero_ok_button_seg, 0);
-    FLIC_Draw((_item_window_start_x + 219), (_item_window_start_y + 175), hero_ok_button_seg);
+    Draw((_item_window_start_x + 219), (_item_window_start_y + 175), hero_ok_button_seg);
 
     if(m_cursor_item_idx > -1)
     {
@@ -653,71 +606,65 @@ void Item_Screen_Draw(void)
     Cycle_Item_Enchantment_Animation();
 }
 
-// WZD o75p04
-void Item_Screen_Load(void)
+
+// WZD o075p04
+void Load_Item_Screen(void)
 {
-    int16_t itr;  // _SI_
-    int16_t hero_unit_idx;  // _DI_
+    int16_t itr;
+    int16_t hero_unit_idx;
 
-    GUI_String_1 = (char *)Near_Allocate_First(100);
+    temp_string1 = (char *)Allocate_First_Block_Near(100);
 
-    GUI_String_2 = (char *)Near_Allocate_Next(100);
+    temp_string2 = (char *)Allocate_Next_Block_Near(100);
 
-    m_item_screen_vault_item_fields = (int16_t *)Near_Allocate_Next(8);
+    m_item_screen_vault_item_fields = (int16_t *)Allocate_Next_Block_Near(8);
 
     for(itr = 0; itr < NUM_HERO_SLOTS; itr++)
     {
-        m_item_screen_hero_item_fields[itr] = (int16_t *)Near_Allocate_Next(6);
+        m_item_screen_hero_item_fields[itr] = (int16_t *)Allocate_Next_Block_Near(6);
     }
 
-    m_item_screen_hero_fields = (int16_t *)Near_Allocate_Next(12);
+    m_item_screen_hero_fields = (int16_t *)Allocate_Next_Block_Near(12);
 
     m_item_icon_workarea = Allocate_First_Block(_screen_seg, 30);
 
     // ARMYLIST.LBX, 005  HEROBACK   hero background
-    hero_background_seg = LBX_Reload_Next(cnst_ARMYLIST_File3, 5, _screen_seg);
+    hero_background_seg = Far_Reload_Next(cnst_ARMYLIST_File3, 5, _screen_seg);
 
     // ARMYLIST.LBX, 006  HEROBAC2   hero outline
-    hero_outline_seg = LBX_Reload_Next(cnst_ARMYLIST_File3, 6, _screen_seg);
+    hero_outline_seg = Far_Reload_Next(cnst_ARMYLIST_File3, 6, _screen_seg);
 
     // ARMYLIST.LBX, 007  HEROBUT4   hero alchemy butt
-    hero_alchemy_button_seg = LBX_Reload_Next(cnst_ARMYLIST_File3, 7, _screen_seg);
+    hero_alchemy_button_seg = Far_Reload_Next(cnst_ARMYLIST_File3, 7, _screen_seg);
 
     // ARMYLIST.LBX, 008  HEROBUT4   hero ok butt
-    hero_ok_button_seg = LBX_Reload_Next(cnst_ARMYLIST_File3, 8, _screen_seg);
+    hero_ok_button_seg = Far_Reload_Next(cnst_ARMYLIST_File3, 8, _screen_seg);
 
     for(itr = 0; itr < NUM_HERO_PORTRAIT; itr++)
     {
 
         hero_unit_idx = _players[_current_player_idx].Heroes[itr].unit_idx;
 
-        if(
-            (hero_unit_idx > -1)
-            &&
-            (_UNITS[hero_unit_idx].owner_idx != ST_UNDEFINED)
-        )
+        if((hero_unit_idx > -1) && (_UNITS[hero_unit_idx].owner_idx != ST_UNDEFINED))
         {
-            hero_portraits_seg[itr] = LBX_Reload_Next(cnst_PORTRAIT_File3, _unit_type_table[_UNITS[hero_unit_idx].type].hero_portrait, _screen_seg);
+            hero_portraits_seg[itr] = Far_Reload_Next(cnst_PORTRAIT_File3, _unit_type_table[_UNITS[hero_unit_idx].type].hero_portrait, _screen_seg);
         }
     }
 
 }
 
-// WZD o75p05
+// WZD o075p05
 /*
     called from Item_Screen()
-        Check_Same_Location(m_item_slot_idx, itr_heroes)
+        Hero_Slots_At_Same_Square(m_item_slot_idx, itr_heroes)
 
 6 for the fortress vault and 7 for overland battle spoils
 */
-int16_t Check_Same_Location(int16_t src_hero_slot_idx, int16_t dst_hero_slot_idx)
+int16_t Hero_Slots_At_Same_Square(int16_t src_hero_slot_idx, int16_t dst_hero_slot_idx)
 {
     int16_t same_location;
 
-    if(dst_hero_slot_idx == VAULT_HERO_SLOT_IDX)
-    {
-        return ST_TRUE;
-    }
+    if(dst_hero_slot_idx == VAULT_HERO_SLOT_IDX) { return ST_TRUE; }
 
     if(
         (src_hero_slot_idx == VAULT_HERO_SLOT_IDX)
@@ -764,19 +711,17 @@ int16_t Check_Same_Location(int16_t src_hero_slot_idx, int16_t dst_hero_slot_idx
     return same_location;
 }
 
-// WZD o75p06
+// WZD o075p06
 void Draw_Item_With_Name(int16_t x, int16_t y, int16_t item_idx)
 {
     Draw_Item_Icon_With_Enchantment_Outline(item_idx, m_item_icon_workarea);
-    Draw_Picture_Windowed(x, y, m_item_icon_workarea);
-    // TODO  _fstrcpy(GUI_String_1, 0, _ITEMS[item_idx].name);
-    stu_strcpy(GUI_String_1, _ITEMS[item_idx].name);
-    // Clipped_Print_Centered((x + 12), (y + 19), GUI_String_1);
-    Print_Centered((x + 12), (y + 19), GUI_String_1);
+    Clipped_Draw_Bitmap_Sprite(x, y, m_item_icon_workarea);
+    stu_strcpy(temp_string1, _ITEMS[item_idx].name);
+    Print_Centered((x + 12), (y + 19), temp_string1);
 }
 
 
-// WZD o75p07
+// WZD o075p07
 /*
 ...break artifact...destroy item...
 
@@ -789,31 +734,32 @@ void Destroy_Item(void)
     int16_t start_y;
     int16_t start_x;
     int16_t Item_Index;
-    int16_t item_cost_mana;  // _SI_
+    int16_t item_cost_mana;
 
     Clear_Fields();
     Set_Mouse_List(1, mouse_list_default);
     Item_Index = m_cursor_item_idx;
     m_cursor_item_idx = -1;
-    Item_Screen_Draw_Do();
+    Redraw_Item_Screen();
     m_cursor_item_idx = Item_Index;
     start_x = (_item_window_start_x + 18);
     start_y = (_item_window_start_y + 160);
     Draw_Item_With_Name(start_x, start_y, m_cursor_item_idx);
-    PageFlip_FX();
-    Copy_On_To_Off_Page();
+    Toggle_Pages_Effect();
+    Copy_On_To_Off();
+    /* OGBUG  the anvil pays half the item's full value (s_ITEM.cost); Item_Make_Screen() takes the Artificer / Runemaster discount off the mana paid only and the forged item keeps its full cost, so with both retorts an item is paid 25% and smashed for 50% */
     item_cost_mana = (_ITEMS[m_cursor_item_idx].cost / 2);
-    stu_strcpy(GUI_String_1, cnst_ItemDestroyMsg1);  // "Do you want to destroy your \x02"
-    stu_strcpy(GUI_String_2, _ITEMS[m_cursor_item_idx].name);
-    stu_strcat(GUI_String_1, GUI_String_2);
-    stu_strcat(GUI_String_1, cnst_ItemDestroyMsg2);  // "\x01 and gain "
-    stu_itoa(item_cost_mana, GUI_String_2, 10);
-    stu_strcat(GUI_String_1, GUI_String_2);
-    stu_strcat(GUI_String_1, cnst_ItemDestroyMsg3);  // " mana crystals?"
+    stu_strcpy(temp_string1, cnst_ItemDestroyMsg1);  // "Do you want to destroy your \x02"
+    stu_strcpy(temp_string2, _ITEMS[m_cursor_item_idx].name);
+    stu_strcat(temp_string1, temp_string2);
+    stu_strcat(temp_string1, cnst_ItemDestroyMsg2);  // "\x01 and gain "
+    stu_itoa(item_cost_mana, temp_string2, 10);
+    stu_strcat(temp_string1, temp_string2);
+    stu_strcat(temp_string1, cnst_ItemDestroyMsg3);  // " mana crystals?"
     Set_Mouse_List(1, mouse_list_default);
-    if(Confirmation_Box(GUI_String_1) == ST_TRUE)
+    if(Confirmation_Box(temp_string1) == ST_TRUE)
     {
-        Player_Add_Mana(_current_player_idx, item_cost_mana);
+        Add_Player_Mana(_current_player_idx, item_cost_mana);
         _ITEMS[m_cursor_item_idx].cost = -1;  // NOTE:  Remove_Item() sets cost to 0
         m_item_slot_idx = -1;
         m_cursor_item_idx = -1;
@@ -827,16 +773,28 @@ void Destroy_Item(void)
 }
 
 
-// WZD o75p08
+/* CLAUDE */  /* HACK */
+/*
+    Move_Item() reads _players[player_idx].Heroes[hero_slot_idx].Item_Slots[item_slot_idx] with hero_slot_idx up to 6 (the vault), one record past Heroes[NUM_HEROES].
+    The OG reads the bytes there (inside s_WIZARD.Dipl); this reads the same bytes of the packed s_WIZARD through a byte pointer, so ReMoM has no out-of-bounds array access.
+*/
+static int16_t Move_Item_Hero_Slot_Type(int16_t player_idx, int16_t hero_slot_idx, int16_t item_slot_idx)
+{
+    uint8_t * hero_bytes = (uint8_t *)&_players[player_idx].Heroes[0];
+    int16_t slot_type = 0;
+    memcpy(&slot_type, (hero_bytes + (hero_slot_idx * sizeof(struct s_OWNED_HERO)) + offsetof(struct s_OWNED_HERO, Item_Slots) + (item_slot_idx * sizeof(int16_t))), sizeof(int16_t));
+    return slot_type;
+}
+
+// WZD o075p08
 /*
     only called from Item_Screen()
         on left-click of hero item or vault item
-    maybe item on cursor
-        maybe item on cursor is from treasure or dead hero
+    the cursor may hold an item: one picked up here, or one from the item pool (Item_Screen())
 
 ; picks up, puts down, or swaps an item with the one on the mouse cursor, if possible
-; BUG: reads out of bounds memory every time the vault is accessed (luckily no writes or gameplay effect)
-; BUGs inherited from the function checking whether an item can be removed from a hero without drowning
+the vault (hero_slot_idx 6) reads Heroes[6], one record past the table, every time it is used (the OGBUG in the body); reads only, with no effect on the game
+the drowning test is Hero_Can_Remove_Item(), which has OGBUGs of its own
 
 Player Hero Slot Index
 Hero Item Slot Index
@@ -847,183 +805,156 @@ item_slot_idx: {0,1,2} or {0,1,2,3}  Hero Item Slot Index or Vault Item Slot Ind
 */
 void Move_Item(int16_t hero_slot_idx, int16_t item_slot_idx)
 {
-    int16_t Item_Pickup;
-    int16_t * item_slots_ptr;  // Item Slots
-    int16_t Can_Equip;
+    int16_t item_pickup = 0;
+    int16_t * item_slots_ptr = NULL;  // Item Slots
+    int16_t can_equip = 0;
 
-    if(hero_slot_idx == VAULT_HERO_SLOT_IDX)
-    {
-        item_slots_ptr = &_players[_current_player_idx].Vault_Items[0];
-    }
-    else
-    {
-        item_slots_ptr = &_players[_current_player_idx].Heroes[hero_slot_idx].Items[0];
-    }
+    if(hero_slot_idx == VAULT_HERO_SLOT_IDX) { item_slots_ptr = &_players[_current_player_idx].Vault_Items[0]; }
+    else { item_slots_ptr = &_players[_current_player_idx].Heroes[hero_slot_idx].Items[0]; }
 
     /*
         Is there an item on the mouse cursor?  (item_idx for _ITEMS[])
         YAY:  
         NAY:  
     */
-    if(m_cursor_item_idx != ST_UNDEFINED)
+    if(m_cursor_item_idx == ST_UNDEFINED)
+    {
+
+        if(item_slots_ptr[item_slot_idx] > ST_UNDEFINED)
+        {
+            item_pickup = ST_TRUE;
+            
+            if(hero_slot_idx != VAULT_HERO_SLOT_IDX)
+            {
+                if(Hero_Can_Remove_Item(hero_slot_idx, item_slots_ptr[item_slot_idx]) == ST_FALSE) { item_pickup = ST_FALSE; }
+            }
+
+            if(item_pickup == ST_TRUE)
+            {
+                m_item_slot_idx = hero_slot_idx;
+                m_cursor_item_idx = item_slots_ptr[item_slot_idx];
+                item_slots_ptr[item_slot_idx] = ST_UNDEFINED;
+                Set_Mouse_List(1, mouse_list_none);
+            }
+
+        }
+
+    }
+    else
     {
         /*
-            BEGIN:  Can_Equip?
+            BEGIN:  can_equip?
         */
-        Can_Equip = ST_FALSE;
+        can_equip = ST_FALSE;
 
-        // is item_idx, right? so, why 0 / why not -1?  ~== `== -1`?
-        // DEDU  are these two code paths effectively, exactly the same?
-        // mayhap, they were doing that thing they do where a positive or negative value is meaninful - like a 'type'?
-
+        /* CLAUDE */  /* the empty-slot path tests the cursor item against the slot's type; the occupied-slot path also takes it when it matches the type of the item already in the slot; the weapon, bow and vault tests are the same in both */
+        /* an empty slot holds ST_UNDEFINED (-1); both paths test it as < 0 */
         if(item_slots_ptr[item_slot_idx] < 0)
         {
-            // ; BUG: [hero_slot_idx] can be 6...
-
-            // Item is "Weapon"
+            /* OGBUG  the hero slot types are read from _players[[_human_player_idx]] only here; the Bow and equality tests below, and all three in the occupied-slot branch, read _players[0] (no player index); and for the vault (hero_slot_idx 6) every one reads Heroes[6], one record past the table (s_WIZARD + 0x76 + 6 * 0x1C, inside Dipl) - reads only, the vault takes any item */
 
             if(
-                (_players[_current_player_idx].Heroes[hero_slot_idx].Item_Slots[item_slot_idx] == 3) /* SwordStaff_Slot */
-                &&
-                (
-                    (_ITEMS[m_cursor_item_idx].Slot_Type == 1) /* Sword_Slot */
-                    ||
-                    (_ITEMS[m_cursor_item_idx].Slot_Type == 4) /* Staff_Slot */
-                )
+                (Move_Item_Hero_Slot_Type(_current_player_idx, hero_slot_idx, item_slot_idx) == ist_SwordStaff_Slot) &&
+                ((_ITEMS[m_cursor_item_idx].Slot_Type == ist_Sword_Slot) || (_ITEMS[m_cursor_item_idx].Slot_Type == ist_Staff_Slot))
             )
             {
-                Can_Equip = ST_TRUE;
+                can_equip = ST_TRUE;
             }
 
             if(
-                (_players[_current_player_idx].Heroes[hero_slot_idx].Item_Slots[item_slot_idx] == 2) /* Bow_Slot */
-                &&
-                (
-                    (_ITEMS[m_cursor_item_idx].Slot_Type == 1) /* Sword_Slot */
-                    ||
-                    (_ITEMS[m_cursor_item_idx].Slot_Type == 2) /* Bow_Slot */
-                )
+                (Move_Item_Hero_Slot_Type(0, hero_slot_idx, item_slot_idx) == ist_Bow_Slot) &&
+                ((_ITEMS[m_cursor_item_idx].Slot_Type == ist_Sword_Slot) || (_ITEMS[m_cursor_item_idx].Slot_Type == ist_Bow_Slot))
             )
             {
-                Can_Equip = ST_TRUE;
+                can_equip = ST_TRUE;
             }
 
-            if(_ITEMS[m_cursor_item_idx].Slot_Type == _players[_current_player_idx].Heroes[hero_slot_idx].Item_Slots[item_slot_idx])
-            {
-                Can_Equip = ST_TRUE;
-            }
+            if(_ITEMS[m_cursor_item_idx].Slot_Type == Move_Item_Hero_Slot_Type(0, hero_slot_idx, item_slot_idx)) { can_equip = ST_TRUE; }
 
-            if(hero_slot_idx == VAULT_HERO_SLOT_IDX)
-            {
-                Can_Equip = ST_TRUE;
-            }
+            if(hero_slot_idx == VAULT_HERO_SLOT_IDX) { can_equip = ST_TRUE; }
 
         }
         else
         {
 
-            if(hero_slot_idx == VAULT_HERO_SLOT_IDX)
-            {
-                Can_Equip = ST_TRUE;
-            }
+            if(hero_slot_idx == VAULT_HERO_SLOT_IDX) { can_equip = ST_TRUE; }
 
-            if(_ITEMS[m_cursor_item_idx].Slot_Type == _players[_current_player_idx].Heroes[hero_slot_idx].Item_Slots[item_slot_idx])
+            if(_ITEMS[m_cursor_item_idx].Slot_Type == _ITEMS[item_slots_ptr[item_slot_idx]].Slot_Type) { can_equip = ST_TRUE; }
+
+            if(
+                (Move_Item_Hero_Slot_Type(0, hero_slot_idx, item_slot_idx) == ist_SwordStaff_Slot) &&
+                ((_ITEMS[m_cursor_item_idx].Slot_Type == ist_Sword_Slot) || (_ITEMS[m_cursor_item_idx].Slot_Type == ist_Staff_Slot))
+            )
             {
-                Can_Equip = ST_TRUE;
+                can_equip = ST_TRUE;
             }
 
             if(
-                (_players[_current_player_idx].Heroes[hero_slot_idx].Item_Slots[item_slot_idx] == 3) /* SwordStaff_Slot */
-                &&
-                (
-                    (_ITEMS[m_cursor_item_idx].Slot_Type == 1) /* Sword_Slot */
-                    ||
-                    (_ITEMS[m_cursor_item_idx].Slot_Type == 4) /* Staff_Slot */
-                )
+                (Move_Item_Hero_Slot_Type(0, hero_slot_idx, item_slot_idx) == ist_Bow_Slot) &&
+                ((_ITEMS[m_cursor_item_idx].Slot_Type == ist_Sword_Slot) || (_ITEMS[m_cursor_item_idx].Slot_Type == ist_Bow_Slot))
             )
             {
-                Can_Equip = ST_TRUE;
-            }
-
-            if(
-                (_players[_current_player_idx].Heroes[hero_slot_idx].Item_Slots[item_slot_idx] == 2) /* Bow_Slot */
-                &&
-                (
-                    (_ITEMS[m_cursor_item_idx].Slot_Type == 1) /* Sword_Slot */
-                    ||
-                    (_ITEMS[m_cursor_item_idx].Slot_Type == 2) /* Bow_Slot */
-                )
-            )
-            {
-                Can_Equip = ST_TRUE;
+                can_equip = ST_TRUE;
             }
 
         }
         /*
-            END:  Can_Equip?
+            END:  can_equip?
         */
 
-        // item type fits slot type
-        // HERE: left-clicked, item on cursor, acceptible slotting
-        // ¿ NEXT: is there also an item already in that slot that we will need to pick up (and exchange with the cursor) ?
-        if(Can_Equip == ST_TRUE)
+        // the cursor item fits the slot:
+        // the slot may be empty (the cursor item is placed) or full (the two items are swapped)
+        if(can_equip == ST_TRUE)
         {
-            Item_Pickup = ST_TRUE;
+            item_pickup = ST_TRUE;
 
-            if(
-                (hero_slot_idx != VAULT_HERO_SLOT_IDX)
-                &&
-                (item_slots_ptr[item_slot_idx] > ST_UNDEFINED)  /* ¿ BUG: couldn't/shouldn't be here if there is no item in the item slot ? */
-            )
+            /* only a swap takes an item off the hero, so only then is Hero_Can_Remove_Item() asked */
+            if((hero_slot_idx != VAULT_HERO_SLOT_IDX) && (item_slots_ptr[item_slot_idx] > ST_UNDEFINED))
             {
-                if(Check_Wont_Drown(hero_slot_idx, item_slots_ptr[item_slot_idx]) == ST_FALSE)
+                if(Hero_Can_Remove_Item(hero_slot_idx, item_slots_ptr[item_slot_idx]) == ST_FALSE)
                 {
-                    Item_Pickup = ST_FALSE;
-                    Can_Equip = ST_FALSE;
+                    item_pickup = ST_FALSE;
+                    can_equip = ST_FALSE;
                 }
             }
 
-            if(Item_Pickup == ST_TRUE)
+            if(item_pickup == ST_TRUE)
             {
 
-                // HERE:  left-clicked, item on cursor, acceptible slotting, wont drown
+                // the item fits and no hero drowns: an item moved between heroes at different locations costs 20 mana
 
-                // src_hero_slot_idx, dst_hero_slot_idx
-                if(Check_Same_Location(m_item_slot_idx, hero_slot_idx) == ST_TRUE)
+                if(Hero_Slots_At_Same_Square(m_item_slot_idx, hero_slot_idx) == ST_TRUE)
                 {
-                    Can_Equip = ST_TRUE;
+                    can_equip = ST_TRUE;
                 }
                 else
                 {
-                    if(_players[_current_player_idx].mana_reserve < 20)
+                    if(_players[_current_player_idx].mana_reserve >= 20)
                     {
                         Set_Mouse_List(1, mouse_list_default);
-                        Copy_On_To_Off_Page();
-                        PageFlip_FX();
-                        Warn1(cnst_ItemPort_Msg_3);  /* "You do not have enough mana crystals to transfer this item." */
+                        Toggle_Pages_Effect();
+                        stu_strcpy(temp_string1, cnst_ItemPort_Msg_1);  /* "Do you wish to make this transfer at a cost of " */
+                        stu_itoa(20, temp_string2, 10);
+                        stu_strcat(temp_string1, temp_string2);
+                        stu_strcat(temp_string1, cnst_ItemPort_Msg_2);  /* " mana crystals?" */
+
+                        can_equip = Confirmation_Box(temp_string1);
+
                         Set_Mouse_List(1, mouse_list_none);
-                        Can_Equip = ST_FALSE;
+
+                        if(can_equip == ST_TRUE) { _players[_current_player_idx].mana_reserve -= 20; }
                     }
                     else
                     {
                         Set_Mouse_List(1, mouse_list_default);
-                        PageFlip_FX();
-                        stu_strcpy(GUI_String_1, cnst_ItemPort_Msg_1);  /* "Do you wish to make this transfer at a cost of " */
-                        stu_itoa(20, GUI_String_2, 10);
-                        stu_strcat(GUI_String_1, GUI_String_2);
-                        stu_strcat(GUI_String_1, cnst_ItemPort_Msg_2);  /* " mana crystals?" */
-
-                        Can_Equip = Confirmation_Box(GUI_String_1);
-
+                        Copy_On_To_Off();
+                        Toggle_Pages_Effect();
+                        Warning_Box1(cnst_ItemPort_Msg_3);  /* "You do not have enough mana crystals to transfer this item." */
                         Set_Mouse_List(1, mouse_list_none);
-
-                        if(Can_Equip == ST_TRUE)
-                        {
-                            _players[_current_player_idx].mana_reserve -= 20;
-                        }
+                        can_equip = ST_FALSE;
                     }
                 }
-            }  /* if(Item_Pickup == ST_TRUE) */
+            }  /* if(item_pickup == ST_TRUE) */
 
 
             /*
@@ -1033,7 +964,7 @@ void Move_Item(int16_t hero_slot_idx, int16_t item_slot_idx)
             */
             if(item_slots_ptr[item_slot_idx] < 0)
             {
-                if(Can_Equip == ST_TRUE)
+                if(can_equip == ST_TRUE)
                 {
                     m_item_slot_idx = ST_UNDEFINED;
 
@@ -1046,7 +977,7 @@ void Move_Item(int16_t hero_slot_idx, int16_t item_slot_idx)
             }
             else
             {
-                if(Can_Equip == ST_TRUE)
+                if(can_equip == ST_TRUE)
                 {
                     Set_Mouse_List(1, mouse_list_none);
 
@@ -1059,57 +990,30 @@ void Move_Item(int16_t hero_slot_idx, int16_t item_slot_idx)
         }
 
     }
-    else  /* if(m_cursor_item_idx != ST_UNDEFINED) */
-    {
-
-        if(item_slots_ptr[item_slot_idx] > ST_UNDEFINED)
-        {
-            Item_Pickup = ST_TRUE;
-            
-            if(hero_slot_idx != VAULT_HERO_SLOT_IDX)
-            {
-                if(Check_Wont_Drown(hero_slot_idx, item_slots_ptr[item_slot_idx]) == ST_FALSE)
-                {
-                    Item_Pickup = ST_FALSE;
-                }
-            }
-
-            if(Item_Pickup == ST_TRUE)
-            {
-                m_item_slot_idx = hero_slot_idx;
-                m_cursor_item_idx = item_slots_ptr[item_slot_idx];
-                item_slots_ptr[item_slot_idx] = ST_UNDEFINED;
-                Set_Mouse_List(1, mouse_list_none);
-            }
-
-        }
-
-    }
 
 }
 
-// WZD o75p09
+// WZD o075p09
 /*
 ; creates the items screen's GUI controls for heroes,
 ; items, the forge, the vault, and the alchemy and OK
 ; buttons - storing -1000 instead for inactive ones
 */
-void Item_Screen_Add_Fields(void)
+void Add_Item_Screen_Fields(void)
 {
-    int16_t portrait_y2;
-    int16_t portrait_x2;
-    int16_t portrait_y1;
-    int16_t portrait_x1;
-    int16_t vault_slots_start_y;
-    int16_t vault_slots_start_x;
-    int16_t itr_hero_slots;  // _SI_
-    int16_t itr_vault_items;  // _SI_
-    int16_t itr_hero_items;  // _DI_
+    int16_t portrait_y2 = 0;
+    int16_t portrait_x2 = 0;
+    int16_t portrait_y1 = 0;
+    int16_t portrait_x1 = 0;
+    int16_t vault_slots_start_y = 0;
+    int16_t vault_slots_start_x = 0;
+    int16_t itr_hero_slots = 0;
+    int16_t itr_vault_items = 0;
+    int16_t itr_hero_items = 0;
 
     for(itr_hero_slots = 0; itr_hero_slots < NUM_HERO_SLOTS; itr_hero_slots++)
     {
 
-        // TODO  make these not be hard-coded
         m_item_screen_hero_item_fields[itr_hero_slots][0] = INVALID_FIELD;
         m_item_screen_hero_item_fields[itr_hero_slots][1] = INVALID_FIELD;
         m_item_screen_hero_item_fields[itr_hero_slots][2] = INVALID_FIELD;
@@ -1142,23 +1046,23 @@ void Item_Screen_Add_Fields(void)
 
     if(m_cursor_item_idx == ST_UNDEFINED)
     {
-        m_item_screen_alchemy_button_field = Add_Button_Field((_item_window_start_x + ITEM_SCREEN_ALCHEMY_BUTTON_X), (_item_window_start_y + ITEM_SCREEN_ALCHEMY_BUTTON_Y), "", hero_alchemy_button_seg, cnst_HOTKEY_A_3, ST_UNDEFINED);
-        m_item_screen_ok_button_field = Add_Button_Field((_item_window_start_x + ITEM_SCREEN_OK_BUTTON_X), (_item_window_start_y + ITEM_SCREEN_OK_BUTTON_Y), "", hero_ok_button_seg, cnst_HOTKEY_O_8, ST_UNDEFINED);
+        /* CLAUDE */ m_item_screen_alchemy_button_field = Add_Button_Field((_item_window_start_x + ITEM_SCREEN_ALCHEMY_BUTTON_X), (_item_window_start_y + ITEM_SCREEN_ALCHEMY_BUTTON_Y), cnst_ZeroString_27, hero_alchemy_button_seg, cnst_HOTKEY_A_3, ST_UNDEFINED);
+        /* CLAUDE */ m_item_screen_ok_button_field = Add_Button_Field((_item_window_start_x + ITEM_SCREEN_OK_BUTTON_X), (_item_window_start_y + ITEM_SCREEN_OK_BUTTON_Y), cnst_ZeroString_27, hero_ok_button_seg, cnst_HOTKEY_O_8, ST_UNDEFINED);
     }
 
     m_item_screen_anvil_field = Add_Hidden_Field((_item_window_start_x + ITEM_SCREEN_ANVIL_X), (_item_window_start_y + ITEM_SCREEN_ANVIL_Y), (_item_window_start_x + ITEM_SCREEN_ANVIL_X + ITEM_SCREEN_ANVIL_W), (_item_window_start_y + ITEM_SCREEN_ANVIL_Y + ITEM_SCREEN_ANVIL_H), cnst_ZeroString_27, ST_UNDEFINED);
 
-    // ¿ BUG: never checked for input match ?
-    // or, this overlays the fullscreen exit field, so that only clicking outside the window area exits?
+    /* never compared with the input, by design: fields are hit-tested in the order they were added and the first match wins (Scan_Field()), so this field
+       takes the clicks inside the window, and only clicks outside it reach the full-screen exit field below */
     m_item_screen_window_field = Add_Hidden_Field(_item_window_start_x, _item_window_start_y, (_item_window_start_x + ITEM_SCREEN_WIDTH), (_item_window_start_y + ITEM_SCREEN_HEIGHT), cnst_ZeroString_27, ST_UNDEFINED);
 
-    // ¿ ~== _global_exit_field ?
+    /* the full-screen field: a click outside the window leaves the screen */
     m_item_screen_exit_field = Add_Hidden_Field(0, 0, SCREEN_XMAX, SCREEN_YMAX, cnst_ZeroString_27, ST_UNDEFINED);
 
 }
 
 
-// WZD o75p10
+// WZD o075p10
 /*
     alt. path to 'Item View'; no item slot coordinates to grow out from;
 
@@ -1168,41 +1072,27 @@ e.g.,
 */
 void Process_Item_Pool(int16_t item_count, int16_t item_list[])
 {
-    int16_t itr_item_count;  // _SI_
-
+    int16_t itr_item_count;
+    /* OGBUG  only the first 6 items of item_list are queued; Item_Screen() never shows the 7th and later ones and nothing here hands them out or removes them from _ITEMS (the combat-loot collectors can pass up to 18) */
     SETMAX(item_count, 6);
-
-
     item_pool_active = ST_TRUE;
-
     item_pool_list_count = item_count;
-
     item_pool_list_index = 0;
-
-
-    for(itr_item_count = 0; itr_item_count < 6; itr_item_count++)
+    for(itr_item_count = 0; itr_item_count < item_count; itr_item_count++)
     {
         item_pool_list_array[itr_item_count] = item_list[itr_item_count];
     }
-
-
     Item_Screen();
-
-
-    _page_flip_effect = 0;
-
+    _page_flip_effect = pfe_Default;
     item_pool_item_idx = ST_UNDEFINED;
-
     Set_Mouse_List(1, mouse_list_default);
-
     item_pool_active = ST_FALSE;
-
 }
 
 
-// WZD o75p11
+// WZD o075p11
 /*
-~== Unit_Window_Picture_Coords()
+~== Get_Unit_Window_Picture_XY()
 ~== Outpost_Garrison_Picture_Coords()
 */
 void Item_Window_Picture_Coords(int16_t hero_slot_idx, int16_t * x1, int16_t * y1, int16_t * x2, int16_t * y2)
@@ -1210,6 +1100,7 @@ void Item_Window_Picture_Coords(int16_t hero_slot_idx, int16_t * x1, int16_t * y
     assert(_item_window_start_x == 17);
     assert(_item_window_start_y ==  2);
     // TODO(JimBalcomb,20240505): add module-scoped (manifest) contstants for the magic-numbers used here-in
+    /* CLAUDE */  /* open style task: the offsets 14 / 12, the 135 / 46 column and row steps and the 32 picture size have no named constants yet */
     // *x1 = (_item_window_start_x + 14 + ((hero_slot_idx % 2) * 135));
     *x1 = (17 + 14 + ((hero_slot_idx % 2) * 135));
     *y1 = (_item_window_start_y + 12 + ((hero_slot_idx / 2) *  46));
@@ -1218,89 +1109,59 @@ void Item_Window_Picture_Coords(int16_t hero_slot_idx, int16_t * x1, int16_t * y
 }
 
 
-// WZD o75p12
+// WZD o075p12
 /*
-    returns {ST_FALSE,ST_TRUE}
-    if this item is unequipped from this hero unit
-    ...
-    Warn1(cnst_DrownWarn_Msg);  // "This unit will drown if the item is removed."
-
-    OON XREF:  Move_Item()
-
-    sets Item_Pickup flag to ST_FALSE
-    used to branch to pick-up/exchange cursor item
-
-So, ...
-    specific to drowning
-    true means can/do pickup/exchange
-    something like "is safe to unequip item"
-    Check_Wont_Drown()
-    Item_...Hero_... ...if unequipped
-
 ; checks whether the specified item can be removed
 ; from the selected hero without causeing them to drown
 ; returns 1 if the item can be removed, or returns 0
 ; after displaying a warning message if not
-; contains multiple BUGs in the form of bogus checks
-; and ignoring the Non-Corporeal trait in any form
 
-¿ Why doesn't this short-ciruit on Terrain_Is_Sailable() == ST_FALSE ?
-...or if !On_Water
-Why have On_Water and Cant_Remove?
-    if On_Water is false, then Cant_Remove MUST BE false
+XREF:  Move_Item() (its only caller), before an item is picked up from or swapped out of a hero's slot
 
-
-ITEM_CanRemove(hero_slot_idx, item_slots_ptr[item_slot_idx])
-
-¿ flag for whether drowning is a concern ?
-    stack has boat or wind-walker
-oddly does not start from the question of whether the item has a power that would preclude this concern?
-
+drown_risk is "this hero could drown": the hero is on a sailable square, and no transport in its stack and no Water Walking or Flight item it keeps
+(or holds on the cursor) carries it; every test after Square_Is_Sailable() is gated on it, so off water the item can always be removed
+cant_remove is the answer: set only once no unit in the stack (the hero included) has Wind Walking, then cleared by the hero's own travel abilities
+the removed item's own powers are tested last: removing a Flight item is safe if the hero also has water travel, a Water Walking item if it also has air travel
 
 */
-int16_t Check_Wont_Drown(int16_t hero_slot_idx, int16_t item_idx)
+int16_t Hero_Can_Remove_Item(int16_t hero_slot_idx, int16_t item_idx)
 {
-    int16_t troop_list[9];
-    int16_t Equipped_Item_Index;
-    uint32_t item_powers;
-    int16_t Local_0_2;
-    int16_t Wind_Walker;
-    int16_t Wind_Walker_In_Stack;
-    int16_t On_Water;
-    int16_t troop_count;
-    int16_t Cant_Remove;
-    int16_t hero_unit_idx;  // _SI_
-    int16_t itr_troops;  // _DI_
-    int16_t itr_items;  // _DI_
+    int16_t troop_list[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t equipped_item_idx = 0;
+    uint32_t item_powers = 0;
+    int16_t zeroed_value = 0;
+    int16_t hero_wind_walking = 0;
+    int16_t stack_wind_walking = 0;
+    int16_t drown_risk = 0;
+    int16_t troop_count = 0;
+    int16_t cant_remove = 0;
+    int16_t hero_unit_idx = 0;
+    int16_t itr_troops = 0;
+    int16_t itr_items = 0;
 
     hero_unit_idx = _players[_current_player_idx].Heroes[hero_slot_idx].unit_idx;
 
-    if(hero_unit_idx == ST_UNDEFINED)
-    {
-        return ST_TRUE;
-    }
+    if(hero_unit_idx == ST_UNDEFINED) { return ST_TRUE; }
 
-    Cant_Remove = ST_FALSE;
+    cant_remove = ST_FALSE;
 
-    Local_0_2 = 0;
+    /* OGBUG: dead store -- set to 0 here and never read */
+    zeroed_value = 0;
 
-    On_Water = Square_Is_Sailable(_UNITS[hero_unit_idx].wx, _UNITS[hero_unit_idx].wy, _UNITS[hero_unit_idx].wp);
+    drown_risk = Square_Is_Sailable(_UNITS[hero_unit_idx].wx, _UNITS[hero_unit_idx].wy, _UNITS[hero_unit_idx].wp);
 
 
     /*
         BEGIN:  clear drown flag if stack has boat
     */
-    if(On_Water == ST_TRUE)
+    if(drown_risk == ST_TRUE)
     {
         Player_Army_At_Square(_UNITS[hero_unit_idx].wx, _UNITS[hero_unit_idx].wy, _UNITS[hero_unit_idx].wp, _UNITS[hero_unit_idx].owner_idx, &troop_count, &troop_list[0]);
         for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
         {
             if(troop_list[itr_troops] != hero_unit_idx)
             {
-                if(_unit_type_table[_UNITS[itr_troops].type].Transport > 0)
-                {
-                    On_Water = ST_FALSE;
-                }
+                if(_unit_type_table[_UNITS[troop_list[itr_troops]].type].Transport > 0) { drown_risk = ST_FALSE; }
             }
         }
     }
@@ -1312,29 +1173,16 @@ int16_t Check_Wont_Drown(int16_t hero_slot_idx, int16_t item_idx)
     /*
         BEGIN:  clear drown flag if equipped item has water walking or flight
     */
-    // BUG: ignores Wraith Form
-    if(On_Water == ST_TRUE)
+    /* OGBUG  no Non-Corporeal / Wraith Form test anywhere in the asm (nor in Unit_Has_Water_Travel()): a hero that could cross water that way is still treated as at risk */
+    if(drown_risk == ST_TRUE)
     {
         for(itr_items = 0; itr_items < NUM_HERO_ITEMS; itr_items++)
         {
-            Equipped_Item_Index = _players[_current_player_idx].Heroes[hero_slot_idx].Items[itr_items];
-            if(
-                (Equipped_Item_Index > ST_UNDEFINED)
-                &&
-                (Equipped_Item_Index != item_idx)
-            )
+            equipped_item_idx = _players[_current_player_idx].Heroes[hero_slot_idx].Items[itr_items];
+            if((equipped_item_idx > ST_UNDEFINED) && (equipped_item_idx != item_idx))
             {
-                // TODO  item_powers = _ITEMS[Equipped_Item_Index].Powers;
-                // item_powers = GET_4B_OFS((uint8_t*)&_ITEMS[Equipped_Item_Index], 0x2E);
-                item_powers = GET_ITEM_POWERS(Equipped_Item_Index);
-                if(
-                    ((item_powers & IP_WATER_WALKING) != 0)
-                    ||
-                    ((item_powers & IP_FLIGHT) != 0)
-                )
-                {
-                    On_Water = ST_FALSE;
-                }
+                item_powers = _ITEMS[equipped_item_idx].powers;
+                if(((item_powers & IP_WATER_WALKING) != 0) || ((item_powers & IP_FLIGHT) != 0)) { drown_risk = ST_FALSE; }
             }
         }
     }
@@ -1342,121 +1190,88 @@ int16_t Check_Wont_Drown(int16_t hero_slot_idx, int16_t item_idx)
         END:  clear drown flag if equipped item has water walking or flight
     */
 
-
     /*
         BEGIN:  clear drown flag if cursor item has water walking or flight
     */
-    if(On_Water == ST_TRUE)
+    if(drown_risk == ST_TRUE)
     {
         if(m_cursor_item_idx > ST_UNDEFINED)
         {
-            // item_powers = _ITEMS[m_cursor_item_idx].Powers;
+            // item_powers = _ITEMS[m_cursor_item_idx].powers;
             // item_powers = GET_4B_OFS((uint8_t*)&_ITEMS[m_cursor_item_idx], 0x2E);
-            item_powers = GET_ITEM_POWERS(m_cursor_item_idx);
-            if(
-                ((item_powers & IP_WATER_WALKING) != 0)
-                ||
-                ((item_powers & IP_FLIGHT) != 0)
-            )
-            {
-                On_Water = ST_FALSE;
-            }
+            // item_powers = GET_ITEM_POWERS(m_cursor_item_idx);
+            item_powers = _ITEMS[m_cursor_item_idx].powers;
+            if(((item_powers & IP_WATER_WALKING) != 0) || ((item_powers & IP_FLIGHT) != 0)) { drown_risk = ST_FALSE; }
         }
     }
     /*
         END:  clear drown flag if cursor item has water walking or flight
     */
 
-
-    if(On_Water == ST_TRUE)
+    if(drown_risk == ST_TRUE)
     {
         Player_Army_At_Square(_UNITS[hero_unit_idx].wx, _UNITS[hero_unit_idx].wy, _UNITS[hero_unit_idx].wp, _UNITS[hero_unit_idx].owner_idx, &troop_count, &troop_list[0]);
 
-        Wind_Walker = ST_FALSE;
+        hero_wind_walking = ST_FALSE;
 
-        if(
-            (Unit_Has_WindWalking(hero_unit_idx) == ST_TRUE)
-            /* || unit has wind walking item (o71p08_Empty_pFxn(hero_unit_idx)) */
-        )
-        {
-            Wind_Walker = ST_TRUE;
-        }
+        /* OGBUG  the wind walking item test, Unit_Has_Wind_Walking_Item() (o071p08), is an empty function that returns 0: a wind walking item never counts, for the hero or the stack */
 
-        Wind_Walker_In_Stack = ST_FALSE;
+        if((Unit_Has_Wind_Walking(hero_unit_idx) == ST_TRUE) || (Unit_Has_Wind_Walking_Item(hero_unit_idx) == ST_TRUE)) { hero_wind_walking = ST_TRUE; }
+
+        stack_wind_walking = ST_FALSE;
 
         for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
         {
             if(troop_list[itr_troops] != hero_unit_idx)
             {
-                if(
-                    (Unit_Has_WindWalking(itr_troops) == ST_TRUE)
-                    /* || unit has wind walking item (o71p08_Empty_pFxn(hero_unit_idx)) */
-                )
+                if((Unit_Has_Wind_Walking(troop_list[itr_troops]) == ST_TRUE) || (Unit_Has_Wind_Walking_Item(troop_list[itr_troops]) == ST_TRUE))
                 {
-                    Wind_Walker_In_Stack = ST_TRUE;
+                    stack_wind_walking = ST_TRUE;
                 }
 
             }
         }
 
-        // ¿ BUG:  doesn't set Cant_Remove based on Wind_Walker_In_Stack ?
-        if(
-            (Wind_Walker_In_Stack == ST_FALSE)
-            &&
-            (Wind_Walker == ST_FALSE)
-        )
+        if((stack_wind_walking == ST_FALSE) && (hero_wind_walking == ST_FALSE))
         {
-            // item_powers = _ITEMS[item_idx].Powers;
-            // item_powers = GET_4B_OFS((uint8_t*)&_ITEMS[item_idx], 0x2E);
-            item_powers = GET_ITEM_POWERS(item_idx);
+            item_powers = _ITEMS[item_idx].powers;
 
-            Cant_Remove = ST_TRUE;
+            cant_remove = ST_TRUE;
 
-            // ¿ BUG:  these should be grouped as water powers and air powers ?
-            if(
-                ((item_powers & IP_FLIGHT) != 0)
-                ||
-                (Unit_Has_WaterTravel(hero_unit_idx) == ST_TRUE)
-                ||
-                (Unit_Has_WaterTravel_Item(hero_unit_idx) == ST_TRUE)
-                ||
-                (Wind_Walker == ST_TRUE)
-            )
+            /* OGBUG: dead code -- inside this block hero_wind_walking is ST_FALSE (the block's own test), so the two (hero_wind_walking == ST_TRUE) tests below never pass */
+            if((item_powers & IP_FLIGHT) != 0)
             {
-                Cant_Remove = ST_FALSE;
+                if(
+                    (Unit_Has_Water_Travel(hero_unit_idx) == ST_TRUE) ||
+                    (Unit_Has_Water_Travel_Item(hero_unit_idx) == ST_TRUE) ||
+                    (hero_wind_walking == ST_TRUE)
+                )
+                {
+                    cant_remove = ST_FALSE;
+                }
             }
 
-            // drake178: ; BUG: does not exclude the item being checked
-            if(
-                ((item_powers & IP_WATER_WALKING) != 0)
-                ||
-                (Unit_Has_AirTravel(hero_unit_idx) == ST_TRUE)
-                ||
-                (Unit_Has_AirTravel_Item(hero_unit_idx) == ST_TRUE)
-                ||
-                (Wind_Walker == ST_TRUE)
-            )
+            if((item_powers & IP_WATER_WALKING) != 0)
             {
-                Cant_Remove = ST_FALSE;
+                if(
+                    (Unit_Has_Air_Travel(hero_unit_idx) == ST_TRUE) ||
+                    (Unit_Has_Air_Travel_Item(hero_unit_idx) == ST_TRUE) ||
+                    (hero_wind_walking == ST_TRUE)
+                )
+                {
+                    cant_remove = ST_FALSE;
+                }
             }
 
-            // BUG:  already checked ¿ overlapping macros ?
-            if(
-                (Unit_Has_AirTravel(hero_unit_idx) == ST_TRUE)
-                ||
-                (Unit_Has_WaterTravel(hero_unit_idx) == ST_TRUE)
-            )
-            {
-                Cant_Remove = ST_FALSE;
-            }
+            if((Unit_Has_Air_Travel(hero_unit_idx) == ST_TRUE) || (Unit_Has_Water_Travel(hero_unit_idx) == ST_TRUE)) { cant_remove = ST_FALSE; }
 
         }
 
-    }  /* if(On_Water == ST_TRUE) */
+    }  /* if(drown_risk == ST_TRUE) */
 
-    if(Cant_Remove == ST_TRUE)
+    if(cant_remove == ST_TRUE)
     {
-        Warn1(cnst_DrownWarn_Msg);  // "This unit will drown if the item is removed."
+        Warning_Box1(cnst_DrownWarn_Msg);  // "This unit will drown if the item is removed."
         return ST_FALSE;
     }
     else

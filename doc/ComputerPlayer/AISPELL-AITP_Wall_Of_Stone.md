@@ -74,8 +74,8 @@ Three nested gates, then a strict max. **Faithful 1:1** — every branch, the co
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3039](../../MoX/src/MOM_DAT.h#L3039)); asm indexes it as a word array (`cx*2`). |
-| `bt_CityWalls` | `bldg_status + 23h` | `35` ([MOM_DAT.h:630](../../MoX/src/MOM_DAT.h#L630)) = `0x23`. |
+| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3022](../../MoX/src/MOM_DAT.h#L3022)); asm indexes it as a word array (`cx*2`). |
+| `bt_CityWalls` | `bldg_status + 23h` | `35` ([MOM_DAT.h:629](../../MoX/src/MOM_DAT.h#L629)) = `0x23`. |
 | `_CITIES[i]` stride | `imul 72h` | `sizeof(s_CITY) = 0x72 = 114`. |
 | `bs_NotBuilt` | `bs_NotBuilt` | same symbol. |
 

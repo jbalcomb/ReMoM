@@ -204,17 +204,18 @@ extern "C" {
     /* C and Asm Function Prototypes */
 
 
+
 /*
-    WIZARDS.EXE  seg035
-    MAGIC.EXE  seg033
+    MAGIC.EXE   seg033
+    WIZARDS.EXE seg035
 */
 
-// WZD s35p14
-// MGC s33p14
+// MGC s033p16
+// WZD s035p16
 int16_t Keyboard_Status(void);
 
-// WZD s35p15
-// MGC s33p15
+// MGC s033p17
+// WZD s035p17
 uint8_t Read_Key(void);
 
 
@@ -223,9 +224,14 @@ uint8_t Read_Key(void);
     MAGIC.EXE  seg034
 */
 
-// WZD s36p22
-// MGC s34p22
-uint8_t Interpret_Keyboard_Input(int16_t * field_num);
+// MGC s034p21
+// WZD s036p21
+int16_t Interpret_Keyboard_Only_Input(void);
+
+// MGC s034p22
+// WZD s036p22
+int16_t Interpret_Keyboard_Input(int16_t * field_num);
+
 
 
 #ifdef __cplusplus

@@ -30,9 +30,9 @@ Cast_Spell_Overland()
 
 | Caller | Site | `spell_target_type` | Notes |
 |---|---|---|---|
-| `Cast_Spell_Overland` | [OverSpel.c:1166](../../MoM/src/OverSpel.c#L1166) | `stt_Friendly_City` | `scc_City_Enchantment_Positive` (own-city buffs); dynamic `spell_idx`. |
-| `Cast_Spell_Overland` | [OverSpel.c:1272](../../MoM/src/OverSpel.c#L1272) | `stt_Friendly_City` | second positive-enchantment site; dynamic `spell_idx`. |
-| `Cast_*` (per-spell) | Spells129/130/132.c | varies | individual cast routines call it with a fixed `spell_idx` — e.g. [Cast_Wall_Of_Stone](../../MoM/src/Spells132.c#L1413) / [Cast_Move_Fortress](../../MoM/src/Spells132.c#L1522) (`stt_Friendly_City`), [Cast_Call_The_Void](../../MoM/src/Spells129.c#L499) / [Cast_Earthquake](../../MoM/src/Spells129.c#L1590) (`stt_Enemy_City`). |
+| `Cast_Spell_Overland` | [OverSpel.c:1162](../../MoM/src/OverSpel.c#L1162) | `stt_Friendly_City` | `scc_City_Enchantment_Positive` (own-city buffs); dynamic `spell_idx`. |
+| `Cast_Spell_Overland` | [OverSpel.c:1268](../../MoM/src/OverSpel.c#L1268) | `stt_Friendly_City` | second positive-enchantment site; dynamic `spell_idx`. |
+| `Cast_*` (per-spell) | Spells129/130/132.c | varies | individual cast routines call it with a fixed `spell_idx` — e.g. [Cast_Wall_Of_Stone](../../MoM/src/Spells132.c#L1407) / [Cast_Move_Fortress](../../MoM/src/Spells132.c#L1514) (`stt_Friendly_City`), [Cast_Call_The_Void](../../MoM/src/Spells129.c#L499) / [Cast_Earthquake](../../MoM/src/Spells129.c#L1590) (`stt_Enemy_City`). |
 
 ## Friendly-city dispatch (verified against the byte-level jump table)
 
@@ -106,12 +106,12 @@ The dup `switch` is value table `word_E7FD1` (7 entries) + targets at `+0Eh` (`W
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_enemy_city_values[]` | `AI_Enemy_City_Values` | `int16_t *` ([MOM_DAT.h:3037](../../MoX/src/MOM_DAT.h#L3037)). |
-| `enchantments[CONSECRATION]` | `+CONSECRATION` | `0x16` ([MOM_DEF.h:1411](../../MoX/src/MOM_DEF.h#L1411)). |
-| `enchantments[CHAOS_WARD]` / `[DEATH_WARD]` | `+CHAOS_WARD` / `+DEATH_WARD` | `0x0B` / `0x0D` ([MOM_DEF.h:1400](../../MoX/src/MOM_DEF.h#L1400), [1402](../../MoX/src/MOM_DEF.h#L1402)). |
-| `enchantments[CHAOS_RIFT/EVIL_PRESENCE/CURSED_LANDS/PESTILENCE/FAMINE]` | same | `0x01` / `0x03` / `0x04` / `0x05` / `0x07` ([MOM_DEF.h:1390-1396](../../MoX/src/MOM_DEF.h#L1390-L1396)). |
-| `spellranks[sbr_Death]` | `(_players.spellranks+8)` | `sbr_Death = 4`, offset `+8` ([MOM_DAT.h:736](../../MoX/src/MOM_DAT.h#L736), [1473](../../MoX/src/MOM_DAT.h#L1473)). |
-| `NEUTRAL_PLAYER_IDX` | `5` | ([MOM_DEF.h:393](../../MoX/src/MOM_DEF.h#L393)). |
+| `_ai_all_enemy_city_values[]` | `AI_Enemy_City_Values` | `int16_t *` ([MOM_DAT.h:3020](../../MoX/src/MOM_DAT.h#L3020)). |
+| `enchantments[CONSECRATION]` | `+CONSECRATION` | `0x16` ([MOM_DEF.h:1408](../../MoX/src/MOM_DEF.h#L1408)). |
+| `enchantments[CHAOS_WARD]` / `[DEATH_WARD]` | `+CHAOS_WARD` / `+DEATH_WARD` | `0x0B` / `0x0D` ([MOM_DEF.h:1397](../../MoX/src/MOM_DEF.h#L1397), [1399](../../MoX/src/MOM_DEF.h#L1399)). |
+| `enchantments[CHAOS_RIFT/EVIL_PRESENCE/CURSED_LANDS/PESTILENCE/FAMINE]` | same | `0x01` / `0x03` / `0x04` / `0x05` / `0x07` ([MOM_DEF.h:1387-1393](../../MoX/src/MOM_DEF.h#L1387-L1393)). |
+| `spellranks[sbr_Death]` | `(_players.spellranks+8)` | `sbr_Death = 4`, offset `+8` ([MOM_DAT.h:727](../../MoX/src/MOM_DAT.h#L727), [1464](../../MoX/src/MOM_DAT.h#L1464)). |
+| `NEUTRAL_PLAYER_IDX` | `5` | ([MOM_DEF.h:392](../../MoX/src/MOM_DEF.h#L392)). |
 | `_CITIES[i]` stride | `imul size s_CITY` | `sizeof(s_CITY) = 114`. |
 
 ## OG quirks

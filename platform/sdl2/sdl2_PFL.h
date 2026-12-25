@@ -124,6 +124,27 @@ extern uint64_t sdl2_performance_counter;
 extern int sdl2_window_width;
 extern int sdl2_window_height;
 
+/* Viewport: where the game image is shown in the window, and the window <-> game mouse mapping (sdl2_Video.c). */
+#include "../include/Platform_Viewport.h"
+extern struct s_VIEWPORT sdl2_viewport;
+/* Re-read the window and drawable sizes and recompute sdl2_viewport. Returns 1 if it changed (and logs the new one). */
+int sdl2_Viewport_Refresh(void);
+void sdl2_Viewport_Log(void);  /* one INFO line describing sdl2_viewport (and the same to the input metrics, if on) */
+void sdl2_Viewport_Note_Metrics(void);  /* a #viewport line into the input metrics .fwv; no-op when they are off */
+void sdl2_Present_Image(void);  /* the frame into the viewport rect, per scale mode (sdl2_Video.c) */
+
+/* Window states, fullscreen and mouse capture (sdl2_PFL.c), PLAN-Fullscreen.md phases 2 and 6. */
+void sdl2_Set_Window_State(int window_state);  /* VIEWPORT_WINDOW_STATE_* */
+void sdl2_Toggle_Fullscreen(void);  /* Alt+Enter: fullscreen <-> the window */
+int sdl2_Is_Fullscreen(void);
+void sdl2_Mouse_Confine_Update(void);  /* confine a captured mouse to the image rect; free it when released */
+void sdl2_Mouse_Keep_On_Image(int window_x, int window_y);  /* captured: warp an off-image OS position back onto the image */
+int sdl2_Mouse_Is_Relative(void);  /* CLAUDE: captured in relative mode: the game cursor is tracked from relative motion */
+void sdl2_Mouse_Relative_Set(int16_t game_x, int16_t game_y);  /* CLAUDE: move the captured game cursor (a warp, or the capture starting) */
+int sdl2_Cursor_Overlay_Active(void);  /* CLAUDE: Linux default -- while captured, ReMoM draws the cursor over the picture (sdl2_MD.c) */
+int sdl2_Mouse_Speed_Captures_Window(void);  /* CLAUDE: [Mouse] mouse_speed other than 100 -- a click captures the mouse in a window too (sdl2_MD.c) */
+void sdl2_Cursor_Overlay_Draw(void);  /* CLAUDE: draw it over the frame just rendered, if captured */
+
 
 
 // MOM_PFL.H  extern int platform_mouse_button_status;

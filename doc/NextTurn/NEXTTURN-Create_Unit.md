@@ -21,7 +21,7 @@ The single entry point for creating a new unit at `_UNITS[_units]`. Handles four
 
 | `R_Param` | Semantic | Callers |
 |---|---|---|
-| `[0, 2000)` | city_idx — the new unit is built in this city; apply XP tiers (Fighter's Guild → Regular, War College → Veteran, Altar of Battle → Elite), city's best weapon (from `City_Best_Weapon`), and — for `UA_CREATEOUTPOST` units (settlers) — decrement city population + destroy city if it hits 0. | `City_Apply_Production` at [NEXTTURN.c:2170](../../MoM/src/NEXTTURN.c#L2170) |
+| `[0, 2000)` | city_idx — the new unit is built in this city; apply XP tiers (Fighter's Guild → Regular, War College → Veteran, Altar of Battle → Elite), city's best weapon (from `City_Best_Weapon`), and — for `UA_CREATEOUTPOST` units (settlers) — decrement city population + destroy city if it hits 0. | `City_Apply_Production` at [NEXTTURN.c:2168](../../MoM/src/NEXTTURN.c#L2168) |
 | `-1` / `ST_UNDEFINED` | Default. Init fields, no XP bump, no city interaction. | `WIZ_HireHero`, `Cast_Spell_Overland` (summon), `Floating_Island`, spell effects. |
 | `< -1` | Level-neg: `-(TBL_Experience_index + 1)`. Values `-2..-9` map to XP entries `1..8` (Recruit → Champion). Sets XP + `Calc_Unit_Level`. | `Make_Raiders` (turn-scaled `-4/-3/-2/-1`), `Make_Monsters` (hard-coded `-1`, so no XP bump). |
 | `2000` | Override caps. Bypasses the `_units <= 950 / 980` cap gates entirely (still respects the hard `_units < MAX_UNIT_COUNT` limit) and skips both XP branches — units come out with default XP=0 Level=0. | `Lair_Make_Guardians`, Demon Lord summon (`Combat.c:15724`), guard-reveal calls in Combat.c. |
@@ -34,12 +34,12 @@ The function returns `ST_TRUE` on success (unit created, `_units` incremented) a
 |---|---|---|---|
 | `Make_Raiders` NPC event | [AIDATA.c:561](../../MoM/src/AIDATA.c#L561) | `raiders_level_neg` (`-4/-3/-2/-1`) | Level-neg by turn. |
 | `Make_Monsters` NPC event | [AIDATA.c:325](../../MoM/src/AIDATA.c#L325) | `-1` | Monsters always default-level. |
-| `City_Apply_Production` | [NEXTTURN.c:2170](../../MoM/src/NEXTTURN.c#L2170) | `city_idx` | The city built the unit. |
-| `WIZ_HireHero` | [HIRE.c:815](../../MoM/src/HIRE.c#L815) | `ST_UNDEFINED` | Merc/hero spawn at fortress. |
-| Lair reveals (Combat) | [Combat.c:4291](../../MoM/src/Combat.c#L4291), [4305](../../MoM/src/Combat.c#L4305) | `2000` | Guard1/Guard2 spawn (override caps). |
-| Summon spells in combat | [Combat.c:11793](../../MoM/src/Combat.c#L11793), [15724](../../MoM/src/Combat.c#L15724) | `2000` | wp=9 combat plane. |
-| `Cast_Spell_Overland` (summon) | [OverSpel.c:842](../../MoM/src/OverSpel.c#L842) | `ST_UNDEFINED` | Summoned at fortress. |
-| Overland spell effects | [Spells132.c:415](../../MoM/src/Spells132.c#L415), [1274](../../MoM/src/Spells132.c#L1274), [NEXTTURN.c:3506](../../MoM/src/NEXTTURN.c#L3506) | `ST_UNDEFINED` | Various summons/Floating Island. |
+| `City_Apply_Production` | [NEXTTURN.c:2168](../../MoM/src/NEXTTURN.c#L2168) | `city_idx` | The city built the unit. |
+| `WIZ_HireHero` | [HIRE.c:814](../../MoM/src/HIRE.c#L814) | `ST_UNDEFINED` | Merc/hero spawn at fortress. |
+| Lair reveals (Combat) | [Combat.c:4277](../../MoM/src/Combat.c#L4277), [4291](../../MoM/src/Combat.c#L4291) | `2000` | Guard1/Guard2 spawn (override caps). |
+| Summon spells in combat | [Combat.c:11774](../../MoM/src/Combat.c#L11774), [15704](../../MoM/src/Combat.c#L15704) | `2000` | wp=9 combat plane. |
+| `Cast_Spell_Overland` (summon) | [OverSpel.c:838](../../MoM/src/OverSpel.c#L838) | `ST_UNDEFINED` | Summoned at fortress. |
+| Overland spell effects | [Spells132.c:414](../../MoM/src/Spells132.c#L414), [1270](../../MoM/src/Spells132.c#L1270), [NEXTTURN.c:3502](../../MoM/src/NEXTTURN.c#L3502) | `ST_UNDEFINED` | Various summons/Floating Island. |
 
 ## Globals / external state
 
@@ -52,7 +52,7 @@ The function returns `ST_TRUE` on success (unit created, `_units` incremented) a
 | `_players[owner_idx]` | Read (`alchemy`, `Globals[CHAOS_SURGE]`). |
 | `_unit_type_table[unit_type]` | Read (`moves2_base`, `Sight`, `Abilities`). |
 | `TBL_Experience[9]` | Read for level-neg XP lookup. Layout: `{0, 20, 60, 120, 200, 300, 450, 600, 1000}` per IDA label naming (`Hero_or_Recruit`, `Myrmidon_or_Regular`, `Captain_or_Veteran`, `Cmdr_or_Elite`, ...). |
-| `MAX_UNIT_COUNT = 1000` | Hard unit count cap ([MOX_DEF.h:713](../../MoX/src/MOX_DEF.h#L713)). |
+| `MAX_UNIT_COUNT = 1000` | Hard unit count cap ([MOX_DEF.h:705](../../MoX/src/MOX_DEF.h#L705)). |
 | `HUMAN_PLAYER_IDX = 0`, `NEUTRAL_PLAYER_IDX = 5` | Player index constants. |
 
 ## Signature and locals

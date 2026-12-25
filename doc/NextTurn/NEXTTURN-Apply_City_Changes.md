@@ -11,7 +11,7 @@ Next_Turn_Proc()
 
 # `Apply_City_Changes` — Walkthrough
 
-**Location:** [NEXTTURN.c:2917-3146](../../MoM/src/NEXTTURN.c#L2917-L3146) (~230 lines, ends [line 3146](../../MoM/src/NEXTTURN.c#L3146)).
+**Location:** [NEXTTURN.c:2915-3142](../../MoM/src/NEXTTURN.c#L2915-L3142) (~230 lines, ends [line 3146](../../MoM/src/NEXTTURN.c#L3142)).
 **WZD overlay:** ovr140, p16 (IDA address `ovr140:14ED`).
 **Called from:** [`Next_Turn_Calc`](../../MoM/src/NEXTTURN.c#L609), normal (non-time-stop) end-of-turn path only.
 
@@ -62,7 +62,7 @@ Stack-frame order matches OG (`[bp-2]` itr_cities down to `[bp-8]` excess_farmer
 
 Line refs are production [NEXTTURN.c](../../MoM/src/NEXTTURN.c); cross-checked against `Apply_City_Changes.asm` (520 lines).
 
-### Phase 1 — Outpost branch (`population == 0`) ([2928-2973](../../MoM/src/NEXTTURN.c#L2928-L2973))
+### Phase 1 — Outpost branch (`population == 0`) ([2926-2970](../../MoM/src/NEXTTURN.c#L2926-L2970))
 
 Two independent checks on `Pop_10s`:
 
@@ -71,11 +71,11 @@ Two independent checks on `Pop_10s`:
 
 Both checks are evaluated in the same pass — a freshly-destroyed outpost with `Pop_10s <= 0` cannot also have `Pop_10s >= 10`, so they are effectively exclusive.
 
-### Phase 2 — City growth (`population != 0`) ([2976-3115](../../MoM/src/NEXTTURN.c#L2976-L3115))
+### Phase 2 — City growth (`population != 0`) ([2973-3111](../../MoM/src/NEXTTURN.c#L2973-L3111))
 
-`Population_Growth = City_Growth_Rate(itr_cities)`, then accumulated into `Pop_10s` — `Pop_10s += Population_Growth` ([2982](../../MoM/src/NEXTTURN.c#L2982), asm:129-130 `add [Pop_10s], ax`). `City_Growth_Rate` returns a per-turn delta, so the counter accrues toward the `>= 100` promotion / `< 0` demotion thresholds.
+`Population_Growth = City_Growth_Rate(itr_cities)`, then accumulated into `Pop_10s` — `Pop_10s += Population_Growth` ([2979](../../MoM/src/NEXTTURN.c#L2979), asm:129-130 `add [Pop_10s], ax`). `City_Growth_Rate` returns a per-turn delta, so the counter accrues toward the `>= 100` promotion / `< 0` demotion thresholds.
 
-**Population up** — `Pop_10s >= 100 AND population < 25` ([2985-3042](../../MoM/src/NEXTTURN.c#L2985-L3042)):
+**Population up** — `Pop_10s >= 100 AND population < 25` ([2982-3038](../../MoM/src/NEXTTURN.c#L2982-L3038)):
 1. `excess_farmer_count = farmer_count - City_Minimum_Farmers` (surplus/deficit vs the *current* size).
 2. `population++`, `Pop_10s = 0` (preserved OGBUG — the leftover `Pop_10s - 100` is dropped, faithful).
 3. `farmer_count = City_Minimum_Farmers(new size) + excess_farmer_count`, then clamp `farmer_count <= population`.
@@ -83,13 +83,13 @@ Both checks are evaluated in the same pass — a freshly-destroyed outpost with 
 5. Neutral owner: clamp `population <= MAX_CITY_POPULATION_NEUTRAL_PLAYER (8)`. Production carries an added `// BUGBUG` note that `City_Growth_Rate` gates growth on `((_difficulty + 1) * 2)` while the clamp here is a hard 8 — annotation only, the value 8 is OG-faithful (asm:272,279).
 6. HUMAN + list room → `MSG_CityGrowth_Array`.
 
-**Population down** — `Pop_10s < 0` ([3045-3078](../../MoM/src/NEXTTURN.c#L3045-L3078)): if `population <= 1` set `Pop_10s = 5`; else `population--`, recompute `size`, log `MSG_CityDeath` (HUMAN), and `Pop_10s += 100`.
+**Population down** — `Pop_10s < 0` ([3041-3074](../../MoM/src/NEXTTURN.c#L3041-L3074)): if `population <= 1` set `Pop_10s = 5`; else `population--`, recompute `size`, log `MSG_CityDeath` (HUMAN), and `Pop_10s += 100`.
 
-**Pestilence** — `enchantments[PESTILENCE] > 0` ([3081-3104](../../MoM/src/NEXTTURN.c#L3081-L3104)): if `population > Random(10)` then `population--` and log `MSG_CityDeath` (HUMAN). Note `Random(10)` is rolled only when the enchantment is present, keeping the RNG stream aligned with OG.
+**Pestilence** — `enchantments[PESTILENCE] > 0` ([3077-3100](../../MoM/src/NEXTTURN.c#L3077-L3100)): if `population > Random(10)` then `population--` and log `MSG_CityDeath` (HUMAN). Note `Random(10)` is rolled only when the enchantment is present, keeping the RNG stream aligned with OG.
 
-Then `City_Apply_Production(itr_cities)` ([3113](../../MoM/src/NEXTTURN.c#L3113), asm:448-451).
+Then `City_Apply_Production(itr_cities)` ([3109](../../MoM/src/NEXTTURN.c#L3109), asm:448-451).
 
-### Phase 3 — Per-city enchantment hooks ([3118-3141](../../MoM/src/NEXTTURN.c#L3118-L3141))
+### Phase 3 — Per-city enchantment hooks ([3114-3137](../../MoM/src/NEXTTURN.c#L3114-L3137))
 
 Runs for **every** city, outpost or not (after the if/else rejoins):
 
@@ -103,17 +103,17 @@ Runs for **every** city, outpost or not (after the if/else rejoins):
 
 The last hook's OG guard reads the standalone `s_CITY.NIGHTSHADE` field (asm:502), not an entry inside the `enchantments` struct. In production, `NIGHTSHADE == 0x19 (25)` indexes `enchantments[]` at the byte immediately after `ALTAR_OF_BATTLE (0x18 / 24)` — the same physical byte. Faithful.
 
-### Phase 4 — Tail ([3144](../../MoM/src/NEXTTURN.c#L3144))
+### Phase 4 — Tail ([3140](../../MoM/src/NEXTTURN.c#L3140))
 
 `Volcano_Counts()` once after the loop (asm:516).
 
 ## OG quirks preserved (faithful — do not "fix")
 
-- **`Pop_10s = 0` discards excess population on size-up** ([2994](../../MoM/src/NEXTTURN.c#L2994)) — after `population++`, the leftover `Pop_10s - 100` is thrown away rather than carried. OG asm:184 stores literal 0. Preserved `/* OGBUG  discards excess population */` comment.
-- **Neutral population hard-capped at 8** ([3020-3023](../../MoM/src/NEXTTURN.c#L3020-L3023)) — `MAX_CITY_POPULATION_NEUTRAL_PLAYER = 8`, a hard constant, while `City_Growth_Rate` gates neutral growth on `((_difficulty + 1) * 2)`. Mismatch is OG-faithful (asm:272/279); the `// BUGBUG` note is a ReMoM annotation only.
-- **`Destroy_City` runs unconditionally on outpost loss** ([2944](../../MoM/src/NEXTTURN.c#L2944)) — the HUMAN message-queue push is gated, but the destroy itself is not (asm:61-64).
-- **`MSG_CityLost_Names` stride is 20, not the name length (14)** ([2938](../../MoM/src/NEXTTURN.c#L2938)) — production indexes `MSG_CityLost_Names[MSG_CityLost_Count * 20]`, matching asm:52-54 (`mov dx, 20; imul`). The decompiled `Apply_City_Changes.c` models this buffer as `char[20][14]` (stride 14) — that decompilation is **wrong**; the asm bytes use stride 20 and production is correct. Do not "fix" this to 14.
-- **Pestilence `Random(10)` rolled only when the enchantment is present** ([3081-3084](../../MoM/src/NEXTTURN.c#L3081-L3084)) — keeps the RNG stream OG-aligned. Faithful.
+- **`Pop_10s = 0` discards excess population on size-up** ([2991](../../MoM/src/NEXTTURN.c#L2991)) — after `population++`, the leftover `Pop_10s - 100` is thrown away rather than carried. OG asm:184 stores literal 0. Preserved `/* OGBUG  discards excess population */` comment.
+- **Neutral population hard-capped at 8** ([3016-3019](../../MoM/src/NEXTTURN.c#L3016-L3019)) — `MAX_CITY_POPULATION_NEUTRAL_PLAYER = 8`, a hard constant, while `City_Growth_Rate` gates neutral growth on `((_difficulty + 1) * 2)`. Mismatch is OG-faithful (asm:272/279); the `// BUGBUG` note is a ReMoM annotation only.
+- **`Destroy_City` runs unconditionally on outpost loss** ([2942](../../MoM/src/NEXTTURN.c#L2942)) — the HUMAN message-queue push is gated, but the destroy itself is not (asm:61-64).
+- **`MSG_CityLost_Names` stride is 20, not the name length (14)** ([2936](../../MoM/src/NEXTTURN.c#L2936)) — production indexes `MSG_CityLost_Names[MSG_CityLost_Count * 20]`, matching asm:52-54 (`mov dx, 20; imul`). The decompiled `Apply_City_Changes.c` models this buffer as `char[20][14]` (stride 14) — that decompilation is **wrong**; the asm bytes use stride 20 and production is correct. Do not "fix" this to 14.
+- **Pestilence `Random(10)` rolled only when the enchantment is present** ([3077-3080](../../MoM/src/NEXTTURN.c#L3077-L3080)) — keeps the RNG stream OG-aligned. Faithful.
 
 ## Related references
 

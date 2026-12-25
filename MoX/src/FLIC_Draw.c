@@ -15,17 +15,22 @@ MoO2 Module: shear
 
 */
 
+#include "../../STU/src/STU_GARB.h"  /* Stack_Garbage() */
+#include "../../STU/src/STU_CLOG.h"  /* drawing catalog -- STU_CLOG_Draw(), STU_CLOG_Palette_Loaded() */
+
 #include "../../ext/stu_compat.h"
 
 #include "EMS/EMS.h"
 
 #include "angle.h"
 #include "file_ani.h"
+#include "Allocate.h"  /* Far_Peek_Word(), Far_Poke_Word() */
 #include "Fonts.h"
 #include "Graphics.h"
 #include "LBX_Load.h"
 #include "MOX_BASE.h"
 #include "MOX_DEF.h"
+#include "MOX_T4.h"  /* lbx_seek(), lbx_read_sgmt() */
 #include "MOX_TYPE.h"
 #include "Util.h"  /* Swap_Short() */
 
@@ -36,7 +41,13 @@ MoO2 Module: shear
 
 
 /* Forward Declare Static Functions, because out-of-order */
-static void Clipped_Draw_Frame(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr frame_data);
+static void Clipped_Draw_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr frame_data);
+static void Remap_Clipped_Draw_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr frame_data);
+static SAMB_ptr Picture_EMM_Handle(uint16_t emm_handle_number);
+static void Clipped_Map_Next_EMM_Frame(uint16_t * frame_data_offset);
+static void Clipped_Draw_Glassed_EMM_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, uint16_t frame_data_offset);
+static void Map_Next_EMM_Frame(uint16_t * frame_data_offset);
+static void Draw_Glassed_EMM_Animated_Sprite(int16_t x_start, int16_t y_start, SAMB_ptr picture, uint16_t frame_data_offset);
 
 
 
@@ -44,8 +55,8 @@ static void Clipped_Draw_Frame(int16_t x1, int16_t y1, int16_t width, int16_t he
     Video
 */
 // WZD dseg:76EC
-extern uint8_t* current_video_page;
-// WZD s28p02
+extern uint8_t * current_video_page;
+// WZD s028p02
 void Set_Page_Off(void);
 
 
@@ -66,25 +77,29 @@ int16_t file_animation_entry_num;
     WZD  seg021
 */
 
-// WZD s21p07
-// ¿ MoO2  Module: animate  Set_Animation_Palette() ?
-// Load_Animation_Palette()
-// ¿ vs. MoO2  Draw_Palette() ?
-void FLIC_Load_Palette(SAMB_ptr p_FLIC_Header, int16_t frame_index)
+// WZD s021p07
+void Set_Animation_Palette(SAMB_ptr p_FLIC_Header, int16_t frame_index)
 {
-    SAMB_ptr p_FLIC_File;
-    int16_t start;
-    int16_t count;
-    byte_ptr flic_palette_data;
-    int16_t itr;
-    uint16_t DBG_flic_palette_header_frame_palettes;
-    uint16_t DBG_frame_palette_data_offset;
-    uint16_t DBG_flic_palette_data_offset;
-
-    p_FLIC_File = (p_FLIC_Header + 0);  // ~== p_FLIC_File = &p_FLIC_Header[0]
-
-    DBG_flic_palette_header_frame_palettes = FLIC_GET_FRAME_PALETTES(p_FLIC_File);
-    if((frame_index == 0) || (FLIC_GET_FRAME_PALETTES(p_FLIC_File) == 0))
+    SAMB_ptr p_FLIC_File = 0;
+    int16_t start = 0;
+    int16_t count = 0;
+    byte_ptr flic_palette_data = 0;
+    int16_t itr = 0;
+    /* OGBUG  (#386) for an EMS picture the asm maps EMM_Logical_Page_Number to physical page 0 AND to physical page 1 (the second int 67h / 4401h reloads the same number, no inc): a palette block crossing 16 KB past the page start would be read from the wrong page */
+    /* asm: when emm_handle_number != 0, maps EMS pages 0 and 1 (int 67h / 4400h, 4401h) and reads from EMS_PFBA + EMM_Logical_Page_Offset */
+    /* PLATFORM */  p_FLIC_File = (p_FLIC_Header + 0);  // ~== p_FLIC_File = &p_FLIC_Header[0]  
+    /*
+        asm: @@HaveEmmHndlNbr
+        - an EMS picture's palette is read from the EMS copy of the file, not from the 16-byte header copy
+        (a file animation's file_animation_header is only that, so every offset read past it);
+        through the EMS emulation, as Draw_File_Animation_Frame_ASM() does.
+    */
+    if(FLIC_GET_EMM_HANDLE_NUMBER(p_FLIC_Header) != 0)
+    {
+        Map_EMM_Frame(Picture_EMM_Handle(FLIC_GET_EMM_HANDLE_NUMBER(p_FLIC_Header)), FLIC_GET_EMM_LOGICAL_PAGE_NUMBER(p_FLIC_Header));
+        p_FLIC_File = (Get_EMM_Frame_Seg() + FLIC_GET_EMM_LOGICAL_PAGE_OFFSET(p_FLIC_Header));
+    }
+    if((frame_index == 0) || (GET_1B_OFS(p_FLIC_File, (FLIC_GET_PALETTE_HEADER_OFFSET(p_FLIC_File) + FLIC_PAL_HDR_POS_FRAME_PALETTES)) == 0))
     {
         start = FLIC_GET_PALETTE_COLOR_START(p_FLIC_File);
         count = FLIC_GET_PALETTE_COLOR_COUNT(p_FLIC_File);
@@ -92,34 +107,21 @@ void FLIC_Load_Palette(SAMB_ptr p_FLIC_Header, int16_t frame_index)
     }
     else
     {
-        DBG_frame_palette_data_offset = FLIC_GET_FRAME_PALETTE_DATA_OFFSET(p_FLIC_File, frame_index);
-        DBG_flic_palette_data_offset = FLIC_GET_PALETTE_DATA_OFFSET(p_FLIC_File);
         flic_palette_data = (p_FLIC_File + FLIC_GET_FRAME_PALETTE_DATA_OFFSET(p_FLIC_File,frame_index));
         start = FLIC_GET_FRAME_PALETTE_COLOR_INDEX(p_FLIC_File,frame_index);
         count = FLIC_GET_FRAME_PALETTE_COLOR_COUNT(p_FLIC_File,frame_index);
-        flic_palette_data = (p_FLIC_File + FLIC_GET_PALETTE_DATA_OFFSET(p_FLIC_File));
-        start = FLIC_GET_PALETTE_COLOR_START(p_FLIC_File);
-        count = FLIC_GET_PALETTE_COLOR_COUNT(p_FLIC_File);
+        if(count == 0) { return; }
     }
-
-    // // for(itr = start; itr < count; itr++)
-    // for(itr = start; itr < (start + count); itr++)
-    // {
-    //     *(current_palette + itr) = *(flic_palette_data + itr);
-    //     *(current_palette + 768 + itr) = 1;
-    // }
+#if STU_CLOG
+    STU_CLOG_Palette_Loaded(STU_CLOG_Asset_Name(p_FLIC_Header), frame_index, start, count);  /* CLAUDE */  /* drawing catalog -- a picture's own palette */
+#endif
     for(itr = 0; itr < count; itr++)
     {
-
-        // DASM: MOVSW; MOVSB;
-        // ¿ ~== ? SET_2B, SET_1B ... rvr++;
         *(current_palette + (start * 3) + (itr * 3) + 0) = *(flic_palette_data + (itr * 3) + 0);
         *(current_palette + (start * 3) + (itr * 3) + 1) = *(flic_palette_data + (itr * 3) + 1);
         *(current_palette + (start * 3) + (itr * 3) + 2) = *(flic_palette_data + (itr * 3) + 2);
-
-        *(current_palette + 768 + start + itr) = ST_TRUE;  // TODO  review, remaster, add manifest-constant for palette change flags offset
+        *(current_palette + PALETTE_FLAGS_OFFSET + start + itr) = ST_TRUE;
     }
-
 }
 
 
@@ -128,293 +130,433 @@ void FLIC_Load_Palette(SAMB_ptr p_FLIC_Header, int16_t frame_index)
     WZD seg024
 */
 
-/* CLAUDE: Screen_Picture_Capture and Capture_Screen_Block moved to capture.c */
-// WZD s24p08
-// Screen_Picture_Capture()  — see capture.c
 
-// WZD s24p09
+// WZD s024p07
+// Screen_Bitmap_Capture()  — see capture.c
+
+// WZD s024p08
 // Capture_Screen_Block()  — see capture.c
+
 
 
 /*
     WZD  seg029
 */
 
-// WZD s29p01
-// 1oom  lbxgfx_draw_pixels_fmt0()
-/*
-
-frame_data
-    pointer to buffer of FLIC animation frame
-
-200 lines of 320 pixels  64,000 pixels at 1 byte per pixel  64,000 bytes of data
-((SCREEN_YMIN * SCREEN_WIDTH) + SCREEN_XMIN)  ((  0 * 320) +   0)      0
-((SCREEN_YMAX * SCREEN_WIDTH) + SCREEN_XMAX)  ((199 * 320) + 319)  63999
-
-...on the last byte...
-the address of bbuff is the address of the last pixel/byte in current_video_page
-but, we still add SCREEN_WIDTH, one last time
-so, testing at that point is useless
-
-*/
-void FLIC_Draw_Frame(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data, int16_t DBG_height)
+// WZD s029p01
+void Draw_No_Glassed_Animated_Sprite(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data)
 {
-    unsigned char * bbuff_pos = 0;
-    unsigned char * bbuff = 0;
-    unsigned char data_byte = 0;
+    uint8_t * screen_start = 0;
+    uint8_t * screen_pos = 0;
+    uint8_t packet_op = 0;
+    uint8_t data_byte = 0;
+    int16_t packet_byte_count = 0;
+    uint16_t sequence_byte_count = 0;
+    uint16_t itr_op_repeat = 0;
 
-    unsigned char packet_op = 0;
-    unsigned char packet_byte_count = 0;
-    unsigned char sequence_byte_count = 0;
-    unsigned char delta_byte_count = 0;
-    unsigned char itr_op_repeat = 0;
+    /* DOMSDOS  out 3C4h, 2 -- select the Map Mask register; the start column's plane mask is the byte at dseg:78A0h + (x_start & 3) */
+    screen_start = current_video_page + ((y_start * SCREEN_WIDTH) + x_start);
 
-    byte_ptr DBG_frame_data = 0;
-    // byte_ptr DBG_frame_data_end = 0;
-    //uint16_t DBG_frame_data_pos = 0;
-    unsigned char * DBG_bbuff_pos = 0;
-    unsigned char * DBG_bbuff_pos_end = 0;
-    unsigned char * DBG_bbuff = 0;
-    unsigned char* DBG_bbuff_end = 0;
-
-    assert(x_start >= SCREEN_XMIN);
-    assert(x_start <= SCREEN_XMAX);
-    assert(y_start >= SCREEN_YMIN);
-    assert(y_start <= SCREEN_YMAX);
-    assert((x_start + (width - 1)) <= SCREEN_XMAX);
-    assert((y_start + (DBG_height - 1)) <= SCREEN_YMAX);
-
-    DBG_frame_data = frame_data;
-    // DBG_frame_data_end = (DBG_frame_data + (width * DBG_height));
-
-    bbuff_pos = current_video_page + ((y_start * SCREEN_WIDTH) + x_start);
-    DBG_bbuff_pos = bbuff_pos;
-    DBG_bbuff_pos_end = current_video_page + (((SCREEN_YMAX * SCREEN_WIDTH) + SCREEN_XMAX) - SCREEN_HEIGHT);
-    DBG_bbuff_end = current_video_page + ((SCREEN_YMAX * SCREEN_WIDTH) + SCREEN_XMAX);
-
-    while(width--)
+    do
     {
-        bbuff = bbuff_pos++;  // next column
-        assert(bbuff <= DBG_bbuff_end);
-
+        screen_pos = screen_start;
+        /* DOMSDOS  out 3C5h, ah -- write to this column's plane */
         packet_op = *frame_data++;
-        // DBG_frame_data_pos = (frame_data - DBG_frame_data);
-        // assert(frame_data <= DBG_frame_data_end);
-
-        if(packet_op == 0xFF)  /* Type: skip */
+        if(packet_op != 0xFF)
         {
-            continue;
-        }
-        packet_byte_count = *frame_data++;
-        if(packet_op == 0x80)  /* Type: decode */
-        {
-            do {
-                sequence_byte_count = *frame_data++;
-                delta_byte_count = *frame_data++;
-                bbuff += (delta_byte_count * SCREEN_WIDTH);
-                assert(bbuff <= DBG_bbuff_end);
-                packet_byte_count -= sequence_byte_count + 2;
-                while(sequence_byte_count--)
+            packet_byte_count = (int16_t)((packet_op << 8) | *frame_data++);
+            if(packet_op >= 0x80)  /* decode packet */
+            {
+                packet_byte_count &= 0x7FFF;
+                do
                 {
-                    data_byte = *frame_data++;  // this unsigned char is the op-repeat or just the unsigned char to copy
-                    if(data_byte >= 224)  /* op: repeat */
+                    screen_pos += (frame_data[1] * SCREEN_WIDTH);
+                    sequence_byte_count = *frame_data++;
+                    frame_data++;
+                    packet_byte_count -= 2;
+                    packet_byte_count -= sequence_byte_count;
+                    do
                     {
-                        itr_op_repeat = (data_byte - 224) + 1;
-                        sequence_byte_count--;
                         data_byte = *frame_data++;
-                        while(itr_op_repeat--)
+                        if(data_byte >= 224)  /* run */
                         {
-                            assert(bbuff <= DBG_bbuff_end);
-                            *bbuff = data_byte;
-                            bbuff += SCREEN_WIDTH;
-                        }
-                    }
-                    else  /* op: copy */
-                    {
-                        assert(bbuff <= DBG_bbuff_end);
-                        *bbuff = data_byte;
-                        bbuff += SCREEN_WIDTH;
-                    }
-                }
-            } while(packet_byte_count >= 1);
-        }
-        if(packet_op == 0x00)  /* Type: copy */
-        {
-            do {
-                sequence_byte_count = *frame_data++;
-                delta_byte_count = *frame_data++;
-                bbuff += (delta_byte_count * SCREEN_WIDTH);
-                assert(bbuff <= DBG_bbuff_end);
-                packet_byte_count -= sequence_byte_count + 2;
-                while(sequence_byte_count--)
-                {
-                    assert(bbuff <= DBG_bbuff_end);
-                    *bbuff = *frame_data++;
-                    bbuff += SCREEN_WIDTH;
-                }
-            } while(packet_byte_count >= 1);
-        }
-    }
-
-}
-
-
-// WZD s29p02
-// MoO2  Module: animate  Remap_Draw() |-> Remap_Draw_Animated_Sprite(); ... Module: remap  unsigned int picture_remap_color_list[256]  Address: 02:001B479C
-// 1oom  lbxgfx_draw_pixels_fmt1()
-/*
-    MoO2
-    Module: animate
-    Remap_Draw_Animated_Sprite()  Address: 01:0012BAEB
-        signed integer (2 bytes) x_start
-        signed integer (2 bytes) y_start
-        pointer (4 bytes) frame_data
-            Locals:
-                signed integer (4 bytes) bitmap_size
-                signed integer (4 bytes) pos
-                signed integer (4 bytes) screen_pos
-                signed integer (4 bytes) x
-                signed integer (4 bytes) y
-                signed integer (4 bytes) i
-                signed integer (4 bytes) screen_start
-                signed integer (4 bytes) buffer_pos
-                signed integer (4 bytes) buffer_pos_word
-                signed integer (4 bytes) packet_end
-                signed integer (2 bytes) height
-                signed integer (2 bytes) data_count
-                signed integer (2 bytes) skip_count
-                signed integer (2 bytes) store_type
-                signed integer (2 bytes) line_skip
-                unsigned integer (4 bytes) data
-                pointer (4 bytes) frame_data_word
-    Module: remap
-    unsigned int picture_remap_color_list[256]  Address: 02:001B479C
-
-*/
-/*
-    draw a FLIC frame, using the remap colors
-*/
-void FLIC_Remap_Draw_Frame(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data, int16_t DBG_height)
-{
-    unsigned char * bbuff_pos;  // TODO rename all these to screen_start
-    unsigned char * bbuff;  // TODO rename all these to screen_pos
-    unsigned char data_byte;
-
-    unsigned char packet_op;
-    unsigned char packet_byte_count;
-    unsigned char sequence_byte_count;
-    unsigned char delta_byte_count;
-    unsigned char itr_op_repeat;
-
-    uint8_t remap_block;
-    uint8_t remap_block_index;
-    uint8_t remap_color;
-
-    byte_ptr DBG_frame_data;
-    byte_ptr DBG_frame_data_end;
-    uint16_t DBG_frame_data_pos;
-
-    DBG_frame_data = frame_data;
-    DBG_frame_data_end = (DBG_frame_data + (width * DBG_height));
-
-    bbuff_pos = current_video_page + ((y_start * SCREEN_WIDTH) + x_start);
-//     screen_start = current_video_page + (y_start * SCREEN_WIDTH) + x_start;
-// 
-//     data = pict_seg + ofst;
-//     screen_pos = screen_start;
-//     itr_width = width;
-
-    while(width--)
-    {
-        bbuff = bbuff_pos++;
-
-        packet_op = *frame_data++;  // Frame Byte #1: Op/Count
-        DBG_frame_data_pos = (uint16_t)(frame_data - DBG_frame_data);  // NOTE pointers, so __int64
-        // assert(frame_data <= DBG_frame_data_end);
-
-        if(packet_op == 0xFF)  /* Type: skip */
-        {
-            continue;
-        }
-        // HERE: not actually 0x80 and 0x00, just sign-bit set or unset
-        // not skip, so copy or decode  (MoO2 ¿ "store_type" ?)
-        packet_byte_count = *frame_data++;
-        if(packet_op == 0x80)  /* Type: decode */
-        {
-            do {
-                sequence_byte_count = *frame_data++;
-                delta_byte_count = *frame_data++;
-                bbuff += (delta_byte_count * SCREEN_WIDTH);
-                packet_byte_count -= sequence_byte_count + 2;
-                while(sequence_byte_count--)
-                {
-                    data_byte = *frame_data++;  // this unsigned char is the op-repeat or just the unsigned char to copy
-                    if(data_byte >= 224)  /* op: repeat */
-                    {
-                        itr_op_repeat = (data_byte - 224) + 1;
-                        sequence_byte_count--;
-                        data_byte = *frame_data++;
-                        if(data_byte >= 232)
-                        {
-                            remap_block = data_byte - 232;  /* index of picture_remap_color_list[] */
-                            while(itr_op_repeat--)
+                            itr_op_repeat = ((data_byte & 31) + 1);
+                            data_byte = *frame_data++;
+                            do
                             {
-                                // repeatedly, get the existing palette index; remap it; replace it; move down;
-                                remap_block_index = *bbuff;
-                                remap_color = *(remap_color_palettes + (remap_block * (16 * 16)) + remap_block_index);
-                                *bbuff = remap_color;
-                                bbuff += SCREEN_WIDTH;
-                            }
+                                *screen_pos = data_byte;
+                                screen_pos += SCREEN_WIDTH;
+                            } while(--itr_op_repeat != 0);
+                            sequence_byte_count--;
                         }
                         else
                         {
-                            while(itr_op_repeat--)
-                            {
-                                *bbuff = data_byte;
-                                bbuff += SCREEN_WIDTH;
-                            }
+                            *screen_pos = data_byte;
+                            screen_pos += SCREEN_WIDTH;
                         }
-                    }
-                    else  /* op: copy */
-                    {
-                        *bbuff = data_byte;
-                        bbuff += SCREEN_WIDTH;
-                    }
-                }
-            } while(packet_byte_count >= 1);
-        }
-        if(packet_op == 0x00)  /* Type: copy */
-        {
-            do {
-                sequence_byte_count = *frame_data++;
-                delta_byte_count = *frame_data++;
-                bbuff += (delta_byte_count * SCREEN_WIDTH);
-                packet_byte_count -= sequence_byte_count + 2;
-
-                /* ¿  ? */
-
-                while(sequence_byte_count--)
+                    } while(--sequence_byte_count != 0);
+                } while(packet_byte_count >= 1);
+            }
+            else  /* copy packet */
+            {
+                do
                 {
-                    // *bbuff = *frame_data++;
-                    // data_byte = *data++;
-                    data_byte = *frame_data++;
-                    if(data_byte >= 232)
+                    screen_pos += (frame_data[1] * SCREEN_WIDTH);
+                    sequence_byte_count = *frame_data++;
+                    frame_data++;
+                    packet_byte_count -= 2;
+                    packet_byte_count -= sequence_byte_count;
+                    do
                     {
-                        remap_block = data_byte - 232;  /* index of picture_remap_color_list[] */
-                        remap_block_index = *bbuff;
-                        remap_color = *(remap_color_palettes + (remap_block * (16 * 16)) + remap_block_index);
-                        *bbuff = remap_color;
-                    }
-                    else
-                    {
-                        *bbuff = data_byte;
-                    }
-                    bbuff += SCREEN_WIDTH;
-                }
-            } while(packet_byte_count >= 1);
+                        *screen_pos = *frame_data++;
+                        screen_pos += SCREEN_WIDTH;
+                    } while(--sequence_byte_count != 0);
+                } while(packet_byte_count >= 1);
+            }
         }
+        screen_start++;
+    } while(--width != 0);
+}
+
+
+// WZD s029p02
+void Draw_Glassed_Animated_Sprite(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data)
+{
+    uint8_t * screen_start = 0;
+    uint8_t * screen_pos = 0;
+    uint8_t packet_op = 0;
+    uint8_t data_byte = 0;
+    int16_t packet_byte_count = 0;
+    uint16_t sequence_byte_count = 0;
+    uint16_t itr_op_repeat = 0;
+
+    /* DOMSDOS  the start column's plane mask is the byte at dseg:78A0h + (x_start & 3); the high nibble of ah keeps the plane number for the Read Map Select register */
+    screen_start = current_video_page + ((y_start * SCREEN_WIDTH) + x_start);
+
+    do
+    {
+        screen_pos = screen_start;
+        /* DOMSDOS  out 3CEh, 4 / out 3CFh -- read this column's plane; out 3C4h, 2 / out 3C5h -- write to it */
+        packet_op = *frame_data++;
+        if(packet_op != 0xFF)
+        {
+            packet_byte_count = (int16_t)((packet_op << 8) | *frame_data++);
+            if(packet_op < 0x80)  /* copy packet */
+            {
+                do
+                {
+                    screen_pos += (frame_data[1] * SCREEN_WIDTH);
+                    sequence_byte_count = *frame_data++;
+                    frame_data++;
+                    packet_byte_count -= 2;
+                    packet_byte_count -= sequence_byte_count;
+                    do
+                    {
+                        data_byte = *frame_data++;
+                        if(data_byte >= 232) { *screen_pos = glass_remap_colors[((data_byte - 232) * 256) + *screen_pos]; }
+                        else { *screen_pos = data_byte; }
+                        screen_pos += SCREEN_WIDTH;
+                    } while(--sequence_byte_count != 0);
+                } while(packet_byte_count >= 1);
+            }
+            else  /* decode packet */
+            {
+                packet_byte_count &= 0x7FFF;
+                do
+                {
+                    screen_pos += (frame_data[1] * SCREEN_WIDTH);
+                    sequence_byte_count = *frame_data++;
+                    frame_data++;
+                    packet_byte_count -= 2;
+                    packet_byte_count -= sequence_byte_count;
+                    do
+                    {
+                        data_byte = *frame_data++;
+                        if(data_byte >= 224)  /* run */
+                        {
+                            itr_op_repeat = ((data_byte & 31) + 1);
+                            data_byte = *frame_data++;
+                            if(data_byte >= 232)
+                            {
+                                do
+                                {
+                                    *screen_pos = glass_remap_colors[((data_byte - 232) * 256) + *screen_pos];
+                                    screen_pos += SCREEN_WIDTH;
+                                } while(--itr_op_repeat != 0);
+                            }
+                            else
+                            {
+                                do
+                                {
+                                    *screen_pos = data_byte;
+                                    screen_pos += SCREEN_WIDTH;
+                                } while(--itr_op_repeat != 0);
+                            }
+                            sequence_byte_count--;
+                        }
+                        else if(data_byte >= 232)  /* OGBUG: dead code -- a byte >= 232 has already been taken as a run by the >= 224 test above, so a single glass pixel is never drawn here */
+                        {
+                            *screen_pos = glass_remap_colors[((data_byte - 232) * 256) + *screen_pos];
+                            screen_pos += SCREEN_WIDTH;
+                        }
+                        else
+                        {
+                            *screen_pos = data_byte;
+                            screen_pos += SCREEN_WIDTH;
+                        }
+                    } while(--sequence_byte_count != 0);
+                } while(packet_byte_count >= 1);
+            }
+        }
+        screen_start++;
+    } while(--width != 0);
+}
+
+
+// WZD seg029:02EC
+static uint16_t CS029_emm_logical_page = 0;
+// WZD seg029:02EE
+static uint16_t CS029_emm_handle = 0;
+// WZD seg029:02F0
+static uint16_t CS029_width = 0;
+
+
+// WZD s029p03
+/*
+    Draw() of a picture held in EMS: the header in conventional memory gives the EMS handle, the logical page and the offset of the picture there. Maps four pages
+    (Fast_Map_EMM_Frame()), finds the frame (offset + 1, in 16K pages), maps from its page, then decodes it as Draw_No_Glassed_Animated_Sprite() does, mapping the next pages
+    (Map_Next_EMM_Frame()) whenever a column starts at 0C000h or past it; a remap picture goes to Draw_Glassed_EMM_Animated_Sprite() instead.
+*/
+void Draw_EMM_Animated_Sprite(int16_t x_start, int16_t y_start, SAMB_ptr picture, int16_t frame_num)
+{
+    uint8_t * screen_start = 0;
+    uint8_t * screen_pos = 0;
+    uint8_t packet_op = 0;
+    uint8_t data_byte = 0;
+    int16_t packet_byte_count = 0;
+    uint16_t sequence_byte_count = 0;
+    uint16_t itr_op_repeat = 0;
+    uint16_t itr_width = 0;
+    uint16_t emm_handle_number = 0;
+    uint16_t logical_page = 0;
+    uint16_t header_offset = 0;
+    uint16_t frame_data_offset = 0;
+    uint32_t frame_offset = 0;
+    uint8_t glass_flag = 0;
+
+    CS029_width = FLIC_GET_WIDTH(picture);
+    emm_handle_number = GET_1B_OFS(picture, FLIC_HDR_POS_EMM_HANDLE_NUMBER);
+    logical_page = GET_1B_OFS(picture, FLIC_HDR_POS_EMM_LOGICAL_PAGE_NUMBER);
+    header_offset = GET_2B_OFS(picture, FLIC_HDR_POS_EMM_LOGICAL_PAGE_OFFSET);
+    Fast_Map_EMM_Frame(logical_page, Picture_EMM_Handle(emm_handle_number));
+
+    frame_offset = GET_4B_OFS(EMS_PFBA, (header_offset + (frame_num * 4) + 18));
+    frame_offset++;
+    logical_page = (uint16_t)((frame_offset >> 14) + GET_1B_OFS(picture, FLIC_HDR_POS_EMM_LOGICAL_PAGE_NUMBER));
+    frame_data_offset = (uint16_t)((frame_offset & 0x3FFF) + GET_2B_OFS(picture, FLIC_HDR_POS_EMM_LOGICAL_PAGE_OFFSET));
+    if(frame_data_offset >= 49152)
+    {
+        frame_data_offset -= 49152;
+        logical_page += 3;
+    }
+    CS029_emm_logical_page = logical_page;
+
+    glass_flag = GET_1B_OFS(EMS_PFBA, (header_offset + FLIC_HDR_POS_GLASS_FLAG));
+
+    emm_handle_number = GET_1B_OFS(picture, FLIC_HDR_POS_EMM_HANDLE_NUMBER);
+    CS029_emm_handle = emm_handle_number;
+    // INT 67h  AX = 4400h  BX = logical_page        DX = emm_handle_number
+    // INT 67h  AX = 4401h  BX = (logical_page + 1)  DX = emm_handle_number
+    /* OGBUG: maps only physical pages 0 and 1 to the frame; 2 and 3 keep the header's pages from the Fast_Map_EMM_Frame() above, but the next map waits for 0C000h, so frame data past 8000h is read from the wrong pages. Clipped_Draw_EMM_Animated_Sprite() maps all four. Not reproduced: the EMS emulation's page frame is a window onto the whole handle, not four separately mapped pages. */
+    Map_EMM_Frame(Picture_EMM_Handle(emm_handle_number), logical_page);
+
+    if(glass_flag != 0)
+    {
+        Draw_Glassed_EMM_Animated_Sprite(x_start, y_start, picture, frame_data_offset);  /* asm: the frame data offset goes in SI */
+        return;
     }
 
+    /* DOMSDOS  out 3C4h, 2 -- select the Map Mask register; the start column's plane mask is the byte at dseg:78A0h + (x_start & 3) */
+    screen_start = current_video_page + ((y_start * SCREEN_WIDTH) + x_start);
+
+    itr_width = CS029_width;
+
+    do
+    {
+        screen_pos = screen_start;
+        if(frame_data_offset >= 49152) { Map_Next_EMM_Frame(&frame_data_offset); }
+        /* DOMSDOS  out 3C5h, ah -- write to this column's plane */
+        packet_op = EMS_PFBA[frame_data_offset++];
+        if(packet_op != 0xFF)
+        {
+            packet_byte_count = (int16_t)((packet_op << 8) | EMS_PFBA[frame_data_offset++]);
+            if(packet_op < 0x80)  /* copy packet */
+            {
+                do
+                {
+                    screen_pos += (EMS_PFBA[(frame_data_offset + 1)] * SCREEN_WIDTH);
+                    sequence_byte_count = EMS_PFBA[frame_data_offset++];
+                    frame_data_offset++;
+                    packet_byte_count -= 2;
+                    packet_byte_count -= sequence_byte_count;
+                    do
+                    {
+                        *screen_pos = EMS_PFBA[frame_data_offset++];
+                        screen_pos += SCREEN_WIDTH;
+                    } while(--sequence_byte_count != 0);
+                } while(packet_byte_count >= 1);
+            }
+            else  /* decode packet */
+            {
+                packet_byte_count &= 0x7FFF;
+                do
+                {
+                    screen_pos += (EMS_PFBA[(frame_data_offset + 1)] * SCREEN_WIDTH);
+                    sequence_byte_count = EMS_PFBA[frame_data_offset++];
+                    frame_data_offset++;
+                    packet_byte_count -= 2;
+                    packet_byte_count -= sequence_byte_count;
+                    do
+                    {
+                        data_byte = EMS_PFBA[frame_data_offset++];
+                        if(data_byte >= 224)  /* run */
+                        {
+                            itr_op_repeat = ((data_byte & 31) + 1);
+                            data_byte = EMS_PFBA[frame_data_offset++];
+                            do
+                            {
+                                *screen_pos = data_byte;
+                                screen_pos += SCREEN_WIDTH;
+                            } while(--itr_op_repeat != 0);
+                            sequence_byte_count--;
+                        }
+                        else
+                        {
+                            *screen_pos = data_byte;
+                            screen_pos += SCREEN_WIDTH;
+                        }
+                    } while(--sequence_byte_count != 0);
+                } while(packet_byte_count >= 1);
+            }
+        }
+        screen_start++;
+    } while(--itr_width != 0);
+}
+
+
+// WZD s029p04
+/*
+    Maps the next pages of the picture: four from three on from CS029_emm_logical_page, and moves the data offset back by 0C000h.
+    The asm takes and returns the frame data offset in SI.
+*/
+static void Map_Next_EMM_Frame(uint16_t * frame_data_offset)
+{
+    CS029_emm_logical_page += 3;
+    Fast_Map_EMM_Frame(CS029_emm_logical_page, Picture_EMM_Handle(CS029_emm_handle));
+    *frame_data_offset -= 49152;
+}
+
+
+// WZD s029p05
+/*
+    The remap decoder for an EMS picture: Draw_EMM_Animated_Sprite()'s decoding, with every byte >= 0E8h drawn as glass_remap_colors[(byte - 0E8h) * 256 + the pixel under it], as
+    Draw_Glassed_Animated_Sprite() does. Called from Draw_EMM_Animated_Sprite() with the frame's pages already mapped; the asm takes the frame data offset in SI.
+    picture is passed, but not used.
+*/
+static void Draw_Glassed_EMM_Animated_Sprite(int16_t x_start, int16_t y_start, SAMB_ptr picture, uint16_t frame_data_offset)
+{
+    uint8_t * screen_start = 0;
+    uint8_t * screen_pos = 0;
+    uint8_t packet_op = 0;
+    uint8_t data_byte = 0;
+    int16_t packet_byte_count = 0;
+    uint16_t sequence_byte_count = 0;
+    uint16_t itr_op_repeat = 0;
+    uint16_t itr_width = 0;
+
+    /* DOMSDOS  the start column's plane mask is the byte at dseg:78A0h + (x_start & 3); the high nibble of ah keeps the plane number for the Read Map Select register */
+    screen_start = current_video_page + ((y_start * SCREEN_WIDTH) + x_start);
+
+    itr_width = CS029_width;
+
+    do
+    {
+        screen_pos = screen_start;
+        if(frame_data_offset >= 49152) { Map_Next_EMM_Frame(&frame_data_offset); }
+        /* DOMSDOS  out 3CEh, 4 / out 3CFh -- read this column's plane; out 3C4h, 2 / out 3C5h -- write to it */
+        packet_op = EMS_PFBA[frame_data_offset++];
+        if(packet_op != 0xFF)
+        {
+            packet_byte_count = (int16_t)((packet_op << 8) | EMS_PFBA[frame_data_offset++]);
+            if(packet_op < 0x80)  /* copy packet */
+            {
+                do
+                {
+                    screen_pos += (EMS_PFBA[(frame_data_offset + 1)] * SCREEN_WIDTH);
+                    sequence_byte_count = EMS_PFBA[frame_data_offset++];
+                    frame_data_offset++;
+                    packet_byte_count -= 2;
+                    packet_byte_count -= sequence_byte_count;
+                    do
+                    {
+                        data_byte = EMS_PFBA[frame_data_offset++];
+                        if(data_byte >= 232) { *screen_pos = glass_remap_colors[((data_byte - 232) * 256) + *screen_pos]; }
+                        else { *screen_pos = data_byte; }
+                        screen_pos += SCREEN_WIDTH;
+                    } while(--sequence_byte_count != 0);
+                } while(packet_byte_count >= 1);
+            }
+            else  /* decode packet */
+            {
+                packet_byte_count &= 0x7FFF;
+                do
+                {
+                    screen_pos += (EMS_PFBA[(frame_data_offset + 1)] * SCREEN_WIDTH);
+                    sequence_byte_count = EMS_PFBA[frame_data_offset++];
+                    frame_data_offset++;
+                    packet_byte_count -= 2;
+                    packet_byte_count -= sequence_byte_count;
+                    do
+                    {
+                        data_byte = EMS_PFBA[frame_data_offset++];
+                        if(data_byte >= 224)  /* run */
+                        {
+                            itr_op_repeat = ((data_byte & 31) + 1);
+                            data_byte = EMS_PFBA[frame_data_offset++];
+                            if(data_byte >= 232)
+                            {
+                                do
+                                {
+                                    *screen_pos = glass_remap_colors[((data_byte - 232) * 256) + *screen_pos];
+                                    screen_pos += SCREEN_WIDTH;
+                                } while(--itr_op_repeat != 0);
+                            }
+                            else
+                            {
+                                do
+                                {
+                                    *screen_pos = data_byte;
+                                    screen_pos += SCREEN_WIDTH;
+                                } while(--itr_op_repeat != 0);
+                            }
+                            sequence_byte_count--;
+                        }
+                        else if(data_byte >= 232)  /* OGBUG: dead code -- a byte >= 232 has already been taken as a run by the >= 224 test above, so a single glass pixel is never drawn here */
+                        {
+                            *screen_pos = glass_remap_colors[((data_byte - 232) * 256) + *screen_pos];
+                            screen_pos += SCREEN_WIDTH;
+                        }
+                        else
+                        {
+                            *screen_pos = data_byte;
+                            screen_pos += SCREEN_WIDTH;
+                        }
+                    } while(--sequence_byte_count != 0);
+                } while(packet_byte_count >= 1);
+            }
+        }
+        screen_start++;
+    } while(--itr_width != 0);
 }
 
 
@@ -424,48 +566,36 @@ void FLIC_Remap_Draw_Frame(int16_t x_start, int16_t y_start, int16_t width, byte
 */
 
 
-// WZD s30p01
-// MoO2  Module: bitmap  Copy_Bitmap_To_Bitmap()
-// ¿ 1oom  gfxaux.c  gfx_aux_draw_frame_to() ?
+// WZD s030p01
 void Copy_Bitmap_To_Bitmap(SAMB_ptr target_bitmap, SAMB_ptr source_bitmap)
 {
     int16_t width = 0;
     int16_t height = 0;
     int16_t length = 0;
-    width = GET_2B_OFS(source_bitmap, FLIC_HDR_POS_WIDTH);
-    height = GET_2B_OFS(source_bitmap, FLIC_HDR_POS_HEIGHT);
+    width = Far_Peek_Word(source_bitmap, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(source_bitmap, FLIC_HDR_POS_HEIGHT);
     length = (SZ_FLIC_HDR + (width * height));
-    memcpy(target_bitmap, source_bitmap, length);
+    Copy_Memory(target_bitmap, source_bitmap, length);
 }
 
 
-// WZD s30p02
+// WZD s030p02
 /*
-    ¿ Create_Picture() vs. Create_Blank_Picture() ?
-    same header values, just default transparent vs. specified color
+    Makes pict_seg a width x height bitmap with every pixel transparent. Create_Filled_Bitmap() writes the same header and fills the pixels with a color instead.
+    The current frame word is set to 0DE0Ah; nothing in WIZARDS.EXE or MAGIC.EXE reads it back.
 */
-void Create_Picture(int16_t width, int16_t height, byte_ptr pict_seg)
+void Create_Blank_Bitmap(int16_t width, int16_t height, byte_ptr pict_seg)
 {
     uint16_t length = 0;
     uint16_t counter = 0;
-    byte_ptr dst_sgmt;
-    uint16_t dst_ofst;
-
-    // TODO(JimBalcomb,20230701): fix up the Macros
-    // FLIC_SET_WIDTH(pict_seg, width);
-    // FLIC_SET_HEIGHT(pict_seg, height);
-    // FLIC_SET_CURRENT_FRAME(pict_seg,0xDE0A);  // LBX_DecodedIMG
-    // FLIC_SET_FRAME_COUNT(pict_seg, 0);
-    // FLIC_SET_LOOP_FRAME(pict_seg,0);
-
-    SET_2B_OFS(pict_seg, 0, width);
-    SET_2B_OFS(pict_seg, 2, height);
-    SET_2B_OFS(pict_seg, 4, 0xDE0A);  /* e_FLIC_Decoded */
-    SET_2B_OFS(pict_seg, 6, 0);
-    SET_2B_OFS(pict_seg, 8, 0);
-
+    byte_ptr dst_sgmt = 0;
+    uint16_t dst_ofst = 0;
+    Far_Poke_Word(pict_seg, FLIC_HDR_POS_WIDTH, width);
+    Far_Poke_Word(pict_seg, FLIC_HDR_POS_HEIGHT, height);
+    Far_Poke_Word(pict_seg, FLIC_HDR_POS_CURRENT_FRAME, 0xDE0A);
+    Far_Poke_Word(pict_seg, FLIC_HDR_POS_FRAME_COUNT, 0);
+    Far_Poke_Word(pict_seg, BITMAP_HDR_POS_GLASS_FLAG, 0);
     length = width * height;
-
     dst_sgmt = pict_seg;
     dst_ofst = SZ_FLIC_HDR;
     counter = length;
@@ -475,40 +605,10 @@ void Create_Picture(int16_t width, int16_t height, byte_ptr pict_seg)
         dst_ofst++;
         counter--;
     }
-
 }
 
 
-// WZD s30p03
-// MoO2  Module: bitmap  Shear_Bitmap_Y()
-// 1oom ?
-/*
-    function (0 bytes) Shear_Bitmap_Y
-    Address: 01:0012DB3B
-        Num params: 4
-        Return type: void (1 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        pointer (4 bytes) 
-        Locals:
-            signed integer (2 bytes) x1
-            signed integer (2 bytes) shear1
-            signed integer (2 bytes) x2
-            signed integer (2 bytes) shear2
-            pointer (4 bytes) bitmap
-            signed integer (2 bytes) width
-            signed integer (2 bytes) height
-            signed integer (2 bytes) x
-            signed integer (2 bytes) i
-            signed integer (4 bytes) shear_add
-            signed integer (4 bytes) shear
-            signed integer (2 bytes) current_shear
-            pointer (4 bytes) bitmap_array
-            pointer (4 bytes) frame_offset
-            pointer (4 bytes) frame_offset_table
-*/
+// WZD s030p03
 /**
  * In-place vertical column shearing and perspective distortion engine.
  * Refactored for linear flat memory arrays from legacy 16-bit register syntax.
@@ -523,14 +623,12 @@ void Shear_Bitmap_Y(int16_t x1, int16_t shear1, int16_t x2, int16_t shear2, byte
     int32_t shear = 0;
     int16_t current_shear = 0;
     byte_ptr bitmap_array = NULL;
-    // pointer (4 bytes) frame_offset
-    // pointer (4 bytes) frame_offset_table
-    int16_t ofst = 0;  // _DI_
+    int16_t ofst = 0;
     int16_t clipped_image_height = 0;  // DNE in Shear_Bitmap_Y(), calc'd in Shear_Y_Negative_()/Shear_Y_Positive_()
 
     /* Extract dimensions directly from the raw asset header descriptors */
-    width = GET_2B_OFS(bitmap, FLIC_HDR_POS_WIDTH);
-    height = GET_2B_OFS(bitmap, FLIC_HDR_POS_HEIGHT);
+    width = Far_Peek_Word(bitmap, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(bitmap, FLIC_HDR_POS_HEIGHT);
 
     /* Horizontal bounding box safety clip adjustments */
     if(x1 < 0) { x1 = 0; }
@@ -640,29 +738,7 @@ void Shear_Bitmap_Y(int16_t x1, int16_t shear1, int16_t x2, int16_t shear2, byte
 }
 
 
-// WZD s30p04
-// MoO2  Module: bitmap  Shear_Array_Bitmap_Y()
-/*
-    function (0 bytes) Shear_Array_Bitmap_Y
-    Address: 01:0012DC95
-        Num params: 2
-        Return type: void (1 bytes) 
-        pointer (4 bytes) 
-        pointer (4 bytes) 
-        Locals:
-            pointer (4 bytes) shear_array
-            pointer (4 bytes) bitmap
-            signed integer (2 bytes) width
-            signed integer (2 bytes) height
-            signed integer (2 bytes) x
-            signed integer (2 bytes) i
-            signed integer (4 bytes) shear_add
-            signed integer (4 bytes) shear
-            signed integer (2 bytes) current_shear
-            pointer (4 bytes) bitmap_array
-            pointer (4 bytes) frame_offset
-            pointer (4 bytes) frame_offset_table
-*/
+// WZD s030p04
 void Shear_Array_Bitmap_Y(int8_t * shear_array, SAMB_ptr bitmap)
 {
     byte_ptr bitmap_array = NULL;
@@ -673,17 +749,14 @@ void Shear_Array_Bitmap_Y(int8_t * shear_array, SAMB_ptr bitmap)
     int16_t width = 0;
     int16_t ofst = 0;
     int16_t i = 0;
-    width = GET_2B_OFS(bitmap, FLIC_HDR_POS_WIDTH);
-    height = GET_2B_OFS(bitmap, FLIC_HDR_POS_HEIGHT);
+    width = Far_Peek_Word(bitmap, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(bitmap, FLIC_HDR_POS_HEIGHT);
     bitmap_array = (bitmap + SZ_FLIC_HDR);
     ofst = 0;
     for(x = 0; x < width; x++)
     {
         current_shear = shear_array[x];
-        if(current_shear == 0)
-        {
-            continue;
-        }
+        if(current_shear == 0) { continue; }
         if(current_shear < 0)
         {
             /* Negative */
@@ -755,31 +828,7 @@ void Shear_Array_Bitmap_Y(int8_t * shear_array, SAMB_ptr bitmap)
 }
 
 
-// WZD s30p05
-// MoO2  Module: bitmap  Shear_Array_Bitmap_X()
-/*
-    function (0 bytes) Shear_Array_Bitmap_X
-    Address: 01:0012DED2
-        Num params: 2
-        Return type: void (1 bytes) 
-        pointer (4 bytes) 
-        pointer (4 bytes) 
-        Locals:
-            pointer (4 bytes) shear_array
-            pointer (4 bytes) bitmap
-            signed integer (2 bytes) width
-            signed integer (2 bytes) height
-            signed integer (2 bytes) x
-            signed integer (2 bytes) i
-            signed integer (2 bytes) ypos
-            signed integer (2 bytes) y
-            signed integer (4 bytes) shear_add
-            signed integer (4 bytes) shear
-            signed integer (2 bytes) current_shear
-            pointer (4 bytes) bitmap_array
-            pointer (4 bytes) frame_offset
-            pointer (4 bytes) frame_offset_table
-*/
+// WZD s030p05
 void Shear_Array_Bitmap_X(int8_t * shear_array, SAMB_ptr bitmap)
 {
     int16_t width = 0;
@@ -793,8 +842,8 @@ void Shear_Array_Bitmap_X(int8_t * shear_array, SAMB_ptr bitmap)
     byte_ptr bitmap_array = NULL;
     int16_t total_pixels = 0;
     int16_t i = 0;
-    width = GET_2B_OFS(bitmap, FLIC_HDR_POS_WIDTH);
-    height = GET_2B_OFS(bitmap, FLIC_HDR_POS_HEIGHT);
+    width = Far_Peek_Word(bitmap, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(bitmap, FLIC_HDR_POS_HEIGHT);
     /* bitmap_array points to the start of pixel data (header is usually 16 bytes / 1 paragraph) */
     bitmap_array = (bitmap + SZ_FLIC_HDR);
     niu_var2 = 0;
@@ -804,10 +853,7 @@ void Shear_Array_Bitmap_X(int8_t * shear_array, SAMB_ptr bitmap)
         current_shear = shear_array[y];
         /* Because the image is stored in column-major order, shifting 1 pixel horizontally requires jumping by 'height' bytes in memory. */
         shear_add = current_shear * height;
-        if(current_shear == 0)
-        {
-            continue;
-        }
+        if(current_shear == 0) { continue; }
         if(current_shear < 0)
         {
             /* Negative Shift (Left) */
@@ -879,22 +925,19 @@ void Shear_Array_Bitmap_X(int8_t * shear_array, SAMB_ptr bitmap)
 }
 
 
-// WZD s30p06
-void Create_Blank_Picture(int16_t width, int16_t height, byte_ptr pict_seg, uint8_t color)
+// WZD s030p06
+/*
+    Makes pict_seg a width x height bitmap with every pixel set to color; the header is the one Create_Blank_Bitmap() writes.
+*/
+void Create_Filled_Bitmap(int16_t width, int16_t height, byte_ptr pict_seg, uint8_t color)
 {
     int16_t length = 0;
     int16_t itr_length = 0;
-    // TODO(JimBalcomb,20230701): fix up the Macros
-    // FLIC_SET_WIDTH(pict_seg, width);
-    // FLIC_SET_HEIGHT(pict_seg, height);
-    // FLIC_SET_CURRENT_FRAME(pict_seg,0xDE0A);  // LBX_DecodedIMG
-    // FLIC_SET_FRAME_COUNT(pict_seg, 0);
-    // FLIC_SET_LOOP_FRAME(pict_seg,0);
-    SET_2B_OFS(pict_seg,0,width);
-    SET_2B_OFS(pict_seg,2,height);
-    SET_2B_OFS(pict_seg,4,0xDE0A);  /* e_FLIC_Decoded */
-    SET_2B_OFS(pict_seg,6,0);
-    SET_2B_OFS(pict_seg, 8, 0);
+    Far_Poke_Word(pict_seg, FLIC_HDR_POS_WIDTH, width);
+    Far_Poke_Word(pict_seg, FLIC_HDR_POS_HEIGHT, height);
+    Far_Poke_Word(pict_seg, FLIC_HDR_POS_CURRENT_FRAME, 0xDE0A);
+    Far_Poke_Word(pict_seg, FLIC_HDR_POS_FRAME_COUNT, 0);
+    Far_Poke_Word(pict_seg, BITMAP_HDR_POS_GLASS_FLAG, 0);
     length = width * height;
     for(itr_length = 0; itr_length < length; itr_length++)
     {
@@ -903,16 +946,98 @@ void Create_Blank_Picture(int16_t width, int16_t height, byte_ptr pict_seg, uint
 }
 
 
-// WZD s30p07
-// UU_LBX_IMG_ColorShift
+// WZD s030p07
+/*
+    Adds shift_by to every pixel of the rectangle (left, top)-(right, bottom) of a picture (8-bit wrap). Pictures are stored a column at a time, height bytes per column.
+*/
+/* OGBUG: dead code -- no caller */
+void Shift_Bitmap_Block_Colors(int16_t left, int16_t top, int16_t right, int16_t bottom, SAMB_ptr pict_seg, int16_t shift_by)
+{
+    int16_t unused_local = 0;
+    int16_t skip_height = 0;
+    int16_t draw_width = 0;
+    int16_t draw_height = 0;
+    int16_t start_offset = 0;
+    int16_t image_width = 0;
+    int16_t image_height = 0;
+    uint8_t * pixel = 0;     /* read and written in place */
+    uint8_t skip = 0;
+    uint8_t rows = 0;
+    uint16_t columns = 0;
+
+    image_width = Far_Peek_Word(pict_seg, FLIC_HDR_POS_WIDTH);  /* OGBUG: dead store */
+    image_height = Far_Peek_Word(pict_seg, FLIC_HDR_POS_HEIGHT);
+    draw_height = ((bottom - top) + 1);
+    start_offset = ((left * image_height) + SZ_FLIC_HDR - image_height + draw_height + top);
+    skip_height = (image_height - draw_height);
+    draw_width = ((right - left) + 1);
+    unused_local = shift_by;  /* OGBUG: dead store */
+
+    pixel = (pict_seg + (uint16_t)start_offset);
+    skip = (uint8_t)skip_height;  /* OGBUG: the column skip is kept in a byte (bh) -- a picture more than 255 rows taller than the rectangle is walked wrong */
+    columns = (uint16_t)draw_width;
+    do
+    {
+        pixel += skip;
+        rows = (uint8_t)draw_height;
+        do
+        {
+            *pixel = (uint8_t)(*pixel + shift_by);
+            pixel++;
+        } while(--rows != 0);
+    } while(--columns != 0);
+}
 
 
-// WZD s30p08
-// UU_LBX_IMG_CReplaceRect
+// WZD s030p08
+/*
+    Replace_Color() inside the rectangle (left, top)-(right, bottom) only: every pixel equal to old_color becomes new_color.
+*/
+/* OGBUG: dead code -- no caller */
+void Replace_Bitmap_Block_Color(int16_t left, int16_t top, int16_t right, int16_t bottom, SAMB_ptr pict_seg, int16_t old_color, int16_t new_color)
+{
+    int16_t skip_height = 0;
+    int16_t draw_width = 0;
+    int16_t draw_height = 0;
+    int16_t start_offset = 0;
+    int16_t image_width = 0;
+    int16_t image_height = 0;
+    uint8_t * src = 0;
+    uint8_t * dst = 0;
+    uint8_t skip = 0;
+    uint8_t rows = 0;
+    uint16_t columns = 0;
+    uint8_t pixel = 0;
+    image_width = Far_Peek_Word(pict_seg, FLIC_HDR_POS_WIDTH);  /* OGBUG: dead store */
+    image_height = Far_Peek_Word(pict_seg, FLIC_HDR_POS_HEIGHT);
+    draw_height = ((bottom - top) + 1);
+    start_offset = ((left * image_height) + SZ_FLIC_HDR - image_height + draw_height + top);
+    skip_height = (image_height - draw_height);
+    draw_width = ((right - left) + 1);
+    src = (pict_seg + (uint16_t)start_offset);
+    dst = src;
+    skip = (uint8_t)skip_height;  /* OGBUG: the column skip is kept in a byte (bh), as in Shift_Bitmap_Block_Colors() */
+    columns = (uint16_t)draw_width;
+    do
+    {
+        src += skip;
+        dst += skip;
+        rows = (uint8_t)draw_height;
+        do
+        {
+            pixel = *src++;
+            dst++;
+            if(pixel == (uint8_t)old_color)
+            {
+                dst--;
+                *dst++ = (uint8_t)new_color;
+            }
+        } while(--rows != 0);
+    } while(--columns != 0);
+}
 
 
-// WZD s30p09
-// MoO2  Module: replace  Replace_Color_All()
+// WZD s030p09
 /*
     replaces all colors with replacement color, excluding transparent
 */
@@ -924,8 +1049,8 @@ void Replace_Color_All(SAMB_ptr pict_seg, int16_t replacement_color)
     uint8_t * src_ptr = NULL;
     uint8_t * dst_ptr = NULL;
     uint8_t pixel = 0;
-    width = FLIC_GET_WIDTH(pict_seg);
-    height = FLIC_GET_HEIGHT(pict_seg);
+    width = Far_Peek_Word(pict_seg, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(pict_seg, FLIC_HDR_POS_HEIGHT);
     pict_size = width * height;
     src_ptr = (uint8_t *)(pict_seg + SZ_FLIC_HDR);
     dst_ptr = (uint8_t *)(pict_seg + SZ_FLIC_HDR);
@@ -943,35 +1068,25 @@ void Replace_Color_All(SAMB_ptr pict_seg, int16_t replacement_color)
 }
 
 
-// WZD s30p10
-// ¿ MoO2  Module: animate  Draw_Palette() ?
-/*
-    tests 'frames have palettes'
-    loads palette from frame 0
-*/
-void Load_Palette_From_Animation(SAMB_ptr picture)
+// WZD s030p10
+void Draw_Palette(SAMB_ptr picture)
 {
     struct s_FLIC_HDR animation_header;
-
-    memcpy(&animation_header, picture, sizeof(struct s_FLIC_HDR));
-
+    Copy_Memory((uint8_t *)&animation_header, picture, sizeof(struct s_FLIC_HDR));
     if(animation_header.palette_header_offset != 0)
     {
-        FLIC_Load_Palette(picture, 0);
+        Set_Animation_Palette(picture, 0);
     }
-
 }
 
 
-// WZD s30p11
-// MoO2  Module: animate  Draw(); |-> Remap_Draw(); Draw_No_Glass(); ... Remap_Draw_Animated_Sprite();
+// WZD s030p11
 /*
-
-picture
-    pointer to buffer of FLIC animation file
-
+    Draws the picture's current frame at (x_start, y_start) and moves its current frame on, back to the loop frame after the last one. Sets the frame's palette first
+    when the picture has one. A picture held in EMS (the file animation) is drawn by Draw_EMM_Animated_Sprite(); any other by Draw_No_Glassed_Animated_Sprite(),
+    or Draw_Glassed_Animated_Sprite() when its glass flag is set.
 */
-void FLIC_Draw(int16_t x_start, int16_t y_start, SAMB_ptr picture)
+void Draw(int16_t x_start, int16_t y_start, SAMB_ptr picture)
 {
     struct s_FLIC_HDR animation_header = { 0 };
     int16_t current_frame = 0;
@@ -980,73 +1095,41 @@ void FLIC_Draw(int16_t x_start, int16_t y_start, SAMB_ptr picture)
     unsigned short flic_frame_offset_sgmt = 0;
     unsigned short flic_frame_offset_ofst = 0;
     byte_ptr source_start = 0;
-    uint8_t remap_flag = 0;
-    int16_t DBG_width = 0;
-    int16_t DBG_height = 0;
-
-    assert(picture != NULL);
-    assert(x_start >= SCREEN_XMIN);
-    assert(x_start <= SCREEN_XMAX);
-    assert(y_start >= SCREEN_YMIN);
-    assert(y_start <= SCREEN_YMAX);
-    DBG_width = FLIC_GET_WIDTH(picture);
-    DBG_height = FLIC_GET_HEIGHT(picture);
-    assert(DBG_width <= SCREEN_WIDTH);
-    assert(DBG_height <= SCREEN_HEIGHT);
-    assert((x_start + (DBG_width - 1)) <= SCREEN_XMAX);
-    assert((y_start + (DBG_height - 1)) <= SCREEN_YMAX);
-
-    memcpy(&animation_header, picture, sizeof(struct s_FLIC_HDR));
-
+    int16_t glass_flag = 0;
+#if STU_CLOG
+    STU_CLOG_Draw(x_start, y_start, FLIC_GET_WIDTH(picture), FLIC_GET_HEIGHT(picture), picture);  /* CLAUDE */  /* drawing catalog */
+#endif
+    Copy_Memory((uint8_t *)&animation_header, picture, sizeof(struct s_FLIC_HDR));
     current_frame = animation_header.current_frame;
     animation_header.current_frame++;
     if(animation_header.current_frame >= animation_header.frame_count)
     {
-        // DOMSDOS  farpokew(picture, FLIC_HDR_POS_CURRENT_FRAME, animation_header.loop_frame);
-        FLIC_SET_CURRENT_FRAME(picture, animation_header.loop_frame);
+        Far_Poke_Word(picture, FLIC_HDR_POS_CURRENT_FRAME, animation_header.loop_frame);
     }
     else
     {
-        // DOMSDOS  farpokew(picture, FLIC_HDR_POS_CURRENT_FRAME, animation_header.current_frame);
-        FLIC_SET_CURRENT_FRAME(picture, animation_header.current_frame);
+        Far_Poke_Word(picture, FLIC_HDR_POS_CURRENT_FRAME, animation_header.current_frame);
     }
-
-    if(animation_header.palette_header_offset != 0)
+    if(animation_header.palette_header_offset != 0) { Set_Animation_Palette(picture, current_frame); }
+    if(animation_header.emm_handle_number == 0)
     {
-        FLIC_Load_Palette(picture, current_frame);
-    }
-
-    // DOMSDOS  if(animation_header.emm_handle_number != 0)
-    // DOMSDOS  {
-    // DOMSDOS      FLIC_Draw_Frame_EMM()
-    // DOMSDOS  }
-
-    frame_offset = FLIC_GET_FRAME_OFFSET(picture, current_frame);
-    source_start = picture + (frame_offset + 1);
-
-    remap_flag = FLIC_GET_REMAP_FLAG(picture);
-
-    if(remap_flag == ST_FALSE)
-    {
-        FLIC_Draw_Frame(x_start, y_start, animation_header.width, source_start, DBG_height);
+        glass_flag = FLIC_GET_GLASS_FLAG(picture);
+        frame_offset = FLIC_GET_FRAME_OFFSET(picture, current_frame);
+        source_start = picture + (frame_offset + 1);
+        if(glass_flag == 0) { Draw_No_Glassed_Animated_Sprite(x_start, y_start, animation_header.width, source_start); }
+        else { Draw_Glassed_Animated_Sprite(x_start, y_start, animation_header.width, source_start); }
     }
     else
     {
-        // MoO2  Module: animate  Remap_Draw_Animated_Sprite(x_start, y_start, frame_data)
-        FLIC_Remap_Draw_Frame(x_start, y_start, animation_header.width, source_start, DBG_height);
+        Draw_EMM_Animated_Sprite(x_start, y_start, picture, current_frame);
     }
-
 }
 
 
-// WZD s30p12
-// MoO2  
+// WZD s030p12
 void Clipped_Draw(int16_t x, int16_t y, SAMB_ptr picture)
 {
     struct s_FLIC_HDR l_animation_header;
-// var_16= word ptr -16h
-// frame_offset_sgmt= word ptr -14h
-// frame_offset_ofst= word ptr -12h
     int16_t skip_y;
     int16_t skip_x;
     int16_t actual_height;
@@ -1054,49 +1137,17 @@ void Clipped_Draw(int16_t x, int16_t y, SAMB_ptr picture)
     int16_t y2;
     int16_t x2;
     int16_t current_frame;
-    int16_t remap_flag;
-
+    int16_t glass_flag;
     int16_t start_x;
     int16_t start_y;
-
     uint16_t frame_offset;
     byte_ptr frame_data;
-
-    if((x > screen_window_x2) || (y > screen_window_y2))
-    {
-        return;
-    }
-    // // _fmemcpy(animation_header, 0, 0, picture, 16)
-    // memcpy(&animation_header, picture, 16);
-    // x2 = x + animation_header.width - 1;
-    // if(x2 < screen_window_x1)
-    // {
-    //     return;
-    // }
-    // y2 = y + animation_header.height - 1;
-    // if(y2 < screen_window_y1)
-    // {
-    //    return;
-    // }
-
-
-    // _fmemcpy(animation_header, 0, 0, picture, 16)
-    memcpy(&l_animation_header, picture, 16);
-
+    if((x > screen_window_x2) || (y > screen_window_y2)) { return; }
+    Copy_Memory((uint8_t *)&l_animation_header, picture, 16);
     x2 = x + l_animation_header.width - 1;
-
-    if(x2 < screen_window_x1)
-    {
-        return;
-    }
-
+    if(x2 < screen_window_x1) { return; }
     y2 = y + l_animation_header.height - 1;
-
-    if(y2 < screen_window_y1)
-    {
-        return;
-    }
-
+    if(y2 < screen_window_y1) { return; }
     if(x < screen_window_x1)
     {
         skip_x = screen_window_x1 - x;
@@ -1107,7 +1158,6 @@ void Clipped_Draw(int16_t x, int16_t y, SAMB_ptr picture)
         skip_x = 0;
         start_x = x;
     }
-
     if(y < screen_window_y1)
     {
         skip_y = screen_window_y1 - y;
@@ -1118,75 +1168,26 @@ void Clipped_Draw(int16_t x, int16_t y, SAMB_ptr picture)
         skip_y = 0;
         start_y = y;
     }
-
-    if(x2 >= screen_window_x2)
-    {
-        actual_width = screen_window_x2 - start_x + 1;
-    }
-    else
-    {
-        actual_width = x2 - start_x + 1;
-    }
-
-    if(y2 >= screen_window_y2)
-    {
-        actual_height = screen_window_y2 - start_y + 1;
-    }
-    else
-    {
-        actual_height = y2 - start_y + 1;
-    }
-
+    if(x2 >= screen_window_x2) { actual_width = screen_window_x2 - start_x + 1; }
+    else { actual_width = x2 - start_x + 1; }
+    if(y2 >= screen_window_y2) { actual_height = screen_window_y2 - start_y + 1; }
+    else { actual_height = y2 - start_y + 1; }
     current_frame = l_animation_header.current_frame;
     l_animation_header.current_frame += 1;
-
-    if(l_animation_header.current_frame < l_animation_header.frame_count)
-    {
-        FLIC_SET_CURRENT_FRAME(picture, l_animation_header.current_frame);
-    }
-    else
-    {
-        FLIC_SET_CURRENT_FRAME(picture, l_animation_header.loop_frame);
-    }
-
-
-    // if((FLIC_GET_PALETTE_HEADER_OFFSET(picture) != 0))
-    if(l_animation_header.palette_header_offset != 0)
-    {
-        FLIC_Load_Palette(picture, current_frame);
-    }
-
-
-
-    /*
-        Test EMM_Handle_Number
-            VGA_DrawPartEmsImg()
-    */
-
-
-
+    if(l_animation_header.current_frame < l_animation_header.frame_count) { Far_Poke_Word(picture, FLIC_HDR_POS_CURRENT_FRAME, l_animation_header.current_frame); }
+    else { Far_Poke_Word(picture, FLIC_HDR_POS_CURRENT_FRAME, l_animation_header.loop_frame); }
+    if(l_animation_header.palette_header_offset != 0) { Set_Animation_Palette(picture, current_frame); }
+    if(l_animation_header.emm_handle_number != 0) { Clipped_Draw_EMM_Animated_Sprite(start_x, start_y, actual_width, actual_height, skip_x, skip_y, picture, current_frame); return; }
     frame_offset = FLIC_GET_FRAME_OFFSET(picture, current_frame);
     frame_data = picture + frame_offset + 1;
-
-    remap_flag = FLIC_GET_REMAP_FLAG(picture);
-
-    if(remap_flag == ST_FALSE)
-    {
-        Clipped_Draw_Frame(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
-    }
-    else
-    {
-        // MoO2  Module: animate  Remap_Draw_Animated_Sprite(x_start, y_start, frame_data)
-        // TODO  VGA_DrawPartImage_R(start_x, start_y, FLIC_GET_WIDTH(picture), p_FLIC_Frame);
-        // TODO  Clipped_Remap_Draw_Frame__NOP(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
-        Clipped_Draw_Frame(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data);
-    }
-
+    glass_flag = FLIC_GET_GLASS_FLAG(picture);
+    if(glass_flag == ST_FALSE) { Clipped_Draw_Animated_Sprite(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data); }
+    else { Remap_Clipped_Draw_Animated_Sprite(start_x, start_y, actual_width, actual_height, skip_x, skip_y, frame_data); }
 }
 
 
-// WZD s30p13
-// NOTE: Draw_Picture_To_Bitmap(SAMB_ptr src_pict_seg) ~== FLIC_Draw(SAMB_ptr p_FLIC_File)
+// WZD s030p13
+// NOTE: Draw_Picture_To_Bitmap(SAMB_ptr src_pict_seg) ~== Draw(SAMB_ptr p_FLIC_File)
 void Draw_Picture_To_Bitmap(SAMB_ptr source_picture, SAMB_ptr destination_bitmap)
 {
     struct s_FLIC_HDR animation_header = { 0 };
@@ -1199,60 +1200,59 @@ void Draw_Picture_To_Bitmap(SAMB_ptr source_picture, SAMB_ptr destination_bitmap
     byte_ptr source_start = 0;
     int16_t loop_frame_index = 0;  // DNE in Dasm
     int16_t frame_count = 0;  // DNE in Dasm
+    int16_t emm_offset = 0;
+    int16_t emm_page = 0;
+    int16_t emm_handle = 0;
 
     /*
-        BEGIN: same as FLIC_Draw()
+        BEGIN: same as Draw()
     */
-    memcpy(&animation_header, source_picture, sizeof(struct s_FLIC_HDR));
-
+    Copy_Memory((uint8_t *)&animation_header, source_picture, sizeof(struct s_FLIC_HDR));
     current_frame = animation_header.current_frame;
     animation_header.current_frame++;
-    if(animation_header.current_frame >= animation_header.frame_count)
-    {
-        FLIC_SET_CURRENT_FRAME(source_picture, animation_header.loop_frame);
-    }
-    else
-    {
-        FLIC_SET_CURRENT_FRAME(source_picture, animation_header.current_frame);
-    }
-
-    if(animation_header.palette_header_offset != 0)
-    {
-        FLIC_Load_Palette(source_picture, current_frame);
-    }
+    if(animation_header.current_frame >= animation_header.frame_count) { Far_Poke_Word(source_picture, FLIC_HDR_POS_CURRENT_FRAME, animation_header.loop_frame); }
+    else { Far_Poke_Word(source_picture, FLIC_HDR_POS_CURRENT_FRAME, animation_header.current_frame); }
+    if(animation_header.palette_header_offset != 0) { Set_Animation_Palette(source_picture, current_frame); }
     /*
-        END: same as FLIC_Draw()
+        END: same as Draw()
     */
 
    Create_Multi_Frame_Blank_Bitmap(source_picture, destination_bitmap, current_frame);
 
-    // DOMSDOS  if(animation_header.emm_handle_number != 0)
-    // DOMSDOS  {
-    // DOMSDOS      Add_Picture_To_Bitmap_EMM
-    // DOMSDOS  }
+    if(animation_header.emm_handle_number != 0)
+    {
+        emm_offset = (animation_header.emm_logical_page_offset + 16);
+        emm_page = (int8_t)animation_header.emm_logical_page_number;
+        emm_handle = (int8_t)animation_header.emm_handle_number;
+        if(emm_offset >= 16384)
+        {
+            emm_offset -= 16384;
+            emm_page++;
+        }
+        Map_EMM_Frame(Picture_EMM_Handle((uint16_t)(emm_handle & 0xFF)), (uint16_t)(emm_page & 0xFF));  /* asm: int 67h AX=4400h -- logical page emm_page into physical page 0 */
+        full_store_flag = EMS_PFBA[emm_offset];
+        if(full_store_flag != 0) { frame_start = current_frame; } else { frame_start = 0; }
+        frame_idx = current_frame;
+        for(itr_frames = frame_start; itr_frames <= frame_idx; itr_frames++) { Add_EMM_Picture_To_Bitmap(source_picture, itr_frames, destination_bitmap); }
+        return;
+    }
     
-    full_store_flag = GET_1B_OFS(source_picture, sizeof(struct s_FLIC_HDR));
+    full_store_flag = Far_Peek_Byte(source_picture, FLIC_HDR_POS_FRAME_TYPE);
 
-    if(full_store_flag != ST_FALSE)
-    {
-        frame_start = current_frame;
-    }
-    else
-    {
-        frame_start = 0;
-    }
+    if(full_store_flag != ST_FALSE) { frame_start = current_frame; }
+    else { frame_start = 0; }
 
     frame_idx = current_frame;
 
     for(itr_frames = frame_start; itr_frames <= frame_idx; itr_frames++)
     {
         /*
-            BEGIN: same as FLIC_Draw()
+            BEGIN: same as Draw()
         */
         frame_offset = FLIC_GET_FRAME_OFFSET(source_picture, itr_frames);
         source_start = (source_picture + (frame_offset + 1));
         /*
-            END: same as FLIC_Draw()
+            END: same as Draw()
         */
 
         Add_Picture_To_Bitmap(source_start, destination_bitmap);
@@ -1262,361 +1262,757 @@ void Draw_Picture_To_Bitmap(SAMB_ptr source_picture, SAMB_ptr destination_bitmap
 }
 
 
-// WZD s30p14
-// MoO2  Module: animate  Set_Animation_Frame()
-// looks like MoO2  Module: file_ani  Set_File_Animation_Frame()
+// WZD s030p14
 void Set_Animation_Frame(SAMB_ptr picture, int16_t frame_num)
 {
     int16_t loop_length = 0;
     int16_t loop_frame = 0;
     int16_t frame_count = 0;
     frame_num = (frame_num & 0x7fff);
-    frame_count = FLIC_GET_FRAME_COUNT(picture);
-    loop_frame = FLIC_GET_LOOP_FRAME(picture);
+    frame_count = Far_Peek_Word(picture, FLIC_HDR_POS_FRAME_COUNT);
+    loop_frame = Far_Peek_Word(picture, FLIC_HDR_POS_LOOP_FRAME);
     loop_length = frame_count - loop_frame;
-    if( !(frame_num < frame_count) )
-    {
-        frame_num = loop_frame + ((frame_num - frame_count) % loop_length);
-    }
-    FLIC_SET_CURRENT_FRAME(picture, frame_num);
+    if( !(frame_num < frame_count) ) { frame_num = loop_frame + ((frame_num - frame_count) % loop_length); }
+    Far_Poke_Word(picture, FLIC_HDR_POS_CURRENT_FRAME, frame_num);
 }
 
 
-// WZD s30p15
-// MoO2  Module: animate  Reset_Animation_Frame()
+// WZD s030p15
 void Reset_Animation_Frame(SAMB_ptr picture)
 {
-    FLIC_SET_CURRENT_FRAME(picture, 0);
+    Far_Poke_Word(picture, FLIC_HDR_POS_CURRENT_FRAME, 0);
 }
 
 
-// WZD s30p16
-// MoO2  DNE
-int16_t FLIC_Get_CurrentFrame(SAMB_ptr p_FLIC_Header)
+// WZD s030p16
+int16_t Get_Animation_Frame(SAMB_ptr p_FLIC_Header)
 {
     int16_t current_frame;
-    current_frame = FLIC_GET_CURRENT_FRAME(p_FLIC_Header);
+    current_frame = Far_Peek_Word(p_FLIC_Header, FLIC_HDR_POS_CURRENT_FRAME);
     return current_frame;
 }
 
 
-// WZD s30p17
-// MoO2  DNE
-int16_t FLIC_Get_FrameCount(SAMB_ptr p_FLIC_Header)
+// WZD s030p17
+int16_t Get_Animation_Total_Frames(SAMB_ptr p_FLIC_Header)
 {
     int16_t frame_count;
-    frame_count = FLIC_GET_FRAME_COUNT(p_FLIC_Header);
+    frame_count = Far_Peek_Word(p_FLIC_Header, FLIC_HDR_POS_FRAME_COUNT);
     return frame_count;
 }
 
 
-// WZD s30p18
-// MoO2  DNE
-int16_t FLIC_Get_Width(SAMB_ptr p_FLIC_Header)
+// WZD s030p18
+int16_t Get_Picture_Width(SAMB_ptr p_FLIC_Header)
 {
     int16_t flic_width;
-    flic_width = FLIC_GET_WIDTH(p_FLIC_Header);
+    flic_width = Far_Peek_Word(p_FLIC_Header, FLIC_HDR_POS_WIDTH);
     return flic_width;
 }
 
 
-// WZD s30p19
-// MoO2  DNE
-int16_t FLIC_Get_Height(SAMB_ptr p_FLIC_Header)
+// WZD s030p19
+int16_t Get_Picture_Height(SAMB_ptr p_FLIC_Header)
 {
     int16_t flic_height;
-    flic_height = FLIC_GET_HEIGHT(p_FLIC_Header);
+    flic_height = Far_Peek_Word(p_FLIC_Header, FLIC_HDR_POS_HEIGHT);
     return flic_height;
 }
 
 
-// WZD s30p20
-// MoO2  Module: bitmap  Draw_Bitmap_Rotated()
+// WZD s030p20
+/*
+    BCC 3.1 codegen test (-mm -a -d): matches the asm (SI = pict_seg, DI = height) apart from link-time and -S artifacts (push cs / call near ptr vs call far ptr, retf vs ret)
+    height must be declared before width: declared after it, BCC 3.1 puts width in DI instead
+*/
 void Draw_Bitmap_Rotated(int16_t x, int16_t y, int16_t angle, SAMB_ptr pict_seg)
 {
-    int16_t tr_x = 0;
-    int16_t tr_y = 0;
-    int16_t br_x = 0;
-    int16_t br_y = 0;
-    int16_t bl_x = 0;
-    int16_t bl_y = 0;
-    int16_t width = 0;
-    int16_t height = 0;
-    width = GET_2B_OFS(pict_seg, FLIC_HDR_POS_WIDTH);
-    height = GET_2B_OFS(pict_seg, FLIC_HDR_POS_HEIGHT);
-    /* Execute matrix math to populate the output corners (TR, BR, BL) based on the angle */
+    int16_t tr_x;
+    int16_t tr_y;
+    int16_t br_x;
+    int16_t br_y;
+    int16_t bl_x;
+    int16_t bl_y;
+    int16_t height;
+    int16_t width;
+    width = Far_Peek_Word(pict_seg, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(pict_seg, FLIC_HDR_POS_HEIGHT);
     Get_Rotated_Pixels(angle, width, height, &x, &y, &tr_x, &tr_y, &br_x, &br_y, &bl_x, &bl_y);
-    /* Forward the fully computed quadrilateral into the linear, refactored frame buffer pipeline */
     Draw_Bitmap_Animation_Block(x, y, tr_x, tr_y, br_x, br_y, bl_x, bl_y, pict_seg, height, width);
 }
 
 
-// WZD s30p21
-// MoO2  Module: bitmap  Draw_Bitmap_Animation_Block()
-/**
- * High-level coordinate transformation and clipping pipeline.
- */
+// WZD s030p21
+/*
+High-level coordinate transformation and clipping pipeline.
+    OGBUG: max_y / min_y seeds are backwards and the compares are unsigned; min_y never moves, a negative corner y becomes max_y and fails the window test
+    OGBUG: MinOff / MaxOff are built from screen_window_x1 / screen_window_x2, not screen_window_y1 / screen_window_y2
+    OGBUG: col1_hgt is read before it is ever written (y[1] < y[0] branch)
+*/
 void Draw_Bitmap_Animation_Block(int16_t tl_x, int16_t tl_y, int16_t tr_x, int16_t tr_y, int16_t br_x, int16_t br_y, int16_t bl_x, int16_t bl_y, SAMB_ptr pict_seg, uint16_t height, uint16_t width)
 {
-    /* Local stack mirrors mapping to internal assembly workspace stack frames */
-    int16_t x[5], y[5];
-    int16_t left_corner, corner_2, corner_3, right_corner;
-    int16_t min_y, max_y;
-    int loop_x, loop_y;
-    int16_t replacement_colors = 0; /* Extracted via conceptual farpeekb */
-    int16_t draw_left, draw_top, draw_width, draw_height;
-    int16_t col1_hgt, col_height_incr, skip_width;
-    int16_t next_draw_line, up_slope, nl_constant;
-    int16_t horizontal_read_skip, vertical_read_skip;
-    int16_t horizontal_x_slope, horizontal_left_pixel, horizontal_down_pixel;
-    int16_t vertical_x_slope, vertical_y_slope, vertical_left_pixel, vertical_down_pixel;
-    int read_offset;
-    int di_fractional;
-    uint8_t* vga_frame_buffer;
-    const uint8_t* texture_data;
-    const uint8_t* remap_palettes;
-    col1_hgt = 0;  /* OGBUG: uninitialized variable */
-    /* Populate geometric workspace arrays */
-    x[1] = tl_x; x[2] = tr_x; x[3] = br_x; x[4] = bl_x;
-    y[1] = tl_y; y[2] = tr_y; y[3] = br_y; y[4] = bl_y;
-    left_corner = 1; corner_2 = 2; corner_3 = 3; right_corner = 4;
-    max_y = 10000; min_y = 0;
-    /* Execute sorting pass to establish geometric structure */
-    for(loop_y = 0; loop_y < 4; loop_y++) {
-        if(y[loop_y + 1] < min_y) min_y = y[loop_y + 1];
-        if(y[loop_y + 1] > max_y) max_y = y[loop_y + 1];
-        for(loop_x = 0; loop_x < 3; loop_x++) {
-            if(x[loop_x + 1] > x[loop_x + 2]) {
-                Swap_Short(&x[loop_x + 1], &x[loop_x + 2]);
-                Swap_Short(&y[loop_x + 1], &y[loop_x + 2]);
-                /* Replicate internal hardware corner tracking flag swaps */
-                if(loop_x == 0) Swap_Short(&left_corner, &corner_2);
-                if(loop_x == 1) Swap_Short(&corner_2, &corner_3);
-                if(loop_x == 2) Swap_Short(&corner_3, &right_corner);
+    int16_t horizontal_left_slope;
+    int16_t loop_var_y;
+    int16_t loop_var_x;
+    uint16_t x[4];
+    uint16_t y[4];
+    int16_t corner[4];  // Left_Corner, Corner_2, Corner_3, Right_Corner
+    uint16_t draw_left;
+    uint16_t draw_top;
+    int16_t col_height_incr;
+    int16_t nl_constant;
+    int16_t min_y;
+    int16_t max_y;
+    int16_t up_slope;
+    int16_t next_draw_line;
+    int16_t horizontal_read_skip;
+    int16_t horizontal_left_pixel;
+    int16_t horizontal_x_slope;
+    int16_t horizontal_down_pixel;
+    int16_t vertical_read_skip;
+    int16_t vertical_y_slope;
+    int16_t vertical_down_pixel;
+    int16_t vertical_x_slope;
+    int16_t vertical_left_pixel;
+    int16_t draw_width;
+    int16_t y_left;
+    int16_t y_down;
+    int16_t replacement_colors;
+    int16_t skip_width;
+    uint16_t draw_height;
+    /* OGBUG  col1_hgt is read uninitialised by the y[1] < y[0] draw_height branch (cmp [bp+Col1_Hgt], 1), and the col1_hgt = 1 that read can lead to is overwritten by the unconditional col1_hgt = 1 that follows, before col1_hgt is used */
+    /* HACK */  uint16_t col1_hgt = Stack_Garbage();
+    int16_t read_offset;
+
+    replacement_colors = Far_Peek_Byte(pict_seg, BITMAP_HDR_POS_GLASS_FLAG);
+
+    x[0] = tl_x;
+    x[1] = tr_x;
+    x[2] = br_x;
+    x[3] = bl_x;
+
+    y[0] = tl_y;
+    y[1] = tr_y;
+    y[2] = br_y;
+    y[3] = bl_y;
+
+    corner[0] = 1;
+    corner[1] = 2;
+    corner[2] = 3;
+    corner[3] = 4;
+
+    max_y = 10000;
+    min_y = 0;
+
+    /* OGBUG  the min/max test reads y[loop_var_y] while the same loop bubble-sorts x / y / corner, so it can read one corner twice and never read another: x = 1, 3, 2, 0 (corners 1-4) reads corners 1, 3, 3, 2 and never reads corner 4. A corner above the screen only makes max_y negative (and the frame get rejected) if it is one of the corners that gets read */
+    for(loop_var_y = 0; loop_var_y < 4; loop_var_y++)
+    {
+        if(y[loop_var_y] < (uint16_t)min_y)  /* HACK:  Borland CPP -  unsigned < signed is an unsigned compare (jnb); modern C promotes both to int */
+        {
+            min_y = y[loop_var_y];
+        }
+        if(y[loop_var_y] > (uint16_t)max_y)  /* HACK:  Borland CPP - unsigned compare (jbe); signed int here lets a later positive y replace a negative max_y */
+        {
+            max_y = y[loop_var_y];
+        }
+        for(loop_var_x = 0; loop_var_x < 3; loop_var_x++)
+        {
+            if(x[loop_var_x] > x[(loop_var_x + 1)])
+            {
+                // Swap_Short(&x[loop_var_x], &x[(loop_var_x + 1)]);
+                Swap_Short((int16_t *)&x[loop_var_x], (int16_t *)&x[(loop_var_x + 1)]);  /* HACK */
+                // Swap_Short(&y[loop_var_x], &y[(loop_var_x + 1)]);
+                Swap_Short((int16_t *)&y[loop_var_x], (int16_t *)&y[(loop_var_x + 1)]);  /* HACK */
+                Swap_Short(&corner[loop_var_x], &corner[(loop_var_x + 1)]);
             }
         }
     }
-    /* Out of bounds window clipping guard checks */
-    if(x[1] > screen_window_x2 || x[4] < screen_window_x1 || 
-        min_y > screen_window_y2 || max_y < screen_window_y1) {
-        return;
+
+    if((x[0] > screen_window_x2) || (x[3] < screen_window_x1) || (min_y > screen_window_y2) || (max_y < screen_window_y1))
+    {
+        // return 0;
+        /* HACK */ return;  /* asm: xor ax, ax / jmp loc_22512 -- `return 0;` in a void function; BCC warns and emits it, MSVC rejects it */
     }
-    /* Route execution depending on if drawing a standard uniform rect or transformed quad */
-    /* [Standard Uniform Bounding Path - Reference Context Part 1] */
-    if(x[1] == x[2]) {
-        /* Standard Axis-Aligned bounding path implementation */
-        if(y[1] > y[2]) {
-            Swap_Short(&x[1], &x[2]);
-            Swap_Short(&y[1], &y[2]);
-            Swap_Short(&left_corner, &corner_2);
+
+    if(x[0] == x[1])
+    {
+        if(y[0] > y[1])
+        {
+            Swap_Short((int16_t *)&x[0], (int16_t *)&x[1]);  /* HACK */
+            Swap_Short((int16_t *)&y[0], (int16_t *)&y[1]);  /* HACK */
+            Swap_Short(&corner[0], &corner[1]);
         }
-        draw_left = x[1];
-        draw_top = y[1];
-        col1_hgt = y[2] - y[1] + 1;
+
+        draw_left = x[0];
+        draw_top = y[0];
+        col1_hgt = (y[1] - y[0] + 1);
         col_height_incr = 0;
-        draw_width = x[3] - x[1] + 1;
-        nl_constant = 0; up_slope = 0; next_draw_line = 0;
-        /* Calculate source index parameters depending on rotation state index flags */
-        read_offset = 0;
-        horizontal_x_slope = ((int32_t)width << 8) / (x[3] - x[1] + 1);
-        vertical_y_slope = ((int32_t)height << 8) / (y[2] - y[1] + 1);
-        vertical_x_slope = 0;
-        di_fractional = 0;
+        draw_width = (x[2] - x[0] + 1);
+        nl_constant = 0;
+        up_slope = 0;
+        next_draw_line = 0;
+
+        switch(corner[0])
+        {
+            case 1:
+            {
+                read_offset = 0;
+                y_down = 1;
+                y_left = height;
+                horizontal_left_slope = 0;
+                horizontal_x_slope = (((int32_t)width << 8) / (x[2] - x[0] + 1));
+                vertical_y_slope = (((int32_t)height << 8) / (y[1] - y[0] + 1));
+                vertical_x_slope = 0;
+            } break;
+            case 2:
+            {
+                read_offset = ((width - 1) * height);
+                y_down = -height;
+                y_left = 1;
+                horizontal_x_slope = (((int32_t)height << 8) / (x[2] - x[0] + 1));
+                horizontal_left_slope = 0;
+                vertical_x_slope = 0;
+                vertical_y_slope = (((int32_t)width << 8) / (y[1] - y[0] + 1));
+            } break;
+            case 3:
+            {
+                read_offset = ((width * height) - 1);
+                y_down = -1;
+                y_left = -height;
+                horizontal_x_slope = (((int32_t)width << 8) / (x[2] - x[0] + 1));
+                horizontal_left_slope = 0;
+                vertical_x_slope = 0;
+                vertical_y_slope = (((int32_t)height << 8) / (y[1] - y[0] + 1));
+            } break;
+            case 4:
+            {
+                read_offset = (height - 1);
+                y_down = height;
+                y_left = -1;
+                horizontal_left_slope = 0;
+                horizontal_x_slope = (((int32_t)height << 8) / (x[2] - x[0] + 1));
+                vertical_y_slope = (((int32_t)width << 8) / (y[1] - y[0] + 1));
+                vertical_x_slope = 0;
+            } break;
+        }
+
         horizontal_read_skip = 0;
+        if(horizontal_left_slope >= 256)
+        {
+            horizontal_read_skip = ((horizontal_left_slope / 256) * y_down);
+            horizontal_left_slope = (horizontal_left_slope % 256);
+        }
+        if(horizontal_x_slope >= 256)
+        {
+            horizontal_read_skip += ((horizontal_x_slope / 256) * y_left);
+            horizontal_x_slope = (horizontal_x_slope % 256);
+        }
+
         vertical_read_skip = 0;
-        /* Execute window bounds clip adjustments */
-        if(x[3] >= screen_window_x1 && x[1] <= screen_window_x2) {
-            skip_width = screen_window_x1 - x[1] - 1;
-            if(screen_window_x2 < x[3]) {
-                draw_width = screen_window_x2 - x[1] + 1;
-            }
-            /* Initialize parameter structure package fields */
-            TextureRenderParams p;
-            p.start_x = draw_left; p.start_y = draw_top; p.width = draw_width; p.col1_hgt = col1_hgt;
-            p.ch_slope = col_height_incr; p.ch_incr = horizontal_x_slope; p.up_slope = up_slope; p.nl = nl_constant;
-            p.read_off = read_offset + di_fractional;
-            p.pict_data = &pict_seg[16];  // data, no header
-            p.h_rskip = horizontal_read_skip; p.x_vslope = vertical_x_slope; p.x_down = 0;
-            p.x_hslope = horizontal_x_slope; p.x_left = 0; p.v_rskip = vertical_read_skip;
-            p.y_vslope = vertical_y_slope; p.y_down = 0; p.y_hslope = 0; p.y_left = 0;
-            p.skip_width = skip_width; 
-            p.min_off = screen_window_y1 * SCREEN_WIDTH;
-            p.max_off = (screen_window_y2 + 1) * SCREEN_WIDTH;
-            if(replacement_colors == 0) {
-                VGA_DrawTexture(&p);
-            } else {
-                VGA_DrawTexture_R(&p);
-            }
+        if(vertical_y_slope >= 256)
+        {
+            vertical_read_skip = ((vertical_y_slope / 256) * y_down);
+            vertical_y_slope = (vertical_y_slope % 256);
         }
-    } else {
-        /* Transformed perspective polygon rendering path... */
-        /* Assembly lines 21942 to 22512 process full quad rendering by breaking down gradients */
-        /* To preserve readability, parameters are derived step-by-step per sub-strip here */
-        /* loc_21942: Transformed Perspective Multi-Strip Pipeline */
-draw_left = x[1];
-        draw_top = y[1];
-        draw_width = x[2] - x[1] + 1;
-        if(y[2] < y[1]) {
-            int32_t delta_y = (int32_t)(y[3] - y[1]) * (x[2] - x[1]);
-            draw_height = (int16_t)(delta_y / (x[3] - x[1])) + y[1] - y[2] + 1;
-            /* OGBUG: uninitialized variable */
-            if(col1_hgt < 1) col1_hgt = 1;
-        } else {
-            int32_t delta_y = (int32_t)(y[1] - y[3]) * (x[2] - x[1]);
-            draw_height = (int16_t)(delta_y / (x[3] - x[1])) + y[2] - y[1] + 1;
+        if(vertical_x_slope >= 256)
+        {
+            vertical_read_skip += ((vertical_x_slope / 256) * y_left);
+            vertical_x_slope = (vertical_x_slope % 256);
         }
-        col1_hgt = 1;
-        col_height_incr = ((int32_t)(draw_height - col1_hgt) << 8) / (draw_width - 1);
-        next_draw_line = -SCREEN_WIDTH;
-        if(y[2] < y[3]) {
-            up_slope = ((int32_t)(y[1] - y[2]) << 8) / (x[2] - x[1]);
-        } else {
-            up_slope = ((int32_t)(y[1] - y[3]) << 8) / (x[3] - x[1]);
-        }
-        if(up_slope < 0x100) {
-            nl_constant = 0;
-        } else {
-            // nl_constant = (up_slope / 0x100) * -80;
-            nl_constant = (up_slope / 0x100) * -SCREEN_WIDTH;
-            up_slope %= 0x100;
-        }
-        /* Set sampling directions based on sorted index positions */
-        if(left_corner == 1 || left_corner == 3) {
-            if(y[2] < y[3]) {
-                vertical_x_slope = ((int32_t)(width - 1) << 8) / (draw_height - 1);
-                int32_t term = ((int32_t)(y[2] - y[1]) * (x[2] - x[1])) / (x[3] - x[1]);
-                vertical_y_slope = ((int32_t)(height - 1) << 8) / term;
-            } else {
-                int32_t term = ((int32_t)(y[3] - y[1]) * (x[2] - x[1])) / (x[3] - x[1]);
-                vertical_x_slope = ((int32_t)(width - 1) << 8) / term;
-                vertical_y_slope = ((int32_t)(height - 1) << 8) / (draw_height - 1);
-            }
-        } else {
-            /* Alternating shear interpolation fallback maps */
-            vertical_x_slope = ((int32_t)(width - 1) << 8) / (draw_height - 1);
-            vertical_y_slope = ((int32_t)(height - 1) << 8) / (draw_height - 1);
-        }
-        /* Strip Pipeline Step Execution Dispatcher */
-        if(x[2] >= screen_window_x1 && x[1] <= screen_window_x2) {
-            skip_width = screen_window_x1 - x[1] - 1;
-            if(screen_window_x2 < x[2]) {
-                draw_width = screen_window_x2 - x[1] + 1;
-            }
-            TextureRenderParams p;
-            p.start_x = draw_left; p.start_y = draw_top; p.width = draw_width; p.col1_hgt = col1_hgt;
-            p.ch_slope = col_height_incr; p.ch_incr = up_slope; p.up_slope = up_slope; p.nl = nl_constant;
-            p.read_off = 0;
-            p.pict_data = &pict_seg[16];  // data, no header
-            p.h_rskip = 0; p.x_vslope = vertical_x_slope; p.x_down = 0;
-            p.x_hslope = 0; p.x_left = 0; p.v_rskip = 0;
-            p.y_vslope = vertical_y_slope; p.y_down = 0; p.y_hslope = 0; p.y_left = 0;
-            p.skip_width = skip_width;
-            p.min_off = screen_window_y1 * SCREEN_WIDTH;
-            p.max_off = (screen_window_y2 + 1) * SCREEN_WIDTH;
+
+        if((x[2] >= screen_window_x1) && (x[0] <= screen_window_x2))
+        {
+            skip_width = (screen_window_x1 - x[0] - 1);
+            if(screen_window_x2 < x[2]) { draw_width = (screen_window_x2 - x[0] + 1); }
             if(replacement_colors == 0)
             {
-                VGA_DrawTexture(&p);
+                Texture_Map_Block(&(TextureRenderParams){ draw_left, draw_top, draw_width, col1_hgt, col_height_incr, nl_constant, up_slope, next_draw_line, read_offset, (pict_seg + 16), horizontal_read_skip, horizontal_left_slope, y_down, horizontal_x_slope, y_left, vertical_read_skip, vertical_y_slope, y_down, vertical_x_slope, y_left, skip_width, (screen_window_x1 * 80), ((screen_window_x2 + 1) * 80) });
             }
             else
             {
-                VGA_DrawTexture_R(&p);
+                Texture_Map_Glassed_Block(&(TextureRenderParams){ draw_left, draw_top, draw_width, col1_hgt, col_height_incr, nl_constant, up_slope, next_draw_line, read_offset, (pict_seg + 16), horizontal_read_skip, horizontal_left_slope, y_down, horizontal_x_slope, y_left, vertical_read_skip, vertical_y_slope, y_down, vertical_x_slope, y_left, skip_width, (screen_window_x1 * 80), ((screen_window_x2 + 1) * 80) });
+            }
+        }
+    }
+    else
+    {
+        draw_left = x[0];
+        draw_top = y[0];
+        draw_width = (x[1] - x[0] + 1);
+
+        if(y[1] < y[0])
+        {
+            draw_height = (((uint16_t)((uint32_t)(y[2] - y[0]) * (uint32_t)(x[1] - x[0])) / (uint16_t)(x[2] - x[0])) + y[0] - y[1] + 1);  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+            if(col1_hgt < 1) { col1_hgt = 1; }
+        }
+        else
+        {
+            draw_height = (((uint16_t)((uint32_t)(y[0] - y[2]) * (uint32_t)(x[1] - x[0])) / (uint16_t)(x[2] - x[0])) + y[1] - y[0] + 1);  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+        }
+
+        col1_hgt = 1;
+        // col_height_incr = (((draw_height - col1_hgt) << 8) / (draw_width - 1));
+        col_height_incr = ((uint16_t)((uint16_t)(draw_height - col1_hgt) << 8) / (uint16_t)(draw_width - 1));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+        next_draw_line = -80;
+
+        if(y[1] < y[2])
+        {
+            up_slope = ((uint16_t)((uint16_t)(y[0] - y[1]) << 8) / (uint16_t)(x[1] - x[0]));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+        }
+        else
+        {
+            up_slope = ((uint16_t)((uint16_t)(y[0] - y[2]) << 8) / (uint16_t)(x[2] - x[0]));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+        }
+
+        if(up_slope < 256)
+        {
+            nl_constant = 0;
+        }
+        else
+        {
+            nl_constant = ((up_slope / 256) * -80);
+            up_slope = (up_slope % 256);
+        }
+
+        if((corner[0] == 1) || (corner[0] == 3))
+        {
+            if(y[1] < y[2])
+            {
+                vertical_x_slope = (((int32_t)(width - 1) << 8) / (draw_height - 1));
+                vertical_y_slope = ((int16_t)((((int32_t)(height - 1) << 8) * (x[1] - x[0])) / (draw_height - 1)) / (int32_t)(x[2] - x[0]));
+            }
+            else
+            {
+                vertical_x_slope = ((int16_t)((((int32_t)(width - 1) << 8) * (x[1] - x[0])) / (draw_height - 1)) / (int32_t)(x[2] - x[0]));
+                vertical_y_slope = (((int32_t)(height - 1) << 8) / (draw_height - 1));
+            }
+        }
+        else
+        {
+            if(y[1] < y[2])
+            {
+                vertical_x_slope = ((int16_t)((((int32_t)(width - 1) << 8) * (x[3] - x[2])) / (draw_height - 1)) / (int32_t)(x[3] - x[1]));
+                vertical_y_slope = (((int32_t)(height - 1) << 8) / (draw_height - 1));
+            }
+            else
+            {
+                vertical_x_slope = (((int32_t)(width - 1) << 8) / (draw_height - 1));
+                vertical_y_slope = ((int16_t)((((int32_t)(height - 1) << 8) * (x[1] - x[0])) / (draw_height - 1)) / (int32_t)(x[2] - x[0]));
+            }
+        }
+
+        switch(corner[0])
+        {
+            case 1:
+            {
+                read_offset = 0;
+                horizontal_left_pixel = 1;
+                horizontal_down_pixel = height;
+                vertical_down_pixel = 1;
+                vertical_left_pixel = -height;
+                horizontal_left_slope = 0;
+                if(y[1] < y[2]) { horizontal_x_slope = (((int32_t)(width - 1) << 8) / (x[1] - x[0])); }
+                else { horizontal_x_slope = (((int32_t)(width - 1) << 8) / (x[2] - x[0])); }
+            } break;
+            case 2:
+            {
+                read_offset = ((width - 1) * height);
+                horizontal_left_pixel = 1;
+                horizontal_down_pixel = -height;
+                vertical_down_pixel = -1;
+                vertical_left_pixel = -height;
+                horizontal_x_slope = 0;
+                if(y[1] < y[2]) { horizontal_left_slope = (((int32_t)(height - 1) << 8) / (x[1] - x[0])); }
+                else { horizontal_left_slope = (((int32_t)(height - 1) << 8) / (x[2] - x[0])); }
+            } break;
+            case 3:
+            {
+                read_offset = ((width * height) - 1);
+                horizontal_left_pixel = -1;
+                horizontal_down_pixel = -height;
+                vertical_down_pixel = -1;
+                vertical_left_pixel = height;
+                horizontal_left_slope = 0;
+                if(y[1] < y[2]) { horizontal_x_slope = (((int32_t)(width - 1) << 8) / (x[1] - x[0])); }
+                else { horizontal_x_slope = (((int32_t)(width - 1) << 8) / (x[2] - x[0])); }
+            } break;
+            case 4:
+            {
+                read_offset = (height - 1);
+                horizontal_left_pixel = -1;
+                horizontal_down_pixel = height;
+                vertical_down_pixel = 1;
+                vertical_left_pixel = height;
+                horizontal_x_slope = 0;
+                if(y[1] < y[2]) { horizontal_left_slope = (((int32_t)(height - 1) << 8) / (x[1] - x[0])); }
+                else { horizontal_left_slope = (((int32_t)(height - 1) << 8) / (x[2] - x[0])); }
+            } break;
+        }
+
+        horizontal_read_skip = 0;
+        if(horizontal_left_slope >= 256)
+        {
+            horizontal_read_skip = ((horizontal_left_slope / 256) * horizontal_left_pixel);
+            horizontal_left_slope = (horizontal_left_slope % 256);
+        }
+        if(horizontal_x_slope >= 256)
+        {
+            horizontal_read_skip += ((horizontal_x_slope / 256) * horizontal_down_pixel);
+            horizontal_x_slope = (horizontal_x_slope % 256);
+        }
+
+        vertical_read_skip = 0;
+        if(vertical_y_slope >= 256)
+        {
+            vertical_read_skip = ((vertical_y_slope / 256) * vertical_down_pixel);
+            vertical_y_slope = (vertical_y_slope % 256);
+        }
+        if(vertical_x_slope >= 256)
+        {
+            vertical_read_skip += ((vertical_x_slope / 256) * vertical_left_pixel);
+            vertical_x_slope = (vertical_x_slope % 256);
+        }
+
+        if((x[1] >= screen_window_x1) && (x[0] <= screen_window_x2))
+        {
+            skip_width = (screen_window_x1 - x[0] - 1);
+            if(screen_window_x2 < x[1]) { draw_width = (screen_window_x2 - x[0] + 1); }
+            if(replacement_colors == 0)
+            {
+                Texture_Map_Block(&(TextureRenderParams){ draw_left, draw_top, draw_width, col1_hgt, col_height_incr, nl_constant, up_slope, next_draw_line, read_offset, (pict_seg + 16), horizontal_read_skip, horizontal_left_slope, horizontal_left_pixel, horizontal_x_slope, horizontal_down_pixel, vertical_read_skip, vertical_y_slope, vertical_down_pixel, vertical_x_slope, vertical_left_pixel, skip_width, (screen_window_x1 * 80), ((screen_window_x2 + 1) * 80) });
+            }
+            else
+            {
+                Texture_Map_Glassed_Block(&(TextureRenderParams){ draw_left, draw_top, draw_width, col1_hgt, col_height_incr, nl_constant, up_slope, next_draw_line, read_offset, (pict_seg + 16), horizontal_read_skip, horizontal_left_slope, horizontal_left_pixel, horizontal_x_slope, horizontal_down_pixel, vertical_read_skip, vertical_y_slope, vertical_down_pixel, vertical_x_slope, vertical_left_pixel, skip_width, (screen_window_x1 * 80), ((screen_window_x2 + 1) * 80) });
+            }
+        }
+
+        draw_left = x[1];
+        draw_width = (x[2] - x[1] + 1);
+        col1_hgt = draw_height;
+        col_height_incr = 0;
+
+        if(y[1] < y[2])
+        {
+            draw_top = y[1];
+            next_draw_line = 80;
+            up_slope = ((uint16_t)((uint16_t)(y[3] - y[1]) << 8) / (uint16_t)(x[3] - x[1]));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+            if(up_slope < 256)
+            {
+                nl_constant = 0;
+            }
+            else
+            {
+                nl_constant = ((up_slope / 256) * 80);
+                up_slope = (up_slope % 256);
+            }
+        }
+        else
+        {
+            draw_top = (y[0] - ((uint16_t)((uint32_t)(y[0] - y[2]) * (uint32_t)(x[1] - x[0])) / (uint16_t)(x[2] - x[0])));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+        }
+
+        switch(corner[0])
+        {
+            case 1:
+            {
+                if(y[1] < y[2])
+                {
+                    read_offset = ((width - 1) * height);
+                    horizontal_x_slope = 0;
+                    horizontal_left_slope = ((uint16_t)((uint16_t)(height - 1) << 8) / (uint16_t)(x[3] - x[1]));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+                }
+                else
+                {
+                    read_offset = ((int16_t)(((int32_t)(width - 1) * (x[1] - x[0])) / (x[2] - x[0])) * height);
+                }
+            } break;
+            case 2:
+            {
+                if(y[1] < y[2])
+                {
+                    read_offset = ((width * height) - 1);
+                    horizontal_x_slope = ((uint16_t)((uint16_t)(width - 1) << 8) / (uint16_t)(x[3] - x[1]));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+                    horizontal_left_slope = 0;
+                }
+                else
+                {
+                    read_offset = (((width - 1) * height) + (int16_t)(((int32_t)(height - 1) * (x[1] - x[0])) / (x[2] - x[0])));
+                }
+            } break;
+            case 3:
+            {
+                if(y[1] < y[2])
+                {
+                    read_offset = (height - 1);
+                    horizontal_x_slope = 0;
+                    horizontal_left_slope = ((uint16_t)((uint16_t)(height - 1) << 8) / (uint16_t)(x[3] - x[1]));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+                }
+                else
+                {
+                    read_offset = (((width * height) - 1) - ((int16_t)(((int32_t)(width - 1) * (x[1] - x[0])) / (x[2] - x[0])) * height));
+                }
+            } break;
+            case 4:
+            {
+                if(y[1] < y[2])
+                {
+                    read_offset = 0;
+                    horizontal_x_slope = ((uint16_t)((uint16_t)(width - 1) << 8) / (uint16_t)(x[3] - x[1]));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+                    horizontal_left_slope = 0;
+                }
+                else
+                {
+                    read_offset = ((height - 1) - (int16_t)(((int32_t)(height - 1) * (x[1] - x[0])) / (x[2] - x[0])));
+                }
+            } break;
+        }
+
+        if(y[1] < y[2])
+        {
+            horizontal_read_skip = 0;
+            if(horizontal_left_slope >= 256)
+            {
+                horizontal_read_skip = ((horizontal_left_slope / 256) * horizontal_left_pixel);
+                horizontal_left_slope = (horizontal_left_slope % 256);
+            }
+            if(horizontal_x_slope >= 256)
+            {
+                horizontal_read_skip += ((horizontal_x_slope / 256) * horizontal_down_pixel);
+                horizontal_x_slope = (horizontal_x_slope % 256);
+            }
+        }
+
+        if((x[2] >= screen_window_x1) && (x[1] <= screen_window_x2))
+        {
+            skip_width = (screen_window_x1 - x[1] - 1);
+            if(screen_window_x2 < x[2]) { draw_width = (screen_window_x2 - x[1] + 1); }
+            if(replacement_colors == 0)
+            {
+                Texture_Map_Block(&(TextureRenderParams){ draw_left, draw_top, draw_width, col1_hgt, col_height_incr, nl_constant, up_slope, next_draw_line, read_offset, (pict_seg + 16), horizontal_read_skip, horizontal_left_slope, horizontal_left_pixel, horizontal_x_slope, horizontal_down_pixel, vertical_read_skip, vertical_y_slope, vertical_down_pixel, vertical_x_slope, vertical_left_pixel, skip_width, (screen_window_x1 * 80), ((screen_window_x2 + 1) * 80) });  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+            }
+            else
+            {
+                Texture_Map_Glassed_Block(&(TextureRenderParams){ draw_left, draw_top, draw_width, col1_hgt, col_height_incr, nl_constant, up_slope, next_draw_line, read_offset, (pict_seg + 16), horizontal_read_skip, horizontal_left_slope, horizontal_left_pixel, horizontal_x_slope, horizontal_down_pixel, vertical_read_skip, vertical_y_slope, vertical_down_pixel, vertical_x_slope, vertical_left_pixel, skip_width, (screen_window_x1 * 80), ((screen_window_x2 + 1) * 80) });  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+            }
+        }
+
+        draw_left = x[2];
+        draw_width = (x[3] - x[2] + 1);
+        col_height_incr = -((uint16_t)((uint16_t)(draw_height - 1) << 8) / (uint16_t)(draw_width - 1));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+
+        if(y[1] < y[2])
+        {
+            draw_top = (y[3] - ((uint16_t)((uint32_t)(y[3] - y[1]) * (uint32_t)(x[3] - x[2])) / (uint16_t)(x[3] - x[1])));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+        }
+        else
+        {
+            draw_top = y[2];
+            next_draw_line = 80;
+            up_slope = ((uint16_t)((uint16_t)(y[3] - y[2]) << 8) / (uint16_t)(x[3] - x[2]));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+            if(up_slope < 256)
+            {
+                nl_constant = 0;
+            }
+            else
+            {
+                nl_constant = ((up_slope / 256) * 80);
+                up_slope = (up_slope % 256);
+            }
+        }
+
+        switch(corner[0])
+        {
+            case 1:
+            {
+                if(y[1] < y[2])
+                {
+                    read_offset = ((int16_t)(((int32_t)(height - 1) * (x[2] - x[1])) / (x[3] - x[1])) + ((width - 1) * height));
+                }
+                else
+                {
+                    read_offset = ((width - 1) * height);
+                    horizontal_x_slope = 0;
+                    horizontal_left_slope = ((uint16_t)((uint16_t)(height - 1) << 8) / (uint16_t)(x[3] - x[2]));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+                }
+            } break;
+            case 2:
+            {
+                if(y[1] < y[2])
+                {
+                    read_offset = (((width * height) - 1) - ((int16_t)(((int32_t)(width - 1) * (x[2] - x[1])) / (x[3] - x[1])) * height));
+                }
+                else
+                {
+                    read_offset = ((width * height) - 1);
+                    horizontal_x_slope = ((uint16_t)((uint16_t)(width - 1) << 8) / (uint16_t)(x[3] - x[2]));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+                    horizontal_left_slope = 0;
+                }
+            } break;
+            case 3:
+            {
+                if(y[1] < y[2])
+                {
+                    read_offset = ((height - 1) - (int16_t)(((int32_t)(height - 1) * (x[2] - x[1])) / (x[3] - x[1])));
+                }
+                else
+                {
+                    read_offset = (height - 1);
+                    horizontal_x_slope = 0;
+                    horizontal_left_slope = ((uint16_t)((uint16_t)(height - 1) << 8) / (uint16_t)(x[3] - x[2]));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+                }
+            } break;
+            case 4:
+            {
+                if(y[1] < y[2])
+                {
+                    read_offset = ((int16_t)(((int32_t)(width - 1) * (x[2] - x[1])) / (x[3] - x[1])) * height);
+                }
+                else
+                {
+                    read_offset = 0;
+                    horizontal_x_slope = ((uint16_t)((uint16_t)(width - 1) << 8) / (uint16_t)(x[3] - x[2]));  // HACK:  Borland: 16-bit unsigned (product keeps its low word, << 8 is a 16-bit shl, xor dx,dx / div); MSVC would promote the uint16_t operands to signed int
+                    horizontal_left_slope = 0;
+                }
+            } break;
+        }
+
+        if(y[1] >= y[2])
+        {
+            horizontal_read_skip = 0;
+            if(horizontal_left_slope >= 256)
+            {
+                horizontal_read_skip = ((horizontal_left_slope / 256) * horizontal_left_pixel);
+                horizontal_left_slope = (horizontal_left_slope % 256);
+            }
+            if(horizontal_x_slope >= 256)
+            {
+                horizontal_read_skip += ((horizontal_x_slope / 256) * horizontal_down_pixel);
+                horizontal_x_slope = (horizontal_x_slope % 256);
+            }
+        }
+
+        if((x[3] >= screen_window_x1) && (x[2] <= screen_window_x2))
+        {
+            skip_width = (screen_window_x1 - x[2] - 1);
+            if(screen_window_x2 < x[3]) { draw_width = (screen_window_x2 - x[2] + 1); }
+            if(replacement_colors == 0)
+            {
+                Texture_Map_Block(&(TextureRenderParams){ draw_left, draw_top, draw_width, col1_hgt, col_height_incr, nl_constant, up_slope, next_draw_line, read_offset, (pict_seg + 16), horizontal_read_skip, horizontal_left_slope, horizontal_left_pixel, horizontal_x_slope, horizontal_down_pixel, vertical_read_skip, vertical_y_slope, vertical_down_pixel, vertical_x_slope, vertical_left_pixel, skip_width, (screen_window_x1 * 80), ((screen_window_x2 + 1) * 80) });  // HACK:
+            }
+            else
+            {
+                Texture_Map_Glassed_Block(&(TextureRenderParams){ draw_left, draw_top, draw_width, col1_hgt, col_height_incr, nl_constant, up_slope, next_draw_line, read_offset, (pict_seg + 16), horizontal_read_skip, horizontal_left_slope, horizontal_left_pixel, horizontal_x_slope, horizontal_down_pixel, vertical_read_skip, vertical_y_slope, vertical_down_pixel, vertical_x_slope, vertical_left_pixel, skip_width, (screen_window_x1 * 80), ((screen_window_x2 + 1) * 80) });  // HACK:
             }
         }
     }
 }
 
 
-// WZD s30p22
-/* GEMINI */
-void UU_VGA_WndDrawTransform(int16_t lm_x, int16_t lm_y, int16_t rm_x, int16_t rm_y, SAMB_ptr pict_seg)
+// WZD s030p22
+/*
+    Draws the picture as a band of its own height along the line from (lm_x, lm_y) to (rm_x, rm_y).
+    OGBUG: dead code -- no caller
+    OGBUG: dead store -- uu_replacement_colors is read and never used; Draw_Bitmap_Animation_Block() reads the glass flag itself.
+    BCC 3.1 codegen test (-mm -a -d): matches the asm (DI = lm_x, SI = height) apart from link-time and -S artifacts
+*/
+void Draw_Bitmap_Line(int16_t lm_x, int16_t lm_y, int16_t rm_x, int16_t rm_y, SAMB_ptr pict_seg)
 {
-    int16_t BR_X;
-    int16_t BR_Y;
-    int16_t BL_X;
-    int16_t BL_Y;
-    int16_t Y_Dist;
-    int16_t X_Dist;
-    int16_t Width;
-    int16_t angle;
-    int16_t UU_Replacement_Colors;
-    int16_t Transform_Angle;
-    int16_t Half_Height_Cos;
-    int16_t Half_Height_Sin;
-    int16_t height;
-    Width = GET_2B_OFS(pict_seg, FLIC_HDR_POS_WIDTH);
-    height = GET_2B_OFS(pict_seg, FLIC_HDR_POS_HEIGHT);
-    UU_Replacement_Colors = GET_2B_OFS(pict_seg, FLIC_HDR_POS_LOOP_FRAME);
-    X_Dist = rm_x - lm_x;
-    Y_Dist = rm_y - lm_y;
-    angle = Get_Angle(X_Dist, Y_Dist);
-    Transform_Angle = 90 - angle;
-    if(Transform_Angle < 0)
-    {
-        Transform_Angle += 360;
-    }
-    Half_Height_Cos = Cos(Transform_Angle, height) / 2;
-    Half_Height_Sin = Sin(Transform_Angle, height) / 2;
-    lm_x += Half_Height_Cos;
-    lm_y -= Half_Height_Sin;
-    rm_x += Half_Height_Cos;
-    rm_y -= Half_Height_Sin;
-    BR_X = rm_x - (Sin(angle, height * 12) / 10);
-    BR_Y = rm_y + Cos(angle, height);
-    BL_X = lm_x - (Sin(angle, height * 12) / 10);
-    BL_Y = lm_y + Cos(angle, height);
-    Draw_Bitmap_Animation_Block(lm_x, lm_y, rm_x, rm_y, BR_X, BR_Y, BL_X, BL_Y, pict_seg, height, Width);
+    int16_t br_x = 0;
+    int16_t br_y = 0;
+    int16_t bl_x = 0;
+    int16_t bl_y = 0;
+    int16_t y_dist = 0;
+    int16_t x_dist = 0;
+    int16_t width = 0;
+    int16_t angle = 0;
+    int16_t uu_replacement_colors = 0;
+    int16_t transform_angle = 0;
+    int16_t half_height_cos = 0;
+    int16_t half_height_sin = 0;
+    int16_t height = 0;
+
+    width = Far_Peek_Word(pict_seg, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(pict_seg, FLIC_HDR_POS_HEIGHT);
+    uu_replacement_colors = Far_Peek_Word(pict_seg, BITMAP_HDR_POS_GLASS_FLAG);
+
+    x_dist = rm_x - lm_x;
+    y_dist = rm_y - lm_y;
+
+    angle = Get_Angle(x_dist, y_dist);
+
+    transform_angle = 90 - angle;
+    if(transform_angle < 0) { transform_angle += 360; }
+
+    half_height_cos = Cos(transform_angle, height) / 2;
+    half_height_sin = Sin(transform_angle, height) / 2;
+
+    lm_x += half_height_cos;
+    lm_y -= half_height_sin;
+    rm_x += half_height_cos;
+    rm_y -= half_height_sin;
+
+    br_x = rm_x - (Sin(angle, (height * 12)) / 10);
+    br_y = rm_y + Cos(angle, height);
+    bl_x = lm_x - (Sin(angle, (height * 12)) / 10);
+    bl_y = lm_y + Cos(angle, height);
+
+    Draw_Bitmap_Animation_Block(lm_x, lm_y, rm_x, rm_y, br_x, br_y, bl_x, bl_y, pict_seg, height, width);
 }
 
 
-// WZD s30p23
-// MoO2  Module: bitmap  Get_Rotated_Pixels()
-/* GEMINI */
-void Get_Rotated_Pixels(int16_t angle, int16_t Width, int16_t Height, int16_t * TL_X_ptr, int16_t * TL_Y_ptr, int16_t * TR_X_ptr, int16_t * TR_Y_ptr, int16_t * BR_X_ptr, int16_t * BR_Y_ptr, int16_t * BL_X_ptr, int16_t * BL_Y_ptr)
+// WZD s030p23
+/*
+    BCC 3.1 codegen test (-mm -a -d): matches the asm exactly (apart from the -S artifact retf vs ret)
+*/
+void Get_Rotated_Pixels(int16_t angle, int16_t width, int16_t height, int16_t * tl_x_ptr, int16_t * tl_y_ptr, int16_t * tr_x_ptr, int16_t * tr_y_ptr, int16_t * br_x_ptr, int16_t * br_y_ptr, int16_t * bl_x_ptr, int16_t * bl_y_ptr)
 {
-    int16_t Center_X;
-    int16_t Center_Y;
-    int16_t Original_X;
-    Center_X = *TL_X_ptr + Width / 2;
-    Center_Y = *TL_Y_ptr + Height / 2;
-    *TR_X_ptr = *TL_X_ptr + Width - 1;
-    *TR_Y_ptr = *TL_Y_ptr;
-    *BR_X_ptr = *TL_X_ptr + Width - 1;
-    *BR_Y_ptr = *TL_Y_ptr + Height - 1;
-    *BL_X_ptr = *TL_X_ptr;
-    *BL_Y_ptr = *TL_Y_ptr + Height - 1;
-    Original_X = *TL_X_ptr;
-    *TL_X_ptr = Center_X + Cos(angle, *TL_X_ptr - Center_X) - (Sin(angle, (*TL_Y_ptr - Center_Y) * 12) / 10);
-    *TL_Y_ptr = Center_Y + Cos(angle, *TL_Y_ptr - Center_Y) + (Sin(angle, (Original_X - Center_X) * 22) / 25);
-    Original_X = *TR_X_ptr;
-    *TR_X_ptr = Center_X + Cos(angle, *TR_X_ptr - Center_X) - (Sin(angle, (*TR_Y_ptr - Center_Y) * 12) / 10);
-    *TR_Y_ptr = Center_Y + Cos(angle, *TR_Y_ptr - Center_Y) + (Sin(angle, (Original_X - Center_X) * 22) / 25);
-    Original_X = *BR_X_ptr;
-    *BR_X_ptr = Center_X + Cos(angle, *BR_X_ptr - Center_X) - (Sin(angle, (*BR_Y_ptr - Center_Y) * 12) / 10);
-    *BR_Y_ptr = Center_Y + Cos(angle, *BR_Y_ptr - Center_Y) + (Sin(angle, (Original_X - Center_X) * 22) / 25);
-    Original_X = *BL_X_ptr;
-    *BL_X_ptr = Center_X + Cos(angle, *BL_X_ptr - Center_X) - (Sin(angle, (*BL_Y_ptr - Center_Y) * 12) / 10);
-    *BL_Y_ptr = Center_Y + Cos(angle, *BL_Y_ptr - Center_Y) + (Sin(angle, (Original_X - Center_X) * 22) / 25);
+    int16_t center_x;
+    int16_t center_y;
+    int16_t original_x;
+
+    center_x = *tl_x_ptr + (width / 2);
+    center_y = *tl_y_ptr + (height / 2);
+
+    *tr_x_ptr = *tl_x_ptr + width - 1;
+    *tr_y_ptr = *tl_y_ptr;
+    *br_x_ptr = *tl_x_ptr + width - 1;
+    *br_y_ptr = *tl_y_ptr + height - 1;
+    *bl_x_ptr = *tl_x_ptr;
+    *bl_y_ptr = *tl_y_ptr + height - 1;
+
+    original_x = *tl_x_ptr;
+    *tl_x_ptr = center_x + Cos(angle, (*tl_x_ptr - center_x)) - (Sin(angle, ((*tl_y_ptr - center_y) * 12)) / 10);
+    *tl_y_ptr = center_y + Cos(angle, (*tl_y_ptr - center_y)) + (Sin(angle, ((original_x - center_x) * 22)) / 25);
+
+    original_x = *tr_x_ptr;
+    *tr_x_ptr = center_x + Cos(angle, (*tr_x_ptr - center_x)) - (Sin(angle, ((*tr_y_ptr - center_y) * 12)) / 10);
+    *tr_y_ptr = center_y + Cos(angle, (*tr_y_ptr - center_y)) + (Sin(angle, ((original_x - center_x) * 22)) / 25);
+
+    original_x = *br_x_ptr;
+    *br_x_ptr = center_x + Cos(angle, (*br_x_ptr - center_x)) - (Sin(angle, ((*br_y_ptr - center_y) * 12)) / 10);
+    *br_y_ptr = center_y + Cos(angle, (*br_y_ptr - center_y)) + (Sin(angle, ((original_x - center_x) * 22)) / 25);
+
+    original_x = *bl_x_ptr;
+    *bl_x_ptr = center_x + Cos(angle, (*bl_x_ptr - center_x)) - (Sin(angle, ((*bl_y_ptr - center_y) * 12)) / 10);
+    *bl_y_ptr = center_y + Cos(angle, (*bl_y_ptr - center_y)) + (Sin(angle, ((original_x - center_x) * 22)) / 25);
 }
 
 
 
-// WZD s30p24
-void Draw_Picture(int16_t x, int16_t y, byte_ptr pict_seg)
+// WZD s030p24
+void Draw_Bitmap_Sprite(int16_t x, int16_t y, byte_ptr pict_seg)
 {
     int16_t height;
     int16_t width;
-
-    width = GET_2B_OFS(pict_seg, 0);
-    height = GET_2B_OFS(pict_seg, 2);
-
-    Draw_Picture_ASM(x, y, SZ_FLIC_HDR, pict_seg, width, height, 0);
-
+    height = Far_Peek_Word(pict_seg, FLIC_HDR_POS_HEIGHT);
+    width = Far_Peek_Word(pict_seg, FLIC_HDR_POS_WIDTH);
+    Draw_Bitmap_Sprite_ASM(x, y, SZ_FLIC_HDR, pict_seg, width, height, 0);
 }
 
 
-// WZD s30p25
-// MoO2: ~ Clipped_Draw_Picture()
-void Draw_Picture_Windowed(int16_t x1, int16_t y1, byte_ptr pict_seg)
+// WZD s030p25
+void Clipped_Draw_Bitmap_Sprite(int16_t x1, int16_t y1, byte_ptr pict_seg)
 {
     int16_t height;
     int16_t width;
@@ -1632,27 +2028,18 @@ void Draw_Picture_Windowed(int16_t x1, int16_t y1, byte_ptr pict_seg)
     int16_t skip_add;
 
     // Test - completely off on the right or completely off on the bottom
-    if((x1 > screen_window_x2) || (y1 > screen_window_y2))
-    {
-        return;
-    }
+    if((x1 > screen_window_x2) || (y1 > screen_window_y2)) { return; }
 
-    width = GET_2B_OFS(pict_seg, 0);
-    height = GET_2B_OFS(pict_seg, 2);
+    width = Far_Peek_Word(pict_seg, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(pict_seg, FLIC_HDR_POS_HEIGHT);
 
     x2 = x1 + width - 1;
     // Test - completely off on the left
-    if(x2 < screen_window_x1)
-    {
-        return;
-    }
+    if(x2 < screen_window_x1) { return; }
     
     y2 = y1 + height - 1;
     // Test - completely off on the top
-    if(y2 < screen_window_y1)
-    {
-        return;
-    }
+    if(y2 < screen_window_y1) { return; }
 
     // Test - partially off on the left
     if(x1 >= screen_window_x1)
@@ -1677,108 +2064,56 @@ void Draw_Picture_Windowed(int16_t x1, int16_t y1, byte_ptr pict_seg)
         start_y = screen_window_y1;
     }
     // Test - partially off on the right
-    if(x2 < screen_window_x2)
-    {
-        actual_width = x2 - start_x + 1;
-    }
-    else
-    {
-        actual_width = screen_window_x2 - start_x + 1;
-    }
+    if(x2 < screen_window_x2) { actual_width = x2 - start_x + 1; }
+    else { actual_width = screen_window_x2 - start_x + 1; }
     // Test - partially off on the bottom
-    if(y2 < screen_window_y2)
-    {
-        actual_height = y2 - start_y + 1;
-    }
-    else
-    {
-        actual_height = screen_window_y2 - start_y + 1;
-    }
+    if(y2 < screen_window_y2) { actual_height = y2 - start_y + 1; }
+    else { actual_height = screen_window_y2 - start_y + 1; }
 
     buffer_add = SZ_FLIC_HDR + skip_y + (skip_x * height);
     skip_add = height - actual_height;
 
-    Draw_Picture_ASM(start_x, start_y, buffer_add, pict_seg, actual_width, actual_height, skip_add);
+    Draw_Bitmap_Sprite_ASM(start_x, start_y, buffer_add, pict_seg, actual_width, actual_height, skip_add);
 
 }
 
 
-// WZD s30p26
-// MoO2  Module: bitmap  Mask_Out_Bitmap_With_Bitmap() |-> Mask_Bitmap_Pixels_()
+// WZD s030p26
 /*
-    no RLE
-        so, ~"bitmap"
-    is "Clipped"
-    accomodates transparent pixels
-        so, "sprite"?
-
-MoO2  Module: bitmap   Copy_Bitmap_To_Bitmap()
-MoO2  Module: draw     Color_Stream_Copy_()
-MoO2  Module: draw     Draw_Bitmap_Sprite_()
-MoO2  Module: clipped  Clipped_Draw_Bitmap_Sprite()
-Draw()
-    |-> Clipped_Draw_Bitmap_Sprite()
-
-So, ...
-    ¿ ~ Clipped Copy Bitmap Sprite ?
-
-Draw_Item_With_Name()
-    |-> Draw_Item_Icon_With_Enchantment_Outline(item_idx, m_item_icon_workarea)
-Draw_Item_Icon_With_Enchantment_Outline(int16_t item_idx, SAMB_ptr item_icon_pict_seg)
-    |-> Draw_Picture_To_Bitmap(item_icons_seg[_ITEMS[item_idx].icon_idx], scratch_bitmap_seg);
-    |-> Create_Picture(19, 19, item_icon_pict_seg);
-    |-> Clipped_Copy_Bitmap(2, 2, item_icon_pict_seg, scratch_bitmap_seg);
-
+    Copies src_pict_seg into dst_pict_seg with its top left at (x, y), clipped to dst_pict_seg. Transparent pixels of the source are not copied, so the destination
+    keeps its own pixels there (Mask_Bitmap_Pixels()).
 */
-/*
-doesn't copy transparent pixels from the src
-so, the dst keeps those pixels of its own
-
-Mask_Out_Bitmap_With_Bitmap() vs. Mask_Out_Bitmap_With_Bitmap_Inverse()
-...inverse only copies the transparent pixels
-
-probably, definitely should be Mask_Bitmap_Pixels() and Mask_Bitmap_Pixels_ASM()
-*/
-void Clipped_Copy_Bitmap(int16_t x, int16_t y, byte_ptr dst_pict_seg, byte_ptr src_pict_seg)
+void Draw_Bitmap_To_Bitmap(int16_t x, int16_t y, byte_ptr dst_pict_seg, byte_ptr src_pict_seg)
 {
-    int16_t dst_ofst;
-    int16_t src_ofst;
-    int16_t cwidth;
-    int16_t cy1;
-    int16_t cx1;
-    int16_t skip_y;
-    int16_t skip_x;
-    int16_t dst_width;
-    int16_t dst_skip_y;
-    int16_t src_skip_y;
-    int16_t y2;
-    int16_t x2;
-    int16_t dst_height;  // _SI_
-    int16_t cheight;  // _DI_
-    byte_ptr dst;  // DNE in Dasm
-    byte_ptr src;  // DNE in Dasm
+    int16_t dst_ofst = 0;
+    int16_t src_ofst = 0;
+    int16_t cwidth = 0;
+    int16_t cy1 = 0;
+    int16_t cx1 = 0;
+    int16_t skip_y = 0;
+    int16_t skip_x = 0;
+    int16_t dst_width = 0;
+    int16_t dst_skip_y = 0;
+    int16_t src_skip_y = 0;
+    int16_t y2 = 0;
+    int16_t x2 = 0;
+    int16_t dst_height = 0;
+    int16_t cheight = 0;
+    byte_ptr dst = 0;  /* the asm passes the offset and the segment separately */
+    byte_ptr src = 0;  /* the asm passes the offset and the segment separately */
 
-    dst_width = FLIC_GET_WIDTH(dst_pict_seg);
-    dst_height = FLIC_GET_HEIGHT(dst_pict_seg);
+    dst_width = Far_Peek_Word(dst_pict_seg, FLIC_HDR_POS_WIDTH);
+    dst_height = Far_Peek_Word(dst_pict_seg, FLIC_HDR_POS_HEIGHT);
 
-    if(((dst_width - 1) < x) || ((dst_height - 1) < y))
-    {
-        return;
-    }
+    if(((dst_width - 1) < x) || ((dst_height - 1) < y)) { return; }
 
-    x2 = (x + FLIC_GET_WIDTH(src_pict_seg) - 1);
+    x2 = (x + Far_Peek_Word(src_pict_seg, FLIC_HDR_POS_WIDTH) - 1);
 
-    if(x2 < 0)
-    {
-        return;
-    }
+    if(x2 < 0) { return; }
 
-    y2 = (y + FLIC_GET_HEIGHT(src_pict_seg) - 1);
+    y2 = (y + Far_Peek_Word(src_pict_seg, FLIC_HDR_POS_HEIGHT) - 1);
 
-    if(y2 < 0)
-    {
-        return;
-    }
+    if(y2 < 0) { return; }
 
     if(x < 0)
     {
@@ -1802,39 +2137,20 @@ void Clipped_Copy_Bitmap(int16_t x, int16_t y, byte_ptr dst_pict_seg, byte_ptr s
         cy1 = y;
     }
 
-    if((dst_width - 1) > x2)
-    {
-        cwidth = (x2 - cx1 + 1);
-    }
-    else
-    {
-        cwidth = (dst_width - cx1);
-    }
+    if((dst_width - 1) > x2) { cwidth = (x2 - cx1 + 1); }
+    else { cwidth = (dst_width - cx1); }
 
-    if(cwidth > dst_width)
-    {
-        cwidth = dst_width;
-    }
+    if(cwidth > dst_width) { cwidth = dst_width; }
 
-    if((dst_height - 1) > y2)
-    {
-        cheight = (y2 - cy1 + 1);
-    }
-    else
-    {
-        cheight = (dst_height - cy1);
-    }
+    cheight = ((((dst_height - 1) > y2) ? y2 : (dst_height - 1)) - cy1 + 1);
 
-    if(cheight > dst_height)
-    {
-        cheight = dst_height;
-    }
+    if(cheight > dst_height) { cheight = dst_height; }
 
     dst_ofst = (sizeof(struct s_FLIC_HDR) + ((cx1 * dst_height) + cy1));
     dst_skip_y = (dst_height - cheight);
 
-    src_ofst = (sizeof(struct s_FLIC_HDR) + (skip_x * FLIC_GET_HEIGHT(src_pict_seg)) + skip_y);
-    src_skip_y = (FLIC_GET_HEIGHT(src_pict_seg) - cheight);
+    src_ofst = (sizeof(struct s_FLIC_HDR) + (skip_x * Far_Peek_Word(src_pict_seg, FLIC_HDR_POS_HEIGHT)) + skip_y);
+    src_skip_y = (Far_Peek_Word(src_pict_seg, FLIC_HDR_POS_HEIGHT) - cheight);
 
     dst = (dst_pict_seg + dst_ofst);
     src = (src_pict_seg + src_ofst);
@@ -1844,84 +2160,43 @@ void Clipped_Copy_Bitmap(int16_t x, int16_t y, byte_ptr dst_pict_seg, byte_ptr s
 }
 
 
-// WZD s30p27
-// drake178: LBX_IMG_Overlay()
-// MoO2  Module: bitmap  Mask_Out_Bitmap_With_Bitmap() |-> Mask_Bitmap_Pixels_Inverse_()
+// WZD s030p27
 /*
-; overlays one LBX image onto another, trimming the
-; source if necessary; x and y are the coordinates
-; in the target image, the source is always wholly
-; copied if possible
+    Places mask_bitmap with its top left at (x, y) in target_bitmap, clipped to target_bitmap, and makes transparent every pixel of target_bitmap that is under a
+    transparent pixel of the mask (Mask_Bitmap_Pixels_Inverse()). Used for the warped node square and the global spell animations.
 */
-/*
-Usage:
-Warped Node
-    Draw_Map_Nodes()
-
-Overland Spell Animation
-    OVL_LoadGlobalAnim()
-        // SPECFX.LBX, 054  "MASK1"     ""
-        GAME_MP_SpellVar_2 = LBX_Reload_Next(specfx_lbx_file__ovr137, 54, _screen_seg);
-        OR
-        // SPECFX.LBX, 055  "MASK2"     ""
-        GAME_MP_SpellVar_2 = LBX_Reload_Next(specfx_lbx_file__ovr137, 55, _screen_seg);
-    OVL_DrawGlobalAnim()
-        Draw_Picture_To_Bitmap(ge_anim_moodwiz_seg, g_gui_scratch_bitmap);
-        Clipped_Copy_Mask(0, 0, g_gui_scratch_bitmap, spl_anim_compose_seg);
-        Draw_Picture((start_x + 12), (start_y + 12), g_gui_scratch_bitmap);
-
-*/
-/*
-    IDGI
-
-XREF:
-    OVL_DrawGlobalAnim()
-    Draw_Map_Nodes()
-
-probably, definitely should be Mask_Bitmap_Pixels_Inverse() and Mask_Bitmap_Pixels_Inverse_ASM()
-
-*/
-void Clipped_Copy_Mask(int16_t x, int16_t y, SAMB_ptr target_bitmap, SAMB_ptr mask_bitmap)
+void Mask_Out_Bitmap_With_Bitmap(int16_t x, int16_t y, SAMB_ptr target_bitmap, SAMB_ptr mask_bitmap)
 {
 
-    int16_t dst_ofst;
-    int16_t src_ofst;
-    int16_t cwidth;
-    int16_t cy1;
-    int16_t cx1;
-    int16_t skip_y;
-    int16_t skip_x;
-    int16_t dst_width;
-    int16_t dst_skip_y;
-    int16_t src_skip_y;
-    int16_t y2;
-    int16_t x2;
-    int16_t dst_height;  // _SI_
-    int16_t cheight;  // _DI_
-    byte_ptr dst;  // DNE in Dasm
-    byte_ptr src;  // DNE in Dasm
+    int16_t dst_ofst = 0;
+    int16_t src_ofst = 0;
+    int16_t cwidth = 0;
+    int16_t cy1 = 0;
+    int16_t cx1 = 0;
+    int16_t skip_y = 0;
+    int16_t skip_x = 0;
+    int16_t dst_width = 0;
+    int16_t dst_skip_y = 0;
+    int16_t src_skip_y = 0;
+    int16_t y2 = 0;
+    int16_t x2 = 0;
+    int16_t dst_height = 0;
+    int16_t cheight = 0;
+    byte_ptr dst = 0;  /* the asm passes the offset and the segment separately */
+    byte_ptr src = 0;  /* the asm passes the offset and the segment separately */
 
-    dst_width = FLIC_GET_WIDTH(mask_bitmap);
-    dst_height = FLIC_GET_HEIGHT(mask_bitmap);
+    dst_width = Far_Peek_Word(target_bitmap, FLIC_HDR_POS_WIDTH);
+    dst_height = Far_Peek_Word(target_bitmap, FLIC_HDR_POS_HEIGHT);
 
-    if(((dst_width - 1) < x) || ((dst_height - 1) < y))
-    {
-        return;
-    }
+    if(((dst_width - 1) < x) || ((dst_height - 1) < y)) { return; }
 
-    x2 = (x + FLIC_GET_WIDTH(target_bitmap) - 1);
+    x2 = (x + Far_Peek_Word(mask_bitmap, FLIC_HDR_POS_WIDTH) - 1);
 
-    if(x2 < 0)
-    {
-        return;
-    }
+    if(x2 < 0) { return; }
 
-    y2 = (y + FLIC_GET_HEIGHT(target_bitmap) - 1);
+    y2 = (y + Far_Peek_Word(mask_bitmap, FLIC_HDR_POS_HEIGHT) - 1);
 
-    if(y2 < 0)
-    {
-        return;
-    }
+    if(y2 < 0) { return; }
 
     if(x < 0)
     {
@@ -1945,52 +2220,34 @@ void Clipped_Copy_Mask(int16_t x, int16_t y, SAMB_ptr target_bitmap, SAMB_ptr ma
         cy1 = y;
     }
 
-    if((dst_width - 1) > x2)
-    {
-        cwidth = (x2 - cx1 + 1);
-    }
-    else
-    {
-        cwidth = (dst_width - cx1);
-    }
+    if((dst_width - 1) > x2) { cwidth = (x2 - cx1 + 1); }
+    else { cwidth = (dst_width - cx1); }
 
-    if(cwidth > dst_width)
-    {
-        cwidth = dst_width;
-    }
+    if(cwidth > dst_width) { cwidth = dst_width; }
 
-    if((dst_height - 1) > y2)
-    {
-        cheight = (y2 - cy1 + 1);
-    }
-    else
-    {
-        cheight = (dst_height - cy1);
-    }
+cheight = ((((dst_height - 1) > y2) ? y2 : (dst_height - 1)) - cy1 + 1);
 
-    if(cheight > dst_height)
-    {
-        cheight = dst_height;
-    }
+    if(cheight > dst_height) { cheight = dst_height; }
 
     dst_ofst = (sizeof(struct s_FLIC_HDR) + ((cx1 * dst_height) + cy1));
     dst_skip_y = (dst_height - cheight);
 
-    src_ofst = (sizeof(struct s_FLIC_HDR) + (skip_x * FLIC_GET_HEIGHT(target_bitmap)) + skip_y);
-    src_skip_y = (FLIC_GET_HEIGHT(target_bitmap) - cheight);
+    src_ofst = (sizeof(struct s_FLIC_HDR) + (skip_x * Far_Peek_Word(mask_bitmap, FLIC_HDR_POS_HEIGHT)) + skip_y);
+    src_skip_y = (Far_Peek_Word(mask_bitmap, FLIC_HDR_POS_HEIGHT) - cheight);
 
-    dst = (mask_bitmap + dst_ofst);
-    src = (target_bitmap + src_ofst);
+    dst = (target_bitmap + dst_ofst);
+    src = (mask_bitmap + src_ofst);
 
     Mask_Bitmap_Pixels_Inverse(dst, src, dst_skip_y, src_skip_y, cwidth, cheight);
 
 }
 
 
-// WZD s30p28
-// ¿ MoO2  Module: bitmap  Mask_Out_Colors() ?
-// ¿ Replace_Color_Range() ?
-void Transparent_Color_Range(SAMB_ptr bitmap, int16_t color_start, int16_t color_end)
+// WZD s030p28
+/*
+    Makes transparent every pixel of the bitmap whose color is in color_start..color_end (compared unsigned, as bytes).
+*/
+void Mask_Out_Colors(SAMB_ptr bitmap, int16_t color_start, int16_t color_end)
 {
     int16_t height = 0;
     int16_t width = 0;
@@ -2000,8 +2257,8 @@ void Transparent_Color_Range(SAMB_ptr bitmap, int16_t color_start, int16_t color
     uint16_t src_ofst = 0;
     uint16_t dst_ofst = 0;
     uint8_t pixel = 0;
-    width = GET_2B_OFS(bitmap, FLIC_HDR_POS_WIDTH);
-    height = GET_2B_OFS(bitmap, FLIC_HDR_POS_HEIGHT);
+    width = Far_Peek_Word(bitmap, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(bitmap, FLIC_HDR_POS_HEIGHT);
     bitmap_size = (height * width);
     src_ofst = SZ_FLIC_HDR;
     dst_ofst = SZ_FLIC_HDR;
@@ -2021,12 +2278,51 @@ void Transparent_Color_Range(SAMB_ptr bitmap, int16_t color_start, int16_t color
 }
 
 
-// WZD s30p29
-// UU_LBX_IMG_CropRect()
+// WZD s030p29
+/*
+    Clears (to color 0, transparent) the part of a picture outside the rectangle (x1, y1)-(x2, y2); clears all of it when the rectangle is entirely outside.
+*/
+/* OGBUG: dead code -- no caller */
+int16_t Clip_Bitmap(int16_t x1, int16_t y1, int16_t x2, int16_t y2, SAMB_ptr pict_seg)
+{
+    int16_t trim_bottom = 0;
+    int16_t column = 0;
+    int16_t image_width = 0;
+    int16_t image_height = 0;
+
+    image_width = Far_Peek_Word(pict_seg, FLIC_HDR_POS_WIDTH);
+    image_height = Far_Peek_Word(pict_seg, FLIC_HDR_POS_HEIGHT);
+
+    if((x1 >= image_width) || (y1 >= image_height) || (x2 < 0) || (y2 < 0))
+    {
+        Clear_Memory((int8_t *)(pict_seg + SZ_FLIC_HDR), (uint16_t)(image_height * image_width));
+        return 0;
+    }
+
+    if(x1 < 0) { x1 = 0; }
+    if(y1 < 0) { y1 = 0; }
+    if((image_width - 1) < x2) { x2 = (image_width - 1); }
+    if((image_height - 1) < y2) { y2 = (image_height - 1); }
+
+    if(x1 > 0) { Clear_Memory((int8_t *)(pict_seg + SZ_FLIC_HDR), (uint16_t)(x1 * image_height)); }
+
+    trim_bottom = ((image_height - 1) - y2);
+
+    for(column = x1; column <= x2; column++)
+    {
+        if(y1 != 0) { Clear_Memory((int8_t *)(pict_seg + (uint16_t)((column * image_height) + SZ_FLIC_HDR)), y1); }
+        /* OGBUG: starts at row y2, inside the rectangle, for height - 1 - y2 rows: clears row y2 and leaves the last row */
+        if(trim_bottom != 0) { Clear_Memory((int8_t *)(pict_seg + (uint16_t)((column * image_height) + y2 + SZ_FLIC_HDR)), trim_bottom); }
+    }
+
+    /* OGBUG: starts at column x2, inside the rectangle */
+    if((image_width - 1) > x2) { Clear_Memory((int8_t *)(pict_seg + (uint16_t)((x2 * image_height) + SZ_FLIC_HDR)), (uint16_t)((image_width - x2) * image_height)); }
+
+    /* HACK */ return 0;  /* asm: falls off the end -- AX is whatever was last in it; no caller reads it */
+}
 
 
-// WZD s30p30
-// MoO2  ¿ Fill_Bitmap_();  Fill_Bitmap_Unbounded_();  Fill();  Fill_Region_(); ?
+// WZD s030p30
 void Clear_Bitmap_Region(int16_t x1, int16_t y1, int16_t x2, int16_t y2, byte_ptr bitm)
 {
     int16_t Draw_Height = 0;
@@ -2039,12 +2335,10 @@ void Clear_Bitmap_Region(int16_t x1, int16_t y1, int16_t x2, int16_t y2, byte_pt
     int16_t itr_draw_width = 0;
     byte_ptr rvr_bitm = NULL;
 
-    // width  = GET_2B_OFS(bitm, 0);
-    // height = GET_2B_OFS(bitm, 2);
-    width  = FLIC_GET_WIDTH(bitm);
-    height = FLIC_GET_HEIGHT(bitm);
+    width  = Far_Peek_Word(bitm, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(bitm, FLIC_HDR_POS_HEIGHT);
 
-    if((x1 < width) && (y1 < height) && (x2 > 0) && (y2 > 0))
+    if((x1 < width) && (y1 < height) && (x2 >= 0) && (y2 >= 0))
     {
         if(x1 < 0) { x1 = 0; }
         if(y1 < 0) { y1 = 0; }
@@ -2072,57 +2366,95 @@ void Clear_Bitmap_Region(int16_t x1, int16_t y1, int16_t x2, int16_t y2, byte_pt
     }
     else
     {
-        // TODO  RP_MEM_Clear_Far2(sizeof(struct FLIC_HDR), bitm, (height * width));
+        Clear_Memory2((bitm + SZ_FLIC_HDR), (height * width));
     }
 
 }
 
 
-// WZD s30p31
-// UU_LBX_IMG_FullGScale()
-
-// WZD s30p32
-// UU_LBX_IMG_ExtGScaleEC()
-
-// WZD s30p33
-// UU_LBX_IMG_ExtGrayScale()
-
-// WZD s30p34
-// drake178: LBX_IMG_Resize()
-// STARMAP.EXE  s39p22  gfx_aux_scale()
-// 1oom: C:\STU\developp\1oom\src\gfxaux.c  void gfx_aux_scale(struct gfx_aux_s *aux, int xscale, int yscale)
-// MoO2  Module: bitmap  Scale_Bitmap()
+// WZD s030p31
 /*
-MoO2  Module: bitmap
-    function (0 bytes) Scale_Bitmap
-    Address: 01:0012E374
-        Num params: 4
-        Return type: void (1 bytes) 
-        pointer (4 bytes) 
-        pointer (4 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        Locals:
-            pointer (4 bytes) target_bitmap
-            pointer (4 bytes) source_bitmap
-            signed integer (2 bytes) scale_x
-            signed integer (2 bytes) scale_y
-            signed integer (4 bytes) initial_x_scale
-            signed integer (4 bytes) initial_y_scale
-            signed integer (4 bytes) pict_x
-            signed integer (4 bytes) pict_y
-            signed integer (4 bytes) new_x
-            signed integer (4 bytes) new_y
-            signed integer (2 bytes) width
-            signed integer (2 bytes) height
-            pointer (4 bytes) frame_offset
-            pointer (4 bytes) frame_offset_table
-            pointer (4 bytes) source_start
-            pointer (4 bytes) target_start
+    Gradient_Scale_Bitmap() over the whole of colors[0 .. color_count - 1].
 */
-/*
+/* OGBUG: dead code -- no caller */
+void Gradient_Scale_Bitmap_All(SAMB_ptr pict_seg, uint8_t * colors, int16_t color_count)
+{
+    Gradient_Scale_Bitmap(pict_seg, colors, color_count, 0, (color_count - 1));
+}
 
+// WZD s030p32
+/*
+    Gradient_Scale_Bitmap() with first clamped to >= 0 and last to <= color_count - 1.
 */
+/* OGBUG: dead code -- no caller */
+void Gradient_Scale_Bitmap_Range(SAMB_ptr pict_seg, uint8_t * colors, int16_t color_count, int16_t first, int16_t last)
+{
+    if(first < 0) { first = 0; }
+    if(last >= color_count) { last = (color_count - 1); }
+    Gradient_Scale_Bitmap(pict_seg, colors, color_count, first, last);
+}
+
+// WZD s030p33
+/*
+    Recolors a picture by brightness: each color the picture uses is ranked by its intensity (Get_Bitmap_Color_Values()) between the darkest and brightest used, scaled onto
+    colors[0 .. color_count - 1], and replaced by that entry (Replace_Color()). A color whose scaled value is outside first .. last is left alone. When every used color has the same
+    intensity, all of them become colors[0]. Does nothing when color_count is 0.
+*/
+/* OGBUG: dead code -- its callers, Gradient_Scale_Bitmap_All() and Gradient_Scale_Bitmap_Range(), have no callers */
+int16_t Gradient_Scale_Bitmap(SAMB_ptr pict_seg, uint8_t * colors, int16_t color_count, int16_t first, int16_t last)
+{
+    uint8_t intensities[256] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };  /* asm: Palette_Intensity_Array, [bp-106h] -- every entry is written by Get_Bitmap_Color_Values() */
+    int16_t scale_value = 0;
+    int16_t contrast = 0;
+    uint8_t highest_intensity = 0;
+    uint8_t lowest_intensity = 0;
+    int16_t itr = 0;
+
+    if(color_count == 0) { return 0; }
+
+    Get_Bitmap_Color_Values(pict_seg, &intensities[0]);
+
+    highest_intensity = 0;
+    lowest_intensity = 255;
+    for(itr = 0; itr < 256; itr++)
+    {
+        if(intensities[itr] != 255)
+        {
+            if(intensities[itr] < lowest_intensity) { lowest_intensity = intensities[itr]; }
+            if(intensities[itr] > highest_intensity) { highest_intensity = intensities[itr]; }
+        }
+    }
+
+    contrast = (highest_intensity - lowest_intensity);
+
+    if(contrast != 0)
+    {
+        for(itr = 0; itr < 256; itr++)
+        {
+            if(intensities[itr] != 255)
+            {
+                scale_value = (int16_t)((int16_t)((intensities[itr] + ((contrast / color_count) / 2) - lowest_intensity) * (color_count - 1)) / contrast);  /* asm: imul / cwd -- the product is cut to 16 bits */
+                if((scale_value >= first) && (scale_value <= last)) { intensities[itr] = colors[scale_value]; } else { intensities[itr] = 255; }
+            }
+        }
+    }
+    else
+    {
+        for(itr = 0; itr < 256; itr++)
+        {
+            if(intensities[itr] != 255) { intensities[itr] = colors[0]; }
+        }
+    }
+
+    for(itr = 0; itr < 256; itr++)
+    {
+        if(intensities[itr] != 255) { Replace_Color(pict_seg, (uint8_t)itr, intensities[itr]); }
+    }
+
+    /* HACK */ return 0;  /* asm: falls off the end -- AX is whatever the last loop left; no caller reads it */
+}
+
+// WZD s030p34
 void Scale_Bitmap(SAMB_ptr bitmap, int16_t scale_x, int16_t scale_y)
 {
     int16_t height;
@@ -2130,17 +2462,12 @@ void Scale_Bitmap(SAMB_ptr bitmap, int16_t scale_x, int16_t scale_y)
     int16_t initial_y_scale;
     int16_t initial_x_scale;
 
-    width = FLIC_GET_WIDTH(bitmap);
-    height = FLIC_GET_HEIGHT(bitmap);
+    width = Far_Peek_Word(bitmap, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(bitmap, FLIC_HDR_POS_HEIGHT);
 
-    if(
-        (scale_x <= 0) ||
-        (scale_y <= 0) ||
-        (((width  * scale_x) / 100) < 1) ||
-        (((height * scale_y) / 100) < 1)
-    )
+    if((scale_x <= 0) || (scale_y <= 0) || (((width  * scale_x) / 100) < 1) || (((height * scale_y) / 100) < 1))
     {
-        Create_Picture(width, height, bitmap);
+        Create_Blank_Bitmap(width, height, bitmap);
     }
     else
     {
@@ -2148,123 +2475,36 @@ void Scale_Bitmap(SAMB_ptr bitmap, int16_t scale_x, int16_t scale_y)
         initial_x_scale = scale_x;
         initial_y_scale = scale_y;
 
-        if(
-            (scale_x < 100) &&
-            (scale_y > 100)
-        )
-        {
-            scale_x = 100;
-        }
+        if((scale_x < 100) && (scale_y > 100)) { scale_x = 100; }
 
-        if(
-            (scale_x > 100) &&
-            (scale_y < 100)
-        )
-        {
-            scale_y = 100;
-        }
+        if((scale_x > 100) && (scale_y < 100)) { scale_y = 100; }
 
-        if(
-            (scale_x > 100) ||
-            (scale_y > 100)
-        )
-        {
-            Enlarge_Bitmap(bitmap, scale_x, scale_y);
-        }
+        if((scale_x > 100) || (scale_y > 100)) { Enlarge_Bitmap(bitmap, scale_x, scale_y); }
 
-        if(initial_x_scale > 100)
-        {
-            initial_x_scale = 100;
-        }
+        if(initial_x_scale > 100) { initial_x_scale = 100; }
 
-        if(initial_y_scale > 100)
-        {
-            initial_y_scale = 100;
-        }
+        if(initial_y_scale > 100) { initial_y_scale = 100; }
 
-        if(
-            (scale_x < 100) ||
-            (scale_y < 100)
-        )
-        {
-            Reduce_Bitmap(bitmap, scale_x, scale_y);
-        }
+        if((scale_x < 100) || (scale_y < 100)) { Reduce_Bitmap(bitmap, scale_x, scale_y); }
 
     }
 
 }
 
 
-// WZD s30p35
-// VGA_FILEH_LoadFirst()
-// MoO2  Module: file_ani  Open_File_Animation()
-/*
-MoO2
-Module: file_ani
-    function (0 bytes) Open_File_Animation
-    Address: 01:0012C607
-        Num params: 2
-        Return type: void (1 bytes) 
-        pointer (4 bytes) 
-        signed integer (2 bytes) 
-        Locals:
-            pointer (4 bytes) file_name
-            signed integer (2 bytes) entry_num
-            signed integer (4 bytes) i
-            signed integer (2 bytes) x2
-            signed integer (2 bytes) y2
-            signed integer (2 bytes) clip
-            signed integer (4 bytes) frame_list
-            pointer (4 bytes) frame_offset
-            pointer (4 bytes) frame_offset_table
-            signed integer (4 bytes) file_index
-            signed integer (4 bytes) space_remaining
-            signed integer (4 bytes) current_extended_flag
-            unsigned integer (4 bytes) num_blocks
-            unsigned integer (4 bytes) current_seg
-            unsigned integer (4 bytes) read_size
-            signed integer (4 bytes) foffset
-            signed integer (4 bytes) entry_start
-            signed integer (4 bytes) entry_end
-            signed integer (4 bytes) entry_length
-            array (60 bytes) full_file_path
-            Num elements:   60, Type:                unsigned integer (4 bytes) 
-*/
-/*
-; loads up to 16300 bytes from the beginning of an LBX file entry into the first (index 0) logical page of
-; the VGAFILEH EMM handle, and copies the image header into the VGA_FILE_H_Hdr allocation, filling out the
-; handle and data offset fields
-*/
-/*
-You don't need NASM or MASM. Open_File_Animation is ordinary compiled C.
-In seg030/Open_File_Animation.asm it's just strcpy → Load_File_Animation_Frame(0, 16300, 0, 0) → EMM_MapnRead(...) → two farpokew calls.
-The original avoids holding big animations in memory by streaming: it reads each frame from the LBX file, when it's needed, into a single 16 KB EMM page.
-ReMoM's __HACK version loads the whole entry with LBX_Load instead, which carves a new pool arena on every call and never frees it. That's the leak.
-*/
-/* HACK */  // void Open_File_Animation__HACK(char * file_name, int16_t entry_num)
-/* HACK */  // {
-/* HACK */  //     stu_strcpy(file_animation_file_name, file_name);
-/* HACK */  //     file_animation_entry_num = entry_num;
-/* HACK */  //     file_animation_header = LBX_Load(file_animation_file_name, file_animation_entry_num);
-/* HACK */  // }
-void Open_File_Animation(char /* near */ * file_name, int16_t entry_num)
+// WZD s030p35
+void Open_File_Animation(char  * file_name, int16_t entry_num)
 {
     strcpy(file_animation_file_name, file_name);
     file_animation_entry_num = entry_num;
     Load_File_Animation_Frame(0L, 16300L, 0);
-    // EMM_MapnRead(0, file_animation_header, 0L, 16, _VGAFILEH_seg);
-    // farpokew(file_animation_header, &((struct s_FLIC_HDR *)0)->emm_handle_number, _VGAFILEH_seg);
-    // farpokew(file_animation_header, &((struct s_FLIC_HDR *)0)->EMM_Logical_Page_Offset, 0);
-    memcpy(file_animation_header, _VGAFILEH_seg, 16);
-    SET_2B_OFS(file_animation_header, FLIC_HDR_POS_EMM_HANDLE_NUMBER, 1);
-    SET_2B_OFS(file_animation_header, FLIC_HDR_POS_EMM_LOGICAL_PAGE_OFFSET, 0);
+    Copy_EMM_To_Far(0, file_animation_header, 0, 16, _VGAFILEH_seg);
+    /* HACK */ Far_Poke_Word(file_animation_header, FLIC_HDR_POS_EMM_HANDLE_NUMBER, Platform_EMM_Handle_Number(_VGAFILEH_seg));  /* asm: farpokew of the VGAFILEH EMM handle -- a ReMoM handle is the address of its pages; the header gets its number */
+    Far_Poke_Word(file_animation_header, FLIC_HDR_POS_EMM_LOGICAL_PAGE_OFFSET, 0);
 }
 
 
-// WZD s30p36
-/*
-; loads an image frame from the current VGA_Source_File into the VGAFILEH EMM handle starting at page index 1, and then draws it into the current draw frame
-*/
+// WZD s030p36
 void Draw_File_Animation(void)
 {
     int32_t frame_length = 0;
@@ -2273,62 +2513,45 @@ void Draw_File_Animation(void)
     int32_t frame_start = 0;
     int16_t current_frame_idx = 0;
     int16_t next_frame_idx = 0;
-    current_frame_idx = FLIC_GET_CURRENT_FRAME(file_animation_header);
+    current_frame_idx = Far_Peek_Word(file_animation_header, FLIC_HDR_POS_CURRENT_FRAME);
     next_frame_idx = current_frame_idx + 1;
-    /* Note: Borland tail-merges the farpokew call across both branches (or compiles a ternary expression) */
-    if(FLIC_GET_FRAME_COUNT(file_animation_header) > next_frame_idx)
+    if(Far_Peek_Word(file_animation_header, FLIC_HDR_POS_FRAME_COUNT) > next_frame_idx)
     {
-        FLIC_SET_CURRENT_FRAME(file_animation_header, next_frame_idx);
+        Far_Poke_Word(file_animation_header, FLIC_HDR_POS_CURRENT_FRAME, next_frame_idx);
     }
     else
     {
-        FLIC_SET_CURRENT_FRAME(file_animation_header, FLIC_GET_LOOP_FRAME(file_animation_header));
+        Far_Poke_Word(file_animation_header, FLIC_HDR_POS_CURRENT_FRAME, Far_Peek_Word(file_animation_header, FLIC_HDR_POS_LOOP_FRAME));
     }
-    if(FLIC_GET_PALETTE_HEADER_OFFSET(file_animation_header) != 0)
+    if(Far_Peek_Word(file_animation_header, FLIC_HDR_POS_PALETTE_HEADER_OFFSET) != 0)
     {
-        FLIC_Load_Palette(file_animation_header, current_frame_idx);
+        Set_Animation_Palette(file_animation_header, current_frame_idx);
     }
-    // EMM_MapnRead(&frame_start, 0, (int32_t)((current_frame_idx << 2) + FLIC_HDR_FRAME_OFFSETS), 4, _VGAFILEH_seg);
-    // EMM_MapnRead(&frame_end, 0, (int32_t)((current_frame_idx << 2) + FLIC_HDR_NEXT_FRAME_OFFSETS), 4, _VGAFILEH_seg);
-    frame_start = GET_4B_OFS(_VGAFILEH_seg, ((current_frame_idx * 4) + 18));
-    frame_end = GET_4B_OFS(_VGAFILEH_seg, ((current_frame_idx * 4) + 22));
+    Copy_EMM_To_Far(0, (SAMB_ptr)&frame_start, ((current_frame_idx * 4) + FLIC_HDR_POS_FRAME_OFFSET_TABLE), 4, _VGAFILEH_seg);
+    Copy_EMM_To_Far(0, (SAMB_ptr)&frame_end, (((current_frame_idx * 4) + FLIC_HDR_POS_FRAME_OFFSET_TABLE) + 4), 4, _VGAFILEH_seg);
     frame_length = frame_end - frame_start;
-    /* NOTE:  The asm errors as soon as the high word of frame_length is 1 or more: cmp [frame_length+2], 1 / jl / jg, then the low word is tested with jbe. A frame of exactly 65536 bytes is therefore an error. */
+    /* a frame of 64K or more is an error, a frame of exactly 65536 bytes included */
     if(frame_length >= 65536L)
     {
-        /* db 83h, 0C4h, 06h following call is `add sp, 6` (cdecl stack cleanup) */
         Error_Handler(file_animation_file_name, le_anim_over_64k, file_animation_entry_num, ST_NULL);
     }
     value_to_write = 16384L;
-    // EMM_MapnWrite(&value_to_write, 0, (int32_t)((current_frame_idx << 2) + FLIC_HDR_FRAME_OFFSETS), 4, _VGAFILEH_seg);
-    SET_4B_OFS(_VGAFILEH_seg, ((current_frame_idx * 4) + 18), value_to_write);
-    /* `nop; push cs; call near ptr` is a same-segment far call */
+    Copy_Far_To_EMM(0, (SAMB_ptr)&value_to_write, ((current_frame_idx * 4) + FLIC_HDR_POS_FRAME_OFFSET_TABLE), 4, _VGAFILEH_seg);
     Load_File_Animation_Frame(frame_start, frame_length, 1);
     Draw_File_Animation_Frame_ASM(0, 0, file_animation_header, current_frame_idx);
-    // EMM_MapnWrite(&frame_start, 0, (int32_t)((current_frame_idx << 2) + FLIC_HDR_FRAME_OFFSETS), 4, _VGAFILEH_seg);
-    SET_4B_OFS(_VGAFILEH_seg, ((current_frame_idx * 4) + 18), frame_start);
+    Copy_Far_To_EMM(0, (SAMB_ptr)&frame_start, ((current_frame_idx * 4) + FLIC_HDR_POS_FRAME_OFFSET_TABLE), 4, _VGAFILEH_seg);
 }
 
 
-// WZD s30p37
-// drake178: VGA_FILEH_Loader()
-/*
-; loads data from a specific entry of an LBX file to
-; the specified logical page in the VGAFILEH EMM handle
-; the file name is set through VGA_Source_File, while
-; the entry index is specified in VGA_Source_Entry
-; passing a large enough byte count will load from the
-; offset to the end of the entry, never beyond
-; has a minor bug about error reporting
-*/
+// WZD s030p37
 /*
 XREF:
-    Open_File_Animation__WIP()
-    Draw_File_Animation__WIP()
+    Open_File_Animation()
+    Draw_File_Animation()
 */
 void Load_File_Animation_Frame(int32_t offset, int32_t size, int16_t logical_page)
 {
-    char file_name[LEN_FILE_NAME] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    char file_name[LEN_FILE_NAME] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};  /* HACK  the OG never writes this 20-byte local (bp-26h); an empty string stands in for its unterminated stack garbage */
     int32_t entry_start = 0;
     int32_t entry_length = 0;
     int32_t total_bytes_left = 0;
@@ -2337,11 +2560,8 @@ void Load_File_Animation_Frame(int32_t offset, int32_t size, int16_t logical_pag
     int16_t page_count = 0;
     FILE * lbx_fptr = NULL;
     int16_t current_page = 0;
-    if(_VGAFILEH_seg == 0)
-    {
-        Error_Handler(file_animation_file_name, le_low_emm, 0, ST_NULL);
-    }
-    lbx_fptr = LBX_Get_Entry_Data(
+    if(_VGAFILEH_seg == 0) { Error_Handler(file_animation_file_name, le_low_emm, 0, ST_NULL); }
+    lbx_fptr = Open_Farload_Entry(
         file_animation_file_name,
         file_animation_entry_num,
         &entry_start,
@@ -2351,95 +2571,80 @@ void Load_File_Animation_Frame(int32_t offset, int32_t size, int16_t logical_pag
     entry_length -= offset;
     if(entry_length <= 0L)
     {
-        /* OGBUG  file_name is uninitialized on the stack here in the original binary */
+        /* OGBUG  reports the error under the never-written local file_name (stack garbage), not file_animation_file_name, so the message shows garbage instead of the LBX name */
         Error_Handler(file_name, le_corrupted, file_animation_entry_num, ST_NULL);
     }
-    if(size < entry_length)
+    if(size < entry_length) { entry_length = size; }
+    if(lbx_seek(entry_start, lbx_fptr) == 0)
     {
-        entry_length = size;
-    }
-    // if(lbx_seek(entry_start, lbx_fptr) == 0)
-    if(fseek(lbx_fptr, entry_start, SEEK_SET) != 0)
-    {
+        /* OGBUG  same as above: the seek error is reported under the never-written local file_name, not file_animation_file_name */
         Error_Handler(file_name, le_corrupted, file_animation_entry_num, ST_NULL);
     }
     page_count = (int16_t)(entry_length / 16384L);
-    if((entry_length % 16384L) != 0L)
-    {
-        page_count++;
-    }
+    if((entry_length % 16384L) != 0L) { page_count++; }
+    page_frame = Get_EMM_Frame_Seg();
     current_page = logical_page;
     total_bytes_left = entry_length;
     read_size = 16384;
     while(total_bytes_left >= 16384L)
     {
         total_bytes_left -= 16384L;
-        EMM_MapFourPages(current_page, _VGAFILEH_seg);
-        // lbx_read_sgmt(page_frame, read_size, lbx_fptr);
-        page_frame = EMM_GetPageFrame();
-        fread(page_frame, 1, read_size, lbx_fptr);
+        Map_EMM_Frame(_VGAFILEH_seg, current_page);
+        lbx_read_sgmt(page_frame, read_size, lbx_fptr);
         current_page++;
     }
     if(total_bytes_left > 0L)
     {
         read_size = (unsigned int)total_bytes_left;
-        EMM_MapFourPages(current_page, _VGAFILEH_seg);
-        // lbx_read_sgmt(page_frame, read_size, lbx_fptr);
-        page_frame = EMM_GetPageFrame();
-        fread(page_frame, 1, read_size, lbx_fptr);
+        Map_EMM_Frame(_VGAFILEH_seg, current_page);
+        lbx_read_sgmt(page_frame, read_size, lbx_fptr);
     }
 }
 
 
-// WZD s30p38
+// WZD s030p38
 int16_t Get_File_Animation_Frame(void)
 {
-    // return farpeekw(file_animation_header, offsetof(struct s_FLIC_HDR, current_frame));
-    return FLIC_GET_CURRENT_FRAME(file_animation_header);
+    return Far_Peek_Word(file_animation_header, FLIC_HDR_POS_CURRENT_FRAME);
 }
 
 
-// WZD s30p39
-// drake178: VGA_FILEH_SetFrame()
-/*
-proc Set_File_Animation_Frame far
-frame_num= word ptr  6
-push    bp
-mov     bp, sp
-push    [bp+frame_num]                  ; value
-mov     ax, s_FLIC_HDR.current_frame
-push    ax                              ; ofst
-push    [file_animation_header]         ; sgmt
-call    farpokew
-add     sp, 6
-pop     bp
-retf
-endp Set_File_Animation_Frame
-*/
+// WZD s030p39
 void Set_File_Animation_Frame(int16_t frame_num)
 {
-    SET_2B_OFS(file_animation_header, FLIC_HDR_POS_CURRENT_FRAME, frame_num);
+    Far_Poke_Word(file_animation_header, FLIC_HDR_POS_CURRENT_FRAME, frame_num);
 }
 
 
-// WZD s30p40
+// WZD s030p40
 int16_t Get_Full_Store_Flag(SAMB_ptr p_FLIC_Header)
 {
+    uint32_t emm_header_offset;
+    int16_t emm_handle_number;
     int16_t full_store_flag;
-    full_store_flag = FLIC_GET_FRAME_TYPE(p_FLIC_Header);
+    emm_handle_number = Far_Peek_Byte(p_FLIC_Header, FLIC_HDR_POS_EMM_HANDLE_NUMBER);
+    full_store_flag = 0;
+    if(emm_handle_number == 0)
+    {
+        full_store_flag = Far_Peek_Byte(p_FLIC_Header, FLIC_HDR_POS_FRAME_TYPE);
+    }
+    else
+    {
+        emm_header_offset = (((uint32_t)Far_Peek_Byte(p_FLIC_Header, FLIC_HDR_POS_EMM_LOGICAL_PAGE_NUMBER) << 14) + Far_Peek_Word(p_FLIC_Header, FLIC_HDR_POS_EMM_LOGICAL_PAGE_OFFSET));
+        Copy_EMM_To_Far(0, (SAMB_ptr)&full_store_flag, (emm_header_offset + FLIC_HDR_POS_FRAME_TYPE), 1, Picture_EMM_Handle(emm_handle_number));
+    }
     return full_store_flag;
 }
 
 
-// WZD s30p41
-void FLIC_Set_LoopFrame_1(SAMB_ptr p_FLIC_Header)
+// WZD s030p41
+void Set_Picture_Glassed(SAMB_ptr p_FLIC_Header)
 {
-    FLIC_SET_LOOP_FRAME(p_FLIC_Header, 1);
+    Far_Poke_Byte(p_FLIC_Header, FLIC_HDR_POS_LOOP_FRAME, 1);
 }
 
 
-// WZD s30p42
-// MoO2: Module: bitmap  Outline_Bitmap() |-> Outline_Bitmap_Pixels_()
+// WZD s030p42
 // checks transparent, outline color  (NOT > 223)
 void Outline_Bitmap_Pixels(SAMB_ptr pict_seg, uint8_t outline_color)
 {
@@ -2453,8 +2658,8 @@ void Outline_Bitmap_Pixels(SAMB_ptr pict_seg, uint8_t outline_color)
     int16_t itr_height;
     uint16_t src_ofst;
     int16_t itr_pict_size;
-    width = FLIC_GET_WIDTH(pict_seg);
-    height = FLIC_GET_HEIGHT(pict_seg);
+    width = Far_Peek_Word(pict_seg, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(pict_seg, FLIC_HDR_POS_HEIGHT);
     pict_size = width * height;
     src_sgmt = (uint8_t *)(pict_seg + 16);
     /*
@@ -2467,7 +2672,7 @@ void Outline_Bitmap_Pixels(SAMB_ptr pict_seg, uint8_t outline_color)
     itr_height = 0;
     while(itr_pict_size--)
     {
-        pixel = *(src_sgmt + src_ofst++);  // `LODSB`  ; AX = DS:SI++
+        pixel = *(src_sgmt + src_ofst++);
         if(pixel == ST_TRANSPARENT || pixel == outline_color)  /* outside pixel */
         {
             if(inside_state != ST_FALSE)  /* inside pixel & inside state */
@@ -2479,10 +2684,7 @@ void Outline_Bitmap_Pixels(SAMB_ptr pict_seg, uint8_t outline_color)
         }
         else  /* inside pixel */
         {
-            if(outside_state != ST_FALSE)
-            {
-                *(src_sgmt + (src_ofst - 2)) = outline_color;
-            }
+            if(outside_state != ST_FALSE) { *(src_sgmt + (src_ofst - 2)) = outline_color; }
             outside_state = ST_FALSE;
             inside_state = ST_TRUE;
         }
@@ -2504,8 +2706,7 @@ void Outline_Bitmap_Pixels(SAMB_ptr pict_seg, uint8_t outline_color)
     outside_state = ST_FALSE;
     while(itr_pict_size--)
     {
-        pixel = *(src_sgmt + src_ofst++);  // `LODSB`  ; AX = DS:SI++
-
+        pixel = *(src_sgmt + src_ofst++);
         if(pixel == ST_TRANSPARENT || pixel == outline_color)  /* outside pixel */
         {
             if(inside_state != ST_FALSE)  /* inside pixel & inside state */
@@ -2540,8 +2741,7 @@ void Outline_Bitmap_Pixels(SAMB_ptr pict_seg, uint8_t outline_color)
 }
 
 
-// WZD s30p43
-// MoO2: Module: bitmap  Outline_Bitmap() |-> Outline_Bitmap_Pixels_No_Glass_()
+// WZD s030p43
 // checks transparent, outline color, and > 223
 void Outline_Bitmap_Pixels_No_Glass(SAMB_ptr pict_seg, uint8_t outline_color)
 {
@@ -2555,13 +2755,10 @@ void Outline_Bitmap_Pixels_No_Glass(SAMB_ptr pict_seg, uint8_t outline_color)
     int16_t itr_height;
     uint16_t src_ofst;
     int16_t itr_pict_size;
-    
-    width = FLIC_GET_WIDTH(pict_seg);
-    height = FLIC_GET_HEIGHT(pict_seg);
+    width = Far_Peek_Word(pict_seg, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(pict_seg, FLIC_HDR_POS_HEIGHT);
     pict_size = width * height;
-
     src_sgmt = (uint8_t *)(pict_seg + SZ_FLIC_HDR);
-
     /*
         Height-Wise / Horizontal Axis (horz)
     */
@@ -2572,8 +2769,7 @@ void Outline_Bitmap_Pixels_No_Glass(SAMB_ptr pict_seg, uint8_t outline_color)
     itr_height = 0;
     while(itr_pict_size--)
     {
-        pixel = *(src_sgmt + src_ofst++);  // `LODSB`  ; AX = DS:SI++
-
+        pixel = *(src_sgmt + src_ofst++);
         if(pixel == ST_TRANSPARENT || pixel == outline_color || pixel >= 224)  /* outside pixel */
         {
             if(inside_state != ST_FALSE)  /* inside pixel & inside state */
@@ -2585,16 +2781,10 @@ void Outline_Bitmap_Pixels_No_Glass(SAMB_ptr pict_seg, uint8_t outline_color)
         }
         else  /* inside pixel */
         {
-            // Struggle-Mode  // TODO  DLOG("(pixel != ST_TRANSPARENT && pixel != outline_color && pixel < 224)");
-            if(outside_state != ST_FALSE)
-            {
-                // Struggle-Mode  // TODO  DLOG("transition: inside pixel, outside state");
-                *(src_sgmt + (src_ofst - 2)) = outline_color;
-            }
+            if(outside_state != ST_FALSE) { *(src_sgmt + (src_ofst - 2)) = outline_color; }
             outside_state = ST_FALSE;
             inside_state = ST_TRUE;
         }
-
         // @@Increment_Horz
         itr_height++;
         if(height < itr_height)
@@ -2604,8 +2794,6 @@ void Outline_Bitmap_Pixels_No_Glass(SAMB_ptr pict_seg, uint8_t outline_color)
             inside_state = ST_FALSE;
         }
     }
-
-
     /*
         Width-Wise / Vertical Axis (vert)
     */
@@ -2615,8 +2803,7 @@ void Outline_Bitmap_Pixels_No_Glass(SAMB_ptr pict_seg, uint8_t outline_color)
     outside_state = ST_FALSE;
     while(itr_pict_size--)
     {
-        pixel = *(src_sgmt + src_ofst++);  // `LODSB`  ; AX = DS:SI++
-
+        pixel = *(src_sgmt + src_ofst++);
         if(pixel == ST_TRANSPARENT || pixel == outline_color || pixel >= 224)  /* outside pixel */
         {
             if(inside_state != ST_FALSE)  /* inside pixel & inside state */
@@ -2637,7 +2824,6 @@ void Outline_Bitmap_Pixels_No_Glass(SAMB_ptr pict_seg, uint8_t outline_color)
             outside_state = ST_FALSE;
             inside_state = ST_TRUE;
         }
-
         // @@Increment_Vert
         src_ofst--;
         src_ofst += height;
@@ -2649,53 +2835,100 @@ void Outline_Bitmap_Pixels_No_Glass(SAMB_ptr pict_seg, uint8_t outline_color)
             inside_state = ST_FALSE;
         }
     }
-
 }
 
 
-// WZD s30p44
-// MoO2: Bitmap_Aura() |-> Bitmap_Aura_Pixels_()
-// replaces a selected color in an image with one of the eight indexes in the passed color array, constantly changing the next one to be written using a 16 color int32_t repeat sequence
+// WZD s030p44
+/*
+    Replaces every pixel of aura_color in the picture with one of the eight colors in color_list. The index into color_list moves on for every pixel, aura or not,
+    by a step that grows by one each pixel (mod 8), so the indexes repeat every 16 pixels: 0, 0, 1, 3, 6, 2, 7, 5, 4, 4, 5, 7, 2, 6, 3, 1.
+*/
 void Bitmap_Aura_Pixels(SAMB_ptr pict_seg, uint8_t aura_color, uint8_t * color_list)
 {
-    int16_t width;
-    int16_t height;
-    int16_t pict_size;
-    uint8_t * pict_sgmt;
-    uint16_t pict_ofst;
-    uint8_t color_list_idx;
-    uint8_t color_list_ctr;
-
-    width = FLIC_GET_WIDTH(pict_seg);
-    height = FLIC_GET_HEIGHT(pict_seg);
+    int16_t width = 0;
+    int16_t height = 0;
+    int16_t pict_size = 0;
+    uint8_t * pict_sgmt = 0;
+    uint16_t pict_ofst = 0;
+    uint8_t color_list_idx = 0;
+    uint8_t color_list_ctr = 0;
+    width = Far_Peek_Word(pict_seg, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(pict_seg, FLIC_HDR_POS_HEIGHT);
     pict_size = width * height;
-
     pict_sgmt = (uint8_t *)(pict_seg + SZ_FLIC_HDR);
     pict_ofst = 0;
-
     color_list_idx = 0;
     color_list_ctr = 0;
-
     while(pict_size--)
     {
-        if(*(pict_sgmt + pict_ofst) == aura_color)
-        {
-            *(pict_sgmt + pict_ofst) = *(color_list + color_list_idx);
-        }
+        if(*(pict_sgmt + pict_ofst) == aura_color) { *(pict_sgmt + pict_ofst) = *(color_list + color_list_idx); }
         pict_ofst++;
-        color_list_idx = ((color_list_idx + color_list_ctr) & 0x7);  // ~== mod 8
-        color_list_ctr = ((color_list_ctr + 1) & 0x7);  // ~== mod 8
+        color_list_idx = ((color_list_idx + color_list_ctr) & 7);
+        color_list_ctr = ((color_list_ctr + 1) & 7);
     }
-
 }
 
 
-// WZD s30p45
-// UU_LBX_IMG_DrawRect()
+// WZD s030p45
+/*
+    Draws the outline of the width x height rectangle at (left, top) into a picture in color, skipping any part outside the picture.
+*/
+/* OGBUG: dead code -- no caller */
+void Draw_Bitmap_Box(SAMB_ptr pict_seg, int16_t left, int16_t top, int16_t width, int16_t height, uint8_t color)
+{
+    uint8_t * image_data = 0;
+    int16_t image_size = 0;
+    int16_t image_width = 0;
+    int16_t image_height = 0;
+    int16_t x = 0;
+    int16_t y = 0;
+
+    image_width = Far_Peek_Word(pict_seg, FLIC_HDR_POS_WIDTH);
+    image_height = Far_Peek_Word(pict_seg, FLIC_HDR_POS_HEIGHT);
+    image_size = (image_height * image_width);  /* OGBUG: dead store */
+    /* OGBUG: Segment_To_Far_Pointer(pict_seg) is the start of the header, so every pixel lands 16 bytes early; and each column is `height` (the box's) bytes, not image_height */
+    /* OGBUG: the `> 0` bounds tests skip an edge on x 0 or y 0 */
+    image_data = pict_seg;
+
+    /* left edge */
+    if((left < image_width) && (left > 0))
+    {
+        for(y = top; (top + height) > y; y++)
+        {
+            if((y < image_height) && (y > 0)) { image_data[(uint16_t)((left * height) + y)] = color; }
+        }
+    }
+
+    /* right edge */
+    if((((left + width) - 1) < image_width) && (((left + width) - 1) > 0))
+    {
+        for(y = top; (top + height) > y; y++)
+        {
+            if((y < image_height) && (y > 0)) { image_data[(uint16_t)(((((left + width) - 1)) * height) + y)] = color; }
+        }
+    }
+
+    /* top edge */
+    if((top < image_height) && (top > 0))
+    {
+        for(x = left; (left + width) > x; x++)
+        {
+            if((x < image_width) && (x > 0)) { image_data[(uint16_t)((x * height) + top)] = color; }
+        }
+    }
+
+    /* bottom edge */
+    if((((top + height) - 1) < image_height) && (((top + height) - 1) > 0))
+    {
+        for(x = left; (left + width) > x; x++)
+        {
+            if((x < image_width) && (x > 0)) { image_data[(uint16_t)(((x * height) + (top + height)) - 1)] = color; }
+        }
+    }
+}
 
 
-// WZD s30p46
-// EXACT  MoO2  Module: bitmap  Get_Bitmap_Actual_Size()
+// WZD s030p46
 /*
 sets x, y, w, h based on the first and last non-transparent pixel
     No RLE, therefore "Bitmap", per MoO2
@@ -2712,8 +2945,8 @@ void Get_Bitmap_Actual_Size(SAMB_ptr bitmap_addr, int16_t * x1, int16_t * y1, in
     int16_t flic_width;
     int16_t flic_height;
 
-    flic_width  = FLIC_GET_WIDTH(bitmap_addr);
-    flic_height = FLIC_GET_HEIGHT(bitmap_addr);
+    flic_width  = Far_Peek_Word(bitmap_addr, FLIC_HDR_POS_WIDTH);
+    flic_height = Far_Peek_Word(bitmap_addr, FLIC_HDR_POS_HEIGHT);
 
     length = flic_height * flic_width;
 
@@ -2733,22 +2966,10 @@ void Get_Bitmap_Actual_Size(SAMB_ptr bitmap_addr, int16_t * x1, int16_t * y1, in
         {
             if(bitmap[offset] != ST_TRANSPARENT)
             {
-                if(*x1 > itr_width)
-                {
-                    *x1 = itr_width;
-                }
-                if(*y1 > itr_height)
-                {
-                    *y1 = itr_height;
-                }
-                if(x2 < itr_width)
-                {
-                    x2 = itr_width;
-                }
-                if(y2 < itr_height)
-                {
-                    y2 = itr_height;
-                }
+                if(*x1 > itr_width) { *x1 = itr_width; }
+                if(*y1 > itr_height) { *y1 = itr_height; }
+                if(x2 < itr_width) { x2 = itr_width; }
+                if(y2 < itr_height) { y2 = itr_height; }
 
             }
             offset++;
@@ -2769,510 +2990,994 @@ void Get_Bitmap_Actual_Size(SAMB_ptr bitmap_addr, int16_t * x1, int16_t * y1, in
 // WZD seg031:000A
 int16_t CS031_skip_y;
 // WZD seg031:000C
-// CS031_UU_skip_x dw 0
+int16_t CS031_skip_x;  /* OGBUG: unused -- nothing reads or writes it */
 // WZD seg031:000E
 int16_t CS031_height;
 // WZD seg031:0010
 int16_t CS031_width;
 // WZD seg031:0012
 
-// WZD s31p01
-// MoO2  Module: animate  Clipped_Draw_Animated_Sprite()
-// 1oom  lbxgfx.c  lbxgfx_draw_pixels_offs_fmt0()
-static void Clipped_Draw_Frame(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr frame_data)
+// WZD s031p01
+static void Clipped_Draw_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr frame_data)
 {
-    unsigned char * bbuff_pos = 0;
-    unsigned char * bbuff = 0;
-    unsigned char data_byte = 0;
+    uint8_t * screen_start = 0;
+    uint8_t * screen_pos = 0;
+    uint8_t packet_op = 0;
+    uint8_t data_byte = 0;
+    int16_t packet_byte_count = 0;
+    int16_t line_count = 0;
+    uint16_t data_count = 0;
+    uint16_t saved_data_count = 0;
 
-    unsigned char packet_op = 0;
-    unsigned char packet_byte_count = 0;
-
-    unsigned char data_count = 0;  // sequence_byte_count
-    unsigned char skip_count = 0;  // delta_byte_count
-    unsigned char itr_op_repeat = 0;
-
-    int16_t line_count = 0;  // height
-    int16_t line_skip_count = 0;  // skip_y ... skip_count
+    /* DOMSDOS  out 3C4h, 2 -- select the Map Mask register; the start column's plane mask is VGA_WriteMapMasks5[x1 & 3] */
+    screen_pos = current_video_page + ((y1 * SCREEN_WIDTH) + x1);
 
     CS031_skip_y = skip_y;
-    CS031_width  = width;   // actual_width;
-    CS031_height = height;  // actual_height;
+    CS031_width = width;
+    CS031_height = height;
 
-
-    while(skip_x != 0)
+    data_count = skip_x;
+    if(data_count != 0)
     {
-        packet_op = *frame_data++;
-        packet_byte_count = *frame_data++;
-        if(packet_op == 0xFF)  /* Type: skip */
+        do
         {
-            frame_data--;
-        }
-        else
-        {
-            frame_data += packet_byte_count;
-        }
-        skip_x--;
+            packet_op = *frame_data++;
+            packet_byte_count = *frame_data++;
+            if(packet_op == 0xFF) { frame_data--; }
+            else { frame_data += (((packet_op << 8) | packet_byte_count) & 0x7FFF); }
+        } while(--data_count != 0);
     }
 
-    bbuff_pos = current_video_page + ((y1 * SCREEN_WIDTH) + x1);
+loop_lines:
+    screen_start = screen_pos;
+    /* DOMSDOS  cmp si, 64512 / jb -- normalize the far pointer near the end of its segment */
+    /* OGBUG: mov ds, cx / add cx, 4032 / mov cx, ds loads DS from CX and leaves CX as it was; the intended mov cx, ds / add cx, 4032 / mov ds, cx has its operands reversed */
+    /* DOMSDOS  out 3C5h, ah -- write to this column's plane */
+    data_byte = *frame_data++;
+    if(data_byte == 0xFF) { goto next_column; }
+    packet_op = data_byte;
+    packet_byte_count = (int16_t)((packet_op << 8) | *frame_data++);
+    if(packet_op >= 0x80) { goto decode_packet; }
 
-    while(width--)
-    {
-        // line_count = CS031_height;
-        bbuff = bbuff_pos++;
+    /* copy packet: each sequence is a skip, a count, and count pixels */
+    line_count = CS031_skip_y;
+copy_consume_skip_y:
+    if(line_count == 0) { goto copy_sequence_pre1; }
+    data_count = frame_data[1];
+    line_count -= data_count;
+    if(line_count <= 0) { goto copy_sequence_pre2; }
+    data_count = *frame_data++;
+    line_count -= data_count;
+    if(line_count < 0) { goto copy_sequence_pre3; }
+    frame_data++;
+    frame_data += data_count;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+    if(packet_byte_count != 0) { goto copy_consume_skip_y; }
+    goto next_column;
 
-        packet_op = *frame_data++;
+copy_sequence_pre1:
+    line_count = CS031_height;
+copy_sequence_start:
+    data_count = frame_data[1];
+copy_sequence_start_loop:
+    line_count -= data_count;
+    screen_pos += (data_count * SCREEN_WIDTH);
+    data_count = *frame_data++;
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+copy_loop_height:
+    line_count--;
+    if(line_count < 0) { goto copy_end_loop_height; }
+    *screen_pos = *frame_data++;
+    screen_pos += SCREEN_WIDTH;
+    if(--data_count != 0) { goto copy_loop_height; }
+    if(packet_byte_count >= 1) { goto copy_sequence_start; }
 
-        if(packet_op == 0xFF)  /* Type: skip */
-        {
-            continue;
-        }
+next_column:
+    screen_pos = screen_start;
+    CS031_width--;
+    if(CS031_width == 0) { return; }
+    screen_pos++;
+    goto loop_lines;
 
-        packet_byte_count = *frame_data++;
+copy_end_loop_height:
+    frame_data += data_count;
+    if(packet_byte_count >= 1) { goto copy_sequence_start; }
+    goto next_column;
 
-        if(packet_op == 0x80)  /* Type: decode */
-        {
-            uint8_t len_compr;
-            /* 10e97 */
-            line_skip_count = skip_y;
-        loc_10ea2:
-            if(line_skip_count != 0)
-            {
-                skip_count = *(frame_data + 1);
-                line_skip_count -= skip_count;
-                if(line_skip_count > 0)
-                {
-                    data_count = *frame_data++;
-                    frame_data++;
-                    packet_byte_count -= data_count + 2;
-                    /* loc_10eb6: */
-                    do {
-                        data_byte = *frame_data++;
-                        if(data_byte <= 223)
-                        {
-                            if(--line_skip_count >= 0)
-                            {
-                                /* continue; */
-                            }
-                            else
-                            {
-                                /* goto 10ec7 */
-                                data_count += line_skip_count;  // HERE: line_skip_count is negative
-                                line_count = height - 1;
-                                ++data_count;
-                                goto loc_10f38;
-                            }
-                        }
-                        else
-                        {
-                            /* 10ed3 */
-                            frame_data++;
-                            line_skip_count -= (data_byte - 223);
-                            if(line_skip_count >= 0)
-                            {
-                                data_count--;
-                                /* continue; */
-                            }
-                            else {
-                                /* goto loc_10ef6; */
-                                frame_data--;
-                                data_byte = *frame_data++;
-                                data_count--;
-                                len_compr = -(line_skip_count);
-                                line_count = height;
-                                goto loc_10f51;
-                            }
-                        }
-                    } while(--data_count);
-                    if(packet_byte_count >= 1)
-                    {
-                        goto loc_10ea2;
-                    }
-                    else {
-                        goto next_column;
-                    }
-                }
-                else
-                {
-                    /* goto loc_10eea; */
-                    data_count = -(line_skip_count);
-                    line_count = height;
-                    goto loc_10f0f;
-                }
-            }
-            /* loc_10f05: */
-            line_count = height;
-            do {
-                /* loc_10f0a: */
-                skip_count = *(frame_data + 1);
-            loc_10f0f:
-                line_count -= skip_count;
-                bbuff += skip_count * SCREEN_WIDTH;
-                data_count = *frame_data++;
-                frame_data++;
-                packet_byte_count -= data_count + 2;
-                /* loc_10f30: */
-                do {
-                    if(--line_count >= 0)
-                    {
-                        data_byte = *frame_data++;
-                        if(data_byte <= 223)
-                        {
-                        loc_10f38:
-                            *bbuff = data_byte;
-                            bbuff += SCREEN_WIDTH;
-                        }
-                        else
-                        {
-                            len_compr = data_byte - 223;
-                            data_byte = *frame_data++;
-                            data_count--;
-                            line_count++;
-                        loc_10f51:
-                            do {
-                                if(--line_count >= 0)
-                                {
-                                    *bbuff = data_byte;
-                                    bbuff += SCREEN_WIDTH;
-                                }
-                                else
-                                {
-                                    data_count--;
-                                    goto loc_10f7e;
-                                }
-                            } while(--len_compr);
-                        }
-                    }
-                    else
-                    {
-                    loc_10f7e:
-                        frame_data += data_count;
-                        break;
-                    }
-                } while(--data_count);
-            } while(packet_byte_count >= 1);
-        }
+copy_sequence_pre2:
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS031_height;
+    goto copy_sequence_start_loop;
 
-/*
-    BEGIN: Copy - Packet Operation
-*/
-        if(packet_op == 0x00)  /* Type: copy */
-        {
-            line_skip_count = CS031_skip_y;
+copy_sequence_pre3:
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+    frame_data += line_count;
+    frame_data += data_count;
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS031_height;
+    goto copy_loop_height;
 
-        copy_consume_skip_y:
-            if(line_skip_count != 0)
-            {
-                skip_count = *(frame_data + 1);
-                line_skip_count -= skip_count;
+    /* decode packet: as copy, but a byte >= 224 is a run of ((byte & 31) + 1) copies of the next byte */
+decode_packet:
+    packet_byte_count &= 0x7FFF;
+    line_count = CS031_skip_y;
+decode_check_skip_y:
+    if(line_count == 0) { goto decode_pre1; }
+    data_count = frame_data[1];
+    line_count -= data_count;
+    if(line_count < 0) { goto decode_pre2; }
+    data_count = *frame_data++;
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+decode_loop_sequence:
+    data_byte = *frame_data++;
+    if(data_byte >= 224) { goto decode_skip_run; }
+    line_count--;
+    if(line_count < 0) { goto decode_skip_ends_on_pixel; }
+    if(--data_count != 0) { goto decode_loop_sequence; }
+    if(packet_byte_count >= 1) { goto decode_check_skip_y; }
+    goto next_column;
 
-                if(line_skip_count > 0)
-                {
-                    data_count = *frame_data++;
-                    line_skip_count -= data_count;
+decode_skip_ends_on_pixel:
+    data_count += line_count;
+    line_count = CS031_height;
+    line_count--;
+    data_count++;
+    goto decode_put_pixel;
 
-                    if(line_skip_count < 0)
-                    {
-                        /* copy_sequence_pre3: */
-                        frame_data++;
-                        packet_byte_count -= data_count + 2;
-                        frame_data += line_skip_count;  // negative
-                        frame_data += data_count;
-                        data_count = -(line_skip_count);
-                        line_count = CS031_height;
-                        goto copy_loop_height;
-                    }
-                    else
-                    {
-                        frame_data++;
-                        frame_data += data_count;
-                        packet_byte_count -= data_count + 2;
-                        if(packet_byte_count != 0) { goto copy_consume_skip_y; }
-                        goto next_column;
-                    }
-                }
-                else
-                {
-                    /* copy_sequence_pre2: */
-                    line_skip_count = -(line_skip_count);
-                    line_count = CS031_height;
-                    goto copy_sequence_start_loop;
-                }
+decode_skip_run:
+    data_byte = ((data_byte & 31) + 1);
+    frame_data++;
+    line_count -= data_byte;
+    if(line_count < 0) { goto decode_skip_ends_in_run; }
+    data_count--;
+    if(--data_count != 0) { goto decode_loop_sequence; }
+    if(packet_byte_count >= 1) { goto decode_check_skip_y; }
+    goto next_column;
 
-            }
+decode_pre2:
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS031_height;
+    goto decode_do_sequence;
 
-            /* copy_sequence_pre1: */
-            line_count = CS031_height;
-            /* copy_sequence_start: */
-            do {
-                line_skip_count = *(frame_data + 1);
-                copy_sequence_start_loop:
-                line_count -= line_skip_count;
-                bbuff += (line_skip_count * SCREEN_WIDTH);
-                data_count = *frame_data++;
-                frame_data++;
-                packet_byte_count -= data_count + 2;
-                copy_loop_height:
-                for(;;)
-                {
-                    line_count--;
-                    if(line_count < 0) { frame_data += data_count; break; }
-                    *bbuff = *frame_data++;
-                    bbuff += SCREEN_WIDTH;
-                    data_count--;
-                    if(data_count == 0) { break; }
-                }
-                // if(!((packet_byte_count - 1) < 0)) { goto copy_sequence_start; }
-                // goto next_column;  /* copy_end_loop_height: */
-            } while(packet_byte_count >= 1);
-        }  /* if(packet_op == 0x00)  / * Type: copy * / */
+decode_skip_ends_in_run:
+    frame_data--;
+    data_byte = *frame_data++;
+    saved_data_count = data_count;
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS031_height;
+    goto decode_run_loop;
 
-/*
-    END: Copy - Packet Operation
-*/
+decode_pre1:
+    line_count = CS031_height;
+decode_start_sequence:
+    data_count = frame_data[1];
+decode_do_sequence:
+    line_count -= data_count;
+    screen_pos += (data_count * SCREEN_WIDTH);
+    data_count = *frame_data++;
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+decode_loop_height:
+    line_count--;
+    if(line_count < 0) { goto decode_end_sequence; }
+    data_byte = *frame_data++;
+    if(data_byte >= 224) { goto decode_run; }
+decode_put_pixel:
+    *screen_pos = data_byte;
+    screen_pos += SCREEN_WIDTH;
+    if(--data_count != 0) { goto decode_loop_height; }
+    if(packet_byte_count >= 1) { goto decode_start_sequence; }
+    goto next_column;
 
-    next_column:
-        ;
+decode_run:
+    data_byte = ((data_byte & 31) + 1);
+    saved_data_count = data_count;
+    data_count = data_byte;
+    data_byte = *frame_data++;
+    line_count++;
+decode_run_loop:
+    line_count--;
+    if(line_count < 0) { goto decode_run_clipped; }
+    *screen_pos = data_byte;
+    screen_pos += SCREEN_WIDTH;
+    if(--data_count != 0) { goto decode_run_loop; }
+    data_count = saved_data_count;
+    data_count--;
+    if(--data_count != 0) { goto decode_loop_height; }
+    if(packet_byte_count >= 1) { goto decode_start_sequence; }
+    goto next_column;  /* asm: @@next_column_2, a second copy of @@next_column_1 */
 
-    }  /* while(width--) */
-
+decode_run_clipped:
+    data_count = saved_data_count;
+    data_count -= 2;
+decode_end_sequence:
+    frame_data += data_count;
+    if(packet_byte_count >= 1) { goto decode_start_sequence; }
+    goto next_column;
 }
 
-// static void lbxgfx_draw_pixels_offs_fmt0(int x0, int y0, int w, int h, int xskip, int yskip, uint8_t* data, uint16_t pitch)
-static void lbxgfx_draw_pixels_offs_fmt0(int x0, int y0, int width, int h, int skip_x, int skip_y, uint8_t* data)
-{
-    uint16_t pitch = 320;
-    uint8_t* p = current_video_page + y0 * pitch + x0;
-    /* FIXME this an unreadable goto mess */
-    // uint8_t* p = hw_video_get_buf() + y0 * pitch + x0;
-    uint8_t* q;
-    uint8_t b, packet_op, packet_byte_count, data_count;
-    int ylen;
 
-    /* skip columns */
-    while(skip_x--) {
-        b = *data++;
-        if(b != 0xff) {
-            b = *data++;
-            data += b;
-        }
+// WZD s031p02
+/*
+    The remap decoder:
+        Clipped_Draw_Animated_Sprite()'s decoding,
+        with every byte >= 0E8h drawn as glass_remap_colors[(byte - 0E8h) * 256 + the pixel under it], as Draw_Glassed_Animated_Sprite() does.
+        Clipped_Draw_Glassed_EMM_Animated_Sprite() is the same code reading from the EMS page frame.
+*/
+static void Remap_Clipped_Draw_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr frame_data)
+{
+    uint8_t * screen_start = 0;
+    uint8_t * screen_pos = 0;
+    uint8_t packet_op = 0;
+    uint8_t data_byte = 0;
+    int16_t packet_byte_count = 0;
+    int16_t line_count = 0;
+    uint16_t data_count = 0;
+    uint16_t saved_data_count = 0;
+    uint8_t * remap_palette = 0;
+
+    /* DOMSDOS  the start column's plane: VGA_WriteMapMasks5[x1 & 3], with its read-map number (x1 & 3) in the high nibble */
+    screen_pos = current_video_page + ((y1 * SCREEN_WIDTH) + x1);
+
+    CS031_skip_y = skip_y;
+    CS031_width = width;
+    CS031_height = height;
+
+    data_count = skip_x;
+    if(data_count != 0)
+    {
+        do
+        {
+            packet_op = *frame_data++;
+            packet_byte_count = *frame_data++;
+            if(packet_op == 0xFF) { frame_data--; }
+            else { frame_data += (((packet_op << 8) | packet_byte_count) & 0x7FFF); }
+        } while(--data_count != 0);
     }
 
-    while(width--)
-    {
-        q = p++;
-        b = *data++;
-        if(b == 0xff) { /* skip column */
-            continue;
-        }
+loop_lines:
+    screen_start = screen_pos;
+    /* DOMSDOS  out 3CEh, 4 / out 3CFh, ah >> 4 -- read from this column's plane; out 3C4h, 2 / out 3C5h, ah & 0Fh -- write to it */
+    /* DOMSDOS  cmp si, 0FC00h / jb -- normalize the far pointer near the end of its segment */
+    /* OGBUG: mov ds, cx / add cx, 0FC0h / mov cx, ds loads DS from CX and leaves CX as it was; the intended mov cx, ds / add cx, 0FC0h / mov ds, cx has its operands reversed */
+    /* DOMSDOS  out 3C5h, ah -- write to this column's plane */
+    data_byte = *frame_data++;
+    if(data_byte == 0xFF) { goto next_column; }
+    packet_op = data_byte;
+    packet_byte_count = (int16_t)((packet_op << 8) | *frame_data++);
+    if(packet_op >= 0x80) { goto decode_packet; }
 
-        packet_op = b;
-        packet_byte_count = *data++;
-        if((packet_op & 0x80) == 0) /* regular data  unsigned/non-negative*/
-        {
-            ylen = skip_y;  // line_skip_count = skip_y
-        copy_consume_skip_y:
-            if(ylen != 0)
-            {
-                ylen -= data[1];
-                if(ylen > 0)
-                {
-                    data_count = *data++;
-                    ylen -= data_count;
-                    if(ylen >= 0)
-                    {
-                        data += data_count + 1;
-                        packet_byte_count -= data_count + 2;
-                        if(packet_byte_count != 0)
-                        {
-                            goto copy_consume_skip_y;
-                        }
-                        else
-                        {
-                            /*10e18*/
-                            continue; /* goto next_column */
-                        }
-                    }  /* if(ylen >= 0) */
-                    else
-                    {
-                        /*goto loc_10e83;*/
-                        ++data;
-                        packet_byte_count -= data_count + 2;
-                        data += ylen + data_count;
-                        data_count = -ylen;
-                        ylen = h;
-                        goto copy_loop_height;
-                    }
-                }  /* if(ylen > 0) */
-                else
-                {
-                    /*goto loc_10e78;*/
-                    data_count = -ylen;
-                    ylen = h;
-                    goto copy_sequence_start_loop;
-                }
-            }  /* if(ylen != 0) */
+    /* copy packet: each sequence is a skip, a count, and count pixels */
+    line_count = CS031_skip_y;
+copy_consume_skip_y:
+    if(line_count == 0) { goto copy_sequence_pre1; }
+    data_count = frame_data[1];
+    line_count -= data_count;
+    if(line_count <= 0) { goto copy_sequence_pre2; }
+    data_count = *frame_data++;
+    line_count -= data_count;
+    if(line_count < 0) { goto copy_sequence_pre3; }
+    frame_data++;
+    frame_data += data_count;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+    if(packet_byte_count != 0) { goto copy_consume_skip_y; }
+    goto next_column;
 
-            /* copy_sequence_pre1 */
-            ylen = h;
-            do {
-                /* copy_sequence_start */
-                data_count = data[1]; /*really skip pixels...*/
-            copy_sequence_start_loop:
-                ylen -= data_count;
-                q += data_count * pitch;
-                data_count = *data++;
-                ++data;
-                packet_byte_count -= data_count + 2;
-            copy_loop_height:
-                do {
-                    if(--ylen >= 0) {
-                        *q = *data++;
-                        q += pitch;
-                    }
-                    else {
-                        data += data_count;
-                        break;
-                    }
-                } while(--data_count);
-            } while(packet_byte_count >= 1);
-        }
-        else {    /* compressed data */
-            uint8_t len_compr;
-            /*10e97*/
-            ylen = skip_y;
-        loc_10ea2:
-            if(ylen != 0) {
-                ylen -= data[1];
-                if(ylen > 0) {
-                    data_count = *data++;
-                    ++data;
-                    packet_byte_count -= data_count + 2;
-                    /*loc_10eb6:*/
-                    do {
-                        b = *data++;
-                        if(b <= 0xdf) {
-                            if(--ylen >= 0) {
-                                /*continue;*/
-                            }
-                            else {
-                                /*goto 10ec7*/
-                                data_count += ylen;
-                                ylen = h - 1;
-                                ++data_count;
-                                goto loc_10f38;
-                            }
-                        }
-                        else {
-                            /*10ed3*/
-                            ++data;
-                            ylen -= (b - 0xdf);
-                            if(ylen >= 0) {
-                                --data_count;
-                                /*continue;*/
-                            }
-                            else {
-                                /*goto loc_10ef6;*/
-                                --data;
-                                b = *data++;
-                                --data_count;
-                                len_compr = -ylen;
-                                ylen = h;
-                                goto loc_10f51;
-                            }
-                        }
-                    } while(--data_count);
-                    if(packet_byte_count >= 1) {
-                        goto loc_10ea2;
-                    }
-                    else {
-                        goto next_column;
-                    }
-                }
-                else {
-                    /*goto loc_10eea;*/
-                    data_count = -ylen;
-                    ylen = h;
-                    goto loc_10f0f;
-                }
-            }
-            /*loc_10f05:*/
-            ylen = h;
-            do {
-                /*loc_10f0a:*/
-                data_count = data[1]; /*really skip pixels...*/
-            loc_10f0f:
-                ylen -= data_count;
-                q += data_count * pitch;
-                data_count = *data++;
-                ++data;
-                packet_byte_count -= data_count + 2;
-                /*loc_10f30:*/
-                do {
-                    if(--ylen >= 0) {
-                        b = *data++;
-                        if(b <= 0xdf) {
-                        loc_10f38:
-                            *q = b;
-                            q += pitch;
-                        }
-                        else {
-                            len_compr = b - 0xdf;
-                            b = *data++;
-                            --data_count;
-                            ++ylen;
-                        loc_10f51:
-                            do {
-                                if(--ylen >= 0) {
-                                    *q = b;
-                                    q += pitch;
-                                }
-                                else {
-                                    --data_count;
-                                    goto loc_10f7e;
-                                }
-                            } while(--len_compr);
-                        }
-                    }
-                    else {
-                    loc_10f7e:
-                        data += data_count;
-                        break;
-                    }
-                } while(--data_count);
-            } while(packet_byte_count >= 1);
-        }
-    next_column:
-        ;
-    }  /* while(width--) */
+copy_sequence_pre1:
+    line_count = CS031_height;
+copy_sequence_start:
+    data_count = frame_data[1];
+copy_sequence_start_loop:
+    line_count -= data_count;
+    screen_pos += (data_count * SCREEN_WIDTH);
+    data_count = *frame_data++;
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+copy_loop_height:
+    line_count--;
+    if(line_count < 0) { goto copy_end_loop_height; }
+    data_byte = *frame_data++;
+    if(data_byte >= 232) { *screen_pos = glass_remap_colors[((data_byte - 232) * 256) + *screen_pos]; }
+    else { *screen_pos = data_byte; }
+    screen_pos += SCREEN_WIDTH;
+    if(--data_count != 0) { goto copy_loop_height; }
+    if(packet_byte_count >= 1) { goto copy_sequence_start; }
+
+next_column:
+    screen_pos = screen_start;
+    CS031_width--;
+    if(CS031_width == 0) { return; }
+    screen_pos++;
+    goto loop_lines;
+
+copy_end_loop_height:
+    frame_data += data_count;
+    if(packet_byte_count >= 1) { goto copy_sequence_start; }
+    goto next_column;
+
+copy_sequence_pre2:
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS031_height;
+    goto copy_sequence_start_loop;
+
+copy_sequence_pre3:
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+    frame_data += line_count;
+    frame_data += data_count;
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS031_height;
+    goto copy_loop_height;
+
+    /* decode packet: as copy, but a byte >= 224 is a run of ((byte & 31) + 1) copies of the next byte */
+decode_packet:
+    packet_byte_count &= 0x7FFF;
+    line_count = CS031_skip_y;
+decode_check_skip_y:
+    if(line_count == 0) { goto decode_pre1; }
+    data_count = frame_data[1];
+    line_count -= data_count;
+    if(line_count < 0) { goto decode_pre2; }
+    data_count = *frame_data++;
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+decode_loop_sequence:
+    data_byte = *frame_data++;
+    if(data_byte >= 224) { goto decode_skip_run; }
+    line_count--;
+    if(line_count < 0) { goto decode_skip_ends_on_pixel; }
+    if(--data_count != 0) { goto decode_loop_sequence; }
+    if(packet_byte_count >= 1) { goto decode_check_skip_y; }
+    goto next_column;
+
+decode_skip_ends_on_pixel:
+    data_count += line_count;
+    line_count = CS031_height;
+    line_count--;
+    data_count++;
+    goto decode_put_pixel;
+
+decode_skip_run:
+    data_byte = ((data_byte & 31) + 1);
+    frame_data++;
+    line_count -= data_byte;
+    if(line_count < 0) { goto decode_skip_ends_in_run; }
+    data_count--;
+    if(--data_count != 0) { goto decode_loop_sequence; }
+    if(packet_byte_count >= 1) { goto decode_check_skip_y; }
+    goto next_column;
+
+decode_pre2:
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS031_height;
+    goto decode_do_sequence;
+
+decode_skip_ends_in_run:
+    frame_data--;
+    data_byte = *frame_data++;
+    saved_data_count = data_count;
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS031_height;
+    goto decode_run_check;
+
+decode_pre1:
+    line_count = CS031_height;
+decode_start_sequence:
+    data_count = frame_data[1];
+decode_do_sequence:
+    line_count -= data_count;
+    screen_pos += (data_count * SCREEN_WIDTH);
+    data_count = *frame_data++;
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+decode_loop_height:
+    line_count--;
+    if(line_count < 0) { goto decode_end_sequence; }
+    data_byte = *frame_data++;
+    if(data_byte >= 224) { goto decode_run; }
+decode_put_pixel:
+    if(data_byte >= 232) { *screen_pos = glass_remap_colors[((data_byte - 232) * 256) + *screen_pos]; }  /* OGBUG: dead code -- every way here has already sent a byte >= 224 to a run, so a single glass pixel is never drawn here */
+    else { *screen_pos = data_byte; }
+    screen_pos += SCREEN_WIDTH;
+    if(--data_count != 0) { goto decode_loop_height; }
+    if(packet_byte_count >= 1) { goto decode_start_sequence; }
+    goto next_column;
+
+decode_run:
+    data_byte = ((data_byte & 31) + 1);
+    saved_data_count = data_count;
+    data_count = data_byte;
+    data_byte = *frame_data++;
+    line_count++;
+decode_run_check:
+    if(data_byte >= 232) { goto decode_remap_run; }
+decode_run_loop:
+    line_count--;
+    if(line_count < 0) { goto decode_run_clipped; }
+    *screen_pos = data_byte;
+    screen_pos += SCREEN_WIDTH;
+    if(--data_count != 0) { goto decode_run_loop; }
+decode_run_done:
+    data_count = saved_data_count;
+    data_count--;
+    if(--data_count != 0) { goto decode_loop_height; }
+    if(packet_byte_count >= 1) { goto decode_start_sequence; }
+    goto next_column;  /* asm: a second copy of the next-column code */
+
+decode_run_clipped:
+    data_count = saved_data_count;
+    data_count -= 2;
+decode_end_sequence:
+    frame_data += data_count;
+    if(packet_byte_count >= 1) { goto decode_start_sequence; }
+    goto next_column;
+
+decode_remap_run:
+    remap_palette = (glass_remap_colors + ((data_byte - 232) * 256));
+decode_remap_run_loop:
+    line_count--;
+    if(line_count < 0) { goto decode_run_clipped; }
+    *screen_pos = remap_palette[*screen_pos];
+    screen_pos += SCREEN_WIDTH;
+    if(--data_count != 0) { goto decode_remap_run_loop; }
+    goto decode_run_done;
 }
-
-
-// WZD s31p02
-// MoO2  Module:   Remap_Clipped_Draw_Animated_Sprite()
-static void Clipped_Remap_Draw_Frame__NOP(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr frame_data)
-{
-
-    assert(0);
-
-}
-
 
 
 /*
     WIZARDS.EXE  seg032
 */
 
-// WZD s32p01
-// VGA_DrawPartEmsImg()
+// WZD seg032:0000
+static uint16_t CS032_LBX_Image_Width = 0;
+static uint16_t CS032_LBXIMG_EMM_LogPage = 0;
+static uint16_t CS032_LBXIMG_EMM_Handle = 0;
+static int16_t CS032_LBXIMG_TrimTop = 0;
+static int16_t CS032_LBXIMG_DrawWidth = 0;
+static int16_t CS032_LBXIMG_DrawHeight = 0;
 
-// WZD s32p02
-// EMM_MapNextIMGPages()
+/*
+    The EMS handle of an EMS-resident picture. The OG keeps the DOS EMS handle number in the picture header (emm_handle_number) and passes it to Fast_Map_EMM_Frame(); ReMoM's
+    emulated handles are the addresses of their pages, so the number is looked up.
+*/
+static SAMB_ptr Picture_EMM_Handle(uint16_t emm_handle_number)
+{
+    return Platform_EMM_Handle_Address((int16_t)emm_handle_number);
+}
 
-// WZD s32p03
-// VGA_DrawPartEmsImg_R()
+// WZD s032p01
+/*
+    Clipped_Draw() of a picture held in EMS: the header in conventional memory gives the EMS handle, the logical page and the offset of the picture there. Maps four pages
+    (Fast_Map_EMM_Frame()), finds the frame (offset + 1, in 16K pages), maps from its page, then decodes it as Clipped_Draw_Animated_Sprite() does, mapping the next pages
+    (Clipped_Map_Next_EMM_Frame()) whenever a column starts past 0C000h; a remap picture goes to Clipped_Draw_Glassed_EMM_Animated_Sprite() instead.
+*/
+void Clipped_Draw_EMM_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr picture, int16_t frame_num)
+{
+    SAMB_ptr frame_data = 0;
+    uint8_t * screen_start = 0;
+    uint8_t * screen_pos = 0;
+    uint8_t packet_op = 0;
+    uint8_t data_byte = 0;
+    int16_t packet_byte_count = 0;
+    int16_t line_count = 0;
+    uint16_t data_count = 0;
+    uint16_t saved_data_count = 0;
+    uint16_t emm_handle_number = 0;
+    uint16_t logical_page = 0;
+    uint16_t header_offset = 0;
+    uint16_t frame_data_offset = 0;
+    uint32_t frame_offset = 0;
+    uint8_t glass_flag = 0;
 
+    CS032_LBX_Image_Width = FLIC_GET_WIDTH(picture);  /* OGBUG: dead store */
+    emm_handle_number = GET_1B_OFS(picture, FLIC_HDR_POS_EMM_HANDLE_NUMBER);
+    logical_page = GET_1B_OFS(picture, FLIC_HDR_POS_EMM_LOGICAL_PAGE_NUMBER);
+    header_offset = GET_2B_OFS(picture, FLIC_HDR_POS_EMM_LOGICAL_PAGE_OFFSET);
+    Fast_Map_EMM_Frame(logical_page, Picture_EMM_Handle(emm_handle_number));
+
+    frame_offset = GET_4B_OFS(EMS_PFBA, (header_offset + (frame_num * 4) + 18));
+    frame_offset++;
+    logical_page = (uint16_t)((frame_offset >> 14) + GET_1B_OFS(picture, FLIC_HDR_POS_EMM_LOGICAL_PAGE_NUMBER));
+    frame_data_offset = (uint16_t)((frame_offset & 0x3FFF) + GET_2B_OFS(picture, FLIC_HDR_POS_EMM_LOGICAL_PAGE_OFFSET));
+    if(frame_data_offset >= 0xC000)
+    {
+        frame_data_offset &= 0x3FFF;
+        logical_page += 3;
+    }
+    CS032_LBXIMG_EMM_LogPage = logical_page;
+
+    glass_flag = GET_1B_OFS(EMS_PFBA, (header_offset + FLIC_HDR_POS_GLASS_FLAG));
+
+    emm_handle_number = GET_1B_OFS(picture, FLIC_HDR_POS_EMM_HANDLE_NUMBER);
+    CS032_LBXIMG_EMM_Handle = emm_handle_number;
+    Fast_Map_EMM_Frame(logical_page, Picture_EMM_Handle(emm_handle_number));
+
+    if(glass_flag != 0)
+    {
+        Clipped_Draw_Glassed_EMM_Animated_Sprite(x1, y1, width, height, skip_x, skip_y, frame_data_offset);  /* asm: the frame data offset goes in SI */
+        return;
+    }
+
+    frame_data = (EMS_PFBA + frame_data_offset);
+
+    /* DOMSDOS  out 3C4h, 2 -- select the Map Mask register; the start column's plane mask is VGA_WriteMapMasks6[x1 & 3] */
+    screen_pos = current_video_page + ((y1 * SCREEN_WIDTH) + x1);
+
+    CS032_LBXIMG_TrimTop = skip_y;
+    CS032_LBXIMG_DrawWidth = width;
+    CS032_LBXIMG_DrawHeight = height;
+
+    data_count = skip_x;
+    if(data_count != 0)
+    {
+        do
+        {
+            packet_op = *frame_data++;
+            packet_byte_count = *frame_data++;
+            if(packet_op == 0xFF) { frame_data--; }
+            else { frame_data += (((packet_op << 8) | packet_byte_count) & 0x7FFF); }
+            frame_data_offset = (uint16_t)(frame_data - EMS_PFBA);
+            if(frame_data_offset >= 0xC000)
+            {
+                Clipped_Map_Next_EMM_Frame(&frame_data_offset);
+                frame_data = (EMS_PFBA + frame_data_offset);
+            }
+        } while(--data_count != 0);
+    }
+
+loop_lines:
+    screen_start = screen_pos;
+    frame_data_offset = (uint16_t)(frame_data - EMS_PFBA);
+    if(frame_data_offset >= 0xC000)
+    {
+        Clipped_Map_Next_EMM_Frame(&frame_data_offset);
+        frame_data = (EMS_PFBA + frame_data_offset);
+    }
+    /* DOMSDOS  out 3C5h, ah -- write to this column's plane */
+    data_byte = *frame_data++;
+    if(data_byte == 0xFF) { goto next_column; }
+    packet_op = data_byte;
+    packet_byte_count = (int16_t)((packet_op << 8) | *frame_data++);
+    if(packet_op >= 0x80) { goto decode_packet; }
+
+    /* copy packet: each sequence is a skip, a count, and count pixels */
+    line_count = CS032_LBXIMG_TrimTop;
+copy_consume_skip_y:
+    if(line_count == 0) { goto copy_sequence_pre1; }
+    data_count = frame_data[1];
+    line_count -= data_count;
+    if(line_count <= 0) { goto copy_sequence_pre2; }
+    data_count = *frame_data++;
+    line_count -= data_count;
+    if(line_count < 0) { goto copy_sequence_pre3; }
+    frame_data++;
+    frame_data += data_count;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+    if(packet_byte_count != 0) { goto copy_consume_skip_y; }
+    goto next_column;
+
+copy_sequence_pre1:
+    line_count = CS032_LBXIMG_DrawHeight;
+copy_sequence_start:
+    data_count = frame_data[1];
+copy_sequence_start_loop:
+    line_count -= data_count;
+    screen_pos += (data_count * SCREEN_WIDTH);
+    data_count = *frame_data++;
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+copy_loop_height:
+    line_count--;
+    if(line_count < 0) { goto copy_end_loop_height; }
+    *screen_pos = *frame_data++;
+    screen_pos += SCREEN_WIDTH;
+    if(--data_count != 0) { goto copy_loop_height; }
+    if(packet_byte_count >= 1) { goto copy_sequence_start; }
+
+next_column:
+    screen_pos = screen_start;
+    CS032_LBXIMG_DrawWidth--;
+    if(CS032_LBXIMG_DrawWidth == 0) { return; }
+    screen_pos++;
+    goto loop_lines;
+
+copy_end_loop_height:
+    frame_data += data_count;
+    if(packet_byte_count >= 1) { goto copy_sequence_start; }
+    goto next_column;
+
+copy_sequence_pre2:
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS032_LBXIMG_DrawHeight;
+    goto copy_sequence_start_loop;
+
+copy_sequence_pre3:
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+    frame_data += line_count;
+    frame_data += data_count;
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS032_LBXIMG_DrawHeight;
+    goto copy_loop_height;
+
+    /* decode packet: as copy, but a byte >= 224 is a run of ((byte & 31) + 1) copies of the next byte */
+decode_packet:
+    packet_byte_count &= 0x7FFF;
+    line_count = CS032_LBXIMG_TrimTop;
+decode_check_skip_y:
+    if(line_count == 0) { goto decode_pre1; }
+    data_count = frame_data[1];
+    line_count -= data_count;
+    if(line_count < 0) { goto decode_pre2; }
+    data_count = *frame_data++;
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+decode_loop_sequence:
+    data_byte = *frame_data++;
+    if(data_byte >= 224) { goto decode_skip_run; }
+    line_count--;
+    if(line_count < 0) { goto decode_skip_ends_on_pixel; }
+    if(--data_count != 0) { goto decode_loop_sequence; }
+    if(packet_byte_count >= 1) { goto decode_check_skip_y; }
+    goto next_column;
+
+decode_skip_ends_on_pixel:
+    data_count += line_count;
+    line_count = CS032_LBXIMG_DrawHeight;
+    line_count--;
+    data_count++;
+    goto decode_put_pixel;
+
+decode_skip_run:
+    data_byte = ((data_byte & 31) + 1);
+    frame_data++;
+    line_count -= data_byte;
+    if(line_count < 0) { goto decode_skip_ends_in_run; }
+    data_count--;
+    if(--data_count != 0) { goto decode_loop_sequence; }
+    if(packet_byte_count >= 1) { goto decode_check_skip_y; }
+    goto next_column;
+
+decode_pre2:
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS032_LBXIMG_DrawHeight;
+    goto decode_do_sequence;
+
+decode_skip_ends_in_run:
+    frame_data--;
+    data_byte = *frame_data++;
+    saved_data_count = data_count;
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS032_LBXIMG_DrawHeight;
+    goto decode_run_loop;
+
+decode_pre1:
+    line_count = CS032_LBXIMG_DrawHeight;
+decode_start_sequence:
+    data_count = frame_data[1];
+decode_do_sequence:
+    line_count -= data_count;
+    screen_pos += (data_count * SCREEN_WIDTH);
+    data_count = *frame_data++;
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+decode_loop_height:
+    line_count--;
+    if(line_count < 0) { goto decode_end_sequence; }
+    data_byte = *frame_data++;
+    if(data_byte >= 224) { goto decode_run; }
+decode_put_pixel:
+    *screen_pos = data_byte;
+    screen_pos += SCREEN_WIDTH;
+    if(--data_count != 0) { goto decode_loop_height; }
+    if(packet_byte_count >= 1) { goto decode_start_sequence; }
+    goto next_column;
+
+decode_run:
+    data_byte = ((data_byte & 31) + 1);
+    saved_data_count = data_count;
+    data_count = data_byte;
+    data_byte = *frame_data++;
+    line_count++;
+decode_run_loop:
+    line_count--;
+    if(line_count < 0) { goto decode_run_clipped; }
+    *screen_pos = data_byte;
+    screen_pos += SCREEN_WIDTH;
+    if(--data_count != 0) { goto decode_run_loop; }
+    data_count = saved_data_count;
+    data_count--;
+    if(--data_count != 0) { goto decode_loop_height; }
+    if(packet_byte_count >= 1) { goto decode_start_sequence; }
+    goto next_column;  /* asm: a second copy of the next-column code */
+
+decode_run_clipped:
+    data_count = saved_data_count;
+    data_count -= 2;
+decode_end_sequence:
+    frame_data += data_count;
+    if(packet_byte_count >= 1) { goto decode_start_sequence; }
+    goto next_column;
+}
+
+// WZD s032p02
+/*
+    Maps the next pages of the picture: three on from CS032_LBXIMG_EMM_LogPage, and moves the data offset back by 0C000h.
+    OGBUG: adds one more to CS032_LBXIMG_EMM_LogPage after mapping, so a second call maps one page too far (L + 7, not L + 6).
+*/
+static void Clipped_Map_Next_EMM_Frame(uint16_t * frame_data_offset)
+{
+    CS032_LBXIMG_EMM_LogPage += 3;
+    Fast_Map_EMM_Frame(CS032_LBXIMG_EMM_LogPage, Picture_EMM_Handle(CS032_LBXIMG_EMM_Handle));
+    *frame_data_offset -= 0xC000;
+    CS032_LBXIMG_EMM_LogPage++;
+}
+
+// WZD s032p03
+/*
+    The remap decoder for an EMS picture: Clipped_Draw_Animated_Sprite()'s decoding, with every byte >= 0E8h drawn as glass_remap_colors[(byte - 0E8h) * 256 + the pixel
+    under it], as Draw_Glassed_Animated_Sprite() does. The frame data starts at EMS_PFBA + frame_data_offset, which Clipped_Draw_EMM_Animated_Sprite() has mapped; unlike it, this maps no further pages.
+*/
+static void Clipped_Draw_Glassed_EMM_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, uint16_t frame_data_offset)
+{
+    uint8_t * screen_start = 0;
+    uint8_t * screen_pos = 0;
+    uint8_t packet_op = 0;
+    uint8_t data_byte = 0;
+    int16_t packet_byte_count = 0;
+    int16_t line_count = 0;
+    uint16_t data_count = 0;
+    uint16_t saved_data_count = 0;
+    uint8_t * remap_palette = 0;
+    SAMB_ptr frame_data = 0;
+
+    /* DOMSDOS  the start column's plane: VGA_WriteMapMasks6[x1 & 3], with its read-map number (x1 & 3) in the high nibble */
+    screen_pos = current_video_page + ((y1 * SCREEN_WIDTH) + x1);
+
+    frame_data = (EMS_PFBA + frame_data_offset);  /* the frame data offset comes in from Clipped_Draw_EMM_Animated_Sprite() */
+
+    CS032_LBXIMG_TrimTop = skip_y;
+    CS032_LBXIMG_DrawWidth = width;
+    CS032_LBXIMG_DrawHeight = height;
+
+    data_count = skip_x;
+    if(data_count != 0)
+    {
+        do
+        {
+            packet_op = *frame_data++;
+            packet_byte_count = *frame_data++;
+            if(packet_op == 0xFF) { frame_data--; }
+            else { frame_data += (((packet_op << 8) | packet_byte_count) & 0x7FFF); }
+        } while(--data_count != 0);
+    }
+
+loop_lines:
+    screen_start = screen_pos;
+    /* DOMSDOS  out 3CEh, 4 / out 3CFh, ah >> 4 -- read from this column's plane; out 3C4h, 2 / out 3C5h, ah & 0Fh -- write to it */
+    /* DOMSDOS  cmp si, 0FC00h / jb -- normalize the far pointer near the end of its segment */
+    /* OGBUG: mov ds, cx / add cx, 0FC0h / mov cx, ds loads DS from CX and leaves CX as it was; the intended mov cx, ds / add cx, 0FC0h / mov ds, cx has its operands reversed */
+    /* DOMSDOS  out 3C5h, ah -- write to this column's plane */
+    data_byte = *frame_data++;
+    if(data_byte == 0xFF) { goto next_column; }
+    packet_op = data_byte;
+    packet_byte_count = (int16_t)((packet_op << 8) | *frame_data++);
+    if(packet_op >= 0x80) { goto decode_packet; }
+
+    /* copy packet: each sequence is a skip, a count, and count pixels */
+    line_count = CS032_LBXIMG_TrimTop;
+copy_consume_skip_y:
+    if(line_count == 0) { goto copy_sequence_pre1; }
+    data_count = frame_data[1];
+    line_count -= data_count;
+    if(line_count <= 0) { goto copy_sequence_pre2; }
+    data_count = *frame_data++;
+    line_count -= data_count;
+    if(line_count < 0) { goto copy_sequence_pre3; }
+    frame_data++;
+    frame_data += data_count;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+    if(packet_byte_count != 0) { goto copy_consume_skip_y; }
+    goto next_column;
+
+copy_sequence_pre1:
+    line_count = CS032_LBXIMG_DrawHeight;
+copy_sequence_start:
+    data_count = frame_data[1];
+copy_sequence_start_loop:
+    line_count -= data_count;
+    screen_pos += (data_count * SCREEN_WIDTH);
+    data_count = *frame_data++;
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+copy_loop_height:
+    line_count--;
+    if(line_count < 0) { goto copy_end_loop_height; }
+    data_byte = *frame_data++;
+    if(data_byte >= 232) { *screen_pos = glass_remap_colors[((data_byte - 232) * 256) + *screen_pos]; }
+    else { *screen_pos = data_byte; }
+    screen_pos += SCREEN_WIDTH;
+    if(--data_count != 0) { goto copy_loop_height; }
+    if(packet_byte_count >= 1) { goto copy_sequence_start; }
+
+next_column:
+    screen_pos = screen_start;
+    CS032_LBXIMG_DrawWidth--;
+    if(CS032_LBXIMG_DrawWidth == 0) { return; }
+    screen_pos++;
+    goto loop_lines;
+
+copy_end_loop_height:
+    frame_data += data_count;
+    if(packet_byte_count >= 1) { goto copy_sequence_start; }
+    goto next_column;
+
+copy_sequence_pre2:
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS032_LBXIMG_DrawHeight;
+    goto copy_sequence_start_loop;
+
+copy_sequence_pre3:
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+    frame_data += line_count;
+    frame_data += data_count;
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS032_LBXIMG_DrawHeight;
+    goto copy_loop_height;
+
+    /* decode packet: as copy, but a byte >= 224 is a run of ((byte & 31) + 1) copies of the next byte */
+decode_packet:
+    packet_byte_count &= 0x7FFF;
+    line_count = CS032_LBXIMG_TrimTop;
+decode_check_skip_y:
+    if(line_count == 0) { goto decode_pre1; }
+    data_count = frame_data[1];
+    line_count -= data_count;
+    if(line_count < 0) { goto decode_pre2; }
+    data_count = *frame_data++;
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+decode_loop_sequence:
+    data_byte = *frame_data++;
+    if(data_byte >= 224) { goto decode_skip_run; }
+    line_count--;
+    if(line_count < 0) { goto decode_skip_ends_on_pixel; }
+    if(--data_count != 0) { goto decode_loop_sequence; }
+    if(packet_byte_count >= 1) { goto decode_check_skip_y; }
+    goto next_column;
+
+decode_skip_ends_on_pixel:
+    data_count += line_count;
+    line_count = CS032_LBXIMG_DrawHeight;
+    line_count--;
+    data_count++;
+    goto decode_put_pixel;
+
+decode_skip_run:
+    data_byte = ((data_byte & 31) + 1);
+    frame_data++;
+    line_count -= data_byte;
+    if(line_count < 0) { goto decode_skip_ends_in_run; }
+    data_count--;
+    if(--data_count != 0) { goto decode_loop_sequence; }
+    if(packet_byte_count >= 1) { goto decode_check_skip_y; }
+    goto next_column;
+
+decode_pre2:
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS032_LBXIMG_DrawHeight;
+    goto decode_do_sequence;
+
+decode_skip_ends_in_run:
+    frame_data--;
+    data_byte = *frame_data++;
+    saved_data_count = data_count;
+    line_count = -line_count;
+    data_count = line_count;
+    line_count = CS032_LBXIMG_DrawHeight;
+    goto decode_run_check;
+
+decode_pre1:
+    line_count = CS032_LBXIMG_DrawHeight;
+decode_start_sequence:
+    data_count = frame_data[1];
+decode_do_sequence:
+    line_count -= data_count;
+    screen_pos += (data_count * SCREEN_WIDTH);
+    data_count = *frame_data++;
+    frame_data++;
+    packet_byte_count -= 2;
+    packet_byte_count -= data_count;
+decode_loop_height:
+    line_count--;
+    if(line_count < 0) { goto decode_end_sequence; }
+    data_byte = *frame_data++;
+    if(data_byte >= 224) { goto decode_run; }
+decode_put_pixel:
+    if(data_byte >= 232) { *screen_pos = glass_remap_colors[((data_byte - 232) * 256) + *screen_pos]; }  /* OGBUG: dead code -- every way here has already sent a byte >= 224 to a run, so a single glass pixel is never drawn here */
+    else { *screen_pos = data_byte; }
+    screen_pos += SCREEN_WIDTH;
+    if(--data_count != 0) { goto decode_loop_height; }
+    if(packet_byte_count >= 1) { goto decode_start_sequence; }
+    goto next_column;
+
+decode_run:
+    data_byte = ((data_byte & 31) + 1);
+    saved_data_count = data_count;
+    data_count = data_byte;
+    data_byte = *frame_data++;
+    line_count++;
+decode_run_check:
+    if(data_byte >= 232) { goto decode_remap_run; }
+decode_run_loop:
+    line_count--;
+    if(line_count < 0) { goto decode_run_clipped; }
+    *screen_pos = data_byte;
+    screen_pos += SCREEN_WIDTH;
+    if(--data_count != 0) { goto decode_run_loop; }
+decode_run_done:
+    data_count = saved_data_count;
+    data_count--;
+    if(--data_count != 0) { goto decode_loop_height; }
+    if(packet_byte_count >= 1) { goto decode_start_sequence; }
+    goto next_column;  /* asm: a second copy of the next-column code */
+
+decode_run_clipped:
+    data_count = saved_data_count;
+    data_count -= 2;
+decode_end_sequence:
+    frame_data += data_count;
+    if(packet_byte_count >= 1) { goto decode_start_sequence; }
+    goto next_column;
+
+decode_remap_run:
+    remap_palette = (glass_remap_colors + ((data_byte - 232) * 256));
+decode_remap_run_loop:
+    line_count--;
+    if(line_count < 0) { goto decode_run_clipped; }
+    *screen_pos = remap_palette[*screen_pos];
+    screen_pos += SCREEN_WIDTH;
+    if(--data_count != 0) { goto decode_remap_run_loop; }
+    goto decode_run_done;
+}
 
 
 /*
@@ -3281,7 +3986,7 @@ static void Clipped_Remap_Draw_Frame__NOP(int16_t x1, int16_t y1, int16_t width,
     ? MoO2: Module: bitmap
 */
 
-// WZD s33p01
+// WZD s033p01
 /*
     copy width and height
     set type, count, loop
@@ -3340,8 +4045,7 @@ void Create_Multi_Frame_Blank_Bitmap(SAMB_ptr src_pict_seg, SAMB_ptr dst_pict_se
 }
 
 
-// WZD s33p02
-// AKA LBX_IMB_LoadFrame()
+// WZD s033p02
 void Add_Picture_To_Bitmap(byte_ptr source_picture, byte_ptr destination_bitmap)
 {
     int16_t width;
@@ -3440,28 +4144,139 @@ void Add_Picture_To_Bitmap(byte_ptr source_picture, byte_ptr destination_bitmap)
 }
 
 
-// WZD s33p03
-// Add_Picture_To_Bitmap_EMM()
+// WZD seg033
+static uint16_t add_bitmap_emm_image_width = 0;
+static uint16_t add_bitmap_emm_logical_page = 0;
+static uint16_t add_bitmap_emm_handle = 0;
 
-// WZD s33p04
-// EMM_MapNextIMGPages2()
+static void Map_Next_EMM_Frame_2(uint16_t * frame_data_offset);
+
+// WZD s033p03
+/*
+    Add_Picture_To_Bitmap() for a picture held in EMS: maps the picture's pages, finds frame frame_index (as Clipped_Draw_EMM_Animated_Sprite() does) and decodes it column by column
+    into destination_bitmap (16-byte header, then each column of FLIC_GET_HEIGHT(destination_bitmap) bytes), mapping the next pages whenever a column starts past 0C000h.
+*/
+void Add_EMM_Picture_To_Bitmap(SAMB_ptr source_picture, int16_t frame_index, SAMB_ptr destination_bitmap)
+{
+    uint16_t emm_handle_number = 0;
+    uint16_t logical_page = 0;
+    uint16_t header_offset = 0;
+    uint16_t frame_data_offset = 0;
+    uint16_t destination_offset = 0;
+    uint16_t column_start = 0;
+    uint32_t frame_offset = 0;
+    uint16_t packet_byte_count = 0;
+    uint8_t packet_op = 0;
+    uint16_t data_count = 0;
+    uint16_t repeat_count = 0;
+    uint8_t data_byte = 0;
+
+    add_bitmap_emm_image_width = FLIC_GET_WIDTH(source_picture);
+    emm_handle_number = GET_1B_OFS(source_picture, FLIC_HDR_POS_EMM_HANDLE_NUMBER);
+    logical_page = GET_1B_OFS(source_picture, FLIC_HDR_POS_EMM_LOGICAL_PAGE_NUMBER);
+    header_offset = GET_2B_OFS(source_picture, FLIC_HDR_POS_EMM_LOGICAL_PAGE_OFFSET);
+    Fast_Map_EMM_Frame(logical_page, Picture_EMM_Handle(emm_handle_number));
+
+    frame_offset = GET_4B_OFS(EMS_PFBA, (header_offset + (frame_index * 4) + 18));
+    frame_offset++;
+    logical_page = (uint16_t)((frame_offset >> 14) + GET_1B_OFS(source_picture, FLIC_HDR_POS_EMM_LOGICAL_PAGE_NUMBER));
+    frame_data_offset = (uint16_t)((frame_offset & 0x3FFF) + GET_2B_OFS(source_picture, FLIC_HDR_POS_EMM_LOGICAL_PAGE_OFFSET));
+    if(frame_data_offset >= 0xC000)
+    {
+        frame_data_offset &= 0x3FFF;
+        logical_page += 3;
+    }
+    add_bitmap_emm_logical_page = logical_page;
+
+    emm_handle_number = GET_1B_OFS(source_picture, FLIC_HDR_POS_EMM_HANDLE_NUMBER);
+    add_bitmap_emm_handle = emm_handle_number;
+    Fast_Map_EMM_Frame(logical_page, Picture_EMM_Handle(emm_handle_number));
+
+    destination_offset = SZ_FLIC_HDR;
+
+    do
+    {
+        column_start = destination_offset;
+
+        if(frame_data_offset >= 0xC000) { Map_Next_EMM_Frame_2(&frame_data_offset); }
+
+        packet_op = EMS_PFBA[frame_data_offset++];
+
+        if(packet_op != 0xFF)
+        {
+            packet_byte_count = (uint16_t)((packet_op << 8) | EMS_PFBA[frame_data_offset++]);
+
+            if((packet_op & 0x80) == 0)  /* copy */
+            {
+                do
+                {
+                    destination_offset += EMS_PFBA[(frame_data_offset + 1)];
+                    data_count = EMS_PFBA[frame_data_offset++];
+                    frame_data_offset++;
+                    packet_byte_count -= (data_count + 2);
+                    while(data_count--) { destination_bitmap[destination_offset++] = EMS_PFBA[frame_data_offset++]; }  /* asm: rep movsb */
+                } while((int16_t)(packet_byte_count - 1) >= 0);
+            }
+            else  /* decode */
+            {
+                packet_byte_count &= 0x7FFF;
+                do
+                {
+                    destination_offset += EMS_PFBA[(frame_data_offset + 1)];
+                    data_count = EMS_PFBA[frame_data_offset++];
+                    frame_data_offset++;
+                    packet_byte_count -= (data_count + 2);
+                    do
+                    {
+                        data_byte = EMS_PFBA[frame_data_offset++];
+                        if(data_byte < 0xE0)
+                        {
+                            destination_bitmap[destination_offset++] = data_byte;
+                        }
+                        else
+                        {
+                            repeat_count = ((data_byte & 0x1F) + 1);
+                            data_byte = EMS_PFBA[frame_data_offset++];
+                            while(repeat_count--) { destination_bitmap[destination_offset++] = data_byte; }  /* asm: rep stosb */
+                            data_count--;
+                        }
+                    } while(--data_count != 0);
+                } while((int16_t)(packet_byte_count - 1) >= 0);
+            }
+        }
+
+        destination_offset = (uint16_t)(column_start + FLIC_GET_HEIGHT(destination_bitmap));
+
+    } while(--add_bitmap_emm_image_width != 0);
+
+}
+
+// WZD s033p04
+/*
+    Clipped_Map_Next_EMM_Frame() for Add_EMM_Picture_To_Bitmap(): maps three pages on, moves the data offset back by 0C000h, then adds one more to the logical page
+    (the same OGBUG: a second call maps one page too far).
+    OGBUG: pushes DX as the handle; DX holds the previous column's packet byte count by then (the handle only on the first column), not add_bitmap_emm_handle.
+    ReMoM has only the one EMS picture handle, so it maps add_bitmap_emm_handle.
+*/
+static void Map_Next_EMM_Frame_2(uint16_t * frame_data_offset)
+{
+    add_bitmap_emm_logical_page += 3;
+    /* HACK */ Fast_Map_EMM_Frame(add_bitmap_emm_logical_page, Picture_EMM_Handle(add_bitmap_emm_handle));
+    *frame_data_offset -= 0xC000;
+    add_bitmap_emm_logical_page++;
+}
 
 
 // WZD seg033:024D
 int16_t CS_height;
-// WZD seg033:024F
 int16_t CS_width;
-// WZD seg033:0251
 int16_t CS_skip_add;
-// WZD 2459:0253
-// proc Draw_Picture_ASM far
 
-// WZD s33p05
-// MoO2 Draw_Bitmap_Sprite_
+// WZD s033p05
 /*
-    ¿ vs. Draw() ?  AKA FLIC_Draw() ...just assumes animation frames?
+    ¿ vs. Draw() ?  AKA Draw() ...just assumes animation frames?
 */
-void Draw_Picture_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte_ptr pict_seg, int16_t width, int16_t height, int16_t skip_x)
+void Draw_Bitmap_Sprite_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte_ptr pict_seg, int16_t width, int16_t height, int16_t skip_x)
 {
     byte_ptr screen_start;
     byte_ptr screen_pos;
@@ -3477,7 +4292,7 @@ void Draw_Picture_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte_ptr p
 
     if(FLIC_GET_LOOP_FRAME(pict_seg) != 0)
     {
-        Remap_Draw_Picture_ASM(x_start, y_start, ofst, pict_seg, width, height, skip_x);
+        Draw_Glassed_Bitmap_Sprite_ASM(x_start, y_start, ofst, pict_seg, width, height, skip_x);
     }
     else
     {
@@ -3488,10 +4303,7 @@ void Draw_Picture_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte_ptr p
             while(itr_height)
             {
                 data_byte = *data++;
-                if(data_byte != ST_TRANSPARENT)
-                {
-                    *screen_pos = data_byte;
-                }
+                if(data_byte != ST_TRANSPARENT) { *screen_pos = data_byte; }
                 screen_pos += SCREEN_WIDTH;  // add screen line stride - same column, one row down
 
                 itr_height--;
@@ -3505,10 +4317,9 @@ void Draw_Picture_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte_ptr p
 }
 
 
-// WZD s33p06
-void Remap_Draw_Picture_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte_ptr pict_seg, int16_t width, int16_t height, int16_t skip_x)
+// WZD s033p06
+void Draw_Glassed_Bitmap_Sprite_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte_ptr pict_seg, int16_t width, int16_t height, int16_t skip_x)
 {
-
     byte_ptr screen_start;
     byte_ptr screen_pos;
     byte_ptr data;
@@ -3535,12 +4346,11 @@ void Remap_Draw_Picture_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte
 
             if(data_byte != ST_TRANSPARENT)  /* skip */
             {
-                // TODO  ¿ should be `if(data_byte >= 232) ?
-                if(data_byte >= 233)  /* remap colors */
+                if(data_byte >= 232)
                 {
-                    remap_block = data_byte - 232;  /* index of picture_remap_color_list[] */
+                    remap_block = data_byte - 232;  /* which 256-byte block of glass_remap_colors */
                     remap_block_index = *screen_pos;  // MoO2: "screen_data"
-                    remap_color = *(remap_color_palettes + (remap_block * (16 * 16)) + remap_block_index);
+                    remap_color = *(glass_remap_colors + (remap_block * (16 * 16)) + remap_block_index);
                     *screen_pos = remap_color;
                 }
                 else
@@ -3557,20 +4367,17 @@ void Remap_Draw_Picture_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte
 
 }
 
-// WZD s33p07
-// drake178: 
-// MoO2  Module: shear  Mask_Bitmap_Pixels_()
+// WZD s033p07
 // 1oom  gfxaux.c  static void gfx_aux_overlay_do_normal(uint8_t *dest, const uint8_t *src, int w, int h, int destskipw, int srcskipw)
 /*
 doesn't copy transparent pixels
 Mask_Bitmap_Pixels() vs. Mask_Bitmap_Pixels_Inverse()
 ...inverse only copies transparent pixels
-
 */
 void Mask_Bitmap_Pixels(byte_ptr dst, byte_ptr src, int16_t dst_skip_y, int16_t src_skip_y, int16_t width, int16_t height)
 {
-    int16_t itr_height;  // _CX_
-    uint8_t pixel;  // _AL_
+    int16_t itr_height;
+    uint8_t pixel;
 
     CS_height = height;
     CS_width = width;
@@ -3597,11 +4404,7 @@ void Mask_Bitmap_Pixels(byte_ptr dst, byte_ptr src, int16_t dst_skip_y, int16_t 
 }
 
 
-// WZD s33p08
-// 1oom  gfxaux.c  gfx_aux_flipx()
-/*
-
-*/
+// WZD s033p08
 void Flip_Bitmap(SAMB_ptr pict_seg)
 {
     int16_t w;
@@ -3623,8 +4426,7 @@ void Flip_Bitmap(SAMB_ptr pict_seg)
     }
 }
 
-// WZD s33p09
-// MoO2:  Replace_Color()
+// WZD s033p09
 void Replace_Color(SAMB_ptr pict_seg, uint8_t color_to_replace, uint8_t replacement_color)
 {
     int16_t width;
@@ -3656,40 +4458,55 @@ void Replace_Color(SAMB_ptr pict_seg, uint8_t color_to_replace, uint8_t replacem
 }
 
 
-// WZD s33p10
-// UU_LBX_IMG_GetIntensity()
-
-// WZD s33p11
-// drake178: LBX_IMG_PartialCopy()
+// WZD s033p10
 /*
-; overlays part of an LBX image on another
+    OGBUG: dead code -- no caller
+    For each color the picture uses, its intensity: red + green + (blue / 2), from current_palette (6-bit VGA values, so it fits in a byte).
+    intensities[256]: 255 for a color the picture does not use; color 0 (transparent) is never marked.
+    The pixels are read as width x height raw bytes after the header, as Replace_Color() does: no frame decoding.
 */
+void Get_Bitmap_Color_Values(SAMB_ptr pict_seg, uint8_t * intensities)
+{
+    uint16_t pixel_count = 0;
+    uint8_t * src = NULL;
+    uint8_t * palette = NULL;
+    uint8_t pixel = 0;
+    int16_t itr = 0;
+
+    for(itr = 0; itr < 256; itr++) { intensities[itr] = 255; }  /* asm: mov al, 0FFh / mov cx, 100h / rep stosb */
+
+    pixel_count = (uint16_t)(FLIC_GET_WIDTH(pict_seg) * FLIC_GET_HEIGHT(pict_seg));  /* asm: mul -- the low word, unsigned */
+    src = pict_seg + SZ_FLIC_HDR;  /* asm: mov si, 10h */
+    while(pixel_count--)
+    {
+        pixel = *src++;
+        if(pixel != 0) { intensities[pixel] = 0; }
+    }
+
+    palette = current_palette;
+    for(itr = 0; itr < 256; itr++)
+    {
+        if(intensities[itr] != 255) { intensities[itr] = (uint8_t)(palette[0] + palette[1] + (palette[2] >> 1)); }  /* asm: lodsb / mov ah, al / lodsb / add ah, al / lodsb / shr al, 1 / add ah, al */
+        palette += 3;
+    }
+}
+
+
+// WZD s033p11
 /*
-...copies transparent from the src to the dst...
-
-JZ vs. JNZ is same in MoO2 Mask_Bitmap_Pixels() vs. Mask_Bitmap_Pixels_Inverse()
-¿ ~ Copy_Bitmap_Pixels() ?
-
-¿ exact same as Color_Stream_Copy_() ?
-
-// WZD s33p07
-// MoO2  Module: draw  Color_Stream_Copy_()
-// 1oom  gfxaux.c  static void gfx_aux_overlay_do_normal(uint8_t *dest, const uint8_t *src, int w, int h, int destskipw, int srcskipw)
-void Mask_Bitmap_Pixels(byte_ptr dst, byte_ptr src, int16_t dst_skip_y, int16_t src_skip_y, int16_t width, int16_t height)
-
+    The inverse of Mask_Bitmap_Pixels(): copies only the transparent pixels of src, so every pixel of dst under a transparent pixel of src becomes transparent and the rest of
+    dst is left as it is. Column by column, height pixels each, then dst_skip_y and src_skip_y to the next column.
 */
 void Mask_Bitmap_Pixels_Inverse(byte_ptr dst, byte_ptr src, int16_t dst_skip_y, int16_t src_skip_y, int16_t width, int16_t height)
 {
-    int16_t itr_height;  // _CX_
-    uint8_t pixel;  // _AL_
-
+    int16_t itr_height = 0;
+    uint8_t pixel = 0;
     CS_height = height;
     CS_width = width;
-
-    while(CS_width)
+    do
     {
         itr_height = CS_height;
-        while(itr_height)
+        do
         {
             pixel = *src++;
             dst++;
@@ -3698,18 +4515,15 @@ void Mask_Bitmap_Pixels_Inverse(byte_ptr dst, byte_ptr src, int16_t dst_skip_y, 
                 dst--;
                 *dst++ = pixel;
             }
-            itr_height--;
-        }
+        } while(--itr_height != 0);
         dst += dst_skip_y;
         src += src_skip_y;
-        CS_width--;
-    }
-
+    } while(--CS_width != 0);
 }
 
 
-// WZD s33p12
-void Clear_Memory_Far(byte_ptr dst, int16_t n)
+// WZD s033p12
+void Clear_Memory2(byte_ptr dst, int16_t n)
 {
     byte_ptr rvr_dst;
     rvr_dst = dst;
@@ -3723,25 +4537,22 @@ void Clear_Memory_Far(byte_ptr dst, int16_t n)
 
 // WZD seg033:056B
 int16_t CS_Horz_Remainder;
-// WZD seg033:056D
 int16_t CS_Horz_Ratio;
-// WZD seg033:056F
 int16_t CS_Orig_Height;
 
-// WZD s33p13
-// drake178: LBX_IMG_Shrink()
+// WZD s033p13
 void Reduce_Bitmap(SAMB_ptr bitmap, int16_t scale_x, int16_t scale_y)
 {
-    int16_t Vert_Ratio;  // _DX_
-    int16_t Vert_Remainder;  // _BX_
-    uint8_t * src_sgmt;  // _DS_
-    uint16_t src_ofst;  // _SI_
+    int16_t Vert_Ratio;
+    int16_t Vert_Remainder;
+    uint8_t * src_sgmt;
+    uint16_t src_ofst;
     byte_ptr src;
-    uint8_t * dst_sgmt;  // _ES_
-    uint16_t dst_ofst;  // _DI_
+    uint8_t * dst_sgmt;
+    uint16_t dst_ofst;
     byte_ptr dst;
-    int16_t itr_height;  // _CX_
-    uint16_t src_ofst_start;  // _SI_
+    int16_t itr_height;
+    uint16_t src_ofst_start;
 
     src_sgmt = (uint8_t *)bitmap;
     dst_sgmt = (uint8_t *)bitmap;
@@ -3781,20 +4592,20 @@ void Reduce_Bitmap(SAMB_ptr bitmap, int16_t scale_x, int16_t scale_y)
 
 }
 
-// WZD s33p14
-// drake178: LBX_IMG_Stretch()
+
+// WZD s033p14
 void Enlarge_Bitmap(SAMB_ptr bitmap, int16_t scale_x, int16_t scale_y)
 {
-    int16_t Vert_Ratio;  // _DX_
-    int16_t Vert_Remainder;  // _BX_
-    uint8_t * src_sgmt;  // _DS_
-    uint16_t src_ofst;  // _SI_
+    int16_t Vert_Ratio;
+    int16_t Vert_Remainder;
+    uint8_t * src_sgmt;
+    uint16_t src_ofst;
     byte_ptr src;
-    uint8_t * dst_sgmt;  // _ES_
-    uint16_t dst_ofst;  // _DI_
+    uint8_t * dst_sgmt;
+    uint16_t dst_ofst;
     byte_ptr dst;
-    int16_t itr_height;  // _CX_
-    uint16_t src_ofst_start;  // _SI_
+    int16_t itr_height;
+    uint16_t src_ofst_start;
 
     src_sgmt = (uint8_t *)bitmap;
     dst_sgmt = (uint8_t *)bitmap;
@@ -3836,10 +4647,7 @@ void Enlarge_Bitmap(SAMB_ptr bitmap, int16_t scale_x, int16_t scale_y)
             itr_height--;
         }
         src_ofst = src_ofst_start;
-        if((CS_Horz_Remainder + CS_Horz_Ratio) >= 256)
-        {
-            src_ofst -= CS_Orig_Height;
-        }
+        if((CS_Horz_Remainder + CS_Horz_Ratio) >= 256) { src_ofst -= CS_Orig_Height; }
         src = (src_sgmt + src_ofst);
 
         CS_Horz_Remainder = ((CS_Horz_Remainder + CS_Horz_Ratio) % 256);
@@ -3851,15 +4659,11 @@ void Enlarge_Bitmap(SAMB_ptr bitmap, int16_t scale_x, int16_t scale_y)
 
 
 
-// WZD s33p15
-// MoO2  Module: bitmap  Vanish_Bitmap()
-// MoO2  Moudle: shear   Vanish_Bitmap_Pixels_()
 // WZD seg033:06E3
 static uint16_t m_vanish_bitmap_dither_seed = 0;
-// WZD seg033:06E5
 uint8_t m_dither_threshold_matrix[] = {42,68,35,1,70,25,79,59,63,65,6,46,82,28,62,92,96,43,28,37,92,5,3,54,93,83,22,17,19,96,48,27,72,39,70,13,68,100,36,95,4,12,23,34,74,65,42,12,54,69,48,45,63,58,38,60,24,42,30,79,17,36,91,43,89,7,41,43,65,49,47,6,91,30,71,51,7,2,94,49,30,24,85,55,57,41,67,77,32,9,45,40,27,24,38,39,19,83,30,42,34,16,40,59,5,31,78,7,74,87,22,46,25,73,71,30,78,74,98,13,87,91,62,37,56,68,56,75,32,53,51,51,42,25,67,31,8,92,8,38,58,88,54,84,46,10,10,59,22,89,23,47,7,31,14,69,1,92,63,56,11,60,25,38,49,84,96,42,3,51,92,37,75,21,97,22,49,100,69,85,82,35,54,100,19,39,1,89,28,68,29,94,49,84,8,22,11,18,14,15,10,17,36,52,1,50,20,57,99,4,25,9,45,10,90,3,96,86,94,44,24,88,15,4,49,1,59,19,81,97,99,82,90,99,10,58,73,23,39,93,39,80,91,58,59,92,16,89,57,12,3,35,73,56,29,47};
-// WZD 2459:07E5
-// proc Vanish_Bitmap far
+
+// WZD s033p15
 /*
 'Spell Of Mastery' does 'dematerialize'
 ¿ 'Cityscape' does 'materialize' for 'create building' and 'dematerialize' for 'destroy building' ?
@@ -3867,12 +4671,12 @@ uint8_t m_dither_threshold_matrix[] = {42,68,35,1,70,25,79,59,63,65,6,46,82,28,6
 /*
 XREF:
     Cast_Plane_Shift()
-    Battle_Unit_Teleport()
-    Battle_Unit_Tunnel()
-    Battle_Unit_Summon_Animation()
-    Spell_Target_Global_Enchantment_Disjunct__WIP()
-    Spell_Of_Mastery_Lose_Draw()
-    Cityscape_Draw_Buildings()
+    Combat_Unit_Teleport()
+    Combat_Unit_Tunnel()
+    Combat_Unit_Summon_Animation()
+    Dispel_Global_Enchantment()
+    Draw_Mastery_Loose_Flic()
+    Draw_Cityscape_Buildings()
     Draw_Map_Nodes()
 */
 void Vanish_Bitmap(SAMB_ptr bitmap, int16_t percent)
@@ -3880,18 +4684,15 @@ void Vanish_Bitmap(SAMB_ptr bitmap, int16_t percent)
     uint16_t offset = 0;
     uint8_t  dither_idx = 0;
     uint16_t height = 0;
-    m_vanish_bitmap_dither_seed = Vanish_Bitmap_Dither_Seed(1000);  // MoO2 just uses Random()
+    m_vanish_bitmap_dither_seed = Vanish_Random(1000);  // MoO2 just uses Random()
     CS_width  = FLIC_GET_WIDTH(bitmap);
     offset = SZ_FLIC_HDR;
     do {
-        m_vanish_bitmap_dither_seed = Dither_Scramble_Seed(m_vanish_bitmap_dither_seed);
+        m_vanish_bitmap_dither_seed = Next_Noise_Seed(m_vanish_bitmap_dither_seed);
         dither_idx = (uint8_t)(m_vanish_bitmap_dither_seed >> 8);
         height = FLIC_GET_HEIGHT(bitmap);
         do {
-            if(m_dither_threshold_matrix[dither_idx] > percent)
-            {
-                bitmap[offset] = ST_TRANSPARENT;
-            }
+            if(m_dither_threshold_matrix[dither_idx] > percent) { bitmap[offset] = ST_TRANSPARENT; }
             offset++;
             dither_idx++;
         } while(--height != 0);
@@ -3899,8 +4700,7 @@ void Vanish_Bitmap(SAMB_ptr bitmap, int16_t percent)
 }
 
 
-// WZD s33p16
-// MoO2  Module: bitmap  Gray_Scale_Bitmap()
+// WZD s033p16
 void Gray_Scale_Bitmap(SAMB_ptr bitmap, int16_t color_index)
 {
     uint8_t * src_sgmt = NULL;
@@ -3914,7 +4714,7 @@ void Gray_Scale_Bitmap(SAMB_ptr bitmap, int16_t color_index)
     int16_t value = 0;
     int16_t width = 0;
     int16_t height = 0;
-    int16_t pict_size = 0;
+    uint16_t pict_size = 0;
     uint8_t data = 0;
     uint8_t intensity_value = 0;
     src_sgmt = current_palette;
@@ -3941,7 +4741,7 @@ void Gray_Scale_Bitmap(SAMB_ptr bitmap, int16_t color_index)
     dst_sgmt = (uint8_t *)bitmap;
     width = FLIC_GET_WIDTH(bitmap);
     height = FLIC_GET_HEIGHT(bitmap);
-    pict_size = width * height;
+    pict_size = (uint16_t)(width * height);
     if(pict_size == 0) { return; }
     src_ofst = SZ_FLIC_HDR;
     dst_ofst = SZ_FLIC_HDR;
@@ -3962,8 +4762,7 @@ void Gray_Scale_Bitmap(SAMB_ptr bitmap, int16_t color_index)
     }
 }
 
-// WZD s33p17
-// MoO2  Module: bitmap  Gray_Scale_Bitmap() ... inverse_flag = ST_TRUE
+// WZD s033p17
 /*
 vs. Gray_Scale_Bitmap()
 ...divides the luminance value by 32, instead of 16, creating a shorter, more compressed intensity range
@@ -4029,11 +4828,11 @@ void Inverse_Gray_Scale_Bitmap(byte_ptr bitmap, int16_t color_index)
 }
 
 
-// WZD s33p18
+// WZD s033p18
 /*
 byte identical to Inverse_Gray_Scale_Bitmap()
 */
-void DUPE_Inverse_Gray_Scale_Bitmap(byte_ptr bitmap, int16_t color_index)
+void Inverse_Gray_Scale_Bitmap2(byte_ptr bitmap, int16_t color_index)
 {
     uint8_t * src_sgmt = NULL;
     uint16_t src_ofst = 0;
@@ -4094,11 +4893,10 @@ void DUPE_Inverse_Gray_Scale_Bitmap(byte_ptr bitmap, int16_t color_index)
 }
 
 
-// WZD s33p19
 // WZD 2459:09E3
-static uint32_t m_dither_random_seed = 0x0A2893UL;
-// WZD 2459:09E7
-// proc Vanish_Bitmap_Dither_Seed far
+static uint32_t m_dither_random_seed = 665747UL;  /* 0x0A2893 */
+
+// WZD s033p19
 /**
  * Bounded 32-bit secondary shift register generator.
  */
@@ -4109,20 +4907,20 @@ static uint32_t m_dither_random_seed = 0x0A2893UL;
 /*
 SEEALSO:  random.c  line 299  int16_t Random(int16_t n)
 */
-int16_t Vanish_Bitmap_Dither_Seed(int16_t n)
+int16_t Vanish_Random(int16_t n)
 {
     int16_t step = 0;
+    uint16_t result = 0;
     uint16_t seed_lo = 0;
     uint16_t seed_hi = 0;
 
-    if(n == 0)
-    {
-        n = 1;
-    }
+    if(n == 0) { n = 1; }
 
-    seed_lo = (uint16_t)(m_dither_random_seed & 0xFFFFU);
-    seed_hi = (uint16_t)((m_dither_random_seed >> 16) & 0xFFFFU);
+    seed_lo = (uint16_t)(m_dither_random_seed & 65535);
+    seed_hi = (uint16_t)((m_dither_random_seed >> 16) & 65535);
 
+    /* OGBUG: dead store -- result collects one feedback bit per step and is never read */
+    result = 0;
     step = 9;
     do {
         uint16_t parity_accumulator = seed_lo;
@@ -4155,11 +4953,12 @@ int16_t Vanish_Bitmap_Dither_Seed(int16_t n)
         tap_source_hi >>= 1;
 
         /* Step 5: Evaluate the high-register alignment parity bit shift (xor al, dh) */
-        parity_accumulator ^= ((tap_source_hi >> 8) & 0x00FFU);
+        parity_accumulator ^= ((tap_source_hi >> 8) & 255);
 
         /* Step 6: Inject computed feedback back into the continuous 32-bit right-shift loop */
         {
             uint16_t feedback_bit = parity_accumulator & 1;
+            result = (uint16_t)((result << 1) | feedback_bit);
             uint16_t carry_to_low = seed_hi & 1;
             
             seed_hi = (seed_hi >> 1) | (feedback_bit << 15);
@@ -4168,16 +4967,13 @@ int16_t Vanish_Bitmap_Dither_Seed(int16_t n)
     } while(--step != 0);
 
     /* Prevent lockup condition if state drops completely to zero */
-    if(seed_lo == 0 && seed_hi == 0)
-    {
-        seed_lo = 0x30BE;
-    }
+    if(seed_lo == 0 && seed_hi == 0) { seed_lo = 12478; }
 
     m_dither_random_seed = ((uint32_t)seed_hi << 16) | seed_lo;
 
     /* Extract the lower 10 bits and filter using the deterministic sieve */
     {
-        uint16_t bounded_seed = seed_lo & 0x3FFU;  // DNE in Random()
+        uint16_t bounded_seed = seed_lo & 1023;  // DNE in Random()
         while(bounded_seed >= n)
         {
             bounded_seed -= n;

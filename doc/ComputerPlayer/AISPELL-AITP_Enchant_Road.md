@@ -79,9 +79,9 @@ if(best_city_idx == ST_UNDEFINED) return ST_FALSE;                      // asm  
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_own_garrison_strengths[]` | `AI_Own_Garr_Strs` | `extern int16_t *` ([MOM_DAT.h:3035](../../MoX/src/MOM_DAT.h#L3035)); word-indexed. |
-| `GET_MAP_SQUARE_FLAG(wx,wy,wp)` | `_map_square_flags + wp*0960h + wy*3Ch + wx` | macro ([MOX_DEF.h:494](../../MoX/src/MOX_DEF.h#L494)); `_map_square_flags` is `uint8_t *` ([MOM_DAT.h:4076](../../MoX/src/MOM_DAT.h#L4076)); `WORLD_SIZE=2400`, `WORLD_WIDTH=60`. |
-| `MSF_ROAD` / `MSF_EROAD` | `MSF_ROAD` / `MSF_EROAD` | `0x08` / `0x10` ([Terrain.h:74-75](../../MoM/src/Terrain.h#L74-L75)). |
+| `_ai_all_own_garrison_strengths[]` | `AI_Own_Garr_Strs` | `extern int16_t *` ([MOM_DAT.h:3018](../../MoX/src/MOM_DAT.h#L3018)); word-indexed. |
+| `GET_MAP_SQUARE_FLAG(wx,wy,wp)` | `_map_square_flags + wp*0960h + wy*3Ch + wx` | macro ([MOX_DEF.h:488](../../MoX/src/MOX_DEF.h#L488)); `_map_square_flags` is `uint8_t *` ([MOM_DAT.h:4041](../../MoX/src/MOM_DAT.h#L4041)); `WORLD_SIZE=2400`, `WORLD_WIDTH=60`. |
+| `MSF_ROAD` / `MSF_EROAD` | `MSF_ROAD` / `MSF_EROAD` | `0x08` / `0x10` ([Terrain.h:73-74](../../MoM/src/Terrain.h#L73-L74)). |
 | `_CITIES[i]` stride | `imul 72h` | `sizeof(s_CITY) = 114`. |
 | `niu_player_index` | `UU_Player_Index` | assigned from `player_idx`, never read — dead local, preserved. |
 
@@ -99,7 +99,7 @@ Net effect: a city's own centre tile virtually always has a road, so `have_road`
 
 ## Sub-functions / external calls
 
-- **`GET_MAP_SQUARE_FLAG(wx, wy, wp)`** — macro read of `_map_square_flags[]` ([MOX_DEF.h:494](../../MoX/src/MOX_DEF.h#L494)).
+- **`GET_MAP_SQUARE_FLAG(wx, wy, wp)`** — macro read of `_map_square_flags[]` ([MOX_DEF.h:488](../../MoX/src/MOX_DEF.h#L488)).
 - Otherwise reads `_CITIES[]`, `_ai_all_own_garrison_strengths[]`, `_cities`; writes through `*targeted_wx`/`*targeted_wy`/`*targeted_wp`.
 
 ## Related references

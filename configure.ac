@@ -5,6 +5,7 @@ AC_CONFIG_AUX_DIR([autotools])
 AM_INIT_AUTOMAKE([foreign subdir-objects -Wall])
 
 AC_PROG_CC
+AC_PROG_CXX
 AC_PROG_RANLIB
 AM_PROG_AR
 PKG_PROG_PKG_CONFIG
@@ -22,7 +23,7 @@ AC_ARG_ENABLE([static-sdl],
     [], [enable_static_sdl=no])
 
 AC_ARG_WITH([sdl3],
-    AS_HELP_STRING([--with-sdl3], [Use SDL3 instead of SDL2 for ReMoM (default: SDL2). HeMoM is always headless.]),
+    AS_HELP_STRING([--with-sdl3], [SDL3 backend for ReMoM: in development, for developers only; plays sound on SDL3's own audio, no SDL3_mixer (default: SDL2). DeMoM is always windowless.]),
     [], [with_sdl3=no])
 
 # Performance instrumentation -- the Autotools twin of the PERF_INSTRUMENT CMake option
@@ -42,7 +43,7 @@ AM_CONDITIONAL([USE_SDL3], [test "x$with_sdl3" = "xyes"])
 #  SDL detection (SDL2 default, SDL3 opt-in with --with-sdl3)
 #
 #  ReMoM links SDL for the plaform-layer.
-#  HeMoM links a headless version of the platform-layer.
+#  DeMoM links a windowless version of the platform-layer.
 #
 #  PKG_CHECK_MODULES must be at the top level (not nested inside AS_IF)
 #  because autoconf's M4 tracer cannot expand macros through shell quoting.
@@ -78,44 +79,13 @@ AC_SUBST([SDL_CFLAGS])
 AC_SUBST([SDL_LIBS])
 
 # --------------------------------------------------------------------------
-#  SDL_mixer (optional, default=yes)
+#  Audio (default=yes)
 # --------------------------------------------------------------------------
 
-PKG_CHECK_MODULES([SDL2_MIXER], [SDL2_mixer], [have_sdl2_mixer=yes], [have_sdl2_mixer=no])
-PKG_CHECK_MODULES([SDL3_MIXER], [SDL3_mixer], [have_sdl3_mixer=yes], [have_sdl3_mixer=no])
-
-have_mixer=no
-if test "x$enable_audio" = "xyes"; then
-    if test "x$with_sdl3" = "xyes"; then
-        if test "x$have_sdl3_mixer" = "xyes"; then
-            have_mixer=yes
-            SDL_MIXER_CFLAGS="$SDL3_MIXER_CFLAGS"
-            SDL_MIXER_LIBS="$SDL3_MIXER_LIBS"
-            if test "x$enable_static_sdl" = "xyes"; then
-                SDL_MIXER_LIBS=$($PKG_CONFIG --static --libs SDL3_mixer)
-            fi
-        else
-            AC_MSG_WARN([SDL3_mixer not found -- building without audio])
-        fi
-    else
-        if test "x$have_sdl2_mixer" = "xyes"; then
-            have_mixer=yes
-            SDL_MIXER_CFLAGS="$SDL2_MIXER_CFLAGS"
-            SDL_MIXER_LIBS="$SDL2_MIXER_LIBS"
-            if test "x$enable_static_sdl" = "xyes"; then
-                SDL_MIXER_LIBS=$($PKG_CONFIG --static --libs SDL2_mixer)
-            fi
-        else
-            AC_MSG_WARN([SDL2_mixer not found -- building without audio])
-        fi
-    fi
-fi
-AC_SUBST([SDL_MIXER_CFLAGS])
-AC_SUBST([SDL_MIXER_LIBS])
-
-AM_CONDITIONAL([HAVE_AUDIO], [test "x$have_mixer" = "xyes"])
-AS_IF([test "x$have_mixer" != "xyes"],
-    [AC_DEFINE([NO_SOUND_LIBRARY], [1], [Build without audio support])])
+# No mixer library: the music and sound effects are AIL's (PLAN-AIL-Port.md), played on SDL's own audio.  --disable-audio builds without
+# audio: no device is opened and the game runs silent, as the windowless build does.
+AS_IF([test "x$enable_audio" != "xyes"],
+    [AC_DEFINE([REMOM_DISABLE_AUDIO], [1], [Build without audio: open no audio device])])
 
 # --------------------------------------------------------------------------
 #  Platform checks
@@ -138,14 +108,11 @@ echo ""
 echo "  ReMoM $PACKAGE_VERSION"
 echo ""
 echo "  ReMoM backend: $sdl_backend"
-echo "  HeMoM backend:    headless (always)"
-echo "  Audio support:    $have_mixer"
+echo "  DeMoM backend:    windowless (always)"
+echo "  Audio support:    $enable_audio"
 echo "  Static SDL:       $enable_static_sdl"
 echo ""
 echo "  CFLAGS:           $CFLAGS"
 echo "  SDL_CFLAGS:       $SDL_CFLAGS"
 echo "  SDL_LIBS:         $SDL_LIBS"
-if test "x$have_mixer" = "xyes"; then
-    echo "  SDL_MIXER_LIBS:   $SDL_MIXER_LIBS"
-fi
 echo ""

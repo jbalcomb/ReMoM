@@ -52,7 +52,7 @@ Get_Diplomacy_Statement()
     LBX_Load_Data_Static(diplomsg_lbx_file__ovr86, 1, (SAMB_ptr)G_DIPL_ComposedMessage, m_diplomsg_1_record_sub_number + (diplomsg_1_record_number * 15), 1, 200);
 
 XREF:
-    Diplomacy_Screen__WIP+8B      mov     [m_diplomsg_1_record_sub_number], e_ST_UNDEFINED
+    Diplomacy_Screen+8B      mov     [m_diplomsg_1_record_sub_number], e_ST_UNDEFINED
     sub_6F51A+118                 mov     [m_diplomsg_1_record_sub_number], e_ST_UNDEFINED
     sub_70A1A+66                  mov     [m_diplomsg_1_record_sub_number], e_ST_UNDEFINED        
     IDK_Dipl_s72690+8B            mov     [m_diplomsg_1_record_sub_number], e_ST_UNDEFINED        
@@ -71,13 +71,13 @@ G_DIPL_TempMessage
 
 Get_Diplomacy_Statement()
 ...load
-DIPL_LoadTalkGFX()
+Load_Diplomacy_Pictures()
 ...allocate
 
 ¿ MoO2  Module: MSG  _native_msg ?
 
 XREF:
-    DIPL_LoadTalkGFX+48           mov     [G_DIPL_ComposedMessage], ax
+    Load_Diplomacy_Pictures+48           mov     [G_DIPL_ComposedMessage], ax
     Get_Diplomacy_Statement+88        push    [G_DIPL_ComposedMessage]    
     Get_Diplomacy_Statement:loc_7337D mov     bx, [G_DIPL_ComposedMessage]
     Get_Diplomacy_Statement+373       mov     bx, [G_DIPL_ComposedMessage]
@@ -87,7 +87,7 @@ XREF:
 ## G_DIPL_TempMessage
 
 XREF:
-    Diplomacy_Screen_Draw__WIP+83  push    [G_DIPL_TempMessage]
+    Diplomacy_Screen_Draw+83  push    [G_DIPL_TempMessage]
     sub_6ECD9+3F                   push    [G_DIPL_TempMessage]
     sub_6ECD9+64                   push    [G_DIPL_TempMessage]
     sub_6ECD9+73                   push    [G_DIPL_TempMessage]
@@ -105,21 +105,21 @@ XREF:
     sub_6F6BB+19E                  push    [G_DIPL_TempMessage]
     _sub_6F90E_Draw+5A             push    [G_DIPL_TempMessage]
     sub_6F982+28                   push    [G_DIPL_TempMessage]
-    DIPL_LoadTalkGFX+3B            mov     [G_DIPL_TempMessage], ax
+    Load_Diplomacy_Pictures+3B            mov     [G_DIPL_TempMessage], ax
     sub_71B90+F9                   push    [G_DIPL_TempMessage]
     sub_71B90+3E8                  push    [G_DIPL_TempMessage]
     sub_72131+201                  push    [G_DIPL_TempMessage]
     sub_72131:loc_72452            push    [G_DIPL_TempMessage]
-    DIPL_sub_72DB6+179             push    [G_DIPL_TempMessage]
-    DIPL_sub_72DB6+198             push    [G_DIPL_TempMessage]
-    DIPL_sub_72DB6+214             push    [G_DIPL_TempMessage]
-    DIPL_sub_72DB6+324             push    [G_DIPL_TempMessage]
-    DIPL_sub_72DB6+354             push    [G_DIPL_TempMessage]
-    DIPL_sub_72DB6+363             push    [G_DIPL_TempMessage]
-    DIPL_sub_72DB6+39A             push    [G_DIPL_TempMessage]
-    DIPL_sub_72DB6+3B9             push    [G_DIPL_TempMessage]
-    DIPL_sub_72DB6_Draw+5A         push    [G_DIPL_TempMessage]
-    DIPL_sub_72DB6_Draw+7E         push    [G_DIPL_TempMessage]
+    Diplomacy_Proposal_Response+179             push    [G_DIPL_TempMessage]
+    Diplomacy_Proposal_Response+198             push    [G_DIPL_TempMessage]
+    Diplomacy_Proposal_Response+214             push    [G_DIPL_TempMessage]
+    Diplomacy_Proposal_Response+324             push    [G_DIPL_TempMessage]
+    Diplomacy_Proposal_Response+354             push    [G_DIPL_TempMessage]
+    Diplomacy_Proposal_Response+363             push    [G_DIPL_TempMessage]
+    Diplomacy_Proposal_Response+39A             push    [G_DIPL_TempMessage]
+    Diplomacy_Proposal_Response+3B9             push    [G_DIPL_TempMessage]
+    Diplomacy_Proposal_Response_Draw+5A         push    [G_DIPL_TempMessage]
+    Diplomacy_Proposal_Response_Draw+7E         push    [G_DIPL_TempMessage]
     Get_Diplomacy_Statement+AD         mov     bx, [G_DIPL_TempMessage]
     Get_Diplomacy_Statement+B5         mov     bx, [G_DIPL_TempMessage]
     Get_Diplomacy_Statement:sw_cmsg_00 mov     bx, [G_DIPL_TempMessage]

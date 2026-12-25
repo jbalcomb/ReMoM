@@ -41,18 +41,12 @@
 /*
     {0,1}{F,T} 
 */
+#define PALETTE_COLOR_COUNT   256  /* CLAUDE */  /* colors in a VGA palette */
+#define PALETTE_FLAGS_OFFSET  768  /* CLAUDE */  /* the palette_flags bytes follow the 256 * 3 RGB bytes in current_palette */
 #define PALETTE_FLAG(_palette_index_)                  ( GET_1B_OFS( (current_palette), (768 + (_palette_index_)) ) )
 
 
 
-/*
-    MoO2
-    Module: fontdraw
-    Print_Character_No_Alias_ASM_
-    Address: 01:00144A06
-    Print_Character_ASM_
-    Address: 01:001449CC
-*/
 
 
 enum e_Font_Style
@@ -138,21 +132,20 @@ extern "C" {
 // WZD dseg:783E
 // int16_t draw_alias_flag;
 
-// WZD dseg:7840 00 00                                           UU_VGA_TextDraw_Enabled dw 0            ; DATA XREF: VGA_TextDraw_Init+4w
-// WZD dseg:7842 00 00                                           exclusion_count dw 0                    ; DATA XREF: Print_Paragraph+181w ...
+// WZD dseg:7840 00 00                                           paragraph_lines_allocated dw 0          ; DATA XREF: Allocate_Paragraph_Lines+4^w
+// WZD dseg:7842 00 00                                           exclusion_count dw 0                    ; DATA XREF: Print_Paragraph+181^w ...
 
 // WZD dseg:7844                                                 seg020  MoO2 Module: palette
 // WZD dseg:7844
 // PRIVATE  int16_t cycle_direction_flag;
 
-// WZD dseg:7846 68 35 68 35                                     random_seed dd 35683568h                ; DATA XREF: Set_Random_Seed+6w ...
+// WZD dseg:7846 68 35 68 35                                     random_seed dd 35683568h                ; DATA XREF: Set_Random_Seed+6^w ...
 
 
 
 
 
 // WZD dseg:A81E
-// AKA gsa_Palette_Font_Colors
 extern byte_ptr font_colors;  // 300h into the palette entry, 16 arrays of 16 colors
 
 
@@ -164,16 +157,16 @@ extern byte_ptr font_colors;  // 300h into the palette entry, 16 arrays of 16 co
 // WZD  dseg:E7E0 00 00                                           p_PaletteFlags dw 0      
 
 // WZD  dseg:E7E2 00 00                                           
-// drake178: 1500h into the palette entry, an array of 24 color fractions (B-G-R-Percent) used to set shaded replacement colors for each color index
 // extern byte_ptr gsa_ShadingColors;
 extern byte_ptr remap_colors;
 
 // WZD  dseg:E7E4
 // extern SAMB_ptr Replacement_Colors;  // Replacement_Colors[24][256] ¿ or 224 ?
 // 384 paragraphs = 384 * 16 = 6,144 bytes  (24 * 256  ~'remap color tables')
-extern byte_ptr remap_color_palettes;   // alloc in Load_Font_File()  set in Create_Remap_Palette()
+extern byte_ptr glass_remap_colors;   // alloc in Load_Font_File()  set in Update_Glass_Remap_Color_Range()
 
 // WZD  dseg:E7E6 00 00                                           UU_DAC_Save_Seg dw 0     
+extern SAMB_ptr saved_palette;
 
 // WZD dseg:E7E8
 extern uint8_t * current_palette;
@@ -185,13 +178,14 @@ extern uint8_t * palette_flags;
 // WZD dseg:E7FA
 // 96 paragraphs = 96 * 16 = 1,536 bytes  (1536 / 256 = 6)
 extern SAMB_ptr palette_intensity_remap_table;  // alloc in Load_Font_File()  used in Gray_Scale_Bitmap()
-// ¿ MoO2 ~ remap_gray_scale_palette ?
 
 // WZD dseg:E820
 extern SAMB_ptr font_style_data;                       // alloc & load in Load_Font_File()
 
 extern byte_ptr mouse_palette;                         // MGC dseg:A81A    set in Load_Palette()  16 (16*16) cursor images
 
+// WZD dseg:E826
+extern byte_ptr palette_spare;
 
 
 
@@ -205,278 +199,255 @@ void Set_Palette_Changes(int start_color, int end_color);
 /*
     WIZARDS.EXE  seg018
 */
-// WZD s18p01
+
+// WZD s018p01
 void Set_Font_Style(int16_t font_idx, int16_t color1, int16_t color2, int16_t color3);
+
 
 
 /*
     WIZARDS.EXE  seg017
 */
 
-// WZD s17p01
+// WZD s017p01
 void Set_Font_Style_Shadow_Down(int16_t style_num, int16_t Color_1, int16_t Color_2, int16_t Color_3);
-// WZD s17p02
+
+// WZD s017p02
 void Set_Font_Style_Shadow_Up(int16_t style_num, int16_t Color_1, int16_t Color_2, int16_t Color_3);
-// WZD s17p03
+
+// WZD s017p03
 void Set_Font_Style_Shadow_Heavy(int16_t style_num, int16_t Color_1, int16_t Color_2, int16_t Color_3);
-// WZD s17p04
+
+// WZD s017p04
 void Set_Font_Style_Outline(int16_t style_num, int16_t Color_1, int16_t Color_2, int16_t Color_3);
-// WZD s17p05
+
+// WZD s017p05
 void Set_Font_Style_Outline_Heavy(int16_t style_num, int16_t Color_1, int16_t Color_2, int16_t Color_3);
-// WZD s17p06
+
+// WZD s017p06
 void Set_Outline_Color(int16_t color_num);
-// WZD s17p07
+
+// WZD s017p07
 void Set_Font_LF(int16_t spacing);
-// WZD s17p08
+
+// WZD s017p08
 void Set_Font_Spacing_Width(int16_t spacing);
-// WZD s17p09
+
+// WZD s017p09
 void Set_Font_Spacing(int16_t spacing);
 
-// WZD s17p10
-// drake178: ?
-// Set_Font_Highlight_Colors()
+// WZD s017p10
+void Set_Font_Highlight_Colors(int8_t * colors);
 
-// WZD s17p11
-// drake178: ?
-void Set_Font_Colors_15(int16_t font_idx, uint8_t * colors);
+// WZD s017p11
+void Set_Remap_Font_Style(int16_t font_idx, uint8_t * colors);
 
-// WZD s17p12
-// drake178: ?
+// WZD s017p12
 void Set_Alias_Color(int16_t color);
 
-// WZD s17p13
-// drake178: ?
+// WZD s017p13
 void Save_Alias_Colors(void);
 
-// WZD s17p14
-// drake178: ?
+// WZD s017p14
 void Restore_Alias_Colors(void);
 
-// WZD s17p15
+// WZD s017p15
 int16_t Print_Far(int16_t x, int16_t y, char /* FAR */ * string);
 
-// WZD s17p16
-// int16_t Print_Centered_Far(int16_t x, int16_t y, unsigned short int src_ofst, unsigned short int src_sgmt);
+// WZD s017p16
 int16_t Print_Centered_Far(int16_t x, int16_t y, char * src);
 
-// WZD s17p17
-// int16_t Print_Right_Far(int16_t x, int16_t y, unsigned short int src_ofst, unsigned short int src_sgmt);
+// WZD s017p17
 int16_t Print_Right_Far(int16_t x, int16_t y, char * src);
 
-// WZD s17p18
-// int16_t Clipped_Print_Far(int16_t x, int16_t y, unsigned short int src_ofst, unsigned short int src_sgmt);
+// WZD s017p18
 int16_t Clipped_Print_Far(int16_t x, int16_t y, char * src);
 
-// WZD s17p19
-// int16_t Clipped_Print_Centered_Far(int16_t x, int16_t y, unsigned short int src_ofst, unsigned short int src_sgmt);
+// WZD s017p19
 int16_t Clipped_Print_Centered_Far(int16_t x, int16_t y, char * src);
 
-// WZD s17p20
-// int16_t Clipped_Print_Right_Far(int16_t x, int16_t y, unsigned short int src_ofst, unsigned short int src_sgmt);
+// WZD s017p20
 int16_t Clipped_Print_Right_Far(int16_t x, int16_t y, char * src);
 
-// WZD s17p21
+// WZD s017p21
 int16_t Print_Integer(int16_t x, int16_t y, int16_t val);
 
-// WZD s17p22
+// WZD s017p22
 int16_t Print_Long(int16_t x, int16_t y, int32_t val);
 
-// WZD s17p23
+// WZD s017p23
 int16_t Print_Right(int16_t x, int16_t y, char * string);
 
-// WZD s17p24
+// WZD s017p24
 int16_t Print_Centered(int16_t x, int16_t y, char * string);
 
-// WZD s17p25
+// WZD s017p25
 int16_t Print_Integer_Right(int16_t x, int16_t y, int16_t val);
 
-// WZD s17p26
+// WZD s017p26
 int16_t Print_Integer_Centered(int16_t x, int16_t y, int16_t val);
 
-// WZD s17p27
+// WZD s017p27
 int16_t Print_Long_Right(int16_t x, int16_t y, int32_t val);
 
-// WZD s17p28
+// WZD s017p28
 int16_t Clipped_Print_Integer(int16_t x, int16_t y, int16_t val);
 
-// WZD s17p29
+// WZD s017p29
 int16_t Clipped_Print_Long(int16_t x, int16_t y, int32_t val);
 
-// WZD s17p30
+// WZD s017p30
 int16_t Clipped_Print_Right(int16_t x, int16_t y, char * string);
 
-// WZD s17p31
-// drake178: VGA_WndDrawCentered()
+// WZD s017p31
 int16_t Clipped_Print_Centered(int16_t x, int16_t y, char * string);
 
-// WZD s17p32
+// WZD s017p32
 int16_t Clipped_Print_Integer_Right(int16_t x, int16_t y, int16_t val);
 
-// WZD s17p33
+// WZD s017p33
 int16_t Clipped_Print_Long_Right(int16_t x, int16_t y, int32_t val);
 
-// WZD s17p34
+// WZD s017p34
 int16_t Print_Full(int16_t x, int16_t y, char * string, int16_t right_side);
 
-// WZD s17p35
+// WZD s017p35
 int16_t Print(int16_t x, int16_t y, char * string);
 
-// WZD s17p36
+// WZD s017p36
 int16_t Print_Display(int16_t x, int16_t y, char * string, int16_t full_flag);
 
-// WZD s17p37
+// WZD s017p37
 int16_t Print_String(int16_t x, int16_t y, char * string, int16_t change_color_ok_flag, int16_t full_flag);
 
-// WZD s17p38
-// drake178: UU_VGA_DisableAAPixels
+// WZD s017p38
+// static void No_Print_Alias(void);
 
-// WZD s17p39
-// drake178: VGA_UseFontColor1
-// MoO2: Set_Normal_Colors_On
+// WZD s017p39
 void Set_Normal_Colors_On(void);
 
-// WZD s17p40
-// drake178: VGA_FontColor2Toggle
-// MoO2: Set_Highlight_Colors_On
+// WZD s017p40
 void Set_Highlight_Colors_On(void);
 
-// WZD s17p41
-// drake178: VGA_FontColor3Toggle
-// MoO2: Set_Special_Colors_On
+// WZD s017p41
 void Set_Special_Colors_On(void);
 
-// WZD s17p42
-// drake178: VGA_FontColorSelect()
-// MoO2: Set_Normal_Colors_On(); Set_Highlight_Colors_On(); Set_Special_Colors_On();
-void Set_Color_Set(int16_t color_set_idx);
+// WZD s017p42
+void Set_Colors_On(int16_t color_set_idx);
 
-// WZD s17p43
-void ST_PSTRM(int16_t x, int16_t y, int16_t val, char * string);
+// WZD s017p43
+void PSTRM(int16_t x, int16_t y, int16_t val, char * string);
 
-// WZD s17p44
-void DBG_Disp_PSTR(int16_t x, int16_t y, char * buffer);
+// WZD s017p44
+void Disp_PSTR_Debug(int16_t x, int16_t y, char * buffer);
 
-// WZD s17p45
+// WZD s017p45
 void PSTRS(int16_t x, int16_t y, char * string);
 
-// WZD s17p46
+// WZD s017p46
 void ST_PSTR(int x, int y, int val);
 
-// WZD s17p47
+// WZD s017p47
 void PSTRL(int16_t x, int16_t y, int32_t val);
 
-// WZD s17p48
+// WZD s017p48
 void PSTRU(int16_t x, int16_t y, uint32_t value);
 
-// WZD s17p49
+// WZD s017p49
 void Disp_PSTR(int16_t x, int16_t y, char * buffer);
 
-// WZD s17p50
-// drake178: VGA_WndDrawSString()
-// DNE in MoO2
+// WZD s017p50
 int16_t Clipped_Print(int16_t x, int16_t y, char * string);
 
-// WZD s17p51
+// WZD s017p51
 int16_t Clipped_Print_String(int16_t x, int16_t y, char * string, int16_t change_color_ok_flag);
 
-// WZD s17p52
-// drake178: VGA_WndDrawChar()
-/*
+// WZD s017p52
+int16_t Print_Clipped_Character(int16_t x, int16_t y, int16_t character);
 
-*/
-int16_t Clipped_Print_Character(int16_t x, int16_t y, char character);
-
-// WZD s17p53
-// MoO2  Get_Font_Style_()
+// WZD s017p53
 int16_t Get_Current_Font_Style(void);
-// WZD s17p54
-int16_t Get_Current_Normal_Color(void);
-// WZD s17p55
+
+// WZD s017p54
+int16_t Get_Current_Font_Color(void);
+
+// WZD s017p55
 int16_t Get_Current_Highlight_Color(void);
-// WZD s17p56
+
+// WZD s017p56
 int16_t Get_Current_Special_Color(void);
 
-// WZD s17p57
-// void String_Copy_Far_To_Near(int offset, char *src_ofst, unsigned int src_sgmt);
-void String_Copy_Far_To_Near(int offset, char * src);
+// WZD s017p57
+void Copy_Far_String(int offset, char * src);
 
-// WZD s17p58
+// WZD s017p58
 int16_t Get_Font_Vertical_Spacing(void);
 
-// WZD s17p59
+// WZD s017p59
 void Trim(char * string);
 
-// WZD s17p60
+// WZD s017p60
 int16_t Print_To_Bitmap(int16_t x, int16_t y, char * string, SAMB_ptr bitmap);
 
-// WZD s17p61
+// WZD s017p61
 int16_t Print_Display_To_Bitmap(int16_t x, int16_t y, char * string, int16_t full_flag, SAMB_ptr bitmap);
 
-// WZD s17p62
+// WZD s017p62
 int16_t Print_String_To_Bitmap(int16_t x, int16_t y, char * string, int16_t change_color_ok_flag, int16_t full_flag, SAMB_ptr bitmap);
 
-// WZD s17p63
+// WZD s017p63
 int16_t Print_Right_To_Bitmap(int16_t x, int16_t y, char * string, SAMB_ptr bitmap);
 
-// MoO2
-// Print_Centered_To_Bitmap()
-// Print_Full_To_Bitmap()
-// Print_To_Bitmap()
-// Print_Display_To_Bitmap()
-// Print_String_To_Bitmap()
-// Print_Character_To_Bitmap()
-// Print_Clipped_Letter_To_Bitmap()
-// Set_PSTR_Style()
-
-// WZD s17p64
+// WZD s017p64
 int16_t Print_Centered_To_Bitmap(int16_t x, int16_t y, char * string, SAMB_ptr bitmap);
 
-// WZD s17p65
+// WZD s017p65
 int16_t Print_Full_To_Bitmap(int16_t x, int16_t y, char * string, int16_t right_side, SAMB_ptr bitmap);
 
-// WZD s17p66
+// WZD s017p66
 int16_t Print_To_Bitmap_Far(int16_t x, int16_t y, char * string, SAMB_ptr bitmap);
 
-// WZD s17p67
-// UU_LBX_DrawRtAlgFar()
-// WZD s17p68
-// UU_LBX_DrawCenteredFar()
-// WZD s17p69
-// UU_LBX_DrawJustifiedFar()
+// WZD s017p67
+int16_t Print_Right_To_Bitmap_Far(int16_t x, int16_t y, char * string, SAMB_ptr bitmap);
+
+// WZD s017p68
+int16_t Print_Centered_To_Bitmap_Far(int16_t x, int16_t y, char * string, SAMB_ptr bitmap);
+
+// WZD s017p69
+int16_t Print_Full_To_Bitmap_Far(int16_t x, int16_t y, char * string, int16_t right_side, SAMB_ptr bitmap);
 
 
 
 /*
     WIZARDS.EXE  seg018
 */
-// WZD s18p01
+
+// WZD s018p01
 void Set_Font_Style(int16_t font_idx, int16_t color1, int16_t color2, int16_t color3);
 
-// WZD s18p02
+// WZD s018p02
 int16_t Print_Character(int16_t x, int16_t y, int16_t char_num);
 
-// WZD s18p03
+// WZD s018p03
 int16_t Print_Character_No_Alias(int16_t x, int16_t y, int16_t char_num);
 
-// WZD s18p04
+// WZD s018p04
 int16_t Print_Character_To_Bitmap(int16_t x, int16_t y, uint8_t char_num, SAMB_ptr bitmap);
 
-// WZD s18p05
+// WZD s018p05
 void Print_Character_ASM(int16_t x_start, int16_t y_start, int16_t width, byte_ptr font_data_offset);
 
-// WZD s18p06
+// WZD s018p06
 void Print_Character_No_Alias_ASM(int16_t x_start, int16_t y_start, int16_t width, byte_ptr font_data_offset);
 
-// WZD s18p07
+// WZD s018p07
 int16_t Get_String_Width(char * string);
 
-// WZD s18p08
-void Print_Clipped_Character(int16_t x, int16_t y, int8_t char_num, int16_t skip_x, int16_t width, int16_t skip_y, int16_t max_y);
+// WZD s018p08
+void Print_Clipped_Letter(int16_t x, int16_t y, int16_t char_num, int16_t skip_x, int16_t width, int16_t skip_y, int16_t max_y);
 
-// WZD s18p09
-// drake178: VGA_DrawPartialGlyph()
-// ¿ MoO2  Module: fonts  Print_Clipped_Letter() ?
-void Print_Clipped_Letter(int16_t x_start, byte_ptr font_data_offset);
+// WZD s018p09
+void Print_Clipped_Letter_ASM(int16_t x_start, byte_ptr font_data_offset);
 
 
 
@@ -484,74 +455,71 @@ void Print_Clipped_Letter(int16_t x_start, byte_ptr font_data_offset);
     WIZARDS.EXE  seg019
 */
 
-// WZD s19p01
-// Print_Paragraph()
+// WZD s019p01  Print_Paragraph()
+// WZD s019p02
+// WZD s019p03
+// WZD s019p04
+// WZD s019p05
+// WZD s019p06
+// WZD s019p07
+// WZD s019p08
+// WZD s019p09
+// WZD s019p10  Remove_Paragraph_Marks()
 
-// WZD s19p02
-// WZD s19p03
-// WZD s19p04
-// WZD s19p05
-// WZD s19p06
-// WZD s19p07
-// WZD s19p08
-// WZD s19p09
-
-// WZD s19p10
+// WZD s019p11
 int16_t Get_Font_Height(void);
 
-// WZD s19p11
-// WZD s19p12
-// WZD s19p13
-// WZD s19p14
+// WZD s019p12
+// WZD s019p13
+// WZD s019p14
 
 
 /*
     WIZARDS.EXE  seg020
 */
 
-// WZD s20p01
-void Load_Palette(int entry, int start_color, int end_color);
+// WZD s020p01
+void Load_Palette(int16_t entry, int16_t start_color, int16_t end_color);
 
-// WZD s20p02
-// drake178: VGA_ResetShade0()
-// MoO2: ~ Calculate_Remap_Gray_Palettes_()
-void Update_Remap_Gray_Palette(void);
+// WZD s020p02
+void Update_Glass_Remap_Darken_Block(void);
 
-// WZD s20p03
-// drake178: VGA_SetShades_Grey0()
-// MoO2: ~ Update_Glass_Remap_Colors()
+// WZD s020p03
 // fills out the Replacement_Colors@ table by combining Shading_Colors@ with any changed palette colors table 0 is set to shades of 50% black instead of whatever the palette originally had (the same)
-void Calculate_Remap_Colors(void);
+void Update_Glass_Remap_Colors(void);
 void Bogus_Calculate_Remap_Colors(void);
 
-// WZD s20p04
-// drake178: VGA_SetShades_Range()
-// MoO2: ~ Update_Glass_Remap_Color_Range()
+// WZD s020p04
 // fills out the Replacement_Colors@ table by combining Shading_Colors@ with any changed palette colors, but only for the color sets indicated by the confines table 0 is set to shades of 50% black instead of whatever the palette originally had, if included
-void Update_Remap_Color_Range(int16_t first_set, int16_t last_set);
+void Update_Glass_Remap_Block_Range(int16_t first_set, int16_t last_set);
 
-// WZD s20p05
+// WZD s020p05
 void Set_Palette_Changes(int start_color, int end_color);
 
-// WZD s20p06
+// WZD s020p06
 void Clear_Palette_Changes(int start_color, int end_color);
 
-// WZD s20p07
-// WZD s20p08
-// WZD s20p09
-// WZD s20p10
+// WZD s020p07
+void Clear_Palette_Colors(int16_t first_color, int16_t last_color);
+// WZD s020p08
+void Save_Palette(void);
+// WZD s020p09
+void Restore_Palette(void);
+// WZD s020p10
+void Set_Palette_Colors(int16_t first_color, int16_t color_count, uint8_t * source);
 
-// WZD s20p11
+// WZD s020p11
 void Reset_Cycle_Palette_Color(void);
 
-// WZD s20p12
+// WZD s020p12
 void Cycle_Palette_Color(int16_t color_num, int16_t red_min, int16_t green_min, int16_t blue_min, int16_t red_max, int16_t green_max, int16_t blue_max, int16_t step_value);
 
-// WZD s20p13
+// WZD s020p13
 void Update_Cycle(int16_t *color_min, int16_t * color_max);
 
-// WZD s20p14
+// WZD s020p14
 // UU_VGA_CreateHues(int First_DAC_Reg, int Steps, int B_Red, int B_Grn, int B_Blu, int T_Red, int T_Grn, int T_Blu)
+void Set_Palette_Gradient(int16_t first_color, int16_t steps, int16_t bottom_red, int16_t bottom_green, int16_t bottom_blue, int16_t top_red, int16_t top_green, int16_t top_blue);
 
 
 
@@ -560,39 +528,30 @@ void Update_Cycle(int16_t *color_min, int16_t * color_max);
     (assembly code)
 */
 
-// WZD s21p01
+// WZD s021p01
 // PLATFORM
-void Apply_Palette(void);
+void Refresh_Palette(void);
 
-// WZD s21p02
-// drake178: VGA_DAC_DimWrite()
-// ¿ MoO2  Module: palstore  Cycle_Palette_() Darken_Palette_() Tint_Palette_() ?
-void Cycle_Palette(int16_t percent);
+// WZD s021p02
+void Darken_Palette(int16_t percent);
 
 
-// WZD s21p03
+// WZD s021p03
 void Tint_Palette(int16_t percent, int16_t red, int16_t green, int16_t blue);
 
-// WZD s21p04
-// drake178: VGA_SlideColors()
-// ¿ MoO2: Cycle_Palette_Color() ... Update_Cycle()
-// ¿ 1oom ?
-void VGA_SlideColors__STUB(int16_t First_Color, int16_t Count, int16_t ShiftBy);
+// WZD s021p04
+void Cycle_Palette(int16_t first_color, int16_t count, int16_t shift);
 
-// WZD s21p05
-// drake178: UU_VGA_ColorWave()
+// WZD s021p05
+void Dual_Cycle_Palette(int16_t first_color, int16_t count, int16_t step);
 
 
-// WZD s21p06
-// drake178: VGA_ShadeColorMatch
+// WZD s021p06
 // void VGA_ShadeColorMatch(int16_t Tbl_Index, int16_t Red, int16_t Green, int16_t Blue, int16_t Percent);
-// void Create_Remap_Palette(int16_t block, uint8_t red, uint8_t green, uint8_t blue, uint8_t percent);
-// WZD s21p06
-// drake178: VGA_ShadeColorMatch
-// MoO2: 
-// 1oom: lbxpal_build_colortable()
+// void Update_Glass_Remap_Color_Range(int16_t block, uint8_t red, uint8_t green, uint8_t blue, uint8_t percent);
+// WZD s021p06
 // ANI: make_cfit_table()
-void Create_Remap_Palette(int16_t block, uint8_t red, uint8_t green, uint8_t blue, uint8_t percent);
+void Update_Glass_Remap_Color_Range(int16_t block, uint8_t red, uint8_t green, uint8_t blue, uint8_t percent);
 void Create_Remap_Palette_0(int16_t block);
 void Create_Remap_Palette_1(int16_t block, uint8_t red, uint8_t green, uint8_t blue);
 void Create_Remap_Palette_(int16_t block, uint8_t red, uint8_t green, uint8_t blue, uint8_t percent);
@@ -605,8 +564,8 @@ uint8_t Find_Closest_Color(uint8_t red, uint8_t green, uint8_t blue);
 // uint8_t lbxpal_find_closest(uint8_t r, uint8_t g, uint8_t b);
 // uint8_t Find_Closest_Color(uint8_t r, uint8_t g, uint8_t b);
 
-// WZD s21p07
-// FLIC_Load_Palette()
+// /* CLAUDE */  WZD s021p07  (not an id tag: Set_Animation_Palette() is defined in FLIC_Draw.c, declared in FLIC_Draw.h)
+// Set_Animation_Palette()
 
 
 #ifdef __cplusplus

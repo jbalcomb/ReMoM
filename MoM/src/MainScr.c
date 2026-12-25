@@ -13,11 +13,13 @@
 
 */
 
-#include "../../STU/src/STU_DBG.h"    /* DLOG() */
+#include "../../STU/src/STU_DBG.h"    /* DBG_debug_flag, DBG_TST_* */
 #include "../../STU/src/STU_LOG.h"
 
 #include "../../MoX/src/MOM_DEF.h"
 #include "../../MoX/src/Allocate.h"
+#include "../../MoX/src/capture.h"  /* CLAUDE: Check_Release_Version() */
+#include "../../MoX/src/random.h"  /* CLAUDE: Random() */
 #include "Integrity_Check.h"  /* CLAUDE: Integrity_Checkpoint() */
 #include "../../MoX/src/GENDRAW.h"
 #include "../../MoX/src/Input.h"
@@ -35,19 +37,20 @@
 #include "../../MoX/src/MOX_T4.h"
 #include "../../MoX/src/Timer.h"
 #include "../../MoX/src/special.h"
+#include "../../MoX/src/Util.h"  /* Set_Bit_Field() */
 
 #include "COMBINIT.h"
 #include "Outpost.h"
+#include "RACETYPE.h"  /* rt_Nature .. rt_Death */
 #include "TerrType.h"
 #include "Terrain.h"
 #include "UNITTYPE.h"
 #include "AdvsrScr.h"
 #include "LOADER.h"
-#include "MOM_DBG.h"
 #include "MOM_SCR.h"
 #include "MainScr_Maps.h"
 #include "NEXTTURN.h"
-#include "SCastScr.h"  /* World_To_Screen() */
+#include "SCastScr.h"  /* Get_Square_Draw_Coords() */
 #include "SETTLE.h"
 #include "Spellbook.h"
 #include "UNITSTK.h"
@@ -57,6 +60,8 @@
 #include "UnitView.h"
 #include "WZD_o059.h"
 #include "WZD_o143.h"
+#include "WZD_o108.h"  /* CLAUDE: o108p03_empty_function() */
+#include "WZD_o146.h"  /* CLAUDE: o146p04_empty_function() */
 #include "CITYCALC.h"
 #include "CityScr.h"
 #include "City_ovr55.h"
@@ -73,6 +78,8 @@
 #include "../../platform/include/Platform.h"
 #include "../../platform/include/Platform_Perf.h"  /* CLAUDE: Perf_Live_Get_Display_Lines() -- FR10 on-screen readout */
 
+#include "../../STU/src/STU_GARB.h"  /* Stack_Garbage(), Stack_Garbage_Range() */  /* CLAUDE */
+
 #include "MainScr.h"
 
 
@@ -81,10 +88,11 @@
 
 // WZD dseg:2E10
 // int16_t CRP_DBG_Alt_K_State = ST_FALSE;
+/* CLAUDE */  /* toggled by Main_Screen()'s Alt-K debug hot-key; nothing in WIZARDS reads it */
+int16_t DBG_Alt_K_State = ST_FALSE;
 // WZD dseg:2E12
 int16_t DBG_Alt_A_State = ST_FALSE;
 // WZD dseg:2E14
-// MoO2  _given_chance_to_rename_home_star
 int16_t _given_chance_to_rename_home_city = ST_FALSE;
 // WZD dseg:2E16
 // hotkey_MainScrn_X db 'X'
@@ -95,69 +103,96 @@ int16_t _given_chance_to_rename_home_city = ST_FALSE;
 // WZD dseg:2E17
 char empty_string__ovr057[] = "";
 // WZD dseg:2E18
-// cnst_HOTKEY_S1 db '!',0
+/* CLAUDE */ char cnst_HOTKEY_S1[] = "!";
 // WZD dseg:2E1A
-// cnst_HOTKEY_S2 db '@',0
+/* CLAUDE */ char cnst_HOTKEY_S2[] = "@";
 // WZD dseg:2E1C
-// cnst_HOTKEY_S3 db '#',0
+/* CLAUDE */ char cnst_HOTKEY_S3[] = "#";
 // WZD dseg:2E1E
-// cnst_HOTKEY_C_2 db 'C',0
+/* CLAUDE */ char cnst_HOTKEY_C_2[] = "C";
 // WZD dseg:2E20
-// cnst_HOTKEY_T db 'T',0
+/* CLAUDE */ char cnst_HOTKEY_T[] = "T";
 // WZD dseg:2E22
 char hotkey_NextTurn[] = "N";
 // WZD dseg:2E24
 char hotkey_PlaneButton[] = "P";
 // WZD dseg:2E26
-// cnst_HOTKEY_Q db 'Q',0
+/* CLAUDE */ char cnst_HOTKEY_Q[] = "Q";
 // WZD dseg:2E28
-// cnst_HOTKEY_U db 'U',0
+/* CLAUDE */ char cnst_HOTKEY_U[] = "U";
+/* CLAUDE */ char str_hotkey_X__ovr057[] = "X";
+/* CLAUDE */ char str_hotkey_K__ovr057[] = "K";
+/* CLAUDE */ char str_hotkey_D__ovr057[] = "D";
+/* CLAUDE */ char str_hotkey_W__ovr057[] = "W";
+/* CLAUDE */ char str_hotkey_B__ovr057[] = "B";
+/* CLAUDE */ char str_status_G__MainScr[] = "G";
+/* CLAUDE */ char str_A_space__MainScr[] = "A ";
+/* CLAUDE */ char str_prevents_entering_city__MainScr[] = " prevents your troops from entering the city.";
+/* CLAUDE */ char str_half__MainScr[] = ".5";
 
 // WZD dseg:2E2A
 // cnst_HOTKEY_Home dw KP_Home
 // enum Key_Press  KP_Home  = 1Ah
+char cnst_HOTKEY_Home[] = { ST_KEY_LEFTUP, 0 };
 // WZD dseg:2E2C
 // cnst_HOTKEY_Up dw KP_Up
 // enum Key_Press  KP_Up  = 3
+char cnst_HOTKEY_Up[] = { ST_KEY_UP, 0 };
 // WZD dseg:2E2E
 // cnst_HOTKEY_PgUp dw KP_PgUp
 // enum Key_Press  KP_PgUp  = 19h
+char cnst_HOTKEY_PgUp[] = { ST_KEY_RIGHTUP, 0 };
 // WZD dseg:2E30
 // cnst_HOTKEY_Left dw KP_Left
 // enum Key_Press  KP_Left  = 1
+char cnst_HOTKEY_Left[] = { ST_KEY_LEFT, 0 };
 // WZD dseg:2E32
 // cnst_HOTKEY_Right dw KP_Right
 // enum Key_Press  KP_Right  = 2
+char cnst_HOTKEY_Right[] = { ST_KEY_RIGHT, 0 };
 // WZD dseg:2E34
 // cnst_HOTKEY_End dw KP_End
 // enum Key_Press  KP_End  = 1Ch
+char cnst_HOTKEY_End[] = { ST_KEY_LEFTDOWN, 0 };
 // WZD dseg:2E36
 // cnst_HOTKEY_Down dw KP_Down
 // enum Key_Press  KP_Down  = 4
+char cnst_HOTKEY_Down[] = { ST_KEY_DOWN, 0 };
 // WZD dseg:2E38
 // cnst_HOTKEY_PgDn dw KP_PgDn
 // enum Key_Press  KP_PgDn  = 1Dh
+char cnst_HOTKEY_PgDn[] = { ST_KEY_RIGHTDOWN, 0 };
 
 // WZD dseg:2E3A
 // cnst_HOTKEY_F10 dw KP_F10
+char cnst_HOTKEY_F10[] = { ST_KEY_F10, 0 };
 // WZD dseg:2E3C
 // cnst_HOTKEY_F1 dw KP_F1
+char cnst_HOTKEY_F1[] = { ST_KEY_F1, 0 };
 // WZD dseg:2E3E
 // cnst_HOTKEY_F2 dw KP_F2
+char cnst_HOTKEY_F2[] = { ST_KEY_F2, 0 };
 // WZD dseg:2E40
 // cnst_HOTKEY_F3 dw KP_F3
+char cnst_HOTKEY_F3[] = { ST_KEY_F3, 0 };
 // WZD dseg:2E42
 // cnst_HOTKEY_F4 dw KP_F4
+char cnst_HOTKEY_F4[] = { ST_KEY_F4, 0 };
 // WZD dseg:2E44
 // cnst_HOTKEY_F5 dw KP_F5
+char cnst_HOTKEY_F5[] = { ST_KEY_F5, 0 };
 // WZD dseg:2E46
 // cnst_HOTKEY_F6 dw KP_F6
+char cnst_HOTKEY_F6[] = { ST_KEY_F6, 0 };
 // WZD dseg:2E48
 // cnst_HOTKEY_F7 dw KP_F7
+char cnst_HOTKEY_F7[] = { ST_KEY_F7, 0 };
 // WZD dseg:2E4A
 // cnst_HOTKEY_F8 dw KP_F8
+char cnst_HOTKEY_F8[] = { ST_KEY_F8, 0 };
 // WZD dseg:2E4C
 // cnst_HOTKEY_F9 dw KP_F9
+char cnst_HOTKEY_F9[] = { ST_KEY_F9, 0 };
 // WZD dseg:2E4E
 // cnst_HOTKEY_K db 'K',0
 // WZD dseg:2E50
@@ -172,6 +207,12 @@ char _msg_not_enough_food_units_will_die[] = "Some units do not have enough food
 char cstrWarnNoPlaneMove[] = "The selected units cannot move on this plane.";
 // WZD dseg:2F70
 // aTurn_1 db 'turn',0
+/* CLAUDE */  /* WIZARDS.lst: cstr_Turn_DBG db 'turn',0 - the label for Main_Screen()'s Alt-A PSTRM() turn readout */
+char cstr_Turn_DBG[] = "turn";
+
+/* CLAUDE */  /* WZD dseg:9920 (MOM_DAT range); toggled by Main_Screen()'s Alt-T debug hot-key; nothing in WIZARDS reads it */
+// int16_t DBG_Alt_T_State = ST_FALSE;
+/* CLAUDE */  /* moved to MOM_DAT.c */
 
 // WZD dseg:2F75 cnst_HOTKEY_D db 'D',0
 // WZD dseg:2F77 cnst_HOTKEY_W db 'W',0
@@ -216,15 +257,12 @@ char music_lbx_file__ovr058[] = "MUSIC";
 // WZD dseg:305C                                                 ? BEGIN: Draw Unit Window ?
 
 // WZD dseg:305C 
-// XREF: Main_Screen_Draw_Unit_Window(); Unit_Window_Draw_Unit_Attributes();
-// drake178: WP_Quality_Anim_Stg
+// XREF: Draw_Unit_Window(); Draw_Unit_Attributes();
 int16_t unit_weapon_type_animation_count;
 // WZD dseg:305E
 // XREF:: UNIT_Draw_UE_Outline(); Cycle_Unit_Enchantment_Animation(); LBX_IMG_UE_Outline();
-// AKA UE_Anim_State
 int16_t unit_enchantment_animation_count;
 // WZD dseg:3060
-// AKA UE_Anim_Skip
 int16_t unit_enchantment_animation_flag;  
 
 
@@ -238,21 +276,26 @@ char cnst_Moves[] = "Moves:";
 // WZD dseg:C03E                                                 ¿ BEGIN:  ovr057 - Uninitialized Data  (Main_Screen) ?
 
 // WZD dseg:C03E
-int16_t CRP_OverlandVar_2;
+/* OGBUG */  /* write-only: Main_Screen() sets it to 0 and nothing in WIZARDS reads it */
+int16_t niu_overland_var_2;
 // WZD dseg:C040
-int16_t CRP_OverlandVar_4;
+/* OGBUG */  /* never set TRUE; its only use is Main_Screen()'s if(!= ST_TRUE) { = ST_FALSE; } */
+int16_t niu_overland_flag_4;
 // WZD dseg:C042
-int16_t OVL_MapVar3;
+/* set TRUE by Main_Screen(), Next_Idle_Stack() and Set_Stack_Action(); Move_Stack() consumes it and clears _move_stack_hook_called */
+int16_t _stack_selection_changed;
 // WZD dseg:C044
-int16_t CRP_OVL_Obstacle_Var1;
+/* Move_Stack() calls o058p03_empty_function() while this is FALSE; nothing in WIZARDS ever sets it TRUE, so the hook runs on every move */
+int16_t _move_stack_hook_called;
+/* OGBUG */  /* niu_map_screen_field_1..4 (CRP_OVL_UU_Control_1..4 in the listing) are write-only: Add_Main_Map_Fields(), Add_Road_Build_Fields() and Add_Spell_Casting_Fields() set them to INVALID_FIELD and nothing in WIZARDS reads them */
 // WZD dseg:C046
-// CRP_OVL_UU_Control_1 dw 0
+int16_t niu_map_screen_field_1;
 // WZD dseg:C048
-// CRP_OVL_UU_Control_2 dw 0
+int16_t niu_map_screen_field_2;
 // WZD dseg:C04A
-// CRP_OVL_UU_Control_3 dw 0
+int16_t niu_map_screen_field_3;
 // WZD dseg:C04C
-// CRP_OVL_UU_Control_4 dw 0
+int16_t niu_map_screen_field_4;
 
 // WZD dseg:C04E
 /*
@@ -271,7 +314,8 @@ int16_t _next_turn_button;
 // WZD dseg:C052
 int16_t g_unit_window_fields[MAX_STACK];
 // WZD dseg:C064
-int16_t CRP_OverlandVar_3;
+/* OGBUG */  /* Next_Idle_Stack() sets it TRUE when the next unit is on a GOTO; its only read is Main_Screen()'s if(!= ST_TRUE) { = ST_FALSE; } */
+int16_t niu_next_stack_has_goto;
 
 // WZD dseg:C066
 int16_t _active_stack_path_length;
@@ -314,10 +358,10 @@ int16_t _game_button;
 // WZD dseg:C084 _unit_window_start_x dw 0
 // WZD dseg:C086 _reduced_map_seg dw 0
 // WZD dseg:C088 
-int16_t UU_MainScreen_flag;
+/* OGBUG: dead store -- write-only: Main_Screen() and Reset_Main_Map_Screen() set it to 1 and nothing in WIZARDS reads it */
+int16_t main_screen_flag;
 
 // WZD dseg:C08A
-// drake178: SND_Bkgrnd_Track
 /*
 ; the current power-based background music track index
 */
@@ -330,14 +374,13 @@ int16_t m_background_music_num;
 /*
     movement_points_to_use
     set by
-        WZD o63p12 Stack_Moves_Active()
-        WZD o63p13 Stack_Moves()
-        WZD o97p04 Army_Moves2()
+        WZD o063p12 Active_Stack_Moves()
+        WZD o063p13 Stack_Moves()
+        WZD o097p04 Army_Moves2()
 */
-// AKA STK_HMoves_Left
 int16_t stack_moves;
-    // XREF  Stack_Moves_Active+D3      mov     ax, [stack_moves]                
-    // XREF  Stack_Moves_Active:@@Done  mov     [stack_moves], _SI_MovementPoints
+    // XREF  Active_Stack_Moves+D3      mov     ax, [stack_moves]                
+    // XREF  Active_Stack_Moves:@@Done  mov     [stack_moves], _SI_MovementPoints
     // XREF  Army_Moves2+A3        mov     ax, [stack_moves]                
     // XREF  Army_Moves2:loc_7E717 mov     [stack_moves], si                
     // XREF  Stack_Moves+132              mov     [stack_moves], ax                
@@ -442,7 +485,7 @@ char cstr_MP[] = "MP";
 // WZD dseg:31AE 4D 6F 76 65 73 3A 00    cnst_Moves db 'Moves:',0
 // WZD dseg:31B5 00                      db    0
 /*
-    ? BEGIN: Main_Screen_Draw_Summary_Window ?
+    ? BEGIN: Draw_Summary_Window ?
 */
 // WZD dseg:31B6
 char cstr_Gold[] = "Gold";
@@ -459,7 +502,7 @@ char cstr_Good_Moon[] = "Good Moon";
 // WZD dseg:31E4
 char cstr_Mana_Short[] = "Mana Short";
 /*
-    ? END: Main_Screen_Draw_Summary_Window ?
+    ? END: Draw_Summary_Window ?
 */
 // WZD dseg:31EF 00                      db    0
 // WZD dseg:31F0 00                      db    0
@@ -483,11 +526,8 @@ int16_t player_idx;
 
 // WZD dseg:942E
 // MoM_Data  SAMB_ptr main_lilevent_icons[6];
-// XREF: Main_Screen_Load_Pictures()
+// XREF: Load_Main_Screen_Pictures()
 // MAIN.LBX,{59,60,61,62,63,64}  LILEVENT  {blue, red, grn, bad, good, short}
-// NOTE(drake178): array of 6 single-loaded images
-// NOTE(drake178): (blue - red - green - bad - good - short)
-// NOTE(drake178): not actually used as far as  i can tell...
 
 
 // WZD dseg:947E
@@ -499,11 +539,11 @@ int16_t skill_staff_lock_flag;
 
 
 
-// WZD dseg:9548  IMG_OVL_BuildBtn_BG  ; DATA XREF: GFX_Swap_AppendUView() ; appended reserved EMM header in GFX_Swap_Seg
+// WZD dseg:9548  IMG_OVL_BuildBtn_BG  ; DATA XREF: Reload_Unit_View_Pictures() ; appended reserved EMM header in GFX_Swap_Seg
 // WZD dseg:954A  IMG_WIZ_BookBinders dw 12h dup(0)  ; DATA XREF: sub_6343B()
 // WZD dseg:956E
 // MoM_Data  SAMB_ptr mirror_screen_background_seg;
-// XREF: Main_Screen_Load_Pictures(); sub_62BBC()
+// XREF: Load_Main_Screen_Pictures(); sub_62BBC()
 // ; single-loaded image
 // WZD dseg:9570 IMG_ArmyScrn_Ok  ; DATA XREF: Armies_Screen(); sub_58CD2(); sub_598F1(); 2 frame image (normal - clicked)
 
@@ -525,8 +565,13 @@ int64_t _minimap_grid_x;
 // int16_t _minimap_grid_y;
 int64_t _minimap_grid_y;
 
-// WZD dseg:9746 CRP_OVL_MapWindowY dw 0
-// WZD dseg:9748 CRP_OVL_MapWindowX dw 0
+// WZD dseg:9746 map_window_pixel_y dw 0
+// WZD dseg:9748 map_window_pixel_x dw 0
+/* OGBUG: dead store -- the pixel position of the map window (_prev_world_x / _prev_world_y times SQUARE_WIDTH / SQUARE_HEIGHT); WIZARDS.EXE stores it in six functions (Init_Overland, Bring_Square_Into_View, Scroll_Map_If_Square_On_Edge, Draw_Maps, Center_Map, Center_City_Map) and only ever adds to or subtracts from it, never reads it */
+// WZD dseg:9746
+int16_t map_window_pixel_y;
+// WZD dseg:9748
+int16_t map_window_pixel_x;
 
 
 // WZD dseg:974A
@@ -536,8 +581,7 @@ int64_t _minimap_grid_y;
 
 // WZD dseg:974E
 /*
-TODO  explain why int64_t here
-*/
+TODO  explain why int64_t here  */  /* CLAUDE */  /* OG: a word; ReMoM: int64_t because Add_Grid_Field() takes int64_t * -- s_Field.Param3 / Param4 are int64_t so they can hold a 64-bit pointer, and Draw_Field() / Scan_Input() write the grid square through it */
 // int16_t _main_map_grid_x;
 int64_t _main_map_grid_x;
 // WZD dseg:9750 
@@ -558,7 +602,7 @@ int64_t _main_map_grid_y;
 // WZD dseg:9998 00 00 00 00             TBL_Events dd 0                         ; 7 LBX_Alloc_Space paragraphs (112 bytes)
 
 // WZD dseg:999C
-// uint16_t g_ActiveStack_UnitCount = 0;  // AKA OVL_StackSize
+// uint16_t g_ActiveStack_UnitCount = 0;
 // _unit_stack_count = 0;
 // WZD dseg:999E
 // struct STK_UNIT UNIT_Stack[9];
@@ -566,7 +610,7 @@ int64_t _main_map_grid_y;
 
 
 /*
-                                        ¿ BEGIN: ovr052 Terrain_Init() ?
+                                        ¿ BEGIN: ovr052 Init_Terrain() ?
 */
 // WZD dseg:CB5E                                                 ovr052
 
@@ -575,15 +619,14 @@ int64_t _main_map_grid_y;
 SAMB_ptr node_warped_seg;                // ; reserved EMM header pointer for a single image
 
 // WZD dseg:CB60
-// AKA gsa_OVL_Tile_WorkArea
+/* CLAUDE */  /* the DEDU: no -- also Draw_Map_Cities_In_Map_Window() and Draw_Map_Nodes() (MainScr_Maps.c); LOADER.c allocates it */
 /*
 DEDU  ¿ only used in Draw_Map_Cities() and Draw_Map_Towers() ?
 */
-SAMB_ptr map_square_scratchpad_seg;               // alloc in Terrain_Init  // ; 70 * 16 = 1120 bytes
+SAMB_ptr map_square_scratchpad_seg;               // alloc in Init_Terrain  // ; 70 * 16 = 1120 bytes
 
 // WZD dseg:CB62
-// AKA UU_IMG_OVL_Empty3
-SAMB_ptr UU_hunters_lodge_seg;                 // ; single-loaded image, called "hunter's lodge"
+SAMB_ptr hunters_lodge_seg;                 // ; single-loaded image, called "hunter's lodge"
 
 // WZD dseg:CB64
 SAMB_ptr IMG_OVL_Nightshade;                // ; reserved EMM header pointer for a single image
@@ -591,18 +634,20 @@ SAMB_ptr IMG_OVL_Nightshade;                // ; reserved EMM header pointer for
 // WZD dseg:CB66
 SAMB_ptr IMG_OVL_WildGame;                  // ; reserved EMM header pointer for a single image
 
-// WZD dseg:CB68 00 00                                           UU_IMG_OVL_Empty1@ dw 0                 ; DATA XREF: Terrain_Init:loc_46318w
-// WZD dseg:CB68                                                                                         ; single-loaded image, called "mine" in the file
+// WZD dseg:CB68
+/* OGBUG: unused -- Init_Terrain() loads MAPBACK.LBX entry 87 ("mine") into it; nothing reads it */
+SAMB_ptr mine_seg;
 
 // WZD dseg:CB6A
 SAMB_ptr IMG_OVL_Corruption;                // ; reserved EMM header pointer for a single image
 
-// WZD dseg:CB6C 00 00                                           UU_IMG_OVL_Mud@ dw 0                    ; DATA XREF: Terrain_Init+1F6w
-// WZD dseg:CB6C                                                                                         ; reserved EMM header pointer (unused in the game?)
+// WZD dseg:CB6C
+/* OGBUG: unused -- Init_Terrain() loads MAPBACK.LBX entry 76 into it; nothing reads it */
+SAMB_ptr mud_seg;
 
 // WZD dseg:CB6E
 /*
-    load in Terrain_Init()
+    load in Init_Terrain()
     MAPBACK.LBX  78-86
     SITES - coal, iron, silver, gold, gems, mithril, adamantium, quork, crysx
 */
@@ -617,17 +662,18 @@ SAMB_ptr node_auras_seg[5];               // ; array of 5 reserved EMM header po
 
 // WZD dseg:CB8C 00                                              db    0
 // WZD dseg:CB8D 00                                              db    0
-// WZD dseg:CB8E 00 00                                           UU_IMG_OVL_Empty2@ dw 0                 ; DATA XREF: Terrain_Init
-// WZD dseg:CB8E                                                                                         ; single-loaded image, called "lumber camp" in the file
+// WZD dseg:CB8E
+/* OGBUG: unused -- Init_Terrain() loads MAPBACK.LBX entry 88 ("lumber camp") into it; nothing reads it */
+SAMB_ptr lumber_camp_seg;
 
 // WZD dseg:CB90
 SAMB_ptr node_warp_scratchpad_seg;                // ; used to save and manipulate the square graphics to ; display the warp node effect
 
 
 // WZD dseg:CB92
-SAMB_ptr _unit_colored_backgrounds_seg[6];  // load in Terrain_Init() ovr052
+SAMB_ptr _unit_colored_backgrounds_seg[6];  // load in Init_Terrain() ovr052
 
-// WZD dseg:CB92                                                                                         ; DATA XREF: Terrain_Init
+// WZD dseg:CB92                                                                                         ; DATA XREF: Init_Terrain
 // WZD dseg:CB92                                                                                         ; array of 6 reserved EMM header pointers
 // WZD dseg:CB92                                                                                         ; (1 per banner color)
 // WZD dseg:CB9E 00                                              db    0
@@ -711,23 +757,23 @@ SAMB_ptr IMG_OVL_NoWall_City;               // ; reserved EMM header pointer for
 // WZD dseg:CC01 00                                              db    0
 
 // WZD dseg:CC02
-// NEWCODE  SAMB_ptr unexplored_mask_seg[14];       // ; array of 14 reserved EMM header pointers
+/* index 1..14 = the square's explored flag; [0] is never loaded (Init_Terrain() loads MAPBACK.LBX 0..13 into [1]..[14]) */
 SAMB_ptr unexplored_mask_seg[15];
 
 // WZD dseg:CC1E 00                                              db    0
 // WZD dseg:CC1F 00                                              db    0
 // WZD dseg:CC20 00                                              db    0
 // WZD dseg:CC21 00                                              db    0
-// WZD dseg:CC22 00 00 00 00                                     terrain_lbx_001 dd 0                    ; DATA XREF: Terrain_Init
+// WZD dseg:CC22 00 00 00 00                                     terrain_lbx_001 dd 0                    ; DATA XREF: Init_Terrain
 // WZD dseg:CC26 00 00                                           terrain_001_1 dw 0                      ; DATA XREF: Draw_Map_Terrain
-// WZD dseg:CC28 00 00                                           g_EmmHndl_TERRAIN dw 0                  ; DATA XREF: Terrain_Init
+// WZD dseg:CC28 00 00                                           g_EmmHndl_TERRAIN dw 0                  ; DATA XREF: Init_Terrain
 // WZD dseg:CC28                                                                                         ; EMM_Load_LBX handle
 // WZD dseg:CC2A 00                                              db    0
 // WZD dseg:CC2B 00                                              db    0
 // WZD dseg:CC2C 00                                              db    0
 // WZD dseg:CC2D 00                                              db    0
 /*
-                                        ¿ END: ovr052 Terrain_Init() ?
+                                        ¿ END: ovr052 Init_Terrain() ?
 */
 
 
@@ -757,24 +803,24 @@ proc Main_Screen far
 
 
 o57p01  Main_Screen()
-o57p02  Main_Screen_Add_Fields()
+o57p02  Add_Main_Map_Fields()
 o57p03  Add_Unit_Action_Fields()
-o57p04  Main_Screen_Draw_Unit_Action_Buttons()
+o57p04  Draw_Unit_Action_Buttons()
 o57p05  Add_Game_Button_Fields()
-o57p06  Main_Screen_Draw_Game_Buttons()
+o57p06  Draw_Game_Buttons()
 o57p07  Add_Unit_Window_Fields()
-o57p08  Main_Screen_Draw()
-o57p09  Main_Screen_Reset()
-o57p10  ? Move_Stack_DirKey() ? 
+o57p08  Draw_Main_Screen()
+o57p09  Reset_Main_Map_Screen()
+o57p10  ? Move_Active_Stack_By_Key() ? 
 */
 
 
-// WZD 057p01
+// WZD o057p01
 void Main_Screen(void)
 {
-    // TODO  int16_t hotkey_idx_Alt_P = 0;
+    int16_t hotkey_idx_Alt_P = 0;
     int16_t hotkey_idx_U = 0;
-    char temp_string[LEN_TEMP_BUFFER];
+    char temp_string[LEN_TEMP_BUFFER] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t hotkey_idx_F9 = 0;
     int16_t hotkey_idx_F8 = 0;
     int16_t hotkey_idx_F7 = 0;
@@ -784,8 +830,8 @@ void Main_Screen(void)
     int16_t hotkey_idx_F3 = 0;
     int16_t hotkey_idx_F2 = 0;
     int16_t hotkey_idx_F1 = 0;
-    int16_t IDK_EoT_flag = 0;
-    // TODO  int16_t DBG_Alt_A__TurnCount = 0;
+    int16_t end_of_turn_declined = 0;  /* set when the player declines to let units starve; blocks the automatic end of turn until Next Turn is clicked */
+    int16_t dbg_alt_a_idle_loop_count = 0;
     int16_t hotkey_idx_Alt_A = 0;
     int16_t hotkey_idx_RightDown = 0;
     int16_t hotkey_idx_Down = 0;
@@ -795,24 +841,24 @@ void Main_Screen(void)
     int16_t hotkey_idx_RightUp = 0;
     int16_t hotkey_idx_LeftUp = 0;
     int16_t hotkey_idx_Up = 0;
-    int16_t eot_gold_nop = 0;  // only used for 'Next Turn'; place-holder, not used; set by Player_Resource_Income_Total()
+    int16_t eot_gold = 0;  /* OGBUG: dead store -- Player_Resource_Income_Total() fills it for 'Next Turn', and nothing reads it */
     int16_t eot_food = 0;  // only used for 'Next Turn'; set by Player_Resource_Income_Total()
-    int16_t eot_mana_nop = 0;  // only used for 'Next Turn'; place-holder, not used; set by Player_Resource_Income_Total()
-    // TODO  int16_t hotkey_idx_Alt_N = 0;
-    // TODO  int16_t hotkey_idx_Shift_3 = 0;
+    int16_t eot_mana = 0;  /* OGBUG: dead store -- Player_Resource_Income_Total() fills it for 'Next Turn', and nothing reads it */
+    int16_t hotkey_idx_Alt_N = 0;
+    int16_t hotkey_idx_Shift_3 = 0;
     int16_t hotkey_idx_Alt_K = 0;
     int16_t hotkey_idx_F10 = 0;
-    // TODO  int16_t hotkey_idx_Alt_T = 0;
+    int16_t hotkey_idx_Alt_T = 0;
     int16_t unit_stack_hmoves = 0;
     int16_t unit_stack_world_y = 0;
     int16_t unit_stack_world_x = 0;
-    int16_t IDK_unit_stack_in_view = 0;
-    int16_t entity_idx = 0;  // AKA "input"
+    int16_t unit_stack_in_view = 0;
+    int16_t entity_idx = 0;
     int16_t hotkey_idx_Q = 0;
     int16_t hotkey_idx_C = 0;
-    // TODO  int16_t hotkey_idx_Shift_2 = 0;
-    // TODO  int16_t hotkey_idx_Shift_1 = 0;
-    // TODO  int16_t Unused_Button_Index = 0;
+    int16_t hotkey_idx_Shift_2 = 0;
+    int16_t hotkey_idx_Shift_1 = 0;
+    int16_t button_field_idx = 0;
     int16_t hotkey_idx_X = 0;
     int16_t selected_unit_wy = 0;
     int16_t selected_unit_wx = 0;
@@ -820,13 +866,13 @@ void Main_Screen(void)
     int16_t usw_x2 = 0;
     int16_t target_world_y = 0;  // doubles as usw_y1
     int16_t target_world_x = 0;  // doubles as usw_x1
-    int16_t reduced_map_window_wy = 0;  // DNE in Dasm, uses target_world_y
-    int16_t reduced_map_window_wx = 0;  // DNE in Dasm, uses target_world_x
+    int16_t reduced_map_window_wy = 0;  // world y of the reduced map's top-left square
+    int16_t reduced_map_window_wx = 0;  // world x of the reduced map's top-left square
     int16_t unit_idx = 0;
     int16_t allow_units_to_die = 0;
-    int16_t Stack_Index = 0;  /* unit_idx || player_idx;  itr for _unit_stack;  also used for itr _num_players in Alt-P Debug Randomized Personality */
+    int16_t itr_stack_left_click = 0;  /* itr for _unit_stack / g_unit_window_fields[], Left-Click Unit Window */
     int16_t itr_stack = 0;
-    // itr__stack_idx__player_idx__turns_til_return
+    int16_t itr_players = 0;  /* itr for _num_players, Alt-P debug random personalities */
     int16_t turns_til_return = 0;  // only used for 'Spells Button'; turn count to complete 'Spell of Return'
     int16_t leave_screen_flag = 0;
     int16_t screen_changed = 0;
@@ -834,21 +880,23 @@ void Main_Screen(void)
     int16_t mouse_x = 0;
     int16_t mouse_y = 0;
     int16_t itr_units = 0;
-
+    /* DNE in Dasm; ReMoM Debugging and Testing */
+#ifdef STU_DEBUG  /* CLAUDE: debug hot-keys, compiled out of Release */
     int16_t hotkey_idx_Z = 0;  // debug_hotkey
     int16_t hotkey_idx_T = 0;  // test_hotkey
+#endif
 
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
 
 
 #ifdef MOUSE_DEBUG
     MOUSE_LOG("SCR t=%llu MAIN loading pictures\n", (unsigned long long)Platform_Get_Millies());
 #endif
-    // WZD main() |-> WZD_Load_Init_MainGame() |-> Main_Screen_Load_Pictures()
+    // WZD main() |-> WZD_Load_Init_MainGame() |-> Load_Main_Screen_Pictures()
     if(main_screen_loaded == ST_FALSE)
     {
-        Main_Screen_Load_Pictures();
+        Load_Main_Screen_Pictures();
         main_screen_loaded = ST_TRUE;
     }
 #ifdef MOUSE_DEBUG
@@ -863,7 +911,7 @@ void Main_Screen(void)
     Reset_Window();
     Clear_Fields();
 
-    // DONT  UU_MainScreen_flag = 1;  // only XREF Main_Screen(), sets TRUE, never tests
+    main_screen_flag = 1;
 
     Allocate_Reduced_Map();
     Reset_Draw_Active_Stack();
@@ -872,31 +920,31 @@ void Main_Screen(void)
     Reset_Stack_Draw_Priority();
 
     Deactivate_Auto_Function();
-    Assign_Auto_Function(Main_Screen_Draw, 1);
+    Assign_Auto_Function(Draw_Main_Screen, 1);
 
     _unit_window_start_x = 247;
     _unit_window_start_y = 79;
 
     m_citylist_first_item = 0;
 
-    CRP_OverlandVar_2 = 0;
-    CRP_OVL_Obstacle_Var1 = 0;
-    OVL_MapVar3 = 1;
+    niu_overland_var_2 = 0;
+    _move_stack_hook_called = ST_FALSE;
+    _stack_selection_changed = ST_TRUE;
 
     Reset_Map_Draw();
-    MainScr_Create_Reduced_Map_Picture();
-    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+    Update_Reduced_Map_Picture();
+    Build_Map_Entities(_map_x, _map_y, _map_plane);
 
     Set_Mouse_List_Default();
 
-    Set_Unit_Action_Special();
+    Set_Special_Action_Flag();
 
-    if(CRP_OverlandVar_3 != 1) { CRP_OverlandVar_3 = 0; }
-    if(CRP_OverlandVar_4 != 1) { CRP_OverlandVar_4 = 0; }
+    if(niu_next_stack_has_goto != ST_TRUE) { niu_next_stack_has_goto = ST_FALSE; }
+    if(niu_overland_flag_4 != ST_TRUE) { niu_overland_flag_4 = ST_FALSE; }
 
     screen_changed = ST_FALSE;
 
-    IDK_EoT_flag = ST_FALSE;
+    end_of_turn_declined = ST_FALSE;
 
     Set_Input_Delay(1);
 
@@ -905,14 +953,11 @@ void Main_Screen(void)
     Deactivate_Help_List();
     Set_Main_Screen_Help_List();
 
-    // TODO  DBG_Alt_A__TurnCount = ST_UNDEFINED;
+    dbg_alt_a_idle_loop_count = ST_UNDEFINED;
     
-    assert(_map_x >= WORLD_XMIN && _map_x <= WORLD_XMAX);
-    assert(_map_y >= WORLD_YMIN && _map_y <= WORLD_YMAX);
+    Draw_Main_Screen();
 
-    Main_Screen_Draw();
-
-    PageFlip_FX();
+    Toggle_Pages_Effect();
 
     /*
         BEGIN: Screen-Loop
@@ -932,19 +977,29 @@ void Main_Screen(void)
         */
         Clear_Fields();
 
-        Main_Screen_Add_Fields();
+        Add_Main_Map_Fields();
 
-        hotkey_idx_X = Add_Hot_Key('X');
-        // TODO  Unused_Button_Index = INVALID_FIELD;
-        // TODO  hotkey_idx_Shift_1 = Add_Hot_Key('!');
-        // TODO  hotkey_idx_Shift_2 = Add_Hot_Key('@');
-        // TODO  hotkey_idx_Shift_3 = Add_Hot_Key('#');
-        hotkey_idx_C = Add_Hot_Key('C');
-        // TODO  hotkey_idx_Alt_T = Add_Multi_Hot_Key_Field("T");
-        // TODO  hotkey_idx_Alt_N = Add_Multi_Hot_Key_Field("N");
-        // TODO  hotkey_idx_Alt_P = Add_Multi_Hot_Key_Field("P");
-        hotkey_idx_Q = Add_Hot_Key('Q');
-        hotkey_idx_U = Add_Hot_Key('U');
+        /* BEGIN:   CLAUDE */
+        // hotkey_idx_X = Add_Hot_Key("X");
+        hotkey_idx_X = Add_Hot_Key(str_hotkey_X__ovr057);
+        button_field_idx = INVALID_FIELD;  /* OGBUG: dead store -- nothing reads it */
+        // niu_hotkey_idx_Shift_1 = Add_Hot_Key("!");  /* OGBUG  write-only: the field is added, but its index is never tested */
+        // niu_hotkey_idx_Shift_2 = Add_Hot_Key("@");  /* OGBUG  write-only: the field is added, but its index is never tested */
+        // hotkey_idx_Shift_3 = Add_Hot_Key("#");
+        // hotkey_idx_C = Add_Hot_Key("C");
+        // hotkey_idx_Alt_T = Add_Multi_Hot_Key_Field("T");
+        hotkey_idx_Shift_1 = Add_Hot_Key(cnst_HOTKEY_S1);  /* OGBUG: dead store -- the field is added, but its index is never tested */
+        hotkey_idx_Shift_2 = Add_Hot_Key(cnst_HOTKEY_S2);  /* OGBUG: dead store -- the field is added, but its index is never tested */
+        hotkey_idx_Shift_3 = Add_Hot_Key(cnst_HOTKEY_S3);
+        hotkey_idx_C = Add_Hot_Key(cnst_HOTKEY_C_2);
+        hotkey_idx_Alt_T = Add_Multi_Hot_Key_Field(cnst_HOTKEY_T);
+        hotkey_idx_Alt_N = Add_Multi_Hot_Key_Field(hotkey_NextTurn);
+        hotkey_idx_Alt_P = Add_Multi_Hot_Key_Field(hotkey_PlaneButton);
+        // hotkey_idx_Q = Add_Hot_Key("Q");
+        // hotkey_idx_U = Add_Hot_Key("U");
+        hotkey_idx_Q = Add_Hot_Key(cnst_HOTKEY_Q);
+        hotkey_idx_U = Add_Hot_Key(cnst_HOTKEY_U);
+        /* END:     CLAUDE */
 
         /*
             {UpLeft, Up, UpRight, Left, Right, DownLeft, Down, DownRight}
@@ -952,37 +1007,41 @@ void Main_Screen(void)
             the manual says "by hitting the keys on the numeric keypad"
 
         */
-        hotkey_idx_LeftUp     = Add_Hot_Key(ST_KEY_LEFTUP);  // cnst_HOTKEY_Home
-        hotkey_idx_Up         = Add_Hot_Key(ST_KEY_UP);
-        hotkey_idx_RightUp    = Add_Hot_Key(ST_KEY_RIGHTUP);
-        hotkey_idx_Left       = Add_Hot_Key(ST_KEY_LEFT);
-        hotkey_idx_Right      = Add_Hot_Key(ST_KEY_RIGHT);
-        hotkey_idx_LeftDown   = Add_Hot_Key(ST_KEY_LEFTDOWN);
-        hotkey_idx_Down       = Add_Hot_Key(ST_KEY_DOWN);
-        hotkey_idx_RightDown  = Add_Hot_Key(ST_KEY_RIGHTDOWN);
+        hotkey_idx_LeftUp     = Add_Hot_Key(cnst_HOTKEY_Home);  // cnst_HOTKEY_Home
+        hotkey_idx_Up         = Add_Hot_Key(cnst_HOTKEY_Up);
+        hotkey_idx_RightUp    = Add_Hot_Key(cnst_HOTKEY_PgUp);
+        hotkey_idx_Left       = Add_Hot_Key(cnst_HOTKEY_Left);
+        hotkey_idx_Right      = Add_Hot_Key(cnst_HOTKEY_Right);
+        hotkey_idx_LeftDown   = Add_Hot_Key(cnst_HOTKEY_End);
+        hotkey_idx_Down       = Add_Hot_Key(cnst_HOTKEY_Down);
+        hotkey_idx_RightDown  = Add_Hot_Key(cnst_HOTKEY_PgDn);
 
-        hotkey_idx_F10 = Add_Hot_Key(ST_KEY_F10);
-        hotkey_idx_F1 = Add_Hot_Key(ST_KEY_F1);
-        hotkey_idx_F2 = Add_Hot_Key(ST_KEY_F2);
-        hotkey_idx_F3 = Add_Hot_Key(ST_KEY_F3);
-        hotkey_idx_F4 = Add_Hot_Key(ST_KEY_F4);
-        hotkey_idx_F5 = Add_Hot_Key(ST_KEY_F5);
-        hotkey_idx_F6 = Add_Hot_Key(ST_KEY_F6);
-        hotkey_idx_F7 = Add_Hot_Key(ST_KEY_F7);
-        hotkey_idx_F8 = Add_Hot_Key(ST_KEY_F8);
-        hotkey_idx_F9 = Add_Hot_Key(ST_KEY_F9);
-        hotkey_idx_Alt_K = Add_Multi_Hot_Key_Field("K");
-        hotkey_idx_Alt_A = Add_Multi_Hot_Key_Field("A");
+        hotkey_idx_F10 = Add_Hot_Key(cnst_HOTKEY_F10);
+        hotkey_idx_F1 = Add_Hot_Key(cnst_HOTKEY_F1);
+        hotkey_idx_F2 = Add_Hot_Key(cnst_HOTKEY_F2);
+        hotkey_idx_F3 = Add_Hot_Key(cnst_HOTKEY_F3);
+        hotkey_idx_F4 = Add_Hot_Key(cnst_HOTKEY_F4);
+        hotkey_idx_F5 = Add_Hot_Key(cnst_HOTKEY_F5);
+        hotkey_idx_F6 = Add_Hot_Key(cnst_HOTKEY_F6);
+        hotkey_idx_F7 = Add_Hot_Key(cnst_HOTKEY_F7);
+        hotkey_idx_F8 = Add_Hot_Key(cnst_HOTKEY_F8);
+        hotkey_idx_F9 = Add_Hot_Key(cnst_HOTKEY_F9);
+        // hotkey_idx_Alt_K = Add_Multi_Hot_Key_Field("K");
+        /* CLAUDE */ hotkey_idx_Alt_K = Add_Multi_Hot_Key_Field(str_hotkey_K__ovr057);
+        /* CLAUDE */ hotkey_idx_Alt_A = Add_Multi_Hot_Key_Field(hotkey_ArmiesButton);
 
-        hotkey_idx_Z = Add_Hot_Key('Z');  // debug_hotkey  ...  Derp. 'D' is already used for the "Done" button.
-        hotkey_idx_T = Add_Hot_Key('T');  // test_hotkey
+#ifdef STU_DEBUG  /* CLAUDE: debug hot-keys, compiled out of Release */
+        /* CLAUDE */  /* ReMoM-only: Z and T are the ReMoM project's ongoing debug / testing hot-keys; no asm counterpart, kept on purpose (user, 2026-11-15) */
+        hotkey_idx_Z = Add_Hot_Key("Z");  // debug_hotkey  ...  Derp. 'D' is already used for the "Done" button.
+        hotkey_idx_T = Add_Hot_Key("T");  // test_hotkey
+#endif
 
         /*
             END: Add Fields
         */
 
-#ifdef STU_DEBUG
-g_dbg_fields_trace = 1;
+#if STU_CLOG
+g_clog_fields_trace = 1;
         /*
             BEGIN: Main_Screen - Field Catalog Dump (one-shot)
             Emits a FIELDSNAPSHOT block to TRACE.LOG listing every field registered for the Main Screen.
@@ -1004,10 +1063,7 @@ g_dbg_fields_trace = 1;
         input_field_idx = Get_Input();
 
 #ifdef MOUSE_DEBUG
-        if(input_field_idx != ST_FALSE)
-        {
-            MOUSE_LOG("SCR t=%llu MAIN field=%d\n", (unsigned long long)Platform_Get_Millies(), input_field_idx);
-        }
+        if(input_field_idx != ST_FALSE) { MOUSE_LOG("SCR t=%llu MAIN field=%d\n", (unsigned long long)Platform_Get_Millies(), input_field_idx); }
 #endif
 
         if(quit_game_flag == ST_TRUE)
@@ -1015,7 +1071,7 @@ g_dbg_fields_trace = 1;
             current_screen = scr_Quit_To_DOS;
             leave_screen_flag = ST_TRUE;
         }
-        else
+        else  /* CLAUDE */ /* ReMoM-only, no asm counterpart: quit_game_flag is set when the platform layer gets WM_QUIT or the Automation Driver quits */
         {
 
 
@@ -1035,129 +1091,161 @@ g_dbg_fields_trace = 1;
             if(input_field_idx == hotkey_idx_F1)
             {
                 Advisor_Screen(0);
-                Assign_Auto_Function(Main_Screen_Draw, 1);
-                Main_Screen_Reset();
+                Assign_Auto_Function(Draw_Main_Screen, 1);
+                Reset_Main_Map_Screen();
             }
             // Advisor - Cartographer
             if(input_field_idx == hotkey_idx_F2)
             {
                 Advisor_Screen(1);
-                Assign_Auto_Function(Main_Screen_Draw, 1);
-                Main_Screen_Reset();
+                Assign_Auto_Function(Draw_Main_Screen, 1);
+                Reset_Main_Map_Screen();
             }
             // Advisor - Apprentice
             if(input_field_idx == hotkey_idx_F3)
             {
                 Advisor_Screen(2);
-                Assign_Auto_Function(Main_Screen_Draw, 1);
-                Main_Screen_Reset();
+                Assign_Auto_Function(Draw_Main_Screen, 1);
+                Reset_Main_Map_Screen();
             }
-            // Advisor - history
+            // Advisor - Historian
             if(input_field_idx == hotkey_idx_F4)
             {
                 Advisor_Screen(3);
-                Assign_Auto_Function(Main_Screen_Draw, 1);
-                Main_Screen_Reset();
+                Assign_Auto_Function(Draw_Main_Screen, 1);
+                Reset_Main_Map_Screen();
             }
             // Advisor - Astrologer
             if(input_field_idx == hotkey_idx_F5)
             {
                 Advisor_Screen(4);
-                Assign_Auto_Function(Main_Screen_Draw, 1);
-                Main_Screen_Reset();
+                Assign_Auto_Function(Draw_Main_Screen, 1);
+                Reset_Main_Map_Screen();
             }
             // Advisor - Chancellor
             if(input_field_idx == hotkey_idx_F6)
             {
                 Advisor_Screen(5);
-                Assign_Auto_Function(Main_Screen_Draw, 1);
-                Main_Screen_Reset();
+                Assign_Auto_Function(Draw_Main_Screen, 1);
+                Reset_Main_Map_Screen();
             }
             // Advisor - Tax Collector
             if(input_field_idx == hotkey_idx_F7)
             {
                 Advisor_Screen(6);
-                Assign_Auto_Function(Main_Screen_Draw, 1);
-                Main_Screen_Reset();
+                Assign_Auto_Function(Draw_Main_Screen, 1);
+                Reset_Main_Map_Screen();
             }
             // Advisor - Grand Vizier
             if(input_field_idx == hotkey_idx_F8)
             {
                 Advisor_Screen(7);
-                Assign_Auto_Function(Main_Screen_Draw, 1);
-                Main_Screen_Reset();
+                Assign_Auto_Function(Draw_Main_Screen, 1);
+                Reset_Main_Map_Screen();
             }
             // Advisor - Mirror
             if(input_field_idx == hotkey_idx_F9)
             {
                 Advisor_Screen(8);
-                Assign_Auto_Function(Main_Screen_Draw, 1);
-                Main_Screen_Reset();
+                Assign_Auto_Function(Draw_Main_Screen, 1);
+                Reset_Main_Map_Screen();
             }
         }
         /*
             END:  Advisor - Hot-Key
         */
 
-        /* Alt-A   */  /* if(input_field_idx == hotkey_idx_Alt_A) {if(Check_Release_Version()==ST_FALSE){DBG_Alt_A_State=1-DBG_Alt_A_State;}} */
-        /* Alt-P   */
-        /* Alt-K   */
+        /* Alt-A: toggle the auto-turn debug mode */
+        if(input_field_idx == hotkey_idx_Alt_A)
+        {
+            if(Check_Release_Version() == ST_FALSE) { DBG_Alt_A_State = (1 - DBG_Alt_A_State); }
+        }
+        /* Alt-P: random AI personalities - the only one of the six without a Check_Release_Version() test */
+        if(input_field_idx == hotkey_idx_Alt_P)
+        {
+            for(itr_players = 1; itr_players < _num_players; itr_players++)
+            {
+                _players[itr_players].Personality = (Random(6) - 1);
+            }
+        }
+        /* Alt-K: toggle 'Strategic Combat Only' */
+        if(input_field_idx == hotkey_idx_Alt_K)
+        {
+            if(Check_Release_Version() == ST_FALSE)
+            {
+                magic_set.strategic_combat_only = (1 - magic_set.strategic_combat_only);
+                DBG_Alt_K_State = (1 - DBG_Alt_K_State);  /* OGBUG: dead store -- nothing reads DBG_Alt_K_State */
+            }
+        }
         /* Shift-3 '#' */
-        /* Alt-T   */
-        /* Alt-N   */  /* if(input_field_idx == hotkey_idx_Alt_A) {if(Check_Release_Version()==ST_FALSE){DBG_ShowTileInfo=1-DBG_ShowTileInfo;}} */
+        if(input_field_idx == hotkey_idx_Shift_3)
+        {
+            /* OGBUG: redundant -- Check_Release_Version() is called and tested, but neither outcome does anything */
+            if(Check_Release_Version() == ST_FALSE)
+            {
 
-        // ST_DEBUG Hot-Keys
+            }
+        }
+        /* Alt-T */
+        if(input_field_idx == hotkey_idx_Alt_T)
+        {
+            if(Check_Release_Version() == ST_FALSE) { DBG_Alt_T_State = (1 - DBG_Alt_T_State);  /* OGBUG: dead store -- nothing reads DBG_Alt_T_State */ }
+        }
+        /* Alt-N: toggle the map square info readout */
+        if(input_field_idx == hotkey_idx_Alt_N)
+        {
+            if(Check_Release_Version() == ST_FALSE) { dbg_show_square_info = (1 - dbg_show_square_info); }
+        }
+
+        /*
+            BEGIN:  STU_DEBUG Hot-Keys
+        */
+#ifdef STU_DEBUG
         if(input_field_idx == hotkey_idx_Z)  /* Debug Hot-Key */
         {
-            // // TODO  DLOG("STU_DEBUG: debug_hotkey");
             DBG_debug_flag = !DBG_debug_flag;  // ~== `^= 1`
             if(DBG_debug_flag)
             {
 
             }
-
         }
         if(input_field_idx == hotkey_idx_T)  /* Test Hot-Key */
         {
-            // // TODO  DLOG("STU_DEBUG: test_hotkey");
-            // city in last column / on right edge Center_Map(&_map_x, &_map_y, 8+6, 10+5, 0);
-            // TST?  Center_Map(&_map_x, &_map_y, 8+6, 10+5, 0);
-            // Center_Map(&_map_x, &_map_y, 18+6, 11+5, 0);  // TST: Validate_Entities_On_Movement_Map()
-            // // ¿ Req'd ? MainScr_Create_Reduced_Map_Picture();
-            // // ¿ Req'd ? Set_Mouse_List(1, mouse_list_default);
-            // // ¿ Req'd ? Reset_Map_Draw();
-            // _prev_world_x = 18 + (_main_map_grid_x - (MAP_WIDTH  / 2));
-            // _prev_world_y = 11 + (_main_map_grid_y - (MAP_HEIGHT / 2));
-            // IDK_CheckSet_MapDisplay_XY(); // translates _prev_world_x,y coordinates
-            _prev_world_x = 18;
-            _prev_world_y = 11;
-#ifdef STU_DEBUG
-            DBG_TST_Made_Map_Move = 1;
-#endif
-#ifdef STU_DEBUG
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: DBG_TST_Made_Map_Move: %d", __FILE__, __LINE__, DBG_TST_Made_Map_Move);
-#endif
-            /*
-                DBG_TST
-                    Right-Click Movement Map Grid Field
-                    Entity - Unit - Human Player
-            */
-            // _unit = entity_idx;
-            // unit_idx = _unit;
-            // selected_unit_wx = _UNITS[unit_idx].wx;
-            // selected_unit_wy = _UNITS[unit_idx].wy;
-            // OVL_Map_CenterX = _UNITS[unit_idx].wx;
-            // OVL_Map_CenterY = _UNITS[unit_idx].wy;
-            // Select_Unit_Stack(_current_player_idx, &_map_x, &_map_y, _map_plane, selected_unit_wx, selected_unit_wy);
+            // // city in last column / on right edge Center_Map(&_map_x, &_map_y, 8+6, 10+5, 0);
+            // // TST?  Center_Map(&_map_x, &_map_y, 8+6, 10+5, 0);
+            // // Center_Map(&_map_x, &_map_y, 18+6, 11+5, 0);  // TST: Validate_Entities_On_Movement_Map()
+            // // // ¿ Req'd ? Update_Reduced_Map_Picture();
+            // // // ¿ Req'd ? Set_Mouse_List(1, mouse_list_default);
+            // // // ¿ Req'd ? Reset_Map_Draw();
+            // // _prev_world_x = 18 + (_main_map_grid_x - (MAP_WIDTH  / 2));
+            // // _prev_world_y = 11 + (_main_map_grid_y - (MAP_HEIGHT / 2));
+            // // IDK_CheckSet_MapDisplay_XY(); // translates _prev_world_x,y coordinates
+            // _prev_world_x = 18;
+            // _prev_world_y = 11;
+            // DBG_TST_Made_Map_Move = 1;
+            // LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: DBG_TST_Made_Map_Move: %d", __FILE__, __LINE__, DBG_TST_Made_Map_Move);
+            // /*
+            //     DBG_TST
+            //         Right-Click Movement Map Grid Field
+            //         Entity - Unit - Human Player
+            // */
+            // // _unit = entity_idx;
+            // // unit_idx = _unit;
+            // // selected_unit_wx = _UNITS[unit_idx].wx;
+            // // selected_unit_wy = _UNITS[unit_idx].wy;
+            // // OVL_Map_CenterX = _UNITS[unit_idx].wx;
+            // // OVL_Map_CenterY = _UNITS[unit_idx].wy;
+            // // Select_Unit_Stack(_current_player_idx, &_map_x, &_map_y, _map_plane, selected_unit_wx, selected_unit_wy);
         }
+#endif
+        /*
+            END:    STU_DEBUG Hot-Keys
+        */
 
         // Quick-Save
-        if(input_field_idx == hotkey_idx_F10)
-        {
-            Save_SAVE_GAM(8);
-        }
+        if(input_field_idx == hotkey_idx_F10) { Save_Game(8); }
 
-        // empty MACRO / null-function-pointer
+        /* OGBUG: redundant -- the X hot-key is added and tested, but does nothing */
         if(input_field_idx == hotkey_idx_X)
         {
             
@@ -1171,20 +1259,20 @@ g_dbg_fields_trace = 1;
                 unit_idx = _unit_stack[0].unit_idx;
                 _map_plane = _UNITS[unit_idx].wp;
                 Center_Map(&_map_x, &_map_y, _UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp);
-                MainScr_Create_Reduced_Map_Picture();
-                Set_Mouse_List(1, mouse_list_default);
+                Update_Reduced_Map_Picture();
+                Set_Mouse_List_Default();
                 Reset_Map_Draw();
             }
         }
         
-        // ? Quit Action / Unselect Unit ?
+        // Q / U: deselect the active stack
         if((input_field_idx == hotkey_idx_Q) || (input_field_idx == hotkey_idx_U) )
         {
             _unit_stack_count = 0;
             Set_Draw_Active_Stack_Always();
             Set_Unit_Draw_Priority();
             Reset_Stack_Draw_Priority();
-            Set_Entities_On_Map_Window(_map_x, _map_y,_map_plane);
+            Build_Map_Entities(_map_x, _map_y,_map_plane);
             Reset_Map_Draw();
             screen_changed = ST_TRUE;
 #ifdef STU_DEBUG
@@ -1212,8 +1300,8 @@ g_dbg_fields_trace = 1;
         if(input_field_idx == _game_button)
         {
             Play_Left_Click();
-            current_screen = scr_Load_Screen;
             leave_screen_flag = ST_TRUE;
+            current_screen = scr_Load_Screen;
         }
         /*
             BEGIN: Game Buttons - Cities Button
@@ -1221,8 +1309,8 @@ g_dbg_fields_trace = 1;
         if(input_field_idx == _cities_button)
         {
             Play_Left_Click();
-            current_screen = scr_Cities_Screen;
             leave_screen_flag = ST_TRUE;
+            current_screen = scr_Cities_Screen;
         }
         /*
             BEGIN: Game Buttons - Magic Button
@@ -1230,8 +1318,8 @@ g_dbg_fields_trace = 1;
         if(input_field_idx == _magic_button)
         {
             Play_Left_Click();
-            current_screen = scr_Magic_Screen;
             leave_screen_flag = ST_TRUE;
+            current_screen = scr_Magic_Screen;
         }
         /*
             BEGIN: Game Buttons - Armies Button
@@ -1239,8 +1327,8 @@ g_dbg_fields_trace = 1;
         if(input_field_idx == _armies_button)
         {
             Play_Left_Click();
-            current_screen = scr_Armies_Screen;
             leave_screen_flag = ST_TRUE;
+            current_screen = scr_Armies_Screen;
         }
 
         /*
@@ -1252,19 +1340,19 @@ g_dbg_fields_trace = 1;
             Play_Left_Click();
             if(_players[_current_player_idx].casting_spell_idx == spl_Spell_Of_Return)
             {
-                turns_til_return = (_players[HUMAN_PLAYER_IDX].casting_cost_remaining / _players[HUMAN_PLAYER_IDX].Nominal_Skill);
+                turns_til_return = (_players[_current_player_idx].casting_cost_remaining / _players[_current_player_idx].Nominal_Skill);
                 stu_itoa(turns_til_return, temp_string, 10);
                 stu_strcpy(GUI_NearMsgString, aYouMayNotThrowAnySp);  // "You may not throw any spells while you are banished.  There are at least "
                 stu_strcat(GUI_NearMsgString, temp_string);
                 stu_strcat(GUI_NearMsgString, aTurnsRemainingUntil);  // " turns remaining until you may return."
-                Warn0(GUI_NearMsgString);
-                Assign_Auto_Function(Main_Screen_Draw, 1);
+                Warning_Box0(GUI_NearMsgString);
+                Assign_Auto_Function(Draw_Main_Screen, 1);
             }
             else
             {
                 Set_Draw_Active_Stack_Always();
                 Set_Unit_Draw_Priority();
-                Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+                Build_Map_Entities(_map_x, _map_y, _map_plane);
                 leave_screen_flag = ST_TRUE;
                 current_screen = scr_Spellbook_Screen;
             }
@@ -1274,13 +1362,13 @@ g_dbg_fields_trace = 1;
         {
             Play_Left_Click();
             Reset_Draw_Active_Stack();
-            Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, 1, 0, 0);  /* Action 1: 'Patrol' */
-            WIZ_NextIdleStack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
-            Main_Screen_Reset();
+            Set_Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, us_Patrol, 0, 0);  /* Action 1: 'Patrol' */
+            Next_Idle_Stack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
+            Reset_Main_Map_Screen();
             if(all_units_moved == ST_TRUE)
             {
                 Set_Unit_Draw_Priority();
-                Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+                Build_Map_Entities(_map_x, _map_y, _map_plane);
                 screen_changed = ST_TRUE;
             }
         }
@@ -1297,80 +1385,63 @@ g_dbg_fields_trace = 1;
             */
             switch(special_action_flag)
             {
+                case 9:  /* Meld */
+                {
+                    Meld_Active_Stack();
+                    o062p01_empty_function(_current_player_idx);
+                    /* OGBUG  same stale (selected_unit_wx, selected_unit_wy) re-select as after Settle (case 1) */
+                    Select_Unit_Stack(_current_player_idx, &_map_x, &_map_y, _map_plane, selected_unit_wx, selected_unit_wy);
+                    Next_Idle_Stack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
+                    Reset_Main_Map_Screen();
+                } break;
+                case 2:  /* Purify */
+                {
+                    /* unlike Patrol, Done and Wait, Purify does not call Reset_Draw_Active_Stack(), and when all units have moved it does not rebuild the map entities */
+                    Set_Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, us_Purify, 0, 0);  /* Action 8: 'Purify' */
+                    Next_Idle_Stack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
+                    Reset_Main_Map_Screen();
+                    if(all_units_moved == ST_TRUE)
+                    {
+                        screen_changed = ST_TRUE;
+                    }
+
+                } break;
                 case 0:  /* Road Building */
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 0:");
                     leave_screen_flag = ST_UNDEFINED;
                     current_screen = scr_Road_Build;
                 } break;
                 case 1:  /* Settle */
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 1:");
                     // o100p04
-                    if(Active_Army_Do_Settle() == ST_TRUE)
+                    if(Settle_Active_Stack() == ST_TRUE)
                     {
-                        o62p01_empty_function(_current_player_idx);
+                        o062p01_empty_function(_current_player_idx);
+                        /* OGBUG  re-selects at (selected_unit_wx, selected_unit_wy), which only a right-click on an own unit sets: after a Next-Unit pick they are the last right-clicked square (whose waiting units get woken) or never set on this visit to the screen - stack garbage in the OG, 0 here */
                         Select_Unit_Stack(_current_player_idx, &_map_x, &_map_y, _map_plane, selected_unit_wx, selected_unit_wy);
-                        WIZ_NextIdleStack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
-                        Main_Screen_Reset();
+                        Next_Idle_Stack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
+                        Reset_Main_Map_Screen();
                         screen_changed = ST_TRUE;
                     }
-                    Assign_Auto_Function(Main_Screen_Draw, 1);
-                } break;
-                case 2:  /* Purify */
-                {
-                    // // TODO  DLOG("switch(special_action_flag)  case 2:");
-                    Play_Left_Click();
-                    // DNE    Reset_Draw_Active_Stack();
-                    Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, 8, 0, 0);  /* Action 8: 'Purify' */
-                    WIZ_NextIdleStack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
-                    Main_Screen_Reset();
-                    if(all_units_moved == ST_TRUE)
-                    {
-                        // DNE  Set_Unit_Draw_Priority();
-                        // DNE  Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
-                        screen_changed = ST_TRUE;
-                    }
-
+                    Assign_Auto_Function(Draw_Main_Screen, 1);
                 } break;
                 case 3:
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 3:");
-
                 } break;
                 case 4:
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 4:");
-
                 } break;
                 case 5:
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 5:");
-
                 } break;
                 case 6:
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 6:");
-
                 } break;
                 case 7:
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 7:");
-
                 } break;
                 case 8:
                 {
-                    // // TODO  DLOG("switch(special_action_flag)  case 8:");
-
-                } break;
-                case 9:  /* Meld */
-                {
-                    // // TODO  DLOG("switch(special_action_flag)  case 9:");
-                    Active_Army_Do_Meld();
-                    o62p01_empty_function(_current_player_idx);
-                    Select_Unit_Stack(_current_player_idx, &_map_x, &_map_y, _map_plane, selected_unit_wx, selected_unit_wy);
-                    WIZ_NextIdleStack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
-                    Main_Screen_Reset();
                 } break;
             }
         }
@@ -1379,14 +1450,14 @@ g_dbg_fields_trace = 1;
         {
             Play_Left_Click();
             Reset_Draw_Active_Stack();
-            Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, 4, 0, 0);  /* Action 4: 'Done' */
-            WIZ_NextIdleStack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
-            Main_Screen_Reset();
+            Set_Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, us_ReachedDest, 0, 0);  /* Action 4: 'Done' */
+            Next_Idle_Stack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
+            Reset_Main_Map_Screen();
             if(all_units_moved == ST_TRUE)
             {
-                Set_Unit_Draw_Priority();
-                Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
                 screen_changed = ST_TRUE;
+                Set_Unit_Draw_Priority();
+                Build_Map_Entities(_map_x, _map_y, _map_plane);
             }
         }
 
@@ -1394,13 +1465,13 @@ g_dbg_fields_trace = 1;
         {
             Play_Left_Click();
             Reset_Draw_Active_Stack();
-            Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, 5, 0, 0);  /* Action 5: 'Wait' */
-            WIZ_NextIdleStack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
-            Main_Screen_Reset();
+            Set_Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, us_Wait, 0, 0);  /* Action 5: 'Wait' */
+            Next_Idle_Stack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
+            Reset_Main_Map_Screen();
             if(all_units_moved == ST_TRUE)
             {
                 Set_Unit_Draw_Priority();
-                Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+                Build_Map_Entities(_map_x, _map_y, _map_plane);
                 screen_changed = ST_TRUE;
             }
         }
@@ -1411,12 +1482,12 @@ g_dbg_fields_trace = 1;
         if(input_field_idx == _plane_button)
         {
             Play_Left_Click();
-            Do_Plane_Button__WIP(_current_player_idx, &_map_x, &_map_y, &_map_plane);
-            Main_Screen_Reset();
+            Do_Plane_Button(_current_player_idx, &_map_x, &_map_y, &_map_plane);
+            Reset_Main_Map_Screen();
             Reset_Map_Draw();
-            MainScr_Create_Reduced_Map_Picture();
+            Update_Reduced_Map_Picture();
             Deactivate_Auto_Function();
-            Assign_Auto_Function(Main_Screen_Draw, 1);
+            Assign_Auto_Function(Draw_Main_Screen, 1);
             Set_Mouse_List_Default();
         }
         /*
@@ -1428,22 +1499,23 @@ g_dbg_fields_trace = 1;
         /*
             BEGIN: Left-Click Unit Window Grid Field
         */
-        // TODO:  rename g_unit_window_fields to something like _main_map_grid_field
+        // g_unit_window_fields[] holds one field per unit-window picture; the City Screen fills it too
         // Custom Color: 255, 192, 128 ~light orange  DESC:"input field select relation - secondary/ignoreable/background noise"
         // Node Group Name: Left-Click on Unit/Stack
         // Left-Click Unit Window Grid Field
         // Left-Click Unit Window
         // ovr057:097B
         // Main_Screen+097B
-        for(Stack_Index = 0; Stack_Index < _unit_stack_count; Stack_Index++)
+        for(itr_stack_left_click = 0; itr_stack_left_click < _unit_stack_count; itr_stack_left_click++)
         {
-            if(g_unit_window_fields[Stack_Index] == input_field_idx)
+            if(g_unit_window_fields[itr_stack_left_click] == input_field_idx)
             {
-                Play_Left_Click__DUPE();
-                // HERE:  itr_stack ~== unit window field idx
-                Update_Stack_Active(Stack_Index);
-                Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
-                UU_MainScreen_flag = ST_TRUE;
+                Play_Left_Click2();
+                // the loop index is the clicked picture's place in the stack
+                Update_Stack_Selection(itr_stack_left_click);
+                Build_Map_Entities(_map_x, _map_y, _map_plane);
+                main_screen_flag = ST_TRUE;
+                break;
             }
         }
         /*
@@ -1458,32 +1530,31 @@ g_dbg_fields_trace = 1;
             {
                 if(g_unit_window_fields[itr_stack] == -(input_field_idx))
                 {
-                    // TODO  WTF clang this is is unused-value // TODO  DLOG("(g_unit_window_fields[Stack_Index] = -input_field_idx)");
                     Set_Draw_Active_Stack_Always();
                     Set_Unit_Draw_Priority();
-                    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
-                    Main_Screen_Draw();
-                    PageFlip_FX();
+                    Build_Map_Entities(_map_x, _map_y, _map_plane);
+                    Draw_Main_Screen();
+                    Toggle_Pages_Effect();
 
-                    Unit_Window_Picture_Coords(itr_stack, &target_world_x, &target_world_y, &usw_x2, &usw_y2);
+                    Get_Unit_Window_Picture_XY(itr_stack, &target_world_x, &target_world_y, &usw_x2, &usw_y2);
 
-                    // NOTE(JimBalcomb,20230802): this here looks like what I just saw for clicking the Hero Picture on the Items Screen
-                    //                            so, YayNayMay Unit_Window_Picture_Coords() is just getting the coords for the grow-out pop-up effect
+                    // the picture's corners are where the statistics popup grows out from
 
-                    Main_Unit_Statistics_Window(_unit_stack[itr_stack].unit_idx, target_world_x, target_world_y, (target_world_x + 18), (target_world_y + 18));
+                    Map_Unit_Statistics_Popup(_unit_stack[itr_stack].unit_idx, target_world_x, target_world_y, (target_world_x + 18), (target_world_y + 18));
 
-                    Assign_Auto_Function(Main_Screen_Draw, 1);
+                    Assign_Auto_Function(Draw_Main_Screen, 1);
                     Allocate_Reduced_Map();
                     Set_Mouse_List_Default();
                     Reset_Draw_Active_Stack();
                     Set_Unit_Draw_Priority();
                     Reset_Stack_Draw_Priority();
-                    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+                    Build_Map_Entities(_map_x, _map_y, _map_plane);
                     Reset_Map_Draw();
-                    MainScr_Create_Reduced_Map_Picture();
+                    Update_Reduced_Map_Picture();
                     screen_changed = ST_TRUE;
                     Deactivate_Help_List();
                     Set_Main_Screen_Help_List();
+                    break;
                 }
             }
         }
@@ -1497,26 +1568,26 @@ g_dbg_fields_trace = 1;
             BEGIN: Next Turn
         */
 
-        // Next Turn Button ... and time-stuff ? end of turn wait ?
+        // Next Turn: the button, a Time Stop cast by another player, or the automatic end of turn once all units have moved
         // IDA: Main_Screen+AB0
         // @@Check_Input_NextTurnButton
 
         if(
             (input_field_idx == _next_turn_button) ||
             ((g_timestop_player_num > 0) && ((_current_player_idx + 1) != g_timestop_player_num)) ||
-            ((all_units_moved == ST_TRUE) && (IDK_EoT_flag == ST_FALSE) && (magic_set.end_of_turn_wait == ST_FALSE) && (Any_Units_Not_Busy() == ST_TRUE))
+            ((all_units_moved == ST_TRUE) && (end_of_turn_declined == ST_FALSE) && (magic_set.end_of_turn_wait == ST_FALSE) && (Player_Has_Idle_Units() == ST_TRUE))
         )
         {
 
             Play_Left_Click();
 
-            Player_Resource_Income_Total(_current_player_idx, &eot_gold_nop, &eot_food, &eot_mana_nop);
+            Player_Resource_Income_Total(_current_player_idx, &eot_gold, &eot_food, &eot_mana);
 
             screen_changed = ST_TRUE;
 
             if(eot_food < 0)
             {
-                if( (input_field_idx == _next_turn_button) || (IDK_EoT_flag == ST_TRUE) )
+                if( (input_field_idx == _next_turn_button) || (end_of_turn_declined == ST_FALSE) )
                 {
                     if( (g_timestop_player_num > 0) && ((_current_player_idx + 1) != g_timestop_player_num) )
                     {
@@ -1537,38 +1608,38 @@ g_dbg_fields_trace = 1;
                         }
                     }
 
-                    if(allow_units_to_die != ST_TRUE)
-                    {
-                        IDK_EoT_flag = ST_TRUE;
-                    }
-                    else
+                    if(allow_units_to_die == ST_TRUE)
                     {
                         leave_screen_flag = ST_UNDEFINED;
                         current_screen = ST_UNDEFINED;
-                        Main_Screen_Draw();
+                        Draw_Main_Screen();
                         Clear_Fields();
-                        PageFlip_FX();
+                        Toggle_Pages_Effect();
                         current_screen = scr_NextTurn;
-                        IDK_EoT_flag = ST_FALSE;
+                        end_of_turn_declined = ST_FALSE;
+                    }
+                    else
+                    {
+                        end_of_turn_declined = ST_TRUE;
                     }
                 }
                 else
                 {
-                    IDK_EoT_flag = ST_TRUE;
+                    end_of_turn_declined = ST_TRUE;
                 }
             }
             else  /* (eot_food >= 0) */
             {
                 current_screen = ST_UNDEFINED;
-                Main_Screen_Draw();
+                Draw_Main_Screen();
                 Clear_Fields();
-                PageFlip_FX();
+                Toggle_Pages_Effect();
                 current_screen = scr_NextTurn;
-                IDK_EoT_flag = ST_FALSE;
+                end_of_turn_declined = ST_FALSE;
                 leave_screen_flag = ST_UNDEFINED;
             }
 
-            Assign_Auto_Function(Main_Screen_Draw, 1);
+            Assign_Auto_Function(Draw_Main_Screen, 1);
         }
 
         /*
@@ -1592,14 +1663,14 @@ g_dbg_fields_trace = 1;
         // hotkey_idx_End   NumPad 1    ↙
         // hotkey_idx_Down  NumPad 2    ↓
         // hotkey_idx_PgDn  NumPad 3    ↘
-        if(input_field_idx == hotkey_idx_Up)         { Move_Stack_DirKey(8); screen_changed = ST_TRUE; }
-        if(input_field_idx == hotkey_idx_LeftUp)     { Move_Stack_DirKey(7); screen_changed = ST_TRUE; }
-        if(input_field_idx == hotkey_idx_RightUp)    { Move_Stack_DirKey(9); screen_changed = ST_TRUE; }
-        if(input_field_idx == hotkey_idx_Left)       { Move_Stack_DirKey(4); screen_changed = ST_TRUE; }
-        if(input_field_idx == hotkey_idx_Right)      { Move_Stack_DirKey(6); screen_changed = ST_TRUE; }
-        if(input_field_idx == hotkey_idx_LeftDown)   { Move_Stack_DirKey(1); screen_changed = ST_TRUE; }
-        if(input_field_idx == hotkey_idx_Down)       { Move_Stack_DirKey(2); screen_changed = ST_TRUE; }
-        if(input_field_idx == hotkey_idx_RightDown)  { Move_Stack_DirKey(3); screen_changed = ST_TRUE; }
+        if(input_field_idx == hotkey_idx_Up)         { Move_Active_Stack_By_Key(8); screen_changed = ST_TRUE; }
+        if(input_field_idx == hotkey_idx_LeftUp)     { Move_Active_Stack_By_Key(7); screen_changed = ST_TRUE; }
+        if(input_field_idx == hotkey_idx_RightUp)    { Move_Active_Stack_By_Key(9); screen_changed = ST_TRUE; }
+        if(input_field_idx == hotkey_idx_Left)       { Move_Active_Stack_By_Key(4); screen_changed = ST_TRUE; }
+        if(input_field_idx == hotkey_idx_Right)      { Move_Active_Stack_By_Key(6); screen_changed = ST_TRUE; }
+        if(input_field_idx == hotkey_idx_LeftDown)   { Move_Active_Stack_By_Key(1); screen_changed = ST_TRUE; }
+        if(input_field_idx == hotkey_idx_Down)       { Move_Active_Stack_By_Key(2); screen_changed = ST_TRUE; }
+        if(input_field_idx == hotkey_idx_RightDown)  { Move_Active_Stack_By_Key(3); screen_changed = ST_TRUE; }
 
         /*
             END: Direction Keys
@@ -1623,24 +1694,24 @@ g_dbg_fields_trace = 1;
         */
         if((input_field_idx == _main_map_grid_field) && (_unit_stack_count != 0))
         {
-            unit_stack_hmoves = Stack_Moves_Active();  // stack movement points to use for move stack
+            unit_stack_hmoves = Active_Stack_Moves();  // stack movement points to use for move stack
             if(unit_stack_hmoves < 1)
             {
-                Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, us_GOTO, ((_map_x + _main_map_grid_x) % WORLD_WIDTH), ((_map_y + _main_map_grid_y) % WORLD_HEIGHT));
+                Set_Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, us_GOTO, ((_map_x + _main_map_grid_x) % WORLD_WIDTH), ((_map_y + _main_map_grid_y) % WORLD_HEIGHT));
                 unit_idx = _unit_stack[0].unit_idx;
                 Set_Active_Stack_Movement_Path(unit_idx);
                 if(_active_stack_path_length < 1)
                 {
-                    Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, us_Ready, ((_map_x + _main_map_grid_x) % WORLD_WIDTH), ((_map_y + _main_map_grid_y) % WORLD_HEIGHT));
+                    Set_Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, us_Ready, ((_map_x + _main_map_grid_x) % WORLD_WIDTH), ((_map_y + _main_map_grid_y) % WORLD_HEIGHT));
                 }
                 Set_Mouse_List_Default();
                 Reset_Map_Draw();
-                // TODO  UU_MainScreen_flag == 1;
+                main_screen_flag = ST_TRUE;
             }
 
             if(_active_stack_has_path == ST_TRUE)
             {
-                // TODO  UU_MainScreen_flag = 1
+                main_screen_flag = ST_TRUE;
 
                 unit_idx = _unit_stack[0].unit_idx;
 
@@ -1650,32 +1721,35 @@ g_dbg_fields_trace = 1;
 
                     if(unit_stack_world_y >= _map_y && unit_stack_world_y < (_map_y + MAP_HEIGHT))
                     {
-                        IDK_unit_stack_in_view = ST_FALSE;
+                        unit_stack_in_view = ST_FALSE;
 
                         unit_stack_world_x = _UNITS[unit_idx].wx;
-                        if(
-                            ( unit_stack_world_x >= _map_x && unit_stack_world_x < (_map_x + MAP_WIDTH) ) ||
-                            ( (unit_stack_world_x + WORLD_WIDTH) >= _map_x && (unit_stack_world_x + WORLD_WIDTH) < (_map_x + MAP_WIDTH) )
-                        )
+                        if(unit_stack_world_x >= _map_x)
                         {
                             unit_stack_world_x -= _map_x;
-                            IDK_unit_stack_in_view = ST_TRUE;
+                            unit_stack_in_view = ST_TRUE;
+                        }
+                        else
+                        {
+                            unit_stack_world_x += WORLD_WIDTH;
+                            if((unit_stack_world_x >= _map_x) && ((_map_x + MAP_WIDTH) > unit_stack_world_x))
+                            {
+                                unit_stack_world_x -= _map_x;
+                                unit_stack_in_view = ST_TRUE;
+                            }
                         }
 
-                        if(IDK_unit_stack_in_view == ST_TRUE)
+                        if(
+                            (unit_stack_in_view == ST_TRUE)
+                            &&
+                            (_main_map_grid_x == unit_stack_world_x)
+                            &&
+                            ((unit_stack_world_y - _map_y) == _main_map_grid_y)
+                        )
                         {
-                            if(_main_map_grid_x == unit_stack_world_x)
-                            {
-                                unit_stack_world_y -= _map_y;
-                                if(_main_map_grid_y == unit_stack_world_y)
-                                {
-                                    Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, us_Ready, 0, 0);
-                                    CRP_OverlandVar_3 = 0;
-                                    _active_stack_has_path = ST_FALSE;
-                                }
-                            }
-
-
+                            Set_Stack_Action(_current_player_idx, &_map_x, &_map_y, &_map_plane, us_Ready, 0, 0);
+                            niu_next_stack_has_goto = 0;
+                            _active_stack_has_path = ST_FALSE;
                         }
                     }
                 }
@@ -1685,30 +1759,40 @@ g_dbg_fields_trace = 1;
 /*
     BEGIN:  Left-Click Move Stack
 */
-                // TODO  UU_MainScreen_flag = 1;
+                main_screen_flag = ST_TRUE;
                 if(all_units_moved == ST_FALSE)
                 {
                     target_world_x = (int16_t)((_map_x + _main_map_grid_x) % WORLD_WIDTH);
                     target_world_y =  (int16_t)(_map_y + _main_map_grid_y);
-                    if(EarthGateTeleport__WIP(target_world_x, target_world_y, _map_plane) == ST_FALSE)
+                    if(Teleport_Through_Earth_Gate(target_world_x, target_world_y, _map_plane) == ST_FALSE)
                     {
-                        if(
-                            (Stack_Has_PlanarTravel() == ST_TRUE) ||
-                            (_UNITS[_unit_stack[0].unit_idx].wp == _map_plane) ||
-                            (_UNITS[_unit_stack[0].unit_idx].in_tower == ST_TRUE)
-                        )
+                        if(Stack_Has_Planar_Travel() == ST_FALSE)
                         {
-                            assert(_map_x >= WORLD_XMIN && _map_x <= WORLD_XMAX);  /*  0 & 59 */
-                            assert(_map_y >= WORLD_YMIN && _map_y <= WORLD_YMAX);  /*  0 & 39 */
+                            if((_UNITS[_unit_stack[0].unit_idx].wp == _map_plane) || (_UNITS[_unit_stack[0].unit_idx].in_tower == ST_TRUE))
+                            {
 
-                            Move_Stack(target_world_x, target_world_y, _current_player_idx, &_map_x, &_map_y, &_map_plane);
+                                Move_Stack(target_world_x, target_world_y, _current_player_idx, &_map_x, &_map_y, &_map_plane);
+                            }
+                            else
+                            {
+                                Warning_Box0(cstrWarnNoPlaneMove);  // "The selected units cannot move on this plane."
+                            }
                         }
                         else
                         {
-                            Warn0(cstrWarnNoPlaneMove);  // "The selected units cannot move on this plane."
+                            if((_UNITS[_unit_stack[0].unit_idx].wp == _map_plane) || (_UNITS[_unit_stack[0].unit_idx].in_tower == ST_TRUE))
+                            {
+
+                                Move_Stack(target_world_x, target_world_y, _current_player_idx, &_map_x, &_map_y, &_map_plane);
+                            }
+                            else
+                            {
+                                Warning_Box0(cstrWarnNoPlaneMove);  // "The selected units cannot move on this plane."
+                            }
                         }
                     }
-                    Main_Screen_Reset();
+                    Reset_Main_Map_Screen();
+                    screen_changed = ST_TRUE;
                 }
 /*
     END:  Left-Click Move Stack
@@ -1743,13 +1827,11 @@ g_dbg_fields_trace = 1;
             {
                 _prev_world_x += (int16_t)(_main_map_grid_x - (MAP_WIDTH  / 2));
                 _prev_world_y += (int16_t)(_main_map_grid_y - (MAP_HEIGHT / 2));
-                // CANT  assert(_prev_world_x >= WORLD_XMIN && _prev_world_x <= WORLD_XMAX);  /*  0 & 59 */
-                // CANT  assert(_prev_world_y >= WORLD_YMIN && _prev_world_y <= WORLD_YMAX);  /*  0 & 59 */
-                IDK_CheckSet_MapDisplay_XY();
+                Legalize_Map_XY();
             }
             else
             {
-                Play_Left_Click__DUPE();
+                Play_Left_Click2();
 
                 entity_idx = abs(entity_idx);
                 // entity_idx = entity_idx > 0 ? entity_idx : entity_idx*-1;
@@ -1768,15 +1850,12 @@ g_dbg_fields_trace = 1;
                         _active_world_x = _UNITS[unit_idx].wx;
                         _active_world_y = _UNITS[unit_idx].wy;
                         Select_Unit_Stack(_current_player_idx, &_map_x, &_map_y, _map_plane, selected_unit_wx, selected_unit_wy);
-                        if(all_units_moved != ST_TRUE)
-                        {
-                            all_units_moved = ST_FALSE;
-                        }
+                        if(all_units_moved == ST_TRUE) { all_units_moved = ST_FALSE; }
                         Reset_Draw_Active_Stack();
                         draw_active_stack_flag = 0;
                         Set_Unit_Draw_Priority();
                         Reset_Stack_Draw_Priority();
-                        Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+                        Build_Map_Entities(_map_x, _map_y, _map_plane);
                         Set_Mouse_List_Default();
                         Reset_Map_Draw();
                     }
@@ -1784,22 +1863,22 @@ g_dbg_fields_trace = 1;
                     {
                         /* #### Section 9.2.2.2      Right-Click Movement Map - Stack - Other */
                         target_world_x = (int16_t)(_main_map_grid_x * SQUARE_WIDTH);
-                        target_world_y = (int16_t)(_main_map_grid_y * SQUARE_HEIGHT);
+                        target_world_y = (int16_t)(MAP_SCREEN_Y + (_main_map_grid_y * SQUARE_HEIGHT));
                         Deactivate_Help_List();
                         Unit_List_Window(entity_idx, 0, target_world_x, target_world_y);
-                        Assign_Auto_Function(Main_Screen_Draw, 1);
+                        Assign_Auto_Function(Draw_Main_Screen, 1);
                         Allocate_Reduced_Map();
                         Set_Mouse_List_Default();
                         Reset_Map_Draw();
-                        MainScr_Create_Reduced_Map_Picture();
+                        Update_Reduced_Map_Picture();
                         Deactivate_Help_List();
                         Set_Main_Screen_Help_List();
                     }
 
                     screen_changed = ST_TRUE;
-                    UU_MainScreen_flag = ST_TRUE;
+                    main_screen_flag = ST_TRUE;
                 }
-                else if(entity_idx < (MAX_UNIT_COUNT + 100))
+                else if(entity_idx < (MAX_UNIT_COUNT + MAX_CITY_COUNT))
                 {
                     _city_idx = (entity_idx - MAX_UNIT_COUNT);
                     if(_CITIES[_city_idx].owner_idx == _current_player_idx)
@@ -1807,25 +1886,23 @@ g_dbg_fields_trace = 1;
                         if(_CITIES[_city_idx].size == 0)
                         {
                             /* #### Section 9.2.3.1.1      Right-Click Movement Map - City - Own - Outpost */
-                            _page_flip_effect = 4;
-                            GrowOutLeft = (int16_t)(_main_map_grid_x * SQUARE_WIDTH);
-                            GrowOutTop = (int16_t)(MAP_SCREEN_Y + (_main_map_grid_y * SQUARE_HEIGHT));
-                            GrowOutFrames = 8;
+                            _page_flip_effect = pfe_GrowOut;
+                            _page_flip_grow_out_x = (int16_t)(_main_map_grid_x * SQUARE_WIDTH);
+                            _page_flip_grow_out_y = (int16_t)(MAP_SCREEN_Y + (_main_map_grid_y * SQUARE_HEIGHT));
+                            _page_flip_grow_out_frames = 8;
                             Deactivate_Help_List();
                             target_world_x = (int16_t)(_main_map_grid_x * SQUARE_WIDTH);
                             target_world_y = (int16_t)(MAP_SCREEN_Y + (_main_map_grid_y * SQUARE_HEIGHT));
-                            // ; displays and processes the outpost screen - if the view type is 1, the header calls for naming the new outpost and does not display the units on the square
-                            // ; BUG: fails to draw the altered backgrounds of the Gaia's Blessing, Flying Fortress, Famine, and Cursed Lands enchantments
-                            Outpost_Screen(ST_FALSE);
-                            Assign_Auto_Function(Main_Screen_Draw, 1);
+                            Outpost_Screen(ST_FALSE);  /* OGBUG: dead store -- the OG passes target_world_x,y as two extra arguments to the one-parameter Outpost_Screen(), so the values computed above are never read */
+                            Assign_Auto_Function(Draw_Main_Screen, 1);
                             Allocate_Reduced_Map();
                             Set_Mouse_List_Default();
                             Reset_Map_Draw();
-                            MainScr_Create_Reduced_Map_Picture();
+                            Update_Reduced_Map_Picture();
                             screen_changed = ST_TRUE;
                             Deactivate_Help_List();
                             Set_Main_Screen_Help_List();
-                            UU_MainScreen_flag = ST_TRUE;
+                            main_screen_flag = ST_TRUE;
 
 
 
@@ -1834,10 +1911,10 @@ g_dbg_fields_trace = 1;
                         }
                         else  /* (_CITIES[_city_idx].size != 0) */
                         {
-                            _page_flip_effect = 4;
-                            GrowOutLeft = (int16_t)(_main_map_grid_x * SQUARE_WIDTH);
-                            GrowOutTop = (int16_t)(MAP_SCREEN_Y + (_main_map_grid_y * SQUARE_HEIGHT));
-                            GrowOutFrames = 8;
+                            _page_flip_effect = pfe_GrowOut;
+                            _page_flip_grow_out_x = (int16_t)(_main_map_grid_x * SQUARE_WIDTH);
+                            _page_flip_grow_out_y = (int16_t)(MAP_SCREEN_Y + (_main_map_grid_y * SQUARE_HEIGHT));
+                            _page_flip_grow_out_frames = 8;
                             current_screen = scr_City_Screen;
                             leave_screen_flag = ST_TRUE;
 
@@ -1847,15 +1924,15 @@ g_dbg_fields_trace = 1;
                     {
                         Deactivate_Help_List();
                         Enemy_City_Screen();
-                        Assign_Auto_Function(Main_Screen_Draw, 1);
+                        Assign_Auto_Function(Draw_Main_Screen, 1);
                         Allocate_Reduced_Map();
                         Set_Mouse_List_Default();
                         Reset_Map_Draw();
-                        MainScr_Create_Reduced_Map_Picture();
+                        Update_Reduced_Map_Picture();
                         screen_changed = ST_TRUE;
                         Deactivate_Help_List();
                         Set_Main_Screen_Help_List();
-                        UU_MainScreen_flag = ST_TRUE;
+                        main_screen_flag = ST_TRUE;
                     }
 
                 }
@@ -1876,31 +1953,45 @@ g_dbg_fields_trace = 1;
         if(abs(input_field_idx) == _minimap_grid_field)
         {
             Play_Left_Click();
-            // HERE: target_world_x,y are not *used*, just in-out'd to the x,y for the reduced map window, in world coordinates
-            Reduced_Map_Coords(&reduced_map_window_wx, &reduced_map_window_wy, ((_map_x + (MAP_WIDTH / 2)) % WORLD_WIDTH), (_map_y + (MAP_HEIGHT / 2)), REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
-            _prev_world_x = (int16_t)(reduced_map_window_wx + _minimap_grid_x);  // ...is the 'wx' of the clicked square
-            _prev_world_y = (int16_t)(reduced_map_window_wy + _minimap_grid_y);  // ...is the 'wy' of the clicked square
+            // the reduced map's top-left square, from the main map's center square
+            Get_Reduced_Map_Coords(&reduced_map_window_wx, &reduced_map_window_wy, ((_map_x + (MAP_WIDTH / 2)) % WORLD_WIDTH), (_map_y + (MAP_HEIGHT / 2)), REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT);
+            _prev_world_x = (int16_t)(_minimap_grid_x + reduced_map_window_wx);
+            _prev_world_y = (int16_t)(_minimap_grid_y + reduced_map_window_wy);
             _map_x = _prev_world_x;
             _map_y = _prev_world_y;
             Center_Map(&_map_x, &_map_y, _prev_world_x, _prev_world_y, _map_plane);
-            assert(_prev_world_x >= WORLD_XMIN && _prev_world_x <= WORLD_XMAX);  /*  0 & 59 */
-            assert(_prev_world_y >= WORLD_YMIN && _prev_world_y <= WORLD_YMAX);  /*  0 & 39 */
-            assert(_map_x >= WORLD_XMIN && _map_x <= WORLD_XMAX);  /*  0 & 59 */
-            assert(_map_y >= WORLD_YMIN && _map_y <= WORLD_YMAX);  /*  0 & 39 */
+            Update_Reduced_Map_Picture();
+            Set_Mouse_List_Default();
+            Reset_Map_Draw();
+            screen_changed = ST_TRUE;
             // Hot-Key 'C'
                 // unit_idx = _unit_stack[0].unit_idx;
                 // _map_plane = _UNITS[unit_idx].wp;
                 // Center_Map(&_map_x, &_map_y, _UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp);
-                // MainScr_Create_Reduced_Map_Picture();
+                // Update_Reduced_Map_Picture();
                 // Set_Mouse_List(1, mouse_list_default);
                 // Reset_Map_Draw();
-
         }
-
 
         /*
             END: Reduced Map Grid Field
         */
+
+        if((DBG_Alt_A_State == ST_TRUE) && (input_field_idx == 0))
+        {
+            if(dbg_alt_a_idle_loop_count > 5)
+            {
+                leave_screen_flag = ST_UNDEFINED;
+                current_screen = scr_NextTurn;
+                dbg_alt_a_idle_loop_count = ST_UNDEFINED;
+                input_field_idx = 0;  /* OGBUG: dead store -- input_field_idx is already 0 here, and is not read again before Get_Input() */
+            }
+            else
+            {
+                dbg_alt_a_idle_loop_count++;
+            }
+            PSTRM(25, 0, _turn, cstr_Turn_DBG);
+        }
 
 
 
@@ -1920,29 +2011,24 @@ g_dbg_fields_trace = 1;
         /* EOG_HACK */      leave_screen_flag = ST_TRUE;
         /* EOG_HACK */  }
 
-
-
-        if(
-            (leave_screen_flag == ST_FALSE)
-            &&
-            (screen_changed == ST_FALSE)
-        )
+        if((leave_screen_flag == ST_FALSE) && (screen_changed == ST_FALSE))
         {
 
-            Main_Screen_Draw();
+            Draw_Main_Screen();
 
-            if(
-                (_turn == 0)
-                &&
-                (_given_chance_to_rename_home_city == ST_FALSE)
-            )
+            if(_turn == 0)
             {
 
-                Change_Home_City_Name_Popup(HUMAN_PLAYER_IDX);
+                if(_given_chance_to_rename_home_city == ST_FALSE)
+                {
 
-                Assign_Auto_Function(Main_Screen_Draw, 1);
+                    Change_Home_City_Name_Popup(0);
 
-                _given_chance_to_rename_home_city = ST_TRUE;
+                    Assign_Auto_Function(Draw_Main_Screen, 1);
+
+                    _given_chance_to_rename_home_city = ST_TRUE;
+
+                }
 
             }
             else
@@ -1952,11 +2038,10 @@ g_dbg_fields_trace = 1;
 
             }
 
-            // o146p04_Empty_pFxn();
-// 
-            // o108p03_Empty_pFxn();
+            o146p04_empty_function();
+            o108p03_empty_function();
 
-            PageFlip_FX();
+            Toggle_Pages_Effect();
 
             Release_Time(1);
 
@@ -1970,24 +2055,21 @@ g_dbg_fields_trace = 1;
     Deactivate_Help_List();
     Reset_Window();
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 
 }
 
 
-// WZD o57p02
-void Main_Screen_Add_Fields(void)
+// WZD o057p02
+void Add_Main_Map_Fields(void)
 {
-    int16_t itr_unit_stack;
-
-    // DONT  CRP_OVL_UU_Control_4 = INVALID_FIELD;
-    // DONT  CRP_OVL_UU_Control_3 = INVALID_FIELD;
-    // DONT  CRP_OVL_UU_Control_2 = INVALID_FIELD;
-    // DONT  CRP_OVL_UU_Control_1 = INVALID_FIELD;
-
+    int16_t itr_unit_stack = 0;
+    niu_map_screen_field_4 = INVALID_FIELD;
+    niu_map_screen_field_3 = INVALID_FIELD;
+    niu_map_screen_field_2 = INVALID_FIELD;
+    niu_map_screen_field_1 = INVALID_FIELD;
     _main_map_grid_field = INVALID_FIELD;
     _minimap_grid_field = INVALID_FIELD;
-
     _next_turn_button = INVALID_FIELD;
     _special_button = INVALID_FIELD;
     _patrol_button = INVALID_FIELD;
@@ -2000,60 +2082,44 @@ void Main_Screen_Add_Fields(void)
     _magic_button = INVALID_FIELD;
     _info_button = INVALID_FIELD;
     _plane_button = INVALID_FIELD;
-
-    for(itr_unit_stack = 0; itr_unit_stack < 9; itr_unit_stack++)
+    for(itr_unit_stack = 0; itr_unit_stack < MAX_STACK; itr_unit_stack++)
     {
         g_unit_window_fields[itr_unit_stack] = INVALID_FIELD;
     }
-
-    if(_unit_stack_count > 0)
+    if(_unit_stack_count > 0) { Add_Unit_Window_Fields(); }
+    else if(all_units_moved == ST_TRUE)
     {
-        Add_Unit_Window_Fields();
+        _next_turn_button = Add_Hidden_Field(248, 175, 313, 199, hotkey_NextTurn, ST_UNDEFINED);
     }
-    
-    if(all_units_moved == ST_TRUE)
-    {
-        _next_turn_button = Add_Hidden_Field(248, 175, 313, 199, 'N', ST_UNDEFINED);
-
-    }
-
     if((_map_x == _prev_world_x) && (_map_y == _prev_world_y))
     {
         _main_map_grid_field = Add_Grid_Field(MAP_SCREEN_X, MAP_SCREEN_Y, SQUARE_WIDTH, SQUARE_HEIGHT, MAP_WIDTH, MAP_HEIGHT, &_main_map_grid_x, &_main_map_grid_y, ST_UNDEFINED);
     }
-
     if((_map_x == _prev_world_x) && (_map_y == _prev_world_y))
     {
         _minimap_grid_field = Add_Grid_Field(REDUCED_MAP_SCREEN_X, REDUCED_MAP_SCREEN_Y, REDUCED_MAP_SQUARE_WIDTH, REDUCED_MAP_SQUARE_HEIGHT, REDUCED_MAP_WIDTH, REDUCED_MAP_HEIGHT, &_minimap_grid_x, &_minimap_grid_y, ST_UNDEFINED);
     }
-
     Add_Game_Button_Fields();
-
     Add_Unit_Action_Fields();
-
 }
 
-// WZD o57p03
+
+// WZD o057p03
 void Add_Unit_Action_Fields(void)
 {
     if(_unit_stack_count > 0)
     {
-        _done_button   = Add_Button_Field(246, 176, "", main_done_button, 'D', ST_UNDEFINED);
-        _patrol_button = Add_Button_Field(280, 176, "", main_patrol_button, 0, ST_UNDEFINED);
-        _wait_button   = Add_Button_Field(246, 186, "", main_wait_button, 'W', ST_UNDEFINED);
+        _done_button   = Add_Button_Field(246, 176, empty_string__ovr057, main_done_button, str_hotkey_D__ovr057, ST_UNDEFINED);
+        _patrol_button = Add_Button_Field(280, 176, empty_string__ovr057, main_patrol_button, empty_string__ovr057, ST_UNDEFINED);
+        _wait_button   = Add_Button_Field(246, 186, empty_string__ovr057, main_wait_button, str_hotkey_W__ovr057, ST_UNDEFINED);
+        _special_button = INVALID_FIELD;
         if(special_action_flag != ST_UNDEFINED)
         {
-            if(special_action_flag == 2)
+            switch(special_action_flag)
             {
-                _special_button = Add_Button_Field(280, 186, "", main_purify_button, 0, ST_UNDEFINED);
-            }
-            else if(special_action_flag == 9)
-            {
-                _special_button = Add_Button_Field(280, 186, "", main_meld_button, 0, ST_UNDEFINED);
-            }
-            else
-            {
-                _special_button = Add_Button_Field(280, 186, "", main_build_button, 'B', ST_UNDEFINED);
+                case 2: { _special_button = Add_Button_Field(280, 186, empty_string__ovr057, main_purify_button, empty_string__ovr057, ST_UNDEFINED); } break;
+                case 9: { _special_button = Add_Button_Field(280, 186, empty_string__ovr057, main_meld_button, empty_string__ovr057, ST_UNDEFINED); } break;
+                default: { _special_button = Add_Button_Field(280, 186, empty_string__ovr057, main_build_button, str_hotkey_B__ovr057, ST_UNDEFINED); } break;
             }
         }
     }
@@ -2063,162 +2129,136 @@ void Add_Unit_Action_Fields(void)
         _patrol_button = INVALID_FIELD;
         _wait_button = INVALID_FIELD;
         _special_button = INVALID_FIELD;
-        if(all_units_moved == ST_FALSE)
-        {
-            _wait_button = Add_Button_Field(246, 186, "", main_wait_button, 'W', ST_UNDEFINED);
-        }
+        if(all_units_moved == ST_FALSE) { _wait_button = Add_Button_Field(246, 186, empty_string__ovr057, main_wait_button, str_hotkey_W__ovr057, ST_UNDEFINED); }
     }
 }
 
-// WZD o57p04
-// AKA Main_Screen_Draw_Unit_Actions()
-// AKA j_OVL_DrawUnitActnBtns()
-void Main_Screen_Draw_Unit_Action_Buttons(void)
-{
 
+// WZD o057p04
+void Draw_Unit_Action_Buttons(void)
+{
     if(_unit_stack_count > 0)
     {
         Set_Animation_Frame(main_done_button, 0);
-        FLIC_Draw(246, 176, main_done_button);
-        // TODO  _help_entries.Entry_Index+46h = HLP_DONE;
-
+        Draw(246, 176, main_done_button);
+        _help_entries[7].help_idx = HLP_DONE;
         Set_Animation_Frame(main_patrol_button, 0);
-        FLIC_Draw(280, 176, main_patrol_button);
-        // TODO  _help_entries.Entry_Index+50h = HLP_PATROL;
-
+        Draw(280, 176, main_patrol_button);
+        _help_entries[8].help_idx = HLP_PATROL;
         Set_Animation_Frame(main_wait_button, 0);
-        FLIC_Draw(246, 186, main_wait_button);
-        // TODO  _help_entries.Entry_Index+5Ah = ST_UNDEFINED;
-
-        if(special_action_flag == ST_UNDEFINED)
+        Draw(246, 186, main_wait_button);
+        _help_entries[9].help_idx = HLP_WAIT;
+        if(special_action_flag != ST_UNDEFINED)
         {
-            Set_Animation_Frame(main_lock_build_button, 0);
-            FLIC_Draw(280, 186, main_lock_build_button);
-            // TODO  _help_entries.Entry_Index+64h = ST_UNDEFINED;
+            switch(special_action_flag)
+            {
+                case 2:
+                {
+                    Set_Animation_Frame(main_purify_button, 0);
+                    Draw(280, 186, main_purify_button);
+                    _help_entries[10].help_idx = HLP_PURIFY;
+                } break;
+                case 9:
+                {
+                    Set_Animation_Frame(main_meld_button, 0);
+                    Draw(280, 186, main_meld_button);
+                    _help_entries[10].help_idx = HLP_MELD;
+                } break;
+                default:
+                {
+                    Set_Animation_Frame(main_build_button, 0);
+                    Draw(280, 186, main_build_button);
+                    _help_entries[10].help_idx = HLP_BUILD;
+                } break;
+            }
         }
         else
         {
-            if(special_action_flag == 2)
-            {
-                Set_Animation_Frame(main_purify_button, 0);
-                FLIC_Draw(280, 186, main_purify_button);
-                // TODO  _help_entries.Entry_Index+64h = HLP_PURIFY;
-            }
-            else if(special_action_flag == 9)
-            {
-                Set_Animation_Frame(main_meld_button, 0);
-                FLIC_Draw(280, 186, main_meld_button);
-                // TODO  _help_entries.Entry_Index+64h = HLP_MELD;
-            }
-            else
-            {
-                Set_Animation_Frame(main_build_button, 0);
-                FLIC_Draw(280, 186, main_build_button);
-                // TODO  _help_entries.Entry_Index+64h = HLP_BUILD;
-            }
+            Set_Animation_Frame(main_lock_build_button, 0);
+            Draw(280, 186, main_lock_build_button);
+            _help_entries[10].help_idx = ST_UNDEFINED;
         }
     }
     else
     {
         Set_Animation_Frame(main_lock_done_button, 0);
-        FLIC_Draw(246, 176, main_lock_done_button);
-        // TODO  _help_entries.Entry_Index+46h = ST_UNDEFINED;
-
+        Draw(246, 176, main_lock_done_button);
+        _help_entries[7].help_idx = ST_UNDEFINED;
         Set_Animation_Frame(main_lock_patrol_button, 0);
-        FLIC_Draw(280, 176, main_lock_patrol_button);
-        // TODO  _help_entries.Entry_Index+50h = ST_UNDEFINED;
-
+        Draw(280, 176, main_lock_patrol_button);
+        _help_entries[8].help_idx = ST_UNDEFINED;
         Set_Animation_Frame(main_lock_build_button, 0);
-        FLIC_Draw(280, 186, main_lock_build_button);
-        // TODO  _help_entries.Entry_Index+64h = ST_UNDEFINED;
-
-        Set_Animation_Frame(main_wait_button, 0);  // BUGBUG  should be main_lock_wait_button
-        FLIC_Draw(246, 186, main_wait_button);
-        // TODO  _help_entries.Entry_Index+5Ah = ST_UNDEFINED;
+        Draw(280, 186, main_lock_build_button);
+        _help_entries[10].help_idx = ST_UNDEFINED;
+        /* OGBUG: the asm draws main_wait_button here (push [main_wait_button]), not main_lock_wait_button, so Wait never shows locked */
+        Set_Animation_Frame(main_wait_button, 0);
+        Draw(246, 186, main_wait_button);
+        _help_entries[9].help_idx = ST_UNDEFINED;
     }
-
 }
 
-// WZD o57p05
-// drake178: OVL_SetMenuButtons()
-/*
-*/
-/*
 
-*/
+// WZD o057p05
 void Add_Game_Button_Fields(void)
 {
-    _game_button    = Add_Button_Field(  7, 4, empty_string__ovr057, main_game_button,   hotkey_GameButton[0], ST_UNDEFINED);
-    _spells_button  = Add_Button_Field( 47, 4, empty_string__ovr057, main_spells_button, hotkey_SpellsButton[0], ST_UNDEFINED);
-    _armies_button  = Add_Button_Field( 89, 4, empty_string__ovr057, main_armies_button, hotkey_ArmiesButton[0], ST_UNDEFINED);
-    _cities_button  = Add_Button_Field(140, 4, empty_string__ovr057, main_cities_button, empty_string__ovr057[0], ST_UNDEFINED);
-    _magic_button   = Add_Button_Field(184, 4, empty_string__ovr057, main_magic_button,  hotkey_MagicButton[0], ST_UNDEFINED);
-    _info_button    = Add_Button_Field(226, 4, empty_string__ovr057, main_info_button,   hotkey_InfoButton[0], ST_UNDEFINED);
-    _plane_button   = Add_Button_Field(270, 4, empty_string__ovr057, main_plane_button,  hotkey_PlaneButton[0], ST_UNDEFINED);
+    _game_button    = Add_Button_Field(  7, 4, empty_string__ovr057, main_game_button,   hotkey_GameButton, ST_UNDEFINED);
+    _spells_button  = Add_Button_Field( 47, 4, empty_string__ovr057, main_spells_button, hotkey_SpellsButton, ST_UNDEFINED);
+    _armies_button  = Add_Button_Field( 89, 4, empty_string__ovr057, main_armies_button, hotkey_ArmiesButton, ST_UNDEFINED);
+    _cities_button  = Add_Button_Field(140, 4, empty_string__ovr057, main_cities_button, empty_string__ovr057, ST_UNDEFINED);
+    _magic_button   = Add_Button_Field(184, 4, empty_string__ovr057, main_magic_button,  hotkey_MagicButton, ST_UNDEFINED);
+    _info_button    = Add_Button_Field(226, 4, empty_string__ovr057, main_info_button,   hotkey_InfoButton, ST_UNDEFINED);
+    _plane_button   = Add_Button_Field(270, 4, empty_string__ovr057, main_plane_button,  hotkey_PlaneButton, ST_UNDEFINED);
 }
 
 
-// WZD o57p06
-// MoO2: ~Add_Map_Fields_()
-void Main_Screen_Draw_Game_Buttons(void)
+// WZD o057p06
+void Draw_Game_Buttons(void)
 {
     Set_Animation_Frame(main_game_button, 0);
-    FLIC_Draw((7 + (40 * 0)), 4, main_game_button);
-
+    Draw((7 + (40 * 0)), 4, main_game_button);
     Set_Animation_Frame(main_spells_button, 0);
-    FLIC_Draw(47, 4, main_spells_button);
-
+    Draw(47, 4, main_spells_button);
     Set_Animation_Frame(main_armies_button, 0);
-    FLIC_Draw(89, 4, main_armies_button);
-
+    Draw(89, 4, main_armies_button);
     Set_Animation_Frame(main_cities_button, 0);
-    FLIC_Draw(140, 4, main_cities_button);
-
+    Draw(140, 4, main_cities_button);
     Set_Animation_Frame(main_magic_button, 0);
-    FLIC_Draw(184, 4, main_magic_button);
-
+    Draw(184, 4, main_magic_button);
     Set_Animation_Frame(main_info_button, 0);
-    FLIC_Draw(226, 4, main_info_button);
-
+    Draw(226, 4, main_info_button);
     Set_Animation_Frame(main_plane_button, 0);
-    FLIC_Draw(270, 4, main_plane_button);
+    Draw(270, 4, main_plane_button);
 }
 
 
-// WZD o57p07
+// WZD o057p07
 void Add_Unit_Window_Fields(void)
 {
-    int16_t itr_stack;
-    int16_t x1;
-    int16_t y1;
-    int16_t x2;
-    int16_t y2;
+    int16_t itr_stack = 0;
+    int16_t x1 = 0;
+    int16_t y1 = 0;
+    int16_t x2 = 0;
+    int16_t y2 = 0;
     for(itr_stack = 0; itr_stack < _unit_stack_count; itr_stack++)
     {
-        Unit_Window_Picture_Coords(itr_stack, &x1, &y1, &x2, &y2);
-        g_unit_window_fields[itr_stack] = Add_Hidden_Field((x1 - 1), (y1 - 1), (x2 - 2), (y2 - 2), 0, ST_UNDEFINED);
+        Get_Unit_Window_Picture_XY(itr_stack, &x1, &y1, &x2, &y2);
+        /* CLAUDE */ g_unit_window_fields[itr_stack] = Add_Hidden_Field((x1 - 1), (y1 - 1), (x2 - 2), (y2 - 2), empty_string__ovr057, ST_UNDEFINED);
     }
 }
 
 
-// WZD o57p08
-void Main_Screen_Draw(void)
+// WZD o057p08
+void Draw_Main_Screen(void)
 {
     Reset_Window();
     Set_Page_Off();
-
-    // CANT  assert(_map_x >= WORLD_XMIN && _map_x <= WORLD_XMAX);  /*  0 & 59 */
-    assert(_map_x >= WORLD_XMIN && _map_x <= WORLD_WIDTH);  /*  0 & 60 */
-    assert(_map_y >= WORLD_YMIN && _map_y <= WORLD_YMAX);  /*  0 & 39 */
-
-    Integrity_Checkpoint("Main_Screen_Draw");  /* CLAUDE: runtime integrity checkpoint -- every main-screen draw passes here, so bad map focus is logged before the map layers index with it; see Integrity_Check.h */
-
-    Main_Screen_Draw_Do_Draw(&_map_x, &_map_y, _map_plane, _prev_world_x, _prev_world_y, _current_player_idx);
+    Integrity_Checkpoint("Draw_Main_Screen");  /* CLAUDE: runtime integrity checkpoint -- every main-screen draw passes here, so bad map focus is logged before the map layers index with it; see Integrity_Check.h */
+    Draw_Main_Map_Windows(&_map_x, &_map_y, _map_plane, _prev_world_x, _prev_world_y, _current_player_idx);
 }
 
 
-// WZD o57p09
-void Main_Screen_Reset(void)
+// WZD o057p09
+void Reset_Main_Map_Screen(void)
 {
     Allocate_Reduced_Map();
     Deactivate_Auto_Function();
@@ -2226,35 +2266,38 @@ void Main_Screen_Reset(void)
     Reset_Draw_Active_Stack();
     Set_Unit_Draw_Priority();
     Reset_Stack_Draw_Priority();
-    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+    Build_Map_Entities(_map_x, _map_y, _map_plane);
     Set_Mouse_List_Default();
-    MainScr_Create_Reduced_Map_Picture();
-    Assign_Auto_Function(Main_Screen_Draw, 1);
+    Update_Reduced_Map_Picture();
+    Assign_Auto_Function(Draw_Main_Screen, 1);
     Reset_Map_Draw();
     Deactivate_Help_List();
     Set_Main_Screen_Help_List();
-    UU_MainScreen_flag = ST_TRUE;
+    main_screen_flag = ST_TRUE;
 }
 
-// WZD o57p10
-void Move_Stack_DirKey(int16_t movement_direction)
+
+// WZD o057p10
+void Move_Active_Stack_By_Key(int16_t movement_direction)
 {
     int16_t movement_points = 0;
     int16_t move_x = 0;
     int16_t move_y = 0;
-
+    LOG_DEBUG(LOG_CAT_GENERAL, "Move_Active_Stack_By_Key: direction=%d stack_count=%d", (int)movement_direction, (int)_unit_stack_count);
     if(_unit_stack_count == 0)
     {
+        LOG_DEBUG(LOG_CAT_GENERAL, "Move_Active_Stack_By_Key: no stack selected -- nothing moves");
         return;
     }
-
-    if((movement_points = Stack_Moves_Active()) == 0)
+    if((movement_points = Active_Stack_Moves()) <= 0)
     {
+        LOG_DEBUG(LOG_CAT_GENERAL, "Move_Active_Stack_By_Key: unit %d at %d,%d plane %d has movement_points=%d -- nothing moves", (int)_unit_stack[0].unit_idx, (int)_UNITS[_unit_stack[0].unit_idx].wx, (int)_UNITS[_unit_stack[0].unit_idx].wy, (int)_UNITS[_unit_stack[0].unit_idx].wp, (int)movement_points);
         return;
     }
-
+    LOG_DEBUG(LOG_CAT_GENERAL, "Move_Active_Stack_By_Key: unit %d at %d,%d plane %d, movement_points=%d, all_units_moved=%d, map plane %d", (int)_unit_stack[0].unit_idx, (int)_UNITS[_unit_stack[0].unit_idx].wx, (int)_UNITS[_unit_stack[0].unit_idx].wy, (int)_UNITS[_unit_stack[0].unit_idx].wp, (int)movement_points, (int)all_units_moved, (int)_map_plane);
     if(all_units_moved == ST_FALSE)
     {
+        /* OGBUG  (wx - 1) % WORLD_WIDTH is a signed idiv: -1 at wx = 0, and Make_Move_Path() indexes the target as y * WORLD_WIDTH + x, i.e. square (59, y - 1) - West at column 0 moves north-west, North-West aims two rows up, South-West moves due west; the mouse path is correct */
         switch(movement_direction)
         {
             case 1:  /* LeftDown  -x,+y */
@@ -2274,15 +2317,19 @@ void Move_Stack_DirKey(int16_t movement_direction)
             } break;
             case 4:  /* Left  -x */
             {
-                move_x = (_UNITS[_unit_stack[0].unit_idx].wx - 1);
+                move_x = ((_UNITS[_unit_stack[0].unit_idx].wx - 1) % WORLD_WIDTH);
                 move_y = (_UNITS[_unit_stack[0].unit_idx].wy);
             } break;
             case 5:  /* DNE */
             {
+                /* OGBUG  asm: sw_MoveDir[4] is dir_04_default - direction 5 sets neither DI (move_x) nor SI (move_y), so Move_Stack() gets whatever the caller left in those registers (y is clamped to 0..39 below, x is not); no caller passes 5 */
+                /* HACK */  /* CLAUDE */  /* stand-ins for the unassigned registers (ReMoM's 0 initialisers would make it square (0, 0)) */
+                move_x = Stack_Garbage_Range(0, (WORLD_WIDTH - 1));
+                move_y = Stack_Garbage();
             } break;
             case 6:  /* Right  +x */
             {
-                move_x = (_UNITS[_unit_stack[0].unit_idx].wx + 1);
+                move_x = ((_UNITS[_unit_stack[0].unit_idx].wx + 1) % WORLD_WIDTH);
                 move_y = (_UNITS[_unit_stack[0].unit_idx].wy);
             } break;
             case 7:  /* LeftUp  -x,-y */
@@ -2300,28 +2347,21 @@ void Move_Stack_DirKey(int16_t movement_direction)
                 move_x = ((_UNITS[_unit_stack[0].unit_idx].wx + 1) % WORLD_WIDTH);
                 move_y = (_UNITS[_unit_stack[0].unit_idx].wy - 1);
             } break;
-
+            default:
+            {
+                /* OGBUG  as direction 5: DI / SI unassigned */
+                /* HACK */  /* CLAUDE */  /* stand-ins for the unassigned registers */
+                move_x = Stack_Garbage_Range(0, (WORLD_WIDTH - 1));
+                move_y = Stack_Garbage();
+            } break;
         }
-
-        // DELETEME  if(move_y < WORLD_Y_MIN)
-        // DELETEME  {
-        // DELETEME      move_y = WORLD_Y_MIN;
-        // DELETEME  }
         SETMIN(move_y, WORLD_YMIN);
-
-        // DELETEME  if(move_y >= WORLD_HEIGHT)
-        // DELETEME  {
-        // DELETEME      move_y = WORLD_YMAX;
-        // DELETEME  }
-        SETMAX(move_y, WORLD_HEIGHT);
-
-        if(Stack_Has_PlanarTravel() == ST_TRUE)
+        if(move_y >= WORLD_HEIGHT) { move_y = WORLD_YMAX; }
+        LOG_DEBUG(LOG_CAT_GENERAL, "Move_Active_Stack_By_Key: target %d,%d", (int)move_x, (int)move_y);
+        /* OGBUG  a stack without Planar Travel skips the plane test the mouse path makes: Move_Stack() plans the move on _map_plane, so with the other plane in view the unit walks by the other plane's map */
+        if(Stack_Has_Planar_Travel() == ST_FALSE)
         {
-            assert(_map_x >= WORLD_XMIN && _map_x <= WORLD_XMAX);  /*  0 & 59 */
-            assert(_map_y >= WORLD_YMIN && _map_y <= WORLD_YMAX);  /*  0 & 39 */
-
             Move_Stack(move_x, move_y, _current_player_idx, &_map_x, &_map_y, &_map_plane);
-
         }
         else
         {
@@ -2329,17 +2369,17 @@ void Move_Stack_DirKey(int16_t movement_direction)
             {
                 assert(_map_x >= WORLD_XMIN && _map_x <= WORLD_XMAX);  /*  0 & 59 */
                 assert(_map_y >= WORLD_YMIN && _map_y <= WORLD_YMAX);  /*  0 & 39 */
-
                 Move_Stack(move_x, move_y, _current_player_idx, &_map_x, &_map_y, &_map_plane);
-
             }
             else
             {
-                Warn0(cstrWarnNoPlaneMove);
+                Warning_Box0(cstrWarnNoPlaneMove);
             }
         }
+        Reset_Main_Map_Screen();
+        LOG_DEBUG(LOG_CAT_GENERAL, "Move_Active_Stack_By_Key: after the move, unit %d is at %d,%d plane %d", (int)_unit_stack[0].unit_idx, (int)_UNITS[_unit_stack[0].unit_idx].wx, (int)_UNITS[_unit_stack[0].unit_idx].wy, (int)_UNITS[_unit_stack[0].unit_idx].wp);
     }
-
+    else { LOG_DEBUG(LOG_CAT_GENERAL, "Move_Active_Stack_By_Key: all_units_moved is set -- nothing moves"); }
 }
 
 
@@ -2348,8 +2388,8 @@ void Move_Stack_DirKey(int16_t movement_direction)
     WIZARDS.EXE  ovr058
 */
 
-// WZD o58p01
-void Main_Screen_Draw_Unit_Window(int16_t start_x, int16_t start_y)
+// WZD o058p01
+void Draw_Unit_Window(int16_t start_x, int16_t start_y)
 {
     int16_t itr_stack;
     int16_t unit_idx;
@@ -2363,46 +2403,40 @@ void Main_Screen_Draw_Unit_Window(int16_t start_x, int16_t start_y)
     x2 = 0;
     y2 = 0;
 
-    if(_unit == ST_UNDEFINED || _unit_stack_count == 0)
-    {
-        return;
-    }
+    if(_unit == ST_UNDEFINED || _unit_stack_count == 0) { return; }
 
     for(itr_stack = 0; itr_stack < _unit_stack_count; itr_stack++)
     {
         unit_idx = _unit_stack[itr_stack].unit_idx;
 
-        Unit_Window_Picture_Coords(itr_stack, &x1, &y1, &x2, &y2);
-        FLIC_Draw(x1-1, y1-1, unit_backgrounds[itr_stack]);
+        Get_Unit_Window_Picture_XY(itr_stack, &x1, &y1, &x2, &y2);
+        Draw(x1-1, y1-1, unit_backgrounds[itr_stack]);
         Draw_Unit_Picture(x1, y1, unit_idx, _unit_stack[itr_stack].active);
-        Unit_Window_Draw_Unit_Attributes(x1, y1, unit_idx);
+        Draw_Unit_Attributes(x1, y1, unit_idx);
     }
 
     Cycle_Unit_Enchantment_Animation();
 
     unit_weapon_type_animation_count++;
-    if(unit_weapon_type_animation_count > 3)
-    {
-        unit_weapon_type_animation_count = 0;
-    }
+    if(unit_weapon_type_animation_count > 3) { unit_weapon_type_animation_count = 0; }
 
 }
 
 
-// WZD o58p02
+// WZD o058p02
 void Set_Mouse_List_Default(void)
 {
     Set_Mouse_List(1, mouse_list_default);
 }
 
 
-// WZD o58p03
+// WZD o058p03
 /*
 OON XREF: 
-Move_Stack() |-> j_o58p03_Empty_pFxn() |-> o58p03_empty_function()
-called when CRP_OVL_Obstacle_Var1 == ST_FALSE
+Move_Stack() |-> j_o058p03_empty_function() |-> o058p03_empty_function()
+called when _move_stack_hook_called == ST_FALSE
 */
-void o58p03_empty_function(void)
+void o058p03_empty_function(void)
 {
 // push    bp
 // mov     bp, sp
@@ -2410,234 +2444,134 @@ void o58p03_empty_function(void)
 // retf
 }
 
-// WZD o58p04
-// drake178: sub_518A3()
+// WZD o058p04
 /*
 NOT IN USE
-
-¿ would control whether o58p03_empty_function() gets called from Move_Stack() ?
-
+¿ would control whether o058p03_empty_function() gets called from Move_Stack() ?
 Move_Stack()
 cmp     [CRP_OVL_Obstacle_Var1], e_ST_FALSE
 jnz     short loc_533C1
-call    j_o58p03_empty_function
-
+call    j_o058p03_empty_function
 XREF:
-    Falsify_CRP_OVL_Obstacle_Var1()
-        NX_j_Falsify_CRP_OVL_Obstacle_Var1()
-
-XREF CRP_OVL_Obstacle_Var1:
+    Clear_Move_Stack_Hook_Called()
+        NX_j_Clear_Move_Stack_Hook_Called()
+XREF _move_stack_hook_called:
     Main_Screen+66                  mov     [CRP_OVL_Obstacle_Var1], e_ST_FALSE
     Falsify_CRP_OVL_Obstacle_Var1+3 mov     [CRP_OVL_Obstacle_Var1], e_ST_FALSE
     Move_Stack+43                   mov     [CRP_OVL_Obstacle_Var1], e_ST_FALSE
     Move_Stack:loc_533B5            cmp     [CRP_OVL_Obstacle_Var1], e_ST_FALSE
-    Stack_Action+13                 mov     [CRP_OVL_Obstacle_Var1], e_ST_FALSE
+    Set_Stack_Action+13                 mov     [CRP_OVL_Obstacle_Var1], e_ST_FALSE
     Move_Units+4FE                  mov     [CRP_OVL_Obstacle_Var1], e_ST_FALSE
-
 */
-void Falsify_CRP_OVL_Obstacle_Var1(void)
+void Clear_Move_Stack_Hook_Called(void)
 {
-    CRP_OVL_Obstacle_Var1 = ST_FALSE;
+    _move_stack_hook_called = ST_FALSE;
 }
 
-// WZD o58p05
-// drake178: ¿ ?
-void Increment_Background_Music(void)
+// WZD o058p05
+void Update_Background_Music(void)
 {
     int16_t background_music_num;
-
     if(m_background_music_ctr > 3)
     {
         m_background_music_ctr = 0;
-
         background_music_num = Get_Background_Music();
-
-        if(background_music_num != m_background_music_num)
-        {
-            // DOMSDOS  Play_Background_Music();
-            Play_Background_Music();
-        }
-
+        if(background_music_num != m_background_music_num) { Play_Background_Music(); }
     }
     else
     {
         m_background_music_ctr++;
     }
-
 }
 
 
-// WZD o58p06
-// drake178: SND_GetBkgrndTone()
-/*
-; returns the entry index of one of the three main
-; background music tracks, based on the player's
-; performance versus the best and worst computer
-; players (negative is below 110% of the worst power,
-; good is above 90% of the best AI, using historian)
-*/
+// WZD o058p06
 int16_t Get_Background_Music(void)
 {
     int16_t Highest_Power;
     int16_t background_music_num;
-    int16_t itr_players;  // _SI_
-    int16_t IDK;  // _CX_
-    int16_t wizards_power;  // _DI_
-
+    int16_t itr_players;
+    int16_t IDK;
+    int16_t wizards_power;
     background_music_num = MUSIC_Bkgrnd_Neutral;
-
-    if(_turn < 288)
-    {
-        IDK = (_turn - 1);
-    }
-    else
-    {
-        IDK = 287;
-    }
-
+    if(_turn < 288) { IDK = (_turn - 1); }
+    else { IDK = 287; }
     SETMIN(IDK, 0);
-
     Highest_Power = 0;
-
     wizards_power = 255;
-
     for(itr_players = 1; itr_players < _num_players; itr_players++)
     {
-
-        if(_players[itr_players].history[IDK] > Highest_Power)
-        {
-            Highest_Power = _players[itr_players].history[IDK];
-        }
-
-        if(_players[itr_players].history[IDK] < wizards_power)
-        {
-            wizards_power = _players[itr_players].history[IDK];
-        }
-
+        if(_players[itr_players].history[IDK] > Highest_Power) { Highest_Power = _players[itr_players].history[IDK]; }
+        if(_players[itr_players].history[IDK] < wizards_power) { wizards_power = _players[itr_players].history[IDK]; }
     }
-
-    if(wizards_power == 255)
-    {
-        wizards_power = 0;
-    }
-
-    if((_players[_current_player_idx].history[IDK] + (Highest_Power / 10)) >= Highest_Power)
-    {
-        background_music_num = MUSIC_Bkrgnd_Good;
-    }
-
+    if(wizards_power == 255) { wizards_power = 0; }
+    if((_players[_current_player_idx].history[IDK] + (Highest_Power / 10)) >= Highest_Power) { background_music_num = MUSIC_Bkgrnd_Good; }
     if(wizards_power > 0)
     {
-        if((_players[_current_player_idx].history[IDK] - (wizards_power / 10)) <= wizards_power)
-        {
-            background_music_num = MUSIC_Bkgrnd_Negative;
-        }
+        if((_players[_current_player_idx].history[IDK] - (wizards_power / 10)) <= wizards_power) { background_music_num = MUSIC_Bkgrnd_Negative; }
     }
-
     return background_music_num;
 }
 
 
-// WZD o58p07
-// drake178: SND_PlayBkgrndTrack()
-/*
-; stops all sound playback and, if background music is
-; enabled, selects and starts playing the currently
-; appropriate background track based on player power
-*/
-// void Play_Background_Music(void)
+// WZD o058p07
 void Play_Background_Music(void)
 {
     SAMB_ptr sound_seg = NULL;
     int16_t background_music_num = 0;
-    uint16_t sound_seg_size = 0;  // DNE in Dasm
-
     if(magic_set.background_music == ST_TRUE)
     {
-        Stop_All_Sounds__STUB();
-
+        Stop_All_Sounds();
         background_music_num = Get_Background_Music();
-
         m_background_music_num = background_music_num;
-
-        sound_seg = LBX_Reload(music_lbx_file__ovr058, background_music_num, SND_Music_Segment);
-        sound_seg_size = lbxload_entry_length;
-
-        Play_Sound(sound_seg, sound_seg_size);
-
+        sound_seg = Far_Reload(music_lbx_file__ovr058, background_music_num, SND_Music_Segment);
+        Play_Sound(sound_seg);
     }
     else
     {
-        Stop_All_Sounds__STUB();
+        Stop_All_Sounds();
     }
-
-
 }
 
 
-// WZD o58p08
-// drake178: sub_51A1A()
+// WZD o058p08
 /*
-
 same as one below, just unit wx,wy,wp vs. summon wx,wy,wp
-
 XREF:
     j_IDK_HumanPlayer_SelectStack_UnitLocation()
-
     Cast_SummonHero()
     Cast_Incarnation()
     Cast_Resurrection()
     Cast_Spell_Overland()
         ¿ scc_Summoning, but not 'Floating Island' ?
-
 */
 void Select_Stack_At_Unit(int16_t unit_idx)
 {
-
-    o62p01_empty_function(_current_player_idx);
-
+    o062p01_empty_function(_current_player_idx);
     Select_Unit_Stack(_current_player_idx, &_map_x, &_map_y, _UNITS[unit_idx].wp, _UNITS[unit_idx].wx, _UNITS[unit_idx].wy);
-
     Set_Unit_Draw_Priority();
-
     Reset_Stack_Draw_Priority();
-
     all_units_moved = ST_FALSE;
-
     Reset_Draw_Active_Stack();
-
-    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
-
+    Build_Map_Entities(_map_x, _map_y, _map_plane);
 }
 
 
-// WZD o58p09
-// drake178: sub_51AA0()
+// WZD o058p09
 /*
-
 same as one above, just summon wx,wy,wp vs. unit wx,wy,wp
-
 XREF:
-    UV_Remove_Unit_Enchantment()
-
+    Do_Remove_Unit_Enchantment()
 */
 void Select_Stack_At_Summon(void)
 {
-
-    o62p01_empty_function(_current_player_idx);
-
+    o062p01_empty_function(_current_player_idx);
     Select_Unit_Stack(_current_player_idx, &_map_x, &_map_y, _players[_current_player_idx].summon_wp, _players[_current_player_idx].summon_wx, _players[_current_player_idx].summon_wy);
-
     Set_Unit_Draw_Priority();
-
     Reset_Stack_Draw_Priority();
-
     all_units_moved = ST_FALSE;
-
     Reset_Draw_Active_Stack();
-
-    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
-
+    Build_Map_Entities(_map_x, _map_y, _map_plane);
 }
 
 
@@ -2646,28 +2580,28 @@ void Select_Stack_At_Summon(void)
     WIZARDS.EXE  ovr062
 */
 
-// WZD o62p01
+// WZD o062p01
 /*
 XREF:
-    Init_Overland+107             call    j_o62p01_empty_function
-    Main_Screen+743               call    j_o62p01_empty_function
-    Main_Screen+7ED               call    j_o62p01_empty_function
-    Select_Stack_At_Unit+B        call    j_o62p01_empty_function
-    Select_Stack_At_Summon+7      call    j_o62p01_empty_function
-    Next_Turn_Proc__WIP+60        call    j_o62p01_empty_function
-    Next_Turn_Proc__WIP+2A0       call    j_o62p01_empty_function
-    Move_Stack+BF                 call    j_o62p01_empty_function
-    Move_Stack+D0                 call    j_o62p01_empty_function
-    Stack_Move_To+2FC             call    j_o62p01_empty_function
-    WIZ_NextIdleStack+23          call    j_o62p01_empty_function
-    ArmyList_Screen+265           call    j_o62p01_empty_function
-    Unit_Statistics_Popup+73B     call    j_o62p01_empty_function
-    GAME_NextHumanStack:loc_82D44 call    j_o62p01_empty_function
-    Determine_Offer+30A           call    j_o62p01_empty_function
+    Init_Overland+107             call    j_o062p01_empty_function
+    Main_Screen+743               call    j_o062p01_empty_function
+    Main_Screen+7ED               call    j_o062p01_empty_function
+    Select_Stack_At_Unit+B        call    j_o062p01_empty_function
+    Select_Stack_At_Summon+7      call    j_o062p01_empty_function
+    Next_Turn+60        call    j_o062p01_empty_function
+    Next_Turn+2A0       call    j_o062p01_empty_function
+    Move_Stack+BF                 call    j_o062p01_empty_function
+    Move_Stack+D0                 call    j_o062p01_empty_function
+    Make_Stack_Move_To+2FC             call    j_o062p01_empty_function
+    Next_Idle_Stack+23          call    j_o062p01_empty_function
+    Army_List_Screen+265           call    j_o062p01_empty_function
+    Unit_Statistics_Popup+73B     call    j_o062p01_empty_function
+    Select_Human_Player_Next_Stack:loc_82D44 call    j_o062p01_empty_function
+    Check_For_Offers+30A           call    j_o062p01_empty_function
 */
-int16_t o62p01_empty_function(int16_t player_idx)
+int16_t o062p01_empty_function(int16_t player_idx)
 {
-// proc o62p01_empty_function far
+// proc o062p01_empty_function far
 // player_idx= word ptr  6
 // push    bp
 // mov     bp, sp
@@ -2675,29 +2609,16 @@ int16_t o62p01_empty_function(int16_t player_idx)
 // jmp     short $+2
 // pop     bp
 // retf
-// endp o62p01_empty_function
+// endp o062p01_empty_function
     return 0;
 }
 
 
-// WZD o62p02
-/*
-//drake178
-builds a stack from the units on the square, selects
-the one with the highest draw priority that can move
-as the current unit, brings the stack into view, sets
-in_tower flags, calculates GUI_ExtraUnitAction and,
-if all the units belong to the human player and have
-a destination already set, loads their path into the
-global arrays, setting GUI_StackHasPath to 1
-*/
-// MoO2  Module: SHIPSTK  Find_Ship_Stacks_()
-// _NUM_SHIPS, _ship_stack_count, _PLAYER_NUM, _ship, _ship_stack_start, _ship_node
-// Remove_Non_Detected_Ships_(), Sort_Ships_In_Stack_()
+// WZD o062p02
 /*
 Build_Unit_Stack() sets _unit_stack_count
 then, short-circuits if(_unit_stack_count == 0)
-calls Build_Unit_Stack() & Sort_Unit_Stack(); Sort_Unit_Stack() updates `_unit`
+calls Build_Unit_Stack() & Sort_Units_In_Stack(); Sort_Units_In_Stack() updates `_unit`
 */
 void Select_Unit_Stack(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t map_plane, int16_t unit_wx, int16_t unit_wy)
 {
@@ -2718,7 +2639,7 @@ void Select_Unit_Stack(int16_t player_idx, int16_t * map_x, int16_t * map_y, int
 
     }
 
-    Sort_Unit_Stack();
+    Sort_Units_In_Stack();
 
     _active_stack_has_path = ST_FALSE;
 
@@ -2762,15 +2683,15 @@ void Select_Unit_Stack(int16_t player_idx, int16_t * map_x, int16_t * map_y, int
     unit_wx = _UNITS[unit_idx].wx;
     unit_wy = _UNITS[unit_idx].wy;
 
-    OVL_BringIntoView(map_x, map_y, unit_wx, unit_wy, map_plane);
+    Bring_Square_Into_View(map_x, map_y, unit_wx, unit_wy, map_plane);
         
-    Set_Unit_Action_Special();
+    Set_Special_Action_Flag();
         
-    Active_Unit_Stack(&troop_count, &troops[0]);
+    Build_Active_Stack(&troop_count, &troops[0]);
 
-    // DONT  o62p07_Empty_pFxn(unit_array_count, &unit_array[0]);
+    o062p07_dead_function(troop_count, &troops[0]);
 
-    Units_In_Tower(troop_count, &troops[0], map_plane);
+    Set_Stack_In_Tower(troop_count, &troops[0], map_plane);
 
     if(_unit_stack_count < 1)
     {
@@ -2781,11 +2702,11 @@ void Select_Unit_Stack(int16_t player_idx, int16_t * map_x, int16_t * map_y, int
 
 }
 
-// WZD o62p03
+// WZD o062p03
 /*
 OON XREF: Select_Unit_Stack()
 */
-void Sort_Unit_Stack(void)
+void Sort_Units_In_Stack(void)
 {
     int16_t itr_stack_outer = 0;
     int16_t itr_stack_inner = 0;
@@ -2794,8 +2715,6 @@ void Sort_Unit_Stack(void)
     int16_t unit_idx_2 = 0;
     int16_t unit_1_priority = 0;
     int16_t unit_2_priority = 0;
-    int16_t tmp_stack_unit_idx = 0;
-    int16_t tmp_stack_active_flag = 0;
 
     for(itr_stack_outer = 0; itr_stack_outer < _unit_stack_count; itr_stack_outer++)
     {
@@ -2831,20 +2750,7 @@ void Sort_Unit_Stack(void)
             if(unit_1_priority < unit_2_priority)
             {
 
-                // ; exchanges an amount of bytes between near addresses
-                // MEM_SwapBytes(_unit_stack[unit_idx_2], _unit_stack[unit_idx_2 + 1], 4);
-
-                tmp_stack_unit_idx = _unit_stack[itr_stack_inner].unit_idx;
-
-                tmp_stack_active_flag = _unit_stack[itr_stack_inner].active;
-
-                _unit_stack[itr_stack_inner].unit_idx = _unit_stack[itr_stack_inner + 1].unit_idx;
-
-                _unit_stack[itr_stack_inner].active = _unit_stack[itr_stack_inner + 1].active;
-
-                _unit_stack[itr_stack_inner + 1].unit_idx = tmp_stack_unit_idx;
-
-                _unit_stack[itr_stack_inner + 1].active = tmp_stack_active_flag;
+                Swap_Char((uint8_t *)&_unit_stack[itr_stack_inner], (uint8_t *)&_unit_stack[(itr_stack_inner + 1)], STACK_RECORD_SIZE);
 
             }
 
@@ -2872,7 +2778,7 @@ void Sort_Unit_Stack(void)
 
 }
 
-// WZD o62p04
+// WZD o062p04
 /*
 sets _unit_stack_count
 populates _unit_stack[]
@@ -2883,10 +2789,10 @@ if us_Purify then active = ST_FALSE
 */
 void Build_Unit_Stack(int16_t player_idx, int16_t wp, int16_t wx, int16_t wy)
 {
-    int16_t unit_stack_idx;  // _DI_
-    int16_t itr_units;  // _SI_
-    int16_t unit_idx;  // _DX_
-    int16_t itr;  // _SI_
+    int16_t unit_stack_idx;
+    int16_t itr_units;
+    int16_t unit_idx;
+    int16_t itr;
 
     unit_stack_idx = 0;
 
@@ -2921,11 +2827,7 @@ void Build_Unit_Stack(int16_t player_idx, int16_t wp, int16_t wx, int16_t wy)
         {
             _unit_stack[unit_stack_idx].unit_idx = unit_idx;
 
-            if(
-                (_UNITS[unit_idx].moves2 > 0)
-                &&
-                (_UNITS[unit_idx].Finished == ST_FALSE)
-            )
+            if((_UNITS[unit_idx].moves2 > 0) && (_UNITS[unit_idx].Finished == ST_FALSE))
             {
 
                 _unit_stack[unit_stack_idx].active = ST_TRUE;
@@ -2957,82 +2859,50 @@ void Build_Unit_Stack(int16_t player_idx, int16_t wp, int16_t wx, int16_t wy)
 
 }
 
-// WZD o62p05
-// Select_Unit_Stack(... *map_x, *map_y, map_plane ...) |-> OVL_BringIntoView(*map_x, *map_y, unit_x, unit_y, map_plane);
-// MoO2  ¿ Star_On_Screen_(); Ship_Completely_On_Screen_(); Ship_On_Screen_(); ?
-void OVL_BringIntoView(int16_t *map_x, int16_t *map_y, int16_t unit_x, int16_t unit_y, int16_t map_plane)
+// WZD o062p05
+// Select_Unit_Stack(... *map_x, *map_y, map_plane ...) |-> Bring_Square_Into_View(*map_x, *map_y, unit_x, unit_y, map_plane);
+/*
+    If square (wx, wy) is not in the main map window at (*map_x, *map_y), centers the window on it (clamped to the world's top and bottom; x wraps);
+    if it is, lets Scroll_Map_If_Square_On_Edge() scroll the window when the square is at its edge. Then resets the draw priorities and the entities on the map window.
+*/
+void Bring_Square_Into_View(int16_t * map_x, int16_t * map_y, int16_t wx, int16_t wy, int16_t wp)
 {
-    int16_t in_view;
-    int16_t l_unit_y;
-    int16_t l_unit_x;
+    int16_t in_view = 0;
+    int16_t l_wy = 0;
+    int16_t l_wx = 0;
 
-    // int16_t l_map_x;  // _SI_
-    // int16_t l_map_y;  // _DI_
-
-    // l_map_x = *map_x;
-    // l_map_y = *map_y;
-
-    l_unit_y = unit_y;
+    l_wy = wy;
 
     in_view = ST_FALSE;
 
-    // test in-bounds
-    if(
-        (l_unit_y >= *map_y)
-        &&
-        (l_unit_y < (*map_y + MAP_HEIGHT))
-    )
+    if((*map_y <= l_wy) && ((*map_y + MAP_HEIGHT) > l_wy))
     {
-        l_unit_x = unit_x;
-        if(
-            (
-                (l_unit_x >= *map_x)
-                &&
-                (l_unit_x < *map_x + MAP_WIDTH)
-            )
-            ||
-            (
-                ((l_unit_x + WORLD_WIDTH) >= *map_x)
-                &&
-                ((l_unit_x + WORLD_WIDTH) < (*map_x + MAP_WIDTH))
-            )
-        )
+        l_wx = wx;
+        if((*map_x <= l_wx) && ((*map_x + MAP_WIDTH) > l_wx))
         {
-            if(
-                ((l_unit_x + WORLD_WIDTH) >= *map_x)
-                &&
-                ((l_unit_x + WORLD_WIDTH) < (*map_x + MAP_WIDTH))
-            )
-            {
-                l_unit_x += WORLD_WIDTH;
-            }
-
-            l_unit_x = l_unit_x - *map_x;  // translate unit's x coordinate from the world view to the map view
+            l_wx -= *map_x;  // the square's x in the map window
             in_view = ST_TRUE;
+        }
+        else
+        {
+            l_wx += WORLD_WIDTH;
+            if((*map_x <= l_wx) && ((*map_x + MAP_WIDTH) > l_wx))
+            {
+                l_wx -= *map_x;
+                in_view = ST_TRUE;
+            }
         }
     }
 
     if(in_view == ST_FALSE)
     {
         // ¿ same logic as Center_Map() ?
-        l_unit_x = unit_x - (MAP_WIDTH / 2);  // get the wx for the map, assuming we're centering on the unit
-        if(l_unit_x > 0)
-        {
-            *map_x = l_unit_x;
-        }
-        else
-        {
-            *map_x = ((l_unit_x + WORLD_WIDTH) % WORLD_WIDTH);
-        }
-        l_unit_y = unit_y - (MAP_HEIGHT / 2);  // get the wy for the map, assuming we're centering on the unit
-        if(l_unit_y > 0)
-        {
-            *map_y = l_unit_y;
-        }
-        else
-        {
-            *map_y = 0;
-        }
+        l_wx = wx - (MAP_WIDTH / 2);  // the map window's wx when centered on the square
+        if(l_wx > 0) { *map_x = l_wx; }
+        else { *map_x = ((l_wx + WORLD_WIDTH) % WORLD_WIDTH); }
+        l_wy = wy - (MAP_HEIGHT / 2);  // the map window's wy when centered on the square
+        if(l_wy > 0) { *map_y = l_wy; }
+        else { *map_y = 0; }
         if(*map_y + MAP_HEIGHT >= WORLD_HEIGHT)
         {
             *map_y = (WORLD_HEIGHT - MAP_HEIGHT);  // (40 - 10) = 30
@@ -3041,37 +2911,35 @@ void OVL_BringIntoView(int16_t *map_x, int16_t *map_y, int16_t unit_x, int16_t u
         _prev_world_x = *map_x;
         _prev_world_y = *map_y;
 
-        // CRP_OVL_MapWindowX = _prev_world_x * SQUARE_WIDTH;
-        // CRP_OVL_MapWindowY = _prev_world_y * SQUARE_HEIGHT;
+        map_window_pixel_x = (_prev_world_x * SQUARE_WIDTH);
+        map_window_pixel_y = (_prev_world_y * SQUARE_HEIGHT);
 
     }
     else
     {
-        // HERE: map_x, map_y, unit_x, unit_y are as they were passed in
-        OVL_TileOffScrnEdge(map_x, map_y, unit_x, unit_y, MAP_WIDTH, MAP_HEIGHT);
+        // HERE: map_x, map_y, wx, wy are as they were passed in
+        Scroll_Map_If_Square_On_Edge(map_x, map_y, wx, wy, MAP_WIDTH, MAP_HEIGHT);
     }
 
     Set_Unit_Draw_Priority();
     Reset_Stack_Draw_Priority();
 
-    Set_Entities_On_Map_Window(*map_x, *map_y, map_plane);
+    Build_Map_Entities(*map_x, *map_y, wp);
 
 }
 
 
 
-// WZD o62p06
-// drake178: OVL_TileOffScrnEdge()
-// MoO2  ¿ Star_On_Screen_(); Ship_Completely_On_Screen_(); Ship_On_Screen_(); ?
+// WZD o062p06
 /*
     tests if Stack is in First or Last Column and Last or First Row
     prev_world_x,y to scroll Movement Map 1 world-sqaure right, left, down, or up
 */
-int16_t OVL_TileOffScrnEdge(int16_t *map_x, int16_t *map_y, int16_t unit_x, int16_t unit_y, int16_t map_width, int16_t map_height)
+int16_t Scroll_Map_If_Square_On_Edge(int16_t *map_x, int16_t *map_y, int16_t unit_x, int16_t unit_y, int16_t map_width, int16_t map_height)
 {
-    // int16_t l_map_x;  // _SI_
-    // int16_t l_map_y;  // _DI_
-    int16_t off_map_flag;  // _CX_
+    // int16_t l_map_x;
+    // int16_t l_map_y;
+    int16_t off_map_flag;
 
     // l_map_x = map_x;
     // l_map_y = map_y;
@@ -3124,19 +2992,26 @@ int16_t OVL_TileOffScrnEdge(int16_t *map_x, int16_t *map_y, int16_t unit_x, int1
         _prev_world_x = *map_x;
         _prev_world_y = *map_y;
 
-        // NIU? CRP_OVL_MapWindowX = _prev_world_x * SQUARE_WIDTH;
-        // NIU? CRP_OVL_MapWindowY = _prev_world_y * SQUARE_HEIGHT;
+        map_window_pixel_x = (_prev_world_x * SQUARE_WIDTH);
+        map_window_pixel_y = (_prev_world_y * SQUARE_HEIGHT);
     }
 
     return off_map_flag;
 }
 
 
-// WZD o62p07
-// DONT  int16_t o62p07_Empty_pFxn(int16_t unit_array_count, int16_t * unit_array);
+// WZD o062p07
+int16_t o062p07_dead_function(int16_t troop_count, int16_t troops[])
+{
+
+    if(troop_count >= 1) { }  /* OGBUG: dead code -- both paths return 0 */
+
+    return ST_FALSE;
+
+}
 
 
-// WZD o62p08
+// WZD o062p08
 /*
     Handle 'Unit Action' buttons/hotkeys
 
@@ -3160,7 +3035,7 @@ int16_t OVL_TileOffScrnEdge(int16_t *map_x, int16_t *map_y, int16_t unit_x, int1
     action 8:  Purify 
 
 */
-void Stack_Action(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t * map_p, int16_t action, int16_t destination_x, int16_t destination_y)
+void Set_Stack_Action(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t * map_p, int16_t action, int16_t destination_x, int16_t destination_y)
 {
     int16_t unit_type;
     int16_t case_1_count;
@@ -3169,15 +3044,9 @@ void Stack_Action(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t 
 
     case_1_count = 0;
 
-// mov     [OVL_MapVar3], 1
-// mov     [CRP_OVL_Obstacle_Var1], 0
+    _stack_selection_changed = ST_TRUE;
+    _move_stack_hook_called = ST_FALSE;
 
-    /*
-        ¿ no 2 or 7 ?
-        ¿ cmp's 8, says switch 9 cases ?
-        ¿ says default is 6 ?
-        shl, but no sub 1
-    */
     switch(action)
     {
         case 0:  /* Ready */
@@ -3202,15 +3071,12 @@ void Stack_Action(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t 
             }
         } break;
         case 1:
+        case 2:
         {
             for(itr_stack = 0; itr_stack < _unit_stack_count; itr_stack++)
             {
                 unit_idx = _unit_stack[itr_stack].unit_idx;
-                if(
-                    (_unit_stack[itr_stack].active == ST_TRUE) &&
-                    (_UNITS[unit_idx].moves2 > 0) &&
-                    (_UNITS[unit_idx].Finished == ST_FALSE)
-                )
+                if((_unit_stack[itr_stack].active != ST_FALSE) && (_UNITS[unit_idx].moves2 > 0) && (_UNITS[unit_idx].Finished == ST_FALSE))
                 {
                     _UNITS[unit_idx].Status = (int8_t)action;
                     _UNITS[unit_idx].Finished = ST_TRUE;
@@ -3222,23 +3088,19 @@ void Stack_Action(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t 
 
             }
         } break;
-        case 2:
-        {
-        } break;
         case 3:  /* Go-To */
         {
             for(itr_stack = 0; itr_stack < _unit_stack_count; itr_stack++)
             {
                 unit_idx = _unit_stack[itr_stack].unit_idx;
-                if(
-                    ((_UNITS[unit_idx].Status & 4) != 0) ||  /* "DONE"  us_ReachedDest */
-                    ((_UNITS[unit_idx].Status & 3) != 0) ||  /* "GOTO"  us_GOTO */
-                    ((_UNITS[unit_idx].Status & 0) != 0)     /* us_Ready */
-                )
+                /* OGBUG  no _unit_stack[].active test: the Go-To order and destination go to EVERY unit on the square that is Done, Go-To or Ready - including units the player deselected in the stack panel - and GoTo_Build_Group() then moves all units with that destination together */
+                if((_UNITS[unit_idx].Status == us_ReachedDest) || (_UNITS[unit_idx].Status == us_GOTO) || (_UNITS[unit_idx].Status == us_Ready))
                 {
                     _UNITS[unit_idx].Status = 3;  /* "GOTO"  us_GOTO */
                     _UNITS[unit_idx].dst_wx = (int8_t)destination_x;
                     _UNITS[unit_idx].dst_wy = (int8_t)destination_y;
+                    /* CLAUDE */  /* asm: mov [es:bx+s_UNIT.Rd_Constr_Left], ST_UNDEFINED_DB */
+                    _UNITS[unit_idx].Rd_Constr_Left = ST_UNDEFINED;
                 }
             }
         } break;
@@ -3249,9 +3111,9 @@ void Stack_Action(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t 
                 if(
                     (_unit_stack[itr_stack].active == ST_TRUE)
                     &&
-                    ((_UNITS[_unit_stack[itr_stack].unit_idx].Status & us_GOTO) == 0)
+                    (_UNITS[_unit_stack[itr_stack].unit_idx].Status != us_GOTO)
                     &&
-                    ((_UNITS[_unit_stack[itr_stack].unit_idx].Status & us_Purify) == 0)
+                    (_UNITS[_unit_stack[itr_stack].unit_idx].Status != us_Purify)
                 )
                 {
                     unit_idx = _unit_stack[itr_stack].unit_idx;
@@ -3270,13 +3132,7 @@ void Stack_Action(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t 
             for(itr_stack = 0; itr_stack < _unit_stack_count; itr_stack++)
             {
                 unit_idx = _unit_stack[itr_stack].unit_idx;
-                if(
-                    (_unit_stack[itr_stack].active == ST_TRUE)
-                    &&
-                    (_UNITS[unit_idx].moves2 > 0)
-                    &&
-                    (_UNITS[unit_idx].Finished == ST_FALSE)
-                )
+                if((_unit_stack[itr_stack].active != ST_FALSE) && (_UNITS[unit_idx].moves2 > 0) && (_UNITS[unit_idx].Finished == ST_FALSE))
                 {
                     _UNITS[unit_idx].Status = 5;  /* "WAIT"  us_Wait */
                     _unit_stack[itr_stack].active = ST_FALSE;
@@ -3323,43 +3179,34 @@ void Stack_Action(int16_t player_idx, int16_t * map_x, int16_t * map_y, int16_t 
 
     Reset_Stack_Draw_Priority();
 
-    Set_Entities_On_Map_Window(*map_x, *map_y, *map_p);
+    Build_Map_Entities(*map_x, *map_y, *map_p);
 
 }
 
 
-// WZD o62p09
-int16_t EarthGateTeleport__WIP(int16_t wx, int16_t wy, int16_t wp)
+// WZD o062p09
+int16_t Teleport_Through_Earth_Gate(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t unit_array[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t moveable_units_count = 0;
     int16_t unit_count = 0;
-    int16_t Radius = 0;
+    int16_t scout_range = 0;
     int16_t player_idx = 0;
     int16_t dst_city_idx = 0;
     int16_t did_earthgate = 0;
     int16_t src_city_idx = 0;
-    int16_t unit_idx = 0;  // _SI_
-    int16_t itr = 0;  // _DI_
+    int16_t unit_idx = 0;
+    int16_t itr = 0;
 
-    if(_unit_stack_count < 1)
-    {
-        goto Failure;
-    }
+    if(_unit_stack_count < 1) { return ST_FALSE; }
 
-    dst_city_idx = Square_Has_City_Dupe(wx, wy, wp);
+    dst_city_idx = Square_Has_City_2(wx, wy, wp);
 
-    if(dst_city_idx == ST_UNDEFINED)
-    {
-        goto Failure;
-    }
+    if(dst_city_idx == ST_UNDEFINED) { return ST_FALSE; }
 
     Player_Army_At_Square(wx, wy, wp, _current_player_idx, &unit_count, &unit_array[0]);
 
-    if(unit_count >= 9)
-    {
-        goto Failure;
-    }
+    if(unit_count >= 9) { return ST_FALSE; }
 
     moveable_units_count = 0;
 
@@ -3367,10 +3214,10 @@ int16_t EarthGateTeleport__WIP(int16_t wx, int16_t wy, int16_t wp)
 
     unit_idx = _unit_stack[0].unit_idx;
 
-    src_city_idx = Square_Has_City_Dupe(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp);
+    src_city_idx = Square_Has_City_2(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy, _UNITS[unit_idx].wp);
 
     if(
-        (dst_city_idx != ST_UNDEFINED)
+        (src_city_idx != ST_UNDEFINED)
         &&
         (_CITIES[src_city_idx].wp == _CITIES[dst_city_idx].wp)
         &&
@@ -3384,13 +3231,7 @@ int16_t EarthGateTeleport__WIP(int16_t wx, int16_t wy, int16_t wp)
         for(itr = 0; itr < _unit_stack_count; itr++)
         {
             unit_idx = _unit_stack[itr].unit_idx;
-            if(
-                (_UNITS[unit_idx].Finished != ST_FALSE)
-                &&
-                (_unit_stack[itr].active == ST_TRUE)
-                &&
-                (_UNITS[unit_idx].moves2 > 0)
-            )
+            if((_UNITS[unit_idx].Finished == ST_FALSE) && (_unit_stack[itr].active == ST_TRUE) && (_UNITS[unit_idx].moves2 > 0))
             {
                 moveable_units_count++;
             }
@@ -3401,73 +3242,37 @@ int16_t EarthGateTeleport__WIP(int16_t wx, int16_t wy, int16_t wp)
             for(itr = 0; itr < _unit_stack_count; itr++)
             {
                 unit_idx = _unit_stack[itr].unit_idx;
-                if(
-                    (_UNITS[unit_idx].Finished != ST_FALSE)
-                    &&
-                    (_unit_stack[itr].active == ST_TRUE)
-                    &&
-                    (_UNITS[unit_idx].moves2 > 0)
-                )
+                if((_UNITS[unit_idx].Finished == ST_FALSE) && (_unit_stack[itr].active == ST_TRUE) && (_UNITS[unit_idx].moves2 > 0))
                 {
                     _UNITS[unit_idx].wx = _CITIES[dst_city_idx].wx;
                     _UNITS[unit_idx].wy = _CITIES[dst_city_idx].wy;
                     _UNITS[unit_idx].moves2 -= 2;
-                    if(_UNITS[unit_idx].moves2 < 1)
-                    {
-                        _UNITS[unit_idx].Finished = ST_TRUE;
-                    }
+                    if(_UNITS[unit_idx].moves2 < 1) { _UNITS[unit_idx].Finished = ST_TRUE; }
                 }
             }
 
             player_idx = _CITIES[src_city_idx].owner_idx;
-            // TODO  Radius = IDK_City_Radius_s34255(player_idx, wx, wy, wp);
-            // TODO  DIPLO  AI_ContactWizards((player_idx, wx, wy, wp, Radius);
-            // TODO Set_Map_Square_Explored_Flags_XYP_Range(wx, wy, wp, Radius);
-            Set_Map_Square_Explored_Flags_XYP_Range(wx, wy, wp, 2);
+            scout_range = Max_Scout_Range_At_Square(player_idx, wx, wy, wp);
+            Contact_Players_In_Scouting_Range(player_idx, wx, wy, wp, scout_range);
+            Set_Square_Explored_Flags_Range(wx, wy, wp, scout_range);
             _active_world_x = _CITIES[dst_city_idx].wx;
             _active_world_y = _CITIES[dst_city_idx].wy;
-            WIZ_NextIdleStack(player_idx, &_map_x, &_map_y, &wp);
+            Next_Idle_Stack(player_idx, &_map_x, &_map_y, &wp);
             did_earthgate = ST_TRUE;
             Update_Scouted_And_Contacted();
         }
     }
 
-
-Failure:
-    did_earthgate = ST_FALSE;
-
-// TODO  3>C:\STU\devel\ReMoM\MoM\src\MainScr.c(3402,1): warning C4102: 'Done': unreferenced label
-#pragma warning(suppress : 4102)
-Done:
-
     return did_earthgate;
 }
 
 
-// WZD o62p10
-/*
-
-XREF:
-    ArmyList_Screen()
-    City_Screen__WIP()
-    Item_Screen()
-    Main_Screen()
-    Outpost_Screen()
-
-Main_Unit_Statistics_Window()
-    |-> Load_Battle_Unit()
-    |-> Overland_Unit_Statistics_Window()
-    
-*/
-void Main_Unit_Statistics_Window(int16_t unit_idx, int16_t x1, int16_t y1, int16_t x2, int16_t y2)
+// WZD o062p10
+void Map_Unit_Statistics_Popup(int16_t unit_idx, int16_t x1, int16_t y1, int16_t x2, int16_t y2)
 {
-
     Set_Mouse_List(1, mouse_list_default);
-
-    Load_Battle_Unit(unit_idx, global_battle_unit);
-
-    Overland_Unit_Statistics_Window(31, 6, x1, y1, x2, y2, uvt_Stat, unit_idx);
-
+    Load_Combat_Unit(unit_idx, global_battle_unit);
+    Overland_Unit_Statistics_Popup(31, 6, x1, y1, x2, y2, uvt_Stat, unit_idx);
 }
 
 
@@ -3477,20 +3282,15 @@ void Main_Unit_Statistics_Window(int16_t unit_idx, int16_t x1, int16_t y1, int16
 */
 
 // WZD o063p01
-// MoO2: ~Print_Main_Screen_Data_()
 /*
     draws Gold Reserve and Mana Reserve
 */
-void Main_Screen_Draw_Status_Window(void)
+void Draw_Reserves_Window(void)
 {
 
     Set_Outline_Color(ST_TRANSPARENT);
 
-    if(
-        _players[player_idx].gold_reserve > 9999
-        ||
-        _players[player_idx].mana_reserve > 9999
-    )
+    if(_players[player_idx].gold_reserve > 9999 || _players[player_idx].mana_reserve > 9999)
     {
 
         Set_Font_Style_Shadow_Down(0, 0, 0, 0);  // ¿ narrow ?
@@ -3518,60 +3318,35 @@ void Main_Screen_Draw_Status_Window(void)
 }
 
 // WZD o063p02
-void Main_Screen_Draw_Do_Draw(int16_t * map_x, int16_t * map_y, int16_t map_plane, int16_t x_pos, int16_t y_pos, int16_t player_idx)
+void Draw_Main_Map_Windows(int16_t * map_x, int16_t * map_y, int16_t map_plane, int16_t x_pos, int16_t y_pos, int16_t player_idx)
 {
-    // CANT  assert(*map_x >= WORLD_XMIN && *map_x <= WORLD_XMAX);  /*  0 & 59 */
-    assert(*map_x >= WORLD_XMIN && *map_x <= WORLD_WIDTH);  /*  0 & 60 */
-    assert(*map_y >= WORLD_YMIN && *map_y <= WORLD_YMAX);  /*  0 & 39 */
-
     Reset_Map_Draw();
-
-    Reduced_Map_Set_Dims(REDUCED_MAP_W, REDUCED_MAP_H);
-
-    // CANT  assert(*map_x >= WORLD_XMIN && *map_x <= WORLD_XMAX);  /*  0 & 59 */
-    assert(*map_x >= WORLD_XMIN && *map_x <= WORLD_WIDTH);  /*  0 & 60 */
-    assert(*map_y >= WORLD_YMIN && *map_y <= WORLD_YMAX);  /*  0 & 39 */
-
+    Set_Reduced_Map_Size(REDUCED_MAP_W, REDUCED_MAP_H);
     Draw_Maps(MAP_SCREEN_X, MAP_SCREEN_Y, MAP_WIDTH, MAP_HEIGHT, map_x, map_y, map_plane, x_pos, y_pos, player_idx);
-
-    FLIC_Draw(0, 0, main_background_seg);
-
-    Draw_World_Window(REDUCED_MAP_X, REDUCED_MAP_Y, REDUCED_MAP_W, REDUCED_MAP_H);
-
+    Draw(0, 0, main_background_seg);
+    Draw_Reduced_Map_Window(REDUCED_MAP_X, REDUCED_MAP_Y, REDUCED_MAP_W, REDUCED_MAP_H);
     _help_entries[11].help_idx = ST_UNDEFINED;  // ¿ 'Next Turn' ?
     _help_entries[15].help_idx = ST_UNDEFINED;  // 'Gold Income'
     _help_entries[16].help_idx = ST_UNDEFINED;  // 'Food Reserve'
     _help_entries[24].help_idx = ST_UNDEFINED;  // 'Mana Income'
-
     if(_unit_stack_count > 0)
     {
-        Main_Screen_Draw_Unit_Window(_unit_window_start_x, _unit_window_start_y);
-        // TODO(JimBalcomb,20230616): make note of the drawing of locked buttons in here  ¿ program-flow oddities ?  ¿ screen component drawing flowchart ?
-        Main_Screen_Draw_Unit_Action_Buttons();
+        Draw_Unit_Window(_unit_window_start_x, _unit_window_start_y);
+        Draw_Unit_Action_Buttons();
     }
     else
     {
-        Main_Screen_Draw_Summary_Window();
-        Main_Screen_Draw_Unit_Action_Locked_Buttons();
-        Main_Screen_Draw_Next_Turn_Button();
+        Draw_Summary_Window();
+        Draw_Locked_Unit_Action_Buttons();
+        Draw_Next_Turn_Button();
     }
-
-    Main_Screen_Draw_Status_Window();
-
-    if(_active_stack_has_path == ST_TRUE)
-    {
-        Draw_Active_Stack_Movement_Path(_active_stack_path_length, &movepath_x_array[2], &movepath_y_array[2]);
-    }
-
-    Main_Screen_Draw_Game_Buttons();
-   
-    Main_Screen_Draw_Movement_Bar();
-
-    if(DBG_debug_flag)
-    {
-        Main_Screen_Draw_Debug_Information();
-    }
-
+    Draw_Reserves_Window();
+    if(_active_stack_has_path == ST_TRUE) { Draw_Active_Stack_Movement_Path(_active_stack_path_length, &movepath_x_array[2], &movepath_y_array[2]); }
+    Draw_Game_Buttons();
+    Draw_Movement_Bar();
+#ifdef STU_DEBUG  /* CLAUDE: debug hot-keys, compiled out of Release */
+    if(DBG_debug_flag) { Main_Screen_Draw_Debug_Information(); }
+#endif
 }
 
 
@@ -3585,150 +3360,53 @@ _ship_bitmap
 _combat_bitmap
 ???
 
-SEE ALSO:  Combat_Unit_Enchantment_Outline_Set(); Combat_Unit_Enchantment_Outline_Draw();
+SEE ALSO:  Set_Combat_Enchantment_Outline(); Draw_Combat_Enchantment_Outline();
 */
 void Draw_Unit_Enchantment_Outline(int16_t unit_idx)
 {
-    int8_t enchantment_magic_realm = 0;
+    int16_t enchantment_magic_realm = 0;
     uint32_t unit_enchantments = 0;
-    uint8_t * color_list = 0;
 
     unit_enchantments = _UNITS[unit_idx].enchantments;
 
     enchantment_magic_realm = ST_UNDEFINED;
 
-    if(Unit_Has_Invisibility(unit_idx) == ST_TRUE)
-    {
-        unit_enchantments = 0;
-    }
+    if(Unit_Has_Invisibility(unit_idx) == ST_TRUE) { unit_enchantments = 0; }
 
     if(unit_enchantments != 0)
     {
 
-        if((unit_enchantments & UE_REGENERATION) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
-        else if((unit_enchantments & UE_RESIST_MAGIC) != 0)
-        {
-            enchantment_magic_realm = mr_Sorcery;
-        }
-        else if((unit_enchantments & UE_RIGHTEOUSNESS) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_PLANAR_TRAVEL) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_BLACK_CHANNELS) != 0)
-        {
-            enchantment_magic_realm = mr_Death;
-        }
-        else if((unit_enchantments & UE_LION_HEART) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_IRON_SKIN) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
-        else if((unit_enchantments & UE_MAGIC_IMMUNITY) != 0)
-        {
-            enchantment_magic_realm = mr_Sorcery;
-        }
-        else if((unit_enchantments & UE_WIND_WALKING) != 0)
-        {
-            enchantment_magic_realm = mr_Sorcery;
-        }
-        else if((unit_enchantments & UE_ELEMENTAL_ARMOR) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
-        else if((unit_enchantments & UE_TRUE_SIGHT) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_INVULNERABILITY) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_PATH_FINDING) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
-        else if((unit_enchantments & UE_FLIGHT) != 0)
-        {
-            enchantment_magic_realm = mr_Sorcery;
-        }
-        else if((unit_enchantments & UE_ELDRITCH_WEAPON) != 0)
-        {
-            enchantment_magic_realm = mr_Chaos;
-        }
-        else if((unit_enchantments & UE_WRAITH_FORM) != 0)
-        {
-            enchantment_magic_realm = mr_Death;
-        }
-        else if((unit_enchantments & UE_GIANT_STRENGTH) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
-        else if((unit_enchantments & UE_IMMOLATION) != 0)
-        {
-            enchantment_magic_realm = mr_Chaos;
-        }
-        else if((unit_enchantments & UE_GUARDIAN_WIND ) != 0)
-        {
-            enchantment_magic_realm = mr_Sorcery;
-        }
-        else if((unit_enchantments & UE_SPELL_LOCK) != 0)
-        {
-            enchantment_magic_realm = mr_Sorcery;
-        }
-        else if((unit_enchantments & UE_HEROISM) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_BERSERK) != 0)
-        {
-            enchantment_magic_realm = mr_Death;
-        }
-        else if((unit_enchantments & UE_HOLY_ARMOR) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_WATER_WALKING) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
-        else if((unit_enchantments & UE_ENDURANCE) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_CLOAK_OF_FEAR) != 0)
-        {
-            enchantment_magic_realm = mr_Death;
-        }
-        else if((unit_enchantments & UE_STONE_SKIN) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
-        else if((unit_enchantments & UE_FLAME_BLADE) != 0)
-        {
-            enchantment_magic_realm = mr_Chaos;
-        }
-        else if((unit_enchantments & UE_BLESS) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_HOLY_WEAPON) != 0)
-        {
-            enchantment_magic_realm = mr_Life;
-        }
-        else if((unit_enchantments & UE_RESIST_ELEMENTS) != 0)
-        {
-            enchantment_magic_realm = mr_Nature;
-        }
+        if((unit_enchantments & UE_REGENERATION) != 0) { enchantment_magic_realm = mr_Nature; }
+        else if((unit_enchantments & UE_RESIST_MAGIC) != 0) { enchantment_magic_realm = mr_Sorcery; }
+        else if((unit_enchantments & UE_RIGHTEOUSNESS) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_PLANAR_TRAVEL) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_BLACK_CHANNELS) != 0) { enchantment_magic_realm = mr_Death; }
+        else if((unit_enchantments & UE_LION_HEART) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_IRON_SKIN) != 0) { enchantment_magic_realm = mr_Nature; }
+        else if((unit_enchantments & UE_MAGIC_IMMUNITY) != 0) { enchantment_magic_realm = mr_Sorcery; }
+        else if((unit_enchantments & UE_WIND_WALKING) != 0) { enchantment_magic_realm = mr_Sorcery; }
+        else if((unit_enchantments & UE_ELEMENTAL_ARMOR) != 0) { enchantment_magic_realm = mr_Nature; }
+        else if((unit_enchantments & UE_TRUE_SIGHT) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_INVULNERABILITY) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_PATH_FINDING) != 0) { enchantment_magic_realm = mr_Nature; }
+        else if((unit_enchantments & UE_FLIGHT) != 0) { enchantment_magic_realm = mr_Sorcery; }
+        else if((unit_enchantments & UE_ELDRITCH_WEAPON) != 0) { enchantment_magic_realm = mr_Chaos; }
+        else if((unit_enchantments & UE_WRAITH_FORM) != 0) { enchantment_magic_realm = mr_Death; }
+        else if((unit_enchantments & UE_GIANT_STRENGTH) != 0) { enchantment_magic_realm = mr_Nature; }
+        else if((unit_enchantments & UE_IMMOLATION) != 0) { enchantment_magic_realm = mr_Chaos; }
+        else if((unit_enchantments & UE_GUARDIAN_WIND ) != 0) { enchantment_magic_realm = mr_Sorcery; }
+        else if((unit_enchantments & UE_SPELL_LOCK) != 0) { enchantment_magic_realm = mr_Sorcery; }
+        else if((unit_enchantments & UE_HEROISM) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_BERSERK) != 0) { enchantment_magic_realm = mr_Death; }
+        else if((unit_enchantments & UE_HOLY_ARMOR) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_WATER_WALKING) != 0) { enchantment_magic_realm = mr_Nature; }
+        else if((unit_enchantments & UE_ENDURANCE) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_CLOAK_OF_FEAR) != 0) { enchantment_magic_realm = mr_Death; }
+        else if((unit_enchantments & UE_STONE_SKIN) != 0) { enchantment_magic_realm = mr_Nature; }
+        else if((unit_enchantments & UE_FLAME_BLADE) != 0) { enchantment_magic_realm = mr_Chaos; }
+        else if((unit_enchantments & UE_BLESS) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_HOLY_WEAPON) != 0) { enchantment_magic_realm = mr_Life; }
+        else if((unit_enchantments & UE_RESIST_ELEMENTS) != 0) { enchantment_magic_realm = mr_Nature; }
     }
 
     if(enchantment_magic_realm != ST_UNDEFINED)
@@ -3744,17 +3422,11 @@ void Draw_Unit_Enchantment_Outline(int16_t unit_idx)
 void Cycle_Unit_Enchantment_Animation(void)
 {
     unit_enchantment_animation_flag += 1;
-    if(unit_enchantment_animation_flag > 1)
-    {
-        unit_enchantment_animation_flag = 0;
-    }
+    if(unit_enchantment_animation_flag > 1) { unit_enchantment_animation_flag = 0; }
     if(unit_enchantment_animation_flag < 1)
     {
         unit_enchantment_animation_count += 1;
-        if(unit_enchantment_animation_count > 7)
-        {
-            unit_enchantment_animation_count = 0;
-        }
+        if(unit_enchantment_animation_count > 7) { unit_enchantment_animation_count = 0; }
     }
 }
 
@@ -3764,67 +3436,45 @@ void Draw_Unit_Picture(int16_t x, int16_t y, int16_t unit_idx, int16_t flag)
 {
     int16_t unit_owner_idx = 0;
     int16_t unit_colored_backgrounds_idx = 0;
-
-    /*
-        if flag is 0 / FALSE / None, skip to draw
-        if unit owner is undefined, skip to draw
-        ¿ invalid test and jump for TRUE ?
-        ¿ maybe not &&, because two different jump locations ?
-        ...
-        WTF?
-        if owner is player 5
-            set banner to 5
-            set owner banner to 5
-        ¿ generalization of neutral player and neutral planner banner ?
-    */
-    if(flag != 0)
+    switch(flag)
     {
-        unit_owner_idx = _UNITS[unit_idx].owner_idx;
-        if(unit_owner_idx != ST_UNDEFINED)
+        case 0: { } break;
+        case 1:
+        default:
         {
-            if(unit_owner_idx != NEUTRAL_PLAYER_IDX)
+            unit_owner_idx = _UNITS[unit_idx].owner_idx;
+            if(unit_owner_idx > ST_UNDEFINED)
             {
-                unit_colored_backgrounds_idx = _players[unit_owner_idx].banner_id;
+                if(unit_owner_idx == NEUTRAL_PLAYER_IDX)
+                {
+                    unit_colored_backgrounds_idx = NEUTRAL_PLAYER_IDX;
+                    _players[unit_owner_idx].banner_id = NEUTRAL_PLAYER_IDX;
+                }
+                else
+                {
+                    unit_colored_backgrounds_idx = _players[unit_owner_idx].banner_id;
+                }
+                Draw(x, y, _unit_colored_backgrounds_seg[unit_colored_backgrounds_idx]);
             }
-            else
-            {
-                unit_colored_backgrounds_idx = 5;
-                _players[unit_owner_idx].banner_id = 5;
-            }
-        }
-
-        FLIC_Draw(x, y, _unit_colored_backgrounds_seg[unit_colored_backgrounds_idx]);
-
+        } break;
     }
-
-    Draw_Unit_StatFig(x, y, unit_idx, flag);
-
+    Draw_Unit_Status_Figure(x, y, unit_idx, flag);
 }
 
 
 // WZD o063p06
-// AKA OVL_DrawUnitImage()
-// pict_seg is 
-// MoO2  Draw_Ship_Icon()
 /*
-
-Main_Scren_Draw()
-    ...
-    Draw_Map_Units()
-        Draw_Unit_Picture(itr_screen_x, itr_screen_y, unit_idx, 2)
-            Draw_Unit_StatFig(x, y, unit_idx, flag)
-
-Outpost_Screen_Draw()
-    Draw_Unit_StatFig(figure_x1, figure_y1, CTY_Garrison_Units[itr], 1);
+draws the unit's figure, in its owner's banner colors, at (x + 1, y + 1)
+flag 0 to 3 also draws an invisible unit as a silhouette, a patrolling unit of the current player in gray, and the unit's enchantment outline
+flag 0 and 1 also print the status letter of a unit of the current player: B building a road, G going somewhere (B when it is also building a road), C casting, P purifying
+callers: Draw_Unit_Picture() (the map, flag 2), Draw_Outpost_Screen(), Army_List_Screen and the city screen's garrison (flag 1)
 */
-void Draw_Unit_StatFig(int16_t x, int16_t y, int16_t unit_idx, int16_t flag)
+void Draw_Unit_Status_Figure(int16_t x, int16_t y, int16_t unit_idx, int16_t flag)
 {
-    uint8_t unit_type_idx = 0;
+    int16_t unit_type_idx = 0;
     int16_t unit_owner_idx = 0;
     int16_t banner_idx = 0;
-    uint16_t itr_color_remap = 0;
-    // uint8_t Color_1;
-    // uint8_t Color_2;
+    int16_t itr_color_remap = 0;
     uint8_t color_array[2] = { 0, 0 };
     uint8_t * vbb_ptr = 0;
     int16_t itr_width = 0;
@@ -3834,40 +3484,35 @@ void Draw_Unit_StatFig(int16_t x, int16_t y, int16_t unit_idx, int16_t flag)
 
     Set_Animation_Frame(_unit_type_table[unit_type_idx].pict_seg, 0);
 
-    // TODO  if(flag == 0)
-    // TODO  {
-
-    Set_Animation_Frame(_unit_type_table[unit_type_idx].pict_seg, 1);
-    Draw_Picture_To_Bitmap(_unit_type_table[unit_type_idx].pict_seg, UnitDraw_WorkArea);
-
-    unit_owner_idx = (int16_t)_UNITS[unit_idx].owner_idx;
-
-    if(unit_owner_idx == NEUTRAL_PLAYER_IDX)
+    switch(flag)
     {
-        banner_idx = NEUTRAL_PLAYER_BANNER_COLOR_IDX;
+        case 0:
+        {
+            Set_Animation_Frame(_unit_type_table[unit_type_idx].pict_seg, 1);
+            Draw_Picture_To_Bitmap(_unit_type_table[unit_type_idx].pict_seg, UnitDraw_WorkArea);
+            unit_owner_idx = (int16_t)_UNITS[unit_idx].owner_idx;
+            if(unit_owner_idx == NEUTRAL_PLAYER_IDX) { banner_idx = NEUTRAL_PLAYER_BANNER_COLOR_IDX; }
+            else { banner_idx = (int16_t)_players[unit_owner_idx].banner_id; }
+            for(itr_color_remap = 0; itr_color_remap < NUM_BANNER_REMAP_COLORS; itr_color_remap++)
+            {
+                Replace_Color(UnitDraw_WorkArea, BANNER_REMAP_COLOR_BASE + itr_color_remap, banner_remap_colors[((banner_idx * NUM_BANNER_REMAP_COLORS) + itr_color_remap)]);
+            }
+        } break;
+        case 1:
+        default:
+        {
+            Set_Animation_Frame(_unit_type_table[unit_type_idx].pict_seg, 1);
+            unit_owner_idx = (int16_t)_UNITS[unit_idx].owner_idx;
+            if(unit_owner_idx == NEUTRAL_PLAYER_IDX) { banner_idx = NEUTRAL_PLAYER_BANNER_COLOR_IDX; }
+            else { banner_idx = (int16_t)_players[unit_owner_idx].banner_id; }
+            Draw_Picture_To_Bitmap(_unit_type_table[unit_type_idx].pict_seg, UnitDraw_WorkArea);
+            for(itr_color_remap = 0; itr_color_remap < NUM_BANNER_REMAP_COLORS; itr_color_remap++)
+            {
+                Replace_Color(UnitDraw_WorkArea, BANNER_REMAP_COLOR_BASE + itr_color_remap, banner_remap_colors[((banner_idx * NUM_BANNER_REMAP_COLORS) + itr_color_remap)]);
+            }
+        } break;
     }
-    else
-    {
-        banner_idx = (int16_t)_players[unit_owner_idx].banner_id;
-    }
-
-    // TODO: add contstants for the color index and color count
-    for(itr_color_remap = 0; itr_color_remap < 5; itr_color_remap++)
-    {
-        Replace_Color(UnitDraw_WorkArea, 214 + itr_color_remap, COL_Banners[ ((banner_idx * 5) + itr_color_remap) ]);
-    }
-
-    // TODO  } /* if(flag == 0) */
-
-    /*
-        flag: {0,1,2,3}
-            draw Unit Enchantment Outline
-        Invisible:
-            ?
-        ? Inactive / Finished / Patrol ?
-            ?
-    */
-    if(flag == 0 || flag == 1 || flag == 2 || flag == 3)
+    if((flag == 1) || (flag == 0) || (flag == 2) || (flag == 3))
     {
 
         if(Unit_Has_Invisibility(unit_idx) == ST_TRUE)
@@ -3882,54 +3527,45 @@ void Draw_Unit_StatFig(int16_t x, int16_t y, int16_t unit_idx, int16_t flag)
             (unit_owner_idx == _current_player_idx)
         )
         {
-            Gray_Scale_Bitmap(UnitDraw_WorkArea, 1);  // TODO  ¿ 1 means ... ?
+            Gray_Scale_Bitmap(UnitDraw_WorkArea, 1);  /* 1 is the first palette index of the gray ramp: each color's luminance / 16 (0-15) + 1, so the unit is redrawn in palette 1-16 */
         }
     
         Draw_Unit_Enchantment_Outline(unit_idx);
     }
 
-    FLIC_Set_LoopFrame_1(UnitDraw_WorkArea);  // sets for/enables remap colors
-    Draw_Picture(x+1, y+1, UnitDraw_WorkArea);
+    Set_Picture_Glassed(UnitDraw_WorkArea);  // sets for/enables remap colors
+    Draw_Bitmap_Sprite(x+1, y+1, UnitDraw_WorkArea);
 
     /*
         BEGIN: Unit Status - Icon/Text
     */
-    if((unit_owner_idx == _current_player_idx) && ( (flag == 0) || (flag == 1) ) )
+    if((unit_owner_idx == _current_player_idx) && ((flag == 1) || (flag == 0)))
     {
-        // Color_1 = 10;
-        // Color_2 = 15;
-        // Set_Font_Colors_15(0, &Color_1);
-        color_array[0] = 10;  // ¿ palette index 10 0x0A  [0A] 2B 29 28 ?
-        color_array[1] = 15;  // ¿ palette index 15 0x0F  [0F] 3F 3F 3F ?
-        Set_Font_Colors_15(0, &color_array[0]); // set font style num 0; set font colors block 15
+        color_array[0] = 10;  // palette index 10
+        color_array[1] = 15;  // palette index 15
+        Set_Remap_Font_Style(0, &color_array[0]); // set font style num 0; set font colors block 15
         Set_Outline_Color(4);
         Set_Font_Style_Shadow_Down(0, 15, 0, 0); // set font style num 0; set normal,highlight,special colors - blocks 15,0,0; set shadow bottom right
 
-        // switch( (_UNITS[unit_idx].Status - 2) )
         switch(_UNITS[unit_idx].Status)
         {
-        case us_BuildRoad:  /* ¿ us_BuildRoad == 2 ? */
+            case us_BuildRoad:
             {
-                Print(x+2, y+2, "B");
+                Print(x+2, y+2, str_hotkey_B__ovr057);
             } break;
-            case us_GOTO:  /* ¿ us_GOTO == 3 ? */
+            case us_GOTO:
             {
-                if(_UNITS[unit_idx].Rd_Constr_Left == ST_UNDEFINED)
-                {
-                    Print(x+2, y+2, "G");
-                }
-                else
-                {
-                    Print(x+2, y+2, "B");
-                }
+                if(_UNITS[unit_idx].Rd_Constr_Left == ST_UNDEFINED) { Print(x+2, y+2, str_status_G__MainScr); }
+                else { Print(x+2, y+2, str_hotkey_B__ovr057); }
             } break;
             case us_Casting:
+            case us_Unknown_7:
             {
-                Print(x+4, y+5, "C");  // 'MoM Demo' "Casting"
+                Print(x+4, y+5, cnst_HOTKEY_C_2);  // 'MoM Demo' "Casting"
             } break;
             case us_Purify:
             {
-                Print(x+2, y+2, "P");
+                Print(x+2, y+2, hotkey_PlaneButton);
             } break;
         }
     }
@@ -3940,8 +3576,8 @@ void Draw_Unit_StatFig(int16_t x, int16_t y, int16_t unit_idx, int16_t flag)
 }
 
 
-// WZD o063p06
-void Unit_Window_Draw_Unit_Attributes(int16_t x, int16_t y, int16_t unit_idx)
+// WZD o063p07
+void Draw_Unit_Attributes(int16_t x, int16_t y, int16_t unit_idx)
 {
     int8_t Weapon_Quality = 0;
     int16_t Relative_Zero_Level = 0;
@@ -3964,9 +3600,6 @@ void Unit_Window_Draw_Unit_Attributes(int16_t x, int16_t y, int16_t unit_idx)
     /*
         BEGIN: Draw Unit Damage Bar
     */
-    // MoO2  Module: AIPOWER  Current_Ship_Hits_  Address: 01:0005F2C3
-    // MoO2  Module: AIPOWER  Max_Ship_Hits_      Address: 01:0005F2F6
-    // MoO2  Module: CMBTAI   Get_Total_Hits_     Address: 01:0002BB06
     max_hits = Unit_Hit_Points(unit_idx) * _unit_type_table[unit_type].Figures;
 
     current_hits = max_hits - _UNITS[unit_idx].Damage;
@@ -3977,18 +3610,9 @@ void Unit_Window_Draw_Unit_Attributes(int16_t x, int16_t y, int16_t unit_idx)
         // NOTE: `CWD; IDIV;` is 'divide', 'not 'modulus'
         bar_length = (((current_hits * 10) / max_hits) - 1);  // `- 1`, because Line() will draw one pixel, then this length
 
-        if(bar_length >= 6)
-        {
-            bar_color = DAMAGE_BAR_GREEN;
-        }
-        else if(bar_length >= 3)
-        {
-            bar_color = DAMAGE_BAR_YELLOW;
-        }
-        else
-        {
-            bar_color = DAMAGE_BAR_RED;
-        }
+        if(bar_length >= 6) { bar_color = DAMAGE_BAR_GREEN; }
+        else if(bar_length >= 3) { bar_color = DAMAGE_BAR_YELLOW; }
+        else { bar_color = DAMAGE_BAR_RED; }
 
         Line(x + 5, y + 19, x + bar_length + 5, y + 19, bar_color);
 
@@ -4023,7 +3647,7 @@ void Unit_Window_Draw_Unit_Attributes(int16_t x, int16_t y, int16_t unit_idx)
         {
             ep_x_start = 2 + x + (icon_ctr * 4);
             ep_y_start = y + 21;
-            FLIC_Draw(ep_x_start, ep_y_start, experience_level_icon_seg);
+            Draw(ep_x_start, ep_y_start, experience_level_icon_seg);
             icon_ctr++;
             level_ctr++;
         }
@@ -4060,7 +3684,7 @@ void Unit_Window_Draw_Unit_Attributes(int16_t x, int16_t y, int16_t unit_idx)
                 } break;
             }
             Set_Animation_Frame(weapon_type_icon_seg, unit_weapon_type_animation_count);
-            FLIC_Draw(wpn_x_start, wpn_y_start, weapon_type_icon_seg);
+            Draw(wpn_x_start, wpn_y_start, weapon_type_icon_seg);
         }
     /*
         END: Weapon - "Circle"/"Ring"/"Medal"/"Icon"
@@ -4069,9 +3693,8 @@ void Unit_Window_Draw_Unit_Attributes(int16_t x, int16_t y, int16_t unit_idx)
 }
 
 
-// WZD o63p08
-// drake178: OVL_DrawStackMoves
-void Main_Screen_Draw_Movement_Bar(void)
+// WZD o063p08
+void Draw_Movement_Bar(void)
 {
     uint16_t movement_points;
 
@@ -4079,7 +3702,7 @@ void Main_Screen_Draw_Movement_Bar(void)
 
     if(_unit_stack_count > 0)
     {
-        movement_points = Stack_Moves_Active();
+        movement_points = Active_Stack_Moves();
         // movement_points = 17;
         if(movement_points != 0)
         {
@@ -4108,48 +3731,51 @@ void Main_Screen_Draw_Movement_Bar(void)
 }
 
 
-// WZD o63p09
-// drake178: OVL_DrawMoveTypes()
+// WZD o063p09
 /*
     if called with unit_idx = -1, _unit_stack_count MUST BE >= 1
-    Main_Screen_Draw_Movement_Bar() calls with unit_idx = ST_UNDEFINED
+    Draw_Movement_Bar() calls with unit_idx = ST_UNDEFINED
 */
 void Draw_Movement_Mode_Icons(int16_t x, int16_t y, int16_t unit_idx)
 {
-    int16_t movement_icons[9] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t movement_mode_flags[9] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t movement_icons[MOVEMENT_MODE_FLAG_COUNT] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t movement_mode_flags[MOVEMENT_MODE_FLAG_COUNT] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t stack = 0;
     int16_t x_start = 0;
     int itr = 0;
     int movement_mode_icon_count = 0;
 
-    if(_unit_stack_count >= 1 || unit_idx != ST_UNDEFINED)
+    /* CLAUDE */  /* asm: cmp _unit_stack_count, 1 / jge, cmp unit_idx, -1 / jnz, else @@Return_FALSE - nothing is drawn */
+    if((_unit_stack_count < 1) && (unit_idx == ST_UNDEFINED)) { return; }
+
+    // if(_unit_stack_count >= 1 || unit_idx != ST_UNDEFINED)
     {
 
-        for(itr = 0; itr < 9; itr++)  /* TODO: add define for 9 - (Special) Movemenet Mode Count/Max */
+        /* OGBUG  (no effect) all 9 words of s_Movement_Modes are cleared here, and mm_PlanarTravel keeps its 0 unless Stack_Has_Planar_Travel() succeeds below - it relies on this clear */
+        for(itr = 0; itr < MOVEMENT_MODE_FLAG_COUNT; itr++)
         {
             movement_mode_flags[itr] = ST_FALSE;
         }
 
         if(unit_idx == ST_UNDEFINED)
         {
-            Active_Stack_Movement_Modes(&movement_mode_flags[0]);
+            Get_Active_Stack_Movement_Modes(&movement_mode_flags[0]);
         }
         else
         {
             stack = unit_idx;
-            Army_Movement_Modes(&movement_mode_flags[0], &stack, 1);
+            Get_Army_Movement_Modes(&movement_mode_flags[0], &stack, 1);
         }
 
     }
 
-    // ¿ drake178: BUG: this won't work for the single unit version ?
-    if(Stack_Has_PlanarTravel() == ST_TRUE)
+    /* Stack_Has_Planar_Travel() tests the active stack, not unit_idx, so a call for one unit would show the stack's Planar Travel; it never shows, because the
+       only caller, Draw_Movement_Bar(), passes ST_UNDEFINED */
+    if(Stack_Has_Planar_Travel() == ST_TRUE)
     {
         // movement_mode_flags.mm_PlanarTravel = ST_TRUE;
         movement_mode_flags[OFS_PLANARTRAVEL] = ST_TRUE;
     }
-
 
     movement_mode_icon_count = 0;
     // if(movement_mode_flags.mm_PlanarTravel == ST_TRUE)
@@ -4165,14 +3791,14 @@ void Draw_Movement_Mode_Icons(int16_t x, int16_t y, int16_t unit_idx)
         movement_icons[movement_mode_icon_count] = 4;  /* M_Fly_Icon */
         movement_mode_icon_count++;
     }
-    else if(movement_mode_flags[OFS_SAILING] == ST_TRUE)  // if(movement_mode_flags.mm_Sailing == ST_TRUE)
+    else if(movement_mode_flags[OFS_SAILING] == ST_TRUE)
     {
         movement_icons[movement_mode_icon_count] = 0;  /* M_Sail_Icon */
         movement_mode_icon_count++;
     }
     else
     {
-        // if( (movement_mode_flags.mm_Forester == ST_TRUE) && (movement_mode_flags.mm_Mountaineer == ST_TRUE) )
+
         if( (movement_mode_flags[OFS_FORESTER] == ST_TRUE) && (movement_mode_flags[OFS_MOUNTAINEER] == ST_TRUE) )
         {
             movement_icons[movement_mode_icon_count] = 5;  /* M_Pathf_Icon */
@@ -4187,19 +3813,14 @@ void Draw_Movement_Mode_Icons(int16_t x, int16_t y, int16_t unit_idx)
                 movement_mode_icon_count++;
 
             }
-            else
-            {
-                // if(movement_mode_flags.mm_Mountaineer == ST_TRUE)
                 if(movement_mode_flags[OFS_MOUNTAINEER] == ST_TRUE)
                 {
                     movement_icons[movement_mode_icon_count] = 2;  /* M_Mntn_Icon */
                     movement_mode_icon_count++;
 
                 }
-            }
         }
 
-        // if(movement_mode_flags.mm_Swimming == ST_TRUE)
         if(movement_mode_flags[OFS_SWIMMING] == ST_TRUE)
         {
             movement_icons[movement_mode_icon_count] = 1;  /* M_Swim_Icon */
@@ -4213,25 +3834,19 @@ void Draw_Movement_Mode_Icons(int16_t x, int16_t y, int16_t unit_idx)
         movement_mode_icon_count++;
     }
 
-
     x += ((3 - movement_mode_icon_count) * 10);
 
     for(itr = 0; itr < movement_mode_icon_count; itr++)
     {
         x_start = x + (itr * 10);
-        FLIC_Draw(x_start, y, movement_mode_icons[movement_icons[itr]]);
+        Draw(x_start, y, movement_mode_icons[movement_icons[itr]]);
     }
 
 }
 
 
-// WZD o63p10
-/*
-    checks if Active Stack is on City with Astral Gate
-    or if all Units have Planar Travel, by Enchantment, Ability, or Item
-    returns ST_TRUE or ST_FALSE
-*/
-int16_t Stack_Has_PlanarTravel(void)
+// WZD o063p10
+int16_t Stack_Has_Planar_Travel(void)
 {
     int16_t itr;
     int16_t stack_has_no_active_units;
@@ -4243,10 +3858,7 @@ int16_t Stack_Has_PlanarTravel(void)
 
     for(itr = 0; (itr < _unit_stack_count) && (stack_has_no_active_units == ST_TRUE); itr++)
     {
-        if(_unit_stack[itr].active != ST_FALSE)
-        {
-            stack_has_no_active_units = ST_FALSE;
-        }
+        if(_unit_stack[itr].active != ST_FALSE) { stack_has_no_active_units = ST_FALSE; }
     }
 
     if(stack_has_no_active_units == ST_TRUE)
@@ -4259,7 +3871,7 @@ int16_t Stack_Has_PlanarTravel(void)
 
     has_planartravel = ST_FALSE;
 
-    stack_on_astral_gate = Active_Stack_On_Astral_Gate();
+    stack_on_astral_gate = Stack_Is_On_Astral_Gate();
 
     // Unused_Local = 0
 
@@ -4273,7 +3885,7 @@ int16_t Stack_Has_PlanarTravel(void)
                 ||
                 ((_unit_type_table[_UNITS[unit_idx].type].Abilities & UA_PLANARTRAVEL) != 0)
                 ||
-                (Unit_Has_PlanarTravel_Item(unit_idx) == ST_TRUE)
+                (Unit_Has_Planar_Travel_Item(unit_idx) == ST_TRUE)
             )
             {
                 has_planartravel = ST_TRUE;
@@ -4297,41 +3909,31 @@ int16_t Stack_Has_PlanarTravel(void)
 }
 
 
-// WZD o63p11
+// WZD o063p11
 /*
-OON XREF: Stack_Has_PlanarTravel()
+OON XREF: Stack_Has_Planar_Travel()
 */
-int16_t Active_Stack_On_Astral_Gate(void)
+int16_t Stack_Is_On_Astral_Gate(void)
 {
     int16_t astral_gate;
-    int16_t city_idx;  // _DI_
-    int16_t unit_idx;  // _SI_
+    int16_t city_idx;
+    int16_t unit_idx;
 
     astral_gate = ST_FALSE;
 
     unit_idx = _unit_stack[0].unit_idx;
 
-    city_idx = Square_Has_City_Dupe(UNITX(), UNITY(), 0);
+    city_idx = Square_Has_City_2(UNITX(), UNITY(), 0);
 
-    if(city_idx == ST_UNDEFINED)
-    {
-        city_idx = Square_Has_City_Dupe(UNITX(), UNITY(), 1);
-    }
+    if(city_idx == ST_UNDEFINED) { city_idx = Square_Has_City_2(UNITX(), UNITY(), 1); }
 
-    if(
-        (city_idx != ST_UNDEFINED)
-        &&
-        (_CITIES[city_idx].enchantments[ASTRAL_GATE] == ST_TRUE)
-    )
-    {
-        astral_gate = ST_TRUE;
-    }
+    if((city_idx != ST_UNDEFINED) && (_CITIES[city_idx].enchantments[ASTRAL_GATE] == ST_TRUE)) { astral_gate = ST_TRUE; }
 
     return astral_gate;
 }
 
 
-// WZD o63p12
+// WZD o063p12
 // OVL_GetStackHMoves
 // OVL_GetStackHMoves_1
 /*
@@ -4342,17 +3944,17 @@ int16_t Active_Stack_On_Astral_Gate(void)
             ...and, cause called by ovr095?
 
 */
-int16_t Stack_Moves_Active(void)
+int16_t Active_Stack_Moves(void)
 {
 /*
     XREFs
-        j_Stack_Moves_Active()
-        Stack_Moves_Active()
+        j_Active_Stack_Moves()
+        Active_Stack_Moves()
 
-    j_Stack_Moves_Active()
+    j_Active_Stack_Moves()
         Main_Screen()
-        Move_Stack_DirKey
-        Update_Stack_Active
+        Move_Active_Stack_By_Key
+        Update_Stack_Selection
 
 
         loops through current stack
@@ -4374,14 +3976,14 @@ int16_t Stack_Moves_Active(void)
     NOTE: you can have multiple transport units in a stack
 
     almost the same code as in WZD ovr097 Army_Moves2()
-    Army_Moves2() breaks after Unit_Has_WindWalking(); does not have stack_has_windwalker or windwalker_unit_idx
-    OON XREF STK_Move() WZD o95p01
+    Army_Moves2() breaks after Unit_Has_Wind_Walking(); does not have stack_has_windwalker or windwalker_unit_idx
+    OON XREF STK_Move() WZD o095p01
 
     */
     int16_t stack_has_windwalker;
     int16_t windwalker_unit_idx;
-    int16_t movement_points; // _SI_
-    int16_t tmp_unit_idx;  // _DI_
+    int16_t movement_points;
+    int16_t tmp_unit_idx;
     int16_t itr_stack;
     int8_t tmp_unit_type;  // DNE in Dasm
 
@@ -4394,10 +3996,7 @@ int16_t Stack_Moves_Active(void)
         tmp_unit_idx = _unit_stack[itr_stack].unit_idx;
         if(_unit_stack[itr_stack].active == ST_TRUE)
         {
-            if(_UNITS[tmp_unit_idx].moves2 < movement_points)
-            {
-                movement_points = _UNITS[tmp_unit_idx].moves2;
-            }
+            if(_UNITS[tmp_unit_idx].moves2 < movement_points) { movement_points = _UNITS[tmp_unit_idx].moves2; }
 
             tmp_unit_type = _UNITS[tmp_unit_idx].type;
             if(_unit_type_table[tmp_unit_type].Transport > 0)
@@ -4406,7 +4005,8 @@ int16_t Stack_Moves_Active(void)
                 break;
             }
 
-            if(Unit_Has_WindWalking(tmp_unit_idx) == ST_TRUE)
+            /* OGBUG  unlike the transport case (and Army_Moves2(), the mover) there is no break: the Wind Walker's moves are taken, then the minimum over the active units after it is taken again - a Wind Walking stack whose later unit is out of moves shows 0 moves, and a map click sets a Go-To instead of moving */
+            if(Unit_Has_Wind_Walking(tmp_unit_idx) == ST_TRUE)
             {
                 stack_has_windwalker = ST_TRUE;
                 windwalker_unit_idx = tmp_unit_idx;
@@ -4415,10 +4015,7 @@ int16_t Stack_Moves_Active(void)
         }
     }
 
-    if(movement_points == 1000)
-    {
-        movement_points = 0;
-    }
+    if(movement_points == 1000) { movement_points = 0; }
 
     stack_moves = movement_points;
 
@@ -4426,11 +4023,10 @@ int16_t Stack_Moves_Active(void)
 }
 
 
-// WZD o63p13
-// AKA OVL_GetStackHMoves_2()
+// WZD o063p13
 /*
     does not test for 'active'
-        ... vs. WZD o63p12 Stack_Moves_Active()
+        ... vs. WZD o063p12 Active_Stack_Moves()
 */
 int16_t Stack_Moves(void)
 {
@@ -4447,16 +4043,14 @@ int16_t Stack_Moves(void)
     for(itr_stack = 0; itr_stack < _unit_stack_count; itr_stack++)
     {
         unit_idx = _unit_stack[itr_stack].unit_idx;
-        if(_UNITS[unit_idx].moves2 < movement_points)
-        {
-            movement_points = _UNITS[unit_idx].moves2;
-        }
+        if(_UNITS[unit_idx].moves2 < movement_points) { movement_points = _UNITS[unit_idx].moves2; }
         if(_unit_type_table[_UNITS[unit_idx].type].Transport > 0)
         {
             movement_points = _UNITS[unit_idx].moves2;
             break;
         }
-        if(Unit_Has_WindWalking(unit_idx) == ST_TRUE)
+        /* OGBUG  no break, as in Active_Stack_Moves(): the minimum is overwritten with the Wind Walker's moves on meeting one, then the minimum over the units after it is taken again, so the result depends on unit order */
+        if(Unit_Has_Wind_Walking(unit_idx) == ST_TRUE)
         {
             stack_has_windwalker = ST_TRUE;
             movement_points = _UNITS[unit_idx].moves2;
@@ -4472,7 +4066,7 @@ int16_t Stack_Moves(void)
             {
                 unit_idx = _unit_stack[itr_stack].unit_idx;
 
-                if( (_UNITS[windwalker_unit_idx].moves2 < 0) && (Unit_Has_WindWalking(unit_idx) != ST_TRUE) )
+                if( (_UNITS[unit_idx].moves2 < 1) && (Unit_Has_Wind_Walking(unit_idx) != ST_TRUE) )
                 {
                     _UNITS[unit_idx].moves2 = 1;
                     _UNITS[unit_idx].Finished = ST_FALSE;
@@ -4481,10 +4075,7 @@ int16_t Stack_Moves(void)
         }
     }
 
-    if(movement_points == 1000)
-    {
-        movement_points = 0;
-    }
+    if(movement_points == 1000) { movement_points = 0; }
 
     stack_moves = movement_points;
 
@@ -4492,48 +4083,38 @@ int16_t Stack_Moves(void)
 }
 
 
-// WZD o63p14
+// WZD o063p14
 /*
-Square_Has_City_Dupe() === Square_Has_City()
+Square_Has_City_2() === Square_Has_City()
 ...different order of checking the three parameters
 */
-int16_t Square_Has_City_Dupe(int16_t wx, int16_t wy, int16_t wp)
+int16_t Square_Has_City_2(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t has_city = 0;
     int16_t itr = 0;
     has_city = ST_UNDEFINED;
     for(itr = 0; ((itr < _cities) && (has_city == ST_UNDEFINED)); itr++)
     {
-        if(
-            (_CITIES[itr].wx == wx) &&
-            (_CITIES[itr].wy == wy) &&
-            (_CITIES[itr].wp == wp)
-        )
-        {
-            has_city = itr;
-        }
+        if((_CITIES[itr].wx == wx) && (_CITIES[itr].wy == wy) && (_CITIES[itr].wp == wp)) { has_city = itr; }
     }
     return has_city;
 }
 
 
-// WZD o63p15
+// WZD o063p15
 /*
     returns {F,T} - any player has 'Planar Seal'
 */
-int16_t Check_Planar_Seal(void)
+int16_t Planar_Seal_Is_Active(void)
 {
-    int16_t itr_players = 0;  // _CX_
-    int16_t planar_seal = 0;  // _SI_
+    int16_t itr_players = 0;
+    int16_t planar_seal = 0;
 
     planar_seal = ST_FALSE;
 
     for(itr_players = 0; ((itr_players < _num_players) && (planar_seal == ST_FALSE)); itr_players++)
     {
-        if(_players[itr_players].Globals[PLANAR_SEAL] > 0)
-        {
-            planar_seal = ST_TRUE;
-        }
+        if(_players[itr_players].Globals[PLANAR_SEAL] > 0) { planar_seal = ST_TRUE; }
     }
 
     return planar_seal;
@@ -4545,10 +4126,14 @@ int16_t Check_Planar_Seal(void)
     WIZARDS.EXE  ovr064
 */
 
-// WZD o64p01
-// void Allocate_Reduced_Map__1(void)
-// WZD o64p02
-// void Allocate_Reduced_Map__2(void);
+// WZD o064p01
+void Allocate_Reduced_Map_2(void)
+{
+    _reduced_map_seg = Allocate_First_Block(_screen_seg, 303);  // 303 * 16 = 4848 bytes
+}
+
+
+// WZD o064p02
 /*
 called from GAME_Overland_Init()  <-|  WZD_Startup_MainGame()  <-|  _main()
 */
@@ -4558,40 +4143,38 @@ void Allocate_Reduced_Map(void)
 }
 
 
-// WZD o64p03
+// WZD o064p03
 // ¿ subset of Draw_Maps() ?
-// AKA OVL_PrepMinimap()
-// AKA MainScr_Prepare_Reduced_Map()
 /*
 
 */
-void MainScr_Create_Reduced_Map_Picture(void)
+void Update_Reduced_Map_Picture(void)
 {
     int16_t reduced_map_window_wx = 0;
     int16_t reduced_map_window_wy = 0;
-    int16_t reduced_map_width = 0;  // _SI_
-    int16_t reduced_map_height = 0;  // _DI_
+    int16_t reduced_map_width = 0;
+    int16_t reduced_map_height = 0;
 
     reduced_map_width = REDUCED_MAP_W;
     reduced_map_height = REDUCED_MAP_H;
 
-    Reduced_Map_Set_Dims(reduced_map_width, reduced_map_height);
+    Set_Reduced_Map_Size(reduced_map_width, reduced_map_height);
 
-    Reduced_Map_Coords(&reduced_map_window_wx, &reduced_map_window_wy, ((_map_x + (MAP_WIDTH / 2)) % WORLD_WIDTH), (_map_y + (MAP_HEIGHT / 2)), reduced_map_width, reduced_map_height);
+    Get_Reduced_Map_Coords(&reduced_map_window_wx, &reduced_map_window_wy, ((_map_x + (MAP_WIDTH / 2)) % WORLD_WIDTH), (_map_y + (MAP_HEIGHT / 2)), reduced_map_width, reduced_map_height);
 
     Create_Reduced_Map_Picture(reduced_map_window_wx, reduced_map_window_wy, _map_plane, _reduced_map_seg, reduced_map_width, reduced_map_height, 0, 0, 0);
 }
 
 // WZD o064p04
-void Main_Screen_Draw_Summary_Window(void)
+void Draw_Summary_Window(void)
 {
     int16_t uu_array[6] = { 0, 0, 0, 0, 0, 0 };
     uint8_t colors[4] = { 0, 0, 0, 0 };
     int16_t mana = 0;
     int16_t food = 0;
     int16_t gold = 0;
-    int16_t active_event_id = 0;  // _SI_
-    int16_t itr = 0;  // _DI_
+    int16_t active_event_id = 0;
+    int16_t itr = 0;
     uint8_t color_index = 0;
 
     gold = 0;  // DNE in Dasm
@@ -4602,10 +4185,7 @@ void Main_Screen_Draw_Summary_Window(void)
     _help_entries[16].help_idx = ST_UNDEFINED;
     _help_entries[24].help_idx = ST_UNDEFINED;
 
-    if(_unit_stack_count >= 1)
-    {
-        return;
-    }
+    if(_unit_stack_count >= 1) { return; }
 
     _help_entries[7].help_idx = ST_UNDEFINED;
     _help_entries[8].help_idx = ST_UNDEFINED;
@@ -4616,7 +4196,7 @@ void Main_Screen_Draw_Summary_Window(void)
     _help_entries[16].help_idx = HLP_FOOD_RESERVE;
     _help_entries[24].help_idx = HLP_MANA_INCOME;
     
-    FLIC_Draw(240, 76, deselect_background);
+    Draw(240, 76, deselect_background);
 
     Player_Resource_Income_Total(_current_player_idx, &gold, &food, &mana);
 
@@ -4624,20 +4204,14 @@ void Main_Screen_Draw_Summary_Window(void)
     colors[1] = 198;
     colors[2] = 198;
 
-    Set_Font_Colors_15(0, colors);
+    Set_Remap_Font_Style(0, colors);
 
     Set_Outline_Color(ST_BLACK);
 
     if(gold < 0)
     {
-        if(cycle_incomes > ST_UNDEFINED)
-        {
-            Set_Font_Style_Outline(0, 15, 0, 0);
-        }
-        else
-        {
-            Set_Font_Style_Outline(0, 2, 0, 0);
-        }
+        if(cycle_incomes > ST_UNDEFINED) { Set_Font_Style_Outline(0, 15, 0, 0); }
+        else { Set_Font_Style_Outline(0, 2, 0, 0); }
         Set_Alias_Color(ST_TRANSPARENT);
     }
     else
@@ -4650,14 +4224,8 @@ void Main_Screen_Draw_Summary_Window(void)
 
     if(food < 0)
     {
-        if(cycle_incomes > ST_UNDEFINED)
-        {
-            Set_Font_Style_Outline(0, 15, 0, 0);
-        }
-        else
-        {
-            Set_Font_Style_Outline(0, 2, 0, 0);
-        }
+        if(cycle_incomes > ST_UNDEFINED) { Set_Font_Style_Outline(0, 15, 0, 0); }
+        else { Set_Font_Style_Outline(0, 2, 0, 0); }
         Set_Alias_Color(ST_TRANSPARENT);
     }
     else
@@ -4671,14 +4239,8 @@ void Main_Screen_Draw_Summary_Window(void)
 
     if(mana < 0)
     {
-        if(cycle_incomes > ST_UNDEFINED)
-        {
-            Set_Font_Style_Outline(0, 15, 0, 0);
-        }
-        else
-        {
-            Set_Font_Style_Outline(0, 2, 0, 0);
-        }
+        if(cycle_incomes > ST_UNDEFINED) { Set_Font_Style_Outline(0, 15, 0, 0); }
+        else { Set_Font_Style_Outline(0, 2, 0, 0); }
         Set_Alias_Color(ST_TRANSPARENT);
     }
     else
@@ -4714,7 +4276,7 @@ void Main_Screen_Draw_Summary_Window(void)
     {
         colors[0] = 0;
         colors[1] = 172;
-        Set_Font_Colors_15(0, colors);
+        Set_Remap_Font_Style(0, colors);
         Set_Outline_Color(0);
         Set_Font_Style_Outline(0, 15, 0, 0);
         Print_Centered(280, 157, cstr_Conjunction);
@@ -4725,7 +4287,7 @@ void Main_Screen_Draw_Summary_Window(void)
     {
         colors[0] = 0;
         colors[1] = 201;
-        Set_Font_Colors_15(0, colors);
+        Set_Remap_Font_Style(0, colors);
         Set_Outline_Color(0);
         Set_Font_Style_Outline(0, 15, 0, 0);
         Print_Centered(280, 158, cstr_Conjunction);
@@ -4736,7 +4298,7 @@ void Main_Screen_Draw_Summary_Window(void)
     {
         colors[0] = 0;
         colors[1] = 217;
-        Set_Font_Colors_15(0, colors);
+        Set_Remap_Font_Style(0, colors);
         Set_Outline_Color(0);
         Set_Font_Style_Outline(0, 15, 0, 0);
         Print_Centered(280, 158, cstr_Conjunction);
@@ -4750,7 +4312,7 @@ void Main_Screen_Draw_Summary_Window(void)
     {
         colors[0] = 0;
         colors[1] = 9;
-        Set_Font_Colors_15(0, colors);
+        Set_Remap_Font_Style(0, colors);
         Set_Outline_Color(0);
         Set_Font_Style_Outline(0, 15, 0, 0);
         Print_Centered(280, 158, cstr_Bad_Moon);
@@ -4761,7 +4323,7 @@ void Main_Screen_Draw_Summary_Window(void)
     {
         colors[0] = 0;
         colors[1] = 15;
-        Set_Font_Colors_15(0, colors);
+        Set_Remap_Font_Style(0, colors);
         Set_Outline_Color(0);
         Set_Font_Style_Outline(0, 15, 0, 0);
         Print_Centered(280, 158, cstr_Good_Moon);
@@ -4772,7 +4334,7 @@ void Main_Screen_Draw_Summary_Window(void)
     {
         colors[0] = 0;
         colors[1] = 123;
-        Set_Font_Colors_15(0, colors);
+        Set_Remap_Font_Style(0, colors);
         Set_Outline_Color(0);
         Set_Font_Style_Outline(0, 15, 0, 0);
         Print_Centered(280, 158, cstr_Mana_Short);
@@ -4789,16 +4351,13 @@ void Main_Screen_Draw_Summary_Window(void)
     }
 
     // cycles reds for negative values
-    if(cycle_incomes > ST_UNDEFINED)
-    {
-        Cycle_Palette_Color(198, 40, 0, 0, 63, 0, 0, 3);
-    }
+    if(cycle_incomes > ST_UNDEFINED) { Cycle_Palette_Color(198, 40, 0, 0, 63, 0, 0, 3); }
 
 }
 
 
 // WZD o064p05
-void Main_Screen_Draw_Next_Turn_Button(void)
+void Draw_Next_Turn_Button(void)
 {
 
     // _help_entries.Entry_Index+6Eh = ST_UNDEFINED;
@@ -4807,81 +4366,75 @@ void Main_Screen_Draw_Next_Turn_Button(void)
     {
         // _help_entries.Entry_Index+6Eh = HLP_NEXT_TURN
 
-        FLIC_Draw(240, 173, next_turn_background_seg);
+        Draw(240, 173, next_turn_background_seg);
 
         Set_Draw_Active_Stack_Never();
 
-        if(current_screen == ST_UNDEFINED)
-        {
-            FLIC_Draw(246, 178, next_turn_button_seg);
-        }
-        else
-        {
-            Cycle_Unit_Enchantment_Animation();
-        }
+        if(current_screen == ST_UNDEFINED) { Draw(246, 178, next_turn_button_seg); }
+        else { Cycle_Unit_Enchantment_Animation(); }
     }
 
 }
 
 
-// WZD o64p06
-void Main_Screen_Disable_Income_Warning(void)
+// WZD o064p06
+void Disable_Income_Warning(void)
 {
     cycle_incomes = -1;
 }
 
 
-// WZD o64p07
-void Main_Screen_Enable_Income_Warning(void)
+// WZD o064p07
+void Enable_Income_Warning(void)
 {
     cycle_incomes = 0;
 }
 
 
-// WZD o64p08
-void Main_Screen_Draw_Unit_Action_Locked_Buttons(void)
+// WZD o064p08
+void Draw_Locked_Unit_Action_Buttons(void)
 {
 
     Set_Animation_Frame(main_lock_done_button, 0);
-    FLIC_Draw(246, 176, main_lock_done_button);
+    Draw(246, 176, main_lock_done_button);
 
     Set_Animation_Frame(main_lock_patrol_button, 0);
-    FLIC_Draw(280, 176, main_lock_patrol_button);
+    Draw(280, 176, main_lock_patrol_button);
 
     Set_Animation_Frame(main_lock_wait_button, 0);
-    FLIC_Draw(246, 186, main_lock_wait_button);
+    Draw(246, 186, main_lock_wait_button);
 
     if(special_action_flag == ST_UNDEFINED)
     {
         Set_Animation_Frame(main_lock_build_button, 0);
-        FLIC_Draw(280, 186, main_lock_build_button);
+        Draw(280, 186, main_lock_build_button);
     }
     else
     {
         Set_Animation_Frame(main_lock_purify_button, 0);
-        FLIC_Draw(280, 186, main_lock_purify_button);
+        Draw(280, 186, main_lock_purify_button);
     }
 
 }
 
 
-// WZD o64p09
-void Unit_Window_Picture_Coords(int16_t stack_idx, int16_t * x1, int16_t * y1, int16_t * x2, int16_t * y2)
+// WZD o064p09
+void Get_Unit_Window_Picture_XY(int16_t stack_idx, int16_t * x1, int16_t * y1, int16_t * x2, int16_t * y2)
 {
 
+    /* CLAUDE */  /* done: UNIT_WINDOW_COLUMNS, UNIT_WINDOW_CELL_WIDTH, UNIT_WINDOW_CELL_HEIGHT (MOM_DEF.h); x2 / y2 are the last pixel of the cell */
     // TODO(JimBalcomb,20230616): add module-scoped (manifest) contstants for the magic-numbers used here-in
     // 3 for figures width, 3 for figures height
     // ¿ 23 for figures background width, 29 for figures background height ?
     // ¿ 22 for figrues width, 28 for figures height ?
-    *x1 = _unit_window_start_x + ((stack_idx % 3) * 23);
-    *y1 = _unit_window_start_y + ((stack_idx / 3) * 29);
-    *x2 = *x1 + 22;
-    *y2 = *y1 + 28;
+    *x1 = _unit_window_start_x + ((stack_idx % UNIT_WINDOW_COLUMNS) * UNIT_WINDOW_CELL_WIDTH);
+    *y1 = _unit_window_start_y + ((stack_idx / UNIT_WINDOW_COLUMNS) * UNIT_WINDOW_CELL_HEIGHT);
+    *x2 = *x1 + (UNIT_WINDOW_CELL_WIDTH - 1);
+    *y2 = *y1 + (UNIT_WINDOW_CELL_HEIGHT - 1);
 
 }
 
-// WZD o64p10
-// drake178: UNIT_SetGlobalPath()
+// WZD o064p10
 void Set_Active_Stack_Movement_Path(int16_t unit_idx)
 {
     int16_t boatriders[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -4899,9 +4452,9 @@ void Set_Active_Stack_Movement_Path(int16_t unit_idx)
     int16_t unit_wx = 0;
     int16_t goto_units_count = 0;
     int16_t l_unit_idx = 0;
-    int16_t unit_stack_idx = 0;  // _SI_
-    int16_t itr_troops = 0;  // _DI_
-    int16_t itr = 0;  // _DI_
+    int16_t unit_stack_idx = 0;
+    int16_t itr_troops = 0;
+    int16_t itr = 0;
 
     unit_wx = _UNITS[unit_idx].wx;
     unit_wy = _UNITS[unit_idx].wy;
@@ -4916,20 +4469,14 @@ void Set_Active_Stack_Movement_Path(int16_t unit_idx)
     for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
     {
         troops[itr_troops] = _unit_stack[itr_troops].unit_idx;
-        if(_UNITS[troops[itr_troops]].Status == us_GOTO)
-        {
-            goto_units_count++;
-        }
+        if(_UNITS[troops[itr_troops]].Status == us_GOTO) { goto_units_count++; }
     }
 
-    if(goto_units_count < 1)
-    {
-        return;
-    }
+    if(goto_units_count < 1) { return; }
 
-    Army_Movement_Modes(&movement_mode_flags[0], &troops[0], troop_count);
+    Get_Army_Movement_Modes(&movement_mode_flags[0], &troops[0], troop_count);
 
-    boatrider_count = Army_Boatriders(troop_count, &troops[0], &boatriders[0]);
+    boatrider_count = Get_Boat_Riders(troop_count, &troops[0], &boatriders[0]);
 
     if(_UNITS[unit_idx].Rd_Constr_Left != ST_UNDEFINED)
     {
@@ -4942,20 +4489,10 @@ void Set_Active_Stack_Movement_Path(int16_t unit_idx)
 
         for(itr = 0; itr < _active_stack_path_length; itr++)
         {
-            if(
-                (movepath_x_array[(2 + itr)] == unit_wx)
-                &&
-                (movepath_y_array[(2 + itr)] == unit_wy)
-            )
-            {
-                movepath_idx = itr;
-            }
+            if((movepath_x_array[(2 + itr)] == unit_wx) && (movepath_y_array[(2 + itr)] == unit_wy)) { movepath_idx = itr; }
         }
 
-        if(movepath_idx != ST_UNDEFINED)
-        {
-            _active_stack_path_length -= (movepath_idx - 1);
-        }
+        if(movepath_idx != ST_UNDEFINED) { _active_stack_path_length -= (movepath_idx - 1); }
 
         for(itr = 0; itr < _active_stack_path_length; itr++)
         {
@@ -4989,31 +4526,24 @@ void Set_Active_Stack_Movement_Path(int16_t unit_idx)
         );
     }
 
-    if(_active_stack_path_length > 0)
-    {
-        _active_stack_has_path = ST_TRUE;
-    }
+    if(_active_stack_path_length > 0) { _active_stack_has_path = ST_TRUE; }
 
 }
 
 
-// WZD o64p11
-// drake178: OVL_DrawPath()
+// WZD o064p11
 void Draw_Active_Stack_Movement_Path(int16_t path_length, int8_t movepath_x_array[], int8_t movepath_y_array[])
 {
     int16_t movepath_y;
     int16_t movepath_x;
-    int16_t itr_path_length;  // _SI_
+    int16_t itr_path_length;
 
     for(itr_path_length = 0; itr_path_length < path_length; itr_path_length++)
     {
         movepath_x = movepath_x_array[itr_path_length];
         movepath_y = movepath_y_array[itr_path_length];
 
-        if(World_To_Screen(_map_x, _map_y, &movepath_x, &movepath_y) == ST_TRUE)
-        {
-            FLIC_Draw((8 + movepath_x), (6 + movepath_y), goto_booty_icon);
-        }
+        if(Get_Square_Draw_Coords(_map_x, _map_y, &movepath_x, &movepath_y) == ST_TRUE) { Draw((8 + movepath_x), (6 + movepath_y), goto_booty_icon); }
     }
 }
 
@@ -5023,49 +4553,42 @@ void Draw_Active_Stack_Movement_Path(int16_t path_length, int8_t movepath_x_arra
     WIZARDS.EXE  ovr095
 */
 
-// WZD o95p01
-// AKA Move_Stack()
+// WZD o095p01
 /*
-RdBd_UNIT_MoveStack_WIP()
-    path_type = Special_Move = 2, if entire stack is roadbuilders
-
-path_type
-    switch() {}
-        2: 
-
+path_type: 2 is a road-building move (Make_Stack_Move_To() passes it when every unit of the group is building a road); 0 and 3 make a normal move path. The callers pass only 0 and 2.
 */
 int16_t Move_Units(int16_t player_idx, int16_t destination_x, int16_t destination_y, int16_t path_type, int16_t * map_x, int16_t * map_y, int16_t map_p, int16_t troop_count, int16_t troops[])
 {
     int16_t boat_rider_array[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t movement_mode_flags[9] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };  // BUG should be 6
+    int16_t movement_mode_flags[9] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };  /* OGBUG: dead store -- only [0..5] are read; the clear loop below also zeroes [6] and [7], and [8] is never used */
     int16_t construction_points = 0;
-    int16_t uu_road_builder_unit_idx = 0;
+    int16_t road_builder_unit_idx = 0;  /* OGBUG: dead store -- written in the Construction loop, never read */
     int16_t boatrider_count = 0;
-    int16_t UU_flag_FALSE = 0;
-    int16_t UU_unit_wp = 0;
-    int16_t Total_Move_Cost = 0;
-    int16_t Out_Of_Moves = 0;
+    int16_t forced_combat_flag = 0;
+    int16_t unit_wp = 0;  /* OGBUG: dead store -- set from troops[0], never read */
+    int16_t total_move_cost = 0;
+    int16_t out_of_moves = 0;
     int16_t movement_points = 0;
     int16_t defender_idx = 0;
     int16_t attack_flag = 0;
-    int16_t Current_Step = 0;
-    int16_t YPos = 0;
-    int16_t XPos = 0;
+    int16_t current_step = 0;
+    int16_t road_from_wy = 0;
+    int16_t road_from_wx = 0;
     int16_t unit_wy = 0;
     int16_t unit_wx = 0;
     int16_t path_length = 0;
-    int16_t First_Unit_Index = 0;
+    int16_t first_unit_idx = 0;
 
     int16_t unit_idx = 0;
     int16_t return_value = 0;
-    int16_t itr_eight = 0;
-    int16_t itr_Path_Length = 0;
+    int16_t itr_movement_modes = 0;
+    int16_t itr_path_length = 0;
     int16_t itr_units = 0;
 
     int16_t lair_combat_result = 0;
     int16_t combat_result = 0;
-    int16_t itr_troops = 0;  // _SI_
-    int16_t itr_path = 0;  // _SI_
+    int16_t itr_troops = 0;
+    int16_t itr_path = 0;
 
     assert(*map_x >= WORLD_XMIN && *map_x <= WORLD_XMAX);  /*  0 & 59 */
     assert(*map_y >= WORLD_YMIN && *map_y <= WORLD_YMAX);  /*  0 & 39 */
@@ -5073,31 +4596,27 @@ int16_t Move_Units(int16_t player_idx, int16_t destination_x, int16_t destinatio
     unit_idx = troops[0];
     unit_wx = _UNITS[unit_idx].wx;
     unit_wy = _UNITS[unit_idx].wy;
-    UU_unit_wp = _UNITS[unit_idx].wp;
+    unit_wp = _UNITS[unit_idx].wp;
 
-    UU_flag_FALSE = ST_FALSE;
+    forced_combat_flag = ST_FALSE;
 
     Set_Draw_Active_Stack_Always();
     Reset_Map_Draw();
 
     movement_points = Army_Moves2(troops, troop_count);
 
-    if(movement_points < 1)
-    {
-        goto Done_Return_FALSE;
-    }
+    if(movement_points < 1) { goto Done_Return_FALSE; }
 
-    for(itr_eight = 0; itr_eight < 8; itr_eight++)  // BUG should be 6 - the flags don't include teleporting or merging
+    for(itr_movement_modes = 0; itr_movement_modes < 8; itr_movement_modes++)  /* OGBUG: redundant -- Get_Army_Movement_Modes() clears its six flags itself */
     {
-        movement_mode_flags[itr_eight] = 0;
+        movement_mode_flags[itr_movement_modes] = 0;
     }
-    Army_Movement_Modes(&movement_mode_flags[0], troops, troop_count);
-    boatrider_count = Army_Boatriders(troop_count, troops, &boat_rider_array[0]);
+    Get_Army_Movement_Modes(&movement_mode_flags[0], troops, troop_count);
+    boatrider_count = Get_Boat_Riders(troop_count, troops, &boat_rider_array[0]);
 
     switch(path_type)
     {
         case 0:  { goto Prep_Move_Path; } break;
-        case 1:  { goto Start_Path;     } break;
         case 2:  { goto Prep_Road_Path; } break;
         case 3:  { goto Prep_Move_Path; } break;
         default: { goto Start_Path;     } break;
@@ -5106,43 +4625,43 @@ int16_t Move_Units(int16_t player_idx, int16_t destination_x, int16_t destinatio
 Prep_Road_Path:
 {
 
-    // @@IDK_AllUnitsRoadBuilding:
-    XPos = _UNITS[unit_idx].Rd_From_X;
-    YPos = _UNITS[unit_idx].Rd_From_Y;
+    road_from_wx = _UNITS[unit_idx].Rd_From_X;
+    road_from_wy = _UNITS[unit_idx].Rd_From_Y;
 
 
-    // ; BUG: should either use the same procedure for human roadbuilding, or otherwise utilise a function that can check for path validity
+    /* OGBUG  the human branch takes Path_Wrap()'s straight Bresenham line, which tests no squares, so the human's road path is a straight line whatever lies on it; only the AI branch uses Get_Road_Path() */
     if(player_idx == _current_player_idx)
     {
-        path_length = Path_Wrap(XPos, YPos, destination_x, destination_y, &movepath_x_array[2], &movepath_y_array[2], WORLD_WIDTH);
+        path_length = Path_Wrap(road_from_wx, road_from_wy, destination_x, destination_y, &movepath_x_array[2], &movepath_y_array[2], WORLD_WIDTH);
     }
     else
     {
-        path_length = OVL_GetRoadPath(XPos, YPos, destination_x, destination_y, map_p, &movepath_x_array[2], &movepath_y_array[2]);
+        path_length = Get_Road_Path(road_from_wx, road_from_wy, destination_x, destination_y, map_p, &movepath_x_array[2], &movepath_y_array[2]);
     }
 
-    Current_Step = -1;
+    current_step = -1;
 
     for(itr_path = 0; itr_path < path_length; itr_path++)
     {
         if((movepath_x_array[(2 + itr_path)] == unit_wx) && (movepath_y_array[(2 + itr_path)] == unit_wy))
         {
-                Current_Step = itr_path;
+                current_step = itr_path;
                 break;
         }
     }
 
-    if(Current_Step != -1)
+    if(current_step != -1)
     {
-        path_length -= Current_Step;
+        path_length = ((path_length - current_step) - 1);
         for(itr_path = 0; itr_path < path_length; itr_path++)
         {
-            movepath_x_array[(2 + itr_path)] = movepath_x_array[(3 + (Current_Step + itr_path))];
-            movepath_y_array[(2 + itr_path)] = movepath_y_array[(3 + (Current_Step + itr_path))];
+            movepath_x_array[(2 + itr_path)] = movepath_x_array[(3 + (current_step + itr_path))];
+            movepath_y_array[(2 + itr_path)] = movepath_y_array[(3 + (current_step + itr_path))];
         }
     }
 
-    // ¿ ~ same as code-block from Road_Build_Screen() ?
+    /* the same Construction sum (with +1 for Endurance) as Road_Build_Screen()'s over _unit_stack[], here over troops[] */
+    /* OGBUG  sums Construction over every unit of the moving group with no road-order (us_BuildRoad) test */
     construction_points = 0;
     // @@Loop_Troops__AccumulateConstruction
     for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
@@ -5152,10 +4671,10 @@ Prep_Road_Path:
         {
             construction_points += _unit_type_table[_UNITS[unit_idx].type].Construction;
 
-            uu_road_builder_unit_idx = unit_idx;
+            road_builder_unit_idx = unit_idx;
             if(Unit_Has_Endurance(unit_idx) == ST_TRUE)
             {
-                uu_road_builder_unit_idx = unit_idx;
+                road_builder_unit_idx = unit_idx;
                 construction_points += 1;
             }
         }
@@ -5165,23 +4684,20 @@ Prep_Road_Path:
     for(itr_path = 0; itr_path < path_length; itr_path++)
     {
         movepath_cost_array[itr_path] = (int8_t)Turns_To_Build_Road(movepath_x_array[(2 + itr_path)], movepath_y_array[(2 + itr_path)], map_p);
-        if(construction_points > 0)
-        {
-            movepath_cost_array[itr_path] /= construction_points;
-        }
-        SETMIN(movepath_cost_array[itr_path], 1);
+        if(construction_points > 0) { movepath_cost_array[itr_path] /= construction_points; }
+        if(movepath_cost_array[itr_path] == 0) { movepath_cost_array[itr_path] = 1; }
     }
 
+    current_step = 1;
 
-    Current_Step = 1;
-
+    /* OGBUG  path_length is set inside the per-unit loop from that unit's road counter (1 when it starts a road, 0 when it is still building or has finished), so the last unit in troops[] decides whether the whole group walks; latent in 1.31, where GoTo_Build_Group() groups only engineers with the lead's counter */
     for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
     {
 
         if(_UNITS[troops[itr_troops]].Rd_Constr_Left > 0)
         {
 
-            Current_Step = 0;
+            current_step = 0;
 
             _UNITS[troops[itr_troops]].Finished = ST_TRUE;
             _UNITS[troops[itr_troops]].Rd_Constr_Left -= 1;
@@ -5193,13 +4709,13 @@ Prep_Road_Path:
             if(path_length == 0)
             {
 
-                Current_Step = 0;
+                current_step = 0;
 
                 _UNITS[troops[itr_troops]].Rd_Constr_Left = ST_UNDEFINED;
                 _UNITS[troops[itr_troops]].Status = us_Ready;
 
                 Make_Road(_UNITS[troops[itr_troops]].wx, _UNITS[troops[itr_troops]].wy, map_p);
-                TILE_ResetRoadConns(_UNITS[troops[itr_troops]].wx, _UNITS[troops[itr_troops]].wy, map_p);
+                Reset_Landmass_Road_Connection_Bitfields(_UNITS[troops[itr_troops]].wx, _UNITS[troops[itr_troops]].wy, map_p);
 
             }
             else
@@ -5207,23 +4723,14 @@ Prep_Road_Path:
 
                 _UNITS[troops[itr_troops]].Rd_Constr_Left = movepath_cost_array[0];
 
-                Current_Step = 1;
+                current_step = 1;
 
             }
 
         }
 
-        // Where is this?
-        // ovr095:03FC loc_7BC7C:
-        // 000714CC  0007BC7C
-        if(Current_Step == 1)
-        {
-            path_length = 1;
-        }
-        else
-        {
-            path_length = 0;
-        }
+        if(current_step == 1) { path_length = 1; }
+        else { path_length = 0; }
 
     }
 
@@ -5264,17 +4771,14 @@ Prep_Move_Path:
 Start_Path:
 {
 
-    if(path_length < 1)
-    {
-        goto Done_Return_FALSE;
-    }
+    if(path_length < 1) { goto Done_Return_FALSE; }
 
-    Out_Of_Moves = ST_FALSE;
+    out_of_moves = ST_FALSE;
     attack_flag = ST_FALSE;
     OVL_SWardTriggered = ST_FALSE;
 
 
-    Eval_Move_Path__WIP(
+    Evaluate_Move_Path(
         player_idx,
         &movepath_x_array[2],
         &movepath_y_array[2],
@@ -5284,84 +4788,69 @@ Start_Path:
         &defender_idx,
         &attack_flag,
         &path_length,
-        &Out_Of_Moves,
+        &out_of_moves,
         troops,
         troop_count
     );
 
 
-    // ¿ accumulate path cost ?
-    Total_Move_Cost = 0;
-    for(itr_Path_Length = 0; itr_Path_Length < path_length; itr_Path_Length++)
+    total_move_cost = 0;
+    for(itr_path_length = 0; itr_path_length < path_length; itr_path_length++)
     {
-        Total_Move_Cost += movepath_cost_array[itr_Path_Length];
+        total_move_cost += movepath_cost_array[itr_path_length];
     }
 
-    if(path_length <= 1)
+    if(path_length > 1)
+    {
+        _combat_attacker_wx = movepath_x_array[path_length];
+        _combat_attacker_wy = movepath_y_array[path_length];
+    }
+    else
     {
         _combat_attacker_wx = unit_wx;
         _combat_attacker_wy = unit_wy;
     }
-    else
-    {
-        _combat_attacker_wx = movepath_x_array[(path_length - 1)];
-        _combat_attacker_wy = movepath_y_array[(path_length - 1)];
-    }
 
-    if(path_length <= 0)
+    if(path_length > 0)
     {
-        Total_Move_Cost = 0;
-        Out_Of_Moves = ST_FALSE;
+        Draw_Unit_Movement(player_idx, map_p, path_length, map_x, map_y, troops, troop_count);
     }
     else
     {
-        assert(*map_x >= WORLD_XMIN && *map_x <= WORLD_XMAX);  /*  0 & 59 */
-        assert(*map_y >= WORLD_YMIN && *map_y <= WORLD_YMAX);  /*  0 & 39 */
-
-        Move_Units_Draw(player_idx, map_p, path_length, map_x, map_y, troops, troop_count);
+        total_move_cost = 0;
+        out_of_moves = ST_FALSE;
     }
 
-    // BUGBUG  can't be get spell warded and also go into combat
-    if( (OVL_SWardTriggered == ST_TRUE) && (player_idx == _current_player_idx) )
-    {
-        // TODO  OVL_SpellWardError();
-    }
+    /* A stack that is turned back by a Spell Ward cannot also go into combat, though the two tests below don't say so: in Evaluate_Move_Path(), every square that sets
+       attack_flag also ends the path, so the warded city is the last square checked and attack_flag is still the ST_FALSE it started as. */
+    if( (OVL_SWardTriggered == ST_TRUE) && (player_idx == _current_player_idx) ) { Show_Spell_Ward_Message(); }
 
-    if((attack_flag == ST_TRUE) || (UU_flag_FALSE == ST_TRUE))
-    {
-        goto Combat_Handlers;
-    }
+    if((attack_flag == ST_TRUE) || (forced_combat_flag == ST_TRUE)) { goto Combat_Handlers; }  /* OGBUG: dead code -- forced_combat_flag is set only to ST_FALSE, so its half of the test is never true */
 
     goto End_Of_Moving;
 
 }
 
-
 Combat_Handlers:
 {
-    // Combat_Move == ST_TRUE
     // loc_7BD7B:
-    // TODO  First_Unit_Index = unit_idx;                // unit_idx of passed in troops[0]
-    // TODO  CRP_OVL_Obstacle_Var1 = ST_FALSE;           // cmp'd in Move_Stack(), if FALSE, calls empty function pointer; set to FALSE if OVL_MapVar3 is TRUE, right before call to Move_Units()
-    // TODO  CRP_OVL_Obstacle_Var2 = First_Unit_Index;   // OON XREF;  CRP_OVL_Obstacle_Var2 = First_Unit_Index = _DI_unit_idx = troops[0]
-    // TODO  CRP_OVL_Obstacle_Var3 = attackee_idx;       // OON XREF;  CRP_OVL_Obstacle_Var3 = attackee_idx = Obstacle_Value = dst_troops[0] || s_CITY.owner_idx || NEUTRAL_PLAYER;  set in Eval_Move_Path__WIP(); 
+    first_unit_idx = unit_idx;  /* troops[0], or troops[troop_count - 1] after the road branch's Construction loop has run */
+    _move_stack_hook_called = ST_FALSE;  // cmp'd in Move_Stack(), if FALSE, calls empty function pointer; set to FALSE if _stack_selection_changed is TRUE, right before call to Move_Units()
+    niu_move_attacker_unit_idx = first_unit_idx;  // OON XREF
+    niu_move_defender_idx = defender_idx;  // OON XREF;  defender_idx = Obstacle_Value = dst_troops[0] || s_CITY.owner_idx || NEUTRAL_PLAYER;  set in Evaluate_Move_Path()
 
-    // set in Eval_Move_Path__WIP() (AKA STK_EvaluatePath)
+    // set in Evaluate_Move_Path()
     // {0: Enemy Stack, 1: Enemy City, 5: Lair}
     if(_combat_environ == cnv_Lair)
     {
 
-        lair_combat_result = Lair_Combat__WIP(_combat_environ_idx, player_idx);
+        lair_combat_result = Lair_Combat(_combat_environ_idx, player_idx);
 
         if(lair_combat_result == 0)  // ~ Winner == False / Combat - Lose
         {
             for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
             {
-                if(
-                    (_UNITS[troops[itr_troops]].wx == _combat_wx)
-                    &&
-                    (_UNITS[troops[itr_troops]].wy == _combat_wy)
-                )
+                if((_UNITS[troops[itr_troops]].wx == _combat_wx) && (_UNITS[troops[itr_troops]].wy == _combat_wy))
                 {
                     _UNITS[troops[itr_troops]].wx = (int8_t)_combat_attacker_wx;
                     _UNITS[troops[itr_troops]].wy = (int8_t)_combat_attacker_wy;
@@ -5391,12 +4880,6 @@ Combat_Handlers:
 combat_result = Combat(player_idx, defender_idx, troop_count, &troops[0]);
 /* EOG_HACK */  magic_master_idx = Get_Winner();
 // ...units gets moved if they win
-if(combat_result == 1)
-{
-        }
-else
-{
-    }
 
         if(combat_result == ST_TRUE)  /* Winner == Attacker */
         {
@@ -5416,7 +4899,7 @@ End_Of_Moving:
     _combat_wx = ST_UNDEFINED;
     _combat_wy = ST_UNDEFINED;
 
-    Units_In_Tower(troop_count, troops, map_p);
+    Set_Stack_In_Tower(troop_count, troops, map_p);
 
     for(itr_units = 0; itr_units < troop_count; itr_units++)
     {
@@ -5430,14 +4913,10 @@ End_Of_Moving:
 
         }
 
-        if(
-            (_UNITS[unit_idx].Finished == ST_FALSE)
-            &&
-            (_UNITS[unit_idx].Status != PATROL)
-        )
+        if((_UNITS[unit_idx].Finished == ST_FALSE) && (_UNITS[unit_idx].Status != us_Patrol))
         {
 
-            _UNITS[unit_idx].moves2 -= Total_Move_Cost;
+            _UNITS[unit_idx].moves2 -= total_move_cost;
 
             if(_UNITS[unit_idx].moves2 < 1)
             {
@@ -5447,27 +4926,18 @@ End_Of_Moving:
 
             }
 
-            if(
-                (_UNITS[unit_idx].Status != us_GOTO)
-                &&
-                (attack_flag == ST_TRUE)
-                &&
-                (_UNITS[unit_idx].owner_idx == _current_player_idx)
-            )
+            if((_UNITS[unit_idx].Status == us_GOTO) && (attack_flag == ST_TRUE) && (_UNITS[unit_idx].owner_idx == _current_player_idx))
             {
 
                 UNITS_STATUS(unit_idx, us_Ready);
                 _UNITS[unit_idx].dst_wx = 0;
                 _UNITS[unit_idx].dst_wy = 0;
-                Out_Of_Moves = ST_FALSE;
+                out_of_moves = ST_FALSE;
 
             }
             
-            if(
-                (Out_Of_Moves == ST_TRUE)
-                &&
-                (_UNITS[unit_idx].Status != us_Move)
-            )
+            /* OGBUG  a walk cut short (out_of_moves) turns every moving unit into a finished Go-To EXCEPT the AI's us_Move (0x10) units, and only us_GOTO units are marked finished below: after the slowest unit limits the step, faster us_Move units keep moves and no 'finished' mark, so the AI's unit loop moves them again and the stack splits into speed groups */
+            if((out_of_moves == ST_TRUE) && (_UNITS[unit_idx].Status != us_Move))
             {
 
                 _UNITS[unit_idx].Status = us_GOTO;
@@ -5502,7 +4972,7 @@ End_Of_Moving:
 
                 }
 
-                Out_Of_Moves = ST_FALSE;
+                out_of_moves = ST_FALSE;
 
             }
 
@@ -5521,10 +4991,7 @@ End_Of_Moving:
     
     Reset_Draw_Active_Stack();
 
-    if(player_idx == _current_player_idx)
-    {
-        Update_Scouted_And_Contacted();
-    }
+    if(player_idx == _current_player_idx) { Update_Scouted_And_Contacted(); }
 
     goto Done_Return_TRUE;
 
@@ -5550,11 +5017,11 @@ Done:
     return return_value;
 }
 
-// WZD o95p02
+// WZD o095p02
 /*
 OON XREF
 Move_Units()
-    Move_Units_Draw(player_idx, map_p, path_length, map_x, map_y, troops, troop_count);
+    Draw_Unit_Movement(player_idx, map_p, path_length, map_x, map_y, troops, troop_count);
 */
 /**
  * @brief Renders overland movement animation for a moving stack and updates visual exploration state.
@@ -5570,8 +5037,8 @@ Move_Units()
  * - Centers view if needed and rebuilds map entities/draw state before animation.
  * - Computes effective scouting range from unit sight and specific movement abilities.
  * - Selects highest draw-priority unit as the animated stack representative.
- * - Temporarily moves stack world coordinates to final destination for downstream state usage.
- * - Optionally applies road construction updates on traversed squares.
+ * - Moves every unit of the stack to the path's destination square (the stack's wx / wy are set here, before the animation).
+ * - For a road-building stack, makes the road on the starting square only (Make_Road() + Reset_Landmass_Road_Connection_Bitfields()).
  * - For each move-path step:
  *   - computes per-axis sprite shift and stage count,
  *   - handles wrap-around edge movement,
@@ -5595,19 +5062,17 @@ Move_Units()
  * @return void
  * No return value. Performs rendering side effects and updates map exploration visuals.
  *
- * @note The function currently forces `display_moves = ST_TRUE` via a `HACK` line,
- *       overriding earlier conditional visibility logic.
+ * @note Contact_Players_In_Scouting_Range() runs after every path step, whether or not the move is displayed.
  * @warning The function has extensive side effects on global draw/map state; callers must
  *          ensure map draw context and movement path globals are valid before invocation.
  */
-void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length, int16_t * map_x, int16_t * map_y, int16_t unit_array[], int16_t unit_array_count)
+void Draw_Unit_Movement(int16_t player_idx, int16_t map_p, int16_t movepath_length, int16_t * map_x, int16_t * map_y, int16_t unit_array[], int16_t unit_array_count)
 {
-
     int16_t display_moves = 0;
-    int16_t Highest_Priority = 0;
+    int16_t highest_priority = 0;
     int16_t curr_src_wy = 0;
     int16_t curr_src_wx = 0;
-    int16_t Move_Stages = 0;
+    int16_t move_stages = 0;
     int16_t curr_dst_sy = 0;
     int16_t curr_dst_sx = 0;
     int16_t curr_src_sy = 0;
@@ -5620,7 +5085,7 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
     int16_t unit_pict_sx = 0;
     int16_t unit_y = 0;
     int16_t unit_x = 0;
-    int16_t Highest_Priority_Unit__Loop_Var = 0;
+    int16_t highest_priority_array_idx = 0;
     int16_t destination_y = 0;
     int16_t destination_x = 0;  // In the Dasm, doubles as `invisibility_unit_count`
     int16_t unit_pict_shift_sy = 0;
@@ -5649,17 +5114,13 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
 
     }
 
-    if(
-        (player_idx != _current_player_idx)
-        &&
-        (magic_set.enemy_moves == ST_TRUE)
-    )
+    if((player_idx != _current_player_idx) && (magic_set.enemy_moves == ST_TRUE))
     {
 
         for(itr_path_length = 0; ((itr_path_length < movepath_length) && (display_moves == ST_FALSE)); itr_path_length++)
         {
 
-            if(Check_Square_Scouted(movepath_x_array[itr_path_length], movepath_y_array[itr_path_length], map_p) == ST_TRUE)
+            if(Square_Is_Scouted(movepath_x_array[(2 + itr_path_length)], movepath_y_array[(2 + itr_path_length)], map_p) == ST_TRUE)
             {
 
                 display_moves = ST_TRUE;
@@ -5700,16 +5161,16 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
 
     if(display_moves == ST_TRUE)
     {
-        OVL_BringIntoView(map_x, map_y, _UNITS[unit_idx].wx, _UNITS[unit_idx].wy, map_p);
+        Bring_Square_Into_View(map_x, map_y, _UNITS[unit_idx].wx, _UNITS[unit_idx].wy, map_p);
         _map_x = *map_x;
         _map_y = *map_y;
         Set_Unit_Draw_Priority();
-        Set_Entities_On_Map_Window(*map_x, *map_y, map_p);
+        Build_Map_Entities(*map_x, *map_y, map_p);
         Reset_Map_Draw();
-        MainScr_Create_Reduced_Map_Picture();
-        Main_Screen_Draw_Do_Draw(map_x, map_y, map_p, *map_x, *map_y, player_idx);
-        PageFlip_FX();
-        Copy_On_To_Off_Page();
+        Update_Reduced_Map_Picture();
+        Draw_Main_Map_Windows(map_x, map_y, map_p, *map_x, *map_y, player_idx);
+        Toggle_Pages_Effect();
+        Copy_On_To_Off();
         Reset_Map_Draw();
     }
 
@@ -5719,23 +5180,24 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
     scout_range = 1;
     for(itr_unit_array_count = 0; itr_unit_array_count < unit_array_count; itr_unit_array_count++)
     {
-        if(_UNITS[unit_array[itr_unit_array_count]].Sight_Range > scout_range)
-        {
-            scout_range = _UNITS[unit_array[itr_unit_array_count]].Sight_Range;
-        }
+        if(_UNITS[unit_array[itr_unit_array_count]].Sight_Range > scout_range) { scout_range = _UNITS[unit_array[itr_unit_array_count]].Sight_Range; }
     }
     if(scout_range < 2)
     {
         for(itr_unit_array_count = 0; itr_unit_array_count < unit_array_count; itr_unit_array_count++)
         {
-            if( 
-                (Unit_Has_AirTravel(itr_unit_array_count) == ST_TRUE) ||
-                (Unit_Has_WindWalking(itr_unit_array_count) == ST_TRUE) ||
-                /* DONT  (o71p08_Empty_pFxn(itr_unit_array_count) == ST_TRUE) || */
-                (Unit_Has_AirTravel_Item(itr_unit_array_count) == ST_TRUE)
+            if(
+                (Unit_Has_Air_Travel(unit_array[itr_unit_array_count]) == ST_TRUE)
+                ||
+                (Unit_Has_Wind_Walking(unit_array[itr_unit_array_count]) == ST_TRUE)
+                ||
+                (Unit_Has_Wind_Walking_Item(unit_array[itr_unit_array_count]) == ST_TRUE)
+                ||
+                (Unit_Has_Air_Travel_Item(unit_array[itr_unit_array_count]) == ST_TRUE)
             )
             {
                 scout_range = 2;
+                break;
             }
         }
     }
@@ -5743,20 +5205,20 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
         END: scout_range
     */
 
-    Highest_Priority = _UNITS[unit_array[0]].Draw_Priority;
-    Highest_Priority_Unit__Loop_Var = 0;
+    highest_priority = _UNITS[unit_array[0]].Draw_Priority;
+    highest_priority_array_idx = 0;
     _UNITS[unit_array[0]].Draw_Priority = 0;
 
     for(itr_unit_array_count = 1; itr_unit_array_count < unit_array_count; itr_unit_array_count++)
     {
-        if(_UNITS[unit_array[itr_unit_array_count]].Draw_Priority > Highest_Priority)
+        if(_UNITS[unit_array[itr_unit_array_count]].Draw_Priority > highest_priority)
         {
-            Highest_Priority = _UNITS[unit_array[itr_unit_array_count]].Draw_Priority;
-            Highest_Priority_Unit__Loop_Var = itr_unit_array_count;
+            highest_priority = _UNITS[unit_array[itr_unit_array_count]].Draw_Priority;
+            highest_priority_array_idx = itr_unit_array_count;
         }
         _UNITS[unit_array[itr_unit_array_count]].Draw_Priority = 0;
     }
-    unit_idx = unit_array[Highest_Priority_Unit__Loop_Var];
+    unit_idx = unit_array[highest_priority_array_idx];
     unit_x = _UNITS[unit_idx].wx;
     unit_y = _UNITS[unit_idx].wy;
 
@@ -5765,17 +5227,17 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
 
     for(itr_units = 0; itr_units < unit_array_count; itr_units++)
     {
-        _UNITS[unit_array[itr_units]].wx = (int8_t)destination_x;
-        _UNITS[unit_array[itr_units]].wy = (int8_t)destination_y;
+        _UNITS[unit_array[itr_units]].wx = destination_x;
+        _UNITS[unit_array[itr_units]].wy = destination_y;
     }
 
 
     build_road = ST_FALSE;
-    if(_UNITS[unit_idx].Rd_Constr_Left != -1)
+    if(_UNITS[unit_idx].Rd_Constr_Left != ST_UNDEFINED)
     {
-        if(_UNITS[unit_idx].Rd_Constr_Left == 99)
+        if(_UNITS[unit_idx].Rd_Constr_Left == 99)  /* 99: as in Move_Units(); no named constant */
         {
-            _UNITS[unit_idx].Rd_Constr_Left = -1;
+            _UNITS[unit_idx].Rd_Constr_Left = ST_UNDEFINED;
         }
         build_road = ST_TRUE;
     }
@@ -5787,7 +5249,7 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
     if(display_moves == ST_TRUE)
     {
         Set_Draw_Active_Stack_Never();
-        Set_Entities_On_Map_Window(*map_x, *map_y, map_p);
+        Build_Map_Entities(*map_x, *map_y, map_p);
     }
 
     curr_src_wx = unit_x;
@@ -5797,7 +5259,7 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
     if(build_road == ST_TRUE)
     {
         Make_Road(unit_x, unit_y, map_p);
-        TILE_ResetRoadConns(unit_x, unit_y, map_p);
+        Reset_Landmass_Road_Connection_Bitfields(unit_x, unit_y, map_p);
     }
 
 
@@ -5809,50 +5271,32 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
         unit_pict_shift_sx = 0;
         if(curr_dst_wx > unit_x)  /* ¿ moving to the right ? */
         {
-
-            if(
-                (unit_x == 0)
-                &&
-                (curr_dst_wx == WORLD_XMAX)
-            )
+            if((unit_x == 0) && (curr_dst_wx == WORLD_XMAX))
             {
                 unit_pict_shift_sx = -4;  // MAP_WIDTH / 3
                 unit_x -= 1;
-                if(unit_x == 0)
-                {
-                    unit_x = WORLD_XMAX;
-                }
+                if(unit_x < 0) { unit_x = WORLD_XMAX; }
             }
             else
             {
                 unit_pict_shift_sx = 4;  // MAP_WIDTH / 3
                 unit_x += 1;
-                if(unit_x == WORLD_WIDTH)
-                {
-                    unit_x = 0;
-                }
+                if(unit_x >= WORLD_WIDTH) { unit_x = 0; }
             }
         }
-
-        if(curr_dst_wx < unit_x)  /* ¿ moving to the left ? */
+        else if(curr_dst_wx < unit_x)  /* ¿ moving to the left ? */
         {
-            if(unit_x == WORLD_XMAX && curr_dst_wx == 0)
+            if((unit_x == WORLD_XMAX) && (curr_dst_wx == 0))
             {
                 unit_pict_shift_sx = 4;  // MAP_WIDTH / 3
                 unit_x += 1;
-                if(unit_x == WORLD_WIDTH)
-                {
-                    unit_x = 0;
-                }
+                if(unit_x >= WORLD_WIDTH) { unit_x = 0; }
             }
             else
             {
                 unit_pict_shift_sx = -4;  // MAP_WIDTH / 3
                 unit_x -= 1;
-                if(unit_x == 0)
-                {
-                    unit_x = WORLD_XMAX;
-                }
+                if(unit_x < 0) { unit_x = WORLD_XMAX; }
             }
         }
 
@@ -5862,24 +5306,24 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
             unit_pict_shift_sy = 3;  // MAP_HEIGHT / 3
             unit_y += 1;
         }
-        if(curr_dst_wy < unit_y)  /* ¿ moving up ? */
+        else if(curr_dst_wy < unit_y)  /* ¿ moving up ? */
         {
             unit_pict_shift_sy = -3;  // MAP_HEIGHT / 3
             unit_y -= 1;
         }
 
 
-        Move_Stages = 0;
+        move_stages = 0;
         if(unit_pict_shift_sx == 0)
         {
-            Move_Stages = 6;  // MAP_WIDTH / 2
+            move_stages = 6;  // MAP_WIDTH / 2
         }
         if(unit_pict_shift_sy == 0)
         {
-            Move_Stages = 5;  // MAP_HEIGHT / 2
+            move_stages = 5;  // MAP_HEIGHT / 2
         }
 
-        if(Move_Stages == 0)
+        if(move_stages == 0)
         {
             if(unit_pict_shift_sy > 0)
             {
@@ -5897,35 +5341,33 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
             {
                 unit_pict_shift_sx = -10;  // MAP_WIDTH - 2
             }
-            Move_Stages = 2;
+            move_stages = 2;
         }
 
 
         if(display_moves == ST_TRUE)
         {
-            if(OVL_TileOffScrnEdge(map_x, map_y, unit_x, unit_y, MAP_WIDTH, MAP_HEIGHT) == ST_TRUE)
+            if(Scroll_Map_If_Square_On_Edge(map_x, map_y, unit_x, unit_y, MAP_WIDTH, MAP_HEIGHT) == ST_TRUE)
             {
                 Reset_Map_Draw();
 
-                if(player_idx == _current_player_idx)
+                if(player_idx != _current_player_idx)
                 {
                     _map_x = *map_x;
                     _map_y = *map_y;
-                    assert(_map_x >= WORLD_XMIN && _map_x <= WORLD_XMAX);  /*  0 & 59 */
-                    assert(_map_y >= WORLD_YMIN && _map_y <= WORLD_YMAX);  /*  0 & 39 */
                 }
 
-                Set_Entities_On_Map_Window(*map_x, *map_y, map_p);
+                Build_Map_Entities(*map_x, *map_y, map_p);
 
                 unit_pict_sx = curr_src_wx;  // HERE: curr_src_wx = unit_x || MovePath_X[itr_path_length]
                 unit_pict_sy = curr_src_wy;
-                World_To_Screen(*map_x, *map_y, &unit_pict_sx, &unit_pict_sy);
+                Get_Square_Draw_Coords(*map_x, *map_y, &unit_pict_sx, &unit_pict_sy);
 
                 if(player_idx == _current_player_idx)
                 {
                     // ; the same call with the same parameters is repeated below, except it more appropriately also updates the minimap after the call
                     // ; explores map squares in the specified radius, usually referred to as the scouting range
-                    Set_Map_Square_Explored_Flags_XYP_Range(unit_x, unit_y, map_p, scout_range);
+                    Set_Square_Explored_Flags_Range(unit_x, unit_y, map_p, scout_range);
                 }
 
             }
@@ -5933,22 +5375,22 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
             {
                 unit_pict_sx = curr_src_wx;  // HERE: curr_src_wx = unit_x || MovePath_X[itr_path_length]
                 unit_pict_sy = curr_src_wy;
-                World_To_Screen(*map_x, *map_y, &unit_pict_sx, &unit_pict_sy);
+                Get_Square_Draw_Coords(*map_x, *map_y, &unit_pict_sx, &unit_pict_sy);
             }
 
             curr_src_sx = curr_src_wx;  // HERE: curr_src_wx = unit_x || MovePath_X[itr_path_length]
             curr_src_sy = curr_src_wy;
-            World_To_Screen(*map_x, *map_y, &curr_src_sx, &curr_src_sy);
+            Get_Square_Draw_Coords(*map_x, *map_y, &curr_src_sx, &curr_src_sy);
 
             curr_dst_sx = curr_dst_wx;  // HERE: curr_dst_wx = MovePath_X[itr_path_length]
             curr_dst_sy = curr_dst_wy;
-            World_To_Screen(*map_x, *map_y, &curr_dst_sx, &curr_dst_sy);
+            Get_Square_Draw_Coords(*map_x, *map_y, &curr_dst_sx, &curr_dst_sy);
 
-            Set_Window(0, 20, 239, 199);
+            Set_Window(MAP_SCREEN_X1, MAP_SCREEN_Y1, MAP_SCREEN_X2, MAP_SCREEN_Y2);
 
 
             // @@Loop_MoveStages
-            for(itr_move_stages = 0; itr_move_stages < Move_Stages; itr_move_stages++)
+            for(itr_move_stages = 0; itr_move_stages < move_stages; itr_move_stages++)
             {
                 Set_Page_Off();
 
@@ -5958,48 +5400,33 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
                 if( (itr_move_stages == 1) && (player_idx == _current_player_idx) )
                 {
                     Reset_Map_Draw();
-                    Set_Map_Square_Explored_Flags_XYP_Range(unit_x, unit_y, map_p, scout_range);
-                    MainScr_Create_Reduced_Map_Picture();
+                    Set_Square_Explored_Flags_Range(unit_x, unit_y, map_p, scout_range);
+                    Update_Reduced_Map_Picture();
                 }
 
-                Set_Window(0, 20, 239, 199);
-                Draw_Maps(0, 20, MAP_WIDTH, MAP_HEIGHT, map_x, map_y, map_p, *map_x, *map_y, player_idx);
+                Set_Window(MAP_SCREEN_X1, MAP_SCREEN_Y1, MAP_SCREEN_X2, MAP_SCREEN_Y2);
+                Draw_Maps(MAP_SCREEN_X, MAP_SCREEN_Y, MAP_WIDTH, MAP_HEIGHT, map_x, map_y, map_p, *map_x, *map_y, player_idx);
 
-                Set_Window(0, 20, 239, 199);
-                // TODO  OVL_DrawMapSection(curr_src_sx, curr_src_sy, map_p, *map_x, *map_y);
-                // TODO  OVL_DrawMapSection(curr_dst_sx, curr_dst_sy, map_p, *map_x, *map_y);
+                Set_Window(MAP_SCREEN_X1, MAP_SCREEN_Y1, MAP_SCREEN_X2, MAP_SCREEN_Y2);
+                Draw_Map_Squares_Around_Screen_Point(curr_src_sx, curr_src_sy, map_p, *map_x, *map_y);
+                Draw_Map_Squares_Around_Screen_Point(curr_dst_sx, curr_dst_sy, map_p, *map_x, *map_y);
 
-                // ; BUG: this call is unnecessary, and will glitch the
-                // ; city's image over any surrounding units for the
-                // ; duration of the movement "animation"
-                // TODO  RP_OVL_DrawCities2(0, 20, 12, 10, *map_x, *map_y, map_p);
-                // ; draws cities into the current draw segment based on
-                // ; the specified map parameters, unless the square they
-                // ; are on is unscouted
-                // ;
-                // ; byte-identical to OVL_DrawCities without the city
-                // ;   screen draw window setup
-                // ; entirely unnecessary and can be freely removed
-                // ;
-                // ; contains 2 BUGs: non-walled cities use the wrong
-                // ; graphics due to an outdated value check, and cities
-                // ; at a relative X coordinate of -1 don't get their
-                // ; image flowing into the screen as they should
+                /* OGBUG  redraws every city over the whole map window after the two sections above, so a city's picture (6 pixels larger than its square on each side) is drawn over the units around it for the length of the move */
+                Draw_Map_Cities_In_Map_Window(MAP_SCREEN_X, MAP_SCREEN_Y, MAP_WIDTH, MAP_HEIGHT, *map_x, *map_y, map_p);
 
-                Set_Window(0, 20, 239, 199);
-                Draw_Unit_Picture(unit_pict_sx, unit_pict_sy, unit_idx, 2);
+                Set_Window(MAP_SCREEN_X1, MAP_SCREEN_Y1, MAP_SCREEN_X2, MAP_SCREEN_Y2);
+                Draw_Unit_Picture(unit_pict_sx, unit_pict_sy, unit_idx, 2);  /* 2: as Draw_Map_Units(); no named constant for Draw_Unit_Picture()'s flag */
 
-                Set_Window(0, 20, 239, 199);
-                // TODO  Redraw_Map_Unexplored_Area(0, 20, MAP_WIDTH, MAP_HEIGHT, *map_x, *map_y, map_p);
+                Set_Window(MAP_SCREEN_X1, MAP_SCREEN_Y1, MAP_SCREEN_X2, MAP_SCREEN_Y2);
+                Redraw_Map_Unexplored_Area(MAP_SCREEN_X, MAP_SCREEN_Y, MAP_WIDTH, MAP_HEIGHT, *map_x, *map_y, map_p);
 
-                PageFlip_FX();
+                Toggle_Pages_Effect();
 
             }
 
         }
 
-        // TOOD  DIPLO  AI_ContactWizards(player_idx, unit_x, unit_y, map_p, scout_range);
-
+        Contact_Players_In_Scouting_Range(player_idx, unit_x, unit_y, map_p, scout_range);
 
         curr_src_wx = movepath_x_array[(2 + itr_path_length)];
         curr_src_wy = movepath_y_array[(2 + itr_path_length)];
@@ -6013,12 +5440,71 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
 }
 
 
-// WZD o95p03
-// AI_ContactWizards()
+// WZD o095p03
+int16_t Contact_Players_In_Scouting_Range(int16_t player_idx, int16_t wx, int16_t wy, int16_t wp, int16_t scout_range)
+{
+    int16_t distance = 0;
+    int16_t contacted_unit_idx = 0;
+    int16_t scouting_range = 0;
+    int16_t itr = 0;
+
+    scouting_range = scout_range;
+
+    if(scouting_range == 0) { return 0; }
+
+    contacted_unit_idx = ST_UNDEFINED;
+
+    for(itr = 0; itr < _units; itr++)
+    {
+        if(_UNITS[itr].owner_idx == player_idx) { continue; }
+        if(_UNITS[itr].owner_idx == ST_UNDEFINED) { continue; }
+        if(_UNITS[itr].owner_idx == NEUTRAL_PLAYER_IDX) { continue; }
+        if((_UNITS[itr].wp != wp) && (_UNITS[itr].in_tower != ST_TRUE)) { continue; }
+
+        distance = Delta_XY_With_Wrap(wx, wy, _UNITS[itr].wx, _UNITS[itr].wy, WORLD_WIDTH);
+
+        if(distance <= scouting_range)
+        {
+            if((player_idx != _current_player_idx) && (_UNITS[itr].owner_idx != _current_player_idx))
+            {
+                _players[player_idx].Dipl.Contacted[_UNITS[itr].owner_idx] = ST_TRUE;
+                _players[_UNITS[itr].owner_idx].Dipl.Contacted[player_idx] = ST_TRUE;
+            }
+            contacted_unit_idx = itr;
+        }
+    }
+
+    for(itr = 0; itr < _cities; itr++)
+    {
+        if(_CITIES[itr].owner_idx == player_idx) { continue; }
+        if(_CITIES[itr].owner_idx == NEUTRAL_PLAYER_IDX) { continue; }
+        if(
+            (_CITIES[itr].wp != wp)
+            &&
+            (_CITIES[itr].wp != 2)  /* asm: cmp [es:bx+s_CITY.wp], 2 */  /* OGBUG  a city's wp is only ever 0 or 1, so this test never passes and the condition reduces to _CITIES[itr].wp != wp */
+        )
+        {
+            continue;
+        }
+
+        distance = Delta_XY_With_Wrap(wx, wy, _CITIES[itr].wx, _CITIES[itr].wy, WORLD_WIDTH);
+
+        if((distance <= scouting_range) || (distance <= 3))
+        {
+            Set_Bit_Field(player_idx, &_CITIES[itr].contacts);
+            if((player_idx != _current_player_idx) && (_CITIES[itr].owner_idx != _current_player_idx))
+            {
+                _players[player_idx].Dipl.Contacted[_CITIES[itr].owner_idx] = ST_TRUE;
+                _players[_CITIES[itr].owner_idx].Dipl.Contacted[player_idx] = ST_TRUE;
+            }
+        }
+    }
+
+    return contacted_unit_idx;
+}
 
 
-// WZD o95p04
-// drake178: G_STK_OvlObstacles()
+// WZD o095p04
 /*
     Update Move-Map for Pathing Finding Algorithm
     allows pathed to, but disallows pathed through
@@ -6032,7 +5518,7 @@ void Move_Units_Draw(int16_t player_idx, int16_t map_p, int16_t movepath_length,
 ;
 ; contains some weird transport-related square enablers,
 */
-void Update_MovePathMap(int8_t * ptr_movepath_cost_map_moves2, int16_t boatrider_count, int16_t troop_count, int16_t wp, int16_t player_idx, int16_t dst_wx, int16_t dst_wy, int16_t src_wx, int16_t src_wy)
+void Update_Move_Path_Map(int8_t * ptr_movepath_cost_map_moves2, int16_t boatrider_count, int16_t troop_count, int16_t wp, int16_t player_idx, int16_t dst_wx, int16_t dst_wy, int16_t src_wx, int16_t src_wy)
 {
     int16_t dst_troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t checked_troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -6043,33 +5529,34 @@ void Update_MovePathMap(int8_t * ptr_movepath_cost_map_moves2, int16_t boatrider
     int16_t unit_wx = 0;
     int16_t dst_troops_carry_capacity = 0;
     int16_t itr_troops = 0;
-    int16_t itr_units = 0;   // _DI_
-    int16_t itr_lairs = 0;   // _DI_
-    int16_t itr_cities = 0;  // _DI_
+    int16_t itr_units = 0;
+    int16_t itr_lairs = 0;
+    int16_t itr_cities = 0;
 
     for(itr_units = 0; itr_units < _units; itr_units++)
     {
 
-        if((_UNITS[itr_units].wp != wp) || (_UNITS[itr_units].owner_idx == ST_UNDEFINED))
-        {
-            continue;
-        }
+        /* OGBUG  a unit counts only when its wp equals the path's plane - no in_tower exception: a unit standing in a Tower of Wizardry registered on the other plane is not marked as an obstacle, and Make_Move_Path() routes through its square */
+        if((_UNITS[itr_units].wp != wp) || (_UNITS[itr_units].owner_idx == ST_UNDEFINED)) { continue; }
 
         unit_wx = _UNITS[itr_units].wx;
         unit_wy = _UNITS[itr_units].wy;
 
         if(_UNITS[itr_units].owner_idx == NEUTRAL_PLAYER_IDX)
         {
-            if(player_idx != NEUTRAL_PLAYER_IDX)
+            if(player_idx == NEUTRAL_PLAYER_IDX)
+            {
+                if((_UNITS[itr_units].wx != src_wx) || (_UNITS[itr_units].wy != src_wy))
+                {
+                    ptr_movepath_cost_map_moves2[((unit_wy * WORLD_WIDTH) + unit_wx)] = (int8_t)INF;  // CLAUDE (int8_t)INF == -1; neutral player can't merge stacks
+                }
+            }
+            else
             {
                 if((unit_wx != dst_wx) || (unit_wy != dst_wy))
                 {
                     ptr_movepath_cost_map_moves2[((unit_wy * WORLD_WIDTH) + unit_wx)] = (int8_t)INF;  // CLAUDE (int8_t)INF == -1; ~== Lairs, Cities - only allow dst in path finding
                 }
-            }
-            else
-            {
-                ptr_movepath_cost_map_moves2[((unit_wy * WORLD_WIDTH) + unit_wx)] = (int8_t)INF;  // CLAUDE (int8_t)INF == -1; neutral player can't merge stacks
             }
 
             continue;
@@ -6123,11 +5610,11 @@ void Update_MovePathMap(int8_t * ptr_movepath_cost_map_moves2, int16_t boatrider
                 {
                     if(
                         (_UNITS[checked_troops[itr_troops]].type <= ut_Chosen) ||
-                        (Unit_Has_AirTravel_Item(checked_troops[itr_troops]) == ST_TRUE) ||
-                        (Unit_Has_WaterTravel_Item(checked_troops[itr_troops]) == ST_TRUE) ||
+                        (Unit_Has_Air_Travel_Item(checked_troops[itr_troops]) == ST_TRUE) ||
+                        (Unit_Has_Water_Travel_Item(checked_troops[itr_troops]) == ST_TRUE) ||
                         (Unit_Has_Swimming(checked_troops[itr_troops]) == ST_TRUE) ||
-                        (Unit_Has_WindWalking(checked_troops[itr_troops]) == ST_TRUE) ||
-                        (Unit_Has_AirTravel(checked_troops[itr_troops]) == ST_TRUE))
+                        (Unit_Has_Wind_Walking(checked_troops[itr_troops]) == ST_TRUE) ||
+                        (Unit_Has_Air_Travel(checked_troops[itr_troops]) == ST_TRUE))
                     {
                         checked_troops_boatriders_count--;
                     }
@@ -6144,14 +5631,8 @@ void Update_MovePathMap(int8_t * ptr_movepath_cost_map_moves2, int16_t boatrider
             continue;
         }
 
-        if((unit_wx == src_wx) && (unit_wy == src_wy))
-        {
-            checked_troop_count = 0;
-        }
-        else
-        {
-            Player_Army_At_Square(unit_wx, unit_wy, wp, player_idx, &checked_troop_count, &checked_troops[0]);
-        }
+        if((unit_wx == src_wx) && (unit_wy == src_wy)) { checked_troop_count = 0; }
+        else { Player_Army_At_Square(unit_wx, unit_wy, wp, player_idx, &checked_troop_count, &checked_troops[0]); }
 
         if((checked_troop_count + troop_count) > MAX_STACK)
         {
@@ -6159,6 +5640,7 @@ void Update_MovePathMap(int8_t * ptr_movepath_cost_map_moves2, int16_t boatrider
         }
         else
         {
+            /* OGBUG  asks 'is this square water and can the own transports here carry the units here?' but reads the landmass and the army of the DESTINATION, not of the square being marked: with a sea destination holding an own ship, every square of own units with fewer boat riders than its capacity gets cost 2 - water squares held by own swimmers or flyers, and costlier land squares, too */
             if(_landmasses[((wp * WORLD_SIZE) + (dst_wy * WORLD_WIDTH) + dst_wx)] == tt_Ocean)
             {
                 dst_troops_carry_capacity = 0;
@@ -6174,11 +5656,11 @@ void Update_MovePathMap(int8_t * ptr_movepath_cost_map_moves2, int16_t boatrider
                     {
                         if(
                             (_UNITS[checked_troops[itr_troops]].type <= ut_Chosen) ||
-                            (Unit_Has_AirTravel_Item(checked_troops[itr_troops]) == ST_TRUE) ||
-                            (Unit_Has_WaterTravel_Item(checked_troops[itr_troops]) == ST_TRUE) ||
+                            (Unit_Has_Air_Travel_Item(checked_troops[itr_troops]) == ST_TRUE) ||
+                            (Unit_Has_Water_Travel_Item(checked_troops[itr_troops]) == ST_TRUE) ||
                             (Unit_Has_Swimming(checked_troops[itr_troops]) == ST_TRUE) ||
-                            (Unit_Has_WindWalking(checked_troops[itr_troops]) == ST_TRUE) ||
-                            (Unit_Has_AirTravel(checked_troops[itr_troops]) == ST_TRUE))
+                            (Unit_Has_Wind_Walking(checked_troops[itr_troops]) == ST_TRUE) ||
+                            (Unit_Has_Air_Travel(checked_troops[itr_troops]) == ST_TRUE))
                         {
                             checked_troops_boatriders_count--;
                         }
@@ -6229,19 +5711,19 @@ void Update_MovePathMap(int8_t * ptr_movepath_cost_map_moves2, int16_t boatrider
 }
 
 
-// WZD o95p05
+// WZD o095p05
 /*
 array and count of units that require a seat on a boat
 
 XREF:
     Move_Units()
-    j_Army_Boatriders()
+    j_Get_Boat_Riders()
         Build_Moveable_Stack()
-        Build_RoadBuilder_Stack()
+        Build_Goto_Stack()
         Set_Active_Stack_Movement_Path()
 
 */
-int16_t Army_Boatriders(int16_t troop_count, int16_t troops[], int16_t boatriders[])
+int16_t Get_Boat_Riders(int16_t troop_count, int16_t troops[], int16_t boatriders[])
 {
     int16_t boatrider_count = 0;
     int16_t itr_troops = 0;
@@ -6250,23 +5732,16 @@ int16_t Army_Boatriders(int16_t troop_count, int16_t troops[], int16_t boatrider
 
     for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
     {
-        if(
-            (Unit_Has_WindWalking(troops[itr_troops]) == ST_TRUE)
-            ||
-            (ST_FALSE)  /* DONT  o71p08_Empty_pFxn()  ~ Unit_Has_WindWalking_Item() */
-        )
-        {
-            return 0;
-        }
+        if((Unit_Has_Wind_Walking(troops[itr_troops]) == ST_TRUE) || (Unit_Has_Wind_Walking_Item(troops[itr_troops]) == ST_TRUE)) { return 0; }
 
         if(
-            (Unit_Has_AirTravel(troops[itr_troops]) != ST_TRUE)
+            (Unit_Has_Air_Travel(troops[itr_troops]) != ST_TRUE)
             &&
-            (Unit_Has_WaterTravel(troops[itr_troops]) != ST_TRUE)
+            (Unit_Has_Water_Travel(troops[itr_troops]) != ST_TRUE)
             &&
-            (Unit_Has_AirTravel_Item(troops[itr_troops]) != ST_TRUE)
+            (Unit_Has_Air_Travel_Item(troops[itr_troops]) != ST_TRUE)
             &&
-            (Unit_Has_WaterTravel_Item(troops[itr_troops]) != ST_TRUE)
+            (Unit_Has_Water_Travel_Item(troops[itr_troops]) != ST_TRUE)
         )
         {
             boatriders[boatrider_count] = troops[itr_troops];
@@ -6277,7 +5752,7 @@ int16_t Army_Boatriders(int16_t troop_count, int16_t troops[], int16_t boatrider
     return boatrider_count;
 }
 
-// WZD o95p06
+// WZD o095p06
 /*
 OON XREF:  Move_Units()
 (re-)sets units on boats to patrol status
@@ -6294,35 +5769,41 @@ void Fix_Patrol_On_Boats(int16_t troop_count, int16_t troops[])
     int16_t unit_wx = 0;
     int16_t Stack_Count = 0;
     int16_t Carry_Stack = 0;
-    int16_t itr_troops = 0;  // _SI_
+    int16_t itr_troops = 0;
 
     unit_wx = _UNITS[troops[0]].wx;
     unit_wy = _UNITS[troops[0]].wy;
     unit_wp = _UNITS[troops[0]].wp;
 
-    // get owner from first non-dead troop
-    for(itr_troops = 0, unit_owner_idx = ST_UNDEFINED; ((itr_troops < troop_count) && (unit_owner_idx == ST_UNDEFINED)); itr_troops++)
+    /* OGBUG  the owner search runs while itr <= troop_count: when every listed troop is dead (owner -1) it reads troops[troop_count], one entry past the moved list - a stale entry of the caller's array, or the next word on its stack when the list is full */
+    for(itr_troops = 0, unit_owner_idx = ST_UNDEFINED; (unit_owner_idx == ST_UNDEFINED); itr_troops++)
     {
-        unit_owner_idx = _UNITS[troops[itr_troops]].owner_idx;
+        if(itr_troops > troop_count) { break; }
+        if(
+            (itr_troops < troop_count)
+            ||
+            (troop_count < MAX_STACK)  /* HACK */  /* troops[] comes through Move_Units() from Move_Stack()'s unit_array[MAX_STACK] or Make_Stack_Move_To()'s troops[MAX_STACK]: troops[troop_count] is their stale entry */
+        )
+        {
+            unit_owner_idx = _UNITS[troops[itr_troops]].owner_idx;
+        }
+        else
+        {
+            unit_owner_idx = ST_UNDEFINED;  /* HACK */  /* troops[MAX_STACK] is past the caller's array; the OG reads the next word on its stack */
+        }
     }
 
-    if(unit_owner_idx == ST_UNDEFINED)
-    {
-        return;
-    }
+    if(unit_owner_idx == ST_UNDEFINED) { return; }
 
 
     Player_Army_At_Square(unit_wx, unit_wy, unit_wp, unit_owner_idx, &Stack_Count, &Stack_Units[0]);
 
     Carry_Stack = ST_FALSE;
 
+    /* OGBUG  no water test: any move that ends on a square where one of the owner's transports still has moves - a port city too - puts EVERY non-transport unit of his there on Patrol and finished */
     for(itr_troops = 0; itr_troops < Stack_Count; itr_troops++)
     {
-        if(
-            (_unit_type_table[_UNITS[Stack_Units[itr_troops]].type].Transport > 0)
-            &&
-            (_UNITS[Stack_Units[itr_troops]].moves2 > 0)
-        )
+        if((_unit_type_table[_UNITS[Stack_Units[itr_troops]].type].Transport > 0) && (_UNITS[Stack_Units[itr_troops]].moves2 > 0))
         {
             Carry_Stack = ST_TRUE;
         }
@@ -6358,117 +5839,119 @@ void Fix_Patrol_On_Boats(int16_t troop_count, int16_t troops[])
     WIZARDS.EXE  ovr097
 */
 
-// WZD o97p01
+// WZD o097p01
 // STK_EvaluatePath()
-void Eval_Move_Path__WIP(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[], int16_t wp, int8_t mvpth_c[], int16_t moves2, int16_t * atackee_idx, int16_t * attack_flag, int16_t * path_length, int16_t * Cmplt, int16_t troops[], int16_t troop_count)
+void Evaluate_Move_Path(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[], int16_t wp, int8_t mvpth_c[], int16_t moves2, int16_t * atackee_idx, int16_t * attack_flag, int16_t * path_length, int16_t * Cmplt, int16_t troops[], int16_t troop_count)
 {
-    int16_t Units[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t dst_troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t src_boatriders_count = 0;
     int16_t dst_boatriders_count = 0;
-    int16_t Transport_Capacity = 0;
-    int16_t Cant_Enter = 0;
-    int16_t Path_Length_Copy = 0;
-    int16_t Stop_Short = 0;
+    int16_t transport_capacity = 0;
+    int16_t cant_enter = 0;
+    int16_t path_length_copy = 0;
+    int16_t stop_short = 0;
     int16_t used_all_moves2_points = 0;
     int16_t total_move_path_cost = 0;
     int16_t lair_idx = 0;
-    int16_t UU_Encounter = 0;   // boolean flag for movement blocked by Lair
-    int16_t UU_City = 0;        // boolean flag for movement blocked by City - spellwarded or enemy
-    int16_t UU_EnemyUnit = 0;   // boolean flag for movement blocked by Enemy Army
-    // ¿ no flag for movement blocked by own army, in city or not
+    int16_t encounter = 0;   // boolean flag for movement blocked by Lair  /* OGBUG: dead store -- set, never read */
+    int16_t city = 0;        // boolean flag for movement blocked by City - spellwarded or enemy  /* OGBUG: dead store -- set, never read */
+    int16_t enemy_unit = 0;   // boolean flag for movement blocked by Enemy Army  /* OGBUG: dead store -- set, never read */
+    // ¿ no flag for movement blocked by own army, in city or not  /* CLAUDE: right, the asm has none; the blocked-by-own-army cases only set move_interrupted and l_path_length */
     int16_t city_idx = 0;
-    int16_t Unit_Count = 0;
+    int16_t dst_troop_count = 0;
     int16_t unit_idx = 0;
-    int16_t Move_Interrupted = 0;
-    int16_t Path_Length = 0;
+    int16_t move_interrupted = 0;
+    int16_t l_path_length = 0;
     int16_t l_attack_flag = 0;
-    int16_t Obstacle_Value = 0;
-    int16_t itr_Path_Length = 0;  // _DI_
-    int16_t itr_troops = 0;  // _SI_
+    int16_t obstacle_value = 0;
+    int16_t itr_path = 0;
+    int16_t itr_troops = 0;
 
-    Obstacle_Value = -1;
+    obstacle_value = -1;
     l_attack_flag = *attack_flag;
-    Path_Length = *path_length;
+    l_path_length = *path_length;
     used_all_moves2_points = *Cmplt;
-    Path_Length_Copy = *path_length;
+    path_length_copy = *path_length;
 
-    Obstacle_Value = -1;
+    /* OGBUG: redundant -- the four stores below repeat the four above (asm: both sets are there) */
+    obstacle_value = -1;
     l_attack_flag = *attack_flag;
     used_all_moves2_points = *Cmplt;
-    Path_Length = Path_Length_Copy;
+    l_path_length = path_length_copy;
 
     total_move_path_cost = 0;
-    Move_Interrupted = ST_FALSE;
-    for(itr_Path_Length = 0; ((itr_Path_Length < Path_Length) && (Move_Interrupted == ST_FALSE)); itr_Path_Length++)
+    move_interrupted = ST_FALSE;
+    for(itr_path = 0; ((itr_path < l_path_length) && (move_interrupted == ST_FALSE)); itr_path++)
     {
-        total_move_path_cost += mvpth_c[itr_Path_Length];
+        total_move_path_cost += mvpth_c[itr_path];
         
         if(total_move_path_cost >= moves2)
         {
-            Path_Length = (itr_Path_Length + 1);
+            l_path_length = (itr_path + 1);
             used_all_moves2_points = ST_TRUE;
             l_attack_flag = ST_FALSE;
-            Move_Interrupted = ST_TRUE;
+            move_interrupted = ST_TRUE;
         }
 
 
-        lair_idx = Square_Has_Lair(mvpth_x[itr_Path_Length], mvpth_y[itr_Path_Length], wp);
+        lair_idx = Square_Has_Lair(mvpth_x[itr_path], mvpth_y[itr_path], wp);
 
         if(lair_idx != ST_UNDEFINED)
         {
-            Move_Interrupted = ST_TRUE;
-            UU_Encounter = 1;
+            move_interrupted = ST_TRUE;
+            encounter = 1;
             used_all_moves2_points = ST_FALSE;
-            Path_Length = itr_Path_Length;
-            Path_Length = itr_Path_Length + 1;
+            l_path_length = itr_path;  /* OGBUG: dead store -- overwritten on the next line */
+            l_path_length = itr_path + 1;
             l_attack_flag = ST_TRUE;
             _combat_environ = cnv_Lair;
             _combat_environ_idx = lair_idx;
-            Obstacle_Value = 5;
+            obstacle_value = 5;
             used_all_moves2_points = ST_FALSE;
 
             continue;
         }
 
 
-        city_idx = Square_Has_City(mvpth_x[itr_Path_Length], mvpth_y[itr_Path_Length], wp);
+        city_idx = Square_Has_City(mvpth_x[itr_path], mvpth_y[itr_path], wp);
 
         if(city_idx != ST_UNDEFINED)
         {
-            Cant_Enter = RP_CTY_CheckSpellWard__STUB(city_idx, &troop_count, &troops[0]);
-            if(Cant_Enter == ST_TRUE)
+            cant_enter = Stack_Blocked_By_Spell_Ward(city_idx, &troop_count, &troops[0]);
+            if(cant_enter == ST_TRUE)
             {
-                Move_Interrupted = ST_TRUE;
-                Path_Length = itr_Path_Length;
-                UU_City = 1;
+                move_interrupted = ST_TRUE;
+                l_path_length = itr_path;
+                city = 1;
                 used_all_moves2_points = ST_FALSE;
             }
             else
             {
-                if(_CITIES[city_idx].owner_idx == player_idx)
+
+                if(_CITIES[city_idx].owner_idx != player_idx)
                 {
-                    Player_Army_At_Square(mvpth_x[itr_Path_Length], mvpth_y[itr_Path_Length], wp, player_idx, &Unit_Count, &Units[0]);
-
-                    if((troop_count + Unit_Count) > 9)
-                    {
-                        Move_Interrupted = ST_TRUE;
-                        Path_Length = itr_Path_Length;
-                        used_all_moves2_points = ST_FALSE;
-                    }
-
+                    move_interrupted = ST_TRUE;
+                    l_path_length = itr_path;  /* OGBUG: dead store -- overwritten below */
+                    city = 1;
+                    used_all_moves2_points = ST_FALSE;
+                    l_path_length = (itr_path + 1);
+                    l_attack_flag = ST_TRUE;
+                    obstacle_value = _CITIES[city_idx].owner_idx;
+                    _combat_environ_idx = city_idx;
+                    _combat_environ = cnv_Enemy_City;
+                    used_all_moves2_points = ST_FALSE;  /* OGBUG: redundant -- already ST_FALSE */
                 }
                 else
                 {
-                    Move_Interrupted = ST_TRUE;
-                    Path_Length = itr_Path_Length;
-                    UU_City = 1;
-                    used_all_moves2_points = ST_FALSE;
-                    Path_Length = (itr_Path_Length + 1);
-                    l_attack_flag = ST_TRUE;
-                    Obstacle_Value = _CITIES[city_idx].owner_idx;
-                    _combat_environ_idx = city_idx;
-                    _combat_environ = cnv_Enemy_City;
-                    used_all_moves2_points = ST_FALSE;
+                    Player_Army_At_Square(mvpth_x[itr_path], mvpth_y[itr_path], wp, player_idx, &dst_troop_count, &dst_troops[0]);
+
+                    if((troop_count + dst_troop_count) > MAX_STACK)
+                    {
+                        move_interrupted = ST_TRUE;
+                        l_path_length = itr_path;
+                        used_all_moves2_points = ST_FALSE;
+                    }
+
                 }
 
             }
@@ -6476,47 +5959,45 @@ void Eval_Move_Path__WIP(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[],
             continue;
         }
 
+        Enemy_Army_At_Square(mvpth_x[itr_path], mvpth_y[itr_path], wp, player_idx, &dst_troop_count, &dst_troops[0]);
 
-        Enemy_Army_At_Square(mvpth_x[itr_Path_Length], mvpth_y[itr_Path_Length], wp, player_idx, &Unit_Count, &Units[0]);
-
-        if(Unit_Count > 0)
+        if(dst_troop_count > 0)
         {
-            Move_Interrupted = ST_TRUE;
-            UU_EnemyUnit = 1;
+            move_interrupted = ST_TRUE;
+            enemy_unit = 1;
             used_all_moves2_points = ST_FALSE;
-            Path_Length = itr_Path_Length;
-            Path_Length = (itr_Path_Length + 1);
+            l_path_length = itr_path;  /* OGBUG: dead store -- overwritten on the next line */
+            l_path_length = (itr_path + 1);
             used_all_moves2_points = ST_FALSE;
             l_attack_flag = ST_TRUE;
-            Obstacle_Value = Units[0];
+            obstacle_value = dst_troops[0];
             _combat_environ = cnv_Enemy_Stack;
 
             continue;
         }
 
+        Player_Army_At_Square(mvpth_x[itr_path], mvpth_y[itr_path], wp, player_idx, &dst_troop_count, &dst_troops[0]);
 
-        Player_Army_At_Square(mvpth_x[itr_Path_Length], mvpth_y[itr_Path_Length], wp, player_idx, &Unit_Count, &Units[0]);
-
-        if((troop_count + Unit_Count) > MAX_STACK)
+        if((troop_count + dst_troop_count) > MAX_STACK)
         {
-            Move_Interrupted = ST_TRUE;
-            Path_Length = itr_Path_Length;
+            move_interrupted = ST_TRUE;
+            l_path_length = itr_path;
             used_all_moves2_points = ST_FALSE;
 
             continue;
         }
 
-        if(Unit_Count > 0)
+        if(dst_troop_count > 0)
         {
-            Transport_Capacity = 0;
+            transport_capacity = 0;
 
-            for(itr_troops = 0; itr_troops < Unit_Count; itr_troops++)
+            for(itr_troops = 0; itr_troops < dst_troop_count; itr_troops++)
             {
-                if(_unit_type_table[_UNITS[Units[itr_troops]].type].Transport > 0)
+                if(_unit_type_table[_UNITS[dst_troops[itr_troops]].type].Transport > 0)
                 {
-                    Transport_Capacity += _unit_type_table[_UNITS[Units[itr_troops]].type].Transport;
-                    Move_Interrupted = ST_TRUE;
-                    Path_Length = (itr_Path_Length + 1);
+                    transport_capacity += _unit_type_table[_UNITS[dst_troops[itr_troops]].type].Transport;
+                    move_interrupted = ST_TRUE;
+                    l_path_length = (itr_path + 1);
                     used_all_moves2_points = ST_FALSE;
                 }
             }
@@ -6525,28 +6006,25 @@ void Eval_Move_Path__WIP(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[],
             {
                 if(_unit_type_table[_UNITS[troops[itr_troops]].type].Transport > 0)
                 {
-                    Transport_Capacity += _unit_type_table[_UNITS[troops[itr_troops]].type].Transport;
-                    Move_Interrupted = ST_TRUE;
-                    Path_Length = (itr_Path_Length + 1);
+                    transport_capacity += _unit_type_table[_UNITS[troops[itr_troops]].type].Transport;
+                    move_interrupted = ST_TRUE;
+                    l_path_length = (itr_path + 1);
                     used_all_moves2_points = ST_FALSE;
                 }
             }
 
-            if(
-                (Move_Interrupted == ST_TRUE) &&
-                (Transport_Capacity > 0)
-            )
+            if((move_interrupted == ST_TRUE) && (transport_capacity > 0))
             {
-                dst_boatriders_count = Unit_Count;
-                for(itr_troops = 0; itr_troops < Unit_Count; itr_troops++)
+                dst_boatriders_count = dst_troop_count;
+                for(itr_troops = 0; itr_troops < dst_troop_count; itr_troops++)
                 {
                     if(
-                        (_UNITS[Units[itr_troops]].type <= ut_Chosen) ||
-                        (Unit_Has_AirTravel_Item(Units[itr_troops]) == ST_TRUE) ||
-                        (Unit_Has_WaterTravel_Item(Units[itr_troops]) == ST_TRUE) ||
-                        (Unit_Has_Swimming(Units[itr_troops]) == ST_TRUE) ||
-                        (Unit_Has_WindWalking(Units[itr_troops]) == ST_TRUE) ||
-                        (Unit_Has_AirTravel(Units[itr_troops]) == ST_TRUE))
+                        (_UNITS[dst_troops[itr_troops]].type <= ut_Chosen) ||
+                        (Unit_Has_Air_Travel_Item(dst_troops[itr_troops]) == ST_TRUE) ||
+                        (Unit_Has_Water_Travel_Item(dst_troops[itr_troops]) == ST_TRUE) ||
+                        (Unit_Has_Swimming(dst_troops[itr_troops]) == ST_TRUE) ||
+                        (Unit_Has_Wind_Walking(dst_troops[itr_troops]) == ST_TRUE) ||
+                        (Unit_Has_Air_Travel(dst_troops[itr_troops]) == ST_TRUE))
                     {
                         dst_boatriders_count--;
                     }
@@ -6556,28 +6034,28 @@ void Eval_Move_Path__WIP(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[],
                 {
                     if(
                         (_UNITS[troops[itr_troops]].type <= ut_Chosen) ||
-                        (Unit_Has_AirTravel_Item(troops[itr_troops]) == ST_TRUE) ||
-                        (Unit_Has_WaterTravel_Item(troops[itr_troops]) == ST_TRUE) ||
+                        (Unit_Has_Air_Travel_Item(troops[itr_troops]) == ST_TRUE) ||
+                        (Unit_Has_Water_Travel_Item(troops[itr_troops]) == ST_TRUE) ||
                         (Unit_Has_Swimming(troops[itr_troops]) == ST_TRUE) ||
-                        (Unit_Has_WindWalking(troops[itr_troops]) == ST_TRUE) ||
-                        (Unit_Has_AirTravel(troops[itr_troops]) == ST_TRUE))
+                        (Unit_Has_Wind_Walking(troops[itr_troops]) == ST_TRUE) ||
+                        (Unit_Has_Air_Travel(troops[itr_troops]) == ST_TRUE))
                     {
                         src_boatriders_count--;
                     }
                 }
 
-                /*OGBUG  should be `((dst_boatriders_count + src_boatriders_count) > Transport_Capacity)`, not `((dst_boatriders_count + src_boatriders_count - 1) > Transport_Capacity)` */
-                if((dst_boatriders_count + src_boatriders_count - 1) > Transport_Capacity)
+                /* OGBUG: should subtract one for each boat */
+                if((dst_boatriders_count + src_boatriders_count - 1) > transport_capacity)
                 {
-                    Path_Length = itr_Path_Length;                    
+                    l_path_length = itr_path;
                 }
                 else
                 {
                     for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
                     {
-                        if(_unit_type_table[_UNITS[troops[itr_troops]].type].Transport < 0)
+                        if(_unit_type_table[_UNITS[troops[itr_troops]].type].Transport < 1)
                         {
-                            // DEPR:  ¿ empty macro ?
+                            // the asm has no body (jge $+2), so whatever was here compiled to nothing */
                         }
                     }
                 }
@@ -6591,55 +6069,64 @@ void Eval_Move_Path__WIP(int16_t player_idx, int8_t mvpth_x[], int8_t mvpth_y[],
     /*
         Cancel 'Go-To'
     */
-    if(
-        (used_all_moves2_points == ST_FALSE)
-        &&
-        (Move_Interrupted == ST_TRUE)
-    )
+    if((used_all_moves2_points == ST_FALSE) && (move_interrupted == ST_TRUE))
     {
-        Stop_Short = ST_FALSE;
+        stop_short = ST_FALSE;
         for(itr_troops = 0; itr_troops < troop_count; itr_troops++)
         {
             unit_idx = troops[itr_troops];
-            if(
-                (_UNITS[unit_idx].Status == us_GOTO)
-                &&
-                (player_idx == _current_player_idx)
-            )
+            if((_UNITS[unit_idx].Status == us_GOTO) && (player_idx == _current_player_idx))
             {
                 if(l_attack_flag == ST_TRUE)
                 {
                     l_attack_flag = ST_FALSE;
-                    Stop_Short = ST_TRUE;
+                    stop_short = ST_TRUE;
                 }
                 _UNITS[unit_idx].Status = us_Ready;
                 _UNITS[unit_idx].dst_wx = 0;
                 _UNITS[unit_idx].dst_wy = 0;
             }
         }
-        if(Stop_Short == ST_TRUE)
-        {
-            Path_Length--;
-        }
+        if(stop_short == ST_TRUE) { l_path_length--; }
     }
 
 
-    *atackee_idx = Obstacle_Value;
+    *atackee_idx = obstacle_value;
     *attack_flag = l_attack_flag;
-    *path_length = Path_Length;
+    *path_length = l_path_length;
     *Cmplt = used_all_moves2_points;
 }
 
 
-// WZD o97p02
-// sub_7E597()
-
-// WZD o97p03
+// WZD o097p02
 /*
-Square_Has_City() === Square_Has_City_Dupe()
+    OGBUG: dead code -- no caller (only the j_ jump stub in stub097 points at it)
+*/
+int16_t Other_Player_City_At_Square(int16_t wx, int16_t wy, int16_t wp, int16_t player_idx)
+{
+    int16_t city_idx = 0;
+    int16_t itr_cities = 0;
+
+    city_idx = ST_UNDEFINED;
+
+    for(itr_cities = 0; ((itr_cities < _cities) && (city_idx == ST_UNDEFINED)); itr_cities++)
+    {
+        if((_CITIES[itr_cities].owner_idx != player_idx) && (_CITIES[itr_cities].wp == wp) && (_CITIES[itr_cities].wx == wx) && (_CITIES[itr_cities].wy == wy))
+        {
+            city_idx = itr_cities;
+        }
+    }
+
+    return city_idx;
+
+}
+
+
+// WZD o097p03
+/*
+Square_Has_City() === Square_Has_City_2()
 ...different order of checking the three parameters
 */
-
 int16_t Square_Has_City(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t square_has_city = 0;
@@ -6647,55 +6134,35 @@ int16_t Square_Has_City(int16_t wx, int16_t wy, int16_t wp)
     square_has_city = ST_UNDEFINED;
     for(itr_cities = 0; (itr_cities < _cities) && (square_has_city == ST_UNDEFINED); itr_cities++)
     {
-        if(
-            (_CITIES[itr_cities].wp == wp)
-            &&
-            (_CITIES[itr_cities].wx == wx)
-            &&
-            (_CITIES[itr_cities].wy == wy)
-        )
-        {
-            square_has_city = itr_cities;
-        }
+        if((_CITIES[itr_cities].wp == wp) && (_CITIES[itr_cities].wx == wx) && (_CITIES[itr_cities].wy == wy)) { square_has_city = itr_cities; }
     }
     return square_has_city;
 }
 
 
-// WZD o97p04
-// AKA STK_GetMovesLeft()
-// ¿ vs. WZD o63p12  Stack_Moves_Active(void) ?
-// ¿ vs. WZD o63p13  Stack_Moves(void) ?
+// WZD o097p04
+// ¿ vs. WZD o063p12  Active_Stack_Moves(void) ?
+// ¿ vs. WZD o063p13  Stack_Moves(void) ?
 /*
     Army_Moves2()
         DOES NOT have windwalker_unit_idx or stack_has_windwalker
         DOES NOT test 'active'
-    
 */
 int16_t Army_Moves2(int16_t troops[], int16_t troops_count)
 {
     int16_t itr_troops;
-    int16_t movement_points; // _SI_
-    int16_t unit_idx;  // _DI_
+    int16_t movement_points;
+    int16_t unit_idx;
 
     movement_points = 1000;
 
-    // for(itr_unit_array_count = 0; itr_unit_array_count < _unit_stack_count; itr_unit_array_count++)
     for(itr_troops = 0; itr_troops < troops_count; itr_troops++)
     {
-        // unit_idx = _unit_stack[itr_unit_array_count].unit_idx;
         unit_idx = troops[itr_troops];
         
-        if(_UNITS[unit_idx].moves2 < movement_points)
-        {
-            movement_points = _UNITS[unit_idx].moves2;
-        }
+        if(_UNITS[unit_idx].moves2 < movement_points) { movement_points = _UNITS[unit_idx].moves2; }
 
-        if(
-            (_unit_type_table[_UNITS[unit_idx].type].Transport > 0)
-            ||
-            (Unit_Has_WindWalking(unit_idx) == ST_TRUE)
-        )
+        if((_unit_type_table[_UNITS[unit_idx].type].Transport > 0) || (Unit_Has_Wind_Walking(unit_idx) == ST_TRUE))
         {
             movement_points = _UNITS[unit_idx].moves2;
             break;
@@ -6703,10 +6170,7 @@ int16_t Army_Moves2(int16_t troops[], int16_t troops_count)
 
     }
 
-    if(movement_points == 1000)
-    {
-        movement_points = 0;
-    }
+    if(movement_points == 1000) { movement_points = 0; }
 
     stack_moves = movement_points;
 
@@ -6714,8 +6178,7 @@ int16_t Army_Moves2(int16_t troops[], int16_t troops_count)
 }
 
 
-// WZD o97p05
-// drake178: RP_CTY_CheckSpellWard()
+// WZD o097p05
 /*
 */
 /*
@@ -6725,17 +6188,18 @@ int16_t Army_Moves2(int16_t troops[], int16_t troops_count)
 Spell Ward:
     "...magically prohibits creatures (whether friendly or enemy) summoned from the warded realm from entering the town."
 */
-int16_t RP_CTY_CheckSpellWard__STUB(int16_t city_idx, int16_t * troop_count, int16_t * troops)
+int16_t Stack_Blocked_By_Spell_Ward(int16_t city_idx, int16_t * troop_count, int16_t * troops)
 {
-    int16_t UU_troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t Cant_Enter = 0;
-    int16_t Retn_Value = 0;
-    int16_t Unused_Local = 0;
-    int16_t UU_l_troop_count = 0;
-    int16_t UU_troops_owner_idx = 0;
+    int16_t niu_troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t cant_enter = 0;
+    int16_t retn_value = 0;
+    int16_t unused_local = 0;
+    int16_t niu_troop_count = 0;
+    int16_t local_troop_count = 0;
+    int16_t niu_troops_owner_idx = 0;
     int16_t city_has_spellward = 0;
-    int16_t * l_troop_count = 0;  // _DI_
-    int16_t * l_troops = 0;  // _SI_
+    int16_t * l_troop_count = 0;
+    int16_t * l_troops = 0;
 
     l_troop_count = troop_count;
 
@@ -6743,14 +6207,14 @@ int16_t RP_CTY_CheckSpellWard__STUB(int16_t city_idx, int16_t * troop_count, int
 
     city_has_spellward = ST_FALSE;
 
-    UU_troops_owner_idx = _UNITS[l_troops[0]].owner_idx;
+    /* OGBUG: dead store -- niu_troops_owner_idx is never read */
+    niu_troops_owner_idx = _UNITS[l_troops[0]].owner_idx;
 
-    UU_l_troop_count = *l_troop_count;
+    local_troop_count = *l_troop_count;
 
-    // IDGI  Cant_Enter = CTY_CheckSpellWard(city_idx, &UU_l_troop_count, l_troops, &UU_troop_count, &UU_troops[0]);
-    Cant_Enter = CTY_CheckSpellWard__STUB(city_idx, &UU_l_troop_count, l_troops);
+    cant_enter = City_Spell_Ward_Check(city_idx, &local_troop_count, l_troops, &niu_troop_count, &niu_troops[0]);
 
-    if(Cant_Enter == ST_TRUE)
+    if(cant_enter == ST_TRUE)
     {
 
         OVL_SWardTriggered = ST_TRUE;
@@ -6764,70 +6228,235 @@ int16_t RP_CTY_CheckSpellWard__STUB(int16_t city_idx, int16_t * troop_count, int
 }
 
 
-// WZD o97p06
-// drake178: CTY_CheckSpellWard()
-int16_t CTY_CheckSpellWard__STUB(int16_t city_idx, int16_t * troop_count, int16_t * troops)
+// WZD o097p06
+/*
+does a Spell Ward on city_idx stop any of troops[] (troop_count entries; ST_UNDEFINED entries are skipped)?
+    a unit of the warded realm (race_type rt_Nature .. rt_Death) is stopped;
+    the Chaos Ward also stops Chaos Channels units (CC_ARMOR / CC_FLIGHT / CC_BREATH), the Death Ward also stops undead (UM_UNDEAD)
+sets spell_ward_stack_realms[sbr_*] for each ward that stopped something (read by OVL_SpellWardError())
+returns ST_TRUE if any unit is stopped
+niu_troop_count / niu_troops: the caller passes 5 arguments; these two are never read
+*/
+int16_t City_Spell_Ward_Check(int16_t city_idx, int16_t * troop_count, int16_t troops[], int16_t * niu_troop_count, int16_t niu_troops[])
 {
-    int16_t city_has_spellward;
+    int16_t local_troop_count = 0;
+    int16_t cant_enter = 0;
+    int16_t mutations = 0;
+    int16_t itr = 0;
+    int16_t * l_troops = NULL;
 
+    l_troops = troops;
 
-    city_has_spellward = ST_FALSE;
+    for(itr = 0; itr < NUM_MAGIC_TYPES; itr++)
+    {
 
+        spell_ward_stack_realms[itr] = ST_FALSE;
 
-    return city_has_spellward;
+    }
+
+    local_troop_count = *troop_count;
+
+    cant_enter = ST_FALSE;
+
+    if(_CITIES[city_idx].enchantments[NATURE_WARD] > ST_FALSE)
+    {
+
+        for(itr = 0; itr < local_troop_count; itr++)
+        {
+
+            if((l_troops[itr] != ST_UNDEFINED) && (_unit_type_table[_UNITS[l_troops[itr]].type].race_type == rt_Nature))
+            {
+
+                spell_ward_stack_realms[sbr_Nature] = ST_TRUE;
+
+                cant_enter = ST_TRUE;
+
+            }
+
+        }
+
+    }
+
+    if(_CITIES[city_idx].enchantments[SORCERY_WARD] > ST_FALSE)
+    {
+
+        for(itr = 0; itr < local_troop_count; itr++)
+        {
+
+            if((l_troops[itr] != ST_UNDEFINED) && (_unit_type_table[_UNITS[l_troops[itr]].type].race_type == rt_Sorcery))
+            {
+
+                spell_ward_stack_realms[sbr_Sorcery] = ST_TRUE;
+
+                cant_enter = ST_TRUE;
+
+            }
+
+        }
+
+    }
+
+    if(_CITIES[city_idx].enchantments[CHAOS_WARD] > ST_FALSE)
+    {
+
+        for(itr = 0; itr < local_troop_count; itr++)
+        {
+
+            if(l_troops[itr] != ST_UNDEFINED)
+            {
+
+                if(_unit_type_table[_UNITS[l_troops[itr]].type].race_type == rt_Chaos)
+                {
+
+                    /* OGBUG  the Chaos and Death wards write ST_UNDEFINED into the caller's troops[] (asm: mov [word ptr bx+_DI_l_troops], e_ST_UNDEFINED): the moving stack's own list loses the unit, so the callers after this work on _UNITS[-1], the unit's GOTO is never cleared, and the move is retried every click - the Spell Ward lock-up */
+                    l_troops[itr] = ST_UNDEFINED;
+
+                    spell_ward_stack_realms[sbr_Chaos] = ST_TRUE;
+
+                    cant_enter = ST_TRUE;
+
+                }
+                else
+                {
+
+                    mutations = _UNITS[l_troops[itr]].mutations;
+
+                    if((mutations & (CC_ARMOR | CC_FLIGHT | CC_BREATH)) != 0)
+                    {
+
+                        spell_ward_stack_realms[sbr_Chaos] = ST_TRUE;
+
+                        cant_enter = ST_TRUE;
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    }
+
+    if(_CITIES[city_idx].enchantments[LIFE_WARD] > ST_FALSE)
+    {
+
+        for(itr = 0; itr < local_troop_count; itr++)
+        {
+
+            if((l_troops[itr] != ST_UNDEFINED) && (_unit_type_table[_UNITS[l_troops[itr]].type].race_type == rt_Life))
+            {
+
+                spell_ward_stack_realms[sbr_Life] = ST_TRUE;
+
+                cant_enter = ST_TRUE;
+
+            }
+
+        }
+
+    }
+
+    if(_CITIES[city_idx].enchantments[DEATH_WARD] > ST_FALSE)
+    {
+
+        for(itr = 0; itr < local_troop_count; itr++)
+        {
+
+            if(l_troops[itr] != ST_UNDEFINED)
+            {
+
+                if(_unit_type_table[_UNITS[l_troops[itr]].type].race_type == rt_Death)
+                {
+
+                    /* OGBUG  as the Chaos Ward above: the unit is blanked out of the caller's troops[] */
+                    l_troops[itr] = ST_UNDEFINED;
+
+                    spell_ward_stack_realms[sbr_Death] = ST_TRUE;
+
+                    cant_enter = ST_TRUE;
+
+                }
+                else
+                {
+
+                    mutations = _UNITS[l_troops[itr]].mutations;
+
+                    if((mutations & UM_UNDEAD) != 0)
+                    {
+
+                        spell_ward_stack_realms[sbr_Death] = ST_TRUE;
+
+                        cant_enter = ST_TRUE;
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    }
+
+    return cant_enter;
+
 }
 
 
-// WZD o97p07
-// OVL_SpellWardError()
-
-
-// WZD o97p08
-/*
-
-XREF:
-    Main_Screen_Draw_Movement_Bar()
-    CMB_DrawAUWStats()
-    CMB_DrawUnitDisplay()
-
-*/
-void Print_Moves_String(int16_t x_start, int16_t y_start, int16_t moves2, int16_t right_align_flag)
+// WZD o097p07
+void Show_Spell_Ward_Message(void)
 {
-    char buffer[8];
-    char string[8];
-    int16_t moves;
-
-    if(moves2 < 0)
+    int16_t list_size = 0;
+    int16_t ward_count = 0;
+    int16_t itr = 0;
+    ward_count = 0;
+    for(itr = 0; itr < NUM_MAGIC_TYPES; itr++)
     {
-        moves = 0;
+        if(spell_ward_stack_realms[itr] != 0) { ward_count++; }
     }
-    else
+    // stu_strcpy(GUI_NearMsgString, "A ");
+    /* CLAUDE */ stu_strcpy(GUI_NearMsgString, str_A_space__MainScr);
+    list_size = 0;
+    for(itr = 0; itr < NUM_MAGIC_TYPES; itr++)
     {
-        moves = moves2 / 2;
+        if(spell_ward_stack_realms[itr] != 0)
+        {
+            Add_Comma_Or_And(&list_size, ward_count, GUI_NearMsgString);
+            stu_strcat(GUI_NearMsgString, _city_enchantment_names[(NATURE_WARD + itr)]);  /* asm: push [(_city_enchantment_names+12h)+bx] -- entries 9-13, Nature Ward .. Death Ward */
+        }
     }
-    
-    stu_strcpy(string, "");  // WZD dseg:569A cnst_Nullstring[] = {'\0'}
+    // stu_strcat(GUI_NearMsgString, " prevents your troops from entering the city.");
+    /* CLAUDE */ stu_strcat(GUI_NearMsgString, str_prevents_entering_city__MainScr);
+    Warning_Box0(GUI_NearMsgString);
+}
 
+
+// WZD o097p08
+/*
+prints half_moves (movement in half points) as whole moves plus ".5", left aligned at x_start, or right aligned when right_align_flag is 1
+*/
+void Print_Moves_String(int16_t x_start, int16_t y_start, int16_t half_moves, int16_t right_align_flag)
+{
+    char number_string[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+    char moves_string[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t moves = 0;
+    if(half_moves < 0) { moves = 0; }
+    else { moves = half_moves / 2; }
+    // stu_strcpy(string, "");
+    /* CLAUDE */ stu_strcpy(moves_string, empty_string__ovr057);
     if(moves > 0)
     {
-        stu_itoa(moves, buffer, 10);
-        stu_strcat(string, buffer);
+        stu_itoa(moves, number_string, 10);
+        stu_strcat(moves_string, number_string);
     }
-
-    if((moves2 % 2) != 0)
+    // if((moves2 % 2) != 0) { stu_strcat(string, ".5"); }
+    /* CLAUDE */ if((half_moves % 2) != 0) { stu_strcat(moves_string, str_half__MainScr); }
+    switch(right_align_flag)
     {
-        stu_strcat(string, ".5");  // WZD dseg:56C9 cnst_Half_2[] = ".5"
+        case 0: { Print(x_start, y_start, moves_string); } break;
+        case 1: { Print_Right(x_start, y_start, moves_string); } break;
     }
-
-    if(right_align_flag == ST_FALSE)
-    {
-        Print(x_start, y_start, string);
-    }
-    else  /* DEDU  ¿ WTF:  else if(right_align_flag == ST_TRUE) ? */
-    {
-        Print_Right(x_start, y_start, string);
-    }
-
 }
 
 
@@ -6842,6 +6471,7 @@ field_x,y
 grid_x,y
 world_x,y
 */
+#ifdef STU_DEBUG  /* CLAUDE: debug draw, only reached from the Debug-only Z hot-key */
 void Main_Screen_Draw_Debug_Information(void)
 {
     int16_t mouse_x = 0;
@@ -6980,13 +6610,7 @@ void Main_Screen_Draw_Debug_Information(void)
             Print_Integer(46, (22+(8*pos)), _UNITS[entity_idx].Sight_Range);
             pos++;
         }
-        else if(
-            entity_idx >= MAX_UNIT_COUNT
-            &&
-            entity_idx < (MAX_UNIT_COUNT + MAX_CITY_COUNT)
-            &&
-            entity_idx < _cities
-        )
+        else if(entity_idx >= MAX_UNIT_COUNT && entity_idx < (MAX_UNIT_COUNT + MAX_CITY_COUNT) && entity_idx < _cities)
         {
             Print(2, (22+(8*pos)), "CITY IDX");
             Print_Integer(46, (22+(8*pos)), entity_idx);
@@ -7019,5 +6643,7 @@ void Main_Screen_Draw_Debug_Information(void)
     Set_Font_Style_Shadow_Down(0, 0, 0, 0);
     Set_Outline_Color(0);
     // TODO  ¿ Set_Alias_Color(8); ?
+    /* CLAUDE */  /* no: this is ReMoM's own debug display (STU_DEBUG), not OG code, and Set_Outline_Color(0) above already restores the state it changed */
 
 }
+#endif

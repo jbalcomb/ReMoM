@@ -36,15 +36,15 @@ Where is the update to casting_cost_remaining?
     All_Units_In_Towers();
     Chancellor_Screen();  /* "End of Turn Summary" */
     if g_bldg_msg_ctr > 0
-        o62p01_empty_function(_current_player_idx);
+        o062p01_empty_function(_current_player_idx);
     current_screen = scr_Main_Screen;
     g_bldg_msg_ctr = 0;
     Update_Units_MvsSts();
-    o62p01_empty_function(_current_player_idx);
-    o59p10_empty_function();
+    o062p01_empty_function(_current_player_idx);
+    o059p10_empty_function();
     Cast_Spell_Overland(_current_player_idx);
     all_units_moved = ST_FALSE;
-    WIZ_NextIdleStack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
+    Next_Idle_Stack(_current_player_idx, &_map_x, &_map_y, &_map_plane);
     Reset_Draw_Active_Stack();
 
 
@@ -58,7 +58,7 @@ if g_bldg_msg_ctr > 0  g_bldg_msg_ctr = 0;
 current_screen = scr_Main_Screen;
 *** Update_Units_MvsSts(); ***
 *** Cast_Spell_Overland(_current_player_idx); ***
-all_units_moved = ST_FALSE;  WIZ_NextIdleStack(_current_player_idx, &_map_x, &_map_y, &_map_plane);  Reset_Draw_Active_Stack();
+all_units_moved = ST_FALSE;  Next_Idle_Stack(_current_player_idx, &_map_x, &_map_y, &_map_plane);  Reset_Draw_Active_Stack();
 
 
 ## Next_Turn_Calc()
@@ -245,13 +245,13 @@ Update_Units_MvsSts()
 
 WZD ovr101
 WZD o101p01  [1 of 1]
-GAME_NextHumanStack()
+Select_Human_Player_Next_Stack()
 XREF:
-j_GAME_NextHumanStack()
-j_GAME_NextHumanStack()
+j_Select_Human_Player_Next_Stack()
+j_Select_Human_Player_Next_Stack()
 XREF:
-Loaded_Game_Update_WZD+6E call    j_GAME_NextHumanStack           ; a wrapper for WIZ_NextIdleStack hard-coded for the human-player
-Loaded_Game_Update+4D     call    j_GAME_NextHumanStack           ; a wrapper for WIZ_NextIdleStack hard-coded for the human-player
+Loaded_Game_Update_WZD+6E call    j_Select_Human_Player_Next_Stack           ; a wrapper for Next_Idle_Stack hard-coded for the human-player
+Loaded_Game_Update+4D     call    j_Select_Human_Player_Next_Stack           ; a wrapper for Next_Idle_Stack hard-coded for the human-player
 
 
 
@@ -260,7 +260,7 @@ Loaded_Game_Update+4D     call    j_GAME_NextHumanStack           ; a wrapper fo
 
 all_units_moved
     controls both displaying the next turn button and adding the next turn button input field
-set by WIZ_NextIdleStack()
+set by Next_Idle_Stack()
 based on return value from WIZ_NextUnit
 
 
@@ -286,7 +286,7 @@ Main_Screen+12A8                     mov     [current_screen], scr_Next_Turn_Pro
 
 
 
-WZD dseg:C050 00 00                                           _next_turn_button dw 0                  ; DATA XREF: Main_Screen:loc_50610r ...
+WZD dseg:C050 00 00                                           _next_turn_button dw 0                  ; DATA XREF: Main_Screen:loc_50610vr ...
 
 Main_Screen:@@Check_Input_NextTurnButton cmp     _SI_InputIndex, [_next_turn_button]
 Main_Screen+B17                          cmp     _SI_InputIndex, [_next_turn_button]
@@ -323,7 +323,7 @@ void Main_Screen_Draw_Next_Turn_Button(void)
 
 main() |-> Screen_Control() |-> Main_Screen()
 
-ovr057:0AB0                                                 @@Check_Input_NextTurnButton:           ; CODE XREF: Main_Screen+A9Fj ...
+ovr057:0AB0                                                 @@Check_Input_NextTurnButton:           ; CODE XREF: Main_Screen+A9F^j ...
 ovr057:0AB0 3B 36 50 C0                                     cmp     _SI_InputIndex, [_next_turn_button]
 ovr057:0AB4 74 3B                                           jz      short @@PrepNextTurn
 

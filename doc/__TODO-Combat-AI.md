@@ -24,9 +24,9 @@ Status legend: **[done-done]** reviewed 1:1 + doc · **[impl]** substantive body
 
 | Function | Loc | Status | Note |
 |---|---|---|---|
-| `Combat_Next_Turn` | [Combat.c:4528](../MoM/src/Combat.c#L4528) | **impl** | turn-flow: cp/defender/human turns, `m_cp_took_turn` gate; **was `CMB_ProgressTurnFlow__WIP`** |
-| `Auto_Cast_Spell_And_Do_Combat_Turn` | [Combat.c:4508](../MoM/src/Combat.c#L4508) | **impl** | AI casts a spell then does its unit turn; **was `AI_CMB_PlayTurn__WIP`** |
-| `Auto_Do_Combat_Turn` | [Combat.c:4522](../MoM/src/Combat.c#L4522) (call) | **impl** | the unit-movement half of the AI turn; **runs substantively** — observed executing real ranged/melee `CMB_AttackRoll`/`CMB_DefenseRoll` and summoning (Fire Elemental) under `HeMoM --combat`/`--combat-tactical` |
+| `Combat_Next_Turn` | [Combat.c:4514](../MoM/src/Combat.c#L4514) | **impl** | turn-flow: cp/defender/human turns, `m_cp_took_turn` gate; **was `CMB_ProgressTurnFlow__WIP`** |
+| `Auto_Cast_Spell_And_Do_Combat_Turn` | [Combat.c:4494](../MoM/src/Combat.c#L4494) | **impl** | AI casts a spell then does its unit turn; **was `AI_CMB_PlayTurn__WIP`** |
+| `Auto_Do_Combat_Turn` | [Combat.c:4508](../MoM/src/Combat.c#L4508) (call) | **impl** | the unit-movement half of the AI turn; **runs substantively** — observed executing real ranged/melee `CMB_AttackRoll`/`CMB_DefenseRoll` and summoning (Fire Elemental) under `DeMoM --combat`/`--combat-tactical` |
 | `AI_Execute_Unit_Action` | [CMBTAI.c:268](../MoM/src/CMBTAI.c#L268) | **impl** | action-dispatch switch; contains the AI cast call at [521](../MoM/src/CMBTAI.c#L521) |
 | `AI_Execute_Unit_Action` → `case bua_Healing` | [CMBTAI.c:515](../MoM/src/CMBTAI.c#L515) | **STUB** | AI combat-heal action is unreconstructed: `STU_DEBUG_BREAK(); /* DNE in Dasm */`. Any AI unit assigned `bua_Healing` aborts the battle. Surfaced by tactical AI-vs-AI testing. |
 | `Choose_Target_And_Action` | [CMBTAI.c:1153](../MoM/src/CMBTAI.c#L1153) | **impl** | per-unit target/action chooser (Summon Demon, Doom Bolt, Fireball, item/spell, scoring); **was `AI_BU_SelectAction__WIP`** |
@@ -50,9 +50,9 @@ Status legend: **[done-done]** reviewed 1:1 + doc · **[impl]** substantive body
 ## Notes
 
 - **Renames applied** (production drops the `__WIP` / re-scopes the name; the OG IDA/asm names are unchanged):
-  - `AI_CMB_PlayTurn__WIP` → `Auto_Cast_Spell_And_Do_Combat_Turn` ([Combat.c:4508](../MoM/src/Combat.c#L4508))
-  - `CMB_ProgressTurnFlow__WIP` → `Combat_Next_Turn` ([Combat.c:4528](../MoM/src/Combat.c#L4528))
+  - `AI_CMB_PlayTurn__WIP` → `Auto_Cast_Spell_And_Do_Combat_Turn` ([Combat.c:4494](../MoM/src/Combat.c#L4494))
+  - `CMB_ProgressTurnFlow__WIP` → `Combat_Next_Turn` ([Combat.c:4514](../MoM/src/Combat.c#L4514))
   - `AI_BU_SelectAction__WIP` → `Choose_Target_And_Action` ([CMBTAI.c:1153](../MoM/src/CMBTAI.c#L1153))
-- The AI combat turn is **reachable and running** — `Combat_Next_Turn` calls `Auto_Cast_Spell_And_Do_Combat_Turn` for the cp/defender/auto-combat human ([4539](../MoM/src/Combat.c#L4539)/[4546](../MoM/src/Combat.c#L4546)/[4552](../MoM/src/Combat.c#L4552)).
+- The AI combat turn is **reachable and running** — `Combat_Next_Turn` calls `Auto_Cast_Spell_And_Do_Combat_Turn` for the cp/defender/auto-combat human ([4525](../MoM/src/Combat.c#L4525)/[4532](../MoM/src/Combat.c#L4532)/[4538](../MoM/src/Combat.c#L4538)).
 - Down here the work is mostly **review (impl → done-done)**, not fresh reconstruction, except the two `__WIP` movement helpers and the `bua_Healing` stub.
-- **Now regression-testable:** the AI combat turn is exercised end-to-end by the combat characterization tests (`HeMoM --combat` strategic, plus tactical scenarios via `ReMoM --scenario`); see [__TODO-Combat.md § Test coverage](__TODO-Combat.md). Reconstructing/finalizing the functions above can be validated against the pinned baselines.
+- **Now regression-testable:** the AI combat turn is exercised end-to-end by the combat characterization tests (`DeMoM --combat` strategic, plus tactical scenarios via `ReMoM --scenario`); see [__TODO-Combat.md § Test coverage](__TODO-Combat.md). Reconstructing/finalizing the functions above can be validated against the pinned baselines.

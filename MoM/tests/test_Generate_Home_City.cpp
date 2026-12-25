@@ -28,7 +28,7 @@ extern "C" {
       1. Not ocean
       2. Minimum distance from other fortresses
       3. Minimum distance from nodes, towers, and lairs
-      4. Sufficient maximum population:  City_Maximum_Size_NewGame(wx, wy, wp) > (8 - player_idx/3)
+      4. Sufficient maximum population:  City_Max_Population_MGC(wx, wy, wp) > (8 - player_idx/3)
 
     BUG: The max-population comparison at MAPGEN.c:998 is inverted.
     The code reads:
@@ -139,7 +139,7 @@ protected:
     the first desert square it finds (8 >= 0) and rejects grasslands (8 < 31).
 
     The assertion checks that the human player's fortress (player_idx 0) has
-    City_Maximum_Size_NewGame > pop_min.
+    City_Max_Population_MGC > pop_min.
 
     Expected result with the bug:   FAIL  (fortress on desert, max_pop = 0)
     Expected result after the fix:  PASS  (fortress on grasslands, max_pop > 8)
@@ -172,7 +172,7 @@ TEST_F(GenerateHomeCityTest, HumanFortressHasSufficientMaxPop)
     int16_t human_wx = _FORTRESSES[HUMAN_PLAYER_IDX].wx;
     int16_t human_wy = _FORTRESSES[HUMAN_PLAYER_IDX].wy;
     int16_t human_wp = _FORTRESSES[HUMAN_PLAYER_IDX].wp;
-    int16_t max_pop = City_Maximum_Size_NewGame(human_wx, human_wy, human_wp);
+    int16_t max_pop = City_Max_Population_MGC(human_wx, human_wy, human_wp);
     int16_t pop_min = (8 - (HUMAN_PLAYER_IDX / 3));
 
     EXPECT_GT(max_pop, pop_min) << "Human fortress at (" << human_wx << ", " << human_wy << ", " << human_wp << ") has max_pop " << max_pop << " but needs > " << pop_min << ". The population comparison in Generate_Home_Cities is inverted.";
@@ -219,7 +219,7 @@ TEST_F(GenerateHomeCityTest, AllFortressesHaveSufficientMaxPop)
         int16_t fw = _FORTRESSES[player_idx].wx;
         int16_t fh = _FORTRESSES[player_idx].wy;
         int16_t fp = _FORTRESSES[player_idx].wp;
-        int16_t max_pop = City_Maximum_Size_NewGame(fw, fh, fp);
+        int16_t max_pop = City_Max_Population_MGC(fw, fh, fp);
         int16_t pop_min = (8 - (player_idx / 3));
 
         EXPECT_GT(max_pop, pop_min) << "Fortress for player " << player_idx << " at (" << fw << ", " << fh << ", " << fp << ") has max_pop " << max_pop << " but needs > " << pop_min;

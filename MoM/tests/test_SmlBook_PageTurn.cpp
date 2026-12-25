@@ -6,14 +6,7 @@
 extern "C"
 {
 #endif
-
-/*
-    Spellbook.h currently exposes SmlBook_PageTurn__WIP(), while
-    Spellbook.c defines SmlBook_PageTurn(). Declare the concrete symbol
-    so this test validates the implementation currently present in momlib.
-*/
-void SmlBook_PageTurn(short int turn_type, short int combat_flag, short int player_idx);
-
+#include "../src/Spellbook.h"
 #ifdef __cplusplus
 }
 #endif
@@ -22,10 +15,10 @@ TEST(SmlBookPageTurnTest, ExposesCallableFunctionPointer)
 {
     using sml_page_turn_fn_t = void (*)(short int, short int, short int);
 
-    sml_page_turn_fn_t page_turn_fn = &SmlBook_PageTurn;
+    sml_page_turn_fn_t page_turn_fn = &Turn_Small_Book_Page;
 
     ASSERT_NE(page_turn_fn, nullptr);
-    EXPECT_TRUE((std::is_same<decltype(&SmlBook_PageTurn), sml_page_turn_fn_t>::value));
+    EXPECT_TRUE((std::is_same<decltype(&Turn_Small_Book_Page), sml_page_turn_fn_t>::value));
 }
 
 TEST(SmlBookPageTurnTest, KeepsDirectionAndModeContractValuesDistinct)

@@ -186,8 +186,8 @@ C7 07 01 00                                     mov     [word ptr bx], 1
 
 
 GAME_Overland_Init()
-     CRP_OVL_MapWindowX = 0;
-     CRP_OVL_MapWindowY = 0;
+     map_window_pixel_x = 0;
+     map_window_pixel_y = 0;
      _prev_world_x = 0;
      _prev_world_y = 0;
      _map_x = 0;
@@ -198,18 +198,18 @@ GAME_Overland_Init()
 
      Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane)
 
-     WIZ_NextIdleStack(_current_player_idx, _map_x@, _map_y@, _map_plane@)
+     Next_Idle_Stack(_current_player_idx, _map_x@, _map_y@, _map_plane@)
 
-WIZ_NextIdleStack() |-> OVL_StackSelect() |-> OVL_BringIntoView()
+Next_Idle_Stack() |-> OVL_StackSelect() |-> OVL_BringIntoView()
 
 OVL_BringIntoView()
      updates Map_X@,Map_Y@
      sets _prev_world_x,y
-     sets CRP_OVL_MapWindowX,Y = _prev_world_x,y * 20,18 MAP_SQUARE_W,H
+     sets map_window_pixel_x,Y = _prev_world_x,y * 20,18 MAP_SQUARE_W,H
 
      So, ...
           the call to Set_Entities_On_Map_Window() means that map_x,y,p represent where the view is right now
-          the call to OVL_BringIntoView() through WIZ_NextIdleStack() means it needs to know where the view is and where the unit is to decide if the view needs to move
+          the call to OVL_BringIntoView() through Next_Idle_Stack() means it needs to know where the view is and where the unit is to decide if the view needs to move
                needs unit_x,y, map_plane, player id to build a stack  (finds unit by x,y; matches unit plane to map plane)
           
 
@@ -320,15 +320,15 @@ Down r IDK_Surveyor_s7A761+79                add     ax, [_map_y]
 Down w OVL_MoveUnitStack+E9                  mov     [_map_y], ax                              
 Down w OVL_MoveUnitStack+4FE                 mov     [_map_y], ax                              
 Down r OVL_ResolveConflict+76C               push    [_map_y]                        ; TopY    
-Down r NIU_Combat_Redraw_Main_Screen+C             mov     ax, [_map_y]                              
-Down w NIU_Combat_Redraw_Main_Screen+37            mov     [_map_y], ax                              
-Down w NIU_Combat_Redraw_Main_Screen+A0            mov     [_map_y], ax                              
+Down r Combat_Redraw_Main_Screen+C             mov     ax, [_map_y]                              
+Down w Combat_Redraw_Main_Screen+37            mov     [_map_y], ax                              
+Down w Combat_Redraw_Main_Screen+A0            mov     [_map_y], ax                              
 Down r AI_Execute_Orders:loc_81E01                mov     ax, [_map_y]                              
 Down w AI_Execute_Orders+AB                       mov     [_map_y], ax                              
 Down r AI_Execute_Orders+B4                       mov     ax, [_map_y]                              
 Down r AI_Unit_Army_Do_Move+A9                       mov     ax, [_map_y]                              
 Down w AI_Unit_Army_Do_Move+B8                       mov     [_map_y], ax                              
-Down o GAME_NextHumanStack+2E                mov     ax, offset _map_y                         
+Down o Select_Human_Player_Next_Stack+2E                mov     ax, offset _map_y                         
 Down r sub_9EC10+1F6                         push    [_map_y]                        ; TopY    
 Down r sA9AC5_Events_Anim_Scroll+28          push    [_map_y]                        ; TopY    
 Down r sAFA06_Anim_EarthLore:loc_AFB1B       mov     di, [_map_y]                              

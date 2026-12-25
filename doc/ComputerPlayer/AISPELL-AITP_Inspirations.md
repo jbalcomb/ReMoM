@@ -74,8 +74,8 @@ Three nested gates, then a strict max. **Faithful 1:1** — every branch, the `=
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3039](../../MoX/src/MOM_DAT.h#L3039)); word-indexed (`cx*2`). |
-| `_CITIES[i].enchantments[INSPIRATIONS]` | `s_CITY.enchantments.INSPIRATIONS` | per-city `uint8_t enchantments[NUM_CITY_ENCHANTMENTS]` ([MOM_DAT.h:1749](../../MoX/src/MOM_DAT.h#L1749)); `INSPIRATIONS = 0x12` ([MOM_DEF.h:1407](../../MoX/src/MOM_DEF.h#L1407)). Per-city array, distinct from the player `Globals[]` overland-enchantment table. |
+| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3022](../../MoX/src/MOM_DAT.h#L3022)); word-indexed (`cx*2`). |
+| `_CITIES[i].enchantments[INSPIRATIONS]` | `s_CITY.enchantments.INSPIRATIONS` | per-city `uint8_t enchantments[NUM_CITY_ENCHANTMENTS]` ([MOM_DAT.h:1739](../../MoX/src/MOM_DAT.h#L1739)); `INSPIRATIONS = 0x12` ([MOM_DEF.h:1404](../../MoX/src/MOM_DEF.h#L1404)). Per-city array, distinct from the player `Globals[]` overland-enchantment table. |
 | `_CITIES[i]` stride | `imul 72h` | `sizeof(s_CITY) = 0x72 = 114`. |
 | `ST_FALSE` | `0` | "enchantment not present" — `0` means the slot is clear. |
 

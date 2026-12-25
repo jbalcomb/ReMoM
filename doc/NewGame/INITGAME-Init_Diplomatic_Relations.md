@@ -30,7 +30,7 @@ and zeroes each pair's peace timer.
 
 | Caller | Site | Notes |
 |---|---|---|
-| `Init_Runtime` / INITGAME | [INITGAME.c:664](../../MoM/src/INITGAME.c#L664) | Between `gd_dump_players("207_capital_race_P")` ([662](../../MoM/src/INITGAME.c#L662)) and `gd_dump_players("208_Init_Diplomatic_Relations_P")` ([665](../../MoM/src/INITGAME.c#L665)). |
+| `Init_Runtime` / INITGAME | [INITGAME.c:228](../../MoM/src/INITGAME.c#L228) | Between `STU_GD_Dump_Players("207_capital_race_P")` ([226](../../MoM/src/INITGAME.c#L226)) and `STU_GD_Dump_Players("208_Init_Diplomatic_Relations_P")` ([229](../../MoM/src/INITGAME.c#L229)). |
 
 ## How it works
 
@@ -77,10 +77,10 @@ books across Sorcery/Chaos/Nature/Life drive mutual affinity.
 
 ## Sub-functions / external calls
 
-- None. Reads `_players[].spellranks[]`; writes `grand_vizier` ([MOM_DAT.h:4121](../../MoX/src/MOM_DAT.h#L4121)) and `_players[].Dipl.Visible_Rel` / `.Default_Rel` / `.peace_duration`.
+- None. Reads `_players[].spellranks[]`; writes `grand_vizier` ([MOM_DAT.h:4086](../../MoX/src/MOM_DAT.h#L4086)) and `_players[].Dipl.Visible_Rel` / `.Default_Rel` / `.peace_duration`.
 
 ## Related references
 
 - `C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\MAGIC\ovr056\Init_Diplomatic_Relations.asm` — IDA Pro 5.5 disassembly (authority); `grand_vizier_flag` reset (line 17), four `shl ax,1`/`add cx,ax` affinity blocks.
 - [INITGAME.c:664-665](../../MoM/src/INITGAME.c#L664-L665) — call site + player dumps.
-- [MOM_DAT.h:732-736](../../MoX/src/MOM_DAT.h#L732-L736) — `sbr_` realm enum (Nature 0 … Death 4), matching the `spellranks+0/+2/+4/+6/+8` offsets.
+- [MOM_DAT.h:723-727](../../MoX/src/MOM_DAT.h#L723-L727) — `sbr_` realm enum (Nature 0 … Death 4), matching the `spellranks+0/+2/+4/+6/+8` offsets.

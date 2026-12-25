@@ -14,7 +14,7 @@ Next_Turn_Proc()
 
 **Location:** [EVENTS.c:1671-1737](../../MoM/src/EVENTS.c#L1671-L1737) (~67 lines, ends [line 1737](../../MoM/src/EVENTS.c#L1737); Doxygen block precedes).
 **WZD overlay:** ovr081, s081p03 (drake178 IDA label: `EVNT_SelectTarget`; `MoO2` module `EVENTS :: Get_Event_Victim_`).
-**Called from:** [`Determine_Event`](../../MoM/src/EVENTS.c#L311) (Wave 8A) — the only caller.
+**Called from:** [`Determine_Event`](../../MoM/src/EVENTS.c#L309) (Wave 8A) — the only caller.
 
 > Verified against the **`.asm`** (187 lines). The `.c` is a Gemini translation of that asm; the asm bytes decide. **Production is 1:1 with the asm — no divergences.**
 
@@ -43,7 +43,7 @@ Line refs are production [EVENTS.c](../../MoM/src/EVENTS.c); cross-checked again
 
 ## Notes (faithful — do not "fix")
 
-- **`Random` is 1-based, so `roll_remaining = Random(total_weight) - 1`** ([1722](../../MoM/src/EVENTS.c#L1722), asm:151-156 `Random; dec ax`) — `Random(n)` returns `1..n` ([random.c:294](../../MoX/src/random.c#L294)); the `- 1` converts it to a 0-based position `0..total_weight-1` so the weight-subtraction walk lands in exactly one bucket. Faithful.
+- **`Random` is 1-based, so `roll_remaining = Random(total_weight) - 1`** ([1722](../../MoM/src/EVENTS.c#L1722), asm:151-156 `Random; dec ax`) — `Random(n)` returns `1..n` ([random.c:293](../../MoX/src/random.c#L293)); the `- 1` converts it to a 0-based position `0..total_weight-1` so the weight-subtraction walk lands in exactly one bucket. Faithful.
 - **Selection-loop rendering** ([1724-1735](../../MoM/src/EVENTS.c#L1724-L1735)) — the asm's single loop guard at `loc_6CACA` is the compound `roll_remaining >= 0 && (_num_players - 1) > victim_idx`. Production renders it as `while(roll_remaining >= 0)` plus an early `break` on `(_num_players - 1) <= victim_idx` (the negation of the second half). Equivalent rendering of the asm's two-part guard — neither the `break` nor a compound `while` is literally "in the asm."
 - **`600` good-event ceiling and `500` roll cap** ([1691](../../MoM/src/EVENTS.c#L1691), [1706](../../MoM/src/EVENTS.c#L1706)) — magic constants straight from the asm (`mov ax, 600`; `cmp total_weight, 500`). Faithful.
 - **Signed `/ 2` halving** ([1710](../../MoM/src/EVENTS.c#L1710), asm:120-133) — C `/ 2` truncating toward zero matches the `cwd/sub/sar` idiom.
@@ -52,7 +52,7 @@ Line refs are production [EVENTS.c](../../MoM/src/EVENTS.c); cross-checked again
 
 - `…\ovr081\Get_Event_Victim.asm` — IDA Pro 5.5 disassembly (ground truth, 187 lines).
 - `…\ovr081\Get_Event_Victim.c` — Gemini translation of the asm (matches production).
-- Caller: [`Determine_Event`](../../MoM/src/EVENTS.c#L221) ([`EVENTS-Determine_Event.md`](EVENTS-Determine_Event.md)) — passes `m_event_good_array[event_type]` as the good/bad flag.
-- Callee: [`Random`](../../MoX/src/random.c#L296) (1-based `1..n`).
+- Caller: [`Determine_Event`](../../MoM/src/EVENTS.c#L219) ([`EVENTS-Determine_Event.md`](EVENTS-Determine_Event.md)) — passes `m_event_good_array[event_type]` as the good/bad flag.
+- Callee: [`Random`](../../MoX/src/random.c#L295) (1-based `1..n`).
 - Constants/fields: `NUM_PLAYERS`, `_num_players`, `_players[].astrologer.{magic_power, spell_research, army_strength}`, `m_event_good_array[]`, `HUMAN_PLAYER_IDX = 0`, `ST_TRUE = 1`, `ST_FALSE = 0`, `ST_UNDEFINED = -1`.
 - Tracked as a downstream helper of **Wave 8A** in [`__TODO-NextTurn.md`](../__TODO-NextTurn.md).

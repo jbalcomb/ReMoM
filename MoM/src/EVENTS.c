@@ -7,6 +7,8 @@
 */
 
 #include "../../STU/src/STU_LOG.h"
+#include "../../STU/src/STU_DBG.h"  /* DBG_trigger_event */  /* CLAUDE */
+#include "../../STU/src/STU_GD_MoM.h"  /* STU_GD_ONCE(), STU_GD_DO(), STU_GD_Dump_*() */  /* CLAUDE */
 
 #include "../../MoX/src/Allocate.h"
 #include "../../MoX/src/Fields.h"
@@ -31,7 +33,6 @@
 #include "ItemScrn.h"
 #include "MainScr.h"
 #include "MainScr_Maps.h"
-#include "MOM_DBG.h"
 #include "NEXTTURN.h"
 #include "RACETYPE.h"
 #include "SBookScr.h"
@@ -54,6 +55,7 @@
 hard-coded to true, never set; only tested in Determine_Event() to disable random events;
 The real events gate is in Next_Turn_Calc() - only calls Determine_Event() when magic_set.random_events == ST_TRUE.
 DEDU  ¿ deprecated debug code ?  ¿ is in MoO1 ?
+*/  /* CLAUDE */  /* nothing in WIZARDS.EXE writes it, so the test in Determine_Event() is always true; whether it is MoO1 debug code cannot be told from the MoM bytes */  /*
 */
 int16_t g_random_events_enabled = ST_TRUE;
 
@@ -64,8 +66,6 @@ int16_t g_random_events_enabled = ST_TRUE;
 // WZD dseg:4A0C                                                 BEGIN:  ovr080 - Initialized Data
 
 // WZD dseg:4A0C
-// drake178: EVNT_TargetTypes
-// MoO2  Module: EVENTS  data (0 bytes) _event_good_array Address: 02:00178E84
 /*
 Good Event / Bad Event
 Event - Good/Bad
@@ -105,6 +105,7 @@ int16_t _event_delay_count = 0;
 
 /*
     DEDU:  Out-Of-Order!!  How to make this make sense? String-Optimizer!?!
+*/  /* CLAUDE */  /* the pointer table (dseg:4A34) comes before the strings it points to (4A48 on), as the compiler lays out a table whose initializers are literals; C must declare the strings first, so the order here is C's, not the dseg's */  /*
 */
 // WZD dseg:4A48
 char cnst_ZeroString[] = "";
@@ -174,7 +175,6 @@ int16_t EVNT_LostUnitCount;
 int16_t EVNT_DestroyedBldngs;
 
 // WZD dseg:C2DE
-// drake178: EVNT_TargetPlayer
 int16_t m_event_player_idx;
 
 // WZD dseg:C2E0
@@ -184,16 +184,12 @@ int16_t niu_event_twiddle_type_flag;
 int16_t EVNT_MsgDataValue;
 
 // WZD dseg:C2E4
-// drake178: EVNT_TargetCity
 int16_t m_event_city_idx;
 
 // WZD dseg:C2E6
-// drake178: EVNT_Type
-// MoO2  Module: EVENTS  _current_event
 int16_t m_current_event;
 
 // WZD dseg:C2E8
-// drake178: EVNT_MessageIndex
 int16_t m_event_message_type;
 
 // WZD dseg:C2EA
@@ -209,7 +205,6 @@ int16_t niu_event_twiddle_flag;
 SAMB_ptr m_event_message_record;
 
 // WZD dseg:C2EE
-// drake178: EVNT_Message
 char * m_event_message;
 
 // WZD dseg:C2EE                                                 END:  ovr081 - Uninitialized Data
@@ -220,7 +215,7 @@ char * m_event_message;
     WIZARDS.EXE  ovr080
 */
 
-// WZD s080p01
+// WZD o080p01
 void Determine_Event(void)
 {
     int16_t troops[MAX_STACK] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -240,7 +235,7 @@ void Determine_Event(void)
     int16_t event_pressure_accumulator = 0;
     int16_t event_type = 0;
     int16_t player_idx = 0;
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
     if(g_random_events_enabled == ST_FALSE)
     {
         events_table->Meteor_Status = 3;
@@ -280,7 +275,7 @@ void Determine_Event(void)
         event_pressure_accumulator = (_turn - events_table->last_event_turn);
         SETMIN(event_pressure_accumulator, 0);
     }
-    /* OGBUG: events can not be processed in the first 5 turns after launching the game, should be _turn based for 'Load Game' */
+    /* OGBUG  _event_delay_count is a DS global (0 at program start) that is not saved: after every program start / load the event chance is forced to 0 for 5 turns, as if an event had just happened */
     if(_event_delay_count < 5)
     {
         _event_delay_count++;
@@ -296,21 +291,17 @@ void Determine_Event(void)
         /* Impossible is 100% */
     }
     
+#ifdef STU_DEBUG  /* CLAUDE */  /* debug trigger, compiled out of Release */
     /* DEBUG HACK */  if(DBG_trigger_event == ST_TRUE) { event_pressure_accumulator = 512; }  /* force it to fire off an event */
+#endif
 
-    /* CLAUDE: GD point 620 -- Determine_Event's random-event gate inputs, paired with the
+    /* CLAUDE */  /* GD point 620 -- Determine_Event's random-event gate inputs, paired with the
      * OG capture at its Random(512) call: event_pressure_accumulator (finalized here) +
      * the global _event_delay_count (post the "< 5" increment above).  Fire once. */
-    { static int gd640_done = 0;
-      if(!gd640_done) { gd640_done = 1;
-        LOG_TRACE(LOG_CAT_GENERAL, "[GD] 620_Determine_Event event_pressure_accumulator = %d", (int)event_pressure_accumulator);
-        LOG_TRACE(LOG_CAT_GENERAL, "[GD] 620_Determine_Event _event_delay_count = %d", (int)_event_delay_count); } }
+    STU_GD_ONCE("620_Determine_Event", STU_GD_WRITE("[GD] 620_Determine_Event event_pressure_accumulator = %d", (int)event_pressure_accumulator); STU_GD_WRITE("[GD] 620_Determine_Event _event_delay_count = %d", (int)_event_delay_count));  /* CLAUDE */
 
     /* fire test  (¿ power of two avoids modulo bias ?)*/
-    if(Random(512) > event_pressure_accumulator)
-    {
-        goto Done;
-    }
+    if(Random(512) > event_pressure_accumulator) { goto Done; }
     /* pick a candidate event, then run the veto gauntlet; up to 5 tries */
     event_type = ST_UNDEFINED;
     for(tries = 0; ((tries < 5) && (event_type == ST_UNDEFINED)); tries++)
@@ -318,19 +309,17 @@ void Determine_Event(void)
         event_type = Random(18);
 
         /* pick a victim appropriate to the event's good/bad alignment */
-        if(event_type > ST_UNDEFINED)
-        {
-            player_idx = Get_Event_Victim(m_event_good_array[event_type]);
-        }
+        player_idx = Get_Event_Victim(m_event_good_array[event_type]);
 
+#ifdef STU_DEBUG  /* CLAUDE */  /* debug trigger, compiled out of Release */
         /* DEBUG HACK */  if(DBG_trigger_event == ST_TRUE) { player_idx = HUMAN_PLAYER_IDX; }
+#endif
 
-        if(player_idx == ST_UNDEFINED)
-        {
-            event_type = ST_UNDEFINED;
-        }
+        if(player_idx == ST_UNDEFINED) { event_type = ST_UNDEFINED; }
 
-        if(_FORTRESSES[player_idx].active == ST_FALSE)
+        /* OGBUG  when Get_Event_Victim() finds no victim (player_idx == ST_UNDEFINED) this reads _FORTRESSES[-1].active, 4 bytes before the table; event_type is already ST_UNDEFINED either way */
+        // if(_FORTRESSES[player_idx].active == ST_FALSE)
+        if((player_idx > ST_UNDEFINED) && (_FORTRESSES[player_idx].active == ST_FALSE))  /* CLAUDE */  /* HACK */  /* asm: cmp [es:bx+s_FORTRESS.active], e_ST_FALSE with no player_idx test; bounded so ReMoM does not read before the table */
         {
             event_type = ST_UNDEFINED;
         }
@@ -383,14 +372,7 @@ void Determine_Event(void)
             }
         }
 
-        if(
-            (event_type == et_Pirates)
-            &&
-            (_players[player_idx].gold_reserve < 100)
-        )
-        {
-            event_type = ST_UNDEFINED;
-        }
+        if((event_type == et_Pirates) && (_players[player_idx].gold_reserve < 100)) { event_type = ST_UNDEFINED; }
 
         if(
             (event_type == et_Meteor)
@@ -407,37 +389,17 @@ void Determine_Event(void)
         )
         {
             city_idx = Pick_Random_City(player_idx);
-            if(city_idx == ST_UNDEFINED)
-            {
-                event_type = ST_UNDEFINED;
-            }
+            if(city_idx == ST_UNDEFINED) { event_type = ST_UNDEFINED; }
             if(event_type == et_Marriage)
             {
                 marriage_city_idx = Pick_Random_City(NEUTRAL_PLAYER_IDX);
-                if(marriage_city_idx == ST_UNDEFINED)
-                {
-                    event_type = ST_UNDEFINED;
-                }
+                if(marriage_city_idx == ST_UNDEFINED) { event_type = ST_UNDEFINED; }
             }
         }
 
-        if(
-            (event_type == et_Marriage)
-            &&
-            (_turn < 150)
-        )
-        {
-            event_type = ST_UNDEFINED;
-        }
+        if((event_type == et_Marriage) && (_turn < 150)) { event_type = ST_UNDEFINED; }
 
-        if(
-            (event_type == et_Meteor)
-            &&
-            (_turn < 150)
-        )
-        {
-            event_type = ST_UNDEFINED;
-        }
+        if((event_type == et_Meteor) && (_turn < 150)) { event_type = ST_UNDEFINED; }
 
         if(event_type == et_Rebellion)
         {
@@ -452,48 +414,33 @@ void Determine_Event(void)
                 Army_At_City(city_idx, &troop_count, &troops[0]);
                 for(itr_troops = 0; ((itr_troops < troop_count) && (event_type == et_Rebellion)); itr_troops++)
                 {
-                    if(_unit_type_table[_UNITS[troops[itr_troops]].type].race_type < rt_Arcane)
-                    {
-                        normal_units++;
-                    }
-                    else
+                    if(_unit_type_table[_UNITS[troops[itr_troops]].type].race_type >= rt_Arcane)
                     {
                         summoned_units++;
                     }
-                    if(_UNITS[troops[itr_troops]].Hero_Slot > -1)
+                    else
                     {
-                        event_type = ST_UNDEFINED;
+                        normal_units++;
                     }
+                    if(_UNITS[troops[itr_troops]].Hero_Slot > -1) { event_type = ST_UNDEFINED; }
                 }
-                if(summoned_units > normal_units)
-                {
-                    event_type = ST_UNDEFINED;
-                }
+                if(summoned_units > normal_units) { event_type = ST_UNDEFINED; }
             }
         }
 
         if(event_type == et_Depletion)
         {
-            if(EVNT_TargetDepletion__STUB(player_idx, &wx, &wy, &wp, &terrain_special) == ST_UNDEFINED)
-            {
-                event_type = ST_UNDEFINED;
-            }
+            if(Get_Event_Mineral_Depletion_City(player_idx, &wx, &wy, &wp, &terrain_special) == ST_UNDEFINED) { event_type = ST_UNDEFINED; }
         }
 
         if(event_type == et_New_Mine)
         {
-            if(EVNT_FindNewMineral__STUB(player_idx, &wx, &wy, &wp, &terrain_special) == ST_UNDEFINED)
-            {
-                event_type = ST_UNDEFINED;
-            }
+            if(Get_Event_Mineral_Deposit_City(player_idx, &wx, &wy, &wp, &terrain_special) == ST_UNDEFINED) { event_type = ST_UNDEFINED; }
         }
 
         if(event_type == et_Disjunction)
         {
-            if(Any_Overland_Enchantments() == ST_FALSE)
-            {
-                event_type = ST_UNDEFINED;
-            }
+            if(Any_Overland_Enchantments() == ST_FALSE) { event_type = ST_UNDEFINED; }
         }
 
         if((event_type == et_Good_Moon) && (events_table->Bad_Moon_Status  == 2)) { event_type = ST_UNDEFINED; }
@@ -504,13 +451,11 @@ void Determine_Event(void)
 
     }
 
-    if(event_type == ST_UNDEFINED)
-    {
-        goto Done;
-    }
+    if(event_type == ST_UNDEFINED) { goto Done; }
 
     events_table->last_event_turn = _turn;
     _event_delay_count = 0;
+    /* OGBUG  niu_escalation_scalar is computed here and never read: dead store */
     switch(_difficulty)
     {
         case god_Intro:      { niu_escalation_scalar = (_turn / 20); } break;
@@ -555,7 +500,7 @@ void Determine_Event(void)
         {
             events_table->Pirates_Status = 1;
             events_table->Pirates_Player = player_idx;
-            conjunction_active = ((_players[player_idx].gold_reserve * 100) / (29 + Random(21)));
+            conjunction_active = (int16_t)(((int32_t)_players[player_idx].gold_reserve * ((int32_t)Random(21) + 29)) / 100);
             conjunction_active -= (conjunction_active % 10);
             events_table->Pirates_Data = conjunction_active;
         } break;
@@ -619,12 +564,11 @@ void Determine_Event(void)
         } break;
     }
 Done:
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 }
 
 
-// WZD s080p02
-// MoO2  Module: Events  Event_Twiddle_()
+// WZD o080p02
 /**
  * @brief Advances and resolves all currently active world events for the turn.
  *
@@ -678,7 +622,9 @@ void Event_Twiddle(void)
     int16_t itr_players = 0;
     int16_t city_idx = 0;
 
+#ifdef STU_DEBUG  /* CLAUDE */  /* debug trigger, compiled out of Release */
     if(DBG_trigger_event == ST_TRUE) { DBG_trigger_event = ST_FALSE; }
+#endif
 
     niu_event_twiddle_flag = 0;
 
@@ -699,14 +645,8 @@ void Event_Twiddle(void)
             m_current_event = et_Meteor;
             m_event_city_idx = events_table->Meteor_Data;
             m_event_player_idx = player_idx;
-            if(player_idx == _current_player_idx)
-            {
-                m_event_message_type = 0;
-            }
-            else
-            {
-                m_event_message_type = 4;
-            }
+            if(player_idx == _current_player_idx) { m_event_message_type = 0; }
+            else { m_event_message_type = 4; }
             events_table->Meteor_Status = es_Nothing;
             Army_At_City(m_event_city_idx, &troop_count, &troops[0]);
             city_population = _CITIES[m_event_city_idx].population;
@@ -730,29 +670,24 @@ void Event_Twiddle(void)
         niu_event_twiddle_type_flag = 0;
         m_current_event = et_Gift;
         m_event_city_idx = 0;
-        events_table->Gift_Player = m_event_player_idx;
+        m_event_player_idx = events_table->Gift_Player;
         events_table->Gift_Status = es_Nothing;
-        if(events_table->Gift_Player == _current_player_idx)
-        {
-            m_event_message_type = 0;
-        }
-        else
-        {
-            m_event_message_type = 4;
-        }
+        if(events_table->Gift_Player == _current_player_idx) { m_event_message_type = 0; }
+        else { m_event_message_type = 4; }
         Show_Event_Message();
         if(m_event_message_type == 0)
         {
-            Allocate_Reduced_Map();
+            Allocate_Reduced_Map_2();
             Clear_Palette_Changes(0, 255);
             Set_Palette_Changes(0, 223);
-            Update_Remap_Gray_Palette();
+            Update_Glass_Remap_Darken_Block();
             Set_Page_Off();
-            Main_Screen_Draw();
+            Draw_Main_Screen();
             DARKEN_SCREEN();
-            PageFlip_FX();
-            Copy_On_To_Off_Page();
+            Toggle_Pages_Effect();
+            Copy_On_To_Off();
             troops[0] = events_table->Gift_Data;
+            /* OGBUG  the item is handed over only to the human: for an AI receiver the 'was given' message is shown and the item record (created when the event was rolled) stays allocated with no owner */
             Process_Item_Pool(1, &troops[0]);
         }
     }
@@ -777,10 +712,7 @@ void Event_Twiddle(void)
             ptr_players_globals = (uint8_t *)&_players[itr_players].Globals;
             for(itr_globals = 0; itr_globals < NUM_OVERLAND_ENCHANTMENTS; itr_globals++)
             {
-                if(ptr_players_globals[itr_globals] > 0)
-                {
-                    ptr_players_globals[itr_globals] = 0;
-                }
+                if(ptr_players_globals[itr_globals] > 0) { ptr_players_globals[itr_globals] = 0; }
             }
         }
         Show_Event_Message();
@@ -799,7 +731,7 @@ void Event_Twiddle(void)
         EVNT_MsgDataValue = events_table->marriage_neutral_city_idx;
         m_current_event = et_Marriage;
         m_event_player_idx = events_table->marriage_player_idx;
-        if(events_table->marriage_player_idx == _current_player_idx)
+        if(player_idx == _current_player_idx)
         {
             m_event_message_type = 0;
         }
@@ -811,21 +743,18 @@ void Event_Twiddle(void)
         Army_At_Square_2(CITYX(), CITYY(), CITYP(), &post_event_troop_count, &troops[0]);
         for(itr_players = 0; itr_players < post_event_troop_count; itr_players++)
         {
-            if(_UNITS[troops[itr_players]].owner_idx != ST_UNDEFINED)
-            {
-                _UNITS[troops[itr_players]].owner_idx = (int8_t)player_idx;
-            }
+            if(_UNITS[troops[itr_players]].owner_idx != ST_UNDEFINED) { _UNITS[troops[itr_players]].owner_idx = (int8_t)player_idx; }
         }
         _CITIES[city_idx].owner_idx = (int8_t)player_idx;
         _CITIES[city_idx].construction = bt_TradeGoods;
         _CITIES[city_idx].Prod_Accu = 0;
-        _CITIES[city_idx].sold_building = ST_FALSE;
+        _CITIES[city_idx].just_sold_building = ST_FALSE;
         if(player_idx == _current_player_idx)  /* ¿ current player ? */
         {
-            Set_Map_Square_Explored_Flags_XYP_Range(CITYX(), CITYY(), CITYP(), 3);
+            Set_Square_Explored_Flags_Range(CITYX(), CITYY(), CITYP(), 3);
         }
-        NOOP_Current_Player_All_City_Areas();
-        Do_City_Calculations(city_idx);
+        Update_Human_City_Areas();
+        City_Calculation(city_idx);
         Reset_City_Area_Bitfields();
         Reset_City_Road_Connection_Bitfields();
         Show_Event_Message();
@@ -846,7 +775,7 @@ void Event_Twiddle(void)
         EVNT_MsgDataValue = 0;
         m_event_city_idx = events_table->Earthquake_Data;
         events_table->Earthquake_Status = es_Nothing;
-        if(events_table->Earthquake_Player == _current_player_idx)
+        if(player_idx == _current_player_idx)
         {
             m_event_message_type = 0;
         }
@@ -860,13 +789,7 @@ void Event_Twiddle(void)
         EVNT_LostPopulation = (city_population - _CITIES[m_event_city_idx].population);
         Army_At_City(m_event_city_idx, &post_event_troop_count, &troops[0]);
         EVNT_LostUnitCount = (troop_count - post_event_troop_count);
-        if(
-            (EVNT_LostUnitCount != 0)
-            ||
-            (EVNT_LostPopulation != 0)
-            ||
-            (EVNT_DestroyedBldngs != 0)
-        )
+        if((EVNT_LostUnitCount != 0) || (EVNT_LostPopulation != 0) || (EVNT_DestroyedBldngs != 0))
         {
             Show_Event_Message();
             Player_Process_Item_Pool(_CITIES[m_event_city_idx].owner_idx, item_count, &item_list[0]);
@@ -887,7 +810,7 @@ void Event_Twiddle(void)
         m_event_player_idx = events_table->Pirates_Player;
         EVNT_MsgDataValue = events_table->Pirates_Data;
         events_table->Pirates_Status = es_Nothing;
-        if(events_table->Pirates_Player == _current_player_idx)
+        if(player_idx == _current_player_idx)
         {
             m_event_message_type = 0;
         }
@@ -912,7 +835,7 @@ void Event_Twiddle(void)
         m_current_event = et_Plague;
         m_event_city_idx = events_table->Plague_Data;
         m_event_player_idx = events_table->Plague_Player;
-        if(events_table->Plague_Player == _current_player_idx)
+        if(player_idx == _current_player_idx)
         {
             m_event_message_type = 0;
         }
@@ -922,10 +845,7 @@ void Event_Twiddle(void)
         }
         if(Random(10) < _CITIES[events_table->Plague_Data].population)
         {
-            if(_CITIES[events_table->Plague_Data].population > 2)
-            {
-                _CITIES[events_table->Plague_Data].population -= 1;
-            }
+            if(_CITIES[events_table->Plague_Data].population > 2) { _CITIES[events_table->Plague_Data].population -= 1; }
         }
         if(events_table->Plague_Status == es_Starting)
         {
@@ -937,12 +857,10 @@ void Event_Twiddle(void)
         {
             if(Random(20) == 1)
             {
-                if(events_table->Plague_Duration > 3)
-                {
-                    events_table->Plague_Status = es_Nothing;
-                }
+                if(events_table->Plague_Duration > 3) { events_table->Plague_Status = es_Nothing; }
             }
             events_table->Plague_Duration += 1;
+            /* OGBUG  the plague itself never takes a town below 2 (population > 2 test above), so this fires only for a plague that started in a size-1 town, which then grows to 2 */
             if(_CITIES[events_table->Plague_Data].population < 2)
             {
                 events_table->Plague_Status = es_Nothing;
@@ -972,7 +890,7 @@ void Event_Twiddle(void)
         m_event_player_idx = events_table->Rebellion_Player;
         m_current_event = et_Rebellion;
         events_table->Rebellion_Status = es_Nothing;
-        if(events_table->Rebellion_Player == _current_player_idx)
+        if(player_idx == _current_player_idx)
         {
             m_event_message_type = emt_Started;
         }
@@ -983,13 +901,13 @@ void Event_Twiddle(void)
         Army_At_City(m_event_city_idx, &post_event_troop_count, &troops[0]);
         for(itr_players = 0; itr_players < post_event_troop_count; itr_players++)
         {
-            if(_unit_type_table[_UNITS[troops[itr_players]].type].race_type < rt_Arcane)
+            if(_unit_type_table[_UNITS[troops[itr_players]].type].race_type >= rt_Arcane)
             {
-                _UNITS[troops[itr_players]].owner_idx = NEUTRAL_PLAYER_IDX;
+                Dismiss_Unit(troops[itr_players]);
             }
             else
             {
-                Dismiss_Unit(troops[itr_players]);
+                _UNITS[troops[itr_players]].owner_idx = NEUTRAL_PLAYER_IDX;
             }
         }
         Change_City_Ownership(m_event_city_idx, NEUTRAL_PLAYER_IDX);
@@ -1009,7 +927,7 @@ void Event_Twiddle(void)
         m_current_event = et_Donation;
         m_event_player_idx = events_table->Donation_Player;
         EVNT_MsgDataValue = events_table->Donation_Data;
-        if(events_table->Donation_Player == _current_player_idx)
+        if(player_idx == _current_player_idx)
         {
             m_event_message_type = 0;
         }
@@ -1033,12 +951,12 @@ void Event_Twiddle(void)
         player_idx = events_table->Depletion_Player;
         m_current_event = et_Depletion;
         m_event_player_idx = events_table->Depletion_Player;
-        /* TODO */  itr_players = EVNT_TargetDepletion__STUB(player_idx, &wx, &wy, &wp, &terrain_special);
+        itr_players = Get_Event_Mineral_Depletion_City(player_idx, &wx, &wy, &wp, &terrain_special);
         events_table->Depletion_Data = itr_players;
         m_event_city_idx = events_table->Depletion_Data;
-        Clear_Terrain_Specials(wx, wy, wp);
+        Clear_Minerals(wx, wy, wp);
         EVNT_MsgDataValue = terrain_special;
-        if(events_table->Depletion_Player == _current_player_idx)
+        if(player_idx == _current_player_idx)
         {
             m_event_message_type = 0;
         }
@@ -1061,12 +979,12 @@ void Event_Twiddle(void)
         player_idx = events_table->minerals_player;
         m_current_event = et_New_Mine;
         m_event_player_idx = events_table->minerals_player;
-        /* TODO */  itr_players = EVNT_FindNewMineral__STUB(player_idx, &wx, &wy, &wp, &terrain_special);
+        itr_players = Get_Event_Mineral_Deposit_City(player_idx, &wx, &wy, &wp, &terrain_special);
         events_table->minerals_data = itr_players;
-        m_event_city_idx = events_table->minerals_data;
-        /* TODO */  TILE_ReplaceMinerals__STUB(wx, wy, wp, terrain_special);
+        m_event_city_idx = itr_players;
+        Replace_Minerals(wx, wy, wp, terrain_special);
         EVNT_MsgDataValue = terrain_special;
-        if(events_table->minerals_player == _current_player_idx)
+        if(player_idx == _current_player_idx)
         {
             m_event_message_type = 0;
         }
@@ -1090,7 +1008,7 @@ void Event_Twiddle(void)
         m_current_event = et_Population_Boom;
         m_event_player_idx = events_table->Population_Boom_Player;
         m_event_city_idx = events_table->Population_Boom_Data;
-        if(events_table->Population_Boom_Player == _current_player_idx)
+        if(player_idx == _current_player_idx)
         {
             m_event_message_type = 0;
         }
@@ -1320,17 +1238,16 @@ void Event_Twiddle(void)
 }
 
 
-// WZD s080p03
-// drake178: WIZ_HaveAnyGlobals()
+// WZD o080p03
 /*
     returns {F,T} - any player has an overland enchantment in effect
 */
 int16_t Any_Overland_Enchantments(void)
 {
     uint8_t * ptr_player_globals;
-    int16_t itr_players;  // _SI_
-    int16_t itr_globals;  // _CX_
-    int16_t any_overland_enchantment;  // _DI_
+    int16_t itr_players;
+    int16_t itr_globals;
+    int16_t any_overland_enchantment;
 
     any_overland_enchantment = ST_FALSE;
 
@@ -1340,10 +1257,7 @@ int16_t Any_Overland_Enchantments(void)
 
         for(itr_globals = 0; ((itr_globals < NUM_OVERLAND_ENCHANTMENTS) && (any_overland_enchantment == ST_FALSE)); itr_globals++)
         {
-            if(ptr_player_globals[itr_globals] > 0)
-            {
-                any_overland_enchantment = ST_TRUE;
-            }
+            if(ptr_player_globals[itr_globals] > 0) { any_overland_enchantment = ST_TRUE; }
         }
     }
 
@@ -1356,14 +1270,12 @@ int16_t Any_Overland_Enchantments(void)
     WIZARDS.EXE  ovr081
 */
 
-// WZD s081p01
-// drake178: EVNT_ShowMessage()
+// WZD o081p01
 void Show_Event_Message(void)
 {
     SAMB_ptr sound_seg;
     SAMB_ptr m_event_display_seg;
-    int16_t event_music_num;  // _SI_
-    uint32_t sound_seg_size = 0;  // DNE in Dasm
+    int16_t event_music_num;
 
     if(
         (m_event_player_idx != 99)
@@ -1376,23 +1288,23 @@ void Show_Event_Message(void)
         return;
     }
 
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
 
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
 
     Set_Draw_Active_Stack_Always();
 
     Set_Unit_Draw_Priority();
 
-    Set_Entities_On_Map_Window(_map_x, _map_y, _map_plane);
+    Build_Map_Entities(_map_x, _map_y, _map_plane);
 
     Full_Draw_Main_Screen();
 
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
 
-    m_event_message = (char *)Near_Allocate_First(500);
+    m_event_message = (char *)Allocate_First_Block_Near(500);
 
-    m_event_message_record = Near_Allocate_Next(500);
+    m_event_message_record = Allocate_Next_Block_Near(500);
 
 
     Get_Event_Message();
@@ -1405,40 +1317,19 @@ void Show_Event_Message(void)
     if(magic_set.event_music == ST_TRUE)
     {
 
-        if(m_event_good_array[m_current_event] == ST_TRUE)
-        {
-            event_music_num = MUSIC_Events;
-        }
-        else
-        {
-            event_music_num = MUSIC_Bad_Event;
-        }
+        if(m_event_good_array[m_current_event] == ST_TRUE) { event_music_num = MUSIC_Events; }
+        else { event_music_num = MUSIC_Bad_Event; }
 
-        if(
-            (m_current_event == et_Good_Moon)
-            &&
-            (_players[HUMAN_PLAYER_IDX].spellranks[sbr_Death] == 0)
-        )
-        {
-            event_music_num = MUSIC_Bad_Event;
-        }
+        if((m_current_event == et_Good_Moon) && (_players[HUMAN_PLAYER_IDX].spellranks[sbr_Death] == 0)) { event_music_num = MUSIC_Bad_Event; }
 
-        if(
-            (m_current_event == et_Bad_Moon)
-            &&
-            (_players[HUMAN_PLAYER_IDX].spellranks[sbr_Life] == 0)
-        )
-        {
-            event_music_num = MUSIC_Bad_Event;
-        }
+        if((m_current_event == et_Bad_Moon) && (_players[HUMAN_PLAYER_IDX].spellranks[sbr_Life] == 0)) { event_music_num = MUSIC_Bad_Event; }
 
-        sound_seg = LBX_Reload(music_lbx_file__ovr081, event_music_num, SND_Music_Segment);
-        sound_seg_size = lbxload_entry_length;
-        Play_Sound(sound_seg, sound_seg_size);
+        sound_seg = Far_Reload(music_lbx_file__ovr081, event_music_num, SND_Music_Segment);
+        Play_Sound(sound_seg);
 
     }
 
-    m_event_display_seg = LBX_Reload(events_lbx_file__ovr081, (m_current_event - 1), _screen_seg);
+    m_event_display_seg = Far_Reload(events_lbx_file__ovr081, (m_current_event - 1), _screen_seg);
 
     Notify2(160, 70, 2, m_event_message, 1, m_event_display_seg, 0, 8, 0, 0, 0, 1, 1);
 
@@ -1446,24 +1337,18 @@ void Show_Event_Message(void)
 
     Set_Palette_Changes(0, 223);
 
-    Update_Remap_Gray_Palette();
+    Update_Glass_Remap_Darken_Block();
 
-    // DOMSDOS  Play_Background_Music();
     Play_Background_Music();
 
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
 
-    if(m_current_event != et_Gift)
-    {
-        Dissolve_Main_Screen();
-    }
+    if(m_current_event != et_Gift) { Dissolve_Main_Screen(); }
 
 }
 
 
-// WZD s081p02
-// drake178: EVNT_ComposeMessage()
-// MoO2  Module: EVENTS  Get_Event_Message_()
+// WZD o081p02
 /*
 ; composes an event message based on global variables,
 ; replacing any data bytes found in the string loaded
@@ -1489,44 +1374,39 @@ void Get_Event_Message(void)
 {
     char temp_string[LEN_STRING];
     int16_t event_message_record_idx;
-    int16_t IDK;  // _SI_
-    int16_t itr;  // _DI_
-
-    IDK = 0;
-
+    int16_t pos;
+    int16_t itr;
+    pos = 0;
     event_message_record_idx = (((m_current_event - 1) * 7) + m_event_message_type);
-
-    LBX_Load_Data_Static(eventmsg_lbx_file__ovr081, 0, m_event_message_record, event_message_record_idx, 1, 200);
-
+    Farload_Data_Static(eventmsg_lbx_file__ovr081, 0, m_event_message_record, event_message_record_idx, 1, 200);
     for(itr = 0; ((itr < 200) & (m_event_message_record[itr] != 0)); itr++)
     {
 
-        m_event_message[IDK] = m_event_message_record[itr];
+        m_event_message[pos] = m_event_message_record[itr];
 
-        // ¿ no 4, 5, 6, 7, 8, 13, 14, or 18 ?
-        switch((m_event_message[IDK] - 128))
+        switch(((uint8_t)m_event_message[pos] - 128))
         {
             case 0:
             {
-                stu_strcpy(&m_event_message[IDK], _CITIES[m_event_city_idx].name);
-                IDK = (int16_t)strlen(m_event_message);
+                stu_strcpy(&m_event_message[pos], _CITIES[m_event_city_idx].name);
+                pos = (int16_t)strlen(m_event_message);
             } break;
             case 1:
             {
-                stu_strcpy(&m_event_message[IDK], _CITIES[EVNT_MsgDataValue].name);
-                IDK = (int16_t)strlen(m_event_message);
+                stu_strcpy(&m_event_message[pos], _CITIES[EVNT_MsgDataValue].name);
+                pos = (int16_t)strlen(m_event_message);
             } break;
             case 2:
             {
-                stu_strcpy(&m_event_message[IDK], _city_size_names[_CITIES[EVNT_MsgDataValue].size]);
-                IDK = (int16_t)strlen(m_event_message);
+                stu_strcpy(&m_event_message[pos], _city_size_names[_CITIES[EVNT_MsgDataValue].size]);
+                pos = (int16_t)strlen(m_event_message);
             } break;
             case 3:
             {
-                m_event_message[IDK] = 0;
+                m_event_message[pos] = 0;
                 stu_itoa(EVNT_MsgDataValue, temp_string, 10);
                 stu_strcat(m_event_message, temp_string);
-                IDK = (int16_t)strlen(m_event_message);
+                pos = (int16_t)strlen(m_event_message);
             } break;
             // case 4:
             // case 5:
@@ -1535,24 +1415,24 @@ void Get_Event_Message(void)
             // case 8:
             case 9:
             {
-                m_event_message[IDK] = 0;
+                m_event_message[pos] = 0;
                 stu_strcat(m_event_message, TBL_EVNT_OreNames[EVNT_MsgDataValue]);
-                IDK = (int16_t)strlen(m_event_message);
+                pos = (int16_t)strlen(m_event_message);
             } break;
             case 10:
             {
-                stu_strcpy(&m_event_message[IDK], _ITEMS[EVNT_MsgDataValue].name);
-                IDK = (int16_t)strlen(m_event_message);
+                stu_strcpy(&m_event_message[pos], _ITEMS[EVNT_MsgDataValue].name);
+                pos = (int16_t)strlen(m_event_message);
             } break;
             case 11:
             {
-                stu_strcpy(&m_event_message[IDK], _city_size_names[_CITIES[m_event_city_idx].size]);
-                IDK = (int16_t)strlen(m_event_message);
+                stu_strcpy(&m_event_message[pos], _city_size_names[_CITIES[m_event_city_idx].size]);
+                pos = (int16_t)strlen(m_event_message);
             } break;
             case 12:
             {
-                stu_strcpy(&m_event_message[IDK], _players[m_event_player_idx].name);
-                IDK = (int16_t)strlen(m_event_message);
+                stu_strcpy(&m_event_message[pos], _players[m_event_player_idx].name);
+                pos = (int16_t)strlen(m_event_message);
             } break;
             // case 13:
             // case 14:
@@ -1560,90 +1440,87 @@ void Get_Event_Message(void)
             {
                 if(EVNT_LostUnitCount > 0)
                 {
-                    m_event_message[IDK] = 0;
+                    m_event_message[pos] = 0;
                     stu_itoa(EVNT_LostUnitCount, temp_string, 10);
                     stu_strcat(&m_event_message[0], temp_string);
                 }
                 else
                 {
-                    m_event_message[IDK] = 0;
+                    m_event_message[pos] = 0;
                     stu_strcat(&m_event_message[0], cnst_EventMsg_1);  // "no"
                 }
-                IDK = (int16_t)strlen(m_event_message);
+                pos = (int16_t)strlen(m_event_message);
             } break;
             case 16:
             {
                 if(EVNT_LostPopulation > 0)
                 {
-                    m_event_message[IDK] = 0;
+                    m_event_message[pos] = 0;
                     stu_itoa(EVNT_LostPopulation, temp_string, 10);
                     stu_strcat(&m_event_message[0], temp_string);
-                    stu_strcpy(&m_event_message[0], cnst_EventMsg_2);  // " thousand"
+                    stu_strcat(&m_event_message[0], cnst_EventMsg_2);
                 }
                 else
                 {
-                    m_event_message[IDK] = 0;
+                    m_event_message[pos] = 0;
                     stu_strcat(&m_event_message[0], cnst_EventMsg_1);  // "no"
                 }
-                IDK = (int16_t)strlen(m_event_message);
+                pos = (int16_t)strlen(m_event_message);
             } break;
             case 17:
             {
                 if(EVNT_DestroyedBldngs > 0)
                 {
-                    m_event_message[IDK] = 0;
+                    m_event_message[pos] = 0;
                     stu_itoa(EVNT_DestroyedBldngs, temp_string, 10);
                     stu_strcat(&m_event_message[0], temp_string);
                 }
                 else
                 {
-                    m_event_message[IDK] = 0;
+                    m_event_message[pos] = 0;
                     stu_strcat(&m_event_message[0], cnst_EventMsg_1);  // "no"
                 }
-                IDK = (int16_t)strlen(m_event_message);
+                pos = (int16_t)strlen(m_event_message);
             } break;
             // case 18:
             case 19:
             {
                 if(EVNT_LostUnitCount == 1)
                 {
-                    IDK++;
+                    pos++;
                 }
                 else
                 {
-                    m_event_message[IDK] = 0;
+                    m_event_message[pos] = 0;
                     stu_strcat(&m_event_message[0], cnst_EventMsg_3);
-                    IDK = (int16_t)strlen(m_event_message);
+                    pos = (int16_t)strlen(m_event_message);
                 }
             } break;
             case 20:
             {
                 if(EVNT_DestroyedBldngs == 1)
                 {
-                    IDK++;
+                    pos++;
                 }
                 else
                 {
-                    m_event_message[IDK] = 0;
+                    m_event_message[pos] = 0;
                     stu_strcat(&m_event_message[0], cnst_EventMsg_3);
-                    IDK = (int16_t)strlen(m_event_message);
+                    pos = (int16_t)strlen(m_event_message);
                 }
             } break;
             default:
             {
-                IDK++;
+                pos++;
             }
         }
 
     }
-
-    m_event_message[IDK] = '\0';
-
+    m_event_message[pos] = '\0';
 }
 
 
-// WZD s081p03
-// MoO2  Module: EVENTS  Get_Event_Victim_()
+// WZD o081p03
 /**
  * @brief Selects a target wizard for a random event using weighted power.
  *
@@ -1702,10 +1579,7 @@ int16_t Get_Event_Victim(int16_t event_type)
         for(itr = 0; itr < _num_players; itr++)
         {
             wizard_power[itr] = (600 - wizard_power[itr]);
-            if(wizard_power[itr] < 1)
-            {
-                wizard_power[itr] = 0;
-            }
+            if(wizard_power[itr] < 1) { wizard_power[itr] = 0; }
         }
     }
     weight_total_in_range = ST_FALSE;
@@ -1728,50 +1602,27 @@ int16_t Get_Event_Victim(int16_t event_type)
             weight_total_in_range = ST_TRUE;
         }
     }
-    if(total_weight < 1)
-    {
-        return ST_UNDEFINED;
-    }
+    if(total_weight < 1) { return ST_UNDEFINED; }
     roll_remaining = (Random(total_weight) - 1);
     victim_idx = HUMAN_PLAYER_IDX;
     while(roll_remaining >= 0)
     {
-        if((_num_players - 1) <= victim_idx)
-        {
-            break;
-        }
+        if((_num_players - 1) <= victim_idx) { break; }
         roll_remaining -= wizard_power[victim_idx];
-        if(roll_remaining >= 0)
-        {
-            victim_idx++;
-        }
+        if(roll_remaining >= 0) { victim_idx++; }
     }
     return victim_idx;
 }
 
 
-// WZD s081p04
-// drake178: EVNT_PickCity()
-// MoO2  Module: Events  ~ Pick_Random_Colony_No_Outpost_()  || Pick_Random_Colony_No_Capitol_()
-/*
-; picks a random city of the selected player that has
-; a racial unrest modifier of 1 or less (i.e. won't
-; choose rebellious cities, only good ones)
-; returns the index of the city, or -1 if none qualify
-*/
-/*
-
-*/
+// WZD o081p04
 int16_t Pick_Random_City(int16_t player_idx)
 {
     int16_t city_idx;
     int16_t itr_cities;
-    int16_t IDK;  // _DI_
+    int16_t IDK;
 
-    if(_cities < 1)
-    {
-        return ST_UNDEFINED;
-    }
+    if(_cities < 1) { return ST_UNDEFINED; }
 
 
     city_idx = (Random(_cities) - 1);

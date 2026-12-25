@@ -42,7 +42,7 @@ from the original game data, first moving the current copies into a timestamped
 .RI backup\- YYYYMMDD \- HHMMSS
 directory so nothing is lost.
 .TP
-.B \-\-headless
+.B \-\-windowless
 Run without opening a window. Intended for automated testing.
 .TP
 .BI \-\-record " FILE"
@@ -94,10 +94,17 @@ by default
 .TP
 .B XDG_CONFIG_HOME
 .I ReMoM.ini
-is read from
+(the settings) is in
 .IR $XDG_CONFIG_HOME/ReMoM/ ,
 by default
 .IR ~/.config/ReMoM/ .
+ReMoM creates it on first run, every setting commented out and explained, with
+.I ReMoM_example.ini
+beside it. A
+.I ReMoM.ini
+next to the program (next to the
+.I .AppImage
+file for the AppImage) is used instead, as a whole file, if there is one.
 .TP
 .B XDG_STATE_HOME
 Log files are written to

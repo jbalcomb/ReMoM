@@ -6,12 +6,12 @@
 
 WZD
     Load_Screen
-    Load_Screen_Draw
+    Draw_Load_Screen
     Set_Load_Screen_Help_List
-    Loaded_Game_Update
+    Update_Loaded_Game
 MGC
     Load_Screen
-    Load_Screen_Draw
+    Draw_Load_Screen
 
 MoO2  Module: LOADSAVE
 
@@ -31,11 +31,11 @@ extern "C" {
     WIZARDS.EXE  ovr051
 */
 
-// WZD o51p01
+// WZD o051p01
 void Init_Overland(void);
 
-// WZD o51p02
-void PreInit_Overland(void);
+// WZD o051p02
+void Pre_Init_Overland(void);
 
 
 
@@ -44,7 +44,7 @@ void PreInit_Overland(void);
 */
 
 // WZD o101p01  [1 of 1]
-void GAME_NextHumanStack(void);
+void Select_Human_Player_Next_Stack(void);
 
 
 
@@ -56,13 +56,16 @@ void GAME_NextHumanStack(void);
 void Load_Screen(void);
 
 // WZD o160p02
-void Load_Screen_Draw(void);
+void Draw_Load_Screen(void);
 
 // WZD o160p03
 void Set_Load_Screen_Help_List(void);
 
+// WZD s001p06
+void Update_Loaded_Game2(void);
+
 // WZD o160p04
-void Loaded_Game_Update(void);
+void Update_Loaded_Game(void);
 
 
 

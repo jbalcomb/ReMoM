@@ -207,7 +207,7 @@ AI_Stacks_Move_Out_NonMilitary_Garrisoned(wp)
 |---|---|---|
 | 1 | [`AI_Stacks_Init_Build_Target_Order`](AIMOVE-AI_Stacks_Init_Build_Target_Order.md) | Rebuilds `_ai_own_stack_*` from scratch for this (plane, landmass). |
 | **2** | **`AI_Stacks_Move_Out_NonMilitary_Garrisoned`** | **(this function)** — push builders out of garrisons |
-| 3 | `AI_Stacks_Survey_Expedition_Forces` | Score surplus combat units into the `G_Pushout_*` / `G_Seafaring_*` global pools |
+| 3 | `AI_Survey_Expedition_Forces` | Score surplus combat units into the `G_Pushout_*` / `G_Seafaring_*` global pools |
 | 4 | `AI_Stacks_Do_Meld` | Issue meld orders |
 | 5 | `AI_Stacks_Do_Settle` | Issue settle orders |
 | 6 | `AI_Stacks_Do_Purify` | Issue purify orders |
@@ -224,5 +224,5 @@ By running before slots 4-7 (the per-job order-setters), `AI_Stacks_Move_Out_Non
 - [AIMOVE-AI_Stacks_Init_Build_Target_Order.md](AIMOVE-AI_Stacks_Init_Build_Target_Order.md) — producer of the `_ai_own_stack_*` arrays this function reads
 - [AIMOVE-AI_Stacks_Roamers_Target_Or_Deploy.md](AIMOVE-AI_Stacks_Roamers_Target_Or_Deploy.md) — "Note on sparse `_ai_own_stack_unit_list[][]`" for the consume-by-sentinel idiom
 - [MoX/src/MOM_DAT.h:102-107](../../MoX/src/MOM_DAT.h#L102-L107) — `AISTK_*` enum values
-- [MoX/src/MOM_DEF.h:687-703](../../MoX/src/MOM_DEF.h#L687-L703) — `UA_*` unit-ability flag bits
+- [MoX/src/MOM_DEF.h:684-700](../../MoX/src/MOM_DEF.h#L684-L700) — `UA_*` unit-ability flag bits
 - [MoM-AI-AIMOVE-Index.md](MoM-AI-AIMOVE-Index.md) — function index

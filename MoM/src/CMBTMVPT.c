@@ -12,6 +12,7 @@
 #include "Combat.h"
 
 #include "CMBTMVPT.h"
+#include "../../STU/src/STU_LOG.h"  /* LOG_CAT_INTEGRITY */
 
 #include <assert.h>     /* assert() */
 
@@ -97,8 +98,8 @@ int16_t * m_movement_path_grid_cell_index;
         } \
     }
 
-// WZD ovr155p01
-void Combat_Move_Path_Find(int16_t source_cgx, int16_t source_cgy, int16_t destination_cgx, int16_t destination_cgy)
+// WZD o155p01
+void Find_Combat_Move_Path(int16_t source_cgx, int16_t source_cgy, int16_t destination_cgx, int16_t destination_cgy)
 {
     uint8_t move_cost = 0;              /* current square entry cost */  /* 1-byte, unsigned */
     uint8_t new_cost_to_reach = 0;      /* candidate new cost */
@@ -118,11 +119,20 @@ void Combat_Move_Path_Find(int16_t source_cgx, int16_t source_cgy, int16_t desti
 
     movement_path_grid_cell_count = 0;
 
-    /* [Skeleton step 2]  1. Bail out early if the destination is an illegal/impassable square */
-    if(_cmbt_movepath_cost_map[((destination_cgy * COMBAT_GRID_WIDTH) + destination_cgx)] == INF)
+/* BEGIN:   CLAUDE */
+    /* a square off the 21 x 22 grid indexes far outside the cost and path arrays below (the OG's near-segment writes wrap; ReMoM's do not); logged for DeMoM_Lair_Stage_Point_Empty_Slot */
+    if(
+        (source_cgx < 0) || (source_cgx >= COMBAT_GRID_WIDTH) || (source_cgy < 0) || (source_cgy >= COMBAT_GRID_HEIGHT)
+        ||
+        (destination_cgx < 0) || (destination_cgx >= COMBAT_GRID_WIDTH) || (destination_cgy < 0) || (destination_cgy >= COMBAT_GRID_HEIGHT)
+    )
     {
-        return; 
+        LOG_ERROR(LOG_CAT_INTEGRITY, "[INTEGRITY] Find_Combat_Move_Path: square off the combat grid: source (%d,%d), destination (%d,%d)", source_cgx, source_cgy, destination_cgx, destination_cgy);
     }
+/* END:     CLAUDE */
+
+    /* [Skeleton step 2]  1. Bail out early if the destination is an illegal/impassable square */
+    if(_cmbt_movepath_cost_map[((destination_cgy * COMBAT_GRID_WIDTH) + destination_cgx)] == INF) { return; }
 
     /* [Skeleton step 1]  2. Initialize the Pathing — predecessor _cmbt_path_data[] = self, distance _cmbt_mvpth_c[] = INF, source = 0 (PREP macro) */
     PREP
@@ -133,6 +143,7 @@ void Combat_Move_Path_Find(int16_t source_cgx, int16_t source_cgy, int16_t desti
     {
         a_cost_was_updated = ST_FALSE;
         max_x = COMBAT_GRID_WIDTH - 2;
+        /* OGBUG  the sweep covers rows 0 .. 19 only: rows 20 and 21 of the 22-row grid are never relaxed, so their cells keep INF (unless one is the source) and no path ends there */
         max_y = COMBAT_GRID_HEIGHT - 2;
         ctr = 0; /* 1D Array Index Counter */
 
@@ -178,6 +189,7 @@ void Combat_Move_Path_Find(int16_t source_cgx, int16_t source_cgy, int16_t desti
 
     /* Temp array to hold the raw index path */
     /* THE HIJACK: Aim the global pointer at the terrain cost map */
+    /* OGBUG  the reversed path list (2 bytes per step) is built in _cmbt_movepath_cost_map[] itself, so after a search the first cells of the cost map hold path indices instead of costs - mostly-impassable (INF) top-row cells become 'passable' with small costs; callers that search again without rebuilding the map (Do_Auto_Unit_Turn()'s city-square search) path over the damaged map */
     m_movement_path_grid_cell_index = (int16_t *)_cmbt_movepath_cost_map;
 
     movement_path_grid_cell_count = 0;
@@ -206,9 +218,8 @@ void Combat_Move_Path_Find(int16_t source_cgx, int16_t source_cgy, int16_t desti
 }
 
 
-// WZD ovr155p02
-// ¿ MoO2 Set_Legal_Moves_() ?
-void Combat_Move_Path_Valid(int16_t source_cgx, int16_t source_cgy, int16_t moves2)
+// WZD o155p02
+void Set_Legal_Moves(int16_t source_cgx, int16_t source_cgy, int16_t moves2)
 {
     uint8_t move_cost = 0;  /* 1-byte, unsigned */
     uint8_t new_cost_to_reach = 0;
@@ -239,6 +250,7 @@ void Combat_Move_Path_Valid(int16_t source_cgx, int16_t source_cgy, int16_t move
         a_cost_was_updated = ST_FALSE;
         
         max_x = COMBAT_GRID_WIDTH - 2;  /* 19 */
+        /* OGBUG  the sweep covers rows 0 .. 19 only: rows 20 and 21 of the 22-row grid are never relaxed, so their cells keep INF (unless one is the source) and are never marked reachable */
         max_y = COMBAT_GRID_HEIGHT - 2; /* 20 */
         
         ctr = 0; /* Current 1D grid index */

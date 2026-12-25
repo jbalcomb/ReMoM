@@ -1,0 +1,15 @@
+wait 1s
+right
+wait 2s
+key N
+snapshot_at_stage 4 conquest_animation_stage04 60s
+snapshot_at_stage 9 conquest_animation_stage09 30s
+snapshot_at_stage 14 conquest_animation_stage14 30s
+wait_stage_below 5 30s
+snapshot_at_stage 20 return_animation_stage20 30s
+wait 10s
+escape
+wait 3s
+escape
+wait 3s
+quit

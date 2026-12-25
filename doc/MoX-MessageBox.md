@@ -79,7 +79,7 @@ Next_Turn_Proc()
     |-> City_Built_Building_Message()
         |-> Notify2()
 
-Notify2(160, 60, tb_Green, GUI_String_1, 0, city_new_build_notify_grass_seg, 0, 8, bldg_picts_seg[bldg_idx],    bitm_x, bitm_y, 0, 0);
+Notify2(160, 60, tb_Green, temp_string1, 0, city_new_build_notify_grass_seg, 0, 8, bldg_picts_seg[bldg_idx],    bitm_x, bitm_y, 0, 0);
 
 void Notify2(int16_t UU_box_center_x, int16_t box_top_y, int16_t type, char * message_text, int16_t box_border, SAMB_ptr notiy_pict_seg, int16_t pict1_x, int16_t pict1_y, SAMB_ptr pict2, int16_t pict2_x, int16_t pict2_y, int16_t do_cslide, int16_t do_dim_back)
 
@@ -157,7 +157,7 @@ then, ...
     mov     _SI_xadd, ax                    ; ¿ text x2 ? box x + x offset to text + text width
     this is used as x2 for the subsequent call to Fill()
         after the Clipped_Draw() of the notify_seg[]
-        after the FLIC_Draw() of the notify_magic_picts_seg[]
+        after the Draw() of the notify_magic_picts_seg[]
 
 
 notify2_text_x1[5] = { 70,  73,  62,  68, 70};  

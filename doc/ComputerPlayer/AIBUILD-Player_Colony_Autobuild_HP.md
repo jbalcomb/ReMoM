@@ -15,7 +15,7 @@ City_Apply_Production()
 
 **Location:** [AIBUILD.c:653-863](../../MoM/src/AIBUILD.c#L653-L863) (~210 lines, ends [line 863](../../MoM/src/AIBUILD.c#L863)).
 **WZD overlay:** ovr157, p05.
-**Called from:** [`City_Apply_Production`](../../MoM/src/NEXTTURN.c#L2340) — the Grand-Vizier autobuild tail, for a human city on `bt_AUTOBUILD`.
+**Called from:** [`City_Apply_Production`](../../MoM/src/NEXTTURN.c#L2338) — the Grand-Vizier autobuild tail, for a human city on `bt_AUTOBUILD`.
 
 > Verified against the **`.asm`** (760 lines). The `.c` is a Gemini translation of that asm; the asm bytes decide. Production is now 1:1 with the asm — the five reconstruction divergences found during review (landmass index, the in-production loop's `_units`/`_UNITS`/un-nested trio, the `need_units` else-branch, the unit-weight square, the inverted combat gate) have all been repaired.
 

@@ -14,7 +14,7 @@ Next_Turn_Proc()
 
 | Function | Location | Role |
 |---|---|---|
-| `Cast_Spell_Overland` | [OverSpel.c:627-1956](../../MoM/src/OverSpel.c#L627-L1956) (1330 lines) | Completes an in-progress overland spell cast: applies counter-spell checks (Suppress Magic / Tranquility / Life Force), then dispatches by spell-class to apply the spell's effect (summon a unit, enchant a city/unit, fire damage, raise/drop a overland enchantment, etc.). |
+| `Cast_Spell_Overland` | [OverSpel.c:623-1952](../../MoM/src/OverSpel.c#L623-L1952) (1330 lines) | Completes an in-progress overland spell cast: applies counter-spell checks (Suppress Magic / Tranquility / Life Force), then dispatches by spell-class to apply the spell's effect (summon a unit, enchant a city/unit, fire damage, raise/drop a overland enchantment, etc.). |
 
 ## Purpose
 
@@ -113,7 +113,7 @@ flowchart TD
 
 ## Code walk
 
-### Phase 1 — Setup ([627-670](../../MoM/src/OverSpel.c#L627-L670))
+### Phase 1 — Setup ([623-666](../../MoM/src/OverSpel.c#L623-L666))
 
 ```c
 char spell_name[LEN_SPELL_NAME] = { 0, ... };
@@ -143,7 +143,7 @@ Three counter-spells run in sequence. Each iterates every OTHER player; if that 
 
 The dispel formula is `Random(250) <= (125000 / (500 + Calculate_Dispel_Difficulty(...)))` — equivalent to `Random(250) <= 250 * 500 / (500 + TSCC)` where TSCC is the target spell's casting cost + realm-adjusted difficulty.
 
-#### Sub-phase 2a — Suppress Magic ([673-720](../../MoM/src/OverSpel.c#L673-L720))
+#### Sub-phase 2a — Suppress Magic ([669-716](../../MoM/src/OverSpel.c#L669-L716))
 
 ```c
 for(itr_players = 0; itr_players < _num_players && cast_can_continue == ST_TRUE; itr_players++)
@@ -162,15 +162,15 @@ for(itr_players = 0; itr_players < _num_players && cast_can_continue == ST_TRUE;
 
 Universal — every overland cast checks against Suppress Magic. drake178 quoted in the source comments: *"Tries to prevent, with a strength 500 dispelling force, all enemy overland spells and enchantments."*
 
-#### Sub-phase 2b — Tranquility ([716-764](../../MoM/src/OverSpel.c#L716-L764))
+#### Sub-phase 2b — Tranquility ([712-760](../../MoM/src/OverSpel.c#L712-L760))
 
 Same shape as Suppress Magic but gated on `spell_data_table[spell_idx].magic_realm == sbr_Chaos`. Only chaos-realm spells run this check.
 
-#### Sub-phase 2c — Life Force ([761-810](../../MoM/src/OverSpel.c#L761-L810))
+#### Sub-phase 2c — Life Force ([757-806](../../MoM/src/OverSpel.c#L757-L806))
 
 Same shape, gated on `magic_realm == sbr_Death`. Only death-realm spells.
 
-### Phase 3 — Spell-Of-Mastery short-circuit ([811](../../MoM/src/OverSpel.c#L811))
+### Phase 3 — Spell-Of-Mastery short-circuit ([807](../../MoM/src/OverSpel.c#L807))
 
 ```c
 if(spell_idx == spl_Spell_Of_Mastery)
@@ -181,29 +181,29 @@ if(spell_idx == spl_Spell_Of_Mastery)
 
 The endgame "Spell of Mastery" wins the game for the caster; it short-circuits the main switch entirely.
 
-### Phase 4 — Main `switch(spell_type)` ([816-1893](../../MoM/src/OverSpel.c#L816-L1893))
+### Phase 4 — Main `switch(spell_type)` ([812-1889](../../MoM/src/OverSpel.c#L812-L1889))
 
 Dispatches by `spell_data_table[spell_idx].type` (an `scc_*` enum). Each case applies the spell's effect.
 
 | Case | Lines | Role |
 |---|---|---|
-| `scc_Summoning` (0) | [819-886](../../MoM/src/OverSpel.c#L819-L886) | Summon a unit at the caster's Summoning Circle. Floating Island special-case. Capacity check `_units < 950`. |
-| `scc_Unit_Enchantment` + `_Normal_Only` (1) | [888-1159](../../MoM/src/OverSpel.c#L888-L1159) | Apply a unit enchantment to the AI-picked target unit. Multiple per-spell special cases (Stone_Skin, Resist_Elements, Chaos_Channels, Immolation, Cloak_Of_Fear, True_Sight, Magic_Immunity, Planar_Travel, Invisibility, Wraith_Form, Wind_Walking, Regeneration, Black_Channels, Heroism). |
-| `scc_City_Enchantment_Positive` (2) | [1161-1265](../../MoM/src/OverSpel.c#L1161-L1265) | Apply a positive city enchantment. Summoning_Circle special-case (the destination Tower coords matter). |
-| `scc_City_Enchantment_Negative` (3) | [1267-1362](../../MoM/src/OverSpel.c#L1267-L1362) | Apply a negative city enchantment to an enemy city. |
-| `scc_Direct_Damage_Fixed` (4) | [1364-1415](../../MoM/src/OverSpel.c#L1364-L1415) | Fire a fixed-strength damage spell. Human-only entry for some (per Spells129.c:169 cross-ref). |
-| `scc_Special_Spell` (5) | [1417-1452](../../MoM/src/OverSpel.c#L1417-L1452) | Catch-all for special spells (Spell_Binding, Resurrection, Incarnation, Summon_Hero, etc.). 5× `OGBUG no return value` annotations — see B5-B9. Inner default at [1449](../../MoM/src/OverSpel.c#L1449) triggers `STU_DEBUG_BREAK()` — defensive. |
-| `scc_Target_Wizard` (6) | [1454-1552](../../MoM/src/OverSpel.c#L1454-L1552) | Spells that target another wizard directly (Spell of Return, Banish, etc.). Inner default at [1511](../../MoM/src/OverSpel.c#L1511). |
-| `scc_Global_Enchantment` (9) | [1554-1616](../../MoM/src/OverSpel.c#L1554-L1616) | Raise a overland enchantment (Suppress Magic, Tranquility, Life Force, Just Cause, etc.). |
-| `scc_Crafting_Spell` (11) | [1618-1645](../../MoM/src/OverSpel.c#L1618-L1645) | Item-crafting initiation (Create Artifact, Enchant Item). |
-| `scc_Mundane_Curse` (16) | [1647-1651](../../MoM/src/OverSpel.c#L1647-L1651) | Curse spells against mundane targets. |
-| `scc_Disenchants` (19) | [1653-1827](../../MoM/src/OverSpel.c#L1653-L1827) | Disenchant Area / True Sight / etc. |
-| `scc_Disjunctions` (20) | [1829-1881](../../MoM/src/OverSpel.c#L1829-L1881) | Disjunction / Disjunction True. |
-| `default` | [1883](../../MoM/src/OverSpel.c#L1883) | Fall-through — `STU_DEBUG_BREAK()` defensive. |
+| `scc_Summoning` (0) | [815-882](../../MoM/src/OverSpel.c#L815-L882) | Summon a unit at the caster's Summoning Circle. Floating Island special-case. Capacity check `_units < 950`. |
+| `scc_Unit_Enchantment` + `_Normal_Only` (1) | [884-1155](../../MoM/src/OverSpel.c#L884-L1155) | Apply a unit enchantment to the AI-picked target unit. Multiple per-spell special cases (Stone_Skin, Resist_Elements, Chaos_Channels, Immolation, Cloak_Of_Fear, True_Sight, Magic_Immunity, Planar_Travel, Invisibility, Wraith_Form, Wind_Walking, Regeneration, Black_Channels, Heroism). |
+| `scc_City_Enchantment_Positive` (2) | [1157-1261](../../MoM/src/OverSpel.c#L1157-L1261) | Apply a positive city enchantment. Summoning_Circle special-case (the destination Tower coords matter). |
+| `scc_City_Enchantment_Negative` (3) | [1263-1358](../../MoM/src/OverSpel.c#L1263-L1358) | Apply a negative city enchantment to an enemy city. |
+| `scc_Direct_Damage_Fixed` (4) | [1360-1411](../../MoM/src/OverSpel.c#L1360-L1411) | Fire a fixed-strength damage spell. Human-only entry for some (per Spells129.c:169 cross-ref). |
+| `scc_Special_Spell` (5) | [1413-1448](../../MoM/src/OverSpel.c#L1413-L1448) | Catch-all for special spells (Spell_Binding, Resurrection, Incarnation, Summon_Hero, etc.). 5× `OGBUG no return value` annotations — see B5-B9. Inner default at [1445](../../MoM/src/OverSpel.c#L1445) triggers `STU_DEBUG_BREAK()` — defensive. |
+| `scc_Target_Wizard` (6) | [1450-1548](../../MoM/src/OverSpel.c#L1450-L1548) | Spells that target another wizard directly (Spell of Return, Banish, etc.). Inner default at [1507](../../MoM/src/OverSpel.c#L1507). |
+| `scc_Global_Enchantment` (9) | [1550-1612](../../MoM/src/OverSpel.c#L1550-L1612) | Raise a overland enchantment (Suppress Magic, Tranquility, Life Force, Just Cause, etc.). |
+| `scc_Crafting_Spell` (11) | [1614-1641](../../MoM/src/OverSpel.c#L1614-L1641) | Item-crafting initiation (Create Artifact, Enchant Item). |
+| `scc_Mundane_Curse` (16) | [1643-1647](../../MoM/src/OverSpel.c#L1643-L1647) | Curse spells against mundane targets. |
+| `scc_Disenchants` (19) | [1649-1823](../../MoM/src/OverSpel.c#L1649-L1823) | Disenchant Area / True Sight / etc. |
+| `scc_Disjunctions` (20) | [1825-1877](../../MoM/src/OverSpel.c#L1825-L1877) | Disjunction / Disjunction True. |
+| `default` | [1879](../../MoM/src/OverSpel.c#L1879) | Fall-through — `STU_DEBUG_BREAK()` defensive. |
 
-### Phase 5 — Nature's Wrath post-pass ([1906-1949](../../MoM/src/OverSpel.c#L1906-L1949))
+### Phase 5 — Nature's Wrath post-pass ([1902-1945](../../MoM/src/OverSpel.c#L1902-L1945))
 
-After the main switch, scan every other player. If any has Nature's Wrath up AND the cast spell was Chaos- or Death-realm, set `g_ai_recompute_needed = ST_TRUE` and invoke the retaliation via `Call_Forth_The_Force_Of_Nature(player_idx)` ([line 1944](../../MoM/src/OverSpel.c#L1944)).
+After the main switch, scan every other player. If any has Nature's Wrath up AND the cast spell was Chaos- or Death-realm, set `g_ai_recompute_needed = ST_TRUE` and invoke the retaliation via `Call_Forth_The_Force_Of_Nature(player_idx)` ([line 1944](../../MoM/src/OverSpel.c#L1940)).
 
 ```c
 for(itr_players = 0; itr_players < _num_players; itr_players++)
@@ -224,7 +224,7 @@ if((MultiPurpose_Local_Var >= 0)
 
 `MultiPurpose_Local_Var` records the LAST opposing wizard found with Nature's Wrath, not the first — multiple-defender behavior is "last writer wins" but only affects which wizard ID would be passed downstream (here it's only used as a `>= 0` presence flag).
 
-### Phase 6 — Cleanup ([1952-1955](../../MoM/src/OverSpel.c#L1952-L1955))
+### Phase 6 — Cleanup ([1948-1951](../../MoM/src/OverSpel.c#L1948-L1951))
 
 ```c
 _players[player_idx].casting_cost_remaining = 0;
@@ -240,15 +240,15 @@ Zero out the casting-progress fields so the caster is ready to start a new cast.
 
 | # | Line | Source comment | Category |
 |---|---|---|---|
-| B1 | [821](../../MoM/src/OverSpel.c#L821) | `¿ OGBUG should be ((player_idx == HUMAN_PLAYER_IDX) && (_units < 950)) ?` | Uncertain. Capacity-check should perhaps gate on human-player as well as unit-count. Needs OG asm verification before promoting to confirmed OGBUG. |
-| B2 | [872](../../MoM/src/OverSpel.c#L872) | `/* HACK */ /* WASBUG */ Select_Stack_At_Unit((_units - 1));  /* OGBUG  missing parameter */` | Confirmed OGBUG — drake178 documented the OG calls `Select_Stack_At_Unit` without its required `unit_idx` parameter. Production routes around by passing `(_units - 1)`. Preserve. |
-| B3 | [971](../../MoM/src/OverSpel.c#L971) | `BUGBUG:  bad definition of "Normal Unit"` | Definitional concern in `scc_Unit_Enchantment_Normal_Only` filter. Behavioral — affects which units this branch accepts. Needs verification. |
-| B4 | [1101](../../MoM/src/OverSpel.c#L1101) | `¿ BUGBUG  should be NOT normal AND undead ?` | Uncertain boolean polarity in the Black_Channels branch. |
-| B5 | [1435](../../MoM/src/OverSpel.c#L1435) | `Cast_Spell_Binding(player_idx);  /* OGBUG  no return_value  cast_can_continue = Cast_Spell_Binding(player_idx); */` | OGBUG — Spell_Binding leaf returns `void`. OG drops the fizzle-result, production preserves the drop. |
-| B6 | [1441](../../MoM/src/OverSpel.c#L1441) | Same shape: Resurrection | OGBUG-faithful. |
-| B7 | [1442](../../MoM/src/OverSpel.c#L1442) | Same shape: Incarnation | OGBUG-faithful. |
-| B8 | [1447](../../MoM/src/OverSpel.c#L1447) | Same shape: Summon_Hero (hero) | OGBUG-faithful. |
-| B9 | [1448](../../MoM/src/OverSpel.c#L1448) | Same shape: Summon_Champion | OGBUG-faithful. |
+| B1 | [817](../../MoM/src/OverSpel.c#L817) | `¿ OGBUG should be ((player_idx == HUMAN_PLAYER_IDX) && (_units < 950)) ?` | Uncertain. Capacity-check should perhaps gate on human-player as well as unit-count. Needs OG asm verification before promoting to confirmed OGBUG. |
+| B2 | [868](../../MoM/src/OverSpel.c#L868) | `/* HACK */ /* WASBUG */ Select_Stack_At_Unit((_units - 1));  /* OGBUG  missing parameter */` | Confirmed OGBUG — drake178 documented the OG calls `Select_Stack_At_Unit` without its required `unit_idx` parameter. Production routes around by passing `(_units - 1)`. Preserve. |
+| B3 | [967](../../MoM/src/OverSpel.c#L967) | `BUGBUG:  bad definition of "Normal Unit"` | Definitional concern in `scc_Unit_Enchantment_Normal_Only` filter. Behavioral — affects which units this branch accepts. Needs verification. |
+| B4 | [1097](../../MoM/src/OverSpel.c#L1097) | `¿ BUGBUG  should be NOT normal AND undead ?` | Uncertain boolean polarity in the Black_Channels branch. |
+| B5 | [1431](../../MoM/src/OverSpel.c#L1431) | `Cast_Spell_Binding(player_idx);  /* OGBUG  no return_value  cast_can_continue = Cast_Spell_Binding(player_idx); */` | OGBUG — Spell_Binding leaf returns `void`. OG drops the fizzle-result, production preserves the drop. |
+| B6 | [1437](../../MoM/src/OverSpel.c#L1437) | Same shape: Resurrection | OGBUG-faithful. |
+| B7 | [1438](../../MoM/src/OverSpel.c#L1438) | Same shape: Incarnation | OGBUG-faithful. |
+| B8 | [1443](../../MoM/src/OverSpel.c#L1443) | Same shape: Summon_Hero (hero) | OGBUG-faithful. |
+| B9 | [1444](../../MoM/src/OverSpel.c#L1444) | Same shape: Summon_Champion | OGBUG-faithful. |
 
 **Cluster verdict for B5-B9:** these five are all `OGBUG no return value` in the `scc_Special_Spell` branch. The OG drops the inner-cast success/fail because the leaf functions return `void`. Production preserves the drop faithfully. Fix would mean (a) changing the leaf signatures to return `int16_t` and (b) propagating up to `cast_can_continue` — both DIVERGE from OG. Defer unless you want behavior parity with a hypothetical fixed version.
 
@@ -262,10 +262,10 @@ Zero out the casting-progress fields so the caster is ready to start a new cast.
 - **`Fizzle_Notification`** — UI/log emit when a counter-spell fizzles the cast.
 - **`stu_strcpy`** — STU string utility.
 - **`Cast_Spell_Binding` / `Cast_Resurrection` / `Cast_Incarnation` / `Cast_Summon_Hero` (×2 — hero vs champion)** — `void`-returning leaf cast functions for `scc_Special_Spell` branch (B5-B9 cluster).
-- **`Select_Stack_At_Unit((_units - 1))`** at [line 872](../../MoM/src/OverSpel.c#L872) — B2 OGBUG workaround call.
+- **`Select_Stack_At_Unit((_units - 1))`** at [line 872](../../MoM/src/OverSpel.c#L868) — B2 OGBUG workaround call.
 - **`Random`** — RNG for counter-spell fizzle rolls.
 - **`Player_Win`** — Spell of Mastery branch (Phase 3).
-- **`Call_Forth_The_Force_Of_Nature`** ([Spells129.c:1831](../../MoM/src/Spells129.c#L1831)) — Nature's Wrath retaliation. Wired at [OverSpel.c:1944](../../MoM/src/OverSpel.c#L1944).
+- **`Call_Forth_The_Force_Of_Nature`** ([Spells129.c:1831](../../MoM/src/Spells129.c#L1831)) — Nature's Wrath retaliation. Wired at [OverSpel.c:1940](../../MoM/src/OverSpel.c#L1940).
 
 ## Related references
 

@@ -1,8 +1,8 @@
 
 #include "Platform.h"
-#include "Platform_Perf.h"  /* CLAUDE: live frame-time readout base title */
+#include "Platform_Perf.h"  /* live frame-time readout base title */
 
-#include "sdl3_Audio.h"
+#include "../include/Platform_Input_Metrics.h"  /* Platform-Input Layer 1 metrics */
 
 #include "../../STU/src/STU_DBG.h"
 #include "../../STU/src/STU_LOG.h"
@@ -12,12 +12,11 @@
 #include "sdl3_PFL.h"
 
 #include <SDL3/SDL.h>
-#ifndef NO_SOUND_LIBRARY
-#include <SDL3_mixer/SDL_mixer.h>
-#endif
 
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>  /* CLAUDE: getenv() */
+#include <string.h>  /* CLAUDE: strcmp() */
 
 /*
     Platform-Layer Screen Buffer / Window Surface
@@ -47,21 +46,41 @@ void Startup_Platform(void)
     int h;
     SDL_WindowFlags sdl3_window_flags;
 
-#ifndef NO_SOUND_LIBRARY
-    SDL_Init(SDL_INIT_AUDIO | SDL_INIT_VIDEO);
-#else
-    SDL_Init(SDL_INIT_VIDEO);
+#if defined(__linux__)
+    /* on a Wayland desktop, SDL's own Wayland driver first, X11 (XWayland) if it can't start -- as in sdl2_Init.c. Under
+       XWayland SDL cannot tell where the real pointer is: the captured mouse wandered onto the other monitor and the first click
+       went to another window. Wayland reports the pointer entering and leaving truthfully and locks it once it is over the game.
+       SDL3 has its own default order; this makes the choice explicit. An explicit SDL_VIDEO_DRIVER (or the old SDL_VIDEODRIVER)
+       still wins. */
+    {
+        const char * video_driver_env = getenv("SDL_VIDEO_DRIVER");
+        const char * old_video_driver_env = getenv("SDL_VIDEODRIVER");
+        const char * wayland_display_env = getenv("WAYLAND_DISPLAY");
+        if(((video_driver_env == NULL) || (video_driver_env[0] == '\0')) && ((old_video_driver_env == NULL) || (old_video_driver_env[0] == '\0')) && (wayland_display_env != NULL) && (wayland_display_env[0] != '\0'))
+        {
+            SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "wayland,x11");
+        }
+    }
 #endif
+
+    /* a captured mouse (relative mode) moves with the desktop's pointer acceleration, as the pointer does everywhere else. SDL3's
+       default is raw, unaccelerated motion, which on Linux felt slow and laggy next to SDL2. */
+    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
+
+    SDL_Init(SDL_INIT_VIDEO);                       /* the audio subsystem is the PCM stream's (sdl3_Audio_Stream.c) */
 
     sdl3_ticks_startup = SDL_GetTicks();  // the number of milliseconds since SDL library initialization
-#ifdef STU_DEBUG
     LOG_DEBUG(LOG_CAT_PFL, "sdl3_ticks_startup: %llu", sdl3_ticks_startup);
-#endif
 
     sdl3_performance_counter = SDL_GetPerformanceCounter();
-#ifdef STU_DEBUG
     LOG_DEBUG(LOG_CAT_PFL, "sdl3_performance_counter: %llu", sdl3_performance_counter);
-#endif
+
+    /* [Video] aspect_ratio = 4:3 (PLAN-Aspect-Ratio.md phase 13): the window opens at the image's 4:3 shape, 1280x960, so the
+       image fills it at x4 with no bars. 16:10 keeps 1280x800. */
+    if(Platform_Video_Pixel_Aspect() == VIEWPORT_PIXEL_ASPECT_4_3)
+    {
+        sdl3_window_height = (sdl3_window_width * 3) / 4;
+    }
 
     w = sdl3_window_width;
     h = sdl3_window_height;
@@ -73,7 +92,7 @@ void Startup_Platform(void)
     sdl3_window = SDL_CreateWindow(NULL, w, h, sdl3_window_flags);
     assert(sdl3_window != NULL);
 
-    /* CLAUDE: register the real title so the live readout appends to it, not to a default. */
+    /* register the real title so the live readout appends to it, not to a default. */
     Perf_Live_Set_Base_Title(sdl3_window_title);
     {
         int actual_w, actual_h;
@@ -88,7 +107,6 @@ void Startup_Platform(void)
     assert(sdl3_renderer != NULL);
     SDL_SetRenderVSync(sdl3_renderer, 1);
 
-    // SDL_SetWindowTitle(sdl3_window, "Game Title - FPS: 0"); // Initial title
     SDL_SetWindowTitle(sdl3_window, sdl3_window_title);
 
     // Create the 8-bit paletted and the 32-bit RGBA screenbuffer surfaces.
@@ -96,11 +114,18 @@ void Startup_Platform(void)
     sdl3_surface_RGB666 = SDL_CreateSurface(PLATFORM_SCREEN_WIDTH, PLATFORM_SCREEN_HEIGHT, SDL_PIXELFORMAT_INDEX8);
     assert(sdl3_surface_RGB666 != NULL);
 
-    /* CLAUDE: SDL3 does not auto-create a palette for INDEX8 surfaces (SDL2 did). */
+    /* SDL3 does not auto-create a palette for INDEX8 surfaces (SDL2 did). */
     {
         SDL_Palette *pal = SDL_CreatePalette(256);
         assert(pal != NULL);
-        assert(SDL_SetSurfacePalette(sdl3_surface_RGB666, pal));
+        {
+            bool palette_set = SDL_SetSurfacePalette(sdl3_surface_RGB666, pal);
+            if(palette_set == false)
+            {
+                LOG_ERROR(LOG_CAT_SDL3_INIT, "graphics: SDL_SetSurfacePalette failed: %s", SDL_GetError());
+            }
+            assert(palette_set);
+        }
         SDL_DestroyPalette(pal);
     }
     assert(SDL_GetSurfacePalette(sdl3_surface_RGB666) != NULL && "palette must survive DestroyPalette (refcounted)");
@@ -112,8 +137,38 @@ void Startup_Platform(void)
 
     sdl3_texture = SDL_CreateTexture(sdl3_renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, PLATFORM_SCREEN_WIDTH, PLATFORM_SCREEN_HEIGHT);
     assert(sdl3_texture != NULL);
+    /* CLAUDE: PLAN-Fullscreen.md phase 7 -- integer and fit_nearest both sample nearest-neighbour (SDL3 textures default to linear). */
+    SDL_SetTextureScaleMode(sdl3_texture, SDL_SCALEMODE_NEAREST);
 
-    /* CLAUDE: HW-cursor prototype shows the OS cursor; the default path hides it and software-draws. */
+    /* CLAUDE: PLAN-Fullscreen.md phase 7 -- the viewport from the real window, logged once even when it equals the default. */
+    if(sdl3_Viewport_Refresh() == 0)
+    {
+        sdl3_Viewport_Log();
+    }
+
+    /*
+        [Video] startup_window = fullscreen (ReMoM.ini, the default):
+        start fullscreen, exactly as if Alt+Enter had been pressed.
+        Windowed is the window just created; leaving fullscreen comes back to it.
+    */
+    sdl3_Set_Window_State(Platform_Video_Startup_Window());
+
+    /*
+        take the focus at startup, as sdl2_Init.c does. Without it the window came up fullscreen on Linux (GNOME) with the
+        keyboard still going to whatever had it before: ESC did nothing, and the game saw no input until clicked.
+        SDL_HINT_FORCE_RAISEWINDOW makes the raise a real activation request, which window managers honour where a plain raise is
+        treated as focus stealing. (SDL3 has no SDL_SetWindowInputFocus; SDL_RaiseWindow takes the focus.) SDL3, unlike SDL2,
+        already prefers its Wayland driver on a Wayland desktop.
+    */
+#ifdef SDL_HINT_FORCE_RAISEWINDOW
+    SDL_SetHint(SDL_HINT_FORCE_RAISEWINDOW, "1");
+#endif
+    if(SDL_RaiseWindow(sdl3_window) == false)
+    {
+        LOG_INFO(LOG_CAT_PFL, "graphics: could not raise the window at startup: %s", SDL_GetError());
+    }
+
+    /* HW-cursor prototype shows the OS cursor; the default path hides it and software-draws. */
     if(Platform_HW_Cursor_Active())
     {
         SDL_ShowCursor();
@@ -123,28 +178,38 @@ void Startup_Platform(void)
         SDL_HideCursor();
     }
 
-    // SDL_EventState(SDL_MOUSEMOTION, SDL_IGNORE);
-
     Build_Key_Xlat();
 
-#ifndef NO_SOUND_LIBRARY
-    sdl3_Audio_Init();
-#endif
+    /* CLAUDE: Platform-Input Layer 1 -- runtime-gated input responsiveness metrics, OFF by default, as in sdl2_Init.c.
+       REMOM_INPUT_METRICS=1 writes ./remom_input_metrics.fwv; =PATH writes PATH; unset/0 stays off.
+       See doc/@AI_Plans/{BRA,PRD,PLAN}-Platform-Input.md. */
+    {
+        const char * im_env = getenv("REMOM_INPUT_METRICS");
+        if(im_env != NULL && im_env[0] != '\0' && strcmp(im_env, "0") != 0)
+        {
+            const char * im_path = (strcmp(im_env, "1") == 0) ? "remom_input_metrics.fwv" : im_env;
+            int im_scale = Platform_Get_Scale();  /* the viewport's scale, not window width / 320 */
+            int im_refresh = 0;
+            const SDL_DisplayMode * im_mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(sdl3_window));
+            if(im_scale < 1) { im_scale = 1; }
+            if(im_mode != NULL)
+            {
+                im_refresh = (int)(im_mode->refresh_rate + 0.5f);
+            }
+            Input_Metrics_Init(im_path, "SDL3", SDL_GetCurrentVideoDriver(), im_scale, im_refresh);
+            sdl3_Viewport_Note_Metrics();  /* the real scale and rect; later changes are noted as they happen */
+            LOG_INFO(LOG_CAT_PFL, "CLAUDE: input metrics ENABLED -> %s", im_path);
+        }
+    }
 
 }
 
 void Shutdown_Platform(void)
 {
+    Input_Metrics_Shutdown();  /* flush the input-metrics .fwv (also runs via atexit) */
     SDL_ShowCursor();
-
-#ifndef NO_SOUND_LIBRARY
-    sdl3_Audio_Deinit();
-#endif
-
     SDL_DestroyRenderer(sdl3_renderer);
-
     SDL_DestroyWindow(sdl3_window);
-
     SDL_Quit();
 }
 

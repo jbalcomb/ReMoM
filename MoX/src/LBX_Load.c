@@ -7,22 +7,22 @@
  * Supports both full entry loading and partial data loading with record offset/count control.
  *
  * **Core Loading Functions:**
- * - LBX_Load() - Load an entire LBX entry into freshly allocated memory
- * - LBX_Reload() - Reload an entry into existing memory (first allocation)
- * - LBX_Reload_Next() - Reload an entry into existing memory (next allocation)
+ * - Farload() - Load an entire LBX entry into freshly allocated memory
+ * - Far_Reload() - Reload an entry into existing memory (first allocation)
+ * - Far_Reload_Next() - Reload an entry into existing memory (next allocation)
  *
  * **Data Loading Functions (with record support):**
- * - LBX_Load_Data() - Load specific records from an LBX entry
- * - LBX_Reload_Data() - Reload records into existing memory (first allocation)
- * - LBX_Reload_Next_Data() - Reload records into existing memory (next allocation)
- * - LBX_Load_Data_Static() - Load records into a pre-allocated static buffer
+ * - Farload_Data() - Load specific records from an LBX entry
+ * - Far_Reload_Data() - Reload records into existing memory (first allocation)
+ * - Far_Reload_Next_Data() - Reload records into existing memory (next allocation)
+ * - Farload_Data_Static() - Load records into a pre-allocated static buffer
  *
  * **Core Implementation:**
- * - LBX_Load_Entry() - Primary entry loading engine
- * - LBX_Load_Library_Data() - Primary data loading engine with record support
+ * - Farload_Library() - Primary entry loading engine
+ * - Farload_Library_Data() - Primary data loading engine with record support
  *
  * **Utilities:**
- * - File_Name_Base() - Extract base filename from path
+ * - Strip_File_Extension() - Extract base filename from path
  * - Set_Alternate_Path() - Set alternate directory for LBX files   
  * - Error_Handler() - Handle and report LBX loading errors
  *
@@ -41,13 +41,18 @@
  */
 
 #include "../../STU/src/STU_DBG.h"
+#include "../../STU/src/STU_GRAF.h"  /* STU_GRAF_Open_Asset -- data-dir search path */
+#include "../../STU/src/STU_LOG.h"
+#include "../../STU/src/STU_CLOG.h"  /* CLAUDE */  /* picture catalog -- STU_CLOG_Asset_Loaded() */
 
 #include "../../ext/stu_compat.h"
 
 #include "Allocate.h"
+#include "EMS/EMS.h"  /* Farload_EMM_Data_Static() */
 #include "EXIT.h"
 #include "MOM_DAT.h"
 #include "MOX_BASE.h"
+#include "MOX_T4.h"  /* lbx_open(), lbx_close(), lbx_seek(), lbx_read_sgmt(), lbx_read_ofst() */  /* CLAUDE */
 #include "MOX_TYPE.h"
 
 #include <stdio.h>
@@ -55,8 +60,7 @@
 #include <string.h>
 
 #include "LBX_Load.h"
-#include "../../STU/src/STU_LOG.h"
-#include "../../STU/src/STU_GRAF.h"  /* STU_GRAF_Open_Asset -- data-dir search path */
+
 #include "random.h"  /* g_random_call_count for CALL_TRACE */
 
 
@@ -70,65 +74,83 @@
 
 int16_t lbxload_lbx_header_flag = ST_FALSE;
 FILE * lbxload_fptr = NULL;  // MoO2  Module: farload  farload_fptr  ... MoO2 changed to farload_file_flag {F,T}
-int64_t DBG_lbxload_fptr = 0;  // DEBUG  AVWL on fclose()
 char lbxload_lbx_file_extension[] = ".LBX";
 int16_t lbxload_num_entries;
 int16_t farload_extended_flag;
 SAMB_ptr lbxload_lbx_header;
 char lbxload_file_name[16];  // MoO2  Module: farload  farload_file_name
-/* HACK */  uint32_t lbxload_entry_length;  /* because. SDL Mixed needs the sound buffer size */
 
 
-/*
-same as Allocation Error for RAM_MinKbytes?
-*/
-char * str_error_handler[] =
+
+/* the low-RAM message is the same text as Allocation_Error()'s, a second copy */
+// WZD dseg:73CB
+char str_LBX_entry_[] = ".LBX [entry ";
+// WZD dseg:73D8
+char str_rbracket_[] = "] ";
+// WZD dseg:73DB
+char str__could_not_be_found_[] = " could not be found.";
+// WZD dseg:73F0
+char str__has_been_corrupted_[] = " has been corrupted.";
+// WZD dseg:7405
+char str_Insufficient_memory__You_need_at_least___seg010[] = "Insufficient memory. You need at least ";
+// WZD dseg:742D
+char str_K_free__Try_removing_all_TSRs___seg010[] = "K free. Try removing all TSR's.";
+// WZD dseg:744D
+char str__was_not_properly_allocated_or_has_been_corrupted_[] = " was not properly allocated or has been corrupted.";
+// WZD dseg:7480
+char str__failed_to_reload__Allocation_too_small_by_[] = " failed to reload. Allocation too small by ";
+// WZD dseg:74AC
+char str__pages[] = " pages";
+// WZD dseg:74B3
+char str__is_not_an_LBX_file[] = " is not an LBX file";
+// WZD dseg:74C7
+char str__exceeds_number_of_LBX_entries[] = " exceeds number of LBX entries";
+// WZD dseg:74E6
+char str__has_an_incorrect_record_size[] = " has an incorrect record size";
+// WZD dseg:7504
+char str__exceeds_number_of_defined_records[] = " exceeds number of defined records";
+// WZD dseg:7527
+char str__cannot_be_reloaded_into_EMS_wo_being_first_released_[] = " cannot be reloaded into EMS w/o being first released.";
+// WZD dseg:755E
+char str__EMM_loading_error__Insufficient_EMM_[] = " EMM loading error. Insufficient EMM.";
+// WZD dseg:7584
+char str__Only_pictures_may_be_loaded_into_reserved_EMM[] = " Only pictures may be loaded into reserved EMM";
+// WZD dseg:75B3
+char str__Reserved_EMM_[] = " (Reserved EMM) ";
+// WZD dseg:75C4
+char str__LBX_to[] = " LBX to";
+// WZD dseg:75CC
+char str__Vga_file_animation_frames_cannot_exceed_65536_bytes[] = " Vga file animation frames cannot exceed 65536 bytes";
+
+
+
+// WZD s010p01
+SAMB_ptr Farload(char * lbx_name, int16_t entry_num)
 {
-    ".LBX [entry ",
-    "] ",
-    " could not be found.",
-    " has been corrupted.",
-    "Insufficient memory. You need at least ", /* cnst_LBX_Error31, cnst_Alloc_Error51 */
-    "K free. Try removing all TSR',27h,'s.",   /* cnst_LBX_Error32, cnst_Alloc_Error52 */
-    " was not properly allocated or has been corrupted.",
-    " failed to reload. Allocation too small by ",
-    " pages",
-    " is not an LBX file",
-    " exceeds number of LBX entries",
-    " has an incorrect record size",
-    " exceeds number of defined records",
-    " cannot be reloaded into EMS w/o being first released.",
-    " EMM loading error. Insufficient EMM.",
-    " Only pictures may be loaded into reserved EMM",
-    " (Reserved EMM) ",
-    " LBX to",
-    " Vga file animation frames cannot exceed 65536 bytes"
-};
-
-
-// MGC s10p01
-SAMB_ptr LBX_Load(char * lbx_name, int16_t entry_num)
-{
-    return LBX_Load_Entry(lbx_name, entry_num, ST_NULL, sa_Single);
+    return Farload_Library(lbx_name, entry_num, ST_NULL, sa_Single, 0);
 }
-// MGC s10p02
-SAMB_ptr LBX_Reload(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head)
+
+
+// WZD s010p02
+SAMB_ptr Far_Reload(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head)
 {
-    return LBX_Load_Entry(lbx_name, entry_num, SAMB_head, sa_First);
-}
-// MGC s10p03
-SAMB_ptr LBX_Reload_Next(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head)
-{
-    return LBX_Load_Entry(lbx_name, entry_num, SAMB_head, sa_Next);
+    return Farload_Library(lbx_name, entry_num, SAMB_head, sa_First, 0);
 }
 
-// WZD s10p04
-// MoO2 Farload_Data
+
+// WZD s010p03
+SAMB_ptr Far_Reload_Next(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head)
+{
+    return Farload_Library(lbx_name, entry_num, SAMB_head, sa_Next, 0);
+}
+
+
+// WZD s010p04
 /**
  * @brief Loads a record range from an LBX entry into newly allocated memory.
  *
  * @details
- * Wrapper around `LBX_Load_Library_Data()` using `sa_Single` allocation.
+ * Wrapper around `Farload_Library_Data()` using `sa_Single` allocation.
  * Reads `num_recs` records of size `record_size` beginning at `start_rec`
  * from `entry_num` in the LBX library named by `lbx_name`.
  *
@@ -141,525 +163,79 @@ SAMB_ptr LBX_Reload_Next(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head)
  * @return SAMB_ptr Pointer to the allocated buffer containing loaded data.
  *
  * @note Allocation, range validation, and LBX-format checks are performed by
- *       `LBX_Load_Library_Data()` and its downstream helpers.
+ *       `Farload_Library_Data()` and its downstream helpers.
  * @warning The loader pipeline normalizes file-name case via
- *          `File_Name_Base()`, which mutates the provided `lbx_name` buffer.
+ *          `Strip_File_Extension()`, which mutates the provided `lbx_name` buffer.
  */
-SAMB_ptr LBX_Load_Data(char * lbx_name, int16_t entry_num, int16_t start_rec, int16_t num_recs, int16_t record_size)
+SAMB_ptr Farload_Data(char * lbx_name, int16_t entry_num, int16_t start_rec, int16_t num_recs, int16_t record_size)
 {
     SAMB_ptr SAMB_data;
 
-    SAMB_data = LBX_Load_Library_Data(lbx_name, entry_num, (SAMB_ptr)ST_NULL, sa_Single, start_rec, num_recs, record_size);
+    SAMB_data = Farload_Library_Data(lbx_name, entry_num, (SAMB_ptr)ST_NULL, sa_Single, start_rec, num_recs, record_size);
 
     return SAMB_data;
 }
-// WZD s10p05
-// MoO2 Far_Reload_Data
-SAMB_ptr LBX_Reload_Data(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t start_rec, int16_t num_recs, int16_t record_size)
+
+
+// WZD s010p05
+SAMB_ptr Far_Reload_Data(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t start_rec, int16_t num_recs, int16_t record_size)
 {
     SAMB_ptr SAMB_data;
-
-    SAMB_data = LBX_Load_Library_Data(lbx_name, entry_num, SAMB_head, sa_First, start_rec, num_recs, record_size);
-
+    SAMB_data = Farload_Library_Data(lbx_name, entry_num, SAMB_head, sa_First, start_rec, num_recs, record_size);
     return SAMB_data;
 }
-// WZD s10p06
-// MoO2 Far_Reload_Next_Data
-SAMB_ptr LBX_Reload_Next_Data(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t start_rec, int16_t num_recs, int16_t record_size)
+
+
+// WZD s010p06
+SAMB_ptr Far_Reload_Next_Data(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t start_rec, int16_t num_recs, int16_t record_size)
 {
     SAMB_ptr SAMB_data;
-
-    SAMB_data = LBX_Load_Library_Data(lbx_name, entry_num, SAMB_head, sa_Next, start_rec, num_recs, record_size);
-
-    return SAMB_data;
-}
-
-// MGC s10p10
-// MoO2: Farload_Library()
-SAMB_ptr LBX_Load_Entry(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t allocation_type)
-{
-    uint16_t num_blocks;
-    uint16_t read_size;
-    uint32_t entry_start;
-    uint32_t entry_end;
-    uint32_t entry_length;
-    char lbx_file_name[LEN_FILE_NAME];
-    SAMB_ptr SAMB_data;
-    SAMB_ptr rvr_SAMB_data;
-
-    uint16_t num_blocks_used;  // DNE in Dasm
-
-    // Meh.
-    // Error	C4703	potentially uninitialized local pointer variable 'SAMB_data' used	STU - MoM_Rasm	C : \devel\STU - MoM_Rasm\src\LBX_Load.C	255
-    SAMB_data = (SAMB_ptr)ST_NULL;
-
-    // if(entry_num < 0) { LBX_Error(lbx_name, 1, entry_num, NULL); }
-
-    if(lbxload_lbx_header_flag == ST_FALSE)
-    {
-        lbxload_lbx_header_flag = ST_TRUE;
-        lbxload_lbx_header = (SAMB_ptr)Allocate_Space_No_Header(SZ_LBX_HDR_PR);
-    }
-
-    File_Name_Base(lbx_name);
-
-    /*
-        BEGIN: Current vs. Previous
-    */
-    
-    if(
-        (lbxload_fptr == NULL)
-        ||
-        (stu_stricmp(lbx_name, lbxload_file_name) != 0)
-    )
-    {
-        /*
-            BEGIN: Current != Previous
-        */
-
-        if(NULL != lbxload_fptr)
-        {
-            if(DBG_lbxload_fptr != (int64_t)(uintptr_t)lbxload_fptr)
-            {
-                STU_DEBUG_BREAK();
-            }
-            fclose(lbxload_fptr);
-            lbxload_fptr = NULL;
-            DBG_lbxload_fptr = 0;
-        }
-
-        stu_strcpy(lbxload_file_name, lbx_name);
-        stu_strcpy(lbx_file_name, lbx_name);
-        stu_strcat(lbx_file_name, ".LBX");
-
-        /* CLAUDE */ lbxload_fptr = STU_GRAF_Open_Asset(lbx_file_name, "rb");
-
-        if(NULL == lbxload_fptr)
-        {
-            Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL);
-            // if(secondary_drive_path[0] == '\0')
-            // {
-            //     Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL);
-            // }
-            // else
-            // {
-            //     stu_strcpy(full_file_path, secondary_drive_path);
-            //     stu_strcat(full_file_path, lbx_file_name);
-            //     lbxload_fptr = stu_fopen_ci(full_file_path, "rb");
-            //     if(NULL == lbxload_fptr)
-            //     {
-            //         Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL);
-            //     }
-            //     else
-            //     {
-            //         DBG_lbxload_fptr = (int64_t)(uintptr_t)lbxload_fptr;
-            //     }
-            // }
-        }
-        else
-        {
-            DBG_lbxload_fptr = (int64_t)(uintptr_t)lbxload_fptr;
-        }
-
-        // if farload_extended_flag ... file_hdr_ofst  512 or 0
-
-        // lbx_seek(file_hdr_ofst, farload_fptr)
-
-        fread(lbxload_lbx_header, 1, SZ_LBX_HDR_B, lbxload_fptr);
-
-        if(LBX_GET_MAGIC_NUMBER(lbxload_lbx_header) != LBX_MAGSIG)
-        {
-            Error_Handler(lbx_name, le_bad_header, entry_num, ST_NULL);
-        }
-
-        lbxload_num_entries = LBX_GET_NUM_ENTRIES(lbxload_lbx_header);
-
-        /*
-            END: Current != Previous
-        */
-    }
-    if(lbxload_num_entries < entry_num) { Error_Handler(lbx_name, le_entries_exceeded, entry_num, ST_NULL); }
-    /*
-        END: Current vs. Previous
-    */
-
-
-    /*
-        BEGIN: Entry - Offset Start, End, Length
-    */
-    entry_start = ( GET_4B_OFS( (lbxload_lbx_header), ( 8 + ((entry_num) * 4)    ) ) );
-    entry_end   = ( GET_4B_OFS( (lbxload_lbx_header), ( 8 + ((entry_num) * 4) + 4) ) );
-    entry_length = entry_end - entry_start;
-
-    /* HACK */  lbxload_entry_length = entry_length;  /* because. SDL Mixed needs the sound buffer size */
-
-    fseek(lbxload_fptr, entry_start, 0);
-    /*
-        END: Entry - Offset Start, End, Length
-    */
-
-
-    /*
-        BEGIN: Allocation Type
-    */
-    num_blocks = 1 + (entry_length / SZ_PARAGRAPH_B);
-    switch(allocation_type)
-    {
-        case sa_Single:
-        {
-            Pool_Note_Carve_Label(lbx_name, entry_num);  /* CLAUDE: names this arena in static-pool guard reports */
-            SAMB_data = Allocate_Space_No_Header(num_blocks);
-            if(SAMB_data == NULL) { Error_Handler(lbx_name, 3, entry_num, ST_NULL); }
-        } break;
-        case sa_First:
-        {
-            if(Check_Allocation(SAMB_head) == ST_FAILURE) { Error_Handler(lbx_name, 2, entry_num, ST_NULL); };
-            if(num_blocks > (SA_GET_SIZE(SAMB_head) - 1)) { Error_Handler(lbx_name, 4, entry_num, (num_blocks - (SA_GET_SIZE(SAMB_head) + 1))); }
-            // SAMB_data = SAMB_head + (16 - 4);
-            SAMB_data = SAMB_head + 16;
-            SA_SET_USED(SAMB_head, (num_blocks + 1));
-        } break;
-        case sa_Next:
-        {
-            if(Check_Allocation(SAMB_head) == ST_FAILURE) { Error_Handler(lbx_name, 2, entry_num, ST_NULL); };
-            if(num_blocks > Get_Free_Blocks(SAMB_head)) { Error_Handler(lbx_name, 5, entry_num, (num_blocks - Get_Free_Blocks(SAMB_head))); }
-            // assert(Check_Allocation(SAMB_head) != ST_FAILURE));
-            
-            // SAMB_data = SAMB_head + (16 - 4) + (SA_GET_USED(SAMB_head) * SZ_PARAGRAPH_B);
-            SAMB_data = SAMB_head + 16 + (SA_GET_USED(SAMB_head) * SZ_PARAGRAPH_B);
-
-            num_blocks_used = num_blocks + SA_GET_USED(SAMB_head);
-            *( (SAMB_head) + (SAMB_USED) + 0 ) = (unsigned char)( (num_blocks_used)      );
-            *( (SAMB_head) + (SAMB_USED) + 1 ) = (unsigned char)( (num_blocks_used) >> 8 );
-            // SET_2B_OFS(SAMB_head, SAMB_USED);
-            // SA_SET_USED(SAMB_head, (num_blocks + 1));
-
-        } break;
-    }
-    /*
-        END: Allocation Type
-    */
-
-
-    /*
-        BEGIN: Read Data
-    */
-#pragma warning(suppress : 4703)
-    rvr_SAMB_data = SAMB_data;
-    read_size = SZ_32K_B;
-    while(entry_length >= read_size)
-    {
-        entry_length -= read_size;
-        // if( lbx_read_sgmt(current_seg, read_size, lbxload_fhnd) == ST_FAILURE ) { Error_Handler(lbx_name, 2, entry_num, NULL); }
-// #pragma warning(suppress : 28183)
-        fread(rvr_SAMB_data, read_size, 1, lbxload_fptr);
-        rvr_SAMB_data += read_size;
-    }
-    if(entry_length > 0)
-    {
-        read_size = entry_length;
-        // if( lbx_read_sgmt(current_seg, read_size, lbxload_fhnd) == ST_FAILURE ) { Error_Handler(lbx_name, 2, entry_num, NULL); }
-#pragma warning(suppress : 28183 6387)
-        fread(rvr_SAMB_data, read_size, 1, lbxload_fptr);
-    }
-    /*
-        END: Read Data
-    */
-
-
-    // Update_MemFreeWorst_KB();
-    // MoO2: Check_Free();
-
-#if defined(__DOS16__)
-Done:
-#endif
-
+    SAMB_data = Farload_Library_Data(lbx_name, entry_num, SAMB_head, sa_Next, start_rec, num_recs, record_size);
     return SAMB_data;
 }
 
 
-
-
-// WZD s10p11
-// MoO2  Module: farload  Farload_Data() |-> Farload_Library_Data()
-SAMB_ptr LBX_Load_Library_Data(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t allocation_type, uint16_t start_rec, uint16_t num_recs, uint16_t record_size)
+// WZD s010p07
+/* OGBUG: unused -- Farload() with the entry table after a 512-byte prefix */
+SAMB_ptr Farload_Alternate_Header(char * lbx_name, int16_t entry_num)
 {
-    char full_file_path[LEN_FILE_PATH] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    char lbx_file_name[LEN_FILE_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    uint32_t entry_length = 0;
-    uint32_t entry_end = 0;
-    uint32_t entry_start = 0;
-    // NIU  int16_t file_hdr_fmt = 0;
-    int16_t rec_size = 0;
-    uint16_t read_size = 0;
-    SAMB_ptr rvr_SAMB_data = NULL;
-    uint16_t num_blocks = 0;
-    int16_t max_records = 0;
-// current_extended_flag= word ptr -6
-// header_offset= word ptr -4
-    SAMB_ptr SAMB_data = NULL;
-    uint16_t num_blocks_used = 0;  // DNE in Dasm
-    uint32_t record_start = 0;  // DNE in Dasm; entry_start__record_start
-
-    // if(entry_num < 0) { LBX_Error(lbx_name, 1, entry_num, NULL); }  // "<lbx_name>.LBX [entry <entry_num>] could not be found."
-
-    if(lbxload_lbx_header_flag == ST_FALSE)
-    {
-        lbxload_lbx_header_flag = ST_TRUE;
-        lbxload_lbx_header = (SAMB_ptr)Allocate_Space_No_Header(SZ_LBX_HDR_PR);
-    }
-
-    File_Name_Base(lbx_name);
-
-    // SAMB_data = EMM_LBX_RecLoader(file_name, entry_num, SAMB_head@, start_rec, num_recs, record_size)
-    // current_extended_flag = ST_FALSE;
-    // if(SAMB_data == ST_NULL)
-
-
-    /*
-        BEGIN: Current vs. Previous
-    */
-
-    if(
-        (lbxload_fptr == NULL)
-        ||
-        (stu_stricmp(lbx_name, lbxload_file_name) != 0)
-    )
-    {
-        /*
-            BEGIN: Current != Previous
-        */
-
-        if(lbxload_fptr != NULL)
-        {
-            if(DBG_lbxload_fptr != (int64_t)(uintptr_t)lbxload_fptr)
-            {
-                STU_DEBUG_BREAK();
-            }
-            fclose(lbxload_fptr);
-            lbxload_fptr = NULL;
-            DBG_lbxload_fptr = 0;
-        }
-
-        stu_strcpy(lbxload_file_name, lbx_name);
-        stu_strcpy(lbx_file_name, lbx_name);
-        stu_strcat(lbx_file_name, ".LBX");
-
-        /* CLAUDE */ lbxload_fptr = STU_GRAF_Open_Asset(lbx_file_name, "rb");
-
-        if(NULL == lbxload_fptr)
-        {
-            Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL);
-            // if(secondary_drive_path[0] == '\0')
-            // {
-            //     Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL);
-            // }
-            // else
-            // {
-            //     stu_strcpy(full_file_path, secondary_drive_path);
-            //     stu_strcat(full_file_path, lbx_file_name);
-            //     lbxload_fptr = stu_fopen_ci(full_file_path, "rb");
-            //     if(NULL == lbxload_fptr)
-            //     {
-            //         Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL);
-            //     }
-            //     else
-            //     {
-            //         DBG_lbxload_fptr = (int64_t)(uintptr_t)lbxload_fptr;
-            //     }
-            // }
-        }
-        else
-        {
-            DBG_lbxload_fptr = (int64_t)(uintptr_t)lbxload_fptr;
-        }
-
-        // DNE  if farload_extended_flag ... file_hdr_ofst  512 or 0
-
-        // lbx_seek(file_hdr_ofst, farload_fptr)
-
-        fread(lbxload_lbx_header, 1, SZ_LBX_HDR_B, lbxload_fptr);
-
-        if(LBX_GET_MAGIC_NUMBER(lbxload_lbx_header) != LBX_MAGSIG)
-        {
-            Error_Handler(lbx_name, le_bad_header, entry_num, ST_NULL);
-        }
-
-        lbxload_num_entries = LBX_GET_NUM_ENTRIES(lbxload_lbx_header);
-
-
-        /*
-            END: Current != Previous
-        */
-    }
-    if(lbxload_num_entries < entry_num) { Error_Handler(lbx_name, le_entries_exceeded, entry_num, ST_NULL); }  // " exceeds number of LBX entries"
-    /*
-        END: Current vs. Previous
-    */
-    
-    /*
-        BEGIN: Entry - Offset Start, End, Length
-    */
-    entry_start = ( GET_4B_OFS( (lbxload_lbx_header), ( 8 + ((entry_num) * 4)    ) ) );
-    entry_end   = ( GET_4B_OFS( (lbxload_lbx_header), ( 8 + ((entry_num) * 4) + 4) ) );
-    entry_length = entry_end - entry_start;
-
-    fseek(lbxload_fptr, entry_start, 0);
-    /*
-        END: Entry - Offset Start, End, Length
-    */
-
-
-    fread(&max_records, 2, 1, lbxload_fptr);
-    fread(&rec_size, 2, 1, lbxload_fptr);
-
-    if(record_size != rec_size)
-    {
-        // TODO LBX_Error_Handler(LBXErr_recsize_mismatch)
-    }
-
-    if(start_rec + num_recs > max_records)
-    {
-        // TODO LBX_Error_Handler(LBXErr_records_exceeded)
-    }
-
-    // ¿ MoO2: foffset ?
-    // record_start = entry_start + (start_rec * rec_size);
-    record_start = entry_start + (start_rec * rec_size) + 4;
-    fseek(lbxload_fptr, record_start, 0);
-
-    /*
-        BEGIN: Allocation Type
-    */
-    num_blocks = 1 + (entry_length / SZ_PARAGRAPH_B);
-
-    switch(allocation_type)
-    {
-        case 0:  /* sa_Single */
-        {
-            Pool_Note_Carve_Label(lbx_name, entry_num);  /* CLAUDE: names this arena in static-pool guard reports */
-            SAMB_data = Allocate_Space_No_Header(num_blocks);
-            if(SAMB_data == NULL) { Error_Handler(lbx_name, 3, entry_num, ST_NULL); }
-        } break;
-        case 1:  /* sa_First */
-        {
-            if(Check_Allocation(SAMB_head) == ST_FAILURE) { Error_Handler(lbx_name, 2, entry_num, ST_NULL); };
-            if(num_blocks > (SA_GET_SIZE(SAMB_head) - 1)) { Error_Handler(lbx_name, 4, entry_num, (num_blocks - (SA_GET_SIZE(SAMB_head) + 1))); }
-            SAMB_data = SAMB_head + 12;
-            SA_SET_USED(SAMB_head, (num_blocks + 1));
-        } break;
-        case 2:  /* sa_Next */
-        {
-            if(Check_Allocation(SAMB_head) == ST_FAILURE) { Error_Handler(lbx_name, 2, entry_num, ST_NULL); };
-            if(num_blocks > Get_Free_Blocks(SAMB_head)) { Error_Handler(lbx_name, 5, entry_num, (num_blocks - Get_Free_Blocks(SAMB_head))); }
-            // assert(Check_Allocation(SAMB_head) != ST_FAILURE));
-            
-            SAMB_data = SAMB_head + 12 + (16 * SA_GET_USED(SAMB_head));
-
-            num_blocks_used = num_blocks + SA_GET_USED(SAMB_head);
-            *( (SAMB_head) + (SAMB_USED) + 0 ) = (unsigned char)( (num_blocks_used)      );
-            *( (SAMB_head) + (SAMB_USED) + 1 ) = (unsigned char)( (num_blocks_used) >> 8 );
-
-        } break;
-    }
-    /*
-        END: Allocation Type
-    */
-
-    /*
-        BEGIN: Read Data
-    */
-    rvr_SAMB_data = SAMB_data;
-    read_size = SZ_32K_B;
-    while(entry_length >= read_size)
-    {
-        entry_length -= read_size;
-        // if( lbx_read_sgmt(current_seg, read_size, lbxload_fhnd) == ST_FAILURE ) { Error_Handler(lbx_name, 2, entry_num, NULL); }
-        if(NULL != rvr_SAMB_data)
-        {
-            fread(rvr_SAMB_data, read_size, 1, lbxload_fptr);
-        }
-        rvr_SAMB_data += read_size;
-    }
-    if(entry_length > 0)
-    {
-        read_size = entry_length;
-        // if( lbx_read_sgmt(current_seg, read_size, lbxload_fhnd) == ST_FAILURE ) { Error_Handler(lbx_name, 2, entry_num, NULL); }
-
-        if(NULL != rvr_SAMB_data)
-        {
-            fread(rvr_SAMB_data, read_size, 1, lbxload_fptr);
-        }
-    }
-    /*
-        END: Read Data
-    */
-
-    
-    // Update_MemFreeWorst_KB();
-    // MoO2: Check_Free();
-
-#if defined(__DOS16__)
-Done:
-#endif
-
-    return SAMB_data;
+    return Farload_Library(lbx_name, entry_num, ST_NULL, sa_Single, 1);
 }
 
 
-// WZD s10p12
-/*
-MoO2  Module: farload  Farload_Data_Static() |-> Farload_Library_Data() ...hard-coded for allocation_type 3
-
-function (0 bytes) Farload_Library_Data
-Address: 01:00126F3B
-Return type: pointer (4 bytes) 
-pointer (4 bytes) file_name
-signed integer (4 bytes) entry_num
-pointer (4 bytes) base_seg
-signed integer (4 bytes) allocation_type
-unsigned integer (4 bytes) start_rec
-unsigned integer (2 bytes) num_recs
-unsigned integer (2 bytes) record_size
-Locals:
-    signed integer (4 bytes) allocation_seg
-    signed integer (4 bytes) file_index
-    signed integer (4 bytes) space_remaining
-    signed integer (4 bytes) current_extended_flag
-    unsigned integer (2 bytes) max_records
-    unsigned integer (2 bytes) rec_size
-    unsigned integer (4 bytes) num_blocks
-    unsigned integer (4 bytes) current_seg
-    unsigned integer (4 bytes) read_size
-    signed integer (4 bytes) foffset
-    signed integer (4 bytes) entry_start
-    signed integer (4 bytes) entry_end
-    signed integer (4 bytes) entry_length
-    array (60 bytes) full_file_path
-    Num elements:   60, Type:                unsigned integer (4 bytes) 
-    pointer (4 bytes) pointer
-*/
-/* TODO  make SAMB_ptr SAMB_head to be a void pointer */
-void LBX_Load_Data_Static(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, uint16_t start_rec, uint16_t num_recs, uint16_t record_size)
+// WZD s010p08
+/* OGBUG: unused -- Far_Reload() with the entry table after a 512-byte prefix */
+SAMB_ptr Far_Reload_Alternate_Header(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head)
 {
-    char full_file_path[LEN_FILE_PATH] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    char lbx_file_name[LEN_FILE_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    // NIU  int16_t file_hdr_fmt = 0;
-    uint32_t entry_start = 0;
-    uint32_t entry_end = 0;
-    uint32_t entry_length = 0;
-    int16_t max_records = 0;
-    int16_t current_extended_flag = 0;
+    return Farload_Library(lbx_name, entry_num, SAMB_head, sa_First, 1);
+}
+
+
+// WZD s010p09
+/* OGBUG: unused -- Far_Reload_Next() with the entry table after a 512-byte prefix */
+SAMB_ptr Far_Reload_Next_Alternate_Header(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head)
+{
+    return Farload_Library(lbx_name, entry_num, SAMB_head, sa_Next, 1);
+}
+
+
+// WZD s010p10
+SAMB_ptr Farload_Library(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t allocation_type, int16_t format)
+{
+    SAMB_ptr SAMB_data = 0;
     int16_t header_offset = 0;
-    int16_t rec_size = 0;
+    int16_t current_extended_flag = 0;
+    uint16_t num_blocks = 0;
+    SAMB_ptr rvr_SAMB_data = 0;
     uint16_t read_size = 0;
     int32_t foffset = 0;
-    uint32_t record_start = 0;  // DNE in Dasm; entry_start__record_start
+    uint32_t entry_start = 0;
+    uint32_t entry_end = 0;
+    uint32_t entry_length = 0;
+    char lbx_file_name[LEN_FILE_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    char full_file_path[LEN_FILE_PATH] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 
-    if(entry_num < 0)
-    {
-        Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL);
-    }
+    if(entry_num < 0) { Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL); }
 
     if(lbxload_lbx_header_flag == ST_FALSE)
     {
@@ -667,210 +243,280 @@ void LBX_Load_Data_Static(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head
         lbxload_lbx_header = (SAMB_ptr)Allocate_Space_No_Header(SZ_LBX_HDR_PR);
     }
 
-    File_Name_Base(lbx_name);
+    Strip_File_Extension(lbx_name);
 
-    // TODO  UU_SAMB_data = EMM_LBXR_DirectLoad(file_name, entry_num, SAMB_head@, start_rec, num_recs, record_size)
+    if((format == 0) || (farload_format == 2)) { current_extended_flag = ST_FALSE; }
+    else { current_extended_flag = ST_TRUE; }
+
+    SAMB_data = Farload_EMM_Library(lbx_name, entry_num, SAMB_head, allocation_type, current_extended_flag);
+
+    if(SAMB_data == ST_NULL)
+    {
+
+        /*
+            BEGIN: Current vs. Previous
+        */
+        if(!((NULL != lbxload_fptr) && (stu_stricmp(lbx_name, lbxload_file_name) == 0) && (farload_extended_flag == current_extended_flag)))
+        {
+            /*
+                BEGIN: Current != Previous
+            */
+            farload_extended_flag = current_extended_flag;
+            if(NULL != lbxload_fptr)
+            {
+                lbx_close(lbxload_fptr);
+            }
+            stu_strcpy(lbxload_file_name, lbx_name);
+            stu_strcpy(lbx_file_name, lbx_name);
+            stu_strcat(lbx_file_name, lbxload_lbx_file_extension);
+            lbxload_fptr = lbx_open(lbx_file_name);
+            if(NULL == lbxload_fptr)
+            {
+                if(secondary_drive_path[0] == '\0') { Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL); }
+                stu_strcpy(full_file_path, secondary_drive_path);
+                stu_strcat(full_file_path, lbx_file_name);
+                lbxload_fptr = lbx_open(full_file_path);
+                if(NULL == lbxload_fptr) { Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL); }
+            }
+            if(farload_extended_flag != ST_FALSE) { foffset = 512; }
+            else { foffset = 0; }
+            if(lbx_seek(foffset, lbxload_fptr) == ST_FAILURE) { Error_Handler(lbx_name, le_corrupted, entry_num, ST_NULL); }
+            else { lbx_read_sgmt(lbxload_lbx_header, SZ_LBX_HDR_B, lbxload_fptr); }
+            if(Far_Peek_Word(lbxload_lbx_header, LBX_HDR_POS_MAGIC_NUMBER) != LBX_MAGSIG) { Error_Handler(lbx_name, le_bad_header, entry_num, ST_NULL); }
+            lbxload_num_entries = Far_Peek_Word(lbxload_lbx_header, LBX_HDR_POS_NUM_ENTRIES);
+            /*
+                END: Current != Previous
+            */
+        }
+        if(entry_num >= lbxload_num_entries) { Error_Handler(lbx_name, le_entries_exceeded, entry_num, ST_NULL); }
+        /*
+            END: Current vs. Previous
+        */
+
+        /*
+            BEGIN: Entry - Offset Start, End, Length
+        */
+        header_offset = (8 + (entry_num * 4));
+        entry_start = Far_Peek_Long(lbxload_lbx_header, header_offset);
+        entry_end = Far_Peek_Long(lbxload_lbx_header, (header_offset + 4));
+        entry_length = entry_end - entry_start;
+        if(lbx_seek(entry_start, lbxload_fptr) == ST_FAILURE) { Error_Handler(lbxload_file_name, le_corrupted, entry_num, ST_NULL); }
+        /*
+            END: Entry - Offset Start, End, Length
+        */
+
+        /*
+            BEGIN: Allocation Type
+        */
+        num_blocks = 1 + (entry_length / SZ_PARAGRAPH_B);
+        switch(allocation_type)
+        {
+            case sa_Single:
+            {
+                Pool_Note_Carve_Label(lbx_name, entry_num);  /* names this arena in static-pool guard reports */
+                SAMB_data = Allocate_Space_No_Header2(num_blocks);
+                if(SAMB_data == NULL) { Error_Handler(lbx_name, 3, entry_num, ST_NULL); }
+            } break;
+            case sa_First:
+            {
+                if(Block_Is_Valid(SAMB_head) == ST_FAILURE) { Error_Handler(lbx_name, 2, entry_num, ST_NULL); };
+                if(num_blocks > (Far_Peek_Word(SAMB_head, SAMB_SIZE) - 1)) { Error_Handler(lbx_name, 4, entry_num, (num_blocks - Far_Peek_Word(SAMB_head, SAMB_SIZE) + 1)); }
+                SAMB_data = SAMB_head + 16;
+                Far_Poke_Word(SAMB_head, SAMB_USED, (num_blocks + 1));
+            } break;
+            case sa_Next:
+            {
+                if(Block_Is_Valid(SAMB_head) == ST_FAILURE) { Error_Handler(lbx_name, 2, entry_num, ST_NULL); };
+                if(num_blocks > Get_Remaining_Block_Space(SAMB_head)) { Error_Handler(lbx_name, 5, entry_num, (num_blocks - Get_Remaining_Block_Space(SAMB_head))); }
+                SAMB_data = SAMB_head + (Far_Peek_Word(SAMB_head, SAMB_USED) * SZ_PARAGRAPH_B);
+                Far_Poke_Word(SAMB_head, SAMB_USED, (num_blocks + Far_Peek_Word(SAMB_head, SAMB_USED)));
+            } break;
+        }
+        /*
+            END: Allocation Type
+        */
+
+        /*
+            BEGIN: Read Data
+        */
+#pragma warning(suppress : 4703)
+        rvr_SAMB_data = SAMB_data;
+        read_size = SZ_32K_B;
+        while(entry_length >= SZ_32K_B)
+        {
+            entry_length -= SZ_32K_B;
+            if(lbx_read_sgmt(rvr_SAMB_data, read_size, lbxload_fptr) == ST_FAILURE) { Error_Handler(lbx_name, le_corrupted, entry_num, ST_NULL); }
+            rvr_SAMB_data += (2048 * SZ_PARAGRAPH_B);
+        }
+        if(entry_length > 0)
+        {
+            read_size = entry_length;
+#pragma warning(suppress : 28183 6387)
+            if(lbx_read_sgmt(rvr_SAMB_data, read_size, lbxload_fptr) == ST_FAILURE) { Error_Handler(lbx_name, le_corrupted, entry_num, ST_NULL); }
+        }
+        /*
+            END: Read Data
+        */
+
+    }
+
+#if defined(__DOS16__)
+Done:
+#endif
+    Update_Worst_Free();
+
+#if STU_CLOG
+    STU_CLOG_Asset_Loaded(SAMB_data, lbx_name, entry_num);  /* CLAUDE */  /* picture catalog -- which LBX entry this buffer now holds */
+#endif
+    return SAMB_data;
+}
+
+
+
+
+// WZD s010p11
+SAMB_ptr Farload_Library_Data(char * lbx_name, int16_t entry_num, SAMB_ptr SAMB_head, int16_t allocation_type, uint16_t start_rec, uint16_t num_recs, uint16_t record_size)
+{
+    char full_file_path[80] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    char lbx_file_name[LEN_FILE_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    uint32_t entry_length = 0;
+    uint32_t entry_end = 0;
+    uint32_t entry_start = 0;
+    uint16_t rec_size = 0;
+    uint16_t read_size = 0;
+    SAMB_ptr rvr_SAMB_data = 0;
+    uint16_t num_blocks = 0;
+    uint16_t max_records = 0;
+    int16_t current_extended_flag = 0;
+    int16_t header_offset = 0;
+    SAMB_ptr SAMB_data = 0;
+
+    if(entry_num < 0) { Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL); }
+
+    if(lbxload_lbx_header_flag == ST_FALSE)
+    {
+        lbxload_lbx_header_flag = ST_TRUE;
+        lbxload_lbx_header = (SAMB_ptr)Allocate_Space_No_Header(SZ_LBX_HDR_PR);
+    }
+
+    Strip_File_Extension(lbx_name);
+
+    SAMB_data = Farload_EMM_Library_Data(lbx_name, entry_num, SAMB_head, allocation_type, start_rec, num_recs, record_size);
 
     current_extended_flag = ST_FALSE;
 
-    // TODO  if(UU_SAMB_data == ST_NULL) { ... } Update_MemFreeWorst_KB();
-
-    /*
-        BEGIN: Current vs. Previous
-    */
-
-    if(
-        !(
-            (NULL != lbxload_fptr)
-            &&
-            (stu_stricmp(lbx_name, lbxload_file_name) == 0)
-            &&
-            (farload_extended_flag == current_extended_flag)
-        )
-    )
+    if(SAMB_data == ST_NULL)
     {
-        /*
-            BEGIN: Current != Previous
-        */
-
-        farload_extended_flag = current_extended_flag;
-
-        if(NULL != lbxload_fptr)
+        if(!((lbxload_fptr != NULL) && (stu_stricmp(lbx_name, lbxload_file_name) == 0) && (farload_extended_flag == current_extended_flag)))
         {
-            if(DBG_lbxload_fptr != (int64_t)(uintptr_t)lbxload_fptr)
+            farload_extended_flag = current_extended_flag;
+            if(lbxload_fptr != NULL) { lbx_close(lbxload_fptr); }
+            stu_strcpy(lbxload_file_name, lbx_name);
+            stu_strcpy(lbx_file_name, lbx_name);
+            stu_strcat(lbx_file_name, lbxload_lbx_file_extension);
+            lbxload_fptr = lbx_open(lbx_file_name);
+            if(lbxload_fptr == NULL)
             {
-                STU_DEBUG_BREAK();
-            }
-            fclose(lbxload_fptr);
-            lbxload_fptr = NULL;
-            DBG_lbxload_fptr = 0;
-        }
-
-        stu_strcpy(lbxload_file_name, lbx_name);
-        stu_strcpy(lbx_file_name, lbx_name);
-        stu_strcat(lbx_file_name, ".LBX");
-
-        /* CLAUDE */ lbxload_fptr = STU_GRAF_Open_Asset(lbx_file_name, "rb");
-
-        if(NULL == lbxload_fptr)
-        {
-            if(secondary_drive_path[0] == '\0')
-            {
-                Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL);
-            }
-            else
-            {
+                if(secondary_drive_path[0] == '\0') { Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL); }
                 stu_strcpy(full_file_path, secondary_drive_path);
                 stu_strcat(full_file_path, lbx_file_name);
-                /* CLAUDE */ lbxload_fptr = stu_fopen_ci(full_file_path, "rb");
-                if(NULL == lbxload_fptr)
-                {
-                    Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL);
-                }
-                else
-                {
-                    DBG_lbxload_fptr = (int64_t)(uintptr_t)lbxload_fptr;
-                }
+                lbxload_fptr = lbx_open(full_file_path);
+                if(lbxload_fptr == NULL) { Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL); }
             }
-        }
-        else
-        {
-            DBG_lbxload_fptr = (int64_t)(uintptr_t)lbxload_fptr;
+            /* OGBUG: redundant -- both opens above already report a file that cannot be opened */
+            if(lbxload_fptr == NULL) { Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL); }
+            /* the header is always read from the start of the file: unlike Farload_Library(), this one has no extended-header offset */
+            if(lbx_seek(0, lbxload_fptr) == ST_FAILURE) { Error_Handler(lbx_name, le_corrupted, entry_num, ST_NULL); }
+            else { lbx_read_sgmt(lbxload_lbx_header, SZ_LBX_HDR_B, lbxload_fptr); }
+            if(Far_Peek_Word(lbxload_lbx_header, LBX_HDR_POS_MAGIC_NUMBER) != LBX_MAGSIG) { Error_Handler(lbx_name, le_bad_header, entry_num, ST_NULL); }
+            lbxload_num_entries = Far_Peek_Word(lbxload_lbx_header, LBX_HDR_POS_NUM_ENTRIES);
         }
 
-        // HERE:  doesn't have the `if farload_extended_flag` like the other 'LBX Load' functions
-        foffset = 0;
+        if(entry_num >= lbxload_num_entries) { Error_Handler(lbx_name, le_entries_exceeded, entry_num, ST_NULL); }
 
-        if(NULL != lbxload_fptr)
+        header_offset = (8 + (entry_num * 4));
+        entry_start = Far_Peek_Long(lbxload_lbx_header, header_offset);
+        entry_end = Far_Peek_Long(lbxload_lbx_header, (header_offset + 4));
+        /* OGBUG: dead store -- entry_length is set again from num_recs * rec_size before it is read */
+        entry_length = (entry_end - entry_start);
+        if(lbx_seek(entry_start, lbxload_fptr) == ST_FAILURE) { Error_Handler(lbxload_file_name, le_corrupted, entry_num, ST_NULL); }
+
+        lbx_read_ofst((byte_ptr)&max_records, 2, lbxload_fptr);
+        lbx_read_ofst((byte_ptr)&rec_size, 2, lbxload_fptr);
+
+        if((rec_size == 0) || (record_size != rec_size)) { Error_Handler(lbxload_file_name, le_recsize_mismatch, entry_num, ST_NULL); }
+
+        if((uint16_t)(start_rec + num_recs) > max_records) { Error_Handler(lbxload_file_name, le_records_exceeded, entry_num, ST_NULL); }
+
+        entry_start += (((uint32_t)start_rec * rec_size) + 4);
+        if(lbx_seek(entry_start, lbxload_fptr) == ST_FAILURE) { Error_Handler(lbxload_file_name, le_corrupted, entry_num, ST_NULL); }
+
+        entry_length = ((uint32_t)num_recs * rec_size);
+        num_blocks = (uint16_t)(1 + ((int32_t)entry_length / SZ_PARAGRAPH_B));
+
+        switch(allocation_type)
         {
-            if(fseek(lbxload_fptr, foffset, 0) != 0)
+            case sa_Single:
             {
-                Error_Handler(lbx_name, le_corrupted, entry_num, ST_NULL);
-            }
+                Pool_Note_Carve_Label(lbx_name, entry_num);  /* names this arena in static-pool guard reports */
+                SAMB_data = Allocate_Space_No_Header2(num_blocks);
+                if(SAMB_data == 0) { Error_Handler(lbx_name, 3, entry_num, ST_NULL); }
+            } break;
+            case sa_First:
+            {
+                if(Block_Is_Valid(SAMB_head) == ST_FAILURE) { Error_Handler(lbx_name, 2, entry_num, ST_NULL); }
+                if(num_blocks > (Far_Peek_Word(SAMB_head, SAMB_SIZE) - 1)) { Error_Handler(lbx_name, 4, entry_num, (num_blocks - Far_Peek_Word(SAMB_head, SAMB_SIZE) + 1)); }
+                SAMB_data = SAMB_head + 16;  /* asm: inc ax -- the paragraph after the header */
+                Far_Poke_Word(SAMB_head, SAMB_USED, (num_blocks + 1));
+            } break;
+            case sa_Next:
+            {
+                if(Block_Is_Valid(SAMB_head) == ST_FAILURE) { Error_Handler(lbx_name, 2, entry_num, ST_NULL); }
+                if(num_blocks > Get_Remaining_Block_Space(SAMB_head)) { Error_Handler(lbx_name, 5, entry_num, (num_blocks - Get_Remaining_Block_Space(SAMB_head))); }
+                SAMB_data = SAMB_head + (SZ_PARAGRAPH_B * Far_Peek_Word(SAMB_head, SAMB_USED));
+                Far_Poke_Word(SAMB_head, SAMB_USED, (num_blocks + Far_Peek_Word(SAMB_head, SAMB_USED)));
+            } break;
         }
 
-        if(NULL != lbxload_fptr)
+        rvr_SAMB_data = SAMB_data;
+        read_size = SZ_32K_B;
+        while(entry_length >= SZ_32K_B)
         {
-            fread(lbxload_lbx_header, 1, SZ_LBX_HDR_B, lbxload_fptr);
+            entry_length -= SZ_32K_B;
+            if(lbx_read_sgmt(rvr_SAMB_data, read_size, lbxload_fptr) == ST_FAILURE) { Error_Handler(lbx_name, le_corrupted, entry_num, ST_NULL); }
+            rvr_SAMB_data += (2048 * SZ_PARAGRAPH_B);
         }
-
-        if(LBX_GET_MAGIC_NUMBER(lbxload_lbx_header) != LBX_MAGSIG)
+        if(entry_length > 0)
         {
-            Error_Handler(lbx_name, le_bad_header, entry_num, ST_NULL);
-        }
-
-        lbxload_num_entries = LBX_GET_NUM_ENTRIES(lbxload_lbx_header);
-
-        /*
-            END: Current != Previous
-        */
-    }
-    if(lbxload_num_entries < entry_num)
-    {
-        Error_Handler(lbx_name, le_entries_exceeded, entry_num, ST_NULL);
-    }
-    /*
-        END: Current vs. Previous
-    */
-
-    /*
-        BEGIN: Entry - Offset Start, End, Length
-    */
-
-    header_offset = (8 + (entry_num * 4));
-    entry_start = GET_4B_OFS((lbxload_lbx_header), (header_offset + 0));
-    entry_end   = GET_4B_OFS((lbxload_lbx_header), (header_offset + 4));
-    entry_length = (entry_end - entry_start);
-
-    if(NULL != lbxload_fptr)
-    {
-        if(fseek(lbxload_fptr, entry_start, 0) != 0)
-        {
-            Error_Handler(lbx_name, le_corrupted, entry_num, ST_NULL);
-        }
-    }
-    /*
-        END: Entry - Offset Start, End, Length
-    */
-
-    if(NULL != lbxload_fptr)
-    {
-        fread(&max_records, 2, 1, lbxload_fptr);
-    }
-    
-    if(NULL != lbxload_fptr)
-    {
-        fread(&rec_size, 2, 1, lbxload_fptr);
-    }
-
-    if(
-        (rec_size == 0)
-        ||
-        (record_size != rec_size)
-        )
-    {
-        Error_Handler(lbxload_file_name, le_recsize_mismatch, entry_num, ST_NULL);
-    }
-
-    if((start_rec + num_recs) > max_records)
-    {
-        Error_Handler(lbxload_file_name, le_recsize_mismatch, entry_num, ST_NULL);
-    }
-
-    record_start = (entry_start  + 4 + (start_rec * rec_size));
-
-    if(NULL != lbxload_fptr)
-    {
-        if(fseek(lbxload_fptr, record_start, 0) != 0)
-        {
-            Error_Handler(lbxload_file_name, le_corrupted, entry_num, ST_NULL);
+            read_size = (uint16_t)entry_length;
+            if(lbx_read_sgmt(rvr_SAMB_data, read_size, lbxload_fptr) == ST_FAILURE) { Error_Handler(lbx_name, le_corrupted, entry_num, ST_NULL); }
         }
     }
 
-    entry_length = (num_recs * rec_size);
+    Update_Worst_Free();
 
-    /*
-        END: Entry - Offset Start, End, Length
-    */
-
-    /*
-        BEGIN: Read Data
-    */
-
-    read_size = entry_length % 60000;  // MAX_ALLOWED_SIZE to prevent buffer overflow
-
-    if(NULL != lbxload_fptr)
-    {
-        fread(SAMB_head, read_size, 1, lbxload_fptr);
-    }
-
-    /*
-        END: Read Data
-    */
-
-    // DOMSDOS  Update_MemFreeWorst_KB();
-    // MoO2: Check_Free();
+    return SAMB_data;
 
 }
 
 
-// WZD s10p12
-// WZD s10p13
-// LBX_Get_Entry_Data()
-/*
-    opens the LBX (if it is not already the current one), reads its header,
-    and returns the open file plus the entry's start offset and length
-    format, extended-header, and secondary-drive handling DNE in ReMoM
-XREF:
-    UU_EMM_LoadLBX_Fail()+B4
-    UU_EMM_CustomLBXLoad()+B4
-    Load_File_Animation_Frame()+35
-
-*/
-FILE * LBX_Get_Entry_Data(char * lbx_name, int16_t entry_num, int32_t * entry_start, int32_t * entry_length, int16_t format)
+// WZD s010p12
+void Farload_Data_Static(char * lbx_name, int16_t entry_num, void * buffer, int16_t start_rec, int16_t num_recs, uint16_t record_size)  /* asm: cwd on start_rec and num_recs */
 {
-    char lbx_file_name[LEN_FILE_NAME] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    int32_t entry_end = 0;
+    int16_t emm_loaded = 0;
+    int16_t header_offset = 0;
+    int16_t current_extended_flag = 0;
+    uint16_t max_records = 0;
+    uint16_t read_size = 0;
+    uint16_t rec_size = 0;
+    int32_t foffset = 0;
+    uint32_t entry_start = 0;
+    uint32_t entry_end = 0;
+    uint32_t entry_length = 0;
+    char lbx_file_name[LEN_FILE_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    char full_file_path[80] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+
+    if(entry_num < 0) { Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL); }
 
     if(lbxload_lbx_header_flag == ST_FALSE)
     {
@@ -878,80 +524,170 @@ FILE * LBX_Get_Entry_Data(char * lbx_name, int16_t entry_num, int32_t * entry_st
         lbxload_lbx_header = (SAMB_ptr)Allocate_Space_No_Header(SZ_LBX_HDR_PR);
     }
 
-    File_Name_Base(lbx_name);
+    Strip_File_Extension(lbx_name);
 
-    if(
-        (lbxload_fptr == NULL) ||
-        (stu_stricmp(lbx_name, lbxload_file_name) != 0))
+    emm_loaded = Farload_EMM_Data_Static(lbx_name, entry_num, buffer, start_rec, num_recs, record_size);
+
+    current_extended_flag = ST_FALSE;
+
+    if(emm_loaded == ST_FAILURE)
     {
-        if(lbxload_fptr != NULL)
+
+        /*
+            BEGIN: Current vs. Previous
+        */
+
+        if(!((NULL != lbxload_fptr) && (stu_stricmp(lbx_name, lbxload_file_name) == 0) && (farload_extended_flag == current_extended_flag)))
         {
-            fclose(lbxload_fptr);
-            lbxload_fptr = NULL;
+            /*
+                BEGIN: Current != Previous
+            */
+
+            farload_extended_flag = current_extended_flag;
+
+            if(NULL != lbxload_fptr)
+            {
+                lbx_close(lbxload_fptr);
+            }
+
+            stu_strcpy(lbxload_file_name, lbx_name);
+            stu_strcpy(lbx_file_name, lbx_name);
+            stu_strcat(lbx_file_name, lbxload_lbx_file_extension);
+
+            lbxload_fptr = lbx_open(lbx_file_name);
+
+            if(NULL == lbxload_fptr)
+            {
+                if(secondary_drive_path[0] == '\0') { Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL); }
+                stu_strcpy(full_file_path, secondary_drive_path);
+                stu_strcat(full_file_path, lbx_file_name);
+                lbxload_fptr = lbx_open(full_file_path);
+                if(NULL == lbxload_fptr) { Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL); }
+            }
+
+            /* the header is always read from the start of the file: unlike Farload_Library(), this one has no extended-header offset */
+            foffset = 0;
+
+            if(lbx_seek(foffset, lbxload_fptr) == ST_FAILURE) { Error_Handler(lbx_name, le_corrupted, entry_num, ST_NULL); }
+            else { lbx_read_sgmt(lbxload_lbx_header, SZ_LBX_HDR_B, lbxload_fptr); }
+
+            if(Far_Peek_Word(lbxload_lbx_header, LBX_HDR_POS_MAGIC_NUMBER) != LBX_MAGSIG) { Error_Handler(lbx_name, le_bad_header, entry_num, ST_NULL); }
+
+            lbxload_num_entries = Far_Peek_Word(lbxload_lbx_header, LBX_HDR_POS_NUM_ENTRIES);
+
+            /*
+                END: Current != Previous
+            */
         }
-        stu_strcpy(lbxload_file_name, lbx_name);
-        stu_strcpy(lbx_file_name, lbx_name);
-        stu_strcat(lbx_file_name, ".LBX");
-        lbxload_fptr = STU_GRAF_Open_Asset(lbx_file_name, "rb");
-        if(lbxload_fptr == NULL)
-        {
-            Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL);
-        }
-        fread(lbxload_lbx_header, 1, SZ_LBX_HDR_B, lbxload_fptr);
-        if(LBX_GET_MAGIC_NUMBER(lbxload_lbx_header) != LBX_MAGSIG)
-        {
-            Error_Handler(lbx_name, le_bad_header, entry_num, ST_NULL);
-        }
-        lbxload_num_entries = LBX_GET_NUM_ENTRIES(lbxload_lbx_header);
+        if(entry_num >= lbxload_num_entries) { Error_Handler(lbx_name, le_entries_exceeded, entry_num, ST_NULL); }
+        /*
+            END: Current vs. Previous
+        */
+
+        /*
+            BEGIN: Entry - Offset Start, End, Length
+        */
+        header_offset = (8 + (entry_num * 4));
+        entry_start = Far_Peek_Long(lbxload_lbx_header, (header_offset + 0));
+        entry_end = Far_Peek_Long(lbxload_lbx_header, (header_offset + 4));
+        /* OGBUG: dead store -- entry_length is set again from num_recs * rec_size before it is read */
+        entry_length = (entry_end - entry_start);
+        if(lbx_seek(entry_start, lbxload_fptr) == ST_FAILURE) { Error_Handler(lbxload_file_name, le_corrupted, entry_num, ST_NULL); }
+        lbx_read_ofst((byte_ptr)&max_records, 2, lbxload_fptr);
+        lbx_read_ofst((byte_ptr)&rec_size, 2, lbxload_fptr);
+        if((rec_size == 0) || (record_size != rec_size)) { Error_Handler(lbxload_file_name, le_recsize_mismatch, entry_num, ST_NULL); }
+        if((uint16_t)(start_rec + num_recs) > max_records) { Error_Handler(lbxload_file_name, le_records_exceeded, entry_num, ST_NULL); }
+        entry_start += ((start_rec * (int32_t)rec_size) + 4);
+        if(lbx_seek(entry_start, lbxload_fptr) == ST_FAILURE) { Error_Handler(lbxload_file_name, le_corrupted, entry_num, ST_NULL); }
+        entry_length = (num_recs * rec_size);
+        /*
+            END: Entry - Offset Start, End, Length
+        */
+
+        /*
+            BEGIN: Read Data
+        */
+        /* a read of 60000 bytes or more wraps to its remainder */
+        read_size = entry_length % 60000;
+        if(lbx_read_ofst((byte_ptr)buffer, read_size, lbxload_fptr) == ST_FAILURE) { Error_Handler(lbx_name, le_corrupted, entry_num, ST_NULL); }
+        /*
+            END: Read Data
+        */
+
     }
 
-    if(lbxload_num_entries < entry_num)
-    {
-        Error_Handler(lbx_name, le_entries_exceeded, entry_num, ST_NULL);
-    }
+    Update_Worst_Free();
 
-    *entry_start = GET_4B_OFS(lbxload_lbx_header, (8 + (entry_num * 4)));
-    entry_end = GET_4B_OFS(lbxload_lbx_header, (8 + (entry_num * 4) + 4));
-    *entry_length = (entry_end - *entry_start);
-
-    return lbxload_fptr;
 }
 
 
-// WZD s10p14
-// drake178: UU_LBX_SetPath()
-// MoO2  Module: farload  Set_Alternate_Path()
-/*
-; Unused in MoM
-;
-; sets a (path) string that LBX disk loader functions
-; will append the file name after, to try again if
-; they can't open the file with name only
-; returns a pointer to the static string variable
-*/
-/*
-MoO2
-XREF: 
-    Module: MOX2  Set_Mox_Alt_Path_()
-        main__0()
-            |-> Set_Mox_Alt_Path_()
-                |-> Set_Alternate_Path()
-OON XREF; gets 60 characters from "orioncd.ini"
+// WZD s010p13
+FILE * Open_Farload_Entry(char * lbx_name, int16_t entry_num, int32_t * entry_start, int32_t * entry_length, int16_t format)
+{
+    char full_file_path[80] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    char lbx_file_name[LEN_FILE_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int32_t foffset = 0;
+    int32_t entry_end = 0;
+    int16_t header_offset = 0;
+    int16_t current_extended_flag = 0;
 
-*/
-/*
-NIU
-    sets secondary_drive_path to the alternate path
+    if(entry_num < 0) { Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL); }
 
-*/
-// Message	VCR003	Function 'Set_Alternate_Path' can be made static		C:\STU\devel\ReMoM\MoX\src\LBX_Load.c	674		
-// static void Set_Alternate_Path(char * alternate)
+    if(lbxload_lbx_header_flag == ST_FALSE)
+    {
+        lbxload_lbx_header_flag = ST_TRUE;
+        lbxload_lbx_header = (SAMB_ptr)Allocate_Space_No_Header(SZ_LBX_HDR_PR);
+    }
+
+    Strip_File_Extension(lbx_name);
+
+    if((format == 0) || (farload_format == 2)) { current_extended_flag = ST_FALSE; }
+    else { current_extended_flag = ST_TRUE; }
+
+    if(!((lbxload_fptr != NULL) && (stu_stricmp(lbx_name, lbxload_file_name) == 0) && (farload_extended_flag == current_extended_flag)))
+    {
+        farload_extended_flag = current_extended_flag;
+        if(lbxload_fptr != NULL) { lbx_close(lbxload_fptr); }
+        stu_strcpy(lbxload_file_name, lbx_name);
+        stu_strcpy(lbx_file_name, lbx_name);
+        stu_strcat(lbx_file_name, lbxload_lbx_file_extension);
+        lbxload_fptr = lbx_open(lbx_file_name);
+        if(lbxload_fptr == NULL)
+        {
+            if(secondary_drive_path[0] == '\0') { Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL); }
+            stu_strcpy(full_file_path, secondary_drive_path);
+            stu_strcat(full_file_path, lbx_file_name);
+            lbxload_fptr = lbx_open(full_file_path);
+            if(lbxload_fptr == NULL) { Error_Handler(lbx_name, le_not_found, entry_num, ST_NULL); }
+        }
+        if(farload_extended_flag != ST_FALSE) { foffset = 512; }
+        else { foffset = 0; }
+        if(lbx_seek(foffset, lbxload_fptr) == ST_FAILURE) { Error_Handler(lbx_name, le_corrupted, entry_num, ST_NULL); }
+        else { lbx_read_sgmt(lbxload_lbx_header, SZ_LBX_HDR_B, lbxload_fptr); }
+        if(Far_Peek_Word(lbxload_lbx_header, LBX_HDR_POS_MAGIC_NUMBER) != LBX_MAGSIG) { Error_Handler(lbx_name, le_bad_header, entry_num, ST_NULL); }
+        lbxload_num_entries = Far_Peek_Word(lbxload_lbx_header, LBX_HDR_POS_NUM_ENTRIES);
+    }
+
+    if(entry_num >= lbxload_num_entries) { Error_Handler(lbx_name, le_entries_exceeded, entry_num, ST_NULL); }
+
+    header_offset = (8 + (entry_num * 4));
+    *entry_start = Far_Peek_Long(lbxload_lbx_header, header_offset);
+    entry_end = Far_Peek_Long(lbxload_lbx_header, (header_offset + 4));
+    *entry_length = (entry_end - *entry_start);
+
+    return lbxload_fptr;
+
+}
+
+
+// WZD s010p14
 static void Set_Alternate_Path(char * alternate)
 {
     stu_strcpy(secondary_drive_path, alternate);
 }
 
-// WZD s10p15
+
+// WZD s010p15
 void Error_Handler(char * file_name, int16_t error_num, int16_t entry_num, int16_t pages)
 {
     char buffer[120];
@@ -960,91 +696,86 @@ void Error_Handler(char * file_name, int16_t error_num, int16_t entry_num, int16
     stu_strcpy(buffer, file_name);
 #pragma warning(suppress : 4996)
     stu_itoa(entry_num, buffer2, 10);
-    stu_strcat(buffer, str_error_handler[0]);
+    stu_strcat(buffer, str_LBX_entry_);
     stu_strcat(buffer, buffer2);
-    stu_strcat(buffer, str_error_handler[1]);
+    stu_strcat(buffer, str_rbracket_);
 
-    switch (error_num)
+    switch(error_num)
     {
         case le_not_found:
-            stu_strcat(buffer, str_error_handler[2]);
+            stu_strcat(buffer, str__could_not_be_found_);
             break;
         case le_corrupted:
-            stu_strcat(buffer, str_error_handler[3]);
+            stu_strcat(buffer, str__has_been_corrupted_);
             break;
         case le_low_RAM:
-            stu_strcpy(buffer, str_error_handler[4]);
-            
+            stu_strcpy(buffer, str_Insufficient_memory__You_need_at_least___seg010);
 #pragma warning(suppress : 4996)
-            stu_itoa(640, buffer2, 10);
+            stu_itoa(RAM_MinKbytes, buffer2, 10);
             stu_strcat(buffer, buffer2);
-            stu_strcat(buffer, str_error_handler[5]);
+            stu_strcat(buffer, str_K_free__Try_removing_all_TSRs___seg010);
             break;
         case le_alloc_fail:
-            stu_strcat(buffer, str_error_handler[6]);
+            stu_strcat(buffer, str__was_not_properly_allocated_or_has_been_corrupted_);
             break;
         case le_reload_fail:
-            stu_strcat(buffer, str_error_handler[7]);
+            stu_strcat(buffer, str__failed_to_reload__Allocation_too_small_by_);
 #pragma warning(suppress : 4996)
             stu_itoa(pages, buffer2, 10);
             stu_strcat(buffer, buffer2);
-            stu_strcat(buffer, str_error_handler[8]);
+            stu_strcat(buffer, str__pages);
             break;
         case 6:
+            /* OGBUG  code 6 has no message: the jump table sends it straight to Exit_With_Message with only "<file>.LBX [entry N] " */
             break;
         case 7:
-            stu_strcat(buffer, str_error_handler[9]);
+            stu_strcat(buffer, str__is_not_an_LBX_file);
             break;
         case 8:
-            stu_strcat(buffer, str_error_handler[10]);
+            stu_strcat(buffer, str__exceeds_number_of_LBX_entries);
             break;
         case 9:
-            stu_strcat(buffer, str_error_handler[11]);
+            stu_strcat(buffer, str__has_an_incorrect_record_size);
             break;
         case 10:
-            stu_strcat(buffer, str_error_handler[13]);
+            // stu_strcat(buffer, str_error_handler[13]);
+            stu_strcat(buffer, str__exceeds_number_of_defined_records);
             break;
         case 11:
             stu_strcpy(buffer, file_name);
-            stu_strcat(buffer, ".LBX");
-            stu_strcat(buffer, str_error_handler[14]);
+            stu_strcat(buffer, lbxload_lbx_file_extension);
+            stu_strcat(buffer, str__cannot_be_reloaded_into_EMS_wo_being_first_released_);
             break;
         case 12:
-            stu_strcat(buffer, str_error_handler[15]);
+            stu_strcat(buffer, str__EMM_loading_error__Insufficient_EMM_);
             break;
         case 13:
-            stu_strcat(buffer, str_error_handler[16]);
+            stu_strcat(buffer, str__Only_pictures_may_be_loaded_into_reserved_EMM);
             break;
         case 14:
-            stu_strcat(buffer, str_error_handler[14]);
-            stu_strcat(buffer, str_error_handler[16]);
+            stu_strcat(buffer, str__EMM_loading_error__Insufficient_EMM_);
+            stu_strcat(buffer, str__Reserved_EMM_);
+            /* OGBUG  no break: code 14's " EMM loading error. Insufficient EMM. (Reserved EMM) " runs on into code 15's " LBX to EMM loading error. Insufficient EMM. (Reserved EMM) " */
         case 15:
-            stu_strcat(buffer, str_error_handler[17]);
-            stu_strcat(buffer, str_error_handler[14]);
-            stu_strcat(buffer, str_error_handler[16]);
+            stu_strcat(buffer, str__LBX_to);
+            stu_strcat(buffer, str__EMM_loading_error__Insufficient_EMM_);
+            stu_strcat(buffer, str__Reserved_EMM_);
             break;
         case 16:
-            stu_strcat(buffer, str_error_handler[18]);
+            stu_strcat(buffer, str__Vga_file_animation_frames_cannot_exceed_65536_bytes);
             break;
     }
 
-#ifdef STU_DEBUG
     LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d] Exit_With_Message(buffer): %s", __FILE__, __LINE__, buffer);
-#endif
 
     Exit_With_Message(buffer);
 
-#if defined(__DOS16__)
-    Exit(buffer);
-#endif
-
 }
 
-// WZD s10p16
-void File_Name_Base(char * file_name)
+// WZD s010p16
+void Strip_File_Extension(char * file_name)
 {
     int16_t itr;
-
     itr = 0;
     while(file_name[itr] != '\0')
     {
@@ -1052,14 +783,12 @@ void File_Name_Base(char * file_name)
         if(file_name[itr] == '.') { file_name[itr] = '\0'; }
         itr++;
     }
-
 }
 
-// WZD s10p17
-// AKA  RAM_SetMinKB()
-void RAM_Set_Minimum(int16_t amount)
+// WZD s010p17
+void Set_RAM_Minimum(int16_t amount)
 {
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
     RAM_MinKbytes = amount;
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 }

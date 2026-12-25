@@ -178,7 +178,7 @@ char monster_lbx_file__ovr138[] = "Monster";
 
 // WZD dseg:C9EE                                                 ¿ END:  ovr127 - Uninitialized Data ?
 // WZD dseg:C9EE
-// WZD dseg:C9F0 00 00                                           g_ai_recompute_needed dw 0                ; DATA XREF: UNIT_ConvSpellATK+Bw ...
+// WZD dseg:C9F0 00 00                                           g_ai_recompute_needed dw 0                ; DATA XREF: UNIT_ConvSpellATK+Bvw ...
 // WZD dseg:C9F2 00                                              db    0
 // WZD dseg:C9F3 00                                              db    0
 
@@ -187,7 +187,7 @@ SAMB_ptr som_wizlab_seg;
 
 // WZD dseg:C9F6
 /*
-OON XREF:  Spell_Of_Mastery_Load()
+OON XREF:  Load_Mastery_Win_Flic()
 */
 int16_t cast_spell_of_mastery_player_idx;
 
@@ -220,20 +220,20 @@ int16_t combat_max_extra_casting_cost;
 ; holds the spell strength during sliders
 ; holds the anim stage during global cast anims
 
-WIZ_GlobalSpellAnim()
+Play_Global_Spell_Flic()
     for(g_spell_scratch_int = 0; ((g_spell_scratch_int < 120) && (_osc_leave_screen == 0)); g_spell_scratch_int++)
 ...animation counter...anim_ctr...
-incrememnted in WIZ_GlobalSpellAnim()
+incrememnted in Play_Global_Spell_Flic()
 
-Combat_Spellbook_Mana_Adder_Draw()
+Draw_Combat_Extra_Mana_Popup()
     additional power amount
 
 Role A — the mana-adder's running spell cost (all of SPLMASTR.c)
 Seeded with the base cost at 532 and 725, overwritten with the slider's extra portion at 454/549/637, then += casting_cost at 474/550/651 to become the total. From there it feeds casting_cost_original, casting_cost_remaining, the on-screen itoa, and is what 752 returns.
 Role B — an animation frame counter (Spells137.c)
-WIZ_GlobalSpellAnim drives for(g_spell_scratch_int = 0; g_spell_scratch_int < 120; ...) at 1237, and OVL_LoadGlobalAnim branches on it against 10/14/20/30/34 to pick frames. Same loop is duplicated at MOM_DAT.c:3525.
+Play_Global_Spell_Flic drives for(g_spell_scratch_int = 0; g_spell_scratch_int < 120; ...) at 1237, and Load_Global_Spell_Flic branches on it against 10/14/20/30/34 to pick frames. Same loop is duplicated at MOM_DAT.c:3525.
 Role C — a drained-mana amount (Spells137.c)
-Target_Wizard_Screen assigns Apply_Cruel_Unminding() / Apply_Drain_Power() into it at 1742/1746, and Target_Wizard_Screen_Draw prints it.
+Target_Wizard_Screen assigns Apply_Cruel_Unminding() / Apply_Drain_Power() into it at 1742/1746, and Draw_Target_Wizard_Screen prints it.
 */
 int16_t g_spell_scratch_int;
 #define g_total_casting_cost g_spell_scratch_int
@@ -263,11 +263,11 @@ SAMB_ptr g_spell_screen_backdrop_seg;
 /*
 ; holds the caster ID during combat sliders
 ; holds the mirror reveal mask during global cast anims
-OVL_LoadGlobalAnim()
+Load_Global_Spell_Flic()
         // SPECFX.LBX, 054  "MASK1"     ""
-        GAME_MP_SpellVar_2 = LBX_Reload_Next(specfx_lbx_file__ovr137, 54, _screen_seg);
+        GAME_MP_SpellVar_2 = Far_Reload_Next(specfx_lbx_file__ovr137, 54, _screen_seg);
         // SPECFX.LBX, 055  "MASK2"     ""
-        GAME_MP_SpellVar_2 = LBX_Reload_Next(specfx_lbx_file__ovr137, 55, _screen_seg);
+        GAME_MP_SpellVar_2 = Far_Reload_Next(specfx_lbx_file__ovr137, 55, _screen_seg);
 */
 SAMB_ptr GAME_MP_SpellVar_2;
 int16_t _mana_adder_caster_idx;  // DNE in Dasm
@@ -303,26 +303,26 @@ SAMB_ptr IMG_OVL_TargetWizBG;
 // WZD dseg:CA34
 /*
 
-Combat_Spellbook_Draw() vs. SmlBook_Draw()
-    // SmlBook_Compose(m_spellbook_pages[g_spellbook_left_page], spellbook_bitmap);
-    // spellbook_bitmap  allocated in SmlBook_Draw(), passed to SmlBook_Compose()
-    Combat_Spellbook_Compose(m_spellbook_pages[g_spellbook_left_page], spl_anim_compose_seg, caster_idx);
+Draw_Combat_Spellbook() vs. Draw_Small_Book()
+    // Draw_Small_Book_Page(m_spellbook_pages[g_spellbook_left_page], spellbook_bitmap);
+    // spellbook_bitmap  allocated in Draw_Small_Book(), passed to Draw_Small_Book_Page()
+    Draw_Combat_Spellbook_Page(m_spellbook_pages[g_spellbook_left_page], spl_anim_compose_seg, caster_idx);
 
 */
 SAMB_ptr spl_anim_compose_seg;
 
 // WZD dseg:CA36
 /*
-OVL_LoadGlobalAnim()
+Load_Global_Spell_Flic()
     g_gui_scratch_bitmap = Allocate_Next_Block(_screen_seg, 770);  // 770 PR, 12320 B
-OVL_DrawGlobalAnim()
+Draw_Global_Spell_Flic()
     Draw_Picture_To_Bitmap(m_global_anim_mirror_pane_seg, g_gui_scratch_bitmap);
-Merchant_Popup_Load()
+Load_Merchant_Popup()
     g_gui_scratch_bitmap = Allocate_Next_Block(_screen_seg, 30);  // 30 PR, 480 B
-Merchant_Popup_Draw()
-        Item_View_Prepare()
+Draw_Merchant_Popup()
+        Prepare_Item_View()
             item_view_workarea_bitm
-Combat_Spellbook_Mana_Adder_Draw()
+Draw_Combat_Extra_Mana_Popup()
     arrow bar bitmap
 */
 SAMB_ptr g_gui_scratch_bitmap;
@@ -368,22 +368,22 @@ SAMB_ptr undead_bk_seg;
 */
 
 // WZD o136p01
-// Select_Hero_To_Ressurect()
-int16_t Select_Hero_To_Ressurect(int16_t hero_count, int16_t hero_list[])
+// Select_Hero_To_Resurrect()
+int16_t Select_Hero_To_Resurrect(int16_t hero_count, int16_t hero_list[])
 {
     char * selection_list[31] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t multi_page = 0;
     int16_t selection_count = 0;
     int16_t selection_idx = 0;
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
     char * strings_seg = 0;
 
-    strings_seg = (char *)Near_Allocate_First(1240);  // 1240 / 40 = 31
+    strings_seg = (char *)Allocate_First_Block_Near(1240);  // 1240 / 40 = 31
 
     for(itr = 0; itr < hero_count; itr++)
     {
 
-        _fstrcpy(&strings_seg[(itr * 40)], hero_names_table[hero_list[itr]].name);
+        far_strcpy(&strings_seg[(itr * 40)], hero_names_table[hero_list[itr]].name);
 
         stu_strcat(&strings_seg[(itr * 40)], aThe_0);
 
@@ -414,19 +414,19 @@ int16_t Select_Hero_To_Ressurect(int16_t hero_count, int16_t hero_list[])
 
     }
 
-    selection_idx = Selection_Box(selection_count, &selection_list[0], multi_page, aSelectAHeroToR);  // "Select a hero to Ressurect"
+    selection_idx = Generic_Replacement_Box(selection_count, &selection_list[0], multi_page, aSelectAHeroToR);  // "Select a hero to Ressurect"
 
     Clear_Fields();
 
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
 
     Set_Page_Off();
 
-    Main_Screen_Draw();
+    Draw_Main_Screen();
 
-    PageFlip_FX();
+    Toggle_Pages_Effect();
 
-    Assign_Auto_Function(Main_Screen_Draw, 2);
+    Assign_Auto_Function(Draw_Main_Screen, 2);
 
     return hero_list[selection_idx];
 
@@ -442,29 +442,20 @@ int16_t Select_Hero_To_Ressurect(int16_t hero_count, int16_t hero_list[])
 /*
 
 */
-void Spellbook_Mana_Adder_Load(void)
+void Load_Extra_Mana_Popup(void)
 {
-
-    Allocate_Reduced_Map();
-
+    Allocate_Reduced_Map_2();
     Mark_Block(_screen_seg);
-
     g_gui_scratch_bitmap = Allocate_Next_Block(_screen_seg, 40);
-
     // SPELLSCR.LBX, 005  "XTRAMANA"    "background"
-    m_extra_mana_background_seg = LBX_Reload_Next(spellscr_lbx_file__ovr136, 5, _screen_seg);
-
+    m_extra_mana_background_seg = Far_Reload_Next(spellscr_lbx_file__ovr136, 5, _screen_seg);
     // SPELLSCR.LBX, 003  "XTRAMANA"    "star"
-    mana_slider_thumb_seg = LBX_Reload_Next(spellscr_lbx_file__ovr136, 3, _screen_seg);
-
+    mana_slider_thumb_seg = Far_Reload_Next(spellscr_lbx_file__ovr136, 3, _screen_seg);
     // SPELLSCR.LBX, 004  "XTRAMANA"    "arrow bar"
-    mana_slider_arrow_bar_seg = LBX_Reload_Next(spellscr_lbx_file__ovr136, 4, _screen_seg);
-
+    mana_slider_arrow_bar_seg = Far_Reload_Next(spellscr_lbx_file__ovr136, 4, _screen_seg);
     // SPELLSCR.LBX, 042  "XTRABUTT"    "var ok button"
-    xtramana_ok_button_seg = LBX_Reload_Next(spellscr_lbx_file__ovr136, 42, _screen_seg);
-
+    xtramana_ok_button_seg = Far_Reload_Next(spellscr_lbx_file__ovr136, 42, _screen_seg);
     Reset_Cycle_Palette_Color();
-
 }
 
 
@@ -475,27 +466,17 @@ void Spellbook_Mana_Adder_Load(void)
 ; active infusion slider control, while also converting
 ; the the slider value into total spell cost and saving
 ; it to the wizard record
-; BUG: ignores Evil Omens when calculating the slider
-; values
 */
-/*
-
-*/
-void Spellbook_Mana_Adder_Draw(void)
+/* OGBUG  the slider ignores Evil Omens: it prices the spell with Casting_Cost_Reduction() only; Casting_Cost() also adds Evil Omens' x 3 / 2 for Life and Nature spells */
+void Draw_Extra_Mana_Popup(void)
 {
-    char buffer[LEN_TEMP_BUFFER] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    char string[LEN_TEMP_BUFFER] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    int16_t x_start = 0;  // _SI_
-    int16_t y_start = 0;  // _DI_
+    char extra_mana_digits[LEN_TEMP_BUFFER] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    char extra_mana_text[LEN_TEMP_BUFFER] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    int16_t x_start = 0;
+    int16_t y_start = 0;
 
-    if(_temp_sint_1 > 5)
-    {
-        x_start = 5;
-    }
-    else
-    {
-        x_start = 165;
-    }
+    if(_temp_sint_1 > 5) { x_start = 5; }
+    else { x_start = 165; }
 
     y_start = (21 + ((_temp_sint_1 % 6) * 22));  // center the popup box on the selected spell, vertically
 
@@ -503,30 +484,30 @@ void Spellbook_Mana_Adder_Draw(void)
 
     Copy_Back_To_Off();
 
-    SmlBook_Draw(16, 10);
+    Draw_Small_Book(16, 10);
 
-    FLIC_Draw((x_start - 4), (y_start + 1), m_extra_mana_background_seg);
+    Draw((x_start - 4), (y_start + 1), m_extra_mana_background_seg);
 
-    g_spell_scratch_int = (int16_t)(((int32_t)(_xtra_mana_pos - 3) * spell_data_table[g_active_spell_idx].casting_cost) / 100);  // extra mana amount
+    g_spell_scratch_int = (int16_t)((((int32_t)_xtra_mana_pos - 3) * ((int32_t)spell_data_table[g_active_spell_idx].casting_cost * 4)) / 100);
 
-    stu_strcpy(string, str_PLUS_SIGN__ovr136);
+    stu_strcpy(extra_mana_text, str_PLUS_SIGN__ovr136);
 
-    stu_itoa(g_spell_scratch_int, buffer, 10);  // extra mana amount
+    stu_itoa(g_spell_scratch_int, extra_mana_digits, 10);  // extra mana amount
 
-    stu_strcat(string, buffer);  // extra mana amount
+    stu_strcat(extra_mana_text, extra_mana_digits);  // extra mana amount
 
     Set_Outline_Color(246);
     Set_Font_Style_Shadow_Up(4, 4, 4, 4);
     Set_Alias_Color(6);
     Print((x_start + 4), (y_start + 8), str_AdditionalPower__ovr136);  // "Additional Power:"
-    Print_Right((x_start + 144), (y_start + 8), string);  // extra mana amount
+    Print_Right((x_start + 144), (y_start + 8), extra_mana_text);  // extra mana amount
 
     Set_Outline_Color(251);
     Set_Font_Style_Shadow_Down(4, 4, 4, 4);
     Set_Alias_Color(6);
     Print((x_start + 4), (y_start + 8), str_AdditionalPower__ovr136);  // "Additional Power:"
-    Print_Right((x_start + 144), (y_start + 8), string);  // extra mana amount
-    
+    Print_Right((x_start + 144), (y_start + 8), extra_mana_text);  // extra mana amount
+
     g_spell_scratch_int += spell_data_table[g_active_spell_idx].casting_cost;
     _players[HUMAN_PLAYER_IDX].casting_cost_original = g_spell_scratch_int;
     _players[HUMAN_PLAYER_IDX].casting_cost_remaining = (uint16_t)(g_spell_scratch_int - ((int32_t)g_spell_scratch_int * Casting_Cost_Reduction(HUMAN_PLAYER_IDX, g_active_spell_idx)) / 100);
@@ -535,11 +516,11 @@ void Spellbook_Mana_Adder_Draw(void)
 
     Set_Window((x_start + 8), 0, (x_start + _xtra_mana_pos + 8), 199);
 
-    Draw_Picture_Windowed((x_start + _osc_anim_ctr + 8), (y_start + 23), g_gui_scratch_bitmap);
+    Clipped_Draw_Bitmap_Sprite((x_start + _osc_anim_ctr + 8), (y_start + 23), g_gui_scratch_bitmap);
 
-    Draw_Picture_Windowed((x_start + _osc_anim_ctr - 40), (y_start + 23), g_gui_scratch_bitmap);
+    Clipped_Draw_Bitmap_Sprite((x_start + _osc_anim_ctr - 40), (y_start + 23), g_gui_scratch_bitmap);
 
-    FLIC_Draw((x_start + _xtra_mana_pos + 5),(y_start + 22), mana_slider_thumb_seg);
+    Draw((x_start + _xtra_mana_pos + 5), (y_start + 22), mana_slider_thumb_seg);
 
     Reset_Window();
 
@@ -552,12 +533,11 @@ void Spellbook_Mana_Adder_Draw(void)
 ; player to specify the additional power they wish to
 ; channel into an infusable spell, setting both the
 ; initial and final cost into the wizard record
-; BUG: ignores Evil Omens almost entirely
 */
 /*
 
 */
-void Spellbook_Mana_Adder_Screen(int16_t spell_idx, int16_t spellbook_field_idx)
+void Extra_Mana_Popup(int16_t spell_idx, int16_t spellbook_field_idx)
 {
     int16_t y_start = 0;
     int16_t ok_button_field = 0;
@@ -581,10 +561,11 @@ void Spellbook_Mana_Adder_Screen(int16_t spell_idx, int16_t spellbook_field_idx)
 
     y_start = (21 + ((spellbook_field_idx % 6) * 22));  // center the popup box on the selected spell, vertically
     
-    Spellbook_Mana_Adder_Load();
+    Load_Extra_Mana_Popup();
 
     _osc_anim_ctr = 0;
 
+    /* OGBUG: dead store -- g_total_casting_cost is set again below before anything reads it */
     g_total_casting_cost = spell_data_table[spell_idx].casting_cost;
 
     _xtra_mana_pos = 3;
@@ -593,18 +574,20 @@ void Spellbook_Mana_Adder_Screen(int16_t spell_idx, int16_t spellbook_field_idx)
 
     Clear_Fields();
 
-    Add_Scroll_Field((x_start + 12), (y_start + 22), 0, 106, 3, 103, 106, 7, &_xtra_mana_pos, (int16_t)str_empty_string__ovr136[0], ST_UNDEFINED);
+    Add_Scroll_Field((x_start + 12), (y_start + 22), 0, 106, 3, 103, 106, 7, &_xtra_mana_pos, str_empty_string__ovr136, ST_UNDEFINED);
 
-    ok_button_field = Add_Button_Field((x_start + 123), (y_start + 18), &str_empty_string__ovr136[0], xtramana_ok_button_seg, (int16_t)str_hotkey_O__ovr136[0], ST_UNDEFINED);
+    ok_button_field = Add_Button_Field((x_start + 123), (y_start + 18), &str_empty_string__ovr136[0], xtramana_ok_button_seg, str_hotkey_O__ovr136, ST_UNDEFINED);
 
-    Assign_Auto_Function(Spellbook_Mana_Adder_Draw, 2);
+    Assign_Auto_Function(Draw_Extra_Mana_Popup, 2);
 
     _osc_leave_screen = ST_FALSE;
 
-    // ; completely redundant, the result of all this is zero
-    g_total_casting_cost = (int16_t)(((int32_t)(_xtra_mana_pos - 3) * spell_data_table[g_active_spell_idx].casting_cost) / 100);
+    /* OGBUG: redundant -- _xtra_mana_pos is still 3, so the extra mana is 0 and g_total_casting_cost comes out as the base cost; only the two _players[] stores below do anything */
+    g_total_casting_cost = (int16_t)((((int32_t)_xtra_mana_pos - 3) * ((int32_t)spell_data_table[g_active_spell_idx].casting_cost * 4)) / 100);
     g_total_casting_cost += spell_data_table[g_active_spell_idx].casting_cost;
+
     _players[HUMAN_PLAYER_IDX].casting_cost_original = g_total_casting_cost;
+    /* OGBUG  the cost is base + extra, less Casting_Cost_Reduction(); Casting_Cost()'s x 3 / 2 for Life / Nature spells while any wizard has Evil Omens is never applied, so a variable-power Life / Nature spell escapes it (Draw_Extra_Mana_Popup() does the same each frame) */
     _players[HUMAN_PLAYER_IDX].casting_cost_remaining = (uint16_t)(g_total_casting_cost - ((int32_t)g_total_casting_cost * Casting_Cost_Reduction(HUMAN_PLAYER_IDX, g_active_spell_idx)) / 100);
 
     while(_osc_leave_screen == ST_FALSE)
@@ -626,9 +609,9 @@ void Spellbook_Mana_Adder_Screen(int16_t spell_idx, int16_t spellbook_field_idx)
 
             Set_Page_Off();
 
-            Spellbook_Mana_Adder_Draw();
+            Draw_Extra_Mana_Popup();
                                    
-            PageFlip_FX();
+            Toggle_Pages_Effect();
 
         }
 
@@ -640,26 +623,30 @@ void Spellbook_Mana_Adder_Screen(int16_t spell_idx, int16_t spellbook_field_idx)
 
     Deactivate_Auto_Function();
 
-    // BUGBUG  Release_Block();
-    Release_Block(_screen_seg);
+    /* OGBUG: Release_Block() with no argument -- nothing is pushed for the call (asm line 183, and no 'pop cx' after it), so the block it releases is
+       whatever word is on top of the stack: the caller's DI, saved by this function's prologue (asm line 14). Taking that as a segment, it copies the word
+       at its SAMB.mark offset onto its SAMB.used offset, a stray two-byte write into memory that belongs to something else. The release itself is not
+       missed: nothing in this function allocates from a block, so there was nothing to release. */
+    // Release_Block();  /* HACK: skipped -- the OG's block is a register leftover, not one ReMoM owns */
+
 
 }
 
 
 // WZD o136p05
-void Combat_Spellbook_Mana_Adder_Load(void)
+void Load_Combat_Extra_Mana_Popup(void)
 {
     int16_t itr = 0;
     Mark_Block(_screen_seg);
     g_gui_scratch_bitmap = Allocate_Next_Block(_screen_seg, 40);
     // SPELLSCR.LBX, 005  "XTRAMANA"    "background"
-    m_extra_mana_background_seg = LBX_Reload_Next(spellscr_lbx_file__ovr136, 5, _screen_seg);
+    m_extra_mana_background_seg = Far_Reload_Next(spellscr_lbx_file__ovr136, 5, _screen_seg);
     // SPELLSCR.LBX, 003  "XTRAMANA"    "star"
-    mana_slider_thumb_seg = LBX_Reload_Next(spellscr_lbx_file__ovr136, 3, _screen_seg);
+    mana_slider_thumb_seg = Far_Reload_Next(spellscr_lbx_file__ovr136, 3, _screen_seg);
     // SPELLSCR.LBX, 004  "XTRAMANA"    "arrow bar"
-    mana_slider_arrow_bar_seg = LBX_Reload_Next(spellscr_lbx_file__ovr136, 4, _screen_seg);
+    mana_slider_arrow_bar_seg = Far_Reload_Next(spellscr_lbx_file__ovr136, 4, _screen_seg);
     // SPELLSCR.LBX, 042  "XTRABUTT"    "var ok button"
-    xtramana_ok_button_seg = LBX_Reload_Next(spellscr_lbx_file__ovr136, 42, _screen_seg);
+    xtramana_ok_button_seg = Far_Reload_Next(spellscr_lbx_file__ovr136, 42, _screen_seg);
     spl_anim_compose_seg = Allocate_Next_Block(_screen_seg, 1090);
     for(itr = 0; itr < 6; itr++)
     {
@@ -674,26 +661,20 @@ void Combat_Spellbook_Mana_Adder_Load(void)
 /*
 OGBUG: ignores Evil Omens, should use Casting_Cost() and different calculation
 */
-void Combat_Spellbook_Mana_Adder_Draw(void)
+void Draw_Combat_Extra_Mana_Popup(void)
 {
     char buffer[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     char string[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t x_start = 0;
     int16_t y_start = 0;
-    if(_temp_sint_1 > 5)
-    {
-        x_start = 5;
-    }
-    else
-    {
-        x_start = 165;
-    }
+    if(_temp_sint_1 > 5) { x_start = 5; }
+    else { x_start = 165; }
     y_start = (21 + ((_temp_sint_1 % 6) * 22));  // center the popup box on the selected spell, vertically
     _osc_anim_ctr = ((_osc_anim_ctr + 1) % 8);
     Copy_Back_To_Off();
-    Combat_Spellbook_Draw(16, 10, _mana_adder_caster_idx);
-    FLIC_Draw((x_start - 4), (y_start + 1), m_extra_mana_background_seg);
-    g_total_casting_cost = (int16_t)(((int32_t)(_xtra_mana_pos - 3) * combat_max_extra_casting_cost) / 100);  // extra mana amount
+    Draw_Combat_Spellbook(16, 10, _mana_adder_caster_idx);
+    Draw((x_start - 4), (y_start + 1), m_extra_mana_background_seg);
+    g_total_casting_cost = (int16_t)((((int32_t)_xtra_mana_pos - 3) * combat_max_extra_casting_cost) / 100);
     stu_strcpy(string, str_PLUS_SIGN__ovr136);
     stu_itoa(g_total_casting_cost, buffer, 10);  // extra mana amount
     stu_strcat(string, buffer);  // extra mana amount
@@ -718,18 +699,15 @@ void Combat_Spellbook_Mana_Adder_Draw(void)
     }
     Draw_Picture_To_Bitmap(mana_slider_arrow_bar_seg, g_gui_scratch_bitmap);
     Set_Window((x_start + 8), 0, (x_start + _xtra_mana_pos + 8), 199);
-    Draw_Picture_Windowed((x_start + _osc_anim_ctr + 8), (y_start + 23), g_gui_scratch_bitmap);
-    Draw_Picture_Windowed((x_start + _osc_anim_ctr - 40), (y_start + 23), g_gui_scratch_bitmap);
-    FLIC_Draw((x_start + _xtra_mana_pos + 5),(y_start + 22), mana_slider_thumb_seg);
+    Clipped_Draw_Bitmap_Sprite((x_start + _osc_anim_ctr + 8), (y_start + 23), g_gui_scratch_bitmap);
+    Clipped_Draw_Bitmap_Sprite((x_start + _osc_anim_ctr - 40), (y_start + 23), g_gui_scratch_bitmap);
+    Draw((x_start + _xtra_mana_pos + 5),(y_start + 22), mana_slider_thumb_seg);
     Reset_Window();
 }
 
 
 // WZD o136p07
-/*
-OGBUG: ignores Evil Omens, should use Casting_Cost() and different calculation
-*/
-int16_t Combat_Spellbook_Mana_Adder_Screen(int16_t spell_idx, int16_t spellbook_field_idx, int16_t caster_idx)
+int16_t Combat_Extra_Mana_Popup(int16_t spell_idx, int16_t spellbook_field_idx, int16_t caster_idx)
 {
     int16_t y_start = 0;
     int16_t ok_button_field = 0;
@@ -739,10 +717,11 @@ int16_t Combat_Spellbook_Mana_Adder_Screen(int16_t spell_idx, int16_t spellbook_
     _temp_sint_1 = spellbook_field_idx;
     _mana_adder_caster_idx = caster_idx;
     g_active_spell_idx = spell_idx;
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
     Copy_Off_To_Back();
     if(caster_idx > (CASTER_IDX_BASE - 1))
     {
+        /* OGBUG  the slider and the charged cost (Draw_Combat_Extra_Mana_Popup()) are base + extra, less Casting_Cost_Reduction(); Casting_Cost()'s x 3 / 2 for Life / Nature spells while any wizard has Evil Omens is used only for the mana-reserve limit below, never for the cost, so a variable-power Life / Nature spell escapes it */
         cost_reduction = Casting_Cost_Reduction(HUMAN_PLAYER_IDX, g_active_spell_idx);
         combat_max_extra_casting_cost = (spell_data_table[g_active_spell_idx].casting_cost * 4);
         if((int16_t)(((int32_t)_players[HUMAN_PLAYER_IDX].Cmbt_Skill_Left * (cost_reduction + 100)) / 100) < combat_max_extra_casting_cost)
@@ -769,44 +748,35 @@ int16_t Combat_Spellbook_Mana_Adder_Screen(int16_t spell_idx, int16_t spellbook_
             combat_max_extra_casting_cost = (spell_data_table[g_active_spell_idx].casting_cost * 4);
         }
     }
-    if(spellbook_field_idx > 5)
-    {
-        x_start = 5;
-    }
-    else
-    {
-        x_start = 165;
-    }
+    if(spellbook_field_idx > 5) { x_start = 5; }
+    else { x_start = 165; }
     y_start = (21 + ((spellbook_field_idx % 6) * 22));  // center the popup box on the selected spell, vertically
-    Combat_Spellbook_Mana_Adder_Load();
+    Load_Combat_Extra_Mana_Popup();
     _osc_anim_ctr = 0;
     g_total_casting_cost = spell_data_table[spell_idx].casting_cost;
     _xtra_mana_pos = 3;
     Clear_Fields();
-    Add_Scroll_Field((x_start + 12), (y_start + 22), 0, 106, 3, 103, 106, 7, &_xtra_mana_pos, (int16_t)str_empty_string__ovr136[0], ST_UNDEFINED);
-    ok_button_field = Add_Button_Field((x_start + 123), (y_start + 18), &str_empty_string__ovr136[0], xtramana_ok_button_seg, (int16_t)str_hotkey_O__ovr136[0], ST_UNDEFINED);
-    Assign_Auto_Function(Combat_Spellbook_Mana_Adder_Draw, 2);
+    Add_Scroll_Field((x_start + 12), (y_start + 22), 0, 106, 3, 103, 106, 7, &_xtra_mana_pos, str_empty_string__ovr136, ST_UNDEFINED);
+    ok_button_field = Add_Button_Field((x_start + 123), (y_start + 18), &str_empty_string__ovr136[0], xtramana_ok_button_seg, str_hotkey_O__ovr136, ST_UNDEFINED);
+    Assign_Auto_Function(Draw_Combat_Extra_Mana_Popup, 2);
     _osc_leave_screen = ST_FALSE;
-    if(_osc_leave_screen == ST_FALSE)
+    while(_osc_leave_screen == ST_FALSE)
     {
         Mark_Time();
         input_field_idx = Get_Input();
-        if(input_field_idx == ok_button_field)
-        {
-            _osc_leave_screen = ST_TRUE;
-        }
+        if(input_field_idx == ok_button_field) { _osc_leave_screen = ST_TRUE; }
         if(_osc_leave_screen == ST_FALSE)
         {
             Set_Page_Off();
-            Combat_Spellbook_Mana_Adder_Draw();
-            PageFlip_FX();
+            Draw_Combat_Extra_Mana_Popup();
+            Toggle_Pages_Effect();
         }
         Release_Time(2);
     }
     Clear_Fields();
     Deactivate_Auto_Function();
     Release_Block(_screen_seg);
-    Combat_Compose_Background();
+    Draw_Combat_Background();
     return g_total_casting_cost;
 }
 
@@ -818,26 +788,26 @@ screen for targeting other players' overland enchantments
 "Tries to remove one global enemy enchantment."
 "...the purposes of dispelling the target overland enchantment."
 */
-void Spell_Target_Global_Enchantment_Screen_Load(int16_t spell_idx)
+void Load_Global_Enchantment_Screen(int16_t spell_idx)
 {
     int16_t x_start = 0;
     int16_t itr1 = 0;
-    int16_t itr2 = 0;  // _SI_
-    int16_t y_start = 0;  // _DI_
+    int16_t itr2 = 0;
+    int16_t y_start = 0;
 
-    Near_Allocate_Reset();
+    Reset_Block_Near();
 
-    Allocate_Reduced_Map();
+    Allocate_Reduced_Map_2();
 
-    Near_Allocate_Mark();
+    Mark_Block_Near();
 
-    ovl_ench_list_spells = (int16_t *)Near_Allocate_Next(288);  // 144 2-byte values as int16_t
+    ovl_ench_list_spells = (int16_t *)Allocate_Next_Block_Near(288);  // 144 2-byte values as int16_t
 
-    ovl_ench_list_players = (int8_t *)Near_Allocate_Next(144);  // 144 int8_t
+    ovl_ench_list_players = (int8_t *)Allocate_Next_Block_Near(144);  // 144 int8_t
 
     Mark_Block(_screen_seg);
 
-    xtramana_ok_button_seg = LBX_Reload_Next(spellscr_lbx_file__ovr136, 1, _screen_seg);
+    xtramana_ok_button_seg = Far_Reload_Next(spellscr_lbx_file__ovr136, 1, _screen_seg);
 
     x_start = 50;
 
@@ -845,7 +815,7 @@ void Spell_Target_Global_Enchantment_Screen_Load(int16_t spell_idx)
 
     Set_Page_Off();
 
-    Main_Screen_Draw();
+    Draw_Main_Screen();
 
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, (y_start + 56 + ((_num_players - 2) * 46)));
 
@@ -873,19 +843,19 @@ void Spell_Target_Global_Enchantment_Screen_Load(int16_t spell_idx)
     Mark_Block(_screen_seg);
 
     // SPELLSCR.LBX, 007  "OVERSBUT"    ""
-    spellscr_oversbut_seg = LBX_Reload_Next(spellscr_lbx_file__ovr136, 7, _screen_seg);
+    spellscr_oversbut_seg = Far_Reload_Next(spellscr_lbx_file__ovr136, 7, _screen_seg);
 
-    Spell_Animation_Load_Graphics(spell_idx);
+    Load_Spell_Anim(spell_idx);
 
     for(itr1 = 1; itr1 < _num_players; itr1++)
     {
-        lilwiz_gem_segs[itr1] = LBX_Reload_Next(lilwiz_lbx_file__ovr136, ((_players[itr1].wizard_id * 5) + _players[itr1].banner_id), _screen_seg);
+        lilwiz_gem_segs[itr1] = Far_Reload_Next(lilwiz_lbx_file__ovr136, ((_players[itr1].wizard_id * 5) + _players[itr1].banner_id), _screen_seg);
     }
 
     // MAGIC.LBX, 006  "GEMS"      "grey gem"
-    grey_gem_seg              = LBX_Reload_Next(magic_lbx_file__ovr136,  6, _screen_seg);
+    grey_gem_seg              = Far_Reload_Next(magic_lbx_file__ovr136,  6, _screen_seg);
     // MAGIC.LBX, 051  "GEMS"      "broken grey gem"
-    broken_grey_gem_seg       = LBX_Reload_Next(magic_lbx_file__ovr136, 51, _screen_seg);
+    broken_grey_gem_seg       = Far_Reload_Next(magic_lbx_file__ovr136, 51, _screen_seg);
 
     spl_anim_compose_seg = Allocate_Next_Block(_screen_seg, 100);
 
@@ -893,8 +863,8 @@ void Spell_Target_Global_Enchantment_Screen_Load(int16_t spell_idx)
 
     // RESOURCE.LBX, 032  "SELECTBK"  "top arrow"
     // RESOURCE.LBX, 033  "SELECTBK"  "bottom arrow"
-    selectbk_top_arrow_seg = LBX_Reload_Next(resource_lbx_file__ovr136, 32, _screen_seg);
-    selectbk_bottom_arrow_seg = LBX_Reload_Next(resource_lbx_file__ovr136, 33, _screen_seg);
+    selectbk_top_arrow_seg = Far_Reload_Next(resource_lbx_file__ovr136, 32, _screen_seg);
+    selectbk_bottom_arrow_seg = Far_Reload_Next(resource_lbx_file__ovr136, 33, _screen_seg);
 
 
 
@@ -932,7 +902,7 @@ void Spell_Target_Global_Enchantment_Screen_Load(int16_t spell_idx)
 /*
 screen for targeting other players' overland enchantments
 */
-void Spell_Target_Global_Enchantment_Screen_Draw(void)
+void Draw_Global_Enchantment_Screen(void)
 {
     char string[LEN_SPELL_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     uint8_t colors[6] = { 0, 0, 0, 0, 0, 0 };
@@ -941,7 +911,7 @@ void Spell_Target_Global_Enchantment_Screen_Draw(void)
     int16_t itr1 = 0;
     int16_t y_start = 0;
     int16_t x_start = 0;
-    int16_t itr2 = 0;  // _DI_
+    int16_t itr2 = 0;
     int16_t DBG_spell_idx = 0;  // DNE in Dasm
     int16_t DBG_string_width = 0;  // DNE in Dasm
     int16_t DBG_ovl_ench_list_idx = 0;  // DNE in Dasm
@@ -965,7 +935,7 @@ void Spell_Target_Global_Enchantment_Screen_Draw(void)
         if(((_num_players - 1) * 3) >= _osc_scanned_field)
         {
 
-            FLIC_Draw((x_start + 73), (y_start + 16 + ((_osc_scanned_field - 1) * 13) + (((_osc_scanned_field - 1) / 3) * 7)), spellscr_oversbut_seg);
+            Draw((x_start + 73), (y_start + 16 + ((_osc_scanned_field - 1) * 13) + (((_osc_scanned_field - 1) / 3) * 7)), spellscr_oversbut_seg);
             
         }
 
@@ -989,7 +959,7 @@ void Spell_Target_Global_Enchantment_Screen_Draw(void)
         )
         {
 
-            FLIC_Draw(x, y, lilwiz_gem_segs[itr2]);
+            Draw(x, y, lilwiz_gem_segs[itr2]);
 
         }
         else
@@ -998,13 +968,13 @@ void Spell_Target_Global_Enchantment_Screen_Draw(void)
             if(_FORTRESSES[itr2].active == ST_TRUE)
             {
 
-                FLIC_Draw(x, y, grey_gem_seg);
+                Draw(x, y, grey_gem_seg);
 
             }
             else
             {
 
-                FLIC_Draw(x, y, broken_grey_gem_seg);
+                Draw(x, y, broken_grey_gem_seg);
 
             }
 
@@ -1027,7 +997,7 @@ void Spell_Target_Global_Enchantment_Screen_Draw(void)
 
                     Set_Alias_Color(186);
 
-                    _fstrcpy((char *)&string[0], spell_data_table[ovl_ench_list_ptr[(itr2 - 1)][(ovl_ench_list_fst[(itr2 - 1)] + itr1)]].name);
+                    far_strcpy((char *)&string[0], spell_data_table[ovl_ench_list_ptr[(itr2 - 1)][(ovl_ench_list_fst[(itr2 - 1)] + itr1)]].name);
 
                     Print(x, (y + (itr1 * 13)), (char *)&string[0]);
 
@@ -1039,7 +1009,7 @@ void Spell_Target_Global_Enchantment_Screen_Draw(void)
 
     }
 
-    Set_Font_Colors_15(4, &colors[0]);
+    Set_Remap_Font_Style(4, &colors[0]);
 
     if(_osc_need_target_flag == ST_TRUE)
     {
@@ -1083,7 +1053,7 @@ void Spell_Target_Global_Enchantment_Screen_Draw(void)
             if(_ce_bldg_idx == ST_TRUE)
             {
 
-                FLIC_Draw((x_start + 73), (y_start + 16 + ((_osc_scanned_field - 1) * 13) + (((_osc_scanned_field - 1) % 3) * 7)), spellscr_oversbut_seg);
+                Draw((x_start + 73), (y_start + 16 + ((_osc_scanned_field - 1) * 13) + (((_osc_scanned_field - 1) % 3) * 7)), spellscr_oversbut_seg);
 
             }
 
@@ -1117,7 +1087,7 @@ void Spell_Target_Global_Enchantment_Screen_Draw(void)
 /*
 screen for targeting other players' overland enchantments
 */
-int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player_idx)
+int16_t Global_Enchantment_Screen(int16_t spell_idx, int16_t player_idx)
 {
     int16_t fields[(3 * (5 - 1))] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t bot_arrow_fields[4] = { 0, 0, 0, 0 };
@@ -1148,7 +1118,7 @@ int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player
         {  \
             x = (x_start + 74);  \
             y = (y_start + 16 + ((itr / 3) * 46) + ((itr % 3) * 13));  \
-            fields[itr] = Add_Hidden_Field(x, y, (x + 120), (y + 13), (int16_t)str_empty_string__ovr136[0], ST_UNDEFINED);  \
+            fields[itr] = Add_Hidden_Field(x, y, (x + 120), (y + 13), str_empty_string__ovr136, ST_UNDEFINED);  \
         }  \
     } while(0)
 #define ADD_ARROW_FIELDS_LOCAL()  \
@@ -1157,7 +1127,7 @@ int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player
         {  \
             if(ovl_ench_list_fst[itr] > 0)  \
             {  \
-                top_arrow_fields[itr] = Add_Button_Field((x_start + 61), (y_start + 19 + (itr * 46)), str_empty_string__ovr136, selectbk_top_arrow_seg, (int16_t)str_empty_string__ovr136[0], ST_UNDEFINED);  \
+                top_arrow_fields[itr] = Add_Button_Field((x_start + 61), (y_start + 19 + (itr * 46)), str_empty_string__ovr136, selectbk_top_arrow_seg, str_empty_string__ovr136, ST_UNDEFINED);  \
             }  \
             else  \
             {  \
@@ -1165,7 +1135,7 @@ int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player
             }  \
             if((ovl_ench_list_fst[itr] + 3) < ovl_ench_list_cnt2[(itr + 1)])  \
             {  \
-                bot_arrow_fields[itr] = Add_Button_Field((x_start + 61), (y_start + 43 + (itr * 46)), str_empty_string__ovr136, selectbk_bottom_arrow_seg, (int16_t)str_empty_string__ovr136[0], ST_UNDEFINED);  \
+                bot_arrow_fields[itr] = Add_Button_Field((x_start + 61), (y_start + 43 + (itr * 46)), str_empty_string__ovr136, selectbk_bottom_arrow_seg, str_empty_string__ovr136, ST_UNDEFINED);  \
             }  \
             else  \
             {  \
@@ -1190,7 +1160,7 @@ int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player
 
     g_active_spell_idx = spell_idx;
 
-    Spell_Target_Global_Enchantment_Screen_Load(spell_idx);
+    Load_Global_Enchantment_Screen(spell_idx);
 
     // total count - human player count ... you might, but they don't
     if((ovl_ench_cnt - ovl_ench_list_cnt2[0]) <= 0)
@@ -1199,14 +1169,14 @@ int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player
         if(spell_idx != spl_Spell_Binding)
         {
             stu_strcat(GUI_NearMsgString, aDisjunct_);  // "disjunct."
-            Warn0(GUI_NearMsgString);
+            Warning_Box0(GUI_NearMsgString);
             var_A = ST_UNDEFINED;
             var_C = ST_UNDEFINED;
         }
         else
         {
             stu_strcat(GUI_NearMsgString, aBind_);  // "bind."
-            Warn0(GUI_NearMsgString);
+            Warning_Box0(GUI_NearMsgString);
             var_A = ST_UNDEFINED;
             var_C = ST_UNDEFINED;
         }
@@ -1214,7 +1184,7 @@ int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player
     else
     {
 
-        Assign_Auto_Function(Spell_Target_Global_Enchantment_Screen_Draw, 2);
+        Assign_Auto_Function(Draw_Global_Enchantment_Screen, 2);
 
         ADD_FIELDS_LOCAL();
 
@@ -1264,7 +1234,7 @@ int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player
                 {
                     if(ovl_ench_list_fst[itr] > 0)
                     {
-                        Play_Left_Click__DUPE();
+                        Play_Left_Click2();
                         ovl_ench_list_fst[itr] -= 1;
                     }
                 }
@@ -1272,7 +1242,7 @@ int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player
                 {
                     if((ovl_ench_list_fst[itr] + 3) < ovl_ench_list_cnt2[(1 + itr)])
                     {
-                        Play_Left_Click__DUPE();
+                        Play_Left_Click2();
                         ovl_ench_list_fst[itr] += 1;
                     }
                 }
@@ -1288,9 +1258,9 @@ int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player
 
                 Set_Page_Off();
 
-                Spell_Target_Global_Enchantment_Screen_Draw();
+                Draw_Global_Enchantment_Screen();
 
-                PageFlip_FX();
+                Toggle_Pages_Effect();
 
             }
 
@@ -1300,7 +1270,7 @@ int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player
 
     Clear_Fields();
 
-    fields[0] = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, (int16_t)str_empty_string__ovr136[0], ST_UNDEFINED);
+    fields[0] = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_empty_string__ovr136, ST_UNDEFINED);
 
     // we did it
     if(var_A > ST_UNDEFINED)
@@ -1313,7 +1283,7 @@ int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player
             // apply the effects of spl_Disjunction or spl_Disjunction_True
 
             // ; is this part of a redraw function? (seravy's bug)
-            Spell_Target_Global_Enchantment_Disjunct__WIP(var_4, player_idx, spell_idx, var_C);
+            Dispel_Global_Enchantment(var_4, player_idx, spell_idx, var_C);
 
         }
         else
@@ -1322,7 +1292,7 @@ int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player
             // apply the effects ofspl_Spell_Binding
 
             // ; is this part of a redraw function? (seravy's bug)
-            Spell_Target_Global_Enchantment_Bind__WIP(var_4, player_idx, spell_idx, var_C);
+            Bind_Global_Enchantment(var_4, player_idx, spell_idx, var_C);
 
         }
 
@@ -1332,7 +1302,7 @@ int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player
 
     Release_Block(_screen_seg);
 
-    Near_Allocate_Undo();
+    Release_Block_Near();
 
 
     // I don't see anything anywhere that returns a value
@@ -1345,20 +1315,19 @@ int16_t Spell_Target_Global_Enchantment_Screen(int16_t spell_idx, int16_t player
 /*
 applies the effects of spl_Spell_Binding
 */
-void Spell_Target_Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx)
+void Bind_Global_Enchantment(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx)
 {
-    char string[LEN_SPELL_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, };
+    char spell_name[LEN_SPELL_NAME] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, };
     int16_t spell_idx = 0;
     int16_t input_field_idx = 0;
     int16_t x = 0;
     int16_t y = 0;
     int16_t y_start = 0;
-    int16_t IDK_x = 0;
+    int16_t animation_x = 0;
     int16_t x_start = 0;
     uint8_t * ptr_enchantments = 0;
     int16_t succeeded = 0;
-    int16_t itr = 0;  // _SI_
-    // _DI_IDK_cast_or_dispel_cost__strlen = di
+    int16_t itr = 0;
     int16_t casting_cost = 0;
     int16_t threshold = 0;
     int16_t character_count = 0;
@@ -1368,9 +1337,8 @@ void Spell_Target_Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player
 
     y_start = ((5 - _num_players) * 23);
 
-    Update_Remap_Color_Range(9, 10);
+    Update_Glass_Remap_Block_Range(9, 10);
 
-    // spell_idx = ovl_ench_list_ptr[(itr2 - 1)][(ovl_ench_list_fst[itr2] + itr1)]
     spell_idx = ovl_ench_list_ptr[(target_player_idx - 1)][((field_idx % 3) + ovl_ench_list_fst[(target_player_idx - 1)])];
 
     _players[player_idx].casting_cost_original *= 20;
@@ -1379,8 +1347,9 @@ void Spell_Target_Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player
 
     casting_cost = (spell_data_table[spell_idx].casting_cost + _players[player_idx].casting_cost_original);
 
-    casting_cost = ((_players[player_idx].casting_cost_original * 250) / casting_cost);
+    casting_cost = (int16_t)(((int32_t)_players[player_idx].casting_cost_original * 250) / (int32_t)casting_cost);
 
+    /* OGBUG  the success threshold goes through Calculate_Dispel_Difficulty() with the TARGET's player_idx and the realm of Spell Binding, so the target's Archmage and that realm's Mastery MULTIPLY the caster's chance (x2 / x3) instead of resisting it; the strength is casting_cost_original x 20 (no Runemaster on this human path), and Random(250) <= threshold */
     threshold = Calculate_Dispel_Difficulty(casting_cost, target_player_idx, spell_data_table[target_spell_idx].magic_realm);
 
     if(Random(250) <= threshold)
@@ -1402,16 +1371,15 @@ void Spell_Target_Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player
 
     x = (x_start + 73);
 
-    y = (y_start + 16 + (field_idx * 13) + ((field_idx / 3) * 7));
-// FLIC_Draw((x_start + 73), (y_start + 16 + ((_osc_scanned_field - 1) * 13) + (((_osc_scanned_field - 1) / 3) * 7)), spellscr_oversbut_seg);
+    y = (y_start + (field_idx * 13) + ((field_idx / 3) * 7) + 16);
 
-    _fstrcpy(string, spell_data_table[spell_idx].name);
+    far_strcpy(spell_name, spell_data_table[spell_idx].name);
 
-    character_count = (int16_t)strlen(string);
+    character_count = (int16_t)strlen(spell_name);
 
     half_width = ((character_count * 5) / 2);
 
-    IDK_x = (x + half_width - 18);
+    animation_x = (x + half_width - 18);
 
     input_field_idx = 0;
 
@@ -1424,7 +1392,7 @@ void Spell_Target_Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player
 
         Set_Page_Off();
 
-        Spell_Target_Global_Enchantment_Screen_Draw();
+        Draw_Global_Enchantment_Screen();
 
         if(itr > 23)
         {
@@ -1436,24 +1404,20 @@ void Spell_Target_Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player
         if(succeeded == ST_TRUE)
         {
 
-            Create_Picture(126, 12, g_gui_scratch_bitmap);
+            Create_Blank_Bitmap(126, 12, g_gui_scratch_bitmap);
 
-            if(
-                (itr > 23)
-                &&
-                (itr < 36)
-            )
+            if((itr > 23) && (itr < 36))
             {
 
-                _ce_bldg_idx = ST_TRUE;  // ¿ redundant ?
+                _ce_bldg_idx = ST_TRUE;  /* Draw_Global_Enchantment_Screen() reads _ce_bldg_idx every frame, so this draws the bound spell's button from frame 24; the set after the loop covers a loop ended early by input */
 
                 Set_Font_Style(2, 1, 0, 0);
 
-                Print_To_Bitmap(3, 2, string, g_gui_scratch_bitmap);
+                Print_To_Bitmap(3, 2, spell_name, g_gui_scratch_bitmap);
 
                 Scale_Bitmap(g_gui_scratch_bitmap, (100 - ((itr - 23) * 8)), 100);
 
-                Draw_Picture((x + ((((itr - 23) * half_width) * 8) / 100)), y, g_gui_scratch_bitmap);
+                Draw_Bitmap_Sprite((x + ((((itr - 23) * half_width) * 8) / 100)), y, g_gui_scratch_bitmap);
 
             }
 
@@ -1464,17 +1428,17 @@ void Spell_Target_Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player
         if(itr < 36)
         {
 
-            FLIC_Draw(IDK_x, (y - 1), spell_animation_seg);
+            Draw(animation_x, (y - 1), spell_animation_seg);
 
         }
         else
         {
 
-            Clipped_Draw((IDK_x - ((IDK_x / 12) * (itr - 35))), y, spell_animation_seg);
+            Clipped_Draw((animation_x - ((animation_x / 12) * (itr - 35))), y, spell_animation_seg);
 
         }
 
-        PageFlip_FX();
+        Toggle_Pages_Effect();
 
         Release_Time(2);
 
@@ -1487,6 +1451,8 @@ void Spell_Target_Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player
 
     }
 
+    Wait_For_Input();
+
 }
 
 
@@ -1494,29 +1460,25 @@ void Spell_Target_Global_Enchantment_Bind__WIP(int16_t field_idx, int16_t player
 /*
 applies the effects of spl_Disjunction or spl_Disjunction_True
 */
-void Spell_Target_Global_Enchantment_Disjunct__WIP(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx)
+void Dispel_Global_Enchantment(int16_t field_idx, int16_t player_idx, int16_t target_spell_idx, int16_t target_player_idx)
 {
     int16_t spell_idx = 0;
     int16_t input_field_idx = 0;
     int16_t x = 0;
     int16_t y = 0;
     int16_t y_start = 0;
-    int16_t IDK_x = 0;
     int16_t x_start = 0;
     uint8_t * ptr_enchantments = 0;
     int16_t succeeded = 0;
-    int16_t itr = 0;  // _SI_
-    // _DI_IDK_cast_or_dispel_cost__strlen = di
+    int16_t itr = 0;
     int16_t casting_cost = 0;
     int16_t threshold = 0;
-    int16_t character_count = 0;
-    int16_t half_width = 0;
 
     x_start = 50;
 
     y_start = ((5 - _num_players) * 23);
 
-    spell_idx = ovl_ench_list_ptr[(target_player_idx - 1)][(ovl_ench_list_fst[target_player_idx] + (field_idx % 3))];
+    spell_idx = ovl_ench_list_ptr[(target_player_idx - 1)][((field_idx % 3) + ovl_ench_list_fst[(target_player_idx - 1)])];
 
     if(target_spell_idx == spl_Disjunction_True)
     {
@@ -1529,9 +1491,9 @@ void Spell_Target_Global_Enchantment_Disjunct__WIP(int16_t field_idx, int16_t pl
 
     casting_cost = (spell_data_table[spell_idx].casting_cost + _players[player_idx].casting_cost_original);
 
-    casting_cost = ((_players[player_idx].casting_cost_original * 250) / casting_cost);
+    casting_cost = (int16_t)(((int32_t)_players[player_idx].casting_cost_original * 250) / (int32_t)casting_cost);
 
-
+    /* OGBUG  the success threshold goes through Calculate_Dispel_Difficulty() with the TARGET's player_idx, so the target's Archmage MULTIPLIES the caster's chance instead of resisting it (plus that realm's Mastery, which Calculate_Dispel_Difficulty() only applies for Nature / Sorcery / Chaos); the strength is casting_cost_original (x 3 for Disjunction True, no Runemaster on this human path), and Random(250) <= threshold */
     threshold = Calculate_Dispel_Difficulty(casting_cost, target_player_idx, spell_data_table[target_spell_idx].magic_realm);
 
     if(Random(250) <= threshold)
@@ -1549,7 +1511,7 @@ void Spell_Target_Global_Enchantment_Disjunct__WIP(int16_t field_idx, int16_t pl
 
     x = (x_start + 73);
 
-    y = (y_start + 16 + (field_idx * 13) + ((field_idx / 3) * 7));
+    y = (y_start + (field_idx * 13) + ((field_idx / 3) * 7) + 16);
 
     input_field_idx = 0;
 
@@ -1562,7 +1524,7 @@ void Spell_Target_Global_Enchantment_Disjunct__WIP(int16_t field_idx, int16_t pl
 
         Set_Page_Off();
 
-        Spell_Target_Global_Enchantment_Screen_Draw();
+        Draw_Global_Enchantment_Screen();
 
         if(itr > 10)
         {
@@ -1571,11 +1533,7 @@ void Spell_Target_Global_Enchantment_Disjunct__WIP(int16_t field_idx, int16_t pl
 
         }
 
-        if(
-            (succeeded == ST_TRUE)
-            &&
-            (itr > 10)
-        )
+        if((succeeded == ST_TRUE) && (itr > 10))
         {
 
             Draw_Picture_To_Bitmap(spellscr_oversbut_seg, spl_anim_compose_seg);
@@ -1587,24 +1545,21 @@ void Spell_Target_Global_Enchantment_Disjunct__WIP(int16_t field_idx, int16_t pl
 
             }
 
-            Draw_Picture(x, y, spl_anim_compose_seg);
+            Draw_Bitmap_Sprite(x, y, spl_anim_compose_seg);
 
         }
 
-        FLIC_Draw((x - 4), (y - 12), spell_animation_seg);
+        Draw((x - 4), (y - 12), spell_animation_seg);
 
-        PageFlip_FX();
+        Toggle_Pages_Effect();
 
         Release_Time(2);
-        
-    }
-
-    if(succeeded == ST_TRUE)
-    {
-
-        _ce_bldg_idx = ST_TRUE;
 
     }
+
+    _ce_bldg_idx = ST_TRUE;
+
+    Wait_For_Input();
 
 }
 
@@ -1615,25 +1570,25 @@ void Spell_Target_Global_Enchantment_Disjunct__WIP(int16_t field_idx, int16_t pl
 */
 
 // WZD o138p01
-static void Spell_Of_Mastery_Lose_Load(int16_t wizard_id)
+static void Load_Mastery_Loose_Flic(int16_t wizard_id)
 {
     // SPELLOSE.LBX, 028  "WIZLAB"    ""
-    m_wizard_lab_backdrop_seg = LBX_Reload(spellose_lbx_file__ovr138, 28, _screen_seg);
+    m_wizard_lab_backdrop_seg = Far_Reload(spellose_lbx_file__ovr138, 28, _screen_seg);
     // SPELLOSE.LBX, 030  "FAMILIAR"  ""
     // SPELLOSE.LBX, 031  "FAMILIAR"  ""
     // SPELLOSE.LBX, 032  "FAMILIAR"  ""
     // SPELLOSE.LBX, 033  "FAMILIAR"  ""
     // SPELLOSE.LBX, 034  "FAMILIAR"  ""
-    wizlab_familiar_seg = LBX_Reload_Next(spellose_lbx_file__ovr138, (30 + _players[HUMAN_PLAYER_IDX].Prim_Realm), _screen_seg);
-    Load_Palette_From_Animation(m_wizard_lab_backdrop_seg);
-    Apply_Palette();
+    wizlab_familiar_seg = Far_Reload_Next(spellose_lbx_file__ovr138, (30 + _players[HUMAN_PLAYER_IDX].Prim_Realm), _screen_seg);
+    Draw_Palette(m_wizard_lab_backdrop_seg);
+    Refresh_Palette();
     Set_Page_Off();
-    FLIC_Draw(0, 0, m_wizard_lab_backdrop_seg);
+    Draw(0, 0, m_wizard_lab_backdrop_seg);
     Copy_Off_To_Back();
     stu_strcpy(GUI_NearMsgString, _players[m_magic_winner_idx].name);
     stu_strcat(GUI_NearMsgString, strHasCastThe);  // " has cast the"
     // SPELLOSE.LBX, 029  "SPHERE"    ""
-    spellose_sphere_seg = LBX_Reload(spellose_lbx_file__ovr138, 29, _screen_seg);
+    spellose_sphere_seg = Far_Reload(spellose_lbx_file__ovr138, 29, _screen_seg);
     // SPELLOSE.LBX, 000  "MERLISPH"  ""
     // SPELLOSE.LBX, 001  "SHAMMSPH"  ""
     // SPELLOSE.LBX, 002  "PRIESSPH"  ""
@@ -1648,7 +1603,7 @@ static void Spell_Of_Mastery_Lose_Load(int16_t wizard_id)
     // SPELLOSE.LBX, 011  "ARIELSPH"  ""
     // SPELLOSE.LBX, 012  "AZTECSPH"  ""
     // SPELLOSE.LBX, 013  "KARLASPH"  ""
-    spellose_wizard_sphere_seg = LBX_Reload_Next(spellose_lbx_file__ovr138, wizard_id, _screen_seg);
+    spellose_wizard_sphere_seg = Far_Reload_Next(spellose_lbx_file__ovr138, wizard_id, _screen_seg);
     // SPELLOSE.LBX, 014  "MERLIWIN"  ""
     // SPELLOSE.LBX, 015  "SHAMMWIN"  ""
     // SPELLOSE.LBX, 016  "PRIESWIN"  ""
@@ -1663,13 +1618,13 @@ static void Spell_Of_Mastery_Lose_Load(int16_t wizard_id)
     // SPELLOSE.LBX, 025  "ARIELWIN"  ""
     // SPELLOSE.LBX, 026  "AZTECWIN"  ""
     // SPELLOSE.LBX, 027  "KARLAWIN"  ""
-    wizlab_wizard_seg = LBX_Reload_Next(spellose_lbx_file__ovr138, (14 + wizard_id), _screen_seg);
+    wizlab_wizard_seg = Far_Reload_Next(spellose_lbx_file__ovr138, (14 + wizard_id), _screen_seg);
     spl_anim_compose_seg = Allocate_Next_Block(_screen_seg, 900);  // 900 PR  14400 B
 }
 
 
 // WZD o138p02
-static void Spell_Of_Mastery_Lose_Draw(void)
+static void Draw_Mastery_Loose_Flic(void)
 {
     uint8_t colors[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t start_x = 0;
@@ -1690,23 +1645,23 @@ static void Spell_Of_Mastery_Lose_Draw(void)
     Get_Bitmap_Actual_Size(spl_anim_compose_seg, &x1, &y1, &width, &height);
     start_x = 35 + x1 + (width / 2);
     Reset_Animation_Frame(wizlab_wizard_seg);
-    Set_Font_Colors_15(5, &colors[0]);
+    Set_Remap_Font_Style(5, &colors[0]);
     Set_Outline_Color(0);
     Set_Font_Style_Outline(5, 15, 0, 0);
     Print_Centered(160, 5, GUI_NearMsgString);  /* OGBUG: extra parameter `Print_Centered(160, 5, GUI_NearMsgString, 2);` */
     Print_Centered(160, 25, strSpellOfMastery);  // "Spell of Mastery"
     if(_osc_anim_ctr < 12)
     {
-        FLIC_Draw(61, 68, wizlab_wizard_seg);
+        Draw(61, 68, wizlab_wizard_seg);
         Set_Animation_Frame(spellose_sphere_seg, (_osc_anim_ctr / 2));
-        FLIC_Draw(start_x, 34, spellose_sphere_seg);
+        Draw(start_x, 34, spellose_sphere_seg);
     }
     else
     {
         if(_osc_anim_ctr < 24)
         {
             Set_Animation_Frame(spellose_sphere_seg, 5);
-            FLIC_Draw(start_x, 34, spellose_sphere_seg);
+            Draw(start_x, 34, spellose_sphere_seg);
             x = 61;  /* OGBUG: gets overwritten before used */
             max_shear = -y1;
             if(((_osc_anim_ctr - 12) / 2) < 2)
@@ -1735,67 +1690,63 @@ static void Spell_Of_Mastery_Lose_Draw(void)
             }
             Scale_Bitmap(spl_anim_compose_seg, (100 - ((_osc_anim_ctr - 12) * 6)), 100);
             x = (61 + (((_osc_anim_ctr - 12) * 714) / 200));
-            Draw_Picture(x, 68, spl_anim_compose_seg);
+            Draw_Bitmap_Sprite(x, 68, spl_anim_compose_seg);
             Reset_Animation_Frame(spellose_wizard_sphere_seg);
             Draw_Picture_To_Bitmap(spellose_wizard_sphere_seg, spl_anim_compose_seg);
             Vanish_Bitmap(spl_anim_compose_seg, ((_osc_anim_ctr - 12) * 8));
-            Draw_Picture(start_x, 34, spl_anim_compose_seg);
+            Draw_Bitmap_Sprite(start_x, 34, spl_anim_compose_seg);
         }
         else
         {
             if(_osc_anim_ctr < 36)
             {
                 Set_Animation_Frame(spellose_wizard_sphere_seg, ((_osc_anim_ctr - 24) / 2));
-                FLIC_Draw(start_x, 34, spellose_wizard_sphere_seg);
+                Draw(start_x, 34, spellose_wizard_sphere_seg);
             }
         }
     }
-    FLIC_Draw(190, 160, wizlab_familiar_seg);
+    Draw(190, 160, wizlab_familiar_seg);
 }
 
 
 // WZD o138p03
-void Spell_Of_Mastery_Lose(void)
+void Play_Mastery_Loose_Flic(void)
 {
     Clear_Fields();
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     // MUSIC.LBX, 111 "MOM65 XM"    "Losing Magic"
-    SND_Spell_Music = LBX_Reload(music_lbx_file__ovr138, MUSIC_LOSE_By_Magic, SND_Music_Segment);
-    SND_Spell_Music_size = lbxload_entry_length;
-    if(magic_set.background_music == ST_TRUE)
-    {
-        Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
-    }
+    SND_Spell_Music = Far_Reload(music_lbx_file__ovr138, MUSIC_LOSE_By_Magic, SND_Music_Segment);
+    if(magic_set.background_music == ST_TRUE) { Play_Sound(SND_Spell_Music); }
     Fade_Out();
     Set_Mouse_List(1, mouse_list_none);
     CLROFF();
     Toggle_Pages();
-    Copy_On_To_Off_Page();
-    Spell_Of_Mastery_Lose_Load(_players[HUMAN_PLAYER_IDX].wizard_id);
-    Assign_Auto_Function(Spell_Of_Mastery_Lose_Draw, 2);
+    Copy_On_To_Off();
+    Load_Mastery_Loose_Flic(_players[HUMAN_PLAYER_IDX].wizard_id);
+    Assign_Auto_Function(Draw_Mastery_Loose_Flic, 2);
     _osc_anim_ctr = 0;
     _page_flip_effect = 3;
     Set_Page_Off();
-    Spell_Of_Mastery_Lose_Draw();
-    PageFlip_FX();
+    Draw_Mastery_Loose_Flic();
+    Toggle_Pages_Effect();
     for(_osc_anim_ctr = 0; _osc_anim_ctr < 43; _osc_anim_ctr++)
     {
         Mark_Time();
         Set_Page_Off();
-        Spell_Of_Mastery_Lose_Draw();
-        PageFlip_FX();
+        Draw_Mastery_Loose_Flic();
+        Toggle_Pages_Effect();
         Release_Time(2);
     }
-    Combat_Cache_Read();
-    Lose_Animation(HUMAN_PLAYER_IDX);
-    End_Of_Game_Score();
-    s01p16_empty_function();
-    /* EOG_HACK */  // DONT  Respawn(cnst_MAGIC_EXE_File2, cnst_MAGICEXE_arg0_2, &spellose_lbx_file__ovr138[8], &spellose_lbx_file__ovr138[8]);
+    Restore_World_Data();
+    Play_Loose_Flic(HUMAN_PLAYER_IDX);
+    End_Of_Game_Hi_Score();
+    s001p16_empty_function();
+    /* EOG_HACK */  // DONT  Execute_Program(cnst_MAGIC_EXE_File2, cnst_MAGICEXE_arg0_2, &spellose_lbx_file__ovr138[8], &spellose_lbx_file__ovr138[8]);
 }
 
 
 // WZD o138p04
-static void Cast_Spell_Of_Mastery_Draw(void)
+static void Draw_Mastery_Start_Flic(void)
 {
     int16_t itr_frames = 0;
     int16_t frame_count = 0;
@@ -1815,105 +1766,89 @@ static void Cast_Spell_Of_Mastery_Draw(void)
 
 
 // WZD o138p05
-void Cast_Spell_Of_Mastery(int16_t player_idx)
+void Play_Mastery_Start_Flic(int16_t player_idx)
 {
     int16_t full_screen_esc = 0;
     Deactivate_Auto_Function();
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     stu_strcpy(GUI_NearMsgString, _players[player_idx].name);
     stu_strcat(GUI_NearMsgString, strHasStartedCastingThe);  // " has started casting the"
-    SND_Spell_Music = LBX_Reload(music_lbx_file__ovr138, MUSIC_SoM_Started, SND_Music_Segment);
-    SND_Spell_Music_size = lbxload_entry_length;
+    SND_Spell_Music = Far_Reload(music_lbx_file__ovr138, MUSIC_SoM_Started, SND_Music_Segment);
     // SPELLSCR.LBX, 067  "VORTEX3" ""
     Open_File_Animation(spellscr_lbx_file__ovr138, 67);
     _temp_sint_4 = 67;  // ¿ DEDU ?
+    /* CLAUDE */  /* a scratch word shared by the spell screens (_osc_scanned_field, SPLMASTR.h); this stores SPELLSCR.LBX's entry number in it and nothing on this path reads it back */
+    // Dear Claude, that answer *means* this is an OGBUG.
     Set_Mouse_List(1, mouse_list_none);
     Fade_Out();
     Set_Page_On();
     Fill(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, ST_BLACK);
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
     Toggle_Pages();
     Load_Palette(4, ST_UNDEFINED, ST_NULL);  /* TEST - spell mastery palette */
     Set_Page_Off();
-    Cast_Spell_Of_Mastery_Draw();
+    Draw_Mastery_Start_Flic();
     Toggle_Pages();
     Fade_In();
-    Assign_Auto_Function(Cast_Spell_Of_Mastery_Draw, 2);
-    if(magic_set.background_music == ST_TRUE)
-    {
-        Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
-    }
+    Assign_Auto_Function(Draw_Mastery_Start_Flic, 2);
+    if(magic_set.background_music == ST_TRUE) { Play_Sound(SND_Spell_Music); }
     Clear_Fields();
-    full_screen_esc = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, (int16_t)str_hotkey_ESC__ovr138[0], ST_UNDEFINED);
-    _combat_wx = 0;  /* incremented in Cast_Spell_Of_Mastery_Draw() */
+    full_screen_esc = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_hotkey_ESC__ovr138, ST_UNDEFINED);
+    _combat_wx = 0;  /* incremented in Draw_Mastery_Start_Flic() */
     while((_combat_wx < 200) && (Get_Input() != full_screen_esc))
     {
-        if(_combat_wx == 17)
-        {
-            Open_File_Animation(spellscr_lbx_file__ovr138, 68);
-        }
-        else if(_combat_wx == 33)
-        {
-            Open_File_Animation(spellscr_lbx_file__ovr138, 69);
-        }
-        else if(_combat_wx == 49)
-        {
-            Open_File_Animation(spellscr_lbx_file__ovr138, 70);
-        }
+        if(_combat_wx == 17) { Open_File_Animation(spellscr_lbx_file__ovr138, 68); }
+        else if(_combat_wx == 33) { Open_File_Animation(spellscr_lbx_file__ovr138, 69); }
+        else if(_combat_wx == 49) { Open_File_Animation(spellscr_lbx_file__ovr138, 70); }
         Mark_Time();
         Set_Page_Off();
-        Cast_Spell_Of_Mastery_Draw();
+        Draw_Mastery_Start_Flic();
         Toggle_Pages();
         Release_Time(3);
     }
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     Play_Background_Music();
     Fade_Out();
     Load_Palette(0, ST_UNDEFINED, ST_NULL);  /* EMPERATO - main game palette */
-    Allocate_Reduced_Map();
-    Assign_Auto_Function(Main_Screen_Draw, 2);
-    if(player_idx == HUMAN_PLAYER_IDX)
-    {
-        Set_Mouse_List(1, mouse_list_default);
-    }
-    else
-    {
-        Set_Mouse_List(1, mouse_list_hourglass);
-    }
+    Allocate_Reduced_Map_2();
+    Assign_Auto_Function(Draw_Main_Screen, 2);
+    if(player_idx == HUMAN_PLAYER_IDX) { Set_Mouse_List(1, mouse_list_default); }
+    else { Set_Mouse_List(1, mouse_list_hourglass); }
     Set_Page_Off();
-    Main_Screen_Draw();
+    Draw_Main_Screen();
     Toggle_Pages();
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
     Fade_In();
 }
 
+
 // WZD o138p06
-static void Spell_Of_Mastery_Load(void)
+static void Load_Mastery_Win_Flic(void)
 {
     Set_Page_Off();
     // WIZLAB.LBX, 019    "WIZLAB"      ""
-    som_wizlab_seg = LBX_Reload(wizlab_lbx_file__ovr138, 19, _screen_seg);
-    FLIC_Draw(0, 0, som_wizlab_seg);
+    som_wizlab_seg = Far_Reload(wizlab_lbx_file__ovr138, 19, _screen_seg);
+    Draw(0, 0, som_wizlab_seg);
     Copy_Off_To_Back();
     Set_Page_On();
     // SPLMASTR.LBX, 029    "VORTEXS"   "Vortex start"
-    wizlab_blue_column_seg = LBX_Reload(splmastr_lbx_file__ovr138, 29, _screen_seg);
+    wizlab_blue_column_seg = Far_Reload(splmastr_lbx_file__ovr138, 29, _screen_seg);
     // ¿ broken - `14 +` doesn't line up ?
-    spell_caster_figure_seg = LBX_Reload(splmastr_lbx_file__ovr138, (14 + _players[cast_spell_of_mastery_player_idx].wizard_id), World_Data);
+    spell_caster_figure_seg = Far_Reload(splmastr_lbx_file__ovr138, (14 + _players[cast_spell_of_mastery_player_idx].wizard_id), World_Data);
     // SPLMASTR.LBX, 028    "TWINKLE"   ""
-    som_twinkle_seg = LBX_Reload_Next(splmastr_lbx_file__ovr138, 28, World_Data);
+    som_twinkle_seg = Far_Reload_Next(splmastr_lbx_file__ovr138, 28, World_Data);
 }
 
 
 // WZD o138p07
-static void Spell_Of_Mastery_Draw(void)
+static void Draw_Mastery_Win_Flic(void)
 {
     Copy_Back_To_Off();
-    FLIC_Draw(90, 0, wizlab_blue_column_seg);
+    Draw(90, 0, wizlab_blue_column_seg);
     if(_osc_anim_ctr <= 6)
     {
         Reset_Animation_Frame(spell_caster_figure_seg);
-        FLIC_Draw(69, 75, spell_caster_figure_seg);
+        Draw(69, 75, spell_caster_figure_seg);
     }
     else
     {
@@ -1923,30 +1858,21 @@ static void Spell_Of_Mastery_Draw(void)
         }
         else
         {
-            if(((_osc_anim_ctr - 6) % 60) > 50)
-            {
-                Set_Animation_Frame(spell_caster_figure_seg, ((60 - ((_osc_anim_ctr - 6) % 60)) / 2));
-            }
-            else
-            {
-                Set_Animation_Frame(spell_caster_figure_seg, 4);
-            }
+            if(((_osc_anim_ctr - 6) % 60) > 50) { Set_Animation_Frame(spell_caster_figure_seg, ((60 - ((_osc_anim_ctr - 6) % 60)) / 2)); }
+            else { Set_Animation_Frame(spell_caster_figure_seg, 4); }
         }
-        FLIC_Draw(69, 75, spell_caster_figure_seg);
+        Draw(69, 75, spell_caster_figure_seg);
         if((6 + ((_num_players - 1) * 60)) > _osc_anim_ctr)
         {
             Draw_File_Animation();
-            if(((_osc_anim_ctr - 6) % 60) < 9)
-            {
-                FLIC_Draw(95, 55, som_twinkle_seg);
-            }
+            if(((_osc_anim_ctr - 6) % 60) < 9) { Draw(95, 55, som_twinkle_seg); }
         }
     }
 }
 
 
 // WZD o138p08
-void Spell_Of_Mastery(int16_t player_idx)
+void Play_Mastery_Win_Flic(int16_t player_idx)
 {
     int16_t parade_frame_total = 0;
     int16_t full_screen_esc = 0;
@@ -1954,41 +1880,34 @@ void Spell_Of_Mastery(int16_t player_idx)
     int16_t parade_player_idx = 0;
     /* EOG_HACK */  if(magic_master_idx != ST_UNDEFINED) { return; }  /* JIC, two players cast SoM in the same turn (impossible?) */
     m_magic_winner_idx = player_idx;
-    Combat_Cache_Write();
+    Save_World_Data();
     Deactivate_Auto_Function();
     if(player_idx != HUMAN_PLAYER_IDX)
     {
-        Spell_Of_Mastery_Lose();
-        /* EOG_HACK */  return;  /* OG-MoM: Spell_Of_Mastery_Lose() ends in Respawn and never returns */
+        Play_Mastery_Loose_Flic();
+        /* EOG_HACK */  return;  /* OG-MoM: Play_Mastery_Loose_Flic() ends in Execute_Program() and never returns */
     }
     _osc_anim_ctr = 0;
     cast_spell_of_mastery_player_idx = player_idx;
-    Stop_All_Sounds__STUB();
-    SND_Spell_Music = LBX_Reload(music_lbx_file__ovr138, MUSIC_SoM_Started, SND_Music_Segment);  // MUSIC.LBX, 012 "MOM62 XM"    "Spell Mastery Started"
-    SND_Spell_Music_size = lbxload_entry_length;
+    Stop_All_Sounds();
+    SND_Spell_Music = Far_Reload(music_lbx_file__ovr138, MUSIC_SoM_Started, SND_Music_Segment);  // MUSIC.LBX, 012 "MOM62 XM"    "Spell Mastery Started"
     Set_Mouse_List(1, mouse_list_none);
     Fade_Out();
-    Spell_Of_Mastery_Load();
+    Load_Mastery_Win_Flic();
     CLROFF();
     Toggle_Pages();
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
     Set_Page_Off();
-    Spell_Of_Mastery_Draw();
+    Draw_Mastery_Win_Flic();
     Toggle_Pages();
     Fade_In();
-    if(magic_set.background_music == ST_TRUE)
-    {
-        Play_Sound(SND_Spell_Music, SND_Spell_Music_size);
-    }
+    if(magic_set.background_music == ST_TRUE) { Play_Sound(SND_Spell_Music); }
     Clear_Fields();
-    full_screen_esc = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, (int16_t)str_hotkey_ESC__ovr138[0], ST_UNDEFINED);
+    full_screen_esc = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_hotkey_ESC__ovr138, ST_UNDEFINED);
     parade_frame_total = (12 + ((_num_players - 1) * 60));
     for(itr_players = 1; itr_players < _num_players; itr_players++)
     {
-        if(_players[itr_players].casting_spell_idx == spl_Spell_Of_Return)
-        {
-            parade_frame_total -= 60;
-        }
+        if(_players[itr_players].casting_spell_idx == spl_Spell_Of_Return) { parade_frame_total -= 60; }
     }
     parade_player_idx = 0;
     _osc_anim_ctr = 0;
@@ -2004,66 +1923,63 @@ void Spell_Of_Mastery(int16_t player_idx)
         {
             Release_Block(_screen_seg);
             Mark_Block(_screen_seg);
-            wizlab_blue_column_seg = LBX_Reload(splmastr_lbx_file__ovr138, 31, _screen_seg);
+            wizlab_blue_column_seg = Far_Reload(splmastr_lbx_file__ovr138, 31, _screen_seg);
         }
-        if(_osc_anim_ctr == 7)
-        {
-            wizlab_blue_column_seg = LBX_Reload(splmastr_lbx_file__ovr138, 30, _screen_seg);
-        }
+        if(_osc_anim_ctr == 7) { wizlab_blue_column_seg = Far_Reload(splmastr_lbx_file__ovr138, 30, _screen_seg); }
         Mark_Time();
         Set_Page_Off();
-        Spell_Of_Mastery_Draw();
+        Draw_Mastery_Win_Flic();
         Toggle_Pages();
         Release_Time(3);
         _osc_anim_ctr++;
     }
-    Stop_All_Sounds__STUB();
+    Stop_All_Sounds();
     Play_Background_Music();
     Fade_Out();
     Load_Palette(0, ST_UNDEFINED, ST_NULL);
     CLROFF();
     Toggle_Pages();
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
     Fade_In();
-    Combat_Cache_Read();
-    Win_Animation(HUMAN_PLAYER_IDX);
-    End_Of_Game_Score();
-    s01p16_empty_function();
-    /* EOG_HACK */  // DONT  Respawn(cnst_MAGIC_EXE_File2, cnst_MAGICEXE_arg0_2, &spellose_lbx_file__ovr138[8], &spellose_lbx_file__ovr138[8]);
+    Restore_World_Data();
+    Play_Win_Flic(HUMAN_PLAYER_IDX);
+    End_Of_Game_Hi_Score();
+    s001p16_empty_function();
+    /* EOG_HACK */  // DONT  Execute_Program(cnst_MAGIC_EXE_File2, cnst_MAGICEXE_arg0_2, &spellose_lbx_file__ovr138[8], &spellose_lbx_file__ovr138[8]);
 }
 
 
 // WZD o138p09
-void Undead_Animation_Load(int16_t unit_type)
+void Load_Undead_Flic(int16_t unit_type)
 {
     Mark_Block(_screen_seg);
     // CMBTFX.LBX, 027  "UNDEADBK"  ""
-    undead_bk_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr138, 27, _screen_seg);
+    undead_bk_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr138, 27, _screen_seg);
     // CMBTFX.LBX, 029  "UNDEADMS"  ""
-    undead_ms_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr138, 29, _screen_seg);
+    undead_ms_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr138, 29, _screen_seg);
     // CMBTFX.LBX, 030  "UNDEADRM"  ""
-    undead_rm_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr138, 30, _screen_seg);
+    undead_rm_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr138, 30, _screen_seg);
     // CMBTFX.LBX, 031  "UNDEADFM"  ""
-    undead_fm_seg = LBX_Reload_Next(cmbtfx_lbx_file__ovr138, 31, _screen_seg);
+    undead_fm_seg = Far_Reload_Next(cmbtfx_lbx_file__ovr138, 31, _screen_seg);
     if(unit_type > ut_Druid)
     {
-        undead_figure_seg = LBX_Reload_Next(monster_lbx_file__ovr138, (unit_type - spell_data_table[spl_Magic_Spirit].unit_type), _screen_seg);
+        undead_figure_seg = Far_Reload_Next(monster_lbx_file__ovr138, (unit_type - spell_data_table[spl_Magic_Spirit].unit_type), _screen_seg);
     }
     else if(unit_type == ut_Druid)
     {
         // MONSTER.LBX, 046  "MONSTER2" "Sword"
-        undead_figure_seg = LBX_Reload_Next(monster_lbx_file__ovr138, 46, _screen_seg);
+        undead_figure_seg = Far_Reload_Next(monster_lbx_file__ovr138, 46, _screen_seg);
     }
     else
     {
         // MONSTER.LBX, 047  "BLANK"    ""
-        undead_figure_seg = LBX_Reload_Next(monster_lbx_file__ovr138, 47, _screen_seg);
+        undead_figure_seg = Far_Reload_Next(monster_lbx_file__ovr138, 47, _screen_seg);
     }
 }
 
 
 // WZD o138p10
-void Undead_Animation_Draw(void)
+void Draw_Undead_Flic(void)
 {
     int16_t last_rising_frame = 0;
     int16_t start_x = 0;
@@ -2072,20 +1988,20 @@ void Undead_Animation_Draw(void)
     y_start = 14;
     last_rising_frame = 40;
     Copy_Back_To_Off();
-    FLIC_Draw(start_x, y_start, undead_bk_seg);
+    Draw(start_x, y_start, undead_bk_seg);
     Set_Window(0, 0, 319, y_start + 109);
     if(_osc_anim_ctr < last_rising_frame)
     {
         Clipped_Draw(start_x, y_start + 17 - (_osc_anim_ctr * 17) / last_rising_frame, undead_rm_seg);
         Clipped_Draw(start_x, y_start + 40 - (_osc_anim_ctr * 40) / last_rising_frame, undead_fm_seg);
-        FLIC_Draw(start_x, y_start, undead_ms_seg);
+        Draw(start_x, y_start, undead_ms_seg);
         Clipped_Draw(start_x + 78, y_start + 110 - (_osc_anim_ctr * 80) / last_rising_frame, undead_figure_seg);
     }
     else
     {
-        FLIC_Draw(start_x, y_start, undead_rm_seg);
-        FLIC_Draw(start_x, y_start, undead_fm_seg);
-        FLIC_Draw(start_x + 78, y_start + 30, undead_figure_seg);
+        Draw(start_x, y_start, undead_rm_seg);
+        Draw(start_x, y_start, undead_fm_seg);
+        Draw(start_x + 78, y_start + 30, undead_figure_seg);
     }
     Reset_Window();
     Set_Outline_Color(16);
@@ -2096,31 +2012,28 @@ void Undead_Animation_Draw(void)
 
 
 // WZD o138p11
-void Undead_Animation(int16_t unit_type)
+void Play_Undead_Flic(int16_t unit_type)
 {
     int16_t input_field_idx = 0;
     int16_t fullscreen_ESC_field = 0;
     int16_t leave_screen = 0;
-    Undead_Animation_Load(unit_type);
+    Load_Undead_Flic(unit_type);
     _osc_anim_ctr = 0;
-    Assign_Auto_Function(Undead_Animation_Draw, 2);
+    Assign_Auto_Function(Draw_Undead_Flic, 2);
     Clear_Fields();
-    fullscreen_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, (int16_t)str_hotkey_ESC__ovr138[0], ST_UNDEFINED);
+    fullscreen_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_hotkey_ESC__ovr138, ST_UNDEFINED);
     leave_screen = ST_FALSE;
     _osc_anim_ctr = 0;
     while((_osc_anim_ctr < 100) && (leave_screen == ST_FALSE))
     {
         Mark_Time();
         input_field_idx = Get_Input();
-        if(input_field_idx == fullscreen_ESC_field)
-        {
-            leave_screen = ST_TRUE;
-        }
+        if(input_field_idx == fullscreen_ESC_field) { leave_screen = ST_TRUE; }
         if(leave_screen == ST_FALSE)
         {
             Set_Page_Off();
-            Undead_Animation_Draw();
-            PageFlip_FX();
+            Draw_Undead_Flic();
+            Toggle_Pages_Effect();
         }
         Release_Time(2);
         _osc_anim_ctr++;

@@ -37,7 +37,6 @@ MoO2 Module: shear
 
 */
 
-// MoO2  animation_header
 
 struct s_WTF
 {
@@ -70,12 +69,13 @@ struct s_FLIC_HDR
 #define FLIC_HDR_POS_CURRENT_FRAME              0x04
 #define FLIC_HDR_POS_FRAME_COUNT                0x06
 #define FLIC_HDR_POS_LOOP_FRAME                 0x08
+#define BITMAP_HDR_POS_GLASS_FLAG               0x08    // a bitmap's header has its glass flag where an animation's has its loop frame
 #define FLIC_HDR_POS_EMM_HANDLE_NUMBER          0x0A
 #define FLIC_HDR_POS_EMM_LOGICAL_PAGE_NUMBER    0x0B
 #define FLIC_HDR_POS_EMM_LOGICAL_PAGE_OFFSET    0x0C
 #define FLIC_HDR_POS_PALETTE_HEADER_OFFSET      0x0E    // End of 16-byte FLIC Header / animation_header
 #define FLIC_HDR_POS_FRAME_TYPE                 0x10    // "full store flag" ¿ store_type ? ¿ {full, delta} ?
-#define FLIC_HDR_POS_REMAP_FLAG                 0x11    // Remap Colors Flag
+#define FLIC_HDR_POS_GLASS_FLAG                 0x11    // Glass Colors Flag
 #define FLIC_HDR_POS_FRAME_OFFSET_TABLE         0x12    // 18 bytes from BoF; 4-byte values for offsets from BoF to the FLIC Frame Data
 
 #define FLIC_PAL_HDR_POS_PALETTE_DATA_OFFSET    0x00
@@ -110,26 +110,22 @@ struct s_FLIC_HDR
 #define FLIC_GET_EMM_LOGICAL_PAGE_OFFSET(_ptr_)  ( GET_2B_OFS( (_ptr_), FLIC_HDR_POS_EMM_LOGICAL_PAGE_OFFSET) )
 #define FLIC_GET_PALETTE_HEADER_OFFSET(_ptr_)    ( GET_2B_OFS( (_ptr_), FLIC_HDR_POS_PALETTE_HEADER_OFFSET)   )
 #define FLIC_GET_FRAME_TYPE(_ptr_)               ( GET_1B_OFS( (_ptr_), FLIC_HDR_POS_FRAME_TYPE)              )
-#define FLIC_GET_REMAP_FLAG(_ptr_)               ( GET_1B_OFS( (_ptr_), FLIC_HDR_POS_REMAP_FLAG)              )
+#define FLIC_GET_GLASS_FLAG(_ptr_)               ( GET_1B_OFS( (_ptr_), FLIC_HDR_POS_GLASS_FLAG)              )
 // #define FLIC_GET_FRAME_OFFSET_TABLE(_ptr_)       ( GET_2B_OFS( (_ptr_), FLIC_HDR_POS_FRAME_OFFSET_TABLE)      )
 #define FLIC_GET_FRAME_OFFSET(_ptr_,_idx_)       ( GET_4B_OFS( (_ptr_), FLIC_HDR_POS_FRAME_OFFSET_TABLE + (4 * (_idx_)) )      )
 
 #define FLIC_SET_WIDTH(_ptr_,_width_)                ( SET_2B_OFS( (_ptr_), FLIC_HDR_POS_WIDTH,         (_width_)       ) )
 #define FLIC_SET_HEIGHT(_ptr_,_height_)              ( SET_2B_OFS( (_ptr_), FLIC_HDR_POS_HEIGHT,        (_height_)      ) )
 #define FLIC_SET_CURRENT_FRAME(_ptr_,_frame_index_)  ( SET_2B_OFS( (_ptr_), FLIC_HDR_POS_CURRENT_FRAME, (_frame_index_) ) )
-// #define FLIC_SET_FRAME_COUNT(_ptr_) ( GET_2B_OFS(_ptr_,FLIC_HDR_POS_FRAME_COUNT) )
+#define FLIC_SET_FRAME_COUNT(_ptr_,_frame_count_)               ( SET_2B_OFS( (_ptr_), FLIC_HDR_POS_FRAME_COUNT,             (_frame_count_) ) )
 #define FLIC_SET_LOOP_FRAME(_ptr_,_frame_index_)     ( SET_2B_OFS( (_ptr_), FLIC_HDR_POS_LOOP_FRAME,    (_frame_index_) ) )
-// #define FLIC_SET_EMM_HANDLE_NUMBER(_ptr_) ( GET_1B_OFS(_ptr_,FLIC_HDR_POS_EMM_HANDLE_NUMBER) )
-// #define FLIC_SET_EMM_LOGICAL_PAGE_NUMBER(_ptr_) ( GET_1B_OFS(_ptr_,FLIC_HDR_POS_EMM_LOGICAL_PAGE_NUMBER) )
-// #define FLIC_SET_EMM_LOGICAL_PAGE_OFFSET(_ptr_) ( GET_2B_OFS(_ptr_,FLIC_HDR_POS_EMM_LOGICAL_PAGE_OFFSET) )
-// #define FLIC_SET_PALETTE_HEADER_OFFSET(_ptr_) ( GET_2B_OFS(_ptr_,FLIC_HDR_POS_PALETTE_HEADER_OFFSET) )
-// #define FLIC_SET_FRAME_TYPE(_ptr_) ( GET_1B_OFS(_ptr_,FLIC_HDR_POS_FRAME_TYPE) )
-// #define FLIC_SET_SHADING(_ptr_) ( GET_1B_OFS(_ptr_,FLIC_HDR_POS_REMAP) )
-// #define FLIC_SET_FRAME_OFFSET_TABLE(_ptr_) ( GET_2B_OFS(_ptr_,FLIC_HDR_POS_FRAME_OFFSET_TABLE) )
-// #define FLIC_SET_PALETTE_DATA_OFFSET(_ptr_) ( GET_2B_OFS(_ptr_,FLIC_PAL_HDR_POS_PALETTE_DATA_OFFSET) )
-// #define FLIC_SET_COLOR_START(_ptr_) ( GET_2B_OFS(_ptr_,FLIC_PAL_HDR_POS_COLOR_START) )
-// #define FLIC_SET_COLOR_COUNT(_ptr_) ( GET_2B_OFS(_ptr_,FLIC_PAL_HDR_POS_COLOR_COUNT) )
-// #define FLIC_SET_FRAME_PALETTES(_ptr_) ( GET_1B_OFS(_ptr_,FLIC_PAL_HDR_POS_FRAME_PALETTES) )
+#define FLIC_SET_EMM_HANDLE_NUMBER(_ptr_,_handle_)             ( SET_1B_OFS( (_ptr_), FLIC_HDR_POS_EMM_HANDLE_NUMBER,       (_handle_)      ) )
+#define FLIC_SET_EMM_LOGICAL_PAGE_NUMBER(_ptr_,_page_)         ( SET_1B_OFS( (_ptr_), FLIC_HDR_POS_EMM_LOGICAL_PAGE_NUMBER, (_page_)        ) )
+#define FLIC_SET_EMM_LOGICAL_PAGE_OFFSET(_ptr_,_offset_)       ( SET_2B_OFS( (_ptr_), FLIC_HDR_POS_EMM_LOGICAL_PAGE_OFFSET, (_offset_)      ) )
+#define FLIC_SET_PALETTE_HEADER_OFFSET(_ptr_,_offset_)         ( SET_2B_OFS( (_ptr_), FLIC_HDR_POS_PALETTE_HEADER_OFFSET,   (_offset_)      ) )
+#define FLIC_SET_FRAME_TYPE(_ptr_,_frame_type_)                ( SET_1B_OFS( (_ptr_), FLIC_HDR_POS_FRAME_TYPE,              (_frame_type_)  ) )
+#define FLIC_SET_GLASS_FLAG(_ptr_,_glass_flag_)                ( SET_1B_OFS( (_ptr_), FLIC_HDR_POS_GLASS_FLAG,              (_glass_flag_)  ) )
+#define FLIC_SET_FRAME_OFFSET(_ptr_,_idx_,_offset_)            ( SET_4B_OFS( (_ptr_), FLIC_HDR_POS_FRAME_OFFSET_TABLE + (4 * (_idx_)), (_offset_) ) )
 
 
 #define FLIC_GET_PALETTE_DATA_OFFSET(_ptr_)   ( GET_2B_OFS( (_ptr_), (FLIC_GET_PALETTE_HEADER_OFFSET(_ptr_) + FLIC_PAL_HDR_POS_PALETTE_DATA_OFFSET) ) )
@@ -169,17 +165,17 @@ extern "C" {
     WZD  seg021
 */
 
-// WZD s21p07
-void FLIC_Load_Palette(SAMB_ptr p_FLIC_Header, int16_t frame_index);
+// WZD s021p07
+void Set_Animation_Palette(SAMB_ptr p_FLIC_Header, int16_t frame_index);
 
 
 /*
     WZD seg024
 */
-// WZD s24p08
-// see capture.c/.h  void Screen_Picture_Capture(int16_t x1, int16_t y1, int16_t x2, int16_t y2, SAMB_ptr pict_seg);
+// WZD s024p08
+// see capture.c/.h  void Screen_Bitmap_Capture(int16_t x1, int16_t y1, int16_t x2, int16_t y2, SAMB_ptr pict_seg);
 
-// WZD s24p09
+// WZD s024p09
 // see capture.c/.h  void Capture_Screen_Block(SAMB_ptr pict_seg, int16_t x1, int16_t y1, int16_t x2, int16_t y2);
 
 
@@ -188,161 +184,163 @@ void FLIC_Load_Palette(SAMB_ptr p_FLIC_Header, int16_t frame_index);
     WZD  seg029
 */
 
-// WZD s29p01
-void FLIC_Draw_Frame(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data, int16_t DBG_height);
+// WZD s029p01
+void Draw_No_Glassed_Animated_Sprite(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data);
 
-// WZD s29p02
-// MoO2  Module: animate  Remap_Draw() |-> Remap_Draw_Animated_Sprite(); ... Module: remap  unsigned int picture_remap_color_list[256]  Address: 02:001B479C
-void FLIC_Remap_Draw_Frame(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data, int16_t DBG_height);
+// WZD s029p02
+void Draw_Glassed_Animated_Sprite(int16_t x_start, int16_t y_start, int16_t width, byte_ptr frame_data);
+
+// WZD s029p03
+void Draw_EMM_Animated_Sprite(int16_t x_start, int16_t y_start, SAMB_ptr picture, int16_t frame_num);
+
+// WZD s029p04
+// Map_Next_EMM_Frame()  (static)
+
+// WZD s029p05
+// Draw_Glassed_EMM_Animated_Sprite()  (static)
 
 
 /*
     WZD  seg030
 */
 
-// WZD s30p01
+// WZD s030p01
 void Copy_Bitmap_To_Bitmap(SAMB_ptr target_bitmap, SAMB_ptr source_bitmap);
 
-// WZD s30p02
-void Create_Picture(int16_t width, int16_t height, byte_ptr pict_seg);
+// WZD s030p02
+void Create_Blank_Bitmap(int16_t width, int16_t height, byte_ptr pict_seg);
 
-// WZD s30p03
+// WZD s030p03
 void Shear_Bitmap_Y(int16_t x1, int16_t shear1, int16_t x2, int16_t shear2, byte_ptr bitmap);
 
-// WZD s30p04
+// WZD s030p04
 void Shear_Array_Bitmap_Y(int8_t * shear_array, SAMB_ptr bitmap);
 
-// WZD s30p05
+// WZD s030p05
 void Shear_Array_Bitmap_X(int8_t * buffer, SAMB_ptr pict_seg);
 
-// WZD s30p06
-void Create_Blank_Picture(int16_t width, int16_t height, byte_ptr pict_seg, uint8_t color);
+// WZD s030p06
+void Create_Filled_Bitmap(int16_t width, int16_t height, byte_ptr pict_seg, uint8_t color);
 
-// WZD s30p07
-// UU_LBX_IMG_ColorShift
+// WZD s030p07
+void Shift_Bitmap_Block_Colors(int16_t left, int16_t top, int16_t right, int16_t bottom, SAMB_ptr pict_seg, int16_t shift_by);
 
-// WZD s30p08
-// UU_LBX_IMG_CReplaceRect
+// WZD s030p08
+void Replace_Bitmap_Block_Color(int16_t left, int16_t top, int16_t right, int16_t bottom, SAMB_ptr pict_seg, int16_t old_color, int16_t new_color);
 
-// WZD s30p09
+// WZD s030p09
 void Replace_Color_All(SAMB_ptr pict_seg, int16_t replacement_color);
 
-// WZD s30p10
-void Load_Palette_From_Animation(SAMB_ptr picture);
+// WZD s030p10
+void Draw_Palette(SAMB_ptr picture);
 
 
-// WZD s30p11
-void FLIC_Draw(int16_t x_start, int16_t y_start, SAMB_ptr p_FLIC_File);
+// WZD s030p11
+void Draw(int16_t x_start, int16_t y_start, SAMB_ptr p_FLIC_File);
 
-// WZD s30p12
+// WZD s030p12
 void Clipped_Draw(int16_t x, int16_t y, SAMB_ptr picture);
 
-// WZD s30p13
+// WZD s030p13
 void Draw_Picture_To_Bitmap(SAMB_ptr src_pict_seg, SAMB_ptr dst_pict_seg);
 
-// WZD s30p14
+// WZD s030p14
 void Set_Animation_Frame(SAMB_ptr p_FLIC_Header, int16_t frame_index);
 
-// WZD s30p15
+// WZD s030p15
 void Reset_Animation_Frame(SAMB_ptr p_FLIC_Header);
 
-// WZD s30p16
-int16_t FLIC_Get_CurrentFrame(SAMB_ptr p_FLIC_Header);
+// WZD s030p16
+int16_t Get_Animation_Frame(SAMB_ptr p_FLIC_Header);
 
-// WZD s30p17
-int16_t FLIC_Get_FrameCount(SAMB_ptr p_FLIC_Header);
+// WZD s030p17
+int16_t Get_Animation_Total_Frames(SAMB_ptr p_FLIC_Header);
 
-// WZD s30p18
-int16_t FLIC_Get_Width(SAMB_ptr p_FLIC_Header);
+// WZD s030p18
+int16_t Get_Picture_Width(SAMB_ptr p_FLIC_Header);
 
-// WZD s30p19
-int16_t FLIC_Get_Height(SAMB_ptr p_FLIC_Header);
+// WZD s030p19
+int16_t Get_Picture_Height(SAMB_ptr p_FLIC_Header);
 
-// WZD s30p20
+// WZD s030p20
 void Draw_Bitmap_Rotated(int16_t x, int16_t y, int16_t Angle, SAMB_ptr IMG_Seg);
 
-// WZD s30p21
+// WZD s030p21
 void Draw_Bitmap_Animation_Block(int16_t tl_x, int16_t tl_y, int16_t tr_x, int16_t tr_y, int16_t br_x, int16_t br_y, int16_t bl_x, int16_t bl_y, SAMB_ptr pict_seg, uint16_t height, uint16_t width);
 
-// WZD s30p22
-void UU_VGA_WndDrawTransform(int16_t lm_x, int16_t lm_y, int16_t rm_x, int16_t rm_y, SAMB_ptr pict_seg);
+// WZD s030p22
+void Draw_Bitmap_Line(int16_t lm_x, int16_t lm_y, int16_t rm_x, int16_t rm_y, SAMB_ptr pict_seg);
 
-// WZD s30p23
+// WZD s030p23
 void Get_Rotated_Pixels(int16_t angle, int16_t width, int16_t height, int16_t * tl_x_ptr, int16_t * tl_y_ptr, int16_t * tr_x_ptr, int16_t * tr_y_ptr, int16_t * br_x_ptr, int16_t * br_y_ptr, int16_t * bl_x_ptr, int16_t * bl_y_ptr);
 
-// WZD s30p24
-void Draw_Picture(int16_t x, int16_t y, byte_ptr pict_seg);
+// WZD s030p24
+void Draw_Bitmap_Sprite(int16_t x, int16_t y, byte_ptr pict_seg);
 
-// WZD s30p25
-void Draw_Picture_Windowed(int16_t x, int16_t y, byte_ptr pict_seg);
+// WZD s030p25
+void Clipped_Draw_Bitmap_Sprite(int16_t x, int16_t y, byte_ptr pict_seg);
 
-// WZD s30p26
-void Clipped_Copy_Bitmap(int16_t x, int16_t y, byte_ptr dst_pict_seg, byte_ptr src_pict_seg);
+// WZD s030p26
+void Draw_Bitmap_To_Bitmap(int16_t x, int16_t y, byte_ptr dst_pict_seg, byte_ptr src_pict_seg);
 
-// WZD s30p27
-void Clipped_Copy_Mask(int16_t x, int16_t y, SAMB_ptr target_bitmap, SAMB_ptr mask_bitmap);
+// WZD s030p27
+void Mask_Out_Bitmap_With_Bitmap(int16_t x, int16_t y, SAMB_ptr target_bitmap, SAMB_ptr mask_bitmap);
 
-// WZD s30p28
-void Transparent_Color_Range(SAMB_ptr bitmap, int16_t color_start, int16_t color_end);
+// WZD s030p28
+void Mask_Out_Colors(SAMB_ptr bitmap, int16_t color_start, int16_t color_end);
 
-// WZD s30p29
-// UU_LBX_IMG_CropRect()
+// WZD s030p29
+int16_t Clip_Bitmap(int16_t x1, int16_t y1, int16_t x2, int16_t y2, SAMB_ptr pict_seg);
 
-// WZD s30p30
+// WZD s030p30
 void Clear_Bitmap_Region(int16_t x1, int16_t y1, int16_t x2, int16_t y2, byte_ptr bitm);
 
-// WZD s30p31
-// UU_LBX_IMG_FullGScale()
+// WZD s030p31
+void Gradient_Scale_Bitmap_All(SAMB_ptr pict_seg, uint8_t * colors, int16_t color_count);
 
-// WZD s30p32
-// UU_LBX_IMG_ExtGScaleEC()
+// WZD s030p32
+void Gradient_Scale_Bitmap_Range(SAMB_ptr pict_seg, uint8_t * colors, int16_t color_count, int16_t first, int16_t last);
 
-// WZD s30p33
-// UU_LBX_IMG_ExtGrayScale()
+// WZD s030p33
+int16_t Gradient_Scale_Bitmap(SAMB_ptr pict_seg, uint8_t * colors, int16_t color_count, int16_t first, int16_t last);
 
-// WZD s30p34
+// WZD s030p34
 void Scale_Bitmap(SAMB_ptr bitmap, int16_t scale_x, int16_t scale_y);
 
-// WZD s30p35
+// WZD s030p35
 void Open_File_Animation(char * file_name, int16_t entry_num);
 
-// WZD s30p36
+// WZD s030p36
 void Draw_File_Animation(void);
 
-// WZD s30p37
+// WZD s030p37
 void Load_File_Animation_Frame(int32_t offset, int32_t size, int16_t logical_page);
 
-// WZD s30p38
+// WZD s030p38
 int16_t Get_File_Animation_Frame(void);
 
-// WZD s30p39
+// WZD s030p39
 void Set_File_Animation_Frame(int16_t frame_num);
 
-// WZD s30p40
+// WZD s030p40
 int16_t Get_Full_Store_Flag(SAMB_ptr p_FLIC_Header);
 
-// WZD s30p41
-void FLIC_Set_LoopFrame_1(SAMB_ptr p_FLIC_Header);
+// WZD s030p41
+void Set_Picture_Glassed(SAMB_ptr p_FLIC_Header);
 
-// WZD s30p42
-// MoO2: Module: bitmap  Outline_Bitmap() |-> Outline_Bitmap_Pixels_()
-// checks transparent, outline color  (NOT > 223)
+// WZD s030p42
 void Outline_Bitmap_Pixels(SAMB_ptr pict_seg, uint8_t outline_color);
 
-// WZD s30p43
-// MoO2: Module: bitmap  Outline_Bitmap() |-> Outline_Bitmap_Pixels_No_Glass_()
-// checks transparent, outline color, and > 223
+// WZD s030p43
 void Outline_Bitmap_Pixels_No_Glass(SAMB_ptr pict_seg, uint8_t outline_color);
 
-// WZD s30p44
-// MoO2: Bitmap_Aura() |-> Bitmap_Aura_Pixels_()
+// WZD s030p44
 void Bitmap_Aura_Pixels(SAMB_ptr pict_seg, uint8_t color, uint8_t * color_list);
 
-// WZD s30p45
-// UU_LBX_IMG_DrawRect()
+// WZD s030p45
+void Draw_Bitmap_Box(SAMB_ptr pict_seg, int16_t left, int16_t top, int16_t width, int16_t height, uint8_t color);
 
-// WZD s30p46
-// drake178: LBX_IMG_GetGFXSize()
+// WZD s030p46
 void Get_Bitmap_Actual_Size(SAMB_ptr bitmap_addr, int16_t * x1, int16_t * y1, int16_t * width, int16_t * height);
 
 
@@ -351,26 +349,25 @@ void Get_Bitmap_Actual_Size(SAMB_ptr bitmap_addr, int16_t * x1, int16_t * y1, in
     WIZARDS.EXE  seg031
 */
 
-// WZD s31p01
-// static void Clipped_Draw_Frame(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, byte_ptr frame_data);
+// WZD s031p01
+// static void Clipped_Draw_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, byte_ptr frame_data);
 
-// WZD s31p02
-// MoO2  Module:   Remap_Clipped_Draw_Animated_Sprite()
-// static void Clipped_Remap_Draw_Frame__NOP(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, byte_ptr frame_data);
+// WZD s031p02
+// static void Remap_Clipped_Draw_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, byte_ptr frame_data);
 
 
 /*
     WIZARDS.EXE  seg032
 */
 
-// WZD s32p01
-// VGA_DrawPartEmsImg()
+// WZD s032p01
+void Clipped_Draw_EMM_Animated_Sprite(int16_t x1, int16_t y1, int16_t width, int16_t height, int16_t skip_x, int16_t skip_y, SAMB_ptr picture, int16_t frame_num);
 
-// WZD s32p02
-// EMM_MapNextIMGPages()
+// WZD s032p02
+// Clipped_Map_Next_EMM_Frame()  (static)
 
-// WZD s32p03
-// VGA_DrawPartEmsImg_R()
+// WZD s032p03
+// Clipped_Draw_Glassed_EMM_Animated_Sprite()  (static)
 
 
 
@@ -378,67 +375,62 @@ void Get_Bitmap_Actual_Size(SAMB_ptr bitmap_addr, int16_t * x1, int16_t * y1, in
     WIZARDS.EXE  seg033
 */
 
-// WZD s33p01
+// WZD s033p01
 void Create_Multi_Frame_Blank_Bitmap(SAMB_ptr src_pict_seg, SAMB_ptr dst_pict_seg, int16_t frame_idx);
 
-// WZD s33p02
+// WZD s033p02
 void Add_Picture_To_Bitmap(byte_ptr source_picture, byte_ptr destination_bitmap);
 
-// WZD s33p03
-// Add_Picture_To_Bitmap_EMM()
+// WZD s033p03
+void Add_EMM_Picture_To_Bitmap(SAMB_ptr source_picture, int16_t frame_index, SAMB_ptr destination_bitmap);
 
-// WZD s33p04
-// EMM_MapNextIMGPages2()
+// WZD s033p04
+// Map_Next_EMM_Frame_2()  (static)
 
-// WZD s33p05
-void Draw_Picture_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte_ptr pict_seg, int16_t width, int16_t height, int16_t skip_x);
+// WZD s033p05
+void Draw_Bitmap_Sprite_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte_ptr pict_seg, int16_t width, int16_t height, int16_t skip_x);
 
-// WZD s33p06
-void Remap_Draw_Picture_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte_ptr pict_seg, int16_t width, int16_t height, int16_t skip_x);
+// WZD s033p06
+void Draw_Glassed_Bitmap_Sprite_ASM(int16_t x_start, int16_t y_start, int16_t ofst, byte_ptr pict_seg, int16_t width, int16_t height, int16_t skip_x);
 
-// WZD s33p07
-// MoO2  Module: draw  Color_Stream_Copy_()
+// WZD s033p07
 void Mask_Bitmap_Pixels(byte_ptr dst, byte_ptr src, int16_t dst_skip_y, int16_t src_skip_y, int16_t width, int16_t height);
 
-// WZD s33p08
+// WZD s033p08
 void Flip_Bitmap(SAMB_ptr pict_seg);
 
-// WZD s33p09
-// MoO2:  Replace_Color()
+// WZD s033p09
 void Replace_Color(SAMB_ptr pict_seg, uint8_t color_to_replace, uint8_t replacement_color);
 
-// WZD s33p10
-// UU_LBX_IMG_GetIntensity()
+// WZD s033p10
+void Get_Bitmap_Color_Values(SAMB_ptr pict_seg, uint8_t * intensities);
 
-// WZD s33p11
+// WZD s033p11
 void Mask_Bitmap_Pixels_Inverse(byte_ptr dst, byte_ptr src, int16_t dst_skip_y, int16_t src_skip_y, int16_t width, int16_t height);
 
-// WZD s33p12
-void Clear_Memory_Far(byte_ptr dst, int16_t n);
+// WZD s033p12
+void Clear_Memory2(byte_ptr dst, int16_t n);
 
-// WZD s33p13
-// drake178: LBX_IMG_Shrink()
+// WZD s033p13
 void Reduce_Bitmap(SAMB_ptr bitmap, int16_t scale_x, int16_t scale_y);
 
-// WZD s33p14
-// drake178: LBX_IMG_Stretch()
+// WZD s033p14
 void Enlarge_Bitmap(SAMB_ptr bitmap, int16_t scale_x, int16_t scale_y);
 
-// WZD s33p15
+// WZD s033p15
 void Vanish_Bitmap(SAMB_ptr bitmap, int16_t percent);
 
-// WZD s33p16
-// MoO2: Gray_Scale_Bitmap()
+// WZD s033p16
 void Gray_Scale_Bitmap(SAMB_ptr pict_seg, int16_t color_start);
 
-// WZD s33p17
+// WZD s033p17
 void Inverse_Gray_Scale_Bitmap(byte_ptr bitmap, int16_t color_index);
 
-// WZD s33p18
-// DUPE_Inverse_Gray_Scale_Bitmap()
+// WZD s033p18
+// void Inverse_Gray_Scale_Bitmap2(byte_ptr bitmap, int16_t color_index);
 
-// WZD s33p19
-int16_t Vanish_Bitmap_Dither_Seed(int16_t n);
+// WZD s033p19
+int16_t Vanish_Random(int16_t n);
 
 
 

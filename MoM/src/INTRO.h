@@ -18,23 +18,23 @@ extern "C" {
     MAGIC.EXE ovr058
 */
 
-// MGC o58p1
+// MGC o058p01
 void Draw_Logos(void);
 
-// MGC o58p2
-void Intro_Fade_Out_2(void);
+// MGC o058p02
+void Fade_Out_2(void);
 
-// MGC o58p3
-void Intro_Fade_Out_10(void);
+// MGC o058p03
+void Fade_Out_10(void);
 
-// MGC o58p4
-void Intro_Fade_Out_20(void);
+// MGC o058p04
+void Fade_Out_20(void);
 
-// MGC o58p5
-void Intro_Fade_In_2(void);
+// MGC o058p05
+void Fade_In_2(void);
 
-// MGC o58p6
-void Intro_Fade_In_50(void);
+// MGC o058p06
+void Fade_In_50(void);
 
 
 

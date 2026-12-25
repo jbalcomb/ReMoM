@@ -49,7 +49,7 @@ Specials List
 
 Production_Screen()
     |-> GFX_Swap_Overland()
-    |-> GFX_Swap_AppendUView()
+    |-> Reload_Unit_View_Graphics_Cache()
         145 unit specials icons
         special_seg[itr] = LBX_Reload_Next(special_lbx_file, itr, GFX_Swap_Seg);
     |-> GFX_Swap_AppendItems__WIP()
@@ -176,20 +176,20 @@ Production_Screen_Draw_()
     UU_y2 = ystart + IDK_ProdScr_yadd_28;
     var_8 = xstart + IDK_ProdScr_w42AC0;
     var_A = ystart + IDK_ProdScr_w42ABE;
-    Thing_View_Draw__WIP((production_screen_xstart + build_table_item_xadd), production_screen_ystart
+    Thing_View_Draw((production_screen_xstart + build_table_item_xadd), production_screen_ystart
 
 
-Thing_View_Draw__WIP()
+Thing_View_Draw()
     UV_x_start = x_start;
     UV_y_start = y_start;
     if(USW_TransparentBase == ST_TRUE)
         Fill(UV_x_start, UV_y_start, (UV_x_start + 281), (UV_y_start + 183), ST_TRANSPARENT);
     if(CalledFromFlag == 0)
-        FLIC_Draw(UV_x_start, UV_y_start, unitview_small_background_seg);
+        Draw(UV_x_start, UV_y_start, unitview_small_background_seg);
     else
-        FLIC_Draw(UV_x_start, UV_y_start, unitview_large_background_seg);
+        Draw(UV_x_start, UV_y_start, unitview_large_background_seg);
         if(CalledFromFlag != 2)
-            FLIC_Draw((UV_x_start + 213), (UV_y_start + 133), unitview_button_background_seg);
+            Draw((UV_x_start + 213), (UV_y_start + 133), unitview_button_background_seg);
     ...
     UV_x_start_offset = 0;
     if(CalledFromFlag == 0)

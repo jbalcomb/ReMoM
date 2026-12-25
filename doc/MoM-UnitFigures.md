@@ -22,7 +22,7 @@ Combat_Figure_Load() loads the eight figure lbx entries in to the EMS_PFBA.
         BU_CreateImage__SEGRAX()
         Combat_Figure_Load()
             j_Combat_Figure_Load()
-                NIU_Battle_Unit_Load_Figure_Pictures+2A         call    j_Combat_Figure_Load
+                Battle_Unit_Load_Figure_Pictures+2A         call    j_Combat_Figure_Load
                 Prepare_Battle_Unit+47 call    j_Combat_Figure_Load
                 CMB_Units_Init__WIP+C8         call    j_Combat_Figure_Load
                 CMB_Units_Init__WIP+27E        call    j_Combat_Figure_Load
@@ -75,7 +75,7 @@ Unit Type % 15 + 2 is Entry Num
     Production_Screen()
     Production_Screen_Draw()
     Production_Screen_Draw_()
-    Thing_View_Draw__WIP((popup_base_x + list_field_width), popup_base_y, 0, product_idx, prod_specials_list, UV_specials_count, PS_product_pict_seg);
+    Thing_View_Draw((popup_base_x + list_field_width), popup_base_y, 0, product_idx, prod_specials_list, UV_specials_count, PS_product_pict_seg);
     Draw_Unit_Figure((UV_x_start_offset + UV_x_start + 11), (UV_y_start - 3), unit_idx, CalledFromFlag);
     
 

@@ -12,7 +12,6 @@ at some point, 46 + rt is used to index SPELLSCR
 but, the names and descriptions are incongruent/misaligned
 
 */
-// drake178: enum Race_Code
 enum e_RACE_TYPE
 {
     rt_Barbarian  =  0, /* SPELLSCR.LBX, 046  "SUMMON00"    "" */

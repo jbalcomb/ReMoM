@@ -9,7 +9,7 @@
 
 
 
-/* WZD s05p02 */
+/* WZD s005p02 */
 void MWA_Exit_With_Message(char *string)
 {
     MessageBoxA(win_window, string, "Allocation_Error", MB_OKCANCEL | WS_POPUP);

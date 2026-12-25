@@ -160,7 +160,7 @@ int Demo_Load_Screen(const char * lbx, int entry, int palette_entry, int page)
 
     /* LBX loaders uppercase / strip the name in place, so pass a writable copy. */
     stu_strcpy(lbx_name, lbx);
-    picture = LBX_Load(lbx_name, (int16_t)entry);
+    picture = Farload(lbx_name, (int16_t)entry);
     if(picture == NULL)
     {
         return 0;
@@ -168,8 +168,8 @@ int Demo_Load_Screen(const char * lbx, int entry, int palette_entry, int page)
 
     current_video_page = video_page_buffer[page];
 
-    /* FLIC_Draw is the decompressing full-picture blitter the game uses for full-screen
-       backgrounds (e.g. FLIC_Draw(0,0,magic_background_seg) in MagicScr.c).  Draw_Picture is only
+    /* Draw is the decompressing full-picture blitter the game uses for full-screen
+       backgrounds (e.g. Draw(0,0,magic_background_seg) in MagicScr.c).  Draw_Picture is only
        for raw sprites and would mis-decode / overrun on a compressed background. */
     if(palette_entry >= 0)
     {
@@ -177,9 +177,9 @@ int Demo_Load_Screen(const char * lbx, int entry, int palette_entry, int page)
         /* Build the shading/remap tables for the current palette; without this, picture pixels that
            use remap indices (>= 233) decode to garbage "splotches" (the game calls this after
            Load_Palette during screen setup, e.g. Combat.c / LoadScr.c). */
-        Calculate_Remap_Colors();
+        Update_Glass_Remap_Colors();
     }
-    FLIC_Draw(0, 0, picture);
+    Draw(0, 0, picture);
 
     return 1;
 }
@@ -204,7 +204,7 @@ void * Demo_Lbx_Load(const char * lbx, int entry)
     }
 
     stu_strcpy(lbx_name, lbx);   /* writable copy; LBX loaders uppercase / strip the name in place */
-    return (void *)LBX_Load(lbx_name, (int16_t)entry);
+    return (void *)Farload(lbx_name, (int16_t)entry);
 }
 
 

@@ -59,16 +59,16 @@ enum e_CALL_CHAOS_EFFECTS
 */
 // Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, 163);
 #define COMBAT_MAP_YMAX 163
-// Combat_Screen_Assign_Mouse_Images() does screen_y <= 168 + 4 (pointer_offset)
+// Assign_Spell_Target_Mouse_Images() does screen_y <= 168 + 4 (pointer_offset)
 // ... Vortex Move Screen does screen_y <= 168 + 4 (pointer_offset)
 
-// hard-coded in Spawn_Figure_Entity() in call to Combat_Grid_Entity_Create()
+// hard-coded in Add_Figure_Entity() in call to Add_Combat_Entity()
 // 13, /* draw_x_shift */
 // 23, /* draw_y_shift */
 // 1,  /* entity_type: battle unit figure */
 
-// Combat_Compose_Background()
-//     FLIC_Draw(0, 164, combat_background_bottom);
+// Draw_Combat_Background()
+//     Draw(0, 164, combat_background_bottom);
 
 
 
@@ -104,7 +104,7 @@ Generate_Combat_Map()
 /*  0 .. (MAX_BATTLE_UNIT_COUNT - 1)  =  index of the battle unit standing here  */
 
 /*
-Deploy_Battle_Units()
+Deploy_Combat_Units()
     if(player_idx == _combat_defender_player)
     {
         starting_cgx[ 0] = 8;
@@ -181,14 +181,14 @@ Deploy_Battle_Units()
 
 
 /*
-Spawn_Figure_Entity()
+Add_Figure_Entity()
     no battle_unit_idx, passed in cgx, cgy, target_cgx, target_cgy
 
-[x] Combat_Screen_Map_Compose_Figures()
-[x] Battle_Unit_Compose_Bitmap()
-[x] Spawn_Figure_Entity()
+[x] Compose_Combat_Figures()
+[x] Draw_Combat_Unit_To_Bitmap()
+[x] Add_Figure_Entity()
 
-figure_set_idx passed to Combat_Figure_Compose()
+figure_set_idx passed to Draw_Combat_Figure_To_Bitmap()
 
 */
 
@@ -246,11 +246,11 @@ figure_set_idx passed to Combat_Figure_Compose()
 
 
 /*
-    Spawn_Figure_Entity()
-    Battle_Unit_Figure_Position()
-    Unit_Figure_Position()
+    Add_Figure_Entity()
+    Get_Combat_Unit_Figure_Position()
+    Get_Unit_Figure_Position()
 !!!!! ALL DIFFERENT !!!!!
-this is as-seen in Spawn_Figure_Entity()
+this is as-seen in Add_Figure_Entity()
 */
 #define BATTLE_UNIT_FIGURE_POSITION {                       \
     switch(figure_count)                                    \
@@ -343,9 +343,9 @@ this is as-seen in Spawn_Figure_Entity()
 
 
 /*
-Combat_Cast_Apply_Spell_Effect()
+Apply_Combat_Spell()
 
-                Moves_Left = Battle_Unit_Moves2(target_idx);
+                Moves_Left = Combat_Unit_Moves2(target_idx);
                 Not_Moved_Yet = ST_FALSE;
                 if(battle_units[target_idx].movement_points == Moves_Left)
                 {
@@ -355,11 +355,11 @@ Combat_Cast_Apply_Spell_Effect()
                 {
                     Moves_Left = battle_units[target_idx].movement_points;
                 }
-                Battle_Unit_Regular_Stats(&battle_units[target_idx]);
-                Battle_Unit_Special_Stats(&battle_units[target_idx]);
+                Calc_Combat_Unit_Stats(&battle_units[target_idx]);
+                Calc_Combat_Unit_Special_Stats(&battle_units[target_idx]);
                 if(Not_Moved_Yet == ST_TRUE)
                 {
-                    battle_units[target_idx].movement_points = Battle_Unit_Moves2(target_idx);
+                    battle_units[target_idx].movement_points = Combat_Unit_Moves2(target_idx);
                 }
                 else
                 {

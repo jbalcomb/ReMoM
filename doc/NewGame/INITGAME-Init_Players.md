@@ -30,7 +30,7 @@ enchantments, empty vault items, and undefined hero slots.
 
 | Caller | Site | Notes |
 |---|---|---|
-| `Init_Runtime` / INITGAME | [INITGAME.c:601](../../MoM/src/INITGAME.c#L601) | Right after `Init_Heroes`; followed by `gd_dump_players("101_Init_Players_P")` ([602](../../MoM/src/INITGAME.c#L602)). |
+| `Init_Runtime` / INITGAME | [INITGAME.c:208](../../MoM/src/INITGAME.c#L208) | Right after `Init_Heroes`; followed by `STU_GD_Dump_Players("203_Init_Players_P")` ([209](../../MoM/src/INITGAME.c#L209)). |
 
 ## How it works
 
@@ -50,7 +50,7 @@ Single loop over `itr_players < _num_players` ([1208](../../MoM/src/INITGAME.c#L
 | Spell-skill sum | `spellranks +0 +2 +4 +6 +8` (5 ranks, word-strided) | `spellranks[0]+[1]+[2]+[3]+[4]` ✓ |
 | Archmage bonus | `cmp archmage, e_ST_FALSE / jz` skip, else `+5` | `if(archmage != ST_FALSE) +5` ✓ |
 | Doubling | `add spell_skill, spell_skill` | `spell_skill += spell_skill` ✓ |
-| Casting-skill grow loop | `loc_52DD3`: `cmp Nominal_Skill, spell_skill / jl` body; body `+1` (`add`/`adc` dword) then `Player_Base_Casting_Skill__MGC` | `while(Nominal_Skill < spell_skill){ spell_casting_skill += 1; Nominal_Skill = …MGC(); }` ✓ (`spell_casting_skill` is `int32_t`, [MOM_DAT.h:1505](../../MoX/src/MOM_DAT.h#L1505), matching the `adc`) |
+| Casting-skill grow loop | `loc_52DD3`: `cmp Nominal_Skill, spell_skill / jl` body; body `+1` (`add`/`adc` dword) then `Player_Base_Casting_Skill__MGC` | `while(Nominal_Skill < spell_skill){ spell_casting_skill += 1; Nominal_Skill = …MGC(); }` ✓ (`spell_casting_skill` is `int32_t`, [MOM_DAT.h:1496](../../MoX/src/MOM_DAT.h#L1496), matching the `adc`) |
 | Ratios | `skill 33 / mana 33 / research 34` | `33 / 33 / 34` ✓ |
 | Spells-list researchable slot | `spells_list+0xD4` (212 = `spl_Summon_Champion`) `= sls_Researchable` | `spells_list[spl_Summon_Champion] = sls_Researchable` ✓ (see OGBUG) |
 | Globals reset | 22 fields incl. interleaved `volcanoes`, order Eternal_Night…Holy_Arms, volcanoes, Detect_Magic, all `= 0` | same fields, same order ✓ |

@@ -81,15 +81,15 @@ if(best_city_idx == ST_UNDEFINED) return ST_FALSE;                      // 6052-
 
 ### Catchment offset is symmetric — no asymmetry/corner bug
 
-`Random(5)` returns **1..5** ([random.c:296](../../MoX/src/random.c#L296)), so `Random(5) - 3` is **-2..+2** — a symmetric 5×5 grid. All four `±2` corners are reachable and are explicitly rejected, leaving the standard 21-tile city catchment. There is **no** "offset skewed to −3..+1" and **no** "only −2 corners reachable" effect.
+`Random(5)` returns **1..5** ([random.c:295](../../MoX/src/random.c#L295)), so `Random(5) - 3` is **-2..+2** — a symmetric 5×5 grid. All four `±2` corners are reachable and are explicitly rejected, leaving the standard 21-tile city catchment. There is **no** "offset skewed to −3..+1" and **no** "only −2 corners reachable" effect.
 
 ### Symbol / layout cross-checks (verified against the asm)
 
 | Production | asm | Value / note |
 |---|---|---|
 | `_CITIES[i]` | `imul 72h` | stride `0x72`; `owner_idx +12h`, `wx +0Fh`, `wy +10h`, `wp +11h`, `contacts +1Ah`. |
-| `_ai_all_enemy_city_values[]` | `AI_Enemy_City_Values` | `int16_t *` ([MOM_DAT.h:3037](../../MoX/src/MOM_DAT.h#L3037)); word-indexed. |
-| `NEUTRAL_PLAYER_IDX` | `5` | the skipped owner ([MOM_DEF.h:393](../../MoX/src/MOM_DEF.h#L393)). |
+| `_ai_all_enemy_city_values[]` | `AI_Enemy_City_Values` | `int16_t *` ([MOM_DAT.h:3020](../../MoX/src/MOM_DAT.h#L3020)); word-indexed. |
+| `NEUTRAL_PLAYER_IDX` | `5` | the skipped owner ([MOM_DEF.h:392](../../MoX/src/MOM_DEF.h#L392)). |
 | bounds `WORLD_WIDTH` / `WORLD_HEIGHT` | `60` / `40` | upper exclusive (asm `cmp …,3Ch/28h / jl`); lower exclusive `> 0`. |
 | try cap | `cmp var_C,19h` | 25. |
 | `Random(5)` | `call Random; add ax,0FFFDh` | `+(-3)`; `Random ∈ 1..5`. |

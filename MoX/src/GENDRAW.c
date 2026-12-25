@@ -2,16 +2,10 @@
     WIZARDS.EXE
         ovr149
 
-    MoO2
-        GENDRAW
-        TEXTBOX
-        Message_Box_() |-> Do_Text_Box()
-
-Confirm
-Select
-Warn
-Notify
-...Box
+Confirmation_Box()
+Do_Warning_Box()
+Generic_Replacement_Box()  (selection list)
+Notify1() / Notify2()
 
 */
 /*
@@ -25,6 +19,9 @@ Notify
 #include "MOX_DEF.h"
 #include "MOX_SET.h"  /* magic_set */
 #include "MOX_TYPE.h"
+#include "Allocate.h"  /* Mark_Block(); Allocate_Next_Block(); Release_Block() */
+#include "capture.h"  /* Capture_Screen_Block() */
+#include "EMS/EMS.h"  /* _VGAFILEH_seg */
 #include "Fields.h"
 #include "FLIC_Draw.h"
 #include "Fonts.h"
@@ -33,6 +30,8 @@ Notify
 #include "Input.h"
 #include "LBX_Load.h"
 #include "paragrph.h"
+#include "random.h"  /* Get_Random_Seed(); Set_Random_Seed(); Random() */
+#include "Timer.h"  /* Mark_Time(); Release_Time() */
 #include "Util.h"
 #include "Video.h"
 
@@ -61,27 +60,21 @@ uint8_t COL_ListSel_Titles[5] = {0x66, 0xFB, 0xFB, 0xFB, 0xFB};
 // WZD dseg:6F87                                                 END:  Selection Box
 
 // WZD dseg:6F8C
-// drake178: COL_Warning1
 uint8_t COL_Warning1[5] = {228, 228, 228, 228, 228};
 
 // WZD dseg:6F91
-// drake178: COL_Warning2
 uint8_t COL_Warning2[5] = {45, 45, 45, 45, 45};
 
 // WZD dseg:6F96
-// drake178: RP_GUI_Confirm_XShift
 int16_t confirmation_box_x_offset = 0;
 
 // WZD dseg:6F98
-// drake178: RP_GUI_Confirm_YShift
 int16_t confirmation_box_y_offset = 0;
 
 // WZD dseg:6F9A
-// drake178: GUI_Notify_Compose
 int16_t notify_draw_offscr = ST_FALSE;
 
 // WZD dseg:6F9C
-// drake178: COL_Notify_Shadows
 uint8_t notify_shadow_colors[4][5] =
 {
     {240, 240, 240, 240, 240},
@@ -91,7 +84,6 @@ uint8_t notify_shadow_colors[4][5] =
 };
 
 // WZD dseg:6FB0
-// drake178: COL_Notify_Text
 uint8_t notify_text_colors[4][5] = 
 {
     { 25, 178, 179, 180, 180},
@@ -101,11 +93,8 @@ uint8_t notify_text_colors[4][5] =
 };
 
 // WZD dseg:6FC4
-// drake178: GUI_Familiar_IMGLeft
 // WZD dseg:6FCE
-// drake178: GUI_Familiar_IMGTop
 // WZD dseg:6FD8
-// drake178: GUI_Familiar_IMGText
 int16_t notify2_mascot_x1[5]  = { -2,   0, -22,   8,  2};
 int16_t notify2_mascot_y1[5]  = {  2, -20,  -4, -12, -3};
 int16_t notify2_text_x1[5]    = { 70,  73,  62,  68, 70};
@@ -166,7 +155,6 @@ char str_hotkey_ESC__ovr149[] = "\x1B";
 
 
 // WZD dseg:9408
-// drake178: IMG_GUI_Familiars@
 SAMB_ptr notify_magic_picts_seg[6];
 
 
@@ -177,23 +165,23 @@ SAMB_ptr notify_magic_picts_seg[6];
 // WZD dseg:CA8E                                                 BEGIN:  ovr149  GENDRAW - Uninitialized Data
 
 // WZD dseg:CA8E
-int16_t _draw_expanding_box;
+int16_t _draw_expanding_box;  /* MoO2  MOX.C _draw_expanding_box */
 // WZD dseg:CA90
-int16_t HLP_ExpandOrigBottom;
+int16_t expanding_origin_y2;  /* HLP_ExpandOrigBottom */
 // WZD dseg:CA92
-int16_t HLP_ExpandOrigRight;
+int16_t expanding_origin_x2;  /* HLP_ExpandOrigRight */
 // WZD dseg:CA94
-int16_t HLP_ExpandOrigTop;
+int16_t expanding_origin_y1;  /* HLP_ExpandOrigTop */
 // WZD dseg:CA96
-int16_t HLP_ExpandOrigLeft;
+int16_t expanding_origin_x1;  /* HLP_ExpandOrigLeft */
 // WZD dseg:CA98
-int16_t HLP_ExpandTgtBottom;
+int16_t expanding_box_y2;  /* HLP_ExpandTgtBottom */
 // WZD dseg:CA9A
-int16_t HLP_ExpandTgtRight;
+int16_t expanding_box_x2;  /* HLP_ExpandTgtRight */
 // WZD dseg:CA9C
-int16_t HLP_ExpandTgtTop;
+int16_t expanding_box_y1;  /* HLP_ExpandTgtTop */
 // WZD dseg:CA9E
-int16_t HLP_ExpandTgtLeft;
+int16_t expanding_box_x1;  /* HLP_ExpandTgtLeft */
 
 // WZD dseg:CAA0                                                 BEGIN:  Selection Box
 /*
@@ -274,13 +262,13 @@ int16_t notify_color_slide_cycle;  // {0, ..., 7}
 /*
 NEWGAME.LBX, 044  WARNBACK   Warning box top
 NEWGAME.LBX, 045  WARNBACK   Warning box buttom
-// MGC  dseg:90C2 00 00                                           _warning2_bottom_seg dw 0               ; DATA XREF: Warning_Message+68w ...
+// MGC  dseg:90C2 00 00                                           _warning2_bottom_seg dw 0               ; DATA XREF: Warning_Message+68vw ...
 // MGC  dseg:90C2                                                                                         ; appended into the LBX_Sandbox_Segment
-// MGC  dseg:90C4 00 00                                           _warning2_top_seg dw 0                  ; DATA XREF: Warning_Message+51w ...
+// MGC  dseg:90C4 00 00                                           _warning2_top_seg dw 0                  ; DATA XREF: Warning_Message+51vw ...
 // MGC  dseg:90C4                                                                                         ; appended into the LBX_Sandbox_Segment
-// MGC  dseg:90C6 00 00                                           _warning_bottom_seg dw 0                ; DATA XREF: Newgame_Screen_6__WIP+BFw ...
+// MGC  dseg:90C6 00 00                                           _warning_bottom_seg dw 0                ; DATA XREF: Race_Selection_Screen+BFvw ...
 // MGC  dseg:90C6                                                                                         ; appended into the LBX_Sandbox_Segment
-// MGC  dseg:90C8 00 00                                           _warning_top_seg dw 0                   ; DATA XREF: Newgame_Screen_6__WIP+A8w ...
+// MGC  dseg:90C8 00 00                                           _warning_top_seg dw 0                   ; DATA XREF: Race_Selection_Screen+A8vw ...
 // MGC  dseg:90C8                                                                                         ; LBXE_LoadReplace into the LBX_Sandbox_Segment
 */
 // WZD dseg:CB02
@@ -333,18 +321,13 @@ SAMB_ptr selectbd_left_seg;
 int16_t notify_magic_idx;
 
 // WZD dseg:CB4E
-// AKA confirmation_box_text
 char * message_box_text;
 // WZD dseg:CB50
-// AKA confirmation_box_y
 int16_t message_box_y;
 // WZD dseg:CB52
-// AKA confirmation_box_x
 int16_t message_box_x;
 
 // WZD dseg:CB54
-// drake178: GUI_RedMsg_Type
-// AKA m_warn_type
 /*
 ; determines whether to use the first or the second of the two different warning message backgrounds (both of which are red, but slightly different and use a different font color)
 */
@@ -356,8 +339,8 @@ int16_t m_warning_type;
 
 
 
+// MGC o053p01
 // WZD o149p01
-// drake178: GUI_Confirm_Dialog()
 int16_t Confirmation_Box(char * text_string)
 {
     int16_t choice = 0;
@@ -369,91 +352,65 @@ int16_t Confirmation_Box(char * text_string)
     int16_t Box_Height = 0;
     int16_t paragraph_height = 0;
     int16_t leave_screen = 0;
-
     Save_Alias_Colors();
-
-    Set_Font_Colors_15(0, &COL_Dialog_Text[0]);
-
-    Save_ScreenSeg();
- 
+    Set_Remap_Font_Style(0, &COL_Dialog_Text[0]);
+    Save_Screen_Seg();
     // RESOURCE.LBX, 0  "CONFMBAK", ""
-    confirmation_background_top_seg = LBX_Reload(resource_lbx_file__ovr149, 0, _screen_seg);
-
     // RESOURCE.LBX, 1  "CONFMBAK", ""
-    confirmation_background_bottom_seg = LBX_Reload_Next(resource_lbx_file__ovr149, 1, _screen_seg);
-
-    // RESOURCE.LBX, 3  CONFMBUT    yes
-    confirmation_button_yes_seg = LBX_Reload_Next(resource_lbx_file__ovr149, 3, _screen_seg);
-
-    // RESOURCE.LBX, 4  CONFMBUT    no
-    confirmation_button_no_seg = LBX_Reload_Next(resource_lbx_file__ovr149, 4, _screen_seg);
-
+    // RESOURCE.LBX, 3  "CONFMBUT", "yes"
+    // RESOURCE.LBX, 4  "CONFMBUT", "no"
+    confirmation_background_top_seg = Far_Reload(resource_lbx_file__ovr149, 0, _screen_seg);
+    confirmation_background_bottom_seg = Far_Reload_Next(resource_lbx_file__ovr149, 1, _screen_seg);
+    confirmation_button_yes_seg = Far_Reload_Next(resource_lbx_file__ovr149, 3, _screen_seg);
+    confirmation_button_no_seg = Far_Reload_Next(resource_lbx_file__ovr149, 4, _screen_seg);
+    Copy_On_To_Off();
     message_box_text = text_string;
-
-    Set_Font_Style(4, 4, 15, 0);
-
+    /* OGBUG  the asm pushes only 15, 4, 4 (`add sp, 6`): Set_Font_Style()'s color3 is the caller's stack word, not 0 */
+    Set_Font_Style(4, 4, 15, ST_NULL);
     paragraph_height = Get_Paragraph_Max_Height(166, text_string);
-
     Box_Height = paragraph_height + 34;
     message_box_x = 68 + confirmation_box_x_offset;
     message_box_y = ((SCREEN_HEIGHT - Box_Height) / 2) + confirmation_box_y_offset;
-
     Clear_Fields();
-
-    confirmation_button_yes = Add_Button_Field((message_box_x + 101), (message_box_y + paragraph_height + 15), str_empty_string__ovr149, confirmation_button_yes_seg, str_hotkey_Y__ovr149[0], ST_UNDEFINED);
-
-    confirmation_button_no = Add_Button_Field((message_box_x + 18), (message_box_y + paragraph_height + 15), str_empty_string__ovr149, confirmation_button_no_seg, str_hotkey_N__ovr149[0], ST_UNDEFINED);
-
-    Text_Label_Index = Add_Hidden_Field(message_box_x, message_box_y, (message_box_x + 185), (message_box_y + 63), str_empty_string__ovr149[0], ST_UNDEFINED);
-
-    hotkey_ESC = Add_Hidden_Field(0, 0, SCREEN_XMAX, SCREEN_YMAX, str_hotkey_ESC__ovr149[0], ST_UNDEFINED);
-
-    Assign_Auto_Function(Confirmation_Box_Draw, 1);
-
+    confirmation_button_yes = Add_Button_Field((message_box_x + 101), (message_box_y + paragraph_height + 15), str_empty_string__ovr149, confirmation_button_yes_seg, str_hotkey_Y__ovr149, ST_UNDEFINED);
+    confirmation_button_no = Add_Button_Field((message_box_x + 18), (message_box_y + paragraph_height + 15), str_empty_string__ovr149, confirmation_button_no_seg, str_hotkey_N__ovr149, ST_UNDEFINED);
+    Text_Label_Index = Add_Hidden_Field(message_box_x, message_box_y, (message_box_x + 185), (message_box_y + 63), str_empty_string__ovr149, ST_UNDEFINED);
+    hotkey_ESC = Add_Hidden_Field(0, 0, SCREEN_XMAX, SCREEN_YMAX, str_hotkey_ESC__ovr149, ST_UNDEFINED);
+    Assign_Auto_Function(Draw_Confirmation_Popup, 1);
     leave_screen = ST_FALSE;
-
     while(leave_screen == ST_FALSE)
     {
-
         // NOTE: This `abs()` means right-clicking on a Confirmation Box is equivalent to left-clicking
+        /* OGBUG  abs() turns Get_Input()'s -1 into 1, so the ST_UNDEFINED test below never fires; a click outside the box does not close it */
+        /* OGBUG  the full-screen hotkey_ESC field is never tested; Esc does not close it */
         input_field_idx = abs(Get_Input());
-
         if( (input_field_idx == ST_UNDEFINED) || (input_field_idx == confirmation_button_no) )
         {
             leave_screen = ST_TRUE;
             choice = ST_FALSE;
         }
-
         if(input_field_idx == confirmation_button_yes)
         {
             leave_screen = ST_TRUE;
             choice = ST_TRUE;
         }
-
-        Confirmation_Box_Draw();
-        
-        PageFlip_FX();
-
+        Draw_Confirmation_Popup();
+        Toggle_Pages_Effect();
     }
-
     Deactivate_Auto_Function();
-
     Clear_Fields();
-
     Restore_Alias_Colors();
-
     Reset_Window();
-
-    Restore_ScreenSeg();
-
+    Restore_Screen_Seg();
     return choice;
 }
 
+// MGC o053p02
 // WZD o149p02
 /*
-=== Combat.c Raze_City_Prompt_Draw()
+=== Combat.c Draw_Raze_City_Popup()
 */
-void Confirmation_Box_Draw(void)
+void Draw_Confirmation_Popup(void)
 {
     int16_t paragraph_height = 0;
     Set_Font_Style(4, 4, 15, ST_NULL);
@@ -462,186 +419,124 @@ void Confirmation_Box_Draw(void)
     Set_Window(0, 0, SCREEN_XMAX, (message_box_y + paragraph_height + 12));
     Clipped_Draw(message_box_x, message_box_y, confirmation_background_top_seg);
     Reset_Window();
-    FLIC_Draw(message_box_x, (message_box_y + paragraph_height + 10), confirmation_background_bottom_seg);
-    Set_Font_Colors_15(4, &COL_ConfirmShadows[0]);
+    Draw(message_box_x, (message_box_y + paragraph_height + 10), confirmation_background_bottom_seg);
+    Set_Remap_Font_Style(4, &COL_ConfirmShadows[0]);
     Set_Font_Style(4, 15, 15, ST_NULL);
     Print_Paragraph((message_box_x + 10), (message_box_y + 10), 166, message_box_text, 0);  // print_type 0: Print Left Aligned
     Print_Paragraph((message_box_x +  9), (message_box_y + 10), 166, message_box_text, 0);  // print_type 0: Print Left Aligned
     Set_Alias_Color(18);
-    Set_Font_Colors_15(4, &COL_Dialog_Text[0]);
+    Set_Remap_Font_Style(4, &COL_Dialog_Text[0]);
     Set_Font_Style(4, 4, 15, ST_NULL);
     Print_Paragraph((message_box_x +  9), (message_box_y +  9), 166, message_box_text, 0);  // print_type 0: Print Left Aligned
 }
 
 
+// MGC o053p03
 // WZD o149p03
-// drake178: GUI_WarningType1()
-void Warn1(char * msg)
+void Warning_Box1(char * msg)
 {
     m_warning_type = 1;
-    Warn(msg);
+    Do_Warning_Box(msg);
 }
 
+// MGC o053p04
 // WZD o149p04
-// drake178: GUI_WarningType0()
-void Warn0(char * msg)
+void Warning_Box0(char * msg)
 {
     m_warning_type = 0;
-    Warn(msg);
+    Do_Warning_Box(msg);
 }
 
+// MGC o053p05
 // WZD o149p05
-// drake178: GUI_ShowRedMessage
-// MoO2  GENDRAW  Warning_Box_()
-/*
-*/
-/*
-
-*/
-void Warn(char * msg)
+void Do_Warning_Box(char * msg)
 {
     int16_t UU_var3 = 0;
     int16_t textbox_height = 0;
     int16_t max_para_height = 0;
-
-    Save_ScreenSeg();
-
+    Save_Screen_Seg();
     // RESOURCE.LBX,  38  WARNBACK    warning top
     // RESOURCE.LBX,  39  WARNBACK    warning bottom
     // RESOURCE.LBX,  49  WARNBCK2    warning top
     // RESOURCE.LBX,  50  WARNBCK2    warning bottom
-
-    m_warning_box_top_seg  = LBX_Reload(resource_lbx_file__ovr149, 38, _screen_seg);
-    m_warning_box_bottom_seg   = LBX_Reload_Next(resource_lbx_file__ovr149, 39, _screen_seg);
-    m_warning2_box_top_seg  = LBX_Reload_Next(resource_lbx_file__ovr149, 49, _screen_seg);
-    m_warning2_box_bottom_seg   = LBX_Reload_Next(resource_lbx_file__ovr149, 50, _screen_seg);
-
+    m_warning_box_top_seg  = Far_Reload(resource_lbx_file__ovr149, 38, _screen_seg);
+    m_warning_box_bottom_seg   = Far_Reload_Next(resource_lbx_file__ovr149, 39, _screen_seg);
+    m_warning2_box_top_seg  = Far_Reload_Next(resource_lbx_file__ovr149, 49, _screen_seg);
+    m_warning2_box_bottom_seg   = Far_Reload_Next(resource_lbx_file__ovr149, 50, _screen_seg);
     Save_Auto_Function();
-
     Save_Alias_Colors();
-
-    Set_Font_Colors_15(0, COL_Dialog_Text);
-
-    Copy_On_To_Off_Page();
-
+    Set_Remap_Font_Style(0, COL_Dialog_Text);
+    Copy_On_To_Off();
     message_box_text = msg;
-
     Set_Font_Style(4, 4, 4, ST_NULL);
-
     max_para_height = Get_Paragraph_Max_Height(166, msg);
-
     textbox_height = max_para_height + 33;
-
     message_box_x = 68;
-
     message_box_y = ((200 - textbox_height) / 2);
-
-    Assign_Auto_Function(Warn_Draw, 1);
-
+    Assign_Auto_Function(Draw_Warning_Box, 1);
     UU_var3 = 0;
-
-    Play_Standard_Click();
-
+    // Play_Standard_Click();
+    /* CLAUDE */ /* HACK */
+    /* MAGIC.EXE's Warning_Message (MGC ovr053) calls Play_Standard_Click_MGC here, WIZARDS.EXE's Do_Warning_Box() calls Play_Standard_Click; the button sounds are only loaded on the WIZARDS side */
+    if(g_magic_exe_context == ST_TRUE) { Play_Standard_Click_MGC(); } else { Play_Standard_Click(); }
     Wait_For_Input();
-
     Restore_Alias_Colors();
     Reset_Window();
     Restore_Auto_Function();
-
-    Restore_ScreenSeg();
-
+    Restore_Screen_Seg();
 }
 
 
+// MGC o053p06
 // WZD o149p06
-// drake178: GUI_DrawRedMessage()
-void Warn_Draw(void)
+void Draw_Warning_Box(void)
 {
-    int16_t max_para_height = 0;  // _SI_
-
+    int16_t max_para_height = 0;
     Set_Font_Style(4, 4, 4, ST_NULL);
-
     max_para_height = Get_Paragraph_Max_Height(166, message_box_text);
-
     Set_Page_Off();
-
     Set_Window(0, 0, SCREEN_XMAX, (message_box_y + max_para_height + 12));
-
-    if(m_warning_type == 0)
-    {
-        Clipped_Draw(message_box_x, message_box_y, m_warning_box_top_seg);
-    }
-    else
-    {
-        Clipped_Draw(message_box_x, message_box_y, m_warning2_box_top_seg);
-    }
-
+    if(m_warning_type == 0) { Clipped_Draw(message_box_x, message_box_y, m_warning_box_top_seg); }
+    else { Clipped_Draw(message_box_x, message_box_y, m_warning2_box_top_seg); }
     Reset_Window();
-
-    if(m_warning_type == 0)
-    {
-        Set_Font_Colors_15(4, COL_Warning1);
-    }
-    else
-    {
-        Set_Font_Colors_15(4, COL_Warning2);
-    }
-
+    if(m_warning_type == 0) { Set_Remap_Font_Style(4, COL_Warning1); }
+    else { Set_Remap_Font_Style(4, COL_Warning2); }
     Set_Font_Style(4, 15, 15, ST_NULL);
-
     Print_Paragraph((message_box_x + 11), (message_box_y + 11), 166, message_box_text, 2);
     Print_Paragraph((message_box_x + 10), (message_box_y + 11), 166, message_box_text, 2);
-
     Set_Alias_Color(184);
     Set_Font_Style(4, 4, 4, ST_NULL);
-
     Print_Paragraph((message_box_x + 10), (message_box_y + 10), 166, message_box_text, 2);
-
-    if(m_warning_type == 0)
-    {
-        FLIC_Draw(message_box_x, (message_box_y + max_para_height + 10), m_warning_box_bottom_seg);
-    }
-    else
-    {
-        FLIC_Draw(message_box_x, (message_box_y + max_para_height + 10), m_warning2_box_bottom_seg);
-    }
-
+    if(m_warning_type == 0) { Draw(message_box_x, (message_box_y + max_para_height + 10), m_warning_box_bottom_seg); }
+    else { Draw(message_box_x, (message_box_y + max_para_height + 10), m_warning2_box_bottom_seg); }
 }
 
 
+// MGC o053p07
 // WZD o149p07
-// drake178: ¿ ?
 /*
-; displays a list selection dialog with the specified
-; title and items, with a separate button corresponding
-; to each one, that can be highlighted by mousing over
-; it or selected by clicking
-; returns the index of the selected item
-; BUG: uses two graphical button controls for
-; multi-page lists that are no longer in memory when
-; returning - doing a GUI page flip before clearing
-; them will cause a crash
-; WARNING: the drawing function expects the list of
-; items to be terminated by a zero string
+OGBUG  the arrow pictures are loaded into _screen_seg (Far_Reload_Next), Restore_Screen_Seg() copies the saved screen back over it before the return, and the arrow button
+       fields stay until the caller's Clear_Fields(): a page flip before then draws the arrow buttons from memory the screen copy has overwritten, which can crash the game
+the list must end with an empty string: Generic_Replacement_Box_Dimensions() counts the entries up to *list_text[n] == '\0'
 */
 /*
     returns the index of the selection
 
-CMB_RaiseDead()
-    calls with 'mutli page' TRUE and size of 6
-CMB_AnimateDead()
-    calls with 'mutli page' TRUE and size of 6
-IDK_ResurectHero_sBCC70
-    calls with 'mutli page' TRUE and size of 6
+Cast_Raise_Dead()
+    calls with 'multi page' TRUE and size of 6
+Cast_Animate_Dead()
+    calls with 'multi page' TRUE and size of 6
+Select_Hero_To_Resurrect()
+    calls with 'multi page' TRUE and size of 6
 
 */
-int16_t Selection_Box(int16_t item_count, char ** list_text, int16_t multi_page, char * title_string)
+int16_t Generic_Replacement_Box(int16_t item_count, char ** list_text, int16_t multi_page, char * title_string)
 {
     int16_t selectbox_window = 0;
     int16_t list_select_idx = 0;
-    int16_t hotkey_ESC = 0;
-    int16_t Down_Arrow_Ctrl_Index = 0;
-    int16_t Up_Arrow_Ctrl_Index = 0;
+    int16_t esc_field = 0;
+    int16_t down_arrow_field = 0;
+    int16_t up_arrow_field = 0;
     int16_t leave_screen = 0;
     int16_t itr = 0;
     int16_t input_field_idx = 0;
@@ -652,27 +547,27 @@ int16_t Selection_Box(int16_t item_count, char ** list_text, int16_t multi_page,
 
     Save_Alias_Colors();
 
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
 
     Copy_Off_To_Back();
 
-    Save_ScreenSeg();
+    Save_Screen_Seg();
 
-    selectbd_left_seg = LBX_Reload(resource_lbx_file__ovr149, 5, _screen_seg);
+    selectbd_left_seg = Far_Reload(resource_lbx_file__ovr149, 5, _screen_seg);
 
-    selectbd_bottom_left_seg         = LBX_Reload_Next(resource_lbx_file__ovr149,  6, _screen_seg);
-    selectbd_top_seg                 = LBX_Reload_Next(resource_lbx_file__ovr149,  7, _screen_seg);
-    selectbd_bottom_seg              = LBX_Reload_Next(resource_lbx_file__ovr149,  9, _screen_seg);
-    selectbd_right_seg               = LBX_Reload_Next(resource_lbx_file__ovr149,  8, _screen_seg);
-    selectbd_bottom_right_seg        = LBX_Reload_Next(resource_lbx_file__ovr149, 10, _screen_seg);
-    selectbd_scroll_seg              = LBX_Reload_Next(resource_lbx_file__ovr149, 11, _screen_seg);
+    selectbd_bottom_left_seg         = Far_Reload_Next(resource_lbx_file__ovr149,  6, _screen_seg);
+    selectbd_top_seg                 = Far_Reload_Next(resource_lbx_file__ovr149,  7, _screen_seg);
+    selectbd_bottom_seg              = Far_Reload_Next(resource_lbx_file__ovr149,  9, _screen_seg);
+    selectbd_right_seg               = Far_Reload_Next(resource_lbx_file__ovr149,  8, _screen_seg);
+    selectbd_bottom_right_seg        = Far_Reload_Next(resource_lbx_file__ovr149, 10, _screen_seg);
+    selectbd_scroll_seg              = Far_Reload_Next(resource_lbx_file__ovr149, 11, _screen_seg);
 
-    selectbk_top_arrow_seg           = LBX_Reload_Next(resource_lbx_file__ovr149, 32, _screen_seg);
-    selectbk_bottom_arrow_seg        = LBX_Reload_Next(resource_lbx_file__ovr149, 33, _screen_seg);
-    selectbk_scroll_top_seg          = LBX_Reload_Next(resource_lbx_file__ovr149, 34, _screen_seg);
-    selectbk_scroll_bottom_seg       = LBX_Reload_Next(resource_lbx_file__ovr149, 35, _screen_seg);
-    selectbk_scroll_locked_up_seg    = LBX_Reload_Next(resource_lbx_file__ovr149, 36, _screen_seg);
-    selectbk_scroll_locked_down_seg  = LBX_Reload_Next(resource_lbx_file__ovr149, 37, _screen_seg);
+    selectbk_top_arrow_seg           = Far_Reload_Next(resource_lbx_file__ovr149, 32, _screen_seg);
+    selectbk_bottom_arrow_seg        = Far_Reload_Next(resource_lbx_file__ovr149, 33, _screen_seg);
+    selectbk_scroll_top_seg          = Far_Reload_Next(resource_lbx_file__ovr149, 34, _screen_seg);
+    selectbk_scroll_bottom_seg       = Far_Reload_Next(resource_lbx_file__ovr149, 35, _screen_seg);
+    selectbk_scroll_locked_up_seg    = Far_Reload_Next(resource_lbx_file__ovr149, 36, _screen_seg);
+    selectbk_scroll_locked_down_seg  = Far_Reload_Next(resource_lbx_file__ovr149, 37, _screen_seg);
 
     // RESOURCE.LBX, 012  SELECTBK    button 1
     // RESOURCE.LBX, 013  SELECTBK    button 2
@@ -686,9 +581,9 @@ int16_t Selection_Box(int16_t item_count, char ** list_text, int16_t multi_page,
     // RESOURCE.LBX, 026  SELECTBK    button 5
     for(itr = 0; itr < 5; itr++)
     {
-        selectbk_buttons_seg[itr] = LBX_Reload_Next(resource_lbx_file__ovr149, (itr + 12), _screen_seg);
-
-        selectbk_button_22to26_seg[itr] = LBX_Reload_Next(resource_lbx_file__ovr149, (itr + 22), _screen_seg);
+        selectbk_buttons_seg[itr] = Far_Reload_Next(resource_lbx_file__ovr149, (itr + 12), _screen_seg);
+        /* OGBUG  loads entry 22 into all five, unlike the (itr + 12) load above, so entries 23 to 26 are never used (24 to 26 hold a different picture from 22) */
+        selectbk_button_22to26_seg[itr] = Far_Reload_Next(resource_lbx_file__ovr149, 22, _screen_seg);
     }
 
     for(itr = 5; itr < 10; itr++)
@@ -704,27 +599,27 @@ int16_t Selection_Box(int16_t item_count, char ** list_text, int16_t multi_page,
     selectbox_first_item = 0;
     selectbox_highlight_item = 0;
 
-    Selection_Box_Coords(item_count, selectbox_list, title_string);
+    Generic_Replacement_Box_Dimensions(item_count, selectbox_list, title_string);
 
-    Assign_Auto_Function(Selection_Box_Draw, 1);
+    Assign_Auto_Function(Draw_Generic_Replacement_Box, 1);
 
     leave_screen = ST_FALSE;
 
-    Up_Arrow_Ctrl_Index = INVALID_FIELD;
-    Down_Arrow_Ctrl_Index = INVALID_FIELD;
+    up_arrow_field = INVALID_FIELD;
+    down_arrow_field = INVALID_FIELD;
 
     for(itr = 0; itr < 10; itr++)
     {
         selectbox_fields[itr] = INVALID_FIELD;
     }
 
-    hotkey_ESC = INVALID_FIELD;
+    esc_field = INVALID_FIELD;
 
     while(leave_screen == ST_FALSE)
     {
         input_field_idx = Get_Input();
 
-        if(input_field_idx == hotkey_ESC)
+        if(input_field_idx == esc_field)
         {
             leave_screen = ST_TRUE;
             list_select_idx = ST_UNDEFINED;
@@ -739,23 +634,17 @@ int16_t Selection_Box(int16_t item_count, char ** list_text, int16_t multi_page,
             }
         }
 
-        if(input_field_idx == Up_Arrow_Ctrl_Index)
-        {
-            selectbox_first_item--;
-        }
-        if(input_field_idx == Down_Arrow_Ctrl_Index)
-        {
-            selectbox_first_item++;
-        }
+        if(input_field_idx == up_arrow_field) { selectbox_first_item--; }
+        if(input_field_idx == down_arrow_field) { selectbox_first_item++; }
 
         Set_Page_Off();
 
-        Selection_Box_Draw();
+        Draw_Generic_Replacement_Box();
 
         Clear_Fields();
 
-        Up_Arrow_Ctrl_Index = INVALID_FIELD;
-        Down_Arrow_Ctrl_Index = INVALID_FIELD;
+        up_arrow_field = INVALID_FIELD;
+        down_arrow_field = INVALID_FIELD;
 
         for(itr = 0; itr < 10; itr++)
         {
@@ -766,21 +655,21 @@ int16_t Selection_Box(int16_t item_count, char ** list_text, int16_t multi_page,
         {
             if(selectbox_multi == ST_TRUE)
             {
-                y2 = selectbox_y1 + FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * (itr + 1));
-                x2 = selectbox_x2 - FLIC_Get_Width(selectbd_right_seg);
-                y1 = selectbox_y1 + FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * itr);
-                x1 = selectbox_x1 + FLIC_Get_Width(selectbd_left_seg) + FLIC_Get_Width(selectbd_scroll_seg);
+                y2 = selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * (itr + 1)) - 1;
+                x2 = selectbox_x2 - Get_Picture_Width(selectbd_right_seg);
+                y1 = selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * itr);
+                x1 = selectbox_x1 + Get_Picture_Width(selectbd_left_seg) + Get_Picture_Width(selectbd_scroll_seg);
 
-                selectbox_fields[itr] = Add_Hidden_Field(x1, y1, x2, y2, str_empty_string__ovr149[0], ST_UNDEFINED);
+                selectbox_fields[itr] = Add_Hidden_Field(x1, y1, x2, y2, str_empty_string__ovr149, ST_UNDEFINED);
             }
             else
             {
-                y2 = selectbox_y1 + FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * (itr + 1));
-                x2 = selectbox_x2 - FLIC_Get_Width(selectbd_right_seg);
-                y1 = selectbox_y1 + FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * itr);
-                x1 = selectbox_x1 + FLIC_Get_Width(selectbd_left_seg);
+                y2 = selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * (itr + 1)) - 1;
+                x2 = selectbox_x2 - Get_Picture_Width(selectbd_right_seg);
+                y1 = selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * itr);
+                x1 = selectbox_x1 + Get_Picture_Width(selectbd_left_seg);
 
-                selectbox_fields[itr] = Add_Hidden_Field(x1, y1, x2, y2, str_empty_string__ovr149[0], ST_UNDEFINED);
+                selectbox_fields[itr] = Add_Hidden_Field(x1, y1, x2, y2, str_empty_string__ovr149, ST_UNDEFINED);
             }
         }
 
@@ -789,85 +678,36 @@ int16_t Selection_Box(int16_t item_count, char ** list_text, int16_t multi_page,
 
             if(selectbox_first_item > 0)
             {
-// mov     ax, -1
-// push    ax                              ; help
-// mov     ax, offset str_empty_string__ovr149
-// push    ax                              ; hotkey
-// push    [selectbk_top_arrow_seg]        ; pict_seg
-// mov     ax, offset str_empty_string__ovr149
-// push    ax                              ; string
-// push    [selectbd_top_seg]              ; pict_seg
-// call    FLIC_Get_Height                 ; returns the draw height of an LBX image
-// mov     dx, [selectbox_y1]
-// add     dx, ax
-// add     dx, 3
-// push    dx                              ; ymin
-// push    [selectbd_left_seg]             ; pict_seg
-// call    FLIC_Get_Width
-// mov     dx, [selectbox_x1]
-// add     dx, ax
-// add     dx, 4
-// push    dx                              ; xmin
-// call    Add_Button_Field
-// mov     [bp+Up_Arrow_Ctrl_Index], ax
+                up_arrow_field = Add_Button_Field((selectbox_x1 + Get_Picture_Width(selectbd_left_seg) + 4), (selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + 3), str_empty_string__ovr149, selectbk_top_arrow_seg, str_empty_string__ovr149, ST_UNDEFINED);
             }
 
             if((selectbox_first_item + item_count) < selectbox_list_count)
             {
-// mov     ax, -1
-// push    ax                              ; help
-// mov     ax, offset str_empty_string__ovr149
-// push    ax                              ; hotkey
-// push    [selectbk_bottom_arrow_seg]     ; pict_seg
-// mov     ax, offset str_empty_string__ovr149
-// push    ax                              ; string
-// push    [selectbd_bottom_seg]           ; pict_seg
-// call    FLIC_Get_Height                 ; returns the draw height of an LBX image
-// pop     cx
-// mov     dx, [selectbox_y2]
-// sub     dx, ax
-// add     dx, -2
-// push    dx
-// push    [selectbk_bottom_arrow_seg]     ; pict_seg
-// call    FLIC_Get_Height                 ; returns the draw height of an LBX image
-// pop     cx
-// pop     dx
-// sub     dx, ax
-// push    dx                              ; ymin
-// push    [selectbd_left_seg]             ; pict_seg
-// call    FLIC_Get_Width
-// pop     cx
-// mov     dx, [selectbox_x1]
-// add     dx, ax
-// add     dx, 4
-// push    dx                              ; xmin
-// call    Add_Button_Field
-// add     sp, 0Ch
-// mov     [bp+Down_Arrow_Ctrl_Index], ax
+                down_arrow_field = Add_Button_Field((selectbox_x1 + Get_Picture_Width(selectbd_left_seg) + 4), (selectbox_y2 - Get_Picture_Height(selectbd_bottom_seg) - 2 - Get_Picture_Height(selectbk_bottom_arrow_seg)), str_empty_string__ovr149, selectbk_bottom_arrow_seg, str_empty_string__ovr149, ST_UNDEFINED);
             }
 
         }
 
-        selectbox_window = Add_Hidden_Field(selectbox_x1, selectbox_y1, selectbox_x2, selectbox_y2, str_empty_string__ovr149[0], ST_UNDEFINED);
+        /* OGBUG: dead store -- selectbox_window is never read; the field itself is needed: fields are hit-tested in the order they were added, so it takes the clicks inside the box and only clicks outside reach esc_field */
+        selectbox_window = Add_Hidden_Field(selectbox_x1, selectbox_y1, selectbox_x2, selectbox_y2, str_empty_string__ovr149, ST_UNDEFINED);
 
-        hotkey_ESC = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_hotkey_ESC__ovr149[0], ST_UNDEFINED);
+        esc_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_hotkey_ESC__ovr149, ST_UNDEFINED);
 
-        PageFlip_FX();
+        Toggle_Pages_Effect();
 
     }  /* END: while(leave_screen == ST_FALSE)*/
-
-
 
     Deactivate_Auto_Function();
 
     Restore_Alias_Colors();
 
-    Restore_ScreenSeg();
+    Restore_Screen_Seg();
 
     return list_select_idx;
 }
 
 
+// MGC o053p08
 // WZD o149p08
 /*
     The palette for the Selection Box is in selectbd_top_seg - RESOURCE.LBX, 7  "SELECTBD","top".
@@ -879,7 +719,7 @@ int16_t Selection_Box(int16_t item_count, char ** list_text, int16_t multi_page,
         Draw Button Text
 
 */
-void Selection_Box_Draw(void)
+void Draw_Generic_Replacement_Box(void)
 {
     int16_t scanned_field = 0;
     int16_t itr_selectbox_items = 0;
@@ -888,16 +728,9 @@ void Selection_Box_Draw(void)
 
     scanned_field = Scan_Input();
 
-    if( (scanned_field > selectbox_list_count) || (scanned_field > selectbox_items) )
-    {
-        scanned_field = 0;
-    }
+    if( (scanned_field > selectbox_list_count) || (scanned_field > selectbox_items) ) { scanned_field = 0; }
 
-    if(scanned_field > 0)
-    {
-        selectbox_highlight_item = scanned_field - 1;
-    }
-
+    if(scanned_field > 0) { selectbox_highlight_item = scanned_field - 1; }
 
     Copy_Back_To_Off();
 
@@ -906,7 +739,7 @@ void Selection_Box_Draw(void)
     */
     Set_Window(selectbox_x1, selectbox_y1, selectbox_x2, selectbox_y2);
     Clipped_Draw(selectbox_x1, selectbox_y1, selectbd_left_seg);
-    Clipped_Draw((selectbox_x1 + FLIC_Get_Width(selectbd_left_seg)), selectbox_y1, selectbd_top_seg);
+    Clipped_Draw((selectbox_x1 + Get_Picture_Width(selectbd_left_seg)), selectbox_y1, selectbd_top_seg);
 
 
     /*
@@ -929,12 +762,12 @@ void Selection_Box_Draw(void)
                 Set_Animation_Frame(selectbk_button_22to26_seg[itr_selectbox_items], 1);
             }
 
-            y_start = (selectbox_y1 + FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * itr_selectbox_items));
-            x_start = (selectbox_x1 + FLIC_Get_Width(selectbd_left_seg));
+            y_start = (selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * itr_selectbox_items));
+            x_start = (selectbox_x1 + Get_Picture_Width(selectbd_left_seg));
             Clipped_Draw(x_start, y_start, selectbk_buttons_seg[itr_selectbox_items]);
 
-            y_start = (selectbox_y1 + FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * itr_selectbox_items));
-            x_start = (selectbox_x2 - FLIC_Get_Width(selectbd_right_seg) + 1);
+            y_start = (selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * itr_selectbox_items));
+            x_start = (selectbox_x2 - Get_Picture_Width(selectbd_right_seg) + 1);
             Clipped_Draw(x_start, y_start, selectbk_button_22to26_seg[itr_selectbox_items]);
 
             itr_selectbox_items++;
@@ -951,12 +784,12 @@ void Selection_Box_Draw(void)
             Set_Animation_Frame(selectbk_button_22to26_seg[9], 1);
         }
 
-        y_start = (selectbox_y1 + FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * (selectbox_items - 1)));
-        x_start = (selectbox_x1 + FLIC_Get_Width(selectbd_left_seg));
+        y_start = (selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * (selectbox_items - 1)));
+        x_start = (selectbox_x1 + Get_Picture_Width(selectbd_left_seg));
         Clipped_Draw(x_start, y_start, selectbk_buttons_seg[9]);
 
-        y_start = (selectbox_y1 + FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * (selectbox_items - 1)));
-        x_start = (selectbox_x2 - FLIC_Get_Width(selectbd_right_seg) + 1);
+        y_start = (selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * (selectbox_items - 1)));
+        x_start = (selectbox_x2 - Get_Picture_Width(selectbd_right_seg) + 1);
         Clipped_Draw(x_start, y_start, selectbk_button_22to26_seg[9]);
     }
     else
@@ -975,17 +808,16 @@ void Selection_Box_Draw(void)
                 Set_Animation_Frame(selectbk_button_22to26_seg[itr_selectbox_items], 1);
             }
 
-            y_start = (selectbox_y1 + FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * itr_selectbox_items));
-            x_start = (selectbox_x1 + FLIC_Get_Width(selectbd_left_seg) + FLIC_Get_Width(selectbd_scroll_seg));
+            y_start = (selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * itr_selectbox_items));
+            x_start = (selectbox_x1 + Get_Picture_Width(selectbd_left_seg) + Get_Picture_Width(selectbd_scroll_seg));
             Clipped_Draw(x_start, y_start, selectbk_buttons_seg[itr_selectbox_items]);
                 
-            y_start = (selectbox_y1 + FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * itr_selectbox_items));
-            x_start = (selectbox_x2 - FLIC_Get_Width(selectbd_right_seg) + FLIC_Get_Width(selectbd_scroll_seg) + 1);
+            y_start = (selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * itr_selectbox_items));
+            x_start = (selectbox_x2 - Get_Picture_Width(selectbd_right_seg) + Get_Picture_Width(selectbd_scroll_seg) + 1);
             Clipped_Draw(x_start, y_start, selectbk_button_22to26_seg[itr_selectbox_items]);
 
             itr_selectbox_items++;
         }
-
         
         if((selectbox_items - 1) != selectbox_highlight_item)
         {
@@ -998,18 +830,17 @@ void Selection_Box_Draw(void)
             Set_Animation_Frame(selectbk_button_22to26_seg[9], 1);
         }
 
-        y_start = (selectbox_y1 + FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * (selectbox_items - 1)));
-        x_start = (selectbox_x1 + FLIC_Get_Width(selectbd_left_seg) + FLIC_Get_Width(selectbd_scroll_seg));
+        y_start = (selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * (selectbox_items - 1)));
+        x_start = (selectbox_x1 + Get_Picture_Width(selectbd_left_seg) + Get_Picture_Width(selectbd_scroll_seg));
         Clipped_Draw(x_start, y_start, selectbk_buttons_seg[9]);
 
-        y_start = (selectbox_y1 + FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * (selectbox_items - 1)));
-        x_start = (selectbox_x2 - FLIC_Get_Width(selectbd_right_seg) + FLIC_Get_Width(selectbd_scroll_seg) + 1);
+        y_start = (selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * (selectbox_items - 1)));
+        x_start = (selectbox_x2 - Get_Picture_Width(selectbd_right_seg) + Get_Picture_Width(selectbd_scroll_seg) + 1);
         Clipped_Draw(x_start, y_start, selectbk_button_22to26_seg[9]);
     }
     /*
         END: Draw Button Background
     */
-
 
     /*
         Finish Selection Box Borders
@@ -1019,24 +850,22 @@ void Selection_Box_Draw(void)
             bottom right
     */
     Set_Window(selectbox_x1, selectbox_y1, selectbox_x2, selectbox_y2);
-    Clipped_Draw((selectbox_x1 + FLIC_Get_Width(selectbd_left_seg)), (selectbox_y2 - FLIC_Get_Height(selectbd_bottom_seg) + 1), selectbd_bottom_seg);
-    Clipped_Draw(selectbox_x1, (selectbox_y2 - FLIC_Get_Height(selectbd_bottom_left_seg) + 1), selectbd_bottom_left_seg);
-    Clipped_Draw((selectbox_x2 - FLIC_Get_Width(selectbd_right_seg) + 1), selectbox_y1, selectbd_right_seg);
-    Clipped_Draw((selectbox_x2 - FLIC_Get_Width(selectbd_bottom_right_seg) + 1), (selectbox_y2 - FLIC_Get_Height(selectbd_bottom_right_seg) + 1), selectbd_bottom_right_seg);
+    Clipped_Draw((selectbox_x1 + Get_Picture_Width(selectbd_left_seg)), (selectbox_y2 - Get_Picture_Height(selectbd_bottom_seg) + 1), selectbd_bottom_seg);
+    Clipped_Draw(selectbox_x1, (selectbox_y2 - Get_Picture_Height(selectbd_bottom_left_seg) + 1), selectbd_bottom_left_seg);
+    Clipped_Draw((selectbox_x2 - Get_Picture_Width(selectbd_right_seg) + 1), selectbox_y1, selectbd_right_seg);
+    Clipped_Draw((selectbox_x2 - Get_Picture_Width(selectbd_bottom_right_seg) + 1), (selectbox_y2 - Get_Picture_Height(selectbd_bottom_right_seg) + 1), selectbd_bottom_right_seg);
     /*
         END: Draw Selecttion Box
     */
 
-
-
     /*
         BEGIN: Draw Button Text
     */
-    Set_Font_Colors_15(4, &COL_ListSel_Titles[0]);
+    Set_Remap_Font_Style(4, &COL_ListSel_Titles[0]);
     Set_Alias_Color(251);
     Print_Centered((((selectbox_x1 + selectbox_x2) / 2) + 1), (selectbox_y1 + 5), selectbox_title);
 
-    Set_Font_Colors_15(4, &COL_ListSel_Shadows[0]);
+    Set_Remap_Font_Style(4, &COL_ListSel_Shadows[0]);
     Set_Alias_Color(20);
     Print_Centered(((selectbox_x1 + selectbox_x2) / 2), (selectbox_y1 + 4), selectbox_title);
 
@@ -1059,14 +888,14 @@ void Selection_Box_Draw(void)
 
         if(selectbox_multi != ST_TRUE)
         {
-            y_start = selectbox_y1 + FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * itr_selectbox_items) + 2;
-            x_start = selectbox_x1 + FLIC_Get_Width(selectbd_left_seg) + 4;
+            y_start = selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * itr_selectbox_items) + 2;
+            x_start = selectbox_x1 + Get_Picture_Width(selectbd_left_seg) + 4;
             Print(x_start, y_start, selectbox_list[selectbox_first_item + itr_selectbox_items]);
         }
         else
         {
-            y_start = selectbox_y1 + FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * itr_selectbox_items) + 2;
-            x_start = selectbox_x1 + FLIC_Get_Width(selectbd_left_seg) + FLIC_Get_Width(selectbd_scroll_seg) + 4;
+            y_start = selectbox_y1 + Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * itr_selectbox_items) + 2;
+            x_start = selectbox_x1 + Get_Picture_Width(selectbd_left_seg) + Get_Picture_Width(selectbd_scroll_seg) + 4;
             Print(x_start, y_start, selectbox_list[selectbox_first_item + itr_selectbox_items]);
         }
     }
@@ -1076,16 +905,16 @@ void Selection_Box_Draw(void)
 
 }
 
+
+// MGC o053p09
 // WZD o149p09
 /*
 Exception thrown at 0x00007FF73FFB9CC5 in sdl2_ReMoM.exe: 0xC0000005: Access violation reading location 0xFFFFFFFFFFFFFFFF.
 */
 /*
-
 WARNING: the last string MUST BE an 'empty sting' - "" - first character is the null-terminator character
-
 */
-void Selection_Box_Coords(int16_t item_count, char ** list_text, char * title_string)
+void Generic_Replacement_Box_Dimensions(int16_t item_count, char ** list_text, char * title_string)
 {
     int16_t title_string_width = 0;
     int16_t selectbox_height = 0;
@@ -1107,29 +936,20 @@ void Selection_Box_Coords(int16_t item_count, char ** list_text, char * title_st
 
     for(itr = 0; itr < selectbox_list_count; itr++)
     {
-        if(Get_String_Width(list_text[itr]) > horizontal_space)
-        {
-            horizontal_space = Get_String_Width(list_text[itr]);
-        }
+        if(Get_String_Width(list_text[itr]) > horizontal_space) { horizontal_space = Get_String_Width(list_text[itr]); }
     }
 
-    if(selectbox_multi != ST_FALSE)
-    {
-        horizontal_space += FLIC_Get_Width(selectbd_scroll_seg);
-    }
+    if(selectbox_multi != ST_FALSE) { horizontal_space += Get_Picture_Width(selectbd_scroll_seg); }
 
     title_string_width = Get_String_Width(title_string);
 
-    if(title_string_width > horizontal_space)
-    {
-        horizontal_space = title_string_width;
-    }
+    if(title_string_width > horizontal_space) { horizontal_space = title_string_width; }
 
     horizontal_space += 8;
 
-    selectbox_width = FLIC_Get_Width(selectbd_left_seg) + horizontal_space + FLIC_Get_Width(selectbd_right_seg);
+    selectbox_width = Get_Picture_Width(selectbd_left_seg) + horizontal_space + Get_Picture_Width(selectbd_right_seg);
 
-    selectbox_height = FLIC_Get_Height(selectbd_top_seg) + (FLIC_Get_Height(selectbk_buttons_seg[0]) * item_count) + FLIC_Get_Height(selectbd_bottom_seg);
+    selectbox_height = Get_Picture_Height(selectbd_top_seg) + (Get_Picture_Height(selectbk_buttons_seg[0]) * item_count) + Get_Picture_Height(selectbd_bottom_seg);
 
     selectbox_x1 = ((SCREEN_WIDTH - selectbox_width) / 2);
     selectbox_y1 = ((SCREEN_HEIGHT - selectbox_height) / 2);
@@ -1138,22 +958,15 @@ void Selection_Box_Coords(int16_t item_count, char ** list_text, char * title_st
 
 }
 
+// MGC o053p10
 // WZD o149p10
-// drake178: GUI_LoadNotifyGfx()
-void Notify_Load(int16_t type, SAMB_ptr pict1)
+void Load_Notify_Pictures(int16_t type, SAMB_ptr pict1)
 {
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
 
-    Save_ScreenSeg();
+    Save_Screen_Seg();
 
-// IDGI    if( !((_screen_seg + 1500) < pict1) )
-// IDGI    {
-// IDGI        farpokew(_screen_seg, SAMB.used, 1500);
-// IDGI    }
-// IDGI    else
-// IDGI    {
-// IDGI        farpokew(_screen_seg, SAMB.used, 1);
-// IDGI    }
+    Far_Poke_Word(_screen_seg, SAMB_USED, (((_screen_seg + (1500 * SZ_PARAGRAPH_B)) < pict1) ? 1 : 1500));  /* asm: farpokew -- missing from the reconstruction */
 
     // RESOURCE.LBX,  040  G_NOTIFY    green notify
     // RESOURCE.LBX,  041  G_NOTIFY    
@@ -1172,27 +985,27 @@ void Notify_Load(int16_t type, SAMB_ptr pict1)
     {
         case 0:
         {
-            notify_seg[0]          = LBX_Reload_Next(resource_lbx_file__ovr149, 46, _screen_seg);
-            notify_pict_box_seg[0] = LBX_Reload_Next(resource_lbx_file__ovr149, 47, _screen_seg);
-            notify_gem_box_seg[0]  = LBX_Reload_Next(resource_lbx_file__ovr149, 48, _screen_seg);
+            notify_seg[0]          = Far_Reload_Next(resource_lbx_file__ovr149, 46, _screen_seg);
+            notify_pict_box_seg[0] = Far_Reload_Next(resource_lbx_file__ovr149, 47, _screen_seg);
+            notify_gem_box_seg[0]  = Far_Reload_Next(resource_lbx_file__ovr149, 48, _screen_seg);
         } break;
         case 1:
         {
-            notify_seg[1]          = LBX_Reload_Next(resource_lbx_file__ovr149, 43, _screen_seg);
-            notify_pict_box_seg[1] = LBX_Reload_Next(resource_lbx_file__ovr149, 44, _screen_seg);
-            notify_gem_box_seg[1]  = LBX_Reload_Next(resource_lbx_file__ovr149, 45, _screen_seg);
+            notify_seg[1]          = Far_Reload_Next(resource_lbx_file__ovr149, 43, _screen_seg);
+            notify_pict_box_seg[1] = Far_Reload_Next(resource_lbx_file__ovr149, 44, _screen_seg);
+            notify_gem_box_seg[1]  = Far_Reload_Next(resource_lbx_file__ovr149, 45, _screen_seg);
         } break;
         case 2:
         {
-            notify_seg[2]          = LBX_Reload_Next(resource_lbx_file__ovr149, 40, _screen_seg);
-            notify_pict_box_seg[2] = LBX_Reload_Next(resource_lbx_file__ovr149, 41, _screen_seg);
-            notify_gem_box_seg[2]  = LBX_Reload_Next(resource_lbx_file__ovr149, 42, _screen_seg);
+            notify_seg[2]          = Far_Reload_Next(resource_lbx_file__ovr149, 40, _screen_seg);
+            notify_pict_box_seg[2] = Far_Reload_Next(resource_lbx_file__ovr149, 41, _screen_seg);
+            notify_gem_box_seg[2]  = Far_Reload_Next(resource_lbx_file__ovr149, 42, _screen_seg);
         } break;
         case 3:
         {
-            notify_seg[3]          = LBX_Reload_Next(resource_lbx_file__ovr149, 56, _screen_seg);
-            notify_pict_box_seg[3] = LBX_Reload_Next(resource_lbx_file__ovr149, 57, _screen_seg);
-            notify_gem_box_seg[3]  = LBX_Reload_Next(resource_lbx_file__ovr149, 58, _screen_seg);
+            notify_seg[3]          = Far_Reload_Next(resource_lbx_file__ovr149, 56, _screen_seg);
+            notify_pict_box_seg[3] = Far_Reload_Next(resource_lbx_file__ovr149, 57, _screen_seg);
+            notify_gem_box_seg[3]  = Far_Reload_Next(resource_lbx_file__ovr149, 58, _screen_seg);
         } break;
     }
 
@@ -1204,19 +1017,14 @@ void Notify_Load(int16_t type, SAMB_ptr pict1)
 
     for(itr = 0; itr < 5; itr++)
     {
-        notify_magic_picts_seg[itr] = LBX_Reload_Next(resource_lbx_file__ovr149, (51 + itr), _screen_seg);
+        notify_magic_picts_seg[itr] = Far_Reload_Next(resource_lbx_file__ovr149, (51 + itr), _screen_seg);
     }
 
 }
 
 
+// MGC o053p11
 // WZD o149p11
-// GUI_Notify_Dialog   
-// WZD o149p12
-// GUI_DrawNotifyDialog
-
-// WZD o149p11
-// drake178: GUI_Notify_Dialog
 /*
     ¿ Notify1() vs. Notify2() ?
 
@@ -1243,7 +1051,7 @@ void Notify1(int16_t box_center_x, int16_t box_top_y, int16_t type, char * messa
     int16_t UU_var2 = 0;
     int16_t max_para_width = 0;
 
-    Notify_Load(type, pict1);
+    Load_Notify_Pictures(type, pict1);
 
     notify_magic_idx = 3;  // Life
 
@@ -1266,7 +1074,6 @@ void Notify1(int16_t box_center_x, int16_t box_top_y, int16_t type, char * messa
     {
         notify_magic_idx = 1;  // Sorcery
     }
-
 
     switch(notify_magic_idx)
     {
@@ -1292,16 +1099,12 @@ void Notify1(int16_t box_center_x, int16_t box_top_y, int16_t type, char * messa
         } break;
     }
 
-
     notify_color_slide = do_cslide;
     notify_color_slide_cycle = 0;
 
     Save_Alias_Colors();
 
-    if(notify_draw_offscr == 2)
-    {
-        Copy_On_To_Off_Page();
-    }
+    if(notify_draw_offscr == 2) { Copy_On_To_Off(); }
 
     if(do_dim_back == ST_TRUE)
     {
@@ -1338,28 +1141,25 @@ void Notify1(int16_t box_center_x, int16_t box_top_y, int16_t type, char * messa
     // BEh  190d  ADh  173d  (190 - ((96 + 173) / 2)) = (190 - (269 / 2)) = (190 - 134) = 56a
     message_box_y = box_top_y;
     // 3Ch  60d
-    Assign_Auto_Function(Notify1_Draw, 1);
+    Assign_Auto_Function(Draw_Notify1, 1);
 
-    Load_Palette_From_Animation(notify_seg[notify_type]);
+    Draw_Palette(notify_seg[notify_type]);
 
-    if(pict1 != ST_NULL)
-    {
-        Load_Palette_From_Animation(pict1);
-    }
+    if(pict1 != ST_NULL) { Draw_Palette(pict1); }
 
-    // Notify2() has Apply_Palette() first instead of last here
+    // Notify2() has Refresh_Palette() first instead of last here
     // Notify2() has Set_Palette_Changes(0, 243);
     Set_Palette_Changes(224, 255);
     Clear_Palette_Changes(198, 198);
-    Update_Remap_Gray_Palette();
-    Apply_Palette();
+    Update_Glass_Remap_Darken_Block();
+    Refresh_Palette();
 
     UU_var2 = 0;
 
     if(notify_draw_offscr == 1)
     {
         Set_Page_Off();
-        Notify1_Draw();  // Notify2() also uses Notify1_Draw() here
+        Draw_Notify1();  // Notify2() also uses Draw_Notify1() here
     }
     else
     {
@@ -1368,38 +1168,32 @@ void Notify1(int16_t box_center_x, int16_t box_top_y, int16_t type, char * messa
 
     Set_Palette_Changes(0, 223);
     Clear_Palette_Changes(198, 198);
-    Update_Remap_Gray_Palette();
+    Update_Glass_Remap_Darken_Block();
     Deactivate_Auto_Function();
     Restore_Alias_Colors();
     Reset_Window();
-    Restore_ScreenSeg();
+    Restore_Screen_Seg();
 }
 
 
+// MGC o053p12
 // WZD o149p12
-// drake178: GUI_DrawNotifyDialog
-void Notify1_Draw(void)
+void Draw_Notify1(void)
 {
-    int16_t xadd = 0;  // _SI_
-    int16_t max_para_width = 0;  // _DI_
+    int16_t xadd = 0;
+    int16_t max_para_width = 0;
 
-    if(notify_type == 2)
-    {
-        xadd = 50;
-    }
-    else
-    {
-        xadd = 0;
-    }
+    if(notify_type == 2) { xadd = 50; }
+    else { xadd = 0; }
 
     if(notify_color_slide == 1)
     {
-        // TODO  VGA_SlideColors(244, 11, notify_color_slide_cycle);
+        Cycle_Palette(244, 11, notify_color_slide_cycle);
         notify_color_slide_cycle = ((notify_color_slide_cycle + 1) % 11);
     }
     if(notify_color_slide == 2)
     {
-        // TODO  VGA_SlideColors(247, 8, notify_color_slide_cycle);
+        Cycle_Palette(247, 8, notify_color_slide_cycle);
         notify_color_slide_cycle = ((notify_color_slide_cycle + 1) % 8);
     }
 
@@ -1415,39 +1209,30 @@ void Notify1_Draw(void)
 
     Clipped_Draw(message_box_x, message_box_y, notify_seg[notify_type]);
 
-    if(notify_type == 2)
-    {
-        FLIC_Draw((message_box_x - 23), (message_box_y - 19), notify_magic_picts_seg[notify_magic_idx]);
-    }
+    if(notify_type == 2) { Draw((message_box_x - 23), (message_box_y - 19), notify_magic_picts_seg[notify_magic_idx]); }
 
     Reset_Window();
 
     Fill((message_box_x + max_para_width + xadd + 12), message_box_y, (message_box_x + max_para_width + xadd + 62), (message_box_y + 55), 0);
 
-    if(notify_box_border != 0)
-    {
-        FLIC_Draw((message_box_x + max_para_width + xadd + 12), message_box_y, notify_gem_box_seg[notify_type]);
-    }
-    else
-    {
-        FLIC_Draw((message_box_x + max_para_width + xadd + 12), message_box_y, notify_pict_box_seg[notify_type]);
-    }
+    if(notify_box_border != 0) { Draw((message_box_x + max_para_width + xadd + 12), message_box_y, notify_gem_box_seg[notify_type]); }
+    else { Draw((message_box_x + max_para_width + xadd + 12), message_box_y, notify_pict_box_seg[notify_type]); }
 
     if(notify_pict1 != ST_NULL)
     {
         Draw_Picture_To_Bitmap(notify_pict1, scratch_bitmap_seg);
-        Draw_Picture((message_box_x + max_para_width + notify_pict1_x + xadd + 16), (message_box_y + notify_pict1_y), scratch_bitmap_seg);
+        Draw_Bitmap_Sprite((message_box_x + max_para_width + notify_pict1_x + xadd + 16), (message_box_y + notify_pict1_y), scratch_bitmap_seg);
     }
 
     if(notify_pict2 != ST_NULL)
     {
         Draw_Picture_To_Bitmap(notify_pict2, scratch_bitmap_seg);
-        Draw_Picture((message_box_x + max_para_width + notify_pict2_x + xadd + 16), (message_box_y + notify_pict2_y), scratch_bitmap_seg);
+        Draw_Bitmap_Sprite((message_box_x + max_para_width + notify_pict2_x + xadd + 16), (message_box_y + notify_pict2_y), scratch_bitmap_seg);
     }
 
     if(notify_type == 3)
     {
-        Set_Font_Colors_15(4, COL_ConfirmShadows);
+        Set_Remap_Font_Style(4, COL_ConfirmShadows);
         Set_Font_Style(4, 15, 15, ST_NULL);
         Print_Paragraph((message_box_x + xadd + 11), (message_box_y + 9), (max_para_width + 1), message_box_text, 0);
         Print_Paragraph((message_box_x + xadd + 10), (message_box_y + 9), (max_para_width + 1), message_box_text, 0);
@@ -1457,31 +1242,31 @@ void Notify1_Draw(void)
     }
     else
     {
-        Set_Font_Colors_15(4, notify_shadow_colors[notify_type]);
+        Set_Remap_Font_Style(4, notify_shadow_colors[notify_type]);
         Set_Font_Style(4, 15, 15, ST_NULL);
         Print_Paragraph((message_box_x + xadd + 11), (message_box_y + 9), (max_para_width + 1), message_box_text, 0);
         Print_Paragraph((message_box_x + xadd + 10), (message_box_y + 9), (max_para_width + 1), message_box_text, 0);
         Set_Font_Style(4, 4, 15, ST_NULL);
-        Set_Font_Colors_15(4, notify_text_colors[notify_type]);
+        Set_Remap_Font_Style(4, notify_text_colors[notify_type]);
         Print_Paragraph((message_box_x + xadd + 10), (message_box_y + 8), (max_para_width + 1), message_box_text, 0);
     }
 
     if(notify_color_slide == 1)
     {
-        // VGA_SlideColors(244, 11, notify_color_slide_cycle);
+        Cycle_Palette(244, 11, notify_color_slide_cycle);
         notify_color_slide_cycle = ((notify_color_slide_cycle + 1) % 11);
     }
     if(notify_color_slide == 2)
     {
-        // VGA_SlideColors(247, 8, notify_color_slide_cycle);
+        Cycle_Palette(247, 8, notify_color_slide_cycle);
         notify_color_slide_cycle = ((notify_color_slide_cycle + 1) % 8);
     }
 
 }
 
 
+// MGC o053p13
 // WZD o149p13
-// drake178: GUI_Familiar_Notify()
 /*
 
 ¿ mascot picture ?
@@ -1504,26 +1289,18 @@ void Notify2(int16_t UU_box_center_x, int16_t box_top_y, int16_t type, char * me
     int16_t UU_var2 = 0;
     int16_t UU_max_para_width = 0;
 
-    Notify_Load(type, pict1);
+    Load_Notify_Pictures(type, pict1);
 
+    /* OGBUG  overwrites the do_dim_back argument, so the Gradient_Fill darken branch below never runs */
     do_dim_back = ST_FALSE;
 
     notify_magic_idx = sbr_Life;
 
-    if(_players[HUMAN_PLAYER_IDX].spellranks[notify_magic_idx] < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Chaos])
-    {
-        notify_magic_idx = sbr_Chaos;
-    }
+    if(_players[HUMAN_PLAYER_IDX].spellranks[notify_magic_idx] < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Chaos]) { notify_magic_idx = sbr_Chaos; }
 
-    if(_players[HUMAN_PLAYER_IDX].spellranks[notify_magic_idx] < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Death])
-    {
-        notify_magic_idx = sbr_Death;
-    }
+    if(_players[HUMAN_PLAYER_IDX].spellranks[notify_magic_idx] < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Death]) { notify_magic_idx = sbr_Death; }
 
-    if(_players[HUMAN_PLAYER_IDX].spellranks[notify_magic_idx] < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Nature])
-    {
-        notify_magic_idx = sbr_Nature;
-    }
+    if(_players[HUMAN_PLAYER_IDX].spellranks[notify_magic_idx] < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Nature]) { notify_magic_idx = sbr_Nature; }
 
     if(_players[HUMAN_PLAYER_IDX].spellranks[notify_magic_idx] < _players[HUMAN_PLAYER_IDX].spellranks[sbr_Sorcery])
     {
@@ -1532,6 +1309,18 @@ void Notify2(int16_t UU_box_center_x, int16_t box_top_y, int16_t type, char * me
 
     switch(notify_magic_idx)
     {
+        case sbr_Chaos:
+        {
+            notify_magic_idx = mr_Chaos;
+        } break;
+        case sbr_Death:
+        {
+            notify_magic_idx = mr_Death;
+        } break;
+        case sbr_Life:
+        {
+            notify_magic_idx = mr_Life;
+        } break;
         case sbr_Nature:
         {
             notify_magic_idx = mr_Nature;
@@ -1540,18 +1329,6 @@ void Notify2(int16_t UU_box_center_x, int16_t box_top_y, int16_t type, char * me
         {
             notify_magic_idx = mr_Sorcery;
         } break;
-        case sbr_Chaos:
-        {
-            notify_magic_idx = mr_Chaos;
-        } break;
-        case sbr_Life:
-        {
-            notify_magic_idx = mr_Life;
-        } break;
-        case sbr_Death:
-        {
-            notify_magic_idx = mr_Death;
-        } break;
     }
 
     notify_color_slide = do_cslide;
@@ -1559,10 +1336,7 @@ void Notify2(int16_t UU_box_center_x, int16_t box_top_y, int16_t type, char * me
 
     Save_Alias_Colors();
 
-    if(notify_draw_offscr == 2)
-    {
-        Copy_On_To_Off_Page();
-    }
+    if(notify_draw_offscr == 2) { Copy_On_To_Off(); }
 
     if(do_dim_back == ST_TRUE)
     {
@@ -1605,26 +1379,24 @@ void Notify2(int16_t UU_box_center_x, int16_t box_top_y, int16_t type, char * me
 
     message_box_y = box_top_y;
 
-    Assign_Auto_Function(Notify2_Draw, 1);
+    Assign_Auto_Function(Draw_Notify2, 1);
 
-    Load_Palette_From_Animation(notify_seg[notify_type]);
+    Draw_Palette(notify_seg[notify_type]);
 
-    if(pict1 != ST_NULL)
-    {
-        Load_Palette_From_Animation(pict1);
-    }
+    if(pict1 != ST_NULL) { Draw_Palette(pict1); }
 
-    Apply_Palette();
+    Refresh_Palette();
     Set_Palette_Changes(0, 243);
     Clear_Palette_Changes(198, 198);
-    Update_Remap_Gray_Palette();
+    Update_Glass_Remap_Darken_Block();
 
     UU_var2 = 0;
 
     if(notify_draw_offscr == 1)
     {
         Set_Page_Off();
-        Notify1_Draw();  /* OGBUG  should be Notify2_Draw() - hot sloppy copy pasta */
+        /* OGBUG  in notify_draw_offscr mode 1 it draws with the centred box's Draw_Notify1(), not its own Draw_Notify2() */
+        Draw_Notify1();
     }
     else
     {
@@ -1633,28 +1405,28 @@ void Notify2(int16_t UU_box_center_x, int16_t box_top_y, int16_t type, char * me
 
     Set_Palette_Changes(0, 223);
     Clear_Palette_Changes(198, 198);
-    Update_Remap_Gray_Palette();
+    Update_Glass_Remap_Darken_Block();
     Deactivate_Auto_Function();
     Restore_Alias_Colors();
     Reset_Window();
-    Restore_ScreenSeg();
+    Restore_Screen_Seg();
 }
 
 
 
+// MGC o053p14
 // WZD o149p14
-// drake178: GUI_DrawFamiliarNtfy()
 /*
 
 */
-void Notify2_Draw(void)
+void Draw_Notify2(void)
 {
-    int16_t text_x2 = 0;  // _SI_
-    int16_t max_para_width = 0;  // _DI_
+    int16_t text_x2 = 0;
+    int16_t max_para_width = 0;
 
     if(notify_color_slide == 1)
     {
-        // TODO  VGA_SlideColors(244, 11, notify_color_slide_cycle);
+        Cycle_Palette(244, 11, notify_color_slide_cycle);
         notify_color_slide_cycle = ((notify_color_slide_cycle + 1) % 11);
     }
 
@@ -1672,10 +1444,9 @@ void Notify2_Draw(void)
 
     Clipped_Draw(message_box_x, message_box_y, notify_seg[notify_type]);
 
-    FLIC_Draw((message_box_x + notify2_mascot_x1[notify_magic_idx] - 1), (message_box_y + notify2_mascot_y1[notify_magic_idx]), notify_magic_picts_seg[notify_magic_idx]);
+    Draw((message_box_x + notify2_mascot_x1[notify_magic_idx] - 1), (message_box_y + notify2_mascot_y1[notify_magic_idx]), notify_magic_picts_seg[notify_magic_idx]);
 
     Reset_Window();
-
 
     /*
         BEGIN:  'Pict Box'
@@ -1683,181 +1454,523 @@ void Notify2_Draw(void)
     Fill((text_x2 + 2), message_box_y, (text_x2 + 47), (message_box_y + 55), 0);
 
     // pict border - {pict box, gem box}  F/T ~== 'type'
-    if(notify_box_border != ST_FALSE)
-    {
-        FLIC_Draw((text_x2 + 1), message_box_y, notify_gem_box_seg[notify_type]);
-    }
-    else
-    {
-        FLIC_Draw((text_x2 + 1), message_box_y, notify_pict_box_seg[notify_type]);
-    }
+    if(notify_box_border != ST_FALSE) { Draw((text_x2 + 1), message_box_y, notify_gem_box_seg[notify_type]); }
+    else { Draw((text_x2 + 1), message_box_y, notify_pict_box_seg[notify_type]); }
 
     if(notify_pict1 != ST_NULL)
     {
         Draw_Picture_To_Bitmap(notify_pict1, scratch_bitmap_seg);
-        Draw_Picture((text_x2 + notify_pict1_x + 7), (message_box_y + notify_pict1_y), scratch_bitmap_seg);
+        Draw_Bitmap_Sprite((text_x2 + notify_pict1_x + 7), (message_box_y + notify_pict1_y), scratch_bitmap_seg);
     }
 
     if(notify_pict2 != ST_NULL)
     {
         Draw_Picture_To_Bitmap(notify_pict2, scratch_bitmap_seg);
-        Draw_Picture((notify_pict2_x + text_x2 + 7), (message_box_y + notify_pict2_y), scratch_bitmap_seg);
+        Draw_Bitmap_Sprite((notify_pict2_x + text_x2 + 7), (message_box_y + notify_pict2_y), scratch_bitmap_seg);
     }
     /*
         END:  'Pict Box'
     */
 
-
     // draw outline/shadow
-    Set_Font_Colors_15(4, notify_shadow_colors[notify_type]);
+    Set_Remap_Font_Style(4, notify_shadow_colors[notify_type]);
     Set_Font_Style(4, 15, 15, ST_NULL);
     Print_Paragraph((message_box_x + notify2_text_x1[notify_magic_idx] + 1), (message_box_y + 9), (max_para_width + 1), message_box_text, 0);
     Print_Paragraph((message_box_x + notify2_text_x1[notify_magic_idx]    ), (message_box_y + 9), (max_para_width + 1), message_box_text, 0);
 
     // draw text
     Set_Font_Style(4, 4, 15, ST_NULL);
-    Set_Font_Colors_15(4, notify_text_colors[notify_type]);
+    Set_Remap_Font_Style(4, notify_text_colors[notify_type]);
     Print_Paragraph((message_box_x + notify2_text_x1[notify_magic_idx]    ), (message_box_y + 8), (max_para_width + 1), message_box_text, 0);
-
 
     if(notify_color_slide == 1)
     {
-        // TODO  VGA_SlideColors(244, 11, notify_color_slide_cycle);
+        Cycle_Palette(244, 11, notify_color_slide_cycle);
         notify_color_slide_cycle = ((notify_color_slide_cycle + 1) % 11);
     }
 
 }
 
 
+// MGC o053p15
 // WZD o149p15
 /*
+grows box (box_x1, box_y1, box_x2, box_y2) out of origin (origin_x1, origin_y1, origin_x2, origin_y2): Draw_Expanding_Box_Picture() with the box as its own picture area
+draw_expanding_box  ST_TRUE also draws the growth lines (and keeps them for Redraw_Expanding_Box_Lines())
+
 XREF:
     Mirror_Screen()
-    Unit_List_Window_Pup()
-    IDK_Spell_Cityscape_1()
-
-Mirror_Screen()         expand_flag = ST_TRUE
-Unit_List_Window_Pup()  expand_flag = ST_TRUE
-IDK_Spell_Cityscape_1()  expand_flag = ST_FALSE
-
-
-Mirror_Screen()
-    j_HLP_NoResizeExpand(mirror_start_x, mirror_start_y, (mirror_start_x + 179), (mirror_start_y + 195), OL, OT, OR, OB, ST_TRUE)
-
-Unit_List_Window_Pup()
-    j_HLP_NoResizeExpand(ULW_start_x, ULW_start_y, (ULW_start_x + 238), (ULW_IDK_upper_height + 5), OL, OT, (OL + 19), (OT + 16), ST_TRUE)
-
-IDK_Spell_Cityscape_1()
-    j_HLP_NoResizeExpand(53, 38, 268, 162, OL, OT, (OL + 20), (OT + 18), ST_FALSE)
-
+        Draw_Expanding_Box(mirror_start_x, mirror_start_y, (mirror_start_x + 179), (mirror_start_y + 195), OL, OT, OR, OB, ST_TRUE)
+    Unit_List_Window()
+        Draw_Expanding_Box(m_ulw_start_x, m_ulw_start_y, (m_ulw_start_x + 238), (m_ulw_height + 5), x, y, (x + 19), (y + 16), ST_TRUE)
+    Play_City_Spell_Flic()
+        Draw_Expanding_Box(53, 38, 268, 162, OL, OT, (OL + 20), (OT + 18), ST_FALSE)
 */
-void HLP_NoResizeExpand__TODO(int16_t TL, int16_t TT, int16_t TR, int16_t TB, int16_t OL, int16_t OT, int16_t OR, int16_t OB, int16_t expand_flag)
+void Draw_Expanding_Box(int16_t box_x1, int16_t box_y1, int16_t box_x2, int16_t box_y2, int16_t origin_x1, int16_t origin_y1, int16_t origin_x2, int16_t origin_y2, int16_t draw_expanding_box)
 {
-    HLP_DrawExpanding__TODO(TL, TT, TR, TB, TL, TT, TR, TB, OL, OT, OR, OB, expand_flag);
+    Draw_Expanding_Box_Picture(box_x1, box_y1, box_x2, box_y2, box_x1, box_y1, box_x2, box_y2, origin_x1, origin_y1, origin_x2, origin_y2, draw_expanding_box);
 }
 
+
+// MGC o053p16
 // WZD o149p16
 /*
-; if expanding help is enabled, "grows" an area of the
-; current draw frame out of the current display frame
-; using both EMM_VGAFILE_H and a sandbox buffer, and
-; sets up the global variables used for redrawing the
-; growth lines afterwards, if necessary
+if 'Expanding Help' is on: captures the picture area (picture_x1, picture_y1, picture_x2, picture_y2) of the off page and grows it out of the origin rectangle into the box rectangle, in EXPANDING_BOX_STAGES page flips
+    the picture is kept in the VGAFILEH EMS pages and copied back over the scaled one before each stage
+saves both rectangles and draw_expanding_box for Redraw_Expanding_Box_Lines()
+returns 0 when 'Expanding Help' is off; otherwise the OG returns whatever AX holds (no return value)
 
+XREF:
+    Draw_Expanding_Box()
+    Unit_Statistics_Popup()
 */
-void HLP_DrawExpanding__TODO(int16_t TL, int16_t TT, int16_t TR, int16_t TB, int16_t FL, int16_t FT, int16_t FR, int16_t FB, int16_t OL, int16_t OT, int16_t OR, int16_t OB, int16_t expand_flag)
+int16_t Draw_Expanding_Box_Picture(int16_t box_x1, int16_t box_y1, int16_t box_x2, int16_t box_y2, int16_t picture_x1, int16_t picture_y1, int16_t picture_x2, int16_t picture_y2, int16_t origin_x1, int16_t origin_y1, int16_t origin_x2, int16_t origin_y2, int16_t draw_expanding_box)
 {
-    _draw_expanding_box = expand_flag;
-
-    HLP_ExpandTgtLeft = TL;
-    HLP_ExpandTgtTop = TT;
-    HLP_ExpandTgtRight = TR;
-    HLP_ExpandTgtBottom = TB;
-
-    HLP_ExpandOrigLeft = OL;
-    HLP_ExpandOrigTop = OT;
-    HLP_ExpandOrigRight = OR;
-    HLP_ExpandOrigBottom = OB;
-
-    if(magic_set.expanding_help != ST_FALSE)
+    int16_t full_height = 0;
+    int16_t full_width = 0;
+    uint16_t full_picture_size = 0;  /* asm: Full_IMG_Size - a word; the Mirror (179 x 195) and Unit View (282 x 184) sizes are over 32767 */
+    int16_t stage_y2 = 0;
+    int16_t stage_x2 = 0;
+    int16_t stage_y1 = 0;
+    int16_t stage_x1 = 0;
+    int16_t vertical_percent = 0;
+    int16_t horizontal_percent = 0;
+    SAMB_ptr page_frame = 0;
+    int16_t working_width = 0;
+    int16_t working_height = 0;
+    SAMB_ptr box_picture = 0;
+    int16_t itr_stages = 0;
+    _draw_expanding_box = draw_expanding_box;
+    expanding_box_x1 = box_x1;
+    expanding_box_y1 = box_y1;
+    expanding_box_x2 = box_x2;
+    expanding_box_y2 = box_y2;
+    expanding_origin_x1 = origin_x1;
+    expanding_origin_y1 = origin_y1;
+    expanding_origin_x2 = origin_x2;
+    expanding_origin_y2 = origin_y2;
+    if(magic_set.expanding_help == ST_FALSE)
     {
-
-        if(FL > FR)
-        {
-            Swap_Short(&FL, &FR);
-        }
-
-        if(FT > FB)
-        {
-            Swap_Short(&FT, &FB);
-        }
-
-        if(OL > OR)
-        {
-            Swap_Short(&OL, &OR);
-        }
-
-        if(OT > OB)
-        {
-            Swap_Short(&OT, &OB);
-        }
-
-
-
-
+        s001p11_empty_function();
+        return 0;
     }
-
-
+    Clear_Fields();
+    if(picture_x1 > picture_x2)
+    {
+        Swap_Short(&picture_x1, &picture_x2);
+    }
+    if(picture_y1 > picture_y2)
+    {
+        Swap_Short(&picture_y1, &picture_y2);
+    }
+    if(origin_x1 > origin_x2)
+    {
+        Swap_Short(&origin_x1, &origin_x2);
+    }
+    if(origin_y1 > origin_y2)
+    {
+        Swap_Short(&origin_y1, &origin_y2);
+    }
+    // /* PLATFORM */  page_frame = _VGAFILEH_seg;  /* asm: Map_EMM_Frame(_VGAFILEH_seg, 0) / mov ax, [EMS_PFBA] - logical pages 0-3 of the VGAFILEH handle */
+/* BEGIN:   CLAUDE */
+    /* the page frame is fixed now, as in DOS, so this goes through it: writes straight to the handle's pages would be overwritten when its mapped pages are written back */
+    Map_EMM_Frame(_VGAFILEH_seg, 0);
+    page_frame = EMS_PFBA;
+/* END:     CLAUDE */
+    Mark_Block(_screen_seg);
+    box_picture = Allocate_Next_Block(_screen_seg, 3125);
+    /* OGBUG  (h - 1) x (w - 1) + 32 is short of the w x h + 16 picture once w + h > 17: each stage's restore misses the tail of the picture */
+    full_picture_size = (((picture_y2 - picture_y1) * (picture_x2 - picture_x1)) + 32);
+    working_width = ((picture_x2 - picture_x1) + 1);
+    working_height = ((picture_y2 - picture_y1) + 1);
+    Create_Blank_Bitmap(working_width, working_height, box_picture);
+    full_width = ((picture_x2 - picture_x1) + 1);
+    full_height = ((picture_y2 - picture_y1) + 1);
+    Set_Page_Off();
+    Capture_Screen_Block((box_picture + SZ_PARAGRAPH_B), picture_x1, picture_y1, picture_x2, picture_y2);
+    Copy_Memory(page_frame, box_picture, full_picture_size);
+    Copy_On_To_Off();
+    Copy_Off_To_Back();
+    s001p12_empty_function();
+    for(itr_stages = 0; itr_stages < EXPANDING_BOX_STAGES; itr_stages++)
+    {
+        Mark_Time();
+        Copy_Back_To_Off();
+        stage_x1 = ((((picture_x1 - origin_x1) * itr_stages) / EXPANDING_BOX_STAGES) + origin_x1);
+        stage_y1 = ((((picture_y1 - origin_y1) * itr_stages) / EXPANDING_BOX_STAGES) + origin_y1);
+        stage_x2 = ((((picture_x2 - origin_x2) * itr_stages) / EXPANDING_BOX_STAGES) + origin_x2);
+        stage_y2 = ((((picture_y2 - origin_y2) * itr_stages) / EXPANDING_BOX_STAGES) + origin_y2);
+        if(stage_x1 > stage_x2)
+        {
+            Swap_Short(&stage_x1, &stage_x2);
+        }
+        if(stage_y1 > stage_y2)
+        {
+            Swap_Short(&stage_y1, &stage_y2);
+        }
+        working_width = ((stage_x2 - stage_x1) + 1);
+        working_height = ((stage_y2 - stage_y1) + 1);
+        horizontal_percent = ((working_width * 100) / full_width);  /* asm: imul / xor dx, dx / div - an unsigned divide */
+        vertical_percent = ((working_height * 100) / full_height);  /* asm: imul / xor dx, dx / div - an unsigned divide */
+        Scale_Bitmap(box_picture, horizontal_percent, vertical_percent);
+        Set_Page_Off();
+        stage_x1 = ((((box_x1 - origin_x1) * itr_stages) / EXPANDING_BOX_STAGES) + origin_x1);
+        stage_y1 = ((((box_y1 - origin_y1) * itr_stages) / EXPANDING_BOX_STAGES) + origin_y1);
+        stage_x2 = ((((box_x2 - origin_x2) * itr_stages) / EXPANDING_BOX_STAGES) + origin_x2);
+        stage_y2 = ((((box_y2 - origin_y2) * itr_stages) / EXPANDING_BOX_STAGES) + origin_y2);
+        if(stage_x1 > stage_x2)
+        {
+            Swap_Short(&stage_x1, &stage_x2);
+        }
+        if(stage_y1 > stage_y2)
+        {
+            Swap_Short(&stage_y1, &stage_y2);
+        }
+        /* OGBUG  dead stores - working_width and working_height are not read again before the next stage overwrites them */
+        working_width = ((stage_x2 - stage_x1) + 1);
+        working_height = ((stage_y2 - stage_y1) + 1);
+        if((itr_stages != 0) && (_draw_expanding_box != ST_FALSE))
+        {
+            Draw_Expanding_Box_Lines(origin_x1, origin_y1, origin_x2, origin_y2, stage_x1, stage_y1, stage_x2, stage_y2, 180, 181, 185, 186, 187, 186);
+        }
+        Draw_Bitmap_Sprite(stage_x1, stage_y1, box_picture);
+        Toggle_Pages();
+        if(itr_stages != (EXPANDING_BOX_STAGES - 1))
+        {
+            Copy_Memory(box_picture, page_frame, full_picture_size);
+        }
+        Release_Time(1);
+    }
+    Release_Block(_screen_seg);
+    /* HACK */  return 0;  /* OG: no return value - falls off the end with whatever AX holds */
 }
 
 
+// MGC o053p17
 // WZD o149p17
 /*
+redraws the growth lines of the last Draw_Expanding_Box_Picture(), if it drew them, onto the off page
+returns 0 when it did not; otherwise the OG returns whatever AX holds (no return value)
+
 XREF:
-    Unit_Statistics_Popup_Do_Draw()
-    Mirror_Screen_Draw()
-    Draw_Unit_List_Window_Pup()
-
-
-C32 = 186
-C31 = 187
-C22 = 186
-C21 = 185
-C12 = 181
-C11 = 180
-
+    Draw_Unit_Statistics_Popup()
+    Draw_Mirror_Screen()
+    Draw_Unit_List_Window()
 */
-void G_USW_DrawEHLines__TODO(void)
+int16_t Redraw_Expanding_Box_Lines(void)
 {
-    if(_draw_expanding_box)
+
+    if(_draw_expanding_box == ST_FALSE)
     {
-        Set_Page_Off();
-        HLP_DrawExpandLines__TODO(HLP_ExpandOrigLeft, HLP_ExpandOrigTop, HLP_ExpandOrigRight, HLP_ExpandOrigBottom, HLP_ExpandTgtLeft, HLP_ExpandTgtTop, HLP_ExpandTgtRight, HLP_ExpandTgtBottom, 180, 181, 185, 186, 187, 186);
+
+        return 0;  /* asm: xor ax, ax / jmp short @@Done */
+
     }
+
+    Set_Page_Off();
+
+    Draw_Expanding_Box_Lines(expanding_origin_x1, expanding_origin_y1, expanding_origin_x2, expanding_origin_y2, expanding_box_x1, expanding_box_y1, expanding_box_x2, expanding_box_y2, 180, 181, 185, 186, 187, 186);
+
+    /* HACK */  return 0;  /* OG: no return value - falls off the end with whatever AX holds */
+
 }
 
 
+// MGC o053p18
 // WZD o149p18
 /*
+draws the growth lines between the origin rectangle and the box rectangle on the off page: every second column (or row) of the sweep gets a dashed outline
+    each dash table is 4 rows of 12 colors, picked from a color pair (1 in 4 the second color), the pairs swapped half the time; the random seed is fixed (100589) and put back after
+    which edges are drawn depends on where the origin is: above, below or level with the box, then left, right or inside it
+
 XREF:
     NX_j_HLP_DrawExpandLines()
-    HLP_DrawExpanding()
-    G_USW_DrawEHLines()
-
-G_USW_DrawEHLines()
-    HLP_DrawExpandLines(HLP_ExpandOrigLeft, HLP_ExpandOrigTop, HLP_ExpandOrigRight, HLP_ExpandOrigBottom, HLP_ExpandTgtLeft, HLP_ExpandTgtTop, HLP_ExpandTgtRight, HLP_ExpandTgtBottom, 180, 181, 185, 186, 187, 186);
-
-HLP_DrawExpanding()
-    HLP_DrawExpandLines(OL, OT, OR, OB, StageSize_Left, StageSize_Top, StageSize_Right, StageSize_Bottom, 180, 181, 185, 186, 187, 186);
-
-
+    Draw_Expanding_Box_Picture()
+    Redraw_Expanding_Box_Lines()
 */
-void HLP_DrawExpandLines__TODO(int16_t OL, int16_t OT, int16_t OR, int16_t OB, int16_t TL, int16_t TT, int16_t TR, int16_t TB, int16_t C11, int16_t C12, int16_t C21, int16_t C22, int16_t C31, int16_t C32)
+void Draw_Expanding_Box_Lines(int16_t origin_x1, int16_t origin_y1, int16_t origin_x2, int16_t origin_y2, int16_t box_x1, int16_t box_y1, int16_t box_x2, int16_t box_y2, int16_t color_1a, int16_t color_1b, int16_t color_2a, int16_t color_2b, int16_t color_3a, int16_t color_3b)
 {
+    uint8_t pair_1_colors[4][12] = { { 0 }, { 0 }, { 0 }, { 0 } };
+    uint8_t pair_2_colors[4][12] = { { 0 }, { 0 }, { 0 }, { 0 } };
+    uint8_t pair_3_colors[4][12] = { { 0 }, { 0 }, { 0 }, { 0 } };
+    uint32_t random_seed_save = 0;
+    int16_t line_y = 0;
+    int16_t itr_colors = 0;
+    int16_t itr_rows = 0;
+    int16_t stage_y2 = 0;
+    int16_t stage_x2 = 0;
+    int16_t stage_y1 = 0;
+    int16_t stage_x1 = 0;
+    int16_t line_x = 0;
+
+    Set_Page_Off();
+
+    random_seed_save = Get_Random_Seed();
+
+    Set_Random_Seed(100589);  /* asm: mov ax, 1 / mov dx, 88EDh - 0x000188ED */
+
+    for(itr_rows = 0; itr_rows < 4; itr_rows++)
+    {
+
+        for(itr_colors = 0; itr_colors < 12; itr_colors++)
+        {
+
+            if(Random(2) == 1)
+            {
+
+                Swap_Short(&color_1b, &color_1a);
+
+                Swap_Short(&color_2b, &color_2a);
+
+                Swap_Short(&color_3b, &color_3a);
+
+            }
+
+            if(Random(4) == 1)
+            {
+
+                pair_1_colors[itr_rows][itr_colors] = color_1b;
+
+            }
+            else
+            {
+
+                pair_1_colors[itr_rows][itr_colors] = color_1a;
+
+            }
+
+            /* OGBUG  dead stores - no line is drawn with pair_2_colors[][] (#377) */
+            if(Random(4) == 1)
+            {
+
+                pair_2_colors[itr_rows][itr_colors] = color_2b;
+
+            }
+            else
+            {
+
+                pair_2_colors[itr_rows][itr_colors] = color_2a;
+
+            }
+
+            if(Random(4) == 1)
+            {
+
+                pair_3_colors[itr_rows][itr_colors] = color_3b;
+
+            }
+            else
+            {
+
+                pair_3_colors[itr_rows][itr_colors] = color_3a;
+
+            }
+
+        }
+
+    }
+
+    if(origin_y1 < box_y1)
+    {
+
+        if(origin_x1 < box_x1)
+        {
+
+            for(line_x = origin_x1; line_x < box_x1; line_x += 2)
+            {
+
+                stage_y1 = ((((line_x - origin_x1) * (box_y1 - origin_y1)) / (box_x1 - origin_x1)) + origin_y1);
+
+                stage_y2 = ((((line_x - origin_x1) * (box_y2 - origin_y2)) / (box_x1 - origin_x1)) + origin_y2);
+
+                stage_x2 = ((((box_x2 - origin_x2) * (line_x - origin_x1)) / (box_x1 - origin_x1)) + origin_x2);
+
+                Multi_Colored_Line(stage_x2, stage_y1, stage_x2, stage_y2, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(line_x, stage_y2, stage_x2, stage_y2, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(line_x, stage_y1, line_x, stage_y2, pair_1_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(line_x, stage_y1, stage_x2, stage_y1, pair_1_colors[(Random(4) - 1)], 12, 0);
+
+            }
+
+        }
+        else if(origin_x2 > box_x2)
+        {
+
+            for(line_x = (origin_x2 - 2); line_x > box_x2; line_x -= 2)
+            {
+
+                stage_y1 = ((((line_x - origin_x2) * (box_y1 - origin_y1)) / (box_x2 - origin_x2)) + origin_y1);
+
+                stage_y2 = ((((line_x - origin_x2) * (box_y2 - origin_y2)) / (box_x2 - origin_x2)) + origin_y2);
+
+                stage_x1 = ((((box_x1 - origin_x1) * (line_x - origin_x2)) / (box_x2 - origin_x2)) + origin_x1);
+
+                Multi_Colored_Line(stage_x1, stage_y1, stage_x1, stage_y2, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(stage_x1, stage_y2, line_x, stage_y2, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                /* OGBUG  the same line as the first one (the left edge); the top edge is never drawn on this branch (#391) */
+                Multi_Colored_Line(stage_x1, stage_y1, stage_x1, stage_y2, pair_1_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(line_x, stage_y1, line_x, stage_y2, pair_1_colors[(Random(4) - 1)], 12, 0);
+
+            }
+
+        }
+        else
+        {
+
+            for(line_y = origin_y1; line_y < box_y1; line_y += 2)
+            {
+
+                stage_x1 = ((((line_y - origin_y1) * (box_x1 - origin_x1)) / (box_y1 - origin_y1)) + origin_x1);
+
+                stage_x2 = ((((line_y - origin_y1) * (box_x2 - origin_x2)) / (box_y1 - origin_y1)) + origin_x2);
+
+                stage_y2 = ((((box_y2 - origin_y2) * (line_y - origin_y1)) / (box_y1 - origin_y1)) + origin_y2);
+
+                Multi_Colored_Line(stage_x1, line_y, stage_x1, stage_y2, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(stage_x2, line_y, stage_x2, stage_y2, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(stage_x1, line_y, stage_x2, line_y, pair_1_colors[(Random(4) - 1)], 12, 0);
+
+            }
+
+        }
+
+    }
+    else if(origin_y2 > box_y2)
+    {
+
+        if(origin_x1 < box_x1)
+        {
+
+            for(line_x = origin_x1; line_x < box_x1; line_x += 2)
+            {
+
+                stage_y1 = ((((line_x - origin_x1) * (box_y1 - origin_y1)) / (box_x1 - origin_x1)) + origin_y1);
+
+                stage_y2 = ((((line_x - origin_x1) * (box_y2 - origin_y2)) / (box_x1 - origin_x1)) + origin_y2);
+
+                stage_x2 = ((((box_x2 - origin_x2) * (line_x - origin_x1)) / (box_x1 - origin_x1)) + origin_x2);
+
+                Multi_Colored_Line(stage_x2, stage_y1, stage_x2, stage_y2, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(line_x, stage_y1, stage_x2, stage_y1, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(line_x, stage_y1, line_x, stage_y2, pair_1_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(line_x, stage_y2, stage_x2, stage_y2, pair_1_colors[(Random(4) - 1)], 12, 0);
+
+            }
+
+        }
+        else if(origin_x2 > box_x2)
+        {
+
+            for(line_x = (origin_x2 - 2); line_x > box_x2; line_x -= 2)
+            {
+
+                /* OGBUG  copied from the origin-left branch: the y edges divide by (box_x1 - origin_x1), which is 0 or negative here (origin_x1 >= box_x1) - a divide by zero when origin_x1 == box_x1 */
+                stage_y1 = ((((line_x - origin_x1) * (box_y1 - origin_y1)) / (box_x1 - origin_x1)) + origin_y1);
+
+                stage_y2 = ((((line_x - origin_x1) * (box_y2 - origin_y2)) / (box_x1 - origin_x1)) + origin_y2);
+
+                stage_x1 = ((((box_x1 - origin_x1) * (line_x - origin_x2)) / (box_x2 - origin_x2)) + origin_x1);
+
+                Multi_Colored_Line(stage_x1, stage_y1, stage_x1, stage_y2, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(stage_x1, stage_y1, line_x, stage_y1, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                /* OGBUG  a zero-length line (line_x, stage_y1) to (line_x, stage_y1); the bottom edge is never drawn on this branch (#391) */
+                Multi_Colored_Line(line_x, stage_y1, line_x, stage_y1, pair_1_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(line_x, stage_y1, line_x, stage_y2, pair_1_colors[(Random(4) - 1)], 12, 0);
+
+            }
+
+        }
+        else
+        {
+
+            for(line_y = (origin_y2 - 2); line_y > box_y2; line_y -= 2)
+            {
+
+                stage_x1 = ((((line_y - origin_y2) * (box_x1 - origin_x1)) / (box_y2 - origin_y2)) + origin_x1);
+
+                stage_x2 = ((((line_y - origin_y2) * (box_x2 - origin_x2)) / (box_y2 - origin_y2)) + origin_x2);
+
+                stage_y1 = ((((box_y1 - origin_y1) * (line_y - origin_y2)) / (box_y2 - origin_y2)) + origin_y1);
+
+                Multi_Colored_Line(stage_x1, stage_y1, stage_x1, line_y, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(stage_x2, stage_y1, stage_x2, line_y, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(stage_x1, line_y, stage_x2, line_y, pair_1_colors[(Random(4) - 1)], 12, 0);
+
+            }
+
+        }
+
+    }
+    else
+    {
+
+        if(origin_x1 < box_x1)
+        {
+
+            for(line_x = origin_x1; line_x < box_x1; line_x += 2)
+            {
+
+                stage_y1 = ((((line_x - origin_x1) * (box_y1 - origin_y1)) / (box_x1 - origin_x1)) + origin_y1);
+
+                stage_y2 = ((((line_x - origin_x1) * (box_y2 - origin_y2)) / (box_x1 - origin_x1)) + origin_y2);
+
+                stage_x2 = ((((box_x2 - origin_x2) * (line_x - origin_x1)) / (box_x1 - origin_x1)) + origin_x2);
+
+                Multi_Colored_Line(line_x, stage_y1, stage_x2, stage_y1, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(line_x, stage_y2, stage_x2, stage_y2, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(line_x, stage_y1, line_x, stage_y2, pair_1_colors[(Random(4) - 1)], 12, 0);
+
+            }
+
+        }
+        else
+        {
+
+            for(line_x = (origin_x2 - 2); line_x > box_x2; line_x -= 2)
+            {
+
+                stage_y1 = ((((line_x - origin_x2) * (box_y1 - origin_y1)) / (box_x2 - origin_x2)) + origin_y1);
+
+                stage_y2 = ((((line_x - origin_x2) * (box_y2 - origin_y2)) / (box_x2 - origin_x2)) + origin_y2);
+
+                stage_x2 = ((((box_x2 - origin_x2) * (line_x - origin_x2)) / (box_x2 - origin_x2)) + origin_x2);
+
+                Multi_Colored_Line(line_x, stage_y1, stage_x2, stage_y1, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(line_x, stage_y2, stage_x2, stage_y2, pair_3_colors[(Random(4) - 1)], 12, 0);
+
+                Multi_Colored_Line(stage_x2, stage_y1, stage_x2, stage_y2, pair_1_colors[(Random(4) - 1)], 12, 0);
+
+            }
+
+        }
+
+    }
+
+    Set_Random_Seed(random_seed_save);
 
 }
 
 
+// MGC o053p19
 // WZD o149p19
 /*
 ; calculates and sets the return pointer values to the
@@ -1866,9 +1979,11 @@ void HLP_DrawExpandLines__TODO(int16_t OL, int16_t OT, int16_t OR, int16_t OB, i
 ; resizes the image during the initial "grow out"
 ; animation
 
-ITEM_GetViewDrawPos(ITEM_ViewLeft, ITEM_ViewTop, item_view_popup_bitm, 5, &IView_Draw_Left, &IView_Draw_Top);
+the picture is placed centered above (start_x, start_y), kept 5 pixels inside the screen; until m_item_view_grow_stage reaches stages, it is scaled to stage / stages and moved that far out of the start point
+
+Get_Expanding_Picture_Position(ITEM_ViewLeft, ITEM_ViewTop, item_view_popup_bitm, 5, &IView_Draw_Left, &IView_Draw_Top);
 */
-void ITEM_GetViewDrawPos(int16_t start_x, int16_t start_y, SAMB_ptr picture_seg, int16_t stages, int16_t * draw_x, int16_t * draw_y)
+void Get_Expanding_Picture_Position(int16_t start_x, int16_t start_y, SAMB_ptr picture_seg, int16_t stages, int16_t * draw_x, int16_t * draw_y)
 {
     int16_t scale_percentage = 0;
     int16_t y2 = 0;
@@ -1876,46 +1991,42 @@ void ITEM_GetViewDrawPos(int16_t start_x, int16_t start_y, SAMB_ptr picture_seg,
     int16_t y1 = 0;
     int16_t width = 0;
     int16_t height = 0;
-    int16_t x1 = 0;  // _DI_
+    int16_t x1 = 0;
 
-    // TODO  width = farpeekw(picture_seg, 0);
-    // TODO  height = farpeekw(picture_seg, 2);
-    width = FLIC_GET_WIDTH(picture_seg);
-    height = FLIC_GET_HEIGHT(picture_seg);
+    width = Far_Peek_Word(picture_seg, FLIC_HDR_POS_WIDTH);
+    height = Far_Peek_Word(picture_seg, FLIC_HDR_POS_HEIGHT);
 
     x1 = (start_x - (width / 2));
     y1 = (start_y - height);
-    x2 = (x1 + width);
-    y2 = (y1 + height);
+    x2 = (x1 + width - 1);
+    y2 = (y1 + height - 1);
 
-    if(x1 < 5)
+    if(x1 < (SCREEN_XMIN + 5))
     {
-        x1 = 5;
+        x1 = (SCREEN_XMIN + 5);
         x2 = (4 + (width / 2));
     }
 
-    if(y1 < 5)
+    if(y1 < (SCREEN_YMIN + 5))
     {
-        y1 = 5;
+        y1 = (SCREEN_YMIN + 5);
         y2 = (4 + (height / 2));
     }
 
-    if(x2 > 315)
+    if(x2 > (SCREEN_XMAX - 4))
     {
-        x2 = 315;
-        x1 = ((315 - width) + 1);
+        x2 = (SCREEN_XMAX - 4);
+        x1 = (((SCREEN_XMAX - 4) - width) + 1);
     }
 
-    // BUG: should be 195  (200 - 5)(SCREENYMAX - item view window margin)
-    if(y2 > 315)
+    /* OGBUG  the bottom edge is clamped at 315, the right-edge limit, not 195 (SCREEN_YMAX - 4) */
+    if(y2 > (SCREEN_XMAX - 4))
     {
-        y1 = ((315 - height) + 1);
+        y2 = (SCREEN_XMAX - 4);
+        y1 = (((SCREEN_XMAX - 4) - height) + 1);
     }
 
-    if(m_item_view_grow_stage > stages)
-    {
-        m_item_view_grow_stage = stages;
-    }
+    if(m_item_view_grow_stage > stages) { m_item_view_grow_stage = stages; }
 
     if(m_item_view_grow_stage == stages)
     {
@@ -1924,8 +2035,8 @@ void ITEM_GetViewDrawPos(int16_t start_x, int16_t start_y, SAMB_ptr picture_seg,
     }
     else
     {
-        *draw_x = (start_x + (((x1 - start_x) * m_item_view_grow_stage) / stages));
-        *draw_y = (start_y + (((y1 - start_y) * m_item_view_grow_stage) / stages));
+        *draw_x = (start_x + (((x1 - start_x) * m_item_view_grow_stage) / stages));  /* asm: LXMUL@ / LDIV@ - a long multiply and divide */
+        *draw_y = (start_y + (((y1 - start_y) * m_item_view_grow_stage) / stages));  /* asm: LXMUL@ / LDIV@ - a long multiply and divide */
         scale_percentage = ((m_item_view_grow_stage * 100) / stages);
         Scale_Bitmap(picture_seg, scale_percentage, scale_percentage);
     }
@@ -1935,20 +2046,32 @@ void ITEM_GetViewDrawPos(int16_t start_x, int16_t start_y, SAMB_ptr picture_seg,
 }
 
 
+// MGC o053p20
 // WZD o149p20
-void ITEM_ResetViewGrow(void)
+void Reset_Expanding_Picture(void)
 {
     m_item_view_grow_stage = 1;
 }
 
+
+// MGC o053p21
 // WZD o149p21
-void Save_ScreenSeg(void)
+void Save_Screen_Seg(void)
 {
-    SAVE_SCREEN_SEG
+    SAMB_ptr page_frame;
+    // SAVE_SCREEN_SEG
+    page_frame = Map_VGA_File();
+    Copy_Memory(&page_frame[0], &_screen_seg[0], 32768);
+    Copy_Memory(&page_frame[(2048 * SZ_SEGMENT)], &_screen_seg[(2048 * SZ_SEGMENT)], 32768);
 }
 
+// MGC o053p22
 // WZD o149p22
-void Restore_ScreenSeg(void)
+void Restore_Screen_Seg(void)
 {
-    RESTORE_SCREEN_SEG
+    SAMB_ptr page_frame;
+    // RESTORE_SCREEN_SEG
+    page_frame = Map_VGA_File();
+    Copy_Memory(&_screen_seg[0], &page_frame[0], 32768);
+    Copy_Memory(&_screen_seg[(2048 * SZ_SEGMENT)], &page_frame[(2048 * SZ_SEGMENT)], 32768);
 }

@@ -56,9 +56,9 @@ char str_TurnOffSpell_1__ovr077[] = "Do you wish to turn off the \x02";
 // WZD dseg:3A1B
 char str_TurnOffSpell_2__ovr077[] = "\x01 spell?";
 // WZD dseg:3A24
-char str_OutpostHeader_1[] = "New Outpost Founded";
+char str_New_Outpost_Founded[] = "New Outpost Founded";
 // WZD dseg:3A38
-char str_OutpostHeader_2[] = "Outpost Of ";
+char str_Outpost_Of_[] = "Outpost Of ";
 // WZD dseg:3A44
 char str_NewOutpost[] = "New Outpost";
 // WZD dseg:3A44                                                 END:  ovr077 - Initialized Data (Outpost Screen)
@@ -82,7 +82,6 @@ int16_t CTY_Garrison_Units[MAX_STACK];
 */
 
 // WZD o077p01
-// drake178: TILE_Settle()
 // Colonize_Planet_() |-> Init_Colony_()
 /*
 ; creates a new outpost on the square if possible,
@@ -90,16 +89,14 @@ int16_t CTY_Garrison_Units[MAX_STACK];
 ; handling any necessary human player interactions
 ; returns 1 if successful, or 0 otherwise
 */
-int16_t Create_Outpost(int16_t outpost_wx, int16_t outpost_wy, int16_t outpost_wp, int16_t outpost_race, int16_t outpost_owner, int16_t settler_unit_idx)
+int16_t Make_New_Outpost(int16_t outpost_wx, int16_t outpost_wy, int16_t outpost_wp, int16_t outpost_race, int16_t outpost_owner, int16_t settler_unit_idx)
 {
     SAMB_ptr sound_seg;
     int16_t Result;
-    int16_t city_idx = 0;  // _SI_
-    int16_t itr_players;  // _DI_
-    uint32_t sound_seg_size = 0;  // DNE in Dasm
-// TODO  warning: variable 'city_idx' is used uninitialized whenever 'if' condition is true [-Wsometimes-uninitialized]
+    int16_t city_idx = 0;
+    int16_t itr_players;
  
-    Result = Map_Square_Survey(outpost_wx, outpost_wy, outpost_wp);
+    Result = Check_City_Site(outpost_wx, outpost_wy, outpost_wp);
 
     if(Result != 0)
     {
@@ -108,11 +105,11 @@ int16_t Create_Outpost(int16_t outpost_wx, int16_t outpost_wy, int16_t outpost_w
     else
     {
 
-        if(Init_Outpost() != ST_TRUE)   
+        if(Make_New_City() != ST_TRUE)   
         {
             if(outpost_owner == _current_player_idx)
             {
-                Warn0(str_NoMoreOutposts);  // "No more outposts may be built."
+                Warning_Box0(str_NoMoreOutposts);  // "No more outposts may be built."
             }
             Result = ST_FALSE;
         }
@@ -133,21 +130,21 @@ int16_t Create_Outpost(int16_t outpost_wx, int16_t outpost_wy, int16_t outpost_w
 
             if(outpost_owner == _current_player_idx)
             {
-                Stop_All_Sounds__STUB();
+                Stop_All_Sounds();
 
                 if(magic_set.event_music == ST_TRUE)
                 {
-                    sound_seg = LBX_Reload(music_lbx_file__ovr077, MUSIC_New_Outpost, SND_Music_Segment);
-                    sound_seg_size = lbxload_entry_length;
-                    Play_Sound(sound_seg, sound_seg_size);
+                    sound_seg = Far_Reload(music_lbx_file__ovr077, MUSIC_New_Outpost, SND_Music_Segment);
+                    Play_Sound(sound_seg);
                 }
 
-                // BUG  Outpost_Screen(1, ST_UNDEFINED, ST_UNDEFINED);
+                Outpost_Screen(1);  /* OGBUG: asm: push -1 / push -1 / push 1 / call near ptr Outpost_Screen / add sp, 6 - three arguments to the one-parameter Outpost_Screen(flag) */
+
                 Change_City_Name_Popup(_city_idx, outpost_owner);
 
                 Play_Background_Music();
 
-                Set_Map_Square_Explored_Flags_XYP_Range(outpost_wx, outpost_wy, outpost_wp, 2);
+                Set_Square_Explored_Flags_Range(outpost_wx, outpost_wy, outpost_wp, 2);
 
             }
             else
@@ -159,36 +156,22 @@ int16_t Create_Outpost(int16_t outpost_wx, int16_t outpost_wy, int16_t outpost_w
             {
                 if(_players[itr_players].Globals[AWARENESS] > 0)
                 {
-                    if(itr_players == _current_player_idx)
-                    {
-                        Set_Map_Square_Explored_Flags_XYP_Range(outpost_wx, outpost_wy, outpost_wp, 1);
-                    }
-                    else
-                    {
-                        Set_Bit_Field(itr_players, &_CITIES[city_idx].contacts);
-                    }
+                    if(itr_players == _current_player_idx) { Set_Square_Explored_Flags_Range(outpost_wx, outpost_wy, outpost_wp, 1); }
+                    else { Set_Bit_Field(itr_players, &_CITIES[city_idx].contacts); }
                 }
             }
+            _CITIES[city_idx].wx = (int8_t)outpost_wx;
+            _CITIES[city_idx].wy = (int8_t)outpost_wy;
+            _CITIES[city_idx].wp = (int8_t)outpost_wp;
+            _CITIES[city_idx].owner_idx = (int8_t)outpost_owner;
+            _CITIES[city_idx].race = (int8_t)outpost_race;
+            Update_Human_City_Areas();
+            City_Calculation(city_idx);
+            Make_Road(outpost_wx, outpost_wy, outpost_wp);
+            Reset_City_Area_Bitfields();
+            Reset_City_Road_Connection_Bitfields();
+            Result = ST_TRUE;
         }
-
-        // BUG  ; all of these have been set already
-        _CITIES[city_idx].wx = (int8_t)outpost_wx;
-        _CITIES[city_idx].wy = (int8_t)outpost_wy;
-        _CITIES[city_idx].wp = (int8_t)outpost_wp;
-        _CITIES[city_idx].owner_idx = (int8_t)outpost_owner;
-        _CITIES[city_idx].race = (int8_t)outpost_race;
-
-        NOOP_Current_Player_All_City_Areas();
-
-        Do_City_Calculations(city_idx);
-
-        Make_Road(outpost_wx, outpost_wy, outpost_wp);
-
-        Reset_City_Area_Bitfields();
-
-        Reset_City_Road_Connection_Bitfields();
-
-        Result = ST_TRUE;
 
     }
 
@@ -217,9 +200,9 @@ void Outpost_Screen(int16_t flag)
     int16_t x1;
     int16_t full_screen_ESC_field;
     int16_t leave_screen;
-    int16_t itr;  // _SI_
-    int16_t itr_stack;  // _SI_
-    int16_t input_field_idx;  // _DI_
+    int16_t itr;
+    int16_t itr_stack;
+    int16_t input_field_idx;
 
     screen_changed = ST_FALSE;
 
@@ -229,8 +212,8 @@ void Outpost_Screen(int16_t flag)
 
     Clear_Fields();
     Set_Page_Off();
-    Copy_On_To_Off_Page();
-    PageFlip_FX();
+    Copy_On_To_Off();
+    Toggle_Pages_Effect();
     Copy_Off_To_Back();
 
     screen_start_x = 30;
@@ -242,13 +225,13 @@ void Outpost_Screen(int16_t flag)
 
     Army_At_City(_city_idx, &m_troop_count__ovr077, &CTY_Garrison_Units[0]);
 
-    Outpost_Screen_Load();
+    Load_Outpost_Screen();
 
     Do_Build_City_Enchantment_List();
 
     Deactivate_Auto_Function();
 
-    Assign_Auto_Function(Outpost_Screen_Draw, 1);
+    Assign_Auto_Function(Draw_Outpost_Screen, 1);
 
     Deactivate_Help_List();
 
@@ -269,7 +252,9 @@ void Outpost_Screen(int16_t flag)
 
         for(itr = 0; itr < MAX_STACK; itr++)
         {
-            g_unit_window_fields[itr] = -100;  // ¿ BUG  typo? should be -1000 ?
+            /* OGBUG: -100 looks like a slip for INVALID_FIELD (-1000), the "no field" value used everywhere else; City_Screen() has the same -100. It changes
+               nothing: every entry below the troop count gets a real field index before the click loop compares them. */
+            g_unit_window_fields[itr] = -100;
         }
 
         if(m_new_outpost_flag == ST_FALSE)
@@ -277,13 +262,13 @@ void Outpost_Screen(int16_t flag)
             for(itr = 0; itr < m_troop_count__ovr077; itr++)
             {
                 Outpost_Garrison_Picture_Coords(itr, &x1, &y1, &x2, &y2);
-                g_unit_window_fields[itr] = Add_Hidden_Field(x1, y1, x2, y2, emptystring__ovr077[0], ST_UNDEFINED);
+                g_unit_window_fields[itr] = Add_Hidden_Field(x1, y1, x2, y2, emptystring__ovr077, ST_UNDEFINED);
             }
         }
 
-        City_Add_Fields_City_Enchantments((screen_start_x + 114), (screen_start_y + 54));
+        Add_City_Enchantment_Fields((screen_start_x + 114), (screen_start_y + 54));
 
-        full_screen_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_ESC__ovr077[0], ST_UNDEFINED);
+        full_screen_ESC_field = Add_Hidden_Field(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX, str_ESC__ovr077, ST_UNDEFINED);
 
         input_field_idx = Get_Input();
 
@@ -308,25 +293,19 @@ void Outpost_Screen(int16_t flag)
                 {
                     Play_Left_Click();
                     Deactivate_Help_List();
-                    stu_strcpy(GUI_String_1, str_TurnOffSpell_1__ovr077);
-                    stu_strcat(GUI_String_1, _city_enchantment_names[city_enchantment_list[(city_enchantment_display_first + itr)]]);
-                    stu_strcat(GUI_String_1, str_TurnOffSpell_2__ovr077);
-                    if(Confirmation_Box(GUI_String_1) == ST_TRUE)
+                    stu_strcpy(temp_string1, str_TurnOffSpell_1__ovr077);
+                    stu_strcat(temp_string1, _city_enchantment_names[city_enchantment_list[(city_enchantment_display_first + itr)]]);
+                    stu_strcat(temp_string1, str_TurnOffSpell_2__ovr077);
+                    if(Confirmation_Box(temp_string1) == ST_TRUE)
                     {
                         // TODO  CTY_ClearEnchant(_city_idx, city_enchantment_list[(city_enchantment_display_first + itr)]);
                         Build_City_Enchantment_List(_city_idx, &city_enchantment_list[0], &city_enchantment_owner_list[0], &city_enchantment_list_count);
                         city_enchantment_display_scroll_flag = ST_FALSE;
-                        if(city_enchantment_list_count > 6)
-                        {
-                            city_enchantment_display_scroll_flag = ST_TRUE;
-                        }
-                        else
-                        {
-                            city_enchantment_display_first = 0;
-                        }
+                        if(city_enchantment_list_count > 6) { city_enchantment_display_scroll_flag = ST_TRUE; }
+                        else { city_enchantment_display_first = 0; }
                     }
                     Deactivate_Auto_Function();
-                    Assign_Auto_Function(Outpost_Screen_Draw, 1);
+                    Assign_Auto_Function(Draw_Outpost_Screen, 1);
                     screen_changed = ST_TRUE;
                     Reset_Map_Draw();
                     Deactivate_Help_List();
@@ -346,6 +325,7 @@ void Outpost_Screen(int16_t flag)
             city_enchantment_display_first -= 6;
             if(city_enchantment_display_first < 0)
             {
+                /* OGBUG  (count / 6) * 6 is one page past the end when the count is a multiple of 6 (12, 18, 24): Add_City_Enchantment_Fields then resets the empty page to 0, so 'previous' on the first page stays there; City_Screen() adds 'first >= count -> count - 6' */
                 city_enchantment_display_first = ((city_enchantment_list_count / 6) * 6);
             }
             screen_changed = ST_TRUE;
@@ -356,7 +336,7 @@ void Outpost_Screen(int16_t flag)
         {
             Play_Left_Click();
             city_enchantment_display_first += 6;
-            if(city_enchantment_display_first > city_enchantment_list_count)
+            if(city_enchantment_display_first >= city_enchantment_list_count)
             {
                 city_enchantment_display_first = 0;
             }
@@ -399,10 +379,10 @@ void Outpost_Screen(int16_t flag)
                 if(-(g_unit_window_fields[itr_stack]) == input_field_idx)
                 {
                     Outpost_Garrison_Picture_Coords(itr_stack, &x1, &y1, &x2, &y2);
-                    Main_Unit_Statistics_Window(_unit_stack[itr_stack].unit_idx, (x1 + 1), (y1 + 1), (x2 + 1), (y2 + 1));
-                    Outpost_Screen_Load();
+                    Map_Unit_Statistics_Popup(_unit_stack[itr_stack].unit_idx, (x1 + 1), (y1 + 1), (x2 + 1), (y2 + 1));
+                    Load_Outpost_Screen();
                     Deactivate_Auto_Function();
-                    Assign_Auto_Function(Outpost_Screen_Draw, 1);
+                    Assign_Auto_Function(Draw_Outpost_Screen, 1);
                     Deactivate_Help_List();
                     Set_Outpost_Screen_Help_List();
                     screen_changed = ST_TRUE;
@@ -417,8 +397,8 @@ void Outpost_Screen(int16_t flag)
         if((leave_screen == ST_FALSE) && (screen_changed == ST_FALSE))
         {
             Copy_Back_To_Off();
-            Outpost_Screen_Draw();
-            PageFlip_FX();
+            Draw_Outpost_Screen();
+            Toggle_Pages_Effect();
             Release_Time(1);
         }
 
@@ -440,11 +420,10 @@ void Outpost_Screen(int16_t flag)
 ; segment complete with outpost scape, units, growth
 ; indicators, and enchantment list
 ;
-; BUG: fails to draw the altered backgrounds of the
-; Gaia's Blessing, Flying Fortress, Famine, and Cursed
-; Lands enchantments
+the outpost shows none of the Gaia's Blessing, Flying Fortress, Famine and Cursed Lands backgrounds: Draw_Outpost_Cityscape() (CITYSCAP.c) draws all four, but their pictures
+are 1x1 placeholders (the OGBUG there)
 */
-void Outpost_Screen_Draw(void)
+void Draw_Outpost_Screen(void)
 {
     uint8_t colors[6] = { 0, 0, 0, 0, 0, 0 };
     int16_t race_house_type = 0;
@@ -454,54 +433,43 @@ void Outpost_Screen_Draw(void)
     int16_t figure_y1 = 0;
     int16_t figure_x1 = 0;
     int16_t window_start_y = 0;
-    int16_t window_start_x = 0;  // _DI_
-    int16_t itr = 0;  // _SI_
+    int16_t window_start_x = 0;
+    int16_t itr = 0;
 
     window_start_x = 30;
     window_start_y = 50;
 
     Reset_Window();
 
-// TODO  mov     ax, [_city_idx]
-// TODO  mov     dx, size s_CITY
-// TODO  imul    dx
-// TODO  les     bx, [_CITIES]
-// TODO  add     bx, ax
-// TODO  mov     al, [es:bx+s_CITY.race]
-// TODO  cbw
-// TODO  mov     dx, size s_RACE
-// TODO  imul    dx
-// TODO  mov     bx, ax
-// TODO  mov     ax, [_race_type_table.house_type+bx]
-// TODO  add     ax, HLP_OUTPOST_SIZE_1
-// TODO  mov     [_help_entries.help_00.entry_idx], ax
+    _help_entries[0].help_idx = (_race_type_table[_CITIES[_city_idx].race].house_type + HLP_OUTPOST_SIZE_1);
 
     Set_Page_Off();
 
-    FLIC_Draw(window_start_x, window_start_y, outpost_background_seg);
+    Draw(window_start_x, window_start_y, outpost_background_seg);
 
     Outpost_Cityscape(_city_idx, (window_start_x + 185), (window_start_y + 30));
 
     Reset_Window();
 
+    /* The garrison help area covers the unit figures, and a right-click checks the help list before the fields, so it is switched off while there are troops to right-click. */
     if(m_troop_count__ovr077 > 0)
     {
-        // TODO  mov     [_help_entries.help_01.entry_idx], HLP_CITY_GARRISONS
+        _help_entries[1].help_idx = ST_UNDEFINED;
     }
     else
     {
-        // TODO  mov     [_help_entries.help_01.entry_idx], e_ST_UNDEFINED
+        _help_entries[1].help_idx = HLP_CITY_GARRISONS;
     }
 
     for(itr = 0; itr < m_troop_count__ovr077; itr++)
     {
         Outpost_Garrison_Picture_Coords(itr, &figure_x1, &figure_y1, &figure_x2, &figure_y2);
-        Draw_Unit_StatFig(figure_x1, figure_y1, CTY_Garrison_Units[itr], 1);
+        Draw_Unit_Status_Figure(figure_x1, figure_y1, CTY_Garrison_Units[itr], 1);
     }
 
     race_house_type = _race_type_table[_CITIES[_city_idx].race].house_type;
 
-    house_count = City_House_Count(_city_idx);
+    house_count = City_N_Houses(_city_idx);
 
     for(itr = 0; itr < 10; itr++)
     {
@@ -509,14 +477,8 @@ void Outpost_Screen_Draw(void)
 
         figure_y1 = (window_start_y + 31);
 
-        if(itr < house_count)
-        {
-            FLIC_Draw(figure_x1, figure_y1, outpost_bright_icon_seg[race_house_type]);
-        }
-        else
-        {
-            FLIC_Draw(figure_x1, figure_y1, outpost_dark_icon_seg[race_house_type]);
-        }
+        if(itr < house_count) { Draw(figure_x1, figure_y1, outpost_bright_icon_seg[race_house_type]); }
+        else { Draw(figure_x1, figure_y1, outpost_dark_icon_seg[race_house_type]); }
 
     }
 
@@ -528,40 +490,39 @@ void Outpost_Screen_Draw(void)
 
     if(m_new_outpost_flag == ST_TRUE)
     {
-        Print_Centered((window_start_x + 124), (window_start_y + 6), str_OutpostHeader_1);  // "New Outpost Founded"
+        Print_Centered((window_start_x + 124), (window_start_y + 6), str_New_Outpost_Founded);
     }
     else
     {
-        stu_strcpy(GUI_String_1, str_OutpostHeader_2);  // "Outpost Of "
-        stu_strcpy(GUI_String_2, _CITIES[_city_idx].name);
-        stu_strcat(GUI_String_1, GUI_String_2);
-        Print_Centered((window_start_x + 124), (window_start_y + 6), GUI_String_1);
+        stu_strcpy(temp_string1, str_Outpost_Of_);
+        stu_strcpy(temp_string2, _CITIES[_city_idx].name);
+        stu_strcat(temp_string1, temp_string2);
+        Print_Centered((window_start_x + 124), (window_start_y + 6), temp_string1);
     }
 
-    City_Screen_Draw_City_Enchantments((window_start_x + 114), (window_start_y + 54));
+    Draw_City_Enchantments((window_start_x + 114), (window_start_y + 54));
 
     colors[0] = 190;
     colors[1] = 179;
 
-    Set_Font_Colors_15(0, &colors[0]);
+    Set_Remap_Font_Style(0, &colors[0]);
     Set_Outline_Color(19);
     Set_Font_Style_Shadow_Down(1, 15, 0, 0);
 
     Print((window_start_x + 6), (window_start_y + 23), *_race_type_table[_CITIES[_city_idx].race].name);
 
-
 }
 
 
 // WZD o077p04
-void Outpost_Screen_Load(void)
+void Load_Outpost_Screen(void)
 {
     SAMB_ptr temp_screen_seg;
-    GUI_String_1 = (char *)Near_Allocate_First(100);
-    GUI_String_2 = (char *)Near_Allocate_Next(100);
-    city_enchantment_list = (int16_t *)Near_Allocate_Next(52);
-    city_enchantment_owner_list = (int16_t *)Near_Allocate_Next(52);
-    city_enchantment_fields = (int16_t *)Near_Allocate_Next(52);
+    temp_string1 = (char *)Allocate_First_Block_Near(100);
+    temp_string2 = (char *)Allocate_Next_Block_Near(100);
+    city_enchantment_list = (int16_t *)Allocate_Next_Block_Near(52);
+    city_enchantment_owner_list = (int16_t *)Allocate_Next_Block_Near(52);
+    city_enchantment_fields = (int16_t *)Allocate_Next_Block_Near(52);
     temp_screen_seg = Allocate_First_Block(_screen_seg, 1);
 }
 
@@ -569,7 +530,7 @@ void Outpost_Screen_Load(void)
 // WZD o077p05
 /*
 
-~== Unit_Window_Picture_Coords()
+~== Get_Unit_Window_Picture_XY()
 ~== Item_Window_Picture_Coords()
 
 */
@@ -588,8 +549,6 @@ void Outpost_Garrison_Picture_Coords(int16_t slot, int16_t * x1, int16_t * y1, i
 }
 
 // WZD o077p06
-// MoO2  Module: MAINSCR  Change_Home_Star_Name_()
-// MoO2  Module: NAMESTAR  Change_Home_Star_Name_Popup_()
 /*
 ; displays and processes the new outpost naming dialog,
 ; suggesting a default name, and falling back to it if
@@ -604,7 +563,7 @@ void Change_City_Name_Popup(int16_t city_idx, int16_t player_idx)
     int16_t x_start = 0;
     int16_t input_box_result = 0;
 
-    _page_flip_effect = pfe_None;
+    _page_flip_effect = pfe_Default;
 
     colors[0] = 97;
     colors[1] = 97;
@@ -628,9 +587,9 @@ void Change_City_Name_Popup(int16_t city_idx, int16_t player_idx)
 
     Set_Page_Off();
 
-    Copy_On_To_Off_Page();
+    Copy_On_To_Off();
 
-    PageFlip_FX();
+    Toggle_Pages_Effect();
 
     Set_Mouse_List(1, mouse_list_default);
 
@@ -642,7 +601,7 @@ void Change_City_Name_Popup(int16_t city_idx, int16_t player_idx)
 
     Deactivate_Auto_Function();
 
-    Assign_Auto_Function(Change_City_Name_Popup_Draw, 1);
+    Assign_Auto_Function(Draw_Change_City_Name_Popup, 1);
 
     Clear_Fields();
 
@@ -652,14 +611,11 @@ void Change_City_Name_Popup(int16_t city_idx, int16_t player_idx)
 
     Set_Alias_Color(103);
 
-    input_box_result = Setup_Input_Box_Popup((x_start + 16), (y_start + 21), 75, city_name, 12, 0, 0, 0, &colors[0], ST_UNDEFINED);
+    input_box_result = Get_Input_String((x_start + 16), (y_start + 21), 75, city_name, 12, 0, 0, 0, &colors[0], ST_UNDEFINED);
 
     Trim(city_name);
 
-    if(strlen(city_name) < 1)
-    {
-        stu_strcpy(city_name, default_city_name);
-    }
+    if(strlen(city_name) < 1) { stu_strcpy(city_name, default_city_name); }
 
     stu_strcpy(_CITIES[city_idx].name, city_name);
 
@@ -671,15 +627,15 @@ void Change_City_Name_Popup(int16_t city_idx, int16_t player_idx)
 
 
 // WZD o077p07
-void Change_City_Name_Popup_Draw(void)
+void Draw_Change_City_Name_Popup(void)
 {
-    int16_t start_x;  // _SI_
-    int16_t start_y;  // _DI_
+    int16_t start_x;
+    int16_t start_y;
 
     start_x = 85;
     start_y = 100;
 
-    FLIC_Draw(start_x, start_y, outpost_name_background_seg);
+    Draw(start_x, start_y, outpost_name_background_seg);
 
     Set_Font_Style(4, 4, 0, 0);
 
@@ -697,72 +653,31 @@ void Change_City_Name_Popup_Draw(void)
 ;   4 - square has a node
 ;   5 - there's already a city within 3 squares
 */
-int16_t Map_Square_Survey(int16_t wx, int16_t wy, int16_t wp)
+int16_t Check_City_Site(int16_t wx, int16_t wy, int16_t wp)
 {
     int16_t Tile_Distance;
-    int16_t itr;  // _SI_
+    int16_t itr;
 
-    if(Square_Is_Sailable(wx, wy, wp) == ST_TRUE)
-    {
-        return 1;
-    }
+    if(Square_Is_Sailable(wx, wy, wp) == ST_TRUE) { return 1; }
 
     for(itr = 0; itr < NUM_TOWERS; itr++)
     {
-        if(
-            (_TOWERS[itr].wx == wx)
-            &&
-            (_TOWERS[itr].wy == wy)
-        )
-        {
-            return 3;
-        }
+        if((_TOWERS[itr].wx == wx) && (_TOWERS[itr].wy == wy)) { return 3; }
     }
 
     for(itr = 0; itr < NUM_NODES; itr++)
     {
-        if(
-            (_NODES[itr].wp == wp)
-            &&
-            (_NODES[itr].wy == wy)
-            &&
-            (_NODES[itr].wx == wx)
-        )
-        {
-            return 4;
-        }
+        if((_NODES[itr].wp == wp) && (_NODES[itr].wy == wy) && (_NODES[itr].wx == wx)) { return 4; }
     }
 
     for(itr = 0; itr < NUM_LAIRS; itr++)
     {
-        if(
-            (_LAIRS[itr].wp == wp)
-            &&
-            (_LAIRS[itr].intact == ST_TRUE)
-            &&
-            (_LAIRS[itr].wy == wy)
-            &&
-            (_LAIRS[itr].wx == wx)
-        )
-        {
-            return 2;
-        }
+        if((_LAIRS[itr].wp == wp) && (_LAIRS[itr].intact == ST_TRUE) && (_LAIRS[itr].wy == wy) && (_LAIRS[itr].wx == wx)) { return 2; }
     }
 
     for(itr = 0; itr < NUM_LAIRS; itr++)
     {
-        if(
-            (_LAIRS[itr].wp == wp)
-            &&
-            (_LAIRS[itr].intact == ST_TRUE)
-            &&
-            (_LAIRS[itr].wy == wy)
-            &&
-            (_LAIRS[itr].wx == wx)
-        )
-        {
-            return 2;
-        }
+        if((_LAIRS[itr].wp == wp) && (_LAIRS[itr].intact == ST_TRUE) && (_LAIRS[itr].wy == wy) && (_LAIRS[itr].wx == wx)) { return 2; }
     }
 
     for(itr = 0; itr < _cities; itr++)
@@ -770,10 +685,7 @@ int16_t Map_Square_Survey(int16_t wx, int16_t wy, int16_t wp)
         if(_CITIES[itr].wp == wp)
         {
             Tile_Distance = Delta_XY_With_Wrap(wx, wy, _CITIES[itr].wx, _CITIES[itr].wy, WORLD_WIDTH);
-            if(Tile_Distance <= 3)
-            {
-                return 5;
-            }
+            if(Tile_Distance <= 3) { return 5; }
         }
     }
 
@@ -781,10 +693,9 @@ int16_t Map_Square_Survey(int16_t wx, int16_t wy, int16_t wp)
 }
 
 // WZD o077p09
-// drake178: sub_67918()
 void Cast_Awareness(int16_t player_idx)
 {
-    int16_t itr = 0;  // _SI_
+    int16_t itr = 0;
 
     for(itr = 0; itr < _cities; itr++)
     {
@@ -792,7 +703,7 @@ void Cast_Awareness(int16_t player_idx)
         if(player_idx == _current_player_idx)
         {
 
-            Set_Map_Square_Explored_Flags_XYP_Range(_CITIES[itr].wx, _CITIES[itr].wy, _CITIES[itr].wp, 1);
+            Set_Square_Explored_Flags_Range(_CITIES[itr].wx, _CITIES[itr].wy, _CITIES[itr].wp, 1);
 
         }
         else

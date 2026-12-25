@@ -19,6 +19,7 @@
 #include "MOX_DEF.h"
 #include "MOX_T4.h"  // ~ MOX & MOX2 //MoO2
 #include "MOX_TYPE.h"
+#include "paragrph.h"  /* CLAUDE */  /* Allocate_Paragraph_Lines() */
 #include "Util.h"
 #include "Video.h"
 #include "capture.h"
@@ -33,6 +34,7 @@
 
 #include "Init_Data/FONTS_LBX.h"
 #include "../../STU/src/STU_LOG.h"
+#include "../../STU/src/STU_CLOG.h"  /* CLAUDE: drawing catalog -- STU_CLOG_Palette_Loaded() */
 #include "random.h"  /* g_random_call_count for CALL_TRACE */
 
 
@@ -45,8 +47,8 @@ uint16_t outline_color = 0;
 // WZD dseg:783E
 int16_t draw_alias_flag = 0;
 
-// WZD dseg:7840 00 00                                           UU_VGA_TextDraw_Enabled dw 0            ; DATA XREF: VGA_TextDraw_Init+4w
-// WZD dseg:7842 00 00                                           exclusion_count dw 0                    ; DATA XREF: Print_Paragraph+181w ...
+// WZD dseg:7840 00 00                                           paragraph_lines_allocated dw 0          ; DATA XREF: Allocate_Paragraph_Lines+4^w
+// WZD dseg:7842 00 00                                           exclusion_count dw 0                    ; DATA XREF: Print_Paragraph+181^w ...
 
 // WZD dseg:7844                                                 seg020  MoO2 Module: palette
 /*
@@ -54,7 +56,7 @@ int16_t draw_alias_flag = 0;
 */
 int16_t cycle_direction_flag = ST_UNDEFINED;
 
-// WZD dseg:7846 68 35 68 35                                     random_seed dd 35683568h                ; DATA XREF: Set_Random_Seed+6w ...
+// WZD dseg:7846 68 35 68 35                                     random_seed dd 35683568h                ; DATA XREF: Set_Random_Seed+6^w ...
 
 
 
@@ -67,21 +69,15 @@ int16_t cycle_direction_flag = ST_UNDEFINED;
 // WZD  dseg:E7E0 00 00                                           palette_flags dw 0      
 
 // WZD  dseg:E7E2 00 00                                           
-// AKA gsa_ShadingColors
-// drake178: Shading_Colors@  ; 1500h into the palette entry, an array of 24 color fractions (B-G-R-Percent) used to set shaded replacement colors for each color index
-// MoO2: ~ glass_colors
 // byte_ptr gsa_ShadingColors;
 byte_ptr remap_colors;
 
 // WZD  dseg:E7E4
-// AKA Replacement_Colors
-// drake178: Replacement_Colors@
-// MoO2: ~ glass_remap_colors[16][256]
-// 1oom: lbxpal_colortable[24][256]
 // SAMB_ptr Replacement_Colors;  // picture_remap_color_list[24][256]
-byte_ptr remap_color_palettes;
+byte_ptr glass_remap_colors;
 
-// WZD  dseg:E7E6 00 00                                           UU_DAC_Save_Seg dw 0     
+// WZD  dseg:E7E6
+SAMB_ptr saved_palette;
 
 // WZD dseg:E7E8
 // current_palette
@@ -98,7 +94,6 @@ SAMB_ptr palette_data;
 SAMB_ptr palette_block;
 
 // WZD dseg:E800
-// drake178: VGA_AAColor_Array
 uint8_t old_alias_colors[16];
 
 // WZD dseg:E810 00                      
@@ -136,7 +131,6 @@ int16_t print_xpos;
 // WZD dseg:E820
 SAMB_ptr font_style_data;                       // MGC dseg:A816    alloc & load in Load_Font_File
 // font_data dw 0
-// MoO2: font_ptr
 struct s_FONT_HEADER * font_header;
 SAMB_ptr border_style_data;                     // MGC dseg:A818    alloc & load in Load_Font_File
 byte_ptr mouse_palette;                         // MGC dseg:A81A    set in Load_Palette()  16 (16*16) cursor images
@@ -144,8 +138,11 @@ byte_ptr mouse_palette;                         // MGC dseg:A81A    set in Load_
 // border_data dw 0
 // WZD dseg:E824
 // mouse_palette dw 0                      ; 500h into the palette entry
+
 // WZD dseg:E826
-// UU_gsa_Palette_Data dw 0                ; 400h into the palette entry
+/* OGBUG: unused -- points 400h into the palette entry, at 256 bytes that are zero in every FONTS.LBX palette; Load_Palette() only uses it to find mouse_palette */
+byte_ptr palette_spare;
+
 // WZD dseg:E828 00 00                   font_colors dw 0                        ; 300h into the palette entry, 16 arrays of 16 colors
 
 // WZD dseg:E82A 00 00 00 00             VGA_TextLine_Starts dd 0                ; points to an array of starting string indexes for
@@ -176,39 +173,26 @@ int16_t cycle_color_value;
 
 
 // WZD dseg:A81E
-// AKA gsa_Palette_Font_Colors
-// TODO  DEDU  should be uint_t *?
 byte_ptr font_colors;  // 300h into the palette entry, 16 arrays of 16 colors
 
 
 // WZD dseg:E7E8
-// MoO2  current_palette
 // MGC dseg:A7DE    alloc in Load_Font_File()
-// AKA p_Palette;                             
 uint8_t * current_palette;
 
 // WZD dseg:E7E0
-// AKA p_Palette_XBGR
-// AKA p_PaletteFlags
 uint8_t * palette_flags;
 
 
-// WZD  s14o03
+// WZD s014p03
 /*
     MoO2  Module  init
 */
 void Load_Font_File(char * font_file)
 {
     int itr = 0;
-
-#ifdef STU_DEBUG
-    LOG_INFO(LOG_CAT_FONTS, "DEBUG: [%s, %d]: BEGIN: Load_Font_File()", __FILE__, __LINE__);
-    LOG_DEBUG(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: Load_Font_File()", __FILE__, __LINE__);
-    LOG_TRACE(LOG_CAT_GENERAL, "DEBUG: [%s, %d]: BEGIN: Load_Font_File()", __FILE__, __LINE__);
-#endif
-
+    TRACE_ENTER();
     stu_strcpy(font_name, font_file);
-
     if(FONTS_LBX_ENTRY_0_SIZE > 0)
     {
         font_style_data = Allocate_Space_No_Header(1 + (FONTS_LBX_ENTRY_0_SIZE / SZ_PARAGRAPH_B));
@@ -216,9 +200,8 @@ void Load_Font_File(char * font_file)
     }
     else
     {
-        font_style_data = LBX_Load(font_file, 0);
+        font_style_data = Farload(font_file, 0);
     }
-
     if(FONTS_LBX_ENTRY_1_SIZE > 0)
     {
         border_style_data = Allocate_Space_No_Header(1 + (FONTS_LBX_ENTRY_1_SIZE / SZ_PARAGRAPH_B));
@@ -226,36 +209,26 @@ void Load_Font_File(char * font_file)
     }
     else
     {
-        border_style_data = LBX_Load(font_file, 1);
+        border_style_data = Farload(font_file, 1);
     }
-
     font_header = (struct s_FONT_HEADER *)font_style_data;
-
-    palette_block = Allocate_Space(348);    // 348 PR, 5568 B
-
-    current_palette = Allocate_Space(64);     //  64 PR, 1024 B
-
-    palette_flags = current_palette + (48 * SZ_PARAGRAPH_B);  // ~== palette_flags = &current_palette[768];
-
-    // TODO  UU_DAC_Save_Seg = Allocate_Space(48);  // in MoO1, also unused, maybe debug code
-
-    remap_color_palettes = (uint8_t *)Allocate_Space(384);  // 384 PR, 6144 B  (24 * 256  ~'remap color tables')
-
+    palette_block = Allocate_Space(348);
+    current_palette = Allocate_Space(64);
+    palette_flags = current_palette + (48 * SZ_PARAGRAPH_B);
+    saved_palette = Allocate_Space(48);  /* in MoO1, also unused, maybe debug code */
+    glass_remap_colors = (uint8_t *)Allocate_Space(384);
     file_animation_header = Allocate_Space(2);
-
-    palette_intensity_remap_table = Allocate_Space(96);  // 96 PR, 1536 B  ...  allocation is 6× oversized, typo?
-
-    // TODO  VGA_TextDraw_Init();
-
+    palette_intensity_remap_table = Allocate_Space(96);
+    Allocate_Paragraph_Lines();
     for(itr = 0; itr < 768; itr++)
     {
-        *(current_palette + itr) = ST_TRANSPARENT;
+        Far_Poke_Byte(current_palette, itr, ST_TRANSPARENT);
     }
     for(itr = 0; itr < 256; itr++)
     {
-        *(palette_flags + itr) = ST_TRUE;
+        Far_Poke_Byte(palette_flags, itr, ST_TRUE);
     }
-
+    TRACE_EXIT();
 }
 
 
@@ -263,95 +236,79 @@ void Load_Font_File(char * font_file)
     WIZARDS.EXE  seg017
 */
 
-// WZD s17p01
-// drake178: VGA_SetFont_Style1()
-/*
-; calls VGA_SetFont with the passed parameters, then
-; sets the outline style to 1 (bottom right)
-*/
-// AKA Set_Font_Style1()
-// MoO2  Module: fonts  Set_Font_Style_Shadow_Down()
-/*
-
-Settings_Screen_Draw()
-    Set_Font_Style_Shadow_Down(2, 2, 45, ST_NULL);
-    ~== Set_Font_Style_Shadow_Down(2, 2, 45, 0);
-*/
+// WZD s017p01
 void Set_Font_Style_Shadow_Down(int16_t style_num, int16_t Color_1, int16_t Color_2, int16_t Color_3)
 {
     Set_Font_Style(style_num, Color_1, Color_2, Color_3);
-    font_header->shadow_flag = e_Font_Shadow_Down;
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_SHADOW_FLAG, e_Font_Shadow_Down);
 }
-// WZD s17p02
-// AKA Set_Font_Style2()
-// MoO2  Module: fonts  Set_Font_Style_Shadow_Up()
+// WZD s017p02
 void Set_Font_Style_Shadow_Up(int16_t style_num, int16_t Color_1, int16_t Color_2, int16_t Color_3)
 {
     Set_Font_Style(style_num, Color_1, Color_2, Color_3);
-    font_header->shadow_flag = e_Font_Shadow_Up;
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_SHADOW_FLAG, e_Font_Shadow_Up);
 }
-// WZD s17p03
-// AKA Set_Font_Style3()
-// MoO2  Module: fonts  Set_Font_Style_Shadow_Heavy()
+// WZD s017p03
 void Set_Font_Style_Shadow_Heavy(int16_t style_num, int16_t Color_1, int16_t Color_2, int16_t Color_3)
 {
     Set_Font_Style(style_num, Color_1, Color_2, Color_3);
-    font_header->shadow_flag = e_Font_Shadow_Heavy;
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_SHADOW_FLAG, e_Font_Shadow_Heavy);
 }
-// WZD s17p04
-// AKA Set_Font_Style4()
-// MoO2  Module: fonts  Set_Font_Style_Outline()
+// WZD s017p04
 void Set_Font_Style_Outline(int16_t style_num, int16_t Color_1, int16_t Color_2, int16_t Color_3)
 {
     Set_Font_Style(style_num, Color_1, Color_2, Color_3);
-    font_header->shadow_flag = e_Font_Shadow_Outline;
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_SHADOW_FLAG, e_Font_Shadow_Outline);
 }
-// WZD s17p05
-// AKA Set_Font_Style5()
-// MoO2  Module: fonts  Set_Font_Style_Outline_Heavy()
+// WZD s017p05
 void Set_Font_Style_Outline_Heavy(int16_t style_num, int16_t Color_1, int16_t Color_2, int16_t Color_3)
 {
     Set_Font_Style(style_num, Color_1, Color_2, Color_3);
-    font_header->shadow_flag = e_Font_Shadow_Outline_Heavy;
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_SHADOW_FLAG, e_Font_Shadow_Outline_Heavy);
 }
 
 
-// WZD s17p06
+// WZD s017p06
 void Set_Outline_Color(int16_t color_num)
 {
     outline_color = color_num;
 }
 
-// WZD s17p07
-// drake178: VGA_SetVertSpacing()
-// ¿ MoO2 Set_Font_LF ?
+// WZD s017p07
 void Set_Font_LF(int16_t spacing)
 {
-    font_header->current_base_height = font_header->height + spacing;
+    Far_Poke_Word(font_style_data, FONT_HDR_POS_CURRENT_BASE_HEIGHT, (Far_Peek_Word(font_style_data, FONT_HDR_POS_HEIGHT) + spacing));  /* asm: farpeekw, farpokew */
 }
 
-// WZD s17p08
+// WZD s017p08
 // overrides the default width of the SPACE character
 void Set_Font_Spacing_Width(int16_t spacing)
 {
-    font_header->current_font_widths[0] = (uint8_t)spacing;
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_CURRENT_FONT_WIDTHS, spacing);
 }
 
-// WZD s17p09
+// WZD s017p09
 void Set_Font_Spacing(int16_t spacing)
 {
-    font_header->current_horizontal_spacing = spacing;
+    Far_Poke_Word(font_style_data, FONT_HDR_POS_CURRENT_HORIZONTAL_SPACING, spacing);
 }
 
 
-// WZD s17p10
-// drake178: ?
-// MoO2  Set_Font_Highlight_Colors()
+// WZD s017p10
+/* OGBUG: dead code -- no caller */
+void Set_Font_Highlight_Colors(int8_t * colors)
+{
+    int16_t itr = 0;
+    for(itr = 0; itr < 8; itr++)
+    {
+        Far_Poke_Word(font_style_data, (itr + itr), (int16_t)colors[itr]);
+    }
+}
 
 
-// WZD s17p11
-// ¿ MoO2:  Set_Remap_Font_Style ?
+// WZD s017p11
 // TODO  Set_Remap_Font_Style...(style_num, colors)
+/* CLAUDE */  /* MoO2 does have Set_Remap_Font_Style_ (and _Shadow_Down_ / _Shadow_Up_) in fonts.c (doc/@MoO2/MasterOfOrion2-DebugExtract.md), but with no MoO2 body to compare, Set_Remap_Font_Style keeps its name */
 // Set_Alias_Color(int16_t palette_num) ... int16_t i;  int16_t start_offset
 /*
     sets 16 colors, starting at font colors index 240
@@ -359,575 +316,316 @@ void Set_Font_Spacing(int16_t spacing)
 
 98:  162,162,186
 */
-void Set_Font_Colors_15(int16_t font_idx, uint8_t * colors)
+void Set_Remap_Font_Style(int16_t font_idx, uint8_t * colors)
 {
     int16_t itr;
     int16_t color_start;
-
-    color_start = 240;  // ¿ 15 * 16 ?
-
+    color_start = 240;
     for(itr = 0; itr < 16; itr++)
     {
-        // farpokeb(font_colors, color_start + itr, colors[itr]);
-        font_colors[color_start + itr] = colors[itr];
+        Far_Poke_Byte(font_colors, (color_start + itr), colors[itr]);
     }
-
-    // sets current_colors and normal_colors to font color block 15
     Set_Font_Style(font_idx, 15, 0, 0);
-
 }
 
 
-// WZD s17p12
-// drake178: ?
-/*
-    sets font_colors[][0] to alias color
-    sets current[0],normal[0],highlight[0],special[0] to alias color
-*/
+// WZD s017p12
 void Set_Alias_Color(int16_t color)
 {
     int16_t itr;
 
     for(itr = 0; itr < 16; itr++)
     {
-        font_colors[itr * 16] = (char)color;
-        // i.e., font_colors[0][0]; font_colors[1][0]; ...
+        Far_Poke_Byte(font_colors, (itr * 16), color);
     }
-
-    SET_1B_OFS(font_style_data, FONT_HDR_POS_CURRENT_COLORS, color);
-    SET_1B_OFS(font_style_data, FONT_HDR_POS_NORMAL_COLORS, color);
-    SET_1B_OFS(font_style_data, FONT_HDR_POS_HIGHLIGHT_COLORS, color);
-    SET_1B_OFS(font_style_data, FONT_HDR_POS_SPECIAL_COLORS, color);
-
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_CURRENT_COLORS, color);
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_NORMAL_COLORS, color);
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_HIGHLIGHT_COLORS, color);
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_SPECIAL_COLORS, color);
 }
 
-// WZD s17p13
-// drake178: ¿ ?
-/*
-; saves the anti-aliasing colors of each font color
-; set to static variables starting at dseg:e800 (16
-; color blocks + current colors + 3 default sets)
-*/
-/*
-
-*/
+// WZD s017p13
 void Save_Alias_Colors(void)
 {
     int16_t itr_color_count;
-
     for(itr_color_count = 0; itr_color_count < 16; itr_color_count++)
     {
-        old_alias_colors[itr_color_count] = *(font_colors + (itr_color_count * 16) );
+        old_alias_colors[itr_color_count] = Far_Peek_Byte(font_colors, (itr_color_count * 16));
     }
-
-    VGA_Current_AA_Color = GET_1B_OFS(font_style_data, FONT_HDR_POS_CURRENT_COLORS);
-    VGA_AA_Color_1 = GET_1B_OFS(font_style_data, FONT_HDR_POS_NORMAL_COLORS);
-    VGA_AA_Color_2 = GET_1B_OFS(font_style_data, FONT_HDR_POS_HIGHLIGHT_COLORS);
-    VGA_AA_Color_3 = GET_1B_OFS(font_style_data, FONT_HDR_POS_SPECIAL_COLORS);
-
+    VGA_Current_AA_Color = Far_Peek_Byte(font_style_data, FONT_HDR_POS_CURRENT_COLORS);
+    VGA_AA_Color_1 = Far_Peek_Byte(font_style_data, FONT_HDR_POS_NORMAL_COLORS);
+    VGA_AA_Color_2 = Far_Peek_Byte(font_style_data, FONT_HDR_POS_HIGHLIGHT_COLORS);
+    VGA_AA_Color_3 = Far_Peek_Byte(font_style_data, FONT_HDR_POS_SPECIAL_COLORS);
 }
 
-// WZD s17p14
-// drake178: ?
+// WZD s017p14
 void Restore_Alias_Colors(void)
 {
     int16_t itr_color_count;
-
     for(itr_color_count = 0; itr_color_count < 16; itr_color_count++)
     {
-        *(font_colors + (itr_color_count * 16) ) = old_alias_colors[itr_color_count];
+        Far_Poke_Byte(font_colors, (itr_color_count * 16), old_alias_colors[itr_color_count]);
     }
-
-    SET_1B_OFS(font_style_data, FONT_HDR_POS_CURRENT_COLORS, VGA_Current_AA_Color);
-    SET_1B_OFS(font_style_data, FONT_HDR_POS_NORMAL_COLORS, VGA_AA_Color_1);
-    SET_1B_OFS(font_style_data, FONT_HDR_POS_HIGHLIGHT_COLORS, VGA_AA_Color_2);
-    SET_1B_OFS(font_style_data, FONT_HDR_POS_SPECIAL_COLORS, VGA_AA_Color_3);
-
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_CURRENT_COLORS, VGA_Current_AA_Color);
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_NORMAL_COLORS, VGA_AA_Color_1);
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_HIGHLIGHT_COLORS, VGA_AA_Color_2);
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_SPECIAL_COLORS, VGA_AA_Color_3);
 }
 
-// PLATFORM  MSDOS  // WZD s17p15
-// PLATFORM  MSDOS  int16_t Print_Far(int16_t x, int16_t y, unsigned short int src_ofst, unsigned short int src_sgmt)
-// PLATFORM  MSDOS  {
-// PLATFORM  MSDOS      int16_t next_x;
-// PLATFORM  MSDOS      _fstrcpy(near_buffer, 0, src_ofst, src_sgmt);
-// PLATFORM  MSDOS      next_x = Print(x, y, near_buffer);
-// PLATFORM  MSDOS      return next_x;
-// PLATFORM  MSDOS  }
-/*
-In Borland C/C++, FP_SEG and FP_OFF are implemented using typecasting.
-They treat the 32-bit far pointer as an array of two 16-bit integers, or use a built-in compiler extension.
-Here are the standard definitions found inside <dos.h>:
-#define FP_SEG(fp)   ((unsigned)(void _seg *)(fp))
-#define FP_OFF(fp)   ((unsigned)(fp))
-F_SCOPY@ — Borland's own far block copy
-seg000/F_SCOPY.asm does essentially the same job as _fstrcpy (copy DS:SI → ES:DI, save/restore DS), and it unambiguously takes two far pointers:
 
-*/
-/*
-36AA:D49A 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+near_buffer db 100 dup(0)
-
-1573:00E1                                                 proc _fstrcpy far                       ; CODE XREF: Print_Far+10P ...
-1573:00E1                                                 dst_ofst= word ptr  6
-1573:00E1                                                 dst_sgmt= word ptr  8
-1573:00E1                                                 src_ofst= word ptr  0Ah
-1573:00E1                                                 src_sgmt= word ptr  0Ch
-1573:00E1 55                                                  push bp
-1573:00E2 8B EC                                               mov bp, sp
-1573:00E4 56                                                  push si
-1573:00E5 57                                                  push di
-1573:00E6 06                                                  push es
-1573:00E7 1E                                                  push ds
-1573:00E8 83 7E 08 00                                         cmp [bp+dst_sgmt], 0
-1573:00EC 75 05                                               jnz short loc_15823
-1573:00EE 8C D8                                               mov ax, ds
-1573:00F0 89 46 08                                            mov [bp+dst_sgmt], ax
-1573:00F3                                                 loc_15823:                              ; CODE XREF: _fstrcpy+Bj
-1573:00F3 83 7E 0C 00                                         cmp [bp+src_sgmt], 0
-1573:00F7 75 05                                               jnz short loc_1582E
-1573:00F9 8C D8                                               mov ax, ds
-1573:00FB 89 46 0C                                            mov [bp+src_sgmt], ax
-1573:00FE                                                 loc_1582E:                              ; CODE XREF: _fstrcpy+16j
-1573:00FE 8B 46 08                                            mov ax, [bp+dst_sgmt]
-1573:0101 8E C0                                               mov es, ax
-1573:0103 8B 76 0A                                            mov si, [bp+src_ofst]
-1573:0106 8B 7E 06                                            mov di, [bp+dst_ofst]
-1573:0109 8B 46 0C                                            mov ax, [bp+src_sgmt]
-1573:010C 8E D8                                               mov ds, ax
-1573:010E                                                 loc_1583E:                              ; CODE XREF: _fstrcpy+31j
-1573:010E AC                                                  lodsb
-1573:010F AA                                                  stosb
-1573:0110 3C 00                                               cmp al, 0
-1573:0112 75 FA                                               jnz short loc_1583E
-1573:0114 1F                                                  pop ds
-1573:0115 07                                                  pop es
-1573:0116 5F                                                  pop di
-1573:0117 5E                                                  pop si
-1573:0118 5D                                                  pop bp
-1573:0119 CB                                                  retf
-1573:0119                                                 endp _fstrcpy
-
-; char far * _fstrcpy(char far *dest, const char far *src);
-19B4:0323                                                 proc Print_Far far
-19B4:0323                                                 x   = word ptr  6
-19B4:0323                                                 y   = word ptr  8
-19B4:0323                                                 src_ofst= word ptr  0Ah
-19B4:0323                                                 src_sgmt= word ptr  0Ch
-19B4:0323 55                                                  push bp
-19B4:0324 8B EC                                               mov bp, sp
-19B4:0326 FF 76 0C                                            push [bp+src_sgmt]                  ; src_sgmt
-19B4:0329 FF 76 0A                                            push [bp+src_ofst]                  ; src_ofst
-19B4:032C 33 C0                                               xor ax, ax
-19B4:032E 50                                                  push ax                             ; dst_sgmt
-19B4:032F B8 9A D4                                            mov ax, offset near_buffer
-19B4:0332 50                                                  push ax                             ; dst_ofst
-19B4:0333 9A E1 00 73 15                                      call _fstrcpy
-19B4:0338 83 C4 08                                            add sp, 8
-19B4:033B B8 9A D4                                            mov ax, offset near_buffer
-19B4:033E 50                                                  push ax                             ; string
-19B4:033F FF 76 08                                            push [bp+y]                         ; y
-19B4:0342 FF 76 06                                            push [bp+x]                         ; x
-19B4:0345 90                                                  nop
-19B4:0346 0E                                                  push cs
-19B4:0347 E8 D9 03                                            call near ptr Print
-19B4:034A 83 C4 06                                            add sp, 6
-19B4:034D 5D                                                  pop bp
-19B4:034E CB                                                  retf
-19B4:034E                                                 endp Print_Far
-*/
-// int16_t Print(int16_t x, int16_t y, char * string)
-int16_t Print_Far(int16_t x, int16_t y, char /* FAR */ * string)
+// WZD s017p15
+int16_t Print_Far(int16_t x, int16_t y, char * string)
 {
-    int16_t next_x;
-
-    // MSDOS  _fstrcpy(near_buffer, 0, FP_SEG(string), FP_OFF(string));
-    _fstrcpy(near_buffer, string);
-
-    next_x = Print(x, y, near_buffer);
-
-    return next_x;
+    far_strcpy(near_buffer, string);
+    /* HACK */  return Print(x, y, near_buffer);
 }
 
 
-// WZD s17p16
-// drake178: VGA_DrawCenteredFar()
-// int16_t Print_Centered_Far(int16_t x, int16_t y, unsigned short int src_ofst, unsigned short int src_sgmt)
-/*
-Print_Centered() vs. Print_Centered_Far()
-Print_Centered() doesn't copy the string.
-Print_Centered_Far() copies the string from some other data/code segment into the current data+code segment.
-...still don't quite get how that works
-...no idea how the programmers woul've known when to use which
-*/
+// WZD s017p16
 int16_t Print_Centered_Far(int16_t x, int16_t y, char * src)
 {
-    int16_t next_x;
-
-    // _fstrcpy(near_buffer, 0, src_ofst, src_sgmt);
-    _fstrcpy(near_buffer, src);
-
-    next_x = Print_Centered(x, y, near_buffer);
-
-    return next_x;
-
+    far_strcpy(near_buffer, src);
+    /* HACK */  return Print_Centered(x, y, near_buffer);
 }
 
-// WZD s17p17
-// drake178: UU_VGA_DrawRtAlgFar()
-// int16_t Print_Right_Far(int16_t x, int16_t y, unsigned short int src_ofst, unsigned short int src_sgmt)
+
+// WZD s017p17
 int16_t Print_Right_Far(int16_t x, int16_t y, char * src)
 {
-    int16_t next_x;
-
-    // _fstrcpy(near_buffer, 0, src_ofst, src_sgmt);
-    _fstrcpy(near_buffer, src);
-
-    next_x = Print(x, y, near_buffer);
-
-    return next_x;
+    far_strcpy(near_buffer, src);
+    /* HACK */  return Print_Right(x, y, near_buffer);
 }
 
-// WZD s17p18
-// drake178: VGA_WndDrawFarString()
-// int16_t Clipped_Print_Far(int16_t x, int16_t y, unsigned short int src_ofst, unsigned short int src_sgmt)
+
+// WZD s017p18
 int16_t Clipped_Print_Far(int16_t x, int16_t y, char * src)
 {
-    int16_t next_x;
-
-    // _fstrcpy(near_buffer, 0, src_ofst, src_sgmt);
-    _fstrcpy(near_buffer, src);
-
-    next_x = Clipped_Print(x, y, near_buffer);
-
-    return next_x;
+    far_strcpy(near_buffer, src);
+    /* HACK */  return Clipped_Print(x, y, near_buffer);
 }
 
-// WZD s17p19
-// drake178: UU_VGA_WndDrawCntrdFar()
-// int16_t Clipped_Print_Centered_Far(int16_t x, int16_t y, unsigned short int src_ofst, unsigned short int src_sgmt)
+
+// WZD s017p19
 int16_t Clipped_Print_Centered_Far(int16_t x, int16_t y, char * src)
 {
-    int16_t next_x;
-
-    // _fstrcpy(near_buffer, 0, src_ofst, src_sgmt);
-    _fstrcpy(near_buffer, src);
-
-    next_x = Clipped_Print_Centered(x, y, near_buffer);
-
-    return next_x;
+    far_strcpy(near_buffer, src);
+    /* HACK */  return Clipped_Print_Centered(x, y, near_buffer);
 }
 
-// WZD s17p20
-// drake178: UU_VGA_WndDrawRtAlgFar()
-// int16_t Clipped_Print_Right_Far(int16_t x, int16_t y, unsigned short int src_ofst, unsigned short int src_sgmt)
+
+// WZD s017p20
 int16_t Clipped_Print_Right_Far(int16_t x, int16_t y, char * src)
 {
-    int16_t next_x;
-
-    // _fstrcpy(near_buffer, 0, src_ofst, src_sgmt);
-    _fstrcpy(near_buffer, src);
-
-    next_x = Clipped_Print_Right(x, y, near_buffer);
-
-    return next_x;
+    far_strcpy(near_buffer, src);
+    /* HACK */  return Clipped_Print_Right(x, y, near_buffer);
 }
 
 
-// WZD s17p21
+// WZD s017p21
 int16_t Print_Integer(int16_t x, int16_t y, int16_t val)
 {
-    int16_t next_x;
     char buffer[10];
-
     stu_itoa(val, buffer, 10);
-
-    next_x = Print(x, y, buffer);
-
-    return next_x;
+    /* HACK */  return Print(x, y, buffer);
 }
 
 
-// WZD s17p22
-// int16_t UU_Print_Long(int16_t x, int16_t y, int32_t val);
+// WZD s017p22
 int16_t Print_Long(int16_t x, int16_t y, int32_t val)
 {
-    int16_t next_x;
     char buffer[10];
-
     stu_ltoa(val, buffer, 10);
-
-    next_x = Print(x, y, buffer);
-
-    return next_x;
+    /* HACK */  return Print(x, y, buffer);
 }
 
 
-// WZD s17p23
-// drake178: VGA_DrawRightAligned()
+// WZD s017p23
 int16_t Print_Right(int16_t x, int16_t y, char * string)
 {
     int16_t next_x;
     int16_t string_len;
-
     string_len = Get_String_Width(string) - 1;
-
     next_x = Print((x - string_len), y, string);
-
     return next_x;
 }
 
 
-// WZD s17p24
-// drake178: VGA_DrawCentered()
+// WZD s017p24
 int16_t Print_Centered(int16_t x, int16_t y, char * string)
 {
     int16_t next_x;
     int16_t string_len;
-
     string_len = Get_String_Width(string);
-
     next_x = Print((x - (string_len/2)), y, string);
-
     return next_x;
 }
 
 
-// WZD s17p25
-// drake178: VGA_DrawRtAlgNumber()
+// WZD s017p25
 int16_t Print_Integer_Right(int16_t x, int16_t y, int16_t val)
 {
     int16_t next_x;
     char buffer[LEN_TEMP_BUFFER];
-
     stu_itoa(val, buffer, 10);
-
     next_x = Print_Right(x, y, buffer);
-
     return next_x;
 }
 
 
-// WZD s17p26
+// WZD s017p26
 int16_t Print_Integer_Centered(int16_t x, int16_t y, int16_t val)
 {
     int16_t next_x;
     char buffer[LEN_TEMP_BUFFER];
-
     stu_itoa(val, buffer, 10);
-
     next_x = Print_Centered(x, y, buffer);
-
     return next_x;
 }
 
 
-// WZD s17p27
-// drake178: UU_Print_Long_Right()
+// WZD s017p27
 int16_t Print_Long_Right(int16_t x, int16_t y, int32_t val)
 {
     int16_t next_x;
     char buffer[LEN_TEMP_BUFFER];
-
     stu_itoa(val, buffer, 10);
-
     next_x = Print_Right(x, y, buffer);
-
     return next_x;
 }
 
-// WZD s17p28
-// drake178: VGA_WndDrawNumber()
+
+// WZD s017p28
 int16_t Clipped_Print_Integer(int16_t x, int16_t y, int16_t val)
 {
-    int16_t next_x;
     char buffer[LEN_TEMP_BUFFER];
-
     stu_itoa(val, buffer, 10);
-
-    next_x = Clipped_Print(x, y, buffer);
-
-    return next_x;
+    /* HACK */  return Clipped_Print(x, y, buffer);
 }
 
-// WZD s17p29
-// drake178: UU_VGA_WndDrawLongN()
+
+// WZD s017p29
 int16_t Clipped_Print_Long(int16_t x, int16_t y, int32_t val)
 {
-    int16_t next_x;
     char buffer[LEN_TEMP_BUFFER];
-
     stu_ltoa(val, buffer, 10);
-
-    next_x = Clipped_Print(x, y, buffer);
-
-    return next_x;
+    /* HACK */  return Clipped_Print(x, y, buffer);
 }
 
-// WZD s17p30
-// drake178: UU_VGA_WndDrawRtAligned()
+
+// WZD s017p30
 int16_t Clipped_Print_Right(int16_t x, int16_t y, char * string)
 {
     int16_t next_x;
     int16_t string_len;
-
     string_len = Get_String_Width(string) - 1;
-
     next_x = Clipped_Print((x - string_len), y, string);
-
     return next_x;
 }
 
-// WZD s17p31
-// drake178: VGA_WndDrawCentered()
-// DNE in MoO2
-// 1oom  src/lbxfont  lbxfont_print_str_center_limit()
-/*
-int lbxfont_print_str_center_limit(int x, int y, const char *str, int lx0, int ly0, int lx1, int ly1, uint16_t pitch, int scale)
-    int w = lbxfont_calc_str_width(str);
-    return lbxfont_print_str_normal_limit(x - w / 2, y, str, lx0, ly0, lx1, ly1, pitch, scale);
-*/
-/*
 
+// WZD s017p31
+/*
+    DNE in MoO2
 Print_Centered()
     |-> Print()
         |-> Print_Display()
-
 */
 int16_t Clipped_Print_Centered(int16_t x, int16_t y, char * string)
 {
     int16_t next_x;
     int16_t string_len;
-
     string_len = Get_String_Width(string);
-
     next_x = Clipped_Print((x - (string_len / 2)), y, string);
-
     return next_x;
 }
 
 
-// WZD s17p32
-// drake178: UU_VGA_WndDrawRtAlgNum()
+// WZD s017p32
 int16_t Clipped_Print_Integer_Right(int16_t x, int16_t y, int16_t val)
 {
     int16_t next_x;
     char buffer[10];
-
     stu_itoa(val, buffer, 10);
-
     next_x = Clipped_Print_Right(x, y, buffer);
-
     return next_x;
 }
 
 
-// WZD s17p33
-// drake178: UU_VGA_WndDrawRtAlgLong()
+// WZD s017p33
 int16_t Clipped_Print_Long_Right(int16_t x, int16_t y, int32_t val)
 {
     int16_t next_x;
     char buffer[LEN_TEMP_BUFFER];
-
     stu_ltoa(val, buffer, 10);
-
     next_x = Clipped_Print_Right(x, y, buffer);
-
     return next_x;
 }
 
 
-// WZD s17p34
+// WZD s017p34
 int16_t Print_Full(int16_t x, int16_t y, char * string, int16_t right_side)
 {
-    int16_t next_x;
-
-    if(right_side < 0)
-    {
-        right_side = 0;
-    }
-
-    next_x = Print_Display(x, y, string, right_side);
-
-    return next_x;
-
+    if(right_side < 0) { right_side = 0; }
+    /* HACK */  return Print_Display(x, y, string, right_side);
 }
 
 
-// WZD s17p35
-// drake178: VGA_DrawTextLine()
+// WZD s017p35
 int16_t Print(int16_t x, int16_t y, char * string)
 {
-    int16_t next_x;
-
-    next_x = Print_Display(x, y, string, ST_FALSE);
-
-    return next_x;
+    /* HACK */  return Print_Display(x, y, string, ST_FALSE);
 }
 
 
-// WZD s17p36
-// drake178: VGA_DrawStyledString()
+// WZD s017p36
 int16_t Print_Display(int16_t x, int16_t y, char * string, int16_t full_flag)
 {
-    int16_t next_x;  // DNE in Dasm
     int16_t itr;
     uint16_t outline_style;
-
-    outline_style = FONT_GET_SHADOW_FLAG(font_style_data);
-
+    outline_style = Far_Peek_Byte(font_style_data, FONT_HDR_POS_SHADOW_FLAG);
     if(outline_style != 0)
     {
         for(itr = 0; itr < COLOR_SET_COUNT; itr++)
         {
-            SET_1B_OFS(font_style_data, FONT_HDR_POS_CURRENT_COLORS + itr, outline_color);
+            Far_Poke_Byte(font_style_data, (FONT_HDR_POS_CURRENT_COLORS + itr), outline_color);
         }
-
         draw_alias_flag = ST_TRUE;
-        
         if(outline_style != e_Font_Shadow_Up)
         {
             Print_String(x + 1, y + 1, string, ST_FALSE, full_flag);  // overdraw right + botton
             Print_String(x    , y + 1, string, ST_FALSE, full_flag);  // overdraw bottom
             Print_String(x + 1, y    , string, ST_FALSE, full_flag);  // overdraw right
         }
-
         if( outline_style != e_Font_Shadow_Down && outline_style != e_Font_Shadow_Heavy)
         {
             Print_String(x - 1, y    , string, ST_FALSE, full_flag);  // overdraw left
             Print_String(x - 1, y - 1, string, ST_FALSE, full_flag);  // overdraw left + top
             Print_String(x    , y - 1, string, ST_FALSE, full_flag);  // overdraw top
         }
-
         if(outline_style == e_Font_Shadow_Heavy || outline_style == e_Font_Shadow_Outline_Heavy)
         {
             Print_String(x + 2, y + 2, string, ST_FALSE, full_flag);
             Print_String(x + 1, y + 2, string, ST_FALSE, full_flag);
             Print_String(x + 2, y + 1, string, ST_FALSE, full_flag);
         }
-
         if(outline_style > e_Font_Shadow_Heavy)
         {
             Print_String(x + 1, y - 1, string, ST_FALSE, full_flag);  // overdraw right + top
             Print_String(x - 1, y + 1, string, ST_FALSE, full_flag);  // overdraw left + bottom
         }
-
         if(outline_style == e_Font_Shadow_Outline_Heavy)
         {
             Print_String(x + 2, y    , string, ST_FALSE, full_flag);
             Print_String(x    , y + 2, string, ST_FALSE, full_flag);
         }
-
-        Set_Color_Set(GET_1B_OFS(font_style_data,FONT_HDR_POS_CURRENT_COLOR_SET));
+        Set_Colors_On(Far_Peek_Byte(font_style_data, FONT_HDR_POS_CURRENT_COLOR_SET));
     }
-
     draw_alias_flag = ST_FALSE;
-
-    next_x = Print_String(x, y, string, ST_TRUE, full_flag);
-
-    return next_x;
+    /* HACK */  return Print_String(x, y, string, ST_TRUE, full_flag);
 }
 
 
-// WZD s17p37
+// WZD s017p37
 /*
     handles text drawing control codes
     if the string contains non-printable ASCII values, other than '\0', behavior changes
@@ -939,8 +637,6 @@ int16_t Print_Display(int16_t x, int16_t y, char * string, int16_t full_flag)
 */
 int16_t Print_String(int16_t x, int16_t y, char * string, int16_t change_color_ok_flag, int16_t full_flag)
 {
-    int16_t next_x;  // DNE in Dasm
-    // char character_;
     int16_t str_idx;
     int16_t space_add;
     int16_t space_remainder;
@@ -972,10 +668,7 @@ int16_t Print_String(int16_t x, int16_t y, char * string, int16_t change_color_o
             if(string[str_idx] == '\x20') { space_count++; }    /*  ASCII  20h  32d  SPACE                       */
         }
 
-        if(space_count == 0)
-        {
-            full_flag = ST_FALSE;
-        }
+        if(space_count == 0) { full_flag = ST_FALSE; }
 
         full_flag -= Get_String_Width(string);
 
@@ -984,14 +677,8 @@ int16_t Print_String(int16_t x, int16_t y, char * string, int16_t change_color_o
             // Warning	C4724	potential mod by 0	010_ReMoM	C:\STU\devel\ReMoM\MoX\src\Fonts.c	1883		
             // Warning	C4723	potential divide by 0	010_ReMoM	C:\STU\devel\ReMoM\MoX\src\Fonts.c	1884		
             // cant actually happen, because the full_flag guards against it
-            if(space_count != 0)
-            {
-                space_remainder = (full_flag % space_count);
-            }
-            if(space_count != 0)
-            {
-                space_add = (full_flag / space_count);
-            }
+            if(space_count != 0) { space_remainder = (full_flag % space_count); }
+            if(space_count != 0) { space_add = (full_flag / space_count); }
         }
         else
         {
@@ -1007,36 +694,24 @@ int16_t Print_String(int16_t x, int16_t y, char * string, int16_t change_color_o
         {
             case 1:  /* character == '\x01' */
             {
-                if(change_color_ok_flag != ST_FALSE)
-                {
-                    Set_Normal_Colors_On();
-                }
+                if(change_color_ok_flag != ST_FALSE) { Set_Normal_Colors_On(); }
             } break;
             case 2:  /* character == '\x02' */
             {
-                if(change_color_ok_flag != ST_FALSE)
-                {
-                    Set_Highlight_Colors_On();
-                }
+                if(change_color_ok_flag != ST_FALSE) { Set_Highlight_Colors_On(); }
             } break;
             case 3:  /* character == '\x03' */
             {
-                if(change_color_ok_flag != ST_FALSE)
-                {
-                    Set_Special_Colors_On();
-                }
+                if(change_color_ok_flag != ST_FALSE) { Set_Special_Colors_On(); }
             } break;
             case 4:  /* character == '\x04' */
             {
-                if(change_color_ok_flag != ST_FALSE)
-                {
-                    Set_Highlight_Colors_On();
-                }
+                if(change_color_ok_flag != ST_FALSE) { Set_Highlight_Colors_On(); }
             } break;
             case 13:  /*  ASCII  0Dh  13d  CR (carriage return)        */
             case 20:  /*  ASCII  14h  20d  DC4 (device control 4)      */
             {
-                print_ypos += GET_2B_OFS(font_style_data,FONT_HDR_POS_CURRENT_BASE_HEIGHT);
+                print_ypos += Far_Peek_Word(font_style_data, FONT_HDR_POS_CURRENT_BASE_HEIGHT);
                 print_xpos = x;
             } break;
             case 21:  /*  ASCII  15h  21d  NAK (negative acknowledge)  */
@@ -1052,14 +727,8 @@ int16_t Print_String(int16_t x, int16_t y, char * string, int16_t change_color_o
 
         }
 
-        if(draw_alias_flag != ST_FALSE)
-        {
-            print_xpos = Print_Character_No_Alias(print_xpos, print_ypos, character);
-        }
-        else
-        {
-            print_xpos = Print_Character(print_xpos, print_ypos, character);
-        }
+        if(draw_alias_flag != ST_FALSE) { print_xpos = Print_Character_No_Alias(print_xpos, print_ypos, character); }
+        else { print_xpos = Print_Character(print_xpos, print_ypos, character); }
 
         if(full_flag != ST_FALSE)
         {
@@ -1067,10 +736,7 @@ int16_t Print_String(int16_t x, int16_t y, char * string, int16_t change_color_o
             {
                 print_xpos += space_add;
 
-                if(current_space < space_remainder)
-                {
-                    print_xpos++;
-                }
+                if(current_space < space_remainder) { print_xpos++; }
                 current_space++;
             }
         }
@@ -1078,40 +744,27 @@ int16_t Print_String(int16_t x, int16_t y, char * string, int16_t change_color_o
         ptr++;
     }
 
-
 Done:
-
-    next_x = print_xpos;
-
-    return next_x;
+    /* HACK */  return print_xpos;
 }
 
 
-// WZD s17p38
-// drake178: UU_VGA_DisableAAPixels
-// MoO2  No_Print_Alias()
-// Message	VCR003	Function 'No_Print_Alias' can be made static		C:\STU\devel\ReMoM\MoX\src\Fonts.c	978		
-/*
-NIU
-*/
+// WZD s017p38
 static void No_Print_Alias(void)
 {
     draw_alias_flag = ST_TRUE;
 }
 
 
-// WZD s17p39
-// drake178: VGA_UseFontColor1
-// MoO2: Set_Normal_Colors_On
+// WZD s017p39
 // MoO2: copies normal_colors into current_colors - 8 words
 void Set_Normal_Colors_On(void)
 {
-    Set_Color_Set(0);
+    Set_Colors_On(0);
 }
 
-// WZD s17p40
-// drake178: VGA_FontColor2Toggle
-// MoO2: Set_Highlight_Colors_On
+
+// WZD s017p40
 // MoO2: copies highlight_colors into current_colors - 8 words
 /*
     IDGI:  Dasm definitely looks like a *toggle*, but 'Name Starting City' doesn't work with it like that.
@@ -1122,60 +775,34 @@ void Set_Normal_Colors_On(void)
 void Set_Highlight_Colors_On(void)
 {
     uint8_t current_color_set;
-    current_color_set = GET_1B_OFS(font_style_data,FONT_HDR_POS_CURRENT_COLOR_SET);
-    if(current_color_set != 1)
-    {
-        Set_Color_Set(1);
-    }
-    else
-    {
-        Set_Color_Set(0);
-    }
-    // Set_Color_Set(1);
+    current_color_set = Far_Peek_Byte(font_style_data, FONT_HDR_POS_CURRENT_COLOR_SET);
+    if(current_color_set != 1) { Set_Colors_On(1); }
+    else { Set_Colors_On(0); }
 }
 
-// WZD s17p41
-// drake178: VGA_FontColor3Toggle
-// MoO2: Set_Special_Colors_On
+
+// WZD s017p41
 // MoO2: copies special_colors into current_colors - 8 words
 void Set_Special_Colors_On(void)
 {
     uint8_t current_color_set;
-    current_color_set = GET_1B_OFS(font_style_data,FONT_HDR_POS_CURRENT_COLOR_SET);
-    // if(current_color_set != 2)
-    // {
-    //     Set_Color_Set(2);
-    // }
-    // else
-    // {
-    //     Set_Color_Set(0);
-    // }
-    Set_Color_Set(2);
+    current_color_set = Far_Peek_Byte(font_style_data, FONT_HDR_POS_CURRENT_COLOR_SET);
+    Set_Colors_On(2);
 }
 
 
-// WZD s17p42
-// drake178: VGA_FontColorSelect()
-// MoO2: Set_Normal_Colors_On(); Set_Highlight_Colors_On(); Set_Special_Colors_On();
+// WZD s017p42
 // copies current color set colors into current_colors
-void Set_Color_Set(int16_t color_set_idx)
+void Set_Colors_On(int16_t color_set_idx)
 {
     uint16_t color_set_offset;
     int16_t itr;
-    uint8_t color;
-
     color_set_offset = FONT_HDR_POS_COLOR_SETS_OFST + (color_set_idx * COLOR_SET_COUNT);
-
-    for(itr = 0; itr < COLOR_SET_COUNT; itr++)
+    for(itr = 0; itr < COLOR_SET_COUNT; itr += 2)
     {
-        // farpokew(font_style_data, itr, farpeekw(font_style_data, color_set_offset + itr) )
-        color = GET_1B_OFS(font_style_data, color_set_offset + itr);
-        SET_1B_OFS(font_style_data, itr, color);
+        Far_Poke_Word(font_style_data, itr, Far_Peek_Word(font_style_data, (color_set_offset + itr)));
     }
-
-    // farpokeb(font_style_data, 0x13, color_set_idx);
-    SET_1B_OFS(font_style_data, FONT_HDR_POS_CURRENT_COLOR_SET, color_set_idx);
-
+    Far_Poke_Byte(font_style_data, FONT_HDR_POS_CURRENT_COLOR_SET, color_set_idx);
 }
 
 
@@ -1194,81 +821,58 @@ MoO2 does not have the function that wraps Disp_PSTR() in Check_Release_Version(
 
 */
 
-// WZD s17p43
-// drake178: RP_DBG_TblDrawValue()
-// MoO2  Module: fonts  PSTRM()
+// WZD s017p43
 /*
-; draws a name-value pair using DBG_DrawTableCell if
-; debug is enabled, or does nothing otherwise
+; draws a name-value pair using DBG_DrawTableCell if debug is enabled, or does nothing otherwise
 */
-// ¿  ?
-/*
-*/
-void ST_PSTRM(int16_t x, int16_t y, int16_t val, char * string)
+void PSTRM(int16_t x, int16_t y, int16_t val, char * string)
 {
     char buffer[15] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     int16_t old_style = 0;
     int16_t old_color = 0;
     int16_t j = 0;
-    int16_t i = 0;  // _DI_
-
+    int16_t i = 0;
     if(Check_Release_Version() != ST_TRUE)
     {
-
         i = 0;
         while(string[i++] != '\0') { }
-
         old_style = m_current_font_style;
-
         old_color = m_current_normal_color;
-
         Set_Font_Style(0, 0, ST_NULL, ST_NULL);
-
         Disp_PSTR(x, y, string);
-
         j = ((Get_String_Width(string) + 2) * 10);
-
         stu_itoa(val ,buffer, 10);
-
         Disp_PSTR((x + j + 1), y, buffer);
-
         Set_Font_Style(old_style, old_color, ST_NULL, ST_NULL);
-        
     }
-
 }
 
 
-// WZD s17p44
-// MoO2  DNE
+// WZD s017p44
 /*
-OON XREF: DBG_Disp_PSTR_Known_Spells()
+OON XREF: Debug_Print_Known_Spells()
 */
-void DBG_Disp_PSTR(int16_t x, int16_t y, char * buffer)
+void Disp_PSTR_Debug(int16_t x, int16_t y, char * buffer)
 {
-
     if(Check_Release_Version() != ST_TRUE)
     {
-
         Disp_PSTR(x, y, buffer);
-        
     }
-
 }
 
 
-// WZD s17p45
+// WZD s017p45
 void PSTRS(int16_t x, int16_t y, char * string)
 {
     if(Check_Release_Version() != ST_TRUE)
     {
-        _fstrcpy(near_buffer, string);
+        far_strcpy(near_buffer, string);
         Disp_PSTR(x, y, near_buffer);
     }
 }
 
 
-// WZD s17p46
+// WZD s017p46
 void ST_PSTR(int x, int y, int val)
 {
     char buffer[15] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -1280,7 +884,7 @@ void ST_PSTR(int x, int y, int val)
 }
 
 
-// WZD s17p47
+// WZD s017p47
 void PSTRL(int16_t x, int16_t y, int32_t val)
 {
     char buffer[15] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -1292,32 +896,24 @@ void PSTRL(int16_t x, int16_t y, int32_t val)
 }
 
 
-// WZD s17p48
+// WZD s017p48
 void PSTRU(int16_t x, int16_t y, uint32_t value)
 {
     char buffer[15] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     uint32_t val = 0;
-
     if(Check_Release_Version() != ST_TRUE)
     {
-
 // IDGI  mov     ax, [bp+value]
 // IDGI  mov     [word ptr bp+val+2], 0
 // IDGI  mov     [word ptr bp+val], ax
         val = value;
-
         stu_ultoa(val, buffer, 10);
-
         Disp_PSTR(x, y, buffer);
-
     }
-
 }
 
 
-// WZD s17p49
-// drake178: DBG_DrawTableCell()
-// MoO2  Module: fonts  Disp_PSTR()
+// WZD s017p49
 /*
 ; draws a table cell into both the display and draw
 ; segments using a base 10 by 10 cell size, black
@@ -1336,52 +932,31 @@ void Disp_PSTR(int16_t x, int16_t y, char * buffer)
     int16_t old_x1 = 0;
     int16_t old_style = 0;
     int16_t old_color = 0;
-
     old_page = current_video_page;
-
     x *= 10;  // Why?
     y *= 10;  // Why?
-
     old_x1 = screen_window_x1;
     old_y1 = screen_window_y1;
     old_x2 = screen_window_x2;
     old_y2 = screen_window_y2;
-
     Set_Window(SCREEN_XMIN, SCREEN_YMIN, SCREEN_XMAX, SCREEN_YMAX);
-
     old_style = m_current_font_style;
-
     old_color = m_current_normal_color;
-
     Set_Font_Style(0, 0, ST_NULL, ST_NULL);
-
     Set_Page_On();
-
-    // TODO  Clipped_Fill((x - 3), (y - 3), (x + Get_String_Width(buffer) + 4), (y + farpeekb(font_style_data, FONT_HDR_POS_HEIGHT) + 5), ST_TRANSPARENT);
-    Clipped_Fill((x - 3), (y - 3), (x + Get_String_Width(buffer) + 4), (y + GET_1B_OFS(font_style_data, FONT_HDR_POS_HEIGHT) + 5), ST_TRANSPARENT);
-
+    Clipped_Fill((x - 3), (y - 3), (x + Get_String_Width(buffer) + 4), (y + Far_Peek_Byte(font_style_data, FONT_HDR_POS_HEIGHT) + 5), ST_TRANSPARENT);
     Clipped_Print((x + 1), (y + 1), buffer);
-
     Platform_Video_Update();
-
     Set_Page_Off();
-
-    // TODO  Clipped_Fill((x - 3), (y - 3), (x + Get_String_Width(buffer) + 4), (y + farpeekb(font_style_data, FONT_HDR_POS_HEIGHT) + 5), ST_TRANSPARENT);
-    Clipped_Fill((x - 3), (y - 3), (x + Get_String_Width(buffer) + 4), (y + GET_1B_OFS(font_style_data, FONT_HDR_POS_HEIGHT) + 5), ST_TRANSPARENT);
-
+    Clipped_Fill((x - 3), (y - 3), (x + Get_String_Width(buffer) + 4), (y + Far_Peek_Byte(font_style_data, FONT_HDR_POS_HEIGHT) + 5), ST_TRANSPARENT);
     Clipped_Print((x + 1), (y + 1), buffer);
-
     Set_Window(old_x1, old_y1, old_x2, old_y2);
-
     Set_Font_Style(old_style, old_color, ST_NULL, ST_NULL);
-
     current_video_page = old_page;
-
 }
 
 
-// WZD s17p50
-// drake178: VGA_WndDrawSString()
+// WZD s017p50
 // DNE in MoO2
 /*
 ~ No Alias
@@ -1417,17 +992,16 @@ Here, ...
 */
 int16_t Clipped_Print(int16_t x, int16_t y, char * string)
 {
-    int16_t next_x;  // DNE in Dasm
     int16_t itr;
     uint16_t outline_style;
 
-    outline_style = FONT_GET_SHADOW_FLAG(font_style_data);
+    outline_style = Far_Peek_Byte(font_style_data, FONT_HDR_POS_SHADOW_FLAG);
 
     if(outline_style != 0)
     {
         for(itr = 0; itr < 16; itr++)
         {
-            SET_1B_OFS(font_style_data, FONT_HDR_POS_CURRENT_COLORS + itr, outline_color);
+            Far_Poke_Byte(font_style_data, (FONT_HDR_POS_CURRENT_COLORS + itr), outline_color);
         }
         
         if(outline_style != 2) /* Shadow_TopLeft */
@@ -1463,124 +1037,50 @@ int16_t Clipped_Print(int16_t x, int16_t y, char * string)
             Clipped_Print_String(x    , y + 2, string, ST_FALSE);
         }
 
-        Set_Color_Set(GET_1B_OFS(font_style_data,FONT_HDR_POS_CURRENT_COLOR_SET));
+        Set_Colors_On(Far_Peek_Byte(font_style_data, FONT_HDR_POS_CURRENT_COLOR_SET));
     }
 
-    next_x = Clipped_Print_String(x, y, string, ST_TRUE);
+    /* HACK */  return Clipped_Print_String(x, y, string, ST_TRUE);
 
-    return next_x;
 }
 
 
-// WZD s17p51
-// drake178: VGA_WndDrawString()
-// ¿ MoO2  Module: fonts  Clipped_Print_String() ?
-/*
-
-    function (0 bytes) Clipped_Print_String
-    Address: 01:00122309
-        Num params: 4
-        Return type: signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        pointer (4 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        Locals:
-            signed integer (2 bytes) x
-            signed integer (2 bytes) y
-            pointer (4 bytes) string
-            signed integer (2 bytes) change_color_ok_flag
-            signed integer (2 bytes) full_flag
-            signed integer (4 bytes) ptr
-            signed integer (4 bytes) button_flag
-            signed integer (4 bytes) tab
-            signed integer (4 bytes) height
-            signed integer (4 bytes) character
-            signed integer (4 bytes) space_count
-            signed integer (4 bytes) current_space
-            signed integer (4 bytes) space_remainder
-            signed integer (4 bytes) space_add
-            signed integer (4 bytes) i
-            array (4 bytes) tab_string
-            Num elements:    4, Type:                unsigned integer (4 bytes) 
-
-*/
-/*
-; draws a string line into the draw segment, obeying
-; any window limits set via VGA_SetDrawWindow, painting
-; partial glyphs if necessary, and using any font color
-; selector bytes encountered in the text
-; returns the next X coordinate to draw to
-
-*/
+// WZD s017p51
 int16_t Clipped_Print_String(int16_t x, int16_t y, char * string, int16_t change_color_ok_flag)
 {
-    int16_t next_x = 0;  // DNE in Dasm
     int16_t Switch_Char = 0;
     char character = 0;
     int16_t width = 0;
     int16_t height = 0;
     uint16_t ptr = 0;
-
     ptr = 0;
-
     print_xpos = x;
     print_ypos = y;
-
-    height = FONT_GET_HEIGHT(font_style_data);
-
-    if((y > screen_window_y2) || ((y + height) < screen_window_y1))
-    {
-        return 0;
-    }
-
-    if(x > screen_window_x2)
-    {
-        return x;
-    }
-
+    height = Far_Peek_Word(font_style_data, FONT_HDR_POS_HEIGHT);
+    if((y > screen_window_y2) || ((y + height) < screen_window_y1)) { return 0; }
+    if(x > screen_window_x2) { return x; }
     width = Get_String_Width(string);
-
-    if((x + width) < screen_window_x1)
-    {
-        return (x + width);
-    }
-
-    // while((character = *str++) != 0)
+    if((x + width) < screen_window_x1) { return (x + width); }
     while(string[ptr] != '\0')
     {
         character = string[ptr];
-
         switch(character)
         {
             case 1:  /* character == '\x01' */  /* ASCII   1h  1d  SOH (start of heading)  */  /* sw_character_values[0] == character */
             {
-                if(change_color_ok_flag != ST_FALSE)
-                {
-                    Set_Normal_Colors_On();
-                }
+                if(change_color_ok_flag != ST_FALSE) { Set_Normal_Colors_On(); }
             } break;
             case 2:
             {
-                if(change_color_ok_flag != ST_FALSE)
-                {
-                    Set_Highlight_Colors_On();
-                }
+                if(change_color_ok_flag != ST_FALSE) { Set_Highlight_Colors_On(); }
             } break;
             case 3:
             {
-                if(change_color_ok_flag != ST_FALSE)
-                {
-                    Set_Special_Colors_On();
-                }
+                if(change_color_ok_flag != ST_FALSE) { Set_Special_Colors_On(); }
             } break;
             case 4:
             {
-                if(change_color_ok_flag != ST_FALSE)
-                {
-                    Set_Highlight_Colors_On();
-                }
+                if(change_color_ok_flag != ST_FALSE) { Set_Highlight_Colors_On(); }
             } break;
             case 13:  /*  ASCII  0Dh  13d  CR (carriage return)        */
             {
@@ -1588,63 +1088,43 @@ int16_t Clipped_Print_String(int16_t x, int16_t y, char * string, int16_t change
             } break;
             default:
             {
-                // lbxfont_temp_x = lbxfont_print_char_ret_x_limit(lbxfont_temp_x, lbxfont_temp_y, c, lx0, ly0, lx1, ly1, pitch, scale);
-                print_xpos = Clipped_Print_Character(print_xpos, print_ypos, character);
+                print_xpos = Print_Clipped_Character(print_xpos, print_ypos, character);
             } break;
         }
-
         ptr++;
     }
-
     return print_xpos;
 }
 
-// WZD s17p52
-// drake178: VGA_WndDrawChar()
 
-/*
-; draws a single font character into the draw segment,
-; obeying any window limits set via VGA_SetDrawWindow,
-; painting partial glyphs if necessary
-; returns the next X coordinate to draw to
-
-*/
-int16_t Clipped_Print_Character(int16_t x, int16_t y, char character)
+// WZD s017p52
+int16_t Print_Clipped_Character(int16_t x, int16_t y, int16_t character)
 {
-    int16_t max_y;
-    int16_t skip_y;
-    int8_t char_num;  // signedness of char is implementation defined, so UB as array subscript, but the original code treats it as signed, so we'll do the same
-    int16_t spacing;
-    int16_t width;
-    int16_t height;
-    int16_t skip_x;
     int16_t next_x;
-
+    int16_t skip_x;
+    int16_t height;
+    int16_t width;
+    int16_t spacing;
+    int16_t char_num;
+    int16_t skip_y;
+    int16_t max_y;
     char_num = (character - 32);
-
-    if((char_num < 0) || (char_num > 94))
-    {
-        return x;
-    }
-
+    /* OGBUG accepts 32..126, but the fonts end at 125 ('~' has width 0 and no data) and Print_Character() rejects 126; a clipped '~' draws nothing but advances x by horizontal spacing, an unclipped one does not */
+    if((char_num < 0) || (char_num > 94)) { return x; }
     height = font_header->height;
-
     spacing = font_header->current_horizontal_spacing;
-
     width = font_header->current_font_widths[char_num];
-
-
-    if((x < screen_window_x1) || ((x + width) > screen_window_x2) || (y < screen_window_y1) || ((y + height) > screen_window_y2))
+    if((x >= screen_window_x1) && ((x + width) <= screen_window_x2) && (y >= screen_window_y1) && ((y + height) <= screen_window_y2))
+    {
+        next_x = Print_Character(x, y, character);
+    }
+    else
     {
         next_x = x + width + spacing;
-
         if(x < screen_window_x1)
         {
             skip_x = screen_window_x1 - x;
-            if(skip_x >= width)
-            {
-                return next_x;
-            }
+            if(skip_x >= width) { return next_x; }
             x = screen_window_x1;
             width -= skip_x;
         }
@@ -1652,16 +1132,11 @@ int16_t Clipped_Print_Character(int16_t x, int16_t y, char character)
         {
             skip_x = 0;
         }
-
         if((x + width) > screen_window_x2)
         {
             width = (screen_window_x2 + 1) - x;
-            if(width < 1)
-            {
-                return next_x;
-            }
+            if(width < 1) { return next_x; }
         }
-
         if(y < screen_window_y1)
         {
             skip_y = screen_window_y1 - y;
@@ -1671,190 +1146,112 @@ int16_t Clipped_Print_Character(int16_t x, int16_t y, char character)
         {
             skip_y = 0;
         }
-
-        if
-        ((y + height) > screen_window_y2)
-        {
-            max_y = screen_window_y2 + 1 - y;
-        }
-        else
-        {
-            max_y = height;
-        }
-
-        // lbxfont_plotchar_limit(x, y, c, xskip, char_w, yskip, h, pitch, scale);
-        Print_Clipped_Character(x, y, char_num, skip_x, width, skip_y, max_y);
-
+        max_y = ((y + height) > screen_window_y2) ? ((screen_window_y2 + 1) - y) : height;
+        Print_Clipped_Letter(x, y, char_num, skip_x, width, skip_y, max_y);
     }
-    else
-    {
-        next_x = Print_Character(x, y, character);
-    }
-
     return next_x;
 }
 
 
-/*
-MoO2
-Pick_Font_Number_()
-Pick_Font_Color_()
-Get_Font_Style_()
-Get_Current_Color_Set_()
-Get_Current_Font_Color()
-Get_Current_Highlight_Color()
-Get_Current_Special_Color()
-*/
-// WZD s17p53
+// WZD s017p53
 int16_t Get_Current_Font_Style(void)
 {
     return m_current_font_style;
 }
-// WZD s17p54
-int16_t Get_Current_Normal_Color(void)
+
+
+// WZD s017p54
+int16_t Get_Current_Font_Color(void)
 {
     return m_current_normal_color;
 }
-// WZD s17p55
+
+
+// WZD s017p55
 int16_t Get_Current_Highlight_Color(void)
 {
     return m_current_highlight_color;
 }
-// WZD s17p56
+
+
+// WZD s017p56
 int16_t Get_Current_Special_Color(void)
 {
     return m_current_special_color;
 }
 
 
-// WZD s17p57
-// drake178: UU_STR_CopyToNearLBX()
-// void String_Copy_Far_To_Near(int offset, char *src_ofst, unsigned int src_sgmt)
-void String_Copy_Far_To_Near(int offset, char * src)
+// WZD s017p57
+void Copy_Far_String(int offset, char * src)
 {
-
-    // _fstrcpy(near_buffer[offset], 0, src_ofst, src_sgmt);
-    _fstrcpy((char *)&near_buffer[offset], src);
-
+    far_strcpy((char *)&near_buffer[offset], src);
 }
 
 
-// WZD s17p58
-// drake178: VGA_GetVertSpacing()
+// WZD s017p58
 int16_t Get_Font_Vertical_Spacing(void)
 {
-    int16_t return_value = 0;
-//     int16_t font_height = 0;
-//     int16_t font_base_height = 0;
-// 
-//     font_height = FONT_GET_HEIGHT(font_style_data);
-//     font_base_height = FONT_GET_CURRENT_BASE_HEIGHT(font_style_data);
-// 
-//     // return_value = (farpeekw(font_style_data, FONT_HDR_POS_HEIGHT) - farpeekb(font_style_data, FONT_HDR_POS_CURRENT_BASE_HEIGHT))
-//     // return_value = (FONT_GET_HEIGHT(font_style_data) - FONT_GET_CURRENT_BASE_HEIGHT(font_style_data));
-//     return_value = (font_base_height - font_height);
-
-    /* HACK */  return_value = font_header->current_vertical_spacing;
-
-    return return_value;
-
+    int16_t vertical_spacing;
+    vertical_spacing = (Far_Peek_Byte(font_style_data, FONT_HDR_POS_CURRENT_BASE_HEIGHT) - Far_Peek_Word(font_style_data, FONT_HDR_POS_HEIGHT));
+    return vertical_spacing;
 }
 
-// WZD s17p59
-// drake178: STR_TrimWhiteSpace()
-/*
-MoO2
-Module: strings
-    function (0 bytes) Trim
-    Address: 01:0013303E
-        Num params: 1
-        Return type: void (1 bytes) 
-        pointer (4 bytes) 
-        Locals:
-            pointer (4 bytes) name
-            signed integer (4 bytes) i
-            signed integer (4 bytes) start_pos
-            signed integer (4 bytes) end_pos
-*/
+
+// WZD s017p59
 /*
 ; trims white space from the beginning and end of the passed string
-; BUGGED: will only remove one trailing space if there are multiple
 */
 void Trim(char * string)
 {
     int16_t Trailing_Space;
     int16_t itr1;
-    int16_t itr2;  // _DI_
+    int16_t itr2;
 
     itr1 = 0;
     while(string[itr1] == ' ') { itr1++; }
 
+    /* asm seg017 Trim: `push string + itr1; push string; call strcpy` - memmove because the overlapping strcpy() is undefined behaviour in C (Borland's copies forward) */
+    memmove(string, &string[itr1], (strlen(&string[itr1]) + 1));
+
     itr2 = 0;
     Trailing_Space = ST_UNDEFINED;
 
+    /* OGBUG  Trailing_Space is set at every space and reset at every other character, so it ends at the LAST space of a trailing run, not the first: only one trailing space is removed ("Abc   " becomes "Abc  ") */
     while(string[itr2] != '\0')
     {
-        if(string[itr2] == ' ')
-        {
-            Trailing_Space = itr2;  //  ; BUG: will only register the final trailing space if there are multiple
-        }
-        else
-        {
-            Trailing_Space = ST_UNDEFINED;
-        }
+        if(string[itr2] == ' ') { Trailing_Space = itr2; }
+        else { Trailing_Space = ST_UNDEFINED; }
         itr2++;
     }
 
-    if(Trailing_Space != ST_UNDEFINED)
-    {
-        string[Trailing_Space] = '\0';
-    }
+    if(Trailing_Space != ST_UNDEFINED) { string[Trailing_Space] = '\0'; }
 
 }
 
 
-// WZD s17p60
-// MoO2  Module: fonts  Print_To_Bitmap()
+// WZD s017p60
 /*
-    function (0 bytes) Print_To_Bitmap
-    Address: 01:00122A6E
-        Num params: 4
-        Return type: void (1 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        pointer (4 bytes) 
-        pointer (4 bytes) 
-        Locals:
-            signed integer (2 bytes) x
-            signed integer (2 bytes) y
-            pointer (4 bytes) string
-            pointer (4 bytes) bitmap
+Meh. Return type is void in MoO2, so HACK might be wrong here.
 */
 int16_t Print_To_Bitmap(int16_t x, int16_t y, char * string, SAMB_ptr bitmap)
 {
-    int16_t next_x;  // DNE in Dasm
-
-    next_x = Print_Display_To_Bitmap(x, y, string, 0, bitmap);
-
-    return next_x;
+    /* HACK */  return Print_Display_To_Bitmap(x, y, string, 0, bitmap);
 }
 
 
-// WZD s17p61
-// 1oom:  lbxfont.c  lbxfont_print_str_normal_do()
+// WZD s017p61
 int16_t Print_Display_To_Bitmap(int16_t x, int16_t y, char * string, int16_t full_flag, SAMB_ptr bitmap)
 {
-    int16_t next_x;  // DNE in Dasm
     int16_t itr;
     int16_t outline_style;
 
-    outline_style = FONT_GET_SHADOW_FLAG(font_style_data);
+    outline_style = Far_Peek_Byte(font_style_data, FONT_HDR_POS_SHADOW_FLAG);
 
     if(outline_style != 0)
     {
         for(itr = 0; itr < 16; itr++)
         {
-            SET_1B_OFS(font_style_data, FONT_HDR_POS_CURRENT_COLORS + itr, outline_color);
+            Far_Poke_Byte(font_style_data, (FONT_HDR_POS_CURRENT_COLORS + itr), outline_color);
         }
         draw_alias_flag = ST_TRUE;
         
@@ -1891,20 +1288,17 @@ int16_t Print_Display_To_Bitmap(int16_t x, int16_t y, char * string, int16_t ful
             Print_String_To_Bitmap(x    , y + 2, string, ST_FALSE, full_flag, bitmap);
         }
 
-        Set_Color_Set(GET_1B_OFS(font_style_data,FONT_HDR_POS_CURRENT_COLOR_SET));
+        Set_Colors_On(Far_Peek_Byte(font_style_data, FONT_HDR_POS_CURRENT_COLOR_SET));
     }
 
-    next_x = Print_String_To_Bitmap(x, y, string, ST_TRUE, full_flag, bitmap);
+    /* HACK */  return Print_String_To_Bitmap(x, y, string, ST_TRUE, full_flag, bitmap);
 
-    return next_x;
 }
 
 
-// WZD s17p62
+// WZD s017p62
 int16_t Print_String_To_Bitmap(int16_t x, int16_t y, char * string, int16_t change_color_ok_flag, int16_t full_flag, SAMB_ptr bitmap)
 {
-    int16_t next_x;  // DNE in Dasm
-    // char character_;
     int16_t str_idx;
     int16_t space_add;
     int16_t space_remainder;
@@ -1936,10 +1330,7 @@ int16_t Print_String_To_Bitmap(int16_t x, int16_t y, char * string, int16_t chan
             if(string[str_idx] == '\x20') { space_count++; }    /*  ASCII  20h  32d  SPACE                       */
         }
 
-        if(space_count == 0)
-        {
-            full_flag = ST_FALSE;
-        }
+        if(space_count == 0) { full_flag = ST_FALSE; }
 
         full_flag -= Get_String_Width(string);
 
@@ -1948,14 +1339,8 @@ int16_t Print_String_To_Bitmap(int16_t x, int16_t y, char * string, int16_t chan
         // cant actually happen, because the full_flag guards against it
         if(full_flag > 0)
         {
-            if(space_count != 0)
-            {
-                space_remainder = (full_flag % space_count);
-            }
-            if(space_count != 0)
-            {
-                space_add = (full_flag / space_count);
-            }
+            if(space_count != 0) { space_remainder = (full_flag % space_count); }
+            if(space_count != 0) { space_add = (full_flag / space_count); }
         }
         else
         {
@@ -1971,36 +1356,24 @@ int16_t Print_String_To_Bitmap(int16_t x, int16_t y, char * string, int16_t chan
         {
             case 1:  /* character == '\x01' */  /* ASCII   1h  1d  SOH (start of heading)  */  /* sw_character_values[0] == character */
             {
-                if(change_color_ok_flag != ST_FALSE)
-                {
-                    Set_Normal_Colors_On();
-                }
+                if(change_color_ok_flag != ST_FALSE) { Set_Normal_Colors_On(); }
             } break;
             case 2:
             {
-                if(change_color_ok_flag != ST_FALSE)
-                {
-                    Set_Highlight_Colors_On();
-                }
+                if(change_color_ok_flag != ST_FALSE) { Set_Highlight_Colors_On(); }
             } break;
             case 3:
             {
-                if(change_color_ok_flag != ST_FALSE)
-                {
-                    Set_Special_Colors_On();
-                }
+                if(change_color_ok_flag != ST_FALSE) { Set_Special_Colors_On(); }
             } break;
             case 4:
             {
-                if(change_color_ok_flag != ST_FALSE)
-                {
-                    Set_Highlight_Colors_On();
-                }
+                if(change_color_ok_flag != ST_FALSE) { Set_Highlight_Colors_On(); }
             } break;
             case 13:  /*  ASCII  0Dh  13d  CR (carriage return)        */
             case 20:  /*  ASCII  14h  20d  DC4 (device control 4)      */
             {
-                print_ypos += GET_2B_OFS(font_style_data,FONT_HDR_POS_CURRENT_BASE_HEIGHT);
+                print_ypos += Far_Peek_Word(font_style_data, FONT_HDR_POS_CURRENT_BASE_HEIGHT);
                 print_xpos = x;
             } break;
             case 21:  /*  ASCII  15h  21d  NAK (negative acknowledge)  */
@@ -2024,10 +1397,7 @@ int16_t Print_String_To_Bitmap(int16_t x, int16_t y, char * string, int16_t chan
             {
                 print_xpos += space_add;
 
-                if(current_space < space_remainder)
-                {
-                    print_xpos++;
-                }
+                if(current_space < space_remainder) { print_xpos++; }
                 current_space++;
             }
         }
@@ -2035,95 +1405,74 @@ int16_t Print_String_To_Bitmap(int16_t x, int16_t y, char * string, int16_t chan
         ptr++;
     }
 
-
 Done:
-
-    next_x = print_xpos;
-
-    return next_x;
+    return print_xpos;
 }
 
 
-// WZD s17p63
+// WZD s017p63
 int16_t Print_Right_To_Bitmap(int16_t x, int16_t y, char * string, SAMB_ptr bitmap)
 {
     int16_t next_x = 0;
     int16_t string_len = 0;
-
-    string_len = Get_String_Width(string);
-
+    string_len = (Get_String_Width(string) - 1);
     next_x = Print_To_Bitmap((x - string_len), y, string, bitmap);
-
     return next_x;
 }
 
-// WZD s17p64
+
+// WZD s017p64
 int16_t Print_Centered_To_Bitmap(int16_t x, int16_t y, char * string, SAMB_ptr bitmap)
 {
     int16_t next_x = 0;
     int16_t string_len = 0;
-
     string_len = Get_String_Width(string);
-
     next_x = Print_To_Bitmap((x - (string_len / 2)), y, string, bitmap);
-
     return next_x;
 }
 
 
-// WZD s17p65
+// WZD s017p65
 int16_t Print_Full_To_Bitmap(int16_t x, int16_t y, char * string, int16_t right_side, SAMB_ptr bitmap)
 {
-    int16_t next_x;  // DNE in Dasm
-
     SETMIN(right_side, 0);
-
-    next_x = Print_Display_To_Bitmap(x, y, string, right_side, bitmap);
-
-    return next_x;
+    /* HACK */  return Print_Display_To_Bitmap(x, y, string, right_side, bitmap);
 }
 
 
-// WZD s17p66
-// MoO2  Module: fonts  Print_To_Bitmap()
-/*
-    function (0 bytes) Print_To_Bitmap
-    Address: 01:00122A6E
-        Num params: 4
-        Return type: void (1 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        pointer (4 bytes) 
-        pointer (4 bytes) 
-        Locals:
-            signed integer (2 bytes) x
-            signed integer (2 bytes) y
-            pointer (4 bytes) string
-            pointer (4 bytes) bitmap
-*/
-/*
-; a double wrapper for LBX_DrawStyledString that first
-; copies the far string into Temp_String in the data
-; segment, then draws it left-aligned into an existing
-; LBX image allocation
-; returns the next X coordinate to draw to
-*/
-// int16_t LBX_DrawFarString(int16_t x, int16_t y, ofst_t src_ofst, sgmt_t src_sgmt, SAMB_ptr bitmap)
+// WZD s017p66
 int16_t Print_To_Bitmap_Far(int16_t x, int16_t y, char * string, SAMB_ptr bitmap)
 {
-    int16_t next_x;  // DNE in Dasm
-    // TODO  _fstrcpy(near_buffer, 0, src_ofst, src_sgmt);
-    stu_strcpy(near_buffer, string);
-    next_x = Print_To_Bitmap(x, y, near_buffer, bitmap);
-    return next_x;
+    far_strcpy(near_buffer, string);
+    /* HACK */  return Print_To_Bitmap(x, y, near_buffer, bitmap);
 }
 
-// WZD s17p67
-// UU_LBX_DrawRtAlgFar()
-// WZD s17p68
-// UU_LBX_DrawCenteredFar()
-// WZD s17p69
-// UU_LBX_DrawJustifiedFar()
+
+// WZD s017p67
+/* OGBUG: dead code -- no caller */
+int16_t Print_Right_To_Bitmap_Far(int16_t x, int16_t y, char * string, SAMB_ptr bitmap)
+{
+    far_strcpy(near_buffer, string);
+    /* HACK */  return Print_Right_To_Bitmap(x, y, near_buffer, bitmap);
+}
+
+
+// WZD s017p68
+/* OGBUG: dead code -- no caller */
+int16_t Print_Centered_To_Bitmap_Far(int16_t x, int16_t y, char * string, SAMB_ptr bitmap)
+{
+    far_strcpy(near_buffer, string);
+    /* HACK */  return Print_Centered_To_Bitmap(x, y, near_buffer, bitmap);
+}
+
+
+// WZD s017p69
+/* OGBUG: dead code -- no caller */
+int16_t Print_Full_To_Bitmap_Far(int16_t x, int16_t y, char * string, int16_t right_side, SAMB_ptr bitmap)
+{
+    far_strcpy(near_buffer, string);
+    /* HACK */  return Print_Full_To_Bitmap(x, y, near_buffer, right_side, bitmap);
+}
 
 
 
@@ -2186,9 +1535,7 @@ int16_t _CS_draw_height;
 byte_ptr _CS_screen_start;
 uint8_t _CS_glyph_buffer[80];
 
-// WZD s18p01
-// AKA Set_Font()
-// MoO2  Module: fonts  Set_Font_Style(style_num, colors)
+// WZD s018p01
 /*
     sets font style
     sets color1 as current & normal colors
@@ -2196,11 +1543,11 @@ uint8_t _CS_glyph_buffer[80];
     sets color3 as special colors
 16 color blocks  {0,...,15}
 
-Settings_Screen_Draw()
+Draw_Settings_Screen()
     Set_Font_Style_Shadow_Down(2, 2, 45, ST_NULL);
     ~== Set_Font_Style_Shadow_Down(2, 2, 45, 0);
     ...
-    Set_Font_Colors_15(3, &colors[0]);
+    Set_Remap_Font_Style(3, &colors[0]);
     Set_Font_Style_Shadow_Down(3, 15, 45, ST_NULL);
 
 style num
@@ -2213,9 +1560,16 @@ void Set_Font_Style(int16_t font_idx, int16_t color1, int16_t color2, int16_t co
 {
     int16_t itr = 0;
 
-    color1 = (color1 < COLOR_SET_COUNT) ? color1 : 0;
-    color2 = (color2 < COLOR_SET_COUNT) ? color2 : 0;
-    color3 = (color3 < COLOR_SET_COUNT) ? color3 : 0;
+    /*
+        OGBUG:
+            53 WIZARDS call sites push only three words 
+            (e.g. Lair_Confirm_Popup, Confirmation_Box: 15, 4, 4), 
+            so color3 is whatever word lies on the caller's stack, kept when < 16 (else 0);
+            ReMoM's call sites pass ST_NULL there
+    */
+    color1 = ((uint16_t)color1 < COLOR_SET_COUNT) ? color1 : 0;
+    color2 = ((uint16_t)color2 < COLOR_SET_COUNT) ? color2 : 0;
+    color3 = ((uint16_t)color3 < COLOR_SET_COUNT) ? color3 : 0;
 
     m_current_font_style = font_idx;
     m_current_normal_color = color1;
@@ -2246,7 +1600,8 @@ void Set_Font_Style(int16_t font_idx, int16_t color1, int16_t color2, int16_t co
 
     font_header->current_vertical_spacing = font_header->vertical_spacing[font_idx];
 
-    font_header->current_base_height = font_header->height;
+    // font_header->current_base_height = font_header->height;
+    font_header->current_base_height = font_header->current_vertical_spacing + font_header->height;  /* CLAUDE  asm: `lodsw` vertical_spacing, `stosw`, `add ax, [ds:s_FONT_HEADER.height]`, `stosw` to current_base_height */
 
     font_header->current_horizontal_spacing = font_header->horizontal_spacing[font_idx];
 
@@ -2265,65 +1620,39 @@ void Set_Font_Style(int16_t font_idx, int16_t color1, int16_t color2, int16_t co
 }
 
 
-// WZD s18p02
-/*
-MoO2
-int16_t next_x Print_Character(int16_t x, int16_t y, uint8_t char_num)
-    Address: 01:00121DEB
-Locals:
-signed integer (4 bytes) screen_pos
-signed integer (4 bytes) screen_start
-signed integer (4 bytes) line_num
-signed integer (4 bytes) i
-signed integer (2 bytes) height
-signed integer (2 bytes) pos
-signed integer (2 bytes) new_x
-unsigned integer (1 bytes) data
-unsigned integer (1 bytes) skip_count
-signed integer (4 bytes) data_offset
-*/
+// WZD s018p02
 int16_t Print_Character(int16_t x, int16_t y, int16_t char_num)
 {
-    int16_t next_x;
+    int16_t width;
+    byte_ptr font_data_offset;
+    _CS_skip_x = x;
+    if(char_num >= 32 && char_num < 126)
+    {
+        char_num = char_num - 32;
+        _CS_next_x = _CS_skip_x;
+        _CS_next_x += font_header->current_horizontal_spacing;
+        _CS_next_x += font_header->current_font_widths[char_num];
+        width = font_header->current_font_widths[char_num];
+        font_data_offset = (font_style_data + font_header->current_data_offsets[char_num]);
+        Print_Character_ASM(x, y, width, font_data_offset);
+        return _CS_next_x;
+    }
+    else
+    {
+        return _CS_skip_x;
+    }
+}
+
+
+// WZD s018p03
+int16_t Print_Character_No_Alias(int16_t x, int16_t y, int16_t char_num)
+{
     int16_t width;
     byte_ptr font_data_offset;
 
     _CS_skip_x = x;
 
-    if(char_num >= 32 && char_num <= 126)
-    {
-        char_num = char_num - 32;
-
-        _CS_next_x = _CS_skip_x;
-        _CS_next_x += font_header->current_horizontal_spacing;
-        _CS_next_x += font_header->current_font_widths[char_num];
-
-        width = font_header->current_font_widths[char_num];
-        font_data_offset = (font_style_data + font_header->current_data_offsets[char_num]);
-
-        Print_Character_ASM(x, y, width, font_data_offset);
-
-        next_x = _CS_next_x;
-    }
-    else
-    {
-        next_x = _CS_skip_x;
-    }
-
-    return next_x;
-}
-
-
-// WZD s18p03
-int16_t Print_Character_No_Alias(int16_t x, int16_t y, int16_t char_num)
-{
-    int16_t next_x;  // DNE in Dasm
-    int16_t width;  // _DX_
-    byte_ptr font_data_offset;
-
-    _CS_skip_x = x;
-
-    if(char_num >= 32 && char_num <= 126)
+    if(char_num >= 32 && char_num < 126)
     {
         char_num = char_num - 32;
 
@@ -2336,24 +1665,22 @@ int16_t Print_Character_No_Alias(int16_t x, int16_t y, int16_t char_num)
 
         Print_Character_No_Alias_ASM(x, y, width, font_data_offset);
 
-        next_x = _CS_next_x;
+        return _CS_next_x;
     }
     else
     {
-        next_x = _CS_skip_x;
+        return _CS_skip_x;
     }
 
-    return next_x;
 }
 
 
-// WZD s18p04
+// WZD s018p04
 int16_t Print_Character_To_Bitmap(int16_t x, int16_t y, uint8_t char_num, SAMB_ptr bitmap)
 {
-    int16_t next_x;  // DNE in Dasm
-    int16_t width;  // _DX_
+    int16_t width;
     byte_ptr font_data_offset;
-    byte_ptr bitmap_pos;  // _DI_
+    byte_ptr bitmap_pos;
     uint8_t font_data_byte;
     uint8_t skip_count;
     uint8_t repeat_count;
@@ -2362,17 +1689,11 @@ int16_t Print_Character_To_Bitmap(int16_t x, int16_t y, uint8_t char_num, SAMB_p
     int16_t DBG_width;
     byte_ptr DBG_bitmap_pos;
 
-    next_x = 0;  // DNE in Dasm
-
     _CS_next_x = x;
 
     _CS_height = FLIC_GET_HEIGHT(bitmap);
 
-    if(
-        (char_num >= 32)
-        &&
-        (char_num <= 126)
-    )
+    if((char_num >= 32) && (char_num < 126))
     {
 
         bitmap_pos = ((bitmap + SZ_PARAGRAPH_B) + ((x * _CS_height) + y));
@@ -2401,7 +1722,7 @@ int16_t Print_Character_To_Bitmap(int16_t x, int16_t y, uint8_t char_num, SAMB_p
                 repeat_count = ((font_data_byte & 0xF0) >> 4);
                 while(repeat_count--)
                 {
-                    color_index = (font_data_byte & 0x0F);  // _BX_ in Dasm
+                    color_index = (font_data_byte & 0x0F);
                     palette_index = font_header->current_colors[color_index];
                     *bitmap_pos++ = palette_index;
                 }
@@ -2425,15 +1746,16 @@ int16_t Print_Character_To_Bitmap(int16_t x, int16_t y, uint8_t char_num, SAMB_p
         }
 // END:  ~== Print_Character_ASM()
 
-        next_x = _CS_next_x;
+        return _CS_next_x;
 
     }
 
-    return next_x;
+    return _CS_next_x;
+
 }
 
 
-// WZD s18p05
+// WZD s018p05
 void Print_Character_ASM(int16_t x_start, int16_t y_start, int16_t width, byte_ptr font_data_offset)
 {
     byte_ptr screen_start;
@@ -2462,11 +1784,7 @@ void Print_Character_ASM(int16_t x_start, int16_t y_start, int16_t width, byte_p
         }
 
         /* Type: skip */
-        if(
-            (font_data_byte & 0x80) != 0
-            &&
-            (font_data_byte & 0x7F) != 0
-        )
+        if((font_data_byte & 0x80) != 0 && (font_data_byte & 0x7F) != 0)
         {
             skip_count = (font_data_byte & 0x7F);
 
@@ -2499,7 +1817,7 @@ void Print_Character_ASM(int16_t x_start, int16_t y_start, int16_t width, byte_p
 }
 
 
-// WZD s18p06
+// WZD s018p06
 /*
 
 */
@@ -2530,11 +1848,7 @@ void Print_Character_No_Alias_ASM(int16_t x_start, int16_t y_start, int16_t widt
         }
 
         /* Type: skip */
-        if(
-            (font_data_byte & 0x80) != 0
-            &&
-            (font_data_byte & 0x7F) != 0
-        )
+        if((font_data_byte & 0x80) != 0 && (font_data_byte & 0x7F) != 0)
         {
             skip_count = (font_data_byte & 0x7F);
 
@@ -2557,7 +1871,7 @@ void Print_Character_No_Alias_ASM(int16_t x_start, int16_t y_start, int16_t widt
             {
                 while(repeat_count--)
                 {
-                    color_index = (font_data_byte & 0x0F);  // _BX_ in Dasm
+                    color_index = (font_data_byte & 0x0F);
 
                     palette_index = font_header->current_colors[color_index];
 
@@ -2571,7 +1885,7 @@ void Print_Character_No_Alias_ASM(int16_t x_start, int16_t y_start, int16_t widt
 }
 
 
-// WZD s18p07
+// WZD s018p07
 int16_t Get_String_Width(char * string)
 {
     int16_t pos;
@@ -2583,7 +1897,6 @@ int16_t Get_String_Width(char * string)
     width = 0;
 
     // MoM - ASM: horizontal_spacing
-    // MoO2: horizontal_spacing = font_header.current_horizontal_spacing;
     // horizontal_spacing = font_style_data[72];
     horizontal_spacing = GET_2B_OFS(font_style_data,FONT_HDR_POS_CURRENT_HORIZONTAL_SPACING);
 
@@ -2627,12 +1940,8 @@ Next_Char:
         }
     }
 
-    if(char_num - 94 > 0)
-    {
-        goto Next_Char;
-    }
+    if(char_num - 94 > 0) { goto Next_Char; }
 
-    // MoO2: font_header.current_font_widths[char_num]
     // width = width + font_style_data[74 + char_num];
 
     // width += GET_1B_OFS(font_style_data,FONT_HDR_POS_CURRENT_FONT_WIDTHS + char_num);
@@ -2650,99 +1959,25 @@ Done:
 
 
 
-// WZD s18p08
-// drake178: VGA_DrawPartialChar()
-// ¿ MoO2  Module: fonts  Print_Clipped_Character() ?
-// static void lbxfont_plotchar_limit(int x, int y, char c, int xskip, int char_w, int yskip, int char_h, uint16_t pitch, int scale)
+// WZD s018p08
 /*
-
-    function (0 bytes) Print_Clipped_Character
-    Address: 01:0012260F
-        Num params: 3
-        Return type: signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        unsigned integer (1 bytes) 
-        Locals:
-            signed integer (2 bytes) x
-            signed integer (2 bytes) y
-            unsigned integer (1 bytes) character
-            signed integer (2 bytes) skip_x
-            signed integer (2 bytes) height
-            signed integer (2 bytes) width
-            signed integer (2 bytes) spacing
-            signed integer (2 bytes) cpos
-            signed integer (2 bytes) skip_y
-            signed integer (2 bytes) max_y
-            signed integer (2 bytes) next_x
-            array (2 bytes) stringer
-            Num elements:    2, Type:                unsigned integer (4 bytes) 
-
+    draws font character char_num at (x, y), with its first skip_x columns and its top skip_y rows cut off, width columns wide and down to row max_y
+    unlike the other character printers, it returns nothing
 */
-
-/*
-; draws a single font character into the draw segment
-; by setting up and calling VGA_DrawPartialGlyph
-; unlike most similar functions, this one DOES NOT
-; return the next X coordinate to draw to
-*/
-// drake178: VGA_DrawPartialChar()
-// ¿ MoO2  Module: fonts  Print_Clipped_Character() ?
-// void Print_Clipped_Character(int16_t x, int16_t y, char char_num, int16_t skip_x, int16_t width, int16_t skip_y, int16_t max_y)
-// signedness of char is implementation defined, so UB as array subscript, but the original code treats it as signed, so we'll do the same
-void Print_Clipped_Character(int16_t x, int16_t y, int8_t char_num, int16_t skip_x, int16_t width, int16_t skip_y, int16_t max_y)
+void Print_Clipped_Letter(int16_t x, int16_t y, int16_t char_num, int16_t skip_x, int16_t width, int16_t skip_y, int16_t max_y)  /* asm: mov bx, [bp+arg_4] / shl bx, 1 -- a word */
 {
-    // uint16_t si = GET_LE_16(&lbxfontdata[0xaa + char_num * 2]);
-    // uint8_t * p = &lbxfontdata[si];
-    byte_ptr font_data_offset;
-
+    byte_ptr font_data_offset = 0;
     font_data_offset = (font_style_data + font_header->current_data_offsets[char_num]);
-
     while(skip_x)
     {
-        if(*font_data_offset++ == 0x80)
-        {
-            skip_x--;
-        }
+        if(*font_data_offset++ == 0x80) { skip_x--; }
     }
-
-// mov     ax, [bp+y]
-// mov     cx, ax
-// shl     ax, 1
-// shl     ax, 1
-// add     ax, cx   ; * 5 as a segment address = * 80 total bytes which, since each byte is 4 pixels, equals the draw row
-// add     ax, [current_video_page]
-// mov     es, ax
-// mov     dx, [bp+width]
-// mov     bx, [bp+x]
-// mov     ax, [bp+skip_y]
-// mov     cx, [bp+max_y]
-// mov     di, [font_style_data]
-// mov     ds, di
-
-
     _CS_skip_y = skip_y;
     _CS_max_y = max_y;
     _CS_draw_height = (max_y - skip_y);
     _CS_width = width;
     _CS_screen_start = current_video_page + (y * SCREEN_WIDTH);
-
-    Print_Clipped_Letter(x, font_data_offset);
-
-// ; draws a partial font glyph into the draw segment
-// ; requires the following setup beforehand:
-// ;   ds:si = character glyph data pointer
-// ;   es = segment of the top scan line
-// ;   ax = top lines to trim
-// ;   bx = X pixel position
-// ;   cx = original font height
-// ;   dx = character width
-// ;
-// ; font format - glyph_width columns, for each column
-// ;   sign bit: skip if set, dots if not
-// ;     can skip up to 127 pixels, 0 ($80) is next col
-// ;   otherwise bits 0-3: font color, 4-6: repeat count
-// ;     can repeat up to 7 pixels in up to 16 colors
+    Print_Clipped_Letter_ASM(x, font_data_offset);
 
 // mov     [cs:VGA_GlyphDraw_VTrim], ax
 // mov     [cs:VGA_GlyphDraw_FHgt], cx
@@ -2761,44 +1996,7 @@ void Print_Clipped_Character(int16_t x, int16_t y, int8_t char_num, int16_t skip
 }
 
 
-// WZD s18p09
-// drake178: VGA_DrawPartialGlyph()
-// ¿ MoO2  Module: fonts  Print_Clipped_Letter() ?
-/*
-
-    function (0 bytes) Print_Clipped_Letter
-    Address: 01:001227EC
-        Num params: 4
-        Return type: void (1 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        unsigned integer (1 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        signed integer (2 bytes) 
-        Locals:
-            signed integer (2 bytes) x
-            signed integer (2 bytes) y
-            unsigned integer (1 bytes) char_num
-            signed integer (2 bytes) skip_x
-            signed integer (2 bytes) width
-            signed integer (2 bytes) skip_y
-            signed integer (2 bytes) max_y
-            signed integer (4 bytes) screen_pos
-            signed integer (4 bytes) screen_start
-            signed integer (4 bytes) line_num
-            signed integer (4 bytes) i
-            signed integer (4 bytes) screen_pos_start
-            signed integer (4 bytes) screen_pos_end
-            signed integer (2 bytes) data_offset
-            signed integer (2 bytes) height
-            signed integer (2 bytes) pos
-            signed integer (2 bytes) new_x
-            unsigned integer (1 bytes) data
-            unsigned integer (1 bytes) skip_count
-
-*/
+// WZD s018p09
 /*
 draws a partial font glyph into the draw segment
 requires the following setup beforehand:
@@ -2815,8 +2013,7 @@ font format - glyph_width columns, for each column
   otherwise bits 0-3: font color, 4-6: repeat count
     can repeat up to 7 pixels in up to 16 colors
 */
-// void Print_Clipped_Letter(int16_t x, int16_t y, char char_num, int16_t skip_x, int16_t width, int16_t skip_y, int16_t max_y)
-void Print_Clipped_Letter(int16_t x_start, byte_ptr font_data_offset)
+void Print_Clipped_Letter_ASM(int16_t x_start, byte_ptr font_data_offset)
 {
     int16_t  itr = 0;
     uint8_t * ptr_glyhp_buffer = 0;
@@ -2834,6 +2031,7 @@ void Print_Clipped_Letter(int16_t x_start, byte_ptr font_data_offset)
     {
 
         // DEDU  Is there a reason why this is done on every iteration?
+        /* CLAUDE */  /* yes: each pass decodes one glyph column into _CS_glyph_buffer, a skip run leaves rows unwritten, and the copy below treats 0xFF as transparent -- so it is refilled per column */
         for(itr = 0; itr < _CS_max_y; itr++)
         {
             _CS_glyph_buffer[itr] = 0xFF;
@@ -2902,34 +2100,51 @@ void Print_Clipped_Letter(int16_t x_start, byte_ptr font_data_offset)
     WIZARDS.EXE  seg019
 */
 
-// WZD s19p01
-// Print_Paragraph()
+// WZD s019p01  Print_Paragraph()
+// WZD s019p02
+// WZD s019p03
+// WZD s019p04
+// WZD s019p05
+// WZD s019p06
+// WZD s019p07
+// WZD s019p08
+// WZD s019p09  Set_Paragraph_Exclusion_Picture()
+// WZD s019p10  Remove_Paragraph_Marks()
 
-// WZD s19p02
-// WZD s19p03
-// WZD s19p04
-// WZD s19p05
-// WZD s19p06
-// WZD s19p07
-// WZD s19p08
-// WZD s19p09
 
-// WZD s19p10
+// WZD s019p11
 int16_t Get_Font_Height(void)
 {
     int16_t font_height;
-
-    // DOS  farpeekw(font_style_data, 0x10); // s_FONT_HEADER.height
-
-    font_height = GET_2B_OFS(font_style_data, FONT_HDR_POS_HEIGHT);
-
+    font_height = Far_Peek_Word(font_style_data, FONT_HDR_POS_HEIGHT);
     return font_height;
 }
 
-// WZD s19p11
-// WZD s19p12
-// WZD s19p13
-// WZD s19p14
+
+// WZD s019p12
+/* The widest of the current font's 96 glyphs, plus its horizontal spacing. */
+/* OGBUG: dead code -- no caller */
+int16_t Get_Font_Max_Width(void)
+{
+    int16_t glyph_width = 0;
+    int16_t widest = 0;
+    int16_t itr = 0;
+    widest = 0;
+    for(itr = 0; itr < 96; itr++)
+    {
+        glyph_width = ((struct s_FONT_HEADER *)font_style_data)->current_font_widths[itr];
+        if(glyph_width > widest) { widest = glyph_width; }
+    }
+    widest += (uint8_t)((struct s_FONT_HEADER *)font_style_data)->current_horizontal_spacing;
+    return widest;
+}
+
+
+// WZD s019p13
+
+
+// WZD s019p14
+/* Allocate_Paragraph_Lines(), in paragrph.c */
 
 
 
@@ -2937,20 +2152,19 @@ int16_t Get_Font_Height(void)
     WIZARDS.EXE  seg020
 */
 
-// WZD s20p01
+// WZD s020p01
 /*
-
-updates current_palette from palette_data, the palette entry loaded from FONTS.LBX
-
+    loads palette entry from FONTS.LBX (entry + 2) into palette_block, points font_colors, mouse_palette and remap_colors into it, and copies colors start_color..end_color (all 256 for ST_UNDEFINED) into current_palette, flagging each that changed
 */
-void Load_Palette(int entry, int start_color, int end_color)
+void Load_Palette(int16_t entry, int16_t start_color, int16_t end_color)
 {
-    int color_start;
-    int color_count;
-    int itr;
+    int16_t color_count = 0;
+    int16_t color_start = 0;
+    int16_t itr = 0;
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
 
+    /* palette 0 comes from the copy of FONTS.LBX entry 2 built into ReMoM, when there is one */
     if((entry == 0) && (FONTS_LBX_ENTRY_2_SIZE > 0))
     {
         palette_data = palette_block + 16;
@@ -2959,30 +2173,24 @@ void Load_Palette(int entry, int start_color, int end_color)
     }
     else
     {
-        palette_data = LBX_Reload(font_name, entry + 2, palette_block);
+        palette_data = Far_Reload(font_name, entry + 2, palette_block);
     }
-    // 1oom: lbxpal_palette_inlbx = palette_data;
 
     // font_colors = (palette_data + (16 * (48)));  // 768
     font_colors = &palette_data[768];
 
-    // UU_gsa_Palette_Data = (palette_data + (16 * (48 + 16)));  // 400h
+    palette_spare = (font_colors + 256);
 
-    mouse_palette = (palette_data + (16 * (48 + 16 + 16)));  // 1280
+    mouse_palette = (palette_spare + 256);
+
     // 5376 - 1280 = 4096
     // CURSOR_WIDTH == 16; CURSOR_HEIGHT == 16
     // 16 * 16 = 256
     // 4096 / 256 = 16
-
     
     // array of 24 color fractions (B-G-R-Percent)
     // used to set shaded replacement colors for each color index
-    // gsa_ShadingColors = (palette_data + (16 * (48 + 16 + 16 + 256)));  // 5376  (24 * 4 = 96) 0x60  6 PR
-    remap_colors = (palette_data + (16 * (48 + 16 + 16 + 256)));  // FONTS.LBX, 2; @0x1500  5376
-    // 1oom
-    // lbxpal_ctableparam = Pal + 0x1500;
-    // 1oom: lbxpal_ctableparam = palette_data + 0x1500;
-
+    remap_colors = (mouse_palette + 4096);
 
     if(start_color == ST_UNDEFINED)
     {
@@ -2995,15 +2203,23 @@ void Load_Palette(int entry, int start_color, int end_color)
         color_count = (end_color - start_color) + 1;
     }
 
-    // TODO  make this look more like the Dasm - see 1oom
-    for(itr = 0; itr < (color_count * 3); itr++)
+    for(itr = 0; itr < color_count; itr++)
     {
-        *(current_palette + (color_start * 3) + itr) = *(palette_data + (color_start * 3) + itr);
+        if(palette_data[(((color_start + itr) * 3) + 0)] != current_palette[(((color_start + itr) * 3) + 0)]) { palette_flags[(color_start + itr)] = ST_TRUE; }
+        current_palette[(((color_start + itr) * 3) + 0)] = palette_data[(((color_start + itr) * 3) + 0)];
+        if(palette_data[(((color_start + itr) * 3) + 1)] != current_palette[(((color_start + itr) * 3) + 1)]) { palette_flags[(color_start + itr)] = ST_TRUE; }
+        current_palette[(((color_start + itr) * 3) + 1)] = palette_data[(((color_start + itr) * 3) + 1)];
+        if(palette_data[(((color_start + itr) * 3) + 2)] != current_palette[(((color_start + itr) * 3) + 2)]) { palette_flags[(color_start + itr)] = ST_TRUE; }
+        current_palette[(((color_start + itr) * 3) + 2)] = palette_data[(((color_start + itr) * 3) + 2)];
     }
+#if STU_CLOG
+    /* CLAUDE: drawing catalog -- a base palette; Farload_Library named palette_data, except for the embedded copy of entry 0 */
+    STU_CLOG_Palette_Loaded((STU_CLOG_Asset_Name(palette_data)[0] != '\0') ? STU_CLOG_Asset_Name(palette_data) : "FONTS.LBX:2(embedded)", -1, (int16_t)color_start, (int16_t)color_count);
+#endif
 
-    Set_Font_Style(0, 0, 0, 0);
+    /* OGBUG  passes 2 of Set_Font_Style()'s 4 arguments, so color2 and color3 are whatever is on the stack (kept when < 16) */
+    /* HACK */  Set_Font_Style(0, 0, 0, 0);
 
-    // HERE: not in MoO1
     if(start_color == ST_UNDEFINED)
     {
         Set_Palette_Changes(0, 255);
@@ -3013,21 +2229,19 @@ void Load_Palette(int entry, int start_color, int end_color)
         Set_Palette_Changes(start_color, end_color);
     }
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=Load_Palette rng_call=%llu", (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 }
 
 
-// WZD s20p02
-// drake178: VGA_ResetShade0()
-void Update_Remap_Gray_Palette(void)
+// WZD s020p02
+void Update_Glass_Remap_Darken_Block(void)
 {
-    Create_Remap_Palette(0, 0, 0, 0, 50);
+    Update_Glass_Remap_Color_Range(0, 0, 0, 0, 50);
 }
 
 
-// WZD s20p03
-// drake178: VGA_SetShades_Grey0()
-void Calculate_Remap_Colors(void)
+// WZD s020p03
+void Update_Glass_Remap_Colors(void)
 {
     int16_t itr_blocks;
     int16_t block;
@@ -3036,26 +2250,22 @@ void Calculate_Remap_Colors(void)
     uint8_t green;
     uint8_t blue;
     uint8_t percent;
-
-    Create_Remap_Palette(0, 0, 0, 0, 50);
-
+    Update_Glass_Remap_Color_Range(0, 0, 0, 0, 50);
     for(itr_blocks = 1; itr_blocks < 24; itr_blocks++)
     {
         block = itr_blocks;
         block_ofst = block * 4;  // sizeof: uint8_t r,g,b,%
-        red     = GET_1B_OFS(remap_colors, block_ofst + 0);
-        green   = GET_1B_OFS(remap_colors, block_ofst + 1);
-        blue    = GET_1B_OFS(remap_colors, block_ofst + 2);
-        percent = GET_1B_OFS(remap_colors, block_ofst + 3);
-        Create_Remap_Palette(block, red, green, blue, percent);
+        red     = Far_Peek_Byte(remap_colors, (block_ofst + 0));
+        green   = Far_Peek_Byte(remap_colors, (block_ofst + 1));
+        blue    = Far_Peek_Byte(remap_colors, (block_ofst + 2));
+        percent = Far_Peek_Byte(remap_colors, (block_ofst + 3));
+        Update_Glass_Remap_Color_Range(block, red, green, blue, percent);
     }
-
 }
 
 
-// WZD s20p04
-// drake178: VGA_SetShades_Range()
-void Update_Remap_Color_Range(int16_t first_set, int16_t last_set)
+// WZD s020p04
+void Update_Glass_Remap_Block_Range(int16_t first_set, int16_t last_set)
 {
     int16_t itr_blocks;
     int16_t block;
@@ -3064,68 +2274,85 @@ void Update_Remap_Color_Range(int16_t first_set, int16_t last_set)
     uint8_t green;
     uint8_t blue;
     uint8_t percent;
-
-    // assert(first_set >= last_set);
-
-    if(last_set < first_set)
-    {
-        Swap_Short(&first_set, &last_set);
-    }
-
+    if(last_set < first_set) { Swap_Short(&first_set, &last_set); }
     if(first_set == 0)
     {
-        Create_Remap_Palette(0, 0, 0, 0, 50);  // same as default in Calculate_Remap_Colors()
-
+        Update_Glass_Remap_Color_Range(0, 0, 0, 0, 50);  // same as default in Update_Glass_Remap_Colors()
         first_set = 1;
     }
-
     // NOTE: LTE, therefore "inclusive"
     for(itr_blocks = first_set; itr_blocks <= last_set; itr_blocks++)
     {
         block = itr_blocks;
         block_ofst = block * 4;  // sizeof: uint8_t r,g,b,%
-        red     = GET_1B_OFS(remap_colors, block_ofst + 0);
-        green   = GET_1B_OFS(remap_colors, block_ofst + 1);
-        blue    = GET_1B_OFS(remap_colors, block_ofst + 2);
-        percent = GET_1B_OFS(remap_colors, block_ofst + 3);
-        Create_Remap_Palette(block, red, green, blue, percent);
+        red     = Far_Peek_Byte(remap_colors, (block_ofst + 0));
+        green   = Far_Peek_Byte(remap_colors, (block_ofst + 1));
+        blue    = Far_Peek_Byte(remap_colors, (block_ofst + 2));
+        percent = Far_Peek_Byte(remap_colors, (block_ofst + 3));
+        Update_Glass_Remap_Color_Range(block, red, green, blue, percent);
     }
-
 }
 
 
-// WZD s20p05
+// WZD s020p05
 void Set_Palette_Changes(int start_color, int end_color)
 {
     int itr;
-
-    for(itr = start_color; itr < end_color; itr++)
+    for(itr = start_color; itr <= end_color; itr++)
     {
-        *(palette_flags + itr) = ST_TRUE;
+        Far_Poke_Byte(palette_flags, itr, ST_TRUE);
     }
-
 }
 
-// WZD s20p06
+
+// WZD s020p06
 void Clear_Palette_Changes(int start_color, int end_color)
 {
     int itr;
-
-    for(itr = start_color; itr < end_color; itr++)
+    for(itr = start_color; itr <= end_color; itr++)
     {
-        *(palette_flags + itr) = ST_FALSE;
+        Far_Poke_Byte(palette_flags, itr, ST_FALSE);
     }
-
 }
 
 
+// WZD s020p07
+/* OGBUG: dead code -- no caller */
+void Clear_Palette_Colors(int16_t first_color, int16_t last_color)
+{
+    int16_t byte_count = 0;
+    byte_count = ((last_color - first_color) + 1);
+    memset((current_palette + (first_color * 3)), 0, (byte_count * 3));
+}
 
-// WZD s20p07
-// WZD s20p08
-// WZD s20p09
-// WZD s20p10
 
-// WZD s20p11
+// WZD s020p08
+/* OGBUG: dead code -- no caller */
+void Save_Palette(void)
+{
+    Copy_Memory(saved_palette, current_palette, 768);
+}
+
+
+// WZD s020p09
+/* OGBUG: dead code -- no caller */
+void Restore_Palette(void)
+{
+    Copy_Memory(current_palette, saved_palette, 768);
+    Set_Palette_Changes(0, 255);
+}
+
+
+// WZD s020p10
+/* OGBUG: dead code -- no caller */
+void Set_Palette_Colors(int16_t first_color, int16_t color_count, uint8_t * source)
+{
+    Copy_Memory((current_palette + (first_color * 3)), source, (color_count * 3));
+    Set_Palette_Changes(first_color, ((first_color + color_count) - 1));
+}
+
+
+// WZD s020p11
 /*
     0: normal, 1: reverse, -1: disabled
 */
@@ -3134,7 +2361,8 @@ void Reset_Cycle_Palette_Color(void)
     cycle_direction_flag = -1;
 }
 
-// WZD s20p12
+
+// WZD s020p12
 /**
  * @brief Animates a single palette entry by cycling its RGB value back and forth
  *        between a minimum and maximum color over successive calls.
@@ -3206,7 +2434,7 @@ void Cycle_Palette_Color(int16_t color_num, int16_t red_min, int16_t green_min, 
     }
 
     /* 4. Interpolate the other two colors based on the primary color */
-    switch (primary_color) {
+    switch(primary_color) {
         case 0: /* Red is Primary */
             store_red = cycle_color_value;
             store_green = ((green_max - green_min) * (cycle_color_value - red_min)) / (red_max - red_min) + green_min;
@@ -3243,7 +2471,7 @@ void Cycle_Palette_Color(int16_t color_num, int16_t red_min, int16_t green_min, 
 }
 
 
-// WZD s20p13
+// WZD s020p13
 /**
  * @brief Advances the global ping-pong cycle state by one step along a color range.
  *
@@ -3278,54 +2506,76 @@ void Cycle_Palette_Color(int16_t color_num, int16_t red_min, int16_t green_min, 
  */
 void Update_Cycle(int16_t *color_min, int16_t * color_max)
 {
-    if(cycle_direction_flag == 0) {
-        /* Moving "Forward" */
-        if(*color_max > *color_min) {
+
+    if(cycle_direction_flag == 0)
+    {
+        if(*color_max > *color_min)
+        {
             cycle_color_value += cycle_step_value;
-            
-            /* Did we overshoot the maximum? */
-            if(cycle_color_value >= *color_max) {
-                cycle_color_value = *color_max - 1; /* Bounce back */
-                cycle_direction_flag = 1;           /* Switch direction */
-            }
-        } else {
-            /* Max is actually lower than Min (Negative gradient) */
-            cycle_color_value -= cycle_step_value;
-            
-            /* ¿ OGBUG: Claude feels strongly that this should be (cycle_color_value <= *color_max) ? */
-            if(cycle_color_value <= *color_min) {
-                cycle_color_value = *color_min + 1; /* Bounce back */
-                cycle_direction_flag = 1;           /* Switch direction */
+            if(*color_max < cycle_color_value)
+            {
+                cycle_color_value = (*color_max - 1);
+                cycle_direction_flag = 1;
             }
         }
-        
-    } else {
-        /* Moving "Backward" (cycle_direction_flag != 0) */
-        if(*color_max > *color_min) {
+        else
+        {
             cycle_color_value -= cycle_step_value;
-            
-            /* Did we overshoot the minimum? */
-            if(cycle_color_value <= *color_min) {
-                cycle_color_value = *color_min + 1; /* Bounce back */
-                cycle_direction_flag = 0;           /* Switch direction */
+            /* OGBUG  when color_max <= color_min the turn tests compare the opposite ends (color_min here, color_max in the reverse branch), so the value jumps between color_min + 1 and color_max - 1, outside the range, every step */
+            if(*color_min > cycle_color_value)
+            {
+                cycle_color_value = (*color_min + 1);
+                cycle_direction_flag = 1;
             }
-        } else {
-            /* Max is actually lower than Min (Negative gradient) */
+        }
+    }
+    else
+    {
+        if(*color_max > *color_min)
+        {
+            cycle_color_value -= cycle_step_value;
+            if(*color_min > cycle_color_value)
+            {
+                cycle_color_value = (*color_min + 1);
+                cycle_direction_flag = 0;
+            }
+        }
+        else
+        {
             cycle_color_value += cycle_step_value;
-            
-            /* ¿ OGBUG: Claude feels strongly that this should be (cycle_color_value >= *color_min) ? */
-            if(cycle_color_value >= *color_max) {
-                cycle_color_value = *color_max - 1; /* Bounce back */
-                cycle_direction_flag = 0;           /* Switch direction */
+            /* OGBUG  see above: tests color_max where color_min is the far end */
+            if(*color_max < cycle_color_value)
+            {
+                cycle_color_value = (*color_max - 1);
+                cycle_direction_flag = 0;
             }
         }
     }
 }
 
 
-// WZD s20p14
-// drake178: UU_VGA_CreateHues()
-// NX_VGA_CreateHues(int First_DAC_Reg, int Steps, int B_Red, int B_Grn, int B_Blu, int T_Red, int T_Grn, int T_Blu)
+// WZD s020p14
+/* OGBUG: dead code -- no caller */
+/* OGBUG: dead store -- the asm also saves ds into a local it never reads (mov [bp+UU_Data_Segment], ds) */
+void Set_Palette_Gradient(int16_t first_color, int16_t steps, int16_t bottom_red, int16_t bottom_green, int16_t bottom_blue, int16_t top_red, int16_t top_green, int16_t top_blue)
+{
+    int16_t color_offset = 0;
+    int16_t blue_value = 0;
+    int16_t green_value = 0;
+    int16_t red_value = 0;
+    int16_t itr_steps = 0;
+    for(itr_steps = 0; itr_steps < steps; itr_steps++)
+    {
+        red_value = ((((top_red - bottom_red) * itr_steps) / (steps - 1)) + bottom_red);
+        green_value = ((((top_green - bottom_green) * itr_steps) / (steps - 1)) + bottom_green);
+        blue_value = ((((top_blue - bottom_blue) * itr_steps) / (steps - 1)) + bottom_blue);
+        color_offset = ((first_color + itr_steps) * 3);
+        Far_Poke_Byte(current_palette, color_offset, red_value);
+        Far_Poke_Byte(current_palette, (color_offset + 1), green_value);
+        Far_Poke_Byte(current_palette, (color_offset + 2), blue_value);
+    }
+    Set_Palette_Changes(first_color, ((first_color + steps) - 1));
+}
 
 
 
@@ -3345,15 +2595,15 @@ void Update_Cycle(int16_t *color_min, int16_t * color_max)
 // uint16_t CS_blue1;
 // // WZD seg021:0010 00 00                                           
 // uint16_t CS_green1;
-// // WZD seg021:0012 00 00                                           Pass1_DstColor_1 dw 0                   ; DATA XREF: VGA_SlideColors+18w ...
-// // WZD seg021:0014 00 00                                           Pass1_Count dw 0                        ; DATA XREF: VGA_SlideColors+23w ...
-// // WZD seg021:0016 00 00                                           Pass1_SrcColor1 dw 0                    ; DATA XREF: VGA_SlideColors+2Aw ...
-// // WZD seg021:0018 00 00                                           Pass2_DstColor_1 dw 0                   ; DATA XREF: VGA_SlideColors+31w ...
-// // WZD seg021:001A 00 00                                           Pass2_Count dw 0                        ; DATA XREF: VGA_SlideColors+38w ...
-// // WZD seg021:001C 00 00                                           Pass2_SrcColor_1 dw 0                   ; DATA XREF: VGA_SlideColors+45w ...
-// // WZD seg021:001E 00 00                                           Color_Wave_Start dw 0                   ; DATA XREF: UU_VGA_ColorWave+1Fw ...
-// // WZD seg021:0020 00 00                                           Color_Wave_HalfSize dw 0                ; DATA XREF: UU_VGA_ColorWave+27w ...
-// // WZD seg021:0022 00 00                                           Color_Wave_Step dw 0                    ; DATA XREF: UU_VGA_ColorWave+17w ...
+// // WZD seg021:0012 00 00                                           Pass1_DstColor_1 dw 0                   ; DATA XREF: VGA_SlideColors+18vw ...
+// // WZD seg021:0014 00 00                                           Pass1_Count dw 0                        ; DATA XREF: VGA_SlideColors+23vw ...
+// // WZD seg021:0016 00 00                                           Pass1_SrcColor1 dw 0                    ; DATA XREF: VGA_SlideColors+2Avw ...
+// // WZD seg021:0018 00 00                                           Pass2_DstColor_1 dw 0                   ; DATA XREF: VGA_SlideColors+31vw ...
+// // WZD seg021:001A 00 00                                           Pass2_Count dw 0                        ; DATA XREF: VGA_SlideColors+38vw ...
+// // WZD seg021:001C 00 00                                           Pass2_SrcColor_1 dw 0                   ; DATA XREF: VGA_SlideColors+45vw ...
+// // WZD seg021:001E 00 00                                           Color_Wave_Start dw 0                   ; DATA XREF: UU_VGA_ColorWave+1Fvw ...
+// // WZD seg021:0020 00 00                                           Color_Wave_HalfSize dw 0                ; DATA XREF: UU_VGA_ColorWave+27vw ...
+// // WZD seg021:0022 00 00                                           Color_Wave_Step dw 0                    ; DATA XREF: UU_VGA_ColorWave+17vw ...
 // // WZD seg021:0024 00 00                                           
 // uint16_t CS_closest;
 // // WZD seg021:0026 00 00                                           
@@ -3390,13 +2640,10 @@ void Update_Cycle(int16_t *color_min, int16_t * color_max)
 // // WZD seg021:0038
 
 
-// WZD s21p01
-// MoO2: Refresh_Palette |-> Store_Palette_Block_
-// 1oom :: uipal.c :: void ui_palette_set_n(void)
-// AKA VGA_DAC_Write()
+// WZD s021p01
 // IBM-PC, VGA, MS-DOS: write to the VGA-DAC
 // MS-Windows: write to PFL-provded palette buffer
-// PLATFORM  void Apply_Palette(void)
+// PLATFORM  void Refresh_Palette(void)
 // PLATFORM  {
 // PLATFORM  
 // PLATFORM      int16_t itr;
@@ -3421,30 +2668,29 @@ void Update_Cycle(int16_t *color_min, int16_t * color_max)
 // 
 // #include "../../MoX/src/MOX_TYPE.h"
 // 
-// // TODO  turn this into MoX64 or somesuch; not PFL, just not OG/DOS/16-bit/6-bpp (VGA)
+// // TODO  turn this into MoX64 or somesuch; not PFL, just not OG/DOS/16-bit/6-bpp (VGA)  /* CLAUDE */  /* superseded: the live Refresh_Palette() below writes platform_palette_buffer; this _STU_WIN copy stays for reference */
 // 
 // /*
 //     WIZARDS.EXE  seg021
 // */
 // 
-// // WZD s21p01
+// // WZD s021p01
 // // MoO2: Refresh_Palette |-> Store_Palette_Block_
 // // 1oom :: uipal.c :: void ui_palette_set_n(void)
-// // AKA VGA_DAC_Write()
 // // IBM-PC, VGA, MS-DOS: write to the VGA-DAC
 // // MS-Windows: write to PFL-provded palette buffer
 // /*
 //     copy current_palette to PFL_palette
 // 
 // */
-// void Apply_Palette(void)
+// void Refresh_Palette(void)
 // {
 // 
 //     int16_t itr;
 // 
-//     for (itr = 0; itr < 256; itr++)  // TODO  ~ #define Color Count
+//     for (itr = 0; itr < 256; itr++)  // TODO  ~ #define Color Count  /* CLAUDE */  /* done in the live copy below: PALETTE_COLOR_COUNT */
 //     {
-//         if(*(current_palette + 768 + itr) == 1)  // TODO  ~ #define Palette Flags Offset
+//         if(*(current_palette + 768 + itr) == 1)  // TODO  ~ #define Palette Flags Offset  /* CLAUDE */  /* done in the live copy below: PALETTE_FLAGS_OFFSET */
 //         {
 //             // ¿ XBGR pixel format ?
 //             *(platform_palette_buffer + (itr * 4) + 3) = 0x00;
@@ -3464,13 +2710,13 @@ void Update_Cycle(int16_t *color_min, int16_t * color_max)
 
 // #ifdef _STU_SDL2
 
-// WZD s21p01
-void Apply_Palette(void)
+// WZD s021p01
+void Refresh_Palette(void)
 {
     // uint8_t * pal;
     int itr;
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-ENTER] name=%s rng_call=%llu", __func__, (unsigned long long)g_random_call_count);
+    TRACE_ENTER();
 
     // pal = (uint8_t*)current_palette;
     // 
@@ -3489,10 +2735,10 @@ void Apply_Palette(void)
     // 
     // }
 
-    for(itr = 0; itr < 256; itr++)  // TODO  ~ #define Color Count
+    for(itr = 0; itr < PALETTE_COLOR_COUNT; itr++)  /* CLAUDE */  /* was: 256  // TODO  ~ #define Color Count */
     {
 
-        if(*(current_palette + 768 + itr) == ST_TRUE)  // TODO  ~ #define Palette Flags Offset
+        if(*(current_palette + PALETTE_FLAGS_OFFSET + itr) == ST_TRUE)  /* CLAUDE */  /* was: 768  // TODO  ~ #define Palette Flags Offset */
         {
 
             platform_palette_buffer[itr].r = (*(current_palette + (itr * 3) + 0) << 2);
@@ -3506,22 +2752,20 @@ void Apply_Palette(void)
 
     // HERE: in MoO1 and MoM, it clears the palette change flags - REP STOSW of 0 128 times
 
-    LOG_TRACE(LOG_CAT_CALL_TRACE, "[FN-EXIT]  name=Apply_Palette rng_call=%llu", (unsigned long long)g_random_call_count);
+    TRACE_EXIT();
 }
 
 // #endif
 
 
 
-// WZD s21p02
-// drake178: VGA_DAC_DimWrite()
-// ¿ MoO2  Module: palstore  Cycle_Palette_() Darken_Palette_() Tint_Palette_() ?
+// WZD s021p02
 /*
-    percent <= 0:       just Apply_Palette()
+    percent <= 0:       just Refresh_Palette()
     percent >= 100:     set VGA DAC to all zeroes, if palette change flag is true
     1 <= percent <= 99: 
 */
-void Cycle_Palette(int16_t percent)
+void Darken_Palette(int16_t percent)
 {
     int16_t vpercent = 0;
     uint16_t color_multiplier = 0;
@@ -3561,7 +2805,7 @@ void Cycle_Palette(int16_t percent)
         }
         else                            /* (percent < 100) && (percent < 0) */
         {
-            Apply_Palette();
+            Refresh_Palette();
             goto Done;
         }
     }
@@ -3593,10 +2837,8 @@ Done:
 
 
 
-// WZD s21p03
-// drake178: VGA_ShadeScreen()
+// WZD s021p03
 // seems not in 1oom
-// MoO2  Module: palstore  Tint_Palette_()
 /*
 ; shades the entire screen to the percent of the passed
 ; color, and the remaining percent of the original
@@ -3628,327 +2870,205 @@ void Tint_Palette(int16_t percent, int16_t red, int16_t grn, int16_t blu)
     uint16_t new_red = 0;
     uint16_t new_grn = 0;
     uint16_t new_blu = 0;
-
     vpercent = (100 - percent);
-
-    if(vpercent <= 0)               /* (percent >= 100) */
+    if((uint16_t)percent < 100)
     {
-
-        Apply_Palette();
-
+        if(vpercent < 100)          /* (percent > 0) && (percent < 100) */
+        {
+            multi = (vpercent * 256) / 100;
+            scale = (percent * 256) / 100;
+            red_add = (red * scale) >> 8;  // CS_red1
+            grn_add = (grn * scale) >> 8;  // CS_green1
+            blu_add = (blu * scale) >> 8;  // CS_blue1
+            /* OGBUG  the blend starts at color 1 (asm `mov bh, 1` / `mov di, 771`): color 0 is never updated on this path */
+            for(itr = 1; itr < 256; itr++)
+            {
+                if(PALETTE_FLAG(itr))
+                {
+                    ofst = itr * 3;
+                    cur_red = *(current_palette + ofst++);
+                    cur_grn = *(current_palette + ofst++);
+                    cur_blu = *(current_palette + ofst++);
+                    new_red = (((cur_red * multi) >> 8) + red_add);
+                    new_grn = (((cur_grn * multi) >> 8) + grn_add);
+                    new_blu = (((cur_blu * multi) >> 8) + blu_add);
+                    // ~== Platform_Palette_Update()
+                    platform_palette_buffer[itr].r = (new_red << 2);
+                    platform_palette_buffer[itr].g = (new_grn << 2);
+                    platform_palette_buffer[itr].b = (new_blu << 2);
+                    platform_palette_buffer[itr].a = 0xFF;
+                }
+            }
+        }
+        else                        /* (percent == 0) */
+        {
+            Refresh_Palette();
+            Platform_Video_Update();  /* platform: the OG's Refresh_Palette() writes the DAC directly */
+            return;
+        }
     }
-    else if(vpercent >= 100)        /* (percent <= 0) */
+    else                            /* (percent >= 100), unsigned */
     {
-
-// TODO  IDGI         for(itr = 0; itr < 256; itr++)
-// TODO  IDGI         {
-// TODO  IDGI 
-// TODO  IDGI             if(PALETTE_FLAG(itr))
-// TODO  IDGI             {
-// TODO  IDGI 
-// TODO  IDGI                 platform_palette_buffer[itr].r = (red_add << 2);  // CS_red1
-// TODO  IDGI                 platform_palette_buffer[itr].g = (grn_add << 2);  // CS_green1
-// TODO  IDGI                 platform_palette_buffer[itr].b = (blu_add << 2);  // CS_blue1
-// TODO  IDGI                 platform_palette_buffer[itr].a = 0xFF;
-// TODO  IDGI 
-// TODO  IDGI             }
-// TODO  IDGI 
-// TODO  IDGI         }
-
-    }
-    else                            /* (percent > 0) && (percent < 100) */
-    {
-
-// mov     bx, 256
-// mul     bx
-// mov     bx, 100
-// div     bx
-// mov     [cs:color1_multiplier], ax      ; original color percent * 256 / 100
-
-        multi = (vpercent * 256) / 100;
-
-// mov     ax, [bp+percent]
-// mov     bx, 256
-// mul     bx
-// mov     bx, 100
-// div     bx
-// mov     bx, ax
-
-        scale = (percent * 256) / 100;
-
-// mov     ax, [bp+red]
-// mul     bl
-// mov     al, ah
-// xor     ah, ah
-// mov     [cs:CS_red1], ax
-// 
-// mov     ax, [bp+green]
-// mul     bl
-// mov     al, ah
-// xor     ah, ah
-// mov     [cs:CS_green1], ax
-// 
-// mov     ax, [bp+blue]
-// mul     bl
-// mov     al, ah
-// xor     ah, ah
-// mov     [cs:CS_blue1], ax
-
-        red_add = (red * scale) >> 8;  // CS_red1
-
-        grn_add = (grn * scale) >> 8;  // CS_green1
-
-        blu_add = (blu * scale) >> 8;  // CS_blue1
-
-
-
-        /*
-            get color from color-map, add tint value, write to the platform palette
-        */
-        
+        /* OGBUG  the r, g, b arguments are never stored on this path: every changed color, 0 to 255, is uploaded as the code-segment tint words CS_red1 / CS_green1 / CS_blue1
+           left by the previous call (the last blend's scaled r, g, b, or Update_Glass_Remap_Color_Range()'s raw r, g, b - ReMoM does not share these with Update_Glass_Remap_Color_Range()) */
         for(itr = 0; itr < 256; itr++)
         {
-
             if(PALETTE_FLAG(itr))
             {
-
-                ofst = itr * 3;
-
-                cur_red = *(current_palette + ofst++);
-                cur_grn = *(current_palette + ofst++);
-                cur_blu = *(current_palette + ofst++);
-
-                new_red = (((cur_red * multi) >> 8) + red_add);
-                new_grn = (((cur_grn * multi) >> 8) + grn_add);
-                new_blu = (((cur_blu * multi) >> 8) + blu_add);
-
-                // ~== Platform_Palette_Update()
-                platform_palette_buffer[itr].r = (new_red << 2);
-                platform_palette_buffer[itr].g = (new_grn << 2);
-                platform_palette_buffer[itr].b = (new_blu << 2);
+                platform_palette_buffer[itr].r = (red_add << 2);  // CS_red1
+                platform_palette_buffer[itr].g = (grn_add << 2);  // CS_green1
+                platform_palette_buffer[itr].b = (blu_add << 2);  // CS_blue1
                 platform_palette_buffer[itr].a = 0xFF;
-
             }
+        }
+    }
+    memset((uint8_t *)(current_palette + 768), 0x00, 256);  // ~== `REP STOSB`
+    Platform_Video_Update();  /* platform: the OG's Refresh_Palette() writes the DAC directly */
+}
+
+
+// WZD seg021:0012
+uint16_t rotate_pass1_dst_color = 0;
+uint16_t rotate_pass1_count = 0;
+uint16_t rotate_pass1_src_color = 0;
+uint16_t rotate_pass2_dst_color = 0;
+uint16_t rotate_pass2_count = 0;
+uint16_t rotate_pass2_src_color = 0;
+
+// WZD s021p04
+/*
+rotates count colors of the VGA DAC, from first_color: DAC color (first_color + ((shift + n) % count)) gets current_palette color (first_color + n)
+    writes the DAC directly (two passes, each after a vertical retrace), then clears all 256 palette change flags
+hand-written assembly (seg021)
+
+XREF:
+    Draw_Lair_Confirm_Popup()  Cycle_Palette(247, 8, notify_color_slide_cycle)
+    Draw_Notify1()  Cycle_Palette(244, 11, ...) / (247, 8, ...)
+    Draw_Notify2()  Cycle_Palette(244, 11, ...)
+*/
+void Cycle_Palette(int16_t first_color, int16_t count, int16_t shift)
+{
+    int16_t itr = 0;
+
+    shift = ((uint16_t)shift % (uint16_t)count);  /* asm: mov dx, 0 / div bx - an unsigned divide */
+
+    rotate_pass1_dst_color = (shift + first_color);
+
+    rotate_pass1_count = (count - shift);
+
+    rotate_pass1_src_color = first_color;
+
+    rotate_pass2_dst_color = first_color;
+
+    rotate_pass2_count = shift;
+
+    rotate_pass2_src_color = ((count - shift) + first_color);
+
+    /* PLATFORM */  /* asm: in al, 3DAh / and al, 8 - waits for the vertical retrace before each pass; platform_palette_buffer[] stands in for the DAC (out 3C8h / 3C9h) */
+
+    for(itr = 0; itr < rotate_pass1_count; itr++)
+    {
+
+        platform_palette_buffer[(uint8_t)(rotate_pass1_dst_color + itr)].r = (current_palette[(((rotate_pass1_src_color + itr) * 3) + 0)] << 2);  /* asm: mov al, bl - the DAC index is a byte */
+        platform_palette_buffer[(uint8_t)(rotate_pass1_dst_color + itr)].g = (current_palette[(((rotate_pass1_src_color + itr) * 3) + 1)] << 2);
+        platform_palette_buffer[(uint8_t)(rotate_pass1_dst_color + itr)].b = (current_palette[(((rotate_pass1_src_color + itr) * 3) + 2)] << 2);
+        platform_palette_buffer[(uint8_t)(rotate_pass1_dst_color + itr)].a = 0xFF;
+
+    }
+
+    if(rotate_pass2_count != 0)
+    {
+
+        for(itr = 0; itr < rotate_pass2_count; itr++)
+        {
+
+            platform_palette_buffer[(uint8_t)(rotate_pass2_dst_color + itr)].r = (current_palette[(((rotate_pass2_src_color + itr) * 3) + 0)] << 2);
+            platform_palette_buffer[(uint8_t)(rotate_pass2_dst_color + itr)].g = (current_palette[(((rotate_pass2_src_color + itr) * 3) + 1)] << 2);
+            platform_palette_buffer[(uint8_t)(rotate_pass2_dst_color + itr)].b = (current_palette[(((rotate_pass2_src_color + itr) * 3) + 2)] << 2);
+            platform_palette_buffer[(uint8_t)(rotate_pass2_dst_color + itr)].a = 0xFF;
 
         }
 
     }
 
-
-    // ~== REP STOSW
-    memset((uint8_t *)(current_palette + 768), 0x00, 256);  // ~== `REP STOSB`
-
-    Platform_Video_Update();
+    memset(&current_palette[768], 0, 256);  /* asm: mov di, 768 / mov cx, 128 / rep stosw - the 256 palette change flags */
 
 }
+
+
+
+// WZD seg021:001E
+uint16_t wave_start_color = 0;
+uint16_t wave_half_size = 0;
+uint16_t wave_step = 0;
+
+// WZD s021p05
 /*
-
-mov     ax, 100
-sub     ax, [bp+percent]
-ja      short loc_1CF6E
-
-jmp     loc_1D02F
-
-loc_1CF6E:
-cmp     ax, 100
-js      short loc_1CF76
-
-loc_1D02F:
-mov     ax, [current_palette]
-mov     ds, ax
-mov     bx, 0
-mov     di, 768
-mov     cx, 0
-
-
-
-loc_1CF76:
-mov     bx, 256
-mul     bx
-mov     bx, 100
-div     bx
-mov     [cs:color1_multiplier], ax
-
-mov     ax, [bp+percent]
-mov     bx, 256
-mul     bx
-mov     bx, 100
-div     bx
-mov     bx, ax
-
-mov     ax, [bp+red]
-mul     bl
-mov     al, ah
-xor     ah, ah
-mov     [cs:CS_red1], ax
-
-mov     ax, [bp+green]
-mul     bl
-mov     al, ah
-xor     ah, ah
-mov     [cs:CS_green1], ax
-
-mov     ax, [bp+blue]
-mul     bl
-mov     al, ah
-xor     ah, ah
-mov     [cs:CS_blue1], ax
-
-mov     si, 3
-
-mov     bx, [cs:color1_multiplier]
-mov     bh, 1
-
-mov     di, 771
-
-mov     cx, 0
-
-mov     ax, [current_palette]
-mov     ds, ax
-
+OGBUG: dead code -- no caller
+sets count DAC colors from first_color to a back-and-forth sweep of the same count current_palette colors: color n gets palette color first_color + w, w = (n + step) folded over [0, count) - 0 .. count-1, then count-1 .. 0
+    then clears all 256 palette change flags
+hand-written assembly (seg021)
 */
-
-
-// WZD s21p04
-// drake178: VGA_SlideColors()
-/*
-    called from Lair_Confirm_Draw()
-    VGA_SlideColors(247, 8, notify_color_slide_cycle);
-
-*/
-void VGA_SlideColors__STUB(int16_t First_Color, int16_t Count, int16_t ShiftBy)
+void Dual_Cycle_Palette(int16_t first_color, int16_t count, int16_t step)
 {
+    int16_t half_size = 0;
+    int16_t wave_idx = 0;
+    int16_t itr = 0;
 
-/*
-mov     dx, 0
-mov     ax, [bp+ShiftBy]
-mov     bx, [bp+Count]
-div     bx
-mov     [bp+ShiftBy], dx
+    step = ((uint16_t)step % ((uint16_t)count * 2));  /* asm: mov dx, 0 / shl bx, 1 / div bx - an unsigned divide */
 
+    wave_step = step;
 
-add     dx, [bp+First_Color]
-mov     [cs:Pass1_DstColor_1], dx
+    wave_start_color = first_color;
 
+    wave_half_size = count;
 
-mov     ax, [bp+Count]
-sub     ax, [bp+ShiftBy]
-mov     [cs:Pass1_Count], ax
+    /* PLATFORM */  /* asm: in al, 3DAh / and al, 8 - waits for the vertical retrace; platform_palette_buffer[] stands in for the DAC (out 3C8h / 3C9h) */
 
+    for(itr = 0; itr < count; itr++)
+    {
 
-mov     ax, [bp+First_Color]
-mov     [cs:Pass1_SrcColor1], ax
+        half_size = wave_half_size;
 
+        wave_idx = (itr + wave_step);
 
-mov     ax, [bp+First_Color]
-mov     [cs:Pass2_DstColor_1], ax
+        if((wave_idx - half_size) >= 0)  /* asm: cmp ax, si / js - the sign of the difference */
+        {
 
+            wave_idx -= half_size;
 
-mov     ax, [bp+ShiftBy]
-mov     [cs:Pass2_Count], ax
+            if((wave_idx - half_size) >= 0)
+            {
 
+                wave_idx -= half_size;
 
-mov     ax, [bp+Count]
-sub     ax, [bp+ShiftBy]
-add     ax, [bp+First_Color]
-mov     [cs:Pass2_SrcColor_1], ax
+            }
+            else
+            {
 
+                half_size = ((half_size - wave_idx) - 1);
 
-mov     ax, [current_palette]
-mov     ds, ax
-mov     si, [cs:Pass1_SrcColor1]
-mov     ax, si
-shl     si, 1
-add     si, ax
-mov     bx, [cs:Pass1_DstColor_1]
-mov     cx, [cs:Pass1_Count]
-*/
+                wave_idx = half_size;
 
+            }
 
-// Wait for Vsync
-// Wait for Vsync
+        }
 
+        wave_idx += wave_start_color;
 
-/*
-loc_1D105:
-cli
-mov     al, bl
-out     dx, al
-inc     dx
-lodsb
-out     dx, al
-lodsb
-out     dx, al
-lodsb
-out     dx, al
-sti
-dec     dx
-inc     bx
-loop    loc_1D105
-*/
+        platform_palette_buffer[(uint8_t)(first_color + itr)].r = (current_palette[((wave_idx * 3) + 0)] << 2);  /* asm: mov al, bl - the DAC index is a byte */
+        platform_palette_buffer[(uint8_t)(first_color + itr)].g = (current_palette[((wave_idx * 3) + 1)] << 2);
+        platform_palette_buffer[(uint8_t)(first_color + itr)].b = (current_palette[((wave_idx * 3) + 2)] << 2);
+        platform_palette_buffer[(uint8_t)(first_color + itr)].a = 0xFF;
 
-/*
-mov     si, [cs:Pass2_SrcColor_1]
-mov     ax, si
-shl     si, 1
-add     si, ax
-mov     bx, [cs:Pass2_DstColor_1]
-mov     cx, [cs:Pass2_Count]
-cmp     cx, 0
-jz      short loc_1D14F
-*/
+    }
 
-
-
-// Wait for Vsync
-// Wait for Vsync
-
-
-
-/*
-loc_1D13F:
-cli
-mov     al, bl
-out     dx, al
-inc     dx
-lodsb
-out     dx, al
-lodsb
-out     dx, al
-lodsb
-out     dx, al
-sti
-dec     dx
-inc     bx
-loop    loc_1D13F
-*/
-
-
-
-/*
-// clear all palette change flags
-loc_1D14F:
-mov     ax, ds
-mov     es, ax
-assume es:dseg
-mov     di, 768
-mov     cx, 128
-mov     ax, 0
-rep stosw
-*/
+    memset(&current_palette[768], 0, 256);  /* asm: mov di, 768 / mov cx, 128 / rep stosw - the 256 palette change flags */
 
 }
 
 
-// WZD s21p05
-// drake178: UU_VGA_ColorWave()
-// NX_VGA_ColorWave()
-
-
-// WZD s21p06
-// drake178: VGA_ShadeColorMatch
-// MoO2: 
-// 1oom: lbxpal_build_colortable()
+// WZD s021p06
 // ANI: make_cfit_table()
 /*
     dst red = (src1 red * vpercent) + (src2 red * percent)
@@ -3964,18 +3084,16 @@ rep stosw
 */
 
 /*
-    Create_Remap_Palette()
+    Update_Glass_Remap_Color_Range()
         Create_Remap_Palette_0()
         Create_Remap_Palette_()
             Find_Closest_Color()
         Create_Remap_Palette_1()
 */
-void Create_Remap_Palette(int16_t block, uint8_t red, uint8_t green, uint8_t blue, uint8_t percent)
+void Update_Glass_Remap_Color_Range(int16_t block, uint8_t red, uint8_t green, uint8_t blue, uint8_t percent)
 {
     uint8_t vpercent;
-
     vpercent = (100 - percent);
-
     if(vpercent <= 0)               /* (percent >= 100) */
     {
         Create_Remap_Palette_1(block, red, green, blue);
@@ -3988,23 +3106,6 @@ void Create_Remap_Palette(int16_t block, uint8_t red, uint8_t green, uint8_t blu
     {
         Create_Remap_Palette_(block, red, green, blue, percent);
     }
-
-//     if(vpercent > 0)                    /* percent < 100 */
-//     {
-//         if(vpercent < 100)              /* (percent < 100) && (percent > 0) */
-//         {
-//             Create_Remap_Palette_(block, red, green, blue, percent);
-//         }
-//         else                            /* (percent < 100) && (percent < 0) */
-//         {
-//             Create_Remap_Palette_0(block);
-//         }
-//     }
-//     else                                /* (percent >= 100) */
-//     {
-//         Create_Remap_Palette_1(block, red, green, blue);
-//     }
-
 }
 
 void Create_Remap_Palette_0(int16_t block)
@@ -4012,16 +3113,13 @@ void Create_Remap_Palette_0(int16_t block)
     uint8_t * remap_palette;
     uint8_t colormap_idx;
     uint16_t counter;
-
-    remap_palette = (uint8_t *)(remap_color_palettes + (block * 256));
-
+    remap_palette = (uint8_t *)(glass_remap_colors + (block * 256));
     colormap_idx = 0;
     counter = 256;
     while(counter--)
     {
         *remap_palette++ = colormap_idx++;
     }
-
 }
 
 /*
@@ -4034,7 +3132,7 @@ void Create_Remap_Palette_1(int16_t block, uint8_t red, uint8_t green, uint8_t b
     uint8_t * remap_palette;
     uint8_t closest;
 
-    remap_palette   = (uint8_t *)(remap_color_palettes + (block * 256));
+    remap_palette   = (uint8_t *)(glass_remap_colors + (block * 256));
     closest = Find_Closest_Color(red, green, blue);
     memset(remap_palette, closest, 256);  // ~== `REP STOSB`
 
@@ -4090,12 +3188,11 @@ void Create_Remap_Palette_(int16_t block, uint8_t red, uint8_t green, uint8_t bl
     color2_multiplier = (( percent << 8) / 100) & 0x00FF;  // ¿ Fixed_Point Math ~== << 8 ?
     color1_multiplier = ((vpercent << 8) / 100) & 0x00FF;  // ¿ Fixed_Point Math ~== << 8 ?
 
-    // MoO2: tint_red = glass_colors[].red * glass_colors[].percent
     color2_red_portion = ((color2_red * color2_multiplier) >> 8);
     color2_grn_portion = ((color2_grn * color2_multiplier) >> 8);
     color2_blu_portion = ((color2_blu * color2_multiplier) >> 8);
 
-    remap_palette   = (uint8_t *)(remap_color_palettes + (block * 256));
+    remap_palette   = (uint8_t *)(glass_remap_colors + (block * 256));
     tmpcurrpal = (uint8_t *)(current_palette);
 
     // iterate through the current build, make the new mixed color, and find the closest existing color
@@ -4122,9 +3219,9 @@ void Create_Remap_Palette_(int16_t block, uint8_t red, uint8_t green, uint8_t bl
 
             closest = 0;
             closest = Find_Closest_Color(color3_red, color3_grn, color3_blu);
+            *(remap_palette + itr) = closest;
         }
 
-        *(remap_palette + itr) = closest;  // BUGBUG  ..being used without being initialized
     }
 
 }
@@ -4211,5 +3308,116 @@ uint8_t Find_Closest_Color(uint8_t red, uint8_t green, uint8_t blue)
 }
 
 
-// WZD s21p07
-// FLIC_Load_Palette()
+// /* CLAUDE */  draft of WZD s021p07 Set_Animation_Palette(), see FLIC_Draw.c  (not an id tag)
+// JimBalcomb: Set_Animation_Palette()
+/* CLAUDE */  /* duplicate of Set_Animation_Palette() in FLIC_Draw.c (the one that is built and called): this DOS draft (int86 / MK_FP) is kept for reference only */
+#if 0
+/*
+NOT Assembly, but IBM-PC/MS-DOS specific
+*/
+void /* far */ Set_Animation_Palette(unsigned int sa_FLIC_Header, int frame_index)
+{
+    unsigned int data_seg;
+    unsigned int palette_seg;
+    unsigned int base_offset;
+    unsigned int pal_hdr_offset;
+    unsigned int src_offset;
+    unsigned int dst_offset;
+    unsigned int flag_offset;
+    unsigned int color_start;
+    unsigned int color_count;
+    unsigned char emm_handle;
+    unsigned char emm_page;
+    s_FLIC_HDR /* far */ *flic_hdr;
+    unsigned char /* far */ *src_bytes;
+    unsigned char /* far */ *dst_bytes;
+    union REGS regs;
+
+    data_seg = sa_FLIC_Header;
+    palette_seg = current_palette;
+    flic_hdr = (s_FLIC_HDR /* far */ *)MK_FP(data_seg, 0);
+
+    emm_handle = flic_hdr->emm_handle_number;
+    if (emm_handle != 0)
+    {
+        /* @@HaveEmmHndlNbr: Map EMS logical pages into physical pages 0 and 1 */
+        base_offset = flic_hdr->EMM_Logical_Page_Offset;
+        emm_page = flic_hdr->EMM_Logical_Page_Number;
+
+        /* INT 67h, AH=44h, AL=00h: Map handle page into physical page 0 */
+        regs.x.ax = 0x4400;
+        regs.x.bx = (unsigned int)emm_page;
+        regs.x.dx = (unsigned int)emm_handle;
+        int86(0x67, &regs, &regs);
+
+        /* INT 67h, AH=44h, AL=01h: Map handle page into physical page 1 */
+        /* Note: assembly reloads the same EMM_Logical_Page_Number without incrementing */
+        emm_page = flic_hdr->EMM_Logical_Page_Number;
+        regs.x.ax = 0x4401;
+        regs.x.bx = (unsigned int)emm_page;
+        regs.x.dx = (unsigned int)emm_handle;
+        int86(0x67, &regs, &regs);
+
+        data_seg = EMS_PFBA;
+    }
+    else
+    {
+        base_offset = 0;
+    }
+
+    src_bytes = (unsigned char /* far */ *)MK_FP(data_seg, 0);
+    dst_bytes = (unsigned char /* far */ *)MK_FP(palette_seg, 0);
+
+    /* Read word at offset (base_offset + 0x0E) to get palette header offset */
+    pal_hdr_offset = *(unsigned int /* far */ *)(src_bytes + base_offset + 0x0E) + base_offset;
+
+    if ((frame_index != 0) && (src_bytes[pal_hdr_offset + 6] != 0))
+    {
+        unsigned int frame_entry_offset;
+        unsigned int packed_start_and_count;
+
+        /* Per-frame palette entry at pal_hdr_offset + 8 + ((frame_index - 1) * 4) */
+        frame_entry_offset = pal_hdr_offset + 8 + ((unsigned int)(frame_index - 1) << 2);
+
+        src_offset = *(unsigned int /* far */ *)(src_bytes + frame_entry_offset) + base_offset;
+        packed_start_and_count = *(unsigned int /* far */ *)(src_bytes + frame_entry_offset + 2);
+
+        color_count = (packed_start_and_count >> 8) & 0xFF;
+        if (color_count == 0)
+        {
+            /* @@Done_DoNothing */
+            return;
+        }
+        color_start = packed_start_and_count & 0xFF;
+    }
+    else
+    {
+        /* Default/frame-0 palette header at pal_hdr_offset */
+        src_offset = *(unsigned int /* far */ *)(src_bytes + pal_hdr_offset + 0) + base_offset;
+        color_start = *(unsigned int /* far */ *)(src_bytes + pal_hdr_offset + 2);
+        color_count = *(unsigned int /* far */ *)(src_bytes + pal_hdr_offset + 4);
+    }
+
+    /* loc_1D4C5:
+     * dst_offset = color_start * 3 (3 bytes per RGB entry in 768-byte palette buffer)
+     * flag_offset = color_start + 768 (1 byte per color dirty/present flag following RGB data)
+     */
+    flag_offset = color_start + 768;
+    dst_offset = (color_start << 1) + color_start;
+
+    /* @@CopyColorsAndSetFlag: Copy 3 bytes (movsw + movsb) per color and mark flag byte */
+    while (color_count != 0)
+    {
+        *(unsigned int /* far */ *)(dst_bytes + dst_offset) = *(unsigned int /* far */ *)(src_bytes + src_offset);
+        dst_bytes[dst_offset + 2] = src_bytes[src_offset + 2];
+
+        src_offset += 3;
+        dst_offset += 3;
+
+        dst_bytes[flag_offset] = e_ST_TRUE;
+        flag_offset++;
+
+        color_count--;
+    }
+}
+#endif

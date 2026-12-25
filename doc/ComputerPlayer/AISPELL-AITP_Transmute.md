@@ -44,7 +44,7 @@ The `AITP_*` target picker for **Transmute**, which converts a mineral resource 
 
 ## Code walk
 
-Line refs are production [AISPELL.c](../../MoM/src/AISPELL.c); the authority is `AITP_Transmute.asm`. World dims: `WORLD_WIDTH=60`, `WORLD_HEIGHT=40` ([MOM_DEF.h:271-272](../../MoX/src/MOM_DEF.h#L271-L272)).
+Line refs are production [AISPELL.c](../../MoM/src/AISPELL.c); the authority is `AITP_Transmute.asm`. World dims: `WORLD_WIDTH=60`, `WORLD_HEIGHT=40` ([MOM_DEF.h:270-271](../../MoX/src/MOM_DEF.h#L270-L271)).
 
 ```c
 city_idx = ST_UNDEFINED;                                              // asm  City_Index = -1
@@ -96,8 +96,8 @@ if(city_idx == ST_UNDEFINED)  return ST_FALSE;                                  
 
 | Production | asm | Value / note |
 |---|---|---|
-| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3039](../../MoX/src/MOM_DAT.h#L3039)); word-indexed (`cx*2`). |
-| `GET_TERRAIN_SPECIAL(x,y,p)` | `wp*0960h + wy*3Ch + wx` into `_map_square_terrain_specials` | macro ([MOX_DEF.h:464](../../MoX/src/MOX_DEF.h#L464)); `WORLD_SIZE = 40*60 = 2400 = 0x960`, `WORLD_WIDTH = 60 = 0x3C`. Array is `extern uint8_t *` ([MOM_DAT.h:4079](../../MoX/src/MOM_DAT.h#L4079)). |
+| `_ai_all_own_city_values[]` | `AI_Own_City_Values` | `extern int16_t *` ([MOM_DAT.h:3022](../../MoX/src/MOM_DAT.h#L3022)); word-indexed (`cx*2`). |
+| `GET_TERRAIN_SPECIAL(x,y,p)` | `wp*0960h + wy*3Ch + wx` into `_map_square_terrain_specials` | macro ([MOX_DEF.h:458](../../MoX/src/MOX_DEF.h#L458)); `WORLD_SIZE = 40*60 = 2400 = 0x960`, `WORLD_WIDTH = 60 = 0x3C`. Array is `extern uint8_t *` ([MOM_DAT.h:4044](../../MoX/src/MOM_DAT.h#L4044)). |
 | `_CITIES[i]` stride | `imul 72h` | `sizeof(s_CITY) = 0x72 = 114`. |
 | `TS_COAL / TS_IRON / TS_SILVER` | same | `2 / 1 / 3` ([Terrain.h:49-51](../../MoM/src/Terrain.h#L49-L51)). |
 
@@ -125,7 +125,7 @@ This is the original behavior (bitwise test over enum-valued data); faithfully p
 
 ## Sub-functions / external calls
 
-- **`GET_TERRAIN_SPECIAL(wx, wy, wp)`** — macro read of `_map_square_terrain_specials[]` ([MOX_DEF.h:464](../../MoX/src/MOX_DEF.h#L464)).
+- **`GET_TERRAIN_SPECIAL(wx, wy, wp)`** — macro read of `_map_square_terrain_specials[]` ([MOX_DEF.h:458](../../MoX/src/MOX_DEF.h#L458)).
 - Otherwise reads `_CITIES[]`, `_ai_all_own_city_values[]`, and `_cities`, and writes through `*targeted_wx`/`*targeted_wy`/`*targeted_wp`.
 
 ## Related references

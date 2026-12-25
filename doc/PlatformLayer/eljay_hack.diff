@@ -1,0 +1,269 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 26b25db8..f413964a 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -319,7 +319,7 @@ endif()
+ if(CMAKE_COMPILER_IS_GNUCC)
+     add_compile_options(
+         "-Wno-array-bounds="
+-        "-Wno-maybe-uninitialized"
++        # "-Wno-maybe-uninitialized" ∆∆∆ clang doesn't like this one.
+         "-Wno-missing-braces"
+         "-Wno-sequence-point"
+         "-Wno-unknown-pragmas"
+diff --git a/Makefile.am b/Makefile.am
+index a7819cc6..5af40de0 100644
+--- a/Makefile.am
++++ b/Makefile.am
+@@ -6,7 +6,9 @@ bin_PROGRAMS = ReMoM
+ #  Compiler flags
+ # =========================================================================
+ 
+-AM_CFLAGS = -Wall -Wno-array-bounds -Wno-maybe-uninitialized -Wno-missing-braces -Wno-sequence-point -Wno-unknown-pragmas -Wno-unused-but-set-variable -Wno-unused-function -Wno-unused-label  -Wno-unused-result -Wno-unused-variable
++# AM_CFLAGS = -Wall -Wno-array-bounds -Wno-maybe-uninitialized -Wno-missing-braces -Wno-sequence-point -Wno-unknown-pragmas -Wno-unused-but-set-variable -Wno-unused-function -Wno-unused-label  -Wno-unused-result -Wno-unused-variable
++# ∆∆∆ clang doesn't like -Wno-maybe-uninitialized
++AM_CFLAGS = -Wall -Wno-array-bounds -Wno-missing-braces -Wno-sequence-point -Wno-unknown-pragmas -Wno-unused-but-set-variable -Wno-unused-function -Wno-unused-label  -Wno-unused-result -Wno-unused-variable
+ 
+ # =========================================================================
+ #  Convenience libraries (noinst = not installed, just linked into the exe)
+diff --git a/MoM/src/ALLOC.c b/MoM/src/ALLOC.c
+index 5fd814a2..dd8f3c51 100644
+--- a/MoM/src/ALLOC.c
++++ b/MoM/src/ALLOC.c
+@@ -297,6 +297,11 @@ so, 300 PRs, + 1 for the SAMB header
+     
+     // AKA TBL_Spell_Data
+     spell_data_table = (struct s_SPELL_DATA *)Allocate_Space(485);  // 485 PR, 7760 B; actual: 215 * 36 = 7740
++// ∆∆∆ hack...
++    if (7760 < sizeof(struct s_SPELL_DATA)*215) printf("Allocate_Space is insufficient for spell_data_table.\n");
++    printf("Allocate_Data_Space spell_data_table allocated at %p\n", spell_data_table);
++    lkg_spell_data_table = spell_data_table;
++// ... end of hack ∆∆∆
+ 
+     UnitDraw_WorkArea = Allocate_Space(60);  // 60 PR, 960 B
+     
+diff --git a/MoM/src/Combat.c b/MoM/src/Combat.c
+index b31087df..97ecb1dc 100644
+--- a/MoM/src/Combat.c
++++ b/MoM/src/Combat.c
+@@ -5821,6 +5821,10 @@ void Combat_Grid_Entities(void)
+         }
+         unit_figure_count = battle_units[itr].figure_cnt;
+         unit_figure_maximum = battle_units[itr].figure_max;
++// ∆∆∆ hack...
++        printf("Combat_Grid_Entities spell_data_table is at %p\n", spell_data_table);
++        spell_data_table = lkg_spell_data_table;
++// ... end of hack ∆∆∆
+         if(_UNITS[battle_units[itr].unit_idx].type == spell_data_table[SPL_HYDRA].unit_type)
+         {
+             unit_figure_count = 1;
+diff --git a/MoM/src/LOADER.c b/MoM/src/LOADER.c
+index 1d9957a6..ed1a57bb 100644
+--- a/MoM/src/LOADER.c
++++ b/MoM/src/LOADER.c
+@@ -820,6 +820,10 @@ void Load_SPELLDAT(void)
+ {
+     TRACE_ENTER();
+     spell_data_table = (struct s_SPELL_DATA *)LBX_Load_Data(spelldat_lbx_file, 0, 0, 215, 36);
++// ∆∆∆ hack...
++    printf("Load_SPELLDAT spell_data_table at %p\n", spell_data_table);
++    lkg_spell_data_table = spell_data_table;
++// ... end of hack ∆∆∆
+     TRACE_EXIT();
+ }
+ 
+diff --git a/MoM/src/ProdScr.c b/MoM/src/ProdScr.c
+index ddfc5098..41c8e60e 100644
+--- a/MoM/src/ProdScr.c
++++ b/MoM/src/ProdScr.c
+@@ -930,10 +930,10 @@ void Calculate_Product_Array(int16_t city_idx, int16_t * total_count, int16_t *
+             if(
+                 /* OGBUG  dead test: the asm zero-extends the byte (mov ah, 0) before cmp ax, 0FFFFh, so this is never false */
+                 // (_unit_type_table[itr].reqd_bldg_1 != ST_UNDEFINED)
+-                ((uint8_t)_unit_type_table[itr].reqd_bldg_1 != ST_UNDEFINED)  /* CLAUDE */  /* REBUG */
++                ((uint8_t)_unit_type_table[itr].reqd_bldg_1 != (uint8_t)ST_UNDEFINED)  /* CLAUDE */  /* REBUG */
+                 &&
+                 // (_unit_type_table[itr].reqd_bldg_2 != ST_UNDEFINED)
+-                ((uint8_t)_unit_type_table[itr].reqd_bldg_2 != ST_UNDEFINED)  /* CLAUDE */  /* REBUG */
++                ((uint8_t)_unit_type_table[itr].reqd_bldg_2 != (uint8_t)ST_UNDEFINED)  /* CLAUDE */  /* REBUG */
+             )
+             {
+ 
+@@ -991,10 +991,10 @@ void Calculate_Product_Array(int16_t city_idx, int16_t * total_count, int16_t *
+                 if(
+                     /* OGBUG  dead test: the asm zero-extends the byte (mov ah, 0) before cmp ax, -1, so this is never false */
+                     // (_unit_type_table[itr].reqd_bldg_1 != -1)
+-                    ((uint8_t)_unit_type_table[itr].reqd_bldg_1 != ST_UNDEFINED)  /* CLAUDE */  /* REBUG */
++                    ((uint8_t)_unit_type_table[itr].reqd_bldg_1 != (uint8_t)ST_UNDEFINED)  /* CLAUDE */  /* REBUG */
+                     &&
+                     // (_unit_type_table[itr].reqd_bldg_2 != -1)
+-                    ((uint8_t)_unit_type_table[itr].reqd_bldg_2 != ST_UNDEFINED)  /* CLAUDE */  /* REBUG */
++                    ((uint8_t)_unit_type_table[itr].reqd_bldg_2 != (uint8_t)ST_UNDEFINED)  /* CLAUDE */  /* REBUG */
+                 )
+                 {
+ 
+diff --git a/MoM/src/UnitView.c b/MoM/src/UnitView.c
+index 6be91f71..ec367f0e 100644
+--- a/MoM/src/UnitView.c
++++ b/MoM/src/UnitView.c
+@@ -113,17 +113,19 @@ struct USW_AttackFlag
+ 
+ 
+ // sizeof:  06h  6d
+-#pragma pack(push)
+-#pragma pack(2)
++//#pragma pack(push)
++//#pragma pack(2) -- not ARM64 friendly
++// ∆∆∆ The usage does not look like it ought to require a 2-byte packing.
++// This structure is to support the 3 different Chaos Channels mutations potentials.
+ struct s_UNIT_MUTATION
+ {
+-    /* 00 */ char ** name;
++    /* 00 */ char ** name; // 2-bytes on x86 machines for the segment's offset; 8-bytes on 64-bit machines (is that okay, or a deal breaker?)
+     /* 02 */ int8_t flag;  // enum MUT_FLAGS
+     /* 03 */ uint8_t icon_idx;
+     /* 04 */ int16_t help_idx;
+     /* 06 */
+ };
+-#pragma pack(pop)
++//#pragma pack(pop)
+ 
+ 
+ // drake178: USW_SR_Attack
+@@ -2668,6 +2670,7 @@ void Draw_Unit_Figure(int16_t x_start, int16_t y_start, int16_t unit_or_type, in
+         unit_owner_idx = _UNITS[unit_or_type].owner_idx;
+         unit_owner_banner_idx = _players[unit_owner_idx].banner_id;
+         // 'Hydra' manual override of figure count, because 'figure_cnt' is actually 'Heads'
++        printf("Draw_Unit_Figure spell_data_table is at %p\n", spell_data_table);
+         if(spell_data_table[SPL_HYDRA].unit_type == unit_type)
+         {
+             unit_figure_count = 1;
+diff --git a/MoX/src/Keyboard.c b/MoX/src/Keyboard.c
+index 01a39f57..56dfc656 100644
+--- a/MoX/src/Keyboard.c
++++ b/MoX/src/Keyboard.c
+@@ -73,10 +73,10 @@ uint8_t Read_Key(void)
+     //     }
+     // }
+ 
+-    uint32_t packed_key_value;
+-    uint16_t packed_key_code;
+-    char packed_character;
+-    uint16_t key_num;
++    uint32_t packed_key_value = 0;
++    uint16_t packed_key_code = 0;
++    char packed_character = 0;
++    uint16_t key_num = 0;
+ 
+     if(Keyboard_Status())
+     {
+diff --git a/MoX/src/MOM_DAT.c b/MoX/src/MOM_DAT.c
+index 60771595..a94edcbc 100644
+--- a/MoX/src/MOM_DAT.c
++++ b/MoX/src/MOM_DAT.c
+@@ -1127,6 +1127,7 @@ void Load_SPELLDAT(void)
+ 215 records of 36 bytes each - sizeof(struct s_SPELL_DATA)
+ */
+ struct s_SPELL_DATA * spell_data_table;
++struct s_SPELL_DATA * lkg_spell_data_table; // ∆∆∆ hack
+ 
+ // WZD dseg:9130
+ // drake178: IMG_GAME_SpellAnim
+diff --git a/MoX/src/MOM_DAT.h b/MoX/src/MOM_DAT.h
+index 51837375..fa740752 100644
+--- a/MoX/src/MOM_DAT.h
++++ b/MoX/src/MOM_DAT.h
+@@ -3051,6 +3051,7 @@ extern int16_t g_timestop_player_num;
+ 
+ // WZD dseg:912C
+ extern struct s_SPELL_DATA * spell_data_table;
++extern struct s_SPELL_DATA * lkg_spell_data_table; // ∆∆∆ Temporary hack.
+ 
+ // WZD dseg:9130
+ extern SAMB_ptr spell_animation_seg;
+diff --git a/MoX/src/MOM_DEF.h b/MoX/src/MOM_DEF.h
+index f8a23788..66b382da 100644
+--- a/MoX/src/MOM_DEF.h
++++ b/MoX/src/MOM_DEF.h
+@@ -1110,7 +1110,7 @@ SPL_OE_
+ 
+ /*
+ 
+-struc s_SPELL_DATA
++struct s_SPELL_DATA
+ 00000020 Param0 db ?                             ; unit type, base damage, UE flag, or CE index
+ */
+ 
+diff --git a/autogen.sh b/autogen.sh
+old mode 100644
+new mode 100755
+diff --git a/remom_log_current.txt b/remom_log_current.txt
+index effe9f96..9066533f 100644
+--- a/remom_log_current.txt
++++ b/remom_log_current.txt
+@@ -1,14 +1,6 @@
+-[2026-07-29T17:29:54Z] [INFO ] [GENERAL                ] STU_GRAF.c:1163 STU_GRAF_Init: STU_GRAF: HEADLESS profile, 1 search dir(s)
+-[2026-07-29T17:29:54Z] [TRACE] [CALL_TRACE             ] stu_compat.h:509 stu_fopen: [FN-ENTER] name=fopen rng_call=0
+-[2026-07-29T17:29:54Z] [TRACE] [CALL_TRACE             ] stu_compat.h:520 stu_fopen: [FN-EXIT]  name=fopen rng_call=0
+-[2026-07-29T17:29:54Z] [INFO ] [GENERAL                ] STU_GRAF.c:247 STU_GRAF_Open_Asset: STU_GRAF: 'FONTS.LBX' not found on any search path
+-[2026-07-29T17:29:54Z] [TRACE] [CALL_TRACE             ] stu_compat.h:509 stu_fopen: [FN-ENTER] name=fopen rng_call=0
+-[2026-07-29T17:29:54Z] [TRACE] [CALL_TRACE             ] stu_compat.h:520 stu_fopen: [FN-EXIT]  name=fopen rng_call=0
+-[2026-07-29T17:29:54Z] [INFO ] [GENERAL                ] STU_GRAF.c:247 STU_GRAF_Open_Asset: STU_GRAF: 'MAINSCRN.LBX' not found on any search path
+-[2026-07-29T17:29:54Z] [TRACE] [CALL_TRACE             ] stu_compat.h:509 stu_fopen: [FN-ENTER] name=fopen rng_call=0
+-[2026-07-29T17:29:54Z] [TRACE] [CALL_TRACE             ] stu_compat.h:520 stu_fopen: [FN-EXIT]  name=fopen rng_call=0
+-[2026-07-29T17:29:54Z] [INFO ] [GENERAL                ] STU_GRAF.c:247 STU_GRAF_Open_Asset: STU_GRAF: 'WIZARDS.LBX' not found on any search path
+-[2026-07-29T17:29:54Z] [TRACE] [CALL_TRACE             ] stu_compat.h:509 stu_fopen: [FN-ENTER] name=fopen rng_call=0
+-[2026-07-29T17:29:54Z] [TRACE] [CALL_TRACE             ] stu_compat.h:520 stu_fopen: [FN-EXIT]  name=fopen rng_call=0
+-[2026-07-29T17:29:54Z] [INFO ] [GENERAL                ] STU_GRAF.c:247 STU_GRAF_Open_Asset: STU_GRAF: 'SPELLDAT.LBX' not found on any search path
+-[2026-07-29T17:29:54Z] [ERROR] [GENERAL                ] ReMoM_Init.c:100 ReMoM_Preflight_Game_Data: Preflight: missing game data: FONTS.LBX, MAINSCRN.LBX, WIZARDS.LBX, SPELLDAT.LBX
++[2026-12-06T19:25:41Z] [INFO ] [GENERAL                ] STU_GRAF.c:1195 STU_GRAF_Init: STU_GRAF: WINDOWLESS profile, 1 search dir(s)
++[2026-12-06T19:25:41Z] [INFO ] [GENERAL                ] STU_GRAF.c:250 STU_GRAF_Open_Asset: STU_GRAF: 'FONTS.LBX' not found on any search path
++[2026-12-06T19:25:41Z] [INFO ] [GENERAL                ] STU_GRAF.c:250 STU_GRAF_Open_Asset: STU_GRAF: 'MAINSCRN.LBX' not found on any search path
++[2026-12-06T19:25:41Z] [INFO ] [GENERAL                ] STU_GRAF.c:250 STU_GRAF_Open_Asset: STU_GRAF: 'WIZARDS.LBX' not found on any search path
++[2026-12-06T19:25:41Z] [INFO ] [GENERAL                ] STU_GRAF.c:250 STU_GRAF_Open_Asset: STU_GRAF: 'SPELLDAT.LBX' not found on any search path
++[2026-12-06T19:25:41Z] [ERROR] [GENERAL                ] ReMoM_Init.c:101 ReMoM_Preflight_Game_Data: Preflight: missing game data: FONTS.LBX, MAINSCRN.LBX, WIZARDS.LBX, SPELLDAT.LBX
+diff --git a/remom_log_new.txt b/remom_log_new.txt
+index 394734be..74a32a9e 100644
+--- a/remom_log_new.txt
++++ b/remom_log_new.txt
+@@ -1,14 +1,6 @@
+-[2026-11-18T14:36:48Z] [INFO ] [GENERAL                ] STU_GRAF.c:1174 STU_GRAF_Init: STU_GRAF: WINDOWLESS profile, 1 search dir(s)
+-[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:505 stu_fopen: [FN-ENTER] name=fopen rng_call=0
+-[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:515 stu_fopen: [FN-EXIT]  name=fopen rng_call=0
+-[2026-11-18T14:36:48Z] [INFO ] [GENERAL                ] STU_GRAF.c:247 STU_GRAF_Open_Asset: STU_GRAF: 'FONTS.LBX' not found on any search path
+-[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:505 stu_fopen: [FN-ENTER] name=fopen rng_call=0
+-[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:515 stu_fopen: [FN-EXIT]  name=fopen rng_call=0
+-[2026-11-18T14:36:48Z] [INFO ] [GENERAL                ] STU_GRAF.c:247 STU_GRAF_Open_Asset: STU_GRAF: 'MAINSCRN.LBX' not found on any search path
+-[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:505 stu_fopen: [FN-ENTER] name=fopen rng_call=0
+-[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:515 stu_fopen: [FN-EXIT]  name=fopen rng_call=0
+-[2026-11-18T14:36:48Z] [INFO ] [GENERAL                ] STU_GRAF.c:247 STU_GRAF_Open_Asset: STU_GRAF: 'WIZARDS.LBX' not found on any search path
+-[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:505 stu_fopen: [FN-ENTER] name=fopen rng_call=0
+-[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:515 stu_fopen: [FN-EXIT]  name=fopen rng_call=0
+-[2026-11-18T14:36:48Z] [INFO ] [GENERAL                ] STU_GRAF.c:247 STU_GRAF_Open_Asset: STU_GRAF: 'SPELLDAT.LBX' not found on any search path
+-[2026-11-18T14:36:48Z] [ERROR] [GENERAL                ] ReMoM_Init.c:101 ReMoM_Preflight_Game_Data: Preflight: missing game data: FONTS.LBX, MAINSCRN.LBX, WIZARDS.LBX, SPELLDAT.LBX
++[2026-12-06T19:26:20Z] [INFO ] [GENERAL                ] STU_GRAF.c:1195 STU_GRAF_Init: STU_GRAF: WINDOWLESS profile, 1 search dir(s)
++[2026-12-06T19:26:20Z] [INFO ] [GENERAL                ] STU_GRAF.c:250 STU_GRAF_Open_Asset: STU_GRAF: 'FONTS.LBX' not found on any search path
++[2026-12-06T19:26:20Z] [INFO ] [GENERAL                ] STU_GRAF.c:250 STU_GRAF_Open_Asset: STU_GRAF: 'MAINSCRN.LBX' not found on any search path
++[2026-12-06T19:26:20Z] [INFO ] [GENERAL                ] STU_GRAF.c:250 STU_GRAF_Open_Asset: STU_GRAF: 'WIZARDS.LBX' not found on any search path
++[2026-12-06T19:26:20Z] [INFO ] [GENERAL                ] STU_GRAF.c:250 STU_GRAF_Open_Asset: STU_GRAF: 'SPELLDAT.LBX' not found on any search path
++[2026-12-06T19:26:20Z] [ERROR] [GENERAL                ] ReMoM_Init.c:101 ReMoM_Preflight_Game_Data: Preflight: missing game data: FONTS.LBX, MAINSCRN.LBX, WIZARDS.LBX, SPELLDAT.LBX
+diff --git a/remom_log_previous.txt b/remom_log_previous.txt
+index f9768187..394734be 100644
+--- a/remom_log_previous.txt
++++ b/remom_log_previous.txt
+@@ -1 +1,14 @@
+-[2026-07-16T13:05:56Z] [INFO ] [GENERAL                ] test_STU_LOG_strip.cpp:76 TestBody: info kept 1
++[2026-11-18T14:36:48Z] [INFO ] [GENERAL                ] STU_GRAF.c:1174 STU_GRAF_Init: STU_GRAF: WINDOWLESS profile, 1 search dir(s)
++[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:505 stu_fopen: [FN-ENTER] name=fopen rng_call=0
++[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:515 stu_fopen: [FN-EXIT]  name=fopen rng_call=0
++[2026-11-18T14:36:48Z] [INFO ] [GENERAL                ] STU_GRAF.c:247 STU_GRAF_Open_Asset: STU_GRAF: 'FONTS.LBX' not found on any search path
++[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:505 stu_fopen: [FN-ENTER] name=fopen rng_call=0
++[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:515 stu_fopen: [FN-EXIT]  name=fopen rng_call=0
++[2026-11-18T14:36:48Z] [INFO ] [GENERAL                ] STU_GRAF.c:247 STU_GRAF_Open_Asset: STU_GRAF: 'MAINSCRN.LBX' not found on any search path
++[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:505 stu_fopen: [FN-ENTER] name=fopen rng_call=0
++[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:515 stu_fopen: [FN-EXIT]  name=fopen rng_call=0
++[2026-11-18T14:36:48Z] [INFO ] [GENERAL                ] STU_GRAF.c:247 STU_GRAF_Open_Asset: STU_GRAF: 'WIZARDS.LBX' not found on any search path
++[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:505 stu_fopen: [FN-ENTER] name=fopen rng_call=0
++[2026-11-18T14:36:48Z] [TRACE] [CALL_TRACE             ] stu_compat.h:515 stu_fopen: [FN-EXIT]  name=fopen rng_call=0
++[2026-11-18T14:36:48Z] [INFO ] [GENERAL                ] STU_GRAF.c:247 STU_GRAF_Open_Asset: STU_GRAF: 'SPELLDAT.LBX' not found on any search path
++[2026-11-18T14:36:48Z] [ERROR] [GENERAL                ] ReMoM_Init.c:101 ReMoM_Preflight_Game_Data: Preflight: missing game data: FONTS.LBX, MAINSCRN.LBX, WIZARDS.LBX, SPELLDAT.LBX

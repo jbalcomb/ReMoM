@@ -16,15 +16,19 @@
     ...was part of MoM_Init.C
     __not sure what to do with ovr052__
     ...or ovr51
-    or how they relate to Init, Loader, Loaded_Game_Update, etc.
+    or how they relate to Init, Loader, Update_Loaded_Game, etc.
 
     What did I mean by "T4"?
 
 */
 
+#include "../../ext/stu_compat.h"  /* stu_fopen_ci() */  /* CLAUDE */
+#include "../../STU/src/STU_GRAF.h"  /* STU_GRAF_Open_Asset() */  /* CLAUDE */
+
 #include "Fonts.h"
 #include "Input.h"
 #include "MOM_DAT.h"
+#include "MOX_BASE.h"  /* ST_SUCCESS, ST_FAILURE */  /* CLAUDE */
 #include "MOX_DAT.h"  /* _screen_seg */
 #include "MOX_SET.h"  /* magic_set */
 #include "MOX_SND.h"
@@ -40,20 +44,14 @@
 
 
 
-// WZD s01p03
-// PageFlip_FX()
+// WZD s001p03
+// Toggle_Pages_Effect()
 
-// WZD o60p07
+// WZD o060p07
 // TILE_VisibilityUpdt()
 
 
 
-/*
-    // ~== MGC & WZD main()
-    // MGC  s01p01
-    // WZD  s01p01
-    void MoM_Init(void);
-*/
 /*
     ~== {MGC main(), WZD main()}
     *.* |-> Screen_Control()
@@ -80,54 +78,47 @@ Init_WZD()
 
 /*
     MGC
-        s01p04  Load_MGC_Resources
-        s01p07  Load_TERRSTAT
-        s01p08  Load_SPELLDAT
+        s01p04  Load_Magic_Pictures
+        s01p07  Load_Terrain_Stats
+        s01p08  Load_Spell_Data
     WZD
-        o52p01  Load_WZD_Resources
+        o52p01  Load_Pictures
 
 OON XREF:
 
 */
 
 /*
-    ~== MAGIC/WIZARDS.EXE |-> main()
-*/
-// MGC s01p01
-// WZD s01p01
-// MoM_Init:  void MoM_main(void)
-
-/*
     MAGIC.EXE
     seg001
         _main                
-        SND_Empty_Fn         
+        Play_Standard_Click_MGC         
         Menu_Screen_Control  
-        Load_MGC_Resources   
+        Load_Magic_Pictures   
         Main_Menu_Screen     
-        Main_Menu_Screen_Draw
-        Load_TERRSTAT        
-        Load_SPELLDAT        
-        UU_HLP_Load_MainMenu 
+        Draw_Main_Menu_Screen
+        Load_Terrain_Stats        
+        Load_Spell_Data        
+        Set_Main_Menu_Screen_Help_List 
 
     WIZARDS.EXE
     seg001
         _main                 
         Screen_Control        
-        PageFlip_FX           
+        Toggle_Pages_Effect           
         VGA_Fade_Out          
         Fade_In               
-        Loaded_Game_Update_WZD
+        Update_Loaded_Game2
         Get_Weighted_Choice    
         RNG_WeightedPick32    
         UU_RNG_HighestPick16  
         UU_RNG_HighestPick32  
-        s01p11_empty_function
-        s01p12_empty_function
+        s001p11_empty_function
+        s001p12_empty_function
         Play_Left_Click
         Play_Standard_Click
-        Play_Left_Click__DUPE
-        s01p16_empty_function
+        Play_Left_Click2
+        s001p16_empty_function
 
 */
 
@@ -143,16 +134,16 @@ int16_t previous_screen;
 /*
 only used twice, from 'Main Screen'
 
-PageFlip_FX()
+Toggle_Pages_Effect()
     PageFlipEffect == 4
-    RP_VGA_GrowOutFlip(GrowOutLeft, GrowOutTop, GrowOutFrames, (_screen_seg + 400));
+    RP_VGA_GrowOutFlip(_page_flip_grow_out_x, _page_flip_grow_out_y, _page_flip_grow_out_frames, (_screen_seg + 400));
 */
 // WZD dseg:9992
-int16_t GrowOutFrames;
+int16_t _page_flip_grow_out_frames;
 // WZD dseg:9994
-int16_t GrowOutTop;
+int16_t _page_flip_grow_out_y;
 // WZD dseg:9996
-int16_t GrowOutLeft;
+int16_t _page_flip_grow_out_x;
 
 
 
@@ -164,25 +155,24 @@ int16_t _page_flip_effect;
 
 // MGC dseg:27FF                                                 BEGIN: seg001 - Initialized Data  (main)
 
-// MGC dseg:27FF 43 4F 4E 46 49 47 2E 4D 4F 4D 00                CONFIG_MOM db 'CONFIG.MOM',0            ; DATA XREF: _main+12o ...
+// MGC dseg:27FF 43 4F 4E 46 49 47 2E 4D 4F 4D 00                CONFIG_MOM db 'CONFIG.MOM',0            ; DATA XREF: _main+12^o ...
 // MGC dseg:280A 52 75 6E 20 49 4E 53 54 41 4C 4C 20 74 6F 20 63+cnst_ConfigErr db 'Run INSTALL to configure MASTER OF MAGIC.',0Ah
 // MGC dseg:280A 4F 46 20 4D 41 47 49 43 2E 0A 0A 00             db 0Ah,0
-// MGC dseg:2836 72 62 00                                        cnst_ReadBinary db 'rb',0               ; DATA XREF: _main:@@Found_ConfigMomo ...
+// MGC dseg:2836 72 62 00                                        cnst_ReadBinary db 'rb',0               ; DATA XREF: _main:@@Found_ConfigMom^o ...
 // MGC dseg:2836                                                                                         ; "read binary" open mode constant
 
 // MGC dseg:2839
-// drake178: cnst_MIDI_Init
 // MOM_Data  char str_Initializing_Roland_Drivers[] = "Initializing Roland Drivers...$";
 
-// MGC dseg:2859 53 41 56 45 00                                  cnst_SAVE db 'SAVE',0                   ; DATA XREF: _main+1D9o ...
-// MGC dseg:285E 2E 47 41 4D 00                                  cnst_SAVE_ext db '.GAM',0               ; DATA XREF: _main+1F7o ...
-// MGC dseg:2863 4D 41 47 49 43 2E 53 45 54 00                   cnst_Set_File db 'MAGIC.SET',0          ; DATA XREF: _main+241o
-// MGC dseg:286D 77 62 00                                        cnst_WB db 'wb',0                       ; DATA XREF: _main+23Do
-// MGC dseg:2870 46 4F 4E 54 53 2E 4C 42 58 00                   fonts_lbx_file__main db 'FONTS.LBX',0   ; DATA XREF: _main+2AFo
+// MGC dseg:2859 53 41 56 45 00                                  cnst_SAVE db 'SAVE',0                   ; DATA XREF: _main+1D9^o ...
+// MGC dseg:285E 2E 47 41 4D 00                                  cnst_SAVE_ext db '.GAM',0               ; DATA XREF: _main+1F7^o ...
+// MGC dseg:2863 4D 41 47 49 43 2E 53 45 54 00                   cnst_Set_File db 'MAGIC.SET',0          ; DATA XREF: _main+241^o
+// MGC dseg:286D 77 62 00                                        cnst_WB db 'wb',0                       ; DATA XREF: _main+23D^o
+// MGC dseg:2870 46 4F 4E 54 53 2E 4C 42 58 00                   fonts_lbx_file__main db 'FONTS.LBX',0   ; DATA XREF: _main+2AF^o
 // MGC dseg:287A
 char music_lbx__main[] = "music";
 // MGC dseg:2880 54 68 61 6E 6B 20 79 6F 75 20 66 6F 72 20 70 6C+str_quit_message__main db 'Thank you for playing Master of Magic!',0
-// MGC dseg:2880 61 79 69 6E 67 20 4D 61 73 74 65 72 20 6F 66 20+                                        ; DATA XREF: Menu_Screen_Control+D1o
+// MGC dseg:2880 61 79 69 6E 67 20 4D 61 73 74 65 72 20 6F 66 20+                                        ; DATA XREF: Menu_Screen_Control+D1^o
 
 // MGC dseg:2880                                                 END: seg001 - Initialized Data  (main)
 
@@ -192,10 +182,7 @@ char music_lbx__main[] = "music";
     WIZARDS.EXE seg001
 */
 
-// WZD s01p01
-// WZD s01p02
-
-// WZD s01p03
+// WZD s001p03
 // ; executes a VGA page flip using a special effect for
 // ; screen transition set through VGA_PageFlipEffect,
 // ; which is zeroed out afterward:
@@ -207,7 +194,7 @@ char music_lbx__main[] = "music";
 // ;   5 - writes out the DAC, but DOES NOT do a page flip
 // 
 /*
-    Default: Apply_Palette(); Toggle_Pages();
+    Default: Refresh_Palette(); Toggle_Pages();
     Main Screen sets it to 4 before calling Outpost_Screen()
     NameStartingCity_Dialog_Popup sets it to 3 before returning to Main Screen
     Load Screen sets it to 2 when preparing to loop back to Main Screen
@@ -219,19 +206,13 @@ switches on (_page_flip_effect - 1)
     ...means 0 was also default
 
 */
-void PageFlip_FX(void)
+void Toggle_Pages_Effect(void)
 {
-
     switch(_page_flip_effect)
     {
-//         case pfe_None:
-//         {
-//             Apply_Palette();
-//             Toggle_Pages();  // |-> Page_Flip()
-//         } break;
-        case pfe_VGA_CutRight:
+        case pfe_WipeRight:
         {
-            // TODO  RP_VGA_CutRight();
+            Wipe_Right_Fade();
         } break;
         case pfe_TogglePagesFadeIn:
         {
@@ -240,32 +221,31 @@ void PageFlip_FX(void)
         } break;
         case pfe_Dissolve:
         {
-            Apply_Palette();
-            PageFlip_Dissolve();  // s026p01;  |-> Toggle_Pages_No_Draw_Fields() |-> Page_Flip()
-            Toggle_Pages();  // |-> Page_Flip()
-        } break;
-        case pfe_GrowOut:
-        {
-            Draw_Expanding_Bitmap(GrowOutLeft, GrowOutTop, GrowOutFrames, (_screen_seg + (20 * SCREEN_WIDTH)));
+            Refresh_Palette();
+            Dissolve_Fade();  // s026p01;  |-> End_Fade() |-> Page_Flip()
         } break;
         case pfe_Palette:
         {
-            Apply_Palette();
+            Refresh_Palette();
         } break;
-        default:
+        case pfe_GrowOut:
         {
-            Apply_Palette();
+            Zoom_Fade(_page_flip_grow_out_x, _page_flip_grow_out_y, _page_flip_grow_out_frames, (_screen_seg + (20 * SCREEN_WIDTH)));
+        } break;
+        default:  /* pfe_Default */
+        {
+            Refresh_Palette();
             Toggle_Pages();  // |-> Page_Flip()
         } break;
     }
 
-    _page_flip_effect = pfe_None;
+    _page_flip_effect = pfe_Default;
 
 }
 
 
-
-// WZD s01p04
+// MGC o050p26
+// WZD s001p04
 void Fade_Out(void)
 {
     int16_t fade_percent;
@@ -274,14 +254,15 @@ void Fade_Out(void)
     {
         Mark_Time();
         Set_Palette_Changes(0, 255);
-        Cycle_Palette(fade_percent);
+        Darken_Palette(fade_percent);
         Release_Time(1);
     }
 
 }
 
 
-// WZD s01p05
+// MGC o050p27
+// WZD s001p05
 void Fade_In(void)
 {
     int16_t fade_percent;
@@ -290,103 +271,101 @@ void Fade_In(void)
     {
         Mark_Time();
         Set_Palette_Changes(0, 255);
-        Cycle_Palette(fade_percent);
+        Darken_Palette(fade_percent);
         Release_Time(1);
     }
 
 }
 
 
-// WZD s01p06
-// Loaded_Game_Update__seg001()
+// WZD s001p06
+// LoadScr.c  Update_Loaded_Game2()
 
-// WZD s01p07
+// WZD s001p07
 // random.c  Get_Weighted_Choice()
-// WZD s01p08
+// WZD s001p08
 // random.c  Get_Weighted_Choice_Long()
-// WZD s01p09
+// WZD s001p09
 // random.c  Get_Weighted_Best_Choice()
-// WZD s01p10
-// random.c  Get_Weighted_Best_Choice_Long()
+// WZD s001p10
+// random.c  Get_Weighted_Choice_Best_Long()
 
 
-// WZD s01p11
-// drake178: RP_Empty_Dialog_Fn1()
-void s01p11_empty_function(void)
-{
-// push    bp
-// mov     bp, sp
-// pop     bp
-// retf
-}
-
-
-// WZD s01p12
-// drake178: RP_Empty_Dialog_Fn2
-void s01p12_empty_function(void)
-{
-// push    bp
-// mov     bp, sp
-// pop     bp
-// retf
-}
-
-
-// WZD s01p13
-// drake178: SND_LeftClickSound()
+// WZD s001p11
 /*
-; if sound effects are enabled, plays the left mouse click sound
+duped in MGC as o050p37_empty_function()
 */
+void s001p11_empty_function(void)
+{
+// push    bp
+// mov     bp, sp
+// pop     bp
+// retf
+}
+
+
+// WZD s001p12
+/*
+duped in MGC as o050p36_empty_function()
+*/
+void s001p12_empty_function(void)
+{
+// push    bp
+// mov     bp, sp
+// pop     bp
+// retf
+}
+
+
+// WZD s001p13
 /*
 Load_Button_Sounds()
-
 SOUNDFX.LBX, 000    SLX19 VO    Standard Button click
 SOUNDFX.LBX, 002    OKBUTTN     left button click
-
 */
 void Play_Left_Click(void)
 {
-    if(magic_set.sound_effects == ST_TRUE)
-    {
-        Play_Sound(snd_left_button_click, snd_left_button_click_size);
-    }
+    if(magic_set.sound_effects == ST_TRUE) { Play_Sound(snd_left_button_click); }
 }
 
 
-// WZD s01p14
-// drake178: SND_PlayClickSound()
 /*
-; if sound effects are enabled, plays the standard mouse click sound
+HACK  ReMoM runs MAGIC.EXE (Main Menu, New Game, ...) and WIZARDS.EXE (the game) as one program, and shares code the
+two executables each had their own copy of.  ST_TRUE while the OG would be running MAGIC.EXE: at startup and from
+scr_Main_Menu_Screen on; ST_FALSE from scr_Main_Screen on (every game passes through it).  Set in Screen_Control().
+Lets a shared call site do what the executable it is running for did, e.g. Do_Warning_Box(): MAGIC's Warning_Message calls
+Play_Standard_Click_MGC() where WIZARDS' calls Play_Standard_Click().
 */
+int16_t g_magic_exe_context = ST_TRUE;
+
+// MGC s001p02
+void Play_Standard_Click_MGC(void)
+{
+/*
+proc Play_Standard_Click_MGC far
+push    bp
+mov     bp, sp
+pop     bp
+retf
+endp Play_Standard_Click_MGC
+*/
+}
+// WZD s001p14
 void Play_Standard_Click(void)
 {
-    if(magic_set.sound_effects == ST_TRUE)
-    {
-        Play_Sound(snd_standard_button_click, snd_standard_button_click_size);
-    }
+    if(magic_set.sound_effects == ST_TRUE) { Play_Sound(snd_standard_button_click); }
 }
 
 
-// WZD s01p15
-// drake178: RP_SND_LeftClickSound2()
-/*
-; if sound effects are enabled, plays the left mouse click sound
-; byte-identical to SND_LeftClickSound, should not exist
-*/
-/*
-
-*/
-void Play_Left_Click__DUPE(void)
+// WZD s001p15
+void Play_Left_Click2(void)
 {
-    if(magic_set.sound_effects == ST_TRUE)
-    {
-        Play_Sound(snd_left_button_click, snd_left_button_click_size);
-    }
+    if(magic_set.sound_effects == ST_TRUE) { Play_Sound(snd_left_button_click); }
 }
 
 
-// WZD s01p16
-void s01p16_empty_function(void)
+// WZD s001p16
+void s001p16_empty_function(void)
 {
 // push    bp
 // mov     bp, sp
@@ -411,43 +390,77 @@ The SimTex variation introduced a unique artifact: USES si di es ds.
 • The F-Prototype / C-Binding Era: In early F-Prototypes, custom game modding toolkits, and early FidoNet / Usenet (comp.lang.asm.x86) distributions, programmers routinely added generic USES clauses to the top of functions if they planned to wrap the assembly inside a Turbo Pascal or Borland C/C++ wrapper.
 */
 
-// WZD s09p01
-// lbx_open()
-// WZD s09p02
-// lbx_close()
+// WZD s009p01
+/*
+opens the file read-only; returns its handle, or 0 when it cannot be opened
+*/
+FILE * lbx_open(char * lbx_name)
+{
+    FILE * lbx_handle = 0;
+    /* HACK */ lbx_handle = STU_GRAF_Open_Asset(lbx_name, "rb");  /* asm: mov ax, 3D00h / mov dx, [bp+lbx_name] / int 21h -- open the file read-only; CF set on failure, else AX = the handle. ReMoM looks the name up on the data-directory search path; a name that is already a path opens as is */
+    if(lbx_handle == NULL)
+    {
+        return 0;
+    }
+    return lbx_handle;
+}
 
-// WZD s09p03
-// lbx_seek()
-/* returns non-zero on success, as the original (Load_File_Animation_Frame tests `or ax, ax` / `jnz` for success) */
+// WZD s009p02
+void lbx_close(FILE * lbx_handle)
+{
+    /* HACK */ fclose(lbx_handle);  /* asm: mov ah, 3Eh / mov bx, [bp+lbx_handle] / int 21h -- close the file handle */
+}
+
+// WZD s009p03
+/* moves the file pointer to offset; returns ST_SUCCESS, or ST_FAILURE on a DOS error */
 int16_t lbx_seek(int32_t offset, FILE * file_handle)
 {
-    return (int16_t)(fseek(file_handle, offset, SEEK_SET) == 0);
+    if(fseek(file_handle, offset, SEEK_SET) != 0) { return ST_FAILURE; }
+    return ST_SUCCESS;  /* asm: mov ax, 0FFFFh */
 }
 
-// WZD s09p04
-// drake178: UU_DISK_GetFileSize()
+// WZD s009p04
+/*
+moves the file pointer to the end of the file; returns the file's length, or 0 on an error
+OGBUG: dead code -- no caller
+*/
+int32_t lbx_lof(FILE * lbx_handle)
+{
+    int32_t file_length = 0;
+    /* HACK */ if(fseek(lbx_handle, 0, SEEK_END) != 0) { return 0; }
+    /* HACK */ file_length = (int32_t)ftell(lbx_handle);
+    return file_length;
+}
 
-// WZD s09p05
-/* lbx_read_sgmt() seg 09, proc 05 */
-// lbx_read_sgmt()
+// WZD s009p05
+/* reads nbytes from the file into the segment dst; returns ST_SUCCESS, or ST_FAILURE on a DOS error (a short read at the end of the file is not one) */
 int16_t lbx_read_sgmt(SAMB_ptr dst, uint16_t nbytes, FILE * file_handle)
 {
-    return (int16_t)fread(dst, 1, nbytes, file_handle);
+    /* HACK */ fread(dst, 1, nbytes, file_handle);
+    if(ferror(file_handle) != 0) { return ST_FAILURE; }
+    return ST_SUCCESS;
 }
 
-// WZD s09p06
-// lbx_read_ofst()
+// WZD s009p06
+/*
+reads nbytes from the file into the near buffer at ofst; returns ST_SUCCESS, or ST_FAILURE on a DOS error (a short read at the end of the file is not one)
+*/
+int16_t lbx_read_ofst(byte_ptr ofst, uint16_t nbytes, FILE * lbx_handle)
+{
+    /* HACK */ fread(ofst, 1, nbytes, lbx_handle);
+    /* HACK */ if(ferror(lbx_handle) != 0) { return ST_FAILURE; }
+    return ST_SUCCESS;
+}
 
-// WZD s09p07
-// AKA  String_Copy_Far()
+// WZD s009p07
 /*
     MSC/BCPP Compiler Generated?  ..."#pragma inline"?
     ~== BCPP _fstrcpy()
 */ 
-// void String_Copy_Far(uint16_t dst_ofst, char * dst_sgmt, uint16_t src_ofst, char * src_sgmt)
+// void far_strcpy(uint16_t dst_ofst, char * dst_sgmt, uint16_t src_ofst, char * src_sgmt)
 /*
 Two things to note. IDA typed the parameters dword ptr, and the pointers load in one instruction each. lds/les is what those instructions exist for, and Borland reaches for them: 34 sites across the seg* listings load a parameter that way.
-_fstrcpy does neither
+far_strcpy does neither
 dst_ofst= word ptr  6
 dst_sgmt= word ptr  8
 src_ofst= word ptr  0Ah
@@ -462,14 +475,20 @@ mov     ds, ax
 Four word ptr slots, four separate loads, segments bounced through AX. Same task, same register targets, same DS save/restore — and completely different codegen from the control. There's no reason for the compiler to decline lds/les if it held far pointers; it uses them 34 times elsewhere.
 That's the real evidence, and it's usage-based rather than layout-based, which is why it survives where the frame comparison didn't. (IDA's dword ptr vs word ptr split is downstream of the same usage, so it's corroboration, not a second witness.)
 The write-back is suggestive, not conclusive
-_fstrcpy asm:15-16 and asm:20-21 write only the segment word:
+far_strcpy asm:15-16 and asm:20-21 write only the segment word:
 mov     ax, ds
 mov     [bp+dst_sgmt], ax
 ...
-IMHO, SimTex's _fstrcpy() took known near and far pointers, and it took four parameters, and its calls used FP_SEG() and FP_OFF().
+IMHO, SimTex's far_strcpy() took known near and far pointers, and it took four parameters, and its calls used FP_SEG() and FP_OFF().
+...
+NOTE(ClaudeOpus55,202611120751):
+far_strcpy is not Borland's either. Three checks:
+Different code. Borland's __fstrcpy from CM.LIB (module FSTRCPY) does repne scasb to find the length, then rep movsb, and returns the destination in DX:AX. The WIZARDS routine (WIZARDS.asm:15675) pushes ES and DS, swaps in DS wherever a segment argument is 0, copies with a lodsb/stosb loop, and returns nothing.
+Borland's bytes aren't in the EXE. A byte search of /c/STU/DBWD/MoM131/WIZARDS.EXE finds no copy of Borland's __fstrcpy. The WIZARDS routine sits in seg009, right before Farload in seg010, among SimTex's code rather than the Borland RTL.
+The callers use SimTex's convention. Call sites (WIZARDS.asm:26572-26577) push offset near_buffer with a segment of 0, meaning "use DS". Borland's _fstrcpy would treat that as the address 0000:near_buffer and write into the interrupt vector table. So this is a hand-written SimTex asm routine taking (dst offset, dst segment, src offset, src segment), and far_strcpy is a label someone assigned. MoO2's symbols have only strcpy_ (DebugExtract.md:4951), which makes sense: MoO2 is 32-bit flat and has no far copy.
 */
-// void _fstrcpy(dst_sgmt, dst_ofst, src_sgmt, src_ofst)
-void _fstrcpy(char * dst, char * src)
+// void far_strcpy(dst_sgmt, dst_ofst, src_sgmt, src_ofst)
+void far_strcpy(char * dst, char * src)
 {
     char character;
     // if(FP_SEG(dst) == 0) dst = MK_FP(_DS, FP_OFF(dst)); expresses exactly the same thing with far-pointer parameters.
@@ -477,10 +496,7 @@ void _fstrcpy(char * dst, char * src)
     {
         character = *src++;
         *dst++ = character;
-        if(character == '\0')
-        {
-            break;
-        }
+        if(character == '\0') { break; }
     }
 
 }

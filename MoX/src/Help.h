@@ -1252,13 +1252,13 @@ extern "C" {
 void Set_Main_Screen_Help_List(void);
 
 // WZD o104p02
-void Set_ArmyList_Screen_Help(void);
+void Set_Army_List_Screen_Help_List(void);
 
 // WZD o104p03
 void Set_Items_Screen_Help_List(void);
 
 // WZD o104p04
-void Set_CityList_Screen_Help(void);
+void Set_City_List_Screen_Help_List(void);
 
 // WZD o104p05
 void Set_Magic_Screen_Help_List(void);
@@ -1283,10 +1283,10 @@ void Set_Status_Screen_Help_List(void);
 void Set_Alchemy_Screen_Help_List(void);
 
 // WZD o104p12
-void Set_Production_Screen_Help(void);
+void Set_Production_Screen_Help_List(void);
 
 // WZD o104p13
-void Set_Unit_View_Help(int16_t uv_type);
+void Set_Unit_View_Help_List(int16_t uv_type);
 
 // WZD o104p14
 void Set_Enemy_City_Screen_Help_List(void);
@@ -1296,7 +1296,7 @@ void Set_Level_Screen_Help_List(void);
 
 
 // WZD o104p16
-void GUI_SetFullHelp(void);
+void Set_Full_Help_List(void);
 
 // WZD o104p17
 void Set_Outpost_Screen_Help_List(void);
@@ -1311,10 +1311,10 @@ void Set_Road_Build_Screen_Help_List(void);
 void Set_Surveyor_Screen_Help_List(void);
 
 // WZD o104p21
-void Set_Combat_Help_List(void);
+void Set_Combat_Screen_Help_List(void);
 
 // WZD o104p22
-void Set_TaxCollector_Window_Help_List(void);
+void Set_Tax_Collector_Help_List(void);
 
 // WZD o104p23
 void Set_Advisor_Screen_Help_List(void);

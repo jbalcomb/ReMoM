@@ -144,8 +144,8 @@ Draw Calls:
     ...each preceded by a call to Set_Window()
     ...top y2, mid start_y
     ...mid y2, bot y1, bot start_y
-    FLIC_Draw((Draw_Left - 1), (Draw_Top - 1), _combat_info_wnd_box_seg);
-    FLIC_Draw(Draw_Left, Draw_Top, _combat_info_effects[IDK_itr]->Icon_IMG_Seg);
+    Draw((Draw_Left - 1), (Draw_Top - 1), _combat_info_wnd_box_seg);
+    Draw(Draw_Left, Draw_Top, _combat_info_effects[IDK_itr]->Icon_IMG_Seg);
     Print((Draw_Left + 20), (Draw_Top + 5), _combat_info_effects[IDK_itr]->Name);
 
 if(CMB_PerSideInfo > 0)
@@ -154,12 +154,12 @@ if(CMB_PerSideInfo > 0)
     else
         PerSide_Draw_Top = 11;
     if(_combat_ai_player < NEUTRAL_PLAYER_IDX)
-        stu_strcpy(GUI_String_1, _players[_combat_ai_player].name);
-        stu_strcat(GUI_String_1, cnst_SpaceSpells);
-        Print_Centered((_combat_info_wnd_start_x + 54), (_combat_info_wnd_start_y + PerSide_Draw_Top), GUI_String_1);
-    stu_strcpy(GUI_String_1, _players[_combat_local_player].name);
-    stu_strcat(GUI_String_1, cnst_SpaceSpells);
-    Print_Centered((_combat_info_wnd_start_x + 170), (_combat_info_wnd_start_y + PerSide_Draw_Top), GUI_String_1);
+        stu_strcpy(temp_string1, _players[_combat_ai_player].name);
+        stu_strcat(temp_string1, cnst_SpaceSpells);
+        Print_Centered((_combat_info_wnd_start_x + 54), (_combat_info_wnd_start_y + PerSide_Draw_Top), temp_string1);
+    stu_strcpy(temp_string1, _players[_combat_local_player].name);
+    stu_strcat(temp_string1, cnst_SpaceSpells);
+    Print_Centered((_combat_info_wnd_start_x + 170), (_combat_info_wnd_start_y + PerSide_Draw_Top), temp_string1);
 
 if(_combat_info_item_count > 0)
     PerSide_Draw_Top = 10;

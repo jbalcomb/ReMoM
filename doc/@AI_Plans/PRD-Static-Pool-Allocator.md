@@ -45,7 +45,10 @@ just moved from a malloc block into the pool). Once the pool is in place, that
 injection, together with the `WORLD_OVERFLOW` over-allocation padding it wrote
 into, is redundant scaffolding: **Phase 5 retires both** and lets the pool's own
 deterministic content back the OOB reads, trading OG-value fidelity in those
-regions for a smaller, self-contained system.
+regions for a smaller, self-contained system. (That trade did change the game:
+the bytes past `_world_maps` now get OG's zeros at every New Game; see the
+plan's Phase 6, 2026-12-23.  Phase 7, the same day, makes the pool's default fill 0 and keeps the 0xCC
+sentinel as poison mode, `REMOM_POOL_POISON=1`.)
 
 Video and hardware/expanded-memory buffers are not System RAM: they model
 VGA hardware (the framebuffer and page buffers) and EMS/expanded-memory banks.
@@ -54,7 +57,7 @@ directly to reach the OS allocator. None of them are sub-divided, so they
 carry no SAMB header — each site is edited to allocate a raw byte buffer via
 `malloc()`. Everything that is System RAM stays inside the pool via a drop-in
 internal swap — including `g_graphics_cache_seg` (a SAMB arena sub-divided via
-`Allocate_First_Block`) and the AIL/XMIDI audio buffers in `Audio_Init__WIP`
+`Allocate_First_Block`) and the AIL/XMIDI audio buffers in `Audio_Init`
 (`state_table`, `timbre_cache`, `timb_seg`), which are conventional-RAM driver
 tables and stay on `Allocate_Space`.
 
@@ -130,12 +133,12 @@ deferred to Phase 2.
     pattern in the slack between sub-blocks is preserved across normal
     sub-block writes, so that accidental sub-block-boundary corruption can be
     detected.
-19. As a matchup-pipeline runner, I want an end-to-end HeMoM-scripted harness
+19. As a matchup-pipeline runner, I want an end-to-end DeMoM-scripted harness
     that drives a new game through Simtex_Autotiling at the wp=1/wy=39 OOB read
     site, asserts the process doesn't crash, and asserts that the OOB-influenced
     output is deterministic (pinned to a seed-stable baseline), so that the
     refactor's success criterion is empirically validated. (Realized in Phase 3
-    as `HeMoM_OOB_Autotiling`; a direct injected-byte comparison is a CI-only
+    as `DeMoM_OOB_Autotiling`; a direct injected-byte comparison is a CI-only
     concern, dropped once Phase 5 retires the inject.)
 20. As a ReMoM developer, I want existing `gd_dump_*` byte-compare points
     (e.g., `19_Simtex_Autotiling_W`, `20_River_Path_W`, `27_CRP_NEWG_CreatePathGrids_U`,
@@ -146,8 +149,8 @@ deferred to Phase 2.
     shrinking the pool below the known requirement cannot silently ship;
     genuine run-time over-capacity is caught loudly by `Pool_Carve`'s fatal
     `Allocation_Error`.
-22. As a HeMoM headless test runner, I want the same allocator behavior in
-    HeMoM as in ReMoM, so that headless and interactive runs do not
+22. As a DeMoM windowless test runner, I want the same allocator behavior in
+    DeMoM as in ReMoM, so that windowless and interactive runs do not
     diverge due to allocator differences.
 23. As a future-maintainer, I want each excluded `malloc()` call site to
     carry a brief comment explaining why that arena bypasses the pool (VGA
@@ -180,7 +183,7 @@ deferred to Phase 2.
   capture.
 - **Pool sizing (measured)**: the carvable capacity was set from the observed
   high-water mark, not a paper estimate. `Pool_Bytes_Peak` reports the peak
-  `Pool_Bytes_Used` across a process; the HeMoM Continue scenario (full-game
+  `Pool_Bytes_Used` across a process; the DeMoM Continue scenario (full-game
   entry — loads a save, enters the game, pulling in many one-time `sa_Single`
   LBX graphic buffers on top of the ~1.5 MB enumerated arenas) peaks at
   **~4.58 MB**. `POOL_ARENA_CAPACITY` is set to **16 MB** (~3.5× that peak) to
@@ -221,10 +224,10 @@ deferred to Phase 2.
   the arena header `Allocate_Space` writes. It therefore rides the pool with
   every other in-scope `Allocate_Space` arena (adds ~1 MB to `POOL_SIZE`).
 - **The AIL/XMIDI audio buffers stay pool-backed.** `state_table`,
-  `timbre_cache`, and `timb_seg` in `Audio_Init__WIP` (SOUND.c) are
+  `timbre_cache`, and `timb_seg` in `Audio_Init` (SOUND.c) are
   conventional-RAM driver tables, not sound-hardware memory, and remain on
   `Allocate_Space` — so they ride the pool like every other in-scope arena.
-  (`Audio_Init__WIP` is work-in-progress; leaving it on the standard allocator
+  (`Audio_Init` is work-in-progress; leaving it on the standard allocator
   keeps that path untouched by this refactor.)
 - **`_screen_seg` moves to pool**. Its sub-blocks (`near_buffer_save`,
   `help_pict_seg`, `IMG_SBK_PageText`) automatically come with it via the
@@ -247,7 +250,7 @@ deferred to Phase 2.
 - **No public header changes** beyond adding the `Allocate_Pool` module's
   header. The SAMB struct, the paragraph constants, the sentinel values, and
   every existing sub-block layout stay identical.
-- **HeMoM and ReMoM both consume MoX/src/Allocate.c** and the new
+- **DeMoM and ReMoM both consume MoX/src/Allocate.c** and the new
   Allocate_Pool module identically; no per-target conditional behavior.
 
 ## Testing Decisions
@@ -267,11 +270,11 @@ visible effects.
   header; `Allocate_First_Block` and `Allocate_Next_Block` carve correctly
   inside a pool-backed arena; slack between sub-blocks remains at the
   sentinel pattern after normal sub-block writes.
-- **End-to-end OOB harness** (driven via HeMoM scenario script): start a
+- **End-to-end OOB harness** (driven via DeMoM scenario script): start a
   new game; let Simtex_Autotiling run; assert the process doesn't crash
   through the wp=1/wy=39 site; assert the OOB-influenced output (the plane-1
   last-row tiles) matches a seed-pinned baseline. Realized in Phase 3 as
-  `HeMoM_OOB_Autotiling` — it proves crash-free determinism; the injected-byte
+  `DeMoM_OOB_Autotiling` — it proves crash-free determinism; the injected-byte
   diff is a CI-only concern, retired with the inject in Phase 5.
 - **Existing dump regression**: re-run the matchup pipeline; assert all
   currently-green `gd_dump_*` comparison points stay green.
@@ -296,7 +299,7 @@ Prior art:
 - **Video2.c arenas**: `video_memory` and the per-page buffers call
   `malloc()` directly (VGA hardware).
 - **SOUND.c audio buffers are NOT excluded**: `state_table`, `timbre_cache`,
-  `timb_seg` in `Audio_Init__WIP` stay on `Allocate_Space` and ride the pool
+  `timb_seg` in `Audio_Init` stay on `Allocate_Space` and ride the pool
   (conventional-RAM AIL/XMIDI driver tables, and a WIP path left untouched).
 - **EMS/graphics banks in ALLOC.c**: `EmmHndl_FIGUREX`, `EmmHndl_TILEXXX`,
   `GfxBuf_2400B` call `malloc()` directly. (`g_graphics_cache_seg` is *not*
@@ -329,7 +332,7 @@ Prior art:
   (`__asan_poison_memory_region`) can be applied around each sub-block
   boundary without further restructuring. Sentinel slack, deterministic
   offsets, and a known pool base make instrumentation straightforward.
-- **HeMoM ↔ ReMoM parity**: both targets share MoX/src/Allocate.c and the
+- **DeMoM ↔ ReMoM parity**: both targets share MoX/src/Allocate.c and the
   new Allocate_Pool module, so the refactor is uniform across them. No
   per-target conditionals.
 - **CI baseline capture**: through Phase 4 the capture-and-inject pipeline for

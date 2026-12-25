@@ -12,36 +12,36 @@ extern "C" {
 
 
 
-// WZD dseg:97A4 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 unitview_specials_borders_seg@ dw 8 dup(0)          ; DATA XREF: GFX_Swap_AppendUView+DAw ...
+// WZD dseg:97A4 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 unitview_specials_borders_seg@ dw 8 dup(0)          ; DATA XREF: Reload_Unit_View_Pictures+DAvw ...
 // WZD dseg:97A4                                                                                         ; array of 8 appended reserved EMM headers in
 // WZD dseg:97A4                                                                                         ; GFX_Swap_Seg, one for around each list slot
-// WZD dseg:97B4 00 00                                           unitview_down_arrow_seg@ dw 0                 ; DATA XREF: GFX_Swap_AppendUView+B9w ...
+// WZD dseg:97B4 00 00                                           unitview_down_arrow_seg@ dw 0                 ; DATA XREF: Reload_Unit_View_Pictures+B9vw ...
 // WZD dseg:97B4                                                                                         ; appended reserved EMM header in GFX_Swap_Seg
 // WZD dseg:97B4                                                                                         ; 2 images (normal - clicked)
-// WZD dseg:97B6 00 00                                           unitview_up_arrow_seg@ dw 0                   ; DATA XREF: GFX_Swap_AppendUView+A2w ...
+// WZD dseg:97B6 00 00                                           unitview_up_arrow_seg@ dw 0                   ; DATA XREF: Reload_Unit_View_Pictures+A2vw ...
 // WZD dseg:97B6                                                                                         ; appended reserved EMM header in GFX_Swap_Seg
 // WZD dseg:97B6                                                                                         ; 2 images (normal - clicked)
-// WZD dseg:97B8 00 00                                           unitview_large_background_seg@ dw 0                ; DATA XREF: GFX_Swap_AppendUView+74w ...
+// WZD dseg:97B8 00 00                                           unitview_large_background_seg@ dw 0                ; DATA XREF: Reload_Unit_View_Pictures+74vw ...
 // WZD dseg:97B8                                                                                         ; appended reserved EMM header in GFX_Swap_Seg
-// WZD dseg:97BA 00 00                                           unitview_small_background_seg@ dw 0               ; DATA XREF: GFX_Swap_AppendUView+5Dw ...
+// WZD dseg:97BA 00 00                                           unitview_small_background_seg@ dw 0               ; DATA XREF: Reload_Unit_View_Pictures+5Dvw ...
 // WZD dseg:97BA                                                                                         ; appended reserved EMM header in GFX_Swap_Seg
-// WZD dseg:97BC 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+unitview_stat_gold_icons_seg STAT_ICONS <0>       ; DATA XREF: GFX_Swap_AppendUView+12Aw ...
+// WZD dseg:97BC 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+unitview_stat_gold_icons_seg STAT_ICONS <0>       ; DATA XREF: Reload_Unit_View_Pictures+12Avw ...
 // WZD dseg:97BC 00 00 00 00 00 00 00 00 00 00 00 00 00 00                                               ; array of 15 appended reserved EMM header in
 // WZD dseg:97BC                                                                                         ; GFX_Swap_Seg, each with one gold attribute image,
 // WZD dseg:97BC                                                                                         ; although the movement ones are empty
-// WZD dseg:97DA 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+unitview_stat_icons_seg STAT_ICONS <0>       ; DATA XREF: GFX_Swap_AppendUView+102w ...
+// WZD dseg:97DA 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+unitview_stat_icons_seg STAT_ICONS <0>       ; DATA XREF: Reload_Unit_View_Pictures+102vw ...
 // WZD dseg:97DA 00 00 00 00 00 00 00 00 00 00 00 00 00 00                                               ; array of 15 appended reserved EMM header in
 // WZD dseg:97DA                                                                                         ; GFX_Swap_Seg, each with one regular attribute image
-// WZD dseg:97F8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+IMG_USW_Abilities USWICONS <0>          ; DATA XREF: GFX_Swap_AppendUView+1Dw ...
+// WZD dseg:97F8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+IMG_USW_Abilities USWICONS <0>          ; DATA XREF: Reload_Unit_View_Pictures+1Dvw ...
 // WZD dseg:97F8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+                                        ; array of 145 appended reserved EMM headers in
 // WZD dseg:97F8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+                                        ; GFX_Swap_Seg, each with one image
 // WZD dseg:97F8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+                                        ; UU_Guises@ is also used to hold the diplomacy mirror
 // WZD dseg:97F8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00+                                        ; image (BACKGRND.LBX entry 18, 5740 bytes in sandbox)
 
 
-// WZD dseg:97F8 00                                              special_seg db    0                     ; DATA XREF: GFX_Swap_AppendUView+1Dw ...
+// WZD dseg:97F8 00                                              special_seg db    0                     ; DATA XREF: Reload_Unit_View_Pictures+1Dvw ...
 // ...
-// WZD dseg:98D6 00                                              special2_seg db    0                    ; DATA XREF: GFX_Swap_AppendUView+40w
+// WZD dseg:98D6 00                                              special2_seg db    0                    ; DATA XREF: Reload_Unit_View_Pictures+40vw
 
 
 // 00000000 struc USWICONS ; (sizeof=0x122)
@@ -62,7 +62,7 @@ extern "C" {
 // 0000001C Large_Shield@ dw ?
 // 0000001E Wall_Crusher@ dw ?
 // 00000020 Healer@ dw ?
-// 00000022 Init_Outpost@ dw ?
+// 00000022 Make_New_City@ dw ?
 // 00000024 Invisibility@ dw ?
 // 00000026 Create_Undead@ dw ?
 // 00000028 Pathfinding@ dw ?
@@ -277,120 +277,130 @@ extern char mapback_lbx_file[];
     MAGIC.EXE   seg001
 */
 
-// MGC s01p04
-void Load_MGC_Resources(void);
+// MGC s001p04
+void Load_Magic_Pictures(void);
 
 
 /*
     WIZARDS.EXE  ovr052
 */
 
-// WZD o52p01
-void Load_WZD_Resources(void);
+// WZD o052p01
+void Load_Pictures(void);
 void Load_WZD_Resources_Once(void);
 
-// WZD o52p02
-// drake178: UNIT_Upkeep_Reset()
-void Units_Upkeeps(void);
+// WZD o052p02
+void Init_Unit_Upkeeps(void);
 
-// WZD o52p03
-void Terrain_Init(void);
+// WZD o052p03
+void Init_Terrain(void);
 
-// WZD o52p04
-void o52p4_empty_function(void);
+// WZD o052p04
+void o052p04_empty_function(void);
 
-// WZD o52p05
-void Main_Screen_Load_Pictures(void);
+// WZD o052p05
+void Load_Main_Screen_Pictures(void);
 
-// WZD o52p06
-void City_Screen_Load_Pictures(void);
+// WZD o052p06
+void Reload_City_Screen_Pictures(void);
 
-// WZD o52p07
-// fxn_o52p07()
+// WZD o052p07
+void o052p07_empty_function(void);
 
-// WZD o52p08
-// fxn_o52p08()
+// WZD o052p08
+void o052p08_empty_function(void);
 
-// WZD o52p09
-// fxn_o52p09()
+// WZD o052p09
+void o052p09_empty_function(void);
 
-// WZD o52p10
-// fxn_o52p10()
+// WZD o052p10
+void o052p10_empty_function(void);
 
-// WZD o52p11
-// fxn_o52p11()
+// WZD o052p11
+void o052p11_empty_function(void);
 
-// WZD o52p12
-// fxn_o52p12()
+// WZD o052p12
+void o052p12_empty_function(void);
 
-// WZD o52p13
+// WZD o052p13
 void Load_Button_Sounds(void);
 
-// WZD o52p14
-// fxn_o52p14()
+// WZD o052p14
+void o052p14_empty_function(void);
 
-// WZD o52p15
-// fxn_o52p15()
-void Load_TERRSTAT(void);
+// WZD o052p15
+void o052p15_empty_function(void);
 
-// WZD o52p16
-void Load_SPELLDAT(void);
+// MGC s001p07
+void Load_Terrain_Stats(void);
 
-// WZD o52p17
-// drake178: ?
-void Load_BUILDDAT(void);
+// WZD o052p16
+void Load_Spell_Data(void);
 
-// WZD o52p18
-// fxn_o52p18()
+// WZD o052p17
+void Load_Building_Data(void);
 
-// WZD o52p19
+// WZD o052p18
+void o052p18_empty_function(void);
+
+// WZD o052p19
 void Load_Combat_Background_Bottom(void);
 
-// WZD o52p20
-void Graphics_Cache_Reset(void);
+// WZD o052p20
+void Reset_Graphics_Cache(void);
 
-// WZD o52p21
-// UU_WrldDatBuf_Reset()
+// WZD o052p21
+void Reset_World_Data_Extra(void);
 
-// WZD o52p22
-// AKA GFX_Swap_AppendUnits()
-void Load_Unit_StatFigs(void);
+// WZD o052p22
+void Reload_Unit_Figures(void);
 
-// WZD o52p23
+// WZD o052p23
 void Reload_Combat_Graphics_Cache(void);
 
-// WZD o52p24
-// fxn_o52p24()
+// WZD o052p24
+void o052p24_empty_function(void);
 
-// WZD o52p25
+// WZD o052p25
 void Reload_Cityscape_Graphics_Cache(void);
 
-// WZD o52p26
+// WZD o052p26
 // fxn_o52p6()
 
-// WZD o52p27
-void GFX_Swap_AppendUView(void);
+// WZD o052p27
+void Reload_Unit_View_Pictures(void);
 
-// WZD o52p28
+// WZD o052p28
 void Reload_Item_Pictures(void);
 
-// WZD o52p29
-void Spellbook_Load_Small_Pictures(void);
+// WZD o052p29
+void Reload_Small_Spellbook_Pictures(void);
 
-// WZD o52p30
+// WZD o052p30
 void Cache_Graphics_Overland(void);
 
-// WZD o52p31
+// WZD o052p31
 void Cache_Graphics_Things(void);
 
-// WZD o52p32
+// WZD o052p32
 void Cache_Graphics_Unit_List_Window(void);
 
-// WZD o52p33
+// WZD o052p33
 void Cache_Graphics_Diplomacy(void);
 
-// WZD o52p34
+// WZD o052p34
 void Cache_Graphics_Combat(void);
+
+
+/*
+    WIZARDS.EXE ovr053
+*/
+
+// WZD o053p01
+void o053p01_empty_function(void);
+
+// WZD o053p02
+void o053p02_empty_function(void);
 
 
 

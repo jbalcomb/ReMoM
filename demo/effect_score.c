@@ -39,12 +39,12 @@ static void Effect_Score_Run(void)
     printf("[score] full engine boot; loading SAVETEST.GAM ...\n");
 
     ReMoM_Init_Engine();          /* config, drivers, data-space, MGC/TERRSTAT/SPELLDAT resources */
-    Load_WZD_Resources();         /* WIZARDS.EXE resources (as scr_Continue does before a load)    */
-    Load_SAVE_GAM(ST_UNDEFINED);  /* -1 -> SAVETEST.GAM                                             */
-    Loaded_Game_Update();         /* post-load fixups                                               */
+    Load_WZD_Resources_Once();         /* WIZARDS.EXE resources (as scr_Continue does before a load)    */
+    Load_Game(ST_UNDEFINED);  /* -1 -> SAVETEST.GAM                                             */
+    Update_Loaded_Game();         /* post-load fixups                                               */
 
-    printf("[score] save loaded; showing End_Of_Game_Score (ESC to advance)\n");
-    End_Of_Game_Score();          /* interactive: ESC through the score + Hall of Fame             */
+    printf("[score] save loaded; showing End_Of_Game_Hi_Score (ESC to advance)\n");
+    End_Of_Game_Hi_Score();          /* interactive: ESC through the score + Hall of Fame             */
 }
 
 

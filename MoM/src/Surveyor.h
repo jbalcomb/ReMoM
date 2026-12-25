@@ -24,34 +24,34 @@ extern "C" {
 void Surveyor_Screen(void);
 
 // WZD o094p02
-void Surveyor_Screen_Add_Fields(void);
+void Add_Surveyor_Screen_Fields(void);
 
 // WZD o094p03
-void Surveyor_Screen_Draw(void);
+void Draw_Surveyor_Screen(void);
 
 // WZD o094p04
-void Surveyor_Window_Display(void);
+void Draw_Surveyor_Window(void);
 
 // WZD o094p05
-void Surveyor_IDK_Print_Terrain_And_Effect(int16_t IDK_type, int16_t IDK_IDK);
+void Print_Surveyor_Terrain(int16_t IDK_type, int16_t IDK_IDK);
 
 // WZD o094p06
-int16_t Surveyor_Lairs(int16_t wx, int16_t wy, int16_t wp);
+int16_t Get_Surveyor_Lair(int16_t wx, int16_t wy, int16_t wp);
 
 // WZD o094p07
-int16_t Surveyor_Nodes(int16_t wx, int16_t wy, int16_t wp);
+int16_t Get_Surveyor_Node(int16_t wx, int16_t wy, int16_t wp);
 
 // WZD o094p08
-int16_t Surveyor_Cities(int16_t wx, int16_t wy, int16_t wp);
+int16_t Get_Surveyor_City(int16_t wx, int16_t wy, int16_t wp);
 
 // WZD o094p09
-void Surveyor_IDK_Set_Font_Stuff__1(void);
+void Set_Surveyor_Heading_Font(void);
 
 // WZD o094p10
-void Surveyor_IDK_Set_Font_Stuff__2(void);
+void Set_Surveyor_Body_Font(void);
 
 // WZD o094p11
-int16_t Surveyor_IDK_RiverMouth(int16_t wx, int16_t wy, int16_t wp);
+int16_t Square_Has_Adjacent_Ocean(int16_t wx, int16_t wy, int16_t wp);
 
 
 

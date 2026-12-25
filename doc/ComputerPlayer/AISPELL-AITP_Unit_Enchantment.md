@@ -42,9 +42,9 @@ The `AITP_*`-style picker for the **unit-enchantment** spell group (Resist Eleme
 
 | Caller | Site | `spell_idx` / target type | Notes |
 |---|---|---|---|
-| `Cast_Spell_Overland` | [OverSpel.c:897](../../MoM/src/OverSpel.c#L897) | dynamic, `stt_Friendly_Unit` | `scc_Unit_Enchantment_*` group dispatch (the general path). |
+| `Cast_Spell_Overland` | [OverSpel.c:893](../../MoM/src/OverSpel.c#L893) | dynamic, `stt_Friendly_Unit` | `scc_Unit_Enchantment_*` group dispatch (the general path). |
 | `Cast_Chaos_Channels` | [Spells129.c:943](../../MoM/src/Spells129.c#L943) | `spl_Chaos_Channels`, `0` (=`stt_Friendly_Unit`) | in-switch case → mask `0`, `exclude_heroes=1`. |
-| `Cast_Lycantrophy` | [Spells132.c:1300](../../MoM/src/Spells132.c#L1300) | `spl_Lycanthropy`, `stt_Friendly_Unit` | in-switch case → mask `0`, flags `1,0,1,0,0`. |
+| `Cast_Lycantrophy` | [Spells132.c:1296](../../MoM/src/Spells132.c#L1296) | `spl_Lycanthropy`, `stt_Friendly_Unit` | in-switch case → mask `0`, flags `1,0,1,0,0`. |
 | `Cast_Word_Of_Recall` | [Spells130.c:1552](../../MoM/src/Spells130.c#L1552) | `spl_Word_Of_Recall`, `stt_Friendly_Unit` | **not** a switch case → `default` → `Cast_Spell_Target_Error`, returns 0 (caller-side mismatch, not this function's defect). |
 | `Cast_Black_Wind` | [Spells130.c:198](../../MoM/src/Spells130.c#L198) | `spl_Black_Wind`, `stt_Enemy_Group` | target type `!= stt_Friendly_Unit` → early `Cast_Spell_Target_Error`, returns `ST_FALSE`. |
 
@@ -79,7 +79,7 @@ The OG pushes **9 words** but cleans **`add sp, 12h` = 18 bytes = 8 arguments**,
 Select_Unit_For_Enchantment(player_idx, UE_mask /*int32*/, &unit_idx, exclude_heroes, include_only_heroes, exclude_low_type, enable_special_scoring, unknown_flag_5)
 ```
 
-Production collapses the IDA-C's two 16-bit args (`block_mask_low`/`block_mask_high`) into one `UE_*` constant where `value = (block_high << 16) | block_low`. The `UE_*` constants live in [MOM_DEF.h:920-951](../../MoX/src/MOM_DEF.h#L920-L951) and are the same flags used by Combat.c / MainScr.c against the unit's 32-bit `enchantments` field.
+Production collapses the IDA-C's two 16-bit args (`block_mask_low`/`block_mask_high`) into one `UE_*` constant where `value = (block_high << 16) | block_low`. The `UE_*` constants live in [MOM_DEF.h:917-948](../../MoX/src/MOM_DEF.h#L917-L948) and are the same flags used by Combat.c / MainScr.c against the unit's 32-bit `enchantments` field.
 
 ### Jump table & per-spell tuples (verified against the asm)
 

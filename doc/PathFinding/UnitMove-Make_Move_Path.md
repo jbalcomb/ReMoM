@@ -49,8 +49,8 @@ This is the same five-step skeleton as `Find_Shortest_Path` and `Combat_Move_Pat
 
 | Caller | Site | Notes |
 |---|---|---|
-| `Set_Active_Stack_Movement_Path` (human) | [MainScr.c:4985](../../MoM/src/MainScr.c#L4985) | Draws the selected stack's movement path; stores the result in `_active_stack_path_length`. |
-| `Move_Units` (human) | [MainScr.c:5254](../../MoM/src/MainScr.c#L5254) | Path for an actual move order. |
+| `Set_Active_Stack_Movement_Path` (human) | [MainScr.c:4959](../../MoM/src/MainScr.c#L4959) | Draws the selected stack's movement path; stores the result in `_active_stack_path_length`. |
+| `Move_Units` (human) | [MainScr.c:5228](../../MoM/src/MainScr.c#L5228) | Path for an actual move order. |
 | `AI_Stacks_Assign_Target` (AI) | [AIMOVE.c:2626](../../MoM/src/AIMOVE.c#L2626) | AI stack pathing toward an assigned target ([AIMOVE.c:2542](../../MoM/src/AIMOVE.c#L2542) notes the dependency). |
 
 The human / AI distinction matters: the human path skips the (stubbed) cache, and `UU_flag` drives a one-vs-two-pass loop (below).
@@ -178,7 +178,7 @@ if(UU_flag == ST_FALSE)
 }
 ```
 
-- `Move_Path_Find` writes the per-tile cost (`Reach_Costs[]`) and predecessor (`Reach_From[]`) into the shared `movepath_cost_map` ([MOM_DAT.h:4061](../../MoX/src/MOM_DAT.h#L4061)).
+- `Move_Path_Find` writes the per-tile cost (`Reach_Costs[]`) and predecessor (`Reach_From[]`) into the shared `movepath_cost_map` ([MOM_DAT.h:4026](../../MoX/src/MOM_DAT.h#L4026)).
 - **Step 4** walks predecessors from `dst` back to a self-link, pushing each onto `Reverse_Path[]`. If `dst` was never reached, `Reach_From[dst] == dst` already, so the loop body never runs and `path_length` stays 0.
 - **Step 5** reverses the collected indices (so the path reads source→destination) and splits each 1-D index into `(x, y)`, filling the caller's output arrays. `mvpth_c[]` carries the per-tile entry cost read back out of `moves2`.
 - `ptr_reached_from` / `reached_from` ([887-888](../../MoM/src/UnitMove.c#L887-L888)) are `DNE in Dasm` scratch reads — not used downstream.
@@ -214,7 +214,7 @@ After the output arrays are filled, the cost map is rebuilt once more. **DEDU:**
 - **`Init_MovePathMap`** ([UnitMove.c:1135](../../MoM/src/UnitMove.c#L1135); WZD `o148p06`, drake178 `STK_SetOvlMoveMap`) — builds the base `moves2[]` half-MP cost map for the plane from the movement-mode matrix (walking / forester / mountaineer / swimming / sailing / flying).
 - **`Update_MovePathMap`** — overlays blocked tiles (other units, diplomacy) onto `moves2[]` before the solve.
 - **`Move_Path_Find`** ([MovePath.c:217](../../MoM/src/MovePath.c#L217)) — the Bellman-Ford relaxation (skeleton steps 1 + 3); see [MoM-MovePath-Compare.md](MoM-MovePath-Compare.md).
-- **`movepath_cost_map`** ([MOM_DAT.h:4061](../../MoX/src/MOM_DAT.h#L4061)) — the shared EMS `s_MOVE_PATH *` holding `moves2` / `Reach_Costs` / `Reach_From` / `Reverse_Path`.
+- **`movepath_cost_map`** ([MOM_DAT.h:4026](../../MoX/src/MOM_DAT.h#L4026)) — the shared EMS `s_MOVE_PATH *` holding `moves2` / `Reach_Costs` / `Reach_From` / `Reverse_Path`.
 - **`EMMDATAH_Map`** — maps the EMS data window before touching `movepath_cost_map`.
 
 ## Related references

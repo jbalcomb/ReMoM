@@ -4,7 +4,7 @@
 #
 #  Small CLI utilities that don't depend on the game engine.  These can be
 #  run against save files produced by any version of Master of Magic (OG,
-#  ReMoM, HeMoM).
+#  ReMoM, DeMoM).
 # =========================================================================
 
 
@@ -82,6 +82,17 @@ set_target_properties(gtl2op2 PROPERTIES
 )
 
 
+# --- ail_render: play a MUSIC.LBX entry through the C port of AIL 2.14 offline; OPL register log + WAV (PLAN-AIL-Port.md Phase 1) ---
+#   ail_render --music assets/MUSIC.LBX --entry 112 --gtl assets/__FAT/FAT.OPL --seconds 60 --reglog intro.txt --wav intro.wav
+add_executable(ail_render ail_render.c ail_music_source.c)
+target_link_libraries(ail_render PRIVATE ail)
+
+# --- ail_play: the same, live, out of the platform PCM stream of this build's windowed backend (PLAN-AIL-Port.md Phase 2) ---
+#   ail_play --music assets/MUSIC.LBX --entry 104 --gtl assets/__FAT/FAT.OPL --seconds 20
+add_executable(ail_play ail_play.c ail_music_source.c)
+target_link_libraries(ail_play PRIVATE ail Platform STU)
+
+
 # --- Extract_FONTS_LBX: extract FONTS.LBX data into embeddable C source ---
 # cd ~/STU/devel/ReMoM/ && cmake --build build --target Extract_FONTS_LBX
 # cd ~/STU/devel/ReMoM/build/bin/Debug && ./Extract_FONTS_LBX
@@ -100,13 +111,13 @@ target_link_libraries(Extract_FONTS_LBX PRIVATE
     STU
     MOX
     momlib
-    Platform_Headless
+    Platform_Windowless
 )
 
 set_target_properties(Extract_FONTS_LBX PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 
-# --- lbx_image_export: export LBX picture (FLIC) entries to PNG via the engine's own FLIC_Draw() ---
+# --- lbx_image_export: export LBX picture (FLIC) entries to PNG via the engine's own Draw() ---
 # Links the engine on purpose: the export is the game's decode by construction, so there is one
 # authoritative FLIC reader.  Phase 1a of doc/@AI_Plans/PLAN-Graphics-Upscale.md.
 #   lbx_image_export -d assets -o out LOAD 0   -> out/LOAD_000_indexed.png, out/LOAD_000_rgba.png
@@ -121,7 +132,7 @@ target_link_libraries(lbx_image_export PRIVATE
     STU
     MOX
     momlib
-    Platform_Headless
+    Platform_Windowless
 )
 
 set_target_properties(lbx_image_export PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -158,4 +169,17 @@ if(TARGET SDL2::SDL2)
     if(MSVC)
         install(TARGETS remom_video_probe RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
     endif()
+endif()
+
+
+# --- row checks: does a backend's nearest-neighbour scaling draw each row/column where the Viewport's mouse mapping counts it? ---
+#  PLAN-Aspect-Ratio.md phases 11, 13 and 14. The SDL2 check is remom_video_probe --row-check; these two cover SDL3's render
+#  drivers and the Win32 backend's GDI present. Dev/QA tools: not installed.
+if(TARGET SDL3::SDL3)
+    add_executable(remom_row_check_sdl3 remom_row_check_sdl3.c)
+    target_link_libraries(remom_row_check_sdl3 PRIVATE SDL3::SDL3)
+endif()
+if(WIN32)
+    add_executable(remom_row_check_gdi remom_row_check_gdi.c)
+    target_link_libraries(remom_row_check_gdi PRIVATE gdi32)
 endif()

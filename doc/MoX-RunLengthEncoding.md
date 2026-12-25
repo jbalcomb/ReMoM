@@ -91,7 +91,7 @@ ulcrun
 
 
 
-Clipped_Draw_Frame()
+Clipped_Draw_Animated_Sprite()
 
 In the Dasm, ...
     VGA - SC_INDEX, SC_MAPMASK
@@ -103,7 +103,7 @@ if skip_x != 0
     skip src bytes
 
 
-@Clipped_Draw_Frame+74
+@Clipped_Draw_Animated_Sprite+74
 `push di`
 start offset of the scan line
 screen_pos

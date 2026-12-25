@@ -116,6 +116,52 @@
             }
         },
         {
+            "name": "MSVC-sdl3-debug",
+            "displayName": "VS2022 amd64 Debug (SDL3 in development)",
+            "description": "VS2022 (x64), Debug. SDL3 is in development, for developers only: no release uses it (see BUILDING.md, SDL3 (in development)). Needs SDL3 (C:/devellib/SDL3-3.4.2).",
+            "generator": "Visual Studio 17 2022",
+            "toolset": "host=x64",
+            "architecture": "x64",
+            "binaryDir": "${sourceDir}/out/build/${presetName}",
+            "installDir": "${sourceDir}/out/build/${presetName}",
+            "cacheVariables": {
+                "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/install/${presetName}",
+                "CMAKE_C_COMPILER": "cl.exe",
+                "CMAKE_CXX_COMPILER": "cl.exe",
+                "USE_WIN32": {
+                    "type": "BOOL",
+                    "value": "FALSE"
+                },
+                "USE_SDL3": {
+                    "type": "BOOL",
+                    "value": "TRUE"
+                }
+            }
+        },
+        {
+            "name": "MSVC-sdl3-release",
+            "displayName": "VS2022 amd64 Release (SDL3 in development)",
+            "description": "VS2022 (x64), Release. SDL3 is in development, for developers only: no release uses it (see BUILDING.md, SDL3 (in development)). Needs SDL3 (C:/devellib/SDL3-3.4.2).",
+            "generator": "Visual Studio 17 2022",
+            "toolset": "host=x64",
+            "architecture": "x64",
+            "binaryDir": "${sourceDir}/out/build/${presetName}",
+            "installDir": "${sourceDir}/out/build/${presetName}",
+            "cacheVariables": {
+                "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/install/${presetName}",
+                "CMAKE_C_COMPILER": "cl.exe",
+                "CMAKE_CXX_COMPILER": "cl.exe",
+                "USE_WIN32": {
+                    "type": "BOOL",
+                    "value": "FALSE"
+                },
+                "USE_SDL3": {
+                    "type": "BOOL",
+                    "value": "TRUE"
+                }
+            }
+        },
+        {
             "name": "MSVC-win32-debug",
             "displayName": "VS2022 amd64 Debug (Win32 backend, silent)",
             "description": "Opt-in native Win32 backend (no SDL, no audio) -- self-contained, no DLLs.",
@@ -150,6 +196,40 @@
                 "USE_WIN32": {
                     "type": "BOOL",
                     "value": "TRUE"
+                }
+            }
+        },
+        {
+            "name": "MSVC-ninja-debug",
+            "displayName": "Ninja + cl Debug (compile_commands.json)",
+            "description": "Same settings as MSVC-debug, but generated with Ninja so CMake writes compile_commands.json for clangd. Configure only; build with MSVC-debug.",
+            "generator": "Ninja",
+            "toolset": {
+                "value": "host=x64",
+                "strategy": "external"
+            },
+            "architecture": {
+                "value": "x64",
+                "strategy": "external"
+            },
+            "binaryDir": "${sourceDir}/out/build/${presetName}",
+            "installDir": "${sourceDir}/out/build/${presetName}",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": {
+                    "type": "BOOL",
+                    "value": "TRUE"
+                },
+                "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/install/${presetName}",
+                "CMAKE_C_COMPILER": "cl.exe",
+                "CMAKE_CXX_COMPILER": "cl.exe",
+                "USE_WIN32": {
+                    "type": "BOOL",
+                    "value": "FALSE"
+                },
+                "USE_SDL3": {
+                    "type": "BOOL",
+                    "value": "FALSE"
                 }
             }
         },
@@ -192,6 +272,23 @@
                 "CMAKE_C_COMPILER": "clang",
                 "CMAKE_CXX_COMPILER": "clang++",
                 "DISABLE_AUDIO": {
+                    "type": "BOOL",
+                    "value": "TRUE"
+                }
+            }
+        },
+        {
+            "name": "clang-sdl3-debug",
+            "displayName": "Linux Clang Debug (SDL3 in development)",
+            "description": "Clang on Linux, Debug. SDL3 is in development, for developers only: no release uses it (see BUILDING.md, SDL3 (in development)). Needs SDL3 (libsdl3-dev).",
+            "generator": "Ninja Multi-Config",
+            "binaryDir": "${sourceDir}/out/build/${presetName}",
+            "installDir": "${sourceDir}/out/build/${presetName}",
+            "cacheVariables": {
+                "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/install/${presetName}",
+                "CMAKE_C_COMPILER": "clang",
+                "CMAKE_CXX_COMPILER": "clang++",
+                "USE_SDL3": {
                     "type": "BOOL",
                     "value": "TRUE"
                 }
@@ -268,7 +365,7 @@
             "targets": [
                 "all",
                 "ReMoM",
-                "HeMoM"
+                "DeMoM"
             ]
         },
         {
@@ -279,7 +376,7 @@
             "targets": [
                 "ALL_BUILD",
                 "ReMoM",
-                "HeMoM"
+                "DeMoM"
             ]
         },
         {
@@ -290,7 +387,7 @@
             "targets": [
                 "ALL_BUILD",
                 "ReMoM",
-                "HeMoM"
+                "DeMoM"
             ]
         },
         {
@@ -301,7 +398,7 @@
             "targets": [
                 "ALL_BUILD",
                 "ReMoM",
-                "HeMoM"
+                "DeMoM"
             ]
         },
         {
@@ -312,7 +409,29 @@
             "targets": [
                 "ALL_BUILD",
                 "ReMoM",
-                "HeMoM"
+                "DeMoM"
+            ]
+        },
+        {
+            "name": "MSVC-sdl3-debug",
+            "displayName": "VS2022 amd64 Debug (SDL3 in development)",
+            "configurePreset": "MSVC-sdl3-debug",
+            "configuration": "Debug",
+            "targets": [
+                "ALL_BUILD",
+                "ReMoM",
+                "DeMoM"
+            ]
+        },
+        {
+            "name": "MSVC-sdl3-release",
+            "displayName": "VS2022 amd64 Release (SDL3 in development)",
+            "configurePreset": "MSVC-sdl3-release",
+            "configuration": "Release",
+            "targets": [
+                "ALL_BUILD",
+                "ReMoM",
+                "DeMoM"
             ]
         },
         {
@@ -323,7 +442,7 @@
             "targets": [
                 "ALL_BUILD",
                 "ReMoM",
-                "HeMoM"
+                "DeMoM"
             ]
         },
         {
@@ -334,7 +453,7 @@
             "targets": [
                 "ALL_BUILD",
                 "ReMoM",
-                "HeMoM"
+                "DeMoM"
             ]
         },
         {
@@ -345,7 +464,18 @@
             "targets": [
                 "all",
                 "ReMoM",
-                "HeMoM"
+                "DeMoM"
+            ]
+        },
+        {
+            "name": "clang-sdl3-debug",
+            "displayName": "Linux Clang Debug (SDL3 in development)",
+            "configurePreset": "clang-sdl3-debug",
+            "configuration": "Debug",
+            "targets": [
+                "all",
+                "ReMoM",
+                "DeMoM"
             ]
         },
         {
@@ -356,7 +486,7 @@
             "targets": [
                 "all",
                 "ReMoM",
-                "HeMoM"
+                "DeMoM"
             ]
         },
         {
@@ -373,7 +503,7 @@
             "targets": [
                 "all",
                 "ReMoM",
-                "HeMoM"
+                "DeMoM"
             ]
         }
     ],
@@ -461,6 +591,18 @@
             "name": "MSVC-perf",
             "displayName": "VS2022 amd64 Release + perf zones",
             "configurePreset": "MSVC-perf",
+            "configuration": "Release"
+        },
+        {
+            "name": "MSVC-sdl3-debug",
+            "displayName": "VS2022 amd64 Debug (SDL3 in development)",
+            "configurePreset": "MSVC-sdl3-debug",
+            "configuration": "Debug"
+        },
+        {
+            "name": "MSVC-sdl3-release",
+            "displayName": "VS2022 amd64 Release (SDL3 in development)",
+            "configurePreset": "MSVC-sdl3-release",
             "configuration": "Release"
         },
         {

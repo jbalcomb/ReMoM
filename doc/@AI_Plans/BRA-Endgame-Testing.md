@@ -13,7 +13,7 @@ and a working scratchpad for open questions, not an implementation plan (that wi
 `PLAN-Endgame-Testing.md`).
 
 It inherits one principle wholesale from `BRA-Combat-Testing.md`: **test code on the substrate it was
-designed for.** State-transition logic is screen-free → headless/assertable; cutscenes render →
+designed for.** State-transition logic is screen-free → windowless/assertable; cutscenes render →
 windowed/observed.
 
 ---
@@ -64,10 +64,10 @@ The goal is therefore threefold, mirroring the combat decision:
 | `_FORTRESSES[loser].active = ST_FALSE` on banishment | [CONQUEST.c:267](../../MoM/src/CONQUEST.c#L267) | the concrete "wizard out" mutation |
 | `Defeated_Wizards` bit set when **human** conquers | [CONQUEST.c:497](../../MoM/src/CONQUEST.c#L497) | AI-conqueror path does NOT set it — see §7 |
 | "banishes" vs "defeats" message by city count | [CONQUEST.c:551](../../MoM/src/CONQUEST.c#L551) / [:555](../../MoM/src/CONQUEST.c#L555) | `cnst_Conquest_Msg3` / `_Msg4` |
-| `Cast_Spell_Of_Return` relocates fortress + capital | [Spells132.c:1697](../../MoM/src/Spells132.c#L1697) | dispatched from [OverSpel.c:1423](../../MoM/src/OverSpel.c#L1423) |
-| `Spell_Of_Mastery` sets `GAME_SoM_Cast_By`, branches | [SPLMASTR.c:2202](../../MoM/src/SPLMASTR.c#L2202) / [:2209](../../MoM/src/SPLMASTR.c#L2209) | dispatched from [OverSpel.c:811](../../MoM/src/OverSpel.c#L811) |
+| `Cast_Spell_Of_Return` relocates fortress + capital | [Spells132.c:1688](../../MoM/src/Spells132.c#L1688) | dispatched from [OverSpel.c:1419](../../MoM/src/OverSpel.c#L1419) |
+| `Spell_Of_Mastery` sets `GAME_SoM_Cast_By`, branches | [SPLMASTR.c:2202](../../MoM/src/SPLMASTR.c#L2202) / [:2209](../../MoM/src/SPLMASTR.c#L2209) | dispatched from [OverSpel.c:807](../../MoM/src/OverSpel.c#L807) |
 | `Spell_Of_Mastery_Lose` (AI cast SoM → human loses) | [SPLMASTR.c:1887](../../MoM/src/SPLMASTR.c#L1887) | entered at [SPLMASTR.c:2217](../../MoM/src/SPLMASTR.c#L2217) |
-| `Eliminated_Opponent` (per-battle wipe check) | [Combat.c:17074](../../MoM/src/Combat.c#L17074) | feeds `_combat_winner` |
+| `Eliminated_Opponent` (per-battle wipe check) | [Combat.c:17054](../../MoM/src/Combat.c#L17054) | feeds `_combat_winner` |
 | Battle scroll "defeated" / "triumphant" | [Combat.c:22452](../../MoM/src/Combat.c#L22452) / [:22446](../../MoM/src/Combat.c#L22446) | presentation |
 
 ### Stubbed / commented (blocked — cannot assert a terminal ending yet)
@@ -95,9 +95,9 @@ work will turn green.
 |---|---|
 | **Determinism** | A win/lose test that varies run-to-run under a fixed seed is not a regression test. Endgame paths draw RNG (banishment forfeit rolls, spell awards) — seed pinning is mandatory. |
 | **Automatability** | Can it run pass/fail in CI / pre-push without a human? |
-| **Substrate fidelity** | Logic headless, cutscenes windowed. Do not force a victory animation through `Platform_Headless` (the exact mistake `BRA-Combat-Testing.md` records). |
+| **Substrate fidelity** | Logic windowless, cutscenes windowed. Do not force a victory animation through `Platform_Windowless` (the exact mistake `BRA-Combat-Testing.md` records). |
 | **Reachability** | *New for endgame:* how do you get the game into a near-defeat / mid-banishment / about-to-win state cheaply and deterministically? This is the crux (§4). |
-| **Reuse** | HeMoM fixtures, `savedump` + `check_save_fields`, `.hms`/`.RMR`, `refresh_asserts.py`. |
+| **Reuse** | DeMoM fixtures, `savedump` + `check_save_fields`, `.hms`/`.RMR`, `refresh_asserts.py`. |
 | **Observability** | Can a developer *watch* the banishment/victory sequence, not just read a field diff? |
 | **Maintenance cost** | Seed-stream sensitivity; golden churn; brittleness to unrelated RNG-draw changes. |
 
@@ -111,14 +111,14 @@ work will turn green.
 ## 4. The reachability question (the crux)
 
 The decisive new question versus combat testing: **how do we drive the game to each endgame transition,
-headlessly and deterministically, without playing (or rendering) a full game?**
+windowless and deterministically, without playing (or rendering) a full game?**
 
 ### Option A — Patch-and-observe
 Binary-patch a save into the *post-condition* (fortress already inactive, `Defeated_Wizards` bit
 already set), load it, and assert the consumers behave (Magic screen draws a grey gem, next-turn skips
 the wizard, etc.).
 
-- **Pros:** trivial, fully headless, deterministic, no combat needed.
+- **Pros:** trivial, fully windowless, deterministic, no combat needed.
 - **Cons:** tests the *readers* of the state, not the *transition that produces it*. Won't catch a
   regression in `Resolve_Wizard_Conquest` itself.
 
@@ -130,9 +130,9 @@ Patch a wizard down to one city, then script an actual combat that captures it, 
 - **Cons:** needs the tactical/strategic combat substrate (windowed per `BRA-Combat-Testing.md`);
   brittle; slow; couples endgame tests to combat determinism.
 
-### Option C — HeMoM direct-invoke hook (recommended for the logic layer)
-Add a headless entry mode to `HeMoM.c`, **exactly analogous to the existing `--combat` mode**
-([HeMoM.c `--combat`](../../src/HeMoM.c)), that loads a patched save and calls one endgame entry point
+### Option C — DeMoM direct-invoke hook (recommended for the logic layer)
+Add a windowless entry mode to `DeMoM.c`, **exactly analogous to the existing `--combat` mode**
+([DeMoM.c `--combat`](../../src/DeMoM.c)), that loads a patched save and calls one endgame entry point
 directly — `Resolve_Wizard_Conquest`, `Cast_Spell_Of_Return`, `Spell_Of_Mastery`, or `GAME_IsWon__STUB` — then
 dumps the resulting save for `check_save_fields`.
 
@@ -142,7 +142,7 @@ dumps the resulting save for `check_save_fields`.
   precondition (e.g. the loser genuinely owns the city being lost) or the function reads stale state.
   Functions that branch into cutscene draws must be entered with rendering guarded/skipped.
 - **Verdict:** the right harness for the logic layer. Cutscenes stay in the windowed layer (Option-B-ish
-  observation), never asserted headlessly.
+  observation), never asserted windowless.
 
 **Chosen:** **C for the state-transition layer, patch-and-observe (A) where a transition's normal call
 context is too entangled to synthesize, windowed observation for cutscenes.** B is available but not a
@@ -154,7 +154,7 @@ default.
 
 | Layer | Nature tested | Substrate | Harness | Determinism / mode | When run |
 |---|---|---|---|---|---|
-| **Endgame-state regression** | Transition *logic* (banish, defeat, return, mastery flags) | Headless | HeMoM endgame direct-invoke hook + patched save + dump + `check_save_fields` | Seeded, pass/fail | Every build / pre-push / CI |
+| **Endgame-state regression** | Transition *logic* (banish, defeat, return, mastery flags) | Windowless | DeMoM endgame direct-invoke hook + patched save + dump + `check_save_fields` | Seeded, pass/fail | Every build / pre-push / CI |
 | **Endgame-cutscene harness** | *Presentation* (limbo fall, victory anim, SoM sphere, scrolls) | Windowed (real `Platform`) | `demo_vga`-style target / `ReMoM --scenario` | Observed; `.RMR` replay for repro | Development, debugging, visual verification |
 | **Endgame predicates** | Individual decisions (`GAME_IsWon`, banish-vs-defeat) | None (unit test) | GTest, synthesized wizard/city state | Seeded, pass/fail | Every build — *after* the stubs are reconstructed |
 
@@ -207,13 +207,13 @@ State fields and their save offsets (player *i* base `P = 2536 + 1224*i`, all li
 ## 8. What did and did not fit the goal
 
 **Fit:**
-- Endgame-state transitions via a HeMoM direct-invoke hook: deterministic, headless, reuses the whole
+- Endgame-state transitions via a DeMoM direct-invoke hook: deterministic, windowless, reuses the whole
   save-dump/assert pipeline. Clean fit for regression detection of the implemented layer.
 - Windowed cutscene observation modeled on `demo_vga` / `ReMoM --scenario`: clean fit for watching
   the sequences once their finalizers exist.
 
 **Did not fit:**
-- Asserting a terminal "game won/lost" headlessly *today* — blocked by the `End_Of_Game_Score` stubs. Recorded
+- Asserting a terminal "game won/lost" windowless *today* — blocked by the `End_Of_Game_Score` stubs. Recorded
   as blocked, not forced.
 - Driving every endgame via full scripted playthroughs — too slow/brittle; reachability is solved by
   patching + direct-invoke, not by playing the whole game.
@@ -247,12 +247,12 @@ produced a confirmed defect:
   `End_Of_Game_Score`. Fixed by restoring one-way-door semantics: `return;` at
   [SPLMASTR.c:2029](../../MoM/src/SPLMASTR.c#L2029). (The asm proves the never-return: IDA renders
   `Spell_Of_Mastery`'s whole epilogue as unreachable raw bytes, `Spell_Of_Mastery.asm:239-247`.) Same root
-  cause as the `¿ OGBUG unreachable code ?` note at [OverSpel.c:812](../../MoM/src/OverSpel.c#L812), which
+  cause as the `¿ OGBUG unreachable code ?` note at [OverSpel.c:808](../../MoM/src/OverSpel.c#L808), which
   `EOG_HACK` made reachable.
 - **State teardown — NO CONFIRMED INSTANCE.** The theory is sound but has not produced a real defect, and
   the one case that looked like it did was a mis-diagnosis (see §10.3). The endgame presenters clean up
   after themselves, which is why: `End_Of_Game_Score` ends its audio handling with
-  `Stop_All_Sounds__STUB()` ([SCORE.c:521](../../MoM/src/SCORE.c#L521), nothing restarts before the function
+  `Stop_All_Sounds()` ([SCORE.c:521](../../MoM/src/SCORE.c#L521), nothing restarts before the function
   ends at :562), and `Conquest_Animation` (384 → 525/540), `Win_Animation` (831 → 914/929) and
   `Lose_Animation` (983 → 1043/1058) each stop their music and restore background music before returning.
   Because every endgame path terminates through those, audio in particular is already settled before
@@ -273,8 +273,8 @@ item at :149, not a defect of this class.
 
 - [LoadScr.c:463](../../MoM/src/LoadScr.c#L463) — the load-screen **Quit** button, not an ending. Its
   replacement sits directly below it (`current_screen = scr_Main_Menu_Screen; leave_screen_flag = ST_TRUE;`).
-- [NewGame.c:1619](../../MoM/src/NewGame.c#L1619) — `GAME_WizardsLaunch__WIP` is reachable only under
-  `#if (PLATFORM == DOS16)` ([NewGame.c:1576](../../MoM/src/NewGame.c#L1576)); the SDL2/LIN64 branches set
+- [NewGame.c:1617](../../MoM/src/NewGame.c#L1617) — `GAME_WizardsLaunch` is reachable only under
+  `#if (PLATFORM == DOS16)` ([NewGame.c:1574](../../MoM/src/NewGame.c#L1574)); the SDL2/LIN64 branches set
   `current_screen = scr_Main_Screen` instead, and a `/* HACK */ return ST_TRUE;` at :1573 short-circuits the
   block regardless. Dead on this platform.
 
@@ -289,7 +289,7 @@ checking reachability, which produced one dead guard:
 | Guard | Verdict |
 |---|---|
 | [AIDUDES.c:218](../../MoM/src/AIDUDES.c#L218), [:339](../../MoM/src/AIDUDES.c#L339), [:381](../../MoM/src/AIDUDES.c#L381), [SETTLE.c:165](../../MoM/src/SETTLE.c#L165) | **Load-bearing.** Loop-level; stop the *next player's turn* before it can start. |
-| [CONQUEST.c:206](../../MoM/src/CONQUEST.c#L206) | **Required — re-verified 2026-07-20.** `AI_Next_Turn()` ([NEXTTURN.c:698](../../MoM/src/NEXTTURN.c#L698)) and `Event_Twiddle()` ([:772](../../MoM/src/NEXTTURN.c#L772)) sit in the same function with **no `magic_master_idx` check between them** — the AIDUDES guards are *inside* `AI_Next_Turn` and only stop remaining AI players. The rebellion path then calls `Change_City_Ownership` ([EVENTS.c:995](../../MoM/src/EVENTS.c#L995)) *before* its own SET at :996, so it reaches `Resolve_Wizard_Conquest` regardless. This guard is the only thing preventing a second Win/Lose animation. |
+| [CONQUEST.c:206](../../MoM/src/CONQUEST.c#L206) | **Required — re-verified 2026-07-20.** `AI_Next_Turn()` ([NEXTTURN.c:698](../../MoM/src/NEXTTURN.c#L698)) and `Event_Twiddle()` ([:772](../../MoM/src/NEXTTURN.c#L772)) sit in the same function with **no `magic_master_idx` check between them** — the AIDUDES guards are *inside* `AI_Next_Turn` and only stop remaining AI players. The rebellion path then calls `Change_City_Ownership` ([EVENTS.c:993](../../MoM/src/EVENTS.c#L993)) *before* its own SET at :996, so it reaches `Resolve_Wizard_Conquest` regardless. This guard is the only thing preventing a second Win/Lose animation. |
 | [SPLMASTR.c:2022](../../MoM/src/SPLMASTR.c#L2022) | **Unreachable.** AIDUDES:218 breaks the AI loop before a second player reaches `Cast_Spell_Overland`, and the human casts once per turn. Harmless dead branch; left in place. |
 
 Decision: **leave SPLMASTR:2022 alone.** It costs nothing and churn risks more than it fixes. If a tripwire
@@ -301,15 +301,15 @@ is ever wanted there, an `assert` is the right shape — a silent `return` would
 **There was no audio leak. The finding was wrong and the fix it produced has been reverted.**
 
 Claimed: with `Respawn` gone, `Spell_Of_Mastery_Lose`'s "Losing Magic" track would play on into the Main
-Menu, because `_Lose`'s own `Stop_All_Sounds__STUB()` is at the *top* ([SPLMASTR.c:1827](../../MoM/src/SPLMASTR.c#L1827))
+Menu, because `_Lose`'s own `Stop_All_Sounds()` is at the *top* ([SPLMASTR.c:1827](../../MoM/src/SPLMASTR.c#L1827))
 and the `EOG_HACK` return at :2029 skips the teardown pair at :2087-2088. A
-`Stop_All_Sounds__STUB()` was added at SPLMASTR.c:1860 on that basis, then **removed** once the claim
+`Stop_All_Sounds()` was added at SPLMASTR.c:1860 on that basis, then **removed** once the claim
 collapsed.
 
 Why it was wrong: `_Lose` calls `Lose_Animation` ([:1856](../../MoM/src/SPLMASTR.c#L1856)) and then
 `End_Of_Game_Score` ([:1857](../../MoM/src/SPLMASTR.c#L1857)). `Lose_Animation` stops the SoM track, plays
 "Losing Military", stops it, and restores background music ([CONQUEST.c:983/1043/1058](../../MoM/src/CONQUEST.c#L983)).
-`End_Of_Game_Score` then calls `Stop_All_Sounds__STUB()` at [SCORE.c:521](../../MoM/src/SCORE.c#L521) with
+`End_Of_Game_Score` then calls `Stop_All_Sounds()` at [SCORE.c:521](../../MoM/src/SCORE.c#L521) with
 nothing restarting audio before it ends at :562. **Audio is already silent two calls before the commented
 `Respawn` is reached.** The added line was a redundant second stop — phantom code, no asm counterpart, no
 function.
@@ -320,9 +320,9 @@ without reading every function on the path to the exit.
 
 Salvage — one sub-conclusion survives independently and is worth keeping:
 
-- **If a defeat exit ever does need audio teardown, restore only `Stop_All_Sounds__STUB()`, never
+- **If a defeat exit ever does need audio teardown, restore only `Stop_All_Sounds()`, never
   `Play_Background_Music()`.** The latter loads *in-game* music (`Get_Background_Music()` →
-  `LBX_Reload(music_lbx_file__ovr058, …)`, [MainScr.c:2557-2561](../../MoM/src/MainScr.c#L2557-L2561)) and
+  `LBX_Reload(music_lbx_file__ovr058, …)`, [MainScr.c:2545-2549](../../MoM/src/MainScr.c#L2545-L2549)) and
   would put overland music over the Main Menu; `Respawn` left the reloaded process silent, so silence is
   the faithful outcome. `MainMenu.c` never touches audio, so nothing downstream would correct it. Note also
   that the win-path pair runs *before* `Win_Animation`/`End_Of_Game_Score` — it scores those screens —
@@ -358,7 +358,7 @@ Salvage — one sub-conclusion survives independently and is worth keeping:
 **Defect.** On the rebellion path OG *did* terminate: `Event_Twiddle` → `Change_City_Ownership` →
 `Resolve_Wizard_Conquest` → `Respawn` ([CONQUEST.c:335](../../MoM/src/CONQUEST.c#L335)/[:344](../../MoM/src/CONQUEST.c#L344)).
 `Get_Winner()` returns a winner in exactly those two conditions (human lost, or all AIs dead), so **whenever
-`magic_master_idx` is set at [EVENTS.c:996](../../MoM/src/EVENTS.c#L996), OG's process was already dead** and
+`magic_master_idx` is set at [EVENTS.c:994](../../MoM/src/EVENTS.c#L994), OG's process was already dead** and
 none of the ~25 remaining phases of `Next_Turn_Calc` ran.
 
 `EOG_HACK` ran all of them. The damaging one is `Do_Autosave()` ([NEXTTURN.c:4729](../../MoM/src/NEXTTURN.c#L4729)):
@@ -437,17 +437,17 @@ graph TD
 | `Change_City_Ownership` | function | [City_ovr55.c:730](../../MoM/src/City_ovr55.c#L730) | impl |
 | `Resolve_Wizard_Conquest` | function | [CONQUEST.c:207](../../MoM/src/CONQUEST.c#L207) | WIP (functional for state) |
 | `WIZ_Conquest__WIP` | function | [CONQUEST.c:471](../../MoM/src/CONQUEST.c#L471) | WIP |
-| `_FORTRESSES[].active` | field (`s_FORTRESS` +0x03) | [MOM_DAT.h:2062](../../MoX/src/MOM_DAT.h#L2062) | impl (alive/in-game flag) |
-| `Defeated_Wizards` | field (`s_WIZARD` +0x354) | [MOM_DAT.h:1522](../../MoX/src/MOM_DAT.h#L1522) | impl (elimination bitfield) |
-| `casting_spell_idx` | field (`s_WIZARD` +0x52) | [MOM_DAT.h:1477](../../MoX/src/MOM_DAT.h#L1477) | impl (banished/returning proxy) |
+| `_FORTRESSES[].active` | field (`s_FORTRESS` +0x03) | [MOM_DAT.h:2052](../../MoX/src/MOM_DAT.h#L2052) | impl (alive/in-game flag) |
+| `Defeated_Wizards` | field (`s_WIZARD` +0x354) | [MOM_DAT.h:1513](../../MoX/src/MOM_DAT.h#L1513) | impl (elimination bitfield) |
+| `casting_spell_idx` | field (`s_WIZARD` +0x52) | [MOM_DAT.h:1468](../../MoX/src/MOM_DAT.h#L1468) | impl (banished/returning proxy) |
 | `WIZ_Banishment__STUB` | function | [CONQUEST.c:1003](../../MoM/src/CONQUEST.c#L1003) | stub (`return ST_FALSE`) |
 | `GAME_IsWon__STUB` | function | [CONQUEST.c:942](../../MoM/src/CONQUEST.c#L942) | stub (`return ST_FALSE`) |
 | `GAME_PlayVictoryAnim__STUB` | function | [CONQUEST.c:957](../../MoM/src/CONQUEST.c#L957) | stub (empty) |
 | `GAME_LimboFallAnim__STUB` | function | [CONQUEST.c:976](../../MoM/src/CONQUEST.c#L976) | stub (empty) |
 | `End_Of_Game_Score()` | function | CONQUEST.c:430/445, SPLMASTR.c:1946/2340 | commented at all call sites |
-| `Eliminated_Opponent` | function | [Combat.c:17074](../../MoM/src/Combat.c#L17074) | impl |
-| `OverSpel` dispatch | function | [OverSpel.c:811](../../MoM/src/OverSpel.c#L811) / [:1423](../../MoM/src/OverSpel.c#L1423) | impl |
-| `Cast_Spell_Of_Return` | function | [Spells132.c:1697](../../MoM/src/Spells132.c#L1697) | impl (active-reset gap) |
+| `Eliminated_Opponent` | function | [Combat.c:17054](../../MoM/src/Combat.c#L17054) | impl |
+| `OverSpel` dispatch | function | [OverSpel.c:807](../../MoM/src/OverSpel.c#L807) / [:1419](../../MoM/src/OverSpel.c#L1419) | impl |
+| `Cast_Spell_Of_Return` | function | [Spells132.c:1688](../../MoM/src/Spells132.c#L1688) | impl (active-reset gap) |
 | `Spell_Of_Mastery` | function | [SPLMASTR.c:2202](../../MoM/src/SPLMASTR.c#L2202) | impl (cutscene); finalize commented |
 | `Spell_Of_Mastery_Lose` | function | [SPLMASTR.c:1887](../../MoM/src/SPLMASTR.c#L1887) | impl; finalize commented |
 | `SoM_Started__STUB` | function | [SPLMASTR.c:1987](../../MoM/src/SPLMASTR.c#L1987) | stub (partial) |

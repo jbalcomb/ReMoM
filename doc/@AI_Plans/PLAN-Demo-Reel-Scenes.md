@@ -35,7 +35,7 @@ harness, since it already drives those sequences with no scripting. **That is re
 [BRA-Demo-Reel.md](BRA-Demo-Reel.md) §2.
 
 The harness reaches those states by calling engine functions directly with setup fixups the game never
-performs (clearing `magic_master_idx`, hand-allocating `GUI_String_1`, invoking `Spell_Of_Mastery()`
+performs (clearing `magic_master_idx`, hand-allocating `temp_string1`, invoking `Spell_Of_Mastery()`
 on a save where nobody cast it). The pixels are identical to the game's; the claim they make to a
 viewer is not. This reel is marketing — published evidence about the software to an audience that
 cannot check it — so every frame must come from the same path a player's would.
@@ -47,7 +47,7 @@ played to that point. That is the most expensive part of the reel; the cost is a
 ## `ReMoM --load <SAVE.GAM>` — IMPLEMENTED
 
 Scenes 3, 4, 5 and 7 each begin in a specific game state.  `--load` now exists in `src/ReMoM.c`,
-mirroring HeMoM's, so no scene has to click through the Load Game menu first.
+mirroring DeMoM's, so no scene has to click through the Load Game menu first.
 
 It adds no new load sequence: it sets `g_load_save_gam_name_override` and enters the existing
 `scr_Continue` path, so the game performs its own `Load_WZD_Resources()` + `Load_SAVE_GAM()`.

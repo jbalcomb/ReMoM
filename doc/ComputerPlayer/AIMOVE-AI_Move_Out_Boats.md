@@ -36,7 +36,7 @@ Plane-agnostic — it iterates every AI-owned stack regardless of plane and the 
 | Symbol | Definition | Effect |
 |---|---|---|
 | `_ai_all_own_stacks[]` (count `_ai_all_own_stack_count`) | AI's compiled own-stack list | Read (value, abilities, wp, wx, wy). Not mutated here; the sail-off order is issued via `AI_Stack_Set_Boats_Goto`. |
-| `_landmasses[]` | [MOM_DAT.h:4091](../../MoX/src/MOM_DAT.h#L4091) | Read via `_landmasses[(unit_wp * WORLD_SIZE) + (unit_wy * WORLD_WIDTH) + unit_wx]`. Non-zero ⇒ stack is on a landmass tile (likely docked). |
+| `_landmasses[]` | [MOM_DAT.h:4056](../../MoX/src/MOM_DAT.h#L4056) | Read via `_landmasses[(unit_wp * WORLD_SIZE) + (unit_wy * WORLD_WIDTH) + unit_wx]`. Non-zero ⇒ stack is on a landmass tile (likely docked). |
 | `AICAP_Transport` | stack-ability flag | Required (bit-test on `_ai_all_own_stacks[].abilities`). |
 
 ## Signature and locals

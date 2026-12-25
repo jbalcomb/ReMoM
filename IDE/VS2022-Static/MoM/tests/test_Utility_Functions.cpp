@@ -133,25 +133,25 @@ protected:
 TEST_F(Draw_Building_The_Worlds_test, ZeroPercentDoesNotCrash)
 {
     // Act/Assert - should not crash
-    EXPECT_NO_THROW(Draw_Building_The_Worlds(0));
+    EXPECT_NO_THROW(Draw_Advancing_Fill_Message(0));
 }
 
 TEST_F(Draw_Building_The_Worlds_test, HalfwayDoesNotCrash)
 {
     // Act/Assert
-    EXPECT_NO_THROW(Draw_Building_The_Worlds(50));
+    EXPECT_NO_THROW(Draw_Advancing_Fill_Message(50));
 }
 
 TEST_F(Draw_Building_The_Worlds_test, CompleteDoesNotCrash)
 {
     // Act/Assert
-    EXPECT_NO_THROW(Draw_Building_The_Worlds(100));
+    EXPECT_NO_THROW(Draw_Advancing_Fill_Message(100));
 }
 
 TEST_F(Draw_Building_The_Worlds_test, OverHundredDoesNotCrash)
 {
     // Act/Assert
-    EXPECT_NO_THROW(Draw_Building_The_Worlds(150));
+    EXPECT_NO_THROW(Draw_Advancing_Fill_Message(150));
 }
 
 class Get_Useable_City_Area_NewGame_test : public ::testing::Test
@@ -177,7 +177,7 @@ TEST_F(Get_Useable_City_Area_NewGame_test, CenterPosition_Returns21Squares)
     int16_t wy_array[25];
 
     // Act
-    int16_t count = Get_Useable_City_Area_NewGame(30, 20, ARCANUS_PLANE, wx_array, wy_array);
+    int16_t count = Get_Useable_City_Area_MGC(30, 20, ARCANUS_PLANE, wx_array, wy_array);
 
     // Assert
     EXPECT_EQ(count, 21) << "Center position should have full 21-square diamond";
@@ -190,7 +190,7 @@ TEST_F(Get_Useable_City_Area_NewGame_test, TopEdge_ReturnsReducedArea)
     int16_t wy_array[25];
 
     // Act
-    int16_t count = Get_Useable_City_Area_NewGame(30, 0, ARCANUS_PLANE, wx_array, wy_array);
+    int16_t count = Get_Useable_City_Area_MGC(30, 0, ARCANUS_PLANE, wx_array, wy_array);
 
     // Assert
     EXPECT_LT(count, 21) << "Top edge should have fewer squares due to Y boundary";
@@ -204,7 +204,7 @@ TEST_F(Get_Useable_City_Area_NewGame_test, BottomEdge_ReturnsReducedArea)
     int16_t wy_array[25];
 
     // Act
-    int16_t count = Get_Useable_City_Area_NewGame(30, WORLD_HEIGHT - 1, ARCANUS_PLANE, wx_array, wy_array);
+    int16_t count = Get_Useable_City_Area_MGC(30, WORLD_HEIGHT - 1, ARCANUS_PLANE, wx_array, wy_array);
 
     // Assert
     EXPECT_LT(count, 21) << "Bottom edge should have fewer squares";
@@ -217,7 +217,7 @@ TEST_F(Get_Useable_City_Area_NewGame_test, LeftEdge_WrapsAround)
     int16_t wy_array[25];
 
     // Act
-    int16_t count = Get_Useable_City_Area_NewGame(0, 20, ARCANUS_PLANE, wx_array, wy_array);
+    int16_t count = Get_Useable_City_Area_MGC(0, 20, ARCANUS_PLANE, wx_array, wy_array);
 
     // Assert
     EXPECT_EQ(count, 21) << "Left edge should wrap around and still have 21 squares";
@@ -230,7 +230,7 @@ TEST_F(Get_Useable_City_Area_NewGame_test, RightEdge_WrapsAround)
     int16_t wy_array[25];
 
     // Act
-    int16_t count = Get_Useable_City_Area_NewGame(WORLD_WIDTH - 1, 20, ARCANUS_PLANE, wx_array, wy_array);
+    int16_t count = Get_Useable_City_Area_MGC(WORLD_WIDTH - 1, 20, ARCANUS_PLANE, wx_array, wy_array);
 
     // Assert
     EXPECT_EQ(count, 21) << "Right edge should wrap around and still have 21 squares";
@@ -243,7 +243,7 @@ TEST_F(Get_Useable_City_Area_NewGame_test, CoordinatesAreValid)
     int16_t wy_array[25];
 
     // Act
-    int16_t count = Get_Useable_City_Area_NewGame(30, 20, ARCANUS_PLANE, wx_array, wy_array);
+    int16_t count = Get_Useable_City_Area_MGC(30, 20, ARCANUS_PLANE, wx_array, wy_array);
 
     // Assert
     for (int i = 0; i < count; i++)
@@ -262,7 +262,7 @@ TEST_F(Get_Useable_City_Area_NewGame_test, IncludesCenterSquare)
     int16_t wy_array[25];
 
     // Act
-    int16_t count = Get_Useable_City_Area_NewGame(30, 20, ARCANUS_PLANE, wx_array, wy_array);
+    int16_t count = Get_Useable_City_Area_MGC(30, 20, ARCANUS_PLANE, wx_array, wy_array);
 
     // Assert - check that (30,20) is in the list
     bool found_center = false;

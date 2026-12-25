@@ -25,28 +25,28 @@ extern "C" {
 */
 
 // WZD o100p01
-void AI_Execute_Orders(int16_t player_idx);
+void Do_AI_Unit_Orders(int16_t player_idx);
 
 // WZD o100p02
-void AI_Unit_Army_Do_Meld(int16_t unit_idx);
+void Do_AI_Stack_Meld(int16_t unit_idx);
 
 // WZD o100p03
-void AI_Unit_Army_Do_Settle(int16_t unit_idx);
+void Do_AI_Stack_Settle(int16_t unit_idx);
 
 // WZD o100p04
-int16_t Active_Army_Do_Settle(void);
+int16_t Settle_Active_Stack(void);
 
 // WZD o100p05
-int16_t Army_Do_Settle(int16_t troop_count, int16_t troops[]);
+int16_t Settle_Stack(int16_t troop_count, int16_t troops[]);
 
 // WZD o100p06
-int16_t AI_Unit_Army_Do_Move(int16_t unit_idx);
+int16_t Do_AI_Stack_Move(int16_t unit_idx);
 
 // WZD o100p07
-// sub_8227A()
+int16_t Find_Nearby_Open_Square(int16_t wx, int16_t wy, int16_t wp, int16_t player_idx, int16_t * found_wx, int16_t * found_wy);
 
 // WZD o100p08
-// sub_82377()
+int16_t Stack_Space_At_Square(int16_t wx, int16_t wy, int16_t wp, int16_t player_idx);
 
 // WZD o100p09
 void Evict_Unit(int16_t unit_idx);
@@ -55,13 +55,13 @@ void Evict_Unit(int16_t unit_idx);
 int16_t Unit_Space_At_Square(int16_t wx, int16_t wy, int16_t wp, int16_t player_idx, int16_t unit_idx);
 
 // WZD o100p11
-void AI_Unit_Army_Do_Ferry(uint16_t unit_idx);
+void Do_AI_Stack_Ferry(int16_t unit_idx);
 
 // WZD o100p12
-void AI_Unit_Army_Do_Road(int16_t unit_idx);
+void Do_AI_Stack_Road(int16_t unit_idx);
 
 // WZD o100p13
-int16_t Map_Square_Troops_Can_Plane_Shift(int16_t wx, int16_t wy, int16_t wp);
+int16_t Stack_Can_Plane_Shift(int16_t wx, int16_t wy, int16_t wp);
 
 
 

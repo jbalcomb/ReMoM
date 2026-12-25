@@ -12,9 +12,9 @@ Next_Turn_Proc()
 
 # `City_Apply_Production` — Walkthrough
 
-**Location:** [NEXTTURN.c:2159-2304](../../MoM/src/NEXTTURN.c#L2159-L2304) (~145 lines, ends [line 2304](../../MoM/src/NEXTTURN.c#L2304)).
+**Location:** [NEXTTURN.c:2157-2302](../../MoM/src/NEXTTURN.c#L2157-L2302) (~145 lines, ends [line 2304](../../MoM/src/NEXTTURN.c#L2302)).
 **WZD overlay:** ovr140, p03 (IDA address `ovr140:3F94`).
-**Called from:** [`Apply_City_Changes`](../../MoM/src/NEXTTURN.c#L2901) — once per city in the end-of-turn city loop.
+**Called from:** [`Apply_City_Changes`](../../MoM/src/NEXTTURN.c#L2899) — once per city in the end-of-turn city loop.
 
 ## Purpose
 
@@ -44,7 +44,7 @@ void City_Apply_Production(int16_t city_idx)
 | `bldg_data_table[]` (`s_BLDG_DATA`) | read | `replace_bldg` lookup for upgrade chains. |
 | `GUI_NearMsgString`, `cnst_TooManyUnits`, `message_lbx_file` | read/written | "too many units" warning text assembly. |
 
-External calls: `City_Current_Product_Cost`, `Create_Unit`, `Evict_Weakest_Unit`, `Army_At_City`, `Set_Map_Square_Explored_Flags_XYP_Range`, `Player_Colony_Autobuild_HP`, `LBX_Load_Data_Static`, `Warn0`, `stu_strcpy`, `stu_strcat`.
+External calls: `City_Current_Product_Cost`, `Create_Unit`, `Evict_Weakest_Unit`, `Army_At_City`, `Set_Square_Explored_Flags_Range`, `Player_Colony_Autobuild_HP`, `LBX_Load_Data_Static`, `Warn0`, `stu_strcpy`, `stu_strcat`.
 
 ## Locals
 
@@ -61,43 +61,43 @@ int16_t product_cost;             /* si — City_Current_Product_Cost(city_idx) 
 
 Line refs are production [NEXTTURN.c](../../MoM/src/NEXTTURN.c); cross-checked against `City_Apply_Production.asm` (597 lines).
 
-### Guards ([2166-2171](../../MoM/src/NEXTTURN.c#L2166-L2171))
+### Guards ([2164-2169](../../MoM/src/NEXTTURN.c#L2164-L2169))
 
 `product_cost = City_Current_Product_Cost(city_idx)` is fetched first (asm:12-16, even though it's only used on the completion paths). Then `population <= 0` returns early (asm:22-24) — outposts and dead cities produce nothing.
 
 > Branch order note: production tests `construction >= 100` (Unit) first with the Building work in the `else`; OG source tests `< 100` (Building) first (asm:32-34). This is a codegen-neutral source ordering — the compiler emits one `cmp`/conditional-jump either way — not a behavioral difference.
 
-### Unit branch — `construction >= 100` ([2173-2221](../../MoM/src/NEXTTURN.c#L2173-L2221), asm:359-571)
+### Unit branch — `construction >= 100` ([2171-2219](../../MoM/src/NEXTTURN.c#L2171-L2219), asm:359-571)
 
 `Prod_Accu += production_units`; if `Prod_Accu >= product_cost`, complete:
 
-- **Cap OK** (`(_units + 1) < MAX_UNIT_COUNT`, asm:394-398): `Create_Unit(construction - 100, owner, wx, wy, wp, city_idx)` ([2180](../../MoM/src/NEXTTURN.c#L2180)) — the `city_idx` as the 6th arg drives Create_Unit's city-block XP/weapon logic. Then `Evict_Weakest_Unit(_units - 1)` and `Army_At_City(...)`. If AI **or** Grand Vizier → `construction = bt_AUTOBUILD` (asm:461-471).
-- **Cap hit** ([2192-2218](../../MoM/src/NEXTTURN.c#L2192-L2218), asm:475-564): AI → `bt_AUTOBUILD`. Human → load + assemble the "Maximum number of units exceeded … `<city>` … disband some units" string and `Warn0`, then `bt_AUTOBUILD` if Grand Vizier else `bt_TradeGoods`. Production re-checks `owner == HUMAN` inside the already-human branch ([2205](../../MoM/src/NEXTTURN.c#L2205)) — this mirrors the redundant `cmp owner, HUMAN` at asm:536, faithful.
-- `Prod_Accu = 0` after either sub-case ([2219](../../MoM/src/NEXTTURN.c#L2219), asm:565-571) — surplus production dropped.
+- **Cap OK** (`(_units + 1) < MAX_UNIT_COUNT`, asm:394-398): `Create_Unit(construction - 100, owner, wx, wy, wp, city_idx)` ([2178](../../MoM/src/NEXTTURN.c#L2178)) — the `city_idx` as the 6th arg drives Create_Unit's city-block XP/weapon logic. Then `Evict_Weakest_Unit(_units - 1)` and `Army_At_City(...)`. If AI **or** Grand Vizier → `construction = bt_AUTOBUILD` (asm:461-471).
+- **Cap hit** ([2190-2216](../../MoM/src/NEXTTURN.c#L2190-L2216), asm:475-564): AI → `bt_AUTOBUILD`. Human → load + assemble the "Maximum number of units exceeded … `<city>` … disband some units" string and `Warn0`, then `bt_AUTOBUILD` if Grand Vizier else `bt_TradeGoods`. Production re-checks `owner == HUMAN` inside the already-human branch ([2203](../../MoM/src/NEXTTURN.c#L2203)) — this mirrors the redundant `cmp owner, HUMAN` at asm:536, faithful.
+- `Prod_Accu = 0` after either sub-case ([2217](../../MoM/src/NEXTTURN.c#L2217), asm:565-571) — surplus production dropped.
 
-### Building branch — `construction < 100` ([2222-2291](../../MoM/src/NEXTTURN.c#L2222-L2291), asm:36-357)
+### Building branch — `construction < 100` ([2220-2289](../../MoM/src/NEXTTURN.c#L2220-L2289), asm:36-357)
 
-- **Not a real building** (`construction < bt_Barracks (3)`, [2224-2230](../../MoM/src/NEXTTURN.c#L2224-L2230), asm:43-59): only AI cities get nudged to `bt_AUTOBUILD`; a human sitting on `bt_NONE`/`bt_TradeGoods`/`bt_Housing` is left alone (these have no completion event).
-- **Real building** (`>= bt_Barracks`): accumulate `Prod_Accu += production_units`, halved for **neutral** owners (`production_units / 2`, [2235](../../MoM/src/NEXTTURN.c#L2235), asm:70-81). On `Prod_Accu >= product_cost`, complete (see below).
+- **Not a real building** (`construction < bt_Barracks (3)`, [2222-2228](../../MoM/src/NEXTTURN.c#L2222-L2228), asm:43-59): only AI cities get nudged to `bt_AUTOBUILD`; a human sitting on `bt_NONE`/`bt_TradeGoods`/`bt_Housing` is left alone (these have no completion event).
+- **Real building** (`>= bt_Barracks`): accumulate `Prod_Accu += production_units`, halved for **neutral** owners (`production_units / 2`, [2233](../../MoM/src/NEXTTURN.c#L2233), asm:70-81). On `Prod_Accu >= product_cost`, complete (see below).
 
-**Building completion** ([2242-2289](../../MoM/src/NEXTTURN.c#L2242-L2289), asm:119-355):
+**Building completion** ([2240-2287](../../MoM/src/NEXTTURN.c#L2240-L2287), asm:119-355):
 
-1. **Set-vs-increment of `bldg_status`** ([2245-2257](../../MoM/src/NEXTTURN.c#L2245-L2257)): `bldg_status[construction] >= 0` → increment; `< 0` (`bs_NotBuilt = -1`) → set `bs_Built` and, if `bldg_data_table[construction].replace_bldg != ST_UNDEFINED`, mark the replaced building `bs_Replaced`. `bldg_status` is `int8_t`, so the signed `>= 0` test correctly matches OG's `cmp … bs_Replaced / jl` (asm:137-139).
-2. **Bookkeeping** — runs unconditionally after the set/increment, matching OG's convergence at `loc_C41BB` (asm:240): Oracle map reveal for a human Oracle ([2258-2265](../../MoM/src/NEXTTURN.c#L2258-L2265)); `bldg_cnt++` ([2266](../../MoM/src/NEXTTURN.c#L2266)); `Prod_Accu = 0` ([2267](../../MoM/src/NEXTTURN.c#L2267)); then re-point `construction` — AI → `bt_AUTOBUILD`, human → queue the building-complete popup (cap 20) and set `bt_AUTOBUILD` (Vizier) or `bt_Housing` ([2268-2288](../../MoM/src/NEXTTURN.c#L2268-L2288)).
+1. **Set-vs-increment of `bldg_status`** ([2243-2255](../../MoM/src/NEXTTURN.c#L2243-L2255)): `bldg_status[construction] >= 0` → increment; `< 0` (`bs_NotBuilt = -1`) → set `bs_Built` and, if `bldg_data_table[construction].replace_bldg != ST_UNDEFINED`, mark the replaced building `bs_Replaced`. `bldg_status` is `int8_t`, so the signed `>= 0` test correctly matches OG's `cmp … bs_Replaced / jl` (asm:137-139).
+2. **Bookkeeping** — runs unconditionally after the set/increment, matching OG's convergence at `loc_C41BB` (asm:240): Oracle map reveal for a human Oracle ([2256-2263](../../MoM/src/NEXTTURN.c#L2256-L2263)); `bldg_cnt++` ([2264](../../MoM/src/NEXTTURN.c#L2264)); `Prod_Accu = 0` ([2265](../../MoM/src/NEXTTURN.c#L2265)); then re-point `construction` — AI → `bt_AUTOBUILD`, human → queue the building-complete popup (cap 20) and set `bt_AUTOBUILD` (Vizier) or `bt_Housing` ([2266-2286](../../MoM/src/NEXTTURN.c#L2266-L2286)).
 
-The `bldg_status[construction]` index draws MSVC `/analyze` warnings **C6385** (read, [2244](../../MoM/src/NEXTTURN.c#L2244)) and **C6386** (write, [2251](../../MoM/src/NEXTTURN.c#L2251)), both marked with `// TODO pragma ignore`. These are **false positives**: the branches only bound `construction` to `[3, 99]` (`>= bt_Barracks`, `< 100`), so the analyzer can't prove the index stays under the 36-entry `bldg_status` array — but a real buildable building type is always `< NUM_BUILDINGS (36)`, an invariant SAL doesn't model. Matches OG (asm indexes `bldg_status[construction]` with no clamp); safe by the same invariant.
+The `bldg_status[construction]` index draws MSVC `/analyze` warnings **C6385** (read, [2242](../../MoM/src/NEXTTURN.c#L2242)) and **C6386** (write, [2249](../../MoM/src/NEXTTURN.c#L2249)), both marked with `// TODO pragma ignore`. These are **false positives**: the branches only bound `construction` to `[3, 99]` (`>= bt_Barracks`, `< 100`), so the analyzer can't prove the index stays under the 36-entry `bldg_status` array — but a real buildable building type is always `< NUM_BUILDINGS (36)`, an invariant SAL doesn't model. Matches OG (asm indexes `bldg_status[construction]` with no clamp); safe by the same invariant.
 
-### Autobuild tail ([2293-2302](../../MoM/src/NEXTTURN.c#L2293-L2302), asm:572-591)
+### Autobuild tail ([2291-2300](../../MoM/src/NEXTTURN.c#L2291-L2300), asm:572-591)
 
 `owner == HUMAN AND grand_vizier == TRUE AND construction == bt_AUTOBUILD` → `Player_Colony_Autobuild_HP(city_idx)`. Runs for every path that left a Vizier-run human city pointed at `bt_AUTOBUILD`.
 
 ## OG quirks preserved (faithful — do not "fix")
 
-- **Surplus production discarded on completion** ([2219](../../MoM/src/NEXTTURN.c#L2219), [2267](../../MoM/src/NEXTTURN.c#L2267)) — `Prod_Accu = 0` throws away any overflow past `product_cost`. OG asm:297,571 store literal 0. Production comment ("surplus production units will be lost") preserves the prescribed behavior; not a bug.
-- **Neutral cities produce buildings at half rate** ([2235](../../MoM/src/NEXTTURN.c#L2235), asm:70-81) — `production_units / 2`. Unit production is **not** halved (asm:359-366). Faithful.
-- **Redundant `owner == HUMAN` re-check in the too-many-units branch** ([2205](../../MoM/src/NEXTTURN.c#L2205)) — already inside the human branch; mirrors the OG's redundant `cmp owner, HUMAN` at asm:536. Faithful, harmless.
-- **Non-real-building (`< bt_Barracks`) only redirects AI** ([2224-2230](../../MoM/src/NEXTTURN.c#L2224-L2230)) — human cities on `bt_NONE`/`bt_TradeGoods`/`bt_Housing` are left untouched (no completion event for those). Faithful.
-- **Unchecked `bldg_status[construction]` index** ([2245](../../MoM/src/NEXTTURN.c#L2245), [2252](../../MoM/src/NEXTTURN.c#L2252)) — no bounds clamp, matching OG. Safe by the "buildable type `< 36`" invariant; C6385/C6386 are false positives suppressed via pragma-ignore TODOs.
+- **Surplus production discarded on completion** ([2217](../../MoM/src/NEXTTURN.c#L2217), [2265](../../MoM/src/NEXTTURN.c#L2265)) — `Prod_Accu = 0` throws away any overflow past `product_cost`. OG asm:297,571 store literal 0. Production comment ("surplus production units will be lost") preserves the prescribed behavior; not a bug.
+- **Neutral cities produce buildings at half rate** ([2233](../../MoM/src/NEXTTURN.c#L2233), asm:70-81) — `production_units / 2`. Unit production is **not** halved (asm:359-366). Faithful.
+- **Redundant `owner == HUMAN` re-check in the too-many-units branch** ([2203](../../MoM/src/NEXTTURN.c#L2203)) — already inside the human branch; mirrors the OG's redundant `cmp owner, HUMAN` at asm:536. Faithful, harmless.
+- **Non-real-building (`< bt_Barracks`) only redirects AI** ([2222-2228](../../MoM/src/NEXTTURN.c#L2222-L2228)) — human cities on `bt_NONE`/`bt_TradeGoods`/`bt_Housing` are left untouched (no completion event for those). Faithful.
+- **Unchecked `bldg_status[construction]` index** ([2243](../../MoM/src/NEXTTURN.c#L2243), [2250](../../MoM/src/NEXTTURN.c#L2250)) — no bounds clamp, matching OG. Safe by the "buildable type `< 36`" invariant; C6385/C6386 are false positives suppressed via pragma-ignore TODOs.
 - **`bt_AUTOBUILD` == OG `bt_GRANDVIZIER` (`-4` / `0xFFFC`)** — production rename of the same sentinel. Not a divergence.
 
 ## Related references

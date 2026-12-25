@@ -21,26 +21,27 @@ extern "C" {
     WIZARDS.EXE  seg005
 */
 
-// WZD s05p01
-// void Exit_With_Size(void);
+// WZD s005p01
+void Exit_With_Size(void);
 
-// WZD s05p02
+// WZD s005p02
 void Exit_With_Message(char * string);
 
-// WZD s05p03
-// void Exit_With_Value(int16_t value);
+// WZD s005p03
+void Exit_With_Value(int16_t value);
 
-// WZD s05p04
-/* EOG_HACK */  // DONT  void Respawn(char * exe, char * arg0, char * arg1, char * arg2);
+// WZD s005p04
+/* EOG_HACK */  // DONT  void Execute_Program(char * exe, char * arg0, char * arg1, char * arg2);
+void Execute_Program(char * exe_name, char * argv0, char * argv1, char * argv2);
 
-// WZD s05p05
-// Update_MemFreeWorst_KB()
+// WZD s005p05
+void Update_Worst_Free(void);
 
-// WZD s05p06
-// UU_VGA_B800Dump()
+// WZD s005p06
+void Exit_With_Text_Screen(char * file_name);
 
-// WZD s05p07
-// UU_VGA_TextModeString()
+// WZD s005p07
+void Print_Text_Mode(int16_t column, int16_t row, int16_t foreground_color, int16_t background_color, char * text);
 
 
 
@@ -48,33 +49,31 @@ void Exit_With_Message(char * string);
     WIZARDS.EXE  seg006
 */
 
-// WZD s06p01
+// WZD s006p01
 void Reset_Video(void);
 
-// WZD s06p02
-void Quit_With_Message(char * string);
+// WZD s006p02
+void Dos_Exit_With_Message(char * string);
 
-// WZD s06p03
-// UU_DOS_PrintString2()
+// WZD s006p03
+void Dos_Print_Message(char * string);
 
-// WZD s06p04
-// RAM_GetFreeBlockSize()
+// WZD s006p04
+uint16_t Dos_Free(void);
 
-// WZD s06p05
-// s06p05_Empty_pFxn()
-void DBG_Open_ERROR_LOG__STUB(void);
+// WZD s006p05
+void Open_Error_Log(void);
 
-// WZD s06p06
-// s06p06_Empty_pFxn()
-void DBG_Close_ERROR_LOG__STUB(void);
+// WZD s006p06
+void Close_Error_Log(void);
 /*
 
 ; In MoO1
 ; this is closing ERRROR.LOG
 
 */
-// ; int __far DBG_Close_ERROR_LOG(void)
-// proc DBG_Close_ERROR_LOG far
+// ; int __far Close_Error_Log(void)
+// proc Close_Error_Log far
 // push    es
 // push    ds
 // push    si
@@ -84,7 +83,7 @@ void DBG_Close_ERROR_LOG__STUB(void);
 // pop     ds
 // pop     es
 // retf
-// endp DBG_Close_ERROR_LOG
+// endp Close_Error_Log
 
 
 #ifdef __cplusplus

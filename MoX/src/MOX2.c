@@ -4,7 +4,7 @@
     First migrated function: Check_Command_Line_Parameters_().  In MoO2 this
     handled all CLI flags for the whole game.  We're migrating MoM's flags
     into this incrementally; for now it parses --seed1/--seed2 and the remaining
-    target-specific flags stay in HeMoM.c / ReMoM.c.
+    target-specific flags stay in DeMoM.c / ReMoM.c.
 */
 
 #include <stdio.h>
@@ -21,12 +21,12 @@
     Default 0 means "use Randomize() / system clock", i.e. the original
     pre-MoO2 behaviour.  When set non-zero by --seed1 N on the command line,
     Randomize() callsites that have been ported to the MoO2 pattern (e.g.
-    PreInit_Overland) substitute Set_Random_Seed(_cmd_line_seed) instead.
+    Pre_Init_Overland) substitute Set_Random_Seed(_cmd_line_seed) instead.
 */
 int32_t _cmd_line_seed = 0;
 
 /*
-    Second seed: the PreInit_Overland (Load-Game) reseed.  See MOX2.h.
+    Second seed: the Pre_Init_Overland (Load-Game) reseed.  See MOX2.h.
     Default 0 = fall back to _cmd_line_seed / Randomize().
 */
 int32_t _cmd_line_seed2 = 0;

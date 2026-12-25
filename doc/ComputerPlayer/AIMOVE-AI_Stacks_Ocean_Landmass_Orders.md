@@ -655,7 +655,7 @@ Both call `AI_Stacks_Init_Build_Target_Order(player_idx, 0, wp)` independently �
 - [AIMOVE-AI_Stacks_Ferry_Add_Location.md](AIMOVE-AI_Stacks_Ferry_Add_Location.md) — writes `_ai_ferry_*` entries that Phase 2b/2c/5c consume
 - [AIMOVE-AI_Stacks_Order_Ferry.md](AIMOVE-AI_Stacks_Order_Ferry.md) — Phase 5h callee for transports (B2 site)
 - [AIMOVE-AI_Choose_War_Landmass.md](AIMOVE-AI_Choose_War_Landmass.md) — populates `_ai_landmass_war_targets[wp][player_idx]` that Phase 5f / 5j gate on
-- [MoX/src/MOM_DAT.c:967](../../MoX/src/MOM_DAT.c#L967) — `_ai_ferry_wp_array` declaration with the note about `-1` meaning "no capacity"
+- [MoX/src/MOM_DAT.c:965](../../MoX/src/MOM_DAT.c#L965) — `_ai_ferry_wp_array` declaration with the note about `-1` meaning "no capacity"
 - [MoM-AI-Move-ai_own_stack.md](MoM-AI-Move-ai_own_stack.md) — `_ai_own_stack_*` area-of-code reference
 - [MoM-AI-AIMOVE-Index.md](MoM-AI-AIMOVE-Index.md) — function index
 - `C:\STU\devel\STU-Extras\Piethawn\Piethawn\out\WIZARDS\ovr158\G_AI_ProcessTransports__WIP.asm` — IDA Pro 5.5 disassembly (ground truth, verified)
